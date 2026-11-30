@@ -26,7 +26,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "bridge": "node bridge/main.ts",
-    "bridge:setup": "node bridge/setup.ts"
+    "bridge:setup": "node bridge/setup.ts",
+    "docs:setup": "tsx --no-deprecation scripts/docs-setup.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

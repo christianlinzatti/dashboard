@@ -1,5 +1,6 @@
 import { AuthCircuitError, createWebToken, retryAfterMs, UA, type WebTokenConfig } from "./web-token";
 import type { ProviderStatus } from "@/lib/lyrics/types";
+import { sourceUrl } from "@/lib/setup/sources";
 
 /**
  * Spotify Canvas (inoffiziell): die kurzen Loop-Videos/Bilder, die Künstler zu einem Track hinterlegen und die der
@@ -120,7 +121,7 @@ export function decodeCanvasResponse(buf: Uint8Array): Canvas[] {
 
 // ---------------------------------------------------------------- Abruf
 
-const CANVAS_ENDPOINT = "https://spclient.wg.spotify.com/canvaz-cache/v0/canvases";
+const CANVAS_ENDPOINT = sourceUrl("spotifyClient", "/canvaz-cache/v0/canvases");
 /** Treffer dieser Instanz kurz merken (Canvas ändert sich selten; spart Anfragen) */
 const MEMO_TTL_MS = 30 * 60_000;
 

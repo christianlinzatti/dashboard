@@ -1,0 +1,65 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useStore } from "zustand";
+import { settings } from "@/lib/settings";
+import type { EveningPhase } from "@/lib/show/evening";
+import type { DayPhase } from "@/lib/stage/daylight";
+import type { Quality } from "@/lib/stage/quality";
+import type { ThemeId } from "@/lib/stage/themes";
+import { useCanvas } from "../canvas/useCanvas";
+import { CanvasBackground } from "../canvas/CanvasBackground";
+import { Feature } from "./Feature";
+
+const Stage = dynamic(() => import("../stage/Stage").then((m) => m.Stage), { ssr: false });
+
+export type StageOptions = {
+  quality?: Quality;
+  theme?: ThemeId;
+  weather?: "regen" | "schnee" | "aus";
+  daylight?: DayPhase;
+  evening?: EveningPhase;
+  /** Demo: Canvas-Vorschau ohne Spotify, ggf. auf der LED-Wand */
+  canvasDemo?: string;
+  canvasDemoOnStage?: boolean;
+};
+
+/**
+ * Bühnen-Container: 3D-Bühne oder – je nach Einstellung – Spotify Canvas als Vollbild bzw. auf der LED-Wand, dazu
+ * die Verläufe für die Lesbarkeit der Lyrics. Eigene Fehlergrenze (die Bühne selbst fängt Grafikfehler zusätzlich ab).
+ */
+export function StageArea({ live, options }: { live: boolean; options: StageOptions }) {
+  const { canvasDemo, canvasDemoOnStage } = options;
+  // „vollbild“ ersetzt die Bühne, „buehne“ zeigt es auf der LED-Wand (nur bei echter Wiedergabe)
+  const canvasMode = useStore(settings, (st) => st.canvas);
+  const liveCanvas = useCanvas(canvasMode !== "aus" && live);
+  const anyCanvas = canvasDemo
+    ? ({ url: canvasDemo, kind: /\.(mp4|webm)$/i.test(canvasDemo) ? "video" : "image" } as const)
+    : liveCanvas;
+  const onStage = canvasDemo ? !!canvasDemoOnStage : canvasMode === "buehne";
+  const canvas = onStage ? null : anyCanvas;
+  const wallCanvas = onStage ? anyCanvas : null;
+  return (
+    <>
+      <Feature name="buehne">
+        {canvas ? (
+          <CanvasBackground canvas={canvas} />
+        ) : (
+          <div className="absolute inset-0">
+            <Stage
+              forceQuality={options.quality}
+              forceTheme={options.theme}
+              forceWeather={options.weather}
+              forceDaylight={options.daylight}
+              wallCanvas={wallCanvas}
+              forceEvening={options.evening}
+            />
+          </div>
+        )}
+      </Feature>
+      {/* Verlauf für Lesbarkeit der Lyrics vor der 3D-Szene */}
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(0_0_0/0.55)_100%)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+    </>
+  );
+}

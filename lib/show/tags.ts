@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Mood } from "./brief";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 
@@ -53,10 +54,7 @@ export async function audioDbTags(
   key: string,
   signal?: AbortSignal,
 ): Promise<{ genres: string[]; moods: string[] }> {
-  const res = await http(
-    `https://www.theaudiodb.com/api/v1/json/${encodeURIComponent(key)}/search.php?s=${encodeURIComponent(artist)}`,
-    signal,
-  );
+  const res = await http(sourceUrl("theaudiodb", `/${encodeURIComponent(key)}/search.php`, { s: artist }), signal);
   if (!res.ok) throw new Error(`TheAudioDB ${res.status}`);
   const hit = (audioDbSchema.parse(await res.json()).artists ?? []).find(
     (a) => normalizeLine(a.strArtist) === normalizeLine(artist),
@@ -93,7 +91,7 @@ export async function lastfmTags(
     api_key: apiKey,
     format: "json",
   });
-  const res = await http(`https://ws.audioscrobbler.com/2.0/?${p}`, signal);
+  const res = await http(sourceUrl("lastfm", "/", p), signal);
   if (!res.ok) throw new Error(`Last.fm ${res.status}`);
   const data = lastfmSchema.parse(await res.json());
   const tags = data.toptags?.tag;

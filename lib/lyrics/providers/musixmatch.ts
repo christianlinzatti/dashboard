@@ -3,8 +3,8 @@ import { isSameTrack } from "../match";
 import { parseLrc } from "../parse-lrc";
 import { cleanTitle } from "../text";
 import type { LyricsProvider } from "../types";
+import { sourceUrl } from "@/lib/setup/sources";
 
-const BASE = "https://apic-desktop.musixmatch.com/ws/1.1";
 const APP = "web-desktop-app-v1.0";
 const HEADERS = { Cookie: "AWSELB=0; AWSELBCORS=0" };
 
@@ -33,7 +33,7 @@ let token: { value: string; until: number } | null = null;
 export function musixmatchDesktop(fetchImpl: typeof fetch = fetch): LyricsProvider {
   const call = async (method: string, params: Record<string, string>, signal: AbortSignal) => {
     const qs = new URLSearchParams({ format: "json", app_id: APP, ...params });
-    const res = await fetchImpl(`${BASE}/${method}?${qs}`, { headers: HEADERS, signal });
+    const res = await fetchImpl(sourceUrl("musixmatch", method, qs), { headers: HEADERS, signal });
     if (!res.ok) throw new Error(`Musixmatch ${res.status}`);
     return envelope.parse(await res.json()).message;
   };

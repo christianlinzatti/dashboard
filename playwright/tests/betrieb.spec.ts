@@ -17,7 +17,19 @@ test.describe("Betrieb: Ausfälle sichtbar machen und überbrücken", () => {
     const body = await res.json();
     expect(body).toMatchObject({ ok: true, production: true, cache: { backend: "speicher", ok: true } });
     expect(body.warnings.join(" ")).toContain("Upstash");
-    expect(JSON.stringify(body)).not.toMatch(/token|https?:\/\//i);
+    // nur Namen fehlender Variablen, nie Werte: die Zugangsdaten des Testservers und Adressen dürfen nicht auftauchen
+    const text = JSON.stringify(body);
+    expect(text).not.toMatch(/https?:\/\//i);
+    for (const secret of ["e2e-client-secret", "e2e-session-secret-mindestens-32-zeichen-lang"])
+      expect(text).not.toContain(secret);
+    // Einrichtung je Funktion: Spotify ist eingerichtet, Redis fehlt (mit Abschnitt der Anleitung)
+    const setup = Object.fromEntries((body.setup as Array<{ id: string }>).map((f) => [f.id, f]));
+    expect(setup.spotify).toMatchObject({ state: "aktiv" });
+    expect(setup.cache).toMatchObject({
+      state: "fehlt",
+      missing: ["UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"],
+      docs: expect.stringMatching(/^#cache/),
+    });
   });
 
   test("als App installierbar: Manifest, Symbole und Service Worker werden ausgeliefert", async ({ request }) => {

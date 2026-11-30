@@ -2,6 +2,7 @@ import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Setlist } from "@/lib/song-context/schema";
 import type { ConcertProvider, RawEvent } from "./types";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 const same = (a: string, b: string) => normalizeLine(a) === normalizeLine(b);
@@ -58,7 +59,7 @@ export function ticketmaster(apiKey: string, http: Http = fetch): ConcertProvide
         // alle Sprachen/Märkte (Standard ist nur „en“ – österreichische und deutsche Termine fehlen dann teils)
         locale: "*",
       });
-      const res = await http(`https://app.ticketmaster.com/discovery/v2/events.json?${q}`, { signal });
+      const res = await http(sourceUrl("ticketmaster", "/events.json", q), { signal });
       if (!res.ok) throw new Error(`Ticketmaster ${res.status}`);
       const body = tmSchema.parse(await res.json());
       return (body._embedded?.events ?? []).flatMap((e): RawEvent[] => {
@@ -111,7 +112,7 @@ export function bandsintown(appId: string, http: Http = fetch): ConcertProvider 
     ticketPriority: 3,
     async events(artist, signal) {
       const res = await http(
-        `https://rest.bandsintown.com/artists/${encodeURIComponent(artist)}/events?${new URLSearchParams({ app_id: appId, date: "upcoming" })}`,
+        sourceUrl("bandsintown", `/artists/${encodeURIComponent(artist)}/events`, { app_id: appId, date: "upcoming" }),
         {
           signal,
         },
@@ -167,13 +168,10 @@ export async function lastSetlist(
   http: Http = fetch,
   signal?: AbortSignal,
 ): Promise<LastSetlist | null> {
-  const res = await http(
-    `https://api.setlist.fm/rest/1.0/search/setlists?${new URLSearchParams({ artistName: artist, p: "1" })}`,
-    {
-      headers: { "x-api-key": apiKey, Accept: "application/json" },
-      signal,
-    },
-  );
+  const res = await http(sourceUrl("setlistfm", "/search/setlists", { artistName: artist, p: "1" }), {
+    headers: { "x-api-key": apiKey, Accept: "application/json" },
+    signal,
+  });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`setlist.fm ${res.status}`);
   const sl = setlistSchema

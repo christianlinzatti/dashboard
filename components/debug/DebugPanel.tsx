@@ -13,6 +13,7 @@ import { THEMES } from "@/lib/stage/themes";
 import { sendDebugContext } from "@/lib/live/debug-upload";
 import { browserEnv, diagnose, type Finding, type Ops } from "@/lib/debug/diagnose";
 import { netHealth } from "@/lib/net/validated";
+import { featureHealth } from "@/lib/live/feature-health";
 import { useBridgeState } from "@/components/bridge/useBridge";
 import type { AiTraceInfo } from "@/lib/show/trace";
 import { AiTraceView, useAiTrace } from "./AiTraceView";
@@ -29,6 +30,7 @@ function opsInfo(): Ops {
     health: lastHealth,
     bridge: { state: b.state, attempt: b.attempt, retryAt: b.retryAt, everConnected: b.everConnected },
     sources: Object.fromEntries(Object.entries(netHealth.getState().sources).filter(([, v]) => v.error)),
+    features: featureHealth.snapshot(),
     serviceWorker: typeof navigator !== "undefined" && !!navigator.serviceWorker?.controller,
     at: Date.now(),
   };

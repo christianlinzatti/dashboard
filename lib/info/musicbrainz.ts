@@ -2,8 +2,7 @@ import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { FetchLike } from "./http";
 import { SourceBusyError } from "./http";
-
-const BASE = "https://musicbrainz.org/ws/2";
+import { sourceUrl } from "@/lib/setup/sources";
 
 const searchSchema = z.object({
   artists: z.array(
@@ -71,7 +70,7 @@ async function bySpotifyId(
   signal?: AbortSignal,
 ): Promise<string | null> {
   const q = new URLSearchParams({ resource: `https://open.spotify.com/artist/${spotifyId}`, inc: "artist-rels", fmt: "json" });
-  const res = await http(`${BASE}/url?${q}`, signal);
+  const res = await http(sourceUrl("musicbrainz", "/url", q), signal);
   if (res.status === 404) return null; // Link nicht in MusicBrainz eingetragen
   if (!res.ok) throw new Error(`MusicBrainz ${res.status}`);
   const body = await res.json();
@@ -94,13 +93,15 @@ export async function findArtist(
   let id = spotifyId && SPOTIFY_ID.test(spotifyId) ? await bySpotifyId(spotifyId, name, http, signal) : null;
   if (!id) {
     const q = new URLSearchParams({ query: `artist:"${name.replace(/"/g, "")}"`, fmt: "json", limit: "5" });
-    const s = searchSchema.parse(await getJson(http, `${BASE}/artist?${q}`, signal));
+    const s = searchSchema.parse(await getJson(http, sourceUrl("musicbrainz", "/artist", q), signal));
     const hit = s.artists.find((a) => a.score >= 90 && (same(a.name, name) || a.aliases?.some((al) => same(al.name, name))));
     if (!hit) return null;
     id = hit.id;
   }
 
-  const a = lookupSchema.parse(await getJson(http, `${BASE}/artist/${id}?inc=url-rels&fmt=json`, signal));
+  const a = lookupSchema.parse(
+    await getJson(http, sourceUrl("musicbrainz", `/artist/${id}`, { inc: "url-rels", fmt: "json" }), signal),
+  );
   const rel = (type: string) => a.relations.find((r) => r.type === type)?.url?.resource;
   const wikidata = rel("wikidata")?.match(/\/(Q\d+)$/)?.[1];
   const image = rel("image")?.match(/\/File:(.+)$/)?.[1];

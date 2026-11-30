@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { queueResponse, recentResponse, tracksOf } from "@/lib/remote/tracks";
 import { json, withSpotify } from "@/lib/server/spotify-route";
+import { api } from "@/lib/api/contracts";
+import { respond } from "@/lib/api/server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +16,7 @@ export async function GET() {
     if (q.status === 429 || r.status === 429) return json({ error: "Spotify-Limit erreicht" }, 429);
     const queue = q.ok ? queueResponse.safeParse(await q.json().catch(() => null)) : null;
     const recent = r.ok ? recentResponse.safeParse(await r.json().catch(() => null)) : null;
-    return json({
+    return respond(api.playerQueue, {
       queue: queue?.success ? tracksOf(queue.data.queue, 10) : [],
       recent: recent?.success
         ? tracksOf(

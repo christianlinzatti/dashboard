@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 const same = (a: string, b: string) => normalizeLine(a) === normalizeLine(b);
@@ -57,7 +58,7 @@ export async function geniusTrivia(
   signal?: AbortSignal,
 ): Promise<GeniusTrivia | null> {
   const headers = { Authorization: `Bearer ${token}` };
-  const s = await http(`https://api.genius.com/search?${new URLSearchParams({ q: `${q.title} ${q.artist}` })}`, {
+  const s = await http(sourceUrl("genius", "/search", { q: `${q.title} ${q.artist}` }), {
     headers,
     signal,
   });
@@ -69,7 +70,7 @@ export async function geniusTrivia(
         h.type === "song" && same(h.result.primary_artist.name, q.artist) && baseTitle(h.result.title) === baseTitle(q.title),
     );
   if (!hit) return null;
-  const r = await http(`https://api.genius.com/songs/${hit.result.id}?text_format=plain`, { headers, signal });
+  const r = await http(sourceUrl("genius", `/songs/${hit.result.id}`, { text_format: "plain" }), { headers, signal });
   if (!r.ok) throw new Error(`Genius ${r.status}`);
   const song = songSchema.parse(await r.json()).response.song;
   const own = q.artists ?? [q.artist];

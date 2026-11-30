@@ -4,8 +4,8 @@ import { isSameTrack } from "../match";
 import { parseLrc } from "../parse-lrc";
 import { cleanTitle } from "../text";
 import type { LyricsProvider } from "../types";
+import { sourceUrl } from "@/lib/setup/sources";
 
-const BASE = "https://music.163.com/api";
 const HEADERS = { Referer: "https://music.163.com", "User-Agent": "Mozilla/5.0 (X11; Linux x86_64)" };
 
 const searchSchema = z.object({
@@ -66,14 +66,16 @@ export function netease(fetchImpl: typeof fetch = fetch): LyricsProvider {
     priority: 30,
     async search(q, signal) {
       const s = new URLSearchParams({ s: `${cleanTitle(q.title)} ${q.artists[0] ?? ""}`, type: "1", limit: "8" });
-      const found = searchSchema.safeParse(await get(`${BASE}/search/get?${s}`, signal));
+      const found = searchSchema.safeParse(await get(sourceUrl("netease", "/search/get", s), signal));
       const songs = found.success ? (found.data.result?.songs ?? []) : [];
       const hit = songs.find((x) =>
         isSameTrack(q, { title: x.name, artists: x.artists.map((a) => a.name), durationMs: x.duration }),
       );
       if (!hit) return null;
 
-      const ly = lyricSchema.safeParse(await get(`${BASE}/song/lyric/v1?id=${hit.id}&lv=1&yv=1&tv=-1&kv=1`, signal));
+      const ly = lyricSchema.safeParse(
+        await get(sourceUrl("netease", "/song/lyric/v1", { id: hit.id, lv: 1, yv: 1, tv: -1, kv: 1 }), signal),
+      );
       if (!ly.success) return null;
       const yrc = ly.data.yrc?.lyric ? parseYrc(ly.data.yrc.lyric).filter((l) => !CREDIT.test(l.text)) : [];
       if (yrc.length >= 3) return { provider: "netease", sync: "word", lines: yrc, durationMs: hit.duration };

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Photo } from "@/lib/song-context/schema";
 import { shorten } from "./wikimedia";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 
@@ -101,10 +102,10 @@ export async function audioDbArtist(
   key = AUDIODB_TEST_KEY,
   signal?: AbortSignal,
 ): Promise<AudioDbArtist | null> {
-  const base = `https://www.theaudiodb.com/api/v1/json/${encodeURIComponent(key)}`;
+  const k = encodeURIComponent(key);
   const url = q.mbid
-    ? `${base}/artist-mb.php?i=${encodeURIComponent(q.mbid)}`
-    : `${base}/search.php?s=${encodeURIComponent(q.name)}`;
+    ? sourceUrl("theaudiodb", `/${k}/artist-mb.php`, { i: q.mbid })
+    : sourceUrl("theaudiodb", `/${k}/search.php`, { s: q.name });
   const res = await http(url, signal);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`TheAudioDB ${res.status}`);

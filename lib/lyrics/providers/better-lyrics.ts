@@ -2,8 +2,8 @@ import { z } from "zod";
 import { normalizeLine } from "../text";
 import { parseTtml } from "../parse-ttml";
 import type { LyricsProvider, ProviderResult, TrackQuery } from "../types";
+import { sourceUrl } from "@/lib/setup/sources";
 
-const BASE = "https://lyrics-api.boidu.dev/getLyrics";
 const responseSchema = z.union([
   z.object({ ttml: z.string().min(1) }),
   z.object({ error: z.string(), message: z.string().optional() }),
@@ -58,7 +58,10 @@ export function betterLyrics(opts: { apiKey?: string; fetch?: typeof fetch } = {
         ...(q.album ? { al: q.album } : {}),
         d: String(Math.round(q.durationMs / 1000)),
       });
-      const res = await f(`${BASE}?${params}`, { headers: opts.apiKey ? { "X-API-Key": opts.apiKey } : {}, signal });
+      const res = await f(sourceUrl("betterLyrics", "/getLyrics", params), {
+        headers: opts.apiKey ? { "X-API-Key": opts.apiKey } : {},
+        signal,
+      });
       if (res.status === 401 || res.status === 404) return null;
       if (!res.ok) throw new Error(`Better Lyrics ${res.status}`);
       const body = responseSchema.parse(await res.json());

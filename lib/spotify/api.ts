@@ -1,9 +1,7 @@
 import "server-only";
 import { serverEnv } from "@/lib/server/env";
 import type { Session } from "@/lib/server/session";
-
-const ACCOUNTS = "https://accounts.spotify.com";
-const API = "https://api.spotify.com/v1";
+import { sourceUrl } from "@/lib/setup/sources";
 
 /** Obergrenze je Spotify-Anfrage: hängt Spotify, scheitert die Anfrage, statt bis zum Plattform-Timeout zu hängen */
 export const SPOTIFY_TIMEOUT_MS = 10_000;
@@ -35,14 +33,14 @@ export function authorizeUrl(p: { state: string; challenge: string; redirectUri:
     code_challenge_method: "S256",
     code_challenge: p.challenge,
   });
-  return `${ACCOUNTS}/authorize?${q}`;
+  return sourceUrl("spotifyAccounts", "/authorize", q);
 }
 
 type TokenResponse = { access_token: string; expires_in: number; refresh_token?: string; scope: string };
 
 async function tokenRequest(body: Record<string, string>): Promise<TokenResponse> {
   const { clientId, clientSecret } = serverEnv();
-  const res = await fetch(`${ACCOUNTS}/api/token`, {
+  const res = await fetch(sourceUrl("spotifyAccounts", "/api/token"), {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
@@ -121,7 +119,7 @@ export async function spotifyFetch(
     refreshed = true;
   }
   const call = (token: string) =>
-    doFetch(`${API}${path}`, {
+    doFetch(sourceUrl("spotifyApi", path), {
       ...init,
       headers: { ...init.headers, Authorization: `Bearer ${token}` },
       cache: "no-store",

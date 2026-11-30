@@ -207,7 +207,21 @@ Die Demo-Songs haben frei erfundene Texte.
   (alles reine Funktionen, mit synthetischen Signalen getestet); `mic.ts` verbindet Web Audio damit.
 - **Lyrics** (`lib/lyrics/`): Provider-Interface, parallele Abfrage mit Timeout und Circuit-Breaker,
   Ranking (eigene > Wort-Sync > Zeilen-Sync > Text), Parser, Abschnitts-Erkennung, Cache. Route `/api/lyrics`.
-- **Oberfläche** (`components/`): HUD, Lyrics (Karaoke-Fill), 3D-Bühne (React Three Fiber), Debug-Panel.
+- **Oberfläche** (`components/`): `Dashboard.tsx` setzt sich nur noch aus Containern zusammen – Laufzeit
+  (`useKioskRuntime`), Datenquellen (`useLiveData`, Demos `useDemoSong`), Bühne (`StageArea`), Oberfläche
+  (`HudArea`) und System (`SystemLayer`) in `components/dashboard/`. Jeder Bereich (Bühne, Lyrics, Infokarte,
+  Konzerte, Steuerleiste …) hat eine eigene Fehler- und Leistungsgrenze (`Feature`): Ein Fehler legt nur diesen Bereich
+  still und wird mit dem nächsten Song neu versucht; abgestürzte und langsame Bereiche zeigt die Kurzdiagnose.
+- **Quellen-Lader** (`lib/song-context/source-loader.ts`): Lyrics, Infos, Regie, Persönliches und Tempo sind Quellen
+  eines gemeinsamen Laders mit einheitlichen Zuständen (`loading` → `ok` | `missing` | `error` mit „neuer Versuch in …“),
+  Abbruch beim Songwechsel und verworfenen veralteten Antworten.
+- **API-Verträge** (`lib/api/contracts.ts`): Eingabe und Antwort jeder Daten-Route als Zod-Schema, gemeinsam für
+  Server (`readQuery`, `respond` – zur Übersetzungszeit typisiert, außerhalb der Produktion auch zur Laufzeit geprüft)
+  und Browser (`apiUrl`, `callApi` – prüft jede Antwort).
+- **Register** (`lib/setup/registry.ts`): alle Umgebungsvariablen, Funktionen und externen Dienste. Provider bauen
+  ihre Adressen über `sourceUrl()`; `.env.example`, die Tabelle unter [Konfiguration](#konfiguration) und die
+  Einrichtungs-Diagnose (`/api/health`, Debug-Panel) entstehen daraus. Tests stellen sicher, dass jede gelesene
+  Variable im Register steht, keine API-Adresse verstreut im Code liegt und die Doku aktuell ist.
 
 ## Qualitätssicherung (GitHub Actions)
 
@@ -262,6 +276,83 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
 - **Als App:** Die Fernbedienung hat ein eigenes Manifest (`/fernbedienung.webmanifest`, Hochformat) – auf Android
   „Fernbedienung installieren“, auf dem iPhone „Teilen → Zum Home-Bildschirm“. Auch für Gäste: Der Link bleibt in der
   App gespeichert.
+
+## Konfiguration
+
+Alle Umgebungsvariablen, Funktionen und externen Dienste stehen in einem Register (`lib/setup/registry.ts`). Daraus
+entstehen diese Tabelle und `.env.example` (`npm run docs:setup`, ein Test hält beide aktuell) – und die
+**Einrichtungs-Diagnose** zur Laufzeit: `/api/health` meldet je Funktion „aktiv“, „fehlt“ oder „aus“ mit den fehlenden
+Variablen (nur Namen, nie Werte), und die Kurzdiagnose im Debug-Panel (`?debug=1`) bzw. unter `/debug` verlinkt den
+passenden Abschnitt dieser Anleitung. 🔒 = geheim (nie im Browser, nie in Protokollen).
+
+<!-- setup:begin (erzeugt aus lib/setup/registry.ts – npm run docs:setup) -->
+| Funktion | Variable | Art | Wirkung |
+|---|---|---|---|
+| [Spotify-Anmeldung](#spotify-einrichten) | `SPOTIFY_CLIENT_ID` | Pflicht | Client-ID der Spotify-Developer-App |
+| [Spotify-Anmeldung](#spotify-einrichten) | `SPOTIFY_CLIENT_SECRET` | Pflicht 🔒 | Client-Secret der Spotify-Developer-App |
+| [Spotify-Anmeldung](#spotify-einrichten) | `SESSION_SECRET` | Pflicht 🔒 | Zufälliger Schlüssel (mind. 32 Zeichen) zum Verschlüsseln von Session-Cookie und Gäste-Links |
+| [Spotify-Anmeldung](#spotify-einrichten) | `SPOTIFY_REDIRECT_URI` | optional | feste Callback-URL (Standard: <aktuelle Domain>/api/auth/callback) |
+| [Spotify-Anmeldung](#spotify-einrichten) | `ALLOWED_SPOTIFY_USERS` | empfohlen | Kommagetrennte Spotify-User-IDs, die das Dashboard nutzen dürfen (leer = alle) |
+| [Server-Cache (Upstash Redis)](#cache-upstash-redis--in-produktion-pflicht) | `UPSTASH_REDIS_REST_URL` | empfohlen | Upstash Redis REST-Adresse (oder KV_REST_API_URL vom Vercel-Marketplace) |
+| [Server-Cache (Upstash Redis)](#cache-upstash-redis--in-produktion-pflicht) | `UPSTASH_REDIS_REST_TOKEN` | empfohlen 🔒 | Upstash Redis REST-Token (oder KV_REST_API_TOKEN) |
+| [Server-Cache (Upstash Redis)](#cache-upstash-redis--in-produktion-pflicht) | `KV_REST_API_URL` | optional | vom Vercel-Marketplace gesetzt – gleichwertig zu UPSTASH_REDIS_REST_URL |
+| [Server-Cache (Upstash Redis)](#cache-upstash-redis--in-produktion-pflicht) | `KV_REST_API_TOKEN` | optional 🔒 | vom Vercel-Marketplace gesetzt – gleichwertig zu UPSTASH_REDIS_REST_TOKEN |
+| [Lyrics](#schnellstart) | `LYRICS_PROVIDERS` | Schalter | Lyrics-Quellen (Reihenfolge egal, Ranking: Wort-Sync vor Zeilen-Sync); nicht eingerichtete werden übersprungen |
+| [Lyrics](#schnellstart) | `BETTER_LYRICS_API_KEY` | optional 🔒 | Better Lyrics (lyrics-api.boidu.dev) – ohne Key nur bereits gecachte Songs |
+| [Spotify Canvas und Color-Lyrics](#spotify-einrichten) | `SPOTIFY_SP_DC` | optional 🔒 | sp_dc-Cookie aus open.spotify.com – schaltet Spotify Color-Lyrics und Canvas frei |
+| [Spotify Canvas und Color-Lyrics](#spotify-einrichten) | `SPOTIFY_TOTP_SECRET` | optional 🔒 | TOTP-Secret (Zahlenfolge als JSON-Array) – ändert Spotify regelmäßig |
+| [Spotify Canvas und Color-Lyrics](#spotify-einrichten) | `SPOTIFY_TOTP_VERSION` | optional | Version des TOTP-Secrets |
+| [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `INFO_CONTACT` | empfohlen | Kontakt (z. B. E-Mail) im User-Agent für MusicBrainz/Wikimedia – weniger Drosselung |
+| [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `THEAUDIODB_API_KEY` | optional 🔒 | TheAudioDB: leer = öffentlicher Test-Key; eigener Key für mehr Anfragen; 0 = aus |
+| [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `GENIUS_ACCESS_TOKEN` | optional 🔒 | Genius Client Access Token – Trivia: Produzenten, Songwriter, Samples |
+| [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `FLICKR_API_KEY` | optional 🔒 | Flickr: Konzertfotos (neue Keys nur für Pro-Konten) |
+| [Last.fm (zuletzt gehört, Hörzahlen)](#schnellstart) | `LASTFM_API_KEY` | optional 🔒 | Last.fm API-Key (zuletzt gehört, Hörzahlen, ähnliche Künstler) |
+| [Last.fm (zuletzt gehört, Hörzahlen)](#schnellstart) | `LASTFM_USER` | optional | Last.fm-Benutzername |
+| [Konzerte](#schnellstart) | `OETICKET` | Schalter | oeticket als Konzertquelle (ohne Key); 0 = aus |
+| [Konzerte](#schnellstart) | `EVENTIM_DE` | Schalter | Eventim Deutschland über die Pi-Bridge (ohne Key); 0 = aus |
+| [Konzerte](#schnellstart) | `TICKETMASTER_API_KEY` | optional 🔒 | Ticketmaster Discovery API |
+| [Konzerte](#schnellstart) | `BANDSINTOWN_APP_ID` | optional 🔒 | Bandsintown (App-IDs nur für Künstler und Partner – sonst leer lassen) |
+| [Konzerte](#schnellstart) | `SETLISTFM_API_KEY` | optional 🔒 | setlist.fm: „Zuletzt live … dieser Song war dabei“ |
+| [Konzerte](#schnellstart) | `HOME_LOCATION` | Schalter | Heimatort für „Konzerte in deiner Nähe“ (in /einstellungen je Konto änderbar) |
+| [Konzerte](#schnellstart) | `HOME_LAT` | Schalter | Breitengrad des Heimatorts |
+| [Konzerte](#schnellstart) | `HOME_LON` | Schalter | Längengrad des Heimatorts |
+| [Konzerte](#schnellstart) | `CONCERT_RADIUS_KM` | Schalter | Umkreis in km |
+| [Konzerte](#schnellstart) | `CONCERT_GEOCODING` | Schalter | Orte ohne Koordinaten über OpenStreetMap verorten; 0 = aus |
+| [KI-Regie](#schnellstart) | `ANTHROPIC_API_KEY` | optional 🔒 | Claude schreibt je Song eine Regieanweisung (console.anthropic.com → API Keys) |
+| [KI-Regie](#schnellstart) | `OPENAI_API_KEY` | optional 🔒 | alternativ OpenAI (genutzt, wenn kein ANTHROPIC_API_KEY gesetzt ist) |
+| [KI-Regie](#schnellstart) | `SHOW_AI_PROVIDER` | optional | Anbieter fest wählen, wenn beide Schlüssel gesetzt sind: anthropic \| openai |
+| [KI-Regie](#schnellstart) | `SHOW_AI_MODEL` | optional | Modell für die Regie (leer = Standard des Anbieters) |
+| [Alexa-Skill](#schnellstart) | `ALEXA_SKILL_ID` | optional | Skill-ID des Alexa-Skills (alexa/README.md) |
+| [Alexa-Skill](#schnellstart) | `ALEXA_SPOTIFY_USER` | optional | Spotify-User für Alexa (Standard: erster Eintrag in ALLOWED_SPOTIFY_USERS) |
+| [Pi-Bridge (Lampen, Bildschirm, Eventim)](#raspberry-pi-kiosk) | `NEXT_PUBLIC_BRIDGE_URL` | optional | Adresse der Pi-Bridge (Standard ws://127.0.0.1:8787) |
+
+Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
+
+| Dienst | Funktion | Adresse | Schlüssel |
+|---|---|---|---|
+| Spotify Web API | Spotify-Anmeldung | `https://api.spotify.com/v1` | – |
+| Spotify Accounts | Spotify-Anmeldung | `https://accounts.spotify.com` | – |
+| Spotify Web-Player | Spotify Canvas und Color-Lyrics | `https://open.spotify.com` | `SPOTIFY_SP_DC` |
+| Spotify spclient | Spotify Canvas und Color-Lyrics | `https://spclient.wg.spotify.com` | `SPOTIFY_SP_DC` |
+| LRCLIB | Lyrics | `https://lrclib.net/api` | – |
+| Better Lyrics | Lyrics | `https://lyrics-api.boidu.dev` | – |
+| Musixmatch Desktop | Lyrics | `https://apic-desktop.musixmatch.com/ws/1.1` | – |
+| NetEase | Lyrics | `https://music.163.com/api` | – |
+| MusicBrainz | Band-Infos und Fotos | `https://musicbrainz.org/ws/2` | – |
+| Wikidata | Band-Infos und Fotos | `https://www.wikidata.org` | – |
+| Wikipedia (de) | Band-Infos und Fotos | `https://de.wikipedia.org` | – |
+| Wikipedia (en) | Band-Infos und Fotos | `https://en.wikipedia.org` | – |
+| Wikimedia Commons | Band-Infos und Fotos | `https://commons.wikimedia.org` | – |
+| TheAudioDB | Band-Infos und Fotos | `https://www.theaudiodb.com/api/v1/json` | – |
+| Genius | Band-Infos und Fotos | `https://api.genius.com` | `GENIUS_ACCESS_TOKEN` |
+| Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
+| Last.fm | Last.fm (zuletzt gehört, Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
+| Deezer | Tempo-Startwert (Deezer) | `https://api.deezer.com` | – |
+| Ticketmaster | Konzerte | `https://app.ticketmaster.com/discovery/v2` | `TICKETMASTER_API_KEY` |
+| Bandsintown | Konzerte | `https://rest.bandsintown.com` | `BANDSINTOWN_APP_ID` |
+| setlist.fm | Konzerte | `https://api.setlist.fm/rest/1.0` | `SETLISTFM_API_KEY` |
+| OpenStreetMap Nominatim | Konzerte | `https://nominatim.openstreetmap.org` | – |
+<!-- setup:end -->
 
 ## Betrieb und Ausfallsicherheit
 

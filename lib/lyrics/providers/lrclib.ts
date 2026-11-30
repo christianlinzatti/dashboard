@@ -2,8 +2,8 @@ import { z } from "zod";
 import { parseLrc } from "../parse-lrc";
 import { cleanTitle } from "../text";
 import type { LyricsProvider, ProviderResult, TrackQuery } from "../types";
+import { sourceUrl } from "@/lib/setup/sources";
 
-const BASE = "https://lrclib.net/api";
 // Neutraler Client-Name, keine persönlichen Daten (LRCLIB bittet um einen User-Agent)
 const UA = "SonicStage/0.3 (privates Lyrics-Dashboard)";
 
@@ -39,7 +39,7 @@ export function fromRecord(rec: LrclibRecord, q: TrackQuery): ProviderResult | n
 /** LRCLIB: freie, offene Lyrics-Datenbank (meist Zeilen-Sync, teils Enhanced-LRC). */
 export function lrclib(fetchImpl: typeof fetch = fetch): LyricsProvider {
   const get = async (path: string, params: Record<string, string>, signal: AbortSignal) => {
-    const res = await fetchImpl(`${BASE}${path}?${new URLSearchParams(params)}`, {
+    const res = await fetchImpl(sourceUrl("lrclib", path, new URLSearchParams(params)), {
       headers: { "User-Agent": UA, "Lrclib-Client": UA },
       signal,
     });

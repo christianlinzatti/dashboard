@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { sourceUrl } from "@/lib/setup/sources";
 
 /**
  * Last.fm (API-Key + Benutzername, nur Lesezugriff). Formate nach der offiziellen Doku;
  * Zahlen kommen als Strings, Fehler als {"error": <Code>, "message": "..."}.
  */
-const BASE = "https://ws.audioscrobbler.com/2.0/";
 type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 
 /** Last.fm liefert für Titel ohne Cover einen grauen Stern (immer dieselbe Datei) – dann lieber gar kein Bild */
@@ -81,7 +81,7 @@ export const MIN_SIMILAR_MATCH = 0.15;
 export function createLastfm(cfg: { apiKey: string; user: string }, http: Http) {
   const call = async (params: Record<string, string>, signal?: AbortSignal) => {
     const q = new URLSearchParams({ ...params, api_key: cfg.apiKey, format: "json" });
-    const res = await http(`${BASE}?${q}`, signal);
+    const res = await http(sourceUrl("lastfm", "/", q), signal);
     const body = (await res.json().catch(() => ({}))) as { error?: number; message?: string };
     if (typeof body.error === "number") throw new LastfmError(body.error, body.message ?? "Last.fm-Fehler");
     if (!res.ok) throw new LastfmError(res.status, `Last.fm ${res.status}`);

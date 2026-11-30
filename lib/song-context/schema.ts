@@ -11,7 +11,7 @@ import { memorySchema } from "@/lib/song-memory/memory";
 
 export const SCHEMA_VERSION = 1 as const;
 
-export const sourceNames = ["spotify", "lyrics", "music", "info", "palette", "user", "concerts", "show"] as const;
+export const sourceNames = ["spotify", "lyrics", "music", "info", "palette", "user", "concerts", "show", "tempo"] as const;
 export type SourceName = (typeof sourceNames)[number];
 
 export const sourceStatusSchema = z.object({

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { wikipediaSummary, type WikiSummary } from "./wikimedia";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 
@@ -43,7 +44,7 @@ export async function songArticle(
       format: "json",
       origin: "*",
     });
-    const res = await http(`https://${lang}.wikipedia.org/w/api.php?${q}`, signal);
+    const res = await http(sourceUrl(lang === "de" ? "wikipediaDe" : "wikipediaEn", "/w/api.php", q), signal);
     if (!res.ok) throw new Error(`Wikipedia-Suche ${res.status}`);
     const hits = searchSchema.parse(await res.json()).query?.search ?? [];
     for (const h of hits.filter((x) => plain(x.title) === title).slice(0, 2)) {
