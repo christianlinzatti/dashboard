@@ -9,6 +9,7 @@ import {
   WEB_TOKEN_COOLDOWN_MS,
 } from "@/lib/spotify/web-token";
 import type { LyricsProvider } from "../types";
+import { sourceUrl } from "@/lib/setup/sources";
 
 /**
  * Spotify Color-Lyrics (inoffiziell): Web-Player-Token über das sp_dc-Cookie (lib/spotify/web-token.ts). Bricht
@@ -56,7 +57,11 @@ export function spotifyColor(
       if (!q.spotifyId || q.spotifyId.startsWith("local:")) return null;
       const lyricsFor = (token: string) =>
         fetchImpl(
-          `https://spclient.wg.spotify.com/color-lyrics/v2/track/${encodeURIComponent(q.spotifyId!)}?format=json&vocalRemoval=false&market=from_token`,
+          sourceUrl("spotifyClient", `/color-lyrics/v2/track/${encodeURIComponent(q.spotifyId!)}`, {
+            format: "json",
+            vocalRemoval: false,
+            market: "from_token",
+          }),
           { headers: { Authorization: `Bearer ${token}`, "app-platform": "WebPlayer", "User-Agent": UA }, signal },
         );
 

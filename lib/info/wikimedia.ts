@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 
@@ -18,7 +19,7 @@ const entitySchema = z.object({
 export type WikidataInfo = { dewiki?: string; enwiki?: string; image?: string };
 
 export async function wikidataEntity(qid: string, http: Http, signal?: AbortSignal): Promise<WikidataInfo> {
-  const res = await http(`https://www.wikidata.org/wiki/Special:EntityData/${encodeURIComponent(qid)}.json`, signal);
+  const res = await http(sourceUrl("wikidata", `/wiki/Special:EntityData/${encodeURIComponent(qid)}.json`), signal);
   if (!res.ok) throw new Error(`Wikidata ${res.status}`);
   const e = Object.values(entitySchema.parse(await res.json()).entities)[0];
   const image = e?.claims.P18?.[0]?.mainsnak.datavalue?.value;
@@ -54,7 +55,10 @@ export async function wikipediaSummary(
   signal?: AbortSignal,
 ): Promise<WikiSummary | null> {
   const res = await http(
-    `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`,
+    sourceUrl(
+      lang === "de" ? "wikipediaDe" : "wikipediaEn",
+      `/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, "_"))}`,
+    ),
     signal,
   );
   if (res.status === 404) return null;
@@ -110,7 +114,7 @@ export async function commonsImage(file: string, http: Http, signal?: AbortSigna
     iiextmetadatafilter: "Artist|LicenseShortName|Credit",
     titles: `File:${file}`,
   });
-  const res = await http(`https://commons.wikimedia.org/w/api.php?${q}`, signal);
+  const res = await http(sourceUrl("commons", "/w/api.php", q), signal);
   if (!res.ok) throw new Error(`Commons ${res.status}`);
   const ii = imageInfoSchema.parse(await res.json()).query.pages[0]?.imageinfo?.[0];
   if (!ii) return null;

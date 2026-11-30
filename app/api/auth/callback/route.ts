@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SPOTIFY_TIMEOUT_MS, exchangeCode } from "@/lib/spotify/api";
 import { serverEnv } from "@/lib/server/env";
 import { takeOAuthState, writeSession } from "@/lib/server/session";
+import { sourceUrl } from "@/lib/setup/sources";
 
 function back(req: NextRequest, error?: string) {
   const url = new URL("/", req.nextUrl.origin);
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const t = await exchangeCode(code, saved.verifier, saved.redirectUri);
-    const me = await fetch("https://api.spotify.com/v1/me", {
+    const me = await fetch(sourceUrl("spotifyApi", "/me"), {
       headers: { Authorization: `Bearer ${t.access_token}` },
       cache: "no-store",
       signal: AbortSignal.timeout(SPOTIFY_TIMEOUT_MS),

@@ -3,6 +3,7 @@ import { CACHE_TTL } from "@/lib/cache-policy";
 import type { Cache } from "@/lib/lyrics/cache";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { RawEvent } from "./types";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 const resultSchema = z.array(
@@ -12,7 +13,7 @@ const resultSchema = z.array(
 /** Frei eingegebener Ort (z. B. „Linz“, „Graz, Steiermark“) für die Heimat-Einstellung. */
 export async function geocodePlace(query: string, http: Http, signal?: AbortSignal) {
   const q = new URLSearchParams({ q: query, format: "jsonv2", limit: "1", "accept-language": "de" });
-  const res = await http(`https://nominatim.openstreetmap.org/search?${q}`, signal);
+  const res = await http(sourceUrl("nominatim", "/search", q), signal);
   if (!res.ok) throw new Error(`Nominatim ${res.status}`);
   const [hit] = resultSchema.parse(await res.json());
   if (!hit || !Number.isFinite(hit.lat) || !Number.isFinite(hit.lon)) return null;
@@ -27,7 +28,7 @@ export async function geocodeCity(city: string, country: string | undefined, htt
   const q = new URLSearchParams({ city, format: "jsonv2", limit: "1", "accept-language": "de" });
   if (country && /^[A-Za-z]{2}$/.test(country)) q.set("countrycodes", country.toLowerCase());
   else if (country) q.set("country", country);
-  const res = await http(`https://nominatim.openstreetmap.org/search?${q}`, signal);
+  const res = await http(sourceUrl("nominatim", "/search", q), signal);
   if (!res.ok) throw new Error(`Nominatim ${res.status}`);
   const [hit] = resultSchema.parse(await res.json());
   return hit && Number.isFinite(hit.lat) && Number.isFinite(hit.lon) ? { lat: hit.lat, lon: hit.lon } : null;

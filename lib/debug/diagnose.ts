@@ -101,10 +101,26 @@ export type Ops = {
     production?: boolean;
     cache?: { backend?: string; ok?: boolean; latencyMs?: number; error?: string };
     warnings?: string[];
+    /** Einrichtung je Funktion (aus dem Register, siehe lib/setup/registry.ts) */
+    setup?: Array<{
+      id?: string;
+      label?: string;
+      state?: string;
+      essential?: boolean;
+      missing?: string[];
+      extras?: { set?: string[]; recommended?: string[] };
+      without?: string;
+      docs?: string;
+    }>;
   } | null;
   bridge?: { state?: string; attempt?: number; retryAt?: number | null; everConnected?: boolean };
   /** Quellen mit Fehler (netHealth) */
   sources?: Record<string, { error?: { kind?: string; detail?: string; at?: number } | null; failures?: number }>;
+  /** Bereiche der Oberfläche: abgefangene Fehler und Renderzeiten (components/dashboard/Feature.tsx) */
+  features?: Record<
+    string,
+    { renders?: number; maxMs?: number; slow?: number; errors?: number; lastError?: { message?: string; at?: number } }
+  >;
   /** Service Worker aktiv (Offline-Speicher für Seiten und Songdaten) */
   serviceWorker?: boolean;
   /** Uhrzeit beim Sammeln (für „vor 12 s“) */
@@ -123,6 +139,61 @@ const SOURCE_LABEL: Record<string, string> = {
   "spotify-zuletzt": "Zuletzt gehört",
   health: "Betriebsstatus",
 };
+
+/**
+ * Einrichtung (gleiche Quelle wie .env.example und die Anleitung): fehlende Pflicht-Funktionen als Fehler, nicht
+ * eingerichtete Erweiterungen als Hinweis mit dem Abschnitt der Anleitung, alles Laufende in einer Zeile.
+ */
+export function setupFindings(setup: NonNullable<NonNullable<Ops["health"]>["setup"]>, production: boolean): Finding[] {
+  const out: Finding[] = [];
+  const doc = (f: { docs?: string }) => (f.docs ? `Anleitung: README ${f.docs}` : undefined);
+  for (const f of setup) {
+    // der Server-Cache hat seine eigene Zeile (mit Erreichbarkeit)
+    if (f.id === "cache") continue;
+    if (f.state === "fehlt")
+      out.push({
+        label: `Einrichtung: ${f.label ?? f.id}`,
+        value: `${(f.missing ?? []).join(", ")} fehlt – ${f.without ?? "nicht verfügbar"}`,
+        level: f.essential ? "fehler" : "info",
+        hint: doc(f),
+      });
+    else if (f.state === "aus")
+      out.push({ label: `Einrichtung: ${f.label ?? f.id}`, value: "abgeschaltet", level: "info", hint: doc(f) });
+    else if (production && f.extras?.recommended?.length)
+      out.push({
+        label: `Einrichtung: ${f.label ?? f.id}`,
+        value: `läuft – empfohlen: ${f.extras.recommended.join(", ")}`,
+        level: "info",
+        hint: doc(f),
+      });
+  }
+  const active = setup.filter((f) => f.state === "aktiv").map((f) => f.label ?? f.id);
+  if (active.length) out.push({ label: "Eingerichtet", value: active.join(" · "), level: "ok" });
+  return out;
+}
+
+/** so lange (ms) darf ein einzelnes Rendern eines Bereichs höchstens dauern, bevor es auffällt */
+export const SLOW_FEATURE_MS = 50;
+
+/** Bereiche: abgestürzte (Fehlergrenze hat gegriffen) und auffällig langsame */
+export function featureFindings(features: NonNullable<Ops["features"]>): Finding[] {
+  const out: Finding[] = [];
+  for (const [name, f] of Object.entries(features)) {
+    if (f.errors)
+      out.push({
+        label: `Bereich ${name}`,
+        value: `${f.errors}× abgestürzt${f.lastError?.message ? ` (${f.lastError.message})` : ""} – ausgeblendet, mit dem nächsten Song neu versucht; alles andere läuft weiter`,
+        level: "fehler",
+      });
+    else if ((f.maxMs ?? 0) > SLOW_FEATURE_MS)
+      out.push({
+        label: `Bereich ${name}`,
+        value: `langsam: bis ${f.maxMs} ms je Rendern (${f.slow ?? 0}× über einem Bild, ${f.renders ?? 0} gesamt)`,
+        level: "warnung",
+      });
+  }
+  return out;
+}
 
 /** Betrieb zuerst: Netz, Server, Server-Cache (Redis), Bridge, gescheiterte und kaputte Antworten */
 export function opsFindings(o: Ops): Finding[] {
@@ -151,6 +222,7 @@ export function opsFindings(o: Ops): Finding[] {
         level: h.production ? "fehler" : "info",
       });
   }
+  out.push(...setupFindings(h?.setup ?? [], !!h?.production));
   const b = o.bridge;
   if (b?.everConnected && b.state !== "verbunden") {
     const wait = b.retryAt && o.at ? Math.max(0, Math.ceil((b.retryAt - o.at) / 1000)) : null;
@@ -169,6 +241,7 @@ export function opsFindings(o: Ops): Finding[] {
       level: s.error.kind === "ungueltig" ? "fehler" : "warnung",
     });
   }
+  out.push(...featureFindings(o.features ?? {}));
   if (o.sources?.server?.error)
     out.push({ label: "Server", value: `nicht erreichbar (${o.sources.server.error.detail ?? "Netzfehler"})`, level: "fehler" });
   return out;

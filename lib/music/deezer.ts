@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -19,7 +20,7 @@ export async function deezerBpm(
   signal?: AbortSignal,
 ): Promise<number | null> {
   if (!/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc)) return null;
-  const res = await http(`https://api.deezer.com/track/isrc:${isrc}`, { signal });
+  const res = await http(sourceUrl("deezer", `/track/isrc:${isrc}`), { signal });
   if (!res.ok) throw new Error(`Deezer ${res.status}`);
   const body = trackSchema.parse(await res.json());
   if ("error" in body) {

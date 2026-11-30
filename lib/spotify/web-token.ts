@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
 import type { ProviderStatus } from "@/lib/lyrics/types";
+import { sourceUrl } from "@/lib/setup/sources";
 
 /**
  * Web-Player-Token über das sp_dc-Cookie (inoffiziell). Spotify verlangt dafür ein TOTP, dessen Geheimnis es
@@ -106,7 +107,7 @@ export function createWebToken(cfg: WebTokenConfig, fetchImpl: typeof fetch = fe
     } catch {
       throw new AuthCircuitError("SPOTIFY_TOTP_SECRET ist kein gültiges Secret");
     }
-    const st = await fetchImpl("https://open.spotify.com/api/server-time", { headers: { "User-Agent": UA }, signal });
+    const st = await fetchImpl(sourceUrl("spotifyWeb", "/api/server-time"), { headers: { "User-Agent": UA }, signal });
     if (st.status === 429) throw new AuthCircuitError("Spotify drosselt (server-time 429)", retryAfterMs(st, now()));
     if (!st.ok) throw new Error(`Spotify server-time ${st.status}`);
     const rawTime = z.object({ serverTime: z.number() }).parse(await st.json()).serverTime;
@@ -120,7 +121,7 @@ export function createWebToken(cfg: WebTokenConfig, fetchImpl: typeof fetch = fe
       totpServer: code,
       totpVer: cfg.totpVersion ?? "1",
     });
-    const res = await fetchImpl(`https://open.spotify.com/api/token?${qs}`, {
+    const res = await fetchImpl(sourceUrl("spotifyWeb", "/api/token", qs), {
       headers: { Cookie: `sp_dc=${cfg.spDc}`, "User-Agent": UA },
       signal,
     });

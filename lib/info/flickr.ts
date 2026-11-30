@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Photo } from "@/lib/song-context/schema";
+import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 
@@ -72,7 +73,7 @@ export async function flickrPhotos(
     format: "json",
     nojsoncallback: "1",
   });
-  const res = await http(`https://api.flickr.com/services/rest/?${q}`, signal);
+  const res = await http(sourceUrl("flickr", "/", q), signal);
   if (!res.ok) throw new Error(`Flickr ${res.status}`);
   const body = schema.parse(await res.json());
   if (body.stat === "fail") throw new Error(`Flickr ${body.code}: ${body.message}`);

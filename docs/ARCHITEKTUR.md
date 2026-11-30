@@ -425,3 +425,21 @@ Nebel, Lichtkegel, Spiegelung auf hochauflösenden Notebook-Bildschirmen) und vo
   Kontextverlust; ein Fehler gilt bis zum nächsten Song, `ErrorBoundary resetKey`). Deshalb gibt jede Komponente frei,
   was sie anlegt: Wandfotos/Logos (`useReleaseTexture`, auch aus dem Lade-Cache), Knochen-Texturen geklonter Skelette,
   Nebel-Textur. Gemessen über 8 Songwechsel: Texturen konstant (35–38), ein Renderer, keine Fehler.
+
+
+## Entkopplung (Stand 2026-11-30)
+
+Die Idee des Song-Kontexts bleibt der Kern. Darum herum sind die großen Einzelmodule in klar benannte Teile zerlegt:
+
+| Baustein | Ort | Aufgabe |
+|---|---|---|
+| Container | `components/dashboard/` | `useKioskRuntime` (Frame-Schleife, Einstellungen, Telemetrie, Abendbogen), `useLiveData` (alle Quellen im Live-Betrieb), `useDemoSong`, `StageArea`, `HudArea`, `SystemLayer`; `Dashboard.tsx` setzt sie nur zusammen |
+| Fehler- und Leistungsgrenzen | `components/dashboard/Feature.tsx`, `lib/live/feature-health.ts` | je Bereich eine Fehlergrenze (Neuversuch mit dem nächsten Song) und Renderzeit-Messung über `<Profiler>` (Entwicklung, Tests, Profiling-Build); Kurzdiagnose „Bereich …“ |
+| Quellen-Lader | `lib/song-context/source-loader.ts` | eine Quelle beschreibt `needed`, `ready`/`trigger`, `load`, `apply`, `retryDelays`; der Lader setzt die Zustände einheitlich, verwirft veraltete Antworten |
+| API-Verträge | `lib/api/contracts.ts`, `lib/api/client.ts`, `lib/api/server.ts` | Query/Body/Antwort je Route in Zod; Server liest mit `readQuery`/`readBody`, antwortet mit `respond` (typgeprüft); Browser baut mit `apiUrl` und prüft mit `callApi` |
+| Register | `lib/setup/registry.ts`, `lib/setup/sources.ts` | Umgebungsvariablen (Art, Geheimnis, Beschreibung), Funktionen (Voraussetzungen, Doku-Anker), externe Dienste (Basisadresse, Zeitlimit); `sourceUrl()` für alle Provider |
+| Einrichtungs-Diagnose | `/api/health`, `setupFindings()` | je Funktion „aktiv / fehlt / aus“ mit fehlenden Variablen (nur Namen) und Abschnitt der Anleitung |
+| Doku aus dem Register | `npm run docs:setup` | erzeugt `.env.example` und die Konfigurationstabelle der README; `tests/unit/architecture.test.ts` prüft Gleichstand, Vollständigkeit der Variablen und dass keine API-Adresse verstreut liegt |
+
+Bewusste Ausnahme: `lib/concerts/shared/` (Eventim) ist auch Teil der eigenständig laufenden Pi-Bridge und bleibt
+deshalb ohne Abhängigkeit zum Register.

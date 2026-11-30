@@ -5,10 +5,9 @@ import type { ShowBrief, Mood } from "@/lib/show/brief";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { settings } from "@/lib/settings";
 import { songContext } from "@/lib/song-context/store";
-import { fetchValidated } from "@/lib/net/validated";
-import { showResponseSchema } from "@/lib/net/responses";
-
-const SEP = "\u001f";
+import { api, LIST_SEP as SEP, type QueryOf } from "@/lib/api/contracts";
+import { apiUrl, callApi } from "@/lib/api/client";
+import { startSourceLoader, type SourceDef } from "@/lib/song-context/source-loader";
 /** Auf die Lyrics warten (die Regie liest Aufbau und Text aus dem Cache) – aber nicht ewig */
 const LYRICS_WAIT_MS = 6000;
 /** Danach wird nichts mehr umgestellt: ein Bühnen- oder Tanzwechsel mitten im Song stört. Das Ergebnis liegt dann im Cache fürs nächste Mal. */
@@ -39,19 +38,20 @@ function showDetail(r: ShowPayload, late: boolean): string | undefined {
   return parts.length ? parts.join(" · ") : undefined;
 }
 
-export function showUrl(song: SongStatic, ai = true) {
+function showQuery(song: SongStatic, ai = true): QueryOf<typeof api.show> {
   const year = Number(song.track.releaseDate?.slice(0, 4));
-  const p = new URLSearchParams({
+  return {
     track: song.trackKey,
     title: song.track.title,
     artists: song.artists.map((a) => a.name).join(SEP),
     album: song.album.name,
-    durationMs: String(Math.round(song.track.durationMs)),
-    ...(ai ? {} : { ki: "0" }),
-    ...(Number.isInteger(year) && year >= 1800 ? { year: String(year) } : {}),
-  });
-  return `/api/show?${p}`;
+    durationMs: Math.round(song.track.durationMs),
+    ...(ai ? {} : { ki: "0" as const }),
+    ...(Number.isInteger(year) && year >= 1800 ? { year } : {}),
+  };
 }
+
+export const showUrl = (song: SongStatic, ai = true) => apiUrl(api.show, showQuery(song, ai));
 
 /** Was aus der Antwort in den Song-Kontext kommt (rein, für Tests). `early` = Song hat gerade erst begonnen. */
 export function showPatch(song: SongStatic, r: ShowPayload, early: boolean): Partial<SongStatic> {
@@ -74,60 +74,27 @@ export function showPatch(song: SongStatic, r: ShowPayload, early: boolean): Par
   };
 }
 
+const lyricsSettled = (song: SongStatic | null) => ["ok", "missing", "error"].includes(song?.status.lyrics?.state ?? "");
+
 /**
- * Lädt nach jedem Songwechsel die Regie: Genres und Stimmung aus offenen Quellen und – wenn eingerichtet –
- * die Regieanweisung der KI. Startet, sobald die Lyrics-Suche fertig ist (oder nach 6 s).
+ * Regie als Quelle des gemeinsamen Laders: Genres und Stimmung aus offenen Quellen und – wenn eingerichtet – die
+ * Regieanweisung der KI. Startet, sobald die Lyrics-Suche fertig ist (oder nach 6 s).
  */
+export const showSource: SourceDef<ShowPayload> = {
+  status: "show",
+  label: "Regie",
+  needed: (song) => song.status.show?.state === "idle",
+  trigger: (s) => String(lyricsSettled(s.song)),
+  ready: (song) => (lyricsSettled(song) ? true : LYRICS_WAIT_MS),
+  load: (song, signal) => callApi(api.show, { source: "show", query: showQuery(song, settings.getState().ai), init: { signal } }),
+  apply: (payload, song, state) => {
+    const patch = showPatch(song, payload, state.positionMs < APPLY_UNTIL_MS || !state.playback.isPlaying);
+    const st = patch.status!.show!;
+    return { state: st.state === "ok" ? "ok" : "missing", provider: st.provider, detail: st.detail, patch };
+  },
+};
+
+/** Lädt nach jedem Songwechsel die Regie (siehe showSource). */
 export function useShowLoader(enabled: boolean) {
-  useEffect(() => {
-    if (!enabled) return;
-    let ctrl: AbortController | undefined;
-    let wait: ReturnType<typeof setTimeout> | undefined;
-    let loadedFor: string | undefined;
-
-    const load = async (trackKey: string) => {
-      const song = songContext.getState().song;
-      if (!song || song.trackKey !== trackKey || loadedFor === trackKey) return;
-      loadedFor = trackKey;
-      ctrl?.abort();
-      ctrl = new AbortController();
-      songContext.getState().mergeSong({ status: { ...song.status, show: { state: "loading" } } });
-      try {
-        const r = await fetchValidated(showUrl(song, settings.getState().ai), showResponseSchema, {
-          source: "show",
-          init: { signal: ctrl.signal },
-        });
-        if (!r.ok && r.kind === "abgebrochen") return;
-        if (!r.ok) throw new Error(r.kind === "ungueltig" ? `Regie: ${r.detail}` : "Regie nicht erreichbar");
-        const payload: ShowPayload = r.data;
-        const s = songContext.getState();
-        if (s.song?.trackKey !== trackKey) return;
-        s.mergeSong(showPatch(s.song, payload, s.positionMs < APPLY_UNTIL_MS || !s.playback.isPlaying));
-      } catch (e) {
-        if ((e as Error).name === "AbortError") return;
-        const s = songContext.getState();
-        if (s.song?.trackKey === trackKey)
-          s.mergeSong({
-            status: { ...s.song.status, show: { state: "error", detail: (e as Error).message || "Regie nicht erreichbar" } },
-          });
-      }
-    };
-
-    const unsub = songContext.subscribe(
-      (s) => `${s.song?.trackKey ?? ""}|${["ok", "missing", "error"].includes(s.song?.status.lyrics?.state ?? "")}`,
-      (key) => {
-        const [trackKey, settled] = key.split("|");
-        clearTimeout(wait);
-        if (!trackKey || loadedFor === trackKey) return;
-        if (settled === "true") void load(trackKey);
-        else wait = setTimeout(() => void load(trackKey), LYRICS_WAIT_MS);
-      },
-      { fireImmediately: true },
-    );
-    return () => {
-      unsub();
-      clearTimeout(wait);
-      ctrl?.abort();
-    };
-  }, [enabled]);
+  useEffect(() => (enabled ? startSourceLoader(songContext, showSource) : undefined), [enabled]);
 }

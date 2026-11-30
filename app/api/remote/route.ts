@@ -1,9 +1,9 @@
-import { z } from "zod";
 import { remoteAccess } from "@/lib/remote/access";
 import { allowed, forRole } from "@/lib/remote/permissions";
 import { isDeviceId, liveStore } from "@/lib/server/live-store";
 import { json } from "@/lib/server/spotify-route";
-import { commandSchema } from "@/lib/song-context/snapshot";
+import { api } from "@/lib/api/contracts";
+import { readBody, respond } from "@/lib/api/server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,15 +24,13 @@ export async function GET(req: Request) {
   return json({ snapshot: forRole(snapshot, access.role), role: access.role, remotes });
 }
 
-const body = z.object({ command: commandSchema });
-
 /** … und Befehle an den Bildschirm schicken. Antwort: die ID, deren Quittung später im Stand erscheint. */
 export async function POST(req: Request) {
   const access = await remoteAccess(req);
   if (!access) return json({ error: "Nicht angemeldet." }, 401);
-  const b = body.safeParse(await req.json().catch(() => null));
-  if (!b.success) return json({ error: "Ungültiger Befehl." }, 400);
+  const b = await readBody(api.remoteCommand, req);
+  if (!b.ok) return b.response;
   if (!allowed(access.role, b.data.command.type)) return json({ error: "Als Gast nicht erlaubt." }, 403);
   const cmd = await liveStore().pushCommand(access.uid, b.data.command, { remote: true, from: access.role });
-  return json({ ok: true, id: cmd.id });
+  return respond(api.remoteCommand, { ok: true, id: cmd.id });
 }
