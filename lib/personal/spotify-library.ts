@@ -1,4 +1,6 @@
 import "server-only";
+import { z } from "zod";
+import { validate } from "@/lib/net/validated";
 
 /**
  * Spotify-Bibliothek: Song gespeichert? Künstler gefolgt?
@@ -15,7 +17,8 @@ async function firstBooleans(call: Call, paths: string[], count: number): Promis
     if (res.status === 404 || res.status === 410 || res.status === 403 || res.status === 400) continue;
     if (!res.ok) return null;
     const body = await res.json().catch(() => null);
-    if (Array.isArray(body) && body.length === count && body.every((b) => typeof b === "boolean")) return body;
+    const v = validate(z.array(z.boolean()).length(count), body, "spotify-bibliothek");
+    if (v.ok) return v.data;
   }
   return null;
 }

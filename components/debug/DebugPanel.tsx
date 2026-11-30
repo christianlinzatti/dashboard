@@ -11,10 +11,28 @@ import { settings } from "@/lib/settings";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { THEMES } from "@/lib/stage/themes";
 import { sendDebugContext } from "@/lib/live/debug-upload";
-import { browserEnv, diagnose, type Finding } from "@/lib/debug/diagnose";
+import { browserEnv, diagnose, type Finding, type Ops } from "@/lib/debug/diagnose";
+import { netHealth } from "@/lib/net/validated";
+import { useBridgeState } from "@/components/bridge/useBridge";
 import type { AiTraceInfo } from "@/lib/show/trace";
 import { AiTraceView, useAiTrace } from "./AiTraceView";
 import { Findings } from "./Findings";
+
+/** Betriebsstatus des Servers (/api/health), alle 30 s vom Debug-Panel geholt; null = Server antwortet nicht */
+let lastHealth: Ops["health"] | undefined;
+
+/** Betrieb: Netz, Server-Cache, Bridge, gescheiterte/ungültige Antworten, Service Worker */
+function opsInfo(): Ops {
+  const b = useBridgeState.getState().status;
+  return {
+    online: typeof navigator === "undefined" ? undefined : navigator.onLine,
+    health: lastHealth,
+    bridge: { state: b.state, attempt: b.attempt, retryAt: b.retryAt, everConnected: b.everConnected },
+    sources: Object.fromEntries(Object.entries(netHealth.getState().sources).filter(([, v]) => v.error)),
+    serviceWorker: typeof navigator !== "undefined" && !!navigator.serviceWorker?.controller,
+    at: Date.now(),
+  };
+}
 
 /** Song-Kontext: kompakt (Lyrics-Zeilen nur gezählt) oder vollständig */
 function contextObject(full: boolean, ki?: AiTraceInfo | null) {
@@ -34,6 +52,7 @@ function contextObject(full: boolean, ki?: AiTraceInfo | null) {
     env: browserEnv(),
     offset: { manual, device, song: songShift, measured },
     canvas: canvasInfo(),
+    ops: opsInfo(),
     song: shown,
     ...(full && ki ? { ki } : {}),
   };
@@ -82,6 +101,24 @@ export function DebugPanel() {
     kiRef.current = ki;
   }, [ki]);
   const contextJson = (full: boolean) => JSON.stringify(contextObject(full, ki), null, 2);
+
+  // Betriebsstatus des Servers (Redis erreichbar? Produktion ohne Redis?) – auch ohne Anmeldung
+  useEffect(() => {
+    let alive = true;
+    const load = () =>
+      fetch("/api/health", { cache: "no-store" })
+        .then(async (r) => {
+          const body = (await r.json().catch(() => null)) as Ops["health"];
+          if (alive) lastHealth = body ?? null;
+        })
+        .catch(() => alive && (lastHealth = null));
+    void load();
+    const id = setInterval(load, 30_000);
+    return () => {
+      alive = false;
+      clearInterval(id);
+    };
+  }, []);
 
   // Kiosk-Protokoll (nur angemeldet; in Demos ohne Anmeldung bleibt es aus)
   useEffect(() => {
@@ -225,6 +262,10 @@ export function DebugPanel() {
         {quality ? ` · Qualität ${quality}` : ""}
         {resolution !== undefined && resolution < 100 ? ` · Auflösung ${resolution} %` : ""}
       </p>
+      <h2 className="mb-1 font-sans text-sm font-bold text-white">Kurzdiagnose</h2>
+      <div className="mb-3">
+        <Findings items={findings} />
+      </div>
       {log && (
         <section className="mb-2" data-testid="debug-log">
           <div className="flex items-center gap-2">
@@ -259,10 +300,6 @@ export function DebugPanel() {
           )}
         </section>
       )}
-      <h2 className="mb-1 font-sans text-sm font-bold text-white">Kurzdiagnose</h2>
-      <div className="mb-3">
-        <Findings items={findings} />
-      </div>
       <h2 className="mb-1 font-sans text-sm font-bold text-white">KI-Regie: Frage und Antwort</h2>
       <div className="mb-3">
         <AiTraceView info={ki} onCopy={(t) => void copyText(t)} />

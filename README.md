@@ -10,6 +10,11 @@ Gilt pro Spotify-Konto auf allen Geräten und für Alexa; der Ort wird über Ope
 `HOME_LOCATION`/`CONCERT_RADIUS_KM` (Standard Wien, 200 km). Neue Konzertquelle: **Eventim Deutschland**. Alexa kennt
 Song-Hintergründe: „Erzähl mir was über den Song“, „Was ist das für ein Sample?“.
 
+**Neu: Robuster Betrieb** – Kurzdiagnose mit Fehlern zuerst und Block „Betrieb“ (Server-Cache, Bridge, kaputte
+Antworten), zentrale Zod-Prüfung der API-Antworten, `⚠` in Seitentitel und Tab-Symbol plus Benachrichtigungen bei
+Verbindungsproblemen, Offline-Speicher per Service Worker, sichtbare automatische Neuverbindung der Pi-Bridge und
+`/api/health` zum Prüfen von Upstash Redis – siehe [Betrieb und Ausfallsicherheit](#betrieb-und-ausfallsicherheit).
+
 **Neu: Show-Dramaturgie** – Jeder Song läuft als kleine Show mit Spannungsbogen (`lib/stage/show-arc.ts`): Im Intro
 ist die Bühne noch dunkel, Strophen bleiben ruhig, der Vor-Refrain baut auf, der erste Refrain ist klar, aber noch nicht
 der größte Moment (noch nicht alle Lampen), die Bridge wird zum Kontrast (fast Blackout, ruhige Nahaufnahme), der letzte
@@ -224,14 +229,51 @@ Das Framework ist zusätzlich in `vercel.json` festgelegt. Wurde das Vercel-Proj
 Repository lag, steht das Preset dort auf „Other“: Vercel liefert dann nur `public/` aus, und die Startseite
 sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment „Ready“ meldet.
 
-## Cache (Upstash Redis)
+## Betrieb und Ausfallsicherheit
 
-Lyrics, Band-Infos und der Dashboard-Stand für Alexa werden serverseitig gecacht. Ohne Redis nur im
-Arbeitsspeicher einzelner, kurzlebiger Server-Instanzen. Deshalb **Upstash Redis verbinden**:
+Externe Dienste fallen immer mal teilweise aus. Das Dashboard bleibt dann bedienbar und zeigt, was fehlt:
+
+- **Kurzdiagnose zuerst** (`?debug=1`, `/debug`): oben eine Zusammenfassung („2 Fehler · 1 Warnung“), darunter Fehler
+  und Warnungen vor allem anderen. Neu ist der Block **Betrieb**: Netz, Server, Server-Cache (Redis erreichbar, Laufzeit;
+  Produktion ohne Redis = Fehler), Pi-Bridge mit Countdown bis zum nächsten Versuch und jede Quelle, die zuletzt
+  scheiterte oder eine **ungültige Antwort** lieferte. Unter Lyrics, Infos, Regie und Konzerten steht klein, wie lange
+  der Server-Cache das Ergebnis hält bzw. wann er neu fragt (Teilergebnisse z. B. nach 2 h).
+- **Antworten werden geprüft** (`lib/net/validated.ts`, Schemas in `lib/net/responses.ts`): Was der Browser von
+  `/api/now-playing`, `/api/lyrics`, `/api/info`, `/api/show`, `/api/personal` und `/api/tempo` bekommt, läuft durch
+  ein Zod-Schema; auf dem Server ebenso die Antworten von Spotify-Bibliothek und „zuletzt gehört“ (die übrigen Quellen
+  prüfen schon in ihren Providern). Eine kaputte oder unvollständige Antwort wird als „ungültige Antwort – Feld: …“
+  gemeldet und wie ein vorübergehender Fehler behandelt (neuer Versuch), statt die Bühne zu stören.
+- **Seitentitel und Tab-Symbol**: `▶ Titel – Künstler · Sonic Stage`; bei Problemen `⚠ Server nicht erreichbar · …`
+  und ein roter (Fehler) bzw. gelber (Warnung) Punkt am Symbol – sichtbar auch im Hintergrund-Tab. Auf dem
+  Bildschirm erscheint oben ein Hinweis mit dem nächsten Versuch. **Benachrichtigungen** lassen sich unter
+  `/einstellungen` erlauben: Hält ein Problem länger als 30 s an, während das Dashboard im Hintergrund läuft, meldet
+  sich das Gerät einmal – und noch einmal, wenn die Verbindung wieder da ist.
+- **Offline-Speicher (Service Worker, `public/sw.js`)**: Startseite, Einstellungen und Fernbedienung kommen ohne Netz
+  aus der zuletzt geladenen Fassung (sonst eine kleine Offline-Seite, die von selbst neu lädt), Programmteile aus dem
+  Cache. Die zuletzt geladenen Songdaten (Lyrics, Infos, Regie, Tempo, Persönliches, zuletzt gehört, Einstellungen,
+  Song-Gedächtnis; höchstens 80 Antworten) springen ein, wenn das Netz nicht in 8 s antwortet oder ein Dienst mit 5xx
+  ausfällt. Spotify-Wiedergabe, Anmeldung und Steuerung gehen immer ans Netz; beim Abmelden werden die gespeicherten
+  Songdaten gelöscht. Nur im fertigen Build und über https bzw. localhost; `?sw=aus` meldet ihn ab und leert den
+  Speicher. Dazu ein Web-App-Manifest: Das Dashboard lässt sich als App installieren (Vollbild).
+- **Pi-Bridge**: verbindet sich nach Abbrüchen selbst neu (2 s, 5 s, 10 s, 30 s, dann jede Minute, leicht gestreut) –
+  sofort, sobald das Netz zurückkommt oder die Seite wieder sichtbar wird. War sie verbunden und ist länger als 8 s
+  weg, zeigt der Bildschirm „Lampen-Bridge getrennt · neuer Versuch in … s“ mit „Jetzt verbinden“.
+
+## Cache (Upstash Redis) – in Produktion Pflicht
+
+Lyrics, Band-Infos, Einstellungen, Song-Gedächtnis, Kiosk-Protokoll und der Dashboard-Stand für Alexa liegen
+serverseitig in **Upstash Redis**. Ohne Redis leben sie nur im Arbeitsspeicher einzelner, kurzlebiger
+Server-Instanzen (Vercel startet viele davon): Einstellungen „vergessen“ sich, Alexa findet das Dashboard nicht, jeder
+Song fragt alle Quellen neu. Lokal beim Entwickeln reicht der Arbeitsspeicher.
 
 1. Vercel → Projekt → **Storage** → **Create** → **Upstash for Redis** (kostenloser Tarif) → mit dem Projekt verbinden.
 2. Vercel setzt `KV_REST_API_URL`/`KV_REST_API_TOKEN` (bzw. `UPSTASH_REDIS_REST_URL`/`_TOKEN`) automatisch.
 3. Neu deployen. Fertig, am Code ist nichts anzupassen.
+4. **Prüfen:** `https://<deine-domain>/api/health` muss `"cache": { "backend": "redis", "ok": true }` zeigen
+   (mit Laufzeit des PING). Ohne Redis steht dort `"backend": "speicher"` und eine Warnung; das Debug-Panel
+   (`?debug=1`) und `/debug` zeigen das in der Kurzdiagnose als Fehler ganz oben. Ist Redis eingerichtet, aber nicht
+   erreichbar, antwortet `/api/health` mit 503 – der Server arbeitet dann ohne Cache weiter (jeder Redis-Befehl hat
+   höchstens 1,5 s), nur langsamer.
 
 | Daten | Haltedauer |
 |---|---|

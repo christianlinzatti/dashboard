@@ -20,6 +20,8 @@ export function decodeValue<T>(raw: string): T {
 export interface Cache {
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  /** Erreichbarkeit prüfen (nur Redis; der Speicher-Cache ist immer da) */
+  ping?(): Promise<void>;
 }
 
 export function memoryCache(max = 300): Cache {
@@ -70,14 +72,58 @@ export function upstashCache(url: string, token: string, fetchImpl: typeof fetch
     async set(key, value, ttl) {
       await cmd(["SET", key, encodeValue(value), "EX", ttl]).catch(() => undefined);
     },
+    async ping() {
+      const r = await cmd(["PING"]);
+      if (r !== "PONG") throw new Error(`Redis antwortet unerwartet (${String(r).slice(0, 40)})`);
+    },
   };
 }
+
+/** Zugangsdaten für Upstash (Vercel-Marketplace setzt KV_*, die Upstash-Konsole UPSTASH_*) */
+export function redisConfig(env: Record<string, string | undefined> = process.env) {
+  const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL;
+  const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN;
+  return url && token ? { url, token } : null;
+}
+
+export type CacheBackend = "redis" | "speicher";
+export const cacheBackend = (env: Record<string, string | undefined> = process.env): CacheBackend =>
+  redisConfig(env) ? "redis" : "speicher";
+
+/**
+ * Upstash Redis ist in Produktion Pflicht: Ohne ihn leben Cache, Alexa-Stand, Einstellungen, Protokoll und
+ * Song-Gedächtnis nur im Speicher einer einzelnen, kurzlebigen Server-Instanz (Vercel startet viele davon).
+ */
+export const REDIS_MISSING =
+  "Kein Upstash Redis: Cache, Einstellungen, Alexa-Stand und Protokoll leben nur im Speicher einer Server-Instanz – " +
+  "in Vercel unter Storage → Upstash for Redis verbinden (README, Abschnitt „Cache“)";
 
 let shared: Cache | undefined;
 export function getCache(): Cache {
   if (shared) return shared;
-  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
-  shared = url && token ? upstashCache(url, token) : memoryCache();
+  const redis = redisConfig();
+  if (!redis && process.env.NODE_ENV === "production" && process.env.VITEST === undefined)
+    console.warn(`[cache] ${REDIS_MISSING}`);
+  shared = redis ? upstashCache(redis.url, redis.token) : memoryCache();
   return shared;
+}
+
+export type CacheHealth = { backend: CacheBackend; ok: boolean; latencyMs?: number; error?: string };
+
+/** Ist der Cache erreichbar? (Redis: PING mit Laufzeit; Speicher: immer, aber in Produktion nicht ausreichend) */
+export async function cacheHealth(cache: Cache = getCache(), backend: CacheBackend = cacheBackend()): Promise<CacheHealth> {
+  if (!cache.ping) return { backend, ok: true };
+  const t0 = Date.now();
+  try {
+    await cache.ping();
+    return { backend, ok: true, latencyMs: Date.now() - t0 };
+  } catch (e) {
+    const err = e as Error;
+    return {
+      backend,
+      ok: false,
+      latencyMs: Date.now() - t0,
+      error: err.name === "TimeoutError" ? `keine Antwort in ${CACHE_TIMEOUT_MS} ms` : err.message,
+    };
+  }
 }

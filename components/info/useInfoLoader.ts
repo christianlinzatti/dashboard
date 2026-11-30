@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import type { Info, SongStatic } from "@/lib/song-context/schema";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
+import { fetchValidated } from "@/lib/net/validated";
+import { infoResponseSchema } from "@/lib/net/responses";
 
 const SEP = "\u001f";
 const RETRY_MS = 60_000;
@@ -30,9 +32,10 @@ export function useInfoLoader(enabled: boolean) {
       const { mergeSong } = songContext.getState();
       if (attempt === 0) mergeSong({ status: { info: { state: "loading" } } });
       try {
-        const res = await fetch(infoUrl(song), { signal: ctrl.signal });
-        if (!res.ok) throw new Error(String(res.status));
-        const { info, complete, issues = [] } = (await res.json()) as { info: Info; complete: boolean; issues?: string[] };
+        const r = await fetchValidated(infoUrl(song), infoResponseSchema, { source: "info", init: { signal: ctrl.signal } });
+        if (!r.ok && r.kind === "abgebrochen") return;
+        if (!r.ok) throw new Error(r.kind === "ungueltig" ? `Info-Dienst: ${r.detail}` : "Info-Dienst nicht erreichbar");
+        const { info, complete, issues } = r.data;
         if (songContext.getState().song?.trackKey !== song.trackKey) return;
         const found = Object.keys(info.artists).length > 0;
         // ausgefallene Quellen (z. B. Wikipedia drosselt) sichtbar machen – Kurzdiagnose in /debug
@@ -44,7 +47,7 @@ export function useInfoLoader(enabled: boolean) {
         if (!complete && attempt === 0) retry = setTimeout(() => void load(song, 1), RETRY_MS);
       } catch (e) {
         if ((e as Error).name === "AbortError") return;
-        mergeSong({ status: { info: { state: "error", detail: "Info-Dienst nicht erreichbar" } } });
+        mergeSong({ status: { info: { state: "error", detail: (e as Error).message || "Info-Dienst nicht erreichbar" } } });
         if (attempt === 0) retry = setTimeout(() => void load(song, 1), RETRY_MS);
       }
     };

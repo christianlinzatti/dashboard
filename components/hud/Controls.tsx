@@ -52,6 +52,8 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
   const canvas = useSettings((s) => s.canvas);
   const ai = useSettings((s) => s.ai);
   const bridge = useBridgeState((s) => s.state);
+  // schon einmal verbunden gewesen: dann gibt es hier eine Bridge, die nur gerade weg ist
+  const bridgeLost = useBridgeState((s) => s.status.everConnected && s.state !== "verbunden");
   const setSettings = useSettings((s) => s.set);
 
   useEffect(() => {
@@ -221,7 +223,11 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
             onClick={() => setSettings({ lamps: !lamps })}
           >
             Lampen {lamps ? "an" : "aus"}
-            {bridge !== "verbunden" && <span className="ml-2 text-[0.75em] text-white/50">(keine Bridge)</span>}
+            {bridge !== "verbunden" && (
+              <span className="ml-2 text-[0.75em] text-white/50">
+                {bridgeLost ? "(Bridge getrennt – verbindet neu)" : "(keine Bridge)"}
+              </span>
+            )}
           </button>
         )}
         {mic && (

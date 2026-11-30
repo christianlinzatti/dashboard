@@ -1,9 +1,71 @@
+import { CACHE_TTL } from "@/lib/cache-policy";
+
 /**
  * Kurzdiagnose aus dem Song-Kontext (Debug-Panel und /debug): die häufigsten Fragen auf einen Blick –
  * Warum keine Lyrics? Warum kein Mikrofon? Läuft überhaupt ein Song? Arbeitet auf dem gesendeten JSON, daher
  * bewusst tolerant gegenüber fehlenden Feldern.
  */
-export type Finding = { label: string; value: string; level: "ok" | "warnung" | "fehler" | "info" };
+export type Finding = {
+  label: string;
+  value: string;
+  level: "ok" | "warnung" | "fehler" | "info";
+  /** Zusatz in kleiner Schrift (z. B. wie lange der Server-Cache das Ergebnis hält, wann er neu fragt) */
+  hint?: string;
+};
+
+/** Reihenfolge nach Dringlichkeit: Fehler zuerst, dann Warnungen, dann Hinweise und was in Ordnung ist */
+export const LEVEL_ORDER: Record<Finding["level"], number> = { fehler: 0, warnung: 1, info: 2, ok: 3 };
+
+/** stabil nach Dringlichkeit sortiert (innerhalb einer Stufe bleibt die Reihenfolge der Diagnose) */
+export const byUrgency = (items: readonly Finding[]) =>
+  items
+    .map((f, i) => [f, i] as const)
+    .sort((a, b) => LEVEL_ORDER[a[0].level] - LEVEL_ORDER[b[0].level] || a[1] - b[1])
+    .map(([f]) => f);
+
+/** Zusammenfassung für die Kopfzeile: „2 Fehler · 1 Warnung“ bzw. „alles in Ordnung“ */
+export function summary(items: readonly Finding[]): { text: string; level: Finding["level"] } {
+  const n = (l: Finding["level"]) => items.filter((f) => f.level === l).length;
+  const [e, w] = [n("fehler"), n("warnung")];
+  if (!e && !w) return { text: "alles in Ordnung", level: "ok" };
+  const parts = [e && `${e} Fehler`, w && `${w} Warnung${w === 1 ? "" : "en"}`].filter(Boolean);
+  return { text: parts.join(" · "), level: e ? "fehler" : "warnung" };
+}
+
+/** Haltedauer lesbar: „180 Tage“, „2 h“, „30 min“ */
+export function ttlText(seconds: number): string {
+  if (seconds >= 2 * DAY_S) return `${Math.round(seconds / DAY_S)} Tage`;
+  if (seconds >= DAY_S) return "1 Tag";
+  if (seconds >= 3600) return `${Math.round(seconds / 3600)} h`;
+  return `${Math.round(seconds / 60)} min`;
+}
+const DAY_S = 24 * 3600;
+
+/**
+ * Was der Server-Cache mit einem Ergebnis macht – damit man im Debug-Panel sieht, ob ein Fehler „hängen bleibt“:
+ * Treffer halten lange, Teilergebnisse und „nichts gefunden“ werden bald neu gefragt.
+ */
+export function cacheHint(
+  source: "lyrics" | "info" | "show" | "concerts",
+  st: { state?: string; detail?: string } | undefined,
+): string | undefined {
+  const s = st?.state;
+  if (!s || s === "idle" || s === "loading") return undefined;
+  if (s === "error") return "nicht im Server-Cache – der Browser versucht es erneut";
+  const keep = (sec: number) => `Server-Cache hält das ${ttlText(sec)}`;
+  const retry = (sec: number) => `Server-Cache fragt nach ${ttlText(sec)} neu`;
+  switch (source) {
+    case "lyrics":
+      return s === "ok" ? keep(CACHE_TTL.lyricsFound) : retry(CACHE_TTL.lyricsMissing);
+    case "info":
+      if (s === "missing") return retry(CACHE_TTL.infoMissing);
+      return st?.detail ? `Teilergebnis – ${retry(CACHE_TTL.infoPartial)}` : keep(CACHE_TTL.infoFound);
+    case "show":
+      return s === "ok" ? keep(CACHE_TTL.showBrief) : retry(CACHE_TTL.showBriefMissing);
+    case "concerts":
+      return st?.detail ? `Teilergebnis – ${retry(CACHE_TTL.concertsPartial)}` : keep(CACHE_TTL.concerts);
+  }
+}
 
 type Ctx = {
   song?: {
@@ -27,7 +89,90 @@ type Ctx = {
   env?: { secureContext?: boolean; micApi?: boolean; origin?: string };
   offset?: { manual?: number; device?: number; song?: number; measured?: { n?: number; spreadMs?: number } | null };
   canvas?: { mode?: string; state?: string; kind?: string; error?: string; theme?: string; ledWall?: boolean };
+  ops?: Ops;
 };
+
+/** Betrieb: Verbindungen, Server-Cache, gescheiterte oder ungültige Antworten (vom Debug-Panel gesammelt) */
+export type Ops = {
+  online?: boolean;
+  /** /api/health – oder null, wenn der Server nicht antwortet */
+  health?: {
+    ok?: boolean;
+    production?: boolean;
+    cache?: { backend?: string; ok?: boolean; latencyMs?: number; error?: string };
+    warnings?: string[];
+  } | null;
+  bridge?: { state?: string; attempt?: number; retryAt?: number | null; everConnected?: boolean };
+  /** Quellen mit Fehler (netHealth) */
+  sources?: Record<string, { error?: { kind?: string; detail?: string; at?: number } | null; failures?: number }>;
+  /** Service Worker aktiv (Offline-Speicher für Seiten und Songdaten) */
+  serviceWorker?: boolean;
+  /** Uhrzeit beim Sammeln (für „vor 12 s“) */
+  at?: number;
+};
+
+const SOURCE_LABEL: Record<string, string> = {
+  server: "Server",
+  spotify: "Spotify (Wiedergabe)",
+  lyrics: "Lyrics-Dienst",
+  info: "Info-Dienst",
+  show: "Regie",
+  tempo: "Tempo",
+  persoenlich: "Persönliches",
+  "spotify-bibliothek": "Spotify-Bibliothek",
+  "spotify-zuletzt": "Zuletzt gehört",
+  health: "Betriebsstatus",
+};
+
+/** Betrieb zuerst: Netz, Server, Server-Cache (Redis), Bridge, gescheiterte und kaputte Antworten */
+export function opsFindings(o: Ops): Finding[] {
+  const out: Finding[] = [];
+  if (o.online === false) out.push({ label: "Netz", value: "offline – das Gerät hat keine Netzverbindung", level: "fehler" });
+  const h = o.health;
+  if (h === null) out.push({ label: "Server", value: "antwortet nicht (Betriebsstatus nicht abrufbar)", level: "fehler" });
+  else if (h?.cache) {
+    const c = h.cache;
+    if (c.backend === "redis")
+      out.push(
+        c.ok
+          ? { label: "Server-Cache", value: `Upstash Redis erreichbar (${c.latencyMs ?? "?"} ms)`, level: "ok" }
+          : {
+              label: "Server-Cache",
+              value: `Upstash Redis nicht erreichbar: ${c.error ?? "Fehler"} – Server arbeitet ohne Cache (langsamer, mehr Anfragen an die Quellen)`,
+              level: "fehler",
+            },
+      );
+    else
+      out.push({
+        label: "Server-Cache",
+        value: h.production
+          ? "nur Arbeitsspeicher – in Produktion Upstash Redis verbinden (Einstellungen, Alexa-Stand und Cache gehen sonst verloren)"
+          : "nur Arbeitsspeicher (Entwicklung – in Produktion Upstash Redis)",
+        level: h.production ? "fehler" : "info",
+      });
+  }
+  const b = o.bridge;
+  if (b?.everConnected && b.state !== "verbunden") {
+    const wait = b.retryAt && o.at ? Math.max(0, Math.ceil((b.retryAt - o.at) / 1000)) : null;
+    out.push({
+      label: "Pi-Bridge",
+      value: `getrennt – ${wait !== null ? `neuer Versuch in ${wait} s` : "verbindet …"}${b.attempt ? ` (${b.attempt}. Versuch)` : ""}`,
+      level: "warnung",
+    });
+  } else if (b?.state === "verbunden") out.push({ label: "Pi-Bridge", value: "verbunden", level: "ok" });
+  for (const [name, s] of Object.entries(o.sources ?? {})) {
+    if (!s.error || name === "server") continue;
+    const ago = s.error.at && o.at ? ` (vor ${Math.max(0, Math.round((o.at - s.error.at) / 1000))} s)` : "";
+    out.push({
+      label: SOURCE_LABEL[name] ?? name,
+      value: `${s.error.detail ?? s.error.kind ?? "Fehler"}${s.failures && s.failures > 1 ? ` · ${s.failures}× in Folge` : ""}${ago}`,
+      level: s.error.kind === "ungueltig" ? "fehler" : "warnung",
+    });
+  }
+  if (o.sources?.server?.error)
+    out.push({ label: "Server", value: `nicht erreichbar (${o.sources.server.error.detail ?? "Netzfehler"})`, level: "fehler" });
+  return out;
+}
 
 const ENABLE_CANVAS = "in /einstellungen „Spotify Canvas“ wählen (oder Steuerleiste: „Canvas: aus“ antippen)";
 
@@ -74,9 +219,10 @@ const LYRICS_LEVEL: Record<string, Finding["level"]> = {
 };
 
 export function diagnose(ctx: Ctx): Finding[] {
-  const out: Finding[] = [];
+  const out: Finding[] = ctx.ops ? opsFindings(ctx.ops) : [];
   const song = ctx.song;
-  if (!song) return [{ label: "Song", value: "kein Song – Spotify spielt nichts oder ist nicht angemeldet", level: "warnung" }];
+  if (!song)
+    return [...out, { label: "Song", value: "kein Song – Spotify spielt nichts oder ist nicht angemeldet", level: "warnung" }];
   if (ctx.canvas) out.push(canvasFinding(ctx.canvas));
   out.push({
     label: "Song",
@@ -100,10 +246,11 @@ export function diagnose(ctx: Ctx): Finding[] {
       .filter(Boolean)
       .join(" · "),
     level: LYRICS_LEVEL[l?.state ?? ""] ?? "warnung",
+    hint: cacheHint("lyrics", l),
   });
-  out.push(showFinding(song.status?.show, !!song.show));
-  out.push(infoFinding(song));
-  out.push(concertFinding(song));
+  out.push({ ...showFinding(song.status?.show, !!song.show), hint: cacheHint("show", song.status?.show) });
+  out.push({ ...infoFinding(song), hint: cacheHint("info", song.status?.info) });
+  out.push({ ...concertFinding(song), hint: cacheHint("concerts", song.status?.concerts) });
   const mem = song.memory;
   out.push({
     label: "Song-Gedächtnis",

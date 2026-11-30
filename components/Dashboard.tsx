@@ -26,6 +26,7 @@ import { LyricsLayer } from "./lyrics/LyricsLayer";
 import { DebugPanel } from "./debug/DebugPanel";
 import { Controls } from "./hud/Controls";
 import { useSpotifySync } from "./spotify/useSpotifySync";
+import { ConnectionWatch } from "./live/ConnectionWatch";
 import { settings } from "@/lib/settings";
 import { useSnapshotReporter } from "./live/useSnapshotReporter";
 import { useBridge } from "./bridge/useBridge";
@@ -282,6 +283,7 @@ export function Dashboard({
           loginError={loginError}
         />
       )}
+      <ConnectionWatch live={demo === undefined} spotify={status} />
       <QuietHoursOverlay enabled={demo === undefined} forced={quietHours} />
       {debug && <DebugPanel />}
     </main>
