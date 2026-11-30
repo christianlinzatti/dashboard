@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   CARD_ROTATE_MS,
   factAt,
+  tickerFacts,
   infoCardAt,
   infoEntries,
   wallPhoto,
@@ -44,6 +45,35 @@ describe("Info-Anzeige", () => {
     const seen = new Set<string | null>();
     for (let t = 0; t < song.track.durationMs; t += 1000) seen.add(factAt(song, derive(song, t), t));
     expect(seen).toContain(`Ähnlich wie ${song.artists[0]!.name} · A, B, C`);
+  });
+
+  it("Ticker-Filter: nur gewählte Kategorien; ohne Kategorie zählt ein Fakt als Trivia", () => {
+    const song = {
+      ...neonlicht,
+      info: {
+        ...neonlicht.info!,
+        song: {
+          trivia: ["a", "b", "c"],
+          facts: [
+            { kind: "songwriting" as const, text: "Produziert von X" },
+            { kind: "samples" as const, text: "Sampelt Y" },
+            { kind: "charts" as const, text: "1 Mio. Hörer" },
+          ],
+        },
+      },
+    };
+    const t = song.track.title;
+    expect(tickerFacts(song, ["samples"])).toEqual([`${t} · Sampelt Y`]);
+    expect(tickerFacts(song, ["charts", "songwriting"])).toEqual([`${t} · Produziert von X`, `${t} · 1 Mio. Hörer`]);
+    expect(tickerFacts(song, [])).toEqual([]);
+    const all = tickerFacts(song);
+    expect(all).toContain(`${t} · Sampelt Y`);
+    expect(all.some((f) => f.startsWith("Mira Sol ·"))).toBe(true); // Wikipedia-Fakten = Trivia
+    const old = { ...song, info: { ...song.info, song: { trivia: ["alt"] } } };
+    expect(tickerFacts(old, ["trivia"])[0]).toBe(`${t} · alt`);
+    expect(tickerFacts(old, ["charts"])).toEqual([]);
+    const d = (s: typeof song, t: number) => factAt(s, derive(s, t), t, []);
+    expect(d(song, 25_000)).toBeNull();
   });
 
   it("Wandfoto gehört dem Lead", () => {

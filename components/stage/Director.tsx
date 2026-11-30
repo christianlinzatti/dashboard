@@ -21,7 +21,8 @@ import type { Choreography } from "@/lib/dance/plan";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
-import { lightsAt, type LightFrame } from "@/lib/stage/lights";
+import { lightsAt, withDaytime, type LightFrame } from "@/lib/stage/lights";
+import type { DayPhase } from "@/lib/stage/daylight";
 import { clearOfFoh, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
 import { floatAt, signatureAt } from "@/lib/stage/signature";
 import { zoneAt } from "@/lib/stage/zones";
@@ -52,6 +53,8 @@ type DirectorProps = {
   band?: Band;
   /** Mischpult-Turm steht hinter der Menge: Kamerafahrten gehen darüber hinweg */
   foh?: boolean;
+  /** Lichttemperatur nach Tageszeit (Einstellung „Bühne nach Tageszeit“); ohne: unverändert */
+  daytime?: DayPhase;
 };
 
 /** Verfolger beim Solo: warmweiß */
@@ -74,6 +77,7 @@ export function Director({
   theme,
   band,
   foh = false,
+  daytime,
 }: DirectorProps) {
   const spot = useRef<SpotLight>(null);
   const back = useRef<PointLight>(null);
@@ -125,7 +129,7 @@ export function Director({
     if (back.current) back.current.intensity = 18 + frameRef.current.energy * 14 + pulse * 30;
 
     // Lichtszene (LightDirector) – auch Grundlage für externe Lampen (Govee)
-    const lf = lightsAt(song, choreo, heads, {
+    const lf = withDaytime(lightsAt(song, choreo, heads, {
       t,
       anchorMs: frameRef.current.anchorMs,
       dropMs: frameRef.current.dropMs,
@@ -136,7 +140,7 @@ export function Director({
       headLevel: theme.headLevel,
       lasers: theme.lasers,
       hatMs: mic ? live.drums.hat : null,
-    });
+    }), daytime);
     lightsRef.current = lf;
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);

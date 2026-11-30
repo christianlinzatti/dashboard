@@ -293,7 +293,7 @@ export const ENV: readonly EnvDef[] = [
     feature: "persoenlich",
     kind: "optional",
     secret: true,
-    description: "Last.fm API-Key (zuletzt gehört, Hörzahlen, ähnliche Künstler)",
+    description: "Last.fm API-Key (zuletzt gehört, Hörzahlen, ähnliche Künstler, Charts im Fakten-Ticker)",
   },
   { key: "LASTFM_USER", feature: "persoenlich", kind: "optional", secret: false, description: "Last.fm-Benutzername" },
   // Konzerte

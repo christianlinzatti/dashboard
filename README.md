@@ -306,7 +306,7 @@ passenden Abschnitt dieser Anleitung. 🔒 = geheim (nie im Browser, nie in Prot
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `THEAUDIODB_API_KEY` | optional 🔒 | TheAudioDB: leer = öffentlicher Test-Key; eigener Key für mehr Anfragen; 0 = aus |
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `GENIUS_ACCESS_TOKEN` | optional 🔒 | Genius Client Access Token – Trivia: Produzenten, Songwriter, Samples |
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `FLICKR_API_KEY` | optional 🔒 | Flickr: Konzertfotos (neue Keys nur für Pro-Konten) |
-| [Last.fm (zuletzt gehört, Hörzahlen)](#schnellstart) | `LASTFM_API_KEY` | optional 🔒 | Last.fm API-Key (zuletzt gehört, Hörzahlen, ähnliche Künstler) |
+| [Last.fm (zuletzt gehört, Hörzahlen)](#schnellstart) | `LASTFM_API_KEY` | optional 🔒 | Last.fm API-Key (zuletzt gehört, Hörzahlen, ähnliche Künstler, Charts im Fakten-Ticker) |
 | [Last.fm (zuletzt gehört, Hörzahlen)](#schnellstart) | `LASTFM_USER` | optional | Last.fm-Benutzername |
 | [Konzerte](#schnellstart) | `OETICKET` | Schalter | oeticket als Konzertquelle (ohne Key); 0 = aus |
 | [Konzerte](#schnellstart) | `EVENTIM_DE` | Schalter | Eventim Deutschland über die Pi-Bridge (ohne Key); 0 = aus |

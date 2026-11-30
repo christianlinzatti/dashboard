@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { factAt, infoCardAt } from "@/lib/info/display";
 import { displayUrl } from "@/lib/info/photos";
+import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
 
 /** Infokarte (Intro, Instrumental, Pausen) und Fakten-Ticker (Strophen). */
@@ -12,7 +13,11 @@ export function InfoOverlay() {
   // auf ganze Sekunden runden: Karte/Ticker wechseln nicht pro Frame
   const second = useSongContext((s) => Math.floor(s.positionMs / 1000));
   const card = useMemo(() => (song ? infoCardAt(song, derived, second * 1000) : null), [song, derived, second]);
-  const fact = useMemo(() => (song ? factAt(song, derived, second * 1000) : null), [song, derived, second]);
+  const ticker = useSettings((s) => s.ticker);
+  const fact = useMemo(
+    () => (song ? factAt(song, derived, second * 1000, ticker) : null),
+    [song, derived, second, ticker],
+  );
   if (!song) return null;
 
   return (

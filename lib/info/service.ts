@@ -4,7 +4,9 @@ import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Info, Photo } from "@/lib/song-context/schema";
 import { flickrPhotos } from "./flickr";
-import { geniusTrivia } from "./genius";
+import { lastfmChartFacts } from "./charts";
+import { geniusTrivia, type GeniusTrivia } from "./genius";
+import type { TickerFact } from "./ticker";
 import { songArticle } from "./song-wiki";
 import type { WikiSummary } from "./wikimedia";
 import { createPoliteFetch, SourceBusyError } from "./http";
@@ -123,6 +125,8 @@ export function createInfoService(deps: {
   http: Http;
   keys?: SourceKeys;
   genius?: { token: string; fetch?: typeof fetch };
+  /** Last.fm-API-Key für weltweite Hörerzahlen („Charts“ im Fakten-Ticker) */
+  lastfmKey?: string;
 }) {
   /** Infos für alle Artists eines Songs (je Artist gecacht, nacheinander wegen der Ratenbegrenzung) und Song-Trivia. */
   return async function infoFor(
@@ -170,11 +174,13 @@ export function createInfoService(deps: {
       for (const p of v.photos) info.photos.push({ ...p, artistId: a.id });
     }
 
-    // Song-Trivia von Genius (optional)
+    // Song-Trivia von Genius (optional) – v2: mit Kategorie für den Ticker-Filter
     const lead = artists[0];
+    const facts: TickerFact[] = [];
+    let geniusUrl: string | undefined;
     if (deps.genius && song && lead) {
-      const key = `genius:v1:${normalizeLine(lead.name)}|${normalizeLine(song.title)}`;
-      let hit = await deps.cache.get<{ value: { trivia: string[]; url: string } | null }>(key);
+      const key = `genius:v2:${normalizeLine(lead.name)}|${normalizeLine(song.title)}`;
+      let hit = await deps.cache.get<{ value: GeniusTrivia | null }>(key);
       if (!hit) {
         try {
           const value = await geniusTrivia(
@@ -190,8 +196,29 @@ export function createInfoService(deps: {
           console.warn("Genius fehlgeschlagen:", (e as Error).message);
         }
       }
-      if (hit?.value?.trivia.length) info.song = { trivia: hit.value.trivia, url: hit.value.url };
+      if (hit?.value) {
+        facts.push(...(hit.value.facts ?? hit.value.trivia.map((text) => ({ kind: "trivia" as const, text }))));
+        geniusUrl = hit.value.url;
+      }
     }
+
+    // Charts: weltweite Hörer auf Last.fm (optional, ändert sich langsam – einen Tag gecacht)
+    if (deps.lastfmKey && song && lead) {
+      const key = `charts:v1:${normalizeLine(lead.name)}|${normalizeLine(song.title)}`;
+      let hit = await deps.cache.get<{ value: TickerFact[] | null }>(key);
+      if (!hit) {
+        try {
+          const value = await lastfmChartFacts(deps.lastfmKey, { artist: lead.name, title: song.title }, deps.http, signal);
+          hit = { value };
+          await deps.cache.set(key, hit, CACHE_TTL.infoMissing);
+        } catch (e) {
+          console.warn("Last.fm (Charts) fehlgeschlagen:", (e as Error).message);
+        }
+      }
+      if (hit?.value) facts.push(...hit.value);
+    }
+    if (facts.length)
+      info.song = { trivia: facts.map((f) => f.text), facts, ...(geniusUrl ? { url: geniusUrl } : {}) };
 
     // Wikipedia-Artikel zum Song (nur bekanntere Songs haben einen)
     if (song && lead) {
@@ -224,6 +251,7 @@ export function infoFor(artists: Array<{ id: string; name: string }>, signal?: A
       flickr: env.FLICKR_API_KEY || undefined,
     },
     ...(env.GENIUS_ACCESS_TOKEN ? { genius: { token: env.GENIUS_ACCESS_TOKEN } } : {}),
+    ...(env.LASTFM_API_KEY ? { lastfmKey: env.LASTFM_API_KEY } : {}),
     // MusicBrainz erlaubt 1 Anfrage/s; Wikimedia großzügiger, drosselt Cloud-IPs aber schnell
     http: createPoliteFetch({
       minIntervalMs: {

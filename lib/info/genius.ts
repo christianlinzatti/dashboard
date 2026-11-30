@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import { sourceUrl } from "@/lib/setup/sources";
+import { compactNumber, type TickerFact } from "./ticker";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 const same = (a: string, b: string) => normalizeLine(a) === normalizeLine(b);
@@ -22,6 +23,9 @@ const songSchema = z.object({
   response: z.object({
     song: z.object({
       url: z.string(),
+      /** „About“-Text (text_format=plain) */
+      description: z.object({ plain: z.string().optional() }).partial().nullish(),
+      stats: z.object({ pageviews: z.number().optional() }).partial().nullish(),
       producer_artists: z.array(person).default([]),
       writer_artists: z.array(person).default([]),
       song_relationships: z
@@ -33,7 +37,17 @@ const songSchema = z.object({
   }),
 });
 
-export type GeniusTrivia = { trivia: string[]; url: string };
+/** `trivia`: alle Fakten als Text (ältere Stände); `facts`: dieselben mit Kategorie für den Ticker-Filter */
+export type GeniusTrivia = { trivia: string[]; facts: TickerFact[]; url: string };
+
+/** erster Satz eines „About“-Textes, höchstens 200 Zeichen (ohne Platzhalter „?“) */
+export function aboutSentence(text: string | undefined): string | null {
+  const t = (text ?? "").replace(/\s+/g, " ").trim();
+  if (!t || t === "?") return null;
+  const m = t.match(/^(.{20,200}?[.!?])(\s|$)/);
+  const s = m ? m[1]! : t.slice(0, 200);
+  return s.length < 20 ? null : s.length === 200 && !m ? `${s.slice(0, 197)}…` : s;
+}
 
 const names = (list: Array<{ name: string }>, max: number, exclude: string[]) => {
   const ex = exclude.map(normalizeLine);
@@ -48,7 +62,8 @@ const names = (list: Array<{ name: string }>, max: number, exclude: string[]) =>
 };
 
 /**
- * Trivia von Genius (API mit Zugangstoken): Produzenten, Songwriter, Samples.
+ * Trivia von Genius (API mit Zugangstoken): Hintergrund („About“), Produzenten, Songwriter, Samples, Aufrufe – jeweils
+ * mit Kategorie für den Ticker-Filter.
  * Genius liefert über die API keine Songtexte – nur Metadaten.
  */
 export async function geniusTrivia(
@@ -74,17 +89,22 @@ export async function geniusTrivia(
   if (!r.ok) throw new Error(`Genius ${r.status}`);
   const song = songSchema.parse(await r.json()).response.song;
   const own = q.artists ?? [q.artist];
-  const trivia: string[] = [];
+  const facts: TickerFact[] = [];
+  const add = (kind: TickerFact["kind"], text: string) => facts.push({ kind, text });
+  const about = aboutSentence(song.description?.plain);
+  if (about) add("trivia", about);
   const prod = names(song.producer_artists, 2, []);
-  if (prod) trivia.push(`Produziert von ${prod}`);
+  if (prod) add("songwriting", `Produziert von ${prod}`);
   const writers = names(song.writer_artists, 3, own);
-  if (writers) trivia.push(`Mitgeschrieben von ${writers}`);
+  if (writers) add("songwriting", `Mitgeschrieben von ${writers}`);
   const rel = (type: string) => song.song_relationships.find((x) => x.relationship_type === type)?.songs ?? [];
   const sample = rel("samples")[0] ?? rel("interpolates")[0];
-  if (sample) trivia.push(`${rel("samples").length ? "Sampelt" : "Zitiert"} „${sample.title}“ von ${sample.primary_artist.name}`);
+  if (sample) add("samples", `${rel("samples").length ? "Sampelt" : "Zitiert"} „${sample.title}“ von ${sample.primary_artist.name}`);
   const sampledIn = rel("sampled_in").length;
-  if (sampledIn) trivia.push(sampledIn === 1 ? "Wurde in einem anderen Song gesampelt" : `Wurde in ${sampledIn} Songs gesampelt`);
+  if (sampledIn) add("samples", sampledIn === 1 ? "Wurde in einem anderen Song gesampelt" : `Wurde in ${sampledIn} Songs gesampelt`);
   const covers = rel("cover_of")[0];
-  if (covers) trivia.push(`Coverversion von „${covers.title}“ (${covers.primary_artist.name})`);
-  return { trivia, url: song.url };
+  if (covers) add("samples", `Coverversion von „${covers.title}“ (${covers.primary_artist.name})`);
+  const views = song.stats?.pageviews;
+  if (views && views >= 1000) add("charts", `${compactNumber(views)} Aufrufe auf Genius`);
+  return { trivia: facts.map((f) => f.text), facts, url: song.url };
 }
