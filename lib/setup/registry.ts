@@ -621,6 +621,9 @@ export function envExample(): string {
 export const SETUP_BEGIN = "<!-- setup:begin (erzeugt aus lib/setup/registry.ts – npm run docs:setup) -->";
 export const SETUP_END = "<!-- setup:end -->";
 
+/** Text für eine Markdown-Tabellenzelle: erst Backslashes, dann senkrechte Striche maskieren */
+export const mdCell = (text: string) => text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
+
 const KIND_LABEL: Record<EnvKind, string> = {
   pflicht: "Pflicht",
   empfohlen: "empfohlen",
@@ -636,7 +639,7 @@ export function setupTable(): string {
     ...features.flatMap((id) =>
       ENV.filter((e) => e.feature === id).map(
         (e) =>
-          `| [${FEATURES[id].label}](${FEATURES[id].docs}) | \`${e.key}\` | ${KIND_LABEL[e.kind]}${e.secret ? " 🔒" : ""} | ${e.description.replace(/\|/g, "\\|")} |`,
+          `| [${FEATURES[id].label}](${FEATURES[id].docs}) | \`${e.key}\` | ${KIND_LABEL[e.kind]}${e.secret ? " 🔒" : ""} | ${mdCell(e.description)} |`,
       ),
     ),
   ];

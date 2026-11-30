@@ -10,6 +10,7 @@ import {
   SETUP_BEGIN,
   SETUP_END,
   setupStatus,
+  mdCell,
   setupTable,
   SOURCES,
 } from "@/lib/setup/registry";
@@ -24,6 +25,9 @@ import { featureFindings, setupFindings } from "@/lib/debug/diagnose";
 import { featureHealth } from "@/lib/live/feature-health";
 
 afterEach(() => vi.useRealTimers());
+
+/** Text wörtlich in einem regulären Ausdruck (alle Sonderzeichen maskiert) */
+const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** alle .ts/.tsx-Dateien unter einem Ordner */
 function files(dir: string): string[] {
@@ -76,13 +80,18 @@ describe("Register: Umgebungsvariablen, Funktionen, Quellen", () => {
       for (const h of hosts)
         for (const m of text.matchAll(
           new RegExp(
-            `https://${h.replace(/\./g, "\\.")}(/(api|ws|v1|v2|rest|w/|2\\.0|search|services|discovery|wiki/Special|track/isrc|color-lyrics|canvaz)[^"'\`\\s]*)`,
+            `https://${escapeRegExp(h)}(/(api|ws|v1|v2|rest|w/|2\\.0|search|services|discovery|wiki/Special|track/isrc|color-lyrics|canvaz)[^"'\`\\s]*)`,
             "g",
           ),
         ))
           offenders.push(`${f}: ${m[0]}`);
     }
     expect(offenders).toEqual([]);
+  });
+
+  it("Markdown-Zellen: Backslash und senkrechter Strich werden maskiert", () => {
+    expect(mdCell("a|b\\c")).toBe("a\\|b\\\\c");
+    expect(escapeRegExp("a.b*c\\d")).toBe("a\\.b\\*c\\\\d");
   });
 
   it("sourceUrl: Basis, Pfad und Suchparameter (undefinierte fallen weg)", () => {
