@@ -133,7 +133,7 @@ test("Künstlerprofil: Konzerte, populäre Songs, Releases, Setlist-Zeitleiste, 
 
 test("Neue APIs nur mit Anmeldung", async ({ request }) => {
   expect((await request.get("/api/artist?name=Wanda")).status()).toBe(401);
-  expect((await request.get("/api/following")).status()).toBe(401);
+  expect((await request.get("/api/calendar")).status()).toBe(401);
 });
 
 test("Einstellungen: Fakten-Ticker-Kategorien und Bühne nach Tageszeit", async ({ page }) => {

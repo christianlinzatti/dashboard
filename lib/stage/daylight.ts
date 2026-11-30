@@ -39,7 +39,7 @@ export function sunTimesUtc(
     const t = n + ((rising ? 6 : 18) - lngHour) / 24;
     const M = 0.9856 * t - 3.289;
     const L = (((M + 1.916 * Math.sin(M * rad) + 0.02 * Math.sin(2 * M * rad) + 282.634) % 360) + 360) % 360;
-    let RA = ((Math.atan(0.91764 * Math.tan(L * rad)) / rad) % 360 + 360) % 360;
+    let RA = (((Math.atan(0.91764 * Math.tan(L * rad)) / rad) % 360) + 360) % 360;
     RA = (RA + (Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90)) / 15;
     const sinDec = 0.39782 * Math.sin(L * rad);
     const cosDec = Math.cos(Math.asin(sinDec));

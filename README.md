@@ -297,6 +297,30 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
   „Fernbedienung installieren“, auf dem iPhone „Teilen → Zum Home-Bildschirm“. Auch für Gäste: Der Link bleibt in der
   App gespeichert.
 
+## Push-Benachrichtigungen
+
+Konzert-Erinnerungen kommen ohne Einrichtung nur, solange das Dashboard oder `/konzerte` offen ist. Mit Web-Push
+kommen sie auch aufs Handy, wenn die App zu ist: **am Vortag ab 10 Uhr** und **rund 3 Stunden vor Beginn** (ohne
+Uhrzeit: 20 Uhr) – für jedes gemerkte Konzert (Stern im Kalender oder Künstlerprofil), jede Stufe einmal.
+
+1. Schlüssel erzeugen: `npx web-push generate-vapid-keys` → `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` in Vercel
+   eintragen, dazu `VAPID_SUBJECT` (z. B. `mailto:du@example.com`).
+2. `CRON_SECRET` setzen (lange Zufallszeichenfolge). Vercel ruft `/api/cron/konzerte` dann täglich um 10:13 Uhr
+   (Wiener Winterzeit; `vercel.json`) mit diesem Geheimnis auf – das reicht für die Vortags-Erinnerung.
+3. Für die Erinnerung **3 Stunden vorher** braucht es einen stündlichen Aufruf (Vercel Hobby erlaubt nur tägliche
+   Cron-Jobs): im GitHub-Repository das Secret `CRON_SECRET` und die Variable `APP_URL` (z. B.
+   `https://sonic-display.vercel.app`) anlegen – dann ruft der Workflow „Konzert-Push“ den Lauf stündlich auf.
+4. Auf dem Handy unter Einstellungen → „Benachrichtigungen“ → **Push auf diesem Gerät** einschalten (auf dem iPhone
+   erst die App zum Home-Bildschirm hinzufügen). „Test senden“ prüft die Kette.
+
+Zeitzone der Termine: `APP_TIMEZONE` (Standard `Europe/Vienna`). Bis zu 5 Geräte je Konto; abgemeldete Geräte fallen
+beim nächsten Versand automatisch heraus. Nur Adressen der Push-Dienste der Browser (Google, Mozilla, Apple, Microsoft)
+werden angenommen.
+
+**Kalender-Abo:** Unter `/konzerte` → „Im Kalender abonnieren“ gibt es einen geheimen Link
+(`/api/kalender/<link>.ics`) für Google-, Apple- oder Outlook-Kalender: gemerkte Konzerte mit Ort, Ticket-Link und
+Erinnerung am Vortag und 3 Stunden vorher. „Neuer Link“ macht den alten ungültig; „Als Datei“ lädt die Termine einmalig.
+
 ## Konfiguration
 
 Alle Umgebungsvariablen, Funktionen und externen Dienste stehen in einem Register (`lib/setup/registry.ts`). Daraus
@@ -345,6 +369,11 @@ passenden Abschnitt dieser Anleitung. 🔒 = geheim (nie im Browser, nie in Prot
 | [Alexa-Skill](#schnellstart) | `ALEXA_SKILL_ID` | optional | Skill-ID des Alexa-Skills (alexa/README.md) |
 | [Alexa-Skill](#schnellstart) | `ALEXA_SPOTIFY_USER` | optional | Spotify-User für Alexa (Standard: erster Eintrag in ALLOWED_SPOTIFY_USERS) |
 | [Pi-Bridge (Lampen, Bildschirm, Eventim)](#raspberry-pi-kiosk) | `NEXT_PUBLIC_BRIDGE_URL` | optional | Adresse der Pi-Bridge (Standard ws://127.0.0.1:8787) |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `VAPID_PUBLIC_KEY` | optional | Öffentlicher VAPID-Schlüssel für Web-Push (erzeugen: npx web-push generate-vapid-keys) |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `VAPID_PRIVATE_KEY` | optional 🔒 | Privater VAPID-Schlüssel für Web-Push |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `VAPID_SUBJECT` | optional | Kontakt für die Push-Dienste (mailto: oder https:) |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `CRON_SECRET` | optional 🔒 | Geheimnis für den geplanten Lauf /api/cron/konzerte (Vercel Cron schickt es selbst mit) |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `APP_TIMEZONE` | optional | Zeitzone der Konzerttermine für Push und Kalender-Abo (Standard Europe/Vienna) |
 
 Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 

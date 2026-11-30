@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { geocodePlace } from "@/lib/concerts/geocode";
 import { createPoliteFetch } from "@/lib/info/http";
-import { effectiveArea, prefsStore, type Prefs } from "@/lib/server/prefs-store";
+import { randomBytes } from "node:crypto";
+import { effectiveArea, prefsStore, setCalendarToken, type Prefs } from "@/lib/server/prefs-store";
 import { artistAvatarSchema, artistKey, avatarStyles, MAX_ARTIST_AVATARS } from "@/lib/avatars/overrides";
 import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema, mergeDeviceSettings } from "@/lib/settings-sync";
@@ -25,6 +26,8 @@ const view = (p: Prefs) => ({
   avatarStyle: p.avatarStyle ?? "gemischt",
   device: p.device ?? null,
   favorites: p.favorites ?? emptyFavorites(),
+  /** Abo-Link des Kalender-Exports (nur für dieses Konto sichtbar) */
+  calendarToken: p.calendarToken ?? null,
 });
 
 const body = z.object({
@@ -41,6 +44,8 @@ const body = z.object({
   /** Avatar für einen Künstler festlegen; ohne avatarId: Zuordnung entfernen */
   /** Favoriten ändern (Künstler, Genre oder Konzert merken bzw. entfernen) */
   favorite: favoriteChangeSchema.optional(),
+  /** Kalender-Abo: einschalten (bestehenden Link behalten), neuen Link erzeugen (alter gilt nicht mehr) oder aus */
+  calendarFeed: z.enum(["an", "neu", "aus"]).optional(),
   artistAvatar: z
     .union([artistAvatarSchema, z.object({ name: z.string().trim().min(1).max(120), avatarId: z.null() })])
     .optional(),
@@ -78,6 +83,10 @@ export async function PUT(req: Request) {
       throw e;
     }
   }
+  const feed = b.data.calendarFeed;
+  if (feed === "aus") await setCalendarToken(session.uid, prefs, null);
+  else if (feed === "neu" || (feed === "an" && !prefs.calendarToken))
+    await setCalendarToken(session.uid, prefs, randomBytes(24).toString("base64url"));
   const pick = b.data.artistAvatar;
   if (pick) {
     const map = { ...prefs.artistAvatars };

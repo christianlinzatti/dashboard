@@ -26,3 +26,27 @@ export async function fetchConcerts(
   if (!res.ok) throw new Error(res.status === 401 ? "Nicht angemeldet." : `Konzerte: Server ${res.status}`);
   return answerSchema.parse(await res.json()).concerts;
 }
+
+export type CalendarArtistView = { id?: string; name: string; genres: string[]; source: "favorit" | "gefolgt" };
+const calendarSchema = z.object({
+  concerts: z.array(concertSchema),
+  artists: z.array(
+    z.object({
+      id: z.string().optional(),
+      name: z.string(),
+      genres: z.array(z.string()),
+      source: z.enum(["favorit", "gefolgt"]),
+    }),
+  ),
+  done: z.number(),
+  total: z.number(),
+  failed: z.number(),
+  complete: z.boolean(),
+});
+
+/** Konzertkalender vom Server (/api/calendar); `complete: false` → noch einmal fragen */
+export async function fetchCalendar(withFollowed: boolean, signal?: AbortSignal) {
+  const res = await fetch(`/api/calendar?folgen=${withFollowed ? 1 : 0}`, { signal, cache: "no-store" });
+  if (!res.ok) throw new Error(res.status === 401 ? "Nicht angemeldet." : `Server ${res.status}`);
+  return calendarSchema.parse(await res.json());
+}

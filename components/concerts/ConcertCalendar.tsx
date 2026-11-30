@@ -2,22 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { groupByMonth, mergeCalendar, toFavEvent } from "@/lib/concerts/calendar";
-import { CONCERT_BATCH, fetchConcerts } from "@/lib/concerts/client";
+import { groupByMonth, toFavEvent } from "@/lib/concerts/calendar";
+import { fetchCalendar, type CalendarArtistView } from "@/lib/concerts/client";
 import { countdown, formatConcertDate, todayLocal } from "@/lib/concerts/display";
-import { genreSchema, isFavoriteEvent, matchesGenres, sameArtist, type FavArtist } from "@/lib/favorites";
+import { genreSchema, isFavoriteEvent, matchesGenres } from "@/lib/favorites";
 import { favoritesStore, useFavorites } from "@/lib/favorites-store";
 import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ScrollPage } from "../ScrollPage";
+import { CalendarExport } from "./CalendarExport";
 import { ConcertMap } from "./ConcertMap";
 import { ConcertNotifier } from "./ConcertNotifier";
 
-type Followed = { id: string; name: string; genres: string[] };
 type View = "alle" | "naehe" | "gemerkt";
 const VIEW_LABEL: Record<View, string> = { alle: "Alle", naehe: "In der Nähe", gemerkt: "Gemerkt" };
-/** so viele Anfragen (je 5 Künstler) gleichzeitig – schont die Konzert-Quellen */
-const PARALLEL = 2;
 const keyOf = (c: Pick<Concert, "artistName" | "date" | "city">) => `${c.artistName}|${c.date}|${c.city}`;
 
 const noSubscribe = () => () => undefined;
@@ -32,7 +30,9 @@ export function ConcertCalendar() {
   const area = useFavorites((s) => s.area);
   const status = useFavorites((s) => s.status);
   const favError = useFavorites((s) => s.error);
-  const [followed, setFollowed] = useState<Followed[] | null>(null);
+  const [artists, setArtists] = useState<CalendarArtistView[]>([]);
+  const [followedCount, setFollowedCount] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [withFollowed, setWithFollowed] = useState(true);
   const [concerts, setConcerts] = useState<Concert[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
@@ -53,55 +53,37 @@ export function ConcertCalendar() {
   useEffect(() => {
     void favoritesStore.getState().load();
     const t = setTimeout(() => setToday(todayLocal()), 0);
-    fetch("/api/following", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : { artists: [] }))
-      .then((b: { artists?: Followed[] }) => setFollowed(b.artists ?? []))
-      .catch(() => setFollowed([]));
     return () => clearTimeout(t);
   }, []);
 
-  // alle Künstler des Kalenders: Favoriten zuerst, dann gefolgte (ohne Doppelte)
-  const artists = useMemo(() => {
-    const list: Array<FavArtist & { genres: string[] }> = fav.artists.map((a) => ({
-      ...a,
-      genres: followed?.find((f) => sameArtist(f, a))?.genres ?? [],
-    }));
-    if (withFollowed) for (const f of followed ?? []) if (!list.some((a) => sameArtist(a, f))) list.push(f);
-    return list;
-  }, [fav.artists, followed, withFollowed]);
-  const artistKey = artists.map((a) => a.id ?? a.name).join(",");
-
+  // Kalender vom Server; solange er nicht fertig ist (Zeitbudget je Anfrage), gleich noch einmal fragen
+  const favKey = fav.artists.map((a) => a.id ?? a.name).join(",");
   useEffect(() => {
-    if (status !== "ok" || followed === null || !artists.length) return;
+    if (status !== "ok") return;
     const ctrl = new AbortController();
-    const batches: (typeof artists)[] = [];
-    for (let i = 0; i < artists.length; i += CONCERT_BATCH) batches.push(artists.slice(i, i + CONCERT_BATCH));
-    const results: Concert[][] = [];
-    let done = 0;
-    let failed = 0;
-    let next = 0;
-    const t0 = setTimeout(() => setProgress({ done: 0, total: batches.length, failed: 0 }), 0);
-    const worker = async () => {
-      while (next < batches.length && !ctrl.signal.aborted) {
-        const b = batches[next++]!;
-        try {
-          results.push(await fetchConcerts(b, 15, ctrl.signal));
-        } catch {
-          failed++;
-        }
-        done++;
+    let round = 0;
+    const load = async (): Promise<void> => {
+      try {
+        const r = await fetchCalendar(withFollowed, ctrl.signal);
         if (ctrl.signal.aborted) return;
-        setConcerts(mergeCalendar(results, todayLocal()));
-        setProgress({ done, total: batches.length, failed });
+        setConcerts(r.concerts);
+        setArtists(r.artists);
+        setFollowedCount(r.artists.filter((a) => a.source === "gefolgt").length);
+        setProgress({ done: r.done, total: r.total, failed: r.failed });
+        if (!r.complete && ++round < 10) return load();
+      } catch (e) {
+        if (!ctrl.signal.aborted) setLoadError((e as Error).message);
       }
     };
-    for (let i = 0; i < PARALLEL; i++) void worker();
+    const t = setTimeout(() => {
+      setLoadError(null);
+      void load();
+    }, 0);
     return () => {
-      clearTimeout(t0);
+      clearTimeout(t);
       ctrl.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- neu laden nur, wenn sich die Künstlerliste ändert
-  }, [status, followed === null, artistKey]);
+  }, [status, favKey, withFollowed]);
 
   const genresByArtist = useMemo(() => new Map(artists.map((a) => [a.name, a.genres])), [artists]);
   const shown = useMemo(
@@ -279,7 +261,7 @@ export function ConcertCalendar() {
                   checked={withFollowed}
                   onChange={(e) => setWithFollowed(e.target.checked)}
                 />
-                Auch Künstler, denen ich auf Spotify folge{followed ? ` (${followed.length})` : ""}
+                Auch Künstler, denen ich auf Spotify folge{withFollowed && followedCount !== null ? ` (${followedCount})` : ""}
               </label>
             </section>
 
@@ -304,6 +286,11 @@ export function ConcertCalendar() {
               )}
             </div>
 
+            {loadError && (
+              <p className="text-red-300" role="alert">
+                Kalender: {loadError}
+              </p>
+            )}
             {progress && progress.done < progress.total && (
               <p className="text-white/60" role="status">
                 Termine werden gesucht … {progress.done}/{progress.total}
@@ -332,6 +319,8 @@ export function ConcertCalendar() {
                 Benachrichtigung am Vortag und rund 3 Stunden vor gemerkten Konzerten ist an.
               </p>
             )}
+
+            <CalendarExport />
 
             <section className="flex flex-col gap-5" aria-label="Termine" data-testid="calendar-list">
               {!months.length && (!progress || progress.done === progress.total) && (

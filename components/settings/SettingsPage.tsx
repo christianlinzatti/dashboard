@@ -12,6 +12,7 @@ import { CanvasSection } from "./CanvasSection";
 import { StageTimeTickerSection } from "./StageTimeTickerSection";
 import { CrowdSoundSection } from "./CrowdSoundSection";
 import { NotificationsSection } from "./NotificationsSection";
+import { PushSection } from "./PushSection";
 import { useSettingsSync } from "./useSettingsSync";
 import type { QuietHours } from "@/lib/live/quiet-hours";
 
@@ -224,6 +225,7 @@ export function SettingsPage() {
         <CanvasSection />
         <AiSection />
         <CrowdSoundSection />
+        <PushSection />
         <NotificationsSection />
       </main>
     </ScrollPage>
