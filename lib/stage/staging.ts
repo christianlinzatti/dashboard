@@ -26,6 +26,32 @@ export const RUNWAY_HALF_W = 0.7;
 /** Wegpunkt auf der Bühne: erst zur Mitte, dann geradeaus auf den Steg */
 const RUNWAY_ENTRY: Vec2 = [0, 3.4];
 
+/**
+ * Mischpult-Turm (FOH) hinter der Menge (components/stage/Hinterland.tsx, nur auf Bühnen mit Laufsteg): Mitte, halbe
+ * Breite und Tiefe des Dachs und Höhe der Dachoberkante. Kamerafahrten führen darüber hinweg, nie hindurch.
+ */
+export const FOH = { x: 0, z: 14.2, halfX: 1.65, halfZ: 1.35, roofY: 3.45, top: 3.51 } as const;
+/** so hoch über dem Dach bleibt die Kamera … */
+const FOH_CLEARANCE = 0.9;
+/** … und so weit um den Turm herum wird sie weich angehoben */
+const FOH_MARGIN = 1.5;
+
+/**
+ * Kameraposition, die nicht durch den Mischpult-Turm fährt: in seiner Nähe (weicher Rand) wird sie bis über das Dach
+ * angehoben. Stetig – keine Sprünge in Fahrten –, weit weg unverändert.
+ */
+export function clearOfFoh(pos: readonly [number, number, number]): [number, number, number] {
+  const [x, y, z] = pos;
+  const dx = Math.max(0, Math.abs(x - FOH.x) - FOH.halfX);
+  const dz = Math.max(0, Math.abs(z - FOH.z) - FOH.halfZ);
+  const d = Math.hypot(dx, dz);
+  const floor = FOH.top + FOH_CLEARANCE;
+  if (d >= FOH_MARGIN || y >= floor) return [x, y, z];
+  const u = 1 - d / FOH_MARGIN;
+  const k = u * u * (3 - 2 * u);
+  return [x, y + (floor - y) * k, z];
+}
+
 /** Bühnen mit Laufsteg (große Hallen und Open Airs) */
 export const RUNWAY_THEMES: readonly ThemeId[] = ["club", "festival", "stadion", "lagerhalle"];
 

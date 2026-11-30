@@ -22,7 +22,7 @@ import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { lightsAt, type LightFrame } from "@/lib/stage/lights";
-import { runwayAt, runwayPlanAt } from "@/lib/stage/staging";
+import { clearOfFoh, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
 import { floatAt, signatureAt } from "@/lib/stage/signature";
 import { zoneAt } from "@/lib/stage/zones";
 import { lightBus } from "@/lib/stage/light-bus";
@@ -50,6 +50,8 @@ type DirectorProps = {
   theme: Theme;
   /** Band hinten (für Soli: Kamera und Verfolger auf den Musiker) */
   band?: Band;
+  /** Mischpult-Turm steht hinter der Menge: Kamerafahrten gehen darüber hinweg */
+  foh?: boolean;
 };
 
 /** Verfolger beim Solo: warmweiß */
@@ -71,6 +73,7 @@ export function Director({
   glareRef,
   theme,
   band,
+  foh = false,
 }: DirectorProps) {
   const spot = useRef<SpotLight>(null);
   const back = useRef<PointLight>(null);
@@ -160,7 +163,8 @@ export function Director({
       scene.fog.near = FOG_NEAR * distance;
       scene.fog.far = theme.fogFar * distance;
     }
-    camera.position.set(...cam.pos);
+    // Kamerafahrten (Finale-Flug, Eröffnung, Hochkant-Abstand) gehen über den Mischpult-Turm, nicht hindurch
+    camera.position.set(...(foh ? clearOfFoh(cam.pos) : cam.pos));
     if ("fov" in camera && Math.abs(camera.fov - cam.fov) > 0.01) {
       camera.fov = cam.fov;
       camera.updateProjectionMatrix();

@@ -276,6 +276,7 @@ function Scene({
         />
         <TurntableMarks frameRef={frame} color={song.album.palette.accent} />
         {runway && <Runway dark={dark} accent={song.album.palette.accent} frameRef={frame} lightsRef={lights} />}
+        {/* Mischpult-Turm und hintere Reihen; der Director führt die Kamera über den Turm (foh) */}
         {runway && quality !== "niedrig" && <Hinterland dark={dark} accent={song.album.palette.accent} lightsRef={lights} />}
         {choreo.staging?.lift && <LiftShaft choreo={choreo} frameRef={frame} color={song.album.palette.accent} />}
         {choreo.staging?.drones && (
@@ -339,6 +340,7 @@ function Scene({
           glareRef={hasBlinders(theme) ? glare : undefined}
           theme={theme}
           band={quality !== "niedrig" ? band : null}
+          foh={runway && quality !== "niedrig"}
         />
         {weather && <Weather kind={weather} frameRef={frame} lightsRef={lights} scale={preset.particles} />}
         <Effects

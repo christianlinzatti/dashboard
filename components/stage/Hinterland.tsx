@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, DoubleSide, RepeatWrapping, SRGBColorSpace, type MeshBasicMaterial } from "three";
 import { rng } from "@/lib/dance/rng";
 import type { LightFrame } from "@/lib/stage/lights";
+import { FOH } from "@/lib/stage/staging";
 
 /** Beine des Mischpult-Turms */
 const LEGS: Array<[number, number]> = [
@@ -78,7 +79,7 @@ export function Hinterland({
         <meshBasicMaterial map={tex} transparent alphaTest={0.4} side={DoubleSide} />
       </mesh>
       {/* Mischpult-Turm hinter der Menge */}
-      <group position={[0, 0, 14.2]}>
+      <group position={[FOH.x, 0, FOH.z]}>
         {LEGS.map(([x, z], i) => (
           <mesh key={i} position={[x, 1.6, z]}>
             <boxGeometry args={[0.1, 3.7, 0.1]} />
@@ -89,8 +90,8 @@ export function Hinterland({
           <boxGeometry args={[3, 0.14, 2.4]} />
           {steel}
         </mesh>
-        <mesh position-y={3.45}>
-          <boxGeometry args={[3.3, 0.12, 2.7]} />
+        <mesh position-y={FOH.roofY}>
+          <boxGeometry args={[FOH.halfX * 2, FOH.top - FOH.roofY + 0.06, FOH.halfZ * 2]} />
           <meshStandardMaterial color="#121216" roughness={0.8} />
         </mesh>
         {/* Pult und seine Lichter (zur Bühne hin) */}

@@ -472,8 +472,11 @@ const HARD_SHOTS: CameraPreset[] = [
   "panorama",
 ];
 
-/** Start des Kameraflugs im Finale: hoch hinter dem Publikum, Blick über die Köpfe auf die Bühne */
-const FLIGHT_START: Cam = { pos: [0, 4.6, 16], target: [0, 1.2, 0], fov: 30 };
+/**
+ * Start des Kameraflugs im Finale: hoch hinter dem Publikum, Blick über die Köpfe auf die Bühne – so hoch über dem
+ * Mischpult-Turm (FOH, z ≈ 14), dass sein Dach unter dem Bildrand bleibt
+ */
+export const FLIGHT_START: Cam = { pos: [0, 7.2, 17.5], target: [0, 1.2, 0], fov: 30 };
 
 /** Finale: über die Zeitlupe fliegt die Kamera von hinter dem Publikum auf ihre Einstellung zu. */
 function finaleFlight(c: Choreography, t: number, cam: Cam): Cam {
