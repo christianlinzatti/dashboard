@@ -13,9 +13,16 @@ ist das **Künstlerprofil zum Folgen**: nächste Konzerte, populäre Songs (Spot
 **Favoriten-Sammlungen** für Künstler, Genres und einzelne Konzerte werden per Stern gemerkt und im Konto gespeichert
 (alle Geräte). Für gemerkte Konzerte und die automatischen Konzert-Erinnerungen kommt eine **Benachrichtigung** am Vortag
 und rund 3 Stunden vor Beginn (ohne Uhrzeit: 20 Uhr) – Kiosk und Kalenderseite prüfen jede Minute, jede Stufe einmal.
-Erreichbar über Einstellungen und Fernbedienung (Künstlername antippen).
+Erreichbar über Einstellungen und Fernbedienung (Künstlername antippen). Der Kalender wird auf dem Server
+zusammengestellt (`/api/calendar`, je Anfrage höchstens 20 s, danach fragt die Seite selbst weiter) – auch mit 100
+gefolgten Künstlern bleibt die Seite schnell. Im Profil: Top-Songs **abspielen** oder **in die Warteschlange**, auf
+Spotify **folgen**, und eine **erwartete Setlist** fürs nächste Konzert (Songs, die in mindestens 30 % der letzten
+Konzerte der aktuellen Tour kamen, in typischer Reihenfolge). Läuft ein Song eines Lieblingskünstlers, zeigt die Bühne
+am Songanfang kurz **„★ Lieblingskünstler“** – mit dem nächsten Termin in der Nähe. Erinnerungen auch bei geschlossener
+App und als Kalender-Abo: siehe [Push-Benachrichtigungen](#push-benachrichtigungen).
 
-**Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit: tagsüber neutral-kühles Licht und
+**Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
+den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
 Lagerhalle. Passt die Genre-Bühne nicht, nimmt die Regie eine verwandte, die passt; Show-Bühnen und eine fest gewählte
 Bühne bleiben. Gewechselt wird nur beim Songwechsel. Abschaltbar unter Einstellungen → „Bühne & Fakten“.
