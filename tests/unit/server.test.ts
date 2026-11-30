@@ -280,6 +280,8 @@ describe("Geräte-Einstellungen", () => {
       canvas: "aus",
       crowdSound: false,
       ai: true,
+      daytime: true,
+      ticker: ["trivia", "songwriting", "samples", "charts"],
       // Strobo ist eine geteilte Einstellung (Konto): Zeitpunkt der Änderung wird mitgespeichert
       changedAt: expect.any(Number),
     });

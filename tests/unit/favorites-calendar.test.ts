@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import {
+  applyFavorite,
+  emptyFavorites,
+  eventKey,
+  FavoriteLimitError,
+  favEventSchema,
+  isFavoriteArtist,
+  isFavoriteEvent,
+  matchesGenres,
+  MAX_FAV_GENRES,
+  type Favorites,
+} from "@/lib/favorites";
+import {
+  dueNotifications,
+  eventStartMs,
+  groupByMonth,
+  mergeCalendar,
+  pruneSent,
+  radarPoint,
+  radarRings,
+  toFavEvent,
+} from "@/lib/concerts/calendar";
+import type { Concert } from "@/lib/song-context/schema";
+
+const today = "2026-11-30";
+const ev = { artistName: "Wanda", date: "2026-12-19", time: "20:00", venue: "Stadthalle", city: "Wien" };
+
+describe("Favoriten-Sammlungen", () => {
+  it("Künstler: per ID oder Name, ohne Doppelte, ID bleibt erhalten", () => {
+    let f = applyFavorite(emptyFavorites(), { kind: "artist", item: { id: "0123456789abcdef", name: "Wanda" }, on: true }, today);
+    f = applyFavorite(f, { kind: "artist", item: { name: "wanda" }, on: true }, today);
+    expect(f.artists).toEqual([{ id: "0123456789abcdef", name: "wanda" }]);
+    expect(isFavoriteArtist(f, { name: "WANDA" })).toBe(true);
+    f = applyFavorite(f, { kind: "artist", item: { name: "Wanda" }, on: false }, today);
+    expect(f.artists).toEqual([]);
+  });
+
+  it("Konzerte: Vergangenes fällt weg, sortiert nach Datum", () => {
+    const past = { ...ev, date: "2026-01-01" };
+    let f: Favorites = { ...emptyFavorites(), events: [past] };
+    f = applyFavorite(f, { kind: "event", item: ev, on: true }, today);
+    f = applyFavorite(f, { kind: "event", item: { ...ev, date: "2026-12-01", city: "Graz" }, on: true }, today);
+    expect(f.events.map((e) => e.date)).toEqual(["2026-12-01", "2026-12-19"]);
+    expect(isFavoriteEvent(f, { artistName: "wanda", date: "2026-12-19", city: "WIEN" })).toBe(true);
+    // vergangenes Konzert lässt sich nicht merken
+    expect(applyFavorite(f, { kind: "event", item: past, on: true }, today).events).toHaveLength(2);
+  });
+
+  it("Ticket-Link nur http(s)", () => {
+    expect(favEventSchema.safeParse({ ...ev, ticketUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(favEventSchema.safeParse({ ...ev, ticketUrl: "https://x.at/t" }).success).toBe(true);
+  });
+
+  it("Genres: Grenze mit verständlichem Fehler", () => {
+    const f = { ...emptyFavorites(), genres: Array.from({ length: MAX_FAV_GENRES }, (_, i) => `genre ${i}`) };
+    expect(() => applyFavorite(f, { kind: "genre", item: "neu", on: true }, today)).toThrow(FavoriteLimitError);
+    expect(applyFavorite(f, { kind: "genre", item: "genre 1", on: false }, today).genres).toHaveLength(MAX_FAV_GENRES - 1);
+  });
+
+  it("Genre passt auch als Teilwort", () => {
+    expect(matchesGenres(["austrian indie", "pop"], ["indie"])).toBe(true);
+    expect(matchesGenres(["Hip-Hop"], ["hip hop"])).toBe(true);
+    expect(matchesGenres(["indietronica"], ["indie"])).toBe(false);
+    expect(matchesGenres(["pop"], [])).toBe(false);
+  });
+});
+
+describe("Konzertkalender", () => {
+  const c = (date: string, city: string, extra: Partial<Concert> = {}): Concert => ({
+    artistId: "a",
+    artistName: "Wanda",
+    date,
+    venue: "Halle",
+    city,
+    providers: ["tm"],
+    ...extra,
+  });
+
+  it("nach Monat gruppiert, zusammengeführt ohne Doppelte und Vergangenes", () => {
+    const merged = mergeCalendar(
+      [
+        [c("2027-01-05", "Wien"), c("2026-12-19", "Graz")],
+        [c("2026-12-19", "graz"), c("2026-11-01", "Linz")],
+      ],
+      today,
+    );
+    expect(merged.map((x) => x.date)).toEqual(["2026-12-19", "2027-01-05"]);
+    const g = groupByMonth(merged);
+    expect(g.map((x) => x.label)).toEqual(["Dezember 2026", "Jänner 2027"]);
+    expect(g[0]!.items).toHaveLength(1);
+  });
+
+  it("Merken übernimmt nur gültige Felder", () => {
+    const f = toFavEvent(c("2026-12-19", "Wien", { time: "abends", ticketUrl: "javascript:x", lat: 48.2, lon: 16.37 }));
+    expect(f).toEqual({ artistName: "Wanda", date: "2026-12-19", venue: "Halle", city: "Wien", lat: 48.2, lon: 16.37 });
+  });
+
+  it("Karte: Himmelsrichtung und Rand", () => {
+    const home = { lat: 48.21, lon: 16.37 }; // Wien
+    const graz = radarPoint(home, { lat: 47.07, lon: 15.44 }, 200);
+    expect(graz.y).toBeGreaterThan(0); // südlich
+    expect(graz.x).toBeLessThan(0); // westlich
+    expect(graz.km).toBeGreaterThan(130);
+    expect(graz.km).toBeLessThan(160);
+    expect(graz.outside).toBe(false);
+    const berlin = radarPoint(home, { lat: 52.52, lon: 13.4 }, 200);
+    expect(berlin.outside).toBe(true);
+    expect(Math.hypot(berlin.x, berlin.y)).toBeCloseTo(1, 5);
+    expect(radarRings(300)).toEqual([100, 200, 300]);
+    expect(radarRings(50)).toEqual([15, 30, 50]);
+  });
+});
+
+describe("Benachrichtigungen vor Terminen", () => {
+  const start = eventStartMs(ev);
+  it("am Vortag und 3 h vorher, je einmal", () => {
+    expect(dueNotifications([ev], start - 30 * 3600_000, new Set())).toEqual([]);
+    const day = dueNotifications([ev], start - 20 * 3600_000, new Set());
+    expect(day).toHaveLength(1);
+    expect(day[0]!.title).toBe("Morgen live: Wanda");
+    expect(day[0]!.body).toBe("Morgen 20:00 Uhr · Stadthalle, Wien");
+    expect(dueNotifications([ev], start - 20 * 3600_000, new Set([day[0]!.key]))).toEqual([]);
+    const soon = dueNotifications([ev], start - 2 * 3600_000, new Set([day[0]!.key]));
+    expect(soon.map((n) => n.stage)).toEqual(["gleich"]);
+    expect(dueNotifications([ev], start + 60_000, new Set())).toEqual([]);
+  });
+  it("ohne Uhrzeit gilt 20 Uhr; nach der späten Stufe keine frühe mehr", () => {
+    const noTime = { ...ev, time: undefined };
+    expect(eventStartMs(noTime)).toBe(start);
+    const k = `${eventKey(ev)}|gleich`;
+    expect(dueNotifications([noTime], start - 20 * 3600_000, new Set([k]))).toEqual([]);
+  });
+  it("gemerkte Schlüssel vergangener Termine werden aufgeräumt", () => {
+    const k = `${eventKey(ev)}|morgen`;
+    expect(pruneSent([k, "alt|2020-01-01|x|gleich"], [ev])).toEqual([k]);
+  });
+});

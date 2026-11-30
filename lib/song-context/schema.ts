@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { tickerFactSchema } from "@/lib/info/ticker";
 import { lookOverrideSchema } from "@/lib/avatars/look-override";
 import { storedBriefSchema } from "@/lib/show/brief";
 import { memorySchema } from "@/lib/song-memory/memory";
@@ -149,6 +150,8 @@ export const infoSchema = z.object({
   song: z
     .object({
       trivia: z.array(z.string()),
+      /** dieselben Fakten mit Kategorie (Ticker-Filter); ältere Stände haben sie nicht */
+      facts: z.array(tickerFactSchema).optional(),
       url: z.string().optional(),
       wiki: z.object({ text: z.string(), url: z.string(), lang: z.enum(["de", "en"]) }).optional(),
     })
@@ -186,6 +189,9 @@ export const concertSchema = z.object({
   city: z.string(),
   country: z.string().optional(),
   distanceKm: z.number().optional(),
+  /** Koordinaten des Veranstaltungsorts (für die Konzertkarte), auf ~100 m gerundet */
+  lat: z.number().optional(),
+  lon: z.number().optional(),
   ticketUrl: z.string().optional(),
   soldOut: z.boolean().optional(),
   /** Entfernung aus OpenStreetMap-Ortsdaten berechnet */

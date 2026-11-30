@@ -13,6 +13,7 @@ import { planEffects } from "@/lib/stage/effects";
 import { signTexts } from "@/lib/stage/fan-signs";
 import { setlistStore, useEveningPhase, usePreviousTheme, useRecentClipsKey, useTourTheme } from "@/lib/stage/setlist";
 import { stageInfo } from "@/lib/stage/stage-info";
+import { dayPhaseAt } from "@/lib/stage/daylight";
 import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib/stage/themes";
 
 /**
@@ -27,7 +28,16 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
   const prevTheme = usePreviousTheme(raw?.trackKey);
   const recentKey = useRecentClipsKey(raw?.trackKey);
   const tour = useTourTheme(raw?.artists[0]?.spotifyId, raw?.trackKey);
-  const theme: Theme | null = raw ? THEMES[forceTheme ?? themeFor(raw, themeChoice, prevTheme, tour)] : null;
+  // Bühnenstil nach Tageszeit (Einstellung): nur live – Demos und Screenshots wählen wie bisher
+  const daytime = useSettings((s) => s.daytime);
+  const frozenNow = useSongContext((s) => s.frozen);
+  // je Song festgelegt: wechselt die Tageszeit mitten im Song, bleibt die Bühne bis zum nächsten
+  const trackKey = raw?.trackKey;
+  const dayPhase = useMemo(
+    () => (daytime && !frozenNow && trackKey ? dayPhaseAt(new Date()) : undefined),
+    [daytime, frozenNow, trackKey],
+  );
+  const theme: Theme | null = raw ? THEMES[forceTheme ?? themeFor(raw, themeChoice, prevTheme, tour, dayPhase)] : null;
   // Palette nur neu berechnen, wenn sich Cover-Palette oder Bühne ändern – nicht bei jeder Ergänzung des Songs (Infos,
   // Konzerte …): Effekte und Publikum bauen ihre Materialien an der Palette, ein neues Objekt hieße neue Shader
   const basePalette = raw?.album.palette;

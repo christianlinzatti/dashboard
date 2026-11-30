@@ -147,6 +147,8 @@ function Scene({
   // Tageszeit der Freiluftbühnen: URL > echte Uhrzeit (minütlich); Demos/Screenshots: gestalteter Himmel
   const clockPhase = useDayPhase(!frozen && !forceDaylight);
   const daylight = forceDaylight ?? (frozen ? undefined : clockPhase);
+  // Lichttemperatur nach Tageszeit: nur im Live-Betrieb mit echter Uhr (Demos und Screenshots bleiben unverändert)
+  const daytimeLight = useSettings((s) => s.daytime) && !frozen && !forceDaylight;
   // Bühnenbau und große Auftritte (Laufsteg, Hubpodest, Spannungsaufbau, Drohnen) – hängen an Bühne, Abend, Tageszeit
   const staging = useMemo(
     () => (plan.choreo && theme ? planStaging(plan.choreo, theme, phase, daylight) : undefined),
@@ -341,6 +343,7 @@ function Scene({
           theme={theme}
           band={quality !== "niedrig" ? band : null}
           foh={runway && quality !== "niedrig"}
+          daytime={daytimeLight ? clockPhase : undefined}
         />
         {weather && <Weather kind={weather} frameRef={frame} lightsRef={lights} scale={preset.particles} />}
         <Effects

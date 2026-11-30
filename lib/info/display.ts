@@ -1,6 +1,7 @@
 import { concertCardAt } from "@/lib/concerts/display";
 import type { Derived, Info, Photo, SongStatic } from "@/lib/song-context/schema";
 import { aspect, diversify, rankPhotos } from "./photos";
+import { type TickerKind, tickerKinds } from "./ticker";
 
 export const CARD_ROTATE_MS = 12_000;
 export const FACT_PERIOD_MS = 24_000;
@@ -94,14 +95,26 @@ function similarFact(song: SongStatic): string[] {
  * Fakten-Ticker in Strophen: alle 24 s für 7 s ein Kurzfakt (z. B. „Queen · Gegründet 1970“),
  * Song-Trivia von Genius zuerst („Neonlicht · Produziert von …“).
  */
-export function factAt(song: SongStatic, d: Derived, t: number): string | null {
-  if (d.section !== "verse") return null;
+/**
+ * Fakten des Songs für den Ticker, gefiltert nach Kategorie (Einstellung „Fakten-Ticker“). Ältere Stände ohne
+ * Kategorie zählen als Trivia, ebenso Künstlerfakten (Wikipedia) und der Hörtipp.
+ */
+export function tickerFacts(song: SongStatic, kinds: readonly TickerKind[] = tickerKinds): string[] {
+  const on = new Set(kinds);
+  const s = song.info?.song;
+  const songFacts = s?.facts ?? (s?.trivia ?? []).map((text) => ({ kind: "trivia" as const, text }));
   const facts = [
-    ...(song.info?.song?.trivia ?? []).map((f) => `${song.track.title} · ${f}`),
-    ...infoEntries(song).flatMap((e) => e.facts.map((f) => `${e.name} · ${f}`)),
+    ...songFacts.filter((f) => on.has(f.kind)).map((f) => `${song.track.title} · ${f.text}`),
+    ...(on.has("trivia") ? infoEntries(song).flatMap((e) => e.facts.map((f) => `${e.name} · ${f}`)) : []),
   ];
   // Tipp als zweiter Fakt: ein Song hat oft nur wenige Strophen-Einblendungen
-  facts.splice(1, 0, ...similarFact(song));
+  if (on.has("trivia")) facts.splice(1, 0, ...similarFact(song));
+  return facts;
+}
+
+export function factAt(song: SongStatic, d: Derived, t: number, kinds?: readonly TickerKind[]): string | null {
+  if (d.section !== "verse") return null;
+  const facts = tickerFacts(song, kinds);
   if (!facts.length || t % FACT_PERIOD_MS >= FACT_VISIBLE_MS) return null;
   // laufende Nummer nur über Einblendungen, die in Strophen fallen – so kommt jeder Fakt an die Reihe
   const k = Math.floor(t / FACT_PERIOD_MS);

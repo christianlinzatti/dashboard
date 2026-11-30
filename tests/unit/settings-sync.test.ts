@@ -9,6 +9,8 @@ const base: SharedSettings = {
   canvas: "aus",
   crowdSound: false,
   ai: true,
+  daytime: true,
+  ticker: ["trivia", "songwriting", "samples", "charts"],
 };
 
 describe("Geräte-Einstellungen im Konto", () => {

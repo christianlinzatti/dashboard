@@ -6,6 +6,8 @@ import { crowdProfile } from "./crowd";
 import { showArcAt, type ArcStep } from "./show-arc";
 import { signatureAt, trussOffsetAt, type SignatureState } from "./signature";
 import { buildAt } from "./staging";
+import type { DayPhase } from "./daylight";
+import { daytimeTint } from "./time-of-day";
 
 export type LightScene =
   | "intro"
@@ -293,4 +295,21 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
       chase: climax?.phase === "hit" && climax.big ? flashPhase : -1,
     };
   }
+}
+
+/**
+ * Lichttemperatur nach Tageszeit (Einstellung „Bühne nach Tageszeit“): Scheinwerfer, Laser, LED-Wand und die Lampen
+ * im Raum werden leicht in Richtung der Farbtemperatur getönt – kühl am Tag, golden am Abend. Danke-Licht und
+ * Blackout bleiben unverändert. Ohne Phase: dasselbe Bild.
+ */
+export function withDaytime(f: LightFrame, phase: DayPhase | undefined): LightFrame {
+  if (!phase || f.scene === "applaus") return f;
+  const t = (c: string) => daytimeTint(c, phase);
+  return {
+    ...f,
+    heads: f.heads.map((h) => ({ ...h, color: t(h.color) })),
+    lasers: { ...f.lasers, color: t(f.lasers.color) },
+    wall: { ...f.wall, colorA: t(f.wall.colorA), colorB: t(f.wall.colorB) },
+    signal: { ...f.signal, base: t(f.signal.base), accent: t(f.signal.accent) },
+  };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { flickrPhotos, FLICKR_LICENSES } from "@/lib/info/flickr";
-import { geniusTrivia } from "@/lib/info/genius";
+import { lastfmChartFacts } from "@/lib/info/charts";
+import { aboutSentence, geniusTrivia } from "@/lib/info/genius";
 import { displayUrl, rankPhotos } from "@/lib/info/photos";
 import { createInfoService, lookupArtist } from "@/lib/info/service";
 import { audioDbArtist, AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";
@@ -97,6 +98,20 @@ describe("Flickr (Format laut API-Doku)", () => {
   });
 });
 
+describe("Last.fm-Charts (Format laut API-Doku: Zahlen als Strings)", () => {
+  it("Hörer und Plays; unbekannt oder kaum gehört → null", async () => {
+    const http = vi.fn<(url: string, signal?: AbortSignal) => Promise<Response>>(async () =>
+      ok({ track: { name: "Yellow", listeners: "1834512", playcount: "21000000" } }),
+    );
+    expect(await lastfmChartFacts("K", { artist: "Coldplay", title: "Yellow" }, http)).toEqual([
+      { kind: "charts", text: "1,8 Mio. Hörer und 21 Mio. Plays auf Last.fm" },
+    ]);
+    expect(http.mock.calls[0]![0]).toContain("method=track.getinfo");
+    expect(await lastfmChartFacts("K", { artist: "a", title: "b" }, async () => ok({ error: 6, message: "x" }))).toBeNull();
+    expect(await lastfmChartFacts("K", { artist: "a", title: "b" }, async () => ok({ track: { listeners: "12" } }))).toBeNull();
+  });
+});
+
 describe("Genius (Format laut API-Doku)", () => {
   const search = {
     meta: { status: 200 },
@@ -152,6 +167,25 @@ describe("Genius (Format laut API-Doku)", () => {
       "Sampelt „Blue Monday“ von New Order",
       "Wurde in 2 Songs gesampelt",
     ]);
+    expect(t.facts.map((f) => f.kind)).toEqual(["songwriting", "songwriting", "samples", "samples"]);
+  });
+  it("„About“ als Trivia, Aufrufe als Charts", async () => {
+    const extra = {
+      response: {
+        song: {
+          ...song.response.song,
+          description: { plain: "Neonlicht entstand in einer einzigen Nacht in Wien. Danach kam lange nichts." },
+          stats: { pageviews: 2_345_678 },
+        },
+      },
+    };
+    const t = (await geniusTrivia({ title: "Neonlicht", artist: "Mira Sol" }, "T", async (url) =>
+      ok(String(url).includes("/search") ? search : extra),
+    ))!;
+    expect(t.facts[0]).toEqual({ kind: "trivia", text: "Neonlicht entstand in einer einzigen Nacht in Wien." });
+    expect(t.facts.at(-1)).toEqual({ kind: "charts", text: "2,3 Mio. Aufrufe auf Genius" });
+    expect(aboutSentence("?")).toBeNull();
+    expect(aboutSentence("Kurz.")).toBeNull();
   });
   it("kein passender Treffer → null; Fehler → Ausnahme", async () => {
     expect(await geniusTrivia({ title: "Anders", artist: "Mira Sol" }, "T", async () => ok(search))).toBeNull();
@@ -317,7 +351,11 @@ describe("Info-Service mit allen Quellen", () => {
     );
     const svc = createInfoService({ cache: memoryCache(), http: fake().http, genius: { token: "T", fetch: g as typeof fetch } });
     const r = await svc([{ id: "sp", name: "Coldplay" }], undefined, { title: "Yellow" });
-    expect(r.info.song).toEqual({ trivia: ["Produziert von Ken Nelson"], url: "https://genius.com/yellow" });
+    expect(r.info.song).toEqual({
+      trivia: ["Produziert von Ken Nelson"],
+      facts: [{ kind: "songwriting", text: "Produziert von Ken Nelson" }],
+      url: "https://genius.com/yellow",
+    });
     await svc([{ id: "sp", name: "Coldplay" }], undefined, { title: "Yellow" });
     expect(g).toHaveBeenCalledTimes(2); // Suche + Song, danach aus dem Cache
     const broken = createInfoService({

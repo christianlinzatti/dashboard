@@ -1,12 +1,23 @@
 import { z } from "zod";
 import { secondLineModes } from "@/lib/lyrics/second-line";
 import { themeIds } from "@/lib/stage/themes";
+import { tickerKinds } from "@/lib/info/ticker";
 
 /**
  * Geräte-Einstellungen im Konto: Was man am Pi, Handy oder Laptop einstellt, gilt überall – bis auf die Qualitätsstufe,
  * die zur Hardware gehört (der Pi braucht „niedrig“, der Laptop kann „hoch“). Es gilt die zuletzt gemachte Änderung.
  */
-export const SHARED_SETTINGS = ["strobe", "lamps", "secondLine", "stage", "canvas", "crowdSound", "ai"] as const;
+export const SHARED_SETTINGS = [
+  "strobe",
+  "lamps",
+  "secondLine",
+  "stage",
+  "canvas",
+  "crowdSound",
+  "ai",
+  "daytime",
+  "ticker",
+] as const;
 
 export const sharedSettingsSchema = z.object({
   strobe: z.boolean(),
@@ -17,6 +28,11 @@ export const sharedSettingsSchema = z.object({
   crowdSound: z.boolean(),
   // später dazugekommen: ältere Stände im Konto haben es nicht – dann wie bisher an
   ai: z.boolean().default(true),
+  daytime: z.boolean().default(true),
+  ticker: z
+    .array(z.enum(tickerKinds))
+    .max(tickerKinds.length)
+    .default([...tickerKinds]),
 });
 export type SharedSettings = z.infer<typeof sharedSettingsSchema>;
 
@@ -32,7 +48,8 @@ export function sharedOf(s: SharedSettings): SharedSettings {
 }
 
 /** Unterscheiden sich zwei Stände in einer geteilten Einstellung? */
-export const sharedDiffers = (a: SharedSettings, b: SharedSettings) => SHARED_SETTINGS.some((k) => a[k] !== b[k]);
+export const sharedDiffers = (a: SharedSettings, b: SharedSettings) =>
+  SHARED_SETTINGS.some((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 
 /**
  * Neuer Stand im Konto: nur, wenn er jünger ist als der gespeicherte. Zeitstempel aus der Zukunft (falsch gehende

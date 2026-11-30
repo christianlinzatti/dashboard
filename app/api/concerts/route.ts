@@ -17,6 +17,8 @@ const query = z.object({
     .max(100)
     .optional()
     .transform((v) => (v ?? "").split(",").filter((x): x is (typeof BRIDGE_SHOPS)[number] => BRIDGE_SHOPS.includes(x as never))),
+  /** Termine je Künstler (Konzertkalender: mehr als die 5 der Kiosk-Karte) */
+  limit: z.coerce.number().int().min(1).max(30).optional(),
 });
 /** POST: wie GET, dazu die Ergebnisse der Pi-Bridge */
 const body = z.object({
@@ -45,7 +47,7 @@ export async function GET(req: NextRequest) {
   if (!session) return json({ error: "Nicht angemeldet." }, 401);
   const q = query.safeParse(Object.fromEntries(req.nextUrl.searchParams));
   if (!q.success) return json({ error: "Ungültige Anfrage." }, 400);
-  return answer(session.uid, q.data.ids.split(SEP), q.data.names.split(SEP), { skip: q.data.ohne });
+  return answer(session.uid, q.data.ids.split(SEP), q.data.names.split(SEP), { skip: q.data.ohne, limit: q.data.limit });
 }
 
 /** Wie GET, mit den Terminen von oeticket/eventim.de, die die Pi-Bridge vom Heimanschluss aus abgefragt hat. */

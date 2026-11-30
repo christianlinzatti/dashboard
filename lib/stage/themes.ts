@@ -1,5 +1,7 @@
 import { hash } from "@/lib/avatars/casting";
 import type { Palette, SongStatic } from "@/lib/song-context/schema";
+import type { DayPhase } from "./daylight";
+import { themeForPhase } from "./time-of-day";
 
 /**
  * Bühnen-Themen: Kulisse, Farbstimmung und erlaubte Spezialeffekte.
@@ -246,10 +248,14 @@ export function themeFor(
   previous?: ThemeId,
   /** Tour-Look: Bühne, auf der derselbe Künstler heute schon stand – er kommt wieder dorthin */
   tour?: ThemeId,
+  /** Tageszeit (Einstellung „Bühne nach Tageszeit“): unter verwandten Bühnen die passende wählen */
+  phase?: DayPhase,
 ): ThemeId {
   if (choice !== "auto") return choice;
   if (tour) return tour;
-  const id = baseTheme(song);
+  const genre = baseTheme(song);
+  // die KI-Regie hat sich bewusst entschieden – die Tageszeit ändert daran nichts
+  const id = phase && !song.show ? themeForPhase(genre, RELATED[genre], phase) : genre;
   const alt = RELATED[id];
   return id === previous && alt.length ? alt[hash(`${song.trackKey}:setlist`) % alt.length]! : id;
 }
