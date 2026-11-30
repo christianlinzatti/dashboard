@@ -1,0 +1,84 @@
+"use client";
+
+import { useState } from "react";
+import { QrCode } from "@/components/concerts/QrCode";
+
+/**
+ * Gäste einladen (nur mit Konto): Link mit QR-Code erzeugen, teilen, auf dem Bildschirm zeigen – und alle Gäste-Links
+ * wieder ungültig machen. Gäste brauchen kein Spotify-Konto; ihre Befehle führt der Bildschirm aus.
+ */
+export function GuestSection({ btn, onShowOnScreen }: { btn: string; onShowOnScreen: (on: boolean) => void }) {
+  const [link, setLink] = useState<{ url: string; expiresAt: number } | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  const create = async () => {
+    const r = await fetch("/api/remote/guest", { method: "POST" }).catch(() => null);
+    if (!r?.ok) return setNote("Gäste-Link konnte nicht erzeugt werden.");
+    setLink((await r.json()) as { url: string; expiresAt: number });
+    setNote(null);
+  };
+
+  const share = async () => {
+    if (!link) return;
+    try {
+      if (navigator.share) await navigator.share({ title: "Sonic Stage – Fernbedienung", url: link.url });
+      else {
+        await navigator.clipboard.writeText(link.url);
+        setNote("Link kopiert ✓");
+      }
+    } catch {
+      /* Teilen abgebrochen */
+    }
+  };
+
+  const revoke = async () => {
+    if (!confirm("Alle bisherigen Gäste-Links ungültig machen? Gäste müssen dann einen neuen QR-Code scannen.")) return;
+    const r = await fetch("/api/remote/guest", { method: "DELETE" }).catch(() => null);
+    setLink(null);
+    setNote(r?.ok ? "Alle Gäste-Links sind ungültig." : "Zurücksetzen fehlgeschlagen.");
+  };
+
+  return (
+    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4" aria-labelledby="gaeste" data-testid="remote-guests">
+      <h2 id="gaeste" className="text-lg font-bold">
+        Gäste einladen
+      </h2>
+      <p className="text-white/70">
+        Gäste steuern ohne Spotify-Konto mit: Wiedergabe, Lautstärke, Effekte, Foto und Zugabe – nicht Bühne, Licht oder
+        Bildschirm. Der Link gilt 12 Stunden.
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className={btn} onClick={() => void create()} data-testid="guest-create">
+          Link + QR-Code
+        </button>
+        <button type="button" className={btn} onClick={() => onShowOnScreen(true)} data-testid="guest-on-screen">
+          QR auf dem Bildschirm
+        </button>
+      </div>
+      {link && (
+        <div className="flex flex-col items-center gap-3 rounded-xl bg-white/5 p-3" data-testid="guest-link">
+          <QrCode text={link.url} size="min(70vw, 260px)" label="QR-Code: Fernbedienung für Gäste" />
+          <p className="text-sm text-white/60">
+            gültig bis {new Date(link.expiresAt).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })} Uhr
+          </p>
+          <button type="button" className={btn} onClick={() => void share()}>
+            Link teilen
+          </button>
+        </div>
+      )}
+      {note && (
+        <p role="status" className="text-sm text-white/80">
+          {note}
+        </p>
+      )}
+      <button
+        type="button"
+        className="self-start text-sm text-white/60 underline"
+        onClick={() => void revoke()}
+        data-testid="guest-revoke"
+      >
+        Alle Gäste-Links ungültig machen
+      </button>
+    </section>
+  );
+}

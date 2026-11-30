@@ -8,9 +8,14 @@ import { recapStore, summarize } from "@/lib/show/recap";
 import { songContext } from "@/lib/song-context/store";
 import { lightBus } from "@/lib/stage/light-bus";
 import { REPORT_INTERVAL_MS } from "@/lib/cache-policy";
+import { upNextStore } from "@/lib/show/up-next";
 
 /** Ist eine Fernbedienung offen, holt der Kiosk Befehle so oft ab */
-const FAST_POLL_MS = 2000;
+const FAST_POLL_MS = 1500;
+/** so viele Quittungen gehen mit jeder Meldung mit (die Fernbedienung wartet höchstens ein paar Sekunden darauf) */
+const MAX_ACKS = 20;
+
+type Ack = { id: string; ok: boolean; detail?: string };
 
 /**
  * Meldet den Song-Kontext regelmäßig (15 s beim Abspielen, sonst 60 s; bei Songwechsel,
@@ -23,10 +28,21 @@ export function useSnapshotReporter(enabled: boolean) {
     let stopped = false;
     let debounce: ReturnType<typeof setTimeout> | undefined;
 
-    // Fernbedienung offen: Befehle alle 2 s abholen, bis der Server meldet, dass sie zu ist
+    // Quittungen der zuletzt ausgeführten Befehle (gehen mit den nächsten Meldungen an die Fernbedienung)
+    let acks: Ack[] = [];
+    const ack = (a: Ack) => {
+      acks = [...acks.filter((x) => x.id !== a.id), a].slice(-MAX_ACKS);
+      soon(150);
+    };
+
+    // Fernbedienung offen: Befehle alle 1,5 s abholen, bis der Server meldet, dass sie zu ist
     let fast: ReturnType<typeof setInterval> | undefined;
     const handle = (d: { commands?: Command[]; remote?: boolean }) => {
-      for (const c of d.commands ?? []) runCommand(c);
+      for (const c of d.commands ?? [])
+        void runCommand(c).then(
+          (r) => ack({ id: c.id, ok: r.ok, ...(r.detail ? { detail: r.detail.slice(0, 200) } : {}) }),
+          () => ack({ id: c.id, ok: false, detail: "Fehler beim Ausführen" }),
+        );
       if (d.remote && !fast && !stopped) fast = setInterval(() => void poll(), FAST_POLL_MS);
       if (!d.remote && fast) {
         clearInterval(fast);
@@ -50,6 +66,8 @@ export function useSnapshotReporter(enabled: boolean) {
       if (!snap) return void poll();
       const stage = stageInfo.getState().current;
       const evening = summarize(recapStore.getState().log, Date.now());
+      const { playback } = songContext.getState();
+      const next = upNextStore.getState().next;
       try {
         const res = await fetch("/api/song-context", {
           method: "POST",
@@ -57,6 +75,10 @@ export function useSnapshotReporter(enabled: boolean) {
           body: JSON.stringify({
             ...snap,
             ...(stage ? { stage } : {}),
+            ...(playback.device ? { device: playback.device.slice(0, 200) } : {}),
+            ...(typeof playback.volume === "number" ? { volume: Math.round(playback.volume) } : {}),
+            ...(next ? { upNext: { title: next.title.slice(0, 300), artist: next.artists.join(", ").slice(0, 300) } } : {}),
+            ...(acks.length ? { acks } : {}),
             ...(evening
               ? {
                   evening: {
@@ -78,9 +100,9 @@ export function useSnapshotReporter(enabled: boolean) {
         /* nächster Versuch beim nächsten Intervall */
       }
     };
-    const soon = () => {
+    const soon = (ms = 400) => {
       clearTimeout(debounce);
-      debounce = setTimeout(() => void report(), 400);
+      debounce = setTimeout(() => void report(), ms);
     };
 
     // sparsam melden (Upstash-Kontingent): beim Abspielen alle 15 s, sonst jede Minute
@@ -89,11 +111,18 @@ export function useSnapshotReporter(enabled: boolean) {
       const every = songContext.getState().playback.isPlaying ? REPORT_INTERVAL_MS.playing : REPORT_INTERVAL_MS.idle;
       if (Date.now() - lastReport >= every) void report();
     }, 5000);
-    const offs = (["trackChanged", "sectionChanged", "paused", "resumed"] as const).map((e) => songContext.events.on(e, soon));
+    const offs = (["trackChanged", "sectionChanged", "paused", "resumed"] as const).map((e) =>
+      songContext.events.on(e, () => soon()),
+    );
     // Likes, Konzerte und Band-Infos kommen nach dem Songwechsel – dann gleich nachmelden (für Alexa)
-    offs.push(songContext.subscribe((s) => `${!!s.song?.user}${!!s.song?.concerts}${!!s.song?.info}`, soon));
+    offs.push(
+      songContext.subscribe(
+        (s) => `${!!s.song?.user}${s.song?.user?.trackSaved}${!!s.song?.concerts}${!!s.song?.info}${s.playback.volume}`,
+        () => soon(),
+      ),
+    );
     // Bühne gewechselt: der Fernbedienung zeigen, welche Effekte es jetzt gibt
-    offs.push(stageInfo.subscribe(soon));
+    offs.push(stageInfo.subscribe(() => soon()));
     return () => {
       stopped = true;
       clearInterval(fast);

@@ -7,9 +7,14 @@ import type { Command, CommandInput, Snapshot } from "@/lib/song-context/snapsho
 const SNAPSHOT_TTL = CACHE_TTL.snapshot;
 const COMMAND_TTL = CACHE_TTL.commands;
 const MAX_COMMANDS = 20;
+/** die Generation der Gäste-Links lange merken (sonst gälten zurückgesetzte Links nach Ablauf wieder) */
+const GUEST_EPOCH_TTL = 365 * 24 * 3600;
 
-/** Warteschlange je Nutzer; `remoteUntil`: so lange ist eine Fernbedienung offen – der Kiosk fragt dann alle 2 s */
-type Queue = { list: Command[]; remoteUntil?: number };
+/**
+ * Warteschlange je Nutzer; `remoteUntil`: so lange ist eine Fernbedienung offen – der Kiosk fragt dann schnell.
+ * `remotes`: offene Fernbedienungen je Gerät (zuletzt gesehen, Konto oder Gast) – für „3 Geräte verbunden“.
+ */
+type Queue = { list: Command[]; remoteUntil?: number; remotes?: Record<string, { at: number; role: "konto" | "gast" }> };
 /** So lange hält ein Lebenszeichen der Fernbedienung den schnellen Abruf an */
 export const REMOTE_ALIVE_MS = 90_000;
 
@@ -20,22 +25,42 @@ export const REMOTE_ALIVE_MS = 90_000;
 export function createLiveStore(cache: Cache = getCache()) {
   const snapKey = (uid: string) => `now:v1:${uid}`;
   const cmdKey = (uid: string) => `cmd:v2:${uid}`;
+  const guestKey = (uid: string) => `gast:v1:${uid}`;
   const read = async (uid: string): Promise<Queue> => (await cache.get<Queue>(cmdKey(uid))) ?? { list: [] };
   return {
     saveSnapshot: (uid: string, s: Snapshot) => cache.set(snapKey(uid), s, SNAPSHOT_TTL),
     getSnapshot: (uid: string) => cache.get<Snapshot>(snapKey(uid)),
     /** Befehl einreihen; `remote`: kommt von der Fernbedienung (hält den schnellen Abruf an) */
-    async pushCommand(uid: string, c: CommandInput, opts: { remote?: boolean } = {}) {
+    async pushCommand(uid: string, c: CommandInput, opts: { remote?: boolean; from?: Command["from"] } = {}) {
       const q = await read(uid);
-      const cmd: Command = { ...c, id: randomUUID(), createdAt: Date.now() };
+      const cmd: Command = { ...c, id: randomUUID(), createdAt: Date.now(), ...(opts.from ? { from: opts.from } : {}) };
       const remoteUntil = opts.remote ? Date.now() + REMOTE_ALIVE_MS : q.remoteUntil;
       await cache.set(cmdKey(uid), { list: [...q.list, cmd].slice(-MAX_COMMANDS), remoteUntil }, COMMAND_TTL);
       return cmd;
     },
-    /** Lebenszeichen der Fernbedienung (Seite offen) */
-    async markRemote(uid: string) {
+    /** Lebenszeichen der Fernbedienung (Seite offen); `device`: welches Gerät (für die Anzeige verbundener Geräte) */
+    async markRemote(uid: string, device?: { id: string; role: "konto" | "gast" }) {
       const q = await read(uid);
-      await cache.set(cmdKey(uid), { ...q, remoteUntil: Date.now() + REMOTE_ALIVE_MS }, COMMAND_TTL);
+      const now = Date.now();
+      const remotes = Object.fromEntries(
+        Object.entries({ ...q.remotes, ...(device ? { [device.id]: { at: now, role: device.role } } : {}) }).filter(
+          ([, d]) => now - d.at < REMOTE_ALIVE_MS,
+        ),
+      );
+      await cache.set(cmdKey(uid), { ...q, remoteUntil: now + REMOTE_ALIVE_MS, remotes }, COMMAND_TTL);
+    },
+    /** Offene Fernbedienungen (in den letzten 90 s gesehen) */
+    async remotes(uid: string): Promise<{ konto: number; gast: number }> {
+      const q = await read(uid);
+      const live = Object.values(q.remotes ?? {}).filter((d) => Date.now() - d.at < REMOTE_ALIVE_MS);
+      return { konto: live.filter((d) => d.role === "konto").length, gast: live.filter((d) => d.role === "gast").length };
+    },
+    /** „Generation“ der Gäste-Links: zurücksetzen macht alle bisherigen Links ungültig */
+    guestEpoch: async (uid: string) => (await cache.get<number>(guestKey(uid))) ?? 0,
+    async rotateGuests(uid: string) {
+      const next = ((await cache.get<number>(guestKey(uid))) ?? 0) + 1;
+      await cache.set(guestKey(uid), next, GUEST_EPOCH_TTL);
+      return next;
     },
     /** Holt alle offenen Befehle ab (und leert die Warteschlange); `remote`: Fernbedienung offen → schnell weiterfragen */
     async takeCommands(uid: string): Promise<{ commands: Command[]; remote: boolean }> {

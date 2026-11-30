@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { seal } from "../../lib/server/crypto";
+
+/** gleiches Geheimnis wie der Testserver (playwright.config.ts) */
+const SECRET = "e2e-session-secret-mindestens-32-zeichen-lang";
+const guestToken = (uid: string, e = 0) => seal({ k: "gast", uid, e, exp: Date.now() + 3600_000 }, SECRET);
 
 const snapshot = (now: number) => ({
   trackKey: "t1",
@@ -40,7 +45,8 @@ test("Fernbedienung: Song, Effekte der Bühne, Befehle und Wiedergabe", async ({
   const fx = page.getByTestId("remote-effects");
   await expect(fx.getByRole("button")).toHaveText(["Funkenfontänen", "Konfetti", "CO₂-Nebel"]);
   await fx.getByRole("button", { name: "Konfetti" }).click();
-  await expect(page.getByTestId("remote-message")).toHaveText("Konfetti!");
+  // sofort sichtbar, dann bestätigt (ohne ID vom Server: gleich als angekommen)
+  await expect(page.getByTestId("remote-message")).toHaveText("✓ Konfetti!");
   await page.getByRole("button", { name: "Lyrics später" }).click();
   await page.getByRole("button", { name: "Bildschirm aus" }).click();
   await page.getByRole("button", { name: "Lagerhalle" }).click();
@@ -64,4 +70,131 @@ test("Fernbedienung ohne Anmeldung: Hinweis; API nur mit Anmeldung", async ({ pa
   expect((await request.get("/api/remote")).status()).toBe(401);
   expect((await request.post("/api/remote", { data: { command: { type: "effekt", kind: "konfetti" } } })).status()).toBe(401);
   expect((await request.get("/api/commands")).status()).toBe(401);
+});
+
+test("Fernbedienung mit Konto: Lautstärke, Springen, Lieblingssong, Warteschlange, Gäste einladen", async ({ page }) => {
+  const sent: unknown[] = [];
+  const players: Array<[string, unknown]> = [];
+  let acks: Array<{ id: string; ok: boolean; detail?: string }> = [];
+  await page.route("**/api/remote/stream**", (r) => r.abort());
+  await page.route("**/api/remote/guest", (r) =>
+    r.fulfill({ json: { url: "http://localhost/fernbedienung?gast=abc", expiresAt: Date.now() + 3600_000 } }),
+  );
+  await page.route(/\/api\/remote(\?.*)?$/, async (r) => {
+    if (r.request().method() === "POST") {
+      sent.push(r.request().postDataJSON());
+      const id = `id-${sent.length}`;
+      // der Bildschirm quittiert kurz darauf (der Lieblingssong scheitert)
+      const cmd = (r.request().postDataJSON() as { command: { type: string } }).command;
+      setTimeout(
+        () => (acks = [...acks, cmd.type === "merken" ? { id, ok: false, detail: "Berechtigung fehlt" } : { id, ok: true }]),
+        300,
+      );
+      return r.fulfill({ json: { ok: true, id } });
+    }
+    return r.fulfill({
+      json: {
+        snapshot: { ...snapshot(Date.now()), volume: 40, device: "Wohnzimmer", user: { trackSaved: false, artists: [] }, acks },
+        role: "konto",
+        remotes: { konto: 2, gast: 1 },
+      },
+    });
+  });
+  await page.route("**/api/player/**", async (r) => {
+    const path = new URL(r.request().url()).pathname.replace("/api/player/", "");
+    if (path === "queue" && r.request().method() === "GET")
+      return r.fulfill({
+        json: {
+          queue: [
+            { uri: "spotify:track:aaaaaaaaaa", title: "Nächstes Lied", artist: "X", durationMs: 1000 },
+            { uri: "spotify:track:bbbbbbbbbb", title: "Übernächstes", artist: "Y", durationMs: 1000 },
+          ],
+          recent: [{ uri: "spotify:track:cccccccccc", title: "Vorhin", artist: "Z", durationMs: 1000 }],
+        },
+      });
+    players.push([path, r.request().postDataJSON()]);
+    return r.fulfill({ json: { ok: true } });
+  });
+
+  await page.goto("/fernbedienung");
+  await expect(page.getByTestId("remote-song")).toContainText("Neonlicht");
+  await expect(page.getByTestId("remote-devices")).toHaveText("3 Fernbedienungen (1 Gast)");
+  await expect(page.getByTestId("remote-song")).toContainText("Spotify-Gerät: Wohnzimmer");
+  await expect(page.getByTestId("remote-volume")).toHaveValue("40");
+
+  // Lautstärke: direkt an Spotify, bestätigt
+  await page.getByTestId("remote-volume").fill("65");
+  await expect.poll(() => players).toContainEqual(["volume", { percent: 65 }]);
+  await expect(page.getByTestId("remote-message")).toHaveText("✓ Lautstärke 65 %");
+
+  // Springen
+  await page.getByTestId("remote-seek").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => players.find(([p]) => p === "seek")?.[1]).toMatchObject({ positionMs: expect.any(Number) });
+
+  // Lieblingssong: über den Bildschirm, dessen Fehler kommt als Quittung zurück
+  await page.getByTestId("remote-like").click();
+  await expect(page.getByTestId("remote-like")).toHaveText("♥"); // sofort
+  await expect.poll(() => sent).toContainEqual({ command: { type: "merken", on: true, trackKey: "t1" } });
+  await expect(page.getByTestId("remote-message")).toHaveText(/✕ In den Lieblingssongs gespeichert: Berechtigung fehlt/, {
+    timeout: 10_000,
+  });
+
+  // Warteschlange: bis zum zweiten Titel springen, früheren Titel noch mal anhängen
+  await page.getByRole("button", { name: "Warteschlange" }).click();
+  await expect(page.getByTestId("queue-list")).toContainText("Übernächstes");
+  await page.getByRole("button", { name: "Bis „Übernächstes“ springen" }).click();
+  await expect.poll(() => players).toContainEqual(["skip", { count: 2 }]);
+  await page.getByRole("button", { name: "↻ noch mal" }).click();
+  await expect.poll(() => players).toContainEqual(["queue", { uri: "spotify:track:cccccccccc" }]);
+
+  // Gäste einladen: QR-Code, auf dem Bildschirm zeigen
+  await page.getByTestId("guest-create").click();
+  await expect(page.getByTestId("guest-link").getByRole("img", { name: /Gäste/ })).toBeVisible();
+  await page.getByTestId("guest-on-screen").click();
+  await expect.poll(() => sent).toContainEqual({ command: { type: "gaeste-qr", on: true } });
+  await expect(page.getByTestId("remote-message")).toHaveText("✓ Gäste-QR auf dem Bildschirm");
+});
+
+test("Gast über QR-Link: ohne Konto, Live-Strom, nur erlaubte Befehle", async ({ page, request }) => {
+  const token = guestToken("e2e-gast-konto");
+  // API: Gast darf Effekte, nicht die Bühne; ein falscher Token gilt nicht
+  const h = { "x-ss-gast": token };
+  expect((await request.get("/api/remote", { headers: h })).status()).toBe(200);
+  expect((await (await request.get("/api/remote", { headers: h })).json()).role).toBe("gast");
+  const fx = await request.post("/api/remote", { headers: h, data: { command: { type: "effekt", kind: "konfetti" } } });
+  expect(fx.status()).toBe(200);
+  expect((await fx.json()).id).toMatch(/[\w-]{10,}/);
+  expect((await request.post("/api/remote", { headers: h, data: { command: { type: "buehne", value: "club" } } })).status()).toBe(
+    403,
+  );
+  expect((await request.get("/api/remote", { headers: { "x-ss-gast": token.slice(0, -3) + "abc" } })).status()).toBe(401);
+  expect((await request.post("/api/remote/guest")).status()).toBe(401); // Links erzeugen nur mit Konto
+
+  await page.goto(`/fernbedienung?gast=${encodeURIComponent(token)}`);
+  await expect(page.getByTestId("remote")).toHaveAttribute("data-role", "gast");
+  // Link verschwindet aus der Adresszeile (bleibt im Speicher des Handys)
+  await expect.poll(() => new URL(page.url()).search).toBe("");
+  // Live-Strom steht
+  await expect(page.getByTestId("remote-transport")).toHaveAttribute("data-transport", "live", { timeout: 15_000 });
+  // nur Gäste-Bedienelemente
+  await expect(page.getByRole("button", { name: "Lagerhalle" })).toHaveCount(0);
+  await expect(page.getByTestId("remote-guests")).toHaveCount(0);
+  await expect(page.getByTestId("remote-zugabe")).toBeVisible();
+  // ohne Bildschirm kommt keine Quittung – die Seite sagt es nach 15 s
+  await page.getByTestId("remote-zugabe").click();
+  await expect(page.getByTestId("remote-message")).toHaveText(/unterwegs zum Bildschirm/);
+  await expect(page.getByTestId("remote-message")).toHaveText(/nicht reagiert/, { timeout: 25_000 });
+
+  // nach einem Neuladen ohne Link: weiterhin Gast
+  await page.reload();
+  await expect(page.getByTestId("remote")).toHaveAttribute("data-role", "gast");
+});
+
+test("Fernbedienung als App: eigenes Manifest", async ({ page, request }) => {
+  await page.goto("/fernbedienung");
+  const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+  expect(href).toBe("/fernbedienung.webmanifest");
+  const m = await (await request.get(href!)).json();
+  expect(m).toMatchObject({ start_url: "/fernbedienung", display: "standalone", orientation: "portrait" });
 });
