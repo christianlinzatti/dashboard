@@ -19,3 +19,32 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   E2E-Lauf grün ist, und den Bot-Commit vor weiteren Änderungen in den lokalen Branch holen.
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
+- **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,
+  `E2E gesamt`, `CodeQL (JavaScript/TypeScript)` und `Secret-Scan (Gitleaks)` grün sind. Ein neuer Workflow, der bei
+  jedem PR laufen soll und Pflicht werden muss, wird im Regelwerk „main“ (Settings → Rules) von Hand nachgetragen –
+  Agenten können das Regelwerk nicht ändern, im PR darauf hinweisen. Nicht auf `main` pushen, nicht force-pushen.
+- **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
+  „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
+  Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
+
+## Konventionen, die Tests erzwingen
+
+- **Umgebungsvariablen und Quellen:** jede neue Variable in `lib/setup/registry.ts` (`ENV`, ggf. neue Funktion in
+  `FEATURES` mit README-Anker) eintragen und `npm run docs:setup` laufen lassen; externe API-Adressen nur über
+  `sourceUrl()` (`lib/setup/sources.ts`). `tests/unit/architecture.test.ts` prüft beides.
+- **Keine Konsolenfehler in Demos:** E2E-Tests sammeln Konsolenfehler. Was ein Konto braucht (`/api/prefs` u. a.), nur im
+  Live-Betrieb abfragen – ein 401 im Demo-Modus erscheint als „Failed to load resource“ und lässt Dutzende Tests fallen.
+- **Lokaler Produktionsserver für E2E:** nach jedem `npm run build` den laufenden `next start` neu starten (sonst alte
+  Programmteile, 500er) – mit den Test-Variablen aus `playwright.config.ts` (`SPOTIFY_CLIENT_ID` usw.), Port 3100.
+- **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`
+  sehen beim Bearbeiten leicht gleich aus (das erste ist nur `;`), nur `String.raw` zeigt, was wirklich im String steht.
+- **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
+  mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
+
+## Diese Datei pflegen
+
+- Stößt ein Agent auf eine neue Regel, einen Fallstrick oder eine Arbeitsweise, die der Nutzer festlegt oder die künftigen
+  Agenten Zeit sparen würde, ergänzt er sie hier **ohne Rückfrage** im selben PR – kurz, auf Deutsch, mit Pfad oder
+  Befehl. Veraltetes wird korrigiert statt ergänzt. Nicht hierher gehören Dinge, die schon im Code, in der README oder in
+  `docs/` stehen.
+
