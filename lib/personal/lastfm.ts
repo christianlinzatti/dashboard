@@ -69,6 +69,12 @@ const artistInfoSchema = z.object({
   }),
 });
 
+const topArtistsSchema = z.object({
+  topartists: z.object({
+    artist: z.array(z.object({ name: z.string(), playcount: num.optional(), image: z.array(image).default([]) })),
+  }),
+});
+
 const similarSchema = z.object({
   similarartists: z.object({
     artist: z.array(z.object({ name: z.string(), match: z.coerce.number().min(0).max(1).catch(0) })),
@@ -116,6 +122,14 @@ export function createLastfm(cfg: { apiKey: string; user: string }, http: Http) 
         if (e instanceof LastfmError && e.code === 6) return null; // nicht gefunden
         throw e;
       }
+    },
+
+    /** Meistgehörte Künstler eines Zeitraums (7day, 1month …) */
+    async topArtists(period: "7day" | "1month" = "7day", limit = 5, signal?: AbortSignal) {
+      const r = topArtistsSchema.parse(
+        await call({ method: "user.gettopartists", user: cfg.user, period, limit: String(limit) }, signal),
+      );
+      return r.topartists.artist.map((a) => ({ name: a.name, plays: a.playcount ?? 0 }));
     },
 
     /** Ähnliche Künstler (beste zuerst); leer, wenn Last.fm den Künstler nicht kennt */

@@ -5,6 +5,7 @@ import type { SpotifyStatus } from "../spotify/useSpotifySync";
 import { RecentList } from "../personal/RecentList";
 import { ConcertReminder } from "@/components/concerts/ConcertReminder";
 import { EveningRecap, useEveningRecap } from "./EveningRecap";
+import { WeekStats } from "../personal/WeekStats";
 import { Credits } from "./Credits";
 import { creditsRequest, shouldRollCredits } from "@/lib/show/credits";
 import { useStore } from "zustand";
@@ -130,6 +131,7 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
       {rollCredits && recap && <Credits recap={recap} lamps={lamps} onDone={endCredits} />}
       {status.kind === "idle" && <ConcertReminder />}
       {/* nach einem Abend mit Musik: der Rückblick statt „Zuletzt gehört“ (beides passt nicht ohne Scrollen) */}
+      {status.kind === "idle" && !recap && <WeekStats />}
       {status.kind === "idle" && (recap ? <EveningRecap recap={recap} /> : <RecentList />)}
       {status.kind === "idle" && (
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[clamp(12px,1.9vmin,20px)] text-white/60">
