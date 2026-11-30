@@ -26,6 +26,8 @@ type State = {
   /** geheimer Abo-Link des Kalender-Exports (null = aus) */
   calendarToken: string | null;
   load: () => Promise<void>;
+  /** nur die im Browser gemerkte Kopie (ohne Netz, z. B. in Demos ohne Anmeldung) */
+  loadLocal: () => void;
   /** Kalender-Abo einschalten, neuen Link erzeugen oder ausschalten */
   setFeed: (mode: "an" | "neu" | "aus") => Promise<void>;
   change: (c: FavoriteChange) => Promise<boolean>;
@@ -72,6 +74,9 @@ export const favoritesStore = createStore<State>()((set, get) => ({
     } catch (e) {
       set({ status: "fehler", error: (e as Error).message });
     }
+  },
+  loadLocal: () => {
+    if (get().status === "neu") set({ fav: readLocal() });
   },
   setFeed: async (mode) => {
     try {

@@ -61,7 +61,7 @@ export function HudArea({
         <Announcement />
       </Feature>
       <Feature name="lieblingskuenstler">
-        <FavoriteMoment />
+        <FavoriteMoment live={live} />
       </Feature>
       <Feature name="lyrics">
         <LyricsLayer forceMode={lyricsMode} forceEffect={lyricsEffect} forceTheme={theme} />

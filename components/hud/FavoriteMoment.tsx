@@ -14,7 +14,7 @@ export const FAVORITE_UNTIL_MS = 12_000;
  * Lieblingskünstler-Moment: Läuft ein Song eines Favoriten, zeigt die Bühne kurz „★ Lieblingskünstler“ – und, falls
  * er bald in der Nähe spielt, den nächsten Termin. Weicht, sobald gesungen wird.
  */
-export function FavoriteMoment() {
+export function FavoriteMoment({ live }: { live: boolean }) {
   const song = useSongContext((s) => s.song);
   const visible = useSongContext(
     (s) => s.positionMs >= FAVORITE_FROM_MS && s.positionMs < FAVORITE_UNTIL_MS && !s.derived.lineActive,
@@ -22,10 +22,13 @@ export function FavoriteMoment() {
   const fav = useFavorites((s) => s.fav);
   const [today, setToday] = useState("");
   useEffect(() => {
-    if (favoritesStore.getState().status === "neu") void favoritesStore.getState().load();
+    // live: vom Konto laden; in Demos (ohne Anmeldung) nur die Kopie im Browser – keine 401-Anfrage
+    const store = favoritesStore.getState();
+    if (live && store.status === "neu") void store.load();
+    else store.loadLocal();
     const t = setTimeout(() => setToday(todayLocal()), 0);
     return () => clearTimeout(t);
-  }, []);
+  }, [live]);
   const moment = useMemo(() => (song && today ? favoriteMomentFor(song, fav, today) : null), [song, fav, today]);
   if (!moment) return null;
   return (

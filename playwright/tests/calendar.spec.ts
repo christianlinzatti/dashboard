@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { collectErrors } from "./helpers";
 
 const area = { name: "Wien", lat: 48.2082, lon: 16.3738, radiusKm: 200, custom: false };
 const concert = (artistName: string, date: string, city: string, lat: number, lon: number, distanceKm: number) => ({
@@ -193,12 +194,18 @@ test("Künstlerprofil: Konzerte, populäre Songs, Releases, Setlist-Zeitleiste, 
 });
 
 test("Lieblingskünstler-Moment am Songanfang", async ({ page }) => {
-  await page.route("**/api/prefs", (r) =>
-    r.fulfill({ json: { area, favorites: { artists: [{ name: "Mira Sol" }], genres: [], events: [] } } }),
+  // Demo ohne Anmeldung: Favoriten aus der Kopie im Browser, keine Anfrage ans Konto
+  await page.addInitScript(() =>
+    localStorage.setItem("ss_favoriten", JSON.stringify({ artists: [{ name: "Mira Sol" }], genres: [], events: [] })),
   );
+  const errors = collectErrors(page);
+  const prefs: string[] = [];
+  page.on("request", (r) => r.url().includes("/api/prefs") && prefs.push(r.url()));
   await page.goto("/?demo=neonlicht&t=3000&qualitaet=niedrig");
   await expect(page.getByTestId("favorite-moment")).toHaveAttribute("data-visible", "true");
   await expect(page.getByTestId("favorite-moment")).toContainText("★ Lieblingskünstler · Mira Sol");
+  expect(prefs).toEqual([]);
+  expect(errors).toEqual([]);
 });
 
 test("Push, Kalender-Abo und geplanter Lauf: geschützt", async ({ request }) => {
