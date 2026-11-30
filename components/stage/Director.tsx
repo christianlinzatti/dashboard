@@ -22,7 +22,9 @@ import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { lightsAt, type LightFrame } from "@/lib/stage/lights";
-import { runwayAt } from "@/lib/stage/staging";
+import { runwayAt, runwayPlanAt } from "@/lib/stage/staging";
+import { floatAt, signatureAt } from "@/lib/stage/signature";
+import { zoneAt } from "@/lib/stage/zones";
 import { lightBus } from "@/lib/stage/light-bus";
 import type { Band } from "@/lib/stage/band";
 import { SOLO_STEP, soloAt } from "@/lib/stage/musicians";
@@ -94,6 +96,7 @@ export function Director({
     const raw = positionsAt(choreo, t, { timeline, avatarOf });
     const headings = Object.fromEntries(choreo.order.map((id) => [id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0)]));
     const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
+    const sig = signatureAt(choreo.staging?.signatures, t, choreo.barMs);
     const mic = live.micActive;
     // Puls: kurz nach jedem Schlag hell, dann abklingend; ohne Mikro ruhig
     // mit gehörter Bassdrum: Puls auf jedem echten Kick (kurz und hart), sonst auf dem gezählten Schlag
@@ -113,7 +116,8 @@ export function Director({
       micActive: mic,
       stageAngle,
       headings,
-      lifts: Object.fromEntries(choreo.order.map((id) => [id, heightAt(choreo, id, t)])),
+      // Weltraum-Portal: die Schwerkraft setzt kurz aus, alle schweben (leicht versetzt)
+      lifts: Object.fromEntries(choreo.order.map((id, i) => [id, heightAt(choreo, id, t) + floatAt(sig, i)])),
     };
     if (back.current) back.current.intensity = 18 + frameRef.current.energy * 14 + pulse * 30;
 
@@ -168,8 +172,15 @@ export function Director({
     if (label !== shot.current) gl.domElement.dataset.camera = shot.current = label;
     if (phrase && gl.domElement.dataset.moment !== phrase.moment) gl.domElement.dataset.moment = phrase.moment;
     if (gl.domElement.dataset.scene !== lf.scene) gl.domElement.dataset.scene = lf.scene;
-    const run = runwayAt(choreo.staging?.runway, t)?.phase ?? "";
-    if (gl.domElement.dataset.runway !== run) gl.domElement.dataset.runway = run;
+    const run = runwayAt(runwayPlanAt(choreo.staging, t), t)?.phase ?? "";
+    const ds = gl.domElement.dataset;
+    if (ds.runway !== run) ds.runway = run;
+    // Spannungsbogen, Bühnenbereich und Signature-Moment (Tests, Debug)
+    if (ds.arc !== lf.arc.step) ds.arc = lf.arc.step;
+    const zone = zoneAt(choreo, t);
+    if (ds.zone !== zone) ds.zone = zone;
+    const signature = sig?.kind ?? "";
+    if (ds.signature !== signature) ds.signature = signature;
 
     // Spotlight folgt dem aktiven Sänger (sonst dem Lead), beim Band-Solo dem Musiker (warmweiß, heller)
     const p = soloPos ?? (focus ? positions[focus] : undefined);

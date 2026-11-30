@@ -3,6 +3,8 @@ import type { Choreography } from "@/lib/dance/plan";
 import type { EveningPhase } from "@/lib/show/evening";
 import { SLOWMO_BARS } from "./climax";
 import { OUTDOOR_SKIES, type DayPhase } from "./daylight";
+import { blocksOf } from "./show-arc";
+import { planSignatures, type Signature } from "./signature";
 import type { Theme, ThemeId } from "./themes";
 
 /**
@@ -42,13 +44,25 @@ export type BuildUp = { startMs: number; endMs: number };
 export type DroneShow = { startMs: number; endMs: number };
 
 export type Staging = {
+  /** Laufsteg im Finale (Kameraflug, Mitsingen draußen) */
   runway: RunwayPlan | null;
+  /** Laufsteg im Instrumental: der Lead geht hinaus, während die Band spielt (ohne Band-Solo) */
+  instrumentalRunway?: RunwayPlan | null;
   lift: Lift | null;
   builds: BuildUp[];
   drones: DroneShow | null;
+  /** Signature-Momente der Bühne (lib/stage/signature.ts) */
+  signatures?: Signature[];
 };
 
-export const NO_STAGING: Staging = { runway: null, lift: null, builds: [], drones: null };
+export const NO_STAGING: Staging = {
+  runway: null,
+  instrumentalRunway: null,
+  lift: null,
+  builds: [],
+  drones: null,
+  signatures: [],
+};
 
 /** Ende des Abschnitts, der bei `atMs` beginnt (gleiche Abschnittsart) */
 function sectionEnd(c: Choreography, atMs: number): number {
@@ -76,6 +90,36 @@ export function planRunway(c: Choreography, themeId: ThemeId): RunwayPlan | null
   // draußen mindestens so lange wie der Kameraflug, sonst lohnt der Weg nicht
   if (backStartMs - outEndMs < SLOWMO_BARS * c.barMs) return null;
   return { outStartMs, outEndMs, backStartMs, backEndMs };
+}
+
+/**
+ * Laufsteg im Instrumental: im ersten energiegeladenen Instrumentalteil ohne Band-Solo (das gehört dem Bandpodest)
+ * geht der Lead hinaus und kehrt zwei Takte vor dessen Ende zurück. Nicht im Finale (das hat seinen eigenen Gang).
+ */
+export function planInstrumentalRunway(c: Choreography, themeId: ThemeId): RunwayPlan | null {
+  if (!RUNWAY_THEMES.includes(themeId)) return null;
+  const finale = c.climaxes.find((k) => k.finale);
+  const walk = RUNWAY_WALK_BARS * c.barMs;
+  const b = blocksOf(c).find(
+    (x) =>
+      x.section === "instrumental" &&
+      x.energy >= 2 &&
+      !x.solo &&
+      !(finale && finale.atMs >= x.startMs && finale.atMs < x.endMs) &&
+      x.startMs >= 4 * c.barMs,
+  );
+  if (!b) return null;
+  const backEndMs = Math.min(b.endMs, exitStart(c));
+  const outEndMs = b.startMs + walk;
+  const backStartMs = backEndMs - walk;
+  if (backStartMs - outEndMs < 2 * c.barMs) return null;
+  return { outStartMs: b.startMs, outEndMs, backStartMs, backEndMs };
+}
+
+/** Laufsteg-Gang, der zur Songzeit t läuft (Finale oder Instrumental) */
+export function runwayPlanAt(st: Pick<Staging, "runway" | "instrumentalRunway"> | undefined, t: number): RunwayPlan | null {
+  for (const r of [st?.runway, st?.instrumentalRunway]) if (r && t >= r.outStartMs && t < r.backEndMs) return r;
+  return null;
 }
 
 export type RunwayState = {
@@ -201,6 +245,8 @@ export function heartPoint(i: number, n: number): Vec2 {
  * Zugabe, die Drohnen-Show zur Zugabe (Abschluss des Abends). Hubpodest: Auftakt und Zugabe; Spannungsaufbau immer.
  */
 export const runwayFor = (phase: EveningPhase | null | undefined) => phase === "hoehepunkt" || phase === "zugabe";
+/** Der kurze Gang im Instrumental gehört zum normalen Lauf – nicht zum Durchatmen */
+export const instrumentalRunwayFor = (phase: EveningPhase | null | undefined) => phase !== "durchatmen";
 export const dronesFor = (phase: EveningPhase | null | undefined) => phase === "zugabe";
 
 /** Alles zusammen für einen Song auf einer Bühne */
@@ -210,12 +256,29 @@ export function planStaging(
   phase: EveningPhase | null | undefined,
   daylight: DayPhase | undefined,
 ): Staging {
+  const builds = planBuilds(c);
   return {
     runway: runwayFor(phase) ? planRunway(c, theme.id) : null,
+    instrumentalRunway: instrumentalRunwayFor(phase) ? planInstrumentalRunway(c, theme.id) : null,
     lift: liftFor(phase),
-    builds: planBuilds(c),
+    builds,
     drones: dronesFor(phase) && dronesFit(theme, daylight) ? planDrones(c) : null,
+    signatures: clipShots(planSignatures(c, theme.id), builds),
   };
+}
+
+/**
+ * Die Kamera eines Signature-Moments endet, wo ein Spannungsaufbau beginnt (der hat seine eigene Fahrt auf den
+ * Sänger). Die Traverse gehört selbst zum Aufbau und bleibt.
+ */
+export function clipShots(list: Signature[], builds: readonly BuildUp[]): Signature[] {
+  return list.map((s) => {
+    if (s.kind === "traverse") return s;
+    const b = builds.find((x) => x.startMs < s.shot.endMs && x.endMs > s.shot.startMs);
+    if (!b) return s;
+    const endMs = Math.max(s.shot.startMs, b.startMs);
+    return { ...s, shot: { ...s.shot, endMs } };
+  });
 }
 
 /** Mitte und Größe des Drohnen-Bilds am Himmel (hinter und hoch über der Bühne, über Dach und Traverse) */

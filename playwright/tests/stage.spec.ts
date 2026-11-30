@@ -409,4 +409,36 @@ test.describe("Robustheit der Bühne", () => {
     await ready(page);
     await expect(canvas).toHaveAttribute("data-solo", "schlagzeug");
   });
+
+  // Signature-Momente: jede große Bühne hat ihre Szene, mit eigener Kamera und ohne Shader-Fehler
+  const signatures = [
+    { theme: "stadion", t: 139000, sig: "lichtwelle", camera: "tribuene", zone: "publikum" },
+    { theme: "lagerhalle", t: 120500, sig: "traverse", camera: "aufblick", zone: "vorderbuehne" },
+    { theme: "strand", t: 137500, sig: "brise", camera: "panorama", zone: "alle" },
+    { theme: "kathedrale", t: 113000, sig: "buntglas", camera: "vogel", zone: "vorderbuehne" },
+    { theme: "weltraum", t: 126500, sig: "portal", camera: "aufblick", zone: "alle" },
+  ];
+  for (const { theme, t, sig, camera, zone } of signatures) {
+    test(`Signature-Moment ${theme}: ${sig}`, async ({ page }) => {
+      const errors = collectErrors(page);
+      const canvas = page.locator("[data-testid=stage] canvas");
+      await page.goto(`/?demo=neonlicht&t=${t}&buehne=${theme}&qualitaet=niedrig`);
+      await ready(page);
+      await expect(canvas).toHaveAttribute("data-signature", sig);
+      await expect(canvas).toHaveAttribute("data-camera", camera);
+      await expect(canvas).toHaveAttribute("data-zone", zone);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("Spannungsbogen: Bridge als Kontrast, Refrain-Einsatz mit Schnitt aufs Publikum", async ({ page }) => {
+    const canvas = page.locator("[data-testid=stage] canvas");
+    await page.goto("/?demo=neonlicht&t=111000&buehne=club&qualitaet=niedrig");
+    await ready(page);
+    await expect(canvas).toHaveAttribute("data-arc", "kontrast");
+    await page.goto("/?demo=neonlicht&t=91000&buehne=club&qualitaet=niedrig");
+    await ready(page);
+    await expect(canvas).toHaveAttribute("data-arc", "refrain");
+    await expect(canvas).toHaveAttribute("data-camera", /^publikum/);
+  });
 });

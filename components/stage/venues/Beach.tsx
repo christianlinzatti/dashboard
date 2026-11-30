@@ -2,7 +2,8 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { Color, type InstancedMesh, type Matrix4, type ShaderMaterial } from "three";
+import { Color, type InstancedMesh, Matrix4, type Mesh, type ShaderMaterial } from "three";
+import { songContext } from "@/lib/song-context/store";
 import { rng } from "@/lib/dance/rng";
 import { SKY_BY_PHASE, type DayPhase, type SkyLook } from "@/lib/stage/daylight";
 import { Instances, mat, plainVertex, songSeconds, type VenueProps, type Xf } from "./shared";
@@ -21,28 +22,58 @@ const SUN_LOOK: Record<
   mond: { y: 13, r: 2.2, color: "#e8ecff", glow: "#9fb3ff", glowOpacity: 0.08, sea: "#7f93d6", deep: "#05061a" },
 };
 
+/** Sonnenuntergang: über einen Song sinkt die tiefe Sonne um so viel (m) und das Meer färbt sich in Richtung Dämmerung */
+const SUNSET_SINK = 2.2;
+
+/**
+ * Signature-Moment „Brise“: im Finale frischt der Wind auf – mehr Glitzern und Schaumkronen auf dem Meer, die
+ * Lichterkette schwingt. Die tiefe Sonne sinkt über den Song (die Farben wandern mit der Tageszeit).
+ */
 export function Beach({ accent, lightsRef, daylight }: VenueProps & { daylight?: DayPhase }) {
   const look = SUN_LOOK[daylight ? SKY_BY_PHASE[daylight].sun : "tief"];
   const sea = useRef<ShaderMaterial>(null);
+  const sun = useRef<Mesh>(null);
   const uniforms = useMemo(
-    () => ({ uTime: { value: 0 }, uSun: { value: new Color(look.sea) }, uDeep: { value: new Color(look.deep) } }),
+    () => ({
+      uTime: { value: 0 },
+      uWind: { value: 0 },
+      uSun: { value: new Color(look.sea) },
+      uDeep: { value: new Color(look.deep) },
+    }),
     [look],
   );
+  const dusk = useMemo(() => ({ sea: new Color(SUN_LOOK.weg.sea), from: new Color(look.sea) }), [look]);
   useFrame(() => {
-    if (sea.current) sea.current.uniforms.uTime!.value = songSeconds();
+    const u = sea.current?.uniforms;
+    const l = lightsRef.current;
+    if (u) {
+      u.uTime!.value = songSeconds();
+      u.uWind!.value = l?.signature?.kind === "brise" ? l.signature.level : 0;
+    }
+    // nur die tiefe Sonne geht im Lauf des Songs unter (Mittag und Nacht bleiben stehen)
+    if (look === SUN_LOOK.tief) {
+      const { positionMs, song } = songContext.getState();
+      const k = Math.min(Math.max(positionMs / Math.max(song?.track.durationMs ?? 1, 1), 0), 1);
+      if (sun.current) sun.current.position.y = look.y - SUNSET_SINK * k;
+      u?.uSun!.value.copy(dusk.from).lerp(dusk.sea, 0.45 * k);
+    }
   });
   const shaderArgs1 = useShaderArgs({
     uniforms,
     vertexShader: plainVertex,
     fragmentShader: /* glsl */ `
-                uniform float uTime; uniform vec3 uSun, uDeep; varying vec3 vWorld;
+                uniform float uTime, uWind; uniform vec3 uSun, uDeep; varying vec3 vWorld;
                 void main() {
                   float far = clamp((-vWorld.z - 6.0) / 46.0, 0.0, 1.0);
                   float w = sin(vWorld.z * 2.3 + uTime * 1.4) * sin(vWorld.x * 0.7 + uTime * 0.6 + vWorld.z * 0.4);
-                  // Glitzerstreifen in Richtung Sonne, zum Horizont hin schmaler
-                  float lane = exp(-pow(vWorld.x / (2.0 + 9.0 * (1.0 - far)), 2.0));
-                  float glint = lane * smoothstep(0.55, 0.95, w * 0.5 + 0.5);
-                  vec3 c = mix(uDeep * 1.4, uSun * 0.55, far * far) + uSun * glint * 0.9;
+                  // Wind: kurze, schnelle Kräuselung obendrauf
+                  w += uWind * 0.7 * sin(vWorld.z * 5.1 + vWorld.x * 1.3 + uTime * 3.4) * sin(vWorld.x * 2.2 - uTime * 2.1);
+                  // Glitzerstreifen in Richtung Sonne, zum Horizont hin schmaler; im Wind breiter und dichter
+                  float lane = exp(-pow(vWorld.x / (2.0 + 9.0 * (1.0 - far) + 6.0 * uWind), 2.0));
+                  float glint = lane * smoothstep(0.55 - 0.2 * uWind, 0.95, w * 0.5 + 0.5);
+                  vec3 c = mix(uDeep * 1.4, uSun * 0.55, far * far) + uSun * glint * (0.9 + 1.1 * uWind);
+                  // Schaumkronen
+                  c += vec3(0.9) * uWind * smoothstep(0.82, 1.0, w * 0.5 + 0.5) * (1.0 - far) * 0.35;
                   gl_FragColor = vec4(c, 1.0);
                 }
               `,
@@ -50,7 +81,7 @@ export function Beach({ accent, lightsRef, daylight }: VenueProps & { daylight?:
   return (
     <group>
       {/* Sonne (je Tageszeit hoch, tief, untergegangen) oder Mond */}
-      <mesh position={[0, look.y, -52]}>
+      <mesh ref={sun} position={[0, look.y, -52]}>
         <circleGeometry args={[look.r, 48]} />
         <meshBasicMaterial color={look.color} toneMapped={false} fog={false} />
       </mesh>
@@ -144,6 +175,8 @@ function StringLights({ accent, lightsRef }: VenueProps) {
   const acc = useMemo(() => new Color(accent), [accent]);
   const startColors = useMemo(() => bulbMatrices.map((_, i) => (i % 3 === 0 ? acc : warm)), [acc, warm]);
   const c = useMemo(() => new Color(), []);
+  const swayed = useRef(new Matrix4());
+  const swaying = useRef(false);
   useFrame(() => {
     const m = bulbs.current;
     if (!m) return;
@@ -152,6 +185,21 @@ function StringLights({ accent, lightsRef }: VenueProps) {
     const k = (0.7 + 0.6 * p) * (1 - 0.8 * (l?.blackout ?? 0));
     for (let i = 0; i < BULBS; i++) m.setColorAt(i, c.copy(i % 3 === 0 ? acc : warm).multiplyScalar(k));
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    // Brise: die Kette schwingt (an den Masten fest, in der Mitte am weitesten)
+    const wind = l?.signature?.kind === "brise" ? l.signature.level : 0;
+    if (wind > 0 || swaying.current) {
+      const t = songSeconds();
+      for (let i = 0; i < BULBS; i++) {
+        const u = i / (BULBS - 1);
+        const amp = wind * 0.22 * Math.sin(u * Math.PI);
+        const w = swayed.current.copy(bulbMatrices[i]!);
+        w.elements[14] += amp * Math.sin(t * 2.6 + u * 3);
+        w.elements[12] += amp * 0.4 * Math.sin(t * 1.9 + u * 5);
+        m.setMatrixAt(i, w);
+      }
+      m.instanceMatrix.needsUpdate = true;
+      swaying.current = wind > 0;
+    }
   });
   return (
     <group>

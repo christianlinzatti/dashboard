@@ -18,7 +18,10 @@ import { TRUSS_Y, TRUSS_Z } from "../layout";
 import { Instances, mat, songSeconds, type VenueProps, type Xf } from "./shared";
 import { useShaderArgs } from "../shader-args";
 
-/** Tribünen ringsum (Stufen), darauf ein Lichtermeer aus Handys; vier Flutlichtmasten. */
+/**
+ * Tribünen ringsum (Stufen), darauf ein Lichtermeer aus Handys; vier Flutlichtmasten.
+ * Signature-Moment „Lichtwelle“: ein Impuls wandert durch die Ränge, die Handys dahinter bleiben an.
+ */
 export function Stadium({ accent, lightsRef }: VenueProps) {
   const STEPS = 7;
   const SEGMENTS = 40;
@@ -46,48 +49,71 @@ export function Stadium({ accent, lightsRef }: VenueProps) {
     const n = 1400;
     const pos = new Float32Array(n * 3);
     const tw = new Float32Array(n);
+    // Lage auf dem Rang (−1 links … 1 rechts): die Lichtwelle läuft daran entlang
+    const ang = new Float32Array(n);
     for (let i = 0; i < n; i++) {
       const s = Math.floor(r.next() * STEPS);
       const a = (r.next() - 0.5) * ((296 * Math.PI) / 180);
       const rad = 21 + s * 1.3 + (r.next() - 0.5) * 0.6;
       pos.set([Math.sin(a) * rad, 1.6 + s * 0.9 + r.next() * 0.3, Math.cos(a) * rad + 4], i * 3);
       tw[i] = r.next();
+      ang[i] = a / ((148 * Math.PI) / 180);
     }
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(pos, 3));
     g.setAttribute("aTw", new BufferAttribute(tw, 1));
+    g.setAttribute("aAng", new BufferAttribute(ang, 1));
     return g;
   }, []);
   useEffect(() => () => sea.dispose(), [sea]);
   const seaMat = useRef<ShaderMaterial>(null);
   const seaUniforms = useMemo(
-    () => ({ uTime: { value: 0 }, uColor: { value: new Color(accent) }, uLevel: { value: 1 } }),
+    () => ({
+      uTime: { value: 0 },
+      uColor: { value: new Color(accent) },
+      uLevel: { value: 1 },
+      uWave: { value: 0 },
+      uSweep: { value: 0 },
+    }),
     [accent],
   );
   useFrame(() => {
     const u = seaMat.current?.uniforms;
     if (!u) return;
+    const l = lightsRef.current;
     u.uTime!.value = songSeconds();
-    u.uLevel!.value = 0.5 + 0.5 * (1 - (lightsRef.current?.blackout ?? 0));
+    // Spannungsbogen: im Ausklang werden die Ränge ruhiger
+    u.uLevel!.value = (0.5 + 0.5 * (1 - (l?.blackout ?? 0))) * (0.7 + 0.3 * (l?.arc.level ?? 1));
+    // Signature „Lichtwelle“: zweimal rund um die Ränge
+    const sig = l?.signature?.kind === "lichtwelle" ? l.signature : null;
+    u.uWave!.value = sig?.level ?? 0;
+    u.uSweep!.value = sig ? sig.u * 2 : 0;
   });
 
   const shaderArgs1 = useShaderArgs({
     uniforms: seaUniforms,
     vertexShader: /* glsl */ `
-                attribute float aTw; uniform float uTime; varying float vB; varying float vC;
+                attribute float aTw; attribute float aAng; uniform float uTime, uWave, uSweep;
+                varying float vB; varying float vC; varying float vHot;
                 void main() {
                   vB = 0.45 + 0.55 * pow(0.5 + 0.5 * sin(uTime * (0.8 + aTw * 2.0) + aTw * 60.0), 3.0);
                   vC = step(0.75, aTw);
+                  // Lichtwelle: heller Impuls läuft über die Ränge; wo er vorbei ist, bleiben die Handys an
+                  float d = aAng - (-1.25 + 2.5 * fract(uSweep));
+                  float front = exp(-d * d / 0.008) * uWave;
+                  float answered = max(step(1.0, uSweep), smoothstep(0.0, -0.35, d)) * uWave;
+                  vB = mix(vB, 1.0, answered * 0.85) + front * 2.2;
+                  vHot = front;
                   vec4 mv = modelViewMatrix * vec4(position, 1.0);
                   gl_Position = projectionMatrix * mv;
-                  gl_PointSize = 160.0 / max(-mv.z, 1.0);
+                  gl_PointSize = (160.0 + 120.0 * front) / max(-mv.z, 1.0);
                 }
               `,
     fragmentShader: /* glsl */ `
-                uniform vec3 uColor; uniform float uLevel; varying float vB; varying float vC;
+                uniform vec3 uColor; uniform float uLevel; varying float vB; varying float vC; varying float vHot;
                 void main() {
                   float d = length(gl_PointCoord - 0.5);
-                  vec3 c = mix(vec3(0.9, 0.95, 1.0), uColor, vC);
+                  vec3 c = mix(mix(vec3(0.9, 0.95, 1.0), uColor, vC), vec3(1.0), clamp(vHot, 0.0, 1.0));
                   gl_FragColor = vec4(c * vB * uLevel * 1.4 * smoothstep(0.5, 0.05, d), 1.0);
                 }
               `,

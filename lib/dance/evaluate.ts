@@ -4,7 +4,9 @@ import { easeInOut, lerp2, type Vec2 } from "./formations";
 import type { CameraPreset, Choreography, Phrase } from "./plan";
 import { danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { IDLE_CLIP } from "./clips";
-import { B_STAGE_Z, buildAt, droneShotAt, liftHeightAt, runwayAt, runwayPoint } from "@/lib/stage/staging";
+import { B_STAGE_Z, buildAt, droneShotAt, liftHeightAt, runwayAt, runwayPlanAt, runwayPoint } from "@/lib/stage/staging";
+import { signatureShotAt } from "@/lib/stage/signature";
+import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
 
 export type Layer = { clip: string; time: number; weight: number };
 
@@ -97,7 +99,7 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
     return wDance > 0 ? [{ ...walk, weight: 1 - wDance }, ...layers.map((l) => ({ ...l, weight: l.weight * wDance }))] : [walk];
   }
   // Laufsteg: der Lead geht hinaus bzw. zurück (am Ziel in den Tanz überblenden)
-  const run = avatarId === c.order[0] ? runwayAt(c.staging?.runway, t) : null;
+  const run = avatarId === c.order[0] ? runwayAt(runwayPlanAt(c.staging, t), t) : null;
   if (run && run.phase !== "draussen") {
     const ramp = run.phase === "hin" ? run.u : 1 - run.u; // Weg geschafft 0..1
     const wDance = Math.max(0, (ramp - 0.85) / 0.15);
@@ -191,7 +193,7 @@ export function positionsAt(
 
 /** Laufsteg: der Lead verlässt seinen Platz über die Bühnenmitte bis auf die B-Bühne */
 function onRunway(c: Choreography, t: number, pos: Record<string, Vec2>): Record<string, Vec2> {
-  const run = runwayAt(c.staging?.runway, t);
+  const run = runwayAt(runwayPlanAt(c.staging, t), t);
   const lead = c.order[0];
   if (!run || !lead || !pos[lead]) return pos;
   return { ...pos, [lead]: runwayPoint(pos[lead]!, run.u) };
@@ -211,7 +213,7 @@ const easeOutWalk = (u: number) => (u < 0.8 ? u * 1.05 : 0.84 + 0.16 * Math.sin(
  */
 export function headingAt(c: Choreography, avatarId: string, t: number, x: number): number {
   // Laufsteg zurück: zur Bühne umdrehen, am Ziel wieder zum Publikum
-  const run = avatarId === c.order[0] ? runwayAt(c.staging?.runway, t) : null;
+  const run = avatarId === c.order[0] ? runwayAt(runwayPlanAt(c.staging, t), t) : null;
   if (run?.phase === "zurueck") return Math.PI * Math.min((1 - run.u) / 0.12, run.u / 0.15, 1);
   const u = entranceAt(c, avatarId, t);
   if (u >= 1) return 0;
@@ -226,7 +228,18 @@ export type Cam = { pos: readonly [number, number, number]; target: readonly [nu
 const FOV = 36;
 type V3 = readonly [number, number, number];
 
-const CAMERA: Record<"totale" | "halbnah" | "untersicht" | "seite" | "vogel" | "ueberkopf", Cam> = {
+const CAMERA: Record<
+  "totale" | "halbnah" | "untersicht" | "seite" | "vogel" | "ueberkopf" | "publikum" | "tribuene" | "aufblick" | "panorama",
+  Cam
+> = {
+  // Bühnenkante, seitlich: über die Menge hinweg (sie steht tiefer), die Bühnenlichter im Rücken
+  publikum: { pos: [2.4, 2.3, 3.2], target: [-1.2, 0.6, 11], fov: 46 },
+  // hinter der Crew, erhöht: über die Köpfe auf das Publikum und die Ränge
+  tribuene: { pos: [0.8, 3.0, -1.2], target: [0, 2.2, 18], fov: 52 },
+  // knapp über dem Boden, steil nach oben: Tänzer, darüber Traverse, Rückwand, Portal
+  aufblick: { pos: [0, 0.35, 6.2], target: [0, 3.2, -1.5], fov: 46 },
+  // schräg von vorn, weit: die Bühne vor ihrer Umgebung
+  panorama: { pos: [-3.4, 2.0, 8.6], target: [0.6, 1.6, -8], fov: 40 },
   // aus dem Publikum: zwischen den Köpfen der Menge, Blick auf die Bühne
   ueberkopf: { pos: [0.5, 0.95, 9.2], target: [0, 1.1, 0], fov: 30 },
   // Totale vom Mischpult-Turm: weit hinten, leicht erhöht, Tele – die ersten Reihen des Publikums stehen unten im Bild
@@ -338,11 +351,19 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2): Cam {
   const a = hard ? presetAt(c, now, p, t, focus) : presetAt(c, before, prev ?? p, t, focus);
   const b = presetAt(c, now, p, t, focus);
   const w = hard ? 1 : easeInOut((t - Math.max(p.startMs, cutStart)) / Math.min(c.barMs * 1.5, 3000));
-  const sway = Math.sin(t / 4000) * (now === "nah" ? 0.08 : 0.25);
+  // Signature-Moment und Bridge-Kontrast: ruhige Kamera – der Moment soll wirken, nicht die Kamera
+  const calm = signatureShotAt(c.staging?.signatures, t) !== null || showArcAt(c, t).step === "kontrast";
+  const sway = Math.sin(t / 4000) * (now === "nah" || calm ? 0.08 : 0.25);
   const pos = mix3(a.pos, b.pos, w);
   // Handkamera: leichtes Wackeln bei hoher Energie (deterministisch aus der Songzeit)
   // aus der ersten Reihe deutlich unruhiger (Handy über dem Kopf)
-  const shake = now === "fan" ? 0.035 : p.energy >= 2 && now !== "vogel" && now !== "himmel" ? 0.012 * (p.energy - 1) : 0;
+  const shake = calm
+    ? 0
+    : now === "fan"
+      ? 0.035
+      : p.energy >= 2 && now !== "vogel" && now !== "himmel"
+        ? 0.012 * (p.energy - 1)
+        : 0;
   const n = (k: number) => Math.sin(t / 211 + k) * 0.6 + Math.sin(t / 97 + 2 * k) * 0.4;
   const cam: Cam = {
     pos: [pos[0] + sway + shake * n(1), pos[1] + shake * n(2), pos[2]],
@@ -385,17 +406,46 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   const p = c.phrases[phraseIndexAt(c, t)];
   if (!p) return "totale";
   // Lead draußen auf der B-Bühne: über ihn hinweg in die Menge, im Wechsel mit der Nahaufnahme
-  const run = runwayAt(c.staging?.runway, t);
-  if (run?.phase === "draussen")
-    return Math.floor((t - c.staging!.runway!.outEndMs) / (CUT_BARS * c.barMs)) % 2 === 0 ? "bbuehne" : "nah";
+  const walk = runwayPlanAt(c.staging, t);
+  const run = runwayAt(walk, t);
+  if (walk && run?.phase === "draussen")
+    return Math.floor((t - walk.outEndMs) / (CUT_BARS * c.barMs)) % 2 === 0 ? "bbuehne" : "nah";
   // Mitsing-Moment: aus dem Publikum über die Köpfe – man sieht die Menge singen und den Sänger, der ihr das Mikro hinhält
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "ueberkopf";
+  // Signature-Moment der Bühne: die Kamera zeigt ihn (statt mit ihm zu konkurrieren)
+  const sig = signatureShotAt(c.staging?.signatures, t);
+  if (sig) return sig;
   // großer Einsatz (mit Countdown, nicht das Finale – das hat seinen Kameraflug): einen Takt lang nah auf den Sänger
   if (c.climaxes?.some((k) => k.countdown && !k.finale && t >= k.atMs && t < k.atMs + c.barMs)) return "nah";
   const special = specialShotAt(c, t);
   if (special) return special;
+  const entry = chorusEntryShotAt(c, t);
+  if (entry) return entry;
+  // Bridge als Kontrast: ruhige Nahaufnahme statt Kreisfahrt, keine Schnitte
+  if (showArcAt(c, t).step === "kontrast") return p.camera === "kreisfahrt" || p.camera === "kran" ? "nah" : p.camera;
   if (!p.cut) return p.camera;
   return Math.floor((t - p.startMs) / (cutBarsFor(p) * c.barMs)) % 2 === 1 ? p.cut : p.camera;
+}
+
+/**
+ * Refrain-Einsatz in drei Bildern: zwei Takte vorher die Totale (Bühne im Ganzen), beim Einsatz einen Takt der Sänger
+ * im Spot, dann zwei Takte Schnitt aufs Publikum. Nach einem Countdown (Aufbau, Blackout, Sänger) folgt nur noch das
+ * Publikum; das Finale hat seinen Kameraflug.
+ */
+export function chorusEntryShotAt(c: Choreography, t: number): CameraPreset | null {
+  const bar = c.barMs;
+  for (const b of blocksOf(c)) {
+    if (b.section !== "chorus" || b.startMs < 4 * bar) continue;
+    if (t < b.startMs - 2 * bar) break;
+    const k = c.climaxes?.find((x) => Math.abs(x.atMs - b.startMs) < c.beatMs);
+    if (k?.finale) continue;
+    const s = b.startMs;
+    if (t >= s + bar && t < Math.min(s + 3 * bar, b.endMs)) return "publikum";
+    if (k?.countdown) continue;
+    if (t >= s - 2 * bar && t < s) return "totale";
+    if (t >= s && t < s + bar) return "nah";
+  }
+  return null;
 }
 
 /** Große Auftritte haben ihre eigene Einstellung: Drohnen-Show, Rückweg über den Laufsteg, Spannungsaufbau */
@@ -404,13 +454,23 @@ function specialShotAt(c: Choreography, t: number): CameraPreset | null {
   if (!st) return null;
   // Drohnen: Kamera in den Himmel (mit einem Blick zurück auf die Bühne dazwischen)
   if (droneShotAt(st.drones, t)) return "himmel";
-  if (runwayAt(st.runway, t)?.phase === "zurueck") return "laufsteg";
+  if (runwayAt(runwayPlanAt(st, t), t)?.phase === "zurueck") return "laufsteg";
   if (buildAt(c, t) > 0) return "aufbau";
   return null;
 }
 
 /** Einstellungen, in die hart geschnitten wird (keine Überblendung aus der vorigen Phrase) */
-const HARD_SHOTS: CameraPreset[] = ["laufsteg", "bbuehne", "himmel", "aufbau", "fan"];
+const HARD_SHOTS: CameraPreset[] = [
+  "laufsteg",
+  "bbuehne",
+  "himmel",
+  "aufbau",
+  "fan",
+  "publikum",
+  "tribuene",
+  "aufblick",
+  "panorama",
+];
 
 /** Start des Kameraflugs im Finale: hoch hinter dem Publikum, Blick über die Köpfe auf die Bühne */
 const FLIGHT_START: Cam = { pos: [0, 4.6, 16], target: [0, 1.2, 0], fov: 30 };

@@ -17,10 +17,15 @@ describe("LightDirector", () => {
     expect(at(180_000).scene).toBe("outro");
   });
 
-  it("Refrain: alle Köpfe an, Laser an; Intro: nur die Mitte, keine Laser", () => {
+  it("Refrain: Köpfe und Laser an (das ganze Rig erst im Finale); Intro: nur die Mitte, keine Laser", () => {
     const chorus = at(46_000);
-    expect(chorus.heads.every((h) => h.intensity > 0)).toBe(true);
+    const lit = (f: ReturnType<typeof at>) => f.heads.filter((h) => h.intensity > 0).length;
+    expect(lit(chorus)).toBeGreaterThanOrEqual(chorus.heads.length * 0.6);
+    expect(lit(chorus)).toBeLessThan(chorus.heads.length);
     expect(chorus.lasers.on).toBe(true);
+    const finale = at(136_000);
+    expect(finale.arc.step).toBe("finale");
+    expect(finale.heads.every((h) => h.intensity > 0)).toBe(true);
     const intro = at(3000);
     expect(intro.heads.filter((h) => h.intensity > 0).length).toBeLessThanOrEqual(2);
     expect(intro.lasers.on).toBe(false);

@@ -2,7 +2,17 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, Color, DoubleSide, type InstancedMesh, Matrix4, type ShaderMaterial } from "three";
+import {
+  AdditiveBlending,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  type Group,
+  type InstancedMesh,
+  Matrix4,
+  type Mesh,
+  type ShaderMaterial,
+} from "three";
 import { rng } from "@/lib/dance/rng";
 import { TRUSS_Z } from "../layout";
 import { concreteTexture, Instances, mat, plainVertex, songSeconds, type VenueProps } from "./shared";
@@ -47,6 +57,8 @@ const COLUMNS = [-7, 7].flatMap((x) => [-1.5, 2.5, 6.5, 10.5].map((z) => [x, z] 
 
 /**
  * Steinerne Rückwand mit Rosette und Orgelpfeifen, Spitzbogenfenster, Säulen ins Kirchenschiff und Kerzen.
+ * Signature-Momente: „Buntglas“ – farbiges Fensterlicht wandert über Boden und Rückwand (Bridge);
+ * „Lichtstrahlen“ – im letzten Refrain öffnen sich Strahlen aus der Rosette über Bühne und Publikum.
  * Wiederholte Teile (Pfeifen, Säulen, Kerzen) liegen je in einem `instancedMesh`: wenige Zeichenaufrufe für den Pi.
  */
 export function Cathedral({ lightsRef, accent }: VenueProps) {
@@ -143,6 +155,8 @@ export function Cathedral({ lightsRef, accent }: VenueProps) {
         <boxGeometry args={[1.2, 0.3, 1.2]} />
         <meshStandardMaterial map={stone} color="#77707e" roughness={0.9} />
       </Instances>
+      <GlassLight lightsRef={lightsRef} uniforms={uniforms} />
+      <RoseRays lightsRef={lightsRef} accent={accent} />
       {/* Kerzen auf Ständern seitlich der Bühne */}
       <Instances matrices={sticks}>
         <cylinderGeometry args={[0.035, 0.035, 1, 8]} />
@@ -164,6 +178,128 @@ export function Cathedral({ lightsRef, accent }: VenueProps) {
           toneMapped={false}
         />
       </Instances>
+    </group>
+  );
+}
+
+/** Buntglas-Licht: Felder in Glasfarben mit dunklen Bleiruten, weiche Ränder; wandert mit uShift */
+const glassLightShader = /* glsl */ `
+  uniform float uLevel, uShift; uniform vec3 uA, uB, uC; varying vec2 vUv;
+  void main() {
+    // zwei schräg einfallende Fensterbilder nebeneinander
+    vec2 p = vec2(vUv.x * 3.0 - uShift * 2.2 + vUv.y * 0.6, vUv.y);
+    float win = fract(p.x);
+    float shape = smoothstep(0.0, 0.12, win) * smoothstep(1.0, 0.7, win) * smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.75, vUv.y);
+    vec2 cell = floor(vec2(win * 3.0, vUv.y * 6.0)) + floor(p.x) * 11.0;
+    float h = fract(sin(dot(cell, vec2(12.9, 78.2))) * 43758.5);
+    vec3 glass = h < 0.33 ? uA : h < 0.66 ? uB : uC;
+    float lead = max(step(0.9, fract(win * 3.0)), step(0.92, fract(vUv.y * 6.0)));
+    gl_FragColor = vec4(glass * shape * (1.0 - 0.8 * lead) * uLevel, 1.0);
+  }
+`;
+
+/** Wanderndes Fensterlicht auf Bühnenboden und Rückwand (nur während des Moments, sonst Größe 0) */
+function GlassLight({
+  lightsRef,
+  uniforms,
+}: Pick<VenueProps, "lightsRef"> & { uniforms: { uA: { value: Color }; uB: { value: Color }; uC: { value: Color } } }) {
+  const group = useRef<Group>(null);
+  const floorMat = useRef<ShaderMaterial>(null);
+  const wallMat = useRef<ShaderMaterial>(null);
+  const own = useMemo(
+    () => ({ uLevel: { value: 0 }, uShift: { value: 0 }, uA: uniforms.uA, uB: uniforms.uB, uC: uniforms.uC }),
+    [uniforms],
+  );
+  const wall = useMemo(() => ({ ...own, uLevel: { value: 0 }, uShift: { value: 0 } }), [own]);
+  useFrame(() => {
+    const sig = lightsRef.current?.signature;
+    const on = sig?.kind === "buntglas" ? sig : null;
+    const level = (on?.level ?? 0) * 0.4;
+    const f = floorMat.current?.uniforms;
+    const w = wallMat.current?.uniforms;
+    if (f) {
+      f.uLevel!.value = level;
+      f.uShift!.value = on?.u ?? 0;
+    }
+    // an der Wand läuft das Licht gegenläufig
+    if (w) {
+      w.uLevel!.value = level * 0.8;
+      w.uShift!.value = 1 - (on?.u ?? 0);
+    }
+    group.current?.scale.setScalar(on ? 1 : 0);
+  });
+  const floorArgs = useShaderArgs({ uniforms: own, vertexShader: plainVertex, fragmentShader: glassLightShader });
+  const wallArgs = useShaderArgs({ uniforms: wall, vertexShader: plainVertex, fragmentShader: glassLightShader });
+  const glow = { transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false } as const;
+  return (
+    <group ref={group} scale={0}>
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.015, 0.6]}>
+        <planeGeometry args={[11, 6.5]} />
+        <shaderMaterial ref={floorMat} args={floorArgs} {...glow} />
+      </mesh>
+      <mesh position={[0, 3.2, TRUSS_Z - 0.77]}>
+        <planeGeometry args={[14, 5.5]} />
+        <shaderMaterial ref={wallMat} args={wallArgs} {...glow} />
+      </mesh>
+    </group>
+  );
+}
+
+const RAYS = 7;
+/** Strahl: oben schmal an der Rosette, unten breit; hell an der Quelle, verläuft nach unten */
+const rayGeometry = (() => {
+  const g = new CylinderGeometry(0.22, 1.5, 11, 18, 1, true);
+  g.translate(0, -5.5, 0);
+  return g;
+})();
+const rayShader = /* glsl */ `
+  uniform vec3 uColor; uniform float uLevel; varying vec2 vUv;
+  void main() {
+    float along = vUv.y; // 1 an der Rosette
+    gl_FragColor = vec4(uColor * uLevel * pow(along, 1.6) * 0.35, 1.0);
+  }
+`;
+
+/** Lichtstrahlen aus der Rosette: fächern sich im Finale auf (nur während des Moments) */
+function RoseRays({ lightsRef, accent }: VenueProps) {
+  const rays = useRef<(Mesh | null)[]>([]);
+  const mats = useRef<(ShaderMaterial | null)[]>([]);
+  const group = useRef<Group>(null);
+  const uniforms = useMemo(
+    () => ({ uColor: { value: new Color("#fff2d6").lerp(new Color(accent), 0.25) }, uLevel: { value: 0 } }),
+    [accent],
+  );
+  useFrame(() => {
+    const sig = lightsRef.current?.signature;
+    const on = sig?.kind === "lichtstrahlen" ? sig : null;
+    mats.current.forEach((m) => m && (m.uniforms.uLevel!.value = on?.level ?? 0));
+    group.current?.scale.setScalar(on ? 1 : 0);
+    if (!on) return;
+    // öffnen über das erste Drittel des Moments, dann langsam weiter wandern
+    const open = Math.min(1, on.u * 3);
+    const t = songSeconds();
+    rays.current.forEach((r, i) => {
+      if (!r) return;
+      const side = i - (RAYS - 1) / 2;
+      r.rotation.set(-0.95 - 0.12 * Math.abs(side) * open, 0, side * 0.2 * open + 0.03 * Math.sin(t * 0.5 + i));
+    });
+  });
+  const args = useShaderArgs({ uniforms, vertexShader: plainVertex, fragmentShader: rayShader });
+  return (
+    <group ref={group} position={[0, 4.15, TRUSS_Z - 0.6]} scale={0}>
+      {Array.from({ length: RAYS }, (_, i) => (
+        <mesh key={i} ref={(m) => void (rays.current[i] = m)} geometry={rayGeometry}>
+          <shaderMaterial
+            ref={(m) => void (mats.current[i] = m)}
+            args={args}
+            transparent
+            depthWrite={false}
+            blending={AdditiveBlending}
+            side={DoubleSide}
+            toneMapped={false}
+          />
+        </mesh>
+      ))}
     </group>
   );
 }
