@@ -7,10 +7,13 @@
 import { exec } from "node:child_process";
 import dgram from "node:dgram";
 import { existsSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { CONCERT_DEFAULTS, loadConfig, resolveLamps } from "./config.ts";
+import { CONCERT_DEFAULTS, loadConfig, parseConfig, resolveLamps } from "./config.ts";
 import { LampController } from "./controller.ts";
 import { discover } from "./discovery.ts";
+import { blinkLamp, CONTROL_PORT, type DiscoveredDevice } from "./govee.ts";
+import type { LampAdmin } from "./lamp-admin.ts";
 import { createBridgeServer } from "./server.ts";
 import { createWatchdog } from "./watchdog.ts";
 import { createDisplay } from "./display.ts";
@@ -21,17 +24,19 @@ if (!existsSync(configPath)) {
   console.error(`Keine Konfiguration unter ${configPath}.\nZuerst einrichten:  node bridge/setup.ts`);
   process.exit(1);
 }
-const cfg = await loadConfig(configPath);
+let cfg = await loadConfig(configPath);
 
 const udp = dgram.createSocket("udp4");
 const controller = new LampController([], (payload, ip, port) => udp.send(Buffer.from(payload), port, ip));
 
+let currentLamps: ReturnType<typeof resolveLamps>["lamps"] = [];
 async function refreshLamps() {
   const found = await discover().catch((e: Error) => {
     console.error("Gerätesuche fehlgeschlagen:", e.message);
     return [];
   });
   const { lamps, missing } = resolveLamps(cfg, found);
+  currentLamps = lamps;
   controller.setLamps(lamps);
   console.log(`Lampen: ${lamps.map((l) => `${l.name} (${l.ip}, ${l.role})`).join(", ") || "keine"}`);
   if (missing.length)
@@ -86,6 +91,28 @@ const concerts = c.enabled
     })
   : undefined;
 
+// Lampen im Browser einrichten: http://127.0.0.1:<port>/lampen (nur am Gerät selbst)
+let lastFound: DiscoveredDevice[] = [];
+const lampAdmin: LampAdmin = {
+  async list() {
+    lastFound = await discover().catch(() => []);
+    return { lamps: cfg.lamps, found: lastFound };
+  },
+  async blink(id) {
+    const d = lastFound.find((f) => f.id.toUpperCase() === id.toUpperCase());
+    if (!d) return false;
+    await blinkLamp((payload) => udp.send(Buffer.from(payload), CONTROL_PORT, d.ip));
+    controller.setLamps(currentLamps); // Zustand beim nächsten Lichtsignal neu senden
+    return true;
+  },
+  async save(lamps) {
+    cfg = parseConfig({ ...cfg, lamps });
+    await writeFile(configPath, JSON.stringify(cfg, null, 2) + "\n");
+    console.log(`Lampen gespeichert: ${lamps.map((l) => `${l.name} (${l.role})`).join(", ")}`);
+    await refreshLamps();
+  },
+};
+
 const server = await createBridgeServer({
   port: cfg.port,
   allowedOrigins: cfg.allowedOrigins,
@@ -93,7 +120,9 @@ const server = await createBridgeServer({
   watchdog,
   display,
   concerts,
+  lampAdmin,
 });
+console.log(`Lampen einrichten: http://127.0.0.1:${cfg.port}/lampen`);
 console.log(`Bridge läuft auf ws://127.0.0.1:${server.port} (Status: http://127.0.0.1:${server.port}/status)`);
 if (concerts) console.log(`Konzerttermine über die Bridge: ${concerts.shops.join(", ")}`);
 console.log(`Erlaubtes Dashboard: ${cfg.allowedOrigins.join(", ")} – beenden mit Strg+C`);

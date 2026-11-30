@@ -32,6 +32,10 @@ Dashboard (Chromium, Vercel-Seite) ──WebSocket ws://127.0.0.1:8787──► 
    Ohne Fragen geht es so: `node bridge/setup.ts --origin https://dein-projekt.vercel.app --yes`.
 
 3. Starten: `node bridge/main.ts` (oder `npm run bridge`).
+   **Lampen später ändern geht auch im Browser:** auf dem Pi `http://127.0.0.1:8787/lampen` öffnen – gefundene
+   Lampen erscheinen mit Modell und IP, „Blinken“ zeigt welche es ist, Name und Rolle festlegen, „Speichern“ schreibt
+   `config.json` und die Lampen folgen sofort. Die Seite antwortet nur über die lokale Adresse (nicht aus dem Netz,
+   nicht für fremde Webseiten).
 4. Status prüfen: `http://127.0.0.1:8787/status` im Browser.
 
 Findet die Suche eine Lampe nicht, kann sie in `config.json` statt `id` eine feste `ip` bekommen. Die IP steht in der
