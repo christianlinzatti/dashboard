@@ -491,6 +491,20 @@ Hinweis: Seit Februar 2026 schränkt Spotify Apps im Entwicklungsmodus ein. Pfli
 
 ## Raspberry Pi (Kiosk)
 
+**Am schnellsten mit dem Setup-Skript** (Raspberry Pi OS mit Desktop, Node ≥ 22.18, Projekt per `git clone` auf dem Pi):
+
+```bash
+sudo bash scripts/pi-setup.sh --url https://<dein-projekt>.vercel.app
+```
+
+Es installiert Chromium und die Schriften (inkl. Japanisch/Chinesisch/Koreanisch und Emoji), erteilt dem Dashboard
+per Chromium-Richtlinie Mikrofon und Autoplay ohne Nachfrage, schaltet den Bildschirmschoner ab, richtet den Kiosk als
+Benutzerdienst und die Pi-Bridge als Systemdienst ein – mit Watchdog und Display-Zeitplan (`wlr-randr`, Ausgang mit
+`--ausgang` wählbar). Wiederholbar (z. B. nach neuer Adresse); `--trocken` zeigt nur an, was passieren würde,
+`--ohne-bridge` lässt die Bridge weg. Danach neu starten und einmal `node bridge/setup.ts` für die Lampen.
+
+Von Hand geht es so:
+
 Chromium im Kiosk-Modus, z. B. per Autostart (labwc/Wayfire) oder systemd-User-Service:
 
 ```bash
