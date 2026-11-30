@@ -1,6 +1,6 @@
 import { remoteAccess } from "@/lib/remote/access";
 import { forRole } from "@/lib/remote/permissions";
-import { liveStore } from "@/lib/server/live-store";
+import { isDeviceId, liveStore } from "@/lib/server/live-store";
 import { json } from "@/lib/server/spotify-route";
 import { STREAM_MS, STREAM_TICK_MS, streamFrames } from "@/lib/remote/stream";
 
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
   if (!access) return json({ error: "Nicht angemeldet." }, 401);
   const store = liveStore();
   const device = new URL(req.url).searchParams.get("geraet");
-  const id = device && /^[\w-]{6,40}$/.test(device) ? device : undefined;
+  const id = isDeviceId(device) ? device : undefined;
   const frames = streamFrames({
     read: async () => {
       const [snapshot, remotes] = await Promise.all([store.getSnapshot(access.uid), store.remotes(access.uid)]);

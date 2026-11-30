@@ -4,7 +4,7 @@ import { createGuestToken, GUEST_TTL_MS, readGuestToken } from "@/lib/remote/acc
 import { streamFrames } from "@/lib/remote/stream";
 import { ACK_TIMEOUT_MS, DONE_VISIBLE_MS, pendingText, settle, type Pending } from "@/lib/remote/pending";
 import { toRemoteTrack, tracksOf } from "@/lib/remote/tracks";
-import { createLiveStore, REMOTE_ALIVE_MS } from "@/lib/server/live-store";
+import { createLiveStore, isDeviceId, REMOTE_ALIVE_MS } from "@/lib/server/live-store";
 import { memoryCache } from "@/lib/lyrics/cache";
 import { runCommand } from "@/lib/live/run-command";
 import { guestQr } from "@/lib/live/guest-qr";
@@ -74,19 +74,35 @@ describe("Mehrere Fernbedienungen", () => {
     vi.useFakeTimers();
     vi.setSystemTime(0);
     const store = createLiveStore(memoryCache());
-    await store.markRemote("u", { id: "handy-a", role: "konto" });
-    await store.markRemote("u", { id: "handy-b", role: "gast" });
-    await store.markRemote("u", { id: "handy-c", role: "gast" });
-    await store.markRemote("u", { id: "handy-a", role: "konto" }); // dasselbe Gerät zählt einmal
+    await store.markRemote("u", { id: "handyaaa", role: "konto" });
+    await store.markRemote("u", { id: "handybbb", role: "gast" });
+    await store.markRemote("u", { id: "handyccc", role: "gast" });
+    await store.markRemote("u", { id: "handyaaa", role: "konto" }); // dasselbe Gerät zählt einmal
     expect(await store.remotes("u")).toEqual({ konto: 1, gast: 2 });
     vi.setSystemTime(REMOTE_ALIVE_MS - 1000);
-    await store.markRemote("u", { id: "handy-b", role: "gast" });
+    await store.markRemote("u", { id: "handybbb", role: "gast" });
     vi.setSystemTime(REMOTE_ALIVE_MS + 10);
     expect(await store.remotes("u")).toEqual({ konto: 0, gast: 1 });
     // Befehle merken, von wem sie kommen
     const c = await store.pushCommand("u", { type: "effekt", kind: "konfetti" }, { remote: true, from: "gast" });
     expect(c.from).toBe("gast");
     expect((await store.takeCommands("u")).commands).toMatchObject([{ id: c.id, from: "gast" }]);
+  });
+});
+
+describe("Geräte-IDs sind nur Werte, nie Objektschlüssel", () => {
+  it("lehnt Sonderzeichen und Namen wie __proto__ ab, zählt höchstens 50 Geräte", async () => {
+    expect(isDeviceId("abc123xyz")).toBe(true);
+    for (const bad of ["__proto__", "a-b-c-d-e", "kurz", "x".repeat(41), 42, null]) expect(isDeviceId(bad)).toBe(false);
+    const store = createLiveStore(memoryCache());
+    await store.markRemote("u", { id: "__proto__", role: "gast" });
+    expect(await store.remotes("u")).toEqual({ konto: 0, gast: 0 });
+    expect(Object.getPrototypeOf({})).toBe(Object.prototype);
+    // auch ein harmloser Name wie „constructor“ landet nur als Wert in der Liste
+    await store.markRemote("u", { id: "constructor", role: "konto" });
+    expect(await store.remotes("u")).toEqual({ konto: 1, gast: 0 });
+    for (let i = 0; i < 60; i++) await store.markRemote("u", { id: `geraet${i}`, role: "gast" });
+    expect(await store.remotes("u")).toEqual({ konto: 0, gast: 50 });
   });
 });
 

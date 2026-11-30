@@ -14,7 +14,14 @@ const GUEST_EPOCH_TTL = 365 * 24 * 3600;
  * Warteschlange je Nutzer; `remoteUntil`: so lange ist eine Fernbedienung offen – der Kiosk fragt dann schnell.
  * `remotes`: offene Fernbedienungen je Gerät (zuletzt gesehen, Konto oder Gast) – für „3 Geräte verbunden“.
  */
-type Queue = { list: Command[]; remoteUntil?: number; remotes?: Record<string, { at: number; role: "konto" | "gast" }> };
+type RemoteDevice = { id: string; at: number; role: "konto" | "gast" };
+type Queue = { list: Command[]; remoteUntil?: number; remotes?: RemoteDevice[] };
+/** höchstens so viele Fernbedienungen merken (Gäste-Links können viele Handys öffnen) */
+const MAX_REMOTES = 50;
+/** Geräte-IDs: kurze Zufallskennung des Handys; gespeichert als Liste (nie als Objektschlüssel) */
+export const isDeviceId = (id: unknown): id is string => typeof id === "string" && /^[a-z0-9]{6,40}$/i.test(id);
+/** ältere Stände speicherten ein Objekt je Gerät – dann neu anfangen */
+const devicesOf = (q: Queue): RemoteDevice[] => (Array.isArray(q.remotes) ? q.remotes : []);
 /** So lange hält ein Lebenszeichen der Fernbedienung den schnellen Abruf an */
 export const REMOTE_ALIVE_MS = 90_000;
 
@@ -42,17 +49,17 @@ export function createLiveStore(cache: Cache = getCache()) {
     async markRemote(uid: string, device?: { id: string; role: "konto" | "gast" }) {
       const q = await read(uid);
       const now = Date.now();
-      const remotes = Object.fromEntries(
-        Object.entries({ ...q.remotes, ...(device ? { [device.id]: { at: now, role: device.role } } : {}) }).filter(
-          ([, d]) => now - d.at < REMOTE_ALIVE_MS,
-        ),
-      );
+      const others = devicesOf(q).filter((d) => now - d.at < REMOTE_ALIVE_MS && d.id !== device?.id);
+      const remotes = [
+        ...others,
+        ...(device && isDeviceId(device.id) ? [{ id: device.id, at: now, role: device.role }] : []),
+      ].slice(-MAX_REMOTES);
       await cache.set(cmdKey(uid), { ...q, remoteUntil: now + REMOTE_ALIVE_MS, remotes }, COMMAND_TTL);
     },
     /** Offene Fernbedienungen (in den letzten 90 s gesehen) */
     async remotes(uid: string): Promise<{ konto: number; gast: number }> {
       const q = await read(uid);
-      const live = Object.values(q.remotes ?? {}).filter((d) => Date.now() - d.at < REMOTE_ALIVE_MS);
+      const live = devicesOf(q).filter((d) => Date.now() - d.at < REMOTE_ALIVE_MS);
       return { konto: live.filter((d) => d.role === "konto").length, gast: live.filter((d) => d.role === "gast").length };
     },
     /** „Generation“ der Gäste-Links: zurücksetzen macht alle bisherigen Links ungültig */
