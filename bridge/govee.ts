@@ -48,3 +48,18 @@ export function hexToRgb(hex: string): Rgb {
   if (!m) return { r: 255, g: 255, b: 255 };
   return { r: parseInt(m[1]!, 16), g: parseInt(m[2]!, 16), b: parseInt(m[3]!, 16) };
 }
+
+/** Lampe zum Erkennen kurz pink/türkis blinken lassen (danach setzt die Bridge den Zustand ohnehin neu) */
+export async function blinkLamp(send: (payload: string) => void, sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))) {
+  send(commands.turn(true));
+  send(commands.brightness(100));
+  for (const c of [
+    { r: 255, g: 0, b: 200 },
+    { r: 0, g: 220, b: 255 },
+    { r: 255, g: 0, b: 200 },
+    { r: 0, g: 220, b: 255 },
+  ]) {
+    send(commands.color(c));
+    await sleep(450);
+  }
+}

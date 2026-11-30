@@ -16,6 +16,7 @@ import { useShowLoader } from "../show/useShowLoader";
 import { useArtistAvatars } from "../avatars/useArtistAvatars";
 import { useSongMemory } from "../memory/useSongMemory";
 import { useAutoOffset } from "../lyrics/useAutoOffset";
+import { useWordRefinement } from "../lyrics/useWordRefinement";
 import { useUpNext } from "../show/useUpNext";
 import { usePhoto } from "../photo/usePhoto";
 
@@ -51,6 +52,7 @@ export function useLiveData(demo: string | undefined) {
   useSongMemory(live);
   // Lyrics-Versatz: von Hand + automatisch über das Mikrofon
   useAutoOffset(live);
+  useWordRefinement(live);
   // „Gleich kommt …“ und Vorladen des nächsten Songs (Demos: nächste Demo der Liste)
   useUpNext({ live, demo: demo && fixtures[demo] ? demo : undefined });
   // Erinnerungsfoto: zusammensetzen und hochladen (Demos: nur Vorschau)

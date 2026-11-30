@@ -11,6 +11,7 @@ import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ScrollPage } from "../ScrollPage";
 import { CalendarExport } from "./CalendarExport";
+import { DiscoverSection } from "./DiscoverSection";
 import { ConcertMap } from "./ConcertMap";
 import { ConcertNotifier } from "./ConcertNotifier";
 
@@ -321,6 +322,8 @@ export function ConcertCalendar() {
             )}
 
             <CalendarExport />
+
+            <DiscoverSection known={artists} today={today} />
 
             <section className="flex flex-col gap-5" aria-label="Termine" data-testid="calendar-list">
               {!months.length && (!progress || progress.done === progress.total) && (

@@ -217,3 +217,52 @@ export async function lastSetlist(
 
 // --- oeticket / eventim.de: lib/concerts/eventim.ts (auch von der Pi-Bridge genutzt) ---
 export { EVENTIM_SHOPS, eventimSearch, isOeticketMatch, oeticket, type EventimShop } from "./shared/eventim";
+
+// --- Entdecken: Konzerte in der Nähe nach Genre (Ticketmaster) ---
+export type NearbyEvent = RawEvent & { attractions: string[] };
+
+/**
+ * Konzerte im Umkreis zu einem Genre (Ticketmaster kennt Genres und Untergenres als „classificationName“, z. B.
+ * „Indie“, „Hip-Hop/Rap“, „Jazz“). Neueste Termine zuerst nach Datum, abgesagte fallen weg.
+ */
+export async function ticketmasterNearby(
+  apiKey: string,
+  q: { genre: string; lat: number; lon: number; radiusKm: number; size?: number },
+  http: Http = fetch,
+  signal?: AbortSignal,
+): Promise<NearbyEvent[]> {
+  const params = new URLSearchParams({
+    apikey: apiKey,
+    classificationName: q.genre,
+    segmentName: "Music",
+    latlong: `${q.lat.toFixed(4)},${q.lon.toFixed(4)}`,
+    radius: String(Math.min(Math.max(Math.round(q.radiusKm), 1), 19_999)),
+    unit: "km",
+    size: String(q.size ?? 40),
+    sort: "date,asc",
+    locale: "*",
+  });
+  const res = await http(sourceUrl("ticketmaster", "/events.json", params), { signal });
+  if (!res.ok) throw new Error(`Ticketmaster ${res.status}`);
+  const body = tmSchema.parse(await res.json());
+  return (body._embedded?.events ?? []).flatMap((e): NearbyEvent[] => {
+    const v = e._embedded?.venues?.[0];
+    const attractions = (e._embedded?.attractions ?? []).map((a) => a.name);
+    if (!e.dates.start.localDate || !v?.city || e.dates.status?.code === "cancelled") return [];
+    return [
+      {
+        provider: "ticketmaster",
+        artistName: attractions[0] ?? e.name,
+        attractions,
+        date: e.dates.start.localDate,
+        time: e.dates.start.localTime?.slice(0, 5),
+        venue: v.name ?? "",
+        city: v.city.name,
+        country: v.country?.countryCode,
+        lat: v.location?.latitude,
+        lon: v.location?.longitude,
+        ticketUrl: e.url,
+      },
+    ];
+  });
+}

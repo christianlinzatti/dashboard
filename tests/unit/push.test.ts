@@ -75,6 +75,17 @@ describe("Geplanter Lauf: Konzert-Benachrichtigungen per Push", () => {
     expect(send.mock.calls.at(-1)![1].title).toBe("Gleich live: Wanda");
   });
 
+  it("automatische Erinnerungen (Umkreis, gefolgt) kommen auch per Push", async () => {
+    const cache = memoryCache();
+    await createPrefsStore(cache).set("u1", {
+      autoEvents: [{ artistName: "Bilderbuch", date: "2026-12-19", time: "20:00", venue: "Gasometer", city: "Wien" }],
+    });
+    await createPushStore(cache).set("u1", { subs: [{ ...sub("ok"), at: 1 }], sent: [] });
+    const send = vi.fn<Sender>(async () => "ok");
+    await runConcertPush({ cache, send, now: Date.parse("2026-12-18T09:30:00Z"), tz: "Europe/Vienna" });
+    expect(send.mock.calls[0]![1].title).toBe("Morgen live: Bilderbuch");
+  });
+
   it("Konto ohne Abo verschwindet aus der Liste", async () => {
     const cache = memoryCache();
     const store = createPushStore(cache);

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useStore } from "zustand";
 import { countdown, formatConcertDate, todayLocal } from "@/lib/concerts/display";
-import { reminderStore, upcomingReminders } from "@/lib/concerts/reminders";
+import { reminderStore, upcomingReminders, type Reminder } from "@/lib/concerts/reminders";
+import { eventKey } from "@/lib/favorites";
+import { localFavoriteEvents } from "@/lib/favorites-store";
 
 /**
  * Startbildschirm: eine Zeile mit dem nächsten gemerkten Konzert im Umkreis („Demnächst live: Wanda · Sa, 19. Dez. ·
@@ -19,7 +21,20 @@ export function ConcertReminder() {
     return () => clearTimeout(id);
   }, []);
   if (!today) return null;
-  const upcoming = upcomingReminders(list, today);
+  // gemerkte Konzerte (Stern im Kalender) zählen mit – ohne Doppelte mit den automatischen Erinnerungen
+  const own = new Set(list.map((r) => eventKey(r)));
+  const starred: Reminder[] = localFavoriteEvents()
+    .filter((e) => !own.has(eventKey(e)))
+    .map((e) => ({
+      key: eventKey(e),
+      artistName: e.artistName,
+      date: e.date,
+      time: e.time,
+      city: e.city,
+      venue: e.venue,
+      reason: "folgst",
+    }));
+  const upcoming = upcomingReminders([...list, ...starred], today).sort((a, b) => a.date.localeCompare(b.date));
   const next = upcoming[0];
   if (!next) return null;
   return (

@@ -139,3 +139,18 @@ export function favoriteMomentFor(
     .sort((a, b) => a.date.localeCompare(b.date))[0];
   return { names, ...(concert ? { concert } : {}) };
 }
+
+/** so viele automatische Konzert-Erinnerungen (Umkreis, gefolgt/gemocht) hält das Konto */
+export const MAX_AUTO_EVENTS = 30;
+
+/** Termine zusammenführen: ohne Doppelte (neuere Angaben gewinnen), Vergangenes weg, nach Datum, höchstens `max` */
+export function mergeEvents(a: readonly FavEvent[], b: readonly FavEvent[], today: string, max = MAX_AUTO_EVENTS): FavEvent[] {
+  const byKey = new Map<string, FavEvent>();
+  for (const e of [...a, ...b]) if (e.date >= today) byKey.set(eventKey(e), { ...byKey.get(eventKey(e)), ...e });
+  return [...byKey.values()].sort((x, y) => x.date.localeCompare(y.date)).slice(0, max);
+}
+
+/** Alle Termine für Benachrichtigungen und Kalender-Abo: gemerkte und automatische, ohne Doppelte */
+export function notifyEvents(fav: Favorites | undefined, auto: readonly FavEvent[] | undefined, today: string): FavEvent[] {
+  return mergeEvents(auto ?? [], fav?.events ?? [], today, MAX_FAV_EVENTS + MAX_AUTO_EVENTS);
+}

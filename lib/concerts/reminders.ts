@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import type { FavEvent } from "@/lib/favorites";
 import type { Concert, SongStatic } from "@/lib/song-context/schema";
 
 /**
@@ -65,6 +66,18 @@ export function mergeReminders(list: readonly Reminder[], add: readonly Reminder
 export function upcomingReminders(list: readonly Reminder[], today: string, days = REMIND_DAYS): Reminder[] {
   const until = new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
   return list.filter((r) => r.date >= today && r.date <= until);
+}
+
+/** Erinnerung als Termin fürs Konto (Push, Kalender-Abo) – nur gültige Felder */
+export function reminderToEvent(r: Reminder): FavEvent {
+  return {
+    artistName: r.artistName.slice(0, 120),
+    date: r.date,
+    ...(r.time && /^\d{2}:\d{2}$/.test(r.time) ? { time: r.time } : {}),
+    venue: r.venue.slice(0, 200),
+    city: r.city.slice(0, 120),
+    ...(r.ticketUrl && /^https?:\/\/\S+$/.test(r.ticketUrl) ? { ticketUrl: r.ticketUrl.slice(0, 1000) } : {}),
+  };
 }
 
 function load(): Reminder[] {

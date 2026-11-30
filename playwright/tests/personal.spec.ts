@@ -87,7 +87,7 @@ test.describe("Persönliches", () => {
     await expect(page.getByTestId("badge-saved")).toBeVisible(); // zurückgenommen
   });
 
-  test("Startbildschirm: zuletzt gehört", async ({ page }) => {
+  test("Startbildschirm: Deine Woche und zuletzt gehört", async ({ page }) => {
     await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "Test" } }));
     await page.route("**/api/recent", (r) =>
       r.fulfill({
@@ -106,7 +106,21 @@ test.describe("Persönliches", () => {
         },
       }),
     );
+    await page.route("**/api/week", (r) =>
+      r.fulfill({
+        json: {
+          source: "lastfm",
+          top: [
+            { name: "Queen", plays: 42 },
+            { name: "Wanda", plays: 7 },
+          ],
+          similar: ["David Bowie"],
+        },
+      }),
+    );
     await page.goto("/");
+    await expect(page.getByTestId("week-stats")).toContainText("Deine Woche: Queen 42× · Wanda 7×");
+    await expect(page.getByTestId("week-stats")).toContainText("Ähnlich wie Queen: David Bowie");
     const list = page.getByTestId("recent-list");
     await expect(list).toContainText("Zuletzt gehört");
     await expect(list).toContainText("Last.fm");
@@ -117,6 +131,7 @@ test.describe("Persönliches", () => {
 
   test("APIs nur mit Anmeldung", async ({ request }) => {
     expect((await request.get("/api/recent")).status()).toBe(401);
+    expect((await request.get("/api/week")).status()).toBe(401);
     expect((await request.post("/api/like", { data: { trackId: "4uLU6hMCjMI75M1A2tKUQC", saved: true } })).status()).toBe(401);
     expect((await request.get("/api/personal?trackId=a&title=b&ids=c&names=d")).status()).toBe(401);
   });

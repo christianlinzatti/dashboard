@@ -1,3 +1,4 @@
+import { handleLampAdmin, type LampAdmin } from "./lamp-admin.ts";
 import http from "node:http";
 import { WebSocketServer } from "ws";
 import { z } from "zod";
@@ -44,6 +45,8 @@ export type BridgeOptions = {
   display?: Display;
   /** optional: Konzerttermine (oeticket, eventim.de) vom Heimanschluss aus abfragen */
   concerts?: ConcertFetcher;
+  /** optional: Lampen im Browser einrichten (http://127.0.0.1:8787/lampen) */
+  lampAdmin?: LampAdmin;
 };
 
 /** so viele Konzert-Abfragen gleichzeitig (über alle Verbindungen); weitere bekommen eine Absage */
@@ -54,7 +57,7 @@ const MAX_CONCERT_REQUESTS = 3;
  * GET /status liefert Lampen und Zustand (für Diagnose und das Dashboard).
  */
 export function createBridgeServer(opts: BridgeOptions) {
-  const { host = "127.0.0.1", port = 8787, allowedOrigins, controller, watchdog, display, concerts } = opts;
+  const { host = "127.0.0.1", port = 8787, allowedOrigins, controller, watchdog, display, concerts, lampAdmin } = opts;
   const allowed = (origin: string | undefined) => !!origin && allowedOrigins.includes(origin);
   let clients = 0;
   let concertRequests = 0;
@@ -77,6 +80,11 @@ export function createBridgeServer(opts: BridgeOptions) {
           ...(concerts ? { concerts: concerts.status() } : {}),
         }),
       );
+      return;
+    }
+    if (lampAdmin && req.url?.startsWith("/lampen")) {
+      const addr = server.address();
+      void handleLampAdmin(req, res, lampAdmin, typeof addr === "object" && addr ? addr.port : port);
       return;
     }
     res.writeHead(404).end();
