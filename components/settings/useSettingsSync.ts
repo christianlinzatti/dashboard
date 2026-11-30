@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { setHomePlace } from "@/lib/stage/daylight";
 import { settings } from "@/lib/settings";
 import { deviceSettingsSchema, sharedOf } from "@/lib/settings-sync";
 
@@ -26,7 +27,11 @@ export function useSettingsSync(enabled: boolean) {
       try {
         const r = await fetch("/api/prefs", { cache: "no-store" });
         if (!r.ok || !alive) return;
-        const d = deviceSettingsSchema.safeParse(((await r.json()) as { device?: unknown }).device);
+        const body = (await r.json()) as { device?: unknown; area?: { lat?: unknown; lon?: unknown } };
+        // Heimatort für die Sonnenzeiten der Bühne (Tageszeit genau für diesen Ort)
+        if (typeof body.area?.lat === "number" && typeof body.area.lon === "number")
+          setHomePlace({ lat: body.area.lat, lon: body.area.lon });
+        const d = deviceSettingsSchema.safeParse(body.device);
         if (!d.success) return;
         known = Math.max(known, d.data.at);
         settings.getState().applyRemote(d.data.settings, d.data.at);

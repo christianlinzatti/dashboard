@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { use, useEffect, useRef, useState } from "react";
 import { HalfFloatType, WebGLRenderTarget } from "three";
 import { loadMixamo } from "@/lib/dance/mixamo-loader";
-import { dayPhaseAt, type DayPhase } from "@/lib/stage/daylight";
+import { dayPhaseHere, type DayPhase } from "@/lib/stage/daylight";
 import { fpsFrom, perf } from "@/lib/stage/perf";
 import type { Quality } from "@/lib/stage/quality";
 
@@ -91,7 +91,7 @@ export function useDayPhase(on: boolean): DayPhase | undefined {
   const [phase, setPhase] = useState<DayPhase | undefined>(undefined);
   useEffect(() => {
     if (!on) return;
-    const tick = () => setPhase(dayPhaseAt(new Date()));
+    const tick = () => setPhase(dayPhaseHere());
     const first = setTimeout(tick, 0);
     const id = setInterval(tick, 60_000);
     return () => {

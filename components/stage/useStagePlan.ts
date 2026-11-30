@@ -13,7 +13,7 @@ import { planEffects } from "@/lib/stage/effects";
 import { signTexts } from "@/lib/stage/fan-signs";
 import { setlistStore, useEveningPhase, usePreviousTheme, useRecentClipsKey, useTourTheme } from "@/lib/stage/setlist";
 import { stageInfo } from "@/lib/stage/stage-info";
-import { dayPhaseAt } from "@/lib/stage/daylight";
+import { dayPhaseHere } from "@/lib/stage/daylight";
 import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib/stage/themes";
 
 /**
@@ -34,7 +34,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
   // je Song festgelegt: wechselt die Tageszeit mitten im Song, bleibt die Bühne bis zum nächsten
   const trackKey = raw?.trackKey;
   const dayPhase = useMemo(
-    () => (daytime && !frozenNow && trackKey ? dayPhaseAt(new Date()) : undefined),
+    () => (daytime && !frozenNow && trackKey ? dayPhaseHere() : undefined),
     [daytime, frozenNow, trackKey],
   );
   const theme: Theme | null = raw ? THEMES[forceTheme ?? themeFor(raw, themeChoice, prevTheme, tour, dayPhase)] : null;
