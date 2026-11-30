@@ -12,6 +12,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - **Pull Request immer anlegen:** Wenn eine Änderung fertig, getestet und auf den Arbeits-Branch gepusht ist, lege
   ohne Rückfrage einen Pull Request gegen `main` an (Beschreibung auf Deutsch: was sich ändert, wie getestet).
+- **Auto-Merge einschalten:** Direkt nach dem Anlegen des PRs Auto-Merge aktivieren (vom Nutzer so gewünscht), z. B.
+  `gh api -X PUT repos/{owner}/{repo}/pulls/<nr>/ccr/auto_merge -f merge_method=merge`. GitHub merged erst, wenn alle
+  Pflicht-Checks grün sind; nie selbst mergen. Der Nutzer kann Auto-Merge im PR jederzeit abschalten.
 - **Referenz-Screenshots per Workflow:** Ändert sich das Bild der Bühne oder der Oberfläche, starte selbst den Workflow
   „Screenshots aktualisieren“ (`.github/workflows/update-screenshots.yml`, `workflow_dispatch` auf dem Arbeits-Branch,
   z. B. `gh api -X POST repos/{owner}/{repo}/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>`).
