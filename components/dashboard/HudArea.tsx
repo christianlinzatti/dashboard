@@ -9,6 +9,7 @@ import { UpNextCard } from "../hud/UpNextCard";
 import { PhotoOverlay } from "../photo/PhotoOverlay";
 import { MottoBanner } from "../hud/MottoBanner";
 import { Announcement } from "../hud/Announcement";
+import { FavoriteMoment } from "../hud/FavoriteMoment";
 import { LyricsLayer } from "../lyrics/LyricsLayer";
 import { Progress } from "../hud/Progress";
 import { SongTransition, type TransitionKind } from "../hud/SongTransition";
@@ -58,6 +59,9 @@ export function HudArea({
       </Feature>
       <Feature name="ansage">
         <Announcement />
+      </Feature>
+      <Feature name="lieblingskuenstler">
+        <FavoriteMoment />
       </Feature>
       <Feature name="lyrics">
         <LyricsLayer forceMode={lyricsMode} forceEffect={lyricsEffect} forceTheme={theme} />

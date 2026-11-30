@@ -5,6 +5,7 @@ import {
   eventKey,
   FavoriteLimitError,
   favEventSchema,
+  favoriteMomentFor,
   isFavoriteArtist,
   isFavoriteEvent,
   matchesGenres,
@@ -130,7 +131,9 @@ describe("Benachrichtigungen vor Terminen", () => {
   });
   it("erst am Konzerttag gemerkt: „Heute live“", () => {
     const n = dueNotifications([ev], at("2026-12-19", "11:00"), new Set());
-    expect(n.map((x) => [x.stage, x.title, x.body])).toEqual([["morgen", "Heute live: Wanda", "Heute 20:00 Uhr · Stadthalle, Wien"]]);
+    expect(n.map((x) => [x.stage, x.title, x.body])).toEqual([
+      ["morgen", "Heute live: Wanda", "Heute 20:00 Uhr · Stadthalle, Wien"],
+    ]);
   });
   it("ohne Uhrzeit gilt 20 Uhr; nach der späten Stufe keine frühe mehr", () => {
     const noTime = { ...ev, time: undefined };
@@ -153,5 +156,28 @@ describe("Benachrichtigungen vor Terminen", () => {
   it("gemerkte Schlüssel vergangener Termine werden aufgeräumt", () => {
     const k = `${eventKey(ev)}|morgen`;
     expect(pruneSent([k, "alt|2020-01-01|x|gleich"], [ev])).toEqual([k]);
+  });
+});
+
+describe("Lieblingskünstler-Moment", () => {
+  const song = {
+    artists: [
+      { spotifyId: "0123456789abcdef", name: "Mira Sol" },
+      { spotifyId: "fedcba9876543210", name: "Kai Vento" },
+    ],
+    concerts: [
+      { artistName: "Mira Sol", date: "2027-02-01", city: "Berlin", venue: "Arena", distanceKm: 520 },
+      { artistName: "Mira Sol", date: "2027-01-10", city: "Graz", venue: "Halle", distanceKm: 145 },
+      { artistName: "Kai Vento", date: "2026-12-05", city: "Wien", venue: "Gasometer", distanceKm: 2 },
+    ],
+    concertArea: { radiusKm: 200 },
+  };
+  it("Favorit per ID oder Name; nächster Termin im Umkreis nur von Favoriten", () => {
+    const fav = { ...emptyFavorites(), artists: [{ id: "0123456789abcdef", name: "Anderer Name" }] };
+    expect(favoriteMomentFor(song, fav, "2026-11-30")).toEqual({ names: ["Mira Sol"], concert: song.concerts[1] });
+    const byName = { ...emptyFavorites(), artists: [{ name: "kai vento" }] };
+    expect(favoriteMomentFor(song, byName, "2026-11-30")?.concert?.city).toBe("Wien");
+    expect(favoriteMomentFor(song, emptyFavorites(), "2026-11-30")).toBeNull();
+    expect(favoriteMomentFor({ ...song, concerts: [] }, byName, "2026-11-30")).toEqual({ names: ["Kai Vento"] });
   });
 });

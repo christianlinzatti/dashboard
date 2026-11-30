@@ -51,7 +51,13 @@ describe("Geplanter Lauf: Konzert-Benachrichtigungen per Push", () => {
       },
     });
     const store = createPushStore(cache);
-    await store.set("u1", { subs: [{ ...sub("ok"), at: 1 }, { ...sub("weg"), at: 2 }], sent: [] });
+    await store.set("u1", {
+      subs: [
+        { ...sub("ok"), at: 1 },
+        { ...sub("weg"), at: 2 },
+      ],
+      sent: [],
+    });
     expect(await store.users()).toEqual(["u1"]);
     const send = vi.fn<Sender>(async (s) => (s.endpoint.endsWith("/weg") ? "weg" : "ok"));
 

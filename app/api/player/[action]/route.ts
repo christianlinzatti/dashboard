@@ -16,6 +16,8 @@ const seekBody = z.object({
     .min(0)
     .max(4 * 3600_000),
 });
+/** einen bestimmten Titel sofort spielen (Künstlerprofil) */
+const trackBody = z.object({ uri: z.string().regex(/^spotify:track:[A-Za-z0-9]{10,40}$/) });
 /** bis zu einem Titel der Warteschlange vorspringen (so oft „weiter“) */
 const skipBody = z.object({ count: z.number().int().min(1).max(20) });
 
@@ -29,14 +31,15 @@ function answer(res: Response) {
 }
 
 /**
- * Player-Steuerung: play, pause, next, previous; volume `{ percent }`, seek `{ positionMs }`, skip `{ count }`.
+ * Player-Steuerung: play, pause, next, previous; volume `{ percent }`, seek `{ positionMs }`, skip `{ count }`,
+ * track `{ uri }` (diesen Titel sofort spielen).
  * Im Spotify-Entwicklungsmodus kann Schreibzugriff gesperrt sein → 403 sauber melden.
  */
 export async function POST(req: Request, ctx: { params: Promise<{ action: string }> }) {
   const { action } = await ctx.params;
   const a = simple[action as keyof typeof simple];
   const raw = action in simple ? null : await req.json().catch(() => null);
-  if (!a && !["volume", "seek", "skip"].includes(action)) return json({ error: "Unbekannte Aktion" }, 404);
+  if (!a && !["volume", "seek", "skip", "track"].includes(action)) return json({ error: "Unbekannte Aktion" }, 404);
 
   return withSpotify(async (call) => {
     if (a) return answer(await call(a.path, { method: a.method }));
@@ -49,6 +52,17 @@ export async function POST(req: Request, ctx: { params: Promise<{ action: string
       const b = seekBody.safeParse(raw);
       if (!b.success) return json({ error: "Ungültige Position." }, 400);
       return answer(await call(`/me/player/seek?position_ms=${b.data.positionMs}`, { method: "PUT" }));
+    }
+    if (action === "track") {
+      const b = trackBody.safeParse(raw);
+      if (!b.success) return json({ error: "Ungültiger Titel." }, 400);
+      return answer(
+        await call("/me/player/play", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ uris: [b.data.uri] }),
+        }),
+      );
     }
     const b = skipBody.safeParse(raw);
     if (!b.success) return json({ error: "Ungültige Anzahl." }, 400);

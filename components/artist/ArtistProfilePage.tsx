@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { isNewRelease, mostPlayed, timelineByYear } from "@/lib/artist/history";
+import { expectedSetlist, isNewRelease, mostPlayed, timelineByYear } from "@/lib/artist/history";
 import type { ArtistProfile } from "@/lib/artist/profile";
 import { toFavEvent } from "@/lib/concerts/calendar";
 import { fetchConcerts } from "@/lib/concerts/client";
@@ -14,6 +14,7 @@ import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ScrollPage } from "../ScrollPage";
 
+type Profile = ArtistProfile & { following?: boolean };
 type Load<T> = { state: "laedt" } | { state: "ok"; data: T } | { state: "fehler"; error: string };
 
 const KIND: Record<ArtistProfile["releases"][number]["kind"], string> = {
@@ -30,7 +31,7 @@ const releaseDate = (d: string) =>
  * Künstler, Genres und Konzerte lassen sich per Stern merken (Favoriten, im Konto gespeichert).
  */
 export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
-  const [profile, setProfile] = useState<Load<ArtistProfile>>({ state: "laedt" });
+  const [profile, setProfile] = useState<Load<Profile>>({ state: "laedt" });
   const [concerts, setConcerts] = useState<Load<Concert[]>>({ state: "laedt" });
   const [today, setToday] = useState("");
   const fav = useFavorites((s) => s.fav);
@@ -48,7 +49,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
     const q = new URLSearchParams({ name, ...(id ? { id } : {}) });
     fetch(`/api/artist?${q}`, { signal: ctrl.signal, cache: "no-store" })
       .then(async (r) => {
-        const body = (await r.json().catch(() => ({}))) as ArtistProfile & { error?: string };
+        const body = (await r.json().catch(() => ({}))) as Profile & { error?: string };
         if (!r.ok) throw new Error(body.error ?? `Server ${r.status}`);
         setProfile({ state: "ok", data: body });
       })
@@ -64,6 +65,23 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
   const hits = useMemo(() => new Set((p?.topTracks ?? []).map((t) => normalizeLine(t.title))), [p]);
   const timeline = useMemo(() => timelineByYear(p?.setlists ?? []), [p]);
   const often = useMemo(() => mostPlayed(p?.setlists ?? []), [p]);
+  const expected = useMemo(() => (today ? expectedSetlist(p?.setlists ?? [], today) : null), [p, today]);
+  const [following, setFollowing] = useState<boolean | undefined>(undefined);
+  const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
+  const isFollowing = following ?? p?.following;
+
+  /** Spotify-Aktion mit kurzer Rückmeldung (kein aktives Gerät, fehlende Berechtigung …) */
+  const spotify = async (url: string, body: unknown, done: string) => {
+    setNotice(null);
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).catch(() => null);
+    const b = (await r?.json().catch(() => ({}))) as { error?: string } | undefined;
+    setNotice(r?.ok ? { text: done } : { text: b?.error ?? "Spotify ist gerade nicht erreichbar.", error: true });
+    return !!r?.ok;
+  };
 
   if (!name)
     return (
@@ -97,8 +115,34 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
           }
           testId="fav-artist"
         />
+        {p?.artist.id && isFollowing !== undefined && (
+          <button
+            type="button"
+            className={`min-h-12 shrink-0 rounded-full px-4 text-lg font-semibold ${isFollowing ? "bg-[#1ed760] text-black" : "bg-white/10"}`}
+            aria-pressed={isFollowing}
+            onClick={() =>
+              void spotify(
+                "/api/follow",
+                { artistId: p.artist.id, follow: !isFollowing },
+                isFollowing ? "Auf Spotify entfolgt." : "Du folgst jetzt auf Spotify.",
+              ).then((ok) => ok && setFollowing(!isFollowing))
+            }
+            data-testid="follow-artist"
+          >
+            {isFollowing ? "Folgst du ✓" : "Auf Spotify folgen"}
+          </button>
+        )}
       </header>
       {favError && <p className="rounded-xl bg-red-700/90 p-3">{favError}</p>}
+      {notice && (
+        <p
+          className={`rounded-xl p-3 ${notice.error ? "bg-red-700/90" : "bg-emerald-700/90"}`}
+          role="status"
+          data-testid="artist-notice"
+        >
+          {notice.text}
+        </p>
+      )}
       {!!p?.artist.genres.length && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Genres">
           {p.artist.genres.map((g) => {
@@ -165,6 +209,36 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
 
       {p && (
         <>
+          {expected && (
+            <Section title="Erwartete Setlist" id="erwartet" testId="artist-expected">
+              <p className="text-white/70">
+                Aus den letzten {expected.basedOn} Konzerten{expected.tour ? ` der „${expected.tour}“` : ""} – so dürfte das
+                nächste ungefähr aussehen.
+              </p>
+              <ol className="flex flex-col gap-1">
+                {expected.songs.map((s, i) => (
+                  <li key={s.title} className="flex items-center gap-3">
+                    <span className="w-6 text-right tabular-nums text-white/50">{i + 1}</span>
+                    <span
+                      className={`min-w-0 flex-1 truncate ${hits.has(normalizeLine(s.title)) ? "font-semibold text-amber-200" : ""}`}
+                    >
+                      {s.title}
+                    </span>
+                    <span className="h-2 w-20 overflow-hidden rounded-full bg-white/10" aria-hidden>
+                      <span
+                        className="block h-full rounded-full bg-[#ff9de6]"
+                        style={{ width: `${Math.round(s.share * 100)}%` }}
+                      />
+                    </span>
+                    <span className="w-24 text-right text-sm text-white/60">
+                      {s.share >= 1 ? "jedes Mal" : `${Math.round(s.share * 100)} % der Abende`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </Section>
+          )}
+
           <Section title="Populäre Songs" id="songs" testId="artist-top">
             {!p.topTracks.length && <p className="text-white/60">Keine Daten.</p>}
             <ol className="flex flex-col gap-1">
@@ -183,6 +257,30 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                   </span>
                   {t.plays !== undefined && (
                     <span className="text-sm text-white/50">{t.plays.toLocaleString("de-AT")} Plays</span>
+                  )}
+                  {t.uri && (
+                    <span className="flex shrink-0 gap-1">
+                      <button
+                        type="button"
+                        className="min-h-10 min-w-10 rounded-full bg-white/10 text-lg"
+                        aria-label={`${t.title} abspielen`}
+                        title="Jetzt abspielen"
+                        onClick={() => void spotify("/api/player/track", { uri: t.uri }, `„${t.title}“ läuft.`)}
+                        data-testid="play-track"
+                      >
+                        ▶
+                      </button>
+                      <button
+                        type="button"
+                        className="min-h-10 min-w-10 rounded-full bg-white/10 text-lg"
+                        aria-label={`${t.title} in die Warteschlange`}
+                        title="In die Warteschlange"
+                        onClick={() => void spotify("/api/player/queue", { uri: t.uri }, `„${t.title}“ kommt als Nächstes dran.`)}
+                        data-testid="queue-track"
+                      >
+                        +
+                      </button>
+                    </span>
                   )}
                 </li>
               ))}
