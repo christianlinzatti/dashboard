@@ -35,13 +35,17 @@ function tanzFiles() {
 async function preload(song: SongStatic) {
   void fetch(lyricsUrl(song)).catch(() => undefined);
   // 3D-Bibliothek erst hier (gehört zum nachgeladenen Bühnen-Teil – läuft die Bühne, ist sie schon da)
-  const [{ useGLTF }, tanz] = await Promise.all([import("@react-three/drei"), tanzFiles()]);
+  const [{ useGLTF }, { safeLoader }, tanz] = await Promise.all([
+    import("@react-three/drei"),
+    import("@/lib/avatars/safe-gltf"),
+    tanzFiles(),
+  ]);
   for (const c of song.cast) {
     const info = avatarById.get(c.avatarId);
     if (!info) continue;
-    useGLTF.preload(info.url);
+    useGLTF.preload(info.url, true, true, safeLoader);
     const t = tanz.get(info.url.split("?")[0]!);
-    if (t) useGLTF.preload(`/avatars/${t}`);
+    if (t) useGLTF.preload(`/avatars/${t}`, true, true, safeLoader);
   }
 }
 

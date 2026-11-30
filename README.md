@@ -205,7 +205,9 @@ Die Demo-Songs haben frei erfundene Texte.
 | `npm test` | Unit-Tests (Vitest); mit `npx vitest run --coverage` inkl. Abdeckung und Mindestwerten |
 | `npm run format` / `npm run format:check` | Prettier formatieren / prüfen |
 | `npm run e2e` | Playwright-Tests inkl. Screenshot-Vergleich (vorher `npm run build`) |
-| `npm run e2e:update` | Referenz-Screenshots neu erzeugen |
+| `npm run e2e:update` | Referenz-Screenshots neu erzeugen (nur im CI-Container – lokal den Workflow „Screenshots aktualisieren“ nutzen) |
+| `npm run e2e:ohne-bilder` | Playwright-Tests ohne Screenshot-Vergleich – lokal aussagekräftig, weil Schriften auf jedem Rechner etwas anders aussehen |
+| `npm run e2e:docker` | Playwright-Tests im selben Container wie in CI (Docker nötig), Screenshots pixelgenau vergleichbar |
 | `npm run test:live` | echte Lyrics-Provider prüfen (Netzwerk) |
 | `npm run mixamo` | heruntergeladene Mixamo-Tänze (`mixamo/*.fbx`), Mesh2Motion-Tänze (`mesh2motion/*.glb`), CMU-Aufnahmen (`cmu/*.bvh`) und Bandai-Namco-Tänze (`bandai/*.bvh`) für die Avatare umwandeln – siehe [docs/MIXAMO.md](docs/MIXAMO.md) |
 | `npm run mesh2motion` | Tanz-Animationen von Mesh2Motion (CC0) nach `mesh2motion/` laden |
