@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import type { SongStatic, UserInfo } from "@/lib/song-context/schema";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
+import { fetchValidated } from "@/lib/net/validated";
+import { userResponseSchema } from "@/lib/net/responses";
 
 const SEP = "\u001f";
 
@@ -27,15 +29,15 @@ export function useUserLoader(enabled: boolean) {
         if (!key || !song || song.user) return;
         ctrl?.abort();
         ctrl = new AbortController();
-        try {
-          const res = await fetch(personalUrl(song), { signal: ctrl.signal });
-          if (!res.ok) return;
-          const { user } = (await res.json()) as { user: UserInfo };
-          if (songContext.getState().song?.trackKey === key)
-            songContext.getState().mergeSong({ user, status: { user: { state: "ok" } } });
-        } catch {
-          /* Persönliches ist optional */
-        }
+        // Persönliches ist optional: bei Fehlern bleibt es weg (die Kurzdiagnose nennt den Grund)
+        const r = await fetchValidated(personalUrl(song), userResponseSchema, {
+          source: "persoenlich",
+          init: { signal: ctrl.signal },
+        });
+        if (songContext.getState().song?.trackKey !== key) return;
+        if (r.ok) songContext.getState().mergeSong({ user: r.data.user, status: { user: { state: "ok" } } });
+        else if (r.kind !== "abgebrochen")
+          songContext.getState().mergeSong({ status: { user: { state: "error", detail: r.detail } } });
       },
       { fireImmediately: true },
     );

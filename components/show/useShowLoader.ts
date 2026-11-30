@@ -5,6 +5,8 @@ import type { ShowBrief, Mood } from "@/lib/show/brief";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { settings } from "@/lib/settings";
 import { songContext } from "@/lib/song-context/store";
+import { fetchValidated } from "@/lib/net/validated";
+import { showResponseSchema } from "@/lib/net/responses";
 
 const SEP = "\u001f";
 /** Auf die Lyrics warten (die Regie liest Aufbau und Text aus dem Cache) – aber nicht ewig */
@@ -91,9 +93,13 @@ export function useShowLoader(enabled: boolean) {
       ctrl = new AbortController();
       songContext.getState().mergeSong({ status: { ...song.status, show: { state: "loading" } } });
       try {
-        const res = await fetch(showUrl(song, settings.getState().ai), { signal: ctrl.signal });
-        if (!res.ok) throw new Error(String(res.status));
-        const payload = (await res.json()) as ShowPayload;
+        const r = await fetchValidated(showUrl(song, settings.getState().ai), showResponseSchema, {
+          source: "show",
+          init: { signal: ctrl.signal },
+        });
+        if (!r.ok && r.kind === "abgebrochen") return;
+        if (!r.ok) throw new Error(r.kind === "ungueltig" ? `Regie: ${r.detail}` : "Regie nicht erreichbar");
+        const payload: ShowPayload = r.data;
         const s = songContext.getState();
         if (s.song?.trackKey !== trackKey) return;
         s.mergeSong(showPatch(s.song, payload, s.positionMs < APPLY_UNTIL_MS || !s.playback.isPlaying));
@@ -101,7 +107,9 @@ export function useShowLoader(enabled: boolean) {
         if ((e as Error).name === "AbortError") return;
         const s = songContext.getState();
         if (s.song?.trackKey === trackKey)
-          s.mergeSong({ status: { ...s.song.status, show: { state: "error", detail: "Regie nicht erreichbar" } } });
+          s.mergeSong({
+            status: { ...s.song.status, show: { state: "error", detail: (e as Error).message || "Regie nicht erreichbar" } },
+          });
       }
     };
 

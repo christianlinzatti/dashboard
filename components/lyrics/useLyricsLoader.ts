@@ -4,6 +4,8 @@ import { useEffect } from "react";
 import { songContext } from "@/lib/song-context/store";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { LyricsResponse } from "@/lib/lyrics/service";
+import { fetchValidated } from "@/lib/net/validated";
+import { lyricsResponseSchema } from "@/lib/net/responses";
 
 /** Trennzeichen für mehrere Artists in der URL (kommt in Namen nicht vor). */
 const SEP = "\u001f";
@@ -58,10 +60,20 @@ export function useLyricsLoader(enabled: boolean) {
       const { mergeSong } = songContext.getState();
       if (attempt === 0) mergeSong({ status: { lyrics: { state: "loading" } } });
       try {
-        const res = await fetch(lyricsUrl(song), { signal: ctrl.signal });
-        if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as LyricsResponse;
+        const r = await fetchValidated(lyricsUrl(song), lyricsResponseSchema, {
+          source: "lyrics",
+          init: { signal: ctrl.signal },
+        });
+        if (!r.ok && r.kind === "abgebrochen") return;
         if (songContext.getState().song?.trackKey !== song.trackKey) return;
+        // kaputte/unvollständige Antwort oder Dienst nicht erreichbar: wie ein vorübergehender Fehler
+        if (!r.ok)
+          return retryLater(
+            song,
+            attempt,
+            r.kind === "ungueltig" ? `Lyrics-Dienst: ${r.detail}` : "Lyrics-Dienst nicht erreichbar",
+          );
+        const body = r.data;
         const tried = body.attempts.map((a) => `${a.provider}: ${a.outcome}`).join(", ");
         if (isTransientMiss(body)) return retryLater(song, attempt, `Lyrics-Quellen nicht erreichbar (${tried})`);
         mergeSong(

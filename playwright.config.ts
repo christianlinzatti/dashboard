@@ -22,6 +22,8 @@ export default defineConfig({
   },
   use: {
     baseURL,
+    // Service Worker aus: er würde Antworten zwischenspeichern und am Routen-Mocking der Tests vorbeiführen
+    serviceWorkers: "block",
     trace: "off",
     // Bild vom Moment des Fehlers (im Bericht und in test-results/, wird in der CI hochgeladen)
     screenshot: "only-on-failure",

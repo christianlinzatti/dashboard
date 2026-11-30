@@ -1,4 +1,6 @@
 import "server-only";
+import { z } from "zod";
+import { validate } from "@/lib/net/validated";
 import type { UserInfo } from "@/lib/song-context/schema";
 import { createLastfm, type RecentTrack } from "./lastfm";
 import { artistsFollowed, trackSaved } from "./spotify-library";
@@ -51,37 +53,45 @@ export async function userInfoFor(
   return info;
 }
 
+/** Zuletzt gehört bei Spotify: unvollständige Einträge fallen einzeln weg, eine kaputte Antwort ergibt eine leere Liste */
+const recentItemSchema = z.object({
+  played_at: z.string().optional(),
+  track: z
+    .object({
+      name: z.string(),
+      artists: z.array(z.object({ name: z.string() })).default([]),
+      album: z
+        .object({
+          name: z.string().optional(),
+          images: z.array(z.object({ url: z.string(), width: z.number().nullish() })).default([]),
+        })
+        .optional(),
+    })
+    .nullish(),
+});
+const recentSchema = z.object({ items: z.array(z.unknown()).default([]) });
+
 const recentSpotify = (body: unknown): RecentTrack[] => {
-  const items =
-    (
-      body as {
-        items?: Array<{
-          played_at?: string;
-          track?: {
-            name?: string;
-            artists?: Array<{ name: string }>;
-            album?: { name?: string; images?: Array<{ url: string; width?: number }> };
-          };
-        }>;
-      }
-    )?.items ?? [];
-  return items.flatMap((it) =>
-    it.track?.name
-      ? [
-          {
-            title: it.track.name,
-            artist: (it.track.artists ?? []).map((a) => a.name).join(", "),
-            album: it.track.album?.name,
-            imageUrl: [...(it.track.album?.images ?? [])]
-              .sort((a, b) => (a.width ?? 0) - (b.width ?? 0))
-              .find((i) => (i.width ?? 0) >= 64)?.url,
-            playedAt: it.played_at ? Math.floor(Date.parse(it.played_at) / 1000) : undefined,
-            nowPlaying: false,
-            loved: false,
-          },
-        ]
-      : [],
-  );
+  const v = validate(recentSchema, body, "spotify-zuletzt");
+  if (!v.ok) return [];
+  return v.data.items.flatMap((raw) => {
+    const item = recentItemSchema.safeParse(raw);
+    const it = item.success ? item.data : null;
+    if (!it?.track) return [];
+    return [
+      {
+        title: it.track.name,
+        artist: it.track.artists.map((a) => a.name).join(", "),
+        album: it.track.album?.name,
+        imageUrl: [...(it.track.album?.images ?? [])]
+          .sort((a, b) => (a.width ?? 0) - (b.width ?? 0))
+          .find((i) => (i.width ?? 0) >= 64)?.url,
+        playedAt: it.played_at ? Math.floor(Date.parse(it.played_at) / 1000) : undefined,
+        nowPlaying: false,
+        loved: false,
+      },
+    ];
+  });
 };
 
 /** Zuletzt gehört: Last.fm (inkl. Scrobbles anderer Geräte), sonst Spotify. */

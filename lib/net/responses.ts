@@ -1,0 +1,62 @@
+import { z } from "zod";
+import { infoSchema, lyricsSchema, userSchema } from "@/lib/song-context/schema";
+import { moods, storedBriefSchema } from "@/lib/show/brief";
+import { spotifyTrackSchema } from "@/lib/spotify/types";
+
+/**
+ * Schemas der Antworten unserer eigenen API-Routen, wie der Browser sie liest. Der Server baut sie selbst – trotzdem
+ * prüft der Browser: Caches (Redis, Service Worker) können ältere oder beschädigte Stände liefern, und ein Fehler soll
+ * als „ungültige Antwort von …“ in der Kurzdiagnose landen statt die Bühne zu stören.
+ */
+
+export const lyricsResponseSchema = z.object({
+  lyrics: lyricsSchema.nullable(),
+  instrumental: z.boolean().default(false),
+  cached: z.boolean().optional(),
+  attempts: z
+    .array(
+      z.object({
+        provider: z.string(),
+        outcome: z.enum(["ok", "empty", "instrumental", "mismatch", "error", "timeout", "skipped"]),
+        ms: z.number(),
+      }),
+    )
+    .default([]),
+});
+
+export const infoResponseSchema = z.object({
+  info: infoSchema,
+  complete: z.boolean().default(true),
+  issues: z.array(z.string()).default([]),
+});
+
+export const showResponseSchema = z.object({
+  genres: z.array(z.string()).default([]),
+  mood: z.enum(moods).optional(),
+  brief: storedBriefSchema.nullable().default(null),
+  source: z.object({
+    tags: z.string(),
+    brief: z.string().nullable(),
+    cached: z.boolean().optional(),
+    reason: z.string().optional(),
+  }),
+});
+
+export const userResponseSchema = z.object({ user: userSchema });
+
+export const tempoResponseSchema = z.object({ bpm: z.number().nonnegative().nullable() });
+
+/** /api/now-playing (zusätzlich `user`, der angemeldete Spotify-Name) */
+export const nowPlayingSchema = z.discriminatedUnion("state", [
+  z.object({ state: z.literal("idle"), user: z.string().optional() }),
+  z.object({ state: z.literal("unsupported"), type: z.string(), user: z.string().optional() }),
+  z.object({
+    state: z.enum(["playing", "paused"]),
+    progressMs: z.number().nonnegative(),
+    fetchedAt: z.number(),
+    device: z.string().optional(),
+    volume: z.number().optional(),
+    track: spotifyTrackSchema,
+    user: z.string().optional(),
+  }),
+]);

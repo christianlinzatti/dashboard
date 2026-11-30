@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+
+const track = {
+  id: "e2e-track",
+  type: "track",
+  name: "Testlied",
+  duration_ms: 200_000,
+  explicit: false,
+  artists: [{ id: "a1", name: "Hauptkünstler" }],
+  album: { name: "Album", images: [{ url: "/demo/abendrot.svg", width: 300, height: 300 }] },
+};
+
+test.describe("Betrieb: Ausfälle sichtbar machen und überbrücken", () => {
+  test("Betriebsstatus: welcher Cache läuft – ohne Redis in Produktion eine Warnung, nichts Geheimes", async ({ request }) => {
+    const res = await request.get("/api/health");
+    expect(res.headers()["cache-control"]).toContain("no-store");
+    const body = await res.json();
+    expect(body).toMatchObject({ ok: true, production: true, cache: { backend: "speicher", ok: true } });
+    expect(body.warnings.join(" ")).toContain("Upstash");
+    expect(JSON.stringify(body)).not.toMatch(/token|https?:\/\//i);
+  });
+
+  test("als App installierbar: Manifest, Symbole und Service Worker werden ausgeliefert", async ({ request }) => {
+    const manifest = await (await request.get("/manifest.webmanifest")).json();
+    expect(manifest).toMatchObject({ name: "Sonic Stage", start_url: "/", display: "fullscreen" });
+    for (const icon of manifest.icons) expect((await request.get(icon.src)).ok()).toBe(true);
+    const sw = await request.get("/sw.js");
+    expect(sw.headers()["cache-control"]).toContain("no-cache");
+    expect(await sw.text()).toContain("ss-daten-");
+  });
+
+  test("Server nicht erreichbar: Hinweis mit Neuversuch, ⚠ im Seitentitel; danach wieder normal", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    let down = false;
+    await page.route("**/api/now-playing", (route) =>
+      down
+        ? route.abort("connectionrefused")
+        : route.fulfill({ json: { state: "playing", progressMs: 20_000, fetchedAt: Date.now(), track, user: "Test" } }),
+    );
+    await page.goto("/");
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    await expect(page).toHaveTitle("▶ Testlied – Hauptkünstler · Sonic Stage");
+
+    down = true;
+    await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    const badge = page.getByTestId("connection-badge");
+    await expect(badge).toHaveAttribute("data-issues", "server");
+    await expect(badge).toContainText("Server nicht erreichbar");
+    await expect(page).toHaveTitle(/^⚠ Server nicht erreichbar · ▶ Testlied/);
+    // der Song bleibt auf der Bühne stehen
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    const icon = await page.locator("link[data-ss-icon]").getAttribute("href");
+    expect(decodeURIComponent(icon ?? "")).toContain("#ef4444");
+
+    down = false;
+    await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await expect(badge).toHaveCount(0, { timeout: 15_000 });
+    await expect(page).toHaveTitle("▶ Testlied – Hauptkünstler · Sonic Stage");
+  });
+
+  test("kaputte Antwort der Lyrics-Route: als ungültig erkannt, Kurzdiagnose zeigt Fehler zuerst", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({ json: { state: "playing", progressMs: 20_000, fetchedAt: Date.now(), track, user: "Test" } }),
+    );
+    await page.route("**/api/lyrics?*", (route) => route.fulfill({ json: { lyrics: { lines: "kaputt" }, attempts: [] } }));
+    await page.goto("/?debug=1");
+    const findings = page.getByTestId("debug-findings");
+    await expect(findings).toContainText("Lyrics-Dienst: ungültige Antwort – lyrics.");
+    await expect(page.getByTestId("debug-summary")).toHaveAttribute("data-level", "fehler");
+    // Fehler stehen oben
+    await expect(findings.locator("li").first()).toHaveAttribute("data-level", "fehler");
+    await expect(findings).toContainText("Server-Cache: nur Arbeitsspeicher – in Produktion Upstash Redis");
+  });
+
+  test.describe("Service Worker", () => {
+    test.use({ serviceWorkers: "allow" });
+
+    test("ohne Netz: Einstellungen und Startseite kommen aus dem Offline-Speicher", async ({ page, context }) => {
+      await page.goto("/einstellungen");
+      await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+      });
+      // einmal unter Kontrolle des Service Workers laden (er speichert die Seite)
+      await page.reload();
+      await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+      const online = await page.locator("main").innerText();
+
+      await context.setOffline(true);
+      await page.reload();
+      await expect(page.locator("main")).toContainText(online.split("\n")[0]!.trim());
+
+      await page.goto("/?demo=neonlicht");
+      await expect(page.locator("body")).not.toContainText("ERR_INTERNET_DISCONNECTED");
+      await context.setOffline(false);
+    });
+  });
+});

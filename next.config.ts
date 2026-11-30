@@ -50,6 +50,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Service Worker: immer frisch prüfen, sonst kommt eine neue Fassung erst nach Tagen an
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+      {
         source: "/avatars/:file*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
