@@ -16,6 +16,8 @@ export const concertKey = (e: Pick<RawEvent, "date" | "city">) => `${e.date}|${c
  * Ticket-Link von der bevorzugten Quelle, „ausverkauft“ wenn eine Quelle es meldet.
  * Abgesagte und vergangene Termine fallen weg. Sortierung: im Umkreis zuerst, dann nach Datum.
  */
+const round3 = (x: number) => Math.round(x * 1000) / 1000;
+
 export function mergeEvents(
   artist: { id: string; name: string },
   lists: Array<{ provider: Pick<ConcertProvider, "id" | "ticketPriority">; events: RawEvent[] }>,
@@ -46,6 +48,7 @@ export function mergeEvents(
             city: e.city,
             ...(e.country ? { country: e.country } : {}),
             ...(dist !== undefined ? { distanceKm: dist } : {}),
+            ...(e.lat !== undefined && e.lon !== undefined ? { lat: round3(e.lat), lon: round3(e.lon) } : {}),
             ...(e.ticketUrl ? { ticketUrl: e.ticketUrl } : {}),
             ...(e.soldOut ? { soldOut: true } : {}),
             ...(e.geocoded && dist !== undefined ? { geocoded: true } : {}),
@@ -57,6 +60,10 @@ export function mergeEvents(
       if (!prev.c.providers.includes(provider.id)) prev.c.providers.push(provider.id);
       prev.cancelled ||= !!e.cancelled;
       if (e.soldOut) prev.c.soldOut = true;
+      if (prev.c.lat === undefined && e.lat !== undefined && e.lon !== undefined) {
+        prev.c.lat = round3(e.lat);
+        prev.c.lon = round3(e.lon);
+      }
       if (prev.c.distanceKm === undefined && dist !== undefined) {
         prev.c.distanceKm = dist;
         if (e.geocoded) prev.c.geocoded = true;

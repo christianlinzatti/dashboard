@@ -5,6 +5,7 @@ import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { artistAvatarsSchema, avatarStyles } from "@/lib/avatars/overrides";
 import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema } from "@/lib/settings-sync";
+import { favoritesSchema } from "@/lib/favorites";
 
 /** Einstellungen pro Spotify-Konto (geräteübergreifend, z. B. vom Handy gesetzt). */
 export const prefsSchema = z.object({
@@ -20,6 +21,8 @@ export const prefsSchema = z.object({
   quietHours: quietHoursSchema.optional(),
   /** Geräte-Einstellungen (Strobo, Lampen, 2. Zeile, Bühne, Canvas, Publikumsgeräusche) – auf allen Geräten gleich */
   device: deviceSettingsSchema.optional(),
+  /** Favoriten: Künstler, Genres, Konzerte (lib/favorites.ts) */
+  favorites: favoritesSchema.optional(),
 });
 export type Prefs = z.infer<typeof prefsSchema>;
 

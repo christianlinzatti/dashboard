@@ -18,7 +18,14 @@ export async function lastfmChartFacts(
   signal?: AbortSignal,
 ): Promise<TickerFact[] | null> {
   const res = await http(
-    sourceUrl("lastfm", "/", { method: "track.getinfo", artist: q.artist, track: q.title, api_key: apiKey, format: "json", autocorrect: 1 }),
+    sourceUrl("lastfm", "/", {
+      method: "track.getinfo",
+      artist: q.artist,
+      track: q.title,
+      api_key: apiKey,
+      format: "json",
+      autocorrect: 1,
+    }),
     signal,
   );
   if (!res.ok) throw new Error(`Last.fm ${res.status}`);

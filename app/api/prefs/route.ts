@@ -6,6 +6,7 @@ import { artistAvatarSchema, artistKey, avatarStyles, MAX_ARTIST_AVATARS } from 
 import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema, mergeDeviceSettings } from "@/lib/settings-sync";
 import { readSession } from "@/lib/server/session";
+import { applyFavorite, emptyFavorites, favoriteChangeSchema, FavoriteLimitError } from "@/lib/favorites";
 import { json } from "@/lib/server/spotify-route";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,7 @@ const view = (p: Prefs) => ({
   quietHours: p.quietHours ?? null,
   avatarStyle: p.avatarStyle ?? "gemischt",
   device: p.device ?? null,
+  favorites: p.favorites ?? emptyFavorites(),
 });
 
 const body = z.object({
@@ -37,6 +39,8 @@ const body = z.object({
   /** Geräte-Einstellungen; übernommen nur, wenn jünger als der gespeicherte Stand */
   device: deviceSettingsSchema.optional(),
   /** Avatar für einen Künstler festlegen; ohne avatarId: Zuordnung entfernen */
+  /** Favoriten ändern (Künstler, Genre oder Konzert merken bzw. entfernen) */
+  favorite: favoriteChangeSchema.optional(),
   artistAvatar: z
     .union([artistAvatarSchema, z.object({ name: z.string().trim().min(1).max(120), avatarId: z.null() })])
     .optional(),
@@ -64,6 +68,15 @@ export async function PUT(req: Request) {
   if (b.data.device) {
     const merged = mergeDeviceSettings(prefs.device, b.data.device, Date.now());
     if (merged) prefs.device = merged;
+  }
+  if (b.data.favorite) {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      prefs.favorites = applyFavorite(prefs.favorites ?? emptyFavorites(), b.data.favorite, today);
+    } catch (e) {
+      if (e instanceof FavoriteLimitError) return json({ error: e.message }, 400);
+      throw e;
+    }
   }
   const pick = b.data.artistAvatar;
   if (pick) {

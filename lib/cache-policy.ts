@@ -21,6 +21,10 @@ export const CACHE_TTL = {
   concertsPartial: 30 * 60,
   /** letzte Setlist einer Tour */
   setlist: 3 * DAY,
+  /** Künstlerprofil (populäre Songs, Releases): neue Releases sollen am selben Tag auftauchen */
+  artistProfile: 6 * 3600,
+  /** Setlist-Historie eines Künstlers */
+  setlistHistory: DAY,
   /** Tempo-Startwert (Deezer): gefunden / unbekannt */
   tempoFound: 180 * DAY,
   tempoMissing: 30 * DAY,

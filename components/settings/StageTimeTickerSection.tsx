@@ -20,9 +20,15 @@ export function StageTimeTickerSection() {
   const chip = (active: boolean) =>
     `min-h-12 rounded-full px-5 text-lg font-semibold ${active ? "bg-white text-black" : "bg-white/10 text-white"}`;
   const toggle = (k: TickerKind) =>
-    set({ ticker: ticker.includes(k) ? ticker.filter((x) => x !== k) : tickerKinds.filter((x) => x === k || ticker.includes(x)) });
+    set({
+      ticker: ticker.includes(k) ? ticker.filter((x) => x !== k) : tickerKinds.filter((x) => x === k || ticker.includes(x)),
+    });
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5" aria-labelledby="tageszeit" data-testid="daytime-settings">
+    <section
+      className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5"
+      aria-labelledby="tageszeit"
+      data-testid="daytime-settings"
+    >
       <h2 id="tageszeit" className="text-xl font-bold">
         Bühne &amp; Fakten
       </h2>
@@ -58,8 +64,13 @@ export function StageTimeTickerSection() {
         ))}
       </div>
       <p className="text-sm text-white/50">
-        {ticker.length ? tickerKinds.filter((k) => ticker.includes(k)).map((k) => HINT[k]).join(" · ") : "Ticker aus."} Charts brauchen
-        Genius oder Last.fm. Gilt auf allen Geräten.
+        {ticker.length
+          ? tickerKinds
+              .filter((k) => ticker.includes(k))
+              .map((k) => HINT[k])
+              .join(" · ")
+          : "Ticker aus."}{" "}
+        Charts brauchen Genius oder Last.fm. Gilt auf allen Geräten.
       </p>
     </section>
   );

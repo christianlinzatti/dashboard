@@ -217,8 +217,7 @@ export function createInfoService(deps: {
       }
       if (hit?.value) facts.push(...hit.value);
     }
-    if (facts.length)
-      info.song = { trivia: facts.map((f) => f.text), facts, ...(geniusUrl ? { url: geniusUrl } : {}) };
+    if (facts.length) info.song = { trivia: facts.map((f) => f.text), facts, ...(geniusUrl ? { url: geniusUrl } : {}) };
 
     // Wikipedia-Artikel zum Song (nur bekanntere Songs haben einen)
     if (song && lead) {

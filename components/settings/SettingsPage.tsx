@@ -107,9 +107,18 @@ export function SettingsPage() {
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 py-8 text-white" data-testid="settings">
         <header className="flex items-center justify-between gap-4">
           <h1 className="text-3xl font-bold">Einstellungen</h1>
-          <Link href="/" className="shrink-0 whitespace-nowrap rounded-full bg-white/10 px-4 py-2 font-semibold">
-            Zum Dashboard
-          </Link>
+          <nav className="flex shrink-0 gap-2">
+            <Link
+              href="/konzerte"
+              className="whitespace-nowrap rounded-full bg-white/10 px-4 py-2 font-semibold"
+              data-testid="link-konzerte"
+            >
+              Konzerte
+            </Link>
+            <Link href="/" className="whitespace-nowrap rounded-full bg-white/10 px-4 py-2 font-semibold">
+              Zum Dashboard
+            </Link>
+          </nav>
         </header>
 
         {message && (

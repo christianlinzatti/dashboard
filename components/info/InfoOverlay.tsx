@@ -14,10 +14,7 @@ export function InfoOverlay() {
   const second = useSongContext((s) => Math.floor(s.positionMs / 1000));
   const card = useMemo(() => (song ? infoCardAt(song, derived, second * 1000) : null), [song, derived, second]);
   const ticker = useSettings((s) => s.ticker);
-  const fact = useMemo(
-    () => (song ? factAt(song, derived, second * 1000, ticker) : null),
-    [song, derived, second, ticker],
-  );
+  const fact = useMemo(() => (song ? factAt(song, derived, second * 1000, ticker) : null), [song, derived, second, ticker]);
   if (!song) return null;
 
   return (

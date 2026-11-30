@@ -99,9 +99,11 @@ export async function geniusTrivia(
   if (writers) add("songwriting", `Mitgeschrieben von ${writers}`);
   const rel = (type: string) => song.song_relationships.find((x) => x.relationship_type === type)?.songs ?? [];
   const sample = rel("samples")[0] ?? rel("interpolates")[0];
-  if (sample) add("samples", `${rel("samples").length ? "Sampelt" : "Zitiert"} „${sample.title}“ von ${sample.primary_artist.name}`);
+  if (sample)
+    add("samples", `${rel("samples").length ? "Sampelt" : "Zitiert"} „${sample.title}“ von ${sample.primary_artist.name}`);
   const sampledIn = rel("sampled_in").length;
-  if (sampledIn) add("samples", sampledIn === 1 ? "Wurde in einem anderen Song gesampelt" : `Wurde in ${sampledIn} Songs gesampelt`);
+  if (sampledIn)
+    add("samples", sampledIn === 1 ? "Wurde in einem anderen Song gesampelt" : `Wurde in ${sampledIn} Songs gesampelt`);
   const covers = rel("cover_of")[0];
   if (covers) add("samples", `Coverversion von „${covers.title}“ (${covers.primary_artist.name})`);
   const views = song.stats?.pageviews;

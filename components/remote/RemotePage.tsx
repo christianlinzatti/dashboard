@@ -233,7 +233,22 @@ export function RemotePage() {
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xl font-bold">{snap.title}</p>
-                      <p className="truncate text-white/70">{snap.artists.map((a) => a.name).join(", ")}</p>
+                      <p className="truncate text-white/70">
+                        {host
+                          ? snap.artists.map((a, i) => (
+                              <span key={a.name}>
+                                {i > 0 && ", "}
+                                <Link
+                                  href={`/kuenstler?${new URLSearchParams({ name: a.name })}`}
+                                  className="underline-offset-2 hover:underline"
+                                  data-testid="remote-artist-link"
+                                >
+                                  {a.name}
+                                </Link>
+                              </span>
+                            ))
+                          : snap.artists.map((a) => a.name).join(", ")}
+                      </p>
                     </div>
                     {host && (
                       <button
@@ -448,9 +463,15 @@ export function RemotePage() {
                 ? "Wiedergabe, Lautstärke und Warteschlange gehen direkt an Spotify. Alles andere erreicht den Bildschirm in ein bis zwei Sekunden, solange diese Seite offen ist – ✓ heißt: der Bildschirm hat es ausgeführt."
                 : "Als Gast steuerst du Musik, Lautstärke und Effekte über den Bildschirm – ✓ heißt: er hat es ausgeführt. Der Link gilt heute Abend."}{" "}
               {host && (
-                <Link href="/einstellungen" className="underline">
-                  Einstellungen
-                </Link>
+                <>
+                  <Link href="/einstellungen" className="underline">
+                    Einstellungen
+                  </Link>
+                  {" · "}
+                  <Link href="/konzerte" className="underline">
+                    Konzerte
+                  </Link>
+                </>
               )}
             </p>
           </>

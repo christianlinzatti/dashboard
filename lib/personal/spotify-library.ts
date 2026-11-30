@@ -92,3 +92,31 @@ export async function followArtist(call: CallInit, artistId: string, follow: boo
   }
   return scope ? "scope" : false;
 }
+
+const followingSchema = z.object({
+  artists: z.object({
+    items: z.array(z.object({ id: z.string(), name: z.string(), genres: z.array(z.string()).optional() })),
+    cursors: z.object({ after: z.string().nullish() }).partial().nullish(),
+  }),
+});
+export type FollowedArtist = { id: string; name: string; genres: string[] };
+
+/**
+ * Künstler, denen das Konto auf Spotify folgt (für den Konzertkalender), höchstens `max`. Null, wenn Spotify die
+ * Liste nicht liefert (alte Anmeldung ohne Berechtigung, Endpunkt im Entwicklungsmodus gesperrt).
+ */
+export async function followedArtists(call: Call, max = 50): Promise<FollowedArtist[] | null> {
+  const out: FollowedArtist[] = [];
+  let after: string | undefined;
+  while (out.length < max) {
+    const q = new URLSearchParams({ type: "artist", limit: "50", ...(after ? { after } : {}) });
+    const res = await call(`/me/following?${q}`).catch(() => null);
+    if (!res?.ok) return out.length ? out : null;
+    const v = validate(followingSchema, await res.json().catch(() => null), "spotify-gefolgt");
+    if (!v.ok) return out.length ? out : null;
+    out.push(...v.data.artists.items.map((a) => ({ id: a.id, name: a.name, genres: (a.genres ?? []).slice(0, 6) })));
+    after = v.data.artists.cursors?.after ?? undefined;
+    if (!after || !v.data.artists.items.length) break;
+  }
+  return out.slice(0, max);
+}

@@ -5,6 +5,23 @@ zeigt den aktuellen Spotify-Song, Lyrics möglichst Wort für Wort und tanzende 
 
 Konzept und Ausbaustufen: [`docs/KONZEPT.md`](docs/KONZEPT.md) · Architektur-Bewertung: [`docs/ARCHITEKTUR.md`](docs/ARCHITEKTUR.md)
 
+**Neu: Konzertkalender & Künstlerprofile** – `/konzerte` zeigt alle Termine deiner **Lieblingskünstler** und der
+Künstler, denen du auf Spotify folgst, nach Monat gruppiert, mit **Umgebungskarte** (Heimatort in der Mitte, Ringe für
+die Entfernung, ohne Kartendienst) und Filtern „In der Nähe“, „Gemerkt“ und nach **Lieblings-Genre**. `/kuenstler?name=…`
+ist das **Künstlerprofil zum Folgen**: nächste Konzerte, populäre Songs (Spotify, sonst Last.fm), neue Releases
+(„Neu“ bis 90 Tage) und die **Setlist-Historie** als Zeitleiste nach Jahr mit den oft gespielten Songs (setlist.fm).
+**Favoriten-Sammlungen** für Künstler, Genres und einzelne Konzerte werden per Stern gemerkt und im Konto gespeichert
+(alle Geräte). Für gemerkte Konzerte und die automatischen Konzert-Erinnerungen kommt eine **Benachrichtigung** am Vortag
+und rund 3 Stunden vor Beginn (ohne Uhrzeit: 20 Uhr) – Kiosk und Kalenderseite prüfen jede Minute, jede Stufe einmal.
+Erreichbar über Einstellungen und Fernbedienung (Künstlername antippen).
+
+**Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit: tagsüber neutral-kühles Licht und
+offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
+Lagerhalle. Passt die Genre-Bühne nicht, nimmt die Regie eine verwandte, die passt; Show-Bühnen und eine fest gewählte
+Bühne bleiben. Gewechselt wird nur beim Songwechsel. Abschaltbar unter Einstellungen → „Bühne & Fakten“.
+**Fakten-Ticker-Filter:** Trivia, Songwriting, Samples und Charts (Genius-Aufrufe, weltweite Last.fm-Hörer) einzeln
+wählbar – gilt auf allen Geräten.
+
 **Neu: Einstellungen** (`/einstellungen`, auch am Handy) – Heimatort und Umkreis für „Konzerte in deiner Nähe“.
 Gilt pro Spotify-Konto auf allen Geräten und für Alexa; der Ort wird über OpenStreetMap gesucht. Ohne Einstellung gilt
 `HOME_LOCATION`/`CONCERT_RADIUS_KM` (Standard Wien, 200 km). Neue Konzertquelle: **Eventim Deutschland**. Alexa kennt
@@ -84,7 +101,8 @@ oder aus. Demo: `/?demo=hoshizora`.
 - **Show-Regie** (`ANTHROPIC_API_KEY` oder `OPENAI_API_KEY`, optional): Claude bzw. ein OpenAI-Modell schreibt je Song eine Regieanweisung – Bühne, Stimmung und
   je Abschnitt Energie, Schrift-Effekt, Publikum und Effekte. Ein Aufruf je Song, 30 Tage gecacht. Ohne Key läuft
   die Show mit den eingebauten Regeln; Genres und Stimmung kommen dann aus TheAudioDB und Last.fm.
-- **Genius** (`GENIUS_ACCESS_TOKEN`): Song-Trivia im Fakten-Ticker (Produzenten, Songwriter, Samples).
+- **Genius** (`GENIUS_ACCESS_TOKEN`): Song-Trivia im Fakten-Ticker – Hintergrund („About“), Produzenten, Songwriter,
+  Samples und Aufrufe, je mit Kategorie für den Ticker-Filter. Mit `LASTFM_API_KEY` kommen weltweite Hörerzahlen dazu.
   Songtexte liefert die Genius-API nicht.
 - **Fotoauswahl:** Die Wand bekommt Querformat und Bühnenbilder und wechselt das Foto mit jedem Abschnitt. Die Karte
   bekommt Porträts. Bilder von TheAudioDB und Flickr laufen über den Next.js-Bildoptimierer (eigene Domain, kleiner

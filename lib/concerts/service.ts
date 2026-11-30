@@ -81,6 +81,8 @@ export type ConcertOptions = {
   skip?: readonly BridgeShop[];
   /** Ergebnisse der Pi-Bridge (oeticket, eventim.de vom Heimanschluss) */
   bridge?: readonly BridgeList[];
+  /** so viele Termine je Künstler (Standard 5 – die Kiosk-Karte; der Konzertkalender will mehr) */
+  limit?: number;
 };
 
 export function createConcertService(deps: {
@@ -176,7 +178,7 @@ export function createConcertService(deps: {
       }
       // Rohtermine nach dem Geocoding – so sieht /debug auch die ergänzten Koordinaten
       if (opts.raw) for (const l of lists) raw.push({ artist: a.name, provider: l.provider.id, events: l.events });
-      all.push(...mergeEvents(a, lists, { today, home: area }));
+      all.push(...mergeEvents(a, lists, { today, home: area, limit: opts.limit }));
 
       if (deps.setlistKey) {
         const sk = `setlist:v1:${normalizeLine(a.name)}`;

@@ -129,18 +129,21 @@ export function Director({
     if (back.current) back.current.intensity = 18 + frameRef.current.energy * 14 + pulse * 30;
 
     // Lichtszene (LightDirector) – auch Grundlage für externe Lampen (Govee)
-    const lf = withDaytime(lightsAt(song, choreo, heads, {
-      t,
-      anchorMs: frameRef.current.anchorMs,
-      dropMs: frameRef.current.dropMs,
-      energy: live.energy,
-      micActive: mic,
-      singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
-      strobeAllowed: settings.getState().strobe,
-      headLevel: theme.headLevel,
-      lasers: theme.lasers,
-      hatMs: mic ? live.drums.hat : null,
-    }), daytime);
+    const lf = withDaytime(
+      lightsAt(song, choreo, heads, {
+        t,
+        anchorMs: frameRef.current.anchorMs,
+        dropMs: frameRef.current.dropMs,
+        energy: live.energy,
+        micActive: mic,
+        singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
+        strobeAllowed: settings.getState().strobe,
+        headLevel: theme.headLevel,
+        lasers: theme.lasers,
+        hatMs: mic ? live.drums.hat : null,
+      }),
+      daytime,
+    );
     lightsRef.current = lf;
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);

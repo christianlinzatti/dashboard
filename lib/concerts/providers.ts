@@ -149,6 +149,7 @@ const setlistSchema = z.object({
     .array(
       z.object({
         eventDate: z.string(),
+        url: z.string().url().optional(),
         artist: z.object({ name: z.string() }),
         venue: z.object({ name: z.string().optional(), city: z.object({ name: z.string() }).optional() }).optional(),
         tour: z.object({ name: z.string() }).optional(),
@@ -161,29 +162,56 @@ const setlistSchema = z.object({
 });
 
 export type LastSetlist = Setlist;
+/** Eintrag der Setlist-Historie (auch Konzerte ohne eingetragene Songs) */
+export type SetlistEntry = Setlist & { venue?: string; url?: string };
 
+/**
+ * Setlist-Historie eines Künstlers (neueste zuerst, eine Seite = bis zu 20 Konzerte). Nur Einträge, deren Künstler
+ * wirklich passt (die Suche findet auch Namensvettern).
+ */
+export async function setlistHistory(
+  apiKey: string,
+  artist: string,
+  http: Http = fetch,
+  signal?: AbortSignal,
+  page = 1,
+): Promise<SetlistEntry[]> {
+  const res = await http(sourceUrl("setlistfm", "/search/setlists", { artistName: artist, p: String(page) }), {
+    headers: { "x-api-key": apiKey, Accept: "application/json" },
+    signal,
+  });
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`setlist.fm ${res.status}`);
+  return setlistSchema
+    .parse(await res.json())
+    .setlist.filter((s) => same(s.artist.name, artist))
+    .map((sl) => {
+      const [d, m, y] = sl.eventDate.split("-");
+      return {
+        date: `${y}-${m}-${d}`,
+        ...(sl.venue?.city?.name ? { city: sl.venue.city.name } : {}),
+        ...(sl.venue?.name ? { venue: sl.venue.name } : {}),
+        ...(sl.tour?.name ? { tour: sl.tour.name } : {}),
+        ...(sl.url ? { url: sl.url } : {}),
+        songs: (sl.sets?.set ?? []).flatMap((s) => s.song.map((x) => x.name)).filter(Boolean),
+      };
+    });
+}
+
+/** Zuletzt gespielte Setlist mit Songs (für die Kiosk-Karte) */
 export async function lastSetlist(
   apiKey: string,
   artist: string,
   http: Http = fetch,
   signal?: AbortSignal,
 ): Promise<LastSetlist | null> {
-  const res = await http(sourceUrl("setlistfm", "/search/setlists", { artistName: artist, p: "1" }), {
-    headers: { "x-api-key": apiKey, Accept: "application/json" },
-    signal,
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) throw new Error(`setlist.fm ${res.status}`);
-  const sl = setlistSchema
-    .parse(await res.json())
-    .setlist.find((s) => same(s.artist.name, artist) && (s.sets?.set.some((x) => x.song.length) ?? false));
+  const sl = (await setlistHistory(apiKey, artist, http, signal)).find((s) => s.songs.length);
   if (!sl) return null;
-  const [d, m, y] = sl.eventDate.split("-");
   return {
-    date: `${y}-${m}-${d}`,
-    city: sl.venue?.city?.name,
-    tour: sl.tour?.name,
-    songs: (sl.sets?.set ?? []).flatMap((s) => s.song.map((x) => x.name)).filter(Boolean),
+    date: sl.date,
+    city: sl.city,
+    tour: sl.tour,
+    songs: sl.songs,
   };
 }
 

@@ -100,7 +100,9 @@ describe("Flickr (Format laut API-Doku)", () => {
 
 describe("Last.fm-Charts (Format laut API-Doku: Zahlen als Strings)", () => {
   it("Hörer und Plays; unbekannt oder kaum gehört → null", async () => {
-    const http = vi.fn(async (_url: string, _signal?: AbortSignal) => ok({ track: { name: "Yellow", listeners: "1834512", playcount: "21000000" } }));
+    const http = vi.fn<(url: string, signal?: AbortSignal) => Promise<Response>>(async () =>
+      ok({ track: { name: "Yellow", listeners: "1834512", playcount: "21000000" } }),
+    );
     expect(await lastfmChartFacts("K", { artist: "Coldplay", title: "Yellow" }, http)).toEqual([
       { kind: "charts", text: "1,8 Mio. Hörer und 21 Mio. Plays auf Last.fm" },
     ]);

@@ -189,6 +189,9 @@ export const concertSchema = z.object({
   city: z.string(),
   country: z.string().optional(),
   distanceKm: z.number().optional(),
+  /** Koordinaten des Veranstaltungsorts (für die Konzertkarte), auf ~100 m gerundet */
+  lat: z.number().optional(),
+  lon: z.number().optional(),
   ticketUrl: z.string().optional(),
   soldOut: z.boolean().optional(),
   /** Entfernung aus OpenStreetMap-Ortsdaten berechnet */

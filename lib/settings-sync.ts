@@ -29,7 +29,10 @@ export const sharedSettingsSchema = z.object({
   // später dazugekommen: ältere Stände im Konto haben es nicht – dann wie bisher an
   ai: z.boolean().default(true),
   daytime: z.boolean().default(true),
-  ticker: z.array(z.enum(tickerKinds)).max(tickerKinds.length).default([...tickerKinds]),
+  ticker: z
+    .array(z.enum(tickerKinds))
+    .max(tickerKinds.length)
+    .default([...tickerKinds]),
 });
 export type SharedSettings = z.infer<typeof sharedSettingsSchema>;
 
