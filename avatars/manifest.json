@@ -6709,9 +6709,9 @@
   {
     "file": "held-max.glb",
     "motionVersion": 3,
-    "bytes": 4208632,
-    "sha256": "40c508428238d2a75c906b1a6a736b8bfd28cd3de3c8701fa27fdbd4ccba978e",
-    "triangles": 21139,
+    "bytes": 4192508,
+    "sha256": "63f8a338dfa913a0b0113ea1858610cebd2ef4456f10b3eb1ccdf4bcee6a39fd",
+    "triangles": 18477,
     "joints": 45,
     "clips": [
       {
@@ -6827,14 +6827,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Universal Base Characters (CC0)"
+    "source": "Quaternius – Universal Base Characters + Modular Character Outfits – Fantasy (CC0)",
+    "fixedOutfit": true
   },
   {
     "file": "held-ben.glb",
     "motionVersion": 3,
-    "bytes": 4235204,
-    "sha256": "0360d00f85f63076fe7a435825433dc0e570ddb6750c4764445ee93f3a5f1126",
-    "triangles": 21702,
+    "bytes": 5413904,
+    "sha256": "a3cfd229811e7a8e61076d4c4a2719a395518606d2a2aa91cb19e8d7f24996f4",
+    "triangles": 30992,
     "joints": 45,
     "clips": [
       {
@@ -6950,14 +6951,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Universal Base Characters (CC0)"
+    "source": "Quaternius – Universal Base Characters + Modular Character Outfits – Fantasy (CC0)",
+    "fixedOutfit": true
   },
   {
     "file": "heldin-lea.glb",
     "motionVersion": 3,
-    "bytes": 4438952,
-    "sha256": "98a4682d6b2a34a9ac0d2e86fcd697872826e9299a5760a069e057c282427f32",
-    "triangles": 23888,
+    "bytes": 5601252,
+    "sha256": "6925ac590d6f1b68eddb2e67a4b6186a82f57d5d23a44da2bcf920bead6f9841",
+    "triangles": 32724,
     "joints": 45,
     "clips": [
       {
@@ -7073,14 +7075,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Universal Base Characters (CC0)"
+    "source": "Quaternius – Universal Base Characters + Modular Character Outfits – Fantasy (CC0)",
+    "fixedOutfit": true
   },
   {
     "file": "heldin-mia.glb",
     "motionVersion": 3,
-    "bytes": 4473208,
-    "sha256": "58fe9b7b56c91b81db38a350063baeaa99c9a76da6b10fd676911a8f6ddd6c00",
-    "triangles": 24266,
+    "bytes": 4550760,
+    "sha256": "6bf8123c47849f4f2beb57d48782e1b983e707068c4efee4cdcbf26bcd7978b9",
+    "triangles": 21840,
     "joints": 45,
     "clips": [
       {
@@ -7196,6 +7199,7 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Universal Base Characters (CC0)"
+    "source": "Quaternius – Universal Base Characters + Modular Character Outfits – Fantasy (CC0)",
+    "fixedOutfit": true
   }
 ]

@@ -116,6 +116,7 @@ export const FIGURES = [
     id: "held-max",
     title: "Held Max",
     body: "Superhero_Male_FullBody",
+    outfit: { file: "Male_Peasant" },
     skin: null,
     hair: ["Hair_SimpleParted"],
     hairColor: "#2b1a10",
@@ -128,6 +129,7 @@ export const FIGURES = [
     id: "held-ben",
     title: "Held Ben",
     body: "Superhero_Male_FullBody",
+    outfit: { file: "Male_Ranger" },
     skin: "T_Superhero_Male_Ligh.png",
     hair: ["Hair_Buzzed", "Hair_Beard"],
     hairColor: "#8a5a2b",
@@ -140,6 +142,7 @@ export const FIGURES = [
     id: "heldin-lea",
     title: "Heldin Lea",
     body: "Superhero_Female_FullBody",
+    outfit: { file: "Female_Ranger", texture: "T_Ranger_3_BaseColor.png" },
     skin: null,
     hair: ["Hair_Long"],
     hairColor: "#141014",
@@ -152,6 +155,7 @@ export const FIGURES = [
     id: "heldin-mia",
     title: "Heldin Mia",
     body: "Superhero_Female_FullBody",
+    outfit: { file: "Female_Peasant", texture: "T_Peasant_2_BaseColor.png" },
     skin: "T_Superhero_Female_Light_BaseColor.png",
     hair: ["Hair_Buns"],
     hairColor: "#c9873a",
@@ -171,14 +175,18 @@ async function findFile(dir, name) {
 }
 
 /** glTF lesen; verweist es auf Bilder, die im Paket anders heißen („…_png.png“), eine reparierte Kopie lesen */
-async function readGltf(file, pack) {
+async function readGltf(file, packs) {
+  packs = [packs].flat();
   const json = JSON.parse(await readFile(file, "utf8"));
   const dir = path.dirname(file);
   const tmp = await mkdtemp(path.join(os.tmpdir(), "quaternius-"));
   for (const b of json.buffers ?? []) await copyFile(path.join(dir, b.uri), path.join(tmp, b.uri));
   for (const img of json.images ?? []) {
     let src = path.join(dir, img.uri);
-    if (!existsSync(src)) src = (await findFile(pack, img.uri.replace(/_png\.png$/, ".png"))) ?? (await findFile(pack, img.uri));
+    for (const pack of packs) {
+      if (existsSync(src)) break;
+      src = (await findFile(pack, img.uri.replace(/_png\.png$/, ".png"))) ?? (await findFile(pack, img.uri)) ?? src;
+    }
     if (!src) throw new Error(`Bild ${img.uri} fehlt im Paket`);
     await copyFile(src, path.join(tmp, path.basename(img.uri)));
   }
@@ -231,7 +239,7 @@ async function textureSampler(texture) {
  * Quell-Teile (Körper, Frisuren) in unsere Grundhaltung bringen. Liefert je Teil Eckpunkte (Welt), Normalen, Gewichte
  * (Quellknochen-Namen), Farben, Rauheit – und die Gelenkpositionen der umgestellten Figur.
  */
-async function reposeFigure(sources, donorRest, pack, skinOverride) {
+async function reposeFigure(sources, donorRest, pack, skinOverride, kinds = [], outfitTexture = null) {
   const body = sources[0];
   const wrapper = new Object3D();
   const tree = objectTree(body, wrapper);
@@ -287,6 +295,8 @@ async function reposeFigure(sources, donorRest, pack, skinOverride) {
         if (!m) throw new Error(`Gelenk ${name} der Frisur fehlt im Körper`);
         return m.clone().multiply(new Matrix4().fromArray(ibm, i * 16));
       });
+      // Kapuze weglassen (die Haare stächen durch)
+      if (kinds[k] === "outfit" && /Hood/i.test(node.getName() + mesh.getName())) continue;
       for (const prim of mesh.listPrimitives()) {
         const mat = prim.getMaterial();
         const pos = prim.getAttribute("POSITION").getArray();
@@ -303,11 +313,19 @@ async function reposeFigure(sources, donorRest, pack, skinOverride) {
           const data = await readFile(file);
           tex = { getImage: () => data };
         }
+        // Outfit: andere Farbvariante des Stoffs (z. B. T_Peasant_2_BaseColor.png)
+        if (kinds[k] === "outfit" && outfitTexture && !/Regular/.test(mat?.getName() ?? "")) {
+          const file = outfitTexture.file;
+          const data = await readFile(file);
+          tex = { getImage: () => data };
+        }
         const sample = await textureSampler(tex);
         const factor = mat?.getBaseColorFactor() ?? [1, 1, 1, 1];
         const out = {
           body: k === 0 && /Superhero/.test(mat?.getName() ?? ""),
-          hair: k > 0 || /Hair/i.test(mat?.getName() ?? ""),
+          hair: kinds[k] === "hair" || (k === 0 && /Hair/i.test(mat?.getName() ?? "")),
+          outfit: kinds[k] === "outfit",
+          outfitSkin: kinds[k] === "outfit" && /Regular/.test(mat?.getName() ?? ""),
           name: `${node.getName()} ${mat?.getName() ?? ""}`.trim(),
           count: n,
           positions: new Float32Array(n * 3),
@@ -482,7 +500,7 @@ function invert(m) {
   return new Matrix4().fromArray(m).invert().toArray();
 }
 
-async function buildFigure(fig, pack) {
+async function buildFigure(fig, pack, outfitPack) {
   const baseDir = await findFile(pack, `${fig.body}.gltf`);
   if (!baseDir) throw new Error(`${fig.body}.gltf fehlt im Paket`);
   const sources = [await readGltf(baseDir, pack)];
@@ -493,6 +511,16 @@ async function buildFigure(fig, pack) {
         files.push(path.join(e.parentPath ?? e.path, e.name));
     if (!files[0]) throw new Error(`Frisur ${h} (am Kopf angebunden) fehlt`);
     sources.push(await readGltf(files[0], pack));
+  }
+  const kinds = ["body", ...fig.hair.map(() => "hair")];
+  let outfitTexture = null;
+  if (fig.outfit) {
+    if (!outfitPack) throw new Error(`${fig.id}: Outfit-Paket fehlt (zweites Argument)`);
+    const file = await findFile(outfitPack, `${fig.outfit.file}.gltf`);
+    if (!file) throw new Error(`Outfit ${fig.outfit.file} fehlt`);
+    sources.push(await readGltf(file, [outfitPack, pack]));
+    kinds.push("outfit");
+    if (fig.outfit.texture) outfitTexture = { file: await findFile(outfitPack, fig.outfit.texture) };
   }
 
   // Spender: Skelett + Tänze
@@ -505,7 +533,31 @@ async function buildFigure(fig, pack) {
   const index = new Map(joints.map((j, i) => [j.getName(), i]));
   const restOld = new Map(joints.map((j) => [j.getName(), new Vector3().fromArray(j.getWorldTranslation())]));
 
-  const { parts, jointPos } = await reposeFigure(sources, restOld, pack, fig.skin);
+  const { parts, jointPos } = await reposeFigure(sources, restOld, pack, fig.skin, kinds, outfitTexture);
+  // Hautstellen des Outfits (Hände …): das Paket hat nur dunkle Haut – auf den Hautton des Kopfes bringen
+  if (fig.outfit) {
+    const body = parts.find((p) => p.body);
+    const lum = (c, i) => 0.2126 * c[i] + 0.7152 * c[i + 1] + 0.0722 * c[i + 2];
+    const mean = (arr) => {
+      const m = [0, 0, 0];
+      for (let i = 0; i < arr.length; i += 3) for (let c = 0; c < 3; c++) m[c] += arr[i + c];
+      return m.map((x) => x / (arr.length / 3));
+    };
+    // Kopf: Eckpunkte über der Schulterhöhe
+    const neckY = jointPos.get("neck_01")?.y ?? Infinity;
+    const head = [];
+    for (let i = 0; i < body.count; i++)
+      if (body.positions[i * 3 + 1] > neckY + 0.04) head.push(...body.colors.slice(i * 3, i * 3 + 3));
+    const headMean = mean(head);
+    for (const p of parts.filter((x) => x.outfitSkin)) {
+      const own = mean(p.colors);
+      const ownLum = lum(own, 0) || 1;
+      for (let i = 0; i < p.colors.length; i += 3) {
+        const k = lum(p.colors, i) / ownLum;
+        for (let c = 0; c < 3; c++) p.colors[i + c] = Math.min(1, headMean[c] * k);
+      }
+    }
+  }
 
   // Gelenkpositionen übernehmen (Drehungen in Ruhelage bleiben → alle Clips passen)
   const target = new Map();
@@ -618,7 +670,6 @@ async function buildFigure(fig, pack) {
         wArr[v * 4 + i] = w / sum;
       });
     });
-    triangles += p.indices.length / 3;
     const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer);
     const shared = {
       POSITION: acc("VEC3", p.positions),
@@ -643,11 +694,14 @@ async function buildFigure(fig, pack) {
       for (let t = 0; t < p.indices.length; t += 3) {
         const tri = p.indices.slice(t, t + 3);
         const c = tri.map(cls);
+        // mit Outfit: vom Körper nur der Kopf (der Rest steckt in der Kleidung des Outfits)
+        if (fig.outfit && c.filter((x) => x === "skin").length < 2) continue;
         const count = (k) => c.filter((x) => x === k).length;
         const win = ["skin", "gloves", "boots"].find((k) => count(k) >= 2) ?? "suit";
         groups[win].push(...tri);
       }
     } else groups.skin = p.indices;
+    triangles += (groups.skin.length + groups.suit.length + groups.boots.length + groups.gloves.length) / 3;
     const idx = (list) => acc("SCALAR", p.count > 65535 ? new Uint32Array(list) : new Uint16Array(list));
     if (groups.skin.length) {
       const prim = doc
@@ -670,8 +724,8 @@ async function buildFigure(fig, pack) {
       for (const [k, a] of Object.entries(shared)) prim.setAttribute(k, a);
       mesh.addPrimitive(prim);
     }
-    // Kleidung über dem Körper: Jacke (Rumpf, Arme; Saum unter der Hüfte) und Hose (Hüfte bis Knöchel)
-    if (p.body) {
+    // Kleidung über dem Körper: Jacke (Rumpf, Arme; Saum unter der Hüfte) und Hose (Hüfte bis Knöchel) – nur ohne Outfit
+    if (p.body && !fig.outfit) {
       const boneOf = (v) => {
         let best = 0;
         let k = 0;
@@ -742,12 +796,14 @@ async function buildFigure(fig, pack) {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const pack = process.argv[2];
+  // optional: „Modular Character Outfits – Fantasy“ (Standard, CC0) – echte Kleidung statt der erzeugten Hülle
+  const outfitPack = process.argv[3];
   if (!pack || !existsSync(pack)) throw new Error("Pfad zum entpackten Paket angeben (Universal Base Characters[Standard])");
   const manifestPath = path.join(avatarsDir, "manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   const donor = manifest.find((m) => m.file === `${DONOR}.glb`);
   for (const fig of FIGURES) {
-    const { glb, triangles, joints } = await buildFigure(fig, pack);
+    const { glb, triangles, joints } = await buildFigure(fig, pack, outfitPack);
     const entry = {
       file: `${fig.id}.glb`,
       motionVersion: donor.motionVersion,
@@ -756,7 +812,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       triangles,
       joints,
       clips: donor.clips,
-      source: "Quaternius – Universal Base Characters (CC0)",
+      source: fig.outfit
+        ? "Quaternius – Universal Base Characters + Modular Character Outfits – Fantasy (CC0)"
+        : "Quaternius – Universal Base Characters (CC0)",
+      // Kleidung mit eigener Textur: die App färbt sie nicht im Künstler-Outfit um
+      ...(fig.outfit ? { fixedOutfit: true } : {}),
     };
     const at = manifest.findIndex((m) => m.file === entry.file);
     if (at >= 0) manifest[at] = entry;

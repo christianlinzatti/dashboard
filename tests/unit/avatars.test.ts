@@ -101,9 +101,21 @@ describe("Outfits", () => {
     expect(materialRole("Signature luminous trim.006")).toBe("trim");
     expect(materialRole("Warm porcelain.003")).toBeUndefined(); // Haut bleibt
     expect(materialRole("Lime LED display.001")).toBeUndefined();
+    // importierte Figuren mit eigenem, texturiertem Outfit (scripts/import-quaternius.mjs) werden nicht umgefärbt
+    const manifest = JSON.parse(readFileSync("avatars/manifest.json", "utf8")) as Array<{ file: string; fixedOutfit?: boolean }>;
+    const fixed = new Set(manifest.filter((m) => m.fixedOutfit).map((m) => m.file));
     for (const f of readdirSync("avatars").filter((n) => n.endsWith(".glb"))) {
       const b = readFileSync(`avatars/${f}`);
-      const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8")) as { materials: Array<{ name: string }> };
+      const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8")) as {
+        materials: Array<{ name: string; extras?: { vertexPBR?: boolean } }>;
+      };
+      if (fixed.has(f)) {
+        expect(
+          json.materials.some((m) => m.extras?.vertexPBR),
+          f,
+        ).toBe(true);
+        continue;
+      }
       const roles = new Set(json.materials.map((m) => materialRole(m.name)));
       expect(roles.has("suit"), f).toBe(true);
       expect(roles.has("trim"), f).toBe(true);
