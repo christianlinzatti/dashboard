@@ -22,6 +22,7 @@ export const features = [
   "tempo",
   "alexa",
   "bridge",
+  "push",
 ] as const;
 export type FeatureId = (typeof features)[number];
 
@@ -158,6 +159,14 @@ export const FEATURES: Record<FeatureId, FeatureDef> = {
     needs: [],
     essential: false,
     without: "Standardadresse ws://127.0.0.1:8787",
+  },
+  push: {
+    id: "push",
+    label: "Push-Benachrichtigungen (Konzerte)",
+    docs: "#push-benachrichtigungen",
+    needs: [["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "CRON_SECRET"]],
+    essential: false,
+    without: "Konzert-Erinnerungen nur, solange Dashboard oder Konzertkalender offen sind",
   },
 };
 
@@ -367,6 +376,44 @@ export const ENV: readonly EnvDef[] = [
     secret: false,
     description: "Orte ohne Koordinaten über OpenStreetMap verorten; 0 = aus",
     example: "1",
+  },
+  // Push
+  {
+    key: "VAPID_PUBLIC_KEY",
+    feature: "push",
+    kind: "optional",
+    secret: false,
+    description: "Öffentlicher VAPID-Schlüssel für Web-Push (erzeugen: npx web-push generate-vapid-keys)",
+  },
+  {
+    key: "VAPID_PRIVATE_KEY",
+    feature: "push",
+    kind: "optional",
+    secret: true,
+    description: "Privater VAPID-Schlüssel für Web-Push",
+  },
+  {
+    key: "VAPID_SUBJECT",
+    feature: "push",
+    kind: "optional",
+    secret: false,
+    description: "Kontakt für die Push-Dienste (mailto: oder https:)",
+    example: "mailto:du@example.com",
+  },
+  {
+    key: "CRON_SECRET",
+    feature: "push",
+    kind: "optional",
+    secret: true,
+    description: "Geheimnis für den geplanten Lauf /api/cron/konzerte (Vercel Cron schickt es selbst mit)",
+  },
+  {
+    key: "APP_TIMEZONE",
+    feature: "push",
+    kind: "optional",
+    secret: false,
+    description: "Zeitzone der Konzerttermine für Push und Kalender-Abo (Standard Europe/Vienna)",
+    example: "Europe/Vienna",
   },
   // Regie
   {

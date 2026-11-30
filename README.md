@@ -13,9 +13,16 @@ ist das **Künstlerprofil zum Folgen**: nächste Konzerte, populäre Songs (Spot
 **Favoriten-Sammlungen** für Künstler, Genres und einzelne Konzerte werden per Stern gemerkt und im Konto gespeichert
 (alle Geräte). Für gemerkte Konzerte und die automatischen Konzert-Erinnerungen kommt eine **Benachrichtigung** am Vortag
 und rund 3 Stunden vor Beginn (ohne Uhrzeit: 20 Uhr) – Kiosk und Kalenderseite prüfen jede Minute, jede Stufe einmal.
-Erreichbar über Einstellungen und Fernbedienung (Künstlername antippen).
+Erreichbar über Einstellungen und Fernbedienung (Künstlername antippen). Der Kalender wird auf dem Server
+zusammengestellt (`/api/calendar`, je Anfrage höchstens 20 s, danach fragt die Seite selbst weiter) – auch mit 100
+gefolgten Künstlern bleibt die Seite schnell. Im Profil: Top-Songs **abspielen** oder **in die Warteschlange**, auf
+Spotify **folgen**, und eine **erwartete Setlist** fürs nächste Konzert (Songs, die in mindestens 30 % der letzten
+Konzerte der aktuellen Tour kamen, in typischer Reihenfolge). Läuft ein Song eines Lieblingskünstlers, zeigt die Bühne
+am Songanfang kurz **„★ Lieblingskünstler“** – mit dem nächsten Termin in der Nähe. Erinnerungen auch bei geschlossener
+App und als Kalender-Abo: siehe [Push-Benachrichtigungen](#push-benachrichtigungen).
 
-**Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit: tagsüber neutral-kühles Licht und
+**Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
+den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
 Lagerhalle. Passt die Genre-Bühne nicht, nimmt die Regie eine verwandte, die passt; Show-Bühnen und eine fest gewählte
 Bühne bleiben. Gewechselt wird nur beim Songwechsel. Abschaltbar unter Einstellungen → „Bühne & Fakten“.
@@ -205,7 +212,9 @@ Die Demo-Songs haben frei erfundene Texte.
 | `npm test` | Unit-Tests (Vitest); mit `npx vitest run --coverage` inkl. Abdeckung und Mindestwerten |
 | `npm run format` / `npm run format:check` | Prettier formatieren / prüfen |
 | `npm run e2e` | Playwright-Tests inkl. Screenshot-Vergleich (vorher `npm run build`) |
-| `npm run e2e:update` | Referenz-Screenshots neu erzeugen |
+| `npm run e2e:update` | Referenz-Screenshots neu erzeugen (nur im CI-Container – lokal den Workflow „Screenshots aktualisieren“ nutzen) |
+| `npm run e2e:ohne-bilder` | Playwright-Tests ohne Screenshot-Vergleich – lokal aussagekräftig, weil Schriften auf jedem Rechner etwas anders aussehen |
+| `npm run e2e:docker` | Playwright-Tests im selben Container wie in CI (Docker nötig), Screenshots pixelgenau vergleichbar |
 | `npm run test:live` | echte Lyrics-Provider prüfen (Netzwerk) |
 | `npm run mixamo` | heruntergeladene Mixamo-Tänze (`mixamo/*.fbx`), Mesh2Motion-Tänze (`mesh2motion/*.glb`), CMU-Aufnahmen (`cmu/*.bvh`) und Bandai-Namco-Tänze (`bandai/*.bvh`) für die Avatare umwandeln – siehe [docs/MIXAMO.md](docs/MIXAMO.md) |
 | `npm run mesh2motion` | Tanz-Animationen von Mesh2Motion (CC0) nach `mesh2motion/` laden |
@@ -295,6 +304,30 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
   „Fernbedienung installieren“, auf dem iPhone „Teilen → Zum Home-Bildschirm“. Auch für Gäste: Der Link bleibt in der
   App gespeichert.
 
+## Push-Benachrichtigungen
+
+Konzert-Erinnerungen kommen ohne Einrichtung nur, solange das Dashboard oder `/konzerte` offen ist. Mit Web-Push
+kommen sie auch aufs Handy, wenn die App zu ist: **am Vortag ab 10 Uhr** und **rund 3 Stunden vor Beginn** (ohne
+Uhrzeit: 20 Uhr) – für jedes gemerkte Konzert (Stern im Kalender oder Künstlerprofil), jede Stufe einmal.
+
+1. Schlüssel erzeugen: `npx web-push generate-vapid-keys` → `VAPID_PUBLIC_KEY` und `VAPID_PRIVATE_KEY` in Vercel
+   eintragen, dazu `VAPID_SUBJECT` (z. B. `mailto:du@example.com`).
+2. `CRON_SECRET` setzen (lange Zufallszeichenfolge). Vercel ruft `/api/cron/konzerte` dann täglich um 10:13 Uhr
+   (Wiener Winterzeit; `vercel.json`) mit diesem Geheimnis auf – das reicht für die Vortags-Erinnerung.
+3. Für die Erinnerung **3 Stunden vorher** braucht es einen stündlichen Aufruf (Vercel Hobby erlaubt nur tägliche
+   Cron-Jobs): im GitHub-Repository das Secret `CRON_SECRET` und die Variable `APP_URL` (z. B.
+   `https://sonic-display.vercel.app`) anlegen – dann ruft der Workflow „Konzert-Push“ den Lauf stündlich auf.
+4. Auf dem Handy unter Einstellungen → „Benachrichtigungen“ → **Push auf diesem Gerät** einschalten (auf dem iPhone
+   erst die App zum Home-Bildschirm hinzufügen). „Test senden“ prüft die Kette.
+
+Zeitzone der Termine: `APP_TIMEZONE` (Standard `Europe/Vienna`). Bis zu 5 Geräte je Konto; abgemeldete Geräte fallen
+beim nächsten Versand automatisch heraus. Nur Adressen der Push-Dienste der Browser (Google, Mozilla, Apple, Microsoft)
+werden angenommen.
+
+**Kalender-Abo:** Unter `/konzerte` → „Im Kalender abonnieren“ gibt es einen geheimen Link
+(`/api/kalender/<link>.ics`) für Google-, Apple- oder Outlook-Kalender: gemerkte Konzerte mit Ort, Ticket-Link und
+Erinnerung am Vortag und 3 Stunden vorher. „Neuer Link“ macht den alten ungültig; „Als Datei“ lädt die Termine einmalig.
+
 ## Konfiguration
 
 Alle Umgebungsvariablen, Funktionen und externen Dienste stehen in einem Register (`lib/setup/registry.ts`). Daraus
@@ -343,6 +376,11 @@ passenden Abschnitt dieser Anleitung. 🔒 = geheim (nie im Browser, nie in Prot
 | [Alexa-Skill](#schnellstart) | `ALEXA_SKILL_ID` | optional | Skill-ID des Alexa-Skills (alexa/README.md) |
 | [Alexa-Skill](#schnellstart) | `ALEXA_SPOTIFY_USER` | optional | Spotify-User für Alexa (Standard: erster Eintrag in ALLOWED_SPOTIFY_USERS) |
 | [Pi-Bridge (Lampen, Bildschirm, Eventim)](#raspberry-pi-kiosk) | `NEXT_PUBLIC_BRIDGE_URL` | optional | Adresse der Pi-Bridge (Standard ws://127.0.0.1:8787) |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `VAPID_PUBLIC_KEY` | optional | Öffentlicher VAPID-Schlüssel für Web-Push (erzeugen: npx web-push generate-vapid-keys) |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `VAPID_PRIVATE_KEY` | optional 🔒 | Privater VAPID-Schlüssel für Web-Push |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `VAPID_SUBJECT` | optional | Kontakt für die Push-Dienste (mailto: oder https:) |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `CRON_SECRET` | optional 🔒 | Geheimnis für den geplanten Lauf /api/cron/konzerte (Vercel Cron schickt es selbst mit) |
+| [Push-Benachrichtigungen (Konzerte)](#push-benachrichtigungen) | `APP_TIMEZONE` | optional | Zeitzone der Konzerttermine für Push und Kalender-Abo (Standard Europe/Vienna) |
 
 Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 

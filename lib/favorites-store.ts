@@ -11,7 +11,11 @@ import { applyFavorite, emptyFavorites, favoritesSchema, type FavoriteChange, ty
 const STORAGE_KEY = "ss_favoriten";
 
 const areaSchema = z.object({ name: z.string(), lat: z.number(), lon: z.number(), radiusKm: z.number() });
-const prefsView = z.object({ favorites: favoritesSchema.optional(), area: areaSchema.optional() });
+const prefsView = z.object({
+  favorites: favoritesSchema.optional(),
+  area: areaSchema.optional(),
+  calendarToken: z.string().nullable().optional(),
+});
 export type Area = z.infer<typeof areaSchema>;
 
 type State = {
@@ -19,7 +23,13 @@ type State = {
   area: Area | null;
   status: "neu" | "laedt" | "ok" | "abgemeldet" | "fehler";
   error: string | null;
+  /** geheimer Abo-Link des Kalender-Exports (null = aus) */
+  calendarToken: string | null;
   load: () => Promise<void>;
+  /** nur die im Browser gemerkte Kopie (ohne Netz, z. B. in Demos ohne Anmeldung) */
+  loadLocal: () => void;
+  /** Kalender-Abo einschalten, neuen Link erzeugen oder ausschalten */
+  setFeed: (mode: "an" | "neu" | "aus") => Promise<void>;
   change: (c: FavoriteChange) => Promise<boolean>;
 };
 
@@ -49,6 +59,7 @@ export const favoritesStore = createStore<State>()((set, get) => ({
   area: null,
   status: "neu",
   error: null,
+  calendarToken: null,
   load: async () => {
     if (get().status === "neu") set({ fav: readLocal() });
     set({ status: "laedt" });
@@ -59,9 +70,26 @@ export const favoritesStore = createStore<State>()((set, get) => ({
       const v = prefsView.parse(await res.json());
       const fav = v.favorites ?? emptyFavorites();
       writeLocal(fav);
-      set({ fav, area: v.area ?? null, status: "ok", error: null });
+      set({ fav, area: v.area ?? null, calendarToken: v.calendarToken ?? null, status: "ok", error: null });
     } catch (e) {
       set({ status: "fehler", error: (e as Error).message });
+    }
+  },
+  loadLocal: () => {
+    if (get().status === "neu") set({ fav: readLocal() });
+  },
+  setFeed: async (mode) => {
+    try {
+      const res = await fetch("/api/prefs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ calendarFeed: mode }),
+      });
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) throw new Error(body.error ?? `Server ${res.status}`);
+      set({ calendarToken: prefsView.parse(body).calendarToken ?? null, error: null });
+    } catch (e) {
+      set({ error: `Kalender-Abo: ${(e as Error).message}` });
     }
   },
   change: async (c) => {

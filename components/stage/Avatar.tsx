@@ -20,6 +20,7 @@ import {
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { avatarById } from "@/lib/avatars/catalog";
+import { isMissing, safeLoader } from "@/lib/avatars/safe-gltf";
 import { mergeClips } from "@/lib/avatars/merge-clips";
 import { applyVertexPbrTo } from "@/lib/avatars/vertex-pbr";
 import { materialRole, outfitById } from "@/lib/avatars/outfits";
@@ -171,22 +172,35 @@ function playInstrument(
   }
 }
 
+/** Modell laden, ohne dass ein Ladefehler geworfen wird (lib/avatars/safe-gltf.ts) */
+const useAvatarGltf = (url: string) => useGLTF(url, true, true, safeLoader);
+/** Skelett-Tänze liegen in einer gemeinsamen Datei (die Figur nennt sie); ohne Verweis: alles in der Figur */
+const tanzUrl = (scene: Object3D) => (typeof scene.userData.tanz === "string" ? `/avatars/${scene.userData.tanz}` : null);
+
 /** Ein Avatar; scheitert das Laden (z. B. Netzwerk), fehlt nur dieser Tänzer – die Bühne läuft weiter. */
 export function Avatar(props: AvatarProps) {
   const info = avatarById.get(props.member.avatarId);
   if (!info) return null;
   return (
     <ErrorBoundary fallback={null} label={`Avatar ${info.id}`}>
-      <AvatarModel url={info.url} {...props} />
+      <AvatarGate url={info.url} {...props} />
     </ErrorBoundary>
   );
 }
 
+/** Figur und Tanzdatei laden; fehlt eine davon, bleibt der Platz leer */
+function AvatarGate(props: AvatarProps & { url: string }) {
+  const gltf = useAvatarGltf(props.url);
+  const tanz = tanzUrl(gltf.scene);
+  const shared = useAvatarGltf(tanz ?? props.url);
+  if (isMissing(gltf) || isMissing(shared)) return null;
+  return <AvatarModel {...props} />;
+}
+
 function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps & { url: string }) {
-  const { scene, animations: own } = useGLTF(url);
-  // Skelett-Tänze liegen in einer gemeinsamen Datei (die Figur nennt sie); ohne Verweis: alles in der Figur
-  const tanz = typeof scene.userData.tanz === "string" ? `/avatars/${scene.userData.tanz}` : null;
-  const shared = useGLTF(tanz ?? url);
+  const { scene, animations: own } = useAvatarGltf(url);
+  const tanz = tanzUrl(scene);
+  const shared = useAvatarGltf(tanz ?? url);
   const animations = useMemo(() => (tanz ? mergeClips(shared.animations, own) : own), [tanz, shared, own]);
   const group = useRef<Group>(null);
   const ledsTouched = useRef(false);

@@ -394,8 +394,8 @@ test.describe("Robustheit der Bühne", () => {
     await expect(page.getByTestId("stage-fallback")).toHaveCount(0);
     // Namensschild des fehlenden Avatars (Kai Vento) fehlt, das der anderen ist da
     await expect(page.getByTestId("name-tag")).toHaveText([/^Mira Sol/]);
-    // nur der absichtlich provozierte Ladefehler, sonst nichts
-    expect(errors.filter((e) => !/Could not load \/avatars\/atlas-prism\.glb/.test(e))).toEqual([]);
+    // der Ladefehler wird nicht geworfen (lib/avatars/safe-gltf.ts) – also gar kein Seitenfehler, auch kein #520
+    expect(errors).toEqual([]);
   });
 
   test("Band-Solo im Instrumentalteil: Gitarre, dann Schlagzeug im Verfolger", async ({ page }) => {

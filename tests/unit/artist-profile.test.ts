@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { isNewRelease, mostPlayed, timelineByYear } from "@/lib/artist/history";
+import { expectedSetlist, isNewRelease, mostPlayed, timelineByYear } from "@/lib/artist/history";
 import { artistProfileFor, loadArtistProfile, sortReleases } from "@/lib/artist/profile";
 import { lastSetlist, setlistHistory } from "@/lib/concerts/providers";
 import { memoryCache } from "@/lib/lyrics/cache";
@@ -129,5 +129,31 @@ describe("Künstlerprofil", () => {
     await artistProfileFor({ name: "Bilderbuch" }, { cache, call: spotify, http, setlistKey: "K" });
     const again = await artistProfileFor({ name: "Bilderbuch" }, { cache, call: broken, http });
     expect(again.partial).toBeUndefined();
+  });
+});
+
+describe("Erwartete Setlist", () => {
+  const show = (date: string, songs: string[], tour?: string) => ({ date, songs, ...(tour ? { tour } : {}) });
+  it("Songs der aktuellen Tour ab 30 %, in typischer Reihenfolge", () => {
+    const e = expectedSetlist(
+      [
+        show("2026-11-20", ["Intro", "Bologna", "Columbo", "Zugabe"], "Tour 2026"),
+        show("2026-11-18", ["Intro", "Columbo", "Bologna", "Zugabe"], "Tour 2026"),
+        show("2026-11-15", ["Intro", "Bologna", "Rarität", "Zugabe"], "Tour 2026"),
+        show("2026-11-10", ["Intro", "Bologna", "Zugabe"], "Tour 2026"),
+        show("2025-06-01", ["Alte Tour"], "Tour 2025"),
+      ],
+      "2026-11-30",
+    )!;
+    expect(e.basedOn).toBe(4);
+    expect(e.tour).toBe("Tour 2026");
+    expect(e.songs.map((s) => s.title)).toEqual(["Intro", "Bologna", "Columbo", "Zugabe"]);
+    expect(e.songs.find((s) => s.title === "Bologna")!.share).toBe(1);
+    expect(e.songs.find((s) => s.title === "Columbo")!.share).toBe(0.5);
+    expect(e.songs.some((s) => s.title === "Rarität")).toBe(false); // nur 25 %
+  });
+  it("zu wenig oder zu alte Konzerte → nichts", () => {
+    expect(expectedSetlist([show("2026-11-20", ["A"])], "2026-11-30")).toBeNull();
+    expect(expectedSetlist([show("2024-01-01", ["A"]), show("2024-01-02", ["A"])], "2026-11-30")).toBeNull();
   });
 });

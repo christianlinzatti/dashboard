@@ -110,3 +110,32 @@ export function matchesGenres(artistGenres: readonly string[], favGenres: readon
     return have.some((h) => h === n || ` ${h} `.includes(` ${n} `));
   });
 }
+
+/**
+ * Lieblingskünstler-Moment auf der Bühne: Welche Artists des Songs sind Favoriten – und spielt einer davon bald in
+ * der Nähe (nächster Termin im Umkreis)? Null, wenn keiner ein Favorit ist.
+ */
+export function favoriteMomentFor(
+  song: {
+    artists: ReadonlyArray<{ spotifyId: string; name: string }>;
+    concerts?: ReadonlyArray<{ artistName: string; date: string; city: string; venue: string; distanceKm?: number }>;
+    concertArea?: { radiusKm: number };
+  },
+  fav: Favorites,
+  today: string,
+): { names: string[]; concert?: { artistName: string; date: string; city: string; venue: string; distanceKm?: number } } | null {
+  const names = song.artists
+    .filter((a) =>
+      fav.artists.some((f) =>
+        sameArtist(f, { id: /^[A-Za-z0-9]{10,40}$/.test(a.spotifyId) ? a.spotifyId : undefined, name: a.name }),
+      ),
+    )
+    .map((a) => a.name);
+  if (!names.length) return null;
+  const radius = song.concertArea?.radiusKm ?? 200;
+  const own = new Set(names.map(norm));
+  const concert = (song.concerts ?? [])
+    .filter((c) => own.has(norm(c.artistName)) && c.date >= today && c.distanceKm !== undefined && c.distanceKm <= radius)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  return { names, ...(concert ? { concert } : {}) };
+}

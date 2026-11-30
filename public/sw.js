@@ -9,6 +9,9 @@
  * - alles andere (Spotify-Wiedergabe, Anmeldung, Steuerung, Fotos, Videos) geht unverändert ans Netz
  *
  * Beim Abmelden werden die gespeicherten Songdaten gelöscht.
+ *
+ * Push (Konzert-Erinnerungen, lib/server/push.ts): zeigt die Nachricht an; ein Tippen öffnet bzw. holt den
+ * Konzertkalender nach vorn.
  */
 const VERSION = "v1";
 const PAGES_CACHE = `ss-seiten-${VERSION}`;
@@ -16,7 +19,7 @@ const STATIC_CACHE = `ss-programm-${VERSION}`;
 const DATA_CACHE = `ss-daten-${VERSION}`;
 const CACHES = [PAGES_CACHE, STATIC_CACHE, DATA_CACHE];
 
-const PAGES = ["/", "/einstellungen", "/fernbedienung"];
+const PAGES = ["/", "/einstellungen", "/fernbedienung", "/konzerte"];
 const DATA_APIS = [
   "/api/lyrics",
   "/api/info",
@@ -49,6 +52,37 @@ self.addEventListener("activate", (event) => {
       .keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith("ss-") && !CACHES.includes(k)).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    d = { body: event.data ? event.data.text() : "" };
+  }
+  const url = typeof d.url === "string" && d.url.startsWith("/") ? d.url : "/konzerte";
+  event.waitUntil(
+    self.registration.showNotification(typeof d.title === "string" ? d.title : "Sonic Stage", {
+      body: typeof d.body === "string" ? d.body : "",
+      tag: typeof d.tag === "string" ? d.tag : undefined,
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { url },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const path = event.notification.data && typeof event.notification.data.url === "string" ? event.notification.data.url : "/konzerte";
+  const target = new URL(path.startsWith("/") ? path : "/konzerte", self.location.origin);
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if (new URL(c.url).pathname === target.pathname && "focus" in c) return c.focus();
+      return self.clients.openWindow(target.href);
+    }),
   );
 });
 

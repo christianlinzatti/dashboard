@@ -23,6 +23,11 @@ export const prefsSchema = z.object({
   device: deviceSettingsSchema.optional(),
   /** Favoriten: Künstler, Genres, Konzerte (lib/favorites.ts) */
   favorites: favoritesSchema.optional(),
+  /** geheimer Abo-Link für den Kalender-Export (/api/kalender/<token>.ics); fehlt = Export aus */
+  calendarToken: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{32}$/)
+    .optional(),
 });
 export type Prefs = z.infer<typeof prefsSchema>;
 
@@ -55,4 +60,24 @@ export function effectiveArea(p: Prefs) {
     radiusKm: p.radiusKm ?? d.radiusKm,
     custom: !!(p.home || p.radiusKm),
   };
+}
+
+/** Abo-Link des Kalenders: Token → Konto (eigener Schlüssel, damit der Abruf ohne Anmeldung das Konto findet) */
+const feedKey = (token: string) => `ics:v1:${token}`;
+
+export async function setCalendarToken(uid: string, prefs: Prefs, token: string | null, cache: Cache = getCache()) {
+  if (prefs.calendarToken) await cache.set(feedKey(prefs.calendarToken), null, 1); // alter Link gilt nicht mehr
+  if (token) {
+    prefs.calendarToken = token;
+    await cache.set(feedKey(token), { uid }, TTL);
+  } else delete prefs.calendarToken;
+}
+
+/** Konto zum Abo-Link – nur, wenn der Link noch der aktuelle ist */
+export async function uidForCalendarToken(token: string, cache: Cache = getCache()): Promise<string | null> {
+  if (!/^[A-Za-z0-9_-]{32}$/.test(token)) return null;
+  const hit = await cache.get<{ uid: string } | null>(feedKey(token));
+  if (!hit?.uid) return null;
+  const prefs = await createPrefsStore(cache).get(hit.uid);
+  return prefs.calendarToken === token ? hit.uid : null;
 }

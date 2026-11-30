@@ -5,6 +5,7 @@ import {
   eventKey,
   FavoriteLimitError,
   favEventSchema,
+  favoriteMomentFor,
   isFavoriteArtist,
   isFavoriteEvent,
   matchesGenres,
@@ -14,6 +15,8 @@ import {
 import {
   dueNotifications,
   eventStartMs,
+  localDay,
+  zonedMs,
   groupByMonth,
   mergeCalendar,
   pruneSent,
@@ -114,25 +117,67 @@ describe("Konzertkalender", () => {
 
 describe("Benachrichtigungen vor Terminen", () => {
   const start = eventStartMs(ev);
-  it("am Vortag und 3 h vorher, je einmal", () => {
-    expect(dueNotifications([ev], start - 30 * 3600_000, new Set())).toEqual([]);
-    const day = dueNotifications([ev], start - 20 * 3600_000, new Set());
+  const at = (date: string, time: string) => new Date(`${date}T${time}:00`).getTime();
+  it("am Vortag ab 10 Uhr und 3 h vorher, je einmal", () => {
+    expect(dueNotifications([ev], at("2026-12-18", "09:59"), new Set())).toEqual([]);
+    const day = dueNotifications([ev], at("2026-12-18", "10:00"), new Set());
     expect(day).toHaveLength(1);
     expect(day[0]!.title).toBe("Morgen live: Wanda");
     expect(day[0]!.body).toBe("Morgen 20:00 Uhr · Stadthalle, Wien");
-    expect(dueNotifications([ev], start - 20 * 3600_000, new Set([day[0]!.key]))).toEqual([]);
+    expect(dueNotifications([ev], at("2026-12-18", "22:00"), new Set([day[0]!.key]))).toEqual([]);
     const soon = dueNotifications([ev], start - 2 * 3600_000, new Set([day[0]!.key]));
-    expect(soon.map((n) => n.stage)).toEqual(["gleich"]);
+    expect(soon.map((n) => [n.stage, n.title])).toEqual([["gleich", "Gleich live: Wanda"]]);
     expect(dueNotifications([ev], start + 60_000, new Set())).toEqual([]);
+  });
+  it("erst am Konzerttag gemerkt: „Heute live“", () => {
+    const n = dueNotifications([ev], at("2026-12-19", "11:00"), new Set());
+    expect(n.map((x) => [x.stage, x.title, x.body])).toEqual([
+      ["morgen", "Heute live: Wanda", "Heute 20:00 Uhr · Stadthalle, Wien"],
+    ]);
   });
   it("ohne Uhrzeit gilt 20 Uhr; nach der späten Stufe keine frühe mehr", () => {
     const noTime = { ...ev, time: undefined };
     expect(eventStartMs(noTime)).toBe(start);
     const k = `${eventKey(ev)}|gleich`;
-    expect(dueNotifications([noTime], start - 20 * 3600_000, new Set([k]))).toEqual([]);
+    expect(dueNotifications([noTime], at("2026-12-18", "12:00"), new Set([k]))).toEqual([]);
+  });
+  it("Server in UTC: Termine in Wiener Ortszeit, inkl. Sommerzeit", () => {
+    expect(new Date(zonedMs("2026-12-19", "20:00", "Europe/Vienna")).toISOString()).toBe("2026-12-19T19:00:00.000Z");
+    expect(new Date(zonedMs("2026-07-01", "20:00", "Europe/Vienna")).toISOString()).toBe("2026-07-01T18:00:00.000Z");
+    // Zeitumstellung: 29. 3. 2026 um 2 Uhr → 3 Uhr
+    expect(new Date(zonedMs("2026-03-29", "12:00", "Europe/Vienna")).toISOString()).toBe("2026-03-29T10:00:00.000Z");
+    expect(localDay(Date.parse("2026-12-18T23:30:00Z"), "Europe/Vienna")).toBe("2026-12-19");
+    // 10 Uhr Wien am Vortag = 9 Uhr UTC
+    const tz = "Europe/Vienna";
+    expect(dueNotifications([ev], Date.parse("2026-12-18T08:59:00Z"), new Set(), tz)).toEqual([]);
+    expect(dueNotifications([ev], Date.parse("2026-12-18T09:00:00Z"), new Set(), tz)).toHaveLength(1);
+    expect(dueNotifications([ev], Date.parse("2026-12-19T16:30:00Z"), new Set(), tz)[0]!.stage).toBe("gleich");
   });
   it("gemerkte Schlüssel vergangener Termine werden aufgeräumt", () => {
     const k = `${eventKey(ev)}|morgen`;
     expect(pruneSent([k, "alt|2020-01-01|x|gleich"], [ev])).toEqual([k]);
+  });
+});
+
+describe("Lieblingskünstler-Moment", () => {
+  const song = {
+    artists: [
+      { spotifyId: "0123456789abcdef", name: "Mira Sol" },
+      { spotifyId: "fedcba9876543210", name: "Kai Vento" },
+    ],
+    concerts: [
+      { artistName: "Mira Sol", date: "2027-02-01", city: "Berlin", venue: "Arena", distanceKm: 520 },
+      { artistName: "Mira Sol", date: "2027-01-10", city: "Graz", venue: "Halle", distanceKm: 145 },
+      { artistName: "Kai Vento", date: "2026-12-05", city: "Wien", venue: "Gasometer", distanceKm: 2 },
+    ],
+    concertArea: { radiusKm: 200 },
+  };
+  it("Favorit per ID oder Name; nächster Termin im Umkreis nur von Favoriten", () => {
+    const fav = { ...emptyFavorites(), artists: [{ id: "0123456789abcdef", name: "Anderer Name" }] };
+    expect(favoriteMomentFor(song, fav, "2026-11-30")).toEqual({ names: ["Mira Sol"], concert: song.concerts[1] });
+    const byName = { ...emptyFavorites(), artists: [{ name: "kai vento" }] };
+    expect(favoriteMomentFor(song, byName, "2026-11-30")?.concert?.city).toBe("Wien");
+    expect(favoriteMomentFor(song, emptyFavorites(), "2026-11-30")).toBeNull();
+    expect(favoriteMomentFor({ ...song, concerts: [] }, byName, "2026-11-30")).toEqual({ names: ["Kai Vento"] });
   });
 });

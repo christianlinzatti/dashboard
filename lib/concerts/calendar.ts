@@ -9,9 +9,53 @@ import type { Concert } from "@/lib/song-context/schema";
 /** ohne Uhrzeit beginnt ein Konzert hier (für Benachrichtigungen) */
 export const DEFAULT_START = "20:00";
 
-/** Beginn in Ortszeit des Geräts (ms) */
-export function eventStartMs(e: { date: string; time?: string }): number {
-  return new Date(`${e.date}T${e.time ?? DEFAULT_START}:00`).getTime();
+/** Abstand der Zeitzone zu UTC (ms) zu einem Zeitpunkt, z. B. +3 600 000 für Wien im Winter */
+function tzOffsetMs(ms: number, tz: string): number {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+      .formatToParts(new Date(ms))
+      .map((p) => [p.type, p.value]),
+  );
+  const asUtc = Date.UTC(+parts.year!, +parts.month! - 1, +parts.day!, +parts.hour!, +parts.minute!, +parts.second!);
+  return asUtc - Math.floor(ms / 1000) * 1000;
+}
+
+/**
+ * Ortszeit (Datum JJJJ-MM-TT, Uhrzeit HH:MM) → Zeitpunkt (ms). Mit Zeitzone (Server, z. B. „Europe/Vienna“) exakt
+ * inkl. Sommerzeit; ohne: die Zeitzone des Geräts.
+ */
+export function zonedMs(date: string, time: string, tz?: string): number {
+  if (!tz) return new Date(`${date}T${time}:00`).getTime();
+  const [y, m, d] = date.split("-").map(Number);
+  const [hh, mm] = time.split(":").map(Number);
+  const guess = Date.UTC(y!, m! - 1, d!, hh!, mm!);
+  const first = guess - tzOffsetMs(guess, tz);
+  return guess - tzOffsetMs(first, tz); // zweiter Schritt: richtig auch rund um die Zeitumstellung
+}
+
+/** Kalendertag (JJJJ-MM-TT) eines Zeitpunkts in der Zeitzone (ohne: Gerät) */
+export function localDay(ms: number, tz?: string): string {
+  if (!tz) {
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(ms);
+}
+
+const dayBefore = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
+/** Beginn (ms) – in Ortszeit des Geräts bzw. der angegebenen Zeitzone */
+export function eventStartMs(e: { date: string; time?: string }, tz?: string): number {
+  return zonedMs(e.date, e.time ?? DEFAULT_START, tz);
 }
 
 const MONTH = new Intl.DateTimeFormat("de-AT", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -79,12 +123,14 @@ export function radarRings(radiusKm: number): number[] {
   return [nice, nice * 2, radiusKm];
 }
 
-/** Benachrichtigungen: am Vortag (24 h vorher) und kurz davor (3 h vorher) */
-export const NOTIFY_STAGES = [
-  { id: "morgen", beforeMs: 24 * 3600_000 },
-  { id: "gleich", beforeMs: 3 * 3600_000 },
-] as const;
-export type NotifyStage = (typeof NOTIFY_STAGES)[number]["id"];
+/**
+ * Benachrichtigungen: am Vortag (ab 10 Uhr – so erwischt sie auch ein täglicher Server-Lauf) und kurz davor (3 h vor
+ * Beginn). Wer einen Termin erst am Konzerttag merkt, bekommt „Heute live“.
+ */
+export const MORNING = "10:00";
+export const SOON_MS = 3 * 3600_000;
+export const NOTIFY_STAGES = ["morgen", "gleich"] as const;
+export type NotifyStage = (typeof NOTIFY_STAGES)[number];
 
 export type DueNotification = { key: string; stage: NotifyStage; title: string; body: string; tag: string };
 
@@ -95,25 +141,33 @@ const timeText = (e: Notifiable) => (e.time ? `${e.time} Uhr` : "am Abend");
 /**
  * Welche Benachrichtigungen jetzt fällig sind: jeder Termin höchstens einmal je Stufe (`sent` enthält bereits
  * gezeigte Schlüssel). Ist schon die späte Stufe fällig, entfällt die frühe. Nach Beginn kommt nichts mehr.
+ * `tz`: Zeitzone der Termine (Server); ohne: die des Geräts.
  */
-export function dueNotifications(events: readonly Notifiable[], now: number, sent: ReadonlySet<string>): DueNotification[] {
+export function dueNotifications(
+  events: readonly Notifiable[],
+  now: number,
+  sent: ReadonlySet<string>,
+  tz?: string,
+): DueNotification[] {
   const out: DueNotification[] = [];
+  const today = localDay(now, tz);
   for (const e of events) {
-    const start = eventStartMs(e);
+    const start = eventStartMs(e, tz);
     if (!Number.isFinite(start) || start <= now) continue;
     const k = eventKey(e);
-    // späteste fällige Stufe
-    const stage = [...NOTIFY_STAGES].reverse().find((s) => start - now <= s.beforeMs);
+    const stage: NotifyStage | null =
+      start - now <= SOON_MS ? "gleich" : now >= zonedMs(dayBefore(e.date), MORNING, tz) ? "morgen" : null;
     if (!stage) continue;
-    const key = `${k}|${stage.id}`;
-    if (sent.has(key) || (stage.id === "morgen" && sent.has(`${k}|gleich`))) continue;
+    const key = `${k}|${stage}`;
+    if (sent.has(key) || (stage === "morgen" && sent.has(`${k}|gleich`))) continue;
     const where = [e.venue, e.city].filter(Boolean).join(", ");
+    const isToday = e.date === today;
     out.push({
       key,
-      stage: stage.id,
+      stage,
       tag: `konzert-${k}`,
-      title: stage.id === "gleich" ? `Gleich live: ${e.artistName}` : `Morgen live: ${e.artistName}`,
-      body: `${stage.id === "gleich" ? "Heute" : "Morgen"} ${timeText(e)} · ${where}`,
+      title: stage === "gleich" ? `Gleich live: ${e.artistName}` : `${isToday ? "Heute" : "Morgen"} live: ${e.artistName}`,
+      body: `${isToday ? "Heute" : "Morgen"} ${timeText(e)} · ${where}`,
     });
   }
   return out;
