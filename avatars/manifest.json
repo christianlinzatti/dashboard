@@ -6709,9 +6709,9 @@
   {
     "file": "held-max.glb",
     "motionVersion": 3,
-    "bytes": 3824508,
-    "sha256": "ebc836778be3248e8a8d0e73d1eb564fb69c07ab261437683d63371d95e1f53b",
-    "triangles": 15619,
+    "bytes": 4208632,
+    "sha256": "40c508428238d2a75c906b1a6a736b8bfd28cd3de3c8701fa27fdbd4ccba978e",
+    "triangles": 21139,
     "joints": 45,
     "clips": [
       {
@@ -6832,9 +6832,9 @@
   {
     "file": "held-ben.glb",
     "motionVersion": 3,
-    "bytes": 3851076,
-    "sha256": "5c6ffb8a7c012515343ebc85c76f5dc13736439833b00ed1b9c574e4f2a98c91",
-    "triangles": 16182,
+    "bytes": 4235204,
+    "sha256": "0360d00f85f63076fe7a435825433dc0e570ddb6750c4764445ee93f3a5f1126",
+    "triangles": 21702,
     "joints": 45,
     "clips": [
       {
@@ -6955,9 +6955,9 @@
   {
     "file": "heldin-lea.glb",
     "motionVersion": 3,
-    "bytes": 4047848,
-    "sha256": "585bd583b57b1dad9f606ee572a5b8200661b763df27485b7c3e03a5a8fbd861",
-    "triangles": 17966,
+    "bytes": 4438952,
+    "sha256": "98a4682d6b2a34a9ac0d2e86fcd697872826e9299a5760a069e057c282427f32",
+    "triangles": 23888,
     "joints": 45,
     "clips": [
       {
@@ -7078,9 +7078,9 @@
   {
     "file": "heldin-mia.glb",
     "motionVersion": 3,
-    "bytes": 4082112,
-    "sha256": "2ab597357676a1016af21ca4fe861b00cd33cffc649a07a86de3bfbe05d859bd",
-    "triangles": 18344,
+    "bytes": 4473208,
+    "sha256": "58fe9b7b56c91b81db38a350063baeaa99c9a76da6b10fd676911a8f6ddd6c00",
+    "triangles": 24266,
     "joints": 45,
     "clips": [
       {

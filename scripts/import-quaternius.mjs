@@ -120,6 +120,8 @@ export const FIGURES = [
     hair: ["Hair_SimpleParted"],
     hairColor: "#2b1a10",
     suit: "#1f3fae",
+    shirt: "#e9e6df",
+    pants: "#2d4a7a",
     armor: "#d8dde8",
   },
   {
@@ -130,6 +132,8 @@ export const FIGURES = [
     hair: ["Hair_Buzzed", "Hair_Beard"],
     hairColor: "#8a5a2b",
     suit: "#a3201f",
+    shirt: "#24242a",
+    pants: "#1c1c22",
     armor: "#2a2a30",
   },
   {
@@ -140,6 +144,8 @@ export const FIGURES = [
     hair: ["Hair_Long"],
     hairColor: "#141014",
     suit: "#6a2bb0",
+    shirt: "#f2efe8",
+    pants: "#1b1b24",
     armor: "#f0d27a",
   },
   {
@@ -150,6 +156,8 @@ export const FIGURES = [
     hair: ["Hair_Buns"],
     hairColor: "#c9873a",
     suit: "#14806a",
+    shirt: "#f6e7c8",
+    pants: "#3d4a5c",
     armor: "#f4f4f6",
   },
 ];
@@ -348,6 +356,128 @@ async function reposeFigure(sources, donorRest, pack, skinOverride) {
   return { parts, jointPos };
 }
 
+// ---------------------------------------------------------------- Kleidung aus dem Körper
+
+/** Oberteil (Jacke mit Ärmeln) und Hose: Bereiche nach dem stärksten Knochen */
+const PANTS_BONES = /^(Left|Right)(UpLeg|Leg)$/;
+
+/** Achse, um die ein Knochenbereich geglättet wird: [Start, Ende] als Gelenknamen */
+export function axisFor(bone) {
+  const side = bone.startsWith("Left") ? "Left" : "Right";
+  if (/Shoulder$/.test(bone)) return [`${side}Shoulder`, `${side}Arm`];
+  if (/^(Hips|Spine|Chest|Neck)$/.test(bone)) return ["Hips", "Neck"];
+  if (/ForeArm$/.test(bone)) return [`${side}ForeArm`, `${side}Hand`];
+  if (/Arm$/.test(bone)) return [`${side}Arm`, `${side}ForeArm`];
+  if (/UpLeg$/.test(bone)) return [`${side}UpLeg`, `${side}Leg`];
+  return [`${side}Leg`, `${side}Foot`];
+}
+
+/**
+ * Kleidungsstück als Hülle um einen Körperbereich (`axisOf`: Achse je Eckpunkt): dieselben Dreiecke, jeder Eckpunkt rund um seine Achse nach außen –
+ * auf den größten Abstand in seiner Nachbarschaft (Höhe ± 3 Stufen, Winkel ± 1 Sektor) plus Stoffdicke. So fällt der
+ * Stoff locker und zeichnet die Körperform nicht nach. Gewichte bleiben die des Körpers (Kleidung tanzt mit).
+ */
+export function shell(p, region, axisOf, jointAt, { thickness = 0.02, bins = 28, sectors = 28, reach = 3, hemY } = {}) {
+  const inRegion = new Uint8Array(p.count);
+  for (let v = 0; v < p.count; v++) inRegion[v] = region(v) ? 1 : 0;
+  const tris = [];
+  for (let t = 0; t < p.indices.length; t += 3) {
+    const tri = p.indices.slice(t, t + 3);
+    if (tri.filter((v) => inRegion[v]).length >= 2) tris.push(...tri);
+  }
+  const used = [...new Set(tris)];
+  // je Eckpunkt: Achse, Lage auf der Achse (Stufe), Richtung (Sektor), Abstand
+  const info = new Map();
+  const maxR = new Map();
+  for (const v of used) {
+    const axisNames = axisOf(v);
+    const [a, b] = axisNames.map(jointAt);
+    const P = new Vector3().fromArray(p.positions, v * 3);
+    const axis = b.clone().sub(a);
+    const len = axis.length() || 1;
+    axis.divideScalar(len);
+    const t = Math.min(1, Math.max(0, P.clone().sub(a).dot(axis) / len));
+    const foot = a.clone().addScaledVector(axis, t * len);
+    const radial = P.clone().sub(foot);
+    const r = radial.length();
+    // Sektor: Winkel um die Achse (Bezug: Welt-z bzw. -x, je nachdem, was senkrecht zur Achse steht)
+    const ref = Math.abs(axis.z) < 0.9 ? new Vector3(0, 0, 1) : new Vector3(1, 0, 0);
+    const u = ref
+      .clone()
+      .sub(axis.clone().multiplyScalar(ref.dot(axis)))
+      .normalize();
+    const w = axis.clone().cross(u);
+    const ang = Math.atan2(radial.dot(w), radial.dot(u));
+    const key = axisNames.join();
+    const bin = Math.min(bins - 1, Math.floor(t * bins));
+    const sec = ((Math.floor(((ang + Math.PI) / (2 * Math.PI)) * sectors) % sectors) + sectors) % sectors;
+    info.set(v, { key, bin, sec, foot, dir: r > 1e-6 ? radial.divideScalar(r) : u, r });
+    const k = `${key}|${bin}|${sec}`;
+    maxR.set(k, Math.max(maxR.get(k) ?? 0, r));
+  }
+  // Umfang je Abschnitt: Rumpf – Stoff hängt nach unten (nur Abschnitte darüber zählen: die Brust fällt über den Bauch,
+  // die Schulter aber nicht über den Hals); Ärmel/Hosenbeine – direkte Nachbarn; dazu die Nachbarsektoren
+  const draped = new Map();
+  const dr = (key, bin, sec) => {
+    const k = `${key}|${bin}|${sec}`;
+    if (draped.has(k)) return draped.get(k);
+    const torso = key.endsWith(",Neck");
+    const [from, to] = torso ? [0, reach] : [-1, 1];
+    let R = 0;
+    for (let db = from; db <= to; db++)
+      for (let ds = -2; ds <= 2; ds++) R = Math.max(R, maxR.get(`${key}|${bin + db}|${(sec + ds + sectors) % sectors}`) ?? 0);
+    draped.set(k, R);
+    return R;
+  };
+  // … und weich in der Höhe gemittelt (keine Stufe unter der Brust)
+  const soft = (key, bin, sec) => {
+    let sum = 0;
+    let n = 0;
+    for (let db = -2; db <= 2; db++) {
+      const R = dr(key, bin + db, sec);
+      if (R <= 0) continue;
+      sum += R;
+      n++;
+    }
+    return n ? sum / n : 0;
+  };
+  const positions = new Float32Array(p.positions);
+  for (const v of used) {
+    const { key, bin, sec, foot, dir, r } = info.get(v);
+    // nie enger als der Körper (sonst schaut Haut durch)
+    const R = Math.max(r, soft(key, bin, sec));
+    // außerhalb des Bereichs (Kragen, Bündchen): nur leicht absetzen, damit der Rand anliegt
+    const out = inRegion[v] ? R + thickness : r + thickness * 0.5;
+    const moved = foot.clone().addScaledVector(dir, out);
+    // gerader Saum: Randpunkte unterhalb der Saumhöhe auf die Saumhöhe heben (statt Zacken entlang der Dreiecke)
+    if (!inRegion[v] && hemY !== undefined && moved.y < hemY) moved.y = hemY;
+    positions.set(moved.toArray(), v * 3);
+  }
+  return { positions, normals: vertexNormals(positions, tris), indices: tris };
+}
+
+function vertexNormals(pos, indices) {
+  const n = new Float32Array(pos.length);
+  const a = new Vector3();
+  const b = new Vector3();
+  const c = new Vector3();
+  for (let t = 0; t < indices.length; t += 3) {
+    const [i, j, k] = indices.slice(t, t + 3);
+    a.fromArray(pos, i * 3);
+    b.fromArray(pos, j * 3);
+    c.fromArray(pos, k * 3);
+    const f = b.clone().sub(a).cross(c.clone().sub(a));
+    for (const x of [i, j, k]) for (let d = 0; d < 3; d++) n[x * 3 + d] += f.getComponent(d);
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
+    n[i] /= l;
+    n[i + 1] /= l;
+    n[i + 2] /= l;
+  }
+  return n;
+}
+
 function invert(m) {
   return new Matrix4().fromArray(m).invert().toArray();
 }
@@ -433,11 +563,22 @@ async function buildFigure(fig, pack) {
     .setMetallicFactor(0)
     .setExtras({ vertexPBR: true });
   // Anzug und Stiefel: eigene Materialien, die die App je Künstler umfärbt (lib/avatars/outfits.ts)
+  // Jacke: Anzug-Rolle – die App färbt sie im Outfit des Künstlers; Shirt und Hose behalten ihre Farbe
   const suit = doc
     .createMaterial(`${fig.title} stage suit`)
     .setBaseColorFactor([...linear(fig.suit), 1])
-    .setRoughnessFactor(0.42)
-    .setMetallicFactor(0.12);
+    .setRoughnessFactor(0.55)
+    .setMetallicFactor(0.05);
+  const shirt = doc
+    .createMaterial(`${fig.title} Shirt`)
+    .setBaseColorFactor([...linear(fig.shirt), 1])
+    .setRoughnessFactor(0.8)
+    .setMetallicFactor(0);
+  const pants = doc
+    .createMaterial(`${fig.title} Hose`)
+    .setBaseColorFactor([...linear(fig.pants), 1])
+    .setRoughnessFactor(0.75)
+    .setMetallicFactor(0);
   const boots = doc
     .createMaterial(`${fig.title} armor`)
     .setBaseColorFactor([...linear(fig.armor), 1])
@@ -520,7 +661,7 @@ async function buildFigure(fig, pack) {
       mesh.addPrimitive(prim);
     }
     for (const [key, mat] of [
-      ["suit", suit],
+      ["suit", shirt],
       ["boots", boots],
       ["gloves", gloves],
     ]) {
@@ -528,6 +669,50 @@ async function buildFigure(fig, pack) {
       const prim = doc.createPrimitive().setMaterial(mat).setIndices(idx(groups[key]));
       for (const [k, a] of Object.entries(shared)) prim.setAttribute(k, a);
       mesh.addPrimitive(prim);
+    }
+    // Kleidung über dem Körper: Jacke (Rumpf, Arme; Saum unter der Hüfte) und Hose (Hüfte bis Knöchel)
+    if (p.body) {
+      const boneOf = (v) => {
+        let best = 0;
+        let k = 0;
+        for (let c = 0; c < 4; c++) {
+          if (wArr[v * 4 + c] <= best) continue;
+          best = wArr[v * 4 + c];
+          k = jArr[v * 4 + c];
+        }
+        return joints[k].getName();
+      };
+      // „HipsLow“: Rumpfachse nach unten verlängert – unter der Hüfte fällt der Jackenstoff gerade, statt sich zu bauschen
+      const jointAt = (name) =>
+        name === "HipsLow" ? newWorld.get("Hips").clone().lerp(newWorld.get("Neck"), -0.45) : newWorld.get(name).clone();
+      const hipY = newWorld.get("Hips").y;
+      const y = (v) => p.positions[v * 3 + 1];
+      // Jacke: Rumpf bis zur Saumhöhe (waagerecht unter der Hüfte) und die Arme; Hose: Hüfte bis Knöchel – beide
+      // überlappen sich am Saum, damit nichts durchblitzt
+      const hem = hipY - 0.12;
+      const torsoish = (b) => /^(Hips|Spine|Chest|(Left|Right)UpLeg)$/.test(b);
+      const armish = (b) => /^(Left|Right)(Shoulder|Arm|ForeArm)$/.test(b);
+      const topRegion = (v) => armish(boneOf(v)) || (torsoish(boneOf(v)) && y(v) > hem);
+      const pantsRegion = (v) => PANTS_BONES.test(boneOf(v)) || (boneOf(v) === "Hips" && y(v) <= hipY + 0.06);
+      const topAxis = (v) => (torsoish(boneOf(v)) ? ["HipsLow", "Neck"] : axisFor(boneOf(v)));
+      const pantsAxis = (v) => axisFor(boneOf(v));
+      for (const [region, axisOf, mat, opts] of [
+        [pantsRegion, pantsAxis, pants, { thickness: 0.01, reach: 1 }],
+        [topRegion, topAxis, suit, { thickness: 0.02, reach: 4, hemY: hem }],
+      ]) {
+        const g = shell(p, region, axisOf, jointAt, opts);
+        if (!g.indices.length) continue;
+        triangles += g.indices.length / 3;
+        const prim = doc
+          .createPrimitive()
+          .setMaterial(mat)
+          .setIndices(idx(g.indices))
+          .setAttribute("POSITION", acc("VEC3", g.positions))
+          .setAttribute("NORMAL", acc("VEC3", g.normals))
+          .setAttribute("JOINTS_0", shared.JOINTS_0)
+          .setAttribute("WEIGHTS_0", shared.WEIGHTS_0);
+        mesh.addPrimitive(prim);
+      }
     }
   }
   // Teile mit gleichem Material zusammenlegen (weniger Zeichenaufrufe – Haut, Augen und Haare sind ein Teil)
@@ -545,7 +730,7 @@ async function buildFigure(fig, pack) {
   meshNode.setMesh(mesh).setName(`${fig.title} Body`);
   old.dispose();
   // alte Materialien und Texturen des Spenders weg
-  for (const m of r.listMaterials()) if (![material, suit, boots, gloves].includes(m)) m.dispose();
+  for (const m of r.listMaterials()) if (![material, suit, shirt, pants, boots, gloves].includes(m)) m.dispose();
   r.listScenes()[0].listChildren()[0]?.setName(`${fig.title} Rig`);
   await doc.transform(prune());
   const glb = Buffer.from(await io.writeBinary(doc));

@@ -25,7 +25,9 @@ App und als Kalender-Abo: siehe [Push-Benachrichtigungen](#push-benachrichtigung
 „Universal Base Characters“ von [Quaternius](https://quaternius.com) (CC0). `scripts/import-quaternius.mjs`
 überträgt ihr Unreal-Skelett auf das gemeinsame Avatar-Skelett (Grundhaltung angleichen, Körper mitverformen, Gewichte
 umschreiben) – sie tanzen damit alle Tänze. Die Textur wird in Eckpunktfarben umgerechnet (kein Texturspeicher auf dem
-Pi), dazu Bühnenanzug, Stiefel und Leuchthandschuhe in der Künstlerfarbe; ausgeliefert je etwa 0,2 MB. Neu bauen:
+Pi). Kleidung entsteht aus dem Körper: Jacke mit Ärmeln (Outfit-Farbe des Künstlers) und Hose als geglättete Hülle um
+Rumpf, Arme und Beine – der Stoff fällt nach unten und zeichnet die Körperform nicht nach –, darunter Shirt mit Kragen,
+dazu Schuhe und Leuchthandschuhe in der Künstlerfarbe; ausgeliefert je etwa 0,25–0,3 MB. Neu bauen:
 `node scripts/import-quaternius.mjs "<entpacktes Paket>"`, danach `npm run avatars` und die Vorschaubilder.
 
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
