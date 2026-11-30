@@ -1,23 +1,61 @@
+import { z } from "zod";
 import { json, withSpotify } from "@/lib/server/spotify-route";
 
-const actions = {
+const simple = {
   play: { method: "PUT", path: "/me/player/play" },
   pause: { method: "PUT", path: "/me/player/pause" },
   next: { method: "POST", path: "/me/player/next" },
   previous: { method: "POST", path: "/me/player/previous" },
 } as const;
 
-/** Player-Steuerung. Im Spotify-Entwicklungsmodus kann Schreibzugriff gesperrt sein → 403 sauber melden. */
-export async function POST(_req: Request, ctx: { params: Promise<{ action: string }> }) {
+const volumeBody = z.object({ percent: z.number().int().min(0).max(100) });
+const seekBody = z.object({
+  positionMs: z
+    .number()
+    .int()
+    .min(0)
+    .max(4 * 3600_000),
+});
+/** bis zu einem Titel der Warteschlange vorspringen (so oft „weiter“) */
+const skipBody = z.object({ count: z.number().int().min(1).max(20) });
+
+/** Spotify-Antwort in eine verständliche Meldung übersetzen */
+function answer(res: Response) {
+  if (res.ok || res.status === 204) return json({ ok: true });
+  if (res.status === 403) return json({ error: "Spotify erlaubt diese Steuerung für die App nicht." }, 403);
+  if (res.status === 404) return json({ error: "Kein aktives Spotify-Gerät." }, 404);
+  if (res.status === 429) return json({ error: "Spotify-Limit erreicht – gleich noch einmal." }, 429);
+  return json({ error: `Spotify antwortet mit ${res.status}` }, 502);
+}
+
+/**
+ * Player-Steuerung: play, pause, next, previous; volume `{ percent }`, seek `{ positionMs }`, skip `{ count }`.
+ * Im Spotify-Entwicklungsmodus kann Schreibzugriff gesperrt sein → 403 sauber melden.
+ */
+export async function POST(req: Request, ctx: { params: Promise<{ action: string }> }) {
   const { action } = await ctx.params;
-  const a = actions[action as keyof typeof actions];
-  if (!a) return json({ error: "Unbekannte Aktion" }, 404);
+  const a = simple[action as keyof typeof simple];
+  const raw = action in simple ? null : await req.json().catch(() => null);
+  if (!a && !["volume", "seek", "skip"].includes(action)) return json({ error: "Unbekannte Aktion" }, 404);
 
   return withSpotify(async (call) => {
-    const res = await call(a.path, { method: a.method });
-    if (res.ok || res.status === 204) return json({ ok: true });
-    if (res.status === 403) return json({ error: "Spotify erlaubt diese Steuerung für die App nicht." }, 403);
-    if (res.status === 404) return json({ error: "Kein aktives Spotify-Gerät." }, 404);
-    return json({ error: `Spotify antwortet mit ${res.status}` }, 502);
+    if (a) return answer(await call(a.path, { method: a.method }));
+    if (action === "volume") {
+      const b = volumeBody.safeParse(raw);
+      if (!b.success) return json({ error: "Ungültige Lautstärke." }, 400);
+      return answer(await call(`/me/player/volume?volume_percent=${b.data.percent}`, { method: "PUT" }));
+    }
+    if (action === "seek") {
+      const b = seekBody.safeParse(raw);
+      if (!b.success) return json({ error: "Ungültige Position." }, 400);
+      return answer(await call(`/me/player/seek?position_ms=${b.data.positionMs}`, { method: "PUT" }));
+    }
+    const b = skipBody.safeParse(raw);
+    if (!b.success) return json({ error: "Ungültige Anzahl." }, 400);
+    for (let i = 0; i < b.data.count; i++) {
+      const res = await call("/me/player/next", { method: "POST" });
+      if (!res.ok && res.status !== 204) return answer(res);
+    }
+    return json({ ok: true });
   });
 }

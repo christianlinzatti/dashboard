@@ -1,31 +1,38 @@
-import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { liveStore } from "@/lib/server/live-store";
-import { readSession } from "@/lib/server/session";
+import { remoteAccess } from "@/lib/remote/access";
+import { allowed, forRole } from "@/lib/remote/permissions";
+import { isDeviceId, liveStore } from "@/lib/server/live-store";
 import { json } from "@/lib/server/spotify-route";
 import { commandSchema } from "@/lib/song-context/snapshot";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Fernbedienung: Stand des Bildschirms lesen (`?alive=1` hält den schnellen Befehlsabruf des Kiosks an) …
+ * Fernbedienung: Stand des Bildschirms lesen (`?alive=1&geraet=…` hält den schnellen Befehlsabruf des Kiosks an und
+ * zählt das Gerät als verbunden). Mit Spotify-Konto oder Gäste-Link; Gäste sehen nur Song und Bühne.
  */
-export async function GET(req: NextRequest) {
-  const session = await readSession();
-  if (!session) return json({ error: "Nicht angemeldet." }, 401);
+export async function GET(req: Request) {
+  const access = await remoteAccess(req);
+  if (!access) return json({ error: "Nicht angemeldet." }, 401);
+  const url = new URL(req.url);
   const store = liveStore();
-  if (req.nextUrl.searchParams.get("alive") === "1") await store.markRemote(session.uid);
-  return json({ snapshot: await store.getSnapshot(session.uid) });
+  if (url.searchParams.get("alive") === "1") {
+    const id = url.searchParams.get("geraet");
+    await store.markRemote(access.uid, isDeviceId(id) ? { id, role: access.role } : undefined);
+  }
+  const [snapshot, remotes] = await Promise.all([store.getSnapshot(access.uid), store.remotes(access.uid)]);
+  return json({ snapshot: forRole(snapshot, access.role), role: access.role, remotes });
 }
 
 const body = z.object({ command: commandSchema });
 
-/** … und Befehle an den Bildschirm schicken (Bühne, Effekte, Lampen, Lyrics, Bildschirm). */
+/** … und Befehle an den Bildschirm schicken. Antwort: die ID, deren Quittung später im Stand erscheint. */
 export async function POST(req: Request) {
-  const session = await readSession();
-  if (!session) return json({ error: "Nicht angemeldet." }, 401);
+  const access = await remoteAccess(req);
+  if (!access) return json({ error: "Nicht angemeldet." }, 401);
   const b = body.safeParse(await req.json().catch(() => null));
   if (!b.success) return json({ error: "Ungültiger Befehl." }, 400);
-  await liveStore().pushCommand(session.uid, b.data.command, { remote: true });
-  return json({ ok: true });
+  if (!allowed(access.role, b.data.command.type)) return json({ error: "Als Gast nicht erlaubt." }, 403);
+  const cmd = await liveStore().pushCommand(access.uid, b.data.command, { remote: true, from: access.role });
+  return json({ ok: true, id: cmd.id });
 }

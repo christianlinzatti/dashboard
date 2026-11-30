@@ -83,6 +83,16 @@ export const snapshotSchema = z.object({
     )
     .max(6)
     .optional(),
+  /** Spotify-Gerät und Lautstärke (0–100), wie der Kiosk sie zuletzt gesehen hat (Fernbedienung, auch für Gäste) */
+  device: z.string().max(200).optional(),
+  volume: z.number().int().min(0).max(100).optional(),
+  /** nächster Titel der Spotify-Warteschlange (falls der Kiosk ihn schon kennt) */
+  upNext: z.object({ title: z.string().max(300), artist: z.string().max(300) }).optional(),
+  /** Quittungen für ausgeführte Befehle (Fernbedienung zeigt „angekommen“ bzw. den Fehler) */
+  acks: z
+    .array(z.object({ id: z.string().max(64), ok: z.boolean(), detail: z.string().max(200).optional() }))
+    .max(20)
+    .optional(),
   /** aktuelle Bühne und ihre Effekte (Fernbedienung bietet nur an, was es gibt) */
   stage: z.object({ id: z.enum(themeIds), effects: z.array(z.enum(effectKinds)).max(20) }).optional(),
   /** Rückblick auf den Abend (Alexa: „Wie war der Abend?“) */
@@ -122,9 +132,26 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("abspann") }),
   /** Zugabe rufen: der nächste Song wird zur Zugabe */
   z.object({ type: z.literal("zugabe") }),
+  /** Wiedergabe über den Kiosk (Gäste haben keinen eigenen Spotify-Zugang) */
+  z.object({ type: z.literal("wiedergabe"), action: z.enum(["play", "pause", "next", "previous"]) }),
+  /** Lautstärke des Spotify-Geräts (0–100) */
+  z.object({ type: z.literal("lautstaerke"), percent: z.number().int().min(0).max(100) }),
+  /** im Song springen (ms) */
+  z.object({
+    type: z.literal("springen"),
+    positionMs: z
+      .number()
+      .int()
+      .min(0)
+      .max(4 * 3600_000),
+  }),
+  /** Titel hinten an die Spotify-Warteschlange hängen */
+  z.object({ type: z.literal("warteschlange"), uri: z.string().regex(/^spotify:track:[A-Za-z0-9]{10,40}$/) }),
+  /** QR-Code für Gäste auf dem Bildschirm zeigen bzw. ausblenden */
+  z.object({ type: z.literal("gaeste-qr"), on: z.boolean() }),
 ]);
 export type CommandInput = z.infer<typeof commandSchema>;
-export type Command = CommandInput & { id: string; createdAt: number };
+export type Command = CommandInput & { id: string; createdAt: number; from?: "konto" | "gast" };
 
 export function buildSnapshot(
   s: Pick<SongContextState, "song" | "playback" | "positionMs" | "derived" | "live">,

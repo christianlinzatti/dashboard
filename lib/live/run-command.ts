@@ -9,22 +9,50 @@ import { screenStore } from "./screen";
 import { photoStore } from "@/lib/photo/store";
 import { creditsRequest } from "@/lib/show/credits";
 import { setlistStore } from "@/lib/stage/setlist";
+import { guestQr } from "./guest-qr";
 
-/** Einen Befehl vom Server (Alexa, Fernbedienung) im Kiosk ausführen. */
-export function runCommand(c: Command) {
+/** Ergebnis eines Befehls – geht als Quittung an die Fernbedienung zurück */
+export type CommandResult = { ok: true; detail?: string } | { ok: false; detail: string };
+
+const OK: CommandResult = { ok: true };
+
+/** Spotify-Steuerung über die eigene API (der Kiosk ist angemeldet – Gäste sind es nicht) */
+async function spotify(path: string, body?: unknown, fetchImpl: typeof fetch = fetch): Promise<CommandResult> {
+  try {
+    const res = await fetchImpl(path, {
+      method: "POST",
+      ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    });
+    if (res.ok) {
+      // gleich neu abfragen, damit Anzeige und Lautstärke stimmen
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("ss:poll-now"));
+      return OK;
+    }
+    const b = (await res.json().catch(() => ({}))) as { error?: string };
+    return { ok: false, detail: b.error ?? `Spotify-Fehler ${res.status}` };
+  } catch {
+    return { ok: false, detail: "Server nicht erreichbar" };
+  }
+}
+
+/**
+ * Einen Befehl vom Server (Alexa, Fernbedienung) im Kiosk ausführen. Sofort wirksame Befehle sind synchron erledigt;
+ * das Ergebnis (für Spotify-Befehle erst nach der Antwort) geht als Quittung zurück an die Fernbedienung.
+ */
+export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise<CommandResult> {
   const patch = settingsPatchFor(c);
   if (patch) settings.getState().set(patch);
   switch (c.type) {
     // „Alexa, merk dir den Song“ – gilt dem Song, der beim Sprechen lief (auch wenn er inzwischen gewechselt hat)
     case "merken":
-      void setLiked(c.on, fetch, c.trackKey);
-      break;
+      return setLiked(c.on, fetchImpl, c.trackKey).then((r) => (r.ok ? OK : { ok: false, detail: r.error }));
     case "versatz":
       offsetStore.getState().changeManual(c.deltaMs);
       break;
     case "effekt": {
       const s = songContext.getState();
-      if (s.song) manualCues.getState().fire(s.song.trackKey, c.kind, s.positionMs);
+      if (!s.song) return Promise.resolve({ ok: false, detail: "Gerade läuft kein Song." });
+      manualCues.getState().fire(s.song.trackKey, c.kind, s.positionMs);
       break;
     }
     case "bildschirm":
@@ -39,5 +67,17 @@ export function runCommand(c: Command) {
     case "zugabe":
       setlistStore.getState().askEncore();
       break;
+    case "wiedergabe":
+      return spotify(`/api/player/${c.action}`, undefined, fetchImpl);
+    case "lautstaerke":
+      return spotify("/api/player/volume", { percent: c.percent }, fetchImpl);
+    case "springen":
+      return spotify("/api/player/seek", { positionMs: c.positionMs }, fetchImpl);
+    case "warteschlange":
+      return spotify("/api/player/queue", { uri: c.uri }, fetchImpl);
+    case "gaeste-qr":
+      guestQr.getState().set(c.on);
+      break;
   }
+  return Promise.resolve(OK);
 }

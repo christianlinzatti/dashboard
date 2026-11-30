@@ -10,6 +10,12 @@ Gilt pro Spotify-Konto auf allen Geräten und für Alexa; der Ort wird über Ope
 `HOME_LOCATION`/`CONCERT_RADIUS_KM` (Standard Wien, 200 km). Neue Konzertquelle: **Eventim Deutschland**. Alexa kennt
 Song-Hintergründe: „Erzähl mir was über den Song“, „Was ist das für ein Sample?“.
 
+**Neu: Fernbedienung 2.0** (`/fernbedienung`) – live über Server-Sent Events statt Abfragen alle 4 s, jede Aktion
+sofort sichtbar und mit echter Quittung (✓ erst, wenn Spotify bzw. der Bildschirm sie ausgeführt hat), Lautstärke- und
+Positionsregler, Warteschlange mit Suche, „bis hierher springen“ und „noch mal“, Lieblingssong per Herz, Anzeige
+verbundener Geräte, **Gäste-Links** mit QR-Code (ohne Spotify-Konto, 12 h gültig, eingeschränkte Rechte, auf dem
+Bildschirm einblendbar, jederzeit widerrufbar) und Installation als App aufs Handy – siehe [Fernbedienung](#fernbedienung).
+
 **Neu: Robuster Betrieb** – Kurzdiagnose mit Fehlern zuerst und Block „Betrieb“ (Server-Cache, Bridge, kaputte
 Antworten), zentrale Zod-Prüfung der API-Antworten, `⚠` in Seitentitel und Tab-Symbol plus Benachrichtigungen bei
 Verbindungsproblemen, Offline-Speicher per Service Worker, sichtbare automatische Neuverbindung der Pi-Bridge und
@@ -228,6 +234,34 @@ in `e2e.yml` passen und wird deshalb gemeinsam von Hand aktualisiert.
 Das Framework ist zusätzlich in `vercel.json` festgelegt. Wurde das Vercel-Projekt angelegt, bevor die App im
 Repository lag, steht das Preset dort auf „Other“: Vercel liefert dann nur `public/` aus, und die Startseite
 sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment „Ready“ meldet.
+
+## Fernbedienung
+
+`/fernbedienung` am Handy (QR-Code: Steuerleiste → „Handy als Fernbedienung“):
+
+- **Live:** Der Stand des Bildschirms kommt per Server-Sent Events (`/api/remote/stream`) in etwa einer Sekunde an.
+  WebSockets gibt es auf Vercel-Funktionen nicht; der Strom endet nach 50 s und verbindet sich selbst neu. Klappt er
+  nicht (z. B. hinter einem Proxy), fragt die Seite alle 4 s ab – oben steht „● live“ bzw. „○ alle 4 s“. Solange eine
+  Fernbedienung offen ist, holt der Kiosk Befehle alle 1,5 s ab.
+- **Feedback:** Jede Aktion erscheint sofort als Meldung. Wiedergabe, Lautstärke, Springen und Warteschlange gehen mit
+  Konto direkt an Spotify (Ergebnis sofort). Alles andere läuft über den Bildschirm: Er schickt für jeden Befehl eine
+  Quittung zurück, erst dann steht „✓“ da – oder der Fehler (z. B. „Kein aktives Spotify-Gerät“). Kommt nach 15 s
+  keine Quittung, sagt die Seite, dass der Bildschirm nicht reagiert hat.
+- **Regler:** Lautstärke (des Spotify-Geräts) und Position im Song.
+- **Warteschlange** (mit Konto): die nächsten 10 Titel mit „⏭ hierher“ (springt so oft weiter), zuletzt gelaufene mit
+  „↻ noch mal“ und eine Suche zum Anhängen. Entfernen und Umsortieren erlaubt die Spotify-API Apps nicht.
+- **Lieblingssong:** Herz neben dem Titel – der Bildschirm speichert ihn und zeigt das Herz ebenfalls.
+- **Mehrere Geräte:** Beliebig viele Handys mit demselben Spotify-Konto steuern gemeinsam; oben steht, wie viele
+  Fernbedienungen offen sind (davon Gäste).
+- **Gäste:** „Gäste einladen“ erzeugt einen Link mit QR-Code (oder zeigt ihn zwei Minuten groß auf dem Bildschirm).
+  Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe; ihre
+  Befehle führt der Bildschirm mit seinem Konto aus. Bühne, Licht, Lyrics, Bildschirm, Lieblingssongs und die
+  Warteschlange bleiben dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht. Der Link ist
+  verschlüsselt und signiert (`SESSION_SECRET`), gilt 12 Stunden und lässt sich mit „Alle Gäste-Links ungültig
+  machen“ sofort widerrufen. Nach dem ersten Öffnen verschwindet er aus der Adresszeile und bleibt nur auf dem Handy.
+- **Als App:** Die Fernbedienung hat ein eigenes Manifest (`/fernbedienung.webmanifest`, Hochformat) – auf Android
+  „Fernbedienung installieren“, auf dem iPhone „Teilen → Zum Home-Bildschirm“. Auch für Gäste: Der Link bleibt in der
+  App gespeichert.
 
 ## Betrieb und Ausfallsicherheit
 
