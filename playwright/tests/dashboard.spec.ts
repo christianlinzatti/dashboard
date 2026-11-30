@@ -508,6 +508,10 @@ test("Mauszeiger: auf dem Kiosk nur bei Bewegung, auf /debug und den Einstellung
   await page.goto("/?demo=neonlicht&t=46000");
   const dash = page.getByTestId("dashboard");
   await expect(dash).toHaveCSS("cursor", "none");
+  // erst wenn die Bühne steht: davor übersetzt der Browser Shader und baut die Figuren auf – das belegt den Haupt-Thread
+  // auf langsamen Rechnern (CI, 1920×1200) mehrere Sekunden, und der 3-s-Timer zum Ausblenden feuert entsprechend später.
+  // Geprüft wird das Verhalten des Zeigers, nicht die Ladezeit.
+  await ready(page);
   // Maus bewegt: Zeiger da (zum Liken, Folgen, Bedienen) – nach 3 s Ruhe wieder weg
   await page.mouse.move(300, 300);
   await page.mouse.move(320, 310);
