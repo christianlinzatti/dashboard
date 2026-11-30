@@ -35,7 +35,8 @@ describe("Kalender-Export (iCalendar)", () => {
     expect(a.replace(/\r\n /g, "")).toContain("Beginn unbekannt");
   });
   it("Maskieren und Falten", () => {
-    expect(icsText("a;b,c\\d\ne")).toBe("a\;b\\,c\\\\d\\ne");
+    expect(icsText("a;b,c\\d\ne")).toBe(String.raw`a\;b\,c\\d\ne`);
+    expect(icsText(";")).toHaveLength(2); // Backslash + Semikolon
     const long = `SUMMARY:${"ä".repeat(60)}`;
     const folded = foldLine(long);
     expect(folded.split("\r\n ").join("")).toBe(long);
