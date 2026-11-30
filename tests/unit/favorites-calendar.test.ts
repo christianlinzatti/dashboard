@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { reminderToEvent } from "@/lib/concerts/reminders";
 import {
   applyFavorite,
   emptyFavorites,
@@ -6,6 +7,8 @@ import {
   FavoriteLimitError,
   favEventSchema,
   favoriteMomentFor,
+  mergeEvents,
+  notifyEvents,
   isFavoriteArtist,
   isFavoriteEvent,
   matchesGenres,
@@ -179,5 +182,38 @@ describe("Lieblingskünstler-Moment", () => {
     expect(favoriteMomentFor(song, byName, "2026-11-30")?.concert?.city).toBe("Wien");
     expect(favoriteMomentFor(song, emptyFavorites(), "2026-11-30")).toBeNull();
     expect(favoriteMomentFor({ ...song, concerts: [] }, byName, "2026-11-30")).toEqual({ names: ["Kai Vento"] });
+  });
+});
+
+describe("Automatische Erinnerungen im Konto", () => {
+  it("zusammenführen: ohne Doppelte, Neues gewinnt, Vergangenes weg, höchstens 30", () => {
+    const old = { ...ev, ticketUrl: "https://alt.example" };
+    const merged = mergeEvents([old, { ...ev, date: "2020-01-01" }], [{ ...ev, ticketUrl: "https://neu.example" }], today);
+    expect(merged).toEqual([{ ...ev, ticketUrl: "https://neu.example" }]);
+    const many = Array.from({ length: 40 }, (_, i) => ({ ...ev, city: `Ort ${i}` }));
+    expect(mergeEvents([], many, today)).toHaveLength(30);
+  });
+  it("für Push und Kalender: gemerkte und automatische zusammen", () => {
+    const fav = { ...emptyFavorites(), events: [ev] };
+    const auto = [
+      { ...ev, artistName: "WANDA" },
+      { ...ev, city: "Graz" },
+    ];
+    expect(notifyEvents(fav, auto, today).map((e) => e.city)).toEqual(["Wien", "Graz"]);
+    expect(notifyEvents(undefined, undefined, today)).toEqual([]);
+  });
+  it("Erinnerung → Termin: nur gültige Uhrzeit und Ticket-Links", () => {
+    expect(
+      reminderToEvent({
+        key: "k",
+        artistName: "Wanda",
+        date: "2026-12-19",
+        time: "abends",
+        city: "Wien",
+        venue: "Halle",
+        ticketUrl: "javascript:x",
+        reason: "folgst",
+      }),
+    ).toEqual({ artistName: "Wanda", date: "2026-12-19", city: "Wien", venue: "Halle" });
   });
 });

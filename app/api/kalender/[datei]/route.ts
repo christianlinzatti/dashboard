@@ -1,5 +1,5 @@
 import { buildIcs } from "@/lib/concerts/ics";
-import { emptyFavorites } from "@/lib/favorites";
+import { notifyEvents } from "@/lib/favorites";
 import { prefsStore, uidForCalendarToken } from "@/lib/server/prefs-store";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ datei: 
   if (!uid) return new Response("Nicht gefunden.", { status: 404, headers: { "Cache-Control": "no-store" } });
   const prefs = await prefsStore().get(uid);
   const today = new Date().toISOString().slice(0, 10);
-  const events = (prefs.favorites ?? emptyFavorites()).events.filter((e) => e.date >= today);
+  // gemerkte Konzerte und die automatischen Erinnerungen (Umkreis, gefolgt/gemocht)
+  const events = notifyEvents(prefs.favorites, prefs.autoEvents, today);
   return new Response(buildIcs(events, { tz: process.env.APP_TIMEZONE?.trim() || undefined }), {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",

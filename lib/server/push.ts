@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { sendNotification, WebPushError } from "web-push";
 import { dueNotifications, pruneSent } from "@/lib/concerts/calendar";
-import { emptyFavorites } from "@/lib/favorites";
+import { notifyEvents } from "@/lib/favorites";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { pushSubscriptionSchema, type PushPayload, type PushSub } from "@/lib/push/subscription";
 import { createPrefsStore } from "./prefs-store";
@@ -118,7 +118,8 @@ export async function runConcertPush(deps: { cache?: Cache; send: Sender; now?: 
       await store.set(uid, state);
       continue;
     }
-    const events = ((await prefsStore.get(uid)).favorites ?? emptyFavorites()).events;
+    const prefs = await prefsStore.get(uid);
+    const events = notifyEvents(prefs.favorites, prefs.autoEvents, new Date(now).toISOString().slice(0, 10));
     const sent = new Set(state.sent);
     const before = state.subs.length;
     for (const n of dueNotifications(events, now, sent, deps.tz)) {

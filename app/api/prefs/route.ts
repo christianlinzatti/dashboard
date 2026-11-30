@@ -7,7 +7,15 @@ import { artistAvatarSchema, artistKey, avatarStyles, MAX_ARTIST_AVATARS } from 
 import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema, mergeDeviceSettings } from "@/lib/settings-sync";
 import { readSession } from "@/lib/server/session";
-import { applyFavorite, emptyFavorites, favoriteChangeSchema, FavoriteLimitError } from "@/lib/favorites";
+import {
+  applyFavorite,
+  emptyFavorites,
+  favEventSchema,
+  favoriteChangeSchema,
+  FavoriteLimitError,
+  MAX_AUTO_EVENTS,
+  mergeEvents,
+} from "@/lib/favorites";
 import { json } from "@/lib/server/spotify-route";
 
 export const dynamic = "force-dynamic";
@@ -44,6 +52,8 @@ const body = z.object({
   /** Avatar für einen Künstler festlegen; ohne avatarId: Zuordnung entfernen */
   /** Favoriten ändern (Künstler, Genre oder Konzert merken bzw. entfernen) */
   favorite: favoriteChangeSchema.optional(),
+  /** automatische Konzert-Erinnerungen des Dashboards (werden mit den gespeicherten zusammengeführt) */
+  autoEvents: z.array(favEventSchema).max(MAX_AUTO_EVENTS).optional(),
   /** Kalender-Abo: einschalten (bestehenden Link behalten), neuen Link erzeugen (alter gilt nicht mehr) oder aus */
   calendarFeed: z.enum(["an", "neu", "aus"]).optional(),
   artistAvatar: z
@@ -82,6 +92,10 @@ export async function PUT(req: Request) {
       if (e instanceof FavoriteLimitError) return json({ error: e.message }, 400);
       throw e;
     }
+  }
+  if (b.data.autoEvents) {
+    const today = new Date().toISOString().slice(0, 10);
+    prefs.autoEvents = mergeEvents(prefs.autoEvents ?? [], b.data.autoEvents, today);
   }
   const feed = b.data.calendarFeed;
   if (feed === "aus") await setCalendarToken(session.uid, prefs, null);

@@ -5,7 +5,7 @@ import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { artistAvatarsSchema, avatarStyles } from "@/lib/avatars/overrides";
 import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema } from "@/lib/settings-sync";
-import { favoritesSchema } from "@/lib/favorites";
+import { favEventSchema, favoritesSchema, MAX_AUTO_EVENTS } from "@/lib/favorites";
 
 /** Einstellungen pro Spotify-Konto (geräteübergreifend, z. B. vom Handy gesetzt). */
 export const prefsSchema = z.object({
@@ -23,6 +23,8 @@ export const prefsSchema = z.object({
   device: deviceSettingsSchema.optional(),
   /** Favoriten: Künstler, Genres, Konzerte (lib/favorites.ts) */
   favorites: favoritesSchema.optional(),
+  /** automatische Konzert-Erinnerungen (Umkreis, Künstler gefolgt bzw. Song gemocht) – für Push und Kalender-Abo */
+  autoEvents: z.array(favEventSchema).max(MAX_AUTO_EVENTS).optional(),
   /** geheimer Abo-Link für den Kalender-Export (/api/kalender/<token>.ics); fehlt = Export aus */
   calendarToken: z
     .string()
