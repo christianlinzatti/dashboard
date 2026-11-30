@@ -316,15 +316,15 @@ Alles läuft in der Cloud und im Test-Browser. Auf echter Hardware wurde **noch 
 | Ausfallsicherheit | ✅ Lebenszeichen an die Pi-Bridge, Watchdog startet den Kiosk-Dienst neu | – |
 | Blindflug | ✅ Fehler und Leistungsproben im Kiosk-Protokoll (`/api/log`, Debug-Panel) | – |
 | Startzeit | ✅ geklärt: Avatare werden ein Jahr gecacht (jetzt mit Version in der Adresse) | – |
-| Einrichtung | Bridge, Kiosk, Schriften von Hand | ein Setup-Skript für den Pi (Chromium-Autostart, Bridge, `fonts-noto-cjk`, Mikrofon-Freigabe) |
-| Display | läuft rund um die Uhr | Zeitplan (nachts aus), Burn-in-Schutz, im Leerlauf abdunkeln |
+| Einrichtung | ✅ `scripts/pi-setup.sh`: Kiosk-Autostart, Bridge-Dienst, Schriften, Mikrofon-Freigabe per Chromium-Richtlinie, Display-Zeitplan | – |
+| Display | ✅ Ruhezeit (Bildschirm aus über die Bridge), Burn-in-Schutz, Abdunkeln im Leerlauf | – |
 
 ### 12.2 Synchronität und Datenqualität
 
 | Thema | Vorschlag |
 |---|---|
-| Lyrics-Versatz | Mikrofon erkennt Gesangseinsätze, vergleicht mit Zeilenstarts und schlägt einen Offset vor (oder stellt ihn automatisch ein) |
-| geschätzte Wort-Timings | Silben-Onsets aus dem Mikrofon verschieben Wortgrenzen (war geplant, offen) |
+| Lyrics-Versatz | ✅ automatisch aus Gesangseinsätzen (`lib/lyrics/auto-offset.ts`): Lautsprecher-Verzögerung je Gerät, Verschiebung je Song im Song-Gedächtnis |
+| geschätzte Wort-Timings | ✅ Silben-Einsätze verschieben Wortanfänge, gemerkt je Song und Zeile (`lib/lyrics/word-refine.ts`) – ab dem zweiten Hören genauer |
 | Lizenz-/Quellenangaben | Flickr ohne Lizenzfilter ist nur privat vertretbar; bei öffentlicher Nutzung wieder einschränken |
 
 ### 12.3 Interaktion und Erlebnis
@@ -333,8 +333,8 @@ Alles läuft in der Cloud und im Test-Browser. Auf echter Hardware wurde **noch 
 |---|---|
 | Liken | Herz in der Kopfzeile antippen speichert den Song in den Lieblingssongs; auch per Alexa („merk dir den Song“) |
 | Party-Modus | Alexa-Smart-Home-Gerät: Routine startet Playlist, mehr Tänzer, volle Lichtshow, Lampen auf Szene |
-| Leerlauf | Startbildschirm mit Wochen-Statistik (Top-Künstler, Last.fm), ähnliche Künstler, nächstes Konzert der Lieblingskünstler |
-| Bühne | Band-Logo als Projektion, 3D-Lyrics im Refrain, Avatar winkt bei gefolgten Künstlern |
+| Leerlauf | ✅ „Deine Woche“ (Top-Künstler, ähnliche Künstler), nächstes gemerktes bzw. automatisch erinnertes Konzert |
+| Bühne | ✅ Band-Logo als Projektion, Leuchtschrift im Refrain (`ChorusSign`), Avatar winkt, Lieblingskünstler-Moment |
 | Übersetzung | Better Lyrics liefert fast nur Englisch; eine deutsche Übersetzung bräuchte einen Übersetzungsdienst (Kosten, Qualität) – nur auf Wunsch |
 
 ### 12.4 Technik und Wartung
@@ -342,7 +342,7 @@ Alles läuft in der Cloud und im Test-Browser. Auf echter Hardware wurde **noch 
 | Thema | Vorschlag |
 |---|---|
 | Abhängigkeit von inoffiziellen Diensten | ist gewollt; Provider-Check und Breaker fangen Ausfälle ab. Bei dauerhaftem Ausfall Provider in `LYRICS_PROVIDERS` abschalten |
-| GitHub | Branch-Schutz für `main` mit Pflicht-Checks einschalten (Einstellung in GitHub, nicht im Code) |
+| GitHub | ✅ Regelwerk „main“: nur per PR, vier Pflicht-Checks, Auto-Merge (siehe AGENTS.md) |
 | Vercel-Kontingente | Bildoptimierer und Funktionsdauer im Blick behalten (Hobby-Tarif); Bilder werden 30 Tage gecacht |
 | Production | `ALLOWED_SPOTIFY_USERS` setzen, Upstash verbinden |
 
@@ -356,20 +356,20 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 
 | Baustein | Aufwand |
 |---|---|
-| Pi-Setup-Skript: Kiosk-Autostart, Pi-Bridge, Schriften, Mikrofon-Freigabe, Display-Zeitplan | M |
+| ✅ Pi-Setup-Skript: Kiosk-Autostart, Pi-Bridge, Schriften, Mikrofon-Freigabe, Display-Zeitplan (`scripts/pi-setup.sh`) | M |
 | ✅ Watchdog über die Pi-Bridge (Lebenszeichen, Neuladen), systemd-Neustart von Chromium | S |
 | ◐ Bildraten-Protokoll im Debug-Panel (✅), Messung je Qualitätsstufe und Standard festlegen (braucht Gerät) | S |
 | ✅ Fehler-Telemetrie `/api/log` mit Anzeige im Debug-Panel | S |
 | ✅ entfällt: Avatare werden schon ein Jahr „immutable“ gecacht; neu: Version in der Adresse, damit Updates ankommen | S |
 | ✅ Burn-in-Schutz und Abdunkeln im Leerlauf | S |
-| Govee: Geräte-Zuordnung per Oberfläche, Segment-Lauflichter für RGBIC (falls die Geräte es können) | M |
+| ✅ Govee: Geräte-Zuordnung im Browser (`http://127.0.0.1:8787/lampen`) · Segment-Lauflichter für RGBIC offen: die LAN-API kennt keine Segmente, nur inoffizielle Befehle je Modell – braucht ein Gerät zum Prüfen | M |
 
 ### Stufe 7 – Synchronität & Datenqualität
 
 | Baustein | Aufwand |
 |---|---|
-| Automatischer Lyrics-Offset aus Gesangseinsätzen (Vorschlag, auf Wunsch automatisch) | M |
-| Wort-Timing-Verfeinerung per Mikrofon für geschätzte Wörter | L |
+| ✅ Automatischer Lyrics-Offset aus Gesangseinsätzen | M |
+| ✅ Wort-Timing-Verfeinerung per Mikrofon für geschätzte Wörter (je Gerät gemerkt) | L |
 | ✅ Lyrics-Cache: Treffer behalten, nur „nicht gefunden“ bei Provider-Änderung neu prüfen | S |
 | ✅ BPM-Startwert aus externer Quelle (Deezer über ISRC, korrigiert auch Oktavfehler des Mikrofons) | S |
 | ✅ Konzerte: Geocoding, Eventim DE, Heimatort/Umkreis in den Einstellungen | M |
@@ -387,8 +387,8 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 | Baustein | Aufwand |
 |---|---|
 | ✅ Band-Logo als Bühnenprojektion, Avatar winkt bei gefolgten Künstlern | S |
-| 3D-Lyrics in der Szene für Refrain-Highlights (nur ab Qualität „mittel“) | M |
-| Leerlauf-Bildschirm: Wochen-Statistik, ähnliche Künstler, nächstes Konzert der Lieblingskünstler | M |
+| ✅ Leuchtschrift-Lyrics in der Szene für Refrain-Highlights | M |
+| ✅ Leerlauf-Bildschirm: Wochen-Statistik, ähnliche Künstler, nächstes Konzert der Lieblingskünstler | M |
 
 ### Stufe 10 – Konzert-Erlebnis *(Architektur: `docs/ARCHITEKTUR.md`, Abschnitt 5)*
 
@@ -434,6 +434,16 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 | ✅ Motto der Show anzeigen (Songstart) und per Alexa abfragen | S |
 | ✅ Dramaturgie über mehrere Songs: Phasen aus der Setlist (Steigerung, Höhepunkt, Durchatmen, Zugabe), Umbau zwischen den Songs | M |
 | KI-generierte Wandbilder zum Songthema (Bildmodell, gecacht je Song) | L |
+
+### Stufe 15 – Konzerte & Künstler *(umgesetzt)*
+
+| Baustein | Aufwand |
+|---|---|
+| ✅ Konzertkalender (`/konzerte`, vom Server zusammengestellt) mit Umgebungskarte, Filtern und Favoriten (Künstler, Genres, Konzerte) | L |
+| ✅ Künstlerprofil (`/kuenstler`): Konzerte, populäre Songs, Releases, Setlist-Zeitleiste, erwartete Setlist, abspielen/folgen | M |
+| ✅ Erinnerungen: im Browser, per Web-Push (Vortag ab 10 Uhr, 3 h vorher) und als Kalender-Abo (ICS) – gemerkte und automatische | M |
+| ✅ Entdecken: Konzerte in der Nähe zu den Lieblings-Genres (Ticketmaster) | S |
+| ✅ Bühne nach Tageszeit (Sonnenzeiten am Heimatort), Fakten-Ticker-Filter | M |
 
 **Empfohlene Reihenfolge:** Stufe 6 sobald Hardware da ist. Bis dahin aus Stufe 7 die kleinen Bausteine
 (Lyrics-Cache, BPM-Startwert, Geocoding) und aus Stufe 8 „Song liken“, weil sie ohne Gerät testbar sind.
