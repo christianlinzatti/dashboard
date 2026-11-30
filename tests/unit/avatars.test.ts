@@ -3,8 +3,8 @@ import { avatars, commonClips, timeScaleFor } from "@/lib/avatars/catalog";
 import { avatarForArtist, buildCast, preferredAvatars } from "@/lib/avatars/casting";
 
 describe("Avatar-Katalog", () => {
-  it("kennt alle 50 Avatare und die 20 gemeinsamen Clips", () => {
-    expect(avatars).toHaveLength(50);
+  it("kennt alle 54 Avatare und die 20 gemeinsamen Clips", () => {
+    expect(avatars).toHaveLength(54);
     expect(commonClips).toHaveLength(20);
     expect(commonClips).toContain("Dance_Groove");
     expect(commonClips).toContain("Idle_Breathe");

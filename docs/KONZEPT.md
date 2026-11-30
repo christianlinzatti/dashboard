@@ -412,7 +412,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 |---|---|
 | ✅ Outfits: sieben Farbvarianten der vorhandenen Modelle (Anzug, Rüstung) zur Laufzeit, Leuchtstreifen in der Künstlerfarbe, Crew trägt den Look des Leads – aus 11 Modellen werden 88 Looks | S |
 | ✅ Requisiten: Mikrofon für die Sänger; Looks mit Hüten, Kopfhörern, Sonnenbrillen und Statur (aus 11 Modellen werden Hunderte Figuren) | M |
-| Neue Grundmodelle (brauchen Modelldateien mit demselben Skelett; Import-Pipeline wie bei den Mixamo-Tänzen) | L |
+| ◐ Neue Grundmodelle: Import fremder Figuren mit Unreal-Skelett (`scripts/import-quaternius.mjs`) – Quaternius „Universal Base Characters“ (CC0) als Held Max/Ben und Heldin Lea/Mia mit Bühnenanzug; weitere Pakete (z. B. die Bezahlversion mit Kleidung) laufen durch denselben Import | L |
 
 ### Stufe 13 – Mehr Bühne
 

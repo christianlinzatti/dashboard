@@ -41,6 +41,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Programmteile, 500er) – mit den Test-Variablen aus `playwright.config.ts` (`SPOTIFY_CLIENT_ID` usw.), Port 3100.
 - **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`
   sehen beim Bearbeiten leicht gleich aus (das erste ist nur `;`), nur `String.raw` zeigt, was wirklich im String steht.
+- **Avatar-Skripte:** Neue Bau- oder Importskripte nicht nach `scripts/avatars/` legen – `build-characters.mjs` bildet die
+  Versionen aller erzeugten Figuren aus diesem Ordner, jede neue Datei dort ändert alle Cache-Adressen. Nach Änderungen
+  an Figuren prüfen, dass sich in `lib/avatars/catalog.json` nur die gewollten Versionen ändern.
+- **Fremde 3D-Pakete laden:** Google-Drive-Ordner (z. B. Quaternius) liefern aus der Cloud oft „Quota exceeded“; die
+  kostenlosen Pakete gibt es auch auf itch.io. Lizenz (CC0) prüfen und in `avatars/LICENSE.txt` eintragen.
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 

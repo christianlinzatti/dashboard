@@ -19,6 +19,8 @@ export const SHARED_MATERIAL = "Figur (Werte je Eckpunkt)";
 function mergeable(prim) {
   const m = prim.getMaterial();
   if (!m || KEEP_MATERIAL.test(m.getName())) return false;
+  // trägt seine Werte schon je Eckpunkt (z. B. importierte Figuren, scripts/import-quaternius.mjs)
+  if (m.getExtras()?.vertexPBR) return false;
   if (m.getAlphaMode() !== "OPAQUE") return false;
   if (prim.listTargets().length) return false;
   if (m.getBaseColorTexture() || m.getEmissiveTexture() || m.getNormalTexture() || m.getMetallicRoughnessTexture()) return false;

@@ -21,6 +21,13 @@ Konzerte der aktuellen Tour kamen, in typischer Reihenfolge). Läuft ein Song ei
 am Songanfang kurz **„★ Lieblingskünstler“** – mit dem nächsten Termin in der Nähe. Erinnerungen auch bei geschlossener
 App und als Kalender-Abo: siehe [Push-Benachrichtigungen](#push-benachrichtigungen).
 
+**Neu: importierte Figuren** – Held Max, Held Ben, Heldin Lea und Heldin Mia stammen aus dem kostenlosen Paket
+„Universal Base Characters“ von [Quaternius](https://quaternius.com) (CC0). `scripts/import-quaternius.mjs`
+überträgt ihr Unreal-Skelett auf das gemeinsame Avatar-Skelett (Grundhaltung angleichen, Körper mitverformen, Gewichte
+umschreiben) – sie tanzen damit alle Tänze. Die Textur wird in Eckpunktfarben umgerechnet (kein Texturspeicher auf dem
+Pi), dazu Bühnenanzug, Stiefel und Leuchthandschuhe in der Künstlerfarbe; ausgeliefert je etwa 0,2 MB. Neu bauen:
+`node scripts/import-quaternius.mjs "<entpacktes Paket>"`, danach `npm run avatars` und die Vorschaubilder.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
