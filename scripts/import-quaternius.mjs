@@ -34,7 +34,15 @@ export const DONOR = "sol-groove";
 
 /** Unreal-Knochen → unsere Knochen (Gewichte); Finger 3/4 und Zehen gehen an den nächsten vorhandenen Knochen */
 export const WEIGHT_MAP = (() => {
-  const m = { root: "Hips", pelvis: "Hips", spine_01: "Spine", spine_02: "Spine", spine_03: "Chest", neck_01: "Neck", Head: "Head" };
+  const m = {
+    root: "Hips",
+    pelvis: "Hips",
+    spine_01: "Spine",
+    spine_02: "Spine",
+    spine_03: "Chest",
+    neck_01: "Neck",
+    Head: "Head",
+  };
   for (const [s, side] of [
     ["l", "Left"],
     ["r", "Right"],
@@ -233,7 +241,12 @@ async function reposeFigure(sources, donorRest, pack, skinOverride) {
   const legDst = donorRest.get("Hips").y - donorRest.get("LeftFoot").y;
   wrapper.scale.setScalar(legDst / legSrc);
   wrapper.updateMatrixWorld(true);
-  wrapper.position.add(donorRest.get("Hips").clone().sub(wpos(bone("pelvis"))));
+  wrapper.position.add(
+    donorRest
+      .get("Hips")
+      .clone()
+      .sub(wpos(bone("pelvis"))),
+  );
   wrapper.updateMatrixWorld(true);
 
   // Knochen für Knochen in unsere Richtung drehen (Eltern zuerst)
@@ -284,7 +297,18 @@ async function reposeFigure(sources, donorRest, pack, skinOverride) {
         }
         const sample = await textureSampler(tex);
         const factor = mat?.getBaseColorFactor() ?? [1, 1, 1, 1];
-        const out = { body: k === 0 && /Superhero/.test(mat?.getName() ?? ""), hair: k > 0 || /Hair/i.test(mat?.getName() ?? ""), name: `${node.getName()} ${mat?.getName() ?? ""}`.trim(), count: n, positions: new Float32Array(n * 3), normals: new Float32Array(n * 3), colors: new Float32Array(n * 3), rm: new Float32Array(n * 2), weights: [], indices: prim.getIndices() ? Array.from(prim.getIndices().getArray()) : [...Array(n).keys()] };
+        const out = {
+          body: k === 0 && /Superhero/.test(mat?.getName() ?? ""),
+          hair: k > 0 || /Hair/i.test(mat?.getName() ?? ""),
+          name: `${node.getName()} ${mat?.getName() ?? ""}`.trim(),
+          count: n,
+          positions: new Float32Array(n * 3),
+          normals: new Float32Array(n * 3),
+          colors: new Float32Array(n * 3),
+          rm: new Float32Array(n * 2),
+          weights: [],
+          indices: prim.getIndices() ? Array.from(prim.getIndices().getArray()) : [...Array(n).keys()],
+        };
         const rough = mat?.getRoughnessFactor() ?? 0.6;
         const v = new Vector3();
         const nv = new Vector3();
@@ -306,7 +330,9 @@ async function reposeFigure(sources, donorRest, pack, skinOverride) {
           v.fromArray(pos, i * 3).applyMatrix4(m);
           out.positions.set([v.x, v.y, v.z], i * 3);
           if (nor) {
-            nv.fromArray(nor, i * 3).applyMatrix3(nm.getNormalMatrix(m)).normalize();
+            nv.fromArray(nor, i * 3)
+              .applyMatrix3(nm.getNormalMatrix(m))
+              .normalize();
             out.normals.set([nv.x, nv.y, nv.z], i * 3);
           }
           const col = sample && uv ? sample(uv[i * 2], uv[i * 2 + 1]) : [1, 1, 1];
@@ -333,7 +359,8 @@ async function buildFigure(fig, pack) {
   for (const h of fig.hair) {
     const files = [];
     for (const e of await readdir(pack, { withFileTypes: true, recursive: true }))
-      if (e.isFile() && e.name === `${h}.gltf` && /Rigged to Head Bone/.test(e.parentPath ?? e.path)) files.push(path.join(e.parentPath ?? e.path, e.name));
+      if (e.isFile() && e.name === `${h}.gltf` && /Rigged to Head Bone/.test(e.parentPath ?? e.path))
+        files.push(path.join(e.parentPath ?? e.path, e.name));
     if (!files[0]) throw new Error(`Frisur ${h} (am Kopf angebunden) fehlt`);
     sources.push(await readGltf(files[0], pack));
   }
@@ -352,7 +379,8 @@ async function buildFigure(fig, pack) {
 
   // Gelenkpositionen übernehmen (Drehungen in Ruhelage bleiben → alle Clips passen)
   const target = new Map();
-  for (const [ue, ours] of Object.entries(POSITION_MAP)) if (jointPos.has(ue) && named.has(ours)) target.set(ours, jointPos.get(ue));
+  for (const [ue, ours] of Object.entries(POSITION_MAP))
+    if (jointPos.has(ue) && named.has(ours)) target.set(ours, jointPos.get(ue));
   const depth = (j) => {
     let d = 0;
     for (let p = j.getParentNode(); p; p = p.getParentNode()) d++;
@@ -405,8 +433,16 @@ async function buildFigure(fig, pack) {
     .setMetallicFactor(0)
     .setExtras({ vertexPBR: true });
   // Anzug und Stiefel: eigene Materialien, die die App je Künstler umfärbt (lib/avatars/outfits.ts)
-  const suit = doc.createMaterial(`${fig.title} stage suit`).setBaseColorFactor([...linear(fig.suit), 1]).setRoughnessFactor(0.42).setMetallicFactor(0.12);
-  const boots = doc.createMaterial(`${fig.title} armor`).setBaseColorFactor([...linear(fig.armor), 1]).setRoughnessFactor(0.35).setMetallicFactor(0.3);
+  const suit = doc
+    .createMaterial(`${fig.title} stage suit`)
+    .setBaseColorFactor([...linear(fig.suit), 1])
+    .setRoughnessFactor(0.42)
+    .setMetallicFactor(0.12);
+  const boots = doc
+    .createMaterial(`${fig.title} armor`)
+    .setBaseColorFactor([...linear(fig.armor), 1])
+    .setRoughnessFactor(0.35)
+    .setMetallicFactor(0.3);
   // Handschuhe: Leuchtstreifen-Rolle – die App färbt sie in der Farbe des Künstlers, ohne Künstler leuchten sie dezent
   const gloves = doc
     .createMaterial(`${fig.title} luminous trim`)
@@ -422,7 +458,8 @@ async function buildFigure(fig, pack) {
     if (p.hair) {
       const t = linear(fig.hairColor);
       // Graustufen-Textur × Haarfarbe (etwas aufgehellt, sonst wird es auf der Bühne schwarz)
-      for (let i = 0; i < p.colors.length; i += 3) for (let c = 0; c < 3; c++) p.colors[i + c] = Math.min(1, p.colors[i + c] * t[c] * 1.6);
+      for (let i = 0; i < p.colors.length; i += 3)
+        for (let c = 0; c < 3; c++) p.colors[i + c] = Math.min(1, p.colors[i + c] * t[c] * 1.6);
     }
     const jArr = new Uint8Array(p.count * 4);
     const wArr = new Float32Array(p.count * 4);
