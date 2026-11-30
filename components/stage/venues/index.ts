@@ -6,3 +6,4 @@ export { Beach } from "./Beach";
 export { Cathedral } from "./Cathedral";
 export { Stadium, StadiumRoof } from "./Stadium";
 export { Warehouse } from "./Warehouse";
+export { Portal } from "./Space";

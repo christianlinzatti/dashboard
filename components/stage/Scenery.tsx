@@ -16,6 +16,7 @@ import {
   SRGBColorSpace,
   Vector3,
   type Group,
+  type Points,
   type ShaderMaterial,
 } from "three";
 import { rng } from "@/lib/dance/rng";
@@ -85,7 +86,8 @@ export function SkyDome({
 }
 
 /** Sterne: Punkte auf der oberen Halbkugel, leicht funkelnd. */
-export function Stars({ count, size = 0.18 }: { count: number; size?: number }) {
+/** Sternenhimmel; `drift`: dreht sich langsam (Rad je Sekunde Songzeit) – der Weltraum zieht vorbei */
+export function Stars({ count, size = 0.18, drift = 0 }: { count: number; size?: number; drift?: number }) {
   const geometry = useMemo(() => {
     const r = rng("sterne");
     const pos = new Float32Array(count * 3);
@@ -104,8 +106,11 @@ export function Stars({ count, size = 0.18 }: { count: number; size?: number }) 
   }, [count]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   const mat = useRef<ShaderMaterial>(null);
+  const points = useRef<Points>(null);
   useFrame(() => {
-    if (mat.current) mat.current.uniforms.uTime!.value = songContext.getState().positionMs / 1000;
+    const s = songContext.getState().positionMs / 1000;
+    if (mat.current) mat.current.uniforms.uTime!.value = s;
+    if (drift && points.current) points.current.rotation.y = s * drift;
   });
   const starUniforms = useMemo(() => ({ uTime: { value: 0 }, uSize: { value: size } }), [size]);
   const shaderArgs2 = useShaderArgs({
@@ -125,7 +130,7 @@ export function Stars({ count, size = 0.18 }: { count: number; size?: number }) 
             `,
   });
   return (
-    <points geometry={geometry} frustumCulled={false}>
+    <points ref={points} geometry={geometry} frustumCulled={false}>
       <shaderMaterial ref={mat} transparent depthWrite={false} fog={false} blending={AdditiveBlending} args={shaderArgs2} />
     </points>
   );

@@ -3,6 +3,8 @@ import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
 import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
 import { climaxAt } from "./climax";
 import { crowdProfile } from "./crowd";
+import { showArcAt, type ArcStep } from "./show-arc";
+import { signatureAt, trussOffsetAt, type SignatureState } from "./signature";
 import { buildAt } from "./staging";
 
 export type LightScene =
@@ -56,6 +58,12 @@ export type LightFrame = {
    * −1 = aus.
    */
   signal: { base: string; accent: string; brightness: number; pulse: number; chase: number };
+  /** Spannungsbogen des Songs (lib/stage/show-arc.ts): Schritt und Größe des Moments */
+  arc: { step: ArcStep; level: number };
+  /** Signature-Moment der Bühne (lib/stage/signature.ts) oder null */
+  signature: SignatureState | null;
+  /** Höhe der ganzen Lampen-Traverse (m, 0 = oben; Lagerhalle: senkt sich und fährt hoch) */
+  rig: number;
 };
 
 export type LightInput = {
@@ -138,6 +146,14 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
   const energy = input.micActive ? input.energy : ((phrase?.energy ?? 1) + 0.5) / 4;
   if (scene === "refrain" && energy < 0.3) scene = "strophe";
   const prof = PROFILE[scene];
+  // Spannungsbogen: wie groß der Moment ist (erster Refrain klar, Finale am größten, Bridge fast dunkel, Outro klingt ab).
+  // Einschläge, Aufbau und Applaus behalten ihre volle Wirkung.
+  const arc = showArcAt(c, t);
+  const sized = scene !== "drop" && scene !== "aufbau" && scene !== "applaus";
+  const size = sized ? arc.level : 1;
+  // im ersten Refrain noch nicht alle Lampen – das ganze Rig gehört dem Finale
+  const share = scene === "refrain" && arc.step === "refrain" && arc.chorus === 0 ? Math.min(prof.share, 0.75) : prof.share;
+  const sig = signatureAt(c.staging?.signatures, t, c.barMs);
 
   const beats = (t - (input.anchorMs ?? 0)) / c.beatMs;
   const beatPhase = ((beats % 1) + 1) % 1;
@@ -154,7 +170,7 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
   const sub = build < 0.5 ? 2 : build < 0.8 ? 4 : 8;
   const flick = build > 0 ? Math.pow(1 - ((((beats * sub) % 1) + 1) % 1), 2) : 0;
   const rig = RIG[scene];
-  const active = Math.max(1, Math.round(heads * prof.share));
+  const active = Math.max(1, Math.round(heads * share));
   const out: HeadState[] = Array.from({ length: heads }, (_, i) => {
     const center = i - (heads - 1) / 2;
     // aktive Köpfe von der Mitte nach außen
@@ -173,7 +189,9 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
             ? barColor
             : alt;
     const intensity =
-      (on ? Math.min(1, prof.base * (0.75 + 0.25 * pulse) * (0.7 + energy * 0.5)) * (input.headLevel ?? 1) : 0) * (1 - blackout);
+      (on ? Math.min(1, prof.base * (0.75 + 0.25 * pulse) * (0.7 + energy * 0.5)) * (input.headLevel ?? 1) : 0) *
+      (1 - blackout) *
+      size;
     // kinetische Hängung: Welle über die Reihe; im Aufbau ziehen sie gemeinsam hoch
     const wave = Math.sin((beats / 8) * Math.PI * 2 + center * 0.8) * rig.wave;
     const y = scene === "aufbau" ? -1.05 * (1 - build) + 0.12 * build : rig.y + wave;
@@ -217,10 +235,12 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
     blinders,
     lasers: {
       on: prof.lasers && energy > 0.45 && input.lasers !== false && blackout === 0,
-      spread: (scene === "drop" ? 1.1 : 0.55 + 0.25 * Math.sin(beats / 8)) + (hat ?? 0) * 0.15,
+      // Finale: der Fächer geht weiter auf als in den Refrains davor
+      spread:
+        (scene === "drop" ? 1.1 : 0.55 + 0.25 * Math.sin(beats / 8)) * (arc.step === "finale" ? 1.15 : 1) + (hat ?? 0) * 0.15,
       rotation: Math.sin(beats / 16) * 0.4,
       color: alt,
-      intensity: hat === null ? laserBase : laserBase * (0.35 + 0.65 * hat),
+      intensity: (hat === null ? laserBase : laserBase * (0.35 + 0.65 * hat)) * size,
     },
     strobe,
     wall: {
@@ -229,13 +249,17 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
       level:
         scene === "aufbau"
           ? (0.25 + 0.75 * build) * (0.4 + 0.6 * flick)
-          : Math.min(1, energy * 0.8 + pulse * 0.3) * (1 - 0.9 * blackout),
+          : Math.min(1, energy * 0.8 + pulse * 0.3) * (1 - 0.9 * blackout) * size,
       mode: prof.wall,
     },
-    fog: scene === "aufbau" ? 0.6 + 0.4 * build : prof.fog,
+    // Lagerhalle: während die Traverse hochfährt, schneiden die Kegel durch dichten Nebel
+    fog: sig?.kind === "traverse" && sig.rise < 1 ? 1 : scene === "aufbau" ? 0.6 + 0.4 * build : prof.fog,
     blackout,
     countdown: climax?.countdown ?? null,
     signal: roomSignal(),
+    arc: { step: arc.step, level: arc.level },
+    signature: sig,
+    rig: trussOffsetAt(c.staging?.signatures, t, c.barMs),
   };
 
   /**
@@ -263,7 +287,7 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
       base: pal.dominant,
       accent: barColor,
       // Blackout: Lampen fast aus; Einschlag: volle Helligkeit
-      brightness: climax?.phase === "hit" ? 1 : prof.base * (0.6 + energy * 0.4) * (1 - 0.95 * blackout),
+      brightness: climax?.phase === "hit" ? 1 : prof.base * (0.6 + energy * 0.4) * (1 - 0.95 * blackout) * size,
       pulse: blackout ? 0 : scene === "intro" || scene === "outro" ? pulse * 0.2 : pulse,
       // Lauflicht über die Lampen beim großen Einsatz: einmal pro Schlag von links nach rechts
       chase: climax?.phase === "hit" && climax.big ? flashPhase : -1,

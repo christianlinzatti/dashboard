@@ -205,7 +205,10 @@ export function MovingHeads({
   const yoke = useMemo(() => new Object3D(), []);
   const m = useMemo(() => new Matrix4(), []);
   const c = useMemo(() => new Color(), []);
+  const rig = useRef<Group>(null);
   useFrame(() => {
+    // ganze Traverse samt Lampen hoch bzw. runter (Lagerhalle)
+    if (rig.current) rig.current.position.y = TRUSS_Y - 0.2 + (lightsRef.current?.rig ?? 0);
     const heads = lightsRef.current?.heads;
     const hm = housings.current;
     const lm = lenses.current;
@@ -241,7 +244,7 @@ export function MovingHeads({
     lm.computeBoundingSphere();
   });
   return (
-    <group position={[0, TRUSS_Y - 0.2, TRUSS_Z + 0.25]}>
+    <group ref={rig} position={[0, TRUSS_Y - 0.2, TRUSS_Z + 0.25]}>
       <Instances matrices={bases} meshRef={baseMesh}>
         <boxGeometry args={[0.32, 0.18, 0.32]} />
         <meshStandardMaterial color="#15151b" metalness={0.7} roughness={0.4} />

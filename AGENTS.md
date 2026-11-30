@@ -7,3 +7,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Arbeitsweise für Agenten in diesem Repo
+
+- **Pull Request immer anlegen:** Wenn eine Änderung fertig, getestet und auf den Arbeits-Branch gepusht ist, lege
+  ohne Rückfrage einen Pull Request gegen `main` an (Beschreibung auf Deutsch: was sich ändert, wie getestet).
+- **Referenz-Screenshots per Workflow:** Ändert sich das Bild der Bühne oder der Oberfläche, starte selbst den Workflow
+  „Screenshots aktualisieren“ (`.github/workflows/update-screenshots.yml`, `workflow_dispatch` auf dem Arbeits-Branch,
+  z. B. `gh api -X POST repos/{owner}/{repo}/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>`).
+  Die Screenshots nicht lokal erzeugen – sie entstehen im CI-Container. Danach prüfen, dass der folgende
+  E2E-Lauf grün ist, und den Bot-Commit vor weiteren Änderungen in den lokalen Branch holen.

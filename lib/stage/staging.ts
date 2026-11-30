@@ -3,6 +3,8 @@ import type { Choreography } from "@/lib/dance/plan";
 import type { EveningPhase } from "@/lib/show/evening";
 import { SLOWMO_BARS } from "./climax";
 import { OUTDOOR_SKIES, type DayPhase } from "./daylight";
+import { blocksOf } from "./show-arc";
+import { planSignatures, type Signature } from "./signature";
 import type { Theme, ThemeId } from "./themes";
 
 /**
@@ -24,6 +26,32 @@ export const RUNWAY_HALF_W = 0.7;
 /** Wegpunkt auf der Bühne: erst zur Mitte, dann geradeaus auf den Steg */
 const RUNWAY_ENTRY: Vec2 = [0, 3.4];
 
+/**
+ * Mischpult-Turm (FOH) hinter der Menge (components/stage/Hinterland.tsx, nur auf Bühnen mit Laufsteg): Mitte, halbe
+ * Breite und Tiefe des Dachs und Höhe der Dachoberkante. Kamerafahrten führen darüber hinweg, nie hindurch.
+ */
+export const FOH = { x: 0, z: 14.2, halfX: 1.65, halfZ: 1.35, roofY: 3.45, top: 3.51 } as const;
+/** so hoch über dem Dach bleibt die Kamera … */
+const FOH_CLEARANCE = 0.9;
+/** … und so weit um den Turm herum wird sie weich angehoben */
+const FOH_MARGIN = 1.5;
+
+/**
+ * Kameraposition, die nicht durch den Mischpult-Turm fährt: in seiner Nähe (weicher Rand) wird sie bis über das Dach
+ * angehoben. Stetig – keine Sprünge in Fahrten –, weit weg unverändert.
+ */
+export function clearOfFoh(pos: readonly [number, number, number]): [number, number, number] {
+  const [x, y, z] = pos;
+  const dx = Math.max(0, Math.abs(x - FOH.x) - FOH.halfX);
+  const dz = Math.max(0, Math.abs(z - FOH.z) - FOH.halfZ);
+  const d = Math.hypot(dx, dz);
+  const floor = FOH.top + FOH_CLEARANCE;
+  if (d >= FOH_MARGIN || y >= floor) return [x, y, z];
+  const u = 1 - d / FOH_MARGIN;
+  const k = u * u * (3 - 2 * u);
+  return [x, y + (floor - y) * k, z];
+}
+
 /** Bühnen mit Laufsteg (große Hallen und Open Airs) */
 export const RUNWAY_THEMES: readonly ThemeId[] = ["club", "festival", "stadion", "lagerhalle"];
 
@@ -42,13 +70,25 @@ export type BuildUp = { startMs: number; endMs: number };
 export type DroneShow = { startMs: number; endMs: number };
 
 export type Staging = {
+  /** Laufsteg im Finale (Kameraflug, Mitsingen draußen) */
   runway: RunwayPlan | null;
+  /** Laufsteg im Instrumental: der Lead geht hinaus, während die Band spielt (ohne Band-Solo) */
+  instrumentalRunway?: RunwayPlan | null;
   lift: Lift | null;
   builds: BuildUp[];
   drones: DroneShow | null;
+  /** Signature-Momente der Bühne (lib/stage/signature.ts) */
+  signatures?: Signature[];
 };
 
-export const NO_STAGING: Staging = { runway: null, lift: null, builds: [], drones: null };
+export const NO_STAGING: Staging = {
+  runway: null,
+  instrumentalRunway: null,
+  lift: null,
+  builds: [],
+  drones: null,
+  signatures: [],
+};
 
 /** Ende des Abschnitts, der bei `atMs` beginnt (gleiche Abschnittsart) */
 function sectionEnd(c: Choreography, atMs: number): number {
@@ -76,6 +116,36 @@ export function planRunway(c: Choreography, themeId: ThemeId): RunwayPlan | null
   // draußen mindestens so lange wie der Kameraflug, sonst lohnt der Weg nicht
   if (backStartMs - outEndMs < SLOWMO_BARS * c.barMs) return null;
   return { outStartMs, outEndMs, backStartMs, backEndMs };
+}
+
+/**
+ * Laufsteg im Instrumental: im ersten energiegeladenen Instrumentalteil ohne Band-Solo (das gehört dem Bandpodest)
+ * geht der Lead hinaus und kehrt zwei Takte vor dessen Ende zurück. Nicht im Finale (das hat seinen eigenen Gang).
+ */
+export function planInstrumentalRunway(c: Choreography, themeId: ThemeId): RunwayPlan | null {
+  if (!RUNWAY_THEMES.includes(themeId)) return null;
+  const finale = c.climaxes.find((k) => k.finale);
+  const walk = RUNWAY_WALK_BARS * c.barMs;
+  const b = blocksOf(c).find(
+    (x) =>
+      x.section === "instrumental" &&
+      x.energy >= 2 &&
+      !x.solo &&
+      !(finale && finale.atMs >= x.startMs && finale.atMs < x.endMs) &&
+      x.startMs >= 4 * c.barMs,
+  );
+  if (!b) return null;
+  const backEndMs = Math.min(b.endMs, exitStart(c));
+  const outEndMs = b.startMs + walk;
+  const backStartMs = backEndMs - walk;
+  if (backStartMs - outEndMs < 2 * c.barMs) return null;
+  return { outStartMs: b.startMs, outEndMs, backStartMs, backEndMs };
+}
+
+/** Laufsteg-Gang, der zur Songzeit t läuft (Finale oder Instrumental) */
+export function runwayPlanAt(st: Pick<Staging, "runway" | "instrumentalRunway"> | undefined, t: number): RunwayPlan | null {
+  for (const r of [st?.runway, st?.instrumentalRunway]) if (r && t >= r.outStartMs && t < r.backEndMs) return r;
+  return null;
 }
 
 export type RunwayState = {
@@ -201,6 +271,8 @@ export function heartPoint(i: number, n: number): Vec2 {
  * Zugabe, die Drohnen-Show zur Zugabe (Abschluss des Abends). Hubpodest: Auftakt und Zugabe; Spannungsaufbau immer.
  */
 export const runwayFor = (phase: EveningPhase | null | undefined) => phase === "hoehepunkt" || phase === "zugabe";
+/** Der kurze Gang im Instrumental gehört zum normalen Lauf – nicht zum Durchatmen */
+export const instrumentalRunwayFor = (phase: EveningPhase | null | undefined) => phase !== "durchatmen";
 export const dronesFor = (phase: EveningPhase | null | undefined) => phase === "zugabe";
 
 /** Alles zusammen für einen Song auf einer Bühne */
@@ -210,12 +282,29 @@ export function planStaging(
   phase: EveningPhase | null | undefined,
   daylight: DayPhase | undefined,
 ): Staging {
+  const builds = planBuilds(c);
   return {
     runway: runwayFor(phase) ? planRunway(c, theme.id) : null,
+    instrumentalRunway: instrumentalRunwayFor(phase) ? planInstrumentalRunway(c, theme.id) : null,
     lift: liftFor(phase),
-    builds: planBuilds(c),
+    builds,
     drones: dronesFor(phase) && dronesFit(theme, daylight) ? planDrones(c) : null,
+    signatures: clipShots(planSignatures(c, theme.id), builds),
   };
+}
+
+/**
+ * Die Kamera eines Signature-Moments endet, wo ein Spannungsaufbau beginnt (der hat seine eigene Fahrt auf den
+ * Sänger). Die Traverse gehört selbst zum Aufbau und bleibt.
+ */
+export function clipShots(list: Signature[], builds: readonly BuildUp[]): Signature[] {
+  return list.map((s) => {
+    if (s.kind === "traverse") return s;
+    const b = builds.find((x) => x.startMs < s.shot.endMs && x.endMs > s.shot.startMs);
+    if (!b) return s;
+    const endMs = Math.max(s.shot.startMs, b.startMs);
+    return { ...s, shot: { ...s.shot, endMs } };
+  });
 }
 
 /** Mitte und Größe des Drohnen-Bilds am Himmel (hinter und hoch über der Bühne, über Dach und Traverse) */

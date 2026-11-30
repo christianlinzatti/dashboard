@@ -9,7 +9,7 @@ import type { QualityPreset } from "@/lib/stage/quality";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
 import { Curtain, NeonGrid, Planet, RetroSun, SkyDome, Stars, useFloorTexture } from "./Scenery";
-import { Beach, Cathedral, Stadium, StadiumRoof, Warehouse } from "./venues";
+import { Beach, Cathedral, Portal, Stadium, StadiumRoof, Warehouse } from "./venues";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { chorusKeyword, forcedWallPattern, keywordAmount, wallPattern, wallPatterns } from "@/lib/stage/wall";
 
@@ -94,7 +94,7 @@ export function StageSet({
         </>
       )}
       {theme.wall === "meer" && <Beach accent={theme.colors.accent} lightsRef={lightsRef} daylight={daylight} />}
-      {theme.wall === "beton" && <Warehouse accent={theme.colors.accent} lightsRef={lightsRef} />}
+      {theme.wall === "beton" && <Warehouse accent={theme.colors.accent} lightsRef={lightsRef} beatMs={beatMs} />}
       {theme.wall === "kirche" && <Cathedral accent={theme.colors.accent} lightsRef={lightsRef} />}
       {theme.wall === "led" && (
         <WallFrame scale={wallScale(theme)}>
@@ -104,6 +104,7 @@ export function StageSet({
       {theme.wall === "sonne" && <RetroSun top="#ffd84a" bottom={theme.colors.accent} edge={theme.colors.dominant} />}
       {theme.wall === "vorhang" && <Curtain color={theme.colors.dominant} z={TRUSS_Z - 0.6} />}
       {theme.wall === "planet" && <Planet color={accent} ring={theme.colors.accent} />}
+      {theme.wall === "planet" && <Portal accent={accent} colors={theme.colors} lightsRef={lightsRef} />}
     </group>
   );
 }
@@ -153,7 +154,7 @@ function Sky({ theme, accent, daylight }: { theme: Theme; accent: string; daylig
       return (
         <>
           <SkyDome top="#010208" horizon="#140f38" nebula={0.35} nebulaColor={accent} />
-          <Stars count={600} />
+          <Stars count={600} drift={0.006} />
         </>
       );
     default:

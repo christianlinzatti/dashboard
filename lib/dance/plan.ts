@@ -45,7 +45,15 @@ export type CameraPreset =
   /** Drohnen-Show: flach über der Bühne in den Nachthimmel */
   | "himmel"
   /** Spannungsaufbau vor dem Einsatz: langsame Fahrt auf den Sänger zu */
-  | "aufbau";
+  | "aufbau"
+  /** Refrain-Einsatz: von der Bühnenkante über die Menge – man sieht das Publikum reagieren */
+  | "publikum"
+  /** Stadion-Lichtwelle: von hinten über die Band in die Ränge */
+  | "tribuene"
+  /** von unten nach oben: Traverse, Portal, Lichtstrahlen aus der Rosette */
+  | "aufblick"
+  /** weit über die Bühne hinaus (Strand: das Meer dahinter) */
+  | "panorama";
 
 /** Choreografie-Moment: synchron, Kanon (gleicher Tanz als Welle), Solo (Lead im Spot), frei */
 export type Moment = ShowMoment;

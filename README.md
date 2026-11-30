@@ -10,6 +10,21 @@ Gilt pro Spotify-Konto auf allen Geräten und für Alexa; der Ort wird über Ope
 `HOME_LOCATION`/`CONCERT_RADIUS_KM` (Standard Wien, 200 km). Neue Konzertquelle: **Eventim Deutschland**. Alexa kennt
 Song-Hintergründe: „Erzähl mir was über den Song“, „Was ist das für ein Sample?“.
 
+**Neu: Show-Dramaturgie** – Jeder Song läuft als kleine Show mit Spannungsbogen (`lib/stage/show-arc.ts`): Im Intro
+ist die Bühne noch dunkel, Strophen bleiben ruhig, der Vor-Refrain baut auf, der erste Refrain ist klar, aber noch nicht
+der größte Moment (noch nicht alle Lampen), die Bridge wird zum Kontrast (fast Blackout, ruhige Nahaufnahme), der letzte
+Refrain ist der Höhepunkt, und im Outro klingt das Licht sichtbar ab. Jede große Bühne hat einen eigenen
+**Signature-Moment**, ein- bis zweimal pro Song (`lib/stage/signature.ts`): im Stadion eine Lichtwelle durch die Ränge,
+auf die die Handys antworten; in der Lagerhalle senkt sich die Traverse, fährt im Aufbau durch den Nebel hoch, und beim
+Einsatz zündet eine LED-Wand auf dem Beton; am Strand frischt im Finale der Wind auf (Meer und Lichterkette), und die
+Sonne sinkt im Lauf des Songs; in der Kathedrale wandert Buntglaslicht über Boden und Wand, im letzten Refrain öffnen
+sich Lichtstrahlen aus der Rosette; im Weltraum driften die Sterne, und beim Drop öffnet sich ein Portal, die Tänzer
+schweben kurz. **Bühnenbereiche** (`lib/stage/zones.ts`): Rückwand zum Auftritt, Bandpodest im Solo, Laufsteg im
+Instrumental ohne Solo, Publikum beim Mitsingen; im Finale kommen Gitarre und Bass nach vorn. Die **Kamera** bereitet
+die Momente vor: vor einem Refrain die Totale, beim Einsatz der Sänger im Spot, dann ein Schnitt aufs Publikum; während
+eines Signature-Moments zeigt eine eigene, ruhige Einstellung den Effekt (Tribüne, Aufblick, Panorama). Zum Testen
+z. B. `/?demo=neonlicht&buehne=lagerhalle&t=120500`.
+
 **Neu: Bühne** – Das Band-Logo (TheAudioDB) leuchtet in Intro, Outro und Instrumentalteilen über der LED-Wand;
 Avatare von Künstlern, denen du folgst, winken zum Songstart. Die LED-Wand spielt in lauten Teilen ein Muster passend
 zum Genre (Tunnel, Plasma, Wellen, Equalizer; `?wand=` legt es fest), im Refrain blinkt das Schlagwort des Refrains im
