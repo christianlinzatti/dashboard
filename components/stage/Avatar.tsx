@@ -23,6 +23,7 @@ import { avatarById } from "@/lib/avatars/catalog";
 import { isMissing, safeLoader } from "@/lib/avatars/safe-gltf";
 import { mergeClips } from "@/lib/avatars/merge-clips";
 import { applyVertexPbrTo } from "@/lib/avatars/vertex-pbr";
+import { mergeSkinnedParts } from "@/lib/avatars/merge-parts";
 import { materialRole, outfitById } from "@/lib/avatars/outfits";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { fallbackFor } from "@/lib/dance/mixamo";
@@ -241,6 +242,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map(recolor) : recolor(mesh.material);
       });
     }
+    // Teile (Anzug, Rüstung, Leuchtstreifen, Haut …) zu einem Teil zusammenlegen – Farben stehen jetzt fest und wandern
+    // in die Eckpunkte: ein Zeichenaufruf statt vier bis fünf (lib/avatars/merge-parts.ts)
+    const merged = mergeSkinnedParts(model);
     model.updateMatrixWorld(true); // Bone-Matrizen aktualisieren, sonst ist die Skinned-Bounding-Box falsch
     const box = new Box3().setFromObject(model, true);
     const size = box.getSize(new Vector3());
@@ -287,6 +291,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
     // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
     const rest = captureRest(model);
     const body = { scale, minY: box.min.y };
+    extras.geometries.push(...merged.geometries);
+    extras.materials.push(...merged.materials);
     return { root: model, mixer: new AnimationMixer(model), leds, dyed, spine, smile, mouth, extras, arms, neck, rest, body };
   }, [scene, member.outfit, member.trim, look, sings, song.album.palette.accent]);
   useEffect(

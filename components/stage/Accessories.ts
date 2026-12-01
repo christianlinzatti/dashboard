@@ -13,6 +13,7 @@ import {
   type SkinnedMesh,
 } from "three";
 import type { Look } from "@/lib/avatars/looks";
+import { mergeRigidChildren } from "@/lib/avatars/merge-parts";
 
 /**
  * Zubehör für die Avatare: Hüte, Kopfhörer, Sonnenbrille, Mikrofon. Die Teile werden in der Grundhaltung an der
@@ -74,6 +75,17 @@ function material(color: string, built: Built, opts: { metalness?: number; rough
   });
   built.materials.push(m);
   return m;
+}
+
+/**
+ * Teile einer Zubehör-Gruppe zu einem Teil zusammenlegen (ein Zeichenaufruf statt bis zu sechs); die Originale
+ * werden sofort freigegeben, das neue Teil kommt in die Aufräumliste.
+ */
+function mergeInto(acc: Group, built: Built) {
+  const merged = mergeRigidChildren(acc);
+  if (!merged) return;
+  built.geometries.push(merged.geometry);
+  built.materials.push(merged.material as Material);
 }
 
 /** Hut, Kopfhörer, Brille nach dem Look; gibt Geometrien/Materialien zum Aufräumen zurück. */
@@ -159,6 +171,7 @@ export function dressUp(model: Object3D, look: Look, opts: { color: string; acce
   if (!acc.children.length) return built;
   // in Weltkoordinaten der Grundhaltung platzieren, dann an den Kopf hängen (attach behält die Weltlage)
   acc.position.set(center.x, 0, center.z);
+  mergeInto(acc, built);
   head.attach(acc);
   return built;
 }
@@ -184,6 +197,7 @@ export function addMicrophone(model: Object3D, built: Built = { geometries: [], 
   const grille = material("#b9bcc6", built, { metalness: 0.7, roughness: 0.35, emissive: "#22232a" });
   mic.add(part(new CylinderGeometry(0.02, 0.014, 0.2, 12), body, built, [0, 0.0, 0]));
   mic.add(part(new SphereGeometry(0.04, 14, 10), grille, built, [0, 0.125, 0]));
+  mergeInto(mic, built);
   mic.position.copy(fist);
   mic.quaternion.copy(new Quaternion().setFromUnitVectors(UP, axis));
   hand.attach(mic);

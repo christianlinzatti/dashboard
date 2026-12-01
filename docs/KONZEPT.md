@@ -214,6 +214,12 @@ Stroboskop nur bei Drops und abschaltbar.
 **Vogelperspektive**, **Zoom** (Fahrt von der Totale heran); Wechsel weich über 1,5 Takte. Die **Drehbühne** dreht
 Podest und Formation in Refrain/Instrumental/Bridge zufällig (pro Song fest) einmal um 360° – nie zusammen mit
 Kreisfahrt oder Nahaufnahme; Leuchtmarken am Podestrand zeigen die Drehung.
+✅ **Figuren in einem Teil** (`lib/avatars/merge-parts.ts`): Beim Laden werden die Teile einer Figur (Anzug,
+Rüstung, Leuchtstreifen, Haut – getrennt, damit das Outfit je Künstler umgefärbt werden kann) nach dem Umfärben zu
+einem Teil zusammengelegt (Werte je Eckpunkt) und das Zubehör (Hut, Kopfhörer, Brille, Mikrofon) je Knochen ebenso:
+pro Figur 1–3 statt 7–10 Zeichenaufrufe, −28 bis −39 % je Bild (niedrig), −20 bis −24 % (mittel). Bild unverändert.
+Gemessen wurde vorher, wohin die Aufrufe gehen: Wiederholtes ist bereits instanziert, die Live-Bildschirme schneiden
+Unsichtbares schon selbst weg – die Figuren waren der größte Posten.
 ✅ **Publikum** (`lib/stage/crowd.ts`, `components/stage/crowd/`): Silhouetten vor der Bühne in einem Draw-Call
 (Bewegung im Vertex-Shader, zustandslos aus der Songzeit), dicht an der Bühnenkante, bis 520 Personen je nach
 Qualitätsstufe und Bühne. Die Publikums-Regie folgt dem Song: ruhige Teile → Handylichter-Meer und Wiegen,
