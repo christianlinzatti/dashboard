@@ -21,13 +21,30 @@ export const MOTION = /* glsl */ `
     float ph = fract(uBeats / 8.0 - across);
     return uWave * smoothstep(0.0, 0.05, ph) * smoothstep(0.17, 0.06, ph);
   }
-  float handsUp(vec4 r) { return step(r.x, uHands); }
+  /**
+   * Wie sehr diese Person mitgeht (prep() setzt es): vorne voll, nach hinten bis 45 %, an den Rändern bis 60 % – und
+   * jedes Grüppchen (Zellen von 2,2 m) hat seine eigene Laune (×0,75…1,25). So entstehen Cluster statt eines Musters.
+   */
+  float gZeal = 1.0;
+  /** Verzögerung dieser Person gegenüber dem Schlag (Schläge): je Grüppchen bis ¼, dazu ein wenig je Person */
+  float gLag = 0.0;
+  float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
+  void prep(vec3 spot, vec4 r) {
+    gOla = ola(spot);
+    vec2 cell = floor(spot.xy / 2.2);
+    float depth = mix(1.0, 0.45, smoothstep(5.5, 12.5, length(spot.xy)));
+    float edge = mix(1.0, 0.6, smoothstep(1.1, 2.0, abs(atan(spot.x, spot.y))));
+    gZeal = depth * edge * (0.75 + 0.5 * hc(cell));
+    gLag = 0.25 * hc(cell + 17.0) + 0.06 * r.z;
+  }
+  /** vorne gehen mehr Hände hoch als hinten */
+  float handsUp(vec4 r) { return step(r.x, uHands * clamp(gZeal * 1.1, 0.35, 1.15)); }
   float hasPhone(vec4 r) { return step(r.y, uPhones); }
   /** Klatscher sind andere Leute als die mit erhobenen Händen (vom anderen Ende der Zufallswerte) */
   float clapper(vec4 r) { return step(1.0 - uClap, r.x) * (1.0 - handsUp(r)); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
-    float pump = 2.6 + 0.32 * sin(uBeats * 2.0 * PI + r.z * 1.7);
+    float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
     float up = handsUp(r) * pump;
     up = mix(up, 2.45, clapper(r));
     if (side > 0.0) up = mix(up, 2.78 + 0.06 * sin(uTime * 1.3 + r.z * 6.0), hasPhone(r));
@@ -53,8 +70,17 @@ export const MOTION = /* glsl */ `
   float pit(vec3 spot) {
     return uMosh * smoothstep(9.5, 6.5, length(spot.xy)) * smoothstep(3.6, 1.8, abs(spot.x));
   }
+  /** Springen: versetzt je Grüppchen; wer nicht springt (vor allem hinten), wippt in den Knien */
   float hop(vec4 r) {
-    return uJump * step(r.w, 0.25 + 0.75 * uJump) * abs(sin(PI * (uBeats + r.z * 0.12))) * 0.2;
+    float beat = abs(sin(PI * (uBeats - gLag)));
+    float jumps = step(r.w, (0.25 + 0.75 * uJump) * min(gZeal, 1.0));
+    float bob = 0.035 * beat * max(uJump, uHands * 0.5) * (1.0 - jumps);
+    return uJump * jumps * beat * 0.2 * min(gZeal, 1.1) + bob;
+  }
+  /** Nicken im Takt (Rad, nach vorn): vorne kräftiger, alle etwas versetzt */
+  float nod(vec4 r) {
+    float e = clamp(uHands * 0.6 + uJump + uClap * 0.5, 0.0, 1.0) * (1.0 - gOla);
+    return 0.16 * e * gZeal * pow(abs(sin(PI * (uBeats - gLag - r.w * 0.08))), 3.0);
   }
   float swayX(vec4 r, vec3 spot, float y) {
     // Mitsingen: alle schwenken gemeinsam im Takt (ein Schwung über zwei Schläge), weiter ausholend

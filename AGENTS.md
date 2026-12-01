@@ -21,10 +21,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Die Screenshots nicht lokal erzeugen – sie entstehen im CI-Container. Danach prüfen, dass der folgende
   E2E-Lauf grün ist, und den Bot-Commit vor weiteren Änderungen in den lokalen Branch holen. Der Bot startet danach
   alle Workflows mit Pflicht-Checks selbst (`scripts/ci/dispatch-checks.mjs`) – ein neuer Pflicht-Workflow braucht
-  `workflow_dispatch` und einen Eintrag dort. Trotzdem bleibt ein PR mit dem Bot-Commit als letztem Stand „blocked“: Das
-  Regelwerk „main“ verlangt bei Commits ohne zugeordnete Person (`github-actions[bot]`) eine Freigabe
-  („Require extra approval for unattributed changes“). Entweder gibt der Nutzer den PR frei, oder der nächste echte
-  Commit des Agenten folgt auf den Bot-Commit – nie einen leeren Commit nur dafür pushen.
+  `workflow_dispatch` und einen Eintrag dort. Im Regelwerk „main“ ist „Require extra approval for unattributed
+  changes“ aus (vom Nutzer so eingestellt). Trotzdem kann ein PR mit dem Bot-Commit als letztem Stand „blocked“ bleiben:
+  GitHub legt für diesen Commit die normalen PR-Läufe (CI, CodeQL, E2E, Sicherheit) im Zustand `action_required` an
+  (Freigabe nötig, weil `github-actions[bot]` der Autor ist) – prüfen mit
+  `gh api "repos/{owner}/{repo}/actions/runs?head_sha=<sha>" --jq '.workflow_runs[]|.event+" "+.conclusion'`.
+  Abhilfe: der Nutzer gibt die Läufe im PR frei, oder ein echter Folge-Commit des Agenten (kein leerer) setzt sich drauf.
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
 - **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,

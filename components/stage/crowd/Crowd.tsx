@@ -283,8 +283,15 @@ export function Crowd({
                   } else if (aPart > 0.5 && position.y < 1.12) {
                     vAlbedo = skin; // Unterarme und Hände
                   }
-                  gOla = ola(aSpot);
+                  prep(aSpot, aRand);
                   if (aPart > 0.5) p = armXform(p, aPart < 1.5 ? -1.0 : 1.0, aRand);
+                  else if (position.y > 1.45) {
+                    // Kopf nickt um den Hals nach vorn (Gesicht zeigt +z)
+                    float a = nod(aRand);
+                    vec2 q = p.yz - vec2(1.45, 0.0);
+                    p.yz = vec2(1.45, 0.0) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
+                    nrm.yz = vec2(nrm.y * cos(a) - nrm.z * sin(a), nrm.y * sin(a) + nrm.z * cos(a));
+                  }
                   vW = toWorld(p, aSpot, aRand);
                   // gleiche Blickrichtung wie die Position (toWorld setzt sie; im Circle-Pit in Laufrichtung)
                   vec2 f = gFace;
@@ -326,15 +333,22 @@ export function Crowd({
                   float side = aKind < 0.5 ? 1.0 : -1.0;
                   // Handy an der Hand, Armband am Handgelenk
                   float len = aKind < 0.5 ? ARM + 0.06 : ARM * 0.86;
-                  gOla = ola(aSpot);
+                  prep(aSpot, aRand);
                   vec3 p = armXform(vec3(side * SHOULDER.x, SHOULDER.y - len, 0.0), side, aRand);
                   vec3 w = toWorld(p, aSpot, aRand);
                   float level; vec3 col; float size;
                   if (aKind < 0.5) {
                     // Feuerzeug: warm, flackernd, etwas größer; sonst Handy-Display
                     float flicker = 0.7 + 0.3 * sin(uTime * 11.0 + aRand.x * 50.0) * sin(uTime * 7.3 + aRand.z * 30.0);
-                    level = hasPhone(aRand) * mix(0.75 + 0.25 * sin(uTime * 2.0 + aRand.x * 40.0), flicker, uLighter);
+                    // Displays unterschiedlich hell (Winkel zur Kamera, Helligkeit des Handys) – einzelne Lichter statt Meer
+                    float screen = 0.55 + 0.45 * h(aRand.w * 71.3 + aRand.x * 9.1);
+                    level = hasPhone(aRand) * screen * mix(0.75 + 0.25 * sin(uTime * 2.0 + aRand.x * 40.0), flicker, uLighter);
                     col = mix(uPhoneColor, vec3(1.0, 0.62, 0.22), uLighter); size = mix(0.075, 0.095, uLighter);
+                    // Fotoblitz: selten, kurz (1/6 s), nur wer eine Hand oben hat, nur in energiereichen Teilen
+                    float up = max(hasPhone(aRand), handsUp(aRand));
+                    float busy = smoothstep(0.4, 0.8, max(uHands, uJump)) * (1.0 - uLighter);
+                    float flash = up * busy * step(0.9993, h(floor(uTime * 6.0) * 1.13 + aRand.x * 131.0 + aRand.z * 17.0));
+                    if (flash > 0.0) { level = 1.8; col = vec3(1.0); size = 0.17; }
                   } else {
                     float sparkle = step(0.62, h(floor(uBeats * 2.0) * 1.37 + aRand.x * 37.0));
                     float pulse = 0.3 + 0.7 * pow(1.0 - fract(uBeats), 2.0);

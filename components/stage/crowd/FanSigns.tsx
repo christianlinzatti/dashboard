@@ -134,7 +134,7 @@ export function FanSigns({
                 vec2 d = p.xy - c;
                 p.xy = c + vec2(d.x * cos(tilt) - d.y * sin(tilt), d.x * sin(tilt) + d.y * cos(tilt));
                 p.y += bob;
-                gOla = ola(aSpot);
+                prep(aSpot, aRand);
                 vW = toWorld(p, aSpot, aRand);
                 vUv = uv; vPart = aPart; vTile = aTile;
                 gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
