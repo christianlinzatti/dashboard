@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, "claude/**"]
   pull_request:
+  # „Screenshots aktualisieren“ startet ihn nach dem Bot-Commit (der Workflow-Token löst selbst nichts aus)
+  workflow_dispatch:
 
 permissions:
   contents: read

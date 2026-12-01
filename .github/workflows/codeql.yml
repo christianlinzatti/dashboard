@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # „Screenshots aktualisieren“ startet ihn nach dem Bot-Commit (der Workflow-Token löst selbst nichts aus)
+  workflow_dispatch:
   schedule:
     - cron: "23 4 * * 1"
 

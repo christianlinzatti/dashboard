@@ -19,7 +19,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   „Screenshots aktualisieren“ (`.github/workflows/update-screenshots.yml`, `workflow_dispatch` auf dem Arbeits-Branch,
   z. B. `gh api -X POST repos/{owner}/{repo}/actions/workflows/update-screenshots.yml/dispatches -f ref=<branch>`).
   Die Screenshots nicht lokal erzeugen – sie entstehen im CI-Container. Danach prüfen, dass der folgende
-  E2E-Lauf grün ist, und den Bot-Commit vor weiteren Änderungen in den lokalen Branch holen.
+  E2E-Lauf grün ist, und den Bot-Commit vor weiteren Änderungen in den lokalen Branch holen. Der Bot startet danach
+  alle Workflows mit Pflicht-Checks selbst (`scripts/ci/dispatch-checks.mjs`) – ein neuer Pflicht-Workflow braucht
+  `workflow_dispatch` und einen Eintrag dort, sonst bleibt der PR nach jedem Screenshot-Lauf blockiert.
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
 - **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,
