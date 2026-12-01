@@ -7,7 +7,8 @@ import { showArcAt, type ArcStep } from "./show-arc";
 import { signatureAt, trussOffsetAt, type SignatureState } from "./signature";
 import { buildAt } from "./staging";
 import type { DayPhase } from "./daylight";
-import { daytimeTint } from "./time-of-day";
+import { daytimeTint, mixHex } from "./time-of-day";
+import { aimAt, ease, isElectronic, pulseDepth, temperatureTint, type Motion } from "./head-motion";
 
 export type LightScene =
   | "intro"
@@ -83,6 +84,15 @@ export type LightInput = {
   hatMs?: number | null;
 };
 
+/** Anstieg des Lichtpulses (Anteil eines Schlags) – echte Lampen springen nicht in null Zeit auf voll */
+const PULSE_ATTACK = 0.06;
+/** Farbwechsel über diesen Anteil eines Takts überblenden */
+const COLOR_FADE = 0.08;
+
+/** Puls auf dem Schlag mit kurzem Anstieg statt hartem Einschalten, dann Abklingen (Nachleuchten) */
+const pulseAt = (beatPhase: number) =>
+  beatPhase < PULSE_ATTACK ? beatPhase / PULSE_ATTACK : Math.pow(1 - (beatPhase - PULSE_ATTACK) / (1 - PULSE_ATTACK), 2);
+
 /** Hi-Hat-Impuls: kurz und spitz (ein Laserblitz je Schlag) */
 const HAT_DECAY_MS = 70;
 
@@ -125,13 +135,8 @@ const RIG: Record<LightScene, { y: number; wave: number }> = {
   aufbau: { y: -1.05, wave: 0 },
 };
 
-/**
- * LightDirector: Lichtszene zur Songzeit. Abschnitt bestimmt die Szene, Bewegungen laufen
- * im Beat-Raster, Farbwechsel auf Taktanfang, Drops mit Strobe und Lasern.
- * Zustandslos und deterministisch (gleiche Songzeit → gleiches Licht).
- */
-export function lightsAt(song: SongStatic, c: Choreography, heads: number, input: LightInput): LightFrame {
-  const { t } = input;
+/** Szene zur Zeit `t` (Abschnitt, Einsatz, Aufbau, Applaus) – auch für den Moment davor (Überblendung) */
+function sceneAt(c: Choreography, input: LightInput, t: number) {
   const phrase = c.phrases[phraseIndexAt(c, t)];
   // Höhepunkt (geplant): Blackout mit Countdown vor dem Einsatz, danach ein Takt wie ein Drop
   const climax = climaxAt(c.climaxes ?? [], t, c.barMs);
@@ -147,68 +152,154 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
   // Energie aus dem Plan (+ Mikro) kann Strophen anheben / Refrains dämpfen
   const energy = input.micActive ? input.energy : ((phrase?.energy ?? 1) + 0.5) / 4;
   if (scene === "refrain" && energy < 0.3) scene = "strophe";
+  return { phrase, climax, micDrop, inDrop, blackout, applause, build, scene, energy };
+}
+
+/** Szenen, die ein Operator weich überblendet; Einsatz (Drop), Aufbau und Blackout kommen hart – so sind sie gemeint */
+const HARD_IN: ReadonlySet<LightScene> = new Set(["drop", "aufbau"]);
+/** ruhige Szenen: Überblendung über zwei Takte */
+const CALM: ReadonlySet<LightScene> = new Set(["intro", "strophe", "bridge", "outro"]);
+
+/**
+ * Wann die aktuelle Szene begonnen hat (innerhalb der letzten `span` ms) und welche davor lief – oder null. Halbierung der
+ * Zeitspanne: die Szenenwahl ist billig, acht Schritte reichen auf wenige Millisekunden.
+ */
+function sceneChange(c: Choreography, input: LightInput, t: number, scene: LightScene, span: number) {
+  const back = Math.max(0, t - span);
+  const before = sceneAt(c, input, back).scene;
+  if (before === scene || t <= 0) return null;
+  let lo = back;
+  let hi = t;
+  for (let i = 0; i < 8; i++) {
+    const mid = (lo + hi) / 2;
+    if (sceneAt(c, input, mid).scene === scene) hi = mid;
+    else lo = mid;
+  }
+  // `last`: letzter Zeitpunkt, der sicher noch zur alten Szene gehört (für deren Spannungsbogen)
+  return { at: hi, last: lo, from: before };
+}
+
+/** zwei Lampenzustände mischen (w = Anteil von b) */
+function blendHead(a: HeadState, b: HeadState, w: number): HeadState {
+  const l = (x: number, y: number) => x + (y - x) * w;
+  return {
+    pan: l(a.pan, b.pan),
+    tilt: l(a.tilt, b.tilt),
+    y: l(a.y, b.y),
+    intensity: l(a.intensity, b.intensity),
+    color: mixHex(a.color, b.color, w),
+  };
+}
+
+/**
+ * LightDirector: Lichtszene zur Songzeit. Abschnitt bestimmt die Szene, Bewegungen laufen
+ * im Beat-Raster, Farbwechsel auf Taktanfang, Drops mit Strobe und Lasern.
+ * Zustandslos und deterministisch (gleiche Songzeit → gleiches Licht).
+ * Szenenwechsel werden über einen Takt (in ruhige Teile: zwei) überblendet (lib/stage/head-motion.ts: Bewegung wie ein Lichtoperator).
+ */
+export function lightsAt(song: SongStatic, c: Choreography, heads: number, input: LightInput): LightFrame {
+  const { t } = input;
+  const { phrase, climax, micDrop, inDrop, blackout, build, scene, energy } = sceneAt(c, input, t);
   const prof = PROFILE[scene];
   // Spannungsbogen: wie groß der Moment ist (erster Refrain klar, Finale am größten, Bridge fast dunkel, Outro klingt ab).
   // Einschläge, Aufbau und Applaus behalten ihre volle Wirkung.
   const arc = showArcAt(c, t);
   const sized = scene !== "drop" && scene !== "aufbau" && scene !== "applaus";
   const size = sized ? arc.level : 1;
-  // im ersten Refrain noch nicht alle Lampen – das ganze Rig gehört dem Finale
-  const share = scene === "refrain" && arc.step === "refrain" && arc.chorus === 0 ? Math.min(prof.share, 0.75) : prof.share;
   const sig = signatureAt(c.staging?.signatures, t, c.barMs);
 
   const beats = (t - (input.anchorMs ?? 0)) / c.beatMs;
   const beatPhase = ((beats % 1) + 1) % 1;
   const bar = Math.floor(beats / 4);
-  const pulse = Math.pow(1 - beatPhase, 2);
+  const pulse = pulseAt(beatPhase);
 
   const pal = song.album.palette;
   const artistColors = song.artists.map((a) => a.color);
   const colors = [pal.accent, pal.dominant, ...artistColors];
-  const barColor = colors[((bar % colors.length) + colors.length) % colors.length]!;
-  const alt = colors[(((bar + 1) % colors.length) + colors.length) % colors.length]!;
+  const colorOf = (b: number) => colors[((b % colors.length) + colors.length) % colors.length]!;
+  // Farbwechsel auf dem Taktanfang, aber wie echte LED-Mischung in ~ 1/12 Takt herübergeblendet statt umgeschaltet
+  const inBar = beats / 4 - bar;
+  const fade = ease(inBar / COLOR_FADE);
+  const barColor = fade >= 1 ? colorOf(bar) : mixHex(colorOf(bar - 1), colorOf(bar), fade);
+  const alt = fade >= 1 ? colorOf(bar + 1) : mixHex(colorOf(bar), colorOf(bar + 1), fade);
 
   // Aufbau: das Licht flackert immer schneller (Achtel, Sechzehntel, Zweiunddreißigstel) und wird heller
   const sub = build < 0.5 ? 2 : build < 0.8 ? 4 : 8;
   const flick = build > 0 ? Math.pow(1 - ((((beats * sub) % 1) + 1) % 1), 2) : 0;
-  const rig = RIG[scene];
-  const active = Math.max(1, Math.round(heads * share));
-  const out: HeadState[] = Array.from({ length: heads }, (_, i) => {
-    const center = i - (heads - 1) / 2;
-    // aktive Köpfe von der Mitte nach außen
-    const rank = Math.abs(center) * 2;
-    const on = rank < active;
-    const phase = (beats / prof.period) * Math.PI * 2 + (scene === "refrain" || scene === "drop" ? 0 : i * 0.9);
-    const mirror = center < 0 ? -1 : 1;
-    const pan = Math.sin(phase) * prof.amp * mirror + center * 0.12;
-    const tilt = 0.35 + Math.cos(phase * 0.5) * prof.amp * 0.4;
-    const color =
-      scene === "applaus"
-        ? APPLAUSE_WARM
-        : scene === "bridge" || scene === "intro"
-          ? (input.singerColor ?? pal.accent)
-          : i % 2 === 0
-            ? barColor
-            : alt;
-    const intensity =
-      (on ? Math.min(1, prof.base * (0.75 + 0.25 * pulse) * (0.7 + energy * 0.5)) * (input.headLevel ?? 1) : 0) *
-      (1 - blackout) *
-      size;
-    // kinetische Hängung: Welle über die Reihe; im Aufbau ziehen sie gemeinsam hoch
-    const wave = Math.sin((beats / 8) * Math.PI * 2 + center * 0.8) * rig.wave;
-    const y = scene === "aufbau" ? -1.05 * (1 - build) + 0.12 * build : rig.y + wave;
-    if (scene === "aufbau") {
-      // alle Kegel schwenken zur Bühnenmitte und blitzen im immer schnelleren Raster
-      return {
-        pan: pan * (1 - build),
-        tilt: tilt + (0.5 - tilt) * build,
-        color,
-        intensity: Math.min(1, (0.3 + 0.7 * build) * (0.45 + 0.55 * flick)) * (input.headLevel ?? 1),
-        y,
-      };
+  const electronic = isElectronic([...(song.show?.genres ?? []), ...song.music.genres]);
+  /** Lampen für eine Szene zur Zeit t (aktuelle Szene und – beim Überblenden – die vorige) */
+  /**
+   * Lampen für eine Szene: aktuelle Szene zur Zeit t – oder die vorige beim Überblenden, dann mit ihren eigenen Werten
+   * vom Moment des Wechsels (Energie, Spannungsbogen, Schlag): die Lampe startet dort, wo sie war.
+   */
+  const headsFor = (sc: LightScene, arc: ReturnType<typeof showArcAt>, energy: number, beats: number): HeadState[] => {
+    const pulse = pulseAt(((beats % 1) + 1) % 1);
+    const prof = PROFILE[sc];
+    const rig = RIG[sc];
+    const sized = sc !== "drop" && sc !== "aufbau" && sc !== "applaus";
+    const size = sized ? arc.level : 1;
+    // im ersten Refrain noch nicht alle Lampen – das ganze Rig gehört dem Finale
+    const share = sc === "refrain" && arc.step === "refrain" && arc.chorus === 0 ? Math.min(prof.share, 0.75) : prof.share;
+    const active = Math.max(1, Math.round(heads * share));
+    const motion: Motion = sc === "refrain" || sc === "instrumental" || sc === "drop" ? "positionen" : "gleiten";
+    const depth = pulseDepth(motion);
+    return Array.from({ length: heads }, (_, i) => {
+      const center = i - (heads - 1) / 2;
+      // aktive Köpfe von der Mitte nach außen
+      const rank = Math.abs(center) * 2;
+      const on = rank < active;
+      const cNorm = heads > 1 ? center / ((heads - 1) / 2) : 0;
+      const { pan, tilt } = aimAt(motion, beats, cNorm, prof.amp, prof.period, energy);
+      const raw =
+        sc === "applaus"
+          ? APPLAUSE_WARM
+          : sc === "bridge" || sc === "intro"
+            ? (input.singerColor ?? pal.accent)
+            : i % 2 === 0
+              ? barColor
+              : alt;
+      // Danke-Licht bleibt, wie es ist; sonst Farbtemperatur nach Energie (Ballade warm, Elektronik kühl)
+      const color = sc === "applaus" ? raw : temperatureTint(raw, energy, electronic);
+      const intensity =
+        (on ? Math.min(1, prof.base * (1 - depth + depth * pulse) * (0.7 + energy * 0.5)) * (input.headLevel ?? 1) : 0) *
+        (1 - blackout) *
+        size;
+      // kinetische Hängung: Welle über die Reihe; im Aufbau ziehen sie gemeinsam hoch
+      const wave = Math.sin((beats / 8) * Math.PI * 2 + center * 0.8) * rig.wave;
+      const y = sc === "aufbau" ? -1.05 * (1 - build) + 0.12 * build : rig.y + wave;
+      if (sc === "aufbau") {
+        // alle Kegel schwenken zur Bühnenmitte und blitzen im immer schnelleren Raster
+        return {
+          pan: pan * (1 - build),
+          tilt: tilt + (0.5 - tilt) * build,
+          color,
+          intensity: Math.min(1, (0.3 + 0.7 * build) * (0.45 + 0.55 * flick)) * (input.headLevel ?? 1),
+          y,
+        };
+      }
+      return { pan, tilt, color, intensity, y };
+    });
+  };
+  let out = headsFor(scene, arc, energy, beats);
+  // Szenenwechsel: über einen Takt von der vorigen Szene herüberblenden (Lampen fahren, statt zu springen) – außer in
+  // einen Einsatz, Aufbau oder Blackout hinein
+  if (!HARD_IN.has(scene) && blackout === 0) {
+    // in ruhige Teile hinein langsamer (zwei Takte): das Licht wird zusammengefahren, nicht umgeschaltet
+    const span = c.barMs * (CALM.has(scene) ? 2 : 1);
+    const change = sceneChange(c, input, t, scene, span);
+    if (change) {
+      const w = ease((t - change.at) / span);
+      // die vorige Szene mit dem Spannungsbogen von vor dem Wechsel (sonst stimmt ihre Helligkeit nicht)
+      const then = sceneAt(c, input, change.last);
+      const from = headsFor(
+        change.from,
+        showArcAt(c, change.last),
+        then.energy,
+        (change.last - (input.anchorMs ?? 0)) / c.beatMs,
+      );
+      out = out.map((h, i) => blendHead(from[i]!, h, w));
     }
-    return { pan, tilt, color, intensity, y };
-  });
+  }
 
   // Strobe: nur bei Drops, ein Blitz pro Schlag, bei sehr schnellen Songs jeder zweite (Fotosensitivität)
   const fast = 60_000 / c.beatMs > 150;
