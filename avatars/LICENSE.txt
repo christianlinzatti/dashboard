@@ -16,3 +16,14 @@ Third-party figures (2026-11-30): held-max, held-ben, heldin-lea and heldin-mia 
 by Quaternius – https://quaternius.com – both licensed CC0 1.0 Universal (public domain). Converted by
 scripts/import-quaternius.mjs: skeleton retargeted onto the shared rig, head and hair of the base
 characters combined with the Peasant/Ranger outfits, texture colours baked into vertices.
+
+Third-party figures (2026-12-01), converted by scripts/import-fbx-figures.mjs (skeleton retargeted onto the
+shared rig, material colours baked into vertices), all by Quaternius – https://quaternius.com – licensed
+CC0 1.0 Universal (public domain):
+- "Ultimate Modular Men": mann-arbeiter, mann-swat, mann-anzug, mann-astronaut, mann-abenteurer, mann-strand,
+  mann-laessig, mann-laessig2, mann-bauer, mann-koenig, mann-punk
+- "Ultimate Modular Women": frau-abenteurerin, frau-soldatin, frau-gala, frau-business, frau-arbeiterin,
+  frau-edeldame, frau-hexe, frau-laessig, frau-punk, frau-scifi
+- "Ultimate Animated Character Pack": figur-paul, figur-lukas, figur-henri, figur-anton, figur-pia, figur-alex,
+  figur-klara, figur-tina
+- "Animated Robot": roboter-rob

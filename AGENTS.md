@@ -46,6 +46,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   an Figuren prüfen, dass sich in `lib/avatars/catalog.json` nur die gewollten Versionen ändern.
 - **Fremde 3D-Pakete laden:** Google-Drive-Ordner (z. B. Quaternius) liefern aus der Cloud oft „Quota exceeded“; die
   kostenlosen Pakete gibt es auch auf itch.io. Lizenz (CC0) prüfen und in `avatars/LICENSE.txt` eintragen.
+- **FBX-Figuren (Blender-Export):** Der FBXLoader von three rechnet Materialfarben von sRGB nach linear, Blender hat
+  sie aber schon linear geschrieben – ohne Rückrechnung (`convertLinearToSRGB()`) wird alles fast schwarz. Er verschachtelt
+  außerdem je gewichtetem Teil eine Kopie desselben Knochens ineinander; Eltern nur über andere Namen suchen
+  (`scripts/import-fbx-figures.mjs`). Installierte FBX-Konverter (fbx2gltf u. ä.) sind in der Cloud nicht erlaubt.
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 

@@ -31,6 +31,15 @@ in einem Teil. Die Outfits behalten ihre Farben (`fixedOutfit` im Manifest, kein
 `node scripts/import-quaternius.mjs "<Universal Base Characters>" "<Modular Character Outfits>"`, danach
 `npm run avatars` und die Vorschaubilder. Ohne Outfit-Paket bekommen die Figuren eine erzeugte Jacke und Hose.
 
+**Neu: 30 weitere Figuren aus FBX-Paketen** – ebenfalls von Quaternius (CC0): „Ultimate Modular Men“ (Arbeiter, SWAT,
+Anzug, Astronaut, Abenteurer, Strand, zweimal lässig, Bauer, König, Punk), „Ultimate Modular Women“ (Abenteurerin,
+Soldatin, Gala, Business, Arbeiterin, Edeldame, Hexe, lässig, Punk, Sci-Fi), „Ultimate Animated Character Pack“ (vier
+Männer, vier Frauen, die Frauen in der glatten Variante) und der „Animated Robot“. `scripts/import-fbx-figures.mjs`
+liest die FBX-Dateien mit dem FBXLoader von three, erkennt das jeweilige Skelett (Hände und Finger unterscheiden sich je
+Paket, der Roboter hat starre Teile an den Knochen) und überträgt es wie oben auf das gemeinsame Skelett; die
+Materialfarben werden zu Eckpunktfarben (je 0,13–0,3 MB). Neu bauen: `node scripts/import-fbx-figures.mjs <Ordner mit den
+FBX-Dateien>` (optional `--nur=frau-hexe,…`), danach `npm run avatars` und die Vorschaubilder.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
