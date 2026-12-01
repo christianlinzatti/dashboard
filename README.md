@@ -37,8 +37,11 @@ Soldatin, Gala, Business, Arbeiterin, Edeldame, Hexe, lässig, Punk, Sci-Fi), �
 Männer, vier Frauen, die Frauen in der glatten Variante) und der „Animated Robot“. `scripts/import-fbx-figures.mjs`
 liest die FBX-Dateien mit dem FBXLoader von three, erkennt das jeweilige Skelett (Hände und Finger unterscheiden sich je
 Paket, der Roboter hat starre Teile an den Knochen) und überträgt es wie oben auf das gemeinsame Skelett; die
-Materialfarben werden zu Eckpunktfarben (je 0,13–0,3 MB). Neu bauen: `node scripts/import-fbx-figures.mjs <Ordner mit den
-FBX-Dateien>` (optional `--nur=frau-hexe,…`), danach `npm run avatars` und die Vorschaubilder.
+Materialfarben werden zu Eckpunktfarben (je 0,13–0,3 MB). Eingecheckt ist je Figur nur eine kleine Körperdatei
+(`avatars/importiert/<id>.glb`: Gitter, Farben, Gewichte, Gelenkpositionen); die fertige Figur mit allen Tänzen baut
+`scripts/build-imported-figures.mjs` beim Build (`prebuild`) nach `avatars/generated/` – neue Tänze kommen so ohne neuen
+Import an. Neu importieren: `node scripts/import-fbx-figures.mjs <Ordner mit den FBX-Dateien>` (optional
+`--nur=frau-hexe,…`), danach `npm run avatars` und die Vorschaubilder.
 
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und

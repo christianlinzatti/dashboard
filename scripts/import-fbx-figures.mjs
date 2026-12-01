@@ -16,15 +16,18 @@
 //  2. Spender-Skelett (Tänze) übernimmt die Gelenkpositionen (scripts/avatar-donor.mjs).
 //  3. Materialfarben je Eckpunkt in ein gemeinsames Material (keine Texturen: wenig Speicher auf dem Pi).
 //
-// Ergebnis: avatars/<id>.glb plus Eintrag in avatars/manifest.json. Danach `npm run avatars` und Vorschaubilder
-// (scripts/avatars/render-previews.mjs <id> …).
-import { createHash } from "node:crypto";
+// Ergebnis: Körperdatei avatars/importiert/<id>.glb (klein, eingecheckt). Die fertige Figur mit allen Tänzen baut
+// scripts/build-imported-figures.mjs beim Build (`prebuild`) nach avatars/generated/ – hier wird es gleich mit
+// aufgerufen. Danach Vorschaubilder (scripts/avatars/render-previews.mjs <id> …) und `npm run avatars`.
+import { execFileSync } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { Document } from "@gltf-transform/core";
 import { joinPrimitives, prune, weld } from "@gltf-transform/functions";
 import { Matrix3, Matrix4, Object3D, Quaternion, Vector3 } from "three";
-import { DONOR, avatarsDir, io, readDonor, rebindDonor, remapWeights } from "./avatar-donor.mjs";
+import { DONOR, io, readDonor, remapWeights } from "./avatar-donor.mjs";
+import { bodiesDir } from "./build-imported-figures.mjs";
 
 export { DONOR };
 
@@ -417,27 +420,27 @@ export function reposeParts(group, meshes, donorRest) {
   return { parts, jointPos, rig };
 }
 
-async function buildFigure(fig, group) {
+/**
+ * Körperdatei schreiben (avatars/importiert/<id>.glb): ein Teil mit Farben und Gewichten nach unseren Knochennamen
+ * (extras.joints) und den Gelenkpositionen (extras.target). Fertig gebaut wird beim Build
+ * (scripts/build-imported-figures.mjs) – dann mit allen aktuellen Tänzen des Spenders.
+ */
+async function writeBody(fig, group, donor) {
   const meshes = partsOf(group, fig);
-  const donor = await readDonor();
-  const { doc, r, buffer, named, index, restOld } = donor;
+  const { named, index, restOld, joints } = donor;
   const { parts, jointPos, rig } = reposeParts(group, meshes, restOld);
-
-  const target = new Map();
+  const target = {};
   for (const [src, ours] of Object.entries(rig.positions))
-    if (jointPos.has(src) && named.has(ours)) target.set(ours, jointPos.get(src));
-  rebindDonor(donor, target);
+    if (jointPos.has(src) && named.has(ours))
+      target[ours] = jointPos
+        .get(src)
+        .toArray()
+        .map((v) => Math.round(v * 1e5) / 1e5);
 
-  const material = doc
-    .createMaterial("Figur (Werte je Eckpunkt)")
-    .setBaseColorFactor([1, 1, 1, 1])
-    .setRoughnessFactor(0.6)
-    .setMetallicFactor(0)
-    .setExtras({ vertexPBR: true });
-  const meshNode = r.listNodes().find((nd) => nd.getMesh() && nd.getSkin());
-  const old = meshNode.getMesh();
-  const mesh = doc.createMesh(`${fig.title} Body`);
+  const doc = new Document();
+  const buffer = doc.createBuffer();
   const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer);
+  const mesh = doc.createMesh(`${fig.title} Body`);
   let triangles = 0;
   for (const p of parts) {
     const { jArr, wArr } = remapWeights(p.weights, rig.weights, index, `${fig.id}/${p.name}`);
@@ -445,7 +448,6 @@ async function buildFigure(fig, group) {
     mesh.addPrimitive(
       doc
         .createPrimitive()
-        .setMaterial(material)
         .setIndices(acc("SCALAR", p.count > 65535 ? new Uint32Array(p.indices) : new Uint16Array(p.indices)))
         .setAttribute("POSITION", acc("VEC3", p.positions))
         .setAttribute("NORMAL", acc("VEC3", p.normals))
@@ -456,7 +458,7 @@ async function buildFigure(fig, group) {
         .setAttribute("_EM", acc("VEC3", p.em)),
     );
   }
-  // ein Material → ein Teil (ein Zeichenaufruf je Figur)
+  // ein Teil je Figur (ein Zeichenaufruf)
   const prims = mesh.listPrimitives();
   if (prims.length > 1) {
     const joined = joinPrimitives(prims);
@@ -466,14 +468,20 @@ async function buildFigure(fig, group) {
     }
     mesh.addPrimitive(joined);
   }
-  meshNode.setMesh(mesh).setName(`${fig.title} Body`);
-  old.dispose();
-  for (const m of r.listMaterials()) if (m !== material) m.dispose();
-  r.listScenes()[0].listChildren()[0]?.setName(`${fig.title} Rig`);
+  doc.createScene().addChild(doc.createNode(`${fig.title} Body`).setMesh(mesh));
+  doc.getRoot().setExtras({
+    title: fig.title,
+    source: `Quaternius – ${packOf(fig)} (CC0)`,
+    // Kleidung kommt aus dem Paket: die App färbt sie nicht im Künstler-Outfit um
+    fixedOutfit: true,
+    joints: joints.map((j) => j.getName()),
+    target,
+  });
   await doc.transform(weld(), prune());
   const glb = Buffer.from(await io.writeBinary(doc));
-  await writeFile(path.join(avatarsDir, `${fig.id}.glb`), glb);
-  return { glb, triangles, joints: donor.joints.length };
+  await mkdir(bodiesDir, { recursive: true });
+  await writeFile(path.join(bodiesDir, `${fig.id}.glb`), glb);
+  return { glb, triangles };
 }
 
 // ---------------------------------------------------------------- Ablauf
@@ -499,9 +507,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const fileFor = (name) =>
     files.find((f) => path.basename(f) === name) ?? files.find((f) => path.basename(f).endsWith(`-${name}`));
   const loaded = new Map();
-  const manifestPath = path.join(avatarsDir, "manifest.json");
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  const donor = manifest.find((m) => m.file === `${DONOR}.glb`);
+  const donor = await readDonor();
   for (const fig of FIGURES) {
     if (only.length && !only.includes(fig.id)) continue;
     const file = fileFor(fig.file);
@@ -510,23 +516,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       continue;
     }
     if (!loaded.has(file)) loaded.set(file, await loadFbx(file));
-    const { glb, triangles, joints } = await buildFigure(fig, loaded.get(file));
-    const entry = {
-      file: `${fig.id}.glb`,
-      motionVersion: donor.motionVersion,
-      bytes: glb.length,
-      sha256: createHash("sha256").update(glb).digest("hex"),
-      triangles,
-      joints,
-      clips: donor.clips,
-      source: `Quaternius – ${packOf(fig)} (CC0)`,
-      // Kleidung kommt aus dem Paket: die App färbt sie nicht im Künstler-Outfit um
-      fixedOutfit: true,
-    };
-    const at = manifest.findIndex((m) => m.file === entry.file);
-    if (at >= 0) manifest[at] = entry;
-    else manifest.push(entry);
-    console.log(`✓ ${fig.id}: ${triangles} Dreiecke, ${(glb.length / 1e6).toFixed(2)} MB`);
+    const { glb, triangles } = await writeBody(fig, loaded.get(file), donor);
+    console.log(`✓ ${fig.id}: ${triangles} Dreiecke, Körperdatei ${(glb.length / 1e6).toFixed(2)} MB`);
   }
-  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
+  // fertig bauen (Spender-Skelett + Tänze) und ins Manifest
+  execFileSync(process.execPath, [path.join(import.meta.dirname, "build-imported-figures.mjs")], { stdio: "inherit" });
 }

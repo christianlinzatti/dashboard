@@ -4,6 +4,8 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error – Bauskript ohne Typen
 import * as importer from "../../scripts/import-fbx-figures.mjs";
+// @ts-expect-error – Bauskript ohne Typen
+import * as builder from "../../scripts/build-imported-figures.mjs";
 import catalog from "@/lib/avatars/catalog.json";
 
 type Rig = { weights: Record<string, string>; positions: Record<string, string>; aims: Array<[string, string, string, string]> };
@@ -82,23 +84,60 @@ describe("Import fremder FBX-Figuren (Quaternius → gemeinsames Skelett)", () =
     expect(new Set(targets).size).toBe(targets.length);
   });
 
-  it("die Figuren sind gebaut, im Katalog und haben Vorschaubild und Lizenzhinweis", () => {
+  it("die Figuren haben Körperdatei, Katalog-, Manifest- und Lizenzeintrag und ein Vorschaubild", () => {
     const ids = new Set(catalog.avatars.map((a: { id: string }) => a.id));
     const license = readFileSync("avatars/LICENSE.txt", "utf8");
     const manifest = JSON.parse(readFileSync("avatars/manifest.json", "utf8")) as Array<{
       file: string;
+      imported?: boolean;
+      version?: string;
       source?: string;
       fixedOutfit?: boolean;
     }>;
     expect(FIGURES).toHaveLength(30);
     for (const f of FIGURES) {
       expect(ids.has(f.id), f.id).toBe(true);
-      expect(existsSync(`avatars/${f.id}.glb`), f.id).toBe(true);
+      // eingecheckt ist nur die kleine Körperdatei – die fertige Figur mit allen Tänzen entsteht beim Build
+      expect(existsSync(`avatars/importiert/${f.id}.glb`), f.id).toBe(true);
+      expect(existsSync(`avatars/${f.id}.glb`), `${f.id}: fertige Figur nicht einchecken`).toBe(false);
       expect(existsSync(`avatars/${f.id}.png`), f.id).toBe(true);
       expect(license).toContain(f.id);
       const entry = manifest.find((m) => m.file === `${f.id}.glb`);
+      expect(entry?.imported, f.id).toBe(true);
+      expect(entry?.version, f.id).toMatch(/^[0-9a-f]{16}$/);
       expect(entry?.source, f.id).toMatch(/Quaternius/);
       expect(entry?.fixedOutfit, f.id).toBe(true);
     }
+  });
+
+  it("baut aus Körperdatei und Spender eine tanzfähige Figur (Ruhe-Drehungen wie beim Spender)", async () => {
+    const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+    const donor = await io.read(`avatars/${DONOR}.glb`);
+    const body = await io.read("avatars/importiert/roboter-rob.glb");
+    const { doc, triangles } = (await (
+      builder as { assemble: (d: unknown) => Promise<{ doc: typeof donor; triangles: number }> }
+    ).assemble(body)) as { doc: typeof donor; triangles: number };
+    const r = doc.getRoot();
+    expect(triangles).toBeGreaterThan(1000);
+    expect(r.listAnimations().map((a) => a.getName())).toEqual(
+      donor
+        .getRoot()
+        .listAnimations()
+        .map((a) => a.getName()),
+    );
+    const prim = r.listMeshes()[0]!.listPrimitives()[0]!;
+    expect(prim.getMaterial()?.getExtras()).toEqual({ vertexPBR: true });
+    const jointCount = r.listSkins()[0]!.listJoints().length;
+    expect(Math.max(...(prim.getAttribute("JOINTS_0")!.getArray() as Uint8Array))).toBeLessThan(jointCount);
+    // Drehungen in Ruhelage bleiben die des Spenders (darum passen alle Clips), nur die Positionen wandern
+    const rot = (d: typeof donor) =>
+      new Map(
+        d
+          .getRoot()
+          .listSkins()[0]!
+          .listJoints()
+          .map((j) => [j.getName(), j.getRotation().map((v) => v.toFixed(4))]),
+      );
+    expect(rot(doc)).toEqual(rot(donor));
   });
 });
