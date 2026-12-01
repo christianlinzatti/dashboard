@@ -220,6 +220,11 @@ einem Teil zusammengelegt (Werte je Eckpunkt) und das Zubehör (Hut, Kopfhörer,
 pro Figur 1–3 statt 7–10 Zeichenaufrufe, −28 bis −39 % je Bild (niedrig), −20 bis −24 % (mittel). Bild unverändert.
 Gemessen wurde vorher, wohin die Aufrufe gehen: Wiederholtes ist bereits instanziert, die Live-Bildschirme schneiden
 Unsichtbares schon selbst weg – die Figuren waren der größte Posten.
+CPU je Bild (gemessen): Animation und Pose kosten je Figur ~0,1 ms – Skinning läuft schon auf der GPU (three:
+Knochen-Textur), Clips sind zwischen den Figuren geteilt (nur Zeit/Gewicht je Figur), Mund, Augen und LED-Balken
+sind Knochen im selben Skelett (eine Textur-Übertragung). Einzig `bend()` (Groove, Verbeugung) rechnete pro Aufruf
+das ganze Skelett neu – jetzt nur die Kette der Vorfahren (−75 % Pose-Zeit). Baked GPU-Animation lohnt nicht:
+Sie verträgt sich nicht mit überblendeten Clip-Ebenen, Groove, Greifen und Lippensync und spart < 0,5 ms je Bild.
 ✅ **Publikum** (`lib/stage/crowd.ts`, `components/stage/crowd/`): Silhouetten vor der Bühne in einem Draw-Call
 (Bewegung im Vertex-Shader, zustandslos aus der Songzeit), dicht an der Bühnenkante, bis 520 Personen je nach
 Qualitätsstufe und Bühne. Die Publikums-Regie folgt dem Song: ruhige Teile → Handylichter-Meer und Wiegen,
