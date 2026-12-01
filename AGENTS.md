@@ -28,6 +28,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `E2E gesamt`, `CodeQL (JavaScript/TypeScript)` und `Secret-Scan (Gitleaks)` grün sind. Ein neuer Workflow, der bei
   jedem PR laufen soll und Pflicht werden muss, wird im Regelwerk „main“ (Settings → Rules) von Hand nachgetragen –
   Agenten können das Regelwerk nicht ändern, im PR darauf hinweisen. Nicht auf `main` pushen, nicht force-pushen.
+- **`npm audit` (kein Pflicht-Check) wird durch neue Advisories rot**, auch ohne eigene Änderung. Fix per
+  `npm audit fix --omit=dev`, aber ganz frische Versionen vorher mit `npm pack` gegen die alte vergleichen (neue
+  Abhängigkeiten, Install-Skripte, Netzwerkcode?) – Lieferketten-Angriffe kommen genau so.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
