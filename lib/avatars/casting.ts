@@ -12,7 +12,7 @@ const genreAffinity: Array<[RegExp, string[]]> = [
   [/schlager|volksmusik|volkstüml|austropop|oktoberfest|alpen|polka|blasmusik|ländler/i, ["lederhosn-sepp", "dirndl-vroni"]],
   [/rockabilly|rock.?n.?roll|doo.?wop|oldies|surf rock/i, ["tolle-teddy", "punk-rocker"]],
   [/mariachi|ranchera|mexican|norteño|norteno|banda|corrido|tejano/i, ["mariachi-miguel", "rio-carnival"]],
-  [/punk|grunge|hardcore|ska/i, ["punk-rocker", "ember-rock"]],
+  [/punk|grunge|hardcore|ska/i, ["punk-rocker", "held-ben", "ember-rock"]],
   [/goth|darkwave|dark cabaret/i, ["vampir-vlad", "knochen-kalle"]],
   [/metal|emo|industrial/i, ["knochen-kalle", "eisen-ritter", "ember-rock"]],
   [/epic|symphonic|medieval|mittelalter|power metal|soundtrack|score|fantasy|new age/i, ["eisen-ritter", "zauberer-zarko", "frack-pinguin"]],
@@ -26,10 +26,10 @@ const genreAffinity: Array<[RegExp, string[]]> = [
   [/latin|reggaeton|salsa|samba|bachata|afro/i, ["rio-carnival", "sol-groove"]],
   [/techno|house|edm|electro|trance|drum|bass/i, ["neon-pulse", "retro-bot", "quantum-bass", "chrome-beat"]],
   [/synth|space|ambient|chill|lo-?fi|downtempo|kraut/i, ["astro-nova", "kosmo-alien", "retro-bot"]],
-  [/hip ?hop|rap|trap|r&b|grime|drill/i, ["mc-flow", "atlas-prism", "quantum-bass"]],
-  [/festival|dance|schlager|party|kinder|children/i, ["festival-nova", "disco-baer", "aurora-synth"]],
+  [/hip ?hop|rap|trap|r&b|grime|drill/i, ["mc-flow", "heldin-mia", "atlas-prism", "quantum-bass"]],
+  [/festival|dance|schlager|party|kinder|children/i, ["festival-nova", "held-max", "disco-baer", "aurora-synth"]],
   [/hyperpop|bedroom pop|lo-?fi|e-?girl|alt.?pop/i, ["chibi-rin", "chibi-kai", "chibi-leo", "chibi-fuchsi"]],
-  [/pop|indie|singer/i, ["aurora-synth", "luna-flow", "glitzer-diva", "sol-groove"]],
+  [/pop|indie|singer/i, ["aurora-synth", "luna-flow", "heldin-lea", "glitzer-diva", "sol-groove"]],
 ];
 
 /** Deterministischer Hash (FNV-1a) – gleiche Eingabe, gleiche Besetzung. */

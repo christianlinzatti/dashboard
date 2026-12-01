@@ -4,9 +4,15 @@ Created for this Sonic Display project, 2026-11-08.
 To the extent possible under law, the authors dedicate these assets to the public
 under CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
 You may use, modify and redistribute these assets, including commercially,
-without attribution. No downloaded third-party meshes, textures or animations
-are included in this collection.
+without attribution. Apart from the third-party figures listed at the end (also CC0),
+no downloaded meshes, textures or animations are included in this collection.
 
 The figures disco-baer, retro-bot, astro-nova, kosmo-alien, punk-rocker and glitzer-diva, cowboy-joe, knochen-kalle, mietz-katze,
 eisen-ritter, frack-pinguin and mc-flow (2026-11-20) are generated
 by scripts/avatars/build-characters.mjs from shapes on the rig and clips of the models above – same license (CC0).
+
+Third-party figures (2026-11-30): held-max, held-ben, heldin-lea and heldin-mia are based on the
+"Universal Base Characters" kit and the "Modular Character Outfits - Fantasy" kit (Standard/free versions)
+by Quaternius – https://quaternius.com – both licensed CC0 1.0 Universal (public domain). Converted by
+scripts/import-quaternius.mjs: skeleton retargeted onto the shared rig, head and hair of the base
+characters combined with the Peasant/Ranger outfits, texture colours baked into vertices.

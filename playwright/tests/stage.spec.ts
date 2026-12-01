@@ -177,6 +177,8 @@ test.describe("Bühne & Licht", () => {
     ["dino-einhorn-ninja", "dino-rex,einhorn,ninja-nori", "club"],
     ["chibi-pixel-mika-kai", "chibi-pixel,chibi-mika,chibi-kai", "synthwave"],
     ["chibi-fuchsi-hana-tora", "chibi-fuchsi,chibi-hana,chibi-tora", "strand"],
+    // importiert (Quaternius, CC0): fremdes Skelett auf das gemeinsame übertragen
+    ["helden-quaternius", "heldin-lea,held-max,heldin-mia", "festival"],
   ] as const) {
     test(`Neue Avatare tanzen: ${name}`, async ({ page }) => {
       const errors = collectErrors(page);

@@ -100,13 +100,26 @@ describe("Mixamo-Retargeting", () => {
   it("alle Avatare teilen dieselbe Grundpose (ein Clip passt auf alle)", () => {
     const files = readdirSync(AVATARS).filter((f) => f.endsWith(".glb"));
     expect(files.length).toBeGreaterThan(5);
-    const key = (r: RestBone[]) =>
+    // importierte Figuren (scripts/import-quaternius.mjs) behalten ihre Proportionen: gleiche Drehungen in der
+    // Ruhelage – darauf kommt es für die Clips an –, aber eigene Knochenlängen (wie die erzeugten Figuren)
+    const manifest = JSON.parse(readFileSync(join(AVATARS, "manifest.json"), "utf8")) as Array<{ file: string; source?: string }>;
+    const imported = new Set(manifest.filter((m) => m.source).map((m) => m.file));
+    expect(imported.size).toBeGreaterThan(0);
+    const key = (r: RestBone[], withPositions: boolean) =>
       JSON.stringify(
         r
           .filter((b) => Object.values(BONE_MAP).includes(b.name))
-          .map((b) => [b.name, b.parent, b.position.map((v) => v.toFixed(3)), b.quaternion.map((v) => v.toFixed(3))]),
+          .map((b) => [
+            b.name,
+            b.parent,
+            ...(withPositions ? [b.position.map((v) => v.toFixed(3))] : []),
+            b.quaternion.map((v) => v.toFixed(3)),
+          ]),
       );
-    for (const f of files) expect(key(restFromGltf(gltf(f))), f).toBe(key(target));
+    for (const f of files) {
+      const own = !imported.has(f);
+      expect(key(restFromGltf(gltf(f)), own), f).toBe(key(target, own));
+    }
   });
 
   it("entfernt Mixamo-Präfixe", () => {
