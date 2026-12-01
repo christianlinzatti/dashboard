@@ -52,6 +52,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   sie aber schon linear geschrieben – ohne Rückrechnung (`convertLinearToSRGB()`) wird alles fast schwarz. Er verschachtelt
   außerdem je gewichtetem Teil eine Kopie desselben Knochens ineinander; Eltern nur über andere Namen suchen
   (`scripts/import-fbx-figures.mjs`). Installierte FBX-Konverter (fbx2gltf u. ä.) sind in der Cloud nicht erlaubt.
+- **Importierte Figuren nicht fertig einchecken:** Fertige Figuren tragen alle Tänze des Spenders (~4 MB je Figur).
+  Neue Importe schreiben nur die Körperdatei nach `avatars/importiert/`; `scripts/build-imported-figures.mjs` baut beim
+  `prebuild`. Der Inhalt dieses Skripts und von `scripts/avatar-donor.mjs` geht in die Versionen ein – erst formatieren
+  (Prettier), dann `node scripts/build-imported-figures.mjs` und `npm run avatars`, sonst passt das Manifest nicht.
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 

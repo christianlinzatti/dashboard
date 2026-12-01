@@ -7203,11 +7203,11 @@
     "fixedOutfit": true
   },
   {
-    "file": "mann-arbeiter.glb",
+    "file": "figur-alex.glb",
+    "imported": true,
+    "version": "680d0e02b3ac74e8",
     "motionVersion": 3,
-    "bytes": 3985244,
-    "sha256": "a57a2344ec80fc386710b00288c4d52283a16eae006db94237178b7028cc8baa",
-    "triangles": 5240,
+    "triangles": 7040,
     "joints": 45,
     "clips": [
       {
@@ -7323,15 +7323,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "mann-swat.glb",
+    "file": "figur-anton.glb",
+    "imported": true,
+    "version": "33c56e40fae46e25",
     "motionVersion": 3,
-    "bytes": 4283024,
-    "sha256": "557f527cda44ef04c00911159b487f578bb1c432d8cc888fd317b512006820fb",
-    "triangles": 7752,
+    "triangles": 2052,
     "joints": 45,
     "clips": [
       {
@@ -7447,15 +7447,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "mann-anzug.glb",
+    "file": "figur-henri.glb",
+    "imported": true,
+    "version": "00e7cce4952d5781",
     "motionVersion": 3,
-    "bytes": 4206476,
-    "sha256": "ed756727e5c458ec39f8fb26653b07f6d31d0bb2278fe0b4f33da302935b4ceb",
-    "triangles": 6634,
+    "triangles": 1848,
     "joints": 45,
     "clips": [
       {
@@ -7571,15 +7571,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "mann-astronaut.glb",
+    "file": "figur-klara.glb",
+    "imported": true,
+    "version": "ea84bb89e9d5d076",
     "motionVersion": 3,
-    "bytes": 4789768,
-    "sha256": "82ab70c5c5397db55e2cfaece6993a50802175c8f440b20ab52355788355eec6",
-    "triangles": 10558,
+    "triangles": 7658,
     "joints": 45,
     "clips": [
       {
@@ -7695,15 +7695,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "mann-abenteurer.glb",
+    "file": "figur-lukas.glb",
+    "imported": true,
+    "version": "fceed46f5f7afc02",
     "motionVersion": 3,
-    "bytes": 4500784,
-    "sha256": "1cbc5a518bc5d852da9bdb6540491a33aa73a63d5c146c2630fb726732203466",
-    "triangles": 8450,
+    "triangles": 1964,
     "joints": 45,
     "clips": [
       {
@@ -7819,15 +7819,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "mann-strand.glb",
+    "file": "figur-paul.glb",
+    "imported": true,
+    "version": "bbdf6c118fe1b304",
     "motionVersion": 3,
-    "bytes": 4203008,
-    "sha256": "67dbcc41d2486a8bfed0490cc87a9895d15ac9ee83170fbf8cdffc81fea8b9cc",
-    "triangles": 6576,
+    "triangles": 7930,
     "joints": 45,
     "clips": [
       {
@@ -7943,15 +7943,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "mann-laessig.glb",
+    "file": "figur-pia.glb",
+    "imported": true,
+    "version": "a9ce93fd6ecaae88",
     "motionVersion": 3,
-    "bytes": 4141812,
-    "sha256": "1ddcc1e319e5994c5f66b560cc41bae12c90bdff7bae4e3f3f8bd7bbe1ab3b50",
-    "triangles": 6206,
+    "triangles": 7240,
     "joints": 45,
     "clips": [
       {
@@ -8067,15 +8067,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "mann-laessig2.glb",
+    "file": "figur-tina.glb",
+    "imported": true,
+    "version": "21a32d586463cf1a",
     "motionVersion": 3,
-    "bytes": 4074024,
-    "sha256": "49157606ed6f55fb693c84dffd5569f9065b90891e2bbfa9052599dfcc4a41d7",
-    "triangles": 5776,
+    "triangles": 6383,
     "joints": 45,
     "clips": [
       {
@@ -8191,386 +8191,14 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
-    "fixedOutfit": true
-  },
-  {
-    "file": "mann-bauer.glb",
-    "motionVersion": 3,
-    "bytes": 4022516,
-    "sha256": "85f6015313806561e22b702272fb67080cab2c7938c57aaa3737a852756d2621",
-    "triangles": 5476,
-    "joints": 45,
-    "clips": [
-      {
-        "name": "Dance_Groove",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Techno",
-        "seconds": 2
-      },
-      {
-        "name": "Idle_Breathe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_House",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HipHop",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Disco",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Shuffle",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Robot",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FestivalBounce",
-        "seconds": 2
-      },
-      {
-        "name": "Gesture_Wave",
-        "seconds": 3
-      },
-      {
-        "name": "Dance_FestivalFlow",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_DiscoStar",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_RockDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LatinSway",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzSwing",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LiquidWave",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_AfroPulse",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Waltz",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_SideGlide",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_DiagonalStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HeelToe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_PivotStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_RobotGroove",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FluidArc",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FrontmanDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzRebound",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_CrossStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_TurnPhrase",
-        "seconds": 4
-      }
-    ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
-    "fixedOutfit": true
-  },
-  {
-    "file": "mann-koenig.glb",
-    "motionVersion": 3,
-    "bytes": 4865308,
-    "sha256": "033707ea570297b47423575fa27a24a4bfd51b8249405ea49bde21d4648021c9",
-    "triangles": 11104,
-    "joints": 45,
-    "clips": [
-      {
-        "name": "Dance_Groove",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Techno",
-        "seconds": 2
-      },
-      {
-        "name": "Idle_Breathe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_House",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HipHop",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Disco",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Shuffle",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Robot",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FestivalBounce",
-        "seconds": 2
-      },
-      {
-        "name": "Gesture_Wave",
-        "seconds": 3
-      },
-      {
-        "name": "Dance_FestivalFlow",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_DiscoStar",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_RockDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LatinSway",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzSwing",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LiquidWave",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_AfroPulse",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Waltz",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_SideGlide",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_DiagonalStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HeelToe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_PivotStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_RobotGroove",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FluidArc",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FrontmanDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzRebound",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_CrossStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_TurnPhrase",
-        "seconds": 4
-      }
-    ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
-    "fixedOutfit": true
-  },
-  {
-    "file": "mann-punk.glb",
-    "motionVersion": 3,
-    "bytes": 4025244,
-    "sha256": "3c60b5ccbeed42e85c9248f614b4fc0b8d6d7e24c14bbc6300e0e4e0815bbb71",
-    "triangles": 5500,
-    "joints": 45,
-    "clips": [
-      {
-        "name": "Dance_Groove",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Techno",
-        "seconds": 2
-      },
-      {
-        "name": "Idle_Breathe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_House",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HipHop",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Disco",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Shuffle",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Robot",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FestivalBounce",
-        "seconds": 2
-      },
-      {
-        "name": "Gesture_Wave",
-        "seconds": 3
-      },
-      {
-        "name": "Dance_FestivalFlow",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_DiscoStar",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_RockDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LatinSway",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzSwing",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LiquidWave",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_AfroPulse",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Waltz",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_SideGlide",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_DiagonalStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HeelToe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_PivotStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_RobotGroove",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FluidArc",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FrontmanDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzRebound",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_CrossStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_TurnPhrase",
-        "seconds": 4
-      }
-    ],
-    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
     "fixedOutfit": true
   },
   {
     "file": "frau-abenteurerin.glb",
+    "imported": true,
+    "version": "d3043c4690eb1455",
     "motionVersion": 3,
-    "bytes": 4235820,
-    "sha256": "d0255778dd212300c4465c24f3bc619cd467a427daf0261bcb183a0dbe16fb0e",
     "triangles": 6808,
     "joints": 45,
     "clips": [
@@ -8691,382 +8319,10 @@
     "fixedOutfit": true
   },
   {
-    "file": "frau-soldatin.glb",
-    "motionVersion": 3,
-    "bytes": 4406292,
-    "sha256": "9c2f3a71c22ae5be3f479e56f411ddd7ed9dddbe40d31dca7c0e8d5965a1da75",
-    "triangles": 7900,
-    "joints": 45,
-    "clips": [
-      {
-        "name": "Dance_Groove",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Techno",
-        "seconds": 2
-      },
-      {
-        "name": "Idle_Breathe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_House",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HipHop",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Disco",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Shuffle",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Robot",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FestivalBounce",
-        "seconds": 2
-      },
-      {
-        "name": "Gesture_Wave",
-        "seconds": 3
-      },
-      {
-        "name": "Dance_FestivalFlow",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_DiscoStar",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_RockDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LatinSway",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzSwing",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LiquidWave",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_AfroPulse",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Waltz",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_SideGlide",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_DiagonalStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HeelToe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_PivotStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_RobotGroove",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FluidArc",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FrontmanDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzRebound",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_CrossStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_TurnPhrase",
-        "seconds": 4
-      }
-    ],
-    "source": "Quaternius – Ultimate Modular Women (CC0)",
-    "fixedOutfit": true
-  },
-  {
-    "file": "frau-gala.glb",
-    "motionVersion": 3,
-    "bytes": 4124360,
-    "sha256": "14f19f103f3edfd6b235ea41d58de4277fe97aea8e3a008c877b2febb4c4513c",
-    "triangles": 6108,
-    "joints": 45,
-    "clips": [
-      {
-        "name": "Dance_Groove",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Techno",
-        "seconds": 2
-      },
-      {
-        "name": "Idle_Breathe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_House",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HipHop",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Disco",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Shuffle",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Robot",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FestivalBounce",
-        "seconds": 2
-      },
-      {
-        "name": "Gesture_Wave",
-        "seconds": 3
-      },
-      {
-        "name": "Dance_FestivalFlow",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_DiscoStar",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_RockDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LatinSway",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzSwing",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LiquidWave",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_AfroPulse",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Waltz",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_SideGlide",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_DiagonalStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HeelToe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_PivotStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_RobotGroove",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FluidArc",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FrontmanDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzRebound",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_CrossStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_TurnPhrase",
-        "seconds": 4
-      }
-    ],
-    "source": "Quaternius – Ultimate Modular Women (CC0)",
-    "fixedOutfit": true
-  },
-  {
-    "file": "frau-business.glb",
-    "motionVersion": 3,
-    "bytes": 4186504,
-    "sha256": "212195bbb8faaa4860b25663fdac4f0038ee9834a103fe5fcb3e9a862cccb007",
-    "triangles": 6482,
-    "joints": 45,
-    "clips": [
-      {
-        "name": "Dance_Groove",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Techno",
-        "seconds": 2
-      },
-      {
-        "name": "Idle_Breathe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_House",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HipHop",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Disco",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Shuffle",
-        "seconds": 2
-      },
-      {
-        "name": "Dance_Robot",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FestivalBounce",
-        "seconds": 2
-      },
-      {
-        "name": "Gesture_Wave",
-        "seconds": 3
-      },
-      {
-        "name": "Dance_FestivalFlow",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_DiscoStar",
-        "seconds": 12
-      },
-      {
-        "name": "Dance_RockDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LatinSway",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzSwing",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_LiquidWave",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_AfroPulse",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_Waltz",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_SideGlide",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_DiagonalStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_HeelToe",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_PivotStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_RobotGroove",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FluidArc",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_FrontmanDrive",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_JazzRebound",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_CrossStep",
-        "seconds": 4
-      },
-      {
-        "name": "Dance_TurnPhrase",
-        "seconds": 4
-      }
-    ],
-    "source": "Quaternius – Ultimate Modular Women (CC0)",
-    "fixedOutfit": true
-  },
-  {
     "file": "frau-arbeiterin.glb",
+    "imported": true,
+    "version": "bacefdef88709c6c",
     "motionVersion": 3,
-    "bytes": 4129872,
-    "sha256": "d0e2ae310385ea0edd39937c7b235804034fb1088de32230695ed28f7b158e7b",
     "triangles": 6112,
     "joints": 45,
     "clips": [
@@ -9187,10 +8443,134 @@
     "fixedOutfit": true
   },
   {
-    "file": "frau-edeldame.glb",
+    "file": "frau-business.glb",
+    "imported": true,
+    "version": "925b6aff914bf0d4",
     "motionVersion": 3,
-    "bytes": 4172972,
-    "sha256": "c548610526ef6ceab649d1460211664ebe1154af9e83fac2f7024d6a24dfb8ec",
+    "triangles": 6482,
+    "joints": 45,
+    "clips": [
+      {
+        "name": "Dance_Groove",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Techno",
+        "seconds": 2
+      },
+      {
+        "name": "Idle_Breathe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_House",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HipHop",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Disco",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Shuffle",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Robot",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FestivalBounce",
+        "seconds": 2
+      },
+      {
+        "name": "Gesture_Wave",
+        "seconds": 3
+      },
+      {
+        "name": "Dance_FestivalFlow",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_DiscoStar",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_RockDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LatinSway",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzSwing",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LiquidWave",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_AfroPulse",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Waltz",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_SideGlide",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_DiagonalStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HeelToe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_PivotStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_RobotGroove",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FluidArc",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FrontmanDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzRebound",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_CrossStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_TurnPhrase",
+        "seconds": 4
+      }
+    ],
+    "source": "Quaternius – Ultimate Modular Women (CC0)",
+    "fixedOutfit": true
+  },
+  {
+    "file": "frau-edeldame.glb",
+    "imported": true,
+    "version": "a93d525ce84b3240",
+    "motionVersion": 3,
     "triangles": 6404,
     "joints": 45,
     "clips": [
@@ -9311,10 +8691,134 @@
     "fixedOutfit": true
   },
   {
-    "file": "frau-hexe.glb",
+    "file": "frau-gala.glb",
+    "imported": true,
+    "version": "4d96c6159c8bf339",
     "motionVersion": 3,
-    "bytes": 4249636,
-    "sha256": "7f2d0b1530e807f6b7fbb097b95dbb99020b3e7083bf0363d393a3c5c25a24e4",
+    "triangles": 6108,
+    "joints": 45,
+    "clips": [
+      {
+        "name": "Dance_Groove",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Techno",
+        "seconds": 2
+      },
+      {
+        "name": "Idle_Breathe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_House",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HipHop",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Disco",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Shuffle",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Robot",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FestivalBounce",
+        "seconds": 2
+      },
+      {
+        "name": "Gesture_Wave",
+        "seconds": 3
+      },
+      {
+        "name": "Dance_FestivalFlow",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_DiscoStar",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_RockDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LatinSway",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzSwing",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LiquidWave",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_AfroPulse",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Waltz",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_SideGlide",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_DiagonalStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HeelToe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_PivotStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_RobotGroove",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FluidArc",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FrontmanDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzRebound",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_CrossStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_TurnPhrase",
+        "seconds": 4
+      }
+    ],
+    "source": "Quaternius – Ultimate Modular Women (CC0)",
+    "fixedOutfit": true
+  },
+  {
+    "file": "frau-hexe.glb",
+    "imported": true,
+    "version": "75c8560b05c5b111",
+    "motionVersion": 3,
     "triangles": 6872,
     "joints": 45,
     "clips": [
@@ -9436,9 +8940,9 @@
   },
   {
     "file": "frau-laessig.glb",
+    "imported": true,
+    "version": "d5d64f82752a8794",
     "motionVersion": 3,
-    "bytes": 4177340,
-    "sha256": "7475769ba2e02cc0f79717ba23e308c27c4e19959a5cdd9993eda296d8134003",
     "triangles": 6424,
     "joints": 45,
     "clips": [
@@ -9560,9 +9064,9 @@
   },
   {
     "file": "frau-punk.glb",
+    "imported": true,
+    "version": "22676a84249e0a40",
     "motionVersion": 3,
-    "bytes": 4097308,
-    "sha256": "942178670fed6e4acca099bd8ba4b657ec01f0274849fe8c1380f72ebfb738b7",
     "triangles": 5956,
     "joints": 45,
     "clips": [
@@ -9684,9 +9188,9 @@
   },
   {
     "file": "frau-scifi.glb",
+    "imported": true,
+    "version": "fe6df6f75ebd0dba",
     "motionVersion": 3,
-    "bytes": 4268708,
-    "sha256": "b7ce763395afcf5d652b065cfb896daae5eb5ae080b8105985c8a0e43fd9c483",
     "triangles": 6997,
     "joints": 45,
     "clips": [
@@ -9807,11 +9311,11 @@
     "fixedOutfit": true
   },
   {
-    "file": "figur-paul.glb",
+    "file": "frau-soldatin.glb",
+    "imported": true,
+    "version": "3b8706d5353f9f76",
     "motionVersion": 3,
-    "bytes": 4406240,
-    "sha256": "0894076623809bd17db09be6a0bb95a4f6c83f580f6b3a575a1b72f04643b9a5",
-    "triangles": 7930,
+    "triangles": 7900,
     "joints": 45,
     "clips": [
       {
@@ -9927,15 +9431,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
+    "source": "Quaternius – Ultimate Modular Women (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "figur-lukas.glb",
+    "file": "mann-abenteurer.glb",
+    "imported": true,
+    "version": "06255fa6d66c2a40",
     "motionVersion": 3,
-    "bytes": 3483436,
-    "sha256": "6fbf51b6d594a8b478fdd6e99874f0a6061e93813b640c7c4d867e4d9ad3a6ac",
-    "triangles": 1964,
+    "triangles": 8450,
     "joints": 45,
     "clips": [
       {
@@ -10051,15 +9555,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "figur-henri.glb",
+    "file": "mann-anzug.glb",
+    "imported": true,
+    "version": "eeabe09d78e7524b",
     "motionVersion": 3,
-    "bytes": 3465860,
-    "sha256": "7d9dadaf69613c249e743cbd66d5d9e0bb252c1630171921693383ea26f8eb14",
-    "triangles": 1848,
+    "triangles": 6634,
     "joints": 45,
     "clips": [
       {
@@ -10175,15 +9679,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "figur-anton.glb",
+    "file": "mann-arbeiter.glb",
+    "imported": true,
+    "version": "02de874a0bcad169",
     "motionVersion": 3,
-    "bytes": 3497944,
-    "sha256": "59bc8357f77dc308a03a66c7fe69f6bdeef8b64c3ba757cb499e61ea7091601b",
-    "triangles": 2052,
+    "triangles": 5240,
     "joints": 45,
     "clips": [
       {
@@ -10299,15 +9803,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "figur-pia.glb",
+    "file": "mann-astronaut.glb",
+    "imported": true,
+    "version": "6ff70020a1e8fa49",
     "motionVersion": 3,
-    "bytes": 4309608,
-    "sha256": "744ae6a792c30931188fb1d90907b6b4e64e1d9f92ac6951fa6bf332721d5747",
-    "triangles": 7240,
+    "triangles": 10558,
     "joints": 45,
     "clips": [
       {
@@ -10423,15 +9927,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "figur-alex.glb",
+    "file": "mann-bauer.glb",
+    "imported": true,
+    "version": "c0d75947563bd103",
     "motionVersion": 3,
-    "bytes": 4278324,
-    "sha256": "a5079edf2f6618c73a5d8a31ad392c4df82aa6898cba0b70759680f0bcd6bd76",
-    "triangles": 7040,
+    "triangles": 5476,
     "joints": 45,
     "clips": [
       {
@@ -10547,15 +10051,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "figur-klara.glb",
+    "file": "mann-koenig.glb",
+    "imported": true,
+    "version": "101f50f398bcaf66",
     "motionVersion": 3,
-    "bytes": 4363340,
-    "sha256": "59ed6299a520f11dce796b1872e527e4b7fae5a456cea24491e45b9a151c4eb1",
-    "triangles": 7658,
+    "triangles": 11104,
     "joints": 45,
     "clips": [
       {
@@ -10671,15 +10175,15 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
     "fixedOutfit": true
   },
   {
-    "file": "figur-tina.glb",
+    "file": "mann-laessig.glb",
+    "imported": true,
+    "version": "52a00206cdcda9f4",
     "motionVersion": 3,
-    "bytes": 4176560,
-    "sha256": "b478e15054b5eddd3e2fcd04f8d92a288a733482e3290e96863d889e7d5bfcab",
-    "triangles": 6383,
+    "triangles": 6206,
     "joints": 45,
     "clips": [
       {
@@ -10795,14 +10299,510 @@
         "seconds": 4
       }
     ],
-    "source": "Quaternius – Ultimate Animated Character Pack (CC0)",
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "fixedOutfit": true
+  },
+  {
+    "file": "mann-laessig2.glb",
+    "imported": true,
+    "version": "eedcc7d6d62086ff",
+    "motionVersion": 3,
+    "triangles": 5776,
+    "joints": 45,
+    "clips": [
+      {
+        "name": "Dance_Groove",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Techno",
+        "seconds": 2
+      },
+      {
+        "name": "Idle_Breathe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_House",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HipHop",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Disco",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Shuffle",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Robot",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FestivalBounce",
+        "seconds": 2
+      },
+      {
+        "name": "Gesture_Wave",
+        "seconds": 3
+      },
+      {
+        "name": "Dance_FestivalFlow",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_DiscoStar",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_RockDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LatinSway",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzSwing",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LiquidWave",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_AfroPulse",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Waltz",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_SideGlide",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_DiagonalStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HeelToe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_PivotStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_RobotGroove",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FluidArc",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FrontmanDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzRebound",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_CrossStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_TurnPhrase",
+        "seconds": 4
+      }
+    ],
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "fixedOutfit": true
+  },
+  {
+    "file": "mann-punk.glb",
+    "imported": true,
+    "version": "e0ff8286130d8287",
+    "motionVersion": 3,
+    "triangles": 5500,
+    "joints": 45,
+    "clips": [
+      {
+        "name": "Dance_Groove",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Techno",
+        "seconds": 2
+      },
+      {
+        "name": "Idle_Breathe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_House",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HipHop",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Disco",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Shuffle",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Robot",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FestivalBounce",
+        "seconds": 2
+      },
+      {
+        "name": "Gesture_Wave",
+        "seconds": 3
+      },
+      {
+        "name": "Dance_FestivalFlow",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_DiscoStar",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_RockDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LatinSway",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzSwing",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LiquidWave",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_AfroPulse",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Waltz",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_SideGlide",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_DiagonalStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HeelToe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_PivotStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_RobotGroove",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FluidArc",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FrontmanDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzRebound",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_CrossStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_TurnPhrase",
+        "seconds": 4
+      }
+    ],
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "fixedOutfit": true
+  },
+  {
+    "file": "mann-strand.glb",
+    "imported": true,
+    "version": "526dff367e9106ea",
+    "motionVersion": 3,
+    "triangles": 6576,
+    "joints": 45,
+    "clips": [
+      {
+        "name": "Dance_Groove",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Techno",
+        "seconds": 2
+      },
+      {
+        "name": "Idle_Breathe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_House",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HipHop",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Disco",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Shuffle",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Robot",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FestivalBounce",
+        "seconds": 2
+      },
+      {
+        "name": "Gesture_Wave",
+        "seconds": 3
+      },
+      {
+        "name": "Dance_FestivalFlow",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_DiscoStar",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_RockDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LatinSway",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzSwing",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LiquidWave",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_AfroPulse",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Waltz",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_SideGlide",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_DiagonalStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HeelToe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_PivotStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_RobotGroove",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FluidArc",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FrontmanDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzRebound",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_CrossStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_TurnPhrase",
+        "seconds": 4
+      }
+    ],
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
+    "fixedOutfit": true
+  },
+  {
+    "file": "mann-swat.glb",
+    "imported": true,
+    "version": "55b847ee616e6eab",
+    "motionVersion": 3,
+    "triangles": 7752,
+    "joints": 45,
+    "clips": [
+      {
+        "name": "Dance_Groove",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Techno",
+        "seconds": 2
+      },
+      {
+        "name": "Idle_Breathe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_House",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HipHop",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Disco",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Shuffle",
+        "seconds": 2
+      },
+      {
+        "name": "Dance_Robot",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FestivalBounce",
+        "seconds": 2
+      },
+      {
+        "name": "Gesture_Wave",
+        "seconds": 3
+      },
+      {
+        "name": "Dance_FestivalFlow",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_DiscoStar",
+        "seconds": 12
+      },
+      {
+        "name": "Dance_RockDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LatinSway",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzSwing",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_LiquidWave",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_AfroPulse",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_Waltz",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_SideGlide",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_DiagonalStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_HeelToe",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_PivotStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_RobotGroove",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FluidArc",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_FrontmanDrive",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_JazzRebound",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_CrossStep",
+        "seconds": 4
+      },
+      {
+        "name": "Dance_TurnPhrase",
+        "seconds": 4
+      }
+    ],
+    "source": "Quaternius – Ultimate Modular Men (CC0)",
     "fixedOutfit": true
   },
   {
     "file": "roboter-rob.glb",
+    "imported": true,
+    "version": "5d5554d5ca545d49",
     "motionVersion": 3,
-    "bytes": 3720860,
-    "sha256": "96502d25aa396ac332c4d902a7e94d5851cacecd5de4193fc94acfcb5e74571f",
     "triangles": 3236,
     "joints": 45,
     "clips": [

@@ -33,13 +33,15 @@ let total = 0;
 /** gemeinsame Tanzdateien, die die Figuren dieses Builds brauchen */
 const tanzFiles = new Set();
 for (const entry of manifest) {
-  // erzeugte Figuren (scripts/avatars/build-characters.mjs) liegen nicht im Repo, sondern unter avatars/generated
-  const src = path.join(srcDir, entry.generated ? "generated" : "", entry.file);
+  // erzeugte (scripts/avatars/build-characters.mjs) und importierte Figuren (scripts/build-imported-figures.mjs) liegen
+  // nicht im Repo, sondern unter avatars/generated
+  const built = entry.generated || entry.imported;
+  const src = path.join(srcDir, built ? "generated" : "", entry.file);
   const dst = path.join(outDir, entry.file);
   const png = entry.file.replace(/\.glb$/, ".png");
   const buf = await readFile(src);
   const sha = createHash("sha256").update(buf).digest("hex");
-  if (!entry.generated && sha !== entry.sha256) throw new Error(`Prüfsumme stimmt nicht: ${entry.file}`);
+  if (!built && sha !== entry.sha256) throw new Error(`Prüfsumme stimmt nicht: ${entry.file}`);
 
   // Nur neu komprimieren, wenn sich die Quelldatei geändert hat (oder das Verfahren: OPTIMIZE_VERSION) und die
   // gemeinsame Tanzdatei noch da ist. Die .sha-Datei merkt sich Stempel und Namen der Tanzdatei.
