@@ -207,7 +207,7 @@ deutsche Übersetzung falls vorhanden, Schalter „2. Zeile“. Info- und Konzer
 
 ✅ **DanceDirector** mit deterministischem Plan pro Song: Phrasen statt Loops, Wiederholungssperre, Formationen,
 synchrone Refrains, Kamera-Einstellung je Abschnitt, aktiver Sänger tritt nach vorn, LED-Gesichter.
-✅ **LightDirector**: Szenen je Abschnitt, Moving Heads, Laser, Nebel, LED-Wand mit Band-Foto (wechselt je Abschnitt),
+✅ **LightDirector**: Szenen je Abschnitt (über 1–2 Takte überblendet, Bewegung wie ein Operator: `lib/stage/head-motion.ts`), Moving Heads, Laser, Nebel, LED-Wand mit Band-Foto (wechselt je Abschnitt),
 Stroboskop nur bei Drops und abschaltbar.
 ✅ **Kamera & Drehbühne:** acht Einstellungen pro Phrase – Totale, Halbnah, Untersicht, Seite, **Nahaufnahme**
 (folgt dem aktiven Sänger), **Kreisfahrt** (360° um die Bühne über die ganze Phrase, endet wieder vorn),
@@ -463,6 +463,27 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 | ✅ Erinnerungen: im Browser, per Web-Push (Vortag ab 10 Uhr, 3 h vorher) und als Kalender-Abo (ICS) – gemerkte und automatische | M |
 | ✅ Entdecken: Konzerte in der Nähe zu den Lieblings-Genres (Ticketmaster) | S |
 | ✅ Bühne nach Tageszeit (Sonnenzeiten am Heimatort), Fakten-Ticker-Filter | M |
+
+### Stufe 16 – Realismus *(Plan, Stand 2026-12-01)*
+
+Leitlinie: weniger „Effekt pro Sekunde“, mehr physisch glaubwürdige Bewegung – und alles im Leistungsbudget des Pi
+(`playwright/tests/render-budget.json`). Viel ist schon da; markiert ist, was fehlt.
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Licht wie ein Operator** (`lib/stage/head-motion.ts`): Szenen über 1–2 Takte überblendet, Positionen auf dem Schlag mit Anfahren/Abbremsen und Halten, Spiegelpaare als Sets, Weite nach Energie, Puls mit Anstieg statt Schalten, Farbwechsel geblendet, Farbtemperatur nach Energie (Ballade warm, Elektronik kühl). Grenzwerte als Test (`tests/unit/light-motion.test.ts`) | M |
+| Gobos und Lichtabfall in den Kegeln (Textur statt Geometrie; IES-ähnliches Profil im Kegel-Shader) | Kegel-Shader erweitern, kein neues Licht | M |
+| Audio-Mapping: Kick → Bodenlicht/Bass, Snare → Flächen und Schnitt, Hi-Hat → Laser (✅), Gesang → LED-Gesicht (✅)/Spot, Spektrum → Nebel/Wand | Erkennung da (`lib/audio/drums.ts`), Verteilung im LightDirector ergänzen; Drilldown im Debug-Panel | M |
+| Publikum: versetzter Takt, Cluster, vorne stark/hinten ruhig, Ränder ruhiger, Handylichter einzeln | im Vertex-Shader von `components/stage/crowd/Crowd.tsx` (kein Mehraufwand je Bild) | M |
+| Avatare: Blinzeln, Atmen, Blick zum Lead, Mikrobewegungen | Lippensync und LED-Gesicht da; Rest als Knochen-Ebene über dem Clip (billig) | M |
+| Avatare: Fuß-IK gegen Rutschen, Arm-Kollisionen | IK gibt es für Arme (`components/stage/pose.ts`); Füße teuer auf dem Pi – erst nach Messung | L |
+| Effekte physikalisch: Reibung/Schwerkraft, drehendes Konfetti, CO₂ mit Auftrieb | Partikel-Shader (`components/stage/effects/ParticleFx.tsx`) | M |
+| Bild: Filmkorn statt Scanlines, chromatische Aberration nur bei Schnitten, Linsenreflex nur zur Kamera | Nachbearbeitung nur ab „mittel“; Tiefenschärfe und Bewegungsunschärfe zu teuer für den Pi | M |
+| Übergänge: TransitionDirector – Licht zusammenfahren, Crew in Ausgangspose, Effekte verlöschen, Publikum versetzt | Applaus/Abgang und Umbau zwischen Songs sind da; Zustände bündeln | M |
+| Qualitätswechsel nur an Abschnittsgrenzen | Automatik (`lib/stage/resolution.ts`) wartet auf den nächsten Abschnitt | S |
+
+Zielwerte Pi 5, 1280×800: höchstens 250 Zeichenaufrufe und 350.000 Dreiecke – gemessen liegen alle Bühnen
+darunter (max. 140 bzw. 202.000 auf „mittel“). Bildraten-Ziele (60/45/30 fps) lassen sich erst auf dem Gerät prüfen.
 
 **Empfohlene Reihenfolge:** Stufe 6 sobald Hardware da ist. Bis dahin aus Stufe 7 die kleinen Bausteine
 (Lyrics-Cache, BPM-Startwert, Geocoding) und aus Stufe 8 „Song liken“, weil sie ohne Gerät testbar sind.
