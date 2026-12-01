@@ -1,77 +1,77 @@
 {
   "_hinweis": "Höchstwerte je Bühne und Qualitätsstufe (Demo neonlicht, Refrain, 1280×800), gemessen als teuerstes Bild seit dem Laden: Zeichenaufrufe +25 % (stabil, strenge Grenze), Dreiecke +50 % (schwanken je nach Bild, fängt nur große Sprünge). Wird eine Szene bewusst schwerer, hier anheben – sonst bremst sie den Pi.",
-  "stand": "2026-11-24",
+  "stand": "2026-12-01",
   "budgets": {
     "club/niedrig": {
-      "drawcalls": 74,
+      "drawcalls": 54,
       "triangles": 100000
     },
     "festival/niedrig": {
-      "drawcalls": 79,
+      "drawcalls": 59,
       "triangles": 109000
     },
     "synthwave/niedrig": {
-      "drawcalls": 64,
+      "drawcalls": 43,
       "triangles": 93000
     },
     "jazz/niedrig": {
-      "drawcalls": 57,
+      "drawcalls": 35,
       "triangles": 81000
     },
     "weltraum/niedrig": {
-      "drawcalls": 58,
+      "drawcalls": 37,
       "triangles": 87000
     },
     "stadion/niedrig": {
-      "drawcalls": 78,
+      "drawcalls": 58,
       "triangles": 111000
     },
     "strand/niedrig": {
-      "drawcalls": 75,
+      "drawcalls": 55,
       "triangles": 105000
     },
     "lagerhalle/niedrig": {
-      "drawcalls": 68,
+      "drawcalls": 47,
       "triangles": 99000
     },
     "kathedrale/niedrig": {
-      "drawcalls": 68,
+      "drawcalls": 49,
       "triangles": 92000
     },
     "club/mittel": {
-      "drawcalls": 192,
+      "drawcalls": 165,
       "triangles": 254000
     },
     "festival/mittel": {
-      "drawcalls": 202,
+      "drawcalls": 175,
       "triangles": 290000
     },
     "synthwave/mittel": {
-      "drawcalls": 102,
+      "drawcalls": 78,
       "triangles": 115000
     },
     "jazz/mittel": {
-      "drawcalls": 94,
+      "drawcalls": 70,
       "triangles": 92000
     },
     "weltraum/mittel": {
-      "drawcalls": 95,
+      "drawcalls": 72,
       "triangles": 103000
     },
     "stadion/mittel": {
-      "drawcalls": 198,
+      "drawcalls": 172,
       "triangles": 294000
     },
     "strand/mittel": {
-      "drawcalls": 113,
+      "drawcalls": 90,
       "triangles": 131000
     },
     "lagerhalle/mittel": {
-      "drawcalls": 105,
+      "drawcalls": 84,
       "triangles": 129000
     },
     "kathedrale/mittel": {
-      "drawcalls": 105,
+      "drawcalls": 84,
       "triangles": 110000
     }
   }
