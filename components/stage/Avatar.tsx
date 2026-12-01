@@ -93,7 +93,9 @@ const Q_BEND = new Quaternion();
  * lokalen Raum jedes Glieds umgerechnet (die Knochen haben eigene Achsen); die Beugung verteilt sich auf alle.
  */
 function bend(root: Object3D, bones: Object3D[], axis: "x" | "z", angle: number) {
-  root.updateMatrixWorld(true);
+  // getWorldQuaternion aktualisiert selbst die Kette der Vorfahren (auch das eben gedrehte Glied für das nächste) –
+  // das ganze Skelett samt Zubehör jedes Mal neu zu rechnen (updateMatrixWorld(true)) ist unnötig: Das macht der
+  // Renderer vor dem Zeichnen ohnehin einmal.
   root.getWorldQuaternion(Q_ROOT);
   for (const b of bones) {
     b.parent!.getWorldQuaternion(Q_PARENT);
@@ -101,7 +103,6 @@ function bend(root: Object3D, bones: Object3D[], axis: "x" | "z", angle: number)
       .applyQuaternion(Q_ROOT)
       .applyQuaternion(Q_PARENT.invert());
     b.quaternion.premultiply(Q_BEND.setFromAxisAngle(AXIS, angle / bones.length));
-    b.updateMatrixWorld(true);
   }
 }
 
