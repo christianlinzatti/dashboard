@@ -18,19 +18,13 @@ import { copyFile, mkdtemp, readFile, readdir, writeFile } from "node:fs/promise
 import { existsSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { NodeIO } from "@gltf-transform/core";
-import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { joinPrimitives, prune } from "@gltf-transform/functions";
 import sharp from "sharp";
 import { Matrix3, Matrix4, Object3D, Quaternion, Vector3 } from "three";
+import { DONOR, avatarsDir, io, linear, readDonor, rebindDonor, remapWeights, srgbToLinear } from "./avatar-donor.mjs";
 
 // liegt bewusst außerhalb von scripts/avatars: sonst änderten sich die Versionen aller erzeugten Figuren
-const root = path.resolve(import.meta.dirname, "..");
-const avatarsDir = path.join(root, "avatars");
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
-
-/** Spender: Skelett und Tänze (alle menschlichen Grundmodelle teilen dasselbe Skelett) */
-export const DONOR = "sol-groove";
+export { DONOR };
 
 /** Unreal-Knochen → unsere Knochen (Gewichte); Finger 3/4 und Zehen gehen an den nächsten vorhandenen Knochen */
 export const WEIGHT_MAP = (() => {
@@ -107,9 +101,6 @@ export const AIM_PAIRS = [
 const SKIN_BONES = /^Head$/;
 const GLOVE_BONES = /^((Left|Right)(Hand|Index\d|Middle\d|Ring\d|Little\d|Thumb\d))$/;
 const BOOT_BONES = /^(Left|Right)Foot$/;
-
-/** Hex → lineare Farbe (glTF rechnet linear) */
-const linear = (hex) => [1, 3, 5].map((i) => srgbToLinear(parseInt(hex.slice(i, i + 2), 16) / 255));
 
 export const FIGURES = [
   {
@@ -219,8 +210,6 @@ const byName = (map, name) => [...map.values()].find((o) => o.name === name);
 const wpos = (o) => o.getWorldPosition(new Vector3());
 
 // ---------------------------------------------------------------- Farbe aus Textur
-
-const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 
 async function textureSampler(texture) {
   if (!texture) return null;
@@ -496,10 +485,6 @@ function vertexNormals(pos, indices) {
   return n;
 }
 
-function invert(m) {
-  return new Matrix4().fromArray(m).invert().toArray();
-}
-
 async function buildFigure(fig, pack, outfitPack) {
   const baseDir = await findFile(pack, `${fig.body}.gltf`);
   if (!baseDir) throw new Error(`${fig.body}.gltf fehlt im Paket`);
@@ -524,14 +509,8 @@ async function buildFigure(fig, pack, outfitPack) {
   }
 
   // Spender: Skelett + Tänze
-  const doc = await io.read(path.join(avatarsDir, `${DONOR}.glb`));
-  const r = doc.getRoot();
-  const buffer = r.listBuffers()[0];
-  const skin = r.listSkins()[0];
-  const joints = skin.listJoints();
-  const named = new Map(joints.map((j) => [j.getName(), j]));
-  const index = new Map(joints.map((j, i) => [j.getName(), i]));
-  const restOld = new Map(joints.map((j) => [j.getName(), new Vector3().fromArray(j.getWorldTranslation())]));
+  const donor = await readDonor();
+  const { doc, r, buffer, joints, named, index, restOld } = donor;
 
   const { parts, jointPos } = await reposeFigure(sources, restOld, pack, fig.skin, kinds, outfitTexture);
   // Hautstellen des Outfits (Hände …): das Paket hat nur dunkle Haut – auf den Hautton des Kopfes bringen
@@ -563,49 +542,7 @@ async function buildFigure(fig, pack, outfitPack) {
   const target = new Map();
   for (const [ue, ours] of Object.entries(POSITION_MAP))
     if (jointPos.has(ue) && named.has(ours)) target.set(ours, jointPos.get(ue));
-  const depth = (j) => {
-    let d = 0;
-    for (let p = j.getParentNode(); p; p = p.getParentNode()) d++;
-    return d;
-  };
-  const newWorld = new Map();
-  for (const j of [...joints].sort((a, b) => depth(a) - depth(b))) {
-    const name = j.getName();
-    const parent = j.getParentNode();
-    const pName = parent?.getName();
-    const pOld = parent ? new Vector3().fromArray(parent.getWorldTranslation()) : new Vector3();
-    const pNew = newWorld.get(pName) ?? pOld;
-    // nicht zugeordnete Knochen (Gesicht, Haarknoten) behalten ihren Abstand zum Elternknochen
-    const want = target.get(name) ?? pNew.clone().add(restOld.get(name).clone().sub(pOld));
-    newWorld.set(name, want);
-    const parentWorldRot = parent
-      ? new Quaternion().setFromRotationMatrix(new Matrix4().fromArray(parent.getWorldMatrix()))
-      : new Quaternion();
-    const local = want.clone().sub(pNew).applyQuaternion(parentWorldRot.invert());
-    const oldLocal = new Vector3().fromArray(j.getTranslation());
-    j.setTranslation(local.toArray());
-    // Positions-Schlüssel der Tänze mitziehen (Beinlänge ist angeglichen – die Bewegung bleibt gleich groß)
-    for (const anim of r.listAnimations())
-      for (const ch of anim.listChannels()) {
-        if (ch.getTargetNode() !== j || ch.getTargetPath() !== "translation") continue;
-        const s = ch.getSampler();
-        const outArr = Array.from(s.getOutput().getArray());
-        for (let i = 0; i < outArr.length; i += 3) {
-          const key = new Vector3(outArr[i], outArr[i + 1], outArr[i + 2]);
-          const moved = local.clone().add(key.sub(oldLocal));
-          outArr.splice(i, 3, moved.x, moved.y, moved.z);
-        }
-        s.setOutput(doc.createAccessor().setType("VEC3").setArray(new Float32Array(outArr)).setBuffer(buffer));
-      }
-  }
-  // Bind-Pose = Ruhelage
-  skin.setInverseBindMatrices(
-    doc
-      .createAccessor()
-      .setType("MAT4")
-      .setArray(new Float32Array(joints.flatMap((j) => invert(j.getWorldMatrix()))))
-      .setBuffer(buffer),
-  );
+  const newWorld = rebindDonor(donor, target);
 
   // Körper ersetzen: ein gemeinsames Material mit Werten je Eckpunkt (wie nach scripts/avatar-merge.mjs)
   const material = doc
@@ -654,22 +591,7 @@ async function buildFigure(fig, pack, outfitPack) {
       for (let i = 0; i < p.colors.length; i += 3)
         for (let c = 0; c < 3; c++) p.colors[i + c] = Math.min(1, p.colors[i + c] * t[c] * 1.6);
     }
-    const jArr = new Uint8Array(p.count * 4);
-    const wArr = new Float32Array(p.count * 4);
-    p.weights.forEach((list, v) => {
-      const merged = new Map();
-      for (const [ue, w] of list) {
-        const ours = WEIGHT_MAP[ue];
-        if (!ours || !index.has(ours)) throw new Error(`${fig.id}: kein Zielknochen für ${ue}`);
-        merged.set(ours, (merged.get(ours) ?? 0) + w);
-      }
-      const top = [...merged].sort((a, b) => b[1] - a[1]).slice(0, 4);
-      const sum = top.reduce((s, [, w]) => s + w, 0) || 1;
-      top.forEach(([b, w], i) => {
-        jArr[v * 4 + i] = index.get(b);
-        wArr[v * 4 + i] = w / sum;
-      });
-    });
+    const { jArr, wArr } = remapWeights(p.weights, WEIGHT_MAP, index, fig.id);
     const acc = (type, arr) => doc.createAccessor().setType(type).setArray(arr).setBuffer(buffer);
     const shared = {
       POSITION: acc("VEC3", p.positions),
