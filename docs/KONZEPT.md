@@ -225,6 +225,14 @@ Knochen-Textur), Clips sind zwischen den Figuren geteilt (nur Zeit/Gewicht je Fi
 sind Knochen im selben Skelett (eine Textur-Übertragung). Einzig `bend()` (Groove, Verbeugung) rechnete pro Aufruf
 das ganze Skelett neu – jetzt nur die Kette der Vorfahren (−75 % Pose-Zeit). Baked GPU-Animation lohnt nicht:
 Sie verträgt sich nicht mit überblendeten Clip-Ebenen, Groove, Greifen und Lippensync und spart < 0,5 ms je Bild.
+✅ **Leistungsbudget je Stufe:** `lib/stage/quality.ts` legt fest, was eine Stufe darf (Figuren 5/8/8 – die
+Besetzung mit allen Feature-Künstlern hat Vorrang, die Band füllt auf; Band erst ab „mittel“; echte Lichter). Der
+Leistungswächter (`playwright/tests/render-budget.json`) misst je Bühne Zeichenaufrufe, Dreiecke, Lichter, Partikel
+und Figuren (`components/stage/RenderStats.tsx`). „niedrig“ kommt mit 4 Lichtern aus (Sonne/Key, Himmel/Fill,
+Sänger-Spot, Rücklicht/Rim) – das Blinder-Frontlicht kostete in jedem Pixel, auch mit Stärke 0. Die Live-Bildschirme
+filmen nur, wenn die Hauptkamera sie zeigt (über einen Song ~10 % der Zeit nicht: Nahaufnahmen) und sonst ohnehin
+nur jedes 2./3. Bild (gedrosselt nach Bildrate). Partikel bleiben relativ je Effekt (0,35/0,65/1): Punkte sind billig,
+feste Obergrenzen (300/900/2.500) hätten Tribünen und Effekte sichtbar ausgedünnt.
 ✅ **Publikum** (`lib/stage/crowd.ts`, `components/stage/crowd/`): Silhouetten vor der Bühne in einem Draw-Call
 (Bewegung im Vertex-Shader, zustandslos aus der Songzeit), dicht an der Bühnenkante, bis 520 Personen je nach
 Qualitätsstufe und Bühne. Die Publikums-Regie folgt dem Song: ruhige Teile → Handylichter-Meer und Wiegen,

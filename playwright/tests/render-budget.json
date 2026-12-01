@@ -1,78 +1,132 @@
 {
-  "_hinweis": "Höchstwerte je Bühne und Qualitätsstufe (Demo neonlicht, Refrain, 1280×800), gemessen als teuerstes Bild seit dem Laden: Zeichenaufrufe +25 % (stabil, strenge Grenze), Dreiecke +50 % (schwanken je nach Bild, fängt nur große Sprünge). Wird eine Szene bewusst schwerer, hier anheben – sonst bremst sie den Pi.",
+  "_hinweis": "Höchstwerte je Bühne und Qualitätsstufe (Demo neonlicht, Refrain, 1280×800), gemessen als teuerstes Bild seit dem Laden: Zeichenaufrufe +25 % (stabil, strenge Grenze), Dreiecke und Partikel +50 % (schwanken je nach Bild, fängt nur große Sprünge), Lichter genau (jedes Licht kostet in jedem Pixel), Figuren = Grenze der Stufe (lib/stage/quality.ts). Wird eine Szene bewusst schwerer, hier anheben – sonst bremst sie den Pi.",
   "stand": "2026-12-01",
   "budgets": {
     "club/niedrig": {
       "drawcalls": 54,
-      "triangles": 100000
+      "triangles": 100000,
+      "lights": 4,
+      "particles": 950,
+      "avatars": 5
     },
     "festival/niedrig": {
       "drawcalls": 59,
-      "triangles": 109000
+      "triangles": 109000,
+      "lights": 4,
+      "particles": 1150,
+      "avatars": 5
     },
     "synthwave/niedrig": {
       "drawcalls": 43,
-      "triangles": 93000
+      "triangles": 93000,
+      "lights": 4,
+      "particles": 1100,
+      "avatars": 5
     },
     "jazz/niedrig": {
       "drawcalls": 35,
-      "triangles": 81000
+      "triangles": 81000,
+      "lights": 4,
+      "particles": 900,
+      "avatars": 5
     },
     "weltraum/niedrig": {
       "drawcalls": 37,
-      "triangles": 87000
+      "triangles": 87000,
+      "lights": 4,
+      "particles": 1100,
+      "avatars": 5
     },
     "stadion/niedrig": {
       "drawcalls": 58,
-      "triangles": 111000
+      "triangles": 111000,
+      "lights": 4,
+      "particles": 3300,
+      "avatars": 5
     },
     "strand/niedrig": {
       "drawcalls": 55,
-      "triangles": 105000
+      "triangles": 105000,
+      "lights": 4,
+      "particles": 750,
+      "avatars": 5
     },
     "lagerhalle/niedrig": {
       "drawcalls": 47,
-      "triangles": 99000
+      "triangles": 99000,
+      "lights": 4,
+      "particles": 950,
+      "avatars": 5
     },
     "kathedrale/niedrig": {
       "drawcalls": 49,
-      "triangles": 92000
+      "triangles": 92000,
+      "lights": 4,
+      "particles": 600,
+      "avatars": 5
     },
     "club/mittel": {
       "drawcalls": 165,
-      "triangles": 254000
+      "triangles": 254000,
+      "lights": 7,
+      "particles": 3750,
+      "avatars": 8
     },
     "festival/mittel": {
       "drawcalls": 175,
-      "triangles": 290000
+      "triangles": 290000,
+      "lights": 7,
+      "particles": 4450,
+      "avatars": 8
     },
     "synthwave/mittel": {
       "drawcalls": 78,
-      "triangles": 115000
+      "triangles": 115000,
+      "lights": 6,
+      "particles": 2100,
+      "avatars": 8
     },
     "jazz/mittel": {
       "drawcalls": 70,
-      "triangles": 92000
+      "triangles": 92000,
+      "lights": 6,
+      "particles": 1600,
+      "avatars": 8
     },
     "weltraum/mittel": {
       "drawcalls": 72,
-      "triangles": 103000
+      "triangles": 103000,
+      "lights": 6,
+      "particles": 1550,
+      "avatars": 8
     },
     "stadion/mittel": {
       "drawcalls": 172,
-      "triangles": 294000
+      "triangles": 294000,
+      "lights": 7,
+      "particles": 8800,
+      "avatars": 8
     },
     "strand/mittel": {
       "drawcalls": 90,
-      "triangles": 131000
+      "triangles": 131000,
+      "lights": 6,
+      "particles": 1600,
+      "avatars": 8
     },
     "lagerhalle/mittel": {
       "drawcalls": 84,
-      "triangles": 129000
+      "triangles": 129000,
+      "lights": 7,
+      "particles": 2100,
+      "avatars": 8
     },
     "kathedrale/mittel": {
       "drawcalls": 84,
-      "triangles": 110000
+      "triangles": 110000,
+      "lights": 6,
+      "particles": 1350,
+      "avatars": 8
     }
   }
 }

@@ -59,6 +59,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Neue Importe schreiben nur die Körperdatei nach `avatars/importiert/`; `scripts/build-imported-figures.mjs` baut beim
   `prebuild`. Der Inhalt dieses Skripts und von `scripts/avatar-donor.mjs` geht in die Versionen ein – erst formatieren
   (Prettier), dann `node scripts/build-imported-figures.mjs` und `npm run avatars`, sonst passt das Manifest nicht.
+- **Leistungsbudget:** Neue Lichter, Partikel oder Figuren schlagen im Leistungswächter an
+  (`playwright/tests/render-budget.json`: Lichter genau, Partikel +50 %). Ein echtes Licht kostet auf dem Pi in jedem
+  Pixel, auch mit Stärke 0 – auf „niedrig“ keine neuen Lichter (`PRESETS` in `lib/stage/quality.ts`), lieber
+  leuchtende Materialien. Budgets nur bewusst anheben und die Messung (`data-*` am Canvas) im PR nennen.
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 

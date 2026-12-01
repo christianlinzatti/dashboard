@@ -4,7 +4,11 @@ import { useFBO } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import {
+  type Camera,
   Color,
+  Frustum,
+  Matrix4,
+  type Mesh,
   PerspectiveCamera,
   type Group,
   type Scene,
@@ -45,6 +49,16 @@ const screenShader = {
     }
   `,
 };
+
+const FRUSTUM = new Frustum();
+const VIEW = new Matrix4();
+
+/** Ist mindestens ein Bildschirm im Bild der Hauptkamera? */
+export function screensInView(camera: Camera, panels: ReadonlyArray<Mesh | null>): boolean {
+  camera.updateMatrixWorld();
+  FRUSTUM.setFromProjectionMatrix(VIEW.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  return panels.some((p) => !!p && FRUSTUM.intersectsObject(p));
+}
 
 /** Eine Einstellung ins Render-Target filmen; die Bildschirme dabei ausblenden (sonst Bild im Bild im Bild …) */
 function film(gl: WebGLRenderer, scene: Scene, cam: PerspectiveCamera, fbo: WebGLRenderTarget, screens: Group, shot: LiveShot) {
@@ -89,13 +103,15 @@ export function LiveScreens({
   const group = useRef<Group>(null);
   const mat = useRef<ShaderMaterial>(null);
   const count = useRef(0);
+  const stale = useRef(true);
+  const panels = useRef<Array<Mesh | null>>([]);
   const throttle = useRef(0);
   const uniforms = useMemo(
     () => ({ uFeed: { value: fbo.texture }, uLevel: { value: 1 }, uTint: { value: new Color(accent) } }),
     [fbo, accent],
   );
 
-  useFrame(({ gl, scene }) => {
+  useFrame(({ gl, scene, camera }) => {
     const f = frameRef.current;
     const g = group.current;
     if (!g) return;
@@ -105,10 +121,20 @@ export function LiveScreens({
     // Erst filmen, wenn die Regie (Director) den Frame gefüllt hat – sonst hinge bei angehaltener Szene (es werden
     // nur wenige Bilder gerendert) ein Bild vom Songanfang auf den Schirmen, je nach Reihenfolge der Komponenten.
     if (!f.focus) return;
+    const frozen = songContext.getState().frozen;
+    // Zeigt die Hauptkamera keinen der Bildschirme (Nahaufnahme, Vogelperspektive, Kreisfahrt hinten …), braucht
+    // niemand das Bild: nicht filmen – das spart den ganzen zweiten Durchgang der Bühne. Sobald ein Schirm wieder ins
+    // Bild kommt, sofort filmen (kein altes Bild).
+    if (!frozen && !screensInView(camera, panels.current)) {
+      stale.current = true;
+      return;
+    }
     // knappe Bildrate: seltener filmen (Stufe aus der gemessenen Bildrate, alle 2 s neu)
     throttle.current = screenThrottle(perf.getState().fps, throttle.current);
     // angehalten: jedes Bild filmen (es gibt nur wenige), damit das letzte sicher zum Stand passt
-    if (count.current++ % screenEvery(every, throttle.current) !== 0 && !songContext.getState().frozen) return;
+    const due = count.current++ % screenEvery(every, throttle.current) === 0;
+    if (!due && !frozen && !stale.current) return;
+    stale.current = false;
     const focus = f.positions[f.focus];
     const shot = liveShotAt(choreo, f.t, focus);
     film(gl, scene, cam, fbo, g, shot);
@@ -125,7 +151,7 @@ export function LiveScreens({
             <boxGeometry args={[SCREEN_W + 0.12, SCREEN_W / SCREEN_ASPECT + 0.12, 0.05]} />
             <meshStandardMaterial color="#0c0c10" metalness={0.5} roughness={0.5} />
           </mesh>
-          <mesh>
+          <mesh ref={(m) => void (panels.current[x < 0 ? 0 : 1] = m)}>
             <planeGeometry args={[SCREEN_W, SCREEN_W / SCREEN_ASPECT]} />
             <shaderMaterial ref={x < 0 ? mat : undefined} args={screenArgs} toneMapped={false} />
           </mesh>
