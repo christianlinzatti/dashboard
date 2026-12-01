@@ -179,6 +179,8 @@ test.describe("Bühne & Licht", () => {
     ["chibi-fuchsi-hana-tora", "chibi-fuchsi,chibi-hana,chibi-tora", "strand"],
     // importiert (Quaternius, CC0): fremdes Skelett auf das gemeinsame übertragen
     ["helden-quaternius", "heldin-lea,held-max,heldin-mia", "festival"],
+    ["modular-quaternius", "frau-hexe,mann-koenig,frau-scifi", "festival"],
+    ["figuren-roboter-quaternius", "figur-klara,roboter-rob,mann-arbeiter", "festival"],
   ] as const) {
     test(`Neue Avatare tanzen: ${name}`, async ({ page }) => {
       const errors = collectErrors(page);

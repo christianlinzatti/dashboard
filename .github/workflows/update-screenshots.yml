@@ -99,9 +99,9 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-      - name: E2E auf dem neuen Stand starten
+      - name: Pflicht-Checks und E2E auf dem neuen Stand starten
         env:
           GITHUB_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           REF: ${{ github.ref_name }}
-        run: node scripts/ci/dispatch-e2e.mjs
+        run: node scripts/ci/dispatch-checks.mjs
