@@ -42,6 +42,7 @@ import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { findArms, reach, reachPartly, sideOf } from "./pose";
 import { singAlongAt } from "@/lib/show/singalong";
+import { blinkAt, breathAt, gazeAt, lifeSeed, microAt } from "@/lib/dance/life";
 import { addMicrophone, dressUp } from "./Accessories";
 import { applyLookOverride, lookForAvatar, lookSeed } from "@/lib/avatars/looks";
 
@@ -89,20 +90,62 @@ const Q_PARENT = new Quaternion();
 const Q_BEND = new Quaternion();
 
 /**
- * Glieder um eine Achse des Modells beugen (x: links-rechts → nach vorn, z: vorn-hinten → zur Seite), in den
+ * Glieder um eine Achse des Modells beugen (x: links-rechts → nach vorn, y: hoch → drehen, z: vorn-hinten → zur Seite), in den
  * lokalen Raum jedes Glieds umgerechnet (die Knochen haben eigene Achsen); die Beugung verteilt sich auf alle.
  */
-function bend(root: Object3D, bones: Object3D[], axis: "x" | "z", angle: number) {
+function bend(root: Object3D, bones: Object3D[], axis: "x" | "y" | "z", angle: number) {
   // getWorldQuaternion aktualisiert selbst die Kette der Vorfahren (auch das eben gedrehte Glied für das nächste) –
   // das ganze Skelett samt Zubehör jedes Mal neu zu rechnen (updateMatrixWorld(true)) ist unnötig: Das macht der
   // Renderer vor dem Zeichnen ohnehin einmal.
   root.getWorldQuaternion(Q_ROOT);
   for (const b of bones) {
     b.parent!.getWorldQuaternion(Q_PARENT);
-    AXIS.set(axis === "x" ? 1 : 0, 0, axis === "z" ? 1 : 0)
+    AXIS.set(axis === "x" ? 1 : 0, axis === "y" ? 1 : 0, axis === "z" ? 1 : 0)
       .applyQuaternion(Q_ROOT)
       .applyQuaternion(Q_PARENT.invert());
     b.quaternion.premultiply(Q_BEND.setFromAxisAngle(AXIS, angle / bones.length));
+  }
+}
+
+type Life = { eyes: Object3D[]; chest: Object3D[]; shoulders: Object3D[] };
+
+/**
+ * Lebendigkeit über dem Clip (lib/dance/life.ts): blinzeln, atmen, kleine Mikrobewegungen (ruhige Musik deutlicher) und –
+ * als Tänzer neben dem Lead – ab und zu der Blick zum Sänger statt starr nach vorn.
+ */
+function liveliness(o: {
+  root: Object3D;
+  life: Life;
+  neck: Object3D[];
+  seed: number;
+  f: Frame;
+  mirror: boolean;
+  band: boolean;
+  id: string;
+  lead: string | undefined;
+}) {
+  const { root, life, neck, seed, f } = o;
+  const t = f.playing ? f.t : performance.now();
+  const energy = f.playing ? f.energy : 0;
+  const closed = blinkAt(seed, t);
+  if (closed > 0) for (const e of life.eyes) e.scale.y *= 1 - 0.92 * closed;
+  if (life.chest.length) bend(root, life.chest, "x", -0.03 * breathAt(seed, t, energy));
+  const m = microAt(seed, t, energy);
+  if (life.shoulders.length) bend(root, life.shoulders, "z", m.shoulder * (o.mirror ? -1 : 1));
+  let turn = m.turn;
+  // Blick zum Sänger (oder Lead): nur Tänzer, nicht der Sänger selbst und nicht die Band
+  const target = f.focus && f.focus !== o.id ? f.focus : o.lead;
+  const me = f.positions[o.id];
+  const them = target && target !== o.id ? f.positions[target] : undefined;
+  if (!o.band && me && them && f.playing) {
+    const facing = f.stageAngle + (f.headings[o.id] ?? 0);
+    const raw = Math.atan2(them[0] - me[0], them[1] - me[1]) - facing;
+    const toLead = Math.atan2(Math.sin(raw), Math.cos(raw));
+    if (Math.abs(toLead) < 1.6) turn += gazeAt(seed, t, toLead);
+  }
+  if (neck.length) {
+    bend(root, neck, "y", turn);
+    bend(root, neck.slice(-1), "z", m.tilt);
   }
 }
 
@@ -218,7 +261,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
     [member.avatarId, member.artistId, song.trackKey, isBand, member.look],
   );
   const sings = !isBand && !!member.artistId;
-  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, neck, rest, body } = useMemo(() => {
+  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, neck, rest, body, life } = useMemo(() => {
     const model = cloneSkinned(scene) as Group;
     // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
     applyVertexPbrTo(model);
@@ -277,6 +320,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
     // Arme und Hals für Musiker ohne eigene Animation (Keyboard, DJ) und fürs Kopfnicken
     const arms = findArms(model);
     const neck = ["Neck", "Head"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
+    // Lebendigkeit (lib/dance/life.ts): Augen zum Blinzeln (gemalte Comic-Augen), Brust zum Atmen, Schultern
+    const life = {
+      eyes: ["FaceEyeLeft", "FaceEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+      chest: ["Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+      shoulders: ["LeftShoulder", "RightShoulder"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+    };
     // Zubehör nach dem Look (Hut, Kopfhörer, Brille) und das Mikrofon für Sänger – in der Grundhaltung angepasst
     const outfitColors = outfit ? [outfit.suit, outfit.armor] : [];
     const palette = [member.trim, ...outfitColors, "#1d1d24", "#e9e3d6", song.album.palette.accent].filter(
@@ -294,7 +343,21 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
     const body = { scale, minY: box.min.y };
     extras.geometries.push(...merged.geometries);
     extras.materials.push(...merged.materials);
-    return { root: model, mixer: new AnimationMixer(model), leds, dyed, spine, smile, mouth, extras, arms, neck, rest, body };
+    return {
+      root: model,
+      mixer: new AnimationMixer(model),
+      leds,
+      dyed,
+      spine,
+      smile,
+      mouth,
+      extras,
+      arms,
+      neck,
+      rest,
+      body,
+      life,
+    };
   }, [scene, member.outfit, member.trim, look, sings, song.album.palette.accent]);
   useEffect(
     () => () => {
@@ -341,6 +404,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
 
   // Clip-Ebenen aus dem Plan setzen (zustandslos: gleiche Songzeit → gleiche Pose)
   const chibi = member.avatarId.startsWith("chibi-");
+  const seed = useMemo(() => lifeSeed(`${member.avatarId}${band ? ":band" : ""}`), [member.avatarId, band]);
   // Pose jedes Bildes (Priorität: nach der Regie, vor den Live-Bildschirmen – die filmen so die aktuelle Pose)
   const mirror = choreo.order.indexOf(member.avatarId) % 2 === 1;
   useFrame(() => {
@@ -366,6 +430,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
       a.time = l.time % d;
     }
     mixer.update(0);
+    liveliness({ root, life, neck, seed, f, mirror, band: !!band, id: member.avatarId, lead: choreo.order[0] });
 
     // Mitsing-Moment: der Lead hält das Mikrofon ins Publikum und schweigt – die Menge singt
     const sing =
