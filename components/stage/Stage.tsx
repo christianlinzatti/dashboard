@@ -7,7 +7,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
 import type { LightFrame } from "@/lib/stage/lights";
-import { PRESETS, stepQuality, type Quality } from "@/lib/stage/quality";
+import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
 import {
   adaptive,
   ceilingAfterDecline,
@@ -173,6 +173,8 @@ function Scene({
   const factor = useStore(adaptive, (s) => s.factor);
   const quality: Quality = forceQuality ?? (frozen ? "mittel" : chosen === "auto" ? autoQuality : chosen);
   const preset = PRESETS[quality];
+  // Band nur, soweit die Stufe Figuren übrig hat (Besetzung zuerst)
+  const stagedBand = stageBand(band, song?.cast.length ?? 0, preset);
   // feste Vorgabe per URL (Tests, Demos) oder stehende Szene: volle Auflösung, keine Anpassung (reproduzierbar)
   const adapt = !frozen && !forceQuality;
   const auto = adapt && chosen === "auto";
@@ -317,7 +319,7 @@ function Scene({
           lean={load === 2}
           lightsRef={lights}
         />
-        {hasBlinders(theme) && <Blinders lightsRef={lights} />}
+        {hasBlinders(theme) && <Blinders lightsRef={lights} frontLight={preset.blinderLight} />}
         {theme.lasers && <Lasers key={`l${preset.lasers}`} count={preset.lasers} lightsRef={lights} />}
         {preset.fog && <Fog lightsRef={lights} color={song.album.palette.accent} />}
         {SMOKE_COUNTS[quality].ground + SMOKE_COUNTS[quality].burst > 0 && (
@@ -341,7 +343,7 @@ function Scene({
           countdownRef={countdown}
           glareRef={hasBlinders(theme) ? glare : undefined}
           theme={theme}
-          band={quality !== "niedrig" ? band : null}
+          band={stagedBand}
           foh={runway && quality !== "niedrig"}
           daytime={daytimeLight ? clockPhase : undefined}
         />
@@ -396,8 +398,8 @@ function Scene({
           {song.cast.map((c) => (
             <Avatar key={c.avatarId} member={c} song={song} choreo={choreo} frameRef={frame} />
           ))}
-          {band && quality !== "niedrig" && (
-            <Band band={band} song={song} choreo={choreo} frameRef={frame} accent={song.album.palette.accent} />
+          {stagedBand && (
+            <Band band={stagedBand} song={song} choreo={choreo} frameRef={frame} accent={song.album.palette.accent} />
           )}
           <MixamoClips ids={mixamoIds} />
           {/* je Song neu: fertig erst, wenn die Figuren des neuen Songs geladen sind */}

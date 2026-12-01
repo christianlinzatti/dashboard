@@ -19,6 +19,18 @@ export type QualityPreset = {
   crowd: number;
   /** Live-Bildschirme an der LED-Wand: Bildbreite der zweiten Kamera und jedes wievielte Bild neu gefilmt wird (null = aus) */
   liveScreens: { width: number; every: number } | null;
+  /**
+   * Höchstzahl Figuren auf der Bühne (Besetzung + Band). Die Besetzung (bis 5, alle Künstler eines Feature-Songs)
+   * hat Vorrang; die Band füllt nur auf, was frei bleibt.
+   */
+  avatars: number;
+  /** Band hinter den Tänzern (Schlagzeug, Gitarre, Keyboard …) */
+  band: boolean;
+  /**
+   * Blinder werfen beim Höhepunkt auch echtes Licht von vorn auf die Tänzer. Jedes Licht kostet in jedem beleuchteten
+   * Pixel – auch mit Stärke 0 (three rechnet alle Lichter im Shader). Ohne: nur die leuchtenden Lampen.
+   */
+  blinderLight: boolean;
 };
 
 export const PRESETS: Record<Quality, QualityPreset> = {
@@ -33,6 +45,9 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     particles: 0.35,
     crowd: 140,
     liveScreens: null,
+    avatars: 5,
+    band: false,
+    blinderLight: false,
   },
   mittel: {
     heads: 4,
@@ -45,6 +60,9 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     particles: 0.65,
     crowd: 300,
     liveScreens: { width: 384, every: 3 },
+    avatars: 8,
+    band: true,
+    blinderLight: true,
   },
   hoch: {
     heads: 6,
@@ -57,10 +75,25 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     particles: 1,
     crowd: 520,
     liveScreens: { width: 512, every: 2 },
+    avatars: 8,
+    band: true,
+    blinderLight: true,
   },
 };
 
 export function stepQuality(q: Quality, dir: 1 | -1): Quality {
   const i = qualities.indexOf(q) + dir;
   return qualities[Math.min(Math.max(i, 0), qualities.length - 1)]!;
+}
+
+/** Band, wie sie auf die Bühne passt: nur wo die Stufe eine Band vorsieht, und höchstens bis zur Figurenzahl der Stufe */
+export function stageBand<B extends { members: readonly unknown[] }>(
+  band: B | null,
+  castCount: number,
+  preset: Pick<QualityPreset, "avatars" | "band">,
+): B | null {
+  if (!band || !preset.band) return null;
+  const slots = preset.avatars - castCount;
+  if (slots <= 0) return null;
+  return band.members.length <= slots ? band : { ...band, members: band.members.slice(0, slots) };
 }

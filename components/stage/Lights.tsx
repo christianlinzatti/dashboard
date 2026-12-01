@@ -475,7 +475,14 @@ function setBlinderLevel(bulbs: MeshBasicMaterial, flare: { uLevel: { value: num
  * Blinder: vier warme Fluter auf der Traverse, die beim Einsatz eines Höhepunkts ins Publikum (und in die Kamera)
  * aufblitzen, dazu ein warmes Licht von vorn auf die Tänzer.
  */
-export function Blinders({ lightsRef }: { lightsRef: React.RefObject<LightFrame | null> }) {
+export function Blinders({
+  lightsRef,
+  frontLight = true,
+}: {
+  lightsRef: React.RefObject<LightFrame | null>;
+  /** warmes Licht von vorn auf die Tänzer (ein echtes Licht – kostet in jedem Pixel, siehe QualityPreset.blinderLight) */
+  frontLight?: boolean;
+}) {
   const flares = useRef<Array<Mesh | null>>([]);
   const front = useRef<PointLight>(null);
   const bulbs = useMemo(() => new MeshBasicMaterial({ color: WARM, toneMapped: false }), []);
@@ -511,7 +518,7 @@ export function Blinders({ lightsRef }: { lightsRef: React.RefObject<LightFrame 
           </mesh>
         </group>
       ))}
-      <pointLight ref={front} position={[0, -1.2, 5.5]} color={WARM} intensity={0} distance={14} decay={1.5} />
+      {frontLight && <pointLight ref={front} position={[0, -1.2, 5.5]} color={WARM} intensity={0} distance={14} decay={1.5} />}
     </group>
   );
 }
