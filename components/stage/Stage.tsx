@@ -48,6 +48,7 @@ import { Crowd, CrowdFlags } from "./crowd";
 import { Effects } from "./effects";
 import { initialFrame, type Frame } from "./types";
 import { RenderStats } from "./RenderStats";
+import { PostFx } from "./PostFx";
 import { pendingStamp, QualityGate } from "./QualityGate";
 import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderWarmup, useDayPhase } from "./scene-parts";
 import { Backdrop, StageOverlays } from "./StageOverlays";
@@ -436,6 +437,7 @@ function Scene({
         {preset.bloom && (
           <EffectComposer multisampling={0} resolutionScale={quality === "hoch" ? 1 : 0.5}>
             <Bloom mipmapBlur luminanceThreshold={0.7} luminanceSmoothing={0.15} intensity={0.7} />
+            <PostFx />
           </EffectComposer>
         )}
       </Canvas>
