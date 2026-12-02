@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { CUT_ABERRATION, CUT_DECAY_MS, cutAberration, GRAIN_FPS, grainSeed, shotOf } from "@/lib/stage/post";
+import {
+  CUT_ABERRATION,
+  CUT_DECAY_MS,
+  cutAberration,
+  FLARE_FROM,
+  flareStrength,
+  GRAIN_FPS,
+  grainSeed,
+  shotOf,
+} from "@/lib/stage/post";
 
 describe("Bildnachbearbeitung (lib/stage/post.ts)", () => {
   it("Filmkorn: aus der Songzeit, 24 Bilder je Sekunde, gleiche Zeit → gleiches Korn", () => {
@@ -22,5 +31,15 @@ describe("Bildnachbearbeitung (lib/stage/post.ts)", () => {
     expect(shotOf("nah+drehbuehne")).toBe("nah");
     expect(shotOf("totale")).toBe("totale");
     expect(shotOf(undefined)).toBe("");
+  });
+
+  it("Linsenreflex nur, wenn die Lampe (fast) genau in die Kamera leuchtet", () => {
+    expect(flareStrength(0.5, 1)).toBe(0);
+    expect(flareStrength(FLARE_FROM, 1)).toBe(0);
+    expect(flareStrength(1, 1)).toBeCloseTo(1);
+    expect(flareStrength(1, 0.4)).toBeCloseTo(0.4);
+    expect(flareStrength(1, 0)).toBe(0);
+    expect(flareStrength(0.95, 1)).toBeGreaterThan(0);
+    expect(flareStrength(0.95, 1)).toBeLessThan(flareStrength(0.98, 1));
   });
 });

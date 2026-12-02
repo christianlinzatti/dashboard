@@ -172,6 +172,15 @@ export function runwayPoint(from: Vec2, u: number): Vec2 {
   return [RUNWAY_ENTRY[0], RUNWAY_ENTRY[1] + (B_STAGE_Z - RUNWAY_ENTRY[1]) * w];
 }
 
+/** Zurückgelegter Weg (m) auf dem Laufsteg-Pfad bis `u` (gleiche Abschnitte wie `runwayPoint`) */
+export function runwayDistance(from: Vec2, u: number): number {
+  const k = 0.35;
+  const d1 = Math.hypot(RUNWAY_ENTRY[0] - from[0], RUNWAY_ENTRY[1] - from[1]);
+  const d2 = Math.abs(B_STAGE_Z - RUNWAY_ENTRY[1]);
+  const v = Math.min(1, Math.max(0, u));
+  return v <= k ? (d1 * v) / k : d1 + (d2 * (v - k)) / (1 - k);
+}
+
 /** Hubpodest: erster Song des Abends hoch, Zugabe am Ende hinab */
 export function liftFor(phase: EveningPhase | null | undefined): Lift | null {
   return phase === "auftakt" ? "hoch" : phase === "zugabe" ? "runter" : null;

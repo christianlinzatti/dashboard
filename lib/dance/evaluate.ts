@@ -4,7 +4,16 @@ import { easeInOut, lerp2, type Vec2 } from "./formations";
 import type { CameraPreset, Choreography, Phrase } from "./plan";
 import { danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { IDLE_CLIP } from "./clips";
-import { B_STAGE_Z, buildAt, droneShotAt, liftHeightAt, runwayAt, runwayPlanAt, runwayPoint } from "@/lib/stage/staging";
+import {
+  B_STAGE_Z,
+  buildAt,
+  droneShotAt,
+  liftHeightAt,
+  runwayAt,
+  runwayDistance,
+  runwayPlanAt,
+  runwayPoint,
+} from "@/lib/stage/staging";
 import { signatureShotAt } from "@/lib/stage/signature";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
 
@@ -29,6 +38,15 @@ export const STAGE_CLIPS = [WALK_CLIP, FAREWELL_CLIP];
 /** Auftritt: so viele Takte vom Songstart; Abgang: Winken und Verbeugung in den letzten Takten */
 export const ENTRANCE_BARS = 3;
 export const EXIT_BARS = 2;
+/**
+ * Gehen ohne Rutschen: der Geh-Clip läuft nach dem zurückgelegten Weg statt nach der Uhr – jeder Schritt deckt sich so
+ * mit der Strecke, die die Figur tatsächlich zurücklegt (Füße bleiben beim Aufsetzen stehen). Der Mixamo-Clip
+ * (Mixamo_StandardWalk) macht in 70 Bildern bei 25,725 Bildern/s vier Schritte zu je ~0,85 m.
+ */
+export const WALK_CLIP_SECONDS = 70 / 25.725;
+export const WALK_CLIP_METERS = 3.4;
+export const walkTime = (meters: number) => (Math.max(0, meters) / WALK_CLIP_METERS) * WALK_CLIP_SECONDS;
+
 /** von wie weit seitlich die Crew auf die Bühne kommt */
 const OFFSTAGE_X = 6.5;
 
@@ -94,7 +112,7 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   // Auftritt: gehen, kurz vor dem Ziel in den Tanz überblenden
   const arrive = entranceAt(c, avatarId, t);
   if (arrive < 1) {
-    const walk = { clip: WALK_CLIP, time: t / 1000, weight: 1 };
+    const walk = { clip: WALK_CLIP, time: walkTime(entranceDistance(c, avatarId, t)), weight: 1 };
     const wDance = Math.max(0, (arrive - 0.8) / 0.2);
     return wDance > 0 ? [{ ...walk, weight: 1 - wDance }, ...layers.map((l) => ({ ...l, weight: l.weight * wDance }))] : [walk];
   }
@@ -103,7 +121,10 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   if (run && run.phase !== "draussen") {
     const ramp = run.phase === "hin" ? run.u : 1 - run.u; // Weg geschafft 0..1
     const wDance = Math.max(0, (ramp - 0.85) / 0.15);
-    const walk = { clip: WALK_CLIP, time: t / 1000, weight: 1 - wDance };
+    const from = c.phrases[phraseIndexAt(c, t)]?.positions[avatarId] ?? [0, 0];
+    // hin: Weg bis u; zurück: der ganze Hinweg plus das schon wieder Zurückgelegte
+    const meters = run.phase === "hin" ? runwayDistance(from, run.u) : 2 * runwayDistance(from, 1) - runwayDistance(from, run.u);
+    const walk = { clip: WALK_CLIP, time: walkTime(meters), weight: 1 - wDance };
     return wDance > 0 ? [walk, ...layers.map((l) => ({ ...l, weight: l.weight * wDance }))] : [walk];
   }
   // Abgang: alle winken gemeinsam, dann Verbeugung (Grundhaltung; das Vorbeugen setzt der Avatar)
@@ -205,6 +226,13 @@ export function heightAt(c: Choreography, avatarId: string, t: number): number {
 }
 
 /** Gehen: fast gleichmäßig, am Ende abbremsen */
+/** Zurückgelegter Weg (m) beim Auftritt: von der Seite bis zum Platz (gleiche Kurve wie in positionsAt) */
+export function entranceDistance(c: Choreography, avatarId: string, t: number): number {
+  const x = c.phrases[phraseIndexAt(c, t)]?.positions[avatarId]?.[0] ?? 0;
+  const from = (x > 0.01 ? 1 : -1) * OFFSTAGE_X;
+  return Math.abs(x - from) * easeOutWalk(entranceAt(c, avatarId, t));
+}
+
 const easeOutWalk = (u: number) => (u < 0.8 ? u * 1.05 : 0.84 + 0.16 * Math.sin(((u - 0.8) / 0.2) * (Math.PI / 2)));
 
 /**

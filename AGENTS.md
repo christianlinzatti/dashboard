@@ -74,6 +74,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.
+- **`useShaderArgs` nur mit festen Uniforms:** `uniforms: {}` oder ein neues Objekt im Rendern lässt den Hook bei jedem
+  Rendern State setzen – React-Fehler #301 („too many re-renders“), sobald die Bühne neu rendert (z. B. Erinnerungsfoto).
+  Uniforms per `useMemo` oder als Konstante auf Modulebene anlegen.
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 

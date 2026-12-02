@@ -29,3 +29,17 @@ export function cutAberration(ms: number | null): number {
 
 /** Einstellung der Kamera ohne Zusätze („nah+drehbuehne“ → „nah“): nur ein Wechsel davon ist ein Schnitt */
 export const shotOf = (label: string | undefined) => (label ?? "").split("+")[0] ?? "";
+
+/**
+ * Linsenreflex nur zur Kamera: leuchtet ein Moving Head (fast) direkt in die Kamera, blendet seine Linse – Lichthof
+ * und waagrechter Streifen. `facing` = Kosinus zwischen Strahlrichtung und Richtung zur Kamera (1 = genau hinein).
+ * Unterhalb von FLARE_FROM nichts (sonst stünden ständig Reflexe im Bild).
+ */
+export const FLARE_FROM = 0.85;
+export const FLARE_FULL = 0.985;
+
+export function flareStrength(facing: number, intensity: number): number {
+  if (intensity <= 0.01 || facing <= FLARE_FROM) return 0;
+  const x = Math.min(1, (facing - FLARE_FROM) / (FLARE_FULL - FLARE_FROM));
+  return intensity * x * x * (3 - 2 * x);
+}
