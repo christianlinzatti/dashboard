@@ -16,6 +16,8 @@ import {
   layersAt,
   positionsAt,
   shotAt,
+  WALK_CLIP_METERS,
+  WALK_CLIP_SECONDS,
 } from "@/lib/dance/evaluate";
 import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
 import { mixamoFileById } from "@/lib/dance/mixamo";
@@ -30,6 +32,21 @@ const c = planChoreography(neonlicht, 124);
 const noFocus = { timeline: [], avatarOf: () => undefined };
 
 describe("Auftritt und Abgang", () => {
+  it("Gehen ohne Rutschen: der Geh-Clip läuft genau so weit, wie die Figur tatsächlich geht", () => {
+    const crew = c.order[1]!;
+    const clipAt = (t: number) => layersAt(c, crew, t).find((l) => l.clip === WALK_CLIP)?.time ?? null;
+    let checked = 0;
+    for (let t = 100; t < ENTRANCE_BARS * c.barMs - 100; t += 50) {
+      const [a, b] = [clipAt(t), clipAt(t + 50)];
+      if (a === null || b === null) continue;
+      const moved = Math.abs(positionsAt(c, t + 50, noFocus)[crew]![0] - positionsAt(c, t, noFocus)[crew]![0]);
+      // Clip-Sekunden → Meter des Clips; muss zum tatsächlich gegangenen Weg passen
+      expect(((b - a) / WALK_CLIP_SECONDS) * WALK_CLIP_METERS).toBeCloseTo(moved, 3);
+      if (moved > 0.01) checked++;
+    }
+    expect(checked).toBeGreaterThan(5);
+  });
+
   it("die Crew kommt nacheinander von der Seite, der Lead zuletzt – dann stehen alle am Platz", () => {
     const lead = c.order[0]!;
     const crew = c.order[1]!;
