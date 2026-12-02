@@ -588,6 +588,8 @@ const lensFlareShader = {
   `,
 };
 
+/** feste Parameter (auch die leeren Uniforms): ein neues Objekt je Rendern ließe useShaderArgs endlos neu setzen */
+const LENS_FLARE_PARAMS = { ...lensFlareShader, uniforms: {} };
 const FLARE_DOWN = new Vector3();
 const FLARE_POS = new Vector3();
 const FLARE_CAM = new Vector3();
@@ -645,7 +647,7 @@ function LensFlares({
     attr.needsUpdate = true;
     fm.instanceMatrix.needsUpdate = true;
   });
-  const args = useShaderArgs({ ...lensFlareShader, uniforms: {} });
+  const args = useShaderArgs(LENS_FLARE_PARAMS);
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, xs.length]} frustumCulled={false}>
       <shaderMaterial args={args} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
