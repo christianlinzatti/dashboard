@@ -47,14 +47,32 @@ const NOISE = /* glsl */ `
 `;
 
 /**
+ * Gobo-Muster im Querschnitt des Kegels (Winkel a, Abstand r = 0 Mitte … 1 Rand): 1 Speichen, 2 Punktkranz mit Mitte,
+ * 3 Breakup. Rein rechnerisch – keine Textur, ein paar Rechenschritte je Pixel.
+ */
+const GOBO = /* glsl */ `
+  float gobo(float kind, float a, float r) {
+    if (kind < 0.5) return 1.0;
+    if (kind < 1.5) return 0.15 + 0.85 * smoothstep(-0.1, 0.45, cos(a * 6.0));
+    if (kind < 2.5) {
+      float da = (fract(a * 8.0 / 6.2831853 + 0.5) - 0.5) * 0.785 * max(r, 0.3);
+      float dot8 = smoothstep(0.17, 0.09, length(vec2(da, r - 0.62)));
+      return 0.1 + 0.9 * clamp(dot8 + smoothstep(0.2, 0.12, r), 0.0, 1.0);
+    }
+    return 0.12 + 0.88 * smoothstep(-0.05, 0.3, sin(a * 5.0 + r * 9.0) * sin(a * 3.0 - r * 13.0 + 1.3) + 0.15);
+  }
+`;
+
+/**
  * Volumetrischer Lichtkegel (Fake): additiver Kegel, zum Ende und zu den Rändern ausblendend. Der Dunst darin ist nicht
  * gleichmäßig: zwei Lagen Rauschen im Weltraum ziehen langsam durch (wie Hazer-Nebel), nahe der Lampe ist der Kern heller.
  */
 const beamShader = {
   vertexShader: /* glsl */ `
-    varying float vLen; varying vec3 vNormalV; varying vec3 vView; varying vec3 vWorld;
+    varying float vLen; varying vec3 vNormalV; varying vec3 vView; varying vec3 vWorld; varying vec2 vLocal;
     void main() {
       vLen = uv.y;
+      vLocal = position.xz;
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       vNormalV = normalize(normalMatrix * normal);
       vView = normalize(-mv.xyz);
@@ -63,9 +81,10 @@ const beamShader = {
     }
   `,
   fragmentShader: /* glsl */ `
-    uniform vec3 uColor; uniform float uIntensity, uTime, uHaze, uLean;
-    varying float vLen; varying vec3 vNormalV; varying vec3 vView; varying vec3 vWorld;
+    uniform vec3 uColor; uniform float uIntensity, uTime, uHaze, uLean, uGobo, uGoboSpin;
+    varying float vLen; varying vec3 vNormalV; varying vec3 vView; varying vec3 vWorld; varying vec2 vLocal;
     ${NOISE}
+    ${GOBO}
     void main() {
       float edge = pow(abs(dot(vNormalV, vView)), 1.6);
       float fall = pow(vLen, 1.8);
@@ -77,8 +96,10 @@ const beamShader = {
         density = mix(1.0, 0.35 + 1.1 * haze, uHaze);
       }
       float core = 1.0 + 1.4 * pow(vLen, 8.0);
+      // Gobo: im Dunst Lichtschäfte entlang des Kegels (Mittelwert ≈ gleich hell wie offen)
+      float shafts = mix(1.0, gobo(uGobo, atan(vLocal.y, vLocal.x) + uGoboSpin, 0.62) * 1.6, step(0.5, uGobo));
       // einseitig gezeichnet fehlt die Rückwand des Kegels: etwas heller, damit er gleich hell wirkt
-      gl_FragColor = vec4(uColor * edge * fall * density * core * uIntensity * 0.55 * (1.0 + 0.7 * uLean), 1.0);
+      gl_FragColor = vec4(uColor * edge * fall * density * core * shafts * uIntensity * 0.55 * (1.0 + 0.7 * uLean), 1.0);
     }
   `,
 };
@@ -116,10 +137,15 @@ const dustShader = {
 const poolShader = {
   vertexShader: /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
-    uniform vec3 uColor; uniform float uIntensity, uFade; varying vec2 vUv;
+    uniform vec3 uColor; uniform float uIntensity, uFade, uGobo, uGoboSpin; varying vec2 vUv;
+    ${GOBO}
     void main() {
-      float d = length(vUv - 0.5) * 2.0;
-      gl_FragColor = vec4(uColor * uIntensity * uFade * smoothstep(1.0, 0.25, d) * 0.45, 1.0);
+      vec2 p = (vUv - 0.5) * 2.0;
+      float d = length(p);
+      // Lichtverteilung wie ein echter Scheinwerfer: heller Kern (Hotspot), weiches Feld, schmaler Streulichtsaum
+      float field = smoothstep(1.0, 0.7, d) * (0.5 + 0.5 * exp(-d * d * 5.0)) + 0.08 * smoothstep(1.15, 0.9, d);
+      float g = gobo(uGobo, atan(p.y, p.x) + uGoboSpin, d);
+      gl_FragColor = vec4(uColor * uIntensity * uFade * field * g * 0.55, 1.0);
     }
   `,
 };
@@ -311,6 +337,8 @@ function Head({
       uPx: { value: 500 },
       uFade: { value: 1 },
       uLean: { value: 0 },
+      uGobo: { value: 0 },
+      uGoboSpin: { value: 0 },
     }),
     [],
   );
@@ -336,6 +364,8 @@ function Head({
       u.uLean!.value = lean ? 1 : 0;
       (u.uColor!.value as Color).set(h.color);
       u.uIntensity!.value = h.intensity;
+      u.uGobo!.value = h.gobo ?? 0;
+      u.uGoboSpin!.value = h.goboSpin ?? 0;
       u.uTime!.value = songContext.getState().positionMs / 1000;
       u.uHaze!.value = 0.6 + 0.4 * (lightsRef.current?.fog ?? 0.6);
       const fov = "fov" in camera ? (camera.fov as number) : 36;

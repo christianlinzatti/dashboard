@@ -161,23 +161,36 @@ const confettiVertex = /* glsl */ `
     float th = r.z * 6.2831; float rad = uSpread * sqrt(r.y);
     vec3 dir = normalize(vec3(-sign(origin.x + 0.001) * 0.3 + cos(th) * rad, 1.0, 0.3 + sin(th) * rad));
     dir *= 0.72 + 0.28 * h(r.x * 91.0 + r.y);
-    // Papier sinkt verschieden schnell; Landezeit näherungsweise aus der Höhe (der Ausstoß ist dann längst abgeklungen)
-    float fall = 0.5 + 0.3 * h(r.y * 13.0);
+    // Papier sinkt verschieden schnell (Sinkgeschwindigkeit im Gleichgewicht mit dem Luftwiderstand); Folie ist steifer
+    // und fällt etwas schneller. Landezeit näherungsweise aus der Höhe (der Ausstoß ist dann längst abgeklungen).
+    float foil = step(0.7, h(r.x * 3.3 + r.y));
+    float fall = (0.5 + 0.3 * h(r.y * 13.0)) * (1.0 + 0.25 * foil);
     vec3 at = origin + dir * uSpeed / uDrag;
     float ground = floorAt(at.xz);
     float tLand = max((at.y - ground) / fall, 0.5);
     float t = min(age, tLand);
     vec3 p = origin + dir * uSpeed * (1.0 - exp(-uDrag * t)) / uDrag;
-    p.y -= fall * t;
-    p.x += sin(t * 1.9 + r.z * 6.28) * 0.35;
-    p.z += cos(t * 1.6 + r.x * 6.28) * 0.25;
+    // Fallendes Blatt: der Schnipsel pendelt seitlich hin und her; am Umkehrpunkt (quer zur Luft) bremst er, in der
+    // Mitte der Schwingung (Kante voraus) sackt er durch – Sinken und Pendeln sind gekoppelt (doppelte Frequenz).
+    // Erst nach dem Ausstoß (Abklingen des Schusses) setzt das Pendeln voll ein.
+    float settle = 1.0 - exp(-uDrag * t * 0.7);
+    float w = 2.2 + 1.6 * h(r.z * 5.3);
+    float swing = 0.22 + 0.18 * h(r.w * 2.9);
+    vec2 sway = normalize(vec2(cos(r.z * 6.28), sin(r.z * 6.28)));
+    p.y -= fall * t + settle * 0.35 * fall / w * sin(2.0 * w * t);
+    p.xz += sway * swing * sin(w * t) * settle;
+    // leichte Luftbewegung im Raum (langsam, für alle Schnipsel ähnlich): Konfetti driftet als Wolke
+    p.x += sin(t * 0.37 + uSeed * 6.28) * 0.25 * settle;
+    p.z += cos(t * 0.29 + uSeed * 3.1) * 0.18 * settle;
     float landed = step(tLand, age);
     ground = floorAt(p.xz);
     p.y = mix(max(p.y, ground + 0.01), ground + 0.004 + 0.003 * r.y, landed);
 
-    // Schnipsel taumelt um eine eigene Achse; gelandet liegt er flach mit zufälliger Drehung
+    // Schnipsel wirbelt aus der Kanone schnell um eine eigene Achse, der Luftwiderstand bremst das Wirbeln auf ein
+    // ruhiges Taumeln im Takt des Pendelns; gelandet liegt er flach mit zufälliger Drehung
     vec3 axis = normalize(vec3(r.y - 0.5, r.z - 0.5, r.w - 0.5) + vec3(0.001, 0.0, 0.0));
-    float ang = t * (4.0 + 7.0 * r.y) + r.x * 6.28;
+    float spin0 = 14.0 + 10.0 * r.y;
+    float ang = spin0 * (1.0 - exp(-1.5 * t)) / 1.5 + w * 0.5 * t * (1.0 + foil) + r.x * 6.28;
     vec3 local = position * uSize * (0.8 + 0.4 * r.x);
     vec3 nrm = vec3(0.0, 0.0, 1.0);
     if (landed > 0.5) {
@@ -193,7 +206,7 @@ const confettiVertex = /* glsl */ `
     vec3 wp = p + local;
     vN = nrm; vW = wp;
     vPick = h(r.z * 7.1 + r.w);
-    vFoil = step(0.7, h(r.x * 3.3 + r.y));
+    vFoil = foil;
     vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>

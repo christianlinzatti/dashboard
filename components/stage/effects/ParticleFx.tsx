@@ -71,6 +71,14 @@ const vertexShader = /* glsl */ `
     float k = max(uDrag, 0.001);
     vec3 p = origin + dir * uSpeed * (1.0 - exp(-k * age)) / k;
     p.y -= 0.5 * uGravity * age * age;
+    if (uMode > 2.5 && uMode < 3.5) {
+      // CO₂: kalt und schwerer als Luft – der Strahl schießt mit seinem Schwung hoch, oben bremst er, quillt als Pilz
+      // zur Seite auf und sackt dann langsam ab (Schwerkraft positiv in emitters.ts); Wirbel lassen den Rand ausfransen
+      float billow = smoothstep(0.15, 0.9, age);
+      vec2 out2 = vec2(cos(r.z * 6.2831), sin(r.z * 6.2831)) * (0.35 + 0.65 * r.y);
+      p.xz += out2 * billow * (0.9 + 0.6 * h(r.x * 17.0)) * age;
+      p += vec3(sin(age * 7.0 + r.x * 20.0), sin(age * 5.3 + r.y * 20.0), sin(age * 6.1 + r.z * 20.0)) * 0.08 * billow;
+    }
     float l01 = clamp(age / life, 0.0, 1.0);
     vHeat = l01;
     float fade = uMode > 3.5 ? (1.0 - aRand.x) * (1.0 - l01) : 1.0 - l01;

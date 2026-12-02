@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { lightsAt, type LightFrame, type LightInput } from "@/lib/stage/lights";
-import { aimAt, temperatureTint, WARM_WHITE } from "@/lib/stage/head-motion";
+import { aimAt, goboAt, temperatureTint, WARM_WHITE } from "@/lib/stage/head-motion";
 import { fixtures } from "@/lib/song-context/fixtures";
 
 const FRAME = 1000 / 60;
@@ -102,5 +102,24 @@ describe("Moving Heads wie ein Lichtoperator (lib/stage/head-motion.ts)", () => 
         expect(Math.abs(b.heads[i]!.intensity - h.intensity), `${p.section} ${i}`).toBeLessThan(0.1);
       });
     }
+  });
+
+  it("Gobos: ruhige Teile offen, Refrain/Drop/Instrumental mit Muster; Spiegelpaare drehen gegenläufig", () => {
+    for (const sc of ["intro", "strophe", "outro", "applaus", "aufbau"]) expect(goboAt(sc, 12, 0.5).gobo, sc).toBe(0);
+    expect(goboAt("refrain", 12, 0.5).gobo).toBe(1);
+    expect(goboAt("drop", 12, 0.5).gobo).toBe(2);
+    expect(goboAt("instrumental", 12, 0.5).gobo).toBe(3);
+    expect(goboAt("refrain", 12, -0.5).goboSpin).toBeCloseTo(-goboAt("refrain", 12, 0.5).goboSpin);
+    // Bridge dreht deutlich langsamer als der Drop
+    expect(Math.abs(goboAt("bridge", 16, 1).goboSpin)).toBeLessThan(Math.abs(goboAt("drop", 16, 1).goboSpin) / 4);
+    // im Lichtbild: Refrain-Köpfe tragen das Speichen-Gobo
+    const song = fixtures.neonlicht!;
+    const plan = planChoreography(song, 124);
+    let seen = false;
+    for (let t = 0; t < song.track.durationMs && !seen; t += 500) {
+      const f = lightsAt(song, plan, 6, { ...base, t });
+      if (f.scene === "refrain" && f.blackout === 0 && f.heads.every((h) => h.gobo === 1)) seen = true;
+    }
+    expect(seen).toBe(true);
   });
 });

@@ -91,3 +91,25 @@ export function temperatureTint(color: string, energy: number, electronic: boole
   if (electronic && energy > 0.6) return mixHex(color, COOL_WHITE, Math.min(1, (energy - 0.6) / 0.4) * 0.22);
   return color;
 }
+
+/**
+ * Gobos (Muster vor der Linse): 0 offen, 1 Speichen, 2 Punktkranz, 3 Breakup (unregelmäßige Flecken). Im Dunst werden
+ * sie zu Lichtschäften im Kegel, auf dem Boden zum projizierten Muster. Ruhige Teile offen (weiches Licht), Refrain
+ * Speichen, Drop Punktkranz, Instrumental und Bridge Breakup – die Bridge dreht langsam, sonst dreht das Rad im Takt.
+ * Spiegelpaare drehen gegenläufig (Set).
+ */
+export type Gobo = 0 | 1 | 2 | 3;
+
+const GOBO_BY_SCENE: Record<string, { gobo: Gobo; spin: number }> = {
+  refrain: { gobo: 1, spin: 0.22 },
+  drop: { gobo: 2, spin: 0.35 },
+  instrumental: { gobo: 3, spin: 0.15 },
+  bridge: { gobo: 3, spin: 0.04 },
+};
+
+/** Gobo und Drehung (Rad) einer Lampe zu `beats` Schlägen; c = Lage in der Reihe (−1..1) */
+export function goboAt(scene: string, beats: number, c: number): { gobo: Gobo; goboSpin: number } {
+  const g = GOBO_BY_SCENE[scene];
+  if (!g) return { gobo: 0, goboSpin: 0 };
+  return { gobo: g.gobo, goboSpin: beats * g.spin * (c < 0 ? -1 : 1) };
+}
