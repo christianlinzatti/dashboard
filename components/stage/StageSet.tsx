@@ -3,7 +3,16 @@
 import { useFrame } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, CanvasTexture, Color, DoubleSide, type Group, type Mesh, type ShaderMaterial } from "three";
+import {
+  AdditiveBlending,
+  CanvasTexture,
+  Color,
+  DoubleSide,
+  type Group,
+  type Mesh,
+  type MeshBasicMaterial,
+  type ShaderMaterial,
+} from "three";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { QualityPreset } from "@/lib/stage/quality";
 import type { Theme } from "@/lib/stage/themes";
@@ -11,6 +20,7 @@ import type { Frame } from "./types";
 import { Curtain, NeonGrid, Planet, RetroSun, SkyDome, Stars, useFloorTexture } from "./Scenery";
 import { Beach, Cathedral, Portal, Stadium, StadiumRoof, Warehouse } from "./venues";
 import { songContext, useSongContext } from "@/lib/song-context/store";
+import { audioDrive, pulseWithKick } from "@/lib/stage/audio-map";
 import { chorusKeyword, forcedWallPattern, keywordAmount, wallPattern, wallPatterns } from "@/lib/stage/wall";
 
 import { Instances, mat } from "./instances";
@@ -351,7 +361,10 @@ function LedWall({ lightsRef }: { lightsRef: React.RefObject<LightFrame | null> 
     m.uniforms.uWord!.value = tex;
     // Takt-Puls (fällt nach jedem Schlag ab)
     const beatMs = 60_000 / (live.bpm || 120);
-    m.uniforms.uBeat!.value = Math.pow(1 - (positionMs % beatMs) / beatMs, 3);
+    // mit Mikrofon: echte Bassdrum statt Raster, die Snare blitzt obendrauf (Audio-Mapping)
+    const counted = Math.pow(1 - (positionMs % beatMs) / beatMs, 3);
+    const drive = audioDrive(live, positionMs);
+    m.uniforms.uBeat!.value = drive.active ? Math.min(1, pulseWithKick(counted, drive) + 0.5 * drive.snare) : counted;
     // Schlagwort nur im Refrain, im Wechsel mit dem Muster (Blende rein aus der Songzeit)
     m.uniforms.uWordAmt!.value = keyword && f.wall.mode === 1 ? keywordAmount(positionMs, live.bpm, derived.isChorus) : 0;
     if (live.micActive && live.bands.length === 6) m.uniforms.uBands!.value = live.bands;
@@ -450,8 +463,11 @@ const SHORT_MARKS = MARKS.filter((k) => !k.long).map((k) => k.m);
 /** Leuchtmarken am Podestrand – drehen sich mit der Drehbühne (sonst sähe man die Drehung kaum). */
 export function TurntableMarks({ frameRef, color }: { frameRef: React.RefObject<Frame>; color: string }) {
   const group = useRef<Group>(null);
+  const short = useRef<MeshBasicMaterial>(null);
   useFrame(() => {
     if (group.current) group.current.rotation.y = frameRef.current.stageAngle;
+    // Bodenlicht auf der Bassdrum: die kurzen Marken glühen mit dem Puls auf (ohne Mikrofon ruhig)
+    if (short.current) short.current.opacity = 0.55 + 0.4 * frameRef.current.pulse;
   });
   return (
     <group ref={group} position-y={0.006}>
@@ -461,7 +477,7 @@ export function TurntableMarks({ frameRef, color }: { frameRef: React.RefObject<
       </Instances>
       <Instances matrices={SHORT_MARKS}>
         <planeGeometry args={[0.07, 0.16]} />
-        <meshBasicMaterial color={color} toneMapped={false} transparent opacity={0.55} />
+        <meshBasicMaterial ref={short} color={color} toneMapped={false} transparent opacity={0.55} />
       </Instances>
     </group>
   );
