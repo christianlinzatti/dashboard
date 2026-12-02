@@ -8,6 +8,7 @@ import { signatureAt, trussOffsetAt, type SignatureState } from "./signature";
 import { buildAt } from "./staging";
 import type { DayPhase } from "./daylight";
 import { daytimeTint, mixHex } from "./time-of-day";
+import { lightsThrough, transitionAt } from "./transition";
 import { aimAt, ease, goboAt, isElectronic, pulseDepth, temperatureTint, type Gobo, type Motion } from "./head-motion";
 
 export type LightScene =
@@ -203,7 +204,12 @@ function blendHead(a: HeadState, b: HeadState, w: number): HeadState {
  * Zustandslos und deterministisch (gleiche Songzeit → gleiches Licht).
  * Szenenwechsel werden über einen Takt (in ruhige Teile: zwei) überblendet (lib/stage/head-motion.ts: Bewegung wie ein Lichtoperator).
  */
+/** Lichtbild zur Songzeit, mit Ein- und Ausgang des Songs (TransitionDirector, lib/stage/transition.ts) */
 export function lightsAt(song: SongStatic, c: Choreography, heads: number, input: LightInput): LightFrame {
+  return lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t));
+}
+
+function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: LightInput): LightFrame {
   const { t } = input;
   const { phrase, climax, micDrop, inDrop, blackout, build, scene, energy } = sceneAt(c, input, t);
   const prof = PROFILE[scene];

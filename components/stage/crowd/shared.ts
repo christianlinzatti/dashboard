@@ -7,7 +7,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge;
   uniform vec3 uCam;
   const float PI = 3.14159265;
   const float ARM = 0.58;
@@ -28,6 +28,8 @@ export const MOTION = /* glsl */ `
   float gZeal = 1.0;
   /** Verzögerung dieser Person gegenüber dem Schlag (Schläge): je Grüppchen bis ¼, dazu ein wenig je Person */
   float gLag = 0.0;
+  /** Applaus im Abgang: setzt vorne zuerst ein und läuft nach hinten durch (je Grüppchen etwas versetzt), 0..1 */
+  float gStart = 1.0;
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
@@ -36,12 +38,14 @@ export const MOTION = /* glsl */ `
     float edge = mix(1.0, 0.6, smoothstep(1.1, 2.0, abs(atan(spot.x, spot.y))));
     gZeal = depth * edge * (0.75 + 0.5 * hc(cell));
     gLag = 0.25 * hc(cell + 17.0) + 0.06 * r.z;
+    float late = 0.1 * max(length(spot.xy) - 4.9, 0.0) + 0.3 * hc(cell + 5.0) + 0.15 * r.w;
+    gStart = uExitAge < 0.0 ? 1.0 : smoothstep(late, late + 0.35, uExitAge);
   }
   /** vorne gehen mehr Hände hoch als hinten */
   float handsUp(vec4 r) { return step(r.x, uHands * clamp(gZeal * 1.1, 0.35, 1.15)); }
   float hasPhone(vec4 r) { return step(r.y, uPhones); }
   /** Klatscher sind andere Leute als die mit erhobenen Händen (vom anderen Ende der Zufallswerte) */
-  float clapper(vec4 r) { return step(1.0 - uClap, r.x) * (1.0 - handsUp(r)); }
+  float clapper(vec4 r) { return step(1.0 - uClap, r.x) * (1.0 - handsUp(r)) * gStart; }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
     float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);

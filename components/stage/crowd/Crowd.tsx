@@ -19,6 +19,7 @@ import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
 import { crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
+import { transitionAt } from "@/lib/stage/transition";
 import { songContext } from "@/lib/song-context/store";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
@@ -169,6 +170,7 @@ export function Crowd({
       uSing: { value: 0 },
       uCircle: { value: 0 },
       uRunway: { value: runway ? 1 : 0 },
+      uExitAge: { value: -1 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
       uFogColor: { value: new Color(dark) },
@@ -224,6 +226,9 @@ export function Crowd({
     u.uWave!.value = c.wave;
     u.uCircle!.value = c.circle;
     u.uSing!.value = sing;
+    // Abgang: Sekunden seit Beginn (der Applaus läuft von vorn nach hinten durch), sonst −1
+    const exitMs = f.playing ? transitionAt(choreo, f.t).exitMs : null;
+    u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;
     u.uBlind!.value = lightsRef.current?.blinders ?? 0;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uEnergy!.value = f.energy;
