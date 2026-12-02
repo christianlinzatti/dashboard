@@ -8,7 +8,7 @@ import { signatureAt, trussOffsetAt, type SignatureState } from "./signature";
 import { buildAt } from "./staging";
 import type { DayPhase } from "./daylight";
 import { daytimeTint, mixHex } from "./time-of-day";
-import { aimAt, ease, isElectronic, pulseDepth, temperatureTint, type Motion } from "./head-motion";
+import { aimAt, ease, goboAt, isElectronic, pulseDepth, temperatureTint, type Gobo, type Motion } from "./head-motion";
 
 export type LightScene =
   | "intro"
@@ -40,6 +40,9 @@ export type HeadState = {
    * Lampen tief und wogen als Welle, im Refrain und Drop schießen sie nach oben
    */
   y: number;
+  /** Gobo vor der Linse (0 offen) und seine Drehung (Rad) – siehe goboAt in head-motion.ts */
+  gobo?: Gobo;
+  goboSpin?: number;
 };
 
 export type LightFrame = {
@@ -188,6 +191,9 @@ function blendHead(a: HeadState, b: HeadState, w: number): HeadState {
     y: l(a.y, b.y),
     intensity: l(a.intensity, b.intensity),
     color: mixHex(a.color, b.color, w),
+    // das Gobo-Rad springt zur Mitte der Überblendung auf das neue Muster
+    gobo: w < 0.5 ? a.gobo : b.gobo,
+    goboSpin: w < 0.5 ? a.goboSpin : b.goboSpin,
   };
 }
 
@@ -277,7 +283,7 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
           y,
         };
       }
-      return { pan, tilt, color, intensity, y };
+      return { pan, tilt, color, intensity, y, ...goboAt(sc, beats, cNorm) };
     });
   };
   let out = headsFor(scene, arc, energy, beats);
