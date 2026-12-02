@@ -75,7 +75,8 @@ export const EMITTERS: Record<Exclude<EffectKind, "ringe" | "glitzer" | "konfett
     life: 1.5,
     speed: 13,
     spread: 0.1,
-    gravity: -0.6,
+    // kaltes CO₂ ist schwerer als Luft: nach dem Schwung sackt die Wolke ab (statt Auftrieb)
+    gravity: 1.1,
     drag: 2.6,
     size: 0.55,
     grow: 2.2,
