@@ -22,6 +22,7 @@ import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { lightsAt, withDaytime, type LightFrame } from "@/lib/stage/lights";
+import { applyAudio, audioDrive, pulseWithKick, spotWithVocal } from "@/lib/stage/audio-map";
 import type { DayPhase } from "@/lib/stage/daylight";
 import { clearOfFoh, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
 import { floatAt, signatureAt } from "@/lib/stage/signature";
@@ -107,8 +108,9 @@ export function Director({
     const mic = live.micActive;
     // Puls: kurz nach jedem Schlag hell, dann abklingend; ohne Mikro ruhig
     // mit gehörter Bassdrum: Puls auf jedem echten Kick (kurz und hart), sonst auf dem gezählten Schlag
-    const kick = mic && live.drums.kick !== null && t >= live.drums.kick ? Math.exp(-(t - live.drums.kick) / 120) : 0;
-    const pulse = mic ? Math.max(Math.pow(1 - live.beatPhase, 3), kick) : 0;
+    // Audio-Mapping (lib/stage/audio-map.ts): Kick, Snare, Hi-Hat, Bänder und Gesang auf die Bühne verteilt
+    const drive = audioDrive(live, t);
+    const pulse = mic ? pulseWithKick(Math.pow(1 - live.beatPhase, 3), drive) : 0;
     frameRef.current = {
       t,
       playing: frozen || playback.isPlaying,
@@ -129,20 +131,23 @@ export function Director({
     if (back.current) back.current.intensity = 18 + frameRef.current.energy * 14 + pulse * 30;
 
     // Lichtszene (LightDirector) – auch Grundlage für externe Lampen (Govee)
-    const lf = withDaytime(
-      lightsAt(song, choreo, heads, {
-        t,
-        anchorMs: frameRef.current.anchorMs,
-        dropMs: frameRef.current.dropMs,
-        energy: live.energy,
-        micActive: mic,
-        singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
-        strobeAllowed: settings.getState().strobe,
-        headLevel: theme.headLevel,
-        lasers: theme.lasers,
-        hatMs: mic ? live.drums.hat : null,
-      }),
-      daytime,
+    const lf = applyAudio(
+      withDaytime(
+        lightsAt(song, choreo, heads, {
+          t,
+          anchorMs: frameRef.current.anchorMs,
+          dropMs: frameRef.current.dropMs,
+          energy: live.energy,
+          micActive: mic,
+          singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
+          strobeAllowed: settings.getState().strobe,
+          headLevel: theme.headLevel,
+          lasers: theme.lasers,
+          hatMs: mic ? live.drums.hat : null,
+        }),
+        daytime,
+      ),
+      drive,
     );
     lightsRef.current = lf;
     lightBus.publish(lf);
@@ -199,7 +204,7 @@ export function Director({
       target.position.set(p[0], 0.9, p[1]);
       spot.current.position.set(p[0] * 0.6, 5.5, p[1] + 2.5);
       spot.current.color.set(soloPos ? SOLO_SPOT : singerColor(derived.activeSingerId));
-      spot.current.intensity = (soloPos ? 70 : 45) + frameRef.current.energy * 30 + pulse * 25;
+      spot.current.intensity = spotWithVocal((soloPos ? 70 : 45) + frameRef.current.energy * 30 + pulse * 25, drive);
     }
     if (gl.domElement.dataset.solo !== (soloist ? solo!.role : "")) gl.domElement.dataset.solo = soloist ? solo!.role : "";
   }, -1);

@@ -18,6 +18,7 @@ import { useBridgeState } from "@/components/bridge/useBridge";
 import type { AiTraceInfo } from "@/lib/show/trace";
 import { AiTraceView, useAiTrace } from "./AiTraceView";
 import { Findings } from "./Findings";
+import { AudioMap } from "./AudioMap";
 
 /** Betriebsstatus des Servers (/api/health), alle 30 s vom Debug-Panel geholt; null = Server antwortet nicht */
 let lastHealth: Ops["health"] | undefined;
@@ -268,6 +269,7 @@ export function DebugPanel() {
       <div className="mb-3">
         <Findings items={findings} />
       </div>
+      <AudioMap />
       {log && (
         <section className="mb-2" data-testid="debug-log">
           <div className="flex items-center gap-2">

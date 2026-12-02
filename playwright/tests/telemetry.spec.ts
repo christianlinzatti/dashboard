@@ -35,6 +35,8 @@ test("Live: Fehler werden gemeldet, Debug-Panel zeigt Bildrate und Protokoll", a
   await expect(page.getByTestId("debug-fps")).toHaveText(/Bildrate: \d+ fps · Qualität niedrig/, {
     timeout: 30_000,
   });
+  // Audio-Mapping: ohne Mikrofon sagt die Übersicht, dass die Bühne dem Plan folgt
+  await expect(page.getByTestId("debug-audio-off")).toBeVisible();
 
   // ein Laufzeitfehler wird gesammelt und beim Verlassen der Seite gesendet
   await page.evaluate(() => {
