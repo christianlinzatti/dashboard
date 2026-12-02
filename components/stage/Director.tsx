@@ -22,7 +22,7 @@ import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { lightsAt, withDaytime, type LightFrame } from "@/lib/stage/lights";
-import { applyAudio, audioDrive, pulseWithKick, spotWithVocal } from "@/lib/stage/audio-map";
+import { applyAudio, audioDrive, fovWithSnare, pulseWithKick, spotWithVocal } from "@/lib/stage/audio-map";
 import type { DayPhase } from "@/lib/stage/daylight";
 import { clearOfFoh, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
 import { floatAt, signatureAt } from "@/lib/stage/signature";
@@ -177,8 +177,10 @@ export function Director({
     }
     // Kamerafahrten (Finale-Flug, Eröffnung, Hochkant-Abstand) gehen über den Mischpult-Turm, nicht hindurch
     camera.position.set(...(foh ? clearOfFoh(cam.pos) : cam.pos));
-    if ("fov" in camera && Math.abs(camera.fov - cam.fov) > 0.01) {
-      camera.fov = cam.fov;
+    // Snare: kurzer Kamera-Stoß im Refrain/Drop (nur mit Mikrofon)
+    const fov = fovWithSnare(cam.fov, lf.scene, drive);
+    if ("fov" in camera && Math.abs(camera.fov - fov) > 0.01) {
+      camera.fov = fov;
       camera.updateProjectionMatrix();
     }
     camera.lookAt(...cam.target);

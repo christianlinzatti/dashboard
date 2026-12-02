@@ -1,7 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
-import { applyAudio, audioDrive, AUDIO_ROUTES, DECAY_MS, NO_AUDIO, pulseWithKick, spotWithVocal } from "@/lib/stage/audio-map";
+import {
+  applyAudio,
+  audioDrive,
+  AUDIO_ROUTES,
+  crowdWithAudio,
+  DECAY_MS,
+  fovWithSnare,
+  NO_AUDIO,
+  pulseWithKick,
+  spotWithVocal,
+} from "@/lib/stage/audio-map";
+import { crowdProfile } from "@/lib/stage/crowd";
 import { fixtures } from "@/lib/song-context/fixtures";
 
 const live = (over: Partial<Parameters<typeof audioDrive>[0]> = {}): Parameters<typeof audioDrive>[0] => ({
@@ -75,6 +86,32 @@ describe("Audio-Mapping (lib/stage/audio-map.ts)", () => {
     expect(spotWithVocal(60, audioDrive(live({ vocal: 1 }), 0))).toBeGreaterThan(spotWithVocal(60, audioDrive(live(), 0)));
     const d = audioDrive(live({ drums: { kick: 0, snare: null, hat: null } }), 0);
     expect(pulseWithKick(0.1, d)).toBeCloseTo(1);
+  });
+
+  it("Snare: kurzer Kamera-Stoß nur im Refrain/Drop und nur mit Mikrofon", () => {
+    const hit = audioDrive(live({ drums: { kick: null, snare: 0, hat: null } }), 0);
+    expect(fovWithSnare(40, "refrain", hit)).toBeLessThan(40);
+    expect(fovWithSnare(40, "refrain", hit)).toBeGreaterThan(38);
+    expect(fovWithSnare(40, "strophe", hit)).toBe(40);
+    expect(fovWithSnare(40, "drop", NO_AUDIO)).toBe(40);
+  });
+
+  it("Publikum: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder – nur wo die Szene es vorsieht", () => {
+    const chorus = crowdProfile({ section: "chorus", energy: 3 });
+    const loud = crowdWithAudio(chorus, 0.8, audioDrive(live({ bands: [1, 1, 0.5, 0.5, 1, 1], vocal: 1 }), 0));
+    const soft = crowdWithAudio(chorus, 0.8, audioDrive(live({ bands: [0, 0, 0.5, 0.5, 0, 0], vocal: 0 }), 0));
+    expect(loud.crowd.jump).toBeGreaterThan(soft.crowd.jump);
+    expect(loud.crowd.bands).toBeGreaterThan(soft.crowd.bands);
+    expect(loud.sing).toBeGreaterThan(soft.sing);
+    for (const v of [loud.crowd.jump, loud.crowd.bands, loud.sing]) expect(v).toBeLessThanOrEqual(1);
+    // Strophe ohne Mitsingen und Ballade ohne Springen bleiben so
+    const quiet = crowdProfile({ section: "verse", energy: 0 });
+    const q = crowdWithAudio(quiet, 0, audioDrive(live({ bands: [1, 1, 1, 1, 1, 1], vocal: 1 }), 0));
+    expect(q.sing).toBe(0);
+    expect(quiet.jump).toBe(0);
+    expect(q.crowd.jump).toBe(0);
+    // ohne Mikrofon unverändert
+    expect(crowdWithAudio(chorus, 0.8, NO_AUDIO)).toEqual({ crowd: chorus, sing: 0.8 });
   });
 
   it("Übersicht nennt jeden Klang mit Ziel", () => {
