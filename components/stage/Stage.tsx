@@ -334,6 +334,7 @@ function Scene({
           realLights={preset.realLights}
           dust={preset.fog && load < 2}
           lean={load === 2}
+          flares={preset.bloom}
           lightsRef={lights}
         />
         {hasBlinders(theme) && <Blinders lightsRef={lights} frontLight={preset.blinderLight} />}
