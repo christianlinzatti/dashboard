@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AFTER_QUALITY_DOWN,
   ceilingAfterDecline,
+  DEFER_MAX_MS,
   GRACE_MS,
   fpsBounds,
   loadLevel,
@@ -9,8 +10,11 @@ import {
   MIN_RESOLUTION,
   onDecline,
   onIncline,
+  pendingDue,
+  type PendingQuality,
   RESOLUTION_STEP,
   resolutionPercent,
+  schedule,
   stageDpr,
 } from "@/lib/stage/resolution";
 import { PRESETS } from "@/lib/stage/quality";
@@ -89,5 +93,35 @@ describe("Sperre nur nach eigenem Anheben", () => {
   });
   it("Schonfrist nach Laden und Songwechsel", () => {
     expect(GRACE_MS).toBeGreaterThanOrEqual(5000);
+  });
+});
+
+describe("Qualitätswechsel nur an Abschnittsgrenzen", () => {
+  const p: PendingQuality = {
+    quality: "niedrig",
+    dir: "runter",
+    ceiling: "mittel",
+    climbed: null,
+    phrase: 3,
+    track: "a",
+    at: 1000,
+  };
+  it("wartet innerhalb der Phrase, wechselt an der nächsten Grenze oder beim Songwechsel", () => {
+    expect(pendingDue(p, 3, "a", 2000)).toBe(false);
+    expect(pendingDue(p, 4, "a", 2000)).toBe(true);
+    expect(pendingDue(p, 3, "b", 2000)).toBe(true);
+  });
+  it("Höchstwartezeit: herunter schnell (es ruckelt), hinauf geduldig", () => {
+    expect(DEFER_MAX_MS.runter).toBeLessThan(DEFER_MAX_MS.hinauf);
+    expect(pendingDue(p, 3, "a", 1000 + DEFER_MAX_MS.runter)).toBe(true);
+    const up: PendingQuality = { ...p, quality: "hoch", dir: "hinauf" };
+    expect(pendingDue(up, 3, "a", 1000 + DEFER_MAX_MS.runter)).toBe(false);
+    expect(pendingDue(up, 3, "a", 1000 + DEFER_MAX_MS.hinauf)).toBe(true);
+  });
+  it("wiederholter gleicher Beschluss behält seine Frist, ein anderer ersetzt ihn", () => {
+    expect(schedule(p, { ...p, at: 5000 })).toBe(p);
+    const other: PendingQuality = { ...p, quality: "hoch", dir: "hinauf", at: 5000 };
+    expect(schedule(p, other)).toBe(other);
+    expect(schedule(null, p)).toBe(p);
   });
 });

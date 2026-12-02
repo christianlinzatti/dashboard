@@ -96,7 +96,9 @@ export const adaptive = createStore<{
   ceiling: Quality;
   /** zuletzt durch Anheben erreichte Stufe (nur sie wird gesperrt, wenn sie sich als zu langsam erweist) */
   climbed: Quality | null;
-}>()(() => ({ quality: "mittel", factor: 1, ceiling: "hoch", climbed: null }));
+  /** beschlossener, noch nicht vollzogener Qualitätswechsel (wartet auf die nächste Abschnittsgrenze) */
+  pending: PendingQuality | null;
+}>()(() => ({ quality: "mittel", factor: 1, ceiling: "hoch", climbed: null, pending: null }));
 
 /**
  * Schonfrist nach dem Laden und jedem Songwechsel: solange wird die Bildrate nicht bewertet. Neue Figuren, Texturen und
@@ -112,4 +114,35 @@ export const GRACE_MS = 8000;
 export function ceilingAfterDecline(from: Quality, climbed: Quality | null, ceiling: Quality): Quality {
   if (from !== climbed) return ceiling;
   return from === "hoch" ? "mittel" : from === "mittel" ? "niedrig" : "niedrig";
+}
+
+/**
+ * Qualitätswechsel nur an Abschnittsgrenzen: ein Wechsel baut Lichter, Laser und Puffer neu und übersetzt Shader – ein
+ * sichtbarer Hänger und ein Sprung im Bild. Mitten in einer Phrase fällt das auf, an der Grenze zum nächsten Abschnitt
+ * (dort wechseln ohnehin Licht und Kamera) kaum. Die Automatik beschließt den Wechsel, vollzogen wird er erst an der
+ * nächsten Grenze, beim Songwechsel – oder nach einer Höchstwartezeit: herunter schnell (es ruckelt ja), hinauf
+ * geduldig.
+ */
+export type PendingQuality = {
+  quality: Quality;
+  dir: "runter" | "hinauf";
+  /** Stand von Obergrenze und Anstieg, der mit dem Wechsel gilt */
+  ceiling: Quality;
+  climbed: Quality | null;
+  /** Phrase (Index) und Song beim Beschluss, Zeitpunkt (ms, performance.now) */
+  phrase: number;
+  track: string;
+  at: number;
+};
+
+export const DEFER_MAX_MS = { runter: 6000, hinauf: 30_000 } as const;
+
+/** Ist der beschlossene Wechsel jetzt dran? */
+export function pendingDue(p: PendingQuality, phraseNow: number, trackNow: string, now: number): boolean {
+  return trackNow !== p.track || phraseNow !== p.phrase || now - p.at >= DEFER_MAX_MS[p.dir];
+}
+
+/** Neuen Beschluss eintragen – ein schon wartender gleicher Wechsel behält seinen Zeitpunkt (die Frist läuft weiter) */
+export function schedule(prev: PendingQuality | null, next: PendingQuality): PendingQuality {
+  return prev && prev.quality === next.quality && prev.track === next.track ? prev : next;
 }

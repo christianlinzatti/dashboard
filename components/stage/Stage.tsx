@@ -16,6 +16,7 @@ import {
   loadLevel,
   onDecline,
   onIncline,
+  schedule,
   RESOLUTION_STEP,
   resolutionPercent,
   stageDpr,
@@ -47,6 +48,7 @@ import { Crowd, CrowdFlags } from "./crowd";
 import { Effects } from "./effects";
 import { initialFrame, type Frame } from "./types";
 import { RenderStats } from "./RenderStats";
+import { pendingStamp, QualityGate } from "./QualityGate";
 import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderWarmup, useDayPhase } from "./scene-parts";
 import { Backdrop, StageOverlays } from "./StageOverlays";
 import { useStagePlan } from "./useStagePlan";
@@ -241,32 +243,46 @@ function Scene({
             factor={adaptive.getState().factor}
             step={RESOLUTION_STEP}
             bounds={fpsBounds}
+            // Qualitätswechsel wird nur beschlossen – vollzogen an der nächsten Abschnittsgrenze (QualityGate)
             onDecline={(api) => {
               const next = onDecline(api.factor, auto, quality);
               if (next.quality) {
                 api.factor = next.factor;
-                const { climbed, ceiling } = adaptive.getState();
+                const { climbed, ceiling, pending } = adaptive.getState();
                 adaptive.setState({
-                  quality: stepQuality(quality, -1),
-                  // selbst angehoben und zu langsam: in dieser Sitzung nicht wieder hinauf
-                  ceiling: ceilingAfterDecline(quality, climbed, ceiling),
-                  climbed: null,
+                  pending: schedule(pending, {
+                    quality: stepQuality(quality, -1),
+                    dir: "runter",
+                    // selbst angehoben und zu langsam: in dieser Sitzung nicht wieder hinauf
+                    ceiling: ceilingAfterDecline(quality, climbed, ceiling),
+                    climbed: null,
+                    ...pendingStamp(choreo, song.trackKey),
+                  }),
                 });
               }
               adaptive.setState({ factor: api.factor });
             }}
             onIncline={(api) => {
-              const { factor: was, ceiling } = adaptive.getState();
+              const { factor: was, ceiling, pending } = adaptive.getState();
               const next = onIncline(api.factor, auto, quality, was >= 1, ceiling);
               if (next.quality) {
                 const higher = stepQuality(quality, 1);
-                adaptive.setState({ quality: higher, climbed: higher });
+                adaptive.setState({
+                  pending: schedule(pending, {
+                    quality: higher,
+                    dir: "hinauf",
+                    ceiling,
+                    climbed: higher,
+                    ...pendingStamp(choreo, song.trackKey),
+                  }),
+                });
               }
               adaptive.setState({ factor: api.factor });
             }}
             flipflops={20}
           />
         )}
+        {adapt && <QualityGate choreo={choreo} trackKey={song.trackKey} />}
         {!frozen && <FpsMeter quality={quality} resolution={adapt ? resolutionPercent(factor) : 100} />}
         <StageSet
           preset={preset}
