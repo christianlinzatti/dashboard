@@ -18,6 +18,8 @@ import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
 import { crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
+import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
+import { songContext } from "@/lib/song-context/store";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
@@ -202,7 +204,12 @@ export function Crowd({
 
   useFrame(({ camera, gl }) => {
     const f = frameRef.current;
-    const c = f.playing ? crowdAt(choreo, f.t, { dropMs: f.dropMs }) : CROWD_IDLE;
+    // Audio-Mapping: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder (nur mit Mikrofon)
+    const { crowd: c, sing } = crowdWithAudio(
+      f.playing ? crowdAt(choreo, f.t, { dropMs: f.dropMs }) : CROWD_IDLE,
+      f.playing ? singAlongAt(choreo.singAlong, f.t, choreo.beatMs) : 0,
+      audioDrive(songContext.getState().live, f.t),
+    );
     // gemeinsame Uniforms (beide Materialien teilen dieselben Objekte) über das Material setzen
     const u = people.current?.uniforms;
     if (!u) return;
@@ -216,7 +223,7 @@ export function Crowd({
     u.uClap!.value = c.clap;
     u.uWave!.value = c.wave;
     u.uCircle!.value = c.circle;
-    u.uSing!.value = f.playing ? singAlongAt(choreo.singAlong, f.t, choreo.beatMs) : 0;
+    u.uSing!.value = sing;
     u.uBlind!.value = lightsRef.current?.blinders ?? 0;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uEnergy!.value = f.energy;

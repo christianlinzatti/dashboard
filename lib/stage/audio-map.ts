@@ -1,5 +1,6 @@
 import type { Live } from "@/lib/song-context/schema";
 import { COOL_WHITE, WARM_WHITE } from "./head-motion";
+import type { CrowdFrame } from "./crowd";
 import type { LightFrame } from "./lights";
 import { mixHex } from "./time-of-day";
 
@@ -70,10 +71,11 @@ export function audioDrive(live: Pick<Live, "micActive" | "drums" | "bands" | "v
 /** Was wohin geht – für das Debug-Panel (Drilldown) und die Doku */
 export const AUDIO_ROUTES: ReadonlyArray<{ key: keyof AudioDrive; label: string; drives: string }> = [
   { key: "kick", label: "Kick", drives: "Lichtpuls, Bodenmarken, LED-Wand-Puls" },
-  { key: "snare", label: "Snare", drives: "Stoß der Moving Heads (Refrain/Drop), LED-Wand" },
+  { key: "snare", label: "Snare", drives: "Stoß der Moving Heads, Kamera-Stoß (Refrain/Drop), LED-Wand" },
   { key: "hat", label: "Hi-Hat", drives: "Laser flackern und fächern auf" },
-  { key: "vocal", label: "Gesang", drives: "Sänger-Spot, Münder, LED-Gesichter" },
-  { key: "bass", label: "Bass", drives: "Nebeldichte" },
+  { key: "vocal", label: "Gesang", drives: "Sänger-Spot, Münder, LED-Gesichter, Publikum singt mit" },
+  { key: "bass", label: "Bass", drives: "Nebeldichte, Publikum springt höher" },
+  { key: "highs", label: "Höhen", drives: "LED-Armbänder im Publikum heller" },
   { key: "brightness", label: "Klangfarbe", drives: "Farbtemperatur (hell → kühl, dumpf → warm)" },
   { key: "energy", label: "Energie", drives: "Helligkeit, Szene (Refrain gedämpft/angehoben)" },
 ];
@@ -113,3 +115,26 @@ export const pulseWithKick = (beatPulse: number, d: AudioDrive) => (d.active ? M
 
 /** Sänger-Spot: Grundhelligkeit plus Gesang (ohne Mikrofon wie geplant) */
 export const spotWithVocal = (base: number, d: AudioDrive) => (d.active ? base * (0.75 + 0.5 * d.vocal) : base);
+
+/** Kamera-Stoß auf der Snare: kurzes Hineinzoomen (Anteil des Bildwinkels) – wie ein Kameramann, der mitgeht */
+export const SNARE_PUNCH = 0.035;
+
+/** Bildwinkel der Kamera mit Snare-Stoß – nur in energiereichen Szenen, sonst unverändert */
+export const fovWithSnare = (fov: number, scene: string, d: AudioDrive) =>
+  d.active && PUNCHY.has(scene) ? fov * (1 - SNARE_PUNCH * d.snare) : fov;
+
+/**
+ * Publikum hört mit: Bass trägt das Springen (dumpf und schwer → höher), Gesang das Mitsingen (nur wo geplant), Höhen
+ * die LED-Armbänder. Was die Szene nicht vorsieht (Springen in der Ballade, Mitsingen in der Strophe), bleibt aus.
+ */
+export function crowdWithAudio(c: CrowdFrame, sing: number, d: AudioDrive): { crowd: CrowdFrame; sing: number } {
+  if (!d.active) return { crowd: c, sing };
+  return {
+    crowd: {
+      ...c,
+      jump: Math.min(1, c.jump * (0.75 + 0.5 * d.bass)),
+      bands: Math.min(1, c.bands * (0.7 + 0.6 * d.highs)),
+    },
+    sing: Math.min(1, sing * (0.6 + 0.6 * d.vocal)),
+  };
+}
