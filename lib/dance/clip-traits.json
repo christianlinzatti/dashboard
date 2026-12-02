@@ -1,0 +1,1145 @@
+{
+  "hinweis": "erzeugt von npm run clips:analyze – nicht von Hand bearbeiten (Längen in Hüfthöhen)",
+  "clips": {
+    "Mixamo_HipHop": {
+      "issues": [],
+      "slide": 0.57,
+      "tags": { "armsUp": 0.42, "jump": 0, "turn": 0.29, "travel": 0.15, "bounce": 0.02, "reach": 1.63, "floor": false }
+    },
+    "Mixamo_Breakdance": {
+      "issues": [],
+      "slide": 1.82,
+      "tags": { "armsUp": 0.02, "jump": 0.14, "turn": 0.84, "travel": 0.27, "bounce": 0.08, "reach": 3.28, "floor": false }
+    },
+    "Mixamo_Samba": {
+      "issues": [],
+      "slide": 1.18,
+      "tags": { "armsUp": 0.26, "jump": 0, "turn": 4.69, "travel": 0.87, "bounce": 0.05, "reach": 3.54, "floor": false }
+    },
+    "Mixamo_Salsa": {
+      "issues": [],
+      "slide": 0.78,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 4.25, "travel": 0.89, "bounce": 0.02, "reach": 1.16, "floor": false }
+    },
+    "Mixamo_Shuffle": {
+      "issues": [],
+      "slide": 0.84,
+      "tags": { "armsUp": 0.08, "jump": 0.08, "turn": 1.01, "travel": 0.15, "bounce": 0.04, "reach": 3.27, "floor": false }
+    },
+    "Mixamo_Silly": {
+      "issues": [],
+      "slide": 0.2,
+      "tags": { "armsUp": 0.09, "jump": 0, "turn": 0.47, "travel": 0.1, "bounce": 0.02, "reach": 1.46, "floor": false }
+    },
+    "Mixamo_Swing": {
+      "issues": [],
+      "slide": 0.86,
+      "tags": { "armsUp": 0.21, "jump": 0.01, "turn": 4.33, "travel": 0.67, "bounce": 0.06, "reach": 1.63, "floor": false }
+    },
+    "Mixamo_Thriller": {
+      "issues": [],
+      "slide": 2.42,
+      "tags": { "armsUp": 0.26, "jump": 0.78, "turn": 3.5, "travel": 0.69, "bounce": 0.09, "reach": 2.19, "floor": true }
+    },
+    "Mixamo_Gangnam": {
+      "issues": [],
+      "slide": 1.51,
+      "tags": { "armsUp": 0.31, "jump": 0.01, "turn": 1.65, "travel": 0.62, "bounce": 0.04, "reach": 1.57, "floor": false }
+    },
+    "Mixamo_Rumba": {
+      "issues": [],
+      "slide": 0.73,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.79, "travel": 0.19, "bounce": 0.02, "reach": 0.99, "floor": false }
+    },
+    "Mixamo_Bellydance": {
+      "issues": [],
+      "slide": 0.73,
+      "tags": { "armsUp": 0.62, "jump": 0, "turn": 6.11, "travel": 0.57, "bounce": 0.02, "reach": 0.98, "floor": false }
+    },
+    "Mixamo_Robot": {
+      "issues": [],
+      "slide": 0.51,
+      "tags": { "armsUp": 0.03, "jump": 0.01, "turn": 2.46, "travel": 0.44, "bounce": 0.09, "reach": 1.06, "floor": false }
+    },
+    "Mixamo_Wave": {
+      "issues": [],
+      "slide": 0.39,
+      "tags": { "armsUp": 0.09, "jump": 0.01, "turn": 3.34, "travel": 0.48, "bounce": 0.04, "reach": 1.97, "floor": false }
+    },
+    "Mixamo_Twist": {
+      "issues": [],
+      "slide": 0.32,
+      "tags": { "armsUp": 0.13, "jump": 0, "turn": 1.9, "travel": 0.16, "bounce": 0.04, "reach": 2.14, "floor": false }
+    },
+    "Mixamo_Jump": {
+      "issues": [],
+      "slide": 0.4,
+      "tags": { "armsUp": 0.22, "jump": 0.22, "turn": 0.33, "travel": 0.12, "bounce": 0.16, "reach": 2.82, "floor": false }
+    },
+    "Mixamo_Tut": {
+      "issues": [],
+      "slide": 0.41,
+      "tags": { "armsUp": 0.61, "jump": 0.01, "turn": 1.73, "travel": 0.56, "bounce": 0.05, "reach": 1.36, "floor": false }
+    },
+    "Mixamo_ArmsHipHopDance": {
+      "issues": [],
+      "slide": 0.35,
+      "tags": { "armsUp": 0.25, "jump": 0, "turn": 6.44, "travel": 0.37, "bounce": 0.04, "reach": 0.99, "floor": false }
+    },
+    "Mixamo_BboyUprock": {
+      "issues": [],
+      "slide": 2.16,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.68, "travel": 0.54, "bounce": 0.05, "reach": 1.67, "floor": false }
+    },
+    "Mixamo_Breakdance1990_2": {
+      "issues": ["Füße rutschen"],
+      "slide": 6.52,
+      "tags": { "armsUp": 0, "jump": 0.51, "turn": 0.77, "travel": 0.61, "bounce": 0.08, "reach": 3.02, "floor": false }
+    },
+    "Mixamo_Breakdance1990_3": {
+      "issues": ["Füße rutschen"],
+      "slide": 4.12,
+      "tags": { "armsUp": 0, "jump": 0.9, "turn": 0.77, "travel": 0.58, "bounce": 0.08, "reach": 2.8, "floor": true }
+    },
+    "Mixamo_BreakdanceFootwork1": {
+      "issues": ["Füße rutschen", "Fuß im Boden"],
+      "slide": 5.3,
+      "tags": { "armsUp": 0.3, "jump": 0.93, "turn": 0.71, "travel": 0.39, "bounce": 0.15, "reach": 2.25, "floor": true }
+    },
+    "Mixamo_BreakdanceFootwork2": {
+      "issues": ["Füße rutschen"],
+      "slide": 5.55,
+      "tags": { "armsUp": 0.28, "jump": 0.14, "turn": 2.06, "travel": 0.45, "bounce": 0.16, "reach": 2.82, "floor": false }
+    },
+    "Mixamo_BreakdanceFootwork3": {
+      "issues": ["Füße rutschen", "Fuß im Boden"],
+      "slide": 6.24,
+      "tags": { "armsUp": 0.09, "jump": 0.94, "turn": 1.76, "travel": 0.44, "bounce": 0.12, "reach": 2.41, "floor": true }
+    },
+    "Mixamo_BreakdanceFreezeVar1": {
+      "issues": [],
+      "slide": 0.69,
+      "tags": { "armsUp": 0.37, "jump": 0.48, "turn": 1.2, "travel": 0.64, "bounce": 0.1, "reach": 2.7, "floor": false }
+    },
+    "Mixamo_BreakdanceFreezeVar2_1": {
+      "issues": [],
+      "slide": 1.4,
+      "tags": { "armsUp": 0.53, "jump": 0.6, "turn": 1.43, "travel": 0.69, "bounce": 0.11, "reach": 3.34, "floor": false }
+    },
+    "Mixamo_BreakdanceFreezeVar3_1": {
+      "issues": ["Füße rutschen"],
+      "slide": 5.83,
+      "tags": { "armsUp": 0.02, "jump": 0.49, "turn": 1.28, "travel": 0.55, "bounce": 0.21, "reach": 1.3, "floor": false }
+    },
+    "Mixamo_BreakdanceFreezeVar4": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.39,
+      "tags": { "armsUp": 0.09, "jump": 0.55, "turn": 1.13, "travel": 0.44, "bounce": 0.21, "reach": 2.15, "floor": false }
+    },
+    "Mixamo_BreakdanceFreezes": {
+      "issues": [],
+      "slide": 1.87,
+      "tags": { "armsUp": 0.11, "jump": 0.82, "turn": 2.51, "travel": 0.77, "bounce": 0.15, "reach": 2.97, "floor": true }
+    },
+    "Mixamo_BreakdanceSwipes": {
+      "issues": ["Füße rutschen", "Schleifennaht springt"],
+      "slide": 6.18,
+      "tags": { "armsUp": 0.14, "jump": 0.36, "turn": 2.23, "travel": 0.52, "bounce": 0.11, "reach": 2.57, "floor": false }
+    },
+    "Mixamo_BreakdanceUprock_2": {
+      "issues": [],
+      "slide": 0.95,
+      "tags": { "armsUp": 0, "jump": 0.08, "turn": 0.52, "travel": 0.47, "bounce": 0.06, "reach": 2.53, "floor": false }
+    },
+    "Mixamo_BreakdanceUprockVar1": {
+      "issues": [],
+      "slide": 1.9,
+      "tags": { "armsUp": 0.14, "jump": 0, "turn": 0.29, "travel": 0.47, "bounce": 0.05, "reach": 3.77, "floor": false }
+    },
+    "Mixamo_BreakdanceUprock": {
+      "issues": [],
+      "slide": 2.23,
+      "tags": { "armsUp": 0.09, "jump": 0, "turn": 0.42, "travel": 0.63, "bounce": 0.07, "reach": 3.17, "floor": false }
+    },
+    "Mixamo_BrooklynUprock": {
+      "issues": ["Füße rutschen"],
+      "slide": 5.14,
+      "tags": { "armsUp": 0.09, "jump": 0.62, "turn": 0.34, "travel": 0.42, "bounce": 0.2, "reach": 3.51, "floor": true }
+    },
+    "Mixamo_CrosslegFreeze": {
+      "issues": [],
+      "slide": 0.42,
+      "tags": { "armsUp": 0.08, "jump": 0.32, "turn": 4.1, "travel": 0.38, "bounce": 0.22, "reach": 1.31, "floor": false }
+    },
+    "Mixamo_Dancing_1": {
+      "issues": ["Schleifennaht springt"],
+      "slide": 0.5,
+      "tags": { "armsUp": 0.61, "jump": 0, "turn": 0.79, "travel": 0.25, "bounce": 0.06, "reach": 5.1, "floor": false }
+    },
+    "Mixamo_Dancing_2": {
+      "issues": [],
+      "slide": 0.87,
+      "tags": { "armsUp": 0.5, "jump": 0, "turn": 2.8, "travel": 0.21, "bounce": 0.05, "reach": 2.55, "floor": false }
+    },
+    "Mixamo_DancingMaraschinoStep": {
+      "issues": [],
+      "slide": 0.45,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1.08, "travel": 0.19, "bounce": 0.04, "reach": 1.76, "floor": false }
+    },
+    "Mixamo_DancingRunningMan": {
+      "issues": [],
+      "slide": 1.76,
+      "tags": { "armsUp": 0.21, "jump": 0, "turn": 1.37, "travel": 0.17, "bounce": 0.07, "reach": 4.05, "floor": false }
+    },
+    "Mixamo_Flair_1": {
+      "issues": ["Füße rutschen", "Fuß im Boden", "Schleifennaht springt"],
+      "slide": 9.06,
+      "tags": { "armsUp": 0.33, "jump": 0.83, "turn": 2.86, "travel": 0.48, "bounce": 0.18, "reach": 4.41, "floor": true }
+    },
+    "Mixamo_Flair_3": {
+      "issues": ["Füße rutschen", "Schleifennaht springt"],
+      "slide": 9.01,
+      "tags": { "armsUp": 0.29, "jump": 0.86, "turn": 4.92, "travel": 0.61, "bounce": 0.24, "reach": 4.48, "floor": true }
+    },
+    "Mixamo_Flair": {
+      "issues": ["Füße rutschen"],
+      "slide": 7.43,
+      "tags": { "armsUp": 0.3, "jump": 0.58, "turn": 2.14, "travel": 0.4, "bounce": 0.21, "reach": 2.92, "floor": false }
+    },
+    "Mixamo_HipHopDancing_1": {
+      "issues": [],
+      "slide": 0.44,
+      "tags": { "armsUp": 0.2, "jump": 0, "turn": 1.07, "travel": 0.27, "bounce": 0.04, "reach": 1.38, "floor": false }
+    },
+    "Mixamo_HipHopDancing_10": {
+      "issues": [],
+      "slide": 1.43,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.58, "travel": 0.59, "bounce": 0.02, "reach": 2.42, "floor": false }
+    },
+    "Mixamo_HipHopDancing_12": {
+      "issues": [],
+      "slide": 0.48,
+      "tags": { "armsUp": 0.16, "jump": 0, "turn": 4.09, "travel": 0.16, "bounce": 0.04, "reach": 1.23, "floor": false }
+    },
+    "Mixamo_HipHopDancing_13": {
+      "issues": [],
+      "slide": 0.28,
+      "tags": { "armsUp": 0.05, "jump": 0, "turn": 1.72, "travel": 0.3, "bounce": 0.03, "reach": 0.81, "floor": false }
+    },
+    "Mixamo_HipHopDancing_14": {
+      "issues": [],
+      "slide": 1,
+      "tags": { "armsUp": 0, "jump": 0.02, "turn": 1.04, "travel": 0.38, "bounce": 0.04, "reach": 3.11, "floor": false }
+    },
+    "Mixamo_HipHopDancing_15": {
+      "issues": [],
+      "slide": 0.98,
+      "tags": { "armsUp": 0.13, "jump": 0, "turn": 0.72, "travel": 0.13, "bounce": 0.04, "reach": 2.57, "floor": false }
+    },
+    "Mixamo_HipHopDancing_16": {
+      "issues": [],
+      "slide": 0.05,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.28, "travel": 0.04, "bounce": 0, "reach": 0.22, "floor": false }
+    },
+    "Mixamo_HipHopDancing_2": {
+      "issues": [],
+      "slide": 0.51,
+      "tags": { "armsUp": 0.01, "jump": 0.98, "turn": 4.68, "travel": 0.98, "bounce": 0.08, "reach": 1.5, "floor": true }
+    },
+    "Mixamo_HipHopDancing_3": {
+      "issues": [],
+      "slide": 1.55,
+      "tags": { "armsUp": 0.02, "jump": 0.11, "turn": 1.33, "travel": 0.55, "bounce": 0.14, "reach": 1.71, "floor": false }
+    },
+    "Mixamo_HipHopDancing_6": {
+      "issues": [],
+      "slide": 0.95,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 2.97, "travel": 0.5, "bounce": 0.08, "reach": 1.65, "floor": false }
+    },
+    "Mixamo_HouseDancing_1": {
+      "issues": [],
+      "slide": 0.74,
+      "tags": { "armsUp": 0.15, "jump": 0, "turn": 5.62, "travel": 1.02, "bounce": 0.05, "reach": 2.17, "floor": false }
+    },
+    "Mixamo_HouseDancing_2": {
+      "issues": [],
+      "slide": 0.65,
+      "tags": { "armsUp": 0.06, "jump": 0, "turn": 5.06, "travel": 1.06, "bounce": 0.08, "reach": 2.26, "floor": false }
+    },
+    "Mixamo_JazzDancing_1": {
+      "issues": [],
+      "slide": 1.71,
+      "tags": { "armsUp": 0.7, "jump": 0, "turn": 0.21, "travel": 0.45, "bounce": 0.04, "reach": 3.21, "floor": false }
+    },
+    "Mixamo_JazzDancing_2": {
+      "issues": ["Schleifennaht springt"],
+      "slide": 1.16,
+      "tags": { "armsUp": 0.8, "jump": 0, "turn": 0.49, "travel": 0.21, "bounce": 0.05, "reach": 1.1, "floor": false }
+    },
+    "Mixamo_JazzDancing_4": {
+      "issues": [],
+      "slide": 0.43,
+      "tags": { "armsUp": 0.49, "jump": 0, "turn": 0.22, "travel": 0.31, "bounce": 0.07, "reach": 2.17, "floor": false }
+    },
+    "Mixamo_JazzDancing_5": {
+      "issues": [],
+      "slide": 0.99,
+      "tags": { "armsUp": 0.64, "jump": 0, "turn": 0.14, "travel": 0.17, "bounce": 0.07, "reach": 2.23, "floor": false }
+    },
+    "Mixamo_SalsaDancing_2": {
+      "issues": [],
+      "slide": 0.96,
+      "tags": { "armsUp": 0.02, "jump": 0.01, "turn": 2.26, "travel": 0.55, "bounce": 0.03, "reach": 1.65, "floor": false }
+    },
+    "Mixamo_SalsaDancing_3": {
+      "issues": [],
+      "slide": 2.23,
+      "tags": { "armsUp": 0.19, "jump": 0, "turn": 1.61, "travel": 0.21, "bounce": 0.01, "reach": 2.42, "floor": false }
+    },
+    "Mixamo_SalsaDancing_4": {
+      "issues": [],
+      "slide": 1.71,
+      "tags": { "armsUp": 0.01, "jump": 0, "turn": 5.18, "travel": 0.61, "bounce": 0.02, "reach": 1.75, "floor": false }
+    },
+    "Mixamo_SambaDancing_1": {
+      "issues": [],
+      "slide": 0.6,
+      "tags": { "armsUp": 0.17, "jump": 0, "turn": 6.59, "travel": 0.74, "bounce": 0.03, "reach": 2.2, "floor": false }
+    },
+    "Mixamo_SambaDancing_3": {
+      "issues": [],
+      "slide": 0.86,
+      "tags": { "armsUp": 0.08, "jump": 0, "turn": 6.83, "travel": 0.4, "bounce": 0.03, "reach": 1.68, "floor": false }
+    },
+    "Mixamo_SambaDancing_4": {
+      "issues": [],
+      "slide": 0.96,
+      "tags": { "armsUp": 0.24, "jump": 0, "turn": 2.4, "travel": 0.69, "bounce": 0.05, "reach": 1.69, "floor": false }
+    },
+    "Mixamo_SambaDancing_5": {
+      "issues": [],
+      "slide": 1.66,
+      "tags": { "armsUp": 0.28, "jump": 0, "turn": 1.82, "travel": 0.35, "bounce": 0.05, "reach": 3.26, "floor": false }
+    },
+    "Mixamo_SillyDancing_1": {
+      "issues": [],
+      "slide": 0.37,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.17, "travel": 0.14, "bounce": 0.03, "reach": 1.85, "floor": false }
+    },
+    "Mixamo_SwingDancing_1": {
+      "issues": [],
+      "slide": 0.95,
+      "tags": { "armsUp": 0, "jump": 0.15, "turn": 0.27, "travel": 0.41, "bounce": 0.07, "reach": 1.26, "floor": false }
+    },
+    "Mixamo_BootyHipHopDance_1": {
+      "issues": [],
+      "slide": 0.52,
+      "tags": { "armsUp": 0.92, "jump": 0, "turn": 0.26, "travel": 0.11, "bounce": 0.02, "reach": 1.47, "floor": false }
+    },
+    "Mixamo_ChickenDance": {
+      "issues": [],
+      "slide": 0.45,
+      "tags": { "armsUp": 0.28, "jump": 0, "turn": 0.35, "travel": 0.13, "bounce": 0.03, "reach": 1.15, "floor": false }
+    },
+    "Mixamo_Dancing_3": {
+      "issues": [],
+      "slide": 0.56,
+      "tags": { "armsUp": 0.41, "jump": 0.01, "turn": 3.34, "travel": 0.46, "bounce": 0.1, "reach": 0.99, "floor": false }
+    },
+    "Mixamo_Dancing_4": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.33,
+      "tags": { "armsUp": 0.27, "jump": 0.22, "turn": 0.32, "travel": 0.33, "bounce": 0.12, "reach": 2.72, "floor": false }
+    },
+    "Mixamo_Dancing_8": {
+      "issues": [],
+      "slide": 0.76,
+      "tags": { "armsUp": 0, "jump": 0.01, "turn": 4.08, "travel": 0.63, "bounce": 0.04, "reach": 1.55, "floor": false }
+    },
+    "Mixamo_DancingTwerk_1": {
+      "issues": [],
+      "slide": 0.34,
+      "tags": { "armsUp": 0.01, "jump": 0, "turn": 2.09, "travel": 0.29, "bounce": 0.12, "reach": 0.67, "floor": false }
+    },
+    "Mixamo_LockingHipHopDance": {
+      "issues": [],
+      "slide": 0.33,
+      "tags": { "armsUp": 0.1, "jump": 0.06, "turn": 2.23, "travel": 0.6, "bounce": 0.16, "reach": 1.97, "floor": false }
+    },
+    "Mixamo_MacarenaDance_1": {
+      "issues": [],
+      "slide": 0.34,
+      "tags": { "armsUp": 0.29, "jump": 0, "turn": 1, "travel": 0.13, "bounce": 0.1, "reach": 1.26, "floor": false }
+    },
+    "Mixamo_NorthernSoulDance": {
+      "issues": [],
+      "slide": 1.71,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 3.06, "travel": 0.64, "bounce": 0.03, "reach": 1.31, "floor": false }
+    },
+    "Mixamo_NorthernSoulFloorCombo": {
+      "issues": ["Füße rutschen"],
+      "slide": 6.08,
+      "tags": { "armsUp": 0.1, "jump": 0.97, "turn": 7.1, "travel": 1, "bounce": 0.28, "reach": 2.64, "floor": true }
+    },
+    "Mixamo_NorthernSoulFloorSpin": {
+      "issues": ["Füße rutschen"],
+      "slide": 5.9,
+      "tags": { "armsUp": 0, "jump": 0.09, "turn": 2.67, "travel": 0.86, "bounce": 0.25, "reach": 2.37, "floor": false }
+    },
+    "Mixamo_NorthernSoulSpin_1": {
+      "issues": ["Füße rutschen"],
+      "slide": 2.53,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 3.22, "travel": 0.31, "bounce": 0.03, "reach": 4.41, "floor": false }
+    },
+    "Mixamo_NorthernSoulSpinCombo": {
+      "issues": [],
+      "slide": 1.9,
+      "tags": { "armsUp": 0.01, "jump": 0.48, "turn": 6.37, "travel": 0.44, "bounce": 0.35, "reach": 3.12, "floor": false }
+    },
+    "Mixamo_SalsaDancing_6": {
+      "issues": [],
+      "slide": 1.07,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 5.07, "travel": 0.78, "bounce": 0.03, "reach": 1.55, "floor": false }
+    },
+    "Mixamo_ShoppingCartDance": {
+      "issues": [],
+      "slide": 0.9,
+      "tags": { "armsUp": 0.26, "jump": 0, "turn": 1.72, "travel": 0.68, "bounce": 0.04, "reach": 1.46, "floor": false }
+    },
+    "Mixamo_SlideHipHopDance": {
+      "issues": [],
+      "slide": 0.78,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 3.77, "travel": 0.88, "bounce": 0.03, "reach": 1.13, "floor": false }
+    },
+    "Mixamo_SnakeHipHopDance": {
+      "issues": [],
+      "slide": 0.24,
+      "tags": { "armsUp": 0.29, "jump": 0, "turn": 2.59, "travel": 0.33, "bounce": 0.08, "reach": 0.96, "floor": false }
+    },
+    "Mixamo_StepHipHopDance": {
+      "issues": [],
+      "slide": 0.87,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.5, "travel": 0.21, "bounce": 0.02, "reach": 1.36, "floor": false }
+    },
+    "Mixamo_SwingDancing_2": {
+      "issues": [],
+      "slide": 1.41,
+      "tags": { "armsUp": 0.41, "jump": 0.07, "turn": 4.69, "travel": 1.13, "bounce": 0.07, "reach": 3.41, "floor": false }
+    },
+    "Mixamo_ThrillerPart3": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.89,
+      "tags": { "armsUp": 0.12, "jump": 0.03, "turn": 7.53, "travel": 0.49, "bounce": 0.09, "reach": 1.54, "floor": false }
+    },
+    "Mixamo_ThrillerPart4": {
+      "issues": [],
+      "slide": 0.47,
+      "tags": { "armsUp": 0.23, "jump": 0.04, "turn": 6.02, "travel": 0.7, "bounce": 0.11, "reach": 1.86, "floor": false }
+    },
+    "Mixamo_WaveHipHopDance_1": {
+      "issues": [],
+      "slide": 0.38,
+      "tags": { "armsUp": 0.03, "jump": 0.01, "turn": 2.94, "travel": 0.57, "bounce": 0.04, "reach": 1.36, "floor": false }
+    },
+    "Mixamo_WaveHipHopDance_2": {
+      "issues": [],
+      "slide": 0.08,
+      "tags": { "armsUp": 0.15, "jump": 0, "turn": 0.15, "travel": 0.03, "bounce": 0.01, "reach": 1.75, "floor": false }
+    },
+    "Mixamo_YmcaDance_1": {
+      "issues": [],
+      "slide": 0.21,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.22, "travel": 0.05, "bounce": 0.05, "reach": 2.16, "floor": false }
+    },
+    "Mixamo_AuToRole": {
+      "issues": ["Füße rutschen", "Fuß im Boden", "Schleifennaht springt"],
+      "slide": 5.2,
+      "tags": { "armsUp": 0.3, "jump": 0.95, "turn": 0.4, "travel": 0.6, "bounce": 0.13, "reach": 3.5, "floor": true }
+    },
+    "Mixamo_BboyHipHopMove": {
+      "issues": [],
+      "slide": 1.8,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.31, "travel": 0.23, "bounce": 0.04, "reach": 1.89, "floor": false }
+    },
+    "Mixamo_Cheering": {
+      "issues": [],
+      "slide": 0.34,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.08, "travel": 0.05, "bounce": 0.01, "reach": 2.82, "floor": false }
+    },
+    "Mixamo_Clapping": {
+      "issues": [],
+      "slide": 0.01,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.02, "travel": 0, "bounce": 0, "reach": 0.6, "floor": false }
+    },
+    "Mixamo_Excited_1": {
+      "issues": [],
+      "slide": 0.38,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.75, "travel": 0.1, "bounce": 0.03, "reach": 1.02, "floor": false }
+    },
+    "Mixamo_GuitarPlaying": {
+      "issues": [],
+      "slide": 0.31,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.22, "travel": 0.32, "bounce": 0.02, "reach": 0.48, "floor": false }
+    },
+    "Mixamo_HipHopDancing_18": {
+      "issues": [],
+      "slide": 0.26,
+      "tags": { "armsUp": 0.95, "jump": 0, "turn": 0.14, "travel": 0.05, "bounce": 0.03, "reach": 2.17, "floor": false }
+    },
+    "Mixamo_HokeyPokey": {
+      "issues": [],
+      "slide": 0.35,
+      "tags": { "armsUp": 0.3, "jump": 0, "turn": 1.73, "travel": 0.31, "bounce": 0.03, "reach": 1.56, "floor": false }
+    },
+    "Mixamo_Jumping": {
+      "issues": [],
+      "slide": 0.83,
+      "tags": { "armsUp": 0.33, "jump": 0.55, "turn": 0.49, "travel": 0.55, "bounce": 0.26, "reach": 4.31, "floor": false }
+    },
+    "Mixamo_MacacoSide": {
+      "issues": ["Füße rutschen", "Fuß im Boden"],
+      "slide": 3.21,
+      "tags": { "armsUp": 0.3, "jump": 0.92, "turn": 1.01, "travel": 0.35, "bounce": 0.19, "reach": 4.35, "floor": true }
+    },
+    "Mixamo_Moonwalk": {
+      "issues": [],
+      "slide": 2.43,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.26, "travel": 0.49, "bounce": 0.01, "reach": 1.88, "floor": false }
+    },
+    "Mixamo_PlayingDrums": {
+      "issues": [],
+      "slide": 0.12,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.06, "travel": 0.02, "bounce": 0, "reach": 0.89, "floor": false }
+    },
+    "Mixamo_Rasteira2": {
+      "issues": ["Fuß im Boden"],
+      "slide": 0,
+      "tags": { "armsUp": 0.12, "jump": 0.99, "turn": 0.83, "travel": 0.53, "bounce": 0.09, "reach": 3.87, "floor": true }
+    },
+    "Mixamo_Singing": {
+      "issues": [],
+      "slide": 0.37,
+      "tags": { "armsUp": 0.01, "jump": 0, "turn": 2.41, "travel": 0.53, "bounce": 0.06, "reach": 0.67, "floor": false }
+    },
+    "Mixamo_StandingClap": {
+      "issues": [],
+      "slide": 1.84,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.08, "travel": 0.21, "bounce": 0.14, "reach": 1.59, "floor": false }
+    },
+    "Mixamo_StandingGreeting_1": {
+      "issues": [],
+      "slide": 0.04,
+      "tags": { "armsUp": 0.33, "jump": 0, "turn": 0.02, "travel": 0.01, "bounce": 0, "reach": 0.47, "floor": false }
+    },
+    "Mixamo_StandingJump": {
+      "issues": [],
+      "slide": 0.42,
+      "tags": { "armsUp": 0.09, "jump": 0.22, "turn": 0.26, "travel": 0.18, "bounce": 0.25, "reach": 2.38, "floor": false }
+    },
+    "Mixamo_Thankful": {
+      "issues": [],
+      "slide": 0.05,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.09, "travel": 0.03, "bounce": 0, "reach": 0.41, "floor": false }
+    },
+    "Mixamo_ThrillerPart1": {
+      "issues": [],
+      "slide": 0.65,
+      "tags": { "armsUp": 0.04, "jump": 0, "turn": 3.43, "travel": 0.76, "bounce": 0.08, "reach": 0.97, "floor": false }
+    },
+    "Mixamo_Victory": {
+      "issues": [],
+      "slide": 0.06,
+      "tags": { "armsUp": 0.63, "jump": 0, "turn": 0.85, "travel": 0.05, "bounce": 0, "reach": 0.83, "floor": false }
+    },
+    "Mixamo_WavingGesture": {
+      "issues": [],
+      "slide": 0.23,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.2, "travel": 0.08, "bounce": 0.01, "reach": 1.04, "floor": false }
+    },
+    "Mixamo_Waving": {
+      "issues": [],
+      "slide": 0.09,
+      "tags": { "armsUp": 0.78, "jump": 0, "turn": 0.05, "travel": 0.04, "bounce": 0, "reach": 1.86, "floor": false }
+    },
+    "Mixamo_Breakdance1990_24": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.41,
+      "tags": { "armsUp": 0.22, "jump": 0.5, "turn": 1.35, "travel": 0.68, "bounce": 0.11, "reach": 4.44, "floor": false }
+    },
+    "Mixamo_Breakdance1990_270": {
+      "issues": ["Füße rutschen", "Fuß im Boden", "Schleifennaht springt"],
+      "slide": 5.75,
+      "tags": { "armsUp": 0.15, "jump": 0.94, "turn": 1.33, "travel": 0.46, "bounce": 0.12, "reach": 2.63, "floor": true }
+    },
+    "Mixamo_Breakdance1990_34": {
+      "issues": [],
+      "slide": 0.35,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.22, "travel": 0.32, "bounce": 0.02, "reach": 0.65, "floor": false }
+    },
+    "Mixamo_HouseDancing_4": {
+      "issues": [],
+      "slide": 0.64,
+      "tags": { "armsUp": 0.08, "jump": 0, "turn": 6.58, "travel": 0.74, "bounce": 0.04, "reach": 2.17, "floor": false }
+    },
+    "Mixamo_TutHipHopDance_4": {
+      "issues": [],
+      "slide": 0.39,
+      "tags": { "armsUp": 0.5, "jump": 0, "turn": 2.14, "travel": 0.39, "bounce": 0.03, "reach": 1.26, "floor": false }
+    },
+    "Mixamo_HipHopDancing_4_alt": {
+      "issues": [],
+      "slide": 0.3,
+      "tags": { "armsUp": 0.73, "jump": 0, "turn": 3.29, "travel": 0.3, "bounce": 0.04, "reach": 1.48, "floor": false }
+    },
+    "Mixamo_HipHopDancing_5_alt": {
+      "issues": [],
+      "slide": 0.37,
+      "tags": { "armsUp": 0.64, "jump": 0, "turn": 0.18, "travel": 0.16, "bounce": 0.02, "reach": 2.55, "floor": false }
+    },
+    "Mixamo_SalsaDancing_1_alt": {
+      "issues": [],
+      "slide": 1.62,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1.99, "travel": 0.43, "bounce": 0.02, "reach": 2.33, "floor": false }
+    },
+    "M2M_DanceArmPump": {
+      "issues": [],
+      "slide": 0.13,
+      "tags": { "armsUp": 0.29, "jump": 0, "turn": 0.17, "travel": 0.07, "bounce": 0.01, "reach": 1.5, "floor": false }
+    },
+    "M2M_DanceBodyRoll": {
+      "issues": [],
+      "slide": 0.17,
+      "tags": { "armsUp": 0.06, "jump": 0, "turn": 0.6, "travel": 0.18, "bounce": 0.06, "reach": 1.04, "floor": false }
+    },
+    "M2M_DanceCharleston": {
+      "issues": [],
+      "slide": 1.01,
+      "tags": { "armsUp": 0.08, "jump": 0, "turn": 0.28, "travel": 0.46, "bounce": 0.02, "reach": 1.74, "floor": false }
+    },
+    "M2M_DanceReachHip": {
+      "issues": [],
+      "slide": 0.17,
+      "tags": { "armsUp": 0.51, "jump": 0, "turn": 0.35, "travel": 0.23, "bounce": 0.1, "reach": 1.49, "floor": false }
+    },
+    "M2M_DanceSimple": {
+      "issues": [],
+      "slide": 0.12,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.3, "travel": 0.12, "bounce": 0.03, "reach": 0.53, "floor": false }
+    },
+    "CMU_Breakdance_90_28": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.2,
+      "tags": { "armsUp": 0.32, "jump": 0.85, "turn": 2.21, "travel": 0.56, "bounce": 0.35, "reach": 1.28, "floor": true }
+    },
+    "CMU_CharlestonFancy_93_08": {
+      "issues": [],
+      "slide": 1.59,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.41, "travel": 0.2, "bounce": 0.02, "reach": 2.02, "floor": false }
+    },
+    "CMU_Charleston_93_03": {
+      "issues": [],
+      "slide": 0.42,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.35, "travel": 0.2, "bounce": 0.02, "reach": 3.15, "floor": false }
+    },
+    "CMU_Dance_111_05": {
+      "issues": [],
+      "slide": 1.13,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.76, "travel": 0.66, "bounce": 0.02, "reach": 1.71, "floor": false }
+    },
+    "CMU_IndianDance_94_01": {
+      "issues": [],
+      "slide": 1.02,
+      "tags": { "armsUp": 0.34, "jump": 0.05, "turn": 1.6, "travel": 0.63, "bounce": 0.05, "reach": 1.43, "floor": false }
+    },
+    "CMU_Lambada_55_02": {
+      "issues": [],
+      "slide": 0.35,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 1.29, "travel": 0.2, "bounce": 0.02, "reach": 0.39, "floor": false }
+    },
+    "CMU_Macarena_143_35": {
+      "issues": [],
+      "slide": 0.2,
+      "tags": { "armsUp": 0.24, "jump": 0.03, "turn": 1.51, "travel": 0.12, "bounce": 0.03, "reach": 1.15, "floor": false }
+    },
+    "CMU_MickeyDance_120_05": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.49,
+      "tags": { "armsUp": 0, "jump": 0.53, "turn": 0.98, "travel": 0.67, "bounce": 0.09, "reach": 0.39, "floor": false }
+    },
+    "CMU_RussianDance_90_30": {
+      "issues": [],
+      "slide": 1.32,
+      "tags": { "armsUp": 0.35, "jump": 0.95, "turn": 0.95, "travel": 0.57, "bounce": 0.29, "reach": 1.16, "floor": true }
+    },
+    "CMU_Salsa_60_01": {
+      "issues": ["Füße rutschen"],
+      "slide": 5.01,
+      "tags": { "armsUp": 0.22, "jump": 0.14, "turn": 2.84, "travel": 0.93, "bounce": 0.18, "reach": 1.49, "floor": false }
+    },
+    "CMU_Twist_141_12": {
+      "issues": [],
+      "slide": 1.78,
+      "tags": { "armsUp": 0.26, "jump": 0.01, "turn": 1.54, "travel": 0.25, "bounce": 0.06, "reach": 2.88, "floor": false }
+    },
+    "Mixamo_Jump_alt": {
+      "issues": [],
+      "slide": 0.43,
+      "tags": { "armsUp": 0.25, "jump": 0.25, "turn": 0.32, "travel": 0.12, "bounce": 0.16, "reach": 3.22, "floor": false }
+    },
+    "Mixamo_DancingMaraschinoStep_alt": {
+      "issues": [],
+      "slide": 1.7,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1.04, "travel": 0.15, "bounce": 0.03, "reach": 3, "floor": false }
+    },
+    "Mixamo_Rasteira2_alt": {
+      "issues": ["Füße rutschen", "Fuß im Boden"],
+      "slide": 5.88,
+      "tags": { "armsUp": 0.13, "jump": 0.92, "turn": 0.76, "travel": 0.48, "bounce": 0.09, "reach": 4.1, "floor": true }
+    },
+    "Mixamo_StandingJump_alt": {
+      "issues": [],
+      "slide": 0.61,
+      "tags": { "armsUp": 0.11, "jump": 0.25, "turn": 0.24, "travel": 0.15, "bounce": 0.26, "reach": 2.83, "floor": false }
+    },
+    "CMU_Salsa_60_02": {
+      "issues": [],
+      "slide": 1.11,
+      "tags": { "armsUp": 0.1, "jump": 0.01, "turn": 4, "travel": 0.7, "bounce": 0.11, "reach": 1.61, "floor": false }
+    },
+    "CMU_Salsa_60_03": {
+      "issues": [],
+      "slide": 0.73,
+      "tags": { "armsUp": 0.17, "jump": 0, "turn": 4.24, "travel": 0.97, "bounce": 0.02, "reach": 1.3, "floor": false }
+    },
+    "CMU_Salsa_60_04": {
+      "issues": [],
+      "slide": 0.78,
+      "tags": { "armsUp": 0.13, "jump": 0.01, "turn": 4.2, "travel": 1.03, "bounce": 0.02, "reach": 1.25, "floor": false }
+    },
+    "CMU_Salsa_60_05": {
+      "issues": [],
+      "slide": 0.91,
+      "tags": { "armsUp": 0.24, "jump": 0.01, "turn": 2.57, "travel": 0.91, "bounce": 0.02, "reach": 1.31, "floor": false }
+    },
+    "CMU_Salsa_60_06": {
+      "issues": [],
+      "slide": 0.93,
+      "tags": { "armsUp": 0.08, "jump": 0, "turn": 4.11, "travel": 0.97, "bounce": 0.02, "reach": 1.39, "floor": false }
+    },
+    "CMU_Salsa_60_07": {
+      "issues": [],
+      "slide": 0.88,
+      "tags": { "armsUp": 0.11, "jump": 0, "turn": 4.53, "travel": 0.98, "bounce": 0.02, "reach": 1.47, "floor": false }
+    },
+    "CMU_Salsa_60_08": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.24,
+      "tags": { "armsUp": 0.16, "jump": 0.05, "turn": 6.28, "travel": 0.96, "bounce": 0.02, "reach": 1.74, "floor": false }
+    },
+    "CMU_Salsa_60_09": {
+      "issues": [],
+      "slide": 0.94,
+      "tags": { "armsUp": 0.25, "jump": 0.04, "turn": 8.6, "travel": 1.13, "bounce": 0.03, "reach": 2.02, "floor": false }
+    },
+    "CMU_Salsa_60_10": {
+      "issues": [],
+      "slide": 0.85,
+      "tags": { "armsUp": 0.09, "jump": 0.05, "turn": 2.35, "travel": 0.5, "bounce": 0.02, "reach": 1.37, "floor": false }
+    },
+    "CMU_Salsa_60_11": {
+      "issues": [],
+      "slide": 1.92,
+      "tags": { "armsUp": 0.16, "jump": 0.06, "turn": 4.12, "travel": 0.8, "bounce": 0.06, "reach": 1.71, "floor": false }
+    },
+    "CMU_Salsa_60_12": {
+      "issues": [],
+      "slide": 0.98,
+      "tags": { "armsUp": 0.18, "jump": 0, "turn": 3.95, "travel": 0.65, "bounce": 0.02, "reach": 1.51, "floor": false }
+    },
+    "CMU_Salsa_60_13": {
+      "issues": [],
+      "slide": 0.76,
+      "tags": { "armsUp": 0.33, "jump": 0, "turn": 6.3, "travel": 0.78, "bounce": 0.02, "reach": 1.41, "floor": false }
+    },
+    "CMU_Salsa_60_14": {
+      "issues": [],
+      "slide": 1.04,
+      "tags": { "armsUp": 0.12, "jump": 0, "turn": 4.99, "travel": 0.65, "bounce": 0.02, "reach": 1.47, "floor": false }
+    },
+    "CMU_Salsa_60_15": {
+      "issues": [],
+      "slide": 1.02,
+      "tags": { "armsUp": 0.07, "jump": 0, "turn": 4.39, "travel": 0.79, "bounce": 0.02, "reach": 1.22, "floor": false }
+    },
+    "CMU_Salsa_61_01": {
+      "issues": [],
+      "slide": 1.67,
+      "tags": { "armsUp": 0.24, "jump": 0.02, "turn": 11.34, "travel": 0.64, "bounce": 0.02, "reach": 2.18, "floor": false }
+    },
+    "CMU_Salsa_61_03": {
+      "issues": [],
+      "slide": 1.29,
+      "tags": { "armsUp": 0.19, "jump": 0.02, "turn": 8.89, "travel": 1.02, "bounce": 0.02, "reach": 1.94, "floor": false }
+    },
+    "CMU_Salsa_61_04": {
+      "issues": [],
+      "slide": 1.27,
+      "tags": { "armsUp": 0.18, "jump": 0.08, "turn": 10.61, "travel": 0.94, "bounce": 0.02, "reach": 2.16, "floor": false }
+    },
+    "CMU_Salsa_61_05": {
+      "issues": [],
+      "slide": 1.61,
+      "tags": { "armsUp": 0.25, "jump": 0.01, "turn": 6.93, "travel": 0.94, "bounce": 0.02, "reach": 1.78, "floor": false }
+    },
+    "CMU_Salsa_61_06": {
+      "issues": [],
+      "slide": 1.52,
+      "tags": { "armsUp": 0.08, "jump": 0, "turn": 7.46, "travel": 0.76, "bounce": 0.02, "reach": 2.19, "floor": false }
+    },
+    "CMU_Salsa_61_07": {
+      "issues": [],
+      "slide": 1.76,
+      "tags": { "armsUp": 0.19, "jump": 0.02, "turn": 12.4, "travel": 0.76, "bounce": 0.02, "reach": 2.51, "floor": false }
+    },
+    "CMU_Salsa_61_09": {
+      "issues": [],
+      "slide": 1.5,
+      "tags": { "armsUp": 0.33, "jump": 0.05, "turn": 13.01, "travel": 1.07, "bounce": 0.02, "reach": 2.58, "floor": false }
+    },
+    "CMU_Salsa_61_10": {
+      "issues": [],
+      "slide": 1.52,
+      "tags": { "armsUp": 0.12, "jump": 0, "turn": 3.67, "travel": 0.77, "bounce": 0.02, "reach": 1.99, "floor": false }
+    },
+    "CMU_Salsa_61_12": {
+      "issues": [],
+      "slide": 1.91,
+      "tags": { "armsUp": 0.2, "jump": 0.03, "turn": 12.16, "travel": 0.69, "bounce": 0.02, "reach": 2.67, "floor": false }
+    },
+    "CMU_Salsa_61_13": {
+      "issues": [],
+      "slide": 1.43,
+      "tags": { "armsUp": 0.38, "jump": 0, "turn": 10.39, "travel": 0.89, "bounce": 0.02, "reach": 2.23, "floor": false }
+    },
+    "CMU_Salsa_61_15": {
+      "issues": [],
+      "slide": 1.1,
+      "tags": { "armsUp": 0.11, "jump": 0.02, "turn": 5.81, "travel": 0.86, "bounce": 0.02, "reach": 1.65, "floor": false }
+    },
+    "CMU_CharlestonSideBySide_103_04": {
+      "issues": [],
+      "slide": 0.48,
+      "tags": { "armsUp": 0.2, "jump": 0, "turn": 0.54, "travel": 0.2, "bounce": 0.02, "reach": 0.88, "floor": false }
+    },
+    "CMU_CharlestonSideBySide_103_05": {
+      "issues": [],
+      "slide": 0.62,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.67, "travel": 0.13, "bounce": 0.02, "reach": 2.79, "floor": false }
+    },
+    "CMU_LindyHop_103_06": {
+      "issues": [],
+      "slide": 1.52,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1.57, "travel": 0.7, "bounce": 0.02, "reach": 2.23, "floor": false }
+    },
+    "CMU_ChickenDance_143_34": {
+      "issues": [],
+      "slide": 0.5,
+      "tags": { "armsUp": 0.13, "jump": 0, "turn": 0.35, "travel": 0.16, "bounce": 0.08, "reach": 1.36, "floor": false }
+    },
+    "CMU_ChickenDance_18_15": {
+      "issues": [],
+      "slide": 0.21,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1.76, "travel": 0.16, "bounce": 0.11, "reach": 0.85, "floor": false }
+    },
+    "CMU_Dance_113_04": {
+      "issues": [],
+      "slide": 1.01,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 2.6, "travel": 0.49, "bounce": 0.03, "reach": 1.99, "floor": false }
+    },
+    "CMU_Dance_55_01": {
+      "issues": [],
+      "slide": 1.72,
+      "tags": { "armsUp": 0.82, "jump": 0, "turn": 5.02, "travel": 1.15, "bounce": 0.03, "reach": 1.82, "floor": false }
+    },
+    "CMU_IndianDance_94_02": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.55, "jump": 0.99, "turn": 1.36, "travel": 0.7, "bounce": 0.03, "reach": 0.95, "floor": true }
+    },
+    "CMU_IndianDance_94_03": {
+      "issues": [],
+      "slide": 0.57,
+      "tags": { "armsUp": 0.27, "jump": 0.05, "turn": 0.95, "travel": 0.66, "bounce": 0.04, "reach": 0.97, "floor": false }
+    },
+    "CMU_IndianDance_94_04": {
+      "issues": [],
+      "slide": 0.78,
+      "tags": { "armsUp": 0.36, "jump": 0.06, "turn": 1.75, "travel": 0.96, "bounce": 0.06, "reach": 2.03, "floor": false }
+    },
+    "CMU_IndianDance_94_05": {
+      "issues": [],
+      "slide": 0.56,
+      "tags": { "armsUp": 0.41, "jump": 0.01, "turn": 3.56, "travel": 0.83, "bounce": 0.05, "reach": 1.19, "floor": false }
+    },
+    "CMU_IndianDance_94_06": {
+      "issues": [],
+      "slide": 0.59,
+      "tags": { "armsUp": 0.32, "jump": 0.01, "turn": 1.44, "travel": 0.53, "bounce": 0.05, "reach": 1.25, "floor": false }
+    },
+    "CMU_IndianDance_94_07": {
+      "issues": [],
+      "slide": 0.63,
+      "tags": { "armsUp": 0.18, "jump": 0.23, "turn": 1.4, "travel": 0.67, "bounce": 0.18, "reach": 1.39, "floor": false }
+    },
+    "CMU_IndianDance_94_08": {
+      "issues": [],
+      "slide": 0.87,
+      "tags": { "armsUp": 0.9, "jump": 0, "turn": 2.28, "travel": 0.95, "bounce": 0.03, "reach": 1.08, "floor": false }
+    },
+    "CMU_IndianDance_94_09": {
+      "issues": [],
+      "slide": 0.35,
+      "tags": { "armsUp": 0.4, "jump": 0, "turn": 0.92, "travel": 0.2, "bounce": 0.04, "reach": 0.73, "floor": false }
+    },
+    "CMU_IndianDance_94_10": {
+      "issues": [],
+      "slide": 0.25,
+      "tags": { "armsUp": 0.45, "jump": 0.28, "turn": 1.47, "travel": 0.44, "bounce": 0.05, "reach": 1.33, "floor": false }
+    },
+    "CMU_IndianDance_94_11": {
+      "issues": [],
+      "slide": 0.55,
+      "tags": { "armsUp": 0.52, "jump": 0.04, "turn": 1.32, "travel": 0.68, "bounce": 0.03, "reach": 1.27, "floor": false }
+    },
+    "CMU_MickeyDance_120_06": {
+      "issues": [],
+      "slide": 0.67,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1.73, "travel": 0.67, "bounce": 0.08, "reach": 0.6, "floor": false }
+    },
+    "CMU_MickeyDance_120_07": {
+      "issues": [],
+      "slide": 0.34,
+      "tags": { "armsUp": 0, "jump": 0.09, "turn": 1.31, "travel": 0.49, "bounce": 0.04, "reach": 0.61, "floor": false }
+    },
+    "CMU_RussianDance_90_31": {
+      "issues": ["Füße rutschen"],
+      "slide": 2.73,
+      "tags": { "armsUp": 0.52, "jump": 0.95, "turn": 0.97, "travel": 0.41, "bounce": 0.28, "reach": 1.79, "floor": true }
+    },
+    "BN_DanceLong_01": {
+      "issues": [],
+      "slide": 0.11,
+      "tags": { "armsUp": 0.06, "jump": 0, "turn": 0.68, "travel": 0.13, "bounce": 0.02, "reach": 0.39, "floor": false }
+    },
+    "BN_DanceLong_02": {
+      "issues": [],
+      "slide": 0.37,
+      "tags": { "armsUp": 0.14, "jump": 0, "turn": 1.54, "travel": 0.26, "bounce": 0.02, "reach": 0.83, "floor": false }
+    },
+    "BN_DanceLong_03": {
+      "issues": [],
+      "slide": 0.44,
+      "tags": { "armsUp": 0.28, "jump": 0.01, "turn": 1.92, "travel": 0.44, "bounce": 0.02, "reach": 1.21, "floor": false }
+    },
+    "BN_DanceLong_04": {
+      "issues": [],
+      "slide": 0.59,
+      "tags": { "armsUp": 0.48, "jump": 0.04, "turn": 3.19, "travel": 0.54, "bounce": 0.03, "reach": 1.71, "floor": false }
+    },
+    "BN_DanceLong_05": {
+      "issues": [],
+      "slide": 1.05,
+      "tags": { "armsUp": 0.7, "jump": 0.11, "turn": 4.48, "travel": 1.05, "bounce": 0.04, "reach": 2.47, "floor": false }
+    },
+    "BN_DanceLong_06": {
+      "issues": [],
+      "slide": 0.22,
+      "tags": { "armsUp": 0.23, "jump": 0.04, "turn": 1.02, "travel": 0.27, "bounce": 0.03, "reach": 1.11, "floor": false }
+    },
+    "BN_DanceLong_07": {
+      "issues": [],
+      "slide": 0.49,
+      "tags": { "armsUp": 0.47, "jump": 0.01, "turn": 2.55, "travel": 0.43, "bounce": 0.02, "reach": 1.49, "floor": false }
+    },
+    "BN_DanceLong_08": {
+      "issues": [],
+      "slide": 0.45,
+      "tags": { "armsUp": 0.25, "jump": 0.11, "turn": 1.9, "travel": 0.47, "bounce": 0.04, "reach": 1.15, "floor": false }
+    },
+    "BN_DanceLong_09": {
+      "issues": [],
+      "slide": 0.25,
+      "tags": { "armsUp": 0.34, "jump": 0.04, "turn": 1.43, "travel": 0.39, "bounce": 0.03, "reach": 1.37, "floor": false }
+    },
+    "BN_DanceLong_10": {
+      "issues": [],
+      "slide": 0.01,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0, "travel": 0, "bounce": 0, "reach": 0.01, "floor": false }
+    },
+    "BN_DanceShort_01": {
+      "issues": [],
+      "slide": 0.84,
+      "tags": { "armsUp": 0.13, "jump": 0, "turn": 1.68, "travel": 0.57, "bounce": 0.01, "reach": 0.97, "floor": false }
+    },
+    "BN_DanceShort_02": {
+      "issues": [],
+      "slide": 1.04,
+      "tags": { "armsUp": 0.45, "jump": 0.34, "turn": 2.75, "travel": 0.46, "bounce": 0.05, "reach": 2.93, "floor": false }
+    },
+    "BN_DanceShort_03": {
+      "issues": [],
+      "slide": 0.72,
+      "tags": { "armsUp": 0.25, "jump": 0.49, "turn": 4.62, "travel": 0.42, "bounce": 0.11, "reach": 2.85, "floor": false }
+    },
+    "BN_DanceShort_04": {
+      "issues": [],
+      "slide": 1.23,
+      "tags": { "armsUp": 0.48, "jump": 0.07, "turn": 3.59, "travel": 0.43, "bounce": 0.03, "reach": 3.71, "floor": false }
+    },
+    "CMU_Ballet_05_02": {
+      "issues": [],
+      "slide": 0.52,
+      "tags": { "armsUp": 0.24, "jump": 0, "turn": 1.19, "travel": 0.48, "bounce": 0.04, "reach": 1.58, "floor": false }
+    },
+    "CMU_Ballet_05_03": {
+      "issues": [],
+      "slide": 0.94,
+      "tags": { "armsUp": 0.13, "jump": 0.02, "turn": 0.72, "travel": 0.15, "bounce": 0.05, "reach": 2.17, "floor": false }
+    },
+    "CMU_Ballet_05_04": {
+      "issues": [],
+      "slide": 1.84,
+      "tags": { "armsUp": 0.66, "jump": 0, "turn": 1.16, "travel": 0.45, "bounce": 0.04, "reach": 1.37, "floor": false }
+    },
+    "CMU_Ballet_05_05": {
+      "issues": [],
+      "slide": 0.69,
+      "tags": { "armsUp": 0.23, "jump": 0.07, "turn": 1.58, "travel": 0.88, "bounce": 0.1, "reach": 1.98, "floor": false }
+    },
+    "CMU_Ballet_05_07": {
+      "issues": [],
+      "slide": 0.48,
+      "tags": { "armsUp": 0.21, "jump": 0.26, "turn": 2.47, "travel": 0.46, "bounce": 0.05, "reach": 1.89, "floor": false }
+    },
+    "CMU_Ballet_05_08": {
+      "issues": [],
+      "slide": 1.26,
+      "tags": { "armsUp": 0.2, "jump": 0.13, "turn": 3.03, "travel": 0.51, "bounce": 0.08, "reach": 4.32, "floor": false }
+    },
+    "CMU_Ballet_05_09": {
+      "issues": [],
+      "slide": 0.31,
+      "tags": { "armsUp": 0.33, "jump": 0, "turn": 0.99, "travel": 0.26, "bounce": 0.05, "reach": 0.88, "floor": false }
+    },
+    "CMU_Ballet_05_10": {
+      "issues": [],
+      "slide": 0.38,
+      "tags": { "armsUp": 0.76, "jump": 0, "turn": 0.97, "travel": 0.3, "bounce": 0.07, "reach": 1.7, "floor": false }
+    },
+    "CMU_Ballet_05_11": {
+      "issues": [],
+      "slide": 0.99,
+      "tags": { "armsUp": 0.1, "jump": 0.21, "turn": 1.97, "travel": 0.43, "bounce": 0.06, "reach": 4.38, "floor": false }
+    },
+    "CMU_Ballet_05_12": {
+      "issues": [],
+      "slide": 0.28,
+      "tags": { "armsUp": 0.04, "jump": 0, "turn": 0.32, "travel": 0.32, "bounce": 0.01, "reach": 0.34, "floor": false }
+    },
+    "CMU_Ballet_05_13": {
+      "issues": [],
+      "slide": 1.4,
+      "tags": { "armsUp": 0.12, "jump": 0.21, "turn": 2.53, "travel": 0.55, "bounce": 0.06, "reach": 2.13, "floor": false }
+    },
+    "CMU_Ballet_05_14": {
+      "issues": [],
+      "slide": 1.79,
+      "tags": { "armsUp": 0.04, "jump": 0.18, "turn": 0.57, "travel": 0.41, "bounce": 0.06, "reach": 2.64, "floor": false }
+    },
+    "CMU_Ballet_05_15": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.66,
+      "tags": { "armsUp": 0.14, "jump": 0.5, "turn": 0.55, "travel": 0.34, "bounce": 0.08, "reach": 2.77, "floor": false }
+    },
+    "CMU_Ballet_05_16": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.02,
+      "tags": { "armsUp": 0.06, "jump": 0.35, "turn": 0.38, "travel": 0.24, "bounce": 0.14, "reach": 2.95, "floor": false }
+    },
+    "CMU_Ballet_05_17": {
+      "issues": ["Füße rutschen"],
+      "slide": 3.28,
+      "tags": { "armsUp": 0.25, "jump": 0.32, "turn": 1.89, "travel": 0.85, "bounce": 0.13, "reach": 2.18, "floor": false }
+    },
+    "CMU_Ballet_05_18": {
+      "issues": [],
+      "slide": 0.4,
+      "tags": { "armsUp": 0.14, "jump": 0.05, "turn": 1.58, "travel": 0.61, "bounce": 0.08, "reach": 1.45, "floor": false }
+    },
+    "CMU_Ballet_05_19": {
+      "issues": ["Füße rutschen"],
+      "slide": 2.83,
+      "tags": { "armsUp": 0.4, "jump": 0.14, "turn": 1.38, "travel": 0.64, "bounce": 0.12, "reach": 3.43, "floor": false }
+    },
+    "CMU_Ballet_05_20": {
+      "issues": [],
+      "slide": 1.51,
+      "tags": { "armsUp": 0.18, "jump": 0.11, "turn": 1.31, "travel": 0.42, "bounce": 0.1, "reach": 1.5, "floor": false }
+    },
+    "CMU_Ballet_49_09": {
+      "issues": [],
+      "slide": 0.08,
+      "tags": { "armsUp": 0.84, "jump": 0, "turn": 0.23, "travel": 0.15, "bounce": 0.01, "reach": 0.22, "floor": false }
+    },
+    "CMU_Ballet_49_10": {
+      "issues": [],
+      "slide": 0.06,
+      "tags": { "armsUp": 0.21, "jump": 0, "turn": 0.28, "travel": 0.06, "bounce": 0.04, "reach": 0.34, "floor": false }
+    },
+    "CMU_Ballet_49_11": {
+      "issues": [],
+      "slide": 0.11,
+      "tags": { "armsUp": 0.42, "jump": 0, "turn": 0.31, "travel": 0.06, "bounce": 0.05, "reach": 0.46, "floor": false }
+    },
+    "CMU_Ballet_49_12": {
+      "issues": [],
+      "slide": 0.09,
+      "tags": { "armsUp": 0.42, "jump": 0, "turn": 0.17, "travel": 0.06, "bounce": 0.05, "reach": 0.43, "floor": false }
+    },
+    "CMU_Ballet_49_13": {
+      "issues": [],
+      "slide": 0.28,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.04, "travel": 0.04, "bounce": 0.01, "reach": 0.33, "floor": false }
+    },
+    "CMU_Ballet_49_14": {
+      "issues": [],
+      "slide": 0.25,
+      "tags": { "armsUp": 0.99, "jump": 0, "turn": 0.06, "travel": 0.02, "bounce": 0.01, "reach": 0.48, "floor": false }
+    },
+    "CMU_Ballet_49_16": {
+      "issues": [],
+      "slide": 0.06,
+      "tags": { "armsUp": 0.33, "jump": 0, "turn": 0.14, "travel": 0.06, "bounce": 0.03, "reach": 0.37, "floor": false }
+    },
+    "CMU_Ballet_49_17": {
+      "issues": [],
+      "slide": 0.14,
+      "tags": { "armsUp": 0.54, "jump": 0, "turn": 0.14, "travel": 0.05, "bounce": 0.04, "reach": 0.58, "floor": false }
+    },
+    "CMU_Ballet_49_22": {
+      "issues": [],
+      "slide": 0.1,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.32, "travel": 0.2, "bounce": 0.05, "reach": 0.28, "floor": false }
+    },
+    "Mixamo_HipHopDancing_21": {
+      "issues": [],
+      "slide": 0.34,
+      "tags": { "armsUp": 0.15, "jump": 0.01, "turn": 2.49, "travel": 0.42, "bounce": 0.03, "reach": 1.87, "floor": false }
+    },
+    "Mixamo_Jumping_1": {
+      "issues": [],
+      "slide": 0.34,
+      "tags": { "armsUp": 0.18, "jump": 0.59, "turn": 0.36, "travel": 0.5, "bounce": 0.3, "reach": 2.35, "floor": false }
+    }
+  }
+}

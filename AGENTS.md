@@ -63,6 +63,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   sie aber schon linear geschrieben – ohne Rückrechnung (`convertLinearToSRGB()`) wird alles fast schwarz. Er verschachtelt
   außerdem je gewichtetem Teil eine Kopie desselben Knochens ineinander; Eltern nur über andere Namen suchen
   (`scripts/import-fbx-figures.mjs`). Installierte FBX-Konverter (fbx2gltf u. ä.) sind in der Cloud nicht erlaubt.
+- **Neue Tanz-Clips messen:** nach `npm run mixamo` auch `npm run clips:analyze` (schreibt `lib/dance/clip-traits.json`
+  und `clip-poses.json`); `tests/unit/clip-traits.test.ts` schlägt sonst fehl. Der Planer nimmt nur Clips ohne
+  gemessene Probleme (`clipOk` in `lib/dance/traits.ts`).
 - **Importierte Figuren nicht fertig einchecken:** Fertige Figuren tragen alle Tänze des Spenders (~4 MB je Figur).
   Neue Importe schreiben nur die Körperdatei nach `avatars/importiert/`; `scripts/build-imported-figures.mjs` baut beim
   `prebuild`. Der Inhalt dieses Skripts und von `scripts/avatar-donor.mjs` geht in die Versionen ein – erst formatieren

@@ -31,6 +31,13 @@ export type QualityPreset = {
    * Pixel – auch mit Stärke 0 (three rechnet alle Lichter im Shader). Ohne: nur die leuchtenden Lampen.
    */
   blinderLight: boolean;
+  /**
+   * Fußkontakt der Tänzer halten (Bein-IK, components/stage/feet.ts): Füße gleiten beim Aufsetzen nicht. Gemessen
+   * (Chromium ohne GPU, Neonlicht-Demo): ~30 µs je Figur und Bild nur mit Bodenausgleich, ~47 µs mit Halten – bei fünf
+   * Figuren gut 0,2 ms je Bild, auch auf dem Pi ein kleiner Bruchteil des Bildbudgets. Deshalb überall an; der
+   * Schalter bleibt, falls ein schwächeres Gerät es braucht.
+   */
+  footLock: boolean;
 };
 
 export const PRESETS: Record<Quality, QualityPreset> = {
@@ -48,6 +55,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     avatars: 5,
     band: false,
     blinderLight: false,
+    footLock: true,
   },
   mittel: {
     heads: 4,
@@ -63,6 +71,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     avatars: 8,
     band: true,
     blinderLight: true,
+    footLock: true,
   },
   hoch: {
     heads: 6,
@@ -78,6 +87,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     avatars: 8,
     band: true,
     blinderLight: true,
+    footLock: true,
   },
 };
 

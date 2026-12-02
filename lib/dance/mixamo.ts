@@ -1,5 +1,6 @@
 import catalog from "./mixamo-clips.json";
 import type { Energy } from "./clips";
+import { clipOk } from "./traits";
 
 /**
  * Katalog der umgewandelten Mixamo-Tänze (`npm run mixamo`, siehe docs/MIXAMO.md).
@@ -71,8 +72,9 @@ export const mixamoById = new Map(mixamoClips.map((c) => [c.id, c]));
  */
 export const mixamoFileById = new Map(MIXAMO.filter((c): c is MixamoEntry & { file: string } => !!c.file).map((c) => [c.id, c]));
 
+/** Tänze einer Energiestufe – ohne die, bei denen die Messung Probleme fand (lib/dance/traits.ts) */
 export function mixamoForEnergy(e: Energy): string[] {
-  return mixamoClips.filter((c) => c.energy === e).map((c) => c.id);
+  return mixamoClips.filter((c) => c.energy === e && clipOk(c.id)).map((c) => c.id);
 }
 
 export function mixamoGenreBias(genres: string[]): string[] {
