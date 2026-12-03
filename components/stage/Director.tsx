@@ -1,5 +1,6 @@
 "use client";
 
+import { duetAt, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import { pauseAt } from "@/lib/dance/pauses";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
@@ -85,6 +86,7 @@ export function Director({
   const back = useRef<PointLight>(null);
   const target = useMemo(() => new Object3D(), []);
   const timeline = useMemo(() => focusTimeline(song), [song]);
+  const duet = useMemo(() => duetPlan(song), [song]);
   const avatarOf = useMemo(() => {
     const map = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
     return (artistId: string | undefined) => (artistId ? map.get(artistId) : undefined);
@@ -98,12 +100,31 @@ export function Director({
     const t = positionMs;
     // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
     const stageAngle = stageAngleAt(choreo, t);
-    const positions = Object.fromEntries(
-      Object.entries(positionsAt(choreo, t, { timeline, avatarOf })).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]),
-    );
+    // Duett-Dialog (lib/dance/duet.ts): wechseln sich die Sänger ab, stehen beide vorn und drehen sich zueinander
+    const duetNow = duetAt(duet, t, choreo.beatMs);
+    const dState = {
+      ...duetNow,
+      a: avatarOf(duetNow.a),
+      b: avatarOf(duetNow.b),
+      from: avatarOf(duetNow.from),
+      to: avatarOf(duetNow.to),
+    };
     // Auftritt: in Gehrichtung schauen (Platz vor der Drehung der Drehbühne bestimmt die Seite)
     const raw = positionsAt(choreo, t, { timeline, avatarOf });
-    const headings = Object.fromEntries(choreo.order.map((id) => [id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0)]));
+    const placed =
+      dState.dialog > 0
+        ? duetPositions(
+            raw,
+            positionsAt(choreo, t, { timeline: [], avatarOf })[choreo.order[0]!],
+            dState.a,
+            dState.b,
+            dState.dialog,
+          )
+        : raw;
+    const positions = Object.fromEntries(Object.entries(placed).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]));
+    const headings = Object.fromEntries(
+      choreo.order.map((id) => [id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + duetTurn(id, dState)]),
+    );
     const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
     const sig = signatureAt(choreo.staging?.signatures, t, choreo.barMs);
     const mic = live.micActive;
@@ -121,6 +142,7 @@ export function Director({
       // Drop: bekannt aus dem Song-Gedächtnis (punktgenau) oder live gemessen – der jüngere zählt
       dropMs: latestDrop(lastDropBefore(choreo.knownDrops ?? [], t), mic ? live.lastDropMs : null),
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
+      duet: dState,
       pulse,
       vocal: mic ? live.vocal : 0,
       energy: mic ? live.energy : 0.5,
