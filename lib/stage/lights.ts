@@ -9,7 +9,17 @@ import { buildAt } from "./staging";
 import type { DayPhase } from "./daylight";
 import { daytimeTint, mixHex } from "./time-of-day";
 import { lightsThrough, transitionAt } from "./transition";
-import { aimAt, ease, goboAt, isElectronic, pulseDepth, temperatureTint, type Gobo, type Motion } from "./head-motion";
+import {
+  aimAt,
+  ease,
+  goboAt,
+  isElectronic,
+  pulseDepth,
+  temperatureTint,
+  WARM_WHITE,
+  type Gobo,
+  type Motion,
+} from "./head-motion";
 
 export type LightScene =
   | "intro"
@@ -416,3 +426,31 @@ export function withDaytime(f: LightFrame, phase: DayPhase | undefined): LightFr
     signal: { ...f.signal, base: t(f.signal.base), accent: t(f.signal.accent) },
   };
 }
+
+/** Im Break bleibt von den Moving Heads, der Wand und den Lampen nur so viel (der Rest dunkel, der Spot trägt) */
+export const PAUSE_REST = 0.12;
+
+/**
+ * Licht im Break (lib/dance/pauses.ts): die Musik bricht weg, die Bühne mit ihr – Moving Heads, Wand und externe
+ * Lampen fast aus, kein Laser, kein Strobe, kein Puls. Nur der Spot bleibt auf dem Lead (siehe `spotInPause`).
+ * `hold` 0..1 wie im Tanz.
+ */
+export function withPause(lf: LightFrame, hold: number): LightFrame {
+  if (hold <= 0) return lf;
+  const k = 1 - (1 - PAUSE_REST) * Math.min(1, hold);
+  return {
+    ...lf,
+    heads: lf.heads.map((h) => ({ ...h, intensity: h.intensity * k })),
+    lasers: { ...lf.lasers, on: lf.lasers.on && hold < 0.5, intensity: lf.lasers.intensity * k },
+    strobe: 0,
+    blinders: lf.blinders * k,
+    wall: { ...lf.wall, level: lf.wall.level * k },
+    signal: { ...lf.signal, brightness: lf.signal.brightness * k, pulse: lf.signal.pulse * k },
+  };
+}
+
+/** Spot im Break: heller und warmweiß statt in der Sängerfarbe – alle Augen auf den Lead */
+export const spotInPause = (intensity: number, color: string, hold: number) =>
+  hold <= 0
+    ? { intensity, color }
+    : { intensity: intensity * (1 + 0.5 * Math.min(1, hold)), color: mixHex(color, WARM_WHITE, 0.7 * Math.min(1, hold)) };

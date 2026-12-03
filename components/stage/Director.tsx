@@ -23,7 +23,7 @@ import type { Choreography } from "@/lib/dance/plan";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
-import { lightsAt, withDaytime, type LightFrame } from "@/lib/stage/lights";
+import { lightsAt, PAUSE_REST, spotInPause, withDaytime, withPause, type LightFrame } from "@/lib/stage/lights";
 import { applyAudio, audioDrive, fovWithSnare, pulseWithKick, spotWithVocal } from "@/lib/stage/audio-map";
 import type { DayPhase } from "@/lib/stage/daylight";
 import { clearOfFoh, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
@@ -152,10 +152,12 @@ export function Director({
       // Weltraum-Portal: die Schwerkraft setzt kurz aus, alle schweben (leicht versetzt)
       lifts: Object.fromEntries(choreo.order.map((id, i) => [id, heightAt(choreo, id, t) + floatAt(sig, i)])),
     };
-    if (back.current) back.current.intensity = 18 + frameRef.current.energy * 14 + pulse * 30;
+    if (back.current)
+      back.current.intensity =
+        (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - PAUSE_REST) * (frameRef.current.pause?.hold ?? 0));
 
     // Lichtszene (LightDirector) – auch Grundlage für externe Lampen (Govee)
-    const lf = applyAudio(
+    const lfPlanned = applyAudio(
       withDaytime(
         lightsAt(song, choreo, heads, {
           t,
@@ -173,6 +175,9 @@ export function Director({
       ),
       drive,
     );
+    // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
+    const pauseHold = frameRef.current.pause?.hold ?? 0;
+    const lf = withPause(lfPlanned, pauseHold);
     lightsRef.current = lf;
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);
@@ -231,8 +236,13 @@ export function Director({
     if (spot.current && p) {
       target.position.set(p[0], 0.9, p[1]);
       spot.current.position.set(p[0] * 0.6, 5.5, p[1] + 2.5);
-      spot.current.color.set(soloPos ? SOLO_SPOT : singerColor(derived.activeSingerId));
-      spot.current.intensity = spotWithVocal((soloPos ? 70 : 45) + frameRef.current.energy * 30 + pulse * 25, drive);
+      const lit = spotInPause(
+        spotWithVocal((soloPos ? 70 : 45) + frameRef.current.energy * 30 + pulse * 25, drive),
+        soloPos ? SOLO_SPOT : singerColor(derived.activeSingerId),
+        pauseHold,
+      );
+      spot.current.color.set(lit.color);
+      spot.current.intensity = lit.intensity;
     }
     if (gl.domElement.dataset.solo !== (soloist ? solo!.role : "")) gl.domElement.dataset.solo = soloist ? solo!.role : "";
   }, -1);
