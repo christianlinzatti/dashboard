@@ -99,3 +99,112 @@ export function soloAt(c: Choreography, t: number): { role: NonNullable<Phrase["
   const w = Math.min(1, (t - p.startMs) / c.beatMs, (p.endMs - t) / c.beatMs);
   return { role: p.solo, w: Math.max(0, w) };
 }
+
+/**
+ * Schlagzeug-Aufbau im Raum des Schlagzeugers (m; er sitzt im Ursprung und schaut nach +z). Geteilt mit dem Kit in
+ * components/stage/Band.tsx, damit die Stöcke genau die Felle treffen: Mitte und Radius jedes Fells, Höhe der
+ * Schlagfläche.
+ */
+export const KIT = {
+  snare: { x: -0.32, y: 0.62, z: 0.42, r: 0.17, h: 0.12 },
+  tom1: { x: -0.12, y: 0.82, z: 0.6, r: 0.13, h: 0.14 },
+  tom2: { x: 0.14, y: 0.82, z: 0.6, r: 0.14, h: 0.15 },
+  floor: { x: 0.42, y: 0.42, z: 0.35, r: 0.2, h: 0.36 },
+  crash: { x: -0.55, y: 1.0, z: 0.62, r: 0.24, h: 0 },
+  ride: { x: 0.6, y: 1.05, z: 0.72, r: 0.24, h: 0 },
+} as const;
+export type KitPiece = keyof typeof KIT;
+
+/** Schlagpunkt: etwas zum Schlagzeuger hin versetzt (Becken: am Rand), auf der Oberfläche */
+export function strikePoint(piece: KitPiece): [number, number, number] {
+  const k = KIT[piece];
+  const toward = k.h === 0 ? 0.75 : 0.3;
+  return [k.x * (1 - (k.h === 0 ? 0.25 : 0)), k.y + k.h / 2, k.z - k.r * toward];
+}
+
+/** Hand aus Sicht des Publikums: „links“ ist die Seite −x (Snare, Crash), „rechts“ die Seite +x (Ride, Standtom) */
+type Hand = "links" | "rechts";
+const FILL_R: KitPiece[] = ["tom1", "tom2", "floor", "floor"];
+const FILL_L: KitPiece[] = ["tom1", "tom2", "snare", "snare"];
+
+/**
+ * Was die Hand auf dieser Sechzehntel (absolut ab dem Raster) schlägt – null, wenn sie nicht schlägt. Phrasen liegen
+ * nicht unbedingt auf dem Taktraster: Crash und Fill zählen deshalb ab Anfang bzw. Ende der Phrase.
+ */
+function strokeAt(c: Choreography, hand: Hand, n: number, anchorMs: number | null): KitPiece | null {
+  const sixteenth = c.beatMs / 4;
+  const t = (anchorMs ?? 0) + n * sixteenth;
+  const { phrase } = grid(c, t + 1, anchorMs);
+  if (!phrase) return null;
+  const s = ((n % 16) + 16) % 16;
+  // Fill in den letzten zwei Schlägen der Phrase: Sechzehntel im Wechsel über die Toms
+  const fillFrom = phrase.endMs - 2 * c.beatMs;
+  if (phrase.energy >= 1 && phrase.endMs - phrase.startMs >= 2 * c.barMs && t >= fillFrom) {
+    const piece = Math.min(3, Math.floor((t - fillFrom) / (2 * sixteenth)));
+    if (hand === "rechts") return n % 2 === 0 ? FILL_R[piece]! : null;
+    return n % 2 !== 0 ? FILL_L[piece]! : null;
+  }
+  if (hand === "rechts") {
+    // Ride: in ruhigen Teilen Viertel, sonst Achtel
+    if (phrase.energy <= 0) return s % 4 === 0 ? "ride" : null;
+    return s % 2 === 0 ? "ride" : null;
+  }
+  // Crash: erste Sechzehntel der Phrase, im Refrain alle vier Takte
+  const since = t - phrase.startMs;
+  const every = phrase.section === "chorus" ? 4 * c.barMs : Infinity;
+  if (phrase.energy >= 1 && since >= 0 && (since < sixteenth || since % every < sixteenth)) return "crash";
+  return phrase.energy >= 1 && (s === 4 || s === 12) ? "snare" : null;
+}
+
+export type StickState = {
+  /** Schlagpunkt, auf den die Hand gerade zielt (zwischen zwei Schlägen weich von einem zum nächsten) */
+  at: [number, number, number];
+  /** 0 = Stock auf dem Fell (Treffer), 1 = ganz ausgeholt */
+  lift: number;
+};
+
+const smooth = (u: number) => u * u * (3 - 2 * u);
+/** So weit sucht die Hand nach dem letzten und nächsten Schlag (Sechzehntel) */
+const SEARCH = 16;
+
+/**
+ * Stöcke des Schlagzeugers zur Songzeit t – rein aus dem Raster: rechte Hand Ride (Achtel, ruhig Viertel), linke
+ * Snare auf 2 und 4 und Crash auf der Eins jeder Phrase, im letzten Phrasentakt ein Fill über die Toms. Zwischen
+ * zwei Schlägen holt die Hand aus und wandert zum nächsten Ziel; im Moment des Schlags liegt die Spitze auf dem Fell
+ * (lift 0) – genau dann, wenn auch das Fell aufleuchtet.
+ */
+export function drumSticks(c: Choreography, t: number, anchorMs: number | null = null): Record<Hand, StickState> {
+  const n0 = Math.floor(((t - (anchorMs ?? 0)) / c.beatMs) * 4 + 1e-9);
+  const out = {} as Record<Hand, StickState>;
+  for (const hand of ["links", "rechts"] as const) {
+    let prev: { n: number; piece: KitPiece } | null = null;
+    let next: { n: number; piece: KitPiece } | null = null;
+    for (let k = 0; k <= SEARCH && !prev; k++) {
+      const piece = strokeAt(c, hand, n0 - k, anchorMs);
+      if (piece) prev = { n: n0 - k, piece };
+    }
+    for (let k = 1; k <= SEARCH && !next; k++) {
+      const piece = strokeAt(c, hand, n0 + k, anchorMs);
+      if (piece) next = { n: n0 + k, piece };
+    }
+    const rest: KitPiece = hand === "rechts" ? "ride" : "snare";
+    const a = strikePoint(prev?.piece ?? next?.piece ?? rest);
+    const b = strikePoint(next?.piece ?? prev?.piece ?? rest);
+    const sixteenth = c.beatMs / 4;
+    const tPrev = prev ? (anchorMs ?? 0) + prev.n * sixteenth : null;
+    const tNext = next ? (anchorMs ?? 0) + next.n * sixteenth : null;
+    if (tPrev === null || tNext === null) {
+      out[hand] = { at: tPrev === null ? b : a, lift: 0.5 };
+      continue;
+    }
+    const u = Math.min(1, Math.max(0, (t - tPrev) / (tNext - tPrev)));
+    // längere Pause → höher ausholen (Achtel klein, eine halbe Note voll)
+    const amp = Math.min(1, 0.35 + (next!.n - prev!.n) / 10);
+    const w = smooth(Math.min(1, u * 1.4));
+    out[hand] = {
+      at: [a[0] + (b[0] - a[0]) * w, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w],
+      lift: amp * Math.pow(Math.sin(Math.PI * u), 0.8),
+    };
+  }
+  return out;
+}

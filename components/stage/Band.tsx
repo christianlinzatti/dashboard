@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import type { Band as BandPlan } from "@/lib/stage/band";
-import { deckAngle, drumHits, keysAt } from "@/lib/stage/musicians";
+import { deckAngle, drumHits, KIT, keysAt } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -208,12 +208,13 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
           <meshBasicMaterial ref={kick} color={accent} toneMapped={false} transparent opacity={0.5} />
         </mesh>
       </group>
-      {drum([-0.32, 0.62, 0.42], 0.17, 0.12, true)}
-      {drum([-0.12, 0.82, 0.6], 0.13, 0.14)}
-      {drum([0.14, 0.82, 0.6], 0.14, 0.15)}
-      {drum([0.42, 0.42, 0.35], 0.2, 0.36)}
-      {cymbal(-0.55, 0.62, 1.15, 0)}
-      {cymbal(0.6, 0.72, 1.25, 1)}
+      {/* Maße aus KIT (lib/stage/musicians.ts) – dort zielen auch die Stöcke des Schlagzeugers hin */}
+      {drum([KIT.snare.x, KIT.snare.y, KIT.snare.z], KIT.snare.r, KIT.snare.h, true)}
+      {drum([KIT.tom1.x, KIT.tom1.y, KIT.tom1.z], KIT.tom1.r, KIT.tom1.h)}
+      {drum([KIT.tom2.x, KIT.tom2.y, KIT.tom2.z], KIT.tom2.r, KIT.tom2.h)}
+      {drum([KIT.floor.x, KIT.floor.y, KIT.floor.z], KIT.floor.r, KIT.floor.h)}
+      {cymbal(KIT.crash.x, KIT.crash.z, KIT.crash.y, 0)}
+      {cymbal(KIT.ride.x, KIT.ride.z, KIT.ride.y, 1)}
     </group>
   );
 }
