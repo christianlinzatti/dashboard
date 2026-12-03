@@ -12,12 +12,14 @@ const plans = Object.values(fixtures).map((s) => planChoreography(s, s.music.bpm
 const all = plans.flatMap((c) => c.phrases.map((p) => ({ c, p })));
 
 describe("Choreografie-Momente", () => {
-  it("synchron: alle tanzen denselben Clip im selben Takt", () => {
+  it("synchron: alle tanzen denselben Clip im selben Takt – jede Figur nur minimal versetzt, der Lead genau", () => {
     const sync = all.filter(({ p }) => p.moment === "synchron");
     expect(sync.length).toBeGreaterThan(0);
-    for (const { p } of sync) {
+    for (const { c, p } of sync) {
       expect(new Set(clipsOf(p)).size).toBe(1);
-      expect(Object.values(p.moves).every((m) => m.offsetBeats === 0)).toBe(true);
+      expect(new Set(Object.values(p.moves).map((m) => m.offsetBeats)).size).toBe(1);
+      expect(p.moves[c.order[0]!]!.lagMs ?? 0).toBe(0);
+      for (const m of Object.values(p.moves)) expect(m.lagMs ?? 0).toBeLessThanOrEqual(80);
       expect(p.sync).toBe(true);
     }
   });
@@ -28,7 +30,9 @@ describe("Choreografie-Momente", () => {
     for (const { c, p } of kanon) {
       expect(new Set(clipsOf(p)).size).toBe(1);
       const byX = [...c.order].sort((a, b) => p.positions[a]![0] - p.positions[b]![0]);
-      expect(byX.map((id) => p.moves[id]!.offsetBeats)).toEqual(byX.map((_, i) => i));
+      // Einstiegsphase (passt an die Pose davor) plus je Platz ein Schlag
+      const offs = byX.map((id) => p.moves[id]!.offsetBeats);
+      expect(offs.map((o) => o - Math.min(...offs))).toEqual(byX.map((_, i) => i));
     }
   });
 

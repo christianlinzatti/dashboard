@@ -22,8 +22,8 @@ import { format, resolveConfig } from "prettier";
 
 const ROOT = process.cwd();
 const FPS = 30;
-/** so viele Schläge werden als Posen für Übergänge gespeichert */
-const POSE_BEATS = 8;
+/** höchstens so viele Schläge je Clip werden als Posen für Übergänge gespeichert (alle Clips haben weniger) */
+const POSE_BEATS = 64;
 
 function readGltfJson(file: string) {
   const b = readFileSync(file);
@@ -173,7 +173,7 @@ function analyze(packed: PackedClip, rig: Rig, beats: number | undefined): Trait
     poses.push(
       ["LeftHand", "RightHand", "LeftFoot", "RightFoot"].flatMap((n) => {
         const v = bone(n).getWorldPosition(new Vector3()).sub(hips).applyQuaternion(inv).divideScalar(unit);
-        return [v.x, v.y, v.z].map((x) => Math.round(x * 50));
+        return [v.x, v.y, v.z].map((x) => Math.max(-127, Math.min(127, Math.round(x * 50))));
       }),
     );
   }
@@ -229,10 +229,13 @@ async function main() {
     "erzeugt von npm run clips:analyze – nicht von Hand bearbeiten (Längen in Hüfthöhen)",
     Object.fromEntries(Object.entries(out).map(([id, t]) => [id, { issues: t.issues, slide: t.slide, tags: t.tags }])),
   );
+  // je Schlag 12 Werte (Hände und Füße relativ zur Hüfte, 1/50 Hüfthöhe) als Int8 in Base64 – klein genug für den Planer
   await write(
     "clip-poses.json",
-    "erzeugt von npm run clips:analyze – Hände und Füße relativ zur Hüfte je Schlag (1/50 Hüfthöhe)",
-    Object.fromEntries(Object.entries(out).map(([id, t]) => [id, t.poses])),
+    "erzeugt von npm run clips:analyze – je Schlag Hände und Füße relativ zur Hüfte (Int8, 1/50 Hüfthöhe, Base64)",
+    Object.fromEntries(
+      Object.entries(out).map(([id, t]) => [id, Buffer.from(Int8Array.from(t.poses.flat()).buffer).toString("base64")]),
+    ),
   );
 }
 

@@ -28,7 +28,7 @@ import { materialRole, outfitById } from "@/lib/avatars/outfits";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
-import { bowAngleAt, layersAt, type Layer } from "@/lib/dance/evaluate";
+import { bowAngleAt, crowdGestureAt, layersAt, type Layer } from "@/lib/dance/evaluate";
 import { CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -172,6 +172,8 @@ function captureRest(model: Object3D): RestPose {
 const HAND = new Vector3();
 const MIC_OUT = new Vector3(0.18, 1.5, 0.85);
 const OTHER_UP = new Vector3(-0.3, 2.15, 0.15);
+/** freie Hand zum Publikum: seitlich vorn, etwas über Schulterhöhe */
+const TO_CROWD = new Vector3(-0.42, 1.55, 0.6);
 
 /** Mitsing-Moment: Mikrofon-Hand weit nach vorn zum Publikum, die andere Hand hoch („Alle zusammen!“) */
 function holdOutMic(g: Group, arms: ReturnType<typeof findArms>, amount: number) {
@@ -507,6 +509,19 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
       group.current.rotation.y = f.stageAngle + (f.headings[member.avatarId] ?? 0);
       if (sing > 0) holdOutMic(group.current, arms, sing);
+      // Sänger: zum Einsatz von Vorrefrain und Refrain die freie Hand zum Publikum (nicht beim Mitsingen)
+      const gesture = sings && sing <= 0 && f.playing && choreo.order[0] === member.avatarId ? crowdGestureAt(choreo, f.t) : 0;
+      if (gesture > 0.001) {
+        group.current.updateMatrixWorld(true);
+        for (const arm of arms)
+          if (!arm.right)
+            reachPartly(
+              group.current,
+              arm,
+              HAND.set(Math.abs(TO_CROWD.x) * sideOf(group.current, arm), TO_CROWD.y, TO_CROWD.z),
+              gesture,
+            );
+      }
     }
     if (group.current) planted(group.current, f.stageAngle, true);
   }, AVATAR_PRIORITY);
