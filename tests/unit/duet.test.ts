@@ -56,4 +56,18 @@ describe("Duett-Dialog bei Feature-Songs", () => {
     expect(duetTurn("kai", st)).toBe(-DIALOG_TURN);
     expect(duetTurn("crew", st)).toBe(0);
   });
+
+  it("Randfälle: ohne Duett nichts, lange Pause ohne Übergabe, Crew bleibt unberührt", () => {
+    expect(duetAt(null, s(96), beat)).toEqual({ dialog: 0, handover: 0 });
+    const long = {
+      lines: [
+        { startMs: 0, endMs: 1000, singer: "x" },
+        { startMs: 6000, endMs: 7000, singer: "y" },
+      ],
+      dialogs: [],
+    };
+    expect(duetAt(long, 6000, beat).handover).toBe(0);
+    const st = duetAt(plan, s(96), beat);
+    expect(duetTurn("irgendwer", st)).toBe(0);
+  });
 });
