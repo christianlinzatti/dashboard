@@ -26,16 +26,54 @@ function roll(seed: string, what: string) {
   return (hash(`${seed}:${what}`) % 10_000) / 10_000;
 }
 
-export function lookFor(seed: string): Look {
+/**
+ * Stil des Auftritts für die Crew: Kopfbedeckungen, Kopfhörer und Sonnenbrillen nach Genre und Stimmung des Songs.
+ * Gewichte der Hüte (Rest: barhäuptig), Anteil mit Kopfhörern und Sonnenbrillen.
+ */
+export type LookStyle = { hats: Partial<Record<Hat, number>>; headphones: number; glasses: number };
+
+const DEFAULT_STYLE: LookStyle = {
+  hats: { basecap: 0.15, muetze: 0.1, cowboyhut: 0.07, zylinder: 0.06, fischerhut: 0.07 },
+  headphones: 0.16,
+  glasses: 0.3,
+};
+
+const STYLES: Array<[RegExp, LookStyle]> = [
+  [/hip ?hop|rap|trap|r&b|grime/i, { hats: { basecap: 0.45, fischerhut: 0.15, muetze: 0.1 }, headphones: 0.2, glasses: 0.45 }],
+  [
+    /techno|house|edm|electro|trance|drum|dubstep|rave|synth/i,
+    { hats: { basecap: 0.15, fischerhut: 0.15 }, headphones: 0.45, glasses: 0.4 },
+  ],
+  [/country|folk|bluegrass|americana|western/i, { hats: { cowboyhut: 0.55, basecap: 0.1 }, headphones: 0, glasses: 0.25 }],
+  [/jazz|swing|soul|blues|chanson|cabaret|lounge/i, { hats: { zylinder: 0.3, fischerhut: 0.1 }, headphones: 0.05, glasses: 0.2 }],
+  [/rock|metal|punk|grunge|indie/i, { hats: { muetze: 0.3, basecap: 0.1 }, headphones: 0.05, glasses: 0.45 }],
+  [/reggae|ska|latin|reggaeton|samba|tropical/i, { hats: { fischerhut: 0.35, basecap: 0.15 }, headphones: 0.05, glasses: 0.55 }],
+];
+
+/** Stil für die Crew nach Genres und Stimmung; ruhige Songs: weniger Sonnenbrillen, mehr Mützen */
+export function lookStyle(genres: readonly string[], mood?: string): LookStyle {
+  const base = STYLES.find(([re]) => genres.some((g) => re.test(g)))?.[1] ?? DEFAULT_STYLE;
+  if (mood !== "ruhig") return base;
+  return { ...base, glasses: base.glasses * 0.5, hats: { ...base.hats, muetze: (base.hats.muetze ?? 0) + 0.1 } };
+}
+
+export function lookFor(seed: string, style: LookStyle = DEFAULT_STYLE): Look {
   const h = roll(seed, "hut");
-  // knapp die Hälfte trägt etwas auf dem Kopf
-  const hat: Hat | undefined =
-    h < 0.15 ? "basecap" : h < 0.25 ? "muetze" : h < 0.32 ? "cowboyhut" : h < 0.38 ? "zylinder" : h < 0.45 ? "fischerhut" : undefined;
+  // Hut nach den Gewichten des Stils (Rest: keiner)
+  let acc = 0;
+  let hat: Hat | undefined;
+  for (const [name, w] of Object.entries(style.hats) as Array<[Hat, number]>) {
+    acc += w;
+    if (h < acc) {
+      hat = name;
+      break;
+    }
+  }
   const wide = hat === "cowboyhut" || hat === "zylinder";
   return {
     hat,
-    headphones: !wide && roll(seed, "kopfhoerer") < 0.16,
-    glasses: roll(seed, "brille") < 0.3,
+    headphones: !wide && roll(seed, "kopfhoerer") < style.headphones,
+    glasses: roll(seed, "brille") < style.glasses,
     height: 0.94 + roll(seed, "groesse") * 0.12,
     tint: roll(seed, "farbe"),
   };
@@ -81,8 +119,12 @@ export const OWN_HEADWEAR: ReadonlySet<string> = new Set([
   "chibi-pixel",
 ]);
 
-export function lookForAvatar(avatarId: string, seed: string): Look {
-  const look = lookFor(seed);
+/**
+ * Look einer Figur. `style` nur für die Crew – Künstler tragen immer denselben Look (wiedererkennbar über alle Songs),
+ * die Band ebenso.
+ */
+export function lookForAvatar(avatarId: string, seed: string, style?: LookStyle): Look {
+  const look = lookFor(seed, style);
   // Chibis: keine Sonnenbrille über den großen Augen
   const own = avatarId.startsWith("chibi-") ? { ...look, glasses: false } : look;
   return OWN_HEADWEAR.has(avatarId) ? { ...own, hat: undefined, headphones: false } : own;

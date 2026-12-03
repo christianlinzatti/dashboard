@@ -7,6 +7,8 @@ import {
   AnimationMixer,
   Box3,
   CircleGeometry,
+  Euler,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   Object3D,
@@ -28,7 +30,8 @@ import { materialRole, outfitById } from "@/lib/avatars/outfits";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
-import { bowAngleAt, crowdGestureAt, layersAt, type Layer } from "@/lib/dance/evaluate";
+import { bowAngleAt, crowdGestureAt, layersAt, weightShiftAt, type Layer } from "@/lib/dance/evaluate";
+import { reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -43,9 +46,9 @@ import { grooveAt } from "@/lib/stage/groove";
 import { findArms, reach, reachPartly, sideOf } from "./pose";
 import { findLegs, settleFeet, type FeetState } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
-import { blinkAt, breathAt, gazeAt, lifeSeed, microAt } from "@/lib/dance/life";
+import { blinkAt, breathAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
 import { addMicrophone, dressUp } from "./Accessories";
-import { applyLookOverride, lookForAvatar, lookSeed } from "@/lib/avatars/looks";
+import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
 
 /** Bandmitglied: fester Platz hinten, eine Animation im Songtakt, ggf. Instrument in der Hand */
 export type BandPart = {
@@ -128,15 +131,21 @@ function liveliness(o: {
   band: boolean;
   id: string;
   lead: string | undefined;
+  /** Reaktion (lib/dance/reactions.ts): Augen beim Jubeln, Zuwenden zum Sänger */
+  reaction: Reaction;
 }) {
   const { root, life, neck, seed, f } = o;
+  // eigene Haltung je Figur (lib/dance/life.ts): Oberkörper vor/zurück, Kopf schief, Schultern
+  const posture = postureOf(seed);
   const t = f.playing ? f.t : performance.now();
   const energy = f.playing ? f.energy : 0;
   const closed = blinkAt(seed, t);
-  if (closed > 0) for (const e of life.eyes) e.scale.y *= 1 - 0.92 * closed;
-  if (life.chest.length) bend(root, life.chest, "x", -0.03 * breathAt(seed, t, energy));
+  // Comic-Augen: beim Jubeln vor Freude zusammengekniffen
+  const squint = 0.55 * o.reaction.jubeln;
+  if (closed > 0 || squint > 0) for (const e of life.eyes) e.scale.y *= (1 - 0.92 * closed) * (1 - squint);
+  if (life.chest.length) bend(root, life.chest, "x", -0.03 * breathAt(seed, t, energy) + (o.band ? 0 : posture.lean));
   const m = microAt(seed, t, energy);
-  if (life.shoulders.length) bend(root, life.shoulders, "z", m.shoulder * (o.mirror ? -1 : 1));
+  if (life.shoulders.length) bend(root, life.shoulders, "z", (m.shoulder + posture.shoulders) * (o.mirror ? -1 : 1));
   let turn = m.turn;
   // Blick zum Sänger (oder Lead): nur Tänzer, nicht der Sänger selbst und nicht die Band
   const target = f.focus && f.focus !== o.id ? f.focus : o.lead;
@@ -146,11 +155,16 @@ function liveliness(o: {
     const facing = f.stageAngle + (f.headings[o.id] ?? 0);
     const raw = Math.atan2(them[0] - me[0], them[1] - me[1]) - facing;
     const toLead = Math.atan2(Math.sin(raw), Math.cos(raw));
-    if (Math.abs(toLead) < 1.6) turn += gazeAt(seed, t, toLead);
+    if (Math.abs(toLead) < 1.6) {
+      const gaze = gazeAt(seed, t, toLead);
+      // Zuwenden: zum Einsatz ganz zum Sänger drehen (statt nur ab und zu hinzuschauen)
+      const full = Math.max(-GAZE_MAX, Math.min(GAZE_MAX, toLead));
+      turn += gaze + (full - gaze) * o.reaction.zuwenden;
+    }
   }
   if (neck.length) {
     bend(root, neck, "y", turn);
-    bend(root, neck.slice(-1), "z", m.tilt);
+    bend(root, neck.slice(-1), "z", m.tilt + posture.tilt);
   }
 }
 
@@ -224,6 +238,41 @@ function playInstrument(
   }
 }
 
+const NO_REACTION: Reaction = { jubeln: 0, zuwenden: 0 };
+
+/** Lage der Gitarre im Avatar-Raum (wie <Guitar> in Band.tsx) */
+const GUITAR = new Matrix4().compose(
+  new Vector3(0.02, 0.98, 0.2),
+  new Quaternion().setFromEuler(new Euler(0.1, 0, 0.95)),
+  new Vector3(1, 1, 1),
+);
+const GRIP = new Vector3();
+
+/**
+ * Gitarre und Bass führen: die Greifhand sitzt am Hals (wandert alle zwei Takte zu einer anderen Lage), die
+ * Anschlaghand schlägt über den Saiten im Achtel-Raster an. Punkte im Raum der Gitarre (Saiten laufen entlang y).
+ */
+function holdGuitar(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  bass: boolean,
+  choreo: Choreography,
+  t: number,
+  anchorMs: number | null,
+) {
+  if (arms.length !== 2) return;
+  const neckLen = bass ? 0.7 : 0.55;
+  const beats = (t - (anchorMs ?? 0)) / choreo.beatMs;
+  const lage = [0.25, 0.45, 0.35, 0.6][Math.floor(beats / 8) % 4]!;
+  const neck = new Vector3(0, 0.2 + neckLen * lage, 0.045).applyMatrix4(GUITAR);
+  const strum = new Vector3(Math.sin(beats * Math.PI * 2) * 0.05, -0.03, 0.07).applyMatrix4(GUITAR);
+  g.updateMatrixWorld(true);
+  for (const arm of arms) {
+    const fret = Math.sign(neck.x) === sideOf(g, arm);
+    reach(g, arm, GRIP.copy(fret ? neck : strum));
+  }
+}
+
 /** Modell laden, ohne dass ein Ladefehler geworfen wird (lib/avatars/safe-gltf.ts) */
 const useAvatarGltf = (url: string) => useGLTF(url, true, true, safeLoader);
 /** Skelett-Tänze liegen in einer gemeinsamen Datei (die Figur nennt sie); ohne Verweis: alles in der Figur */
@@ -263,10 +312,15 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   const look = useMemo(
     () =>
       applyLookOverride(
-        lookForAvatar(member.avatarId, lookSeed({ avatarId: member.avatarId, artistId: member.artistId }, song.trackKey, isBand)),
+        lookForAvatar(
+          member.avatarId,
+          lookSeed({ avatarId: member.avatarId, artistId: member.artistId }, song.trackKey, isBand),
+          // Crew nach Genre und Stimmung des Songs; Künstler und Band bleiben über alle Songs gleich
+          member.artistId || isBand ? undefined : lookStyle(song.music.genres, song.music.mood),
+        ),
         member.look,
       ),
-    [member.avatarId, member.artistId, song.trackKey, isBand, member.look],
+    [member.avatarId, member.artistId, song.trackKey, isBand, member.look, song.music.genres, song.music.mood],
   );
   const sings = !isBand && !!member.artistId;
   const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, neck, rest, body, life, legs } = useMemo(() => {
@@ -448,7 +502,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       a.time = l.time % d;
     }
     mixer.update(0);
-    liveliness({ root, life, neck, seed, f, mirror, band: !!band, id: member.avatarId, lead: choreo.order[0] });
+    const reaction = f.playing && !band ? reactionAt(choreo, member.avatarId, f.t, seed) : NO_REACTION;
+    liveliness({ root, life, neck, seed, f, mirror, band: !!band, id: member.avatarId, lead: choreo.order[0], reaction });
 
     // Mitsing-Moment: der Lead hält das Mikrofon ins Publikum und schweigt – die Menge singt
     const sing =
@@ -470,7 +525,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         b.scale.setScalar(singing ? 0.35 + open * (0.75 + 0.6 * centre * (0.4 + 0.6 * lip.round)) : 1);
       });
     }
-    leds.eyes.forEach((e) => e.scale.setScalar(f.micActive ? 1 + f.pulse * 0.35 : 1));
+    // LED-Gesicht: Augen leuchten im Takt (Mikrofon) und werden beim Jubeln groß
+    leds.eyes.forEach((e) => e.scale.setScalar((f.micActive ? 1 + f.pulse * 0.35 : 1) * (1 + 0.45 * reaction.jubeln)));
     ledsTouched.current = singing;
     if (mouth && smile) shapeMouth(mouth, smile, singing ? open : 0, lip.round);
 
@@ -485,6 +541,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       g?.position.set(band.position[0], band.lift ?? 0, band.position[1] + SOLO_STEP * step);
       if (g && f.playing)
         playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
+      // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
+      if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
+        holdGuitar(g, arms, band.role === "bass", choreo, f.t, f.anchorMs);
       if (g) planted(g, 0, false);
       return;
     }
@@ -497,6 +556,14 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const squash = g?.squash ?? 0;
     root.scale.set(body.scale * (1 + squash / 2), body.scale * (1 - squash), body.scale * (1 + squash / 2));
     root.position.setY(-body.minY * body.scale * (1 - squash)); // Füße bleiben am Boden
+    // Gewichtsverlagerung beim Clipwechsel: kurz in die Knie, Oberkörper wiegt mit
+    const shift = f.playing && bow <= 0.001 ? weightShiftAt(choreo, member.avatarId, f.t) : 0;
+    if (shift > 0.001) {
+      root.position.setY(root.position.y - 0.03 * shift);
+      bend(root, spine, "z", 0.05 * shift * (mirror ? -1 : 1));
+    }
+    // Sänger: der Kopf geht mit den Silben (betonte Silbe = kleines Nicken)
+    if (singing && sings) bendForward(root, neck.slice(-1), 0.06 * open);
     if (g) {
       if (Math.abs(g.sway) > 0.001) bend(root, spine, "z", g.sway);
       if (g.nod > 0.001) bendForward(root, neck.slice(-1), g.nod);
@@ -511,6 +578,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (sing > 0) holdOutMic(group.current, arms, sing);
       // Sänger: zum Einsatz von Vorrefrain und Refrain die freie Hand zum Publikum (nicht beim Mitsingen)
       const gesture = sings && sing <= 0 && f.playing && choreo.order[0] === member.avatarId ? crowdGestureAt(choreo, f.t) : 0;
+      // Jubeln: beide Arme hoch (Crew, leicht versetzt)
+      if (reaction.jubeln > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const top = TARGET_HEIGHT * look.height * 1.18;
+        for (const arm of arms)
+          reachPartly(group.current, arm, HAND.set(0.32 * sideOf(group.current, arm), top, 0.12), reaction.jubeln);
+      }
       if (gesture > 0.001) {
         group.current.updateMatrixWorld(true);
         for (const arm of arms)

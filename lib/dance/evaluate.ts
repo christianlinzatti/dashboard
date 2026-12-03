@@ -121,17 +121,22 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   const prev = c.phrases[i - 1]?.moves[avatarId];
   // Überblendung: ein Schlag; liegen die Posen weit auseinander (gemessen, lib/dance/poses.ts), zwei Schläge und weich
   const blend = prev && prev.clip !== m.clip ? blendBeats(c, prev, m, p.startMs) : 1;
-  const raw = Math.min(Math.max((t - p.startMs) / (c.beatMs * blend), 0), 1);
+  // Gruppe folgt dem Lead: der Wechsel beginnt für diese Figur erst ein, zwei Schläge später
+  const start = p.startMs + (m.followBeats ?? 0) * c.beatMs;
+  const raw = Math.min(Math.max((t - start) / (c.beatMs * blend), 0), 1);
   const w = blend > 1 ? easeInOut(raw) : raw;
   // Finale: Zeitlupe – die Tanz-Zeit läuft erst langsamer und holt dann auf (Phrasenwahl bleibt bei der Songzeit)
   const tc = danceTime(c.climaxes ?? [], t, c.barMs);
   let layers: Layer[] =
     !prev || prev.clip === m.clip || w >= 1
       ? [{ clip: m.clip, time: clipTime(c, m, tc, anchor), weight: 1 }]
-      : [
-          { clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1 - w },
-          { clip: m.clip, time: clipTime(c, m, tc, anchor), weight: w },
-        ];
+      : w <= 0
+        ? // folgt dem Lead: noch ganz im alten Clip
+          [{ clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1 }]
+        : [
+            { clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1 - w },
+            { clip: m.clip, time: clipTime(c, m, tc, anchor), weight: w },
+          ];
 
   // Auftritt: gehen, kurz vor dem Ziel in den Tanz überblenden
   const arrive = entranceAt(c, avatarId, t);
@@ -593,4 +598,20 @@ export function crowdGestureAt(c: Choreography, t: number): number {
   if (b < 0 || b > 6) return 0;
   const k = b < 1.5 ? b / 1.5 : b < 4 ? 1 : 1 - (b - 4) / 2;
   return easeInOut(Math.max(0, Math.min(1, k)));
+}
+
+/**
+ * Gewichtsverlagerung beim Clipwechsel: während der Überblendung geht die Figur kurz in die Knie (0..1, Sinusbogen) –
+ * wie ein Tänzer, der das Gewicht verlagert, bevor die neue Bewegung beginnt. 0 außerhalb eines Wechsels.
+ */
+export function weightShiftAt(c: Choreography, avatarId: string, t: number): number {
+  const i = phraseIndexAt(c, t);
+  const p = c.phrases[i];
+  const m = p?.moves[avatarId];
+  const prev = c.phrases[i - 1]?.moves[avatarId];
+  if (!p || !m || !prev || prev.clip === m.clip) return 0;
+  const blend = blendBeats(c, prev, m, p.startMs);
+  const start = p.startMs + (m.followBeats ?? 0) * c.beatMs;
+  const u = (t - start) / (c.beatMs * blend);
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }
