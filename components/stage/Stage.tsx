@@ -414,7 +414,7 @@ function Scene({
             </WallFrame>
           )}
           {song.cast.map((c) => (
-            <Avatar key={c.avatarId} member={c} song={song} choreo={choreo} frameRef={frame} />
+            <Avatar key={c.avatarId} member={c} song={song} choreo={choreo} frameRef={frame} feet={preset.footLock} />
           ))}
           {stagedBand && (
             <Band band={stagedBand} song={song} choreo={choreo} frameRef={frame} accent={song.album.palette.accent} />

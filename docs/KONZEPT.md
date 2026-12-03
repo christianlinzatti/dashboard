@@ -482,6 +482,21 @@ Leitlinie: weniger „Effekt pro Sekunde“, mehr physisch glaubwürdige Bewegun
 | ✅ **Übergänge: TransitionDirector** (`lib/stage/transition.ts`): Einlauf – das Licht fährt im ersten Takt aus dem Dunkel hoch; Abgang – keine neuen Effekte mehr, laufende verlöschen (Konfetti bleibt liegen), zur Verbeugung fahren die Moving Heads in der Mitte zusammen und blenden aus, Laser aus, LED-Wand gedimmt; der Applaus beginnt vorne und läuft nach hinten durchs Publikum. Die Crew verbeugt sich (vorhanden), Umbau-Overlay zwischen den Songs bleibt | | M |
 | ✅ **Qualitätswechsel nur an Abschnittsgrenzen** (`pendingDue` in `lib/stage/resolution.ts`, `components/stage/QualityGate.tsx`): die Automatik beschließt den Wechsel, vollzogen wird er an der nächsten Abschnittsgrenze oder beim Songwechsel – spätestens nach 6 s (herunter) bzw. 30 s (hinauf). Die Auflösung passt sich weiter sofort an | | S |
 
+### Stufe 17 – Tanz *(Plan, Stand 2026-12-02)*
+
+Leitlinie: Tänze passen zum Beat, zur Songstruktur und zur Figur; wenige gute Clips statt vieler mittelmäßiger.
+Qualitätskriterium je Clip: Füße bleiben stabil auf dem Boden, kein Körperteil geht durch den Körper, Anfang und Ende
+gehen sauber in andere Bewegungen über. Alles reproduzierbar (Demo, Screenshots).
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Clips messen** (`npm run clips:analyze`, `scripts/mixamo/analyze.ts` → `lib/dance/clip-traits.json`): Vorwärtskinematik auf dem gemeinsamen Skelett; Probleme (Füße rutschen stark, Fuß tief im Boden, Hand im Körper, Beine durcheinander, Schleifennaht springt) und Bewegungsart (Arme hoch, Sprung, Drehung, Fortbewegung, Wippen, Weite, Bodenakrobatik). 34 von 228 Clips fallen heraus – vor allem Breakdance-Bodenfiguren und schnelle Drehungen | Auffällige Clips zusätzlich per Sichtprüfung | M |
+| ✅ **Fußkontakt** (`components/stage/feet.ts`): aufgesetzte Füße bleiben stehen (Zwei-Glied-Bein-IK, Knie in der Ebene der Animation), Bodenausgleich gegen Einsinken; dreht mit der Drehbühne, lässt beim Überstrecken und Spulen los. ~47 µs je Figur und Bild gemessen | | M |
+| ✅ **Übergänge nach Pose** (`lib/dance/poses.ts`): beim Clipwechsel setzt der neue Clip mit der Phase ein, deren Pose (Hände, Füße je Schlag) an die alte anschließt – Posensprung im Mittel ~16 % kleiner; weit auseinander: über zwei Schläge weich überblendet | | M |
+| ✅ **Choreografie nach Songabschnitt** (`sectionFit` in `lib/dance/plan.ts`): Auswahl nach gemessener Bewegungsart – Strophe zurückhaltend, Vorrefrain mittel, Refrain groß, Bridge ruhig oder mit Drehung; dieselbe Refrain-Routine in jedem Refrain; Schlussrefrain eine Stufe höher; Bodenakrobatik nur zu Hip-Hop und nie in der Gruppe | Vorrefrain innerhalb der Phrase ansteigen lassen | M |
+| Tänzer individueller: ✅ feste kleine Zeitversätze im Gleichtakt (0–80 ms je Figur, Lead genau); Blick zum Lead und Mikrobewegungen (`lib/dance/life.ts`) | Varianten derselben Phrase, Lead führt – Gruppe antwortet, Gesten zwischen Figuren | M |
+| Bewegung nach Figur: ✅ Sänger streckt zum Einsatz von Vorrefrain und Refrain die freie Hand zum Publikum (`crowdGestureAt`); Band am Instrument, Mikrofon | Weitere Sänger-Gesten (Zeigen, Klatschen über dem Kopf) | S |
+
 Zielwerte Pi 5, 1280×800: höchstens 250 Zeichenaufrufe und 350.000 Dreiecke – gemessen liegen alle Bühnen
 darunter (max. 140 bzw. 202.000 auf „mittel“). Bildraten-Ziele (60/45/30 fps) lassen sich erst auf dem Gerät prüfen.
 

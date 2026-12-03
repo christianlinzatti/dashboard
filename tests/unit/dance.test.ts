@@ -51,9 +51,12 @@ describe("Choreografie-Plan", () => {
     expect(verse.some((p) => new Set(Object.values(p.moves).map((m) => m.clip)).size > 1)).toBe(true);
   });
 
-  it("Wiederholungssperre: Lead wiederholt einen Clip frühestens nach 4 anderen", () => {
+  it("Wiederholungssperre: Lead wiederholt einen Clip frühestens nach 4 anderen (außer der Refrain-Routine)", () => {
     const lead = plan.order[0]!;
-    const seq = plan.phrases.map((p) => p.moves[lead]!.clip).filter((c, i, a) => i === 0 || c !== a[i - 1]);
+    const seq = plan.phrases
+      .filter((p) => p.section !== "chorus")
+      .map((p) => p.moves[lead]!.clip)
+      .filter((c, i, a) => i === 0 || c !== a[i - 1]);
     for (let i = 0; i < seq.length; i++) {
       const window = seq.slice(Math.max(0, i - 4), i);
       // nur wenn der Pool groß genug war (Energiestufe wechselt) – hier reicht er immer

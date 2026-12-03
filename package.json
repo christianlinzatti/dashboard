@@ -21,6 +21,7 @@
     "e2e:docker": "node scripts/e2e-docker.mjs",
     "avatars": "node scripts/avatars/build-characters.mjs && node scripts/build-imported-figures.mjs && node scripts/avatar-catalog.mjs && node scripts/optimize-avatars.mjs",
     "mixamo": "tsx --no-deprecation scripts/mixamo/convert.ts",
+    "clips:analyze": "tsx --no-deprecation scripts/mixamo/analyze.ts",
     "mesh2motion": "tsx --no-deprecation scripts/mixamo/fetch-mesh2motion.ts",
     "cmu": "tsx --no-deprecation scripts/mixamo/fetch-cmu.ts",
     "bandai": "tsx --no-deprecation scripts/mixamo/fetch-bandai.ts",

@@ -4,6 +4,7 @@ import { easeInOut, lerp2, type Vec2 } from "./formations";
 import type { CameraPreset, Choreography, Phrase } from "./plan";
 import { danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { IDLE_CLIP } from "./clips";
+import { poseDistance } from "./poses";
 import {
   B_STAGE_Z,
   buildAt,
@@ -23,12 +24,32 @@ export function phraseIndexAt(c: Choreography, t: number) {
   return Math.max(lastStartedIndex(c.phrases, t), 0);
 }
 
-function clipTime(c: Choreography, m: { clipStartMs: number; offsetBeats: number }, t: number, anchorMs: number | null) {
+function clipTime(
+  c: Choreography,
+  m: { clipStartMs: number; offsetBeats: number; lagMs?: number },
+  t: number,
+  anchorMs: number | null,
+) {
   // Clips sind auf 120 BPM gebaut: 1 Schlag = 0,5 s Clip-Zeit.
   // Mit Mikrofon: am gemessenen Beat-Raster ausgerichtet (Clips loopen über ganze Schläge).
-  const base = anchorMs ?? m.clipStartMs;
+  const base = (anchorMs ?? m.clipStartMs) + (m.lagMs ?? 0);
   const v = ((t - base) / 1000) * c.timeScale + m.offsetBeats * 0.5;
   return anchorMs === null ? Math.max(0, v) : ((v % 96) + 96) % 96;
+}
+
+/** Ab diesem Posenabstand (Hüfthöhen, Summe über Hände und Füße) wird über zwei Schläge überblendet */
+export const WIDE_BLEND = 1.6;
+
+/** Überblendung in Schlägen beim Clipwechsel: 1, bei weit auseinanderliegenden Posen 2 */
+export function blendBeats(
+  c: Pick<Choreography, "timeScale">,
+  from: { clip: string; clipStartMs: number; offsetBeats: number },
+  to: { clip: string; offsetBeats: number },
+  atMs: number,
+): number {
+  const beatOld = Math.round(((atMs - from.clipStartMs) / 1000) * c.timeScale * 2 + from.offsetBeats);
+  const d = poseDistance(from.clip, beatOld, to.clip, to.offsetBeats);
+  return Number.isFinite(d) && d > WIDE_BLEND ? 2 : 1;
 }
 
 /** Gehen beim Auftritt, Winken zum Abschied (Mixamo, siehe mixamo-loader) */
@@ -98,7 +119,10 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   const m = p?.moves[avatarId];
   if (!p || !m) return [];
   const prev = c.phrases[i - 1]?.moves[avatarId];
-  const w = Math.min(Math.max((t - p.startMs) / c.beatMs, 0), 1);
+  // Überblendung: ein Schlag; liegen die Posen weit auseinander (gemessen, lib/dance/poses.ts), zwei Schläge und weich
+  const blend = prev && prev.clip !== m.clip ? blendBeats(c, prev, m, p.startMs) : 1;
+  const raw = Math.min(Math.max((t - p.startMs) / (c.beatMs * blend), 0), 1);
+  const w = blend > 1 ? easeInOut(raw) : raw;
   // Finale: Zeitlupe – die Tanz-Zeit läuft erst langsamer und holt dann auf (Phrasenwahl bleibt bei der Songzeit)
   const tc = danceTime(c.climaxes ?? [], t, c.barMs);
   let layers: Layer[] =
@@ -556,4 +580,17 @@ export function fitAspect(cam: Cam, aspect: number): { cam: Cam; distance: numbe
   ];
   const fov = (2 * Math.atan(Math.tan((cam.fov * Math.PI) / 360) * tanK) * 180) / Math.PI;
   return { cam: { pos, target: cam.target, fov }, distance };
+}
+
+/**
+ * Geste des Sängers zum Publikum (freie Hand, die andere hält das Mikrofon): zum Einsatz jedes Vorrefrains und Refrains
+ * streckt er die Hand nach vorn – anderthalb Schläge hinein, gut zwei halten, zwei wieder heraus. 0..1, aus der Songzeit.
+ */
+export function crowdGestureAt(c: Choreography, t: number): number {
+  const p = c.phrases[phraseIndexAt(c, t)];
+  if (!p || (p.section !== "chorus" && p.section !== "prechorus") || p.moment === "solo") return 0;
+  const b = (t - p.startMs) / c.beatMs;
+  if (b < 0 || b > 6) return 0;
+  const k = b < 1.5 ? b / 1.5 : b < 4 ? 1 : 1 - (b - 4) / 2;
+  return easeInOut(Math.max(0, Math.min(1, k)));
 }

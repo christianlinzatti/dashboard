@@ -28,7 +28,7 @@ import { materialRole, outfitById } from "@/lib/avatars/outfits";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
-import { bowAngleAt, layersAt, type Layer } from "@/lib/dance/evaluate";
+import { bowAngleAt, crowdGestureAt, layersAt, type Layer } from "@/lib/dance/evaluate";
 import { CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -41,6 +41,7 @@ import { headNodAt, keysAt, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/mus
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { findArms, reach, reachPartly, sideOf } from "./pose";
+import { findLegs, settleFeet, type FeetState } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { blinkAt, breathAt, gazeAt, lifeSeed, microAt } from "@/lib/dance/life";
 import { addMicrophone, dressUp } from "./Accessories";
@@ -64,7 +65,11 @@ type AvatarProps = {
   choreo: Choreography;
   frameRef: React.RefObject<Frame>;
   band?: BandPart;
+  /** Fußkontakt halten (Bein-IK, components/stage/feet.ts) – ab mittlerer Qualität */
+  feet?: boolean;
 };
+
+const GROUND = new Vector3();
 
 /** Mund zum Singen (in Knochen-Einheiten des Modells: Kopf ≈ 0,13 breit) */
 const MOUTH_GEOMETRY = new CircleGeometry(0.026, 24);
@@ -167,6 +172,8 @@ function captureRest(model: Object3D): RestPose {
 const HAND = new Vector3();
 const MIC_OUT = new Vector3(0.18, 1.5, 0.85);
 const OTHER_UP = new Vector3(-0.3, 2.15, 0.15);
+/** freie Hand zum Publikum: seitlich vorn, etwas über Schulterhöhe */
+const TO_CROWD = new Vector3(-0.42, 1.55, 0.6);
 
 /** Mitsing-Moment: Mikrofon-Hand weit nach vorn zum Publikum, die andere Hand hoch („Alle zusammen!“) */
 function holdOutMic(g: Group, arms: ReturnType<typeof findArms>, amount: number) {
@@ -242,13 +249,14 @@ function AvatarGate(props: AvatarProps & { url: string }) {
   return <AvatarModel {...props} />;
 }
 
-function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps & { url: string }) {
+function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: AvatarProps & { url: string }) {
   const { scene, animations: own } = useAvatarGltf(url);
   const tanz = tanzUrl(scene);
   const shared = useAvatarGltf(tanz ?? url);
   const animations = useMemo(() => (tanz ? mergeClips(shared.animations, own) : own), [tanz, shared, own]);
   const group = useRef<Group>(null);
   const ledsTouched = useRef(false);
+  const feetState = useRef<FeetState | null>(null);
 
   // Look (Zubehör, Statur): Künstler immer gleich, Crew je Song anders; Sänger halten ein Mikrofon
   const isBand = !!band;
@@ -261,7 +269,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
     [member.avatarId, member.artistId, song.trackKey, isBand, member.look],
   );
   const sings = !isBand && !!member.artistId;
-  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, neck, rest, body, life } = useMemo(() => {
+  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, neck, rest, body, life, legs } = useMemo(() => {
     const model = cloneSkinned(scene) as Group;
     // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
     applyVertexPbrTo(model);
@@ -296,6 +304,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
     const scale = (TARGET_HEIGHT / Math.max(size.y, 0.001)) * look.height;
     model.scale.setScalar(scale);
     model.position.y = -box.min.y * scale;
+    // Ruhehöhe der Fußgelenke über dem Boden (für Fußkontakt und Bodenausgleich)
+    const footRest = model.getObjectByName("LeftFoot")?.getWorldPosition(new Vector3()).y;
+    const ankle = footRest === undefined ? 0 : (footRest - box.min.y) * scale;
     // LED-Gesicht: Balken (Stimme) und Augen (Beat)
     const leds = {
       // LED-Gesicht (5 Balken) oder Visier (3 Pegel) – beide zeigen den Gesang als Balken
@@ -340,7 +351,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
     // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
     // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
     const rest = captureRest(model);
-    const body = { scale, minY: box.min.y };
+    const body = { scale, minY: box.min.y, ankle };
     extras.geometries.push(...merged.geometries);
     extras.materials.push(...merged.materials);
     return {
@@ -357,6 +368,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
       rest,
       body,
       life,
+      legs: findLegs(model),
     };
   }, [scene, member.outfit, member.trim, look, sings, song.album.palette.accent]);
   useEffect(
@@ -407,6 +419,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
   const seed = useMemo(() => lifeSeed(`${member.avatarId}${band ? ":band" : ""}`), [member.avatarId, band]);
   // Pose jedes Bildes (Priorität: nach der Regie, vor den Live-Bildschirmen – die filmen so die aktuelle Pose)
   const mirror = choreo.order.indexOf(member.avatarId) % 2 === 1;
+  // Fußkontakt halten und Bodenausgleich (Band: ohne Ausgleich – ihr Körper wird nicht je Bild neu gesetzt)
+  const planted = (g: Group, stageAngle: number, ground: boolean) => {
+    const f = frameRef.current;
+    if (!feetState.current || feetState.current.legs !== legs) feetState.current = { legs, ankle: body.ankle, lastT: null };
+    settleFeet(feetState.current, g, root, g.getWorldPosition(GROUND).y, stageAngle, f.t, !!feet && f.playing, ground);
+  };
   useFrame(() => {
     const f = frameRef.current;
     for (const r of rest) {
@@ -467,6 +485,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
       g?.position.set(band.position[0], band.lift ?? 0, band.position[1] + SOLO_STEP * step);
       if (g && f.playing)
         playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
+      if (g) planted(g, 0, false);
       return;
     }
     // Verbeugung am Songende: Oberkörper nach vorn beugen (über die Grundhaltung gelegt)
@@ -490,7 +509,21 @@ function AvatarModel({ url, member, song, choreo, frameRef, band }: AvatarProps 
       // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
       group.current.rotation.y = f.stageAngle + (f.headings[member.avatarId] ?? 0);
       if (sing > 0) holdOutMic(group.current, arms, sing);
+      // Sänger: zum Einsatz von Vorrefrain und Refrain die freie Hand zum Publikum (nicht beim Mitsingen)
+      const gesture = sings && sing <= 0 && f.playing && choreo.order[0] === member.avatarId ? crowdGestureAt(choreo, f.t) : 0;
+      if (gesture > 0.001) {
+        group.current.updateMatrixWorld(true);
+        for (const arm of arms)
+          if (!arm.right)
+            reachPartly(
+              group.current,
+              arm,
+              HAND.set(Math.abs(TO_CROWD.x) * sideOf(group.current, arm), TO_CROWD.y, TO_CROWD.z),
+              gesture,
+            );
+      }
     }
+    if (group.current) planted(group.current, f.stageAngle, true);
   }, AVATAR_PRIORITY);
 
   const artist = song.track.isFeature ? song.artists.find((a) => a.spotifyId === member.artistId) : undefined;

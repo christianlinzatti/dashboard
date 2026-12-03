@@ -36,6 +36,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `E2E gesamt`, `CodeQL (JavaScript/TypeScript)` und `Secret-Scan (Gitleaks)` grün sind. Ein neuer Workflow, der bei
   jedem PR laufen soll und Pflicht werden muss, wird im Regelwerk „main“ (Settings → Rules) von Hand nachgetragen –
   Agenten können das Regelwerk nicht ändern, im PR darauf hinweisen. Nicht auf `main` pushen, nicht force-pushen.
+- **Secret-Scan (Gitleaks) und erzeugte Daten:** Base64/Hex-Daten hinter einem Namen mit „key“, „token“, „secret“ o. ä.
+  (z. B. Clip „HokeyPokey“) hält die Regel `generic-api-key` für Schlüssel. Daten in ein Objekt verpacken
+  (`{ "p": "…" }`, siehe `lib/dance/clip-poses.json`). Einzelne Fehlalarme in schon gepushten Commits nur nach Rückfrage
+  beim Nutzer per Fingerprint in `.gitleaksignore` freigeben (Historie nicht umschreiben).
 - **`npm audit` (kein Pflicht-Check) wird durch neue Advisories rot**, auch ohne eigene Änderung. Fix per
   `npm audit fix --omit=dev`, aber ganz frische Versionen vorher mit `npm pack` gegen die alte vergleichen (neue
   Abhängigkeiten, Install-Skripte, Netzwerkcode?) – Lieferketten-Angriffe kommen genau so.
@@ -63,6 +67,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   sie aber schon linear geschrieben – ohne Rückrechnung (`convertLinearToSRGB()`) wird alles fast schwarz. Er verschachtelt
   außerdem je gewichtetem Teil eine Kopie desselben Knochens ineinander; Eltern nur über andere Namen suchen
   (`scripts/import-fbx-figures.mjs`). Installierte FBX-Konverter (fbx2gltf u. ä.) sind in der Cloud nicht erlaubt.
+- **Neue Tanz-Clips messen:** nach `npm run mixamo` auch `npm run clips:analyze` (schreibt `lib/dance/clip-traits.json`
+  und `clip-poses.json`); `tests/unit/clip-traits.test.ts` schlägt sonst fehl. Der Planer nimmt nur Clips ohne
+  gemessene Probleme (`clipOk` in `lib/dance/traits.ts`).
 - **Importierte Figuren nicht fertig einchecken:** Fertige Figuren tragen alle Tänze des Spenders (~4 MB je Figur).
   Neue Importe schreiben nur die Körperdatei nach `avatars/importiert/`; `scripts/build-imported-figures.mjs` baut beim
   `prebuild`. Der Inhalt dieses Skripts und von `scripts/avatar-donor.mjs` geht in die Versionen ein – erst formatieren

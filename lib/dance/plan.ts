@@ -11,6 +11,9 @@ import { slots, type Formation, type Vec2 } from "./formations";
 import { planClimaxes, type Climax } from "@/lib/stage/climax";
 import { bandKind, type BandKind, type BandRole } from "@/lib/stage/band";
 import { rng } from "./rng";
+import { CLIP_TRAITS } from "./traits";
+import { bestEntry } from "./poses";
+import { lifeSeed } from "./life";
 import type { Staging } from "@/lib/stage/staging";
 import { crowdProfile } from "@/lib/stage/crowd";
 import { planSingAlong, type SingAlong } from "@/lib/show/singalong";
@@ -62,8 +65,10 @@ export type Move = {
   clip: string;
   /** Songzeit, ab der dieser Clip läuft (bleibt über Phrasen gleich, wenn der Clip weiterläuft) */
   clipStartMs: number;
-  /** Kanon-Versatz in Schlägen */
+  /** Kanon-Versatz bzw. Einstiegsphase in Schlägen */
   offsetBeats: number;
+  /** kleiner, fester Zeitversatz dieser Figur (ms) – im Gleichtakt tanzt nicht jede auf die Millisekunde gleich */
+  lagMs?: number;
 };
 
 export type Phrase = {
@@ -209,7 +214,8 @@ export function planChoreography(
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
   // passender Stil doppelt so oft, fremder Stil (z. B. Breakdance bei Swing) seltener
   const offStyle = mixamoOffStyle(genres);
-  const weightOf = (c: string) => (bias.has(c) ? 2 : offStyle.has(c) ? 0.35 : 1) * (avoid?.has(c) ? 0.25 : 1);
+  const weightOf = (c: string, kind?: SectionKind) =>
+    (bias.has(c) ? 2 : offStyle.has(c) ? 0.35 : 1) * (avoid?.has(c) ? 0.25 : 1) * (kind ? sectionFit(c, kind, genres) : 1);
   // Mixamo-Tänze passen auf alle Avatare (gemeinsames Skelett) und kommen zu den eingebauten Clips dazu
   const clipsFor = (e: Energy) => [...ENERGY_CLIPS[e], ...mixamoForEnergy(e)];
 
@@ -231,7 +237,10 @@ export function planChoreography(
   const band = bandKind(genres);
   let solos = 0;
 
-  for (const sec of sections) {
+  // Schlussrefrain als Höhepunkt; der Refrain hat eine feste Routine (Wiedererkennung wie bei echten Shows)
+  const lastChorus = sections.map((x) => x.kind).lastIndexOf("chorus");
+  let chorusRoutine: string | undefined;
+  for (const [secIndex, sec] of sections.entries()) {
     let t = sec.startMs;
     let inSection = 0;
     while (t < sec.endMs - 1) {
@@ -241,7 +250,12 @@ export function planChoreography(
       ] as const);
       let end = Math.min(t + bars * barMs, sec.endMs);
       if (sec.endMs - end < 4 * barMs) end = sec.endMs; // kurze Reste anhängen
-      const energy = energyFor(sec.kind, song);
+      // Schlussrefrain eine Stufe höher – außer die Regie (KI) gibt die Energie vor
+      const energy = (
+        secIndex === lastChorus && sections.filter((x) => x.kind === "chorus").length > 1 && !briefFor(song.show, sec.kind)
+          ? Math.min(3, energyFor(sec.kind, song) + 1)
+          : energyFor(sec.kind, song)
+      ) as Energy;
       const isFirst = phrases.length === 0;
       const moment =
         isFirst && sec.kind === "intro"
@@ -276,15 +290,22 @@ export function planChoreography(
       const pool = (id: string, avoid: string[]) => {
         const all = clipsFor(energy).filter((c) => available[id]!.has(c));
         const fresh = all.filter((c) => !avoid.includes(c));
-        return (fresh.length ? fresh : all).map((c) => [c, weightOf(c)] as const);
+        return (fresh.length ? fresh : all).map((c) => [c, weightOf(c, sec.kind)] as const);
       };
 
       const moves: Record<string, string> = {};
       if (moment === "synchron" || moment === "kanon") {
-        const common = clipsFor(energy).filter((c) => order.every((id) => available[id]!.has(c)));
+        // gemeinsam getanzt: keine Bodenakrobatik (die Gruppe läge sonst am Boden)
+        const common = clipsFor(energy).filter((c) => order.every((id) => available[id]!.has(c)) && !CLIP_TRAITS[c]?.tags.floor);
         const lead = order[0]!;
         const fresh = common.filter((c) => !recent[lead]!.includes(c));
-        const clip = r.weighted((fresh.length ? fresh : common).map((c) => [c, weightOf(c)] as const));
+        const picked = r.weighted((fresh.length ? fresh : common).map((c) => [c, weightOf(c, sec.kind)] as const));
+        // Refrain: dieselbe Routine in jedem Refrain (solange alle sie haben)
+        const clip =
+          sec.kind === "chorus" && chorusRoutine && order.every((id) => available[id]!.has(chorusRoutine!))
+            ? chorusRoutine
+            : picked;
+        if (sec.kind === "chorus" && !chorusRoutine) chorusRoutine = clip;
         order.forEach((id) => (moves[id] = clip));
       } else if (moment === "solo") {
         // Lead tanzt, die Crew hält still (atmet nur)
@@ -332,9 +353,26 @@ export function planChoreography(
         moves: Object.fromEntries(
           order.map((id, i) => {
             const clip = moves[id]!;
-            const offsetBeats = moment === "kanon" ? kanonBeats(i) : sync || moment === "solo" || i === 0 ? 0 : r.pick([0, 2, 4]);
-            const continues = prev?.moves[id]?.clip === clip && prev.moves[id]!.offsetBeats === offsetBeats;
-            return [id, { clip, offsetBeats, clipStartMs: continues ? prev.moves[id]!.clipStartMs : t }];
+            // Zufallsfolge wie bisher verbrauchen (früher: zufälliger Versatz 0/2/4) – sonst verschieben sich alle
+            // späteren Entscheidungen (Formation, Kamera) jedes Songs
+            if (!(moment === "kanon" || sync || moment === "solo" || i === 0)) r.pick([0, 2, 4]);
+            const before = prev?.moves[id];
+            // läuft der Clip weiter, bleibt alles, wie es ist
+            if (before?.clip === clip && (moment !== "kanon" || before.offsetBeats === kanonBeats(i))) return [id, { ...before }];
+            // Einstieg: die Phase des neuen Clips, deren Pose an die des alten in diesem Moment anschließt; im Gleichtakt
+            // und Kanon bestimmt der Lead die Phase für alle (sonst liefen sie auseinander)
+            const entryOf = (who: string) => {
+              const m = prev?.moves[who];
+              if (!m) return 0;
+              const beatOld = Math.round(((t - m.clipStartMs) / 1000) * timeScale * 2 + m.offsetBeats);
+              return bestEntry(m.clip, beatOld, moves[who]!);
+            };
+            const together = sync || moment === "kanon";
+            const entry = together ? entryOf(order[0]!) : entryOf(id);
+            const offsetBeats = entry + (moment === "kanon" ? kanonBeats(i) : 0);
+            // im Gleichtakt: jede Figur ein wenig anders spät (fest je Figur, 0–80 ms), der Lead genau auf dem Schlag
+            const lagMs = sync && i > 0 ? Math.round(lifeSeed(id) * 80) : 0;
+            return [id, { clip, offsetBeats, clipStartMs: t, ...(lagMs ? { lagMs } : {}) }];
           }),
         ),
         positions: Object.fromEntries(order.map((id, i) => [id, s[i]!])),
@@ -442,4 +480,25 @@ function soloRole(kind: BandKind, n: number): BandRole {
 
 function rankOf(c: CastMember) {
   return c.role === "lead" ? 0 : c.role === "feature" ? 1 : 2;
+}
+
+/**
+ * Wie gut ein Clip zum Songabschnitt passt (Faktor für die Auswahl), aus der gemessenen Bewegungsart
+ * (lib/dance/traits.ts): Strophe zurückhaltend, Vorrefrain mittel, Refrain groß (Arme hoch, Sprünge), Bridge ruhig oder
+ * mit Drehung. Bodenakrobatik nur zu Hip-Hop/Breakbeat; weit wandernde Clips sprengen die Formation. Nicht gemessene
+ * (eingebaute) Clips: neutral.
+ */
+export function sectionFit(clip: string, kind: SectionKind, genres: readonly string[] = []): number {
+  const t = CLIP_TRAITS[clip]?.tags;
+  if (!t) return 1;
+  // Größe der Bewegung 0..~1: Weite der Hände, Arme oben, Sprünge, Wippen
+  const size = Math.min(1.2, t.reach / 4 + t.armsUp * 0.5 + t.jump * 0.6 + t.bounce * 2);
+  let f = 1;
+  if (kind === "verse" || kind === "intro" || kind === "outro") f = 1.4 - size;
+  else if (kind === "prechorus") f = 1.2 - Math.abs(size - 0.5);
+  else if (kind === "chorus") f = 0.6 + size + t.armsUp * 0.4;
+  else if (kind === "bridge") f = 1.1 - size * 0.6 + Math.min(t.turn, 3) * 0.15;
+  if (t.floor && !genres.some((g) => /hip ?hop|break|rap/i.test(g))) f *= 0.1;
+  if (t.travel > 0.9) f *= 0.5;
+  return Math.max(0.05, f);
 }

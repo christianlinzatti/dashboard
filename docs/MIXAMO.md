@@ -92,7 +92,25 @@ Das Skript arbeitet in diesen Schritten:
 4. Es schreibt `public/animations/<id>.json` (etwa 100 KB) und trägt Datei, Tempo und Länge in den
    Katalog ein.
 
-Danach die Clips und den Katalog committen:
+Danach die Clips messen:
+
+```bash
+npm run clips:analyze
+```
+
+Das Skript rechnet jeden Clip auf dem gemeinsamen Skelett durch (`scripts/mixamo/analyze.ts`) und schreibt zwei Dateien:
+
+- `lib/dance/clip-traits.json` enthält die Probleme und die Bewegungsart. Clips mit Problemen nimmt der Planer nicht:
+  stark rutschende Füße, Fuß tief im Boden, Hand im Körper, Beine durcheinander, springende Schleifennaht. Aus der
+  Bewegungsart (Arme hoch, Sprung, Drehung, Weite, Bodenakrobatik) wählt der Planer passend zum Songabschnitt.
+- `lib/dance/clip-poses.json` enthält Hände und Füße je Schlag. Daraus wählt der Planer passende Übergänge zwischen
+  Clips.
+
+`tests/unit/clip-traits.test.ts` schlägt fehl, wenn ein umgewandelter Clip nicht gemessen ist. Ein einzelner Clip lässt
+sich mit `npm run clips:analyze -- --only <id>` prüfen. Mit `DUMP=<datei>` schreibt das Skript zusätzlich die
+Gelenkpositionen je Bild, etwa für eine Strichfigur-Zeichnung zur Sichtprüfung.
+
+Danach die Clips, den Katalog und die beiden Messdateien committen:
 
 ```bash
 git add public/animations lib/dance/mixamo-clips.json
