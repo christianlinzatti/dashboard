@@ -215,7 +215,8 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   lauten Teil wegbricht (`Live.pauseStartMs`), und nach der Rückkehr Beginn und Länge (Ereignis `pause` → Song-Gedächtnis,
   `trustedPauses` → `Choreography.knownPauses`). `pauseAt` (`lib/dance/pauses.ts`) macht daraus `Frame.pause`: bekannte
   Breaks frieren punktgenau ein, gehörte ab der Erkennung (`LIVE_DETECT_MS`, sonst spränge die Pose zurück). Tanzzeit,
-  Groove, Akzente und Publikum halten an.
+  Groove, Akzente und Publikum halten an; das Licht wird dunkel bis auf den Spot auf dem Lead (`withPause`,
+  `spotInPause` in `lib/stage/lights.ts`, auch für externe Lampen über den `lightBus`).
 - **Duett-Dialog.** `duetPlan` (`lib/dance/duet.ts`) liest aus den Lyrics, wo sich bei Feature-Songs zwei Sänger Zeile um
   Zeile abwechseln. Der Director setzt daraus `Frame.duet` (Avatar-IDs): im Dialog stehen beide links und rechts vom
   Lead-Platz (`duetPositions`), drehen sich zueinander (`duetTurn` auf `headings`) und schauen sich an; beim Sängerwechsel

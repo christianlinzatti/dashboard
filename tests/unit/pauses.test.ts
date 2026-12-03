@@ -6,6 +6,7 @@ import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { mergeObservation, trustedPauses } from "@/lib/song-memory/memory";
 import { crowdAt } from "@/lib/stage/crowd";
+import { lightsAt, PAUSE_REST, spotInPause, withPause } from "@/lib/stage/lights";
 
 /** Energie-Verlauf in 10-ms-Schritten durch den Detektor schicken; gemeldete Ereignisse mit Zeit */
 function run(parts: { s: number; energy: number }[], longEnergy = 0.7) {
@@ -108,5 +109,41 @@ describe("Breaks aus der Audioanalyse", () => {
     expect(after.layers[0]!.time).not.toBeCloseTo(a.layers[0]!.time, 3);
     const plain = crowdAt(base, start + c.barMs + c.beatMs);
     expect(after.crowd.hands).toBeGreaterThan(plain.hands);
+  });
+});
+
+describe("Licht im Break", () => {
+  const base = planChoreography(fixtures.neonlicht!, 124);
+  const p = base.phrases.find((x) => x.section === "chorus")!;
+  const lf = lightsAt(fixtures.neonlicht!, base, 8, {
+    t: p.startMs + 4 * base.barMs,
+    anchorMs: null,
+    dropMs: null,
+    energy: 0.8,
+    micActive: false,
+    strobeAllowed: true,
+  });
+
+  it("die Bühne wird dunkel – Köpfe, Wand, Lampen fast aus, kein Laser und Strobe", () => {
+    const dark = withPause(lf, 1);
+    dark.heads.forEach((h, i) => expect(h.intensity).toBeCloseTo(lf.heads[i]!.intensity * PAUSE_REST, 9));
+    expect(dark.wall.level).toBeCloseTo(lf.wall.level * PAUSE_REST, 9);
+    expect(dark.signal.brightness).toBeCloseTo(lf.signal.brightness * PAUSE_REST, 9);
+    expect(dark.lasers.on).toBe(false);
+    expect(dark.strobe).toBe(0);
+    // ohne Break unverändert, halb gehalten dazwischen
+    expect(withPause(lf, 0)).toBe(lf);
+    const lit = lf.heads.findIndex((h) => h.intensity > 0.1);
+    expect(lit).toBeGreaterThanOrEqual(0);
+    const half = withPause(lf, 0.5).heads[lit]!.intensity;
+    expect(half).toBeLessThan(lf.heads[lit]!.intensity);
+    expect(half).toBeGreaterThan(dark.heads[lit]!.intensity);
+  });
+
+  it("der Spot bleibt: heller und warmweiß", () => {
+    expect(spotInPause(50, "#ff00ff", 0)).toEqual({ intensity: 50, color: "#ff00ff" });
+    const lit = spotInPause(50, "#ff00ff", 1);
+    expect(lit.intensity).toBe(75);
+    expect(lit.color).not.toBe("#ff00ff");
   });
 });
