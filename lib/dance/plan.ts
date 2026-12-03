@@ -17,7 +17,8 @@ import { lifeSeed } from "./life";
 import type { Staging } from "@/lib/stage/staging";
 import { crowdProfile } from "@/lib/stage/crowd";
 import { planSingAlong, type SingAlong } from "@/lib/show/singalong";
-import { trustedDrops } from "@/lib/song-memory/memory";
+import { trustedDrops, trustedPauses } from "@/lib/song-memory/memory";
+import type { KnownPause } from "./pauses";
 import { sectionsFromEnergy } from "@/lib/song-memory/energy-sections";
 
 export type CameraPreset =
@@ -116,6 +117,8 @@ export type Choreography = {
   singAlong?: SingAlong | null;
   /** aus dem Song-Gedächtnis bekannte Drops (Songzeit) – wirken wie live gemessene, nur punktgenau */
   knownDrops?: number[];
+  /** aus dem Song-Gedächtnis bekannte Breaks (lib/dance/pauses.ts) – alle frieren punktgenau ein */
+  knownPauses?: KnownPause[];
   /** Bühnenbau und Auftritte je Bühne und Abend (Laufsteg, Hubpodest, Aufbau, Drohnen) – lib/stage/staging.ts */
   staging?: Staging;
 };
@@ -412,6 +415,7 @@ export function planChoreography(
     crowdStyle,
     singAlong: planSingAlong(phrases, climaxes, barMs, song.lyrics),
     knownDrops: trustedDrops(song.memory),
+    knownPauses: trustedPauses(song.memory),
   };
 }
 

@@ -1,0 +1,112 @@
+import { describe, expect, it } from "vitest";
+import { BREAK_MAX_S, BreakDetector } from "@/lib/audio/dynamics";
+import { layersAt } from "@/lib/dance/evaluate";
+import { frozenTime, LIVE_DETECT_MS, pauseAt } from "@/lib/dance/pauses";
+import { planChoreography } from "@/lib/dance/plan";
+import { fixtures } from "@/lib/song-context/fixtures";
+import { mergeObservation, trustedPauses } from "@/lib/song-memory/memory";
+import { crowdAt } from "@/lib/stage/crowd";
+
+/** Energie-Verlauf in 10-ms-Schritten durch den Detektor schicken; gemeldete Ereignisse mit Zeit */
+function run(parts: { s: number; energy: number }[], longEnergy = 0.7) {
+  const d = new BreakDetector();
+  const out: { t: number; ev: ReturnType<BreakDetector["push"]> }[] = [];
+  let t = 0;
+  for (const p of parts)
+    for (let i = 0; i < p.s * 100; i++) {
+      t += 0.01;
+      const ev = d.push(p.energy, longEnergy, t, 0.01);
+      if (Object.keys(ev).length) out.push({ t, ev });
+    }
+  return out;
+}
+
+describe("Breaks aus der Audioanalyse", () => {
+  it("Detektor: Einbruch mitten im lauten Teil meldet Beginn und Ende mit Länge", () => {
+    const ev = run([
+      { s: 4, energy: 0.8 },
+      { s: 1.5, energy: 0.02 },
+      { s: 2, energy: 0.8 },
+    ]);
+    expect(ev.map((e) => Object.keys(e.ev)[0])).toEqual(["start", "end"]);
+    expect(ev[0]!.t).toBeCloseTo(4.01, 1);
+    expect(ev[1]!.ev.end!.len).toBeCloseTo(1.5, 1);
+  });
+
+  it("Detektor: kein Break am Songanfang, bei einem Atemzug oder bei Stillstand", () => {
+    // leise gestartet: nichts war laut
+    expect(run([{ s: 3, energy: 0.02 }])).toEqual([]);
+    // zu kurz: verworfen
+    expect(
+      run([
+        { s: 4, energy: 0.8 },
+        { s: 0.2, energy: 0.02 },
+        { s: 1, energy: 0.8 },
+      ]).map((e) => Object.keys(e.ev)[0]),
+    ).toEqual(["start", "cancel"]);
+    // zu lang: Stillstand (Pause gedrückt, Songende) – kein Break
+    const still = run([
+      { s: 4, energy: 0.8 },
+      { s: BREAK_MAX_S + 1, energy: 0.02 },
+    ]);
+    expect(still.map((e) => Object.keys(e.ev)[0])).toEqual(["start", "cancel"]);
+  });
+
+  it("Song-Gedächtnis: nahe Breaks zusammengefasst, ab zwei Abspielungen nur bestätigte", () => {
+    const a = mergeObservation(null, { drops: [], pauses: [{ ms: 60_000, len: 1800 }] });
+    expect(trustedPauses(a)).toEqual([{ startMs: 60_000, endMs: 61_800 }]);
+    const b = mergeObservation(a, {
+      drops: [],
+      pauses: [
+        { ms: 60_400, len: 2000 },
+        { ms: 90_000, len: 900 },
+      ],
+    });
+    expect(b.pauses).toEqual([
+      { ms: 60_200, len: 1900, seen: 2 },
+      { ms: 90_000, len: 900, seen: 1 },
+    ]);
+    // einmal gemessen bei zwei Abspielungen: Fehlalarm möglich, fällt heraus
+    expect(trustedPauses(b)).toEqual([{ startMs: 60_200, endMs: 62_100 }]);
+    // ohne Breaks bleibt das Gedächtnis wie bisher
+    expect(mergeObservation(null, { drops: [1000] }).pauses).toBeUndefined();
+  });
+
+  it("Bühne: bekannter Break friert punktgenau ein, ein gehörter mit der Erkennung – nicht doppelt", () => {
+    const known = [{ startMs: 10_000, endMs: 12_000 }];
+    const beat = 500;
+    expect(pauseAt(known, null, 9_999, beat)).toBeNull();
+    expect(pauseAt(known, null, 10_000 + beat, beat)).toMatchObject({ freezeMs: 10_000, hold: 1, known: true });
+    expect(pauseAt(known, null, 12_000, beat)).toBeNull();
+    // live gehört (nicht im Gedächtnis): die Pose steht ab der Erkennung, springt also nicht zurück
+    const live = pauseAt([], 20_000, 20_000 + LIVE_DETECT_MS + beat, beat)!;
+    expect(live).toMatchObject({ fromMs: 20_000, freezeMs: 20_000 + LIVE_DETECT_MS, hold: 1, known: false });
+    expect(pauseAt([], 20_000, 20_000 + LIVE_DETECT_MS, beat)!.hold).toBe(0);
+    expect(frozenTime(25_000, live)).toBe(20_000 + LIVE_DETECT_MS);
+    // derselbe Break bekannt und gehört: nach dem Ende im Gedächtnis kein zweites Einfrieren
+    expect(pauseAt(known, 10_300, 12_100, beat)).toBeNull();
+  });
+
+  it("Tanz und Publikum: Clipzeit steht im Break, das Publikum erstarrt und jubelt bei der Rückkehr", () => {
+    const base = planChoreography(fixtures.neonlicht!, 124);
+    const p = base.phrases.find((x) => x.section === "chorus" && x.moment !== "solo")!;
+    const start = p.startMs + 4 * base.barMs;
+    const c = { ...base, knownPauses: [{ startMs: start, endMs: start + base.barMs }] };
+    const id = c.order[1]!;
+    const at = (t: number) => {
+      const pause = pauseAt(c.knownPauses, null, t, c.beatMs);
+      return { layers: layersAt(c, id, t, { pause }), crowd: crowdAt(c, t, { pause }) };
+    };
+    const a = at(start + c.beatMs);
+    const b = at(start + 3 * c.beatMs);
+    expect(b.layers[0]!.time).toBeCloseTo(a.layers[0]!.time, 6);
+    expect(b.crowd.jump).toBe(0);
+    expect(b.crowd.clap).toBe(0);
+    expect(b.crowd.hands).toBeGreaterThanOrEqual(0.8);
+    // nach dem Break: weiter im Tanz, das Publikum reißt die Arme hoch
+    const after = at(start + c.barMs + c.beatMs);
+    expect(after.layers[0]!.time).not.toBeCloseTo(a.layers[0]!.time, 3);
+    const plain = crowdAt(base, start + c.barMs + c.beatMs);
+    expect(after.crowd.hands).toBeGreaterThan(plain.hands);
+  });
+});

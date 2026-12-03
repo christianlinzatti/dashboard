@@ -13,6 +13,8 @@ export type SongEvents = {
   beat: { count: number };
   tempoLocked: { bpm: number };
   drop: { songMs: number };
+  /** Break gehört (Mikrofon): Songzeit von Beginn und Ende */
+  pause: { startMs: number; endMs: number };
 };
 
 type Handler<T> = (payload: T) => void;

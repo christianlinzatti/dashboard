@@ -40,6 +40,7 @@ export const initialLive: Live = {
   beatCount: 0,
   gridAnchorMs: null,
   lastDropMs: null,
+  pauseStartMs: null,
   energy: 0,
   bands: [],
   vocal: 0,

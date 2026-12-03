@@ -211,6 +211,11 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Crew antwortet versetzt bzw. gespiegelt; mit Mikrofon zündet die echte Snare); Innehalten im Blackout vor dem Drop
   (`breakHoldAt`, die Tanzzeit friert ein); Klatsch-Aufforderung des Leads vor dem letzten Refrain, das Publikum steigt
   zwei Schläge später ein (`clapInviteAt`); in nahen Einstellungen schaut die Fokusfigur zur Kamera (`Frame.camPos`).
+- **Breaks aus der Audioanalyse.** Der `BreakDetector` (`lib/audio/dynamics.ts`) meldet, wenn die Energie mitten im
+  lauten Teil wegbricht (`Live.pauseStartMs`), und nach der Rückkehr Beginn und Länge (Ereignis `pause` → Song-Gedächtnis,
+  `trustedPauses` → `Choreography.knownPauses`). `pauseAt` (`lib/dance/pauses.ts`) macht daraus `Frame.pause`: bekannte
+  Breaks frieren punktgenau ein, gehörte ab der Erkennung (`LIVE_DETECT_MS`, sonst spränge die Pose zurück). Tanzzeit,
+  Groove, Akzente und Publikum halten an.
 - **Bühne wie bei einem echten Konzert.** Lichtkegel mit Dunst, der durch den Kegel zieht (3D-Rauschen im
   Shader), Staub im Licht, leuchtenden Linsen und Lichtflecken auf dem Boden; Blinder auf der Traverse
   (`LightFrame.blinders`) blitzen beim Einsatz eines Höhepunkts warm ins Publikum und in die Kamera (ohne

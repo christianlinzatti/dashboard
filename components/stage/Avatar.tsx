@@ -546,7 +546,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       : band
         ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert)
           [{ clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 }]
-        : layersAt(choreo, member.avatarId, f.t, { anchorMs: f.anchorMs, dropMs: f.dropMs, clipsOf: () => clipSet });
+        : layersAt(choreo, member.avatarId, f.t, {
+            anchorMs: f.anchorMs,
+            dropMs: f.dropMs,
+            pause: f.pause,
+            clipsOf: () => clipSet,
+          });
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
     for (const l of layers) {
       const a = action(l.clip) ?? action(IDLE_CLIP);
@@ -608,7 +613,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
 
     // Groove über dem Tanz: im Takt federn, nicken, wiegen (nicht während der Verbeugung)
     // Grundgroove im persönlichen Tanzstil (lib/dance/style.ts); vor dem großen Einsatz halten alle inne
-    const hold = f.playing ? breakHoldAt(choreo, f.t) : 0;
+    // auch bei einem Break (die Musik bricht weg, lib/dance/pauses.ts): alle frieren ein
+    const hold = f.playing ? Math.max(breakHoldAt(choreo, f.t), f.pause?.hold ?? 0) : 0;
     const g =
       f.playing && bow <= 0.001 && hold < 1
         ? scaleGroove(grooveAt(choreo, f.t, { anchorMs: f.anchorMs, chibi, mirror, style: STYLES[style] }), 1 - hold)
@@ -648,7 +654,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       }
       // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
       const accent =
-        f.playing && reaction.jubeln < 0.1 && invite < 0.1 && sing <= 0
+        f.playing && reaction.jubeln < 0.1 && invite < 0.1 && sing <= 0 && !f.pause
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;
       if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);

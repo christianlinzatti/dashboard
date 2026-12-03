@@ -1,4 +1,5 @@
 import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
+import type { PauseState } from "@/lib/dance/pauses";
 import { clapInviteAt } from "@/lib/dance/reactions";
 import type { Choreography, CrowdStyle, Phrase } from "@/lib/dance/plan";
 import { singAlongAt } from "@/lib/show/singalong";
@@ -48,7 +49,7 @@ export type CrowdFrame = {
   surf: number;
 };
 
-export type CrowdInput = { dropMs?: number | null };
+export type CrowdInput = { dropMs?: number | null; pause?: PauseState | null };
 
 const QUIET: CrowdFrame = {
   hands: 0.05,
@@ -299,6 +300,9 @@ const mix = (a: CrowdFrame, b: CrowdFrame, w: number): CrowdFrame => ({
   surf: a.surf + (b.surf - a.surf) * w,
 });
 
+/** Break: niemand springt, wiegt oder klatscht mehr – gespanntes Warten */
+const FROZEN = { jump: 0, sway: 0, mosh: 0, clap: 0, wave: 0, circle: 0 } satisfies Partial<CrowdFrame>;
+
 /** Spannungsaufbau: die Hände gehen nach und nach hoch, viele klatschen, die Armbänder funkeln immer dichter */
 const BUILD: CrowdFrame = {
   hands: 0.9,
@@ -338,6 +342,10 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Der Lead fordert zum Klatschen auf: das Publikum steigt zwei Schläge später ein
   const invite = clapInviteAt(c, t - 2 * c.beatMs);
   if (invite > 0) frame = mix(frame, { ...frame, clap: 1, hands: Math.min(frame.hands, 0.3), jump: 0 }, invite);
+  // Break: alle erstarren mit gereckten Händen; kehrt die Musik zurück (bekannter Break), jubeln sie einen Takt lang
+  const back = (c.knownPauses ?? []).find((p) => t >= p.endMs && t < p.endMs + c.barMs);
+  if (back) frame = mix(frame, DROP, Math.min(1, (t - back.endMs) / (c.beatMs / 4)) * (1 - (t - back.endMs) / c.barMs));
+  if (input.pause) frame = mix(frame, { ...frame, ...FROZEN, hands: Math.max(frame.hands, 0.8) }, input.pause.hold);
   const drop = input.dropMs;
   if (drop != null && t >= drop && t < drop + 2 * c.barMs) {
     const out = Math.min((drop + 2 * c.barMs - t) / c.beatMs, 1);

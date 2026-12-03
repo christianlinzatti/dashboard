@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { beatStride, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
 import { startMic, type MicHandle } from "@/lib/audio/mic";
+import { LIVE_DETECT_MS } from "@/lib/dance/pauses";
 import { positionAt } from "@/lib/song-context/derive";
 import type { Live, MicState } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
@@ -83,6 +84,7 @@ export function useMicAnalysis(enabled: boolean) {
         tempoLocked: false,
         gridAnchorMs: null,
         lastDropMs: null,
+        pauseStartMs: null,
         drums: { kick: null, snare: null, hat: null },
       });
     });
@@ -127,13 +129,31 @@ export function useMicAnalysis(enabled: boolean) {
             hat: f.drums.hat ? at : s.live.drums.hat,
           };
         }
+        // Break: Beginn sofort an die Bühne (rückgerechnet um die Erkennungsdauer), Ende ins Song-Gedächtnis
+        if (f.pause.start !== undefined && playing) patch.pauseStartMs = songMs - LIVE_DETECT_MS;
+        if (f.pause.end || f.pause.cancel) {
+          const from = s.live.pauseStartMs;
+          patch.pauseStartMs = null;
+          if (f.pause.end && from !== null && playing)
+            songContext.events.emit("pause", { startMs: from, endMs: songMs - LATENCY_MS });
+        }
         if (f.drop && playing) {
           patch.lastDropMs = songMs;
           songContext.events.emit("drop", { songMs });
         }
 
         // Store mit ~50 Hz aktualisieren (Ereignisse sofort)
-        if (++frame % 2 === 0 || f.beat || f.drop || patch.drums || locked !== null) s.setLive(patch);
+        if (
+          ++frame % 2 === 0 ||
+          f.beat ||
+          f.drop ||
+          f.pause.start !== undefined ||
+          f.pause.end ||
+          f.pause.cancel ||
+          patch.drums ||
+          locked !== null
+        )
+          s.setLive(patch);
       });
       handle.current = h;
       const origStop = h.stop;

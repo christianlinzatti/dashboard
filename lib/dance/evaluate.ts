@@ -2,6 +2,7 @@ import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
 import type { CameraPreset, Choreography, Phrase } from "./plan";
+import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { IDLE_CLIP } from "./clips";
 import { poseDistance } from "./poses";
@@ -106,7 +107,13 @@ export function bowAngleAt(c: Choreography, t: number): number {
 /** Clips für Drop-Momente (der erste, den der Avatar hat, wird genommen) */
 const DROP_CLIPS = ["Dance_FestivalBounce", "Dance_PowerHit", "Dance_Shuffle", "Dance_Techno"];
 
-export type LiveSync = { anchorMs?: number | null; dropMs?: number | null; clipsOf?: (avatarId: string) => ReadonlySet<string> };
+export type LiveSync = {
+  anchorMs?: number | null;
+  dropMs?: number | null;
+  /** Break (lib/dance/pauses.ts): der Tanz steht auf dem Moment, in dem die Musik wegbrach */
+  pause?: PauseState | null;
+  clipsOf?: (avatarId: string) => ReadonlySet<string>;
+};
 
 /**
  * Animations-Ebenen eines Tänzers zur Songzeit t: Überblendung über einen Schlag beim Phrasenwechsel,
@@ -128,7 +135,11 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   // Finale: Zeitlupe – die Tanz-Zeit läuft erst langsamer und holt dann auf (Phrasenwahl bleibt bei der Songzeit)
   // Innehalten vor dem großen Einsatz: im Blackout-Takt friert der Tanz nach einem halben Schlag ein
   const k = climaxAt(c.climaxes ?? [], t, c.barMs);
-  const tc = k?.phase === "blackout" ? Math.min(t, t - (k.beats - 0.5) * c.beatMs) : danceTime(c.climaxes ?? [], t, c.barMs);
+  // Break: der Tanz steht auf dem Moment, in dem die Musik wegbrach
+  const tc = frozenTime(
+    k?.phase === "blackout" ? Math.min(t, t - (k.beats - 0.5) * c.beatMs) : danceTime(c.climaxes ?? [], t, c.barMs),
+    live.pause ?? null,
+  );
   let layers: Layer[] =
     !prev || prev.clip === m.clip || w >= 1
       ? [{ clip: m.clip, time: clipTime(c, m, tc, anchor), weight: 1 }]

@@ -1,4 +1,5 @@
 import type { Vec2 } from "@/lib/dance/formations";
+import type { PauseState } from "@/lib/dance/pauses";
 
 /** Pro Frame berechnete Bühnenwerte, geteilt zwischen Director und Avataren (ohne React-State). */
 export type Frame = {
@@ -8,6 +9,8 @@ export type Frame = {
   focus?: string;
   anchorMs: number | null;
   dropMs: number | null;
+  /** Break: die Musik ist weg, alle frieren ein (bekannt aus dem Gedächtnis oder gerade gehört) */
+  pause: PauseState | null;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;
@@ -30,6 +33,7 @@ export const initialFrame: Frame = {
   positions: {},
   anchorMs: null,
   dropMs: null,
+  pause: null,
   pulse: 0,
   vocal: 0,
   energy: 0,
