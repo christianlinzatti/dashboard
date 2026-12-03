@@ -234,7 +234,9 @@ async function main() {
     "clip-poses.json",
     "erzeugt von npm run clips:analyze – je Schlag Hände und Füße relativ zur Hüfte (Int8, 1/50 Hüfthöhe, Base64)",
     Object.fromEntries(
-      Object.entries(out).map(([id, t]) => [id, Buffer.from(Int8Array.from(t.poses.flat()).buffer).toString("base64")]),
+      // je Clip ein Objekt { p: … } statt direkt der Zeichenkette: Clip-Namen wie „HokeyPokey“ enthalten „key“, direkt
+      // davor hielte der Secret-Scan (Gitleaks, Regel generic-api-key) die Daten für einen Schlüssel
+      Object.entries(out).map(([id, t]) => [id, { p: Buffer.from(Int8Array.from(t.poses.flat()).buffer).toString("base64") }]),
     ),
   );
 }

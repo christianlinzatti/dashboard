@@ -8,11 +8,11 @@ import { fromBase64 } from "./clip-pack";
  */
 const VALUES = 12;
 const cache = new Map<string, Int8Array | null>();
-const POSES = data.clips as Record<string, string>;
+const POSES = data.clips as Record<string, { p: string }>;
 
 function posesOf(clip: string): Int8Array | null {
   if (!cache.has(clip)) {
-    const b64 = POSES[clip];
+    const b64 = POSES[clip]?.p;
     cache.set(clip, b64 ? new Int8Array(fromBase64(b64).buffer) : null);
   }
   return cache.get(clip)!;
