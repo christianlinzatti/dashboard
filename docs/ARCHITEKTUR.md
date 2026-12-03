@@ -196,6 +196,13 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   ihrem Sänger (Feature-Songs), im Refrain singt die Crew leiser mit. Comic-Gesichter bekommen einen Mund am Kopf
   (das gemalte Lächeln weicht), LED- und Visier-Gesichter bewegen ihre Balken. Mit Mikrofon moduliert die gemessene
   Gesangslautstärke die Öffnung; ohne Lyrics öffnet die Stimme allein.
+- **Figuren mit Persönlichkeit.** Jede Figur hat eine feste Haltung und ein Temperament (`postureOf` in
+  `lib/dance/life.ts`). Kurze Reaktionen (`lib/dance/reactions.ts`): Die Crew jubelt zum Refrain-Einsatz und bei
+  Höhepunkten, leicht versetzt, und wendet sich beim Vorrefrain dem Sänger zu. Beim Wechsel in eine gemeinsame Bewegung
+  beginnt der Lead, die Gruppe folgt ein, zwei Schläge später (`followBeats`). Beim Clipwechsel verlagert die Figur
+  das Gewicht (`weightShiftAt`). Die Füße bleiben beim Aufsetzen stehen (`components/stage/feet.ts`). Gitarre und Bass
+  führt eine Hand-IK an Hals und Saiten. Die Crew trägt Kostüme nach Genre (`lookStyle`), Künstler und Band behalten
+  über alle Songs denselben Look.
 - **Bühne wie bei einem echten Konzert.** Lichtkegel mit Dunst, der durch den Kegel zieht (3D-Rauschen im
   Shader), Staub im Licht, leuchtenden Linsen und Lichtflecken auf dem Boden; Blinder auf der Traverse
   (`LightFrame.blinders`) blitzen beim Einsatz eines Höhepunkts warm ins Publikum und in die Kamera (ohne

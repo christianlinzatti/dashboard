@@ -1,0 +1,89 @@
+import { describe, expect, it } from "vitest";
+import { layersAt, weightShiftAt } from "@/lib/dance/evaluate";
+import { lifeSeed, postureOf } from "@/lib/dance/life";
+import { planChoreography } from "@/lib/dance/plan";
+import { reactionAt } from "@/lib/dance/reactions";
+import { fixtures } from "@/lib/song-context/fixtures";
+
+const song = fixtures.neonlicht!;
+const c = planChoreography(song, 124);
+const crew = c.order.slice(1);
+const lead = c.order[0]!;
+
+describe("Persönlichkeit und Gruppe (lib/dance)", () => {
+  it("Haltung je Figur: fest, klein, verschieden", () => {
+    const a = postureOf(lifeSeed("sol-groove"));
+    const b = postureOf(lifeSeed("aurora-synth"));
+    expect(a).toEqual(postureOf(lifeSeed("sol-groove")));
+    expect(a).not.toEqual(b);
+    for (const p of [a, b]) {
+      expect(Math.abs(p.lean)).toBeLessThan(0.07);
+      expect(Math.abs(p.tilt)).toBeLessThan(0.07);
+      expect(p.temperament).toBeGreaterThanOrEqual(0);
+      expect(p.temperament).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("Jubeln beim Höhepunkt: die ganze Crew, leicht versetzt – der Lead nicht", () => {
+    const k = c.climaxes[0]!;
+    expect(k).toBeDefined();
+    const at = (id: string, beats: number) => reactionAt(c, id, k.atMs + beats * c.beatMs, lifeSeed(id)).jubeln;
+    for (const id of crew) expect(Math.max(...[1, 2, 3].map((b) => at(id, b)))).toBeGreaterThan(0.9);
+    expect(at(lead, 2)).toBe(0);
+    // nicht alle im selben Bild gleich weit
+    if (crew.length > 1) expect(new Set(crew.map((id) => at(id, 0.6).toFixed(3))).size).toBeGreaterThan(1);
+    // danach wieder ruhig
+    for (const id of crew) expect(at(id, 14)).toBe(0);
+  });
+
+  it("Zuwenden zum Sänger beim Vorrefrain-Einsatz", () => {
+    const pre = c.phrases.find((p, i) => p.section === "prechorus" && c.phrases[i - 1]?.section !== "prechorus");
+    if (!pre) return;
+    const id = crew[0]!;
+    expect(reactionAt(c, id, pre.startMs + c.beatMs * 3, lifeSeed(id)).zuwenden).toBeGreaterThan(0.9);
+  });
+
+  it("Lead beginnt die gemeinsame Bewegung, die Gruppe folgt ein, zwei Schläge später", () => {
+    let checked = 0;
+    c.phrases.forEach((p, i) => {
+      const prev = c.phrases[i - 1];
+      if (!p.sync || !prev || prev.moves[lead]!.clip === p.moves[lead]!.clip) return;
+      for (const id of crew) {
+        const m = p.moves[id]!;
+        if (!m.followBeats || prev.moves[id]!.clip === m.clip) continue;
+        expect([1, 2]).toContain(m.followBeats);
+        // kurz nach Phrasenbeginn: Lead schon im Wechsel, die Figur noch ganz im alten Clip
+        const t = p.startMs + c.beatMs * 0.5;
+        const mine = layersAt(c, id, t);
+        expect(mine).toHaveLength(1);
+        expect(mine[0]!.clip).toBe(prev.moves[id]!.clip);
+        checked++;
+      }
+    });
+    expect(checked).toBeGreaterThan(0);
+  });
+
+  it("Gewichtsverlagerung nur während eines Clipwechsels", () => {
+    const i = c.phrases.findIndex((p, k) => k > 0 && c.phrases[k - 1]!.moves[lead]!.clip !== p.moves[lead]!.clip);
+    const p = c.phrases[i]!;
+    expect(weightShiftAt(c, lead, p.startMs + c.beatMs * 0.5)).toBeGreaterThan(0.5);
+    expect(weightShiftAt(c, lead, p.startMs + c.beatMs * 6)).toBe(0);
+  });
+});
+
+describe("Kostüme nach Genre (lib/avatars/looks.ts)", () => {
+  it("Crew trägt, was zum Genre passt; ohne Stil bleibt der Look wie bisher", async () => {
+    const { lookFor, lookStyle } = await import("@/lib/avatars/looks");
+    const seeds = Array.from({ length: 400 }, (_, i) => `crew:figur${i}:song`);
+    const share = (style: ReturnType<typeof lookStyle> | undefined, pred: (l: ReturnType<typeof lookFor>) => boolean) =>
+      seeds.filter((s) => pred(lookFor(s, style))).length / seeds.length;
+    const cowboy = (l: ReturnType<typeof lookFor>) => l.hat === "cowboyhut";
+    const cap = (l: ReturnType<typeof lookFor>) => l.hat === "basecap";
+    const phones = (l: ReturnType<typeof lookFor>) => l.headphones;
+    expect(share(lookStyle(["country"]), cowboy)).toBeGreaterThan(share(undefined, cowboy) * 3);
+    expect(share(lookStyle(["hip hop"]), cap)).toBeGreaterThan(share(undefined, cap) * 2);
+    expect(share(lookStyle(["techno"]), phones)).toBeGreaterThan(share(undefined, phones) * 2);
+    // Grundstil = bisherige Verteilung (Künstler sehen aus wie immer)
+    expect(lookFor("kuenstler:abc")).toEqual(lookFor("kuenstler:abc", lookStyle(["unbekannt"])));
+  });
+});

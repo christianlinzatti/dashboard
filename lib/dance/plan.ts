@@ -69,6 +69,8 @@ export type Move = {
   offsetBeats: number;
   /** kleiner, fester Zeitversatz dieser Figur (ms) – im Gleichtakt tanzt nicht jede auf die Millisekunde gleich */
   lagMs?: number;
+  /** Gruppe folgt dem Lead: beim Wechsel in eine gemeinsame Bewegung steigt diese Figur so viele Schläge später ein */
+  followBeats?: number;
 };
 
 export type Phrase = {
@@ -372,7 +374,12 @@ export function planChoreography(
             const offsetBeats = entry + (moment === "kanon" ? kanonBeats(i) : 0);
             // im Gleichtakt: jede Figur ein wenig anders spät (fest je Figur, 0–80 ms), der Lead genau auf dem Schlag
             const lagMs = sync && i > 0 ? Math.round(lifeSeed(id) * 80) : 0;
-            return [id, { clip, offsetBeats, clipStartMs: t, ...(lagMs ? { lagMs } : {}) }];
+            // Lead beginnt die neue gemeinsame Bewegung, die Gruppe folgt einen oder zwei Schläge später (fest je Figur)
+            const followBeats = sync && i > 0 && before && before.clip !== clip ? 1 + Math.round(lifeSeed(id)) : 0;
+            return [
+              id,
+              { clip, offsetBeats, clipStartMs: t, ...(lagMs ? { lagMs } : {}), ...(followBeats ? { followBeats } : {}) },
+            ];
           }),
         ),
         positions: Object.fromEntries(order.map((id, i) => [id, s[i]!])),

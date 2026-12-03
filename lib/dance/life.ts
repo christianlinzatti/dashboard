@@ -83,3 +83,19 @@ export function gazeAt(seed: number, tMs: number, toLead: number): number {
   const w = Math.min(1, Math.max(0, (look - 0.3) / 0.4));
   return Math.max(-GAZE_MAX, Math.min(GAZE_MAX, toLead)) * w;
 }
+
+/**
+ * Persönlichkeit je Figur (fest aus dem Startwert): eigene Haltung und Temperament.
+ * - `lean`: Oberkörper leicht vor (positiv) oder zurück (rad), `tilt`: Kopf leicht schief, `shoulders`: hochgezogen
+ * - `temperament`: 0 = zurückhaltend … 1 = überschwänglich – wie oft und wie groß die Figur reagiert (Jubeln)
+ */
+export type Posture = { lean: number; tilt: number; shoulders: number; temperament: number };
+
+export function postureOf(seed: number): Posture {
+  return {
+    lean: -0.035 + noise1(seed, 21) * 0.09,
+    tilt: (noise1(seed, 22) - 0.5) * 0.12,
+    shoulders: noise1(seed, 23) * 0.035,
+    temperament: noise1(seed, 24),
+  };
+}
