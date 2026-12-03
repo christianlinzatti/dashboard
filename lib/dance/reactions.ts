@@ -45,3 +45,15 @@ export function reactionAt(c: Choreography, avatarId: string, t: number, seed: n
   if (p.section === "prechorus" && prev?.section !== "prechorus") return { jubeln: 0, zuwenden: envelope(beats, 1, 4, 6) };
   return NONE;
 }
+
+/**
+ * Publikum als Partner: im letzten Vorrefrain (sonst im ersten Refrain) fordert der Lead zum Klatschen auf – zwei
+ * Takte Klatschen über dem Kopf. Das Publikum steigt zwei Schläge später ein (lib/stage/crowd.ts). 0..1.
+ */
+export function clapInviteAt(c: Choreography, t: number): number {
+  const pre = c.phrases.filter((p, i) => p.section === "prechorus" && c.phrases[i - 1]?.section !== "prechorus").at(-1);
+  const at = pre ?? c.phrases.find((p) => p.section === "chorus");
+  if (!at) return 0;
+  const b = (t - at.startMs) / c.beatMs;
+  return envelope(b, 1, 7, 8);
+}

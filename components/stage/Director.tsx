@@ -184,9 +184,11 @@ export function Director({
       camera.updateProjectionMatrix();
     }
     camera.lookAt(...cam.target);
+    frameRef.current.camPos = [camera.position.x, camera.position.y, camera.position.z];
     // für Tests und Debug: aktuelle Kameraeinstellung und Drehbühne am Canvas
     const phrase = choreo.phrases[phraseIndexAt(choreo, t)];
     const label = `${shotAt(choreo, t)}${phrase?.turn ? "+drehbuehne" : ""}`;
+    frameRef.current.shot = shotAt(choreo, t);
     if (label !== shot.current) gl.domElement.dataset.camera = shot.current = label;
     if (phrase && gl.domElement.dataset.moment !== phrase.moment) gl.domElement.dataset.moment = phrase.moment;
     if (gl.domElement.dataset.scene !== lf.scene) gl.domElement.dataset.scene = lf.scene;

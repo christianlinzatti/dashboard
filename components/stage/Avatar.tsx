@@ -31,7 +31,9 @@ import { IDLE_CLIP } from "@/lib/dance/clips";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
 import { bowAngleAt, crowdGestureAt, layersAt, weightShiftAt, type Layer } from "@/lib/dance/evaluate";
-import { reactionAt, type Reaction } from "@/lib/dance/reactions";
+import { clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
+import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
+import { styleOf, STYLES } from "@/lib/dance/style";
 import { CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -43,6 +45,7 @@ import type { BandRole } from "@/lib/stage/band";
 import { headNodAt, keysAt, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
+import { songContext } from "@/lib/song-context/store";
 import { findArms, reach, reachPartly, sideOf } from "./pose";
 import { findLegs, settleFeet, type FeetState } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
@@ -162,6 +165,15 @@ function liveliness(o: {
       turn += gaze + (full - gaze) * o.reaction.zuwenden;
     }
   }
+  // Nahaufnahme: die Figur im Fokus bemerkt die Kamera und schaut hinein (mit Pausen, nicht starr)
+  const cam = f.camPos;
+  if (!o.band && f.playing && cam && me && f.focus === o.id && CAMERA_SHOTS.has(f.shot ?? "")) {
+    const facing = f.stageAngle + (f.headings[o.id] ?? 0);
+    const raw = Math.atan2(cam[0] - me[0], cam[2] - me[1]) - facing;
+    const toCam = Math.max(-GAZE_MAX, Math.min(GAZE_MAX, Math.atan2(Math.sin(raw), Math.cos(raw))));
+    const w = 0.5 + 0.5 * Math.sin(t / 2300 + seed * 9);
+    turn += (toCam - turn) * Math.min(1, w * 1.3);
+  }
   if (neck.length) {
     bend(root, neck, "y", turn);
     bend(root, neck.slice(-1), "z", m.tilt + posture.tilt);
@@ -239,6 +251,47 @@ function playInstrument(
 }
 
 const NO_REACTION: Reaction = { jubeln: 0, zuwenden: 0 };
+/** Einstellungen, in denen die Figur im Fokus in die Kamera schaut */
+const CAMERA_SHOTS = new Set(["nah", "halbnah", "zoom", "aufbau"]);
+
+const scaleGroove = (g: ReturnType<typeof grooveAt>, k: number) => ({
+  squash: g.squash * k,
+  nod: g.nod * k,
+  sway: g.sway * k,
+});
+
+/**
+ * Akzent ausführen: Faust hoch, Zeigen nach vorn, Arme kreuzen oder Schulter-Pop. Sänger nur mit der freien Hand
+ * (die andere hält das Mikrofon). Ziele im Avatar-Raum, nach Figurengröße.
+ */
+function applyAccent(
+  g: Group,
+  root: Object3D,
+  arms: ReturnType<typeof findArms>,
+  shoulders: Object3D[],
+  a: Accent,
+  singer: boolean,
+  height: number,
+) {
+  if (a.motif === "schulter") {
+    if (shoulders.length) bend(root, shoulders, "z", 0.14 * a.amount * a.side);
+    return;
+  }
+  g.updateMatrixWorld(true);
+  for (const arm of arms) {
+    if (singer && arm.right) continue;
+    const side = sideOf(g, arm);
+    if (a.motif === "kreuz") {
+      // beide Arme kreuzen vor der Brust
+      reachPartly(g, arm, HAND.set(-0.12 * side, height * 0.72, 0.32), a.amount);
+      continue;
+    }
+    // Faust und Zeigen: nur der Arm auf der Seite des Akzents (Sänger: seine freie Hand)
+    if (!singer && side !== a.side) continue;
+    if (a.motif === "faust") reachPartly(g, arm, HAND.set(0.22 * side, height * 1.15, 0.2), a.amount);
+    else reachPartly(g, arm, HAND.set(0.3 * side, height * 0.8, 0.62), a.amount);
+  }
+}
 
 /** Lage der Gitarre im Avatar-Raum (wie <Guitar> in Band.tsx) */
 const GUITAR = new Matrix4().compose(
@@ -473,6 +526,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   const seed = useMemo(() => lifeSeed(`${member.avatarId}${band ? ":band" : ""}`), [member.avatarId, band]);
   // Pose jedes Bildes (Priorität: nach der Regie, vor den Live-Bildschirmen – die filmen so die aktuelle Pose)
   const mirror = choreo.order.indexOf(member.avatarId) % 2 === 1;
+  const rank = Math.max(0, choreo.order.indexOf(member.avatarId));
+  const style = useMemo(() => styleOf(seed), [seed]);
   // Fußkontakt halten und Bodenausgleich (Band: ohne Ausgleich – ihr Körper wird nicht je Bild neu gesetzt)
   const planted = (g: Group, stageAngle: number, ground: boolean) => {
     const f = frameRef.current;
@@ -552,7 +607,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     if (bow > 0.001) bendForward(root, spine, bow);
 
     // Groove über dem Tanz: im Takt federn, nicken, wiegen (nicht während der Verbeugung)
-    const g = f.playing && bow <= 0.001 ? grooveAt(choreo, f.t, { anchorMs: f.anchorMs, chibi, mirror }) : null;
+    // Grundgroove im persönlichen Tanzstil (lib/dance/style.ts); vor dem großen Einsatz halten alle inne
+    const hold = f.playing ? breakHoldAt(choreo, f.t) : 0;
+    const g =
+      f.playing && bow <= 0.001 && hold < 1
+        ? scaleGroove(grooveAt(choreo, f.t, { anchorMs: f.anchorMs, chibi, mirror, style: STYLES[style] }), 1 - hold)
+        : null;
     const squash = g?.squash ?? 0;
     root.scale.set(body.scale * (1 + squash / 2), body.scale * (1 - squash), body.scale * (1 + squash / 2));
     root.position.setY(-body.minY * body.scale * (1 - squash)); // Füße bleiben am Boden
@@ -578,6 +638,20 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (sing > 0) holdOutMic(group.current, arms, sing);
       // Sänger: zum Einsatz von Vorrefrain und Refrain die freie Hand zum Publikum (nicht beim Mitsingen)
       const gesture = sings && sing <= 0 && f.playing && choreo.order[0] === member.avatarId ? crowdGestureAt(choreo, f.t) : 0;
+      // Lead fordert zum Klatschen auf: Hände über dem Kopf, im Takt zusammen und auseinander
+      const invite = f.playing && choreo.order[0] === member.avatarId && sing <= 0 ? clapInviteAt(choreo, f.t) : 0;
+      if (invite > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const top = TARGET_HEIGHT * look.height * 1.12;
+        const apart = 0.05 + 0.12 * Math.abs(Math.sin((Math.PI * f.t) / choreo.beatMs));
+        for (const arm of arms) reachPartly(group.current, arm, HAND.set(apart * sideOf(group.current, arm), top, 0.15), invite);
+      }
+      // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
+      const accent =
+        f.playing && reaction.jubeln < 0.1 && invite < 0.1 && sing <= 0
+          ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
+          : null;
+      if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);
       // Jubeln: beide Arme hoch (Crew, leicht versetzt)
       if (reaction.jubeln > 0.001) {
         group.current.updateMatrixWorld(true);

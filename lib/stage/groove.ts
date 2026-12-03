@@ -1,5 +1,7 @@
 import type { Choreography } from "@/lib/dance/plan";
 import { grid } from "./musicians";
+import { showArcAt } from "./show-arc";
+import type { StyleParams } from "@/lib/dance/style";
 
 /**
  * Groove über dem Tanz: kleine Bewegungen, die jede Figur zusätzlich zu ihrem Clip im Songtakt macht – zustandslos aus
@@ -28,18 +30,24 @@ const LEVEL = [0.25, 0.55, 0.8, 1] as const;
 export function grooveAt(
   c: Choreography,
   t: number,
-  opts: { anchorMs?: number | null; chibi?: boolean; mirror?: boolean } = {},
+  opts: { anchorMs?: number | null; chibi?: boolean; mirror?: boolean; style?: StyleParams } = {},
 ): Groove {
-  const { since, phrase, beats } = grid(c, t, opts.anchorMs ?? null);
+  const st = opts.style;
+  // Stil: lässig etwas hinter dem Schlag, energiegeladen leicht davor
+  const { since: rawSince, phrase, beats: rawBeats } = grid(c, t - (st?.lag ?? 0) * c.beatMs, opts.anchorMs ?? null);
   if (!phrase) return NO_GROOVE;
-  const level = Math.min(1, (LEVEL[phrase.energy] ?? 1) * (phrase.section === "chorus" ? 1.15 : 1));
+  // Spannungsbogen über den Song (lib/stage/show-arc.ts): anfangs klein, im Refrain größer, Bridge ruhig, Finale maximal
+  const arc = 0.6 + 0.5 * showArcAt(c, t).level;
+  const level = Math.min(1, (LEVEL[phrase.energy] ?? 1) * (phrase.section === "chorus" ? 1.15 : 1) * arc);
   const a = GROOVE_AMOUNT[opts.chibi ? "chibi" : "normal"];
+  const since = rawSince;
+  const beats = rawBeats;
   const u = Math.min(Math.max(since / c.beatMs, 0), 1);
   return {
     // scharf auf dem Schlag, federt bis zum nächsten zurück
-    squash: (1 - u) ** 2 * level * a.squash,
-    nod: Math.sin(Math.PI * u) * level * a.nod,
+    squash: (1 - u) ** 2 * level * a.squash * (st?.squash ?? 1),
+    nod: Math.sin(Math.PI * u) * level * a.nod * (st?.nod ?? 1),
     // eine volle Wiege-Bewegung dauert zwei Schläge; Nachbarn wiegen gespiegelt
-    sway: Math.sin(Math.PI * beats) * level * a.sway * (opts.mirror ? -1 : 1),
+    sway: Math.sin(Math.PI * beats) * level * a.sway * (opts.mirror ? -1 : 1) * (st?.sway ?? 1),
   };
 }

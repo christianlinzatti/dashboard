@@ -1,4 +1,5 @@
 import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
+import { clapInviteAt } from "@/lib/dance/reactions";
 import type { Choreography, CrowdStyle, Phrase } from "@/lib/dance/plan";
 import { singAlongAt } from "@/lib/show/singalong";
 import { buildAt } from "./staging";
@@ -334,6 +335,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
     const into = exit.phase === "verbeugen" ? 1 : Math.min(1, (exit.u * c.barMs) / c.beatMs);
     frame = mix(frame, APPLAUSE, into);
   }
+  // Der Lead fordert zum Klatschen auf: das Publikum steigt zwei Schläge später ein
+  const invite = clapInviteAt(c, t - 2 * c.beatMs);
+  if (invite > 0) frame = mix(frame, { ...frame, clap: 1, hands: Math.min(frame.hands, 0.3), jump: 0 }, invite);
   const drop = input.dropMs;
   if (drop != null && t >= drop && t < drop + 2 * c.barMs) {
     const out = Math.min((drop + 2 * c.barMs - t) / c.beatMs, 1);

@@ -2,7 +2,7 @@ import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
 import type { CameraPreset, Choreography, Phrase } from "./plan";
-import { danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
+import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { IDLE_CLIP } from "./clips";
 import { poseDistance } from "./poses";
 import {
@@ -126,7 +126,9 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   const raw = Math.min(Math.max((t - start) / (c.beatMs * blend), 0), 1);
   const w = blend > 1 ? easeInOut(raw) : raw;
   // Finale: Zeitlupe – die Tanz-Zeit läuft erst langsamer und holt dann auf (Phrasenwahl bleibt bei der Songzeit)
-  const tc = danceTime(c.climaxes ?? [], t, c.barMs);
+  // Innehalten vor dem großen Einsatz: im Blackout-Takt friert der Tanz nach einem halben Schlag ein
+  const k = climaxAt(c.climaxes ?? [], t, c.barMs);
+  const tc = k?.phase === "blackout" ? Math.min(t, t - (k.beats - 0.5) * c.beatMs) : danceTime(c.climaxes ?? [], t, c.barMs);
   let layers: Layer[] =
     !prev || prev.clip === m.clip || w >= 1
       ? [{ clip: m.clip, time: clipTime(c, m, tc, anchor), weight: 1 }]
