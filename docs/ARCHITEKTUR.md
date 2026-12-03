@@ -203,6 +203,14 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   das Gewicht (`weightShiftAt`). Die Füße bleiben beim Aufsetzen stehen (`components/stage/feet.ts`). Gitarre und Bass
   führt eine Hand-IK an Hals und Saiten. Die Crew trägt Kostüme nach Genre (`lookStyle`), Künstler und Band behalten
   über alle Songs denselben Look.
+- **Bewegungsebenen über dem Clip.** Der Clip ist nur die Grundlage; darüber legt `Avatar.tsx` unabhängige Ebenen,
+  alle rein aus Songzeit, Phrase und Platz berechnet (reproduzierbar, in `tests/unit/movement-layers.test.ts` geprüft):
+  Groove mit persönlichem Tanzstil (`lib/dance/style.ts`: lässig hinkt nach und wiegt mehr, präzise sitzt auf dem
+  Schlag, verspielt nimmt Offbeats mit, energiegeladen federt tiefer) und Spannungsbogen über den Song (`showArcAt`);
+  Arm-Akzente aus einer kleinen Grammatik (`lib/dance/accents.ts`: Motiv × Muster × Seite je Phrase, Lead zuerst,
+  Crew antwortet versetzt bzw. gespiegelt; mit Mikrofon zündet die echte Snare); Innehalten im Blackout vor dem Drop
+  (`breakHoldAt`, die Tanzzeit friert ein); Klatsch-Aufforderung des Leads vor dem letzten Refrain, das Publikum steigt
+  zwei Schläge später ein (`clapInviteAt`); in nahen Einstellungen schaut die Fokusfigur zur Kamera (`Frame.camPos`).
 - **Bühne wie bei einem echten Konzert.** Lichtkegel mit Dunst, der durch den Kegel zieht (3D-Rauschen im
   Shader), Staub im Licht, leuchtenden Linsen und Lichtflecken auf dem Boden; Blinder auf der Traverse
   (`LightFrame.blinders`) blitzen beim Einsatz eines Höhepunkts warm ins Publikum und in die Kamera (ohne
