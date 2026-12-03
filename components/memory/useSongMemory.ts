@@ -35,6 +35,7 @@ export function useSongMemory(enabled: boolean) {
     let current: {
       trackKey: string;
       drops: number[];
+      pauses: { ms: number; len: number }[];
       bpm?: number;
       since: number;
       mic: boolean;
@@ -54,7 +55,7 @@ export function useSongMemory(enabled: boolean) {
       if (
         !c ||
         !c.mic ||
-        (!c.drops.length && !c.bpm && shift === undefined && !c.count.length) ||
+        (!c.drops.length && !c.pauses.length && !c.bpm && shift === undefined && !c.count.length) ||
         Date.now() - c.since < MIN_LISTEN_MS
       )
         return;
@@ -62,6 +63,7 @@ export function useSongMemory(enabled: boolean) {
       const body = JSON.stringify({
         trackKey: c.trackKey,
         drops: c.drops.map(Math.round),
+        ...(c.pauses.length ? { pauses: c.pauses } : {}),
         ...(c.bpm ? { bpm: c.bpm } : {}),
         ...(shift !== undefined ? { lyricsShiftMs: shift } : {}),
         ...(energy ? { energy } : {}),
@@ -100,6 +102,7 @@ export function useSongMemory(enabled: boolean) {
         current = {
           trackKey: key,
           drops: [],
+          pauses: [],
           since: Date.now(),
           mic: songContext.getState().live.micActive,
           durationMs: songContext.getState().song?.track.durationMs ?? 0,
@@ -113,6 +116,12 @@ export function useSongMemory(enabled: boolean) {
     const offDrop = songContext.events.on("drop", ({ songMs }) => {
       if (current) {
         current.drops.push(songMs);
+        current.mic = true;
+      }
+    });
+    const offPause = songContext.events.on("pause", ({ startMs, endMs }) => {
+      if (current && current.pauses.length < 64 && startMs >= 0) {
+        current.pauses.push({ ms: Math.round(startMs), len: Math.round(endMs - startMs) });
         current.mic = true;
       }
     });
@@ -140,6 +149,7 @@ export function useSongMemory(enabled: boolean) {
     return () => {
       unsubTrack();
       offDrop();
+      offPause();
       offTempo();
       offEnergy();
       window.removeEventListener("pagehide", onHide);

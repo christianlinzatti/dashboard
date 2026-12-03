@@ -1,5 +1,6 @@
 "use client";
 
+import { pauseAt } from "@/lib/dance/pauses";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -119,6 +120,7 @@ export function Director({
       anchorMs: mic ? live.gridAnchorMs : null,
       // Drop: bekannt aus dem Song-Gedächtnis (punktgenau) oder live gemessen – der jüngere zählt
       dropMs: latestDrop(lastDropBefore(choreo.knownDrops ?? [], t), mic ? live.lastDropMs : null),
+      pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       pulse,
       vocal: mic ? live.vocal : 0,
       energy: mic ? live.energy : 0.5,

@@ -1,5 +1,5 @@
 import { BeatTracker, type BeatState } from "./beat-tracker";
-import { DropDetector, EnergyMeter } from "./dynamics";
+import { BreakDetector, DropDetector, EnergyMeter } from "./dynamics";
 import { bandPowers, clamp01, smooth, spectralFlux, toDb } from "./features";
 import { DrumDetector, type DrumOnsets } from "./drums";
 
@@ -13,6 +13,8 @@ export type MicFrame = {
   vocal: number;
   beat: boolean;
   drop: boolean;
+  /** Break: Einbruch beginnt (`start`), endet mit Länge in s (`end`) oder war keiner (`cancel`) – Audio-Zeit */
+  pause: ReturnType<BreakDetector["push"]>;
   beatState: BeatState;
   /** Schlagzeug-Einsätze in diesem Frame (Bassdrum, Snare, Hi-Hat) */
   drums: DrumOnsets;
@@ -44,6 +46,7 @@ export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandl
   const tracker = new BeatTracker(1000 / FRAME_MS);
   const meter = new EnergyMeter();
   const drops = new DropDetector();
+  const breaks = new BreakDetector();
   const kit = new DrumDetector();
   const bandMax = new Array(6).fill(1e-10) as number[];
   let fluxMean = 1;
@@ -76,8 +79,9 @@ export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandl
     const midRatio = (powers[2]! * 0.5 + powers[3]!) / Math.max(total, 1e-14);
     vocal = smooth(vocal, clamp01((midRatio - 0.05) * 6) * clamp01(energy * 1.5), dt, 0.08);
     const drop = drops.push(energy, longEnergy, bassRatio, t, dt);
+    const pause = breaks.push(energy, longEnergy, t, dt);
 
-    onFrame({ t, dt, bands, energy, longEnergy, vocal, beat, drop, beatState: tracker.state(t), drums });
+    onFrame({ t, dt, bands, energy, longEnergy, vocal, beat, drop, pause, beatState: tracker.state(t), drums });
   }, FRAME_MS);
 
   return {

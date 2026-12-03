@@ -9,6 +9,17 @@ import { MAX_ENERGY_BINS, mergeEnergy } from "./energy-sections";
 export const memorySchema = z.object({
   /** Drops: Songzeit (ms) und wie oft gemessen */
   drops: z.array(z.object({ ms: z.number().nonnegative(), seen: z.number().int().positive() })).max(64),
+  /** Breaks (Energie bricht mitten im Song weg): Beginn und Länge (ms), wie oft gemessen */
+  pauses: z
+    .array(
+      z.object({
+        ms: z.number().nonnegative(),
+        len: z.number().positive().max(10_000),
+        seen: z.number().int().positive(),
+      }),
+    )
+    .max(64)
+    .optional(),
   /** zuletzt sicher erkanntes Tempo */
   bpm: z.number().min(40).max(250).optional(),
   /** wie oft der Song mit Mikrofon gehört wurde */
@@ -32,6 +43,18 @@ export const observationSchema = z.object({
         .max(4 * 3600_000),
     )
     .max(64),
+  pauses: z
+    .array(
+      z.object({
+        ms: z
+          .number()
+          .nonnegative()
+          .max(4 * 3600_000),
+        len: z.number().positive().max(10_000),
+      }),
+    )
+    .max(64)
+    .optional(),
   bpm: z.number().min(40).max(250).optional(),
   lyricsShiftMs: z.number().min(-15_000).max(15_000).optional(),
   energy: z.array(z.number().min(0).max(100)).max(MAX_ENERGY_BINS).optional(),
@@ -45,7 +68,7 @@ const MAX_DROPS = 64;
 /** Neue Messung einrechnen: nahe Drops zusammenfassen (gewichteter Mittelwert), neue anhängen */
 export function mergeObservation(
   mem: SongMemory | null,
-  obs: Pick<Observation, "drops" | "bpm" | "lyricsShiftMs" | "energy">,
+  obs: Pick<Observation, "drops" | "bpm" | "lyricsShiftMs" | "energy" | "pauses">,
 ): SongMemory {
   const drops = (mem?.drops ?? []).map((d) => ({ ...d }));
   for (const ms of obs.drops) {
@@ -56,8 +79,10 @@ export function mergeObservation(
     } else drops.push({ ms, seen: 1 });
   }
   drops.sort((a, b) => a.ms - b.ms);
+  const pauses = mergePauses(mem?.pauses ?? [], obs.pauses ?? []);
   return {
     drops: drops.slice(0, MAX_DROPS).map((d) => ({ ms: Math.round(d.ms), seen: d.seen })),
+    ...(pauses.length ? { pauses } : {}),
     ...((obs.bpm ?? mem?.bpm) ? { bpm: obs.bpm ?? mem?.bpm } : {}),
     plays: (mem?.plays ?? 0) + 1,
     // jüngste Messung gilt (auch 0: der Song ist doch nicht verschoben)
@@ -88,4 +113,35 @@ export function lastDropBefore(drops: readonly number[], t: number): number | nu
   let out: number | null = null;
   for (const d of drops) if (d <= t && (out === null || d > out)) out = d;
   return out;
+}
+
+/** Zwei gemessene Breaks, deren Beginn so nah beieinander liegt, sind derselbe (Erkennung schwankt um Bruchteile) */
+export const PAUSE_TOLERANCE_MS = 600;
+
+type Pause = NonNullable<SongMemory["pauses"]>[number];
+
+function mergePauses(known: readonly Pause[], seen: readonly { ms: number; len: number }[]): Pause[] {
+  const out = known.map((p) => ({ ...p }));
+  for (const o of seen) {
+    const near = out.find((p) => Math.abs(p.ms - o.ms) <= PAUSE_TOLERANCE_MS);
+    if (near) {
+      near.ms = (near.ms * near.seen + o.ms) / (near.seen + 1);
+      near.len = (near.len * near.seen + o.len) / (near.seen + 1);
+      near.seen++;
+    } else out.push({ ...o, seen: 1 });
+  }
+  return out
+    .sort((a, b) => a.ms - b.ms)
+    .slice(0, MAX_DROPS)
+    .map((p) => ({ ms: Math.round(p.ms), len: Math.round(p.len), seen: p.seen }));
+}
+
+/**
+ * Breaks, die die Bühne vorab kennt (wie bei den Drops: ab zwei Abspielungen nur bestätigte) – als Songzeit von
+ * Beginn und Ende.
+ */
+export function trustedPauses(mem: SongMemory | null | undefined): { startMs: number; endMs: number }[] {
+  if (!mem?.pauses?.length) return [];
+  const min = mem.plays >= 2 ? 2 : 1;
+  return mem.pauses.filter((p) => p.seen >= min).map((p) => ({ startMs: p.ms, endMs: p.ms + p.len }));
 }

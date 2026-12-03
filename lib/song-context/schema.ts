@@ -278,6 +278,8 @@ export type Live = {
   gridAnchorMs: number | null;
   /** Songzeit (ms) des letzten erkannten Drops */
   lastDropMs: number | null;
+  /** Songzeit (ms), seit der gerade ein Break läuft (Energie bricht weg) – null außerhalb */
+  pauseStartMs: number | null;
   energy: number;
   /** Sub-Bass, Bass, Low-Mid, Mid, High, Air – jeweils 0..1 relativ */
   bands: number[];
