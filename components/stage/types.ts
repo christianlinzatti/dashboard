@@ -1,4 +1,5 @@
 import type { Vec2 } from "@/lib/dance/formations";
+import type { DuetState } from "@/lib/dance/duet";
 import type { PauseState } from "@/lib/dance/pauses";
 
 /** Pro Frame berechnete Bühnenwerte, geteilt zwischen Director und Avataren (ohne React-State). */
@@ -11,6 +12,8 @@ export type Frame = {
   dropMs: number | null;
   /** Break: die Musik ist weg, alle frieren ein (bekannt aus dem Gedächtnis oder gerade gehört) */
   pause: PauseState | null;
+  /** Duett-Dialog (Avatar-IDs): wer mit wem im Dialog steht, wer gerade an wen übergibt */
+  duet?: DuetState;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;

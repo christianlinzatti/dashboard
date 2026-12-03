@@ -216,6 +216,10 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   `trustedPauses` → `Choreography.knownPauses`). `pauseAt` (`lib/dance/pauses.ts`) macht daraus `Frame.pause`: bekannte
   Breaks frieren punktgenau ein, gehörte ab der Erkennung (`LIVE_DETECT_MS`, sonst spränge die Pose zurück). Tanzzeit,
   Groove, Akzente und Publikum halten an.
+- **Duett-Dialog.** `duetPlan` (`lib/dance/duet.ts`) liest aus den Lyrics, wo sich bei Feature-Songs zwei Sänger Zeile um
+  Zeile abwechseln. Der Director setzt daraus `Frame.duet` (Avatar-IDs): im Dialog stehen beide links und rechts vom
+  Lead-Platz (`duetPositions`), drehen sich zueinander (`duetTurn` auf `headings`) und schauen sich an; beim Sängerwechsel
+  greift die freie Hand des Bisherigen zum Nächsten (`handOver` in `Avatar.tsx`).
 - **Bühne wie bei einem echten Konzert.** Lichtkegel mit Dunst, der durch den Kegel zieht (3D-Rauschen im
   Shader), Staub im Licht, leuchtenden Linsen und Lichtflecken auf dem Boden; Blinder auf der Traverse
   (`LightFrame.blinders`) blitzen beim Einsatz eines Höhepunkts warm ins Publikum und in die Kamera (ohne

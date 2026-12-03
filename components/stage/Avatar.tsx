@@ -151,7 +151,10 @@ function liveliness(o: {
   if (life.shoulders.length) bend(root, life.shoulders, "z", (m.shoulder + posture.shoulders) * (o.mirror ? -1 : 1));
   let turn = m.turn;
   // Blick zum Sänger (oder Lead): nur Tänzer, nicht der Sänger selbst und nicht die Band
-  const target = f.focus && f.focus !== o.id ? f.focus : o.lead;
+  // im Duett-Dialog singen sich die beiden an: der Sänger schaut zum Partner
+  const d = f.duet;
+  const partner = d && d.dialog > 0.3 ? (o.id === d.a ? d.b : o.id === d.b ? d.a : undefined) : undefined;
+  const target = partner ?? (f.focus && f.focus !== o.id ? f.focus : o.lead);
   const me = f.positions[o.id];
   const them = target && target !== o.id ? f.positions[target] : undefined;
   if (!o.band && me && them && f.playing) {
@@ -290,6 +293,20 @@ function applyAccent(
     if (!singer && side !== a.side) continue;
     if (a.motif === "faust") reachPartly(g, arm, HAND.set(0.22 * side, height * 1.15, 0.2), a.amount);
     else reachPartly(g, arm, HAND.set(0.3 * side, height * 0.8, 0.62), a.amount);
+  }
+}
+
+/**
+ * Übergabe im Duett: die freie (linke) Hand öffnet sich auf Brusthöhe zum Partner – Richtung aus seinem Platz auf der
+ * Bühne, im Raum der Figur.
+ */
+function handOver(g: Group, arms: ReturnType<typeof findArms>, partner: Vec2, amount: number, height: number) {
+  g.updateMatrixWorld(true);
+  const to = g.worldToLocal(HAND.set(partner[0], height * 0.78, partner[1]));
+  const len = Math.hypot(to.x, to.z) || 1;
+  for (const arm of arms) {
+    if (arm.right) continue;
+    reachPartly(g, arm, HAND.set((to.x / len) * 0.55, height * 0.78, Math.max(0.15, (to.z / len) * 0.55)), amount);
   }
 }
 
@@ -652,9 +669,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const apart = 0.05 + 0.12 * Math.abs(Math.sin((Math.PI * f.t) / choreo.beatMs));
         for (const arm of arms) reachPartly(group.current, arm, HAND.set(apart * sideOf(group.current, arm), top, 0.15), invite);
       }
+      // Duett: wer gerade fertig ist, reicht mit der freien Hand an den Nächsten weiter
+      const hand = f.playing && f.duet && f.duet.from === member.avatarId ? f.duet.handover : 0;
+      const next = hand > 0.001 && f.duet?.to ? f.positions[f.duet.to] : undefined;
+      if (next) handOver(group.current, arms, next, hand, TARGET_HEIGHT * look.height);
       // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
       const accent =
-        f.playing && reaction.jubeln < 0.1 && invite < 0.1 && sing <= 0 && !f.pause
+        f.playing && reaction.jubeln < 0.1 && invite < 0.1 && sing <= 0 && !f.pause && hand < 0.1
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;
       if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);
