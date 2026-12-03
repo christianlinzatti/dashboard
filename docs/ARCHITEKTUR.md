@@ -221,6 +221,10 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Zeile abwechseln. Der Director setzt daraus `Frame.duet` (Avatar-IDs): im Dialog stehen beide links und rechts vom
   Lead-Platz (`duetPositions`), drehen sich zueinander (`duetTurn` auf `headings`) und schauen sich an; beim Sängerwechsel
   greift die freie Hand des Bisherigen zum Nächsten (`handOver` in `Avatar.tsx`).
+- **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
+  Raster (Ride, Snare, Crash, Fill); `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
+  (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –
+  die Spitze sitzt beim Schlag auf dem Fell, auch wenn der Arm das Ziel knapp verfehlt.
 - **Bühne wie bei einem echten Konzert.** Lichtkegel mit Dunst, der durch den Kegel zieht (3D-Rauschen im
   Shader), Staub im Licht, leuchtenden Linsen und Lichtflecken auf dem Boden; Blinder auf der Traverse
   (`LightFrame.blinders`) blitzen beim Einsatz eines Höhepunkts warm ins Publikum und in die Kamera (ohne

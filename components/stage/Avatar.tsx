@@ -42,7 +42,7 @@ import { TARGET_HEIGHT, type Frame } from "./types";
 import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
-import { headNodAt, keysAt, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
+import { drumSticks, headNodAt, keysAt, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -310,6 +310,59 @@ function handOver(g: Group, arms: ReturnType<typeof findArms>, partner: Vec2, am
   }
 }
 
+const UP = new Vector3(0, 1, 0);
+const TIP = new Vector3();
+const HOLD = new Vector3();
+const SHOULDER = new Vector3();
+/** Stocklänge von der Hand bis zur Spitze (m) */
+const STICK = 0.36;
+
+/**
+ * Schlagzeug: beide Hände führen die Stöcke nach dem Schlagplan (`drumSticks` in lib/stage/musicians.ts). Die Spitze
+ * liegt im Moment des Schlags auf dem Fell, dazwischen holt die Hand aus. Die linke Hand der Figur liegt bei +x (sie
+ * schaut nach +z): sie spielt Ride und Standtom, die rechte Snare und Crash. Der Stock wird von der tatsächlichen Hand
+ * zur Spitze gelegt – so trifft er auch, wenn der Arm das Ziel nicht ganz erreicht. `dz`: Versatz der Figur zum Kit
+ * (Solo: nach vorn getreten).
+ */
+function playDrums(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  sticks: (Mesh | null)[],
+  choreo: Choreography,
+  t: number,
+  anchorMs: number | null,
+  dz: number,
+) {
+  g.updateMatrixWorld(true);
+  const plan = drumSticks(choreo, t, anchorMs);
+  arms.forEach((arm, i) => {
+    const side = sideOf(g, arm);
+    const st = plan[side < 0 ? "links" : "rechts"];
+    TIP.set(st.at[0], st.at[1] + 0.22 * st.lift, st.at[2] - 0.06 * st.lift - dz);
+    // Hand auf dem Weg von der Schulter zur Spitze, in natürlicher Armlänge (gebeugt, nicht gestreckt, nie an der
+    // Schulter) – so bleibt jedes Ziel, auch das hohe Ride, in Reichweite; den Rest überbrückt der Stock
+    arm.upper.getWorldPosition(SHOULDER);
+    g.worldToLocal(SHOULDER);
+    const d = SHOULDER.distanceTo(TIP);
+    const along = Math.max(0.3, Math.min(0.45, d - STICK));
+    HOLD.copy(TIP).sub(SHOULDER).normalize().multiplyScalar(along).add(SHOULDER);
+    HOLD.y += -0.04 + 0.1 * st.lift;
+    // der Stock zeigt zum Fell hinunter, nie nach oben
+    HOLD.y = Math.max(HOLD.y, TIP.y + 0.04);
+    reach(g, arm, HOLD);
+    const stick = sticks[i];
+    if (!stick) return;
+    arm.hand.getWorldPosition(HOLD);
+    g.worldToLocal(HOLD);
+    // Stock von der Hand zur Spitze; die Spitze sitzt immer auf dem Ziel (auch wenn der Arm es knapp verfehlt)
+    const len = Math.max(0.2, Math.min(0.55, HOLD.distanceTo(TIP)));
+    const dir = HOLD.sub(TIP).normalize();
+    stick.position.copy(TIP).addScaledVector(dir, len / 2);
+    stick.quaternion.setFromUnitVectors(UP, dir);
+    stick.scale.set(1, len, 1);
+  });
+}
+
 /** Lage der Gitarre im Avatar-Raum (wie <Guitar> in Band.tsx) */
 const GUITAR = new Matrix4().compose(
   new Vector3(0.02, 0.98, 0.2),
@@ -374,6 +427,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   const shared = useAvatarGltf(tanz ?? url);
   const animations = useMemo(() => (tanz ? mergeClips(shared.animations, own) : own), [tanz, shared, own]);
   const group = useRef<Group>(null);
+  const sticks = useRef<(Mesh | null)[]>([]);
   const ledsTouched = useRef(false);
   const feetState = useRef<FeetState | null>(null);
 
@@ -621,6 +675,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
         holdGuitar(g, arms, band.role === "bass", choreo, f.t, f.anchorMs);
+      // Schlagzeug: Stöcke treffen Felle und Becken im Takt
+      if (g && f.playing && band.role === "schlagzeug")
+        playDrums(g, arms, sticks.current, choreo, f.t, f.anchorMs, SOLO_STEP * step);
       if (g) planted(g, 0, false);
       return;
     }
@@ -707,6 +764,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     <group ref={group}>
       <primitive object={root} />
       {(band?.role === "gitarre" || band?.role === "bass") && <Guitar bass={band.role === "bass"} />}
+      {band?.role === "schlagzeug" &&
+        [0, 1].map((i) => (
+          <mesh key={i} ref={(m) => void (sticks.current[i] = m)}>
+            <cylinderGeometry args={[0.008, 0.011, 1, 6]} />
+            <meshStandardMaterial color="#d9b27a" roughness={0.6} />
+          </mesh>
+        ))}
       {artist && (
         <Html position={[0, TARGET_HEIGHT + 0.05, 0]} center zIndexRange={[10, 0]} pointerEvents="none">
           <span
