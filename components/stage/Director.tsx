@@ -1,7 +1,7 @@
 "use client";
 
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
-import { highFiveAt, highFivePositions } from "@/lib/dance/gestures";
+import { highFiveAt, highFiveCast, highFivePositions } from "@/lib/dance/gestures";
 import { pauseAt } from "@/lib/dance/pauses";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
@@ -129,12 +129,7 @@ export function Director({
     const five = highFiveAt(
       choreo,
       t,
-      (ms) => {
-        // Duett-Sänger zum Treffer-Zeitpunkt bleiben bei ihrem Duett
-        const d = duetAt(duet, ms, choreo.beatMs);
-        const busy = d.dialog > 0 || (d.unison ?? 0) > 0 ? [avatarOf(d.a), avatarOf(d.b)] : [];
-        return choreo.order.filter((id) => !busy.includes(id));
-      },
+      (ms) => highFiveCast(choreo.order, duetAt(duet, ms, choreo.beatMs), avatarOf),
       (ms) => positionsAt(choreo, ms, { timeline, avatarOf }),
     );
     const positions = Object.fromEntries(

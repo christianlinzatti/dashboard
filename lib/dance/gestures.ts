@@ -1,4 +1,5 @@
 import { easeInOut, type Vec2 } from "./formations";
+import type { DuetState } from "./duet";
 import type { Choreography } from "./plan";
 
 /**
@@ -109,4 +110,18 @@ export function highFivePositions(pos: Record<string, Vec2>, s: HighFiveState): 
     if (p) out[id] = [p[0] + (to[0] - p[0]) * s.walk, p[1] + (to[1] - p[1]) * s.walk];
   }
   return out;
+}
+
+/**
+ * Wer abklatscht: alle Tänzer außer den beiden Duett-Sängern, solange sie im Dialog oder Unisono stehen (sie bleiben
+ * bei ihrem Duett). `avatarOf` ordnet die Sänger (Artist-IDs) ihren Figuren zu.
+ */
+export function highFiveCast(
+  order: string[],
+  duet: DuetState,
+  avatarOf: (artistId: string | undefined) => string | undefined,
+): string[] {
+  if (duet.dialog <= 0 && (duet.unison ?? 0) <= 0) return order;
+  const busy = [avatarOf(duet.a), avatarOf(duet.b)];
+  return order.filter((id) => !busy.includes(id));
 }

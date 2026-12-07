@@ -3,6 +3,7 @@ import {
   HIGH_FIVE_MAX_WALK,
   HIGH_FIVE_SPACING,
   highFiveAt,
+  highFiveCast,
   highFiveLine,
   highFiveMoments,
   highFivePositions,
@@ -84,5 +85,16 @@ describe("Gesten zwischen Figuren: Abklatschen am Refrainende", () => {
       },
     );
     expect(seen).toEqual([60_000]);
+  });
+
+  it("Duett-Sänger im Dialog oder Unisono bleiben beim Duett, sonst klatschen alle", () => {
+    const order = ["mira", "kai", "crew"];
+    const avatarOf = (a: string | undefined) => (a ? a.replace("artist-", "") : undefined);
+    expect(highFiveCast(order, { dialog: 0, handover: 0 }, avatarOf)).toBe(order);
+    const dialog = { dialog: 0.6, handover: 0, a: "artist-mira", b: "artist-kai" };
+    expect(highFiveCast(order, dialog, avatarOf)).toEqual(["crew"]);
+    expect(highFiveCast(order, { dialog: 0, unison: 1, handover: 0, a: "artist-mira", b: "artist-kai" }, avatarOf)).toEqual([
+      "crew",
+    ]);
   });
 });
