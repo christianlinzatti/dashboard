@@ -233,7 +233,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   (`Avatar.tsx`) streckt den Arm auf der Seite des Nachbarn bis zur Mitte – dasselbe zum Zeigen auf den Sänger.
   Das Finale (`finaleAt`) holt am letzten Refrainende das Paar aus `finalePair` in die Mitte (`finalePositions`) und
   dreht es in die Pose (`finaleHeading`); das Paar fehlt dann in der Abklatsch-Reihe. `finalePose` (`Avatar.tsx`) setzt
-  die Arme nach `Frame.finale`: Faust hoch auf der Außenseite oder beide Hände um den Partner.
+  die Arme nach `Frame.finale`: Faust hoch auf der Außenseite oder beide Hände um den Partner. Zum Abgang bildet
+  `curtainCallAt` eine Reihe aller Tänzer (Plätze zum Beginn des Abgangs); `Frame.curtain` nennt je Figur die Nachbarn,
+  deren Hände sie zur Verbeugung auf Hüfthöhe fasst (`reachToward`).
 - **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
   Raster (Ride, Snare, Crash, Fill); `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –

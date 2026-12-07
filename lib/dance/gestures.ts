@@ -13,6 +13,8 @@ import type { Choreography } from "./plan";
  * - **Finale**: am Ende des letzten Refrains kommen die beiden Hauptfiguren (Duett-Paar, sonst Lead und erster Tänzer)
  *   in der Mitte zusammen – bei Energie Rücken an Rücken, die äußere Faust hoch, bei ruhigen Songs eine Umarmung. Die
  *   übrige Crew klatscht im selben Moment ab.
+ * - **Verbeugung als Reihe**: zum Abgang stellt sich die ganze Crew in eine Reihe, winkt, fasst sich an den Händen und
+ *   verbeugt sich gemeinsam.
  * - **Zeigen** auf den Sänger beim Einsatz des Vorrefrains (siehe `zuwenden` in reactions.ts) – im Avatar gesetzt.
  */
 export type HighFive = { partners: string[]; amount: number };
@@ -231,4 +233,46 @@ export function finalePair(
   const b = avatarOf(duetPair?.[1]);
   if (a && b && a !== b && order.includes(a) && order.includes(b)) return [a, b];
   return order.length >= 2 ? [order[0]!, order[1]!] : null;
+}
+
+/** Abstand in der Reihe beim Abgang (m): Hände gefasst auf Hüfthöhe */
+export const CURTAIN_SPACING = 0.8;
+/** Weiter als das (m) läuft keiner in die Reihe */
+export const CURTAIN_MAX_WALK = 3.5;
+
+/**
+ * Verbeugung als Reihe zur Songzeit t: einen Takt vor dem Abgang laufen alle (`ids`, ohne Band) in eine Reihe nach x
+ * um ihre Mitte, winken dort, fassen im letzten Schlag vor der Verbeugung die Hände der Nachbarn und verbeugen sich
+ * gemeinsam. `hands[id].amount` = wie fest die Hände gefasst sind. Plätze werden zum Beginn des Abgangs bestimmt.
+ */
+export function curtainCallAt(
+  c: Choreography,
+  t: number,
+  ids: string[],
+  positionsAt: (ms: number) => Record<string, Vec2>,
+): HighFiveState {
+  const end = c.durationMs;
+  if (!end) return EMPTY;
+  const exit = end - EXIT_BARS * c.barMs;
+  const bow = end - c.barMs;
+  if (t < exit - c.barMs || t >= end) return EMPTY;
+  const pos = positionsAt(exit);
+  const order = ids.filter((id) => pos[id]).sort((a, b) => pos[a]![0] - pos[b]![0]);
+  if (order.length < 2) return EMPTY;
+  const cx = order.reduce((s, id) => s + pos[id]![0], 0) / order.length;
+  const cz = order.reduce((s, id) => s + pos[id]![1], 0) / order.length;
+  const targets: Record<string, Vec2> = {};
+  for (const [i, id] of order.entries()) {
+    const to: Vec2 = [cx + (i - (order.length - 1) / 2) * CURTAIN_SPACING, cz];
+    if (Math.hypot(to[0] - pos[id]![0], to[1] - pos[id]![1]) > CURTAIN_MAX_WALK) return EMPTY;
+    targets[id] = to;
+  }
+  const walk = ramp(t, [exit - c.barMs, exit]);
+  const amount = ramp(t, [bow - c.beatMs, bow]);
+  const hands: Record<string, HighFive> = {};
+  if (amount > 0)
+    order.forEach((id, i) => {
+      hands[id] = { partners: [order[i - 1], order[i + 1]].filter((x): x is string => !!x), amount };
+    });
+  return { hands, targets, walk };
 }
