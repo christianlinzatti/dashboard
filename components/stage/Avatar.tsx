@@ -43,7 +43,7 @@ import { TARGET_HEIGHT, type Frame } from "./types";
 import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
-import { drumSticks, headNodAt, keysAt, kickPedal, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
+import { drumSticks, type HeardDrums, headNodAt, keysAt, kickPedal, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -337,7 +337,7 @@ const STICK = 0.36;
  * liegt im Moment des Schlags auf dem Fell, dazwischen holt die Hand aus. Die linke Hand der Figur liegt bei +x (sie
  * schaut nach +z): sie spielt Ride und Standtom, die rechte Snare und Crash. Der Stock wird von der tatsächlichen Hand
  * zur Spitze gelegt – so trifft er auch, wenn der Arm das Ziel nicht ganz erreicht. `dz`: Versatz der Figur zum Kit
- * (Solo: nach vorn getreten).
+ * (Solo: nach vorn getreten). Mit Mikrofon (`heard`) schlagen die Stöcke die gehörten Schläge.
  */
 function playDrums(
   g: Group,
@@ -347,9 +347,10 @@ function playDrums(
   t: number,
   anchorMs: number | null,
   dz: number,
+  heard: HeardDrums | null,
 ) {
   g.updateMatrixWorld(true);
-  const plan = drumSticks(choreo, t, anchorMs);
+  const plan = drumSticks(choreo, t, anchorMs, heard);
   arms.forEach((arm, i) => {
     const side = sideOf(g, arm);
     const st = plan[side < 0 ? "links" : "rechts"];
@@ -713,7 +714,16 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         holdGuitar(g, arms, band.role === "bass", choreo, f.t, f.anchorMs);
       // Schlagzeug: Stöcke treffen Felle und Becken im Takt
       if (g && f.playing && band.role === "schlagzeug")
-        playDrums(g, arms, sticks.current, choreo, f.t, f.anchorMs, SOLO_STEP * step);
+        playDrums(
+          g,
+          arms,
+          sticks.current,
+          choreo,
+          f.t,
+          f.anchorMs,
+          SOLO_STEP * step,
+          f.micActive ? songContext.getState().live.drums : null,
+        );
       if (g) planted(g, 0, false);
       // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)
       if (g && f.playing && band.role === "schlagzeug") {

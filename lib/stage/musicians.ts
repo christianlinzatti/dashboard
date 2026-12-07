@@ -164,6 +164,19 @@ export type StickState = {
 };
 
 const smooth = (u: number) => u * u * (3 - 2 * u);
+/** Gehörte Schläge gelten so viele Takte; danach (z. B. Strophe ohne Schlagzeug) spielt die Hand wieder das Raster */
+export const HEARD_FRESH_BARS = 2;
+/** Ausholhöhe, auf der die Hand nach einem gehörten Schlag auf den nächsten wartet */
+export const HEARD_READY = 0.6;
+
+/**
+ * Hand nach einem gehörten Schlag: im Moment der Erkennung auf dem Fell (lift 0), federt in einem Viertelschlag hoch und
+ * wartet ausgeholt – der nächste Schlag ist nicht vorherzusehen, er zieht die Spitze dann sofort aufs Fell.
+ */
+export function heardLift(sinceMs: number, beatMs: number): number {
+  return HEARD_READY * smooth(Math.min(1, Math.max(0, sinceMs / (beatMs / 4))));
+}
+
 /** So weit sucht die Hand nach dem letzten und nächsten Schlag (Sechzehntel) */
 const SEARCH = 16;
 
@@ -173,10 +186,21 @@ const SEARCH = 16;
  * zwei Schlägen holt die Hand aus und wandert zum nächsten Ziel; im Moment des Schlags liegt die Spitze auf dem Fell
  * (lift 0) – genau dann, wenn auch das Fell aufleuchtet.
  */
-export function drumSticks(c: Choreography, t: number, anchorMs: number | null = null): Record<Hand, StickState> {
+export function drumSticks(
+  c: Choreography,
+  t: number,
+  anchorMs: number | null = null,
+  heard?: HeardDrums | null,
+): Record<Hand, StickState> {
   const n0 = Math.floor(((t - (anchorMs ?? 0)) / c.beatMs) * 4 + 1e-9);
   const out = {} as Record<Hand, StickState>;
   for (const hand of ["links", "rechts"] as const) {
+    // mit Mikrofon: die gehörten Schläge (links Snare, rechts Hi-Hat auf dem Ride), solange welche zu hören sind
+    const ms = heard ? (hand === "links" ? heard.snare : heard.hat) : null;
+    if (ms !== null && t >= ms && t - ms < HEARD_FRESH_BARS * c.barMs) {
+      out[hand] = { at: strikePoint(hand === "links" ? "snare" : "ride"), lift: heardLift(t - ms, c.beatMs) };
+      continue;
+    }
     let prev: { n: number; piece: KitPiece } | null = null;
     let next: { n: number; piece: KitPiece } | null = null;
     for (let k = 0; k <= SEARCH && !prev; k++) {
