@@ -132,4 +132,36 @@ describe("Schlagzeug: mit Mikrofon die gehörten Schläge", () => {
     const onlySnare = { kick: null, snare: t0, hat: null };
     expect(drumSticks(c, t0 + 200, null, onlySnare).rechts).toEqual(drumSticks(c, t0 + 200).rechts);
   });
+
+  it("gehörte Toms im Wechsel beider Hände, gehörtes Becken mit der linken", () => {
+    const s16 = beat / 4;
+    // Tom auf einer geraden Sechzehntel: rechte Hand auf Tom 2, auf einer ungeraden: linke auf Tom 1
+    const even = 8 * s16;
+    expect(drumSticks(c, even, null, { kick: null, snare: null, hat: null, tom: even }).rechts).toEqual({
+      at: strikePoint("tom2"),
+      lift: 0,
+    });
+    const odd = 9 * s16;
+    const both = { kick: null, snare: even - s16, hat: even - s16, tom: odd };
+    expect(drumSticks(c, odd, null, both).links).toEqual({ at: strikePoint("tom1"), lift: 0 });
+    // die rechte Hand bleibt beim jüngeren eigenen Schlag (Ride)
+    expect(drumSticks(c, odd, null, both).rechts.at).toEqual(strikePoint("ride"));
+    // Becken: jünger als die Snare → linke Hand am Crash
+    const crash = { kick: null, snare: t0, hat: null, crash: t0 + 30 };
+    expect(drumSticks(c, t0 + 30, null, crash).links).toEqual({ at: strikePoint("crash"), lift: 0 });
+  });
+
+  it("gehörtes Becken schwingt statt des Strukturbeckens, bis acht Takte nichts mehr kommt", () => {
+    const quiet = { kick: null, snare: null, hat: null, crash: t0 };
+    expect(drumHits(c, t0, null, quiet).crash).toBeCloseTo(1, 9);
+    expect(drumHits(c, t0 + 300, null, quiet).crash).toBeLessThan(1);
+    // auf der Eins einer Phrase schwingt ohne gehörtes Becken das Strukturbecken, mit gehörtem (lange her) nicht
+    const p = c.phrases.find((x) => x.startMs > t0 + 2 * c.barMs && x.startMs < t0 + 7 * c.barMs);
+    if (p) {
+      expect(drumHits(c, p.startMs + 10, null, { kick: null, snare: null, hat: null }).crash).toBeGreaterThan(0.9);
+      expect(drumHits(c, p.startMs + 10, null, quiet).crash).toBeLessThan(0.1);
+    }
+    const late = t0 + 8 * c.barMs + 1;
+    expect(drumHits(c, late, null, quiet).crash).toBe(drumHits(c, late, null, { kick: null, snare: null, hat: null }).crash);
+  });
 });

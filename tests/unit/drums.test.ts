@@ -17,6 +17,8 @@ function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: numbe
       [2200, 4800],
     ],
     hat: [[7500, 13000]],
+    tom: [[130, 260]],
+    crash: [[3000, 16000]],
   };
   const det = new DrumDetector();
   const hits: Array<{ t: number; kind: DrumKind }> = [];
@@ -26,13 +28,15 @@ function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: numbe
     for (let i = 0; i < db.length; i++) db[i] = -80 + r.next() * 3;
     for (const p of pattern) {
       const age = t - p.at;
-      if (age < 0 || age > 0.15) continue;
-      const level = 45 * Math.exp(-age / 0.04);
+      // Becken klingen lange nach
+      const decay = p.kind === "crash" ? 0.5 : 0.04;
+      if (age < 0 || age > (p.kind === "crash" ? 1.5 : 0.15)) continue;
+      const level = 45 * Math.exp(-age / decay);
       for (const [lo, hi] of ranges[p.kind])
         for (let i = Math.floor(lo / BIN); i <= Math.ceil(hi / BIN); i++) db[i] = db[i]! + level;
     }
     const o = det.push(db, SR, FFT, t, DT);
-    for (const k of ["kick", "snare", "hat"] as const) if (o[k]) hits.push({ t, kind: k });
+    for (const k of ["kick", "snare", "hat", "tom", "crash"] as const) if (o[k]) hits.push({ t, kind: k });
   }
   return hits;
 }
@@ -53,6 +57,30 @@ describe("Schlagzeug aus dem Mikrofon", () => {
       expect(got).toHaveLength(want.length);
       got.forEach((t, i) => expect(Math.abs(t - want[i]!)).toBeLessThan(0.025));
     }
+  });
+
+  it("erkennt Toms und Becken – auch zusammen mit Bassdrum und Hi-Hat, ohne Snare und Hi-Hat zu verwechseln", () => {
+    // Takt mit Groove, dann Fill über die Toms (Sechzehntel bei 120 BPM) und Crash mit Bassdrum auf der nächsten Eins
+    const pattern: Array<{ at: number; kind: DrumKind }> = [];
+    for (let beat = 0; beat < 4; beat++) {
+      const at = 1 + beat * 0.5;
+      pattern.push({ at, kind: beat % 2 === 0 ? "kick" : "snare" });
+      pattern.push({ at, kind: "hat" });
+      pattern.push({ at: at + 0.25, kind: "hat" });
+    }
+    const fill = [3, 3.125, 3.25, 3.375, 3.5, 3.625, 3.75, 3.875];
+    for (const at of fill) pattern.push({ at, kind: "tom" });
+    pattern.push({ at: 4, kind: "crash" }, { at: 4, kind: "kick" });
+    for (let k = 1; k < 4; k++)
+      pattern.push({ at: 4 + k * 0.5, kind: k % 2 ? "snare" : "kick" }, { at: 4 + k * 0.5, kind: "hat" });
+    const hits = simulate(pattern, 6);
+    const of = (kind: DrumKind) => hits.filter((h) => h.kind === kind).map((h) => h.t);
+    expect(of("tom")).toHaveLength(fill.length);
+    of("tom").forEach((t, i) => expect(Math.abs(t - fill[i]!)).toBeLessThan(0.025));
+    expect(of("crash")).toHaveLength(1);
+    expect(Math.abs(of("crash")[0]! - 4)).toBeLessThan(0.025);
+    // Snare + Hi-Hat zugleich ist kein Becken, Snare kein Tom
+    expect(of("snare").length).toBe(pattern.filter((p) => p.kind === "snare").length);
   });
 
   it("Rauschen allein löst nichts aus; ein Schlag gibt genau einen Treffer", () => {
