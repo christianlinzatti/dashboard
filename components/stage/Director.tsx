@@ -1,6 +1,7 @@
 "use client";
 
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
+import { highFiveAt, highFiveCast, highFivePositions } from "@/lib/dance/gestures";
 import { pauseAt } from "@/lib/dance/pauses";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
@@ -124,7 +125,16 @@ export function Director({
             place.spread,
           )
         : raw;
-    const positions = Object.fromEntries(Object.entries(placed).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]));
+    // Abklatschen am Refrainende (lib/dance/gestures.ts): alle außer den Duett-Sängern laufen zur Mitte zusammen
+    const five = highFiveAt(
+      choreo,
+      t,
+      (ms) => highFiveCast(choreo.order, duetAt(duet, ms, choreo.beatMs), avatarOf),
+      (ms) => positionsAt(choreo, ms, { timeline, avatarOf }),
+    );
+    const positions = Object.fromEntries(
+      Object.entries(highFivePositions(placed, five)).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]),
+    );
     const headings = Object.fromEntries(
       choreo.order.map((id) => [id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + duetTurn(id, dState)]),
     );
@@ -146,6 +156,7 @@ export function Director({
       dropMs: latestDrop(lastDropBefore(choreo.knownDrops ?? [], t), mic ? live.lastDropMs : null),
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
+      highFive: five.hands,
       pulse,
       vocal: mic ? live.vocal : 0,
       energy: mic ? live.energy : 0.5,

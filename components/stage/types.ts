@@ -1,5 +1,6 @@
 import type { Vec2 } from "@/lib/dance/formations";
 import type { DuetState } from "@/lib/dance/duet";
+import type { HighFive } from "@/lib/dance/gestures";
 import type { PauseState } from "@/lib/dance/pauses";
 
 /** Pro Frame berechnete Bühnenwerte, geteilt zwischen Director und Avataren (ohne React-State). */
@@ -14,6 +15,8 @@ export type Frame = {
   pause: PauseState | null;
   /** Duett-Dialog (Avatar-IDs): wer mit wem im Dialog steht, wer gerade an wen übergibt */
   duet?: DuetState;
+  /** Abklatschen am Refrainende (lib/dance/gestures.ts): je Tänzer Partner und Stärke */
+  highFive?: Record<string, HighFive>;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;
