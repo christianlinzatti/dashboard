@@ -225,6 +225,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Raster (Ride, Snare, Crash, Fill); `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –
   die Spitze sitzt beim Schlag auf dem Fell, auch wenn der Arm das Ziel knapp verfehlt.
+  Bassdrum-Fuß: `kickPedal` liefert den Pedalweg (0 Ruhe, 1 Schlägel am Fell) aus demselben Raster wie
+  `drumHits` – kurz vor dem Schlag beschleunigt durchgetreten, danach zurückgefedert; mit Mikrofon nur der
+  Rückschwung ab dem gehörten Schlag. Band.tsx neigt den Schlägel (`PEDAL`, `pedalAngle`), `tapKick` den rechten Fuß.
 - **Bühne wie bei einem echten Konzert.** Lichtkegel mit Dunst, der durch den Kegel zieht (3D-Rauschen im
   Shader), Staub im Licht, leuchtenden Linsen und Lichtflecken auf dem Boden; Blinder auf der Traverse
   (`LightFrame.blinders`) blitzen beim Einsatz eines Höhepunkts warm ins Publikum und in die Kamera (ohne

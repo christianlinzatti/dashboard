@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import type { Band as BandPlan } from "@/lib/stage/band";
-import { deckAngle, drumHits, KIT, keysAt } from "@/lib/stage/musicians";
+import { deckAngle, drumHits, KIT, keysAt, kickPedal, PEDAL, pedalAngle } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -145,12 +145,16 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
   const kick = useRef<MeshBasicMaterial>(null);
   const snare = useRef<MeshStandardMaterial>(null);
   const cymbals = useRef<(Mesh | null)[]>([]);
+  const beater = useRef<Group>(null);
   useFrame(() => {
     const f = frameRef.current;
     // mit Mikrofon spielt das Schlagzeug die gehörten Schläge, sonst nach dem Raster
     const heard = f.micActive ? songContext.getState().live.drums : null;
     const h = f.playing ? drumHits(choreo, f.t, f.anchorMs, heard) : { kick: 0, snare: 0, hat: 0, crash: 0 };
     if (kick.current) kick.current.opacity = 0.25 + 0.75 * h.kick;
+    // Pedal: der Schlägel liegt im Schlagmoment am Fell (mit Mikrofon beim gehörten Schlag)
+    if (beater.current)
+      beater.current.rotation.x = pedalAngle(f.playing ? kickPedal(choreo, f.t, f.anchorMs, heard ? heard.kick : undefined) : 0);
     if (snare.current) snare.current.emissiveIntensity = 0.6 * h.snare;
     cymbals.current.forEach((c, i) => {
       if (!c) return;
@@ -206,6 +210,21 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
         <mesh position-y={-0.181}>
           <cylinderGeometry args={[0.28, 0.28, 0.002, 32]} />
           <meshBasicMaterial ref={kick} color={accent} toneMapped={false} transparent opacity={0.5} />
+        </mesh>
+      </group>
+      {/* Bassdrum-Pedal: Trittbrett und Schlägel (Maße aus PEDAL) */}
+      <mesh position={[PEDAL.x, 0.03, PEDAL.z - 0.12]} rotation-x={-0.25}>
+        <boxGeometry args={[0.09, 0.015, 0.26]} />
+        <meshStandardMaterial {...METAL} />
+      </mesh>
+      <group ref={beater} position={[PEDAL.x, PEDAL.y, PEDAL.z]} rotation-x={PEDAL.rest}>
+        <mesh position-y={PEDAL.len / 2}>
+          <cylinderGeometry args={[0.007, 0.007, PEDAL.len, 6]} />
+          <meshStandardMaterial {...METAL} />
+        </mesh>
+        <mesh position-y={PEDAL.len}>
+          <sphereGeometry args={[0.035, 12, 8]} />
+          <meshStandardMaterial color="#e8e4dc" roughness={0.7} />
         </mesh>
       </group>
       {/* Maße aus KIT (lib/stage/musicians.ts) – dort zielen auch die Stöcke des Schlagzeugers hin */}

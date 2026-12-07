@@ -42,12 +42,12 @@ import { TARGET_HEIGHT, type Frame } from "./types";
 import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
-import { drumSticks, headNodAt, keysAt, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
+import { drumSticks, headNodAt, keysAt, kickPedal, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
 import { findArms, reach, reachPartly, sideOf } from "./pose";
-import { findLegs, settleFeet, type FeetState } from "./feet";
+import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { blinkAt, breathAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
 import { addMicrophone, dressUp } from "./Accessories";
@@ -361,6 +361,27 @@ function playDrums(
     stick.quaternion.setFromUnitVectors(UP, dir);
     stick.scale.set(1, len, 1);
   });
+}
+
+const KICK_AT = new Vector3();
+const KICK_Q = new Quaternion();
+const KICK_AXIS = new Vector3();
+/** Fußneigung (rad, + = Spitze nach unten) mit Pedal oben und durchgetreten */
+const FOOT_UP = -0.2;
+const FOOT_DOWN = 0.3;
+
+/**
+ * Bassdrum-Fuß: der rechte Fuß der Figur (bei −x, sie schaut nach +z) tritt das Pedal im Takt des Schlägels
+ * (`kickPedal`) – Spitze nach unten, wenn der Schlägel am Fell liegt. Gedreht um die Querachse der Bühne.
+ */
+function tapKick(g: Group, legs: Leg[], pedal: number) {
+  g.updateMatrixWorld(true);
+  const gx = g.getWorldPosition(KICK_AT).x;
+  const right = legs.find((l) => l.foot.getWorldPosition(KICK_AT).x < gx);
+  if (!right?.foot.parent) return;
+  right.foot.parent.getWorldQuaternion(KICK_Q);
+  KICK_AXIS.set(1, 0, 0).applyQuaternion(KICK_Q.invert());
+  right.foot.quaternion.premultiply(KICK_Q.setFromAxisAngle(KICK_AXIS, FOOT_UP + (FOOT_DOWN - FOOT_UP) * pedal));
 }
 
 /** Lage der Gitarre im Avatar-Raum (wie <Guitar> in Band.tsx) */
@@ -679,6 +700,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (g && f.playing && band.role === "schlagzeug")
         playDrums(g, arms, sticks.current, choreo, f.t, f.anchorMs, SOLO_STEP * step);
       if (g) planted(g, 0, false);
+      // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)
+      if (g && f.playing && band.role === "schlagzeug") {
+        const heard = f.micActive ? songContext.getState().live.drums.kick : undefined;
+        tapKick(g, legs, kickPedal(choreo, f.t, f.anchorMs, heard));
+      }
       return;
     }
     // Verbeugung am Songende: Oberkörper nach vorn beugen (über die Grundhaltung gelegt)

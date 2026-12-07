@@ -208,3 +208,44 @@ export function drumSticks(c: Choreography, t: number, anchorMs: number | null =
   }
   return out;
 }
+
+/** Bassdrum-Schlag nach dem Raster auf Schlag n (gezählt ab dem Anker): 1 und 3, laute Teile auf jedem Schlag */
+function kickOnBeat(c: Choreography, n: number, anchorMs: number | null): boolean {
+  const p = c.phrases[phraseIndexAt(c, (anchorMs ?? 0) + n * c.beatMs + 1)];
+  if (!p || p.energy <= 0) return false;
+  return p.energy >= 2 || (((n % 4) + 4) % 4) % 2 === 0;
+}
+
+/** Rückschwung des Schlägels nach dem Treffer (ms) und längste Ausholzeit vor dem nächsten */
+const PEDAL_BACK_MS = 90;
+const PEDAL_LEAD_MS = 140;
+
+/**
+ * Bassdrum-Pedal zur Songzeit t: 0 = Schlägel in Ruhe (Fuß oben), 1 = Schlägel am Fell (Fuß getreten). Ohne Mikrofon
+ * nach dem Raster wie `drumHits` – kurz vor dem Schlag tritt der Fuß beschleunigt durch, im Schlagmoment liegt der
+ * Schlägel am Fell, danach federt er zurück. Mit Mikrofon (`heardMs`: letzter gehörter Bassdrum-Schlag) nur der
+ * Rückschwung, denn der nächste Schlag ist nicht vorherzusehen.
+ */
+export function kickPedal(c: Choreography, t: number, anchorMs: number | null = null, heardMs?: number | null): number {
+  if (heardMs !== undefined) return heardMs === null || t < heardMs ? 0 : Math.exp(-(t - heardMs) / PEDAL_BACK_MS);
+  const base = anchorMs ?? 0;
+  const n0 = Math.floor((t - base) / c.beatMs + 1e-9);
+  let prev: number | null = null;
+  let next: number | null = null;
+  for (let k = 0; k <= 8 && prev === null; k++) if (kickOnBeat(c, n0 - k, anchorMs)) prev = n0 - k;
+  for (let k = 1; k <= 8 && next === null; k++) if (kickOnBeat(c, n0 + k, anchorMs)) next = n0 + k;
+  const back = prev === null ? 0 : Math.exp(-(t - (base + prev * c.beatMs)) / PEDAL_BACK_MS);
+  if (next === null) return back;
+  const tNext = base + next * c.beatMs;
+  const lead = Math.min(PEDAL_LEAD_MS, c.beatMs / 2);
+  const u = Math.max(0, 1 - (tNext - t) / lead);
+  return Math.max(back, u * u);
+}
+
+/**
+ * Bassdrum-Pedal im Kit-Raum: Drehpunkt des Schlägels vor dem rechten Fuß des Schlagzeugers (die Figur schaut nach
+ * +z, ihr rechter Fuß liegt bei −x), Schlägellänge und Neigung um die x-Achse in Ruhe und am Fell (rad).
+ */
+export const PEDAL = { x: -0.09, y: 0.06, z: 0.36, len: 0.26, rest: -0.45, hit: 0.3 } as const;
+/** Neigung des Schlägels für einen Pedalwert 0..1 */
+export const pedalAngle = (p: number) => PEDAL.rest + (PEDAL.hit - PEDAL.rest) * p;
