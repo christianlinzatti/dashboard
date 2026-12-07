@@ -35,7 +35,7 @@ import { clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { facingEachOther } from "@/lib/dance/duet";
-import { CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
+import { backingAt, backingWindows, CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { ErrorBoundary } from "../ErrorBoundary";
@@ -627,6 +627,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const byArtist = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
     return lipsyncTracks(song, (a) => (a ? byArtist.get(a) : undefined)).get(member.avatarId);
   }, [song, member.avatarId]);
+  // Hintergrundstimme: wann diese Figur sie singt (Geste: Hand ans Ohr bzw. Mikrofon an den Mund)
+  const backing = useMemo(() => {
+    const byArtist = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
+    return backingWindows(song, (a) => (a ? byArtist.get(a) : undefined)).get(member.avatarId);
+  }, [song, member.avatarId]);
   useEffect(() => () => dyed.forEach((m) => m.dispose()), [dyed]);
   const clipSet = useMemo(() => new Set(animations.map((a) => a.name)), [animations]);
 
@@ -733,6 +738,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const forward = f.playing ? bandForwardAt(choreo, f.t, band.role) : 0;
       const step = Math.max(solo?.role === band.role ? solo.w : 0, forward);
       g?.position.set(band.position[0], band.lift ?? 0, band.position[1] + SOLO_STEP * step);
+      // Verbeugung am Songende: die Band verbeugt sich mit – Hände bleiben am Instrument, der Schlagzeuger sitzt
+      // und beugt sich nur halb (vor den Händen, damit sie danach ihre Ziele vom gebeugten Oberkörper aus finden)
+      const bandBow = f.playing ? bowAngleAt(choreo, f.t) * (band.role === "schlagzeug" ? 0.5 : 0.8) : 0;
+      if (bandBow > 0.001) bendForward(root, spine, bandBow);
       if (g && f.playing)
         playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
@@ -815,6 +824,22 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
         reachToward(group.current, arms, mate, five!.amount, TARGET_HEIGHT * look.height * 1.02, Math.min(0.6, half));
       }
+      // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
+      const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
+      if (back > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const h = TARGET_HEIGHT * look.height;
+        for (const arm of arms)
+          if (arm.right === sings)
+            reachPartly(
+              group.current,
+              arm,
+              sings
+                ? HAND.set(0.08 * sideOf(group.current, arm), h * 0.9, 0.16)
+                : HAND.set(0.15 * sideOf(group.current, arm), h * 0.95, 0.02),
+              back,
+            );
+      }
       // Abgang: in der Reihe die Hände der Nachbarn fassen (Hüfthöhe), gemeinsam verbeugen
       const joined = f.playing ? f.curtain?.[member.avatarId] : undefined;
       for (const id of joined?.partners ?? []) {
@@ -841,6 +866,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         (five?.amount ?? 0) < 0.1 &&
         fin < 0.1 &&
         (joined?.amount ?? 0) < 0.1 &&
+        back < 0.1 &&
         reaction.zuwenden < 0.1
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;

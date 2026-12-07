@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import type { Band as BandPlan } from "@/lib/stage/band";
-import { deckAngle, drumHits, KIT, keysAt, kickPedal, PEDAL, pedalAngle } from "@/lib/stage/musicians";
+import { deckAngle, drumHits, KIT, keysAt, kickPedal, PEDAL, pedalAngle, tomHits } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -144,6 +144,7 @@ function DjBooth({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
 function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; accent: string } & Live) {
   const kick = useRef<MeshBasicMaterial>(null);
   const snare = useRef<MeshStandardMaterial>(null);
+  const toms = useRef<(MeshStandardMaterial | null)[]>([]);
   const cymbals = useRef<(Mesh | null)[]>([]);
   const beater = useRef<Group>(null);
   useFrame(() => {
@@ -156,6 +157,12 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     if (beater.current)
       beater.current.rotation.x = pedalAngle(f.playing ? kickPedal(choreo, f.t, f.anchorMs, heard ? heard.kick : undefined) : 0);
     if (snare.current) snare.current.emissiveIntensity = 0.6 * h.snare;
+    // Toms leuchten beim Fill bzw. beim gehörten Tom
+    const th = f.playing ? tomHits(choreo, f.t, f.anchorMs, heard) : null;
+    (["tom1", "tom2", "floor"] as const).forEach((k, i) => {
+      const m = toms.current[i];
+      if (m) m.emissiveIntensity = 0.6 * (th?.[k] ?? 0);
+    });
     cymbals.current.forEach((c, i) => {
       if (!c) return;
       const hit = i === 0 ? Math.max(h.crash, h.hat * 0.4) : h.crash;
@@ -164,7 +171,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     });
   });
   const shell = { color: accent, metalness: 0.4, roughness: 0.35 } as const;
-  const drum = (pos: [number, number, number], r: number, h: number, isSnare = false) => (
+  const drum = (pos: [number, number, number], r: number, h: number, isSnare = false, tom?: number) => (
     <group position={pos}>
       <mesh>
         <cylinderGeometry args={[r, r, h, 24]} />
@@ -173,7 +180,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       <mesh position-y={h / 2 + 0.001}>
         <cylinderGeometry args={[r * 0.97, r * 0.97, 0.004, 24]} />
         <meshStandardMaterial
-          ref={isSnare ? snare : undefined}
+          ref={isSnare ? snare : tom !== undefined ? (m) => void (toms.current[tom] = m) : undefined}
           color="#e8e4dc"
           roughness={0.8}
           emissive={accent}
@@ -229,9 +236,9 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       </group>
       {/* Maße aus KIT (lib/stage/musicians.ts) – dort zielen auch die Stöcke des Schlagzeugers hin */}
       {drum([KIT.snare.x, KIT.snare.y, KIT.snare.z], KIT.snare.r, KIT.snare.h, true)}
-      {drum([KIT.tom1.x, KIT.tom1.y, KIT.tom1.z], KIT.tom1.r, KIT.tom1.h)}
-      {drum([KIT.tom2.x, KIT.tom2.y, KIT.tom2.z], KIT.tom2.r, KIT.tom2.h)}
-      {drum([KIT.floor.x, KIT.floor.y, KIT.floor.z], KIT.floor.r, KIT.floor.h)}
+      {drum([KIT.tom1.x, KIT.tom1.y, KIT.tom1.z], KIT.tom1.r, KIT.tom1.h, false, 0)}
+      {drum([KIT.tom2.x, KIT.tom2.y, KIT.tom2.z], KIT.tom2.r, KIT.tom2.h, false, 1)}
+      {drum([KIT.floor.x, KIT.floor.y, KIT.floor.z], KIT.floor.r, KIT.floor.h, false, 2)}
       {cymbal(KIT.crash.x, KIT.crash.z, KIT.crash.y, 0)}
       {cymbal(KIT.ride.x, KIT.ride.z, KIT.ride.y, 1)}
     </group>
