@@ -2,6 +2,7 @@
 
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
+  curtainCallAt,
   finaleAt,
   finaleHeading,
   finaleMoment,
@@ -148,8 +149,13 @@ export function Director({
         ),
       (ms) => positionsAt(choreo, ms, { timeline, avatarOf }),
     );
+    // Abgang: alle in einer Reihe, Hände gefasst, gemeinsame Verbeugung
+    const curtain = curtainCallAt(choreo, t, choreo.order, (ms) => positionsAt(choreo, ms, { timeline, avatarOf }));
     const positions = Object.fromEntries(
-      Object.entries(finalePositions(highFivePositions(placed, five), fin)).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]),
+      Object.entries(highFivePositions(finalePositions(highFivePositions(placed, five), fin), curtain)).map(([id, p]) => [
+        id,
+        rotateOnStage(p, stageAngle),
+      ]),
     );
     const headings = Object.fromEntries(
       choreo.order.map((id) => [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + duetTurn(id, dState), fin)]),
@@ -173,6 +179,7 @@ export function Director({
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,
+      curtain: curtain.hands,
       finale: fin ? { kind: fin.kind, ids: fin.ids, pose: fin.pose } : null,
       pulse,
       vocal: mic ? live.vocal : 0,

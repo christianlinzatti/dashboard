@@ -81,6 +81,31 @@ describe("Lippensynchron", () => {
       for (let i = 1; i < segs.length; i++) expect(segs[i]!.startMs).toBeGreaterThanOrEqual(segs[i - 1]!.endMs - 1);
   });
 
+  it("Hintergrundstimme mit eigenem Sänger: nur er singt sie, fast voll; die Crew nicht", () => {
+    const byArtist = new Map(neonlicht.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
+    const idx = neonlicht.lyrics!.lines.findIndex((l) => l.background);
+    const line = neonlicht.lyrics!.lines[idx]!;
+    // Kai singt die Zeile, Mira (v1) das Echo
+    const song = {
+      ...neonlicht,
+      lyrics: {
+        ...neonlicht.lyrics!,
+        lines: neonlicht.lyrics!.lines.map((l, i) => (i === idx ? { ...l, background: { ...l.background!, agent: "v1" } } : l)),
+      },
+    };
+    const tracks = lipsyncTracks(song, (a) => (a ? byArtist.get(a) : undefined));
+    const w = line.background!.words!.at(-1)!;
+    const t = (w.startMs + w.endMs) / 2;
+    const mira = byArtist.get("demo-mira")!;
+    const seg = tracks.get(mira)!.find((s) => s.startMs <= t && s.endMs > t)!;
+    expect(seg.open).toBeGreaterThan(0.45);
+    const crew = neonlicht.cast.map((c) => c.avatarId).filter((id) => id !== mira && id !== byArtist.get("demo-kai"));
+    for (const id of crew) expect(tracks.get(id)?.some((s) => s.startMs <= t && s.endMs > t) ?? false).toBe(false);
+    // die Zeilenstimme singt das Echo nicht doppelt
+    for (const segs of tracks.values())
+      for (let i = 1; i < segs.length; i++) expect(segs[i]!.startMs).toBeGreaterThanOrEqual(segs[i - 1]!.endMs - 1);
+  });
+
   it("Anzeige: bgIdx zählt die schon begonnenen Wörter der Hintergrundstimme", () => {
     const line = neonlicht.lyrics!.lines.find((l) => l.background)!;
     const [first, second] = line.background!.words!;

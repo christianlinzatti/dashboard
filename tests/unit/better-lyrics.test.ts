@@ -118,6 +118,21 @@ describe("TTML-Sonderfälle", () => {
     expect(fromTtml(tt(body, head), q2)!.singers).toEqual({ v1: "main", v2: "feat" });
   });
 
+  it("Hintergrundstimme mit eigenem Sänger: ttm:agent am x-bg-Span", () => {
+    const head = '<ttm:agent type="person" xml:id="v1"/><ttm:agent type="person" xml:id="v2"/>';
+    const body =
+      '<div><p ttm:agent="v1" begin="1" end="4"><span begin="1" end="2">Hey</span> ' +
+      '<span ttm:role="x-bg" ttm:agent="v2"><span begin="2.5" end="3">(oh</span> <span begin="3" end="4">yeah)</span></span></p>' +
+      '<p ttm:agent="v1" begin="5" end="7"><span begin="5" end="6">Ho</span> ' +
+      '<span ttm:role="x-bg"><span begin="6" end="7">(ho)</span></span></p></div>';
+    const doc = parseTtml(tt(body, head));
+    expect(doc.lines[0]!.text).toBe("Hey");
+    expect(doc.lines[0]!.background).toMatchObject({ text: "(oh yeah)", agent: "v2" });
+    expect(doc.lines[1]!.background!.agent).toBeUndefined();
+    // v2 singt nur im Hintergrund – zählt trotzdem als Sänger (für die Zuordnung)
+    expect(doc.agents.map((a) => a.id)).toEqual(["v1", "v2"]);
+  });
+
   it("Agent-Typen: nur person/character sind einzelne Sänger; selbstschließend; eigene IDs", () => {
     const head =
       '<ttm:agent type="person" xml:id="voice1"/>' +

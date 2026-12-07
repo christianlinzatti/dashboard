@@ -17,6 +17,8 @@ export type Frame = {
   duet?: DuetState;
   /** Abklatschen am Refrainende (lib/dance/gestures.ts): je Tänzer Partner und Stärke */
   highFive?: Record<string, HighFive>;
+  /** Abgang: Hände der Nachbarn in der Reihe gefasst (lib/dance/gestures.ts, `curtainCallAt`) */
+  curtain?: Record<string, HighFive>;
   /** Finale-Pose der beiden Hauptfiguren (lib/dance/gestures.ts): links/rechts und wie weit sie steht */
   finale?: { kind: FinaleKind; ids: [string, string]; pose: number } | null;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */

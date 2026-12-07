@@ -23,23 +23,35 @@ export function grid(c: Choreography, t: number, anchorMs: number | null) {
   return { beatInBar: ((beat % 4) + 4) % 4, since, phrase: p, barInPhrase, beats };
 }
 
-/** Gehörte Schläge (Mikrofon): Songzeit des letzten Treffers je Trommel */
-export type HeardDrums = { kick: number | null; snare: number | null; hat: number | null };
+/** Gehörte Schläge (Mikrofon): Songzeit des letzten Treffers je Trommel (Toms und Becken nicht immer gemessen) */
+export type HeardDrums = {
+  kick: number | null;
+  snare: number | null;
+  hat: number | null;
+  tom?: number | null;
+  crash?: number | null;
+};
+
+/** Gehörte Becken gelten so viele Takte – solange spielt das Becken nur, was zu hören ist, danach nach der Songstruktur */
+const HEARD_CRASH_BARS = 8;
 
 /**
  * Treffer zur Songzeit t. Mit Mikrofon (`heard`) spielt das Schlagzeug, was wirklich zu hören ist; ohne nach dem
- * Raster (Bassdrum auf 1 und 3, Snare auf 2 und 4, Hi-Hat in Achteln). Becken immer nach der Songstruktur.
+ * Raster (Bassdrum auf 1 und 3, Snare auf 2 und 4, Hi-Hat in Achteln). Becken nach der Songstruktur – mit Mikrofon die
+ * gehörten, solange in den letzten acht Takten welche zu hören waren.
  */
 export function drumHits(c: Choreography, t: number, anchorMs: number | null = null, heard?: HeardDrums | null): DrumHits {
   const { beatInBar, since, phrase, barInPhrase, beats } = grid(c, t, anchorMs);
   if (heard && phrase) {
     const at = (ms: number | null, decay?: number) => (ms === null ? 0 : pulse(t - ms, decay));
     const crashBar = barInPhrase === 0 || (phrase.section === "chorus" && barInPhrase % 4 === 0);
+    const crashMs = heard.crash ?? null;
+    const heardCrash = crashMs !== null && t >= crashMs && t - crashMs < HEARD_CRASH_BARS * c.barMs;
     return {
       kick: at(heard.kick),
       snare: at(heard.snare),
       hat: at(heard.hat, 60),
-      crash: crashBar ? pulse(t - phrase.startMs - barInPhrase * c.barMs, 600) : 0,
+      crash: heardCrash ? at(crashMs, 600) : crashBar ? pulse(t - phrase.startMs - barInPhrase * c.barMs, 600) : 0,
     };
   }
   if (!phrase || phrase.energy <= 0) return { kick: 0, snare: 0, hat: pulse(since, 60) * 0.3, crash: 0 };
@@ -177,6 +189,35 @@ export function heardLift(sinceMs: number, beatMs: number): number {
   return HEARD_READY * smooth(Math.min(1, Math.max(0, sinceMs / (beatMs / 4))));
 }
 
+/**
+ * Jüngster gehörter Schlag einer Hand: links Snare und Crash, rechts die Hi-Hat auf dem Ride. Toms im Wechsel wie
+ * ein Fill – auf geraden Sechzehnteln die rechte Hand (hohes Tom 2), auf ungeraden die linke (Tom 1).
+ */
+function heardStroke(
+  c: Choreography,
+  hand: Hand,
+  heard: HeardDrums,
+  anchorMs: number | null,
+): { ms: number; piece: KitPiece } | null {
+  const tom = heard.tom ?? null;
+  const tomHand: Hand | null =
+    tom === null ? null : Math.round((tom - (anchorMs ?? 0)) / (c.beatMs / 4)) % 2 === 0 ? "rechts" : "links";
+  const options: Array<{ ms: number | null; piece: KitPiece }> =
+    hand === "links"
+      ? [
+          { ms: heard.snare, piece: "snare" },
+          { ms: heard.crash ?? null, piece: "crash" },
+          { ms: tomHand === "links" ? tom : null, piece: "tom1" },
+        ]
+      : [
+          { ms: heard.hat, piece: "ride" },
+          { ms: tomHand === "rechts" ? tom : null, piece: "tom2" },
+        ];
+  let best: { ms: number; piece: KitPiece } | null = null;
+  for (const o of options) if (o.ms !== null && (!best || o.ms > best.ms)) best = { ms: o.ms, piece: o.piece };
+  return best;
+}
+
 /** So weit sucht die Hand nach dem letzten und nächsten Schlag (Sechzehntel) */
 const SEARCH = 16;
 
@@ -195,10 +236,10 @@ export function drumSticks(
   const n0 = Math.floor(((t - (anchorMs ?? 0)) / c.beatMs) * 4 + 1e-9);
   const out = {} as Record<Hand, StickState>;
   for (const hand of ["links", "rechts"] as const) {
-    // mit Mikrofon: die gehörten Schläge (links Snare, rechts Hi-Hat auf dem Ride), solange welche zu hören sind
-    const ms = heard ? (hand === "links" ? heard.snare : heard.hat) : null;
-    if (ms !== null && t >= ms && t - ms < HEARD_FRESH_BARS * c.barMs) {
-      out[hand] = { at: strikePoint(hand === "links" ? "snare" : "ride"), lift: heardLift(t - ms, c.beatMs) };
+    // mit Mikrofon: der jüngste gehörte Schlag dieser Hand, solange welche zu hören sind
+    const last = heard ? heardStroke(c, hand, heard, anchorMs) : null;
+    if (last && t >= last.ms && t - last.ms < HEARD_FRESH_BARS * c.barMs) {
+      out[hand] = { at: strikePoint(last.piece), lift: heardLift(t - last.ms, c.beatMs) };
       continue;
     }
     let prev: { n: number; piece: KitPiece } | null = null;

@@ -27,9 +27,9 @@ export function line(startS: number, endS: number, text: string, agent?: string,
 }
 
 /** Hängt eine Hintergrundstimme (wie TTML x-bg) an eine Zeile; die Zeile reicht bis zu ihrem Ende */
-export function withBackground(l: LyricLine, startS: number, endS: number, text: string): LyricLine {
+export function withBackground(l: LyricLine, startS: number, endS: number, text: string, agent?: string): LyricLine {
   const bg = line(startS, endS, text);
-  return { ...l, endMs: Math.max(l.endMs, bg.endMs), background: { text, words: bg.words! } };
+  return { ...l, endMs: Math.max(l.endMs, bg.endMs), background: { text, words: bg.words!, ...(agent ? { agent } : {}) } };
 }
 
 export function section(kind: Section["kind"], startS: number, endS: number): Section {

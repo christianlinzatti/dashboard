@@ -85,7 +85,7 @@ export function useMicAnalysis(enabled: boolean) {
         gridAnchorMs: null,
         lastDropMs: null,
         pauseStartMs: null,
-        drums: { kick: null, snare: null, hat: null },
+        drums: { kick: null, snare: null, hat: null, tom: null, crash: null },
       });
     });
 
@@ -121,12 +121,15 @@ export function useMicAnalysis(enabled: boolean) {
           }
           songContext.events.emit("beat", { count: bs.beatCount });
         }
-        if (playing && (f.drums.kick || f.drums.snare || f.drums.hat)) {
+        if (playing && (f.drums.kick || f.drums.snare || f.drums.hat || f.drums.tom || f.drums.crash)) {
           const at = songMs - LATENCY_MS;
+          const d = s.live.drums;
           patch.drums = {
-            kick: f.drums.kick ? at : s.live.drums.kick,
-            snare: f.drums.snare ? at : s.live.drums.snare,
-            hat: f.drums.hat ? at : s.live.drums.hat,
+            kick: f.drums.kick ? at : d.kick,
+            snare: f.drums.snare ? at : d.snare,
+            hat: f.drums.hat ? at : d.hat,
+            tom: f.drums.tom ? at : d.tom,
+            crash: f.drums.crash ? at : d.crash,
           };
         }
         // Break: Beginn sofort an die Bühne (rückgerechnet um die Erkennungsdauer), Ende ins Song-Gedächtnis

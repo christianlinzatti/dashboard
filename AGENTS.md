@@ -35,6 +35,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Änderungen an Demo-Songs (`lib/song-context/fixtures/`) treffen viele Bilder auf einmal (Kamerafahrten, Publikum,
   Drohnen …): die E2E-Jobs vor dem Bot-Commit scheitern dann nur an `toHaveScreenshot` – Logs danach durchsuchen
   (`grep -oE 'toHaveScreenshot\([a-z0-9-]+\.png\)'`), bevor man etwas anderes vermutet.
+- **Mehrere Punkte hintereinander:** Der Stop-Hook der Sitzung verlangt am Ende jeder Antwort, dass alle Commits gepusht
+  sind – lokal vorbereitete Folge-Features landen so im noch offenen PR. Entweder auf den Merge warten, bevor man das
+  nächste anfängt, oder bewusst bündeln und Titel/Beschreibung des PRs anpassen
+  (`gh api -X PATCH repos/{owner}/{repo}/pulls/<nr> -f title=… -F body=@datei`).
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
 - **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,

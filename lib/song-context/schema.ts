@@ -56,8 +56,8 @@ export const lineSchema = z.object({
   transliteration: z.object({ text: z.string(), words: z.array(wordSchema).optional() }).optional(),
   /** Übersetzung der Zeile (Text, ohne Timing) */
   translation: z.string().optional(),
-  /** Hintergrund-/Harmoniestimme (TTML x-bg), mit eigenem Wort-Timing – singt die übrige Crew */
-  background: z.object({ text: z.string(), words: z.array(wordSchema).optional() }).optional(),
+  /** Hintergrund-/Harmoniestimme (TTML x-bg), mit eigenem Wort-Timing – singt die übrige Crew oder ihr eigener Sänger */
+  background: z.object({ text: z.string(), words: z.array(wordSchema).optional(), agent: z.string().optional() }).optional(),
 });
 export type LyricLine = z.infer<typeof lineSchema>;
 
@@ -290,7 +290,7 @@ export type Live = {
   /** Stimm-Aktivität 0..1 */
   vocal: number;
   /** Songzeit (ms) des letzten gehörten Schlags je Trommel (Mikrofon) */
-  drums: { kick: number | null; snare: number | null; hat: number | null };
+  drums: { kick: number | null; snare: number | null; hat: number | null; tom: number | null; crash: number | null };
   micActive: boolean;
   micState: MicState;
 };

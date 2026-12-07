@@ -70,7 +70,7 @@ export const neonlicht: SongStatic = {
       line(67.5, 70.5, "wir drehen auf, wir geben Gas", "v2"),
       withBackground(line(71, 74, "für diesen Moment ist jetzt die Zeit", "v2"), 73, 74.6, "(jetzt die Zeit)"),
       line(75, 78.5, "Die Lichter flackern, Takt für Takt", "v2"),
-      withBackground(line(79, 82.5, "ich hab' den Rhythmus fest gepackt", "v2"), 82, 84, "(Takt für Takt)"),
+      withBackground(line(79, 82.5, "ich hab' den Rhythmus fest gepackt", "v2"), 82, 84, "(Takt für Takt)", "v1"),
       line(88.5, 92, "Wir tanzen unterm Neonlicht", "v1"),
       line(92.5, 96, "bis der Morgen uns zerbricht", "v2"),
       line(96.5, 100, "halt mich fest und lass nicht los", "v1"),

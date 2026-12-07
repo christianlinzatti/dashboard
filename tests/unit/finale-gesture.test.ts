@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  CURTAIN_SPACING,
+  curtainCallAt,
   FINALE_HALF_GAP,
   finaleAt,
   finaleHeading,
@@ -8,6 +10,7 @@ import {
   finalePair,
   finalePositions,
 } from "@/lib/dance/gestures";
+import { EXIT_BARS } from "@/lib/dance/evaluate";
 import { planChoreography, type Choreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 
@@ -76,5 +79,34 @@ describe("Gesten: Finale am Ende des letzten Refrains", () => {
     expect(finalePair(["m", "x"], ["mira", "nobody"], avatarOf)).toEqual(["m", "x"]);
     expect(finalePair(["m", "x"], undefined, avatarOf)).toEqual(["m", "x"]);
     expect(finalePair(["m"], undefined, avatarOf)).toBeNull();
+  });
+});
+
+describe("Gesten: Verbeugung als Reihe beim Abgang", () => {
+  const end = c.durationMs;
+  const exit = end - EXIT_BARS * c.barMs;
+  const crew: Record<string, [number, number]> = { lead: [0, 0.5], l: [-2, -0.5], r: [2, -0.5] };
+  const call = (t: number) => curtainCallAt(c, t, ["lead", "l", "r"], () => crew);
+
+  it("einen Takt vor dem Abgang in die Reihe, Hände erst zur Verbeugung gefasst", () => {
+    expect(call(exit - c.barMs - 10).walk).toBe(0);
+    const mid = call(exit - c.barMs / 2);
+    expect(mid.walk).toBeGreaterThan(0);
+    expect(mid.walk).toBeLessThan(1);
+    const wave = call(exit + c.barMs / 2);
+    expect(wave.walk).toBe(1);
+    expect(wave.hands).toEqual({});
+    expect(wave.targets.l![0]).toBeCloseTo(-CURTAIN_SPACING, 9);
+    expect(wave.targets.r![0]).toBeCloseTo(CURTAIN_SPACING, 9);
+    const bow = call(end - c.barMs / 2);
+    expect(bow.hands.lead).toEqual({ partners: ["l", "r"], amount: 1 });
+    expect(bow.hands.l!.partners).toEqual(["lead"]);
+    // nach dem Song nichts mehr
+    expect(call(end).walk).toBe(0);
+  });
+
+  it("allein oder zu weit: keine Reihe", () => {
+    expect(curtainCallAt(c, end - 100, ["lead"], () => crew).walk).toBe(0);
+    expect(curtainCallAt(c, end - 100, ["a", "b"], () => ({ a: [-6, 0], b: [6, 0] })).walk).toBe(0);
   });
 });

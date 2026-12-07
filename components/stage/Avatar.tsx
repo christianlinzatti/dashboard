@@ -815,6 +815,14 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
         reachToward(group.current, arms, mate, five!.amount, TARGET_HEIGHT * look.height * 1.02, Math.min(0.6, half));
       }
+      // Abgang: in der Reihe die Hände der Nachbarn fassen (Hüfthöhe), gemeinsam verbeugen
+      const joined = f.playing ? f.curtain?.[member.avatarId] : undefined;
+      for (const id of joined?.partners ?? []) {
+        const mate = f.positions[id];
+        if (!mate || !p) continue;
+        const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
+        reachToward(group.current, arms, mate, joined!.amount, TARGET_HEIGHT * look.height * 0.5, Math.min(0.42, half));
+      }
       // Finale: Rücken an Rücken (äußere Faust hoch) oder Umarmung (beide Arme um den Partner)
       const finale = f.playing && !f.pause ? f.finale : null;
       const fin = finale?.ids.includes(member.avatarId) ? finale.pose : 0;
@@ -832,6 +840,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         hand < 0.1 &&
         (five?.amount ?? 0) < 0.1 &&
         fin < 0.1 &&
+        (joined?.amount ?? 0) < 0.1 &&
         reaction.zuwenden < 0.1
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;

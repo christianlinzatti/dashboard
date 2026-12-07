@@ -194,7 +194,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
 - **Lippensynchron.** `lib/dance/lipsync.ts` teilt jedes Wort an den Vokalen in Silben (oder nimmt die Silben mit
   eigenem Timing, bei Umschrift deren Wörter) und gibt jeder Silbe eine Mundform (offen, rund). Jede Zeile gehört
   ihrem Sänger (Feature-Songs), im Refrain singt die Crew leiser mit. Hintergrundstimmen (`line.background`, aus TTML
-  `x-bg`) singen alle anderen (`BACKING_OPEN`); das leise Refrain-Mitsingen pausiert so lange. Comic-Gesichter bekommen einen Mund am Kopf
+  `x-bg`) singen alle anderen (`BACKING_OPEN`) – oder nur der Sänger, den der Span nennt (`background.agent`,
+  `BACKING_OWN`); das leise Refrain-Mitsingen pausiert so lange, und wer auch die Hauptzeile singt, singt das Echo
+  nur zwischen ihren Silben. Comic-Gesichter bekommen einen Mund am Kopf
   (das gemalte Lächeln weicht), LED- und Visier-Gesichter bewegen ihre Balken. Mit Mikrofon moduliert die gemessene
   Gesangslautstärke die Öffnung; ohne Lyrics öffnet die Stimme allein.
 - **Figuren mit Persönlichkeit.** Jede Figur hat eine feste Haltung und ein Temperament (`postureOf` in
@@ -231,7 +233,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   (`Avatar.tsx`) streckt den Arm auf der Seite des Nachbarn bis zur Mitte – dasselbe zum Zeigen auf den Sänger.
   Das Finale (`finaleAt`) holt am letzten Refrainende das Paar aus `finalePair` in die Mitte (`finalePositions`) und
   dreht es in die Pose (`finaleHeading`); das Paar fehlt dann in der Abklatsch-Reihe. `finalePose` (`Avatar.tsx`) setzt
-  die Arme nach `Frame.finale`: Faust hoch auf der Außenseite oder beide Hände um den Partner.
+  die Arme nach `Frame.finale`: Faust hoch auf der Außenseite oder beide Hände um den Partner. Zum Abgang bildet
+  `curtainCallAt` eine Reihe aller Tänzer (Plätze zum Beginn des Abgangs); `Frame.curtain` nennt je Figur die Nachbarn,
+  deren Hände sie zur Verbeugung auf Hüfthöhe fasst (`reachToward`).
 - **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
   Raster (Ride, Snare, Crash, Fill); `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –
@@ -239,7 +243,8 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Bassdrum-Fuß: `kickPedal` liefert den Pedalweg (0 Ruhe, 1 Schlägel am Fell) aus demselben Raster wie
   `drumHits` – kurz vor dem Schlag beschleunigt durchgetreten, danach zurückgefedert; mit Mikrofon nur der
   Rückschwung ab dem gehörten Schlag. Band.tsx neigt den Schlägel (`PEDAL`, `pedalAngle`), `tapKick` den rechten Fuß.
-  Mit Mikrofon nimmt `drumSticks` die gehörten Schläge (`HeardDrums`: links Snare, rechts Hi-Hat): Spitze auf dem Fell
+  Mit Mikrofon nimmt `drumSticks` die gehörten Schläge (`HeardDrums`: links Snare, Crash und Tom 1, rechts Hi-Hat und
+  Tom 2 – Toms je nach gerader/ungerader Sechzehntel, `heardStroke`): Spitze auf dem Fell
   bei der Erkennung, danach wartet die Hand ausgeholt (`heardLift`); sind die Schläge älter als zwei Takte, gilt
   wieder das Raster.
 - **Bühne wie bei einem echten Konzert.** Lichtkegel mit Dunst, der durch den Kegel zieht (3D-Rauschen im

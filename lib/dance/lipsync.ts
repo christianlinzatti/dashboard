@@ -92,11 +92,32 @@ export function backgroundSegments(line: LyricLine): MouthSegment[] {
 
 /** Wie weit die Crew die Hintergrundstimme mitsingt (Hauptstimme = 1, Refrain-Mitsingen = 0,45) */
 export const BACKING_OPEN = 0.75;
+/** Hat die Hintergrundstimme einen eigenen Sänger, singt er sie fast voll */
+export const BACKING_OWN = 0.9;
+
+/**
+ * Wer die Hintergrundstimme einer Zeile singt: der Sänger, den sie selbst nennt (`background.agent`; Gruppe = alle
+ * Sänger), sonst alle, die die Zeile nicht selbst singen.
+ */
+function backgroundVoices(
+  line: LyricLine,
+  lyrics: NonNullable<SongStatic["lyrics"]>,
+  singers: string[],
+  backing: string[],
+  avatarOfArtist: (artistId: string | undefined) => string | undefined,
+): string[] {
+  const agent = line.background?.agent;
+  if (!agent) return backing;
+  if (lyrics.together?.includes(agent)) return singers.length ? singers : backing;
+  const own = avatarOfArtist(lyrics.singers?.[agent]);
+  return own ? [own] : backing;
+}
 
 /**
  * Mundbewegung je Avatar für den ganzen Song. Zeilen gehören dem Sänger ihres `agent` (Feature-Songs), sonst
  * dem Lead; gemeinsam gesungene Zeilen (`lyrics.together`) allen Sängern. Im Refrain singt die übrige Crew leiser mit.
- * Hintergrund- und Harmoniestimmen (`line.background`) singen alle, die die Zeile nicht selbst singen – mehrstimmig.
+ * Hintergrund- und Harmoniestimmen (`line.background`) singen alle, die die Zeile nicht selbst singen – mehrstimmig –,
+ * oder der Sänger, den der Liedtext dafür nennt.
  */
 export function lipsyncTracks(
   song: Pick<SongStatic, "lyrics" | "cast">,
@@ -117,12 +138,14 @@ export function lipsyncTracks(
     for (const v of voices) push(v, segs);
     const backing = song.cast.map((c) => c.avatarId).filter((id) => !voices.includes(id));
     const bg = backgroundSegments(line);
-    if (bg.length) for (const id of backing) push(id, scaled(bg, BACKING_OPEN));
-    // im Refrain singt die übrige Crew leiser mit – außer während sie die Hintergrundstimme singt
-    if (chorus(line.startMs)) {
-      const free = bg.length ? segs.filter((s) => !bg.some((b) => s.startMs < b.endMs && b.startMs < s.endMs)) : segs;
-      for (const id of backing) push(id, scaled(free, 0.45));
-    }
+    const bgVoices = bg.length ? backgroundVoices(line, lyrics, all, backing, avatarOfArtist) : [];
+    const apart = (a: MouthSegment[], b: MouthSegment[]) =>
+      a.filter((s) => !b.some((x) => s.startMs < x.endMs && x.startMs < s.endMs));
+    for (const id of bgVoices)
+      // singt jemand auch die Hauptzeile, nur die Silben dazwischen (ein Mund kann nicht zweistimmig)
+      push(id, scaled(voices.includes(id) ? apart(bg, segs) : bg, line.background?.agent ? BACKING_OWN : BACKING_OPEN));
+    // im Refrain singt die übrige Crew leiser mit – wer die Hintergrundstimme singt, nur außerhalb davon
+    if (chorus(line.startMs)) for (const id of backing) push(id, scaled(bgVoices.includes(id) ? apart(segs, bg) : segs, 0.45));
   }
   for (const segs of out.values()) segs.sort((a, b) => a.startMs - b.startMs);
   return out;
