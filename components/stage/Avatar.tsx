@@ -311,6 +311,20 @@ function handOver(g: Group, arms: ReturnType<typeof findArms>, partner: Vec2, am
   }
 }
 
+/**
+ * Gesten zu einer anderen Figur (Abklatschen, Zeigen): der Arm auf ihrer Seite streckt sich zu ihr – Hand auf Höhe `y`
+ * (Avatar-Raum), höchstens `dist` von der Körpermitte entfernt.
+ */
+function reachToward(g: Group, arms: ReturnType<typeof findArms>, target: Vec2, amount: number, y: number, dist: number) {
+  g.updateMatrixWorld(true);
+  const to = g.worldToLocal(HAND.set(target[0], y, target[1]));
+  const len = Math.hypot(to.x, to.z) || 1;
+  const d = Math.min(dist, len);
+  const x = (to.x / len) * d;
+  const z = (to.z / len) * d;
+  for (const arm of arms) if (sideOf(g, arm) * x > 0) reachPartly(g, arm, HAND.set(x, y, Math.max(0.12, z)), amount);
+}
+
 const UP = new Vector3(0, 1, 0);
 const TIP = new Vector3();
 const HOLD = new Vector3();
@@ -757,9 +771,28 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const hand = f.playing && f.duet && f.duet.from === member.avatarId ? f.duet.handover : 0;
       const next = hand > 0.001 && f.duet?.to ? f.positions[f.duet.to] : undefined;
       if (next) handOver(group.current, arms, next, hand, TARGET_HEIGHT * look.height);
+      // Abklatschen am Refrainende (lib/dance/gestures.ts): Hand zum Nachbarn hoch, Treffen auf der Phrasengrenze
+      const five = f.playing && !f.pause && reaction.jubeln < 0.1 ? f.highFive?.[member.avatarId] : undefined;
+      for (const id of five?.partners ?? []) {
+        const mate = f.positions[id];
+        if (!mate || !p) continue;
+        const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
+        reachToward(group.current, arms, mate, five!.amount, TARGET_HEIGHT * look.height * 1.02, Math.min(0.6, half));
+      }
+      // Zeigen: zum Einsatz des Vorrefrains wendet sich die Crew dem Sänger zu und zeigt auf ihn
+      const singer = f.focus ?? choreo.order[0];
+      const at = reaction.zuwenden > 0.001 && singer && singer !== member.avatarId ? f.positions[singer] : undefined;
+      if (at) reachToward(group.current, arms, at, reaction.zuwenden * 0.85, TARGET_HEIGHT * look.height * 0.8, 0.55);
       // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
       const accent =
-        f.playing && reaction.jubeln < 0.1 && invite < 0.1 && sing <= 0 && !f.pause && hand < 0.1
+        f.playing &&
+        reaction.jubeln < 0.1 &&
+        invite < 0.1 &&
+        sing <= 0 &&
+        !f.pause &&
+        hand < 0.1 &&
+        (five?.amount ?? 0) < 0.1 &&
+        reaction.zuwenden < 0.1
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;
       if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);

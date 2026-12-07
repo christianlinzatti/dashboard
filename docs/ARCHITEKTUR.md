@@ -224,6 +224,10 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Unisono: Zeilen eines Gruppen-Agenten (TTML `type="group"`, z. B. v1000 → `lyrics.together`) oder zwei Sänger, deren
   Zeilen sich zu mindestens der Hälfte überlappen, ergeben `unisons`; dort stehen beide Schulter an Schulter
   (`duetPlacement`), singen nach vorn (`facingEachOther`) und beide Münder singen die Zeile (`lipsyncTracks`).
+- **Gesten zwischen Figuren.** `highFiveAt` (`lib/dance/gestures.ts`) legt zum Ende jedes Refrains eine Reihe fest
+  (Mitmacher und Plätze zum Treffer-Zeitpunkt, damit sie beim Hinlaufen nicht wechselt); der Director blendet die
+  Plätze dorthin (`highFivePositions`) und gibt je Figur die Nachbarn als `Frame.highFive` weiter. `reachToward`
+  (`Avatar.tsx`) streckt den Arm auf der Seite des Nachbarn bis zur Mitte – dasselbe zum Zeigen auf den Sänger.
 - **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
   Raster (Ride, Snare, Crash, Fill); `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –
