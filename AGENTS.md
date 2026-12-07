@@ -29,7 +29,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Abhilfe: der Nutzer gibt die Läufe im PR frei, oder ein echter Folge-Commit des Agenten (kein leerer) setzt sich drauf.
   Auto-Merge kann zuschlagen, bevor der Bot fertig ist (Bildvergleich lag in der Toleranz) – dann liegt sein Commit nur
   auf dem Arbeits-Branch. Vor der nächsten Arbeit `git fetch origin <branch> && git merge --no-edit FETCH_HEAD`, nicht
-  force-pushen; die Bilder kommen mit dem nächsten PR nach `main`.
+  force-pushen; die Bilder kommen mit dem nächsten PR nach `main` (oder per eigenem kleinen PR, dann mit echtem
+  Folge-Commit obendrauf). GitHub löscht den Arbeits-Branch nach dem Merge; ein Push dorthin legt ihn neu an, und
+  der Bot-Commit danach bricht dessen E2E-Lauf ab – „E2E gesamt“ rot mit `cancelled`-Jobs ist dann kein Fehler.
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
 - **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,
