@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lineSegments, lipsyncTracks, mouthAt, syllablesOf } from "@/lib/dance/lipsync";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
+import { derive } from "@/lib/song-context/derive";
 import { hoshizora } from "@/lib/song-context/fixtures/hoshizora";
 import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 
@@ -55,6 +56,38 @@ describe("Lippensynchron", () => {
     const bk = tracks.get(backup)!.filter((s) => s.startMs >= chorus.startMs && s.startMs < chorus.endMs);
     expect(bk.length).toBeGreaterThan(0);
     expect(Math.max(...bk.map((s) => s.open))).toBeLessThanOrEqual(0.45);
+  });
+
+  it("mehrstimmig: die Hintergrundstimme singt, wer die Zeile nicht selbst singt", () => {
+    const byArtist = new Map(neonlicht.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
+    const tracks = lipsyncTracks(neonlicht, (a) => (a ? byArtist.get(a) : undefined));
+    const line = neonlicht.lyrics!.lines.find((l) => l.background)!;
+    const bgWord = line.background!.words!.at(-1)!;
+    const t = (bgWord.startMs + bgWord.endMs) / 2;
+    const singer = byArtist.get(neonlicht.lyrics!.singers![line.agent!]!)!;
+    const backing = neonlicht.cast.map((c) => c.avatarId).filter((id) => id !== singer);
+    expect(backing.length).toBeGreaterThan(0);
+    for (const id of backing) {
+      const seg = tracks.get(id)!.find((s) => s.startMs <= t && s.endMs > t);
+      expect(seg, id).toBeDefined();
+      expect(seg!.open).toBeGreaterThan(0.45 * 0.5); // lauter als das leise Mitsingen im Refrain
+    }
+    // die Hauptstimme singt die Hintergrundstimme nicht
+    expect(
+      tracks.get(singer)!.some((s) => s.startMs <= t && s.endMs > t && s.startMs >= line.background!.words![0]!.startMs),
+    ).toBe(false);
+    // keine überlappenden Silben in einer Spur (sonst springt der Mund)
+    for (const segs of tracks.values())
+      for (let i = 1; i < segs.length; i++) expect(segs[i]!.startMs).toBeGreaterThanOrEqual(segs[i - 1]!.endMs - 1);
+  });
+
+  it("Anzeige: bgIdx zählt die schon begonnenen Wörter der Hintergrundstimme", () => {
+    const line = neonlicht.lyrics!.lines.find((l) => l.background)!;
+    const [first, second] = line.background!.words!;
+    expect(derive(neonlicht, first!.startMs - 10).bgIdx).toBe(-1);
+    expect(derive(neonlicht, first!.startMs + 10).bgIdx).toBe(0);
+    expect(derive(neonlicht, second!.startMs + 10).bgIdx).toBe(1);
+    expect(derive(neonlicht, line.startMs + 10).bgIdx).toBe(-1);
   });
 
   it("japanischer Song nutzt die Umschrift; Instrumental ohne Lyrics bleibt stumm", () => {

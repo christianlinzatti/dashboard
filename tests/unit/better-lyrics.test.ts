@@ -61,7 +61,14 @@ describe("Better Lyrics: Apple-Music-TTML (echte Struktur, Text anonymisiert)", 
     const main =
       (withBg.match(/<span begin/g) ?? []).length -
       (withBg.match(/x-bg[\s\S]*<\/span><\/span>/)![0].match(/<span begin/g) ?? []).length;
-    expect(doc.lines.find((l) => l.startMs === 139_610)!.words).toHaveLength(main);
+    const line = doc.lines.find((l) => l.startMs === 139_610)!;
+    expect(line.words).toHaveLength(main);
+    // … sondern steht getrennt als Hintergrundstimme mit eigenem Timing
+    expect(line.background!.words).toHaveLength(5);
+    expect(line.background!.text).toBe("(w208 w209 w210 w211 w212)");
+    expect(line.background!.words![0]).toMatchObject({ startMs: 141_720, endMs: 142_154 });
+    expect(line.text).not.toContain("w208");
+    expect(doc.lines.filter((l) => l.background).length).toBeGreaterThan(0);
   });
   it("Abschnitte aus songPart, Lücken als Intro und Instrumental", () => {
     expect(doc.sections[0]).toEqual({ kind: "intro", startMs: 0, endMs: 27_395 });

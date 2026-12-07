@@ -102,7 +102,8 @@ export type TtmlDoc = {
  * Liest Apple-Music-TTML (wie von Better Lyrics geliefert).
  * - Wörter: <span begin end>; getrennte Silben ohne Leerzeichen dazwischen werden zu einem Wort,
  *   ihr Timing bleibt als `syllables` erhalten (Wort- und Silben-Timing, itunes:timing="Word"/"Syllable").
- * - Hintergrundgesang (ttm:role="x-bg") wird ausgelassen – die Karaoke-Füllung folgt der Hauptstimme.
+ * - Hintergrundgesang (ttm:role="x-bg") steht getrennt in `background` (mit eigenem Wort-Timing) – die Karaoke-Füllung
+ *   folgt der Hauptstimme, die Hintergrundstimme singt die übrige Crew (siehe lipsync.ts).
  */
 export function parseTtml(ttml: string, songDurationMs?: number): TtmlDoc {
   const timing = /(?:itunes|lrc):timing="Line"/i.test(ttml) ? "line" : "word";
@@ -138,15 +139,30 @@ export function parseTtml(ttml: string, songDurationMs?: number): TtmlDoc {
       const end = ttmlTime(attr(p[1]!, "end"));
       if (start === undefined || end === undefined) continue;
       const agent = attr(p[1]!, "ttm:agent");
-      // Hintergrundgesang entfernen (verschachtelte Spans)
-      const inner = p[2]!.replace(/<span[^>]*ttm:role="x-bg"[^>]*>(?:\s*<span\b[^>]*>[^<]*<\/span>\s*)*<\/span>/g, "");
-      const { words, text } = parseWords(inner);
+      // Hintergrundgesang abtrennen (verschachtelte Spans)
+      const bgRe = /<span[^>]*ttm:role="x-bg"[^>]*>((?:\s*<span\b[^>]*>[^<]*<\/span>\s*)*)<\/span>/g;
+      const bgParts = [...p[2]!.matchAll(bgRe)].map((m) => parseWords(m[1]!));
+      const { words, text } = parseWords(p[2]!.replace(bgRe, ""));
+      const bgWords = bgParts.flatMap((b) => b.words);
+      const bgText = bgParts
+        .map((b) => b.text)
+        .filter(Boolean)
+        .join(" ");
+      const background = bgText ? { text: bgText, ...(bgWords.length ? { words: bgWords } : {}) } : undefined;
       const key = appleAttr(p[1]!, "key");
       if (!text) continue;
       if (agent && personAgents.has(agent) && !seenAgents.includes(agent)) seenAgents.push(agent);
       if (agent && groupAgents.has(agent) && !together.includes(agent)) together.push(agent);
       if (key) keyIndex.set(key, lines.length);
-      lines.push({ startMs: start, endMs: end, text, ...(agent ? { agent } : {}), ...(words.length ? { words } : {}) });
+      lines.push({
+        startMs: start,
+        // die Hintergrundstimme darf über das Zeilenende hinaus nachklingen
+        endMs: Math.max(end, bgWords.at(-1)?.endMs ?? end),
+        text,
+        ...(agent ? { agent } : {}),
+        ...(words.length ? { words } : {}),
+        ...(background ? { background } : {}),
+      });
     }
     const kind = PART[(appleAttr(c.tag, "songPart") ?? "").toLowerCase()];
     const ds = ttmlTime(attr(c.tag, "begin")) ?? lines[before]?.startMs;

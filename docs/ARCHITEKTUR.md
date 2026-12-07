@@ -193,7 +193,8 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   aus dem Publikum über die Köpfe. Kreisfahrt, Zoom und Drehbühne bleiben ungeschnitten.
 - **Lippensynchron.** `lib/dance/lipsync.ts` teilt jedes Wort an den Vokalen in Silben (oder nimmt die Silben mit
   eigenem Timing, bei Umschrift deren Wörter) und gibt jeder Silbe eine Mundform (offen, rund). Jede Zeile gehört
-  ihrem Sänger (Feature-Songs), im Refrain singt die Crew leiser mit. Comic-Gesichter bekommen einen Mund am Kopf
+  ihrem Sänger (Feature-Songs), im Refrain singt die Crew leiser mit. Hintergrundstimmen (`line.background`, aus TTML
+  `x-bg`) singen alle anderen (`BACKING_OPEN`); das leise Refrain-Mitsingen pausiert so lange. Comic-Gesichter bekommen einen Mund am Kopf
   (das gemalte Lächeln weicht), LED- und Visier-Gesichter bewegen ihre Balken. Mit Mikrofon moduliert die gemessene
   Gesangslautstärke die Öffnung; ohne Lyrics öffnet die Stimme allein.
 - **Figuren mit Persönlichkeit.** Jede Figur hat eine feste Haltung und ein Temperament (`postureOf` in

@@ -90,6 +90,7 @@ describe("Wikipedia-Artikel zum Song", () => {
       lineActive: false,
       wordIdx: -1,
       wordProgress: 0,
+      bgIdx: -1,
       section: "intro" as const,
       isChorus: false,
       secondsToNextLyric: 20,

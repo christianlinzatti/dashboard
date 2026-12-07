@@ -81,9 +81,22 @@ export function lineSegments(line: LyricLine): MouthSegment[] {
   return wordsOf(line).flatMap(wordSegments);
 }
 
+/** Mundbewegung der Hintergrundstimme einer Zeile (TTML x-bg) */
+export function backgroundSegments(line: LyricLine): MouthSegment[] {
+  const bg = line.background;
+  if (!bg) return [];
+  return wordsOf({ startMs: line.startMs, endMs: line.endMs, text: bg.text, ...(bg.words ? { words: bg.words } : {}) }).flatMap(
+    wordSegments,
+  );
+}
+
+/** Wie weit die Crew die Hintergrundstimme mitsingt (Hauptstimme = 1, Refrain-Mitsingen = 0,45) */
+export const BACKING_OPEN = 0.75;
+
 /**
  * Mundbewegung je Avatar für den ganzen Song. Zeilen gehören dem Sänger ihres `agent` (Feature-Songs), sonst
  * dem Lead; gemeinsam gesungene Zeilen (`lyrics.together`) allen Sängern. Im Refrain singt die übrige Crew leiser mit.
+ * Hintergrund- und Harmoniestimmen (`line.background`) singen alle, die die Zeile nicht selbst singen – mehrstimmig.
  */
 export function lipsyncTracks(
   song: Pick<SongStatic, "lyrics" | "cast">,
@@ -102,17 +115,20 @@ export function lipsyncTracks(
     const voices = together ? all : [(line.agent ? avatarOfArtist(lyrics.singers?.[line.agent]) : undefined) ?? lead];
     const segs = lineSegments(line);
     for (const v of voices) push(v, segs);
-    if (chorus(line.startMs))
-      for (const c of song.cast)
-        if (!voices.includes(c.avatarId))
-          push(
-            c.avatarId,
-            segs.map((s) => ({ ...s, open: s.open * 0.45 })),
-          );
+    const backing = song.cast.map((c) => c.avatarId).filter((id) => !voices.includes(id));
+    const bg = backgroundSegments(line);
+    if (bg.length) for (const id of backing) push(id, scaled(bg, BACKING_OPEN));
+    // im Refrain singt die übrige Crew leiser mit – außer während sie die Hintergrundstimme singt
+    if (chorus(line.startMs)) {
+      const free = bg.length ? segs.filter((s) => !bg.some((b) => s.startMs < b.endMs && b.startMs < s.endMs)) : segs;
+      for (const id of backing) push(id, scaled(free, 0.45));
+    }
   }
   for (const segs of out.values()) segs.sort((a, b) => a.startMs - b.startMs);
   return out;
 }
+
+const scaled = (segs: MouthSegment[], k: number) => segs.map((s) => ({ ...s, open: s.open * k }));
 
 /** Mund zur Zeit t: Silbe öffnet schnell, schließt zum Ende; zwischen den Silben fast zu. */
 export function mouthAt(track: readonly MouthSegment[] | undefined, t: number): Mouth {

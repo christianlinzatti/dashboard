@@ -118,6 +118,7 @@ function sameDerived(a: Derived, b: Derived) {
     a.lineActive === b.lineActive &&
     a.wordIdx === b.wordIdx &&
     a.wordProgress === b.wordProgress &&
+    a.bgIdx === b.bgIdx &&
     a.section === b.section &&
     a.activeSingerId === b.activeSingerId &&
     a.secondsToNextLyric === b.secondsToNextLyric
