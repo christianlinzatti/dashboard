@@ -153,6 +153,44 @@ export function lipsyncTracks(
 
 const scaled = (segs: MouthSegment[], k: number) => segs.map((s) => ({ ...s, open: s.open * k }));
 
+/** So lange (ms) vor und nach der Hintergrundstimme geht die Hand hoch bzw. wieder runter */
+const BACKING_RAMP_MS = 250;
+
+/**
+ * Wann jede Figur die Hintergrundstimme singt: Zeitfenster je Avatar (erste bis letzte Silbe einer Zeile), nach
+ * denselben Regeln wie `lipsyncTracks` – für die Geste auf der Bühne (Hand ans Ohr bzw. Mikrofon an den Mund).
+ */
+export function backingWindows(
+  song: Pick<SongStatic, "lyrics" | "cast">,
+  avatarOfArtist: (artistId: string | undefined) => string | undefined,
+): Map<string, Array<[number, number]>> {
+  const out = new Map<string, Array<[number, number]>>();
+  const lyrics = song.lyrics;
+  const lead = song.cast.find((c) => c.role === "lead")?.avatarId ?? song.cast[0]?.avatarId;
+  if (!lyrics || !lead) return out;
+  const all = [...new Set(Object.values(lyrics.singers ?? {}).flatMap((id) => avatarOfArtist(id) ?? []))];
+  for (const line of lyrics.lines) {
+    const bg = backgroundSegments(line);
+    if (!bg.length) continue;
+    const together = !!line.agent && !!lyrics.together?.includes(line.agent) && all.length > 0;
+    const voices = together ? all : [(line.agent ? avatarOfArtist(lyrics.singers?.[line.agent]) : undefined) ?? lead];
+    const backing = song.cast.map((c) => c.avatarId).filter((id) => !voices.includes(id));
+    for (const id of backgroundVoices(line, lyrics, all, backing, avatarOfArtist))
+      out.set(id, [...(out.get(id) ?? []), [bg[0]!.startMs, bg.at(-1)!.endMs]]);
+  }
+  return out;
+}
+
+/** Wie weit die Hintergrund-Geste zur Zeit t steht (0..1): weich vor dem Einsatz hoch, nach dem Ende runter */
+export function backingAt(windows: ReadonlyArray<[number, number]> | undefined, t: number): number {
+  let best = 0;
+  for (const [a, b] of windows ?? []) {
+    const u = Math.min((t - (a - BACKING_RAMP_MS)) / BACKING_RAMP_MS, (b + BACKING_RAMP_MS - t) / BACKING_RAMP_MS);
+    if (u > best) best = Math.min(1, u);
+  }
+  return best;
+}
+
 /** Mund zur Zeit t: Silbe öffnet schnell, schließt zum Ende; zwischen den Silben fast zu. */
 export function mouthAt(track: readonly MouthSegment[] | undefined, t: number): Mouth {
   if (!track?.length) return CLOSED;

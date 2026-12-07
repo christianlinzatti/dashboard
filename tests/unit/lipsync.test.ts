@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineSegments, lipsyncTracks, mouthAt, syllablesOf } from "@/lib/dance/lipsync";
+import { backingAt, backingWindows, lineSegments, lipsyncTracks, mouthAt, syllablesOf } from "@/lib/dance/lipsync";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { derive } from "@/lib/song-context/derive";
 import { hoshizora } from "@/lib/song-context/fixtures/hoshizora";
@@ -104,6 +104,23 @@ describe("Lippensynchron", () => {
     // die Zeilenstimme singt das Echo nicht doppelt
     for (const segs of tracks.values())
       for (let i = 1; i < segs.length; i++) expect(segs[i]!.startMs).toBeGreaterThanOrEqual(segs[i - 1]!.endMs - 1);
+  });
+
+  it("Geste zur Hintergrundstimme: Zeitfenster für alle, die sie singen, weich hoch und runter", () => {
+    const byArtist = new Map(neonlicht.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
+    const windows = backingWindows(neonlicht, (a) => (a ? byArtist.get(a) : undefined));
+    // „(Takt für Takt)“ singt Mira (eigener Sänger), „(jetzt die Zeit)“ alle außer Kai
+    const mira = byArtist.get("demo-mira")!;
+    const kai = byArtist.get("demo-kai")!;
+    const echo = neonlicht.lyrics!.lines.find((l) => l.background?.agent)!.background!.words!;
+    const [a, b] = [echo[0]!.startMs, echo.at(-1)!.endMs];
+    expect(windows.get(mira)).toContainEqual([a, b]);
+    expect(windows.get(kai)).toBeUndefined();
+    expect(backingAt(windows.get(mira), (a + b) / 2)).toBe(1);
+    expect(backingAt(windows.get(mira), a - 125)).toBeCloseTo(0.5, 9);
+    expect(backingAt(windows.get(mira), b + 300)).toBe(0);
+    const crew = neonlicht.cast.find((c) => c.avatarId !== mira && c.avatarId !== kai)!.avatarId;
+    expect(windows.get(crew)).toHaveLength(1);
   });
 
   it("Anzeige: bgIdx zählt die schon begonnenen Wörter der Hintergrundstimme", () => {

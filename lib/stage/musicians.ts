@@ -218,6 +218,40 @@ function heardStroke(
   return best;
 }
 
+export type TomHits = { tom1: number; tom2: number; floor: number };
+const TOMS = ["tom1", "tom2", "floor"] as const;
+
+/**
+ * Tom-Felle zur Songzeit t (Impulse 0..1 wie `drumHits`): ohne Mikrofon aus den Fills des Rasters (dieselben Schläge,
+ * die die Stöcke spielen), mit Mikrofon der gehörte Tom – Tom 1 oder Tom 2 je nach Hand wie in `heardStroke`.
+ */
+export function tomHits(c: Choreography, t: number, anchorMs: number | null = null, heard?: HeardDrums | null): TomHits {
+  const out: TomHits = { tom1: 0, tom2: 0, floor: 0 };
+  const tom = heard?.tom ?? null;
+  if (heard) {
+    if (tom !== null && t >= tom) {
+      const right = Math.round((tom - (anchorMs ?? 0)) / (c.beatMs / 4)) % 2 === 0;
+      out[right ? "tom2" : "tom1"] = pulse(t - tom);
+    }
+    return out;
+  }
+  const sixteenth = c.beatMs / 4;
+  const n0 = Math.floor((t - (anchorMs ?? 0)) / sixteenth + 1e-9);
+  // die letzten Sechzehntel zurück: jüngster Schlag je Tom (ein Impuls ist nach ~4 Sechzehnteln abgeklungen)
+  for (let k = 0; k <= 6; k++) {
+    const n = n0 - k;
+    const at = (anchorMs ?? 0) + n * sixteenth;
+    for (const hand of ["links", "rechts"] as const) {
+      const piece = strokeAt(c, hand, n, anchorMs);
+      if (piece && (TOMS as readonly string[]).includes(piece)) {
+        const key = piece as (typeof TOMS)[number];
+        out[key] = Math.max(out[key], pulse(t - at));
+      }
+    }
+  }
+  return out;
+}
+
 /** So weit sucht die Hand nach dem letzten und nächsten Schlag (Sechzehntel) */
 const SEARCH = 16;
 

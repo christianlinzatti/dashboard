@@ -11,6 +11,7 @@ import {
   PEDAL,
   pedalAngle,
   strikePoint,
+  tomHits,
 } from "@/lib/stage/musicians";
 
 const c = planChoreography(fixtures.neonlicht!, 124);
@@ -163,5 +164,38 @@ describe("Schlagzeug: mit Mikrofon die gehörten Schläge", () => {
     }
     const late = t0 + 8 * c.barMs + 1;
     expect(drumHits(c, late, null, quiet).crash).toBe(drumHits(c, late, null, { kick: null, snare: null, hat: null }).crash);
+  });
+});
+
+describe("Schlagzeug: Tom-Felle leuchten", () => {
+  it("ohne Mikrofon beim Fill am Phrasenende, sonst dunkel", () => {
+    const p = c.phrases.find((x) => x.energy >= 1 && x.endMs - x.startMs >= 2 * c.barMs)!;
+    const fill = p.endMs - 2 * c.beatMs;
+    // vor dem Fill: kein Tom
+    const before = tomHits(c, fill - c.beatMs);
+    expect(Math.max(before.tom1, before.tom2, before.floor)).toBe(0);
+    // im Fill leuchtet jeder Tom einmal auf, im Moment des Stockschlags voll
+    const peaks = { tom1: 0, tom2: 0, floor: 0 };
+    for (let t = fill; t < p.endMs; t += 5) {
+      const h = tomHits(c, t);
+      for (const k of ["tom1", "tom2", "floor"] as const) peaks[k] = Math.max(peaks[k], h[k]);
+    }
+    expect(peaks.tom1).toBeGreaterThan(0.95);
+    expect(peaks.tom2).toBeGreaterThan(0.95);
+    expect(peaks.floor).toBeGreaterThan(0.95);
+    // die Stöcke liegen genau dann auf demselben Fell
+    const s16 = c.beatMs / 4;
+    const first = Math.ceil(fill / s16) * s16;
+    const sticks = drumSticks(c, first);
+    const lit = tomHits(c, first);
+    const hit = (["tom1", "tom2", "floor"] as const).find((k) => lit[k] > 0.99)!;
+    expect([sticks.links, sticks.rechts].some((h) => h.lift < 0.01 && h.at.join() === strikePoint(hit).join())).toBe(true);
+  });
+
+  it("mit Mikrofon der gehörte Tom, je nach Hand Tom 1 oder Tom 2", () => {
+    const s16 = c.beatMs / 4;
+    expect(tomHits(c, 8 * s16, null, { kick: null, snare: null, hat: null, tom: 8 * s16 }).tom2).toBe(1);
+    expect(tomHits(c, 9 * s16, null, { kick: null, snare: null, hat: null, tom: 9 * s16 }).tom1).toBe(1);
+    expect(tomHits(c, 9 * s16, null, { kick: null, snare: null, hat: null })).toEqual({ tom1: 0, tom2: 0, floor: 0 });
   });
 });

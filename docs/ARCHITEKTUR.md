@@ -235,9 +235,11 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   dreht es in die Pose (`finaleHeading`); das Paar fehlt dann in der Abklatsch-Reihe. `finalePose` (`Avatar.tsx`) setzt
   die Arme nach `Frame.finale`: Faust hoch auf der Außenseite oder beide Hände um den Partner. Zum Abgang bildet
   `curtainCallAt` eine Reihe aller Tänzer (Plätze zum Beginn des Abgangs); `Frame.curtain` nennt je Figur die Nachbarn,
-  deren Hände sie zur Verbeugung auf Hüfthöhe fasst (`reachToward`).
+  deren Hände sie zur Verbeugung auf Hüfthöhe fasst (`reachToward`). Die Band verbeugt sich am Platz mit
+  (`bowAngleAt`, im Band-Zweig von `Avatar.tsx`). Hintergrundstimmen: `backingWindows` (`lib/dance/lipsync.ts`) legt
+  je Figur die Zeitfenster fest, `backingAt` liefert die Rampe für Mikro an den Mund bzw. Hand ans Ohr.
 - **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
-  Raster (Ride, Snare, Crash, Fill); `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
+  Raster (Ride, Snare, Crash, Fill), `tomHits` das Aufleuchten der Tom-Felle; `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –
   die Spitze sitzt beim Schlag auf dem Fell, auch wenn der Arm das Ziel knapp verfehlt.
   Bassdrum-Fuß: `kickPedal` liefert den Pedalweg (0 Ruhe, 1 Schlägel am Fell) aus demselben Raster wie
