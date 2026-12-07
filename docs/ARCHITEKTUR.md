@@ -221,6 +221,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Zeile abwechseln. Der Director setzt daraus `Frame.duet` (Avatar-IDs): im Dialog stehen beide links und rechts vom
   Lead-Platz (`duetPositions`), drehen sich zueinander (`duetTurn` auf `headings`) und schauen sich an; beim Sängerwechsel
   greift die freie Hand des Bisherigen zum Nächsten (`handOver` in `Avatar.tsx`).
+  Unisono: Zeilen eines Gruppen-Agenten (TTML `type="group"`, z. B. v1000 → `lyrics.together`) oder zwei Sänger, deren
+  Zeilen sich zu mindestens der Hälfte überlappen, ergeben `unisons`; dort stehen beide Schulter an Schulter
+  (`duetPlacement`), singen nach vorn (`facingEachOther`) und beide Münder singen die Zeile (`lipsyncTracks`).
 - **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
   Raster (Ride, Snare, Crash, Fill); `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –

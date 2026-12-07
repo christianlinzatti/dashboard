@@ -83,7 +83,7 @@ export function lineSegments(line: LyricLine): MouthSegment[] {
 
 /**
  * Mundbewegung je Avatar für den ganzen Song. Zeilen gehören dem Sänger ihres `agent` (Feature-Songs), sonst
- * dem Lead. Im Refrain singt die übrige Crew leiser mit.
+ * dem Lead; gemeinsam gesungene Zeilen (`lyrics.together`) allen Sängern. Im Refrain singt die übrige Crew leiser mit.
  */
 export function lipsyncTracks(
   song: Pick<SongStatic, "lyrics" | "cast">,
@@ -95,13 +95,16 @@ export function lipsyncTracks(
   if (!lyrics || !lead) return out;
   const chorus = (t: number) => lyrics.sections.some((s) => s.kind === "chorus" && t >= s.startMs && t < s.endMs);
   const push = (id: string, segs: MouthSegment[]) => out.set(id, [...(out.get(id) ?? []), ...segs]);
+  // gemeinsam gesungene Zeilen (Unisono): alle zugeordneten Sänger singen voll
+  const all = [...new Set(Object.values(lyrics.singers ?? {}).flatMap((id) => avatarOfArtist(id) ?? []))];
   for (const line of lyrics.lines) {
-    const singer = (line.agent ? avatarOfArtist(lyrics.singers?.[line.agent]) : undefined) ?? lead;
+    const together = !!line.agent && !!lyrics.together?.includes(line.agent) && all.length > 0;
+    const voices = together ? all : [(line.agent ? avatarOfArtist(lyrics.singers?.[line.agent]) : undefined) ?? lead];
     const segs = lineSegments(line);
-    push(singer, segs);
+    for (const v of voices) push(v, segs);
     if (chorus(line.startMs))
       for (const c of song.cast)
-        if (c.avatarId !== singer)
+        if (!voices.includes(c.avatarId))
           push(
             c.avatarId,
             segs.map((s) => ({ ...s, open: s.open * 0.45 })),

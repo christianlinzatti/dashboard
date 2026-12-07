@@ -1,6 +1,6 @@
 "use client";
 
-import { duetAt, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
+import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import { pauseAt } from "@/lib/dance/pauses";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
@@ -111,14 +111,17 @@ export function Director({
     };
     // Auftritt: in Gehrichtung schauen (Platz vor der Drehung der Drehbühne bestimmt die Seite)
     const raw = positionsAt(choreo, t, { timeline, avatarOf });
+    // Unisono: beide Schulter an Schulter in der Mitte (statt mit Abstand einander zugewandt)
+    const place = duetPlacement(dState);
     const placed =
-      dState.dialog > 0
+      place.w > 0
         ? duetPositions(
             raw,
             positionsAt(choreo, t, { timeline: [], avatarOf })[choreo.order[0]!],
             dState.a,
             dState.b,
-            dState.dialog,
+            place.w,
+            place.spread,
           )
         : raw;
     const positions = Object.fromEntries(Object.entries(placed).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]));

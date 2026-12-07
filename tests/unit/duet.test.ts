@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { DIALOG_SPREAD, DIALOG_TURN, duetAt, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
+import {
+  DIALOG_SPREAD,
+  DIALOG_TURN,
+  duetAt,
+  duetPlacement,
+  duetPlan,
+  duetPositions,
+  duetTurn,
+  UNISON_SPREAD,
+} from "@/lib/dance/duet";
+import { lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import { fixtures } from "@/lib/song-context/fixtures";
 
 const song = fixtures.neonlicht!;
@@ -65,9 +75,54 @@ describe("Duett-Dialog bei Feature-Songs", () => {
         { startMs: 6000, endMs: 7000, singer: "y" },
       ],
       dialogs: [],
+      unisons: [],
+      pair: ["x", "y"] as [string, string],
     };
     expect(duetAt(long, 6000, beat).handover).toBe(0);
     const st = duetAt(plan, s(96), beat);
     expect(duetTurn("irgendwer", st)).toBe(0);
+  });
+});
+
+describe("Unisono: gemeinsam gesungene Zeilen", () => {
+  it("Gruppenzeile (v1000): beide Schulter an Schulter in der Mitte, nach vorn statt einander zugewandt", () => {
+    // letzte Refrainzeile 136,5–141 s singen Mira und Kai gemeinsam
+    expect(plan.unisons).toEqual([{ startMs: s(136.5), endMs: s(141) }]);
+    const st = duetAt(plan, s(138), beat);
+    expect(st).toMatchObject({ unison: 1, a: "demo-mira", b: "demo-kai" });
+    expect(duetTurn("demo-mira", st)).toBe(0);
+    expect(duetPlacement(st)).toEqual({ w: 1, spread: UNISON_SPREAD });
+    // vorher Wechselgesang: mit Abstand, zueinander gedreht – weicher Übergang in einem Schlag
+    const before = duetAt(plan, s(134), beat);
+    expect(before.unison ?? 0).toBe(0);
+    expect(duetTurn("demo-mira", before)).toBeCloseTo(DIALOG_TURN, 6);
+    expect(duetPlacement(before).spread).toBe(DIALOG_SPREAD);
+    const into = duetAt(plan, s(136.5) - beat / 2, beat).unison!;
+    expect(into).toBeGreaterThan(0);
+    expect(into).toBeLessThan(1);
+    // danach wieder auseinander
+    expect(duetAt(plan, s(141) + 3 * beat, beat).unison ?? 0).toBe(0);
+  });
+
+  it("Gruppenzeile: beide Münder singen voll mit", () => {
+    const tracks = lipsyncTracks(song, (id) => id);
+    const at = s(137.2);
+    const mira = mouthAt(tracks.get("demo-mira"), at).open;
+    const kai = mouthAt(tracks.get("demo-kai"), at).open;
+    expect(mira).toBeGreaterThan(0.1);
+    expect(kai).toBeCloseTo(mira, 6);
+  });
+
+  it("Ohne Markierung: zwei Sänger zur selben Zeit gelten als Unisono, knappe Überschneidung nicht", () => {
+    const lyrics = song.lyrics!;
+    const at = (a: number, b: number, agent: string) => ({ startMs: s(a), endMs: s(b), text: "x", agent });
+    const withLines = (lines: ReturnType<typeof at>[]) =>
+      duetPlan({ ...song, lyrics: { ...lyrics, together: undefined, lines } })!;
+    const same = withLines([at(10, 13, "v1"), at(14, 17, "v2"), at(20, 24, "v1"), at(20.2, 24, "v2")]);
+    expect(same.unisons).toEqual([{ startMs: s(20), endMs: s(24) }]);
+    // gleichzeitig gesungen ist kein Wechselgesang: der Dialog endet vor der gemeinsamen Zeile
+    expect(same.dialogs.every((d) => d.endMs <= s(20))).toBe(true);
+    // nur angeschnitten (Sänger setzt etwas zu früh ein): kein Unisono
+    expect(withLines([at(10, 13, "v1"), at(12.6, 16, "v2")]).unisons).toEqual([]);
   });
 });
