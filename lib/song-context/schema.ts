@@ -56,8 +56,8 @@ export const lineSchema = z.object({
   transliteration: z.object({ text: z.string(), words: z.array(wordSchema).optional() }).optional(),
   /** Übersetzung der Zeile (Text, ohne Timing) */
   translation: z.string().optional(),
-  /** Hintergrund-/Harmoniestimme (TTML x-bg), mit eigenem Wort-Timing – singt die übrige Crew */
-  background: z.object({ text: z.string(), words: z.array(wordSchema).optional() }).optional(),
+  /** Hintergrund-/Harmoniestimme (TTML x-bg), mit eigenem Wort-Timing – singt die übrige Crew oder ihr eigener Sänger */
+  background: z.object({ text: z.string(), words: z.array(wordSchema).optional(), agent: z.string().optional() }).optional(),
 });
 export type LyricLine = z.infer<typeof lineSchema>;
 

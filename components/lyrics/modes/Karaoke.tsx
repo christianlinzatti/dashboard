@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { markBackground } from "@/lib/lyrics/director";
 import type { LyricLine } from "@/lib/song-context/schema";
 import { useSongContext } from "@/lib/song-context/store";
-import { BIG, useFill, type ModeProps } from "../shared";
+import { BIG, singerColor, useFill, type ModeProps } from "../shared";
 
 /**
  * Hintergrundstimme (TTML x-bg) klein und kursiv hinter der Zeile, in Klammern; ihre Wörter leuchten auf, sobald sie
@@ -12,8 +12,11 @@ import { BIG, useFill, type ModeProps } from "../shared";
  */
 function Background({ line }: { line: LyricLine }) {
   const bgIdx = useSongContext((s) => s.derived.bgIdx);
+  const song = useSongContext((s) => s.song);
   const bg = line.background;
   if (!bg) return null;
+  // eigener Sänger der Hintergrundstimme: in seiner Farbe
+  const own = bg.agent && song?.lyrics?.singers?.[bg.agent] ? singerColor(song, { ...line, agent: bg.agent }) : undefined;
   const words = bg.words?.length ? bg.words.map((w) => w.text) : [bg.text];
   const paren = !/^\(/.test(words[0] ?? "");
   return (
@@ -22,7 +25,7 @@ function Background({ line }: { line: LyricLine }) {
         <span key={i} className={i <= bgIdx || !bg.words?.length ? undefined : "text-white/35"}>
           {" "}
           {paren && i === 0 ? "(" : ""}
-          <span style={i <= bgIdx ? { color: "var(--c-singer)" } : undefined}>{w}</span>
+          <span style={i <= bgIdx ? { color: own ?? "var(--c-singer)" } : undefined}>{w}</span>
           {paren && i === words.length - 1 ? ")" : ""}
         </span>
       ))}

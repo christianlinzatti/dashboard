@@ -103,7 +103,8 @@ export type TtmlDoc = {
  * - Wörter: <span begin end>; getrennte Silben ohne Leerzeichen dazwischen werden zu einem Wort,
  *   ihr Timing bleibt als `syllables` erhalten (Wort- und Silben-Timing, itunes:timing="Word"/"Syllable").
  * - Hintergrundgesang (ttm:role="x-bg") steht getrennt in `background` (mit eigenem Wort-Timing) – die Karaoke-Füllung
- *   folgt der Hauptstimme, die Hintergrundstimme singt die übrige Crew (siehe lipsync.ts).
+ *   folgt der Hauptstimme, die Hintergrundstimme singt die übrige Crew (siehe lipsync.ts) – oder der Sänger, den der
+ *   Span selbst nennt (`ttm:agent` am x-bg-Span → `background.agent`).
  */
 export function parseTtml(ttml: string, songDurationMs?: number): TtmlDoc {
   const timing = /(?:itunes|lrc):timing="Line"/i.test(ttml) ? "line" : "word";
@@ -140,19 +141,26 @@ export function parseTtml(ttml: string, songDurationMs?: number): TtmlDoc {
       if (start === undefined || end === undefined) continue;
       const agent = attr(p[1]!, "ttm:agent");
       // Hintergrundgesang abtrennen (verschachtelte Spans)
-      const bgRe = /<span[^>]*ttm:role="x-bg"[^>]*>((?:\s*<span\b[^>]*>[^<]*<\/span>\s*)*)<\/span>/g;
-      const bgParts = [...p[2]!.matchAll(bgRe)].map((m) => parseWords(m[1]!));
+      const bgRe = /<span([^>]*ttm:role="x-bg"[^>]*)>((?:\s*<span\b[^>]*>[^<]*<\/span>\s*)*)<\/span>/g;
+      const bgMatches = [...p[2]!.matchAll(bgRe)];
+      const bgParts = bgMatches.map((m) => parseWords(m[2]!));
+      // eigener Sänger der Hintergrundstimme (ttm:agent am x-bg-Span), sonst wie die Zeile
+      const bgAgent = bgMatches.map((m) => attr(m[1]!, "ttm:agent")).find(Boolean);
       const { words, text } = parseWords(p[2]!.replace(bgRe, ""));
       const bgWords = bgParts.flatMap((b) => b.words);
       const bgText = bgParts
         .map((b) => b.text)
         .filter(Boolean)
         .join(" ");
-      const background = bgText ? { text: bgText, ...(bgWords.length ? { words: bgWords } : {}) } : undefined;
+      const background = bgText
+        ? { text: bgText, ...(bgWords.length ? { words: bgWords } : {}), ...(bgAgent ? { agent: bgAgent } : {}) }
+        : undefined;
       const key = appleAttr(p[1]!, "key");
       if (!text) continue;
       if (agent && personAgents.has(agent) && !seenAgents.includes(agent)) seenAgents.push(agent);
       if (agent && groupAgents.has(agent) && !together.includes(agent)) together.push(agent);
+      if (bgAgent && personAgents.has(bgAgent) && !seenAgents.includes(bgAgent)) seenAgents.push(bgAgent);
+      if (bgAgent && groupAgents.has(bgAgent) && !together.includes(bgAgent)) together.push(bgAgent);
       if (key) keyIndex.set(key, lines.length);
       lines.push({
         startMs: start,
