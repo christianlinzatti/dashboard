@@ -1,5 +1,6 @@
 import { easeInOut, type Vec2 } from "./formations";
 import type { DuetState } from "./duet";
+import { EXIT_BARS } from "./evaluate";
 import type { Choreography } from "./plan";
 
 /**
@@ -9,6 +10,9 @@ import type { Choreography } from "./plan";
  *   klatschen Nachbar mit Nachbar ab – wer in der Mitte steht, mit beiden Händen. Die Hände treffen sich genau auf der
  *   Phrasengrenze, danach geht es zurück auf die Plätze. Die Reihe bildet sich von links nach rechts aus den Plätzen im
  *   Moment des Abklatschens; wäre der Weg zu weit, fällt die Geste aus.
+ * - **Finale**: am Ende des letzten Refrains kommen die beiden Hauptfiguren (Duett-Paar, sonst Lead und erster Tänzer)
+ *   in der Mitte zusammen – bei Energie Rücken an Rücken, die äußere Faust hoch, bei ruhigen Songs eine Umarmung. Die
+ *   übrige Crew klatscht im selben Moment ab.
  * - **Zeigen** auf den Sänger beim Einsatz des Vorrefrains (siehe `zuwenden` in reactions.ts) – im Avatar gesetzt.
  */
 export type HighFive = { partners: string[]; amount: number };
@@ -124,4 +128,107 @@ export function highFiveCast(
   if (duet.dialog <= 0 && (duet.unison ?? 0) <= 0) return order;
   const busy = [avatarOf(duet.a), avatarOf(duet.b)];
   return order.filter((id) => !busy.includes(id));
+}
+
+export type FinaleKind = "ruecken" | "umarmen";
+
+export type FinaleState = {
+  kind: FinaleKind;
+  /** die beiden Figuren, links und rechts (nach x im Moment des Finales) */
+  ids: [string, string];
+  /** Zielplätze in der Mitte; `walk` wie beim Abklatschen */
+  targets: Record<string, Vec2>;
+  walk: number;
+  /** wie weit die Pose steht (0..1): Drehung und Arme */
+  pose: number;
+  /** Blickrichtung in der Pose (Rad, 0 = zum Publikum, + = nach +x) */
+  headings: Record<string, number>;
+};
+
+/** halber Abstand der beiden Körpermitten (m): Rücken an Rücken knapp berührend, in der Umarmung etwas weiter */
+export const FINALE_HALF_GAP: Record<FinaleKind, number> = { ruecken: 0.17, umarmen: 0.2 };
+/** Rücken an Rücken schauen beide schräg nach vorn hinaus (Rad), in der Umarmung einander an */
+const FINALE_TURN: Record<FinaleKind, number> = { ruecken: 1.1, umarmen: Math.PI / 2 };
+/** Weiter als das (m) läuft keiner zum Finale */
+export const FINALE_MAX_WALK = 3;
+/** Zeiten in Schlägen um das Refrainende: hinlaufen, Pose einnehmen, halten, lösen, zurücklaufen */
+const FIN_WALK = [-4, -1.5] as const;
+const FIN_POSE = [-2, -0.5] as const;
+const FIN_HOLD_UNTIL = 3;
+const FIN_RELEASE = 1;
+const FIN_BACK = [4, 6.5] as const;
+
+/** Zeitpunkt des Finales: Ende des letzten Refrains, auf den etwas anderes folgt; null ohne Refrain */
+export function finaleMoment(c: Choreography): number | null {
+  return highFiveMoments(c).at(-1) ?? null;
+}
+
+/** Rücken an Rücken bei Energie, Umarmung bei ruhigen Songs (Energie des letzten Refrains) */
+export function finaleKind(c: Choreography, hit: number): FinaleKind {
+  const chorus = c.phrases.findLast((p) => p.endMs === hit);
+  return (chorus?.energy ?? 2) <= 1 ? "umarmen" : "ruecken";
+}
+
+const ramp = (b: number, [from, to]: readonly [number, number]) => easeInOut(Math.min(1, Math.max(0, (b - from) / (to - from))));
+
+/**
+ * Finale zur Songzeit t. `pair`: die beiden Hauptfiguren (Duett-Paar oder Lead und erster Tänzer), `positionsAt`: ihre
+ * Plätze vor der Drehbühne – nur zum Zeitpunkt des Finales gefragt. Null außerhalb, ohne Paar oder bei zu weitem Weg.
+ */
+export function finaleAt(
+  c: Choreography,
+  t: number,
+  pair: readonly [string, string] | null,
+  positionsAt: (ms: number) => Record<string, Vec2>,
+): FinaleState | null {
+  const hit = finaleMoment(c);
+  if (hit === null || !pair) return null;
+  const b = (t - hit) / c.beatMs;
+  if (b < FIN_WALK[0] || b >= FIN_BACK[1]) return null;
+  // erst nach dem Zurücklaufen kommt der Abgang (Winken, Verbeugung)
+  if (c.durationMs && hit + FIN_BACK[1] * c.beatMs > c.durationMs - EXIT_BARS * c.barMs) return null;
+  const pos = positionsAt(hit);
+  const pa = pos[pair[0]];
+  const pb = pos[pair[1]];
+  if (!pa || !pb) return null;
+  const [l, r] = pa[0] <= pb[0] ? [pair[0], pair[1]] : [pair[1], pair[0]];
+  const kind = finaleKind(c, hit);
+  const cx = (pa[0] + pb[0]) / 2;
+  const cz = (pa[1] + pb[1]) / 2;
+  const half = FINALE_HALF_GAP[kind];
+  const targets: Record<string, Vec2> = { [l]: [cx - half, cz], [r]: [cx + half, cz] };
+  for (const id of [l, r]) {
+    const from = pos[id]!;
+    const to = targets[id]!;
+    if (Math.hypot(to[0] - from[0], to[1] - from[1]) > FINALE_MAX_WALK) return null;
+  }
+  const walk = b < FIN_BACK[0] ? ramp(b, FIN_WALK) : 1 - ramp(b, FIN_BACK);
+  const pose = b < FIN_HOLD_UNTIL ? ramp(b, FIN_POSE) : 1 - ramp(b, [FIN_HOLD_UNTIL, FIN_HOLD_UNTIL + FIN_RELEASE]);
+  // links: Rücken an Rücken nach links hinaus (−), Umarmung nach rechts zum Partner (+); rechts gespiegelt
+  const turn = FINALE_TURN[kind] * (kind === "ruecken" ? -1 : 1);
+  return { kind, ids: [l, r], targets, walk, pose, headings: { [l]: turn, [r]: -turn } };
+}
+
+/** Plätze im Finale: weich vom Platz in die Mitte und zurück */
+export function finalePositions(pos: Record<string, Vec2>, s: FinaleState | null): Record<string, Vec2> {
+  return s ? highFivePositions(pos, { hands: {}, targets: s.targets, walk: s.walk }) : pos;
+}
+
+/** Blickrichtung im Finale: von der eigenen Richtung weich in die Pose */
+export function finaleHeading(id: string, base: number, s: FinaleState | null): number {
+  const to = s?.headings[id];
+  if (to === undefined || !s) return base;
+  return base + (to - base) * s.pose;
+}
+
+/** Wer im Finale zusammenkommt: das Duett-Paar (beide mit Figur), sonst Lead und erster Tänzer */
+export function finalePair(
+  order: string[],
+  duetPair: readonly [string | undefined, string | undefined] | undefined,
+  avatarOf: (artistId: string | undefined) => string | undefined,
+): [string, string] | null {
+  const a = avatarOf(duetPair?.[0]);
+  const b = avatarOf(duetPair?.[1]);
+  if (a && b && a !== b && order.includes(a) && order.includes(b)) return [a, b];
+  return order.length >= 2 ? [order[0]!, order[1]!] : null;
 }

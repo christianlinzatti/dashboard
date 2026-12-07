@@ -325,6 +325,32 @@ function reachToward(g: Group, arms: ReturnType<typeof findArms>, target: Vec2, 
   for (const arm of arms) if (sideOf(g, arm) * x > 0) reachPartly(g, arm, HAND.set(x, y, Math.max(0.12, z)), amount);
 }
 
+/**
+ * Finale-Pose (lib/dance/gestures.ts). Rücken an Rücken: die Figur schaut schräg nach außen, die äußere Hand (weg vom
+ * Partner) reckt die Faust hoch. Umarmung: die Figur schaut den Partner an, beide Hände legen sich um seinen Rücken.
+ */
+function finalePose(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  finale: NonNullable<Frame["finale"]>,
+  id: string,
+  amount: number,
+  height: number,
+) {
+  g.updateMatrixWorld(true);
+  if (finale.kind === "umarmen") {
+    for (const arm of arms) reachPartly(g, arm, HAND.set(0.17 * sideOf(g, arm), height * 0.78, 0.3), amount);
+    return;
+  }
+  // Wer links steht, schaut nach links-vorn hinaus; der Partner liegt dann lokal hinten bei +x, die äußere Hand bei −x
+  // (rechts gespiegelt)
+  const outer = id === finale.ids[0] ? -1 : 1;
+  for (const arm of arms) {
+    if (sideOf(g, arm) * outer <= 0) continue;
+    reachPartly(g, arm, HAND.set(0.22 * sideOf(g, arm), height * 1.2, 0.1), amount);
+  }
+}
+
 const UP = new Vector3(0, 1, 0);
 const TIP = new Vector3();
 const HOLD = new Vector3();
@@ -789,6 +815,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
         reachToward(group.current, arms, mate, five!.amount, TARGET_HEIGHT * look.height * 1.02, Math.min(0.6, half));
       }
+      // Finale: Rücken an Rücken (äußere Faust hoch) oder Umarmung (beide Arme um den Partner)
+      const finale = f.playing && !f.pause ? f.finale : null;
+      const fin = finale?.ids.includes(member.avatarId) ? finale.pose : 0;
       // Zeigen: zum Einsatz des Vorrefrains wendet sich die Crew dem Sänger zu und zeigt auf ihn
       const singer = f.focus ?? choreo.order[0];
       const at = reaction.zuwenden > 0.001 && singer && singer !== member.avatarId ? f.positions[singer] : undefined;
@@ -802,6 +831,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         !f.pause &&
         hand < 0.1 &&
         (five?.amount ?? 0) < 0.1 &&
+        fin < 0.1 &&
         reaction.zuwenden < 0.1
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;
@@ -824,6 +854,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
               gesture,
             );
       }
+      if (fin > 0.001 && finale) finalePose(group.current, arms, finale, member.avatarId, fin, TARGET_HEIGHT * look.height);
     }
     if (group.current) planted(group.current, f.stageAngle, true);
   }, AVATAR_PRIORITY);

@@ -1,6 +1,6 @@
 import type { Vec2 } from "@/lib/dance/formations";
 import type { DuetState } from "@/lib/dance/duet";
-import type { HighFive } from "@/lib/dance/gestures";
+import type { FinaleKind, HighFive } from "@/lib/dance/gestures";
 import type { PauseState } from "@/lib/dance/pauses";
 
 /** Pro Frame berechnete Bühnenwerte, geteilt zwischen Director und Avataren (ohne React-State). */
@@ -17,6 +17,8 @@ export type Frame = {
   duet?: DuetState;
   /** Abklatschen am Refrainende (lib/dance/gestures.ts): je Tänzer Partner und Stärke */
   highFive?: Record<string, HighFive>;
+  /** Finale-Pose der beiden Hauptfiguren (lib/dance/gestures.ts): links/rechts und wie weit sie steht */
+  finale?: { kind: FinaleKind; ids: [string, string]; pose: number } | null;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;
