@@ -94,6 +94,8 @@ export type TtmlDoc = {
   translationLang?: string;
   /** einzelne Sänger (person/character) mit Name, in Reihenfolge des ersten Auftretens */
   agents: Array<{ id: string; name?: string }>;
+  /** Kennungen gemeinsam gesungener Zeilen (Agent type="group", z. B. v1000 – alle zusammen), sofern verwendet */
+  together: string[];
 };
 
 /**
@@ -107,11 +109,13 @@ export function parseTtml(ttml: string, songDurationMs?: number): TtmlDoc {
   const durationMs = ttmlTime(/<body[^>]*\sdur="([^"]+)"/.exec(ttml)?.[1]) ?? songDurationMs;
 
   const personAgents = new Map<string, string | undefined>();
+  const groupAgents = new Set<string>();
   // Einzelne Sänger: type „person“ oder „character“. „group“ (z. B. v1000, alle zusammen), „organization“ und
   // „other“ (z. B. v2000) bekommen keine Zuordnung. Agenten auch selbstschließend: <ttm:agent … />
   for (const m of ttml.matchAll(/<ttm:agent\b([^>]*?)(?:\/>|>([\s\S]*?)<\/ttm:agent>)/g)) {
     const id = attr(m[1]!, "xml:id");
     const type = attr(m[1]!, "type") ?? "person";
+    if (id && type === "group") groupAgents.add(id);
     if (id && (type === "person" || type === "character"))
       personAgents.set(id, /<ttm:name[^>]*>([^<]*)</.exec(m[2] ?? "")?.[1]?.trim() || undefined);
   }
@@ -120,6 +124,7 @@ export function parseTtml(ttml: string, songDurationMs?: number): TtmlDoc {
   const keyIndex = new Map<string, number>();
   const sections: Section[] = [];
   const seenAgents: string[] = [];
+  const together: string[] = [];
   const divRe = /<div\b([^>]*)>([\s\S]*?)<\/div>/g;
   // Nur den <body> lesen: Umschriften/Übersetzungen im <head> enthalten ebenfalls Spans
   const body = /<body\b[^>]*>([\s\S]*?)<\/body>/.exec(ttml)?.[1] ?? ttml;
@@ -139,6 +144,7 @@ export function parseTtml(ttml: string, songDurationMs?: number): TtmlDoc {
       const key = appleAttr(p[1]!, "key");
       if (!text) continue;
       if (agent && personAgents.has(agent) && !seenAgents.includes(agent)) seenAgents.push(agent);
+      if (agent && groupAgents.has(agent) && !together.includes(agent)) together.push(agent);
       if (key) keyIndex.set(key, lines.length);
       lines.push({ startMs: start, endMs: end, text, ...(agent ? { agent } : {}), ...(words.length ? { words } : {}) });
     }
@@ -183,6 +189,7 @@ export function parseTtml(ttml: string, songDurationMs?: number): TtmlDoc {
     sections: sections.length ? fillGaps(sections, durationMs) : [],
     ...(durationMs !== undefined ? { durationMs } : {}),
     agents: seenAgents.map((id) => ({ id, ...(personAgents.get(id) ? { name: personAgents.get(id) } : {}) })),
+    together,
   };
 }
 

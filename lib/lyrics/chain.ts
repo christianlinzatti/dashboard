@@ -44,6 +44,7 @@ export function toLyrics(r: ProviderResult, q: TrackQuery): Lyrics {
     lines,
     sections: r.sections?.length ? r.sections : detectSections(lines, q.durationMs),
     ...(r.singers ? { singers: r.singers } : {}),
+    ...(r.together?.length ? { together: r.together } : {}),
     ...(r.transliterationLang ? { transliterationLang: r.transliterationLang } : {}),
     ...(r.translationLang ? { translationLang: r.translationLang } : {}),
   };

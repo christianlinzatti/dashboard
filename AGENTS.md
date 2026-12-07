@@ -32,6 +32,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   force-pushen; die Bilder kommen mit dem nächsten PR nach `main` (oder per eigenem kleinen PR, dann mit echtem
   Folge-Commit obendrauf). GitHub löscht den Arbeits-Branch nach dem Merge; ein Push dorthin legt ihn neu an, und
   der Bot-Commit danach bricht dessen E2E-Lauf ab – „E2E gesamt“ rot mit `cancelled`-Jobs ist dann kein Fehler.
+  Änderungen an Demo-Songs (`lib/song-context/fixtures/`) treffen viele Bilder auf einmal (Kamerafahrten, Publikum,
+  Drohnen …): die E2E-Jobs vor dem Bot-Commit scheitern dann nur an `toHaveScreenshot` – Logs danach durchsuchen
+  (`grep -oE 'toHaveScreenshot\([a-z0-9-]+\.png\)'`), bevor man etwas anderes vermutet.
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
 - **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,

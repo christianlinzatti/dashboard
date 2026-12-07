@@ -20,7 +20,7 @@ export function localOverrides(dir = path.join(process.cwd(), "data", "lyrics"))
       if (json) {
         const doc = lyricsSchema.parse(JSON.parse(json));
         const sync = doc.quality === "word" ? "word" : doc.quality === "plain" ? "plain" : "line";
-        return { provider: "lokal", sync, lines: doc.lines, singers: doc.singers };
+        return { provider: "lokal", sync, lines: doc.lines, singers: doc.singers, together: doc.together };
       }
       const lrc = await readFile(path.join(dir, `${id}.lrc`), "utf8").catch(() => null);
       if (!lrc) return null;

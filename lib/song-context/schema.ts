@@ -81,6 +81,8 @@ export const lyricsSchema = z.object({
   translationSource: z.enum(["quelle", "ki"]).optional(),
   /** Zuordnung Sänger-Kennung (z. B. TTML-Agent "v1") → Spotify-Artist-ID */
   singers: z.record(z.string(), z.string()).optional(),
+  /** Agent-Kennungen, unter denen alle Sänger gemeinsam singen (Unisono, TTML type="group", z. B. "v1000") */
+  together: z.array(z.string()).optional(),
 });
 export type Lyrics = z.infer<typeof lyricsSchema>;
 

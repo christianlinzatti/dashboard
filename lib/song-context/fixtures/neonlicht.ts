@@ -43,6 +43,7 @@ export const neonlicht: SongStatic = {
     provider: "demo",
     quality: "word",
     singers: { v1: "demo-mira", v2: "demo-kai" },
+    together: ["v1000"],
     sections: [
       section("intro", 0, 12),
       section("verse", 12, 40),
@@ -79,7 +80,8 @@ export const neonlicht: SongStatic = {
       line(124.5, 128, "Wir tanzen unterm Neonlicht", "v1"),
       line(128.5, 132, "bis der Morgen uns zerbricht", "v2"),
       line(132.5, 136, "halt mich fest und lass nicht los", "v1"),
-      line(136.5, 141, "heute Nacht sind wir ganz groß", "v2"),
+      // letzte Zeile gemeinsam (Unisono, wie TTML-Agent v1000 type="group")
+      line(136.5, 141, "heute Nacht sind wir ganz groß", "v1000"),
     ],
   },
   // Erfundene Infos (Demo) – echte kommen aus MusicBrainz/Wikipedia/Commons

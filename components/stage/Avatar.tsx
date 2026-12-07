@@ -34,6 +34,7 @@ import { bowAngleAt, crowdGestureAt, layersAt, weightShiftAt, type Layer } from 
 import { clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
+import { facingEachOther } from "@/lib/dance/duet";
 import { CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -153,7 +154,7 @@ function liveliness(o: {
   // Blick zum Sänger (oder Lead): nur Tänzer, nicht der Sänger selbst und nicht die Band
   // im Duett-Dialog singen sich die beiden an: der Sänger schaut zum Partner
   const d = f.duet;
-  const partner = d && d.dialog > 0.3 ? (o.id === d.a ? d.b : o.id === d.b ? d.a : undefined) : undefined;
+  const partner = d && facingEachOther(d) > 0.3 ? (o.id === d.a ? d.b : o.id === d.b ? d.a : undefined) : undefined;
   const target = partner ?? (f.focus && f.focus !== o.id ? f.focus : o.lead);
   const me = f.positions[o.id];
   const them = target && target !== o.id ? f.positions[target] : undefined;

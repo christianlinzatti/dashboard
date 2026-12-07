@@ -124,6 +124,8 @@ describe("TTML-Sonderfälle", () => {
       tt(`<div>${p("voice2", 1)}${p("v1000", 2)}${p("voice1", 3)}${p("v2000", 4)}${p("org", 5)}</div>`, head),
     );
     expect(doc.agents).toEqual([{ id: "voice2", name: "Erzähler" }, { id: "voice1" }]);
+    // Gruppen (alle zusammen) werden als gemeinsam gesungene Zeilen gemerkt – „other“ und „organization“ nicht
+    expect(doc.together).toEqual(["v1000"]);
     expect(doc.lines.map((l) => l.agent)).toEqual(["voice2", "v1000", "voice1", "v2000", "org"]); // Zeilen bleiben erhalten
     const duo: TrackQuery = { ...q, artists: ["A", "B"], artistIds: ["a", "b"] };
     // Gruppenzeilen ohne Zuordnung: alle zusammen, kein einzelner Sänger im Fokus
@@ -157,6 +159,9 @@ describe("TTML-Sonderfälle", () => {
     ).toEqual({ v1: "mira", v2: "kai" });
     expect(mapAgents([{ id: "v1" }, { id: "v2" }], { ...duet, artistIds: undefined })).toBeUndefined();
     expect(fromTtml(tt(body, head), duet)!.singers).toEqual({ v1: "kai", v2: "mira" });
+    // Unisono-Zeilen nur mit zugeordneten Sängern (sonst gibt es niemanden, der gemeinsam singt)
+    expect(fromTtml(tt(body, head), duet)!.together).toEqual(["v1000"]);
+    expect(fromTtml(tt(body, head), { ...duet, artistIds: undefined })!.together).toBeUndefined();
   });
   it("Zeilen-Timing ohne Spans, Sonderzeichen, Silben-Timing ohne Leerzeichen", () => {
     const line = parseTtml(
