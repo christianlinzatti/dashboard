@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography, type Choreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { drumHits, drumSticks, kickPedal, KIT, PEDAL, pedalAngle, strikePoint } from "@/lib/stage/musicians";
+import {
+  drumHits,
+  drumSticks,
+  HEARD_FRESH_BARS,
+  HEARD_READY,
+  kickPedal,
+  KIT,
+  PEDAL,
+  pedalAngle,
+  strikePoint,
+} from "@/lib/stage/musicians";
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 const beat = c.beatMs;
@@ -94,5 +104,32 @@ describe("Schlagzeug: Bassdrum-Fuß", () => {
     expect(0.62 - 0.18 - z).toBeGreaterThan(0);
     expect(Math.abs(y - 0.3)).toBeLessThan(0.2);
     expect(pedalAngle(0)).toBe(PEDAL.rest);
+  });
+});
+
+describe("Schlagzeug: mit Mikrofon die gehörten Schläge", () => {
+  const t0 = bar + 37; // bewusst neben dem Raster
+  const heard = { kick: null, snare: t0, hat: t0 + 60 };
+
+  it("Spitze auf dem Fell im Moment des gehörten Schlags, danach ausgeholt bereit", () => {
+    expect(drumSticks(c, t0, null, heard).links).toEqual({ at: strikePoint("snare"), lift: 0 });
+    expect(drumSticks(c, t0 + 60, null, heard).rechts).toEqual({ at: strikePoint("ride"), lift: 0 });
+    // nach einem Viertelschlag oben und wartet dort
+    expect(drumSticks(c, t0 + beat / 2, null, heard).links.lift).toBeCloseTo(HEARD_READY, 9);
+    expect(drumSticks(c, t0 + 3 * beat, null, heard).links.lift).toBeCloseTo(HEARD_READY, 9);
+    // dazwischen auf dem Weg hoch
+    const mid = drumSticks(c, t0 + beat / 8, null, heard).links.lift;
+    expect(mid).toBeGreaterThan(0);
+    expect(mid).toBeLessThan(HEARD_READY);
+  });
+
+  it("nichts gehört oder zu lange her: die Hand spielt wieder das Raster", () => {
+    const later = t0 + 60 + HEARD_FRESH_BARS * c.barMs + 1;
+    expect(drumSticks(c, later, null, heard)).toEqual(drumSticks(c, later));
+    const none = { kick: null, snare: null, hat: null };
+    expect(drumSticks(c, t0 + 200, null, none)).toEqual(drumSticks(c, t0 + 200));
+    // nur Snare gehört: die rechte Hand bleibt beim Raster
+    const onlySnare = { kick: null, snare: t0, hat: null };
+    expect(drumSticks(c, t0 + 200, null, onlySnare).rechts).toEqual(drumSticks(c, t0 + 200).rechts);
   });
 });
