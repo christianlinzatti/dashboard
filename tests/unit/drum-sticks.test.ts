@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { planChoreography } from "@/lib/dance/plan";
+import { planChoreography, type Choreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { drumHits, drumSticks, KIT, strikePoint } from "@/lib/stage/musicians";
+import { drumHits, drumSticks, kickPedal, KIT, PEDAL, pedalAngle, strikePoint } from "@/lib/stage/musicians";
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 const beat = c.beatMs;
@@ -55,5 +55,44 @@ describe("Schlagzeug: Stöcke treffen die Felle", () => {
     expect(y).toBeCloseTo(KIT.snare.y + KIT.snare.h / 2, 9);
     expect(Math.hypot(x - KIT.snare.x, z - KIT.snare.z)).toBeLessThan(KIT.snare.r);
     expect(drumSticks(c, bar + 123)).toEqual(drumSticks(c, bar + 123));
+  });
+});
+
+describe("Schlagzeug: Bassdrum-Fuß", () => {
+  it("Schlägel am Fell genau beim Bassdrum-Schlag, dazwischen zurück und kurz davor durchgetreten", () => {
+    // ruhige Teile (Energie 1): Bassdrum auf 1 und 3 – Neonlicht ist durchweg laut, daher heruntergesetzt
+    const calm: Choreography = { ...c, phrases: c.phrases.map((x) => ({ ...x, energy: x.energy > 1 ? 1 : x.energy })) };
+    const b0 = bar;
+    for (const k of [0, 2]) {
+      expect(kickPedal(calm, b0 + k * beat)).toBeCloseTo(1, 6);
+      expect(drumHits(calm, b0 + k * beat).kick).toBeCloseTo(1, 6);
+    }
+    // auf der 2 keine Bassdrum: Schlägel in Ruhe
+    expect(kickPedal(calm, b0 + beat)).toBeLessThan(0.05);
+    expect(drumHits(calm, b0 + beat).kick).toBe(0);
+    // laut: auf jedem Schlag, dazwischen zurückgefedert
+    expect(kickPedal(c, b0 + beat)).toBeCloseTo(1, 6);
+    expect(kickPedal(c, b0 + beat / 2)).toBeLessThan(0.1);
+    // kurz vor der 3 tritt der Fuß schon durch
+    const before = kickPedal(calm, b0 + 2 * beat - 40);
+    expect(before).toBeGreaterThan(0.3);
+    expect(before).toBeLessThan(1);
+  });
+
+  it("mit Mikrofon: nur der gehörte Schlag, ohne Vorausahnen", () => {
+    expect(kickPedal(c, 10_000, null, 10_000)).toBe(1);
+    expect(kickPedal(c, 10_300, null, 10_000)).toBeLessThan(0.05);
+    expect(kickPedal(c, 10_000, null, null)).toBe(0);
+  });
+
+  it("der Schlägel erreicht am Fell die Rückseite der Bassdrum", () => {
+    const a = pedalAngle(1);
+    const z = PEDAL.z + PEDAL.len * Math.sin(a);
+    const y = PEDAL.y + PEDAL.len * Math.cos(a);
+    // Bassdrum: Mitte z 0,62, 0,36 tief, Radius 0,3 auf Höhe 0,3 (Band.tsx); Kopf des Schlägels 3,5 cm
+    expect(0.62 - 0.18 - z).toBeLessThan(0.04);
+    expect(0.62 - 0.18 - z).toBeGreaterThan(0);
+    expect(Math.abs(y - 0.3)).toBeLessThan(0.2);
+    expect(pedalAngle(0)).toBe(PEDAL.rest);
   });
 });
