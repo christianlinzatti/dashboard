@@ -1,7 +1,16 @@
 "use client";
 
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
-import { highFiveAt, highFiveCast, highFivePositions } from "@/lib/dance/gestures";
+import {
+  finaleAt,
+  finaleHeading,
+  finaleMoment,
+  finalePair,
+  finalePositions,
+  highFiveAt,
+  highFiveCast,
+  highFivePositions,
+} from "@/lib/dance/gestures";
 import { pauseAt } from "@/lib/dance/pauses";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
@@ -92,6 +101,8 @@ export function Director({
     const map = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
     return (artistId: string | undefined) => (artistId ? map.get(artistId) : undefined);
   }, [song.cast]);
+  const pair = useMemo(() => finalePair(choreo.order, duet?.pair, avatarOf), [choreo.order, duet, avatarOf]);
+  const finaleMs = useMemo(() => finaleMoment(choreo), [choreo]);
   const singerColor = (artistId: string | undefined) =>
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
 
@@ -125,18 +136,23 @@ export function Director({
             place.spread,
           )
         : raw;
-    // Abklatschen am Refrainende (lib/dance/gestures.ts): alle außer den Duett-Sängern laufen zur Mitte zusammen
+    // Finale (lib/dance/gestures.ts): am Ende des letzten Refrains Rücken an Rücken oder Umarmung in der Mitte
+    const fin = finaleAt(choreo, t, pair, (ms) => positionsAt(choreo, ms, { timeline, avatarOf }));
+    // Abklatschen am Refrainende: alle außer den Duett-Sängern (und im Finale dem Paar) laufen zur Mitte zusammen
     const five = highFiveAt(
       choreo,
       t,
-      (ms) => highFiveCast(choreo.order, duetAt(duet, ms, choreo.beatMs), avatarOf),
+      (ms) =>
+        highFiveCast(choreo.order, duetAt(duet, ms, choreo.beatMs), avatarOf).filter(
+          (id) => !(fin && ms === finaleMs && fin.ids.includes(id)),
+        ),
       (ms) => positionsAt(choreo, ms, { timeline, avatarOf }),
     );
     const positions = Object.fromEntries(
-      Object.entries(highFivePositions(placed, five)).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]),
+      Object.entries(finalePositions(highFivePositions(placed, five), fin)).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]),
     );
     const headings = Object.fromEntries(
-      choreo.order.map((id) => [id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + duetTurn(id, dState)]),
+      choreo.order.map((id) => [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + duetTurn(id, dState), fin)]),
     );
     const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
     const sig = signatureAt(choreo.staging?.signatures, t, choreo.barMs);
@@ -157,6 +173,7 @@ export function Director({
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,
+      finale: fin ? { kind: fin.kind, ids: fin.ids, pose: fin.pose } : null,
       pulse,
       vocal: mic ? live.vocal : 0,
       energy: mic ? live.energy : 0.5,
