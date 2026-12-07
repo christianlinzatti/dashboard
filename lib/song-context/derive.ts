@@ -5,6 +5,7 @@ export const emptyDerived: Derived = {
   lineActive: false,
   wordIdx: -1,
   wordProgress: 0,
+  bgIdx: -1,
   section: null,
   isChorus: false,
   activeSingerId: undefined,
@@ -91,6 +92,7 @@ export function derive(song: SongStatic | null, t: number): Derived {
     lineIdx,
     lineActive,
     ...(lineActive && line ? wordState(line, t) : { wordIdx: -1, wordProgress: 0 }),
+    bgIdx: lineActive && line?.background?.words ? lastStartedIndex(line.background.words, t) : -1,
     activeSingerId,
     secondsToNextLyric: !lineActive && next ? (next.startMs - t) / 1000 : null,
   };

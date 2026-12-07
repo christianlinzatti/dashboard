@@ -26,6 +26,12 @@ export function line(startS: number, endS: number, text: string, agent?: string,
   return { startMs, endMs, text, ...(agent ? { agent } : {}), ...(withWords ? { words } : {}) };
 }
 
+/** Hängt eine Hintergrundstimme (wie TTML x-bg) an eine Zeile; die Zeile reicht bis zu ihrem Ende */
+export function withBackground(l: LyricLine, startS: number, endS: number, text: string): LyricLine {
+  const bg = line(startS, endS, text);
+  return { ...l, endMs: Math.max(l.endMs, bg.endMs), background: { text, words: bg.words! } };
+}
+
 export function section(kind: Section["kind"], startS: number, endS: number): Section {
   return { kind, startMs: startS * 1000, endMs: endS * 1000 };
 }
