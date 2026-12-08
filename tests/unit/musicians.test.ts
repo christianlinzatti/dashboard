@@ -15,7 +15,7 @@ describe("Band spielt im Takt", () => {
     const bar = Math.ceil(verse.startMs / c.barMs) * c.barMs;
     const beats = [0, 1, 2, 3].map((n) => drumHits(c, bar + n * beat + 5));
     expect(beats.map((h) => h.snare > 0.5)).toEqual([false, true, false, true]);
-    expect(beats.every((h) => h.hat > 0)).toBe(true);
+    expect(beats.every((h) => h.ride > 0 && h.hat === 0)).toBe(true);
     // abklingend: kurz nach dem Schlag stark, eine halbe Schlaglänge später schwach
     expect(drumHits(c, bar + beat + 5).snare).toBeGreaterThan(drumHits(c, bar + beat + beat / 2).snare);
     const first = drumHits(c, chorus.startMs + 5);

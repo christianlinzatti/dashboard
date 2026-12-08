@@ -4,6 +4,8 @@ import {
   BACKING_STEP,
   backingAt,
   backingPositions,
+  BACKING_TURN,
+  backingTurn,
   backingWindows,
   lineSegments,
   lipsyncTracks,
@@ -170,5 +172,19 @@ describe("Lippensynchron", () => {
     expect(half.mira![0]).toBeCloseTo(-2 + BACKING_STEP / 2, 9);
     // wer gerade selbst die Hauptstimme singt, rückt nicht
     expect(backingPositions(pos, windows, singers, "mira", 1500).mira).toEqual(pos.mira);
+  });
+
+  it("Sänger dreht sich für seine Hintergrundstimme halb zur Hauptstimme", () => {
+    const windows = new Map<string, Array<[number, number]>>([
+      ["mira", [[1000, 2000]]],
+      ["crew", [[1000, 2000]]],
+    ]);
+    const pos = { kai: [0, 0], mira: [-2, 0], crew: [2, 0] } as const;
+    const singers = new Set(["kai", "mira"]);
+    // Kai steht rechts (+x) von Mira: Drehung nach +x, aber nur zum Teil
+    expect(backingTurn("mira", pos, windows, singers, "kai", 1500)).toBeCloseTo((Math.PI / 2) * BACKING_TURN, 9);
+    expect(backingTurn("mira", pos, windows, singers, "kai", 0)).toBe(0);
+    expect(backingTurn("crew", pos, windows, singers, "kai", 1500)).toBe(0);
+    expect(backingTurn("kai", pos, windows, singers, "kai", 1500)).toBe(0);
   });
 });

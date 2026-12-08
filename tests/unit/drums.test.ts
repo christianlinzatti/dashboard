@@ -19,6 +19,7 @@ function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: numbe
     hat: [[7500, 13000]],
     tom: [[130, 260]],
     floor: [[85, 200]],
+    ride: [[5000, 7200]],
     crash: [[3000, 16000]],
   };
   const det = new DrumDetector();
@@ -37,7 +38,7 @@ function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: numbe
         for (let i = Math.floor(lo / BIN); i <= Math.ceil(hi / BIN); i++) db[i] = db[i]! + level;
     }
     const o = det.push(db, SR, FFT, t, DT);
-    for (const k of ["kick", "snare", "hat", "tom", "floor", "crash"] as const) if (o[k]) hits.push({ t, kind: k });
+    for (const k of ["kick", "snare", "hat", "tom", "floor", "ride", "crash"] as const) if (o[k]) hits.push({ t, kind: k });
   }
   return hits;
 }
@@ -104,6 +105,21 @@ describe("Schlagzeug aus dem Mikrofon", () => {
       of(kind).forEach((t, i) => expect(Math.abs(t - want(kind)[i]!)).toBeLessThan(0.025));
     }
     expect(of("snare")).toEqual([]);
+  });
+
+  it("trennt Ride und Hi-Hat – auch neben Snare und Crash", () => {
+    // Achtel auf dem Ride, Hi-Hat-Viertel versetzt, Snare auf 2 und 4, dann ein Crash
+    const pattern: Array<{ at: number; kind: DrumKind }> = [];
+    for (let k = 0; k < 8; k++) pattern.push({ at: 1 + k * 0.25, kind: "ride" });
+    for (let k = 0; k < 4; k++) pattern.push({ at: 1.125 + k * 0.5, kind: "hat" });
+    pattern.push({ at: 1.5, kind: "snare" }, { at: 2.5, kind: "snare" }, { at: 3.5, kind: "crash" });
+    const hits = simulate(pattern, 5);
+    const of = (kind: DrumKind) => hits.filter((h) => h.kind === kind).map((h) => h.t);
+    const want = (kind: DrumKind) => pattern.filter((p) => p.kind === kind).map((p) => p.at);
+    for (const kind of ["ride", "hat", "snare", "crash"] as const) {
+      expect(of(kind)).toHaveLength(want(kind).length);
+      of(kind).forEach((t, i) => expect(Math.abs(t - want(kind)[i]!)).toBeLessThan(0.025));
+    }
   });
 
   it("Rauschen allein löst nichts aus; ein Schlag gibt genau einen Treffer", () => {

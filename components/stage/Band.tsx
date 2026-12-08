@@ -9,7 +9,7 @@ import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { Avatar } from "./Avatar";
-import { BAND_PUT_DOWN } from "@/lib/dance/gestures";
+import { BAND_PUT_DOWN, bandReturnSteps } from "@/lib/dance/gestures";
 import type { Frame } from "./types";
 
 /** Höhe des Band-Podests: die Band schaut über die Schultern der Tänzer */
@@ -66,6 +66,7 @@ export function Band({
                 role: m.role,
                 offset: m.role === "bass" ? 1.3 : 0,
                 rock: band.kind === "rock",
+                stage: [x0, x1],
               }}
             />
             <group position-y={RISER}>
@@ -155,7 +156,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     const f = frameRef.current;
     // mit Mikrofon spielt das Schlagzeug die gehörten Schläge, sonst nach dem Raster
     const heard = f.micActive ? songContext.getState().live.drums : null;
-    const h = f.playing ? drumHits(choreo, f.t, f.anchorMs, heard) : { kick: 0, snare: 0, hat: 0, crash: 0 };
+    const h = f.playing ? drumHits(choreo, f.t, f.anchorMs, heard) : { kick: 0, snare: 0, hat: 0, ride: 0, crash: 0 };
     if (kick.current) kick.current.opacity = 0.25 + 0.75 * h.kick;
     // Pedal: der Schlägel liegt im Schlagmoment am Fell (mit Mikrofon beim gehörten Schlag)
     if (beater.current)
@@ -167,9 +168,10 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       const m = toms.current[i];
       if (m) m.emissiveIntensity = 0.6 * (th?.[k] ?? 0);
     });
+    // Becken: Crash schwingt kräftig, Ride mit jedem Ride-Schlag leicht, die Hi-Hat zuckt nur kurz (geschlossen)
     cymbals.current.forEach((c, i) => {
       if (!c) return;
-      const hit = i === 0 ? Math.max(h.crash, h.hat * 0.4) : h.crash;
+      const hit = i === 0 ? h.crash : i === 1 ? Math.max(h.crash * 0.6, h.ride * 0.5) : h.hat * 0.5;
       c.rotation.x = 0.15 + hit * 0.22 * Math.sin(f.t / 45);
       (c.material as MeshStandardMaterial).emissiveIntensity = hit * 1.2;
     });
@@ -193,14 +195,14 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       </mesh>
     </group>
   );
-  const cymbal = (cx: number, cz: number, y: number, i: number) => (
+  const cymbal = (cx: number, cz: number, y: number, i: number, r = 0.24) => (
     <group position={[cx, 0, cz]}>
       <mesh position-y={y / 2}>
         <cylinderGeometry args={[0.012, 0.012, y, 8]} />
         <meshStandardMaterial {...METAL} />
       </mesh>
       <mesh position-y={y} rotation-x={0.15} ref={(m) => void (cymbals.current[i] = m)}>
-        <cylinderGeometry args={[0.24, 0.24, 0.008, 32]} />
+        <cylinderGeometry args={[r, r, 0.008, 32]} />
         <meshStandardMaterial color="#c9a84a" metalness={0.9} roughness={0.25} emissive="#ffe9a8" emissiveIntensity={0} />
       </mesh>
     </group>
@@ -245,6 +247,12 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       {drum([KIT.floor.x, KIT.floor.y, KIT.floor.z], KIT.floor.r, KIT.floor.h, false, 2)}
       {cymbal(KIT.crash.x, KIT.crash.z, KIT.crash.y, 0)}
       {cymbal(KIT.ride.x, KIT.ride.z, KIT.ride.y, 1)}
+      {/* Hi-Hat: zwei geschlossene Becken übereinander */}
+      {cymbal(KIT.hihat.x, KIT.hihat.z, KIT.hihat.y, 2, KIT.hihat.r)}
+      <mesh position={[KIT.hihat.x, KIT.hihat.y - 0.02, KIT.hihat.z]} rotation-x={0.15}>
+        <cylinderGeometry args={[KIT.hihat.r, KIT.hihat.r, 0.008, 32]} />
+        <meshStandardMaterial color="#c9a84a" metalness={0.9} roughness={0.25} />
+      </mesh>
     </group>
   );
 }
@@ -305,7 +313,8 @@ function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; ac
 
 /**
  * Gitarrenständer: zum Abgang legt der Musiker sein Instrument hier ab (am Platz, aufrecht, leicht nach hinten gelehnt) –
- * sichtbar, sobald er es aus der Hand gegeben hat (`Frame.bandWalk`, siehe `bandLayers` im Avatar).
+ * sichtbar, sobald er es aus der Hand gegeben hat (`Frame.bandWalk`, siehe `bandLayers` im Avatar), und zur Zugabe,
+ * bis er zurück ist und es aufnimmt (`Frame.bandReturn`).
  */
 function GuitarStand({
   x,
@@ -323,7 +332,10 @@ function GuitarStand({
   const ref = useRef<Group>(null);
   useFrame(() => {
     const f = frameRef.current;
-    if (ref.current) ref.current.visible = !!f.playing && !!f.bandRow?.[id] && (f.bandWalk ?? 0) >= BAND_PUT_DOWN * 0.6;
+    const laid = !!f.bandRow?.[id] && (f.bandWalk ?? 0) >= BAND_PUT_DOWN * 0.6;
+    // Zugabe: das Instrument wartet im Ständer, bis der Musiker zurück ist und es aufnimmt
+    const waiting = f.bandReturn != null && f.bandReturn < 1 && bandReturnSteps(f.bandReturn).pick < 0.4;
+    if (ref.current) ref.current.visible = !!f.playing && (laid || waiting);
   });
   return (
     <group ref={ref} position={[x, 0, z]} visible={false}>

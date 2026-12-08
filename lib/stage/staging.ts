@@ -79,6 +79,8 @@ export type Staging = {
   drones: DroneShow | null;
   /** Signature-Momente der Bühne (lib/stage/signature.ts) */
   signatures?: Signature[];
+  /** Zugabe: die Band kommt zum Songbeginn von der Seite zurück an ihre Instrumente */
+  encore?: boolean;
 };
 
 export const NO_STAGING: Staging = {
@@ -299,6 +301,7 @@ export function planStaging(
     builds,
     drones: dronesFor(phase) && dronesFit(theme, daylight) ? planDrones(c) : null,
     signatures: clipShots(planSignatures(c, theme.id), builds),
+    encore: phase === "zugabe",
   };
 }
 

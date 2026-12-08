@@ -3,6 +3,7 @@
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
   bandMove,
+  bandReturnAt,
   curtainCallAt,
   finaleAt,
   finaleHeading,
@@ -13,7 +14,7 @@ import {
   highFiveCast,
   highFivePositions,
 } from "@/lib/dance/gestures";
-import { backingPositions, backingWindows } from "@/lib/dance/lipsync";
+import { backingPositions, backingTurn, backingWindows } from "@/lib/dance/lipsync";
 import { pauseAt } from "@/lib/dance/pauses";
 import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
@@ -184,8 +185,13 @@ export function Director({
           m.position[0] + (bandTo[m.avatarId]![0] - m.position[0]) * move,
           m.position[1] + (bandTo[m.avatarId]![1] - m.position[1]) * move,
         ];
+    // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
-      choreo.order.map((id) => [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + duetTurn(id, dState), fin)]),
+      choreo.order.map((id) => {
+        const duetT = duetTurn(id, dState);
+        const turn = duetT || backingTurn(id, backed, backing, singers, focus, t);
+        return [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + turn, fin)];
+      }),
     );
     const sig = signatureAt(choreo.staging?.signatures, t, choreo.barMs);
     const mic = live.micActive;
@@ -208,6 +214,7 @@ export function Director({
       curtain: curtain.hands,
       bandRow: bandTo,
       bandWalk: curtain.bandWalk,
+      bandReturn: bandReturnAt(choreo, t),
       finale: fin ? { kind: fin.kind, ids: fin.ids, pose: fin.pose } : null,
       pulse,
       vocal: mic ? live.vocal : 0,

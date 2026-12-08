@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  BAND_PICK_UP,
   BAND_PUT_DOWN,
+  bandReturnAt,
+  bandReturnSteps,
+  ENCORE_BAND_BARS,
   bandMove,
   CURTAIN_BAND_BARS,
   CURTAIN_SPACING,
@@ -138,5 +142,21 @@ describe("Gesten: Verbeugung als Reihe beim Abgang", () => {
   it("allein oder zu weit: keine Reihe", () => {
     expect(curtainCallAt(c, end - 100, ["lead"], () => crew).walk).toBe(0);
     expect(curtainCallAt(c, end - 100, ["a", "b"], () => ({ a: [-6, 0], b: [6, 0] })).walk).toBe(0);
+  });
+});
+
+describe("Zugabe: die Band kommt zurück an die Instrumente", () => {
+  it("nur zur Zugabe; erst gehen, dann aufnehmen, nach zwei Takten spielt sie", () => {
+    expect(bandReturnAt(c, 0)).toBeNull();
+    const encore: Choreography = { ...c, staging: { ...c.staging!, encore: true } };
+    expect(bandReturnAt(encore, 0)).toBe(0);
+    expect(bandReturnAt(encore, ENCORE_BAND_BARS * c.barMs)).toBe(1);
+    expect(bandReturnAt(encore, 99_000)).toBe(1);
+    expect(bandReturnSteps(0)).toEqual({ move: 0, pick: 0 });
+    expect(bandReturnSteps(1 - BAND_PICK_UP)).toEqual({ move: 1, pick: 0 });
+    expect(bandReturnSteps(1)).toEqual({ move: 1, pick: 1 });
+    const mid = bandReturnSteps(0.5);
+    expect(mid.move).toBeGreaterThan(0.5);
+    expect(mid.pick).toBe(0);
   });
 });

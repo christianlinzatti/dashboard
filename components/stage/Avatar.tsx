@@ -37,12 +37,13 @@ import {
   exitAt,
   FAREWELL_CLIP,
   layersAt,
+  OFFSTAGE_X,
   WALK_CLIP,
   walkTime,
   weightShiftAt,
   type Layer,
 } from "@/lib/dance/evaluate";
-import { BAND_PUT_DOWN, bandMove } from "@/lib/dance/gestures";
+import { BAND_PUT_DOWN, bandMove, bandReturnSteps } from "@/lib/dance/gestures";
 import { clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
@@ -76,6 +77,8 @@ export type BandPart = {
   offset?: number;
   /** Rock-Band: im Refrain wird geheadbangt */
   rock?: boolean;
+  /** Podest von x bis x (Zugabe: hier steigt der Musiker hinauf) */
+  stage?: readonly [number, number];
 };
 
 type AvatarProps = {
@@ -477,6 +480,26 @@ function bandLayers(c: Choreography, t: number, play: Layer, walk: number, meter
   return arrive > 0 ? [step, { ...there, weight: arrive }] : [step];
 }
 
+/** Zugabe: von der Seite zurück an das Instrument (`u` aus `bandReturnAt`) – gehen, ankommen, Instrument aufnehmen */
+function bandReturnLayers(t: number, play: Layer, u: number, meters: number): Layer[] {
+  const { move, pick } = bandReturnSteps(u);
+  const rest: Layer = { clip: IDLE_CLIP, time: t / 1000, weight: 1 };
+  if (move < 1) {
+    const arrive = Math.max(0, (move - 0.85) / 0.15);
+    const step: Layer = { clip: WALK_CLIP, time: walkTime(meters * move), weight: 1 - arrive };
+    return arrive > 0 ? [step, { ...rest, weight: arrive }] : [step];
+  }
+  return pick >= 1
+    ? [play]
+    : [
+        { ...rest, weight: 1 - pick },
+        { ...play, weight: pick },
+      ];
+}
+
+/** Zugabe: von hier (Bühnenseite, auf Höhe des eigenen Platzes) kommt der Musiker zurück */
+const offstageOf = (home: Vec2): Vec2 => [(home[0] < 0 ? -1 : 1) * OFFSTAGE_X, home[1]];
+
 /**
  * Gitarre und Bass führen: die Greifhand sitzt am Hals (wandert alle zwei Takte zu einer anderen Lage), die
  * Anschlaghand schlägt über den Saiten im Achtel-Raster an. Punkte im Raum der Gitarre (Saiten laufen entlang y).
@@ -727,14 +750,22 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const layers: Layer[] = !f.playing
       ? [{ clip: IDLE_CLIP, time: performance.now() / 1000, weight: 1 }]
       : band
-        ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe
-          bandLayers(
-            choreo,
-            f.t,
-            { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-            f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
-            f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
-          )
+        ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe, zur
+          // Zugabe zurück an die Instrumente
+          f.bandReturn != null && f.bandReturn < 1
+          ? bandReturnLayers(
+              f.t,
+              { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+              f.bandReturn,
+              Math.abs(band.position[0] - offstageOf(band.position)[0]),
+            )
+          : bandLayers(
+              choreo,
+              f.t,
+              { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+              f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
+              f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
+            )
         : layersAt(choreo, member.avatarId, f.t, {
             anchorMs: f.anchorMs,
             dropMs: f.dropMs,
@@ -785,8 +816,22 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Abgang: Instrument ablegen, vom Podest in die Reihe der Crew, dort winken, Hände fassen, verbeugen
       const to = f.playing ? f.bandRow?.[member.avatarId] : undefined;
       const put = to ? Math.min(1, (f.bandWalk ?? 0) / BAND_PUT_DOWN) : 0;
-      if (heldGuitar.current) heldGuitar.current.visible = put < 0.6;
-      sticks.current.forEach((m) => m && (m.visible = put < 0.6));
+      // Zugabe: zurück von der Seite (`back`), dann das Instrument aufnehmen
+      const back = f.playing && f.bandReturn != null && f.bandReturn < 1 ? bandReturnSteps(f.bandReturn) : null;
+      const holds = put < 0.6 && (!back || back.pick >= 0.4);
+      if (heldGuitar.current) heldGuitar.current.visible = holds;
+      sticks.current.forEach((m) => m && (m.visible = holds));
+      if (back && g) {
+        const from = offstageOf(band.position);
+        const x = from[0] + (band.position[0] - from[0]) * back.move;
+        // Stufe aufs Podest an seiner Kante
+        const outside = band.stage ? Math.max(band.stage[0] - x, x - band.stage[1], 0) : 0;
+        g.position.set(x, (band.lift ?? 0) * (1 - smoothstep(outside, 0, 0.35)), band.position[1]);
+        // unterwegs in Gehrichtung, zum Ankommen zum Publikum
+        g.rotation.y = Math.atan2(band.position[0] - from[0], 0) * (1 - smoothstep(back.move, 0.85, 1));
+        planted(g, 0, false);
+        return;
+      }
       if (to && g) {
         const move = bandMove(f.bandWalk ?? 0);
         const [dx, dz] = minus(to, band.position);

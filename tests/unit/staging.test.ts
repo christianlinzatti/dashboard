@@ -119,6 +119,9 @@ describe("Hubpodest", () => {
     expect(liftFor("zugabe")).toBe("runter");
     expect(liftFor("steigerung")).toBeNull();
     expect(liftFor(undefined)).toBeNull();
+    // Zugabe: die Band kommt von der Seite zurück an die Instrumente
+    expect(staged().staging!.encore).toBe(true);
+    expect(staged(THEMES.festival, "steigerung").staging!.encore).toBe(false);
   });
 
   it("hoch: startet unter der Bühne, ist nach zwei Takten oben; der Lead kommt nicht von der Seite", () => {
