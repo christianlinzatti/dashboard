@@ -120,6 +120,11 @@ describe("Schlagzeug: mit Mikrofon die gehörten Schläge", () => {
     expect(drumSticks(c, t0 + 90, null, ride).rechts).toEqual({ at: strikePoint("ride"), lift: 0 });
     expect(drumHits(c, t0 + 90, null, ride).ride).toBe(1);
     expect(drumHits(c, t0 + 60, null, heard).hat).toBe(1);
+    // offene Hi-Hat: steht offen und schließt langsamer als ein geschlossener Schlag verklingt
+    const open = { ...heard, hatOpen: t0 + 60 };
+    expect(drumHits(c, t0 + 60, null, open).hatOpen).toBe(1);
+    expect(drumHits(c, t0 + 260, null, open).hatOpen).toBeGreaterThan(drumHits(c, t0 + 260, null, open).hat);
+    expect(drumHits(c, t0 + 60, null, heard).hatOpen).toBe(0);
     // nach einem Viertelschlag oben und wartet dort
     expect(drumSticks(c, t0 + beat / 2, null, heard).links.lift).toBeCloseTo(HEARD_READY, 9);
     expect(drumSticks(c, t0 + 3 * beat, null, heard).links.lift).toBeCloseTo(HEARD_READY, 9);

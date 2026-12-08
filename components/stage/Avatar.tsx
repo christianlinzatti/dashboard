@@ -43,7 +43,7 @@ import {
   weightShiftAt,
   type Layer,
 } from "@/lib/dance/evaluate";
-import { BAND_PUT_DOWN, bandMove, bandReturnSteps } from "@/lib/dance/gestures";
+import { BAND_PUT_DOWN, bandMove, bandReturnSteps, holdMax, holdOf } from "@/lib/dance/gestures";
 import { clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
@@ -851,7 +851,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           const mate = f.positions[id];
           if (!mate) continue;
           const half = Math.hypot(mate[0] - g.position.x, mate[1] - g.position.z) / 2;
-          reachToward(g, arms, mate, joined!.amount, TARGET_HEIGHT * look.height * 0.5, Math.min(0.42, half));
+          reachToward(g, arms, mate, holdOf(joined!, id), TARGET_HEIGHT * look.height * 0.5, Math.min(0.42, half));
         }
         planted(g, 0, false);
         return;
@@ -970,7 +970,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const mate = f.positions[id];
         if (!mate || !p) continue;
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
-        reachToward(group.current, arms, mate, joined!.amount, TARGET_HEIGHT * look.height * 0.5, Math.min(0.42, half));
+        reachToward(group.current, arms, mate, holdOf(joined!, id), TARGET_HEIGHT * look.height * 0.5, Math.min(0.42, half));
       }
       // Finale: Rücken an Rücken (äußere Faust hoch) oder Umarmung (beide Arme um den Partner)
       const finale = f.playing && !f.pause ? f.finale : null;
@@ -989,7 +989,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         hand < 0.1 &&
         (five?.amount ?? 0) < 0.1 &&
         fin < 0.1 &&
-        (joined?.amount ?? 0) < 0.1 &&
+        holdMax(joined) < 0.1 &&
         back < 0.1 &&
         reaction.zuwenden < 0.1
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)

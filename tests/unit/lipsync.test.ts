@@ -3,6 +3,8 @@ import {
   BACKING_KEEP,
   BACKING_STEP,
   backingAt,
+  ANSWER_TURN,
+  answerTurn,
   backingPositions,
   BACKING_TURN,
   backingTurn,
@@ -186,5 +188,20 @@ describe("Lippensynchron", () => {
     expect(backingTurn("mira", pos, windows, singers, "kai", 0)).toBe(0);
     expect(backingTurn("crew", pos, windows, singers, "kai", 1500)).toBe(0);
     expect(backingTurn("kai", pos, windows, singers, "kai", 1500)).toBe(0);
+  });
+
+  it("Hauptstimme dreht sich zur Antwort kurz zum Hintergrund-Sänger und wieder nach vorn", () => {
+    const windows = new Map<string, Array<[number, number]>>([["mira", [[1000, 4000]]]]);
+    const pos = { kai: [0, 0], mira: [-2, 0] } as const;
+    const singers = new Set(["kai", "mira"]);
+    const beat = 500;
+    const turn = (t: number) => answerTurn("kai", pos, windows, singers, "kai", t, beat);
+    expect(turn(600)).toBe(0);
+    expect(turn(1200)).toBeCloseTo((-Math.PI / 2) * ANSWER_TURN, 9);
+    // nach einem Schlag (plus Ausklang) wieder nach vorn, obwohl Mira weiter singt
+    expect(turn(1000 + beat + 400)).toBe(0);
+    expect(turn(3000)).toBe(0);
+    // nur die Hauptstimme dreht sich
+    expect(answerTurn("mira", pos, windows, singers, "kai", 1200, beat)).toBe(0);
   });
 });

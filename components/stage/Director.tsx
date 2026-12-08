@@ -5,6 +5,7 @@ import {
   bandMove,
   bandReturnAt,
   curtainCallAt,
+  pickUpHands,
   finaleAt,
   finaleHeading,
   finaleMoment,
@@ -14,7 +15,7 @@ import {
   highFiveCast,
   highFivePositions,
 } from "@/lib/dance/gestures";
-import { backingPositions, backingTurn, backingWindows } from "@/lib/dance/lipsync";
+import { answerTurn, backingPositions, backingTurn, backingWindows } from "@/lib/dance/lipsync";
 import { pauseAt } from "@/lib/dance/pauses";
 import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
@@ -119,6 +120,7 @@ export function Director({
       Vec2
     >;
   }, [band, choreo]);
+  const bandIds = useMemo(() => new Set(Object.keys(bandHome)), [bandHome]);
   const singers = useMemo(() => new Set(song.cast.filter((c) => c.artistId).map((c) => c.avatarId)), [song.cast]);
   const singerColor = (artistId: string | undefined) =>
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
@@ -189,7 +191,11 @@ export function Director({
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
         const duetT = duetTurn(id, dState);
-        const turn = duetT || backingTurn(id, backed, backing, singers, focus, t);
+        // die Hauptstimme wendet sich zur Antwort kurz dem Hintergrund-Sänger zu
+        const turn =
+          duetT ||
+          backingTurn(id, backed, backing, singers, focus, t) ||
+          answerTurn(id, backed, backing, singers, focus, t, choreo.beatMs);
         return [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + turn, fin)];
       }),
     );
@@ -211,7 +217,8 @@ export function Director({
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,
-      curtain: curtain.hands,
+      // die Crew fasst die Band schon auf dem Weg in die Reihe an der Hand
+      curtain: pickUpHands(curtain, bandIds, positions),
       bandRow: bandTo,
       bandWalk: curtain.bandWalk,
       bandReturn: bandReturnAt(choreo, t),

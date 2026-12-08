@@ -17,7 +17,13 @@ import type { Choreography } from "./plan";
  *   verbeugt sich gemeinsam.
  * - **Zeigen** auf den Sänger beim Einsatz des Vorrefrains (siehe `zuwenden` in reactions.ts) – im Avatar gesetzt.
  */
-export type HighFive = { partners: string[]; amount: number };
+/** `each`: je Nachbar eine eigene Stärke (z. B. die Band schon auf dem Weg an der Hand), sonst gilt `amount` */
+export type HighFive = { partners: string[]; amount: number; each?: Record<string, number> };
+
+/** Wie fest eine Hand den Nachbarn `id` hält */
+export const holdOf = (h: HighFive, id: string) => h.each?.[id] ?? h.amount;
+/** Stärkster Griff einer Figur (für „Hände beschäftigt“) */
+export const holdMax = (h: HighFive | undefined) => (h ? Math.max(h.amount, ...Object.values(h.each ?? {})) : 0);
 
 export type HighFiveState = {
   /** je Figur: Nachbarn, mit denen sie abklatscht, und wie weit die Arme oben sind (1 = Hände treffen sich) */
@@ -246,6 +252,8 @@ export const CURTAIN_BAND_BARS = 1.5;
 export type CurtainState = HighFiveState & {
   /** wie weit die Band schon in der Reihe ist (0..1; die ersten Prozent: Instrument ablegen) */
   bandWalk: number;
+  /** Reihenfolge der Reihe (links nach rechts), leer ohne Reihe */
+  order: string[];
 };
 
 /** Anteil des Band-Wegs, in dem sie das Instrument ablegt (steht noch am Platz) */
@@ -272,7 +280,7 @@ export function bandReturnSteps(u: number): { move: number; pick: number } {
   return { move: Math.min(1, u / walk), pick: Math.min(1, Math.max(0, (u - walk) / BAND_PICK_UP)) };
 }
 
-const NO_CURTAIN: CurtainState = { ...EMPTY, bandWalk: 0 };
+const NO_CURTAIN: CurtainState = { ...EMPTY, bandWalk: 0, order: [] };
 
 /**
  * Verbeugung als Reihe zur Songzeit t: einen Takt vor dem Abgang laufen alle (`ids`) in eine Reihe nach x um ihre
@@ -326,5 +334,47 @@ export function curtainCallAt(
     order.forEach((id, i) => {
       hands[id] = { partners: [order[i - 1], order[i + 1]].filter((x): x is string => !!x), amount };
     });
-  return { hands, targets, walk, bandWalk };
+  return { hands, targets, walk, bandWalk, order };
+}
+
+/** Abholen: so nah (m) gefasst, ab so weit noch nicht – die Reihe hält 0,8 m Abstand */
+export const PICKUP_NEAR = 0.9;
+export const PICKUP_FAR = 1.8;
+
+/**
+ * Die Crew holt die Band ab: wer in der Reihe neben einem Musiker steht, fasst ihn schon auf dem Weg an der Hand – sobald
+ * er sein Instrument abgelegt hat und die beiden sich nahe kommen (`positions`: aktuelle Plätze). Fester wird der Griff
+ * mit der Nähe; zur Verbeugung fassen dann alle.
+ */
+export function pickUpHands(
+  s: CurtainState,
+  band: ReadonlySet<string>,
+  positions: Record<string, Vec2>,
+): Record<string, HighFive> {
+  if (s.bandWalk <= BAND_PUT_DOWN || !band.size) return s.hands;
+  let out: Record<string, HighFive> | null = null;
+  for (let i = 0; i + 1 < s.order.length; i++) {
+    const a = s.order[i]!;
+    const b = s.order[i + 1]!;
+    if (band.has(a) === band.has(b)) continue;
+    const pa = positions[a];
+    const pb = positions[b];
+    if (!pa || !pb) continue;
+    const u = Math.min(1, Math.max(0, (PICKUP_FAR - Math.hypot(pa[0] - pb[0], pa[1] - pb[1])) / (PICKUP_FAR - PICKUP_NEAR)));
+    const amt = u * u * (3 - 2 * u);
+    if (amt <= 0) continue;
+    out ??= { ...s.hands };
+    for (const [me, mate] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const h = out[me] ?? { partners: [], amount: 0 };
+      out[me] = {
+        partners: h.partners.includes(mate) ? h.partners : [...h.partners, mate],
+        amount: h.amount,
+        each: { ...h.each, [mate]: Math.max(holdOf(h, mate), amt) },
+      };
+    }
+  }
+  return out ?? s.hands;
 }

@@ -6,7 +6,8 @@ import type { Choreography, Phrase } from "@/lib/dance/plan";
  * Schlagzeug-Treffer (Bassdrum, Snare, Hi-Hat, Becken), Plattenteller, Akkordwechsel am Keyboard, Kopfnicken.
  * Die Werte sind Impulse 0..1, die nach dem Treffer schnell abklingen.
  */
-export type DrumHits = { kick: number; snare: number; hat: number; ride: number; crash: number };
+/** `hatOpen`: wie weit die Hi-Hat gerade offen ist (0..1; offen geschlagen, klingt länger) */
+export type DrumHits = { kick: number; snare: number; hat: number; hatOpen: number; ride: number; crash: number };
 
 /** Abklingzeit eines Treffers (ms) */
 const DECAY_MS = 140;
@@ -32,6 +33,7 @@ export type HeardDrums = {
   floor?: number | null;
   ride?: number | null;
   crash?: number | null;
+  hatOpen?: number | null;
 };
 
 /** Gehörte Becken gelten so viele Takte – solange spielt das Becken nur, was zu hören ist, danach nach der Songstruktur */
@@ -53,13 +55,14 @@ export function drumHits(c: Choreography, t: number, anchorMs: number | null = n
       kick: at(heard.kick),
       snare: at(heard.snare),
       hat: at(heard.hat, 60),
+      hatOpen: at(heard.hatOpen ?? null, 400),
       ride: at(heard.ride ?? null, 200),
       crash: heardCrash ? at(crashMs, 600) : crashBar ? pulse(t - phrase.startMs - barInPhrase * c.barMs, 600) : 0,
     };
   }
   // ohne Mikrofon spielt die rechte Hand das Ride (Achtel bzw. ruhig Viertel) – das Becken schwingt mit, die Hi-Hat
   // bleibt geschlossen
-  if (!phrase || phrase.energy <= 0) return { kick: 0, snare: 0, hat: 0, ride: pulse(since, 200) * 0.3, crash: 0 };
+  if (!phrase || phrase.energy <= 0) return { kick: 0, snare: 0, hat: 0, hatOpen: 0, ride: pulse(since, 200) * 0.3, crash: 0 };
   const loud = phrase.energy >= 2;
   // Bassdrum auf 1 und 3 (laut: auf jedem Schlag), Snare auf 2 und 4, Hi-Hat in Achteln
   const kick = loud || beatInBar % 2 === 0 ? pulse(since) : 0;
@@ -71,7 +74,7 @@ export function drumHits(c: Choreography, t: number, anchorMs: number | null = n
   const crashBar = barInPhrase === 0 || (phrase.section === "chorus" && barInPhrase % 4 === 0);
   const sinceBar = t - phrase.startMs - barInPhrase * c.barMs;
   const crash = crashBar ? pulse(sinceBar, 600) : 0;
-  return { kick, snare, hat: 0, ride, crash };
+  return { kick, snare, hat: 0, hatOpen: 0, ride, crash };
 }
 
 /** Plattenteller: 33⅓ Umdrehungen pro Minute (Winkel in Rad) */
