@@ -254,6 +254,8 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Hi-Hat-Fuß: `hihatPedal` (1 offen, 0 getreten) tritt auf 2 und 4, mit Mikrofon nach gehörter offener/geschlossener
   Hi-Hat; Band.tsx neigt das Pedal (`HAT_PEDAL`) und senkt das obere Becken, `tapHat` bewegt den linken Fuß.
   Abschiedsgruß: `bandSaluteAt` (gestures.ts) hebt die Gitarre (`raiseGuitar`) und kreuzt die Stöcke (`playDrums`, `cross`).
+  Letzter Schlag: `curtainRaiseAt` hebt die gefassten Hände der Reihe (`rowHandY`/`rowHandReach` in Avatar.tsx).
+  Besen: `brushesFor` schaltet `drumSticks` auf Wischen (links Kreis über der Snare) und Avatar.tsx auf Besenköpfe.
   Mit Mikrofon nimmt `drumSticks` die gehörten Schläge (`HeardDrums`: links Snare, Crash und Tom 1, rechts Hi-Hat und
   Tom 2 – Toms je nach gerader/ungerader Sechzehntel, `heardStroke`): Spitze auf dem Fell
   bei der Erkennung, danach wartet die Hand ausgeholt (`heardLift`); sind die Schläge älter als zwei Takte, gilt

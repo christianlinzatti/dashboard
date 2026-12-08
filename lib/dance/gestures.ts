@@ -395,3 +395,14 @@ export function bandSaluteAt(c: Choreography, t: number, joins: boolean): number
   const u = Math.min(1, (t - from) / c.beatMs, (to - t) / c.beatMs);
   return u * u * (3 - 2 * u);
 }
+
+/**
+ * Letzter Schlag (0..1): nach der Verbeugung reißt die Reihe die gefassten Hände hoch – zwischen ¾ und ¼ Schlag vor
+ * Songende hinauf, dann bis zum Ende oben. Die Band am Platz hebt dazu ihre Instrumente (wie beim Abschiedsgruß).
+ */
+export function curtainRaiseAt(c: Choreography, t: number): number {
+  const end = c.durationMs;
+  if (!end || t >= end) return 0;
+  const u = Math.min(1, Math.max(0, (t - (end - 0.75 * c.beatMs)) / (0.5 * c.beatMs)));
+  return u * u * (3 - 2 * u);
+}

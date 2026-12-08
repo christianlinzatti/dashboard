@@ -5,6 +5,7 @@ import {
   bandReturnAt,
   bandReturnSteps,
   bandSaluteAt,
+  curtainRaiseAt,
   ENCORE_BAND_BARS,
   holdMax,
   holdOf,
@@ -21,7 +22,7 @@ import {
   finalePair,
   finalePositions,
 } from "@/lib/dance/gestures";
-import { EXIT_BARS } from "@/lib/dance/evaluate";
+import { bowAngleAt, EXIT_BARS } from "@/lib/dance/evaluate";
 import { planChoreography, type Choreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 
@@ -201,5 +202,17 @@ describe("Abschiedsgruß der Band mit den Instrumenten", () => {
     expect(bandSaluteAt(c, from + c.barMs / 2, false)).toBe(0);
     expect(bandSaluteAt(c, exit + c.barMs / 2, false)).toBe(1);
     expect(bandSaluteAt(c, exit + c.barMs / 2, true)).toBe(0);
+  });
+});
+
+describe("Letzter Schlag: die Reihe reißt die Hände hoch", () => {
+  const end = c.durationMs;
+  it("nach der Verbeugung hinauf, bis zum Songende oben", () => {
+    expect(curtainRaiseAt(c, end - c.beatMs)).toBe(0);
+    expect(curtainRaiseAt(c, end - 0.5 * c.beatMs)).toBeCloseTo(0.5, 6);
+    expect(curtainRaiseAt(c, end - 0.1 * c.beatMs)).toBe(1);
+    expect(curtainRaiseAt(c, end)).toBe(0);
+    // die Verbeugung ist dann schon fast wieder aufgerichtet
+    expect(bowAngleAt(c, end - 0.5 * c.beatMs)).toBeLessThan(0.15);
   });
 });
