@@ -4,7 +4,18 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
 import type { Band as BandPlan } from "@/lib/stage/band";
-import { deckAngle, drumHits, KIT, keysAt, kickPedal, PEDAL, pedalAngle, tomHits } from "@/lib/stage/musicians";
+import {
+  deckAngle,
+  drumHits,
+  HAT_PEDAL,
+  hihatPedal,
+  KIT,
+  keysAt,
+  kickPedal,
+  PEDAL,
+  pedalAngle,
+  tomHits,
+} from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -152,6 +163,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
   const toms = useRef<(MeshStandardMaterial | null)[]>([]);
   const cymbals = useRef<(Mesh | null)[]>([]);
   const beater = useRef<Group>(null);
+  const hatPedal = useRef<Mesh>(null);
   useFrame(() => {
     const f = frameRef.current;
     // mit Mikrofon spielt das Schlagzeug die gehörten Schläge, sonst nach dem Raster
@@ -168,13 +180,16 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       const m = toms.current[i];
       if (m) m.emissiveIntensity = 0.6 * (th?.[k] ?? 0);
     });
+    // Hi-Hat-Pedal: der linke Fuß hält es unten und chickt auf 2 und 4 – dann öffnet sich die Hi-Hat einen Spalt
+    const press = f.playing ? hihatPedal(choreo, f.t, f.anchorMs, heard ? heard.hatOpen : undefined) : 1;
+    if (hatPedal.current) hatPedal.current.rotation.x = -0.25 + 0.2 * press;
     // Becken: Crash schwingt kräftig, Ride mit jedem Ride-Schlag leicht, die Hi-Hat zuckt nur kurz (geschlossen)
     cymbals.current.forEach((c, i) => {
       if (!c) return;
       const hit = i === 0 ? h.crash : i === 1 ? Math.max(h.crash * 0.6, h.ride * 0.5) : Math.max(h.hat * 0.5, h.hatOpen * 0.8);
       c.rotation.x = 0.15 + hit * 0.22 * Math.sin(f.t / 45);
       // offene Hi-Hat: das obere Becken hebt sich vom unteren ab
-      if (i === 2) c.position.y = KIT.hihat.y + 0.035 * h.hatOpen;
+      if (i === 2) c.position.y = KIT.hihat.y + 0.035 * Math.max(h.hatOpen, (1 - press) * 0.6);
       (c.material as MeshStandardMaterial).emissiveIntensity = hit * 1.2;
     });
   });
@@ -249,6 +264,11 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       {drum([KIT.floor.x, KIT.floor.y, KIT.floor.z], KIT.floor.r, KIT.floor.h, false, 2)}
       {cymbal(KIT.crash.x, KIT.crash.z, KIT.crash.y, 0)}
       {cymbal(KIT.ride.x, KIT.ride.z, KIT.ride.y, 1)}
+      {/* Hi-Hat-Pedal unter dem linken Fuß */}
+      <mesh ref={hatPedal} position={[HAT_PEDAL.x, 0.03, HAT_PEDAL.z - 0.12]} rotation-x={-0.25}>
+        <boxGeometry args={[0.09, 0.015, 0.26]} />
+        <meshStandardMaterial {...METAL} />
+      </mesh>
       {/* Hi-Hat: zwei geschlossene Becken übereinander */}
       {cymbal(KIT.hihat.x, KIT.hihat.z, KIT.hihat.y, 2, KIT.hihat.r)}
       <mesh position={[KIT.hihat.x, KIT.hihat.y - 0.02, KIT.hihat.z]} rotation-x={0.15}>

@@ -43,7 +43,7 @@ import {
   weightShiftAt,
   type Layer,
 } from "@/lib/dance/evaluate";
-import { BAND_PUT_DOWN, bandMove, bandReturnSteps, holdMax, holdOf } from "@/lib/dance/gestures";
+import { BAND_PUT_DOWN, bandMove, bandReturnSteps, bandSaluteAt, holdMax, holdOf } from "@/lib/dance/gestures";
 import { clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
@@ -56,7 +56,17 @@ import { TARGET_HEIGHT, type Frame } from "./types";
 import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
-import { drumSticks, type HeardDrums, headNodAt, keysAt, kickPedal, scratchAt, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
+import {
+  drumSticks,
+  type HeardDrums,
+  headNodAt,
+  hihatPedal,
+  keysAt,
+  kickPedal,
+  scratchAt,
+  SOLO_STEP,
+  soloAt,
+} from "@/lib/stage/musicians";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -370,6 +380,8 @@ const UP = new Vector3(0, 1, 0);
 const TIP = new Vector3();
 const HOLD = new Vector3();
 const SHOULDER = new Vector3();
+const CROSS = new Vector3();
+const IDENTITY = new Matrix4();
 /** Stocklänge von der Hand bis zur Spitze (m) */
 const STICK = 0.36;
 
@@ -389,6 +401,7 @@ function playDrums(
   anchorMs: number | null,
   dz: number,
   heard: HeardDrums | null,
+  cross = 0,
 ) {
   g.updateMatrixWorld(true);
   const plan = drumSticks(choreo, t, anchorMs, heard);
@@ -406,6 +419,11 @@ function playDrums(
     HOLD.y += -0.04 + 0.1 * st.lift;
     // der Stock zeigt zum Fell hinunter, nie nach oben
     HOLD.y = Math.max(HOLD.y, TIP.y + 0.04);
+    // Abschiedsgruß: Hände über den Kopf, die Stöcke kreuzen sich darüber zu einem X
+    if (cross > 0.001) {
+      HOLD.lerp(CROSS.set(SHOULDER.x * 0.6, SHOULDER.y + 0.4, SHOULDER.z + 0.12), cross);
+      TIP.lerp(CROSS.set(-SHOULDER.x * 1.4, SHOULDER.y + 0.72, SHOULDER.z + 0.12), cross);
+    }
     reach(g, arm, HOLD);
     const stick = sticks[i];
     if (!stick) return;
@@ -441,6 +459,22 @@ function tapKick(g: Group, legs: Leg[], pedal: number) {
   right.foot.quaternion.premultiply(KICK_Q.setFromAxisAngle(KICK_AXIS, FOOT_UP + (FOOT_DOWN - FOOT_UP) * pedal));
 }
 
+/**
+ * Hi-Hat-Fuß: der linke Fuß der Figur (bei +x) tritt das Hi-Hat-Pedal (`hihatPedal`) – Spitze unten = geschlossen.
+ */
+function tapHat(g: Group, legs: Leg[], press: number) {
+  g.updateMatrixWorld(true);
+  const gx = g.getWorldPosition(KICK_AT).x;
+  const left = legs.find((l) => l.foot.getWorldPosition(KICK_AT).x > gx);
+  if (!left?.foot.parent) return;
+  left.foot.parent.getWorldQuaternion(KICK_Q);
+  KICK_AXIS.set(1, 0, 0).applyQuaternion(KICK_Q.invert());
+  left.foot.quaternion.premultiply(KICK_Q.setFromAxisAngle(KICK_AXIS, FOOT_UP + (FOOT_DOWN - FOOT_UP) * press));
+}
+
+/** So weit (rad) wiegt sich die Crew zur Hintergrundstimme zur Seite */
+const BACKING_SWAY = 0.09;
+
 /** Lage der Gitarre im Avatar-Raum (wie <Guitar> in Band.tsx) */
 const GUITAR = new Matrix4().compose(
   new Vector3(0.02, 0.98, 0.2),
@@ -448,6 +482,24 @@ const GUITAR = new Matrix4().compose(
   new Vector3(1, 1, 1),
 );
 const GRIP = new Vector3();
+const HELD = new Matrix4();
+const RAISE = new Matrix4();
+const RAISE_Q = new Quaternion();
+const RAISE_AXIS = new Vector3(0, 0, 1);
+const GUITAR_CENTER = new Vector3(0.02, 0.98, 0.2);
+
+/**
+ * Gitarre zum Abschiedsgruß hochrecken (`w` 0..1): um ihre Mitte steiler gestellt (Hals nach oben) und über die
+ * Schultern gehoben. Lage relativ zur gewohnten Haltung (Raum des Avatars).
+ */
+function raiseGuitar(w: number): Matrix4 {
+  RAISE_Q.setFromAxisAngle(RAISE_AXIS, -0.7 * w);
+  return RAISE.compose(
+    new Vector3(0, 0.42 * w, 0.06 * w).add(GUITAR_CENTER).sub(GUITAR_CENTER.clone().applyQuaternion(RAISE_Q)),
+    RAISE_Q,
+    new Vector3(1, 1, 1),
+  );
+}
 
 const minus = (a: Vec2, b: Vec2) => [a[0] - b[0], a[1] - b[1]] as const;
 const smoothstep = (x: number, a: number, b: number) => {
@@ -511,13 +563,16 @@ function holdGuitar(
   choreo: Choreography,
   t: number,
   anchorMs: number | null,
+  raised: Matrix4 | null = null,
 ) {
   if (arms.length !== 2) return;
   const neckLen = bass ? 0.7 : 0.55;
   const beats = (t - (anchorMs ?? 0)) / choreo.beatMs;
   const lage = [0.25, 0.45, 0.35, 0.6][Math.floor(beats / 8) % 4]!;
-  const neck = new Vector3(0, 0.2 + neckLen * lage, 0.045).applyMatrix4(GUITAR);
-  const strum = new Vector3(Math.sin(beats * Math.PI * 2) * 0.05, -0.03, 0.07).applyMatrix4(GUITAR);
+  // hochgereckt: Hände am Instrument, wo es gerade ist; angeschlagen wird dann nicht
+  const at = raised ? HELD.multiplyMatrices(raised, GUITAR) : GUITAR;
+  const neck = new Vector3(0, 0.2 + neckLen * lage, 0.045).applyMatrix4(at);
+  const strum = new Vector3(raised ? 0 : Math.sin(beats * Math.PI * 2) * 0.05, -0.03, 0.07).applyMatrix4(at);
   g.updateMatrixWorld(true);
   for (const arm of arms) {
     const fret = Math.sign(neck.x) === sideOf(g, arm);
@@ -813,6 +868,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     if (band) {
       // Band steht fest hinten (dreht sich nicht mit der Drehbühne)
       const g = group.current;
+      // Abschiedsgruß: Gitarre hochrecken bzw. Stöcke über dem Kopf kreuzen
+      const salute = f.playing ? bandSaluteAt(choreo, f.t, !!f.bandJoins) : 0;
+      const raised = salute > 0.001 ? raiseGuitar(salute) : null;
+      if (heldGuitar.current) {
+        heldGuitar.current.matrixAutoUpdate = false;
+        heldGuitar.current.matrix.copy(raised ?? IDENTITY);
+      }
       // Abgang: Instrument ablegen, vom Podest in die Reihe der Crew, dort winken, Hände fassen, verbeugen
       const to = f.playing ? f.bandRow?.[member.avatarId] : undefined;
       const put = to ? Math.min(1, (f.bandWalk ?? 0) / BAND_PUT_DOWN) : 0;
@@ -870,7 +932,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
-        holdGuitar(g, arms, band.role === "bass", choreo, f.t, f.anchorMs);
+        holdGuitar(g, arms, band.role === "bass", choreo, f.t, f.anchorMs, raised);
       // Schlagzeug: Stöcke treffen Felle und Becken im Takt
       if (g && f.playing && band.role === "schlagzeug")
         playDrums(
@@ -882,12 +944,16 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           f.anchorMs,
           SOLO_STEP * step,
           f.micActive ? songContext.getState().live.drums : null,
+          salute,
         );
       if (g) planted(g, 0, false);
       // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)
       if (g && f.playing && band.role === "schlagzeug") {
         const heard = f.micActive ? songContext.getState().live.drums.kick : undefined;
         tapKick(g, legs, kickPedal(choreo, f.t, f.anchorMs, heard));
+        // Hi-Hat-Fuß: hält das Pedal, chickt auf 2 und 4 (mit Mikrofon: oben, solange die Hi-Hat offen klingt)
+        const open = f.micActive ? songContext.getState().live.drums.hatOpen : undefined;
+        tapHat(g, legs, hihatPedal(choreo, f.t, f.anchorMs, open));
       }
       return;
     }
@@ -951,6 +1017,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
       if (back > 0.001) {
+        // die Crew wiegt sich dabei im Takt der Antwort (Schlag für Schlag zur Seite, einen Takt hin und her)
+        if (!sings) bend(root, spine, "z", BACKING_SWAY * back * Math.sin((Math.PI * (f.t - (f.anchorMs ?? 0))) / choreo.beatMs));
         group.current.updateMatrixWorld(true);
         const h = TARGET_HEIGHT * look.height;
         for (const arm of arms)

@@ -4,6 +4,7 @@ import {
   BAND_PUT_DOWN,
   bandReturnAt,
   bandReturnSteps,
+  bandSaluteAt,
   ENCORE_BAND_BARS,
   holdMax,
   holdOf,
@@ -186,5 +187,19 @@ describe("Zugabe: die Band kommt zurück an die Instrumente", () => {
     const mid = bandReturnSteps(0.5);
     expect(mid.move).toBeGreaterThan(0.5);
     expect(mid.pick).toBe(0);
+  });
+});
+
+describe("Abschiedsgruß der Band mit den Instrumenten", () => {
+  const end = c.durationMs;
+  const exit = end - EXIT_BARS * c.barMs;
+  it("vor dem Ablegen einen Takt lang (geht sie mit in die Reihe), sonst im Winken", () => {
+    const from = exit - (CURTAIN_BAND_BARS + 1) * c.barMs;
+    expect(bandSaluteAt(c, from - 1, true)).toBe(0);
+    expect(bandSaluteAt(c, from + c.barMs / 2, true)).toBe(1);
+    expect(bandSaluteAt(c, from + c.barMs, true)).toBeCloseTo(0, 9);
+    expect(bandSaluteAt(c, from + c.barMs / 2, false)).toBe(0);
+    expect(bandSaluteAt(c, exit + c.barMs / 2, false)).toBe(1);
+    expect(bandSaluteAt(c, exit + c.barMs / 2, true)).toBe(0);
   });
 });

@@ -132,7 +132,8 @@ export const KIT = {
   floor: { x: 0.42, y: 0.42, z: 0.35, r: 0.2, h: 0.36 },
   crash: { x: -0.55, y: 1.0, z: 0.62, r: 0.24, h: 0 },
   ride: { x: 0.6, y: 1.05, z: 0.72, r: 0.24, h: 0 },
-  hihat: { x: -0.68, y: 0.84, z: 0.3, r: 0.16, h: 0 },
+  // Hi-Hat über dem linken Fuß des Schlagzeugers (+x), der ihr Pedal tritt
+  hihat: { x: 0.8, y: 0.84, z: 0.28, r: 0.16, h: 0 },
 } as const;
 export type KitPiece = keyof typeof KIT;
 
@@ -199,7 +200,7 @@ export function heardLift(sinceMs: number, beatMs: number): number {
 }
 
 /**
- * Jüngster gehörter Schlag einer Hand: links Snare und Crash, rechts Ride und Hi-Hat (überkreuzt, wie im Rock üblich). Toms im Wechsel wie
+ * Jüngster gehörter Schlag einer Hand: links Snare und Crash, rechts Ride und Hi-Hat. Toms im Wechsel wie
  * ein Fill – auf geraden Sechzehnteln die rechte Hand (hohes Tom 2), auf ungeraden die linke (Tom 1); das Standtom
  * spielt die rechte Hand.
  */
@@ -327,6 +328,26 @@ function kickOnBeat(c: Choreography, n: number, anchorMs: number | null): boolea
   const p = c.phrases[phraseIndexAt(c, (anchorMs ?? 0) + n * c.beatMs + 1)];
   if (!p || p.energy <= 0) return false;
   return p.energy >= 2 || (((n % 4) + 4) % 4) % 2 === 0;
+}
+
+/** Hi-Hat-Pedal: Lage des Trittbretts unter dem linken Fuß (Raum des Schlagzeugers) */
+export const HAT_PEDAL = { x: 0.2, z: 0.36 } as const;
+
+/**
+ * Hi-Hat-Fuß zur Songzeit t: 1 = Pedal getreten (Hi-Hat geschlossen), 0 = Fuß oben (offen). Ohne Mikrofon hält der
+ * Fuß das Pedal unten und „chickt“ auf 2 und 4: eine Achtel vorher hoch, im Schlagmoment wieder unten (nur in Teilen
+ * mit Schlagzeug). Mit Mikrofon (`heardOpen`: letzte gehörte offene Hi-Hat) ist der Fuß oben, solange sie offen klingt.
+ */
+export function hihatPedal(c: Choreography, t: number, anchorMs: number | null = null, heardOpen?: number | null): number {
+  if (heardOpen !== undefined) return heardOpen === null || t < heardOpen ? 1 : 1 - pulse(t - heardOpen, 400);
+  const { phrase } = grid(c, t, anchorMs);
+  if (!phrase || phrase.energy < 1) return 1;
+  const beats = (t - (anchorMs ?? 0)) / c.beatMs;
+  // nächster Schlag 2 bzw. 4 (ungerade Zählzeit ab der Eins) und wie weit davor
+  const n = Math.ceil(beats - 1e-9);
+  const next = ((n % 2) + 2) % 2 === 1 ? n : n + 1;
+  const before = (next - beats) * 2; // in Achteln
+  return before >= 1 ? 1 : before <= 0 ? 1 : 1 - Math.sin(Math.PI * (1 - before));
 }
 
 /** Rückschwung des Schlägels nach dem Treffer (ms) und längste Ausholzeit vor dem nächsten */
