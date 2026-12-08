@@ -1,3 +1,4 @@
+import type { Vec2 } from "@/lib/dance/formations";
 import type { LyricLine, LyricWord, SongStatic } from "@/lib/song-context/schema";
 
 /**
@@ -182,13 +183,53 @@ export function backingWindows(
 }
 
 /** Wie weit die Hintergrund-Geste zur Zeit t steht (0..1): weich vor dem Einsatz hoch, nach dem Ende runter */
-export function backingAt(windows: ReadonlyArray<[number, number]> | undefined, t: number): number {
+export function backingAt(
+  windows: ReadonlyArray<[number, number]> | undefined,
+  t: number,
+  rampMs: number = BACKING_RAMP_MS,
+): number {
   let best = 0;
   for (const [a, b] of windows ?? []) {
-    const u = Math.min((t - (a - BACKING_RAMP_MS)) / BACKING_RAMP_MS, (b + BACKING_RAMP_MS - t) / BACKING_RAMP_MS);
+    const u = Math.min((t - (a - rampMs)) / rampMs, (b + rampMs - t) / rampMs);
     if (u > best) best = Math.min(1, u);
   }
   return best;
+}
+
+/** So weit (m) rückt ein Sänger für seine Hintergrundstimme zur Hauptstimme; näher als `BACKING_KEEP` nie */
+export const BACKING_STEP = 0.6;
+export const BACKING_KEEP = 1.1;
+/** Der Schritt dauert länger als die Geste (gehen statt rutschen) */
+export const BACKING_STEP_MS = 700;
+
+/**
+ * Sänger mit eigener Hintergrundstimme rücken dafür ein Stück zur Hauptstimme (`focus`) – sanft hin und nach der Zeile
+ * zurück. Nur Sänger (`singers`), die gerade nicht selbst die Hauptstimme singen; die Crew bleibt am Platz.
+ */
+export function backingPositions(
+  positions: Record<string, Vec2>,
+  windows: ReadonlyMap<string, ReadonlyArray<[number, number]>>,
+  singers: ReadonlySet<string>,
+  focus: string | undefined,
+  t: number,
+): Record<string, Vec2> {
+  const to = focus ? positions[focus] : undefined;
+  if (!to) return positions;
+  let out: Record<string, Vec2> | null = null;
+  for (const id of singers) {
+    const p = positions[id];
+    if (id === focus || !p) continue;
+    const w = backingAt(windows.get(id), t, BACKING_STEP_MS);
+    if (w <= 0) continue;
+    const dx = to[0] - p[0];
+    const dz = to[1] - p[1];
+    const d = Math.hypot(dx, dz);
+    const step = Math.min(BACKING_STEP, Math.max(0, d - BACKING_KEEP)) * (w * w * (3 - 2 * w));
+    if (step <= 0) continue;
+    out ??= { ...positions };
+    out[id] = [p[0] + (dx / d) * step, p[1] + (dz / d) * step];
+  }
+  return out ?? positions;
 }
 
 /** Mund zur Zeit t: Silbe öffnet schnell, schließt zum Ende; zwischen den Silben fast zu. */

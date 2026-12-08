@@ -18,6 +18,7 @@ function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: numbe
     ],
     hat: [[7500, 13000]],
     tom: [[130, 260]],
+    floor: [[85, 200]],
     crash: [[3000, 16000]],
   };
   const det = new DrumDetector();
@@ -36,7 +37,7 @@ function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: numbe
         for (let i = Math.floor(lo / BIN); i <= Math.ceil(hi / BIN); i++) db[i] = db[i]! + level;
     }
     const o = det.push(db, SR, FFT, t, DT);
-    for (const k of ["kick", "snare", "hat", "tom", "crash"] as const) if (o[k]) hits.push({ t, kind: k });
+    for (const k of ["kick", "snare", "hat", "tom", "floor", "crash"] as const) if (o[k]) hits.push({ t, kind: k });
   }
   return hits;
 }
@@ -81,6 +82,28 @@ describe("Schlagzeug aus dem Mikrofon", () => {
     expect(Math.abs(of("crash")[0]! - 4)).toBeLessThan(0.025);
     // Snare + Hi-Hat zugleich ist kein Becken, Snare kein Tom
     expect(of("snare").length).toBe(pattern.filter((p) => p.kind === "snare").length);
+  });
+
+  it("trennt das Standtom von Bassdrum und hängenden Toms", () => {
+    // Fill: zwei Schläge auf den hängenden Toms, zwei auf dem Standtom, dann Bassdrum allein und mit Standtom im Wechsel
+    const pattern: Array<{ at: number; kind: DrumKind }> = [
+      { at: 1, kind: "tom" },
+      { at: 1.125, kind: "tom" },
+      { at: 1.25, kind: "floor" },
+      { at: 1.375, kind: "floor" },
+      { at: 1.5, kind: "kick" },
+      { at: 2, kind: "floor" },
+      { at: 2.5, kind: "kick" },
+      { at: 3, kind: "floor" },
+    ];
+    const hits = simulate(pattern, 4);
+    const of = (kind: DrumKind) => hits.filter((h) => h.kind === kind).map((h) => h.t);
+    const want = (kind: DrumKind) => pattern.filter((p) => p.kind === kind).map((p) => p.at);
+    for (const kind of ["tom", "floor", "kick"] as const) {
+      expect(of(kind)).toHaveLength(want(kind).length);
+      of(kind).forEach((t, i) => expect(Math.abs(t - want(kind)[i]!)).toBeLessThan(0.025));
+    }
+    expect(of("snare")).toEqual([]);
   });
 
   it("Rauschen allein löst nichts aus; ein Schlag gibt genau einen Treffer", () => {

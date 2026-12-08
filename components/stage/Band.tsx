@@ -9,6 +9,7 @@ import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { Avatar } from "./Avatar";
+import { BAND_PUT_DOWN } from "@/lib/dance/gestures";
 import type { Frame } from "./types";
 
 /** Höhe des Band-Podests: die Band schaut über die Schultern der Tänzer */
@@ -70,6 +71,9 @@ export function Band({
             <group position-y={RISER}>
               {m.role === "dj" && <DjBooth x={x} z={z} accent={accent} choreo={choreo} frameRef={frameRef} />}
               {m.role === "schlagzeug" && <DrumKit x={x} z={z} accent={accent} choreo={choreo} frameRef={frameRef} />}
+              {(m.role === "gitarre" || m.role === "bass") && (
+                <GuitarStand x={x} z={z} bass={m.role === "bass"} id={m.avatarId} frameRef={frameRef} />
+              )}
               {m.role === "keyboard" && <Keyboard x={x} z={z} accent={accent} choreo={choreo} frameRef={frameRef} />}
             </group>
           </group>
@@ -299,11 +303,55 @@ function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; ac
   );
 }
 
-/** E-Gitarre (oder Bass: dunkler, längerer Hals) vor dem Körper des Musikers (im Avatar-Raum, schräg gehalten) */
-export function Guitar({ bass = false }: { bass?: boolean }) {
+/**
+ * Gitarrenständer: zum Abgang legt der Musiker sein Instrument hier ab (am Platz, aufrecht, leicht nach hinten gelehnt) –
+ * sichtbar, sobald er es aus der Hand gegeben hat (`Frame.bandWalk`, siehe `bandLayers` im Avatar).
+ */
+function GuitarStand({
+  x,
+  z,
+  bass,
+  id,
+  frameRef,
+}: {
+  x: number;
+  z: number;
+  bass: boolean;
+  id: string;
+  frameRef: React.RefObject<Frame>;
+}) {
+  const ref = useRef<Group>(null);
+  useFrame(() => {
+    const f = frameRef.current;
+    if (ref.current) ref.current.visible = !!f.playing && !!f.bandRow?.[id] && (f.bandWalk ?? 0) >= BAND_PUT_DOWN * 0.6;
+  });
+  return (
+    <group ref={ref} position={[x, 0, z]} visible={false}>
+      {/* Ständer: Fuß und Hals */}
+      <mesh position-y={0.04}>
+        <cylinderGeometry args={[0.16, 0.18, 0.03, 12]} />
+        <meshStandardMaterial {...METAL} />
+      </mesh>
+      <mesh position={[0, 0.4, -0.06]} rotation-x={-0.18}>
+        <cylinderGeometry args={[0.012, 0.012, 0.75, 6]} />
+        <meshStandardMaterial {...METAL} />
+      </mesh>
+      {/* Instrument aufrecht im Ständer (der Korpus steht im Fuß) */}
+      <group position={[0, 0.27, 0.02]} rotation-x={-0.18}>
+        <Guitar bass={bass} held={false} />
+      </group>
+    </group>
+  );
+}
+
+/**
+ * E-Gitarre (oder Bass: dunkler, längerer Hals) vor dem Körper des Musikers (im Avatar-Raum, schräg gehalten);
+ * `held={false}`: aufrecht, Korpus um den Ursprung (für den Ständer)
+ */
+export function Guitar({ bass = false, held = true }: { bass?: boolean; held?: boolean }) {
   const neck = bass ? 0.7 : 0.55;
   return (
-    <group position={[0.02, 0.98, 0.2]} rotation={[0.1, 0, 0.95]}>
+    <group position={held ? [0.02, 0.98, 0.2] : [0, 0, 0]} rotation={held ? [0.1, 0, 0.95] : [0, 0, 0]}>
       {/* Korpus */}
       <mesh>
         <boxGeometry args={[bass ? 0.38 : 0.36, bass ? 0.46 : 0.42, 0.06]} />

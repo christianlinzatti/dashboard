@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { backingAt, backingWindows, lineSegments, lipsyncTracks, mouthAt, syllablesOf } from "@/lib/dance/lipsync";
+import {
+  BACKING_KEEP,
+  BACKING_STEP,
+  backingAt,
+  backingPositions,
+  backingWindows,
+  lineSegments,
+  lipsyncTracks,
+  mouthAt,
+  syllablesOf,
+} from "@/lib/dance/lipsync";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { derive } from "@/lib/song-context/derive";
 import { hoshizora } from "@/lib/song-context/fixtures/hoshizora";
@@ -136,5 +146,29 @@ describe("Lippensynchron", () => {
     const lead = hoshizora.cast[0]!.avatarId;
     expect(lipsyncTracks(hoshizora, () => undefined).get(lead)!.length).toBeGreaterThan(10);
     expect(lipsyncTracks(instrumental, () => undefined).size).toBe(0);
+  });
+
+  it("Sänger rückt für seine Hintergrundstimme zur Hauptstimme – die Crew bleibt am Platz", () => {
+    const windows = new Map<string, Array<[number, number]>>([
+      ["mira", [[1000, 2000]]],
+      ["crew", [[1000, 2000]]],
+    ]);
+    const pos = { kai: [0, 0], mira: [-2, 0], crew: [2, 0], nah: [-1, 0] } as const;
+    const singers = new Set(["kai", "mira", "nah"]);
+    // vorher und nachher unverändert (dasselbe Objekt)
+    expect(backingPositions(pos, windows, singers, "kai", 0)).toBe(pos);
+    const mid = backingPositions(pos, windows, singers, "kai", 1500);
+    expect(mid.mira![0]).toBeCloseTo(-2 + BACKING_STEP, 9);
+    expect(mid.crew).toEqual(pos.crew);
+    expect(mid.kai).toEqual(pos.kai);
+    // nie näher als BACKING_KEEP
+    const close = backingPositions(pos, new Map([["nah", [[1000, 2000]] as Array<[number, number]>]]), singers, "kai", 1500);
+    expect(close.nah).toEqual(pos.nah);
+    expect(BACKING_KEEP).toBeGreaterThan(1);
+    // sanft: auf halbem Weg der Rampe die Hälfte
+    const half = backingPositions(pos, windows, singers, "kai", 1000 - 350);
+    expect(half.mira![0]).toBeCloseTo(-2 + BACKING_STEP / 2, 9);
+    // wer gerade selbst die Hauptstimme singt, rückt nicht
+    expect(backingPositions(pos, windows, singers, "mira", 1500).mira).toEqual(pos.mira);
   });
 });

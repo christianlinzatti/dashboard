@@ -30,7 +30,19 @@ import { materialRole, outfitById } from "@/lib/avatars/outfits";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
-import { bowAngleAt, crowdGestureAt, layersAt, weightShiftAt, type Layer } from "@/lib/dance/evaluate";
+import {
+  bowAngleAt,
+  crowdGestureAt,
+  EXIT_BARS,
+  exitAt,
+  FAREWELL_CLIP,
+  layersAt,
+  WALK_CLIP,
+  walkTime,
+  weightShiftAt,
+  type Layer,
+} from "@/lib/dance/evaluate";
+import { BAND_PUT_DOWN, bandMove } from "@/lib/dance/gestures";
 import { clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
@@ -434,6 +446,37 @@ const GUITAR = new Matrix4().compose(
 );
 const GRIP = new Vector3();
 
+const minus = (a: Vec2, b: Vec2) => [a[0] - b[0], a[1] - b[1]] as const;
+const smoothstep = (x: number, a: number, b: number) => {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+};
+
+/**
+ * Band zum Abgang (`walk` 0..1 aus `curtainCallAt`): erst das Instrument ablegen (vom Spiel-Clip in Ruhe), dann den
+ * Weg `meters` in die Reihe gehen (Geh-Clip nach Strecke), dort wie die Crew winken und zur Verbeugung ruhig stehen.
+ */
+function bandLayers(c: Choreography, t: number, play: Layer, walk: number, meters: number): Layer[] {
+  if (walk <= 0) return [play];
+  const exit = exitAt(c, t);
+  const there: Layer =
+    exit?.phase === "winken"
+      ? { clip: FAREWELL_CLIP, time: (t - (c.durationMs - EXIT_BARS * c.barMs)) / 1000, weight: 1 }
+      : { clip: IDLE_CLIP, time: t / 1000, weight: 1 };
+  if (walk < BAND_PUT_DOWN) {
+    const put = walk / BAND_PUT_DOWN;
+    return [
+      { ...play, weight: 1 - put },
+      { clip: IDLE_CLIP, time: t / 1000, weight: put },
+    ];
+  }
+  const move = bandMove(walk);
+  if (move >= 1) return [there];
+  const arrive = Math.max(0, (move - 0.85) / 0.15);
+  const step: Layer = { clip: WALK_CLIP, time: walkTime(meters * move), weight: 1 - arrive };
+  return arrive > 0 ? [step, { ...there, weight: arrive }] : [step];
+}
+
 /**
  * Gitarre und Bass führen: die Greifhand sitzt am Hals (wandert alle zwei Takte zu einer anderen Lage), die
  * Anschlaghand schlägt über den Saiten im Achtel-Raster an. Punkte im Raum der Gitarre (Saiten laufen entlang y).
@@ -491,6 +534,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   const animations = useMemo(() => (tanz ? mergeClips(shared.animations, own) : own), [tanz, shared, own]);
   const group = useRef<Group>(null);
   const sticks = useRef<(Mesh | null)[]>([]);
+  const heldGuitar = useRef<Group>(null);
   const ledsTouched = useRef(false);
   const feetState = useRef<FeetState | null>(null);
 
@@ -683,8 +727,14 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const layers: Layer[] = !f.playing
       ? [{ clip: IDLE_CLIP, time: performance.now() / 1000, weight: 1 }]
       : band
-        ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert)
-          [{ clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 }]
+        ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe
+          bandLayers(
+            choreo,
+            f.t,
+            { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+            f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
+            f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
+          )
         : layersAt(choreo, member.avatarId, f.t, {
             anchorMs: f.anchorMs,
             dropMs: f.dropMs,
@@ -732,6 +782,35 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     if (band) {
       // Band steht fest hinten (dreht sich nicht mit der Drehbühne)
       const g = group.current;
+      // Abgang: Instrument ablegen, vom Podest in die Reihe der Crew, dort winken, Hände fassen, verbeugen
+      const to = f.playing ? f.bandRow?.[member.avatarId] : undefined;
+      const put = to ? Math.min(1, (f.bandWalk ?? 0) / BAND_PUT_DOWN) : 0;
+      if (heldGuitar.current) heldGuitar.current.visible = put < 0.6;
+      sticks.current.forEach((m) => m && (m.visible = put < 0.6));
+      if (to && g) {
+        const move = bandMove(f.bandWalk ?? 0);
+        const [dx, dz] = minus(to, band.position);
+        g.position.set(
+          band.position[0] + dx * move,
+          // Stufe vom Podest: nach dem ersten Drittel des Wegs unten
+          (band.lift ?? 0) * (1 - smoothstep(move, 0.2, 0.4)),
+          band.position[1] + dz * move,
+        );
+        // unterwegs in Gehrichtung, am Platz (und beim Ablegen) zum Publikum (Drehbühne mitgedreht)
+        const facing = move > 0 && move < 1 ? Math.sin(Math.PI * Math.min(1, move * 1.25)) : 0;
+        g.rotation.y = f.stageAngle + Math.atan2(dx, dz) * facing;
+        const bow = bowAngleAt(choreo, f.t);
+        if (bow > 0.001) bendForward(root, spine, bow);
+        const joined = f.curtain?.[member.avatarId];
+        for (const id of joined?.partners ?? []) {
+          const mate = f.positions[id];
+          if (!mate) continue;
+          const half = Math.hypot(mate[0] - g.position.x, mate[1] - g.position.z) / 2;
+          reachToward(g, arms, mate, joined!.amount, TARGET_HEIGHT * look.height * 0.5, Math.min(0.42, half));
+        }
+        planted(g, 0, false);
+        return;
+      }
       // Solo: tritt nach vorn an die Podestkante und spielt mit vollem Einsatz (headbangen)
       const solo = f.playing ? soloAt(choreo, f.t) : null;
       // Finale: Gitarre und Bass kommen ebenfalls nach vorn (die ganze Band an die Podestkante)
@@ -899,7 +978,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   return (
     <group ref={group}>
       <primitive object={root} />
-      {(band?.role === "gitarre" || band?.role === "bass") && <Guitar bass={band.role === "bass"} />}
+      {(band?.role === "gitarre" || band?.role === "bass") && (
+        <group ref={heldGuitar}>
+          <Guitar bass={band.role === "bass"} />
+        </group>
+      )}
       {band?.role === "schlagzeug" &&
         [0, 1].map((i) => (
           <mesh key={i} ref={(m) => void (sticks.current[i] = m)}>
