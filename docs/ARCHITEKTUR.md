@@ -239,9 +239,11 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   stellt `curtainCallAt` sie an die Enden der Reihe; `Frame.bandRow`/`bandWalk` treiben im Band-Zweig von `Avatar.tsx`
   Ablegen, Weg (`bandMove`, `bandLayers`) und Verbeugung, `GuitarStand` (`Band.tsx`) zeigt das abgelegte Instrument.
   Zu weit weg: Verbeugung am Platz (`bowAngleAt`). Zur Zugabe (`staging.encore`) liefert `bandReturnAt` den Rückweg
-  von der Bühnenseite (`Frame.bandReturn`, `bandReturnLayers` im Avatar). Hintergrundstimmen: `backingWindows` (`lib/dance/lipsync.ts`) legt
+  von der Bühnenseite (`Frame.bandReturn`, `bandReturnLayers` im Avatar). `pickUpHands` (Director) lässt die
+  Crew-Nachbarn die Band schon auf dem Weg fassen – je Nachbar eigene Stärke (`HighFive.each`, `holdOf`). Hintergrundstimmen: `backingWindows` (`lib/dance/lipsync.ts`) legt
   je Figur die Zeitfenster fest, `backingAt` liefert die Rampe für Mikro an den Mund bzw. Hand ans Ohr; `backingPositions` (Director) rückt Sänger
-  dabei zur Hauptstimme, `backingTurn` dreht sie halb zu ihr.
+  dabei zur Hauptstimme, `backingTurn` dreht sie halb zu ihr, `answerTurn` die
+  Hauptstimme zum Einsatz kurz zurück.
 - **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
   Raster (Ride, Snare, Crash, Fill), `tomHits` das Aufleuchten der Tom-Felle; `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –

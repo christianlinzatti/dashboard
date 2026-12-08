@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rng } from "@/lib/dance/rng";
-import { DrumDetector, type DrumKind } from "@/lib/audio/drums";
+import { DrumDetector, HAT_OPEN_CHECK_S, type DrumKind } from "@/lib/audio/drums";
 
 const SR = 48_000;
 const FFT = 2048;
@@ -8,7 +8,7 @@ const BIN = SR / FFT;
 const DT = 0.01;
 
 /** Synthetisches Spektrum: Grundrauschen, dazu abklingende Schläge in ihren Frequenzbereichen */
-function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: number) {
+function simulate(pattern: Array<{ at: number; kind: DrumKind; open?: boolean }>, seconds: number) {
   const r = rng("drums");
   const ranges: Record<DrumKind, Array<[number, number]>> = {
     kick: [[45, 110]],
@@ -23,7 +23,7 @@ function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: numbe
     crash: [[3000, 16000]],
   };
   const det = new DrumDetector();
-  const hits: Array<{ t: number; kind: DrumKind }> = [];
+  const hits: Array<{ t: number; kind: DrumKind | "hatOpen" }> = [];
   const db = new Float32Array(FFT / 2);
   for (let f = 0; f * DT < seconds; f++) {
     const t = f * DT;
@@ -31,14 +31,17 @@ function simulate(pattern: Array<{ at: number; kind: DrumKind }>, seconds: numbe
     for (const p of pattern) {
       const age = t - p.at;
       // Becken klingen lange nach
-      const decay = p.kind === "crash" ? 0.5 : 0.04;
-      if (age < 0 || age > (p.kind === "crash" ? 1.5 : 0.15)) continue;
+      // Becken und offene Hi-Hat klingen lange nach
+      const long = p.kind === "crash" || p.open;
+      const decay = p.kind === "crash" ? 0.5 : p.open ? 0.3 : 0.04;
+      if (age < 0 || age > (long ? 1.5 : 0.15)) continue;
       const level = 45 * Math.exp(-age / decay);
       for (const [lo, hi] of ranges[p.kind])
         for (let i = Math.floor(lo / BIN); i <= Math.ceil(hi / BIN); i++) db[i] = db[i]! + level;
     }
     const o = det.push(db, SR, FFT, t, DT);
     for (const k of ["kick", "snare", "hat", "tom", "floor", "ride", "crash"] as const) if (o[k]) hits.push({ t, kind: k });
+    if (o.hatOpen) hits.push({ t, kind: "hatOpen" });
   }
   return hits;
 }
@@ -120,6 +123,21 @@ describe("Schlagzeug aus dem Mikrofon", () => {
       expect(of(kind)).toHaveLength(want(kind).length);
       of(kind).forEach((t, i) => expect(Math.abs(t - want(kind)[i]!)).toBeLessThan(0.025));
     }
+  });
+
+  it("offene Hi-Hat: klingt nach – erkannt ein Sechzehntel nach dem Schlag; geschlossene nicht", () => {
+    const pattern = [
+      { at: 1, kind: "hat" as const },
+      { at: 1.5, kind: "hat" as const, open: true },
+      { at: 2.5, kind: "hat" as const },
+      { at: 3, kind: "hat" as const, open: true },
+    ];
+    const hits = simulate(pattern, 4.5);
+    expect(hits.filter((h) => h.kind === "hat").map((h) => h.t)).toHaveLength(4);
+    const open = hits.filter((h) => h.kind === "hatOpen").map((h) => h.t - HAT_OPEN_CHECK_S);
+    expect(open).toHaveLength(2);
+    expect(Math.abs(open[0]! - 1.5)).toBeLessThan(0.025);
+    expect(Math.abs(open[1]! - 3)).toBeLessThan(0.025);
   });
 
   it("Rauschen allein löst nichts aus; ein Schlag gibt genau einen Treffer", () => {

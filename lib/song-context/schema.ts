@@ -298,6 +298,8 @@ export type Live = {
     floor: number | null;
     ride: number | null;
     crash: number | null;
+    /** offene Hi-Hat (Songzeit des Schlags) */
+    hatOpen: number | null;
   };
   micActive: boolean;
   micState: MicState;

@@ -232,6 +232,42 @@ export function backingPositions(
   return out ?? positions;
 }
 
+/** Antwort: so weit (Anteil des Winkels) und so lange dreht sich die Hauptstimme zum Hintergrund-Sänger */
+export const ANSWER_TURN = 0.4;
+const ANSWER_IN_MS = 300;
+const ANSWER_OUT_MS = 400;
+
+/**
+ * Drehung (rad) der Hauptstimme (`focus`), wenn ein anderer Sänger mit seiner Hintergrundstimme antwortet: zum Einsatz
+ * kurz zu ihm hin (ein Schlag), dann wieder nach vorn. 0 für alle anderen und ohne Antwort.
+ */
+export function answerTurn(
+  id: string,
+  positions: Record<string, Vec2>,
+  windows: ReadonlyMap<string, ReadonlyArray<[number, number]>>,
+  singers: ReadonlySet<string>,
+  focus: string | undefined,
+  t: number,
+  beatMs: number,
+): number {
+  const me = positions[id];
+  if (id !== focus || !me) return 0;
+  let best = 0;
+  let angle = 0;
+  for (const other of singers) {
+    const at = positions[other];
+    if (other === id || !at) continue;
+    for (const [a] of windows.get(other) ?? []) {
+      const w = Math.min(1, (t - (a - ANSWER_IN_MS)) / ANSWER_IN_MS, (a + beatMs + ANSWER_OUT_MS - t) / ANSWER_OUT_MS);
+      if (w > best) {
+        best = w;
+        angle = Math.atan2(at[0] - me[0], at[1] - me[1]);
+      }
+    }
+  }
+  return best > 0 ? angle * ANSWER_TURN * (best * best * (3 - 2 * best)) : 0;
+}
+
 /** So weit (Anteil des Winkels) dreht sich ein Hintergrund-Sänger zur Hauptstimme – halb zum Publikum bleibt er offen */
 export const BACKING_TURN = 0.6;
 

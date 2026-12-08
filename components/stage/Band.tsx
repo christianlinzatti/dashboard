@@ -156,7 +156,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     const f = frameRef.current;
     // mit Mikrofon spielt das Schlagzeug die gehörten Schläge, sonst nach dem Raster
     const heard = f.micActive ? songContext.getState().live.drums : null;
-    const h = f.playing ? drumHits(choreo, f.t, f.anchorMs, heard) : { kick: 0, snare: 0, hat: 0, ride: 0, crash: 0 };
+    const h = f.playing ? drumHits(choreo, f.t, f.anchorMs, heard) : { kick: 0, snare: 0, hat: 0, hatOpen: 0, ride: 0, crash: 0 };
     if (kick.current) kick.current.opacity = 0.25 + 0.75 * h.kick;
     // Pedal: der Schlägel liegt im Schlagmoment am Fell (mit Mikrofon beim gehörten Schlag)
     if (beater.current)
@@ -171,8 +171,10 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     // Becken: Crash schwingt kräftig, Ride mit jedem Ride-Schlag leicht, die Hi-Hat zuckt nur kurz (geschlossen)
     cymbals.current.forEach((c, i) => {
       if (!c) return;
-      const hit = i === 0 ? h.crash : i === 1 ? Math.max(h.crash * 0.6, h.ride * 0.5) : h.hat * 0.5;
+      const hit = i === 0 ? h.crash : i === 1 ? Math.max(h.crash * 0.6, h.ride * 0.5) : Math.max(h.hat * 0.5, h.hatOpen * 0.8);
       c.rotation.x = 0.15 + hit * 0.22 * Math.sin(f.t / 45);
+      // offene Hi-Hat: das obere Becken hebt sich vom unteren ab
+      if (i === 2) c.position.y = KIT.hihat.y + 0.035 * h.hatOpen;
       (c.material as MeshStandardMaterial).emissiveIntensity = hit * 1.2;
     });
   });

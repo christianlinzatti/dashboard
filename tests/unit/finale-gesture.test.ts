@@ -5,6 +5,9 @@ import {
   bandReturnAt,
   bandReturnSteps,
   ENCORE_BAND_BARS,
+  holdMax,
+  holdOf,
+  pickUpHands,
   bandMove,
   CURTAIN_BAND_BARS,
   CURTAIN_SPACING,
@@ -130,6 +133,31 @@ describe("Gesten: Verbeugung als Reihe beim Abgang", () => {
     expect(bow.hands.gitarre!.partners).toEqual(["l"]);
     expect(bow.hands.r!.partners).toEqual(["lead", "drums"]);
     expect(bow.hands.bass!.partners).toEqual(["drums"]);
+    expect(s.order).toEqual(["gitarre", "l", "lead", "r", "drums", "bass"]);
+    // Abholen: der Crew-Nachbar fasst den Musiker auf dem Weg, sobald sie sich nahe sind – nur Crew mit Band
+    const ids = new Set(Object.keys(band));
+    const walking = callB(exit - c.barMs / 2);
+    const near: Record<string, [number, number]> = {
+      gitarre: [-1.5, 0],
+      l: [-0.7, 0],
+      lead: [0, 0.5],
+      r: [3, 0],
+      drums: [6, 0],
+      bass: [6.8, 0],
+    };
+    const held = pickUpHands(walking, ids, near);
+    expect(holdOf(held.gitarre!, "l")).toBe(1);
+    expect(holdOf(held.l!, "gitarre")).toBe(1);
+    // weit auseinander: noch nicht gefasst; Band unter sich: nicht
+    expect(held.r).toBeUndefined();
+    expect(held.drums).toBeUndefined();
+    expect(holdMax(held.lead)).toBe(0);
+    // noch beim Ablegen: niemand fasst
+    expect(pickUpHands(callB(exit - CURTAIN_BAND_BARS * c.barMs + 10), ids, near)).toEqual({});
+    // zur Verbeugung behält jeder alle Nachbarn
+    const bowHeld = pickUpHands(bow, ids, near);
+    expect(bowHeld.r!.partners).toEqual(["lead", "drums"]);
+    expect(holdOf(bowHeld.r!, "lead")).toBe(1);
     // erst ablegen, dann gehen
     expect(bandMove(BAND_PUT_DOWN)).toBe(0);
     expect(bandMove(1)).toBe(1);

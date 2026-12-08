@@ -9,7 +9,15 @@
  * kurz taub (keine Doppel-Treffer aus einem Schlag).
  */
 export type DrumKind = "kick" | "snare" | "hat" | "tom" | "floor" | "ride" | "crash";
-export type DrumOnsets = Record<DrumKind, boolean>;
+/** `hatOpen`: der Hi-Hat-Schlag von vor `HAT_OPEN_CHECK_S` klang offen nach (erst dann zu entscheiden) */
+export type DrumOnsets = Record<DrumKind, boolean> & { hatOpen: boolean };
+
+/**
+ * Offene Hi-Hat: so lange (s) nach dem Schlag wird nachgehört – ist der Pegel im Hi-Hat-Band dann um weniger als
+ * `HAT_OPEN_DROP_DB` gefallen, klang sie offen (geschlossen ist sie nach einem Sechzehntel längst verklungen)
+ */
+export const HAT_OPEN_CHECK_S = 0.1;
+const HAT_OPEN_DROP_DB = 18;
 
 type Range = readonly [number, number];
 const RANGES: Record<DrumKind, readonly Range[]> = {
@@ -87,6 +95,8 @@ class Onset {
 
 export class DrumDetector {
   private prev: Float32Array | null = null;
+  /** letzter Hi-Hat-Schlag: Zeitpunkt und lautester Pegel kurz danach – bis zur Entscheidung offen/geschlossen */
+  private hatHit: { t: number; peak: number } | null = null;
   private readonly onsets = Object.fromEntries(
     (Object.keys(RANGES) as DrumKind[]).map((k) => [k, new Onset(SENSITIVITY[k], REFRACTORY[k], MIN_RISE[k])]),
   ) as Record<DrumKind, Onset>;
@@ -96,7 +106,7 @@ export class DrumDetector {
     const binHz = sampleRate / fftSize;
     if (!this.prev || this.prev.length !== db.length) {
       this.prev = Float32Array.from(db, (v) => Math.max(v, -100));
-      return { kick: false, snare: false, hat: false, tom: false, floor: false, ride: false, crash: false };
+      return { kick: false, snare: false, hat: false, tom: false, floor: false, ride: false, crash: false, hatOpen: false };
     }
     const flux = (ranges: readonly Range[]) => {
       let sum = 0;
@@ -134,7 +144,27 @@ export class DrumDetector {
     const floor = this.onsets.floor.push(flux(RANGES.floor), t, dt) && floorLike && !snare;
     const ride = this.onsets.ride.push(flux(RANGES.ride), t, dt) && rideLike;
     const crash = this.onsets.crash.push(flux(RANGES.crash), t, dt) && crashLike && !snare;
-    const out = { kick, snare, hat, tom, floor, ride, crash };
+    // offen oder geschlossen: Pegel im Hi-Hat-Band (Mittel in dB) gegen den Höchstwert kurz nach dem Schlag
+    let level = 0;
+    {
+      const a = Math.max(1, Math.floor(RANGES.hat[0]![0] / binHz));
+      const b = Math.min(db.length - 1, Math.ceil(RANGES.hat[0]![1] / binHz));
+      for (let i = a; i <= b; i++) level += Math.max(db[i]!, -100);
+      level /= Math.max(1, b - a + 1);
+    }
+    let hatOpen = false;
+    if (hat) this.hatHit = { t, peak: level };
+    else if (this.hatHit) {
+      const h = this.hatHit;
+      if (t - h.t < 0.03) h.peak = Math.max(h.peak, level);
+      else if (t - h.t >= HAT_OPEN_CHECK_S) {
+        hatOpen = h.peak - level < HAT_OPEN_DROP_DB;
+        this.hatHit = null;
+      }
+    }
+    // ein Crash dazwischen klingt selbst lange – dann ist nicht zu sagen, ob die Hi-Hat offen war
+    if (crash) this.hatHit = null;
+    const out = { kick, snare, hat, tom, floor, ride, crash, hatOpen };
     for (let i = 0; i < db.length; i++) this.prev[i] = Math.max(db[i]!, -100);
     return out;
   }

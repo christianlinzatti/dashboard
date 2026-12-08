@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { beatStride, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
+import { HAT_OPEN_CHECK_S } from "@/lib/audio/drums";
 import { startMic, type MicHandle } from "@/lib/audio/mic";
 import { LIVE_DETECT_MS } from "@/lib/dance/pauses";
 import { positionAt } from "@/lib/song-context/derive";
@@ -85,7 +86,7 @@ export function useMicAnalysis(enabled: boolean) {
         gridAnchorMs: null,
         lastDropMs: null,
         pauseStartMs: null,
-        drums: { kick: null, snare: null, hat: null, tom: null, floor: null, ride: null, crash: null },
+        drums: { kick: null, snare: null, hat: null, tom: null, floor: null, ride: null, crash: null, hatOpen: null },
       });
     });
 
@@ -123,7 +124,14 @@ export function useMicAnalysis(enabled: boolean) {
         }
         if (
           playing &&
-          (f.drums.kick || f.drums.snare || f.drums.hat || f.drums.tom || f.drums.floor || f.drums.ride || f.drums.crash)
+          (f.drums.kick ||
+            f.drums.snare ||
+            f.drums.hat ||
+            f.drums.tom ||
+            f.drums.floor ||
+            f.drums.ride ||
+            f.drums.crash ||
+            f.drums.hatOpen)
         ) {
           const at = songMs - LATENCY_MS;
           const d = s.live.drums;
@@ -135,6 +143,8 @@ export function useMicAnalysis(enabled: boolean) {
             floor: f.drums.floor ? at : d.floor,
             ride: f.drums.ride ? at : d.ride,
             crash: f.drums.crash ? at : d.crash,
+            // offene Hi-Hat: erst nach dem Nachhören entschieden – zurück auf den Schlag datiert
+            hatOpen: f.drums.hatOpen ? at - HAT_OPEN_CHECK_S * 1000 : d.hatOpen,
           };
         }
         // Break: Beginn sofort an die Bühne (rückgerechnet um die Erkennungsdauer), Ende ins Song-Gedächtnis
