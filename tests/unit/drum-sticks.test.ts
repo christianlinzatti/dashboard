@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography, type Choreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
+import { backingClapAt } from "@/lib/dance/reactions";
 import {
+  BRUSH_SWEEP,
+  brushesFor,
   drumHits,
   drumSticks,
   HEARD_FRESH_BARS,
@@ -228,5 +231,49 @@ describe("Schlagzeug: Hi-Hat-Fuß", () => {
     expect(hihatPedal(c, bar + 10, null, bar)).toBeLessThan(0.1);
     expect(hihatPedal(c, bar + 2000, null, bar)).toBeGreaterThan(0.9);
     expect(hihatPedal(c, bar, null, null)).toBe(1);
+  });
+});
+
+describe("Schlagzeug: Besen bei ruhigen Balladen", () => {
+  const slow: Choreography = {
+    ...c,
+    bpm: 80,
+    beatMs: 750,
+    barMs: 3000,
+    phrases: c.phrases.map((x) => ({ ...x, energy: Math.min(x.energy, 2) as typeof x.energy })),
+  };
+  it("nur langsam und ohne vollen Höhepunkt", () => {
+    expect(brushesFor(c)).toBe(false);
+    expect(brushesFor(slow)).toBe(true);
+    expect(brushesFor({ ...slow, phrases: c.phrases })).toBe(c.phrases.every((x) => x.energy < 3));
+    expect(brushesFor({ ...slow, bpm: 120 })).toBe(false);
+  });
+  it("links kreist der Besen flach über die Snare, einmal je Takt", () => {
+    const [x, y, z] = strikePoint("snare");
+    for (const k of [0, 0.25, 0.5, 0.8]) {
+      const s = drumSticks(slow, bar + k * slow.barMs).links;
+      expect(s.lift).toBeLessThan(0.1);
+      expect(s.at[1]).toBe(y);
+      expect(Math.hypot(s.at[0] - x, s.at[2] - z)).toBeCloseTo(BRUSH_SWEEP, 6);
+    }
+    const a = drumSticks(slow, bar).links.at;
+    const b = drumSticks(slow, bar + slow.barMs).links.at;
+    expect(b[0]).toBeCloseTo(a[0], 6);
+    expect(b[2]).toBeCloseTo(a[2], 6);
+  });
+  it("rechts tippt nur halb so hoch aus", () => {
+    const t = bar + beat / 4;
+    expect(drumSticks(slow, t).rechts.lift).toBeLessThanOrEqual(drumSticks({ ...slow, bpm: 120 }, t).rechts.lift);
+  });
+});
+
+describe("Hintergrundstimme im Refrain: die Crew klatscht auf 2 und 4", () => {
+  it("Hände zusammen auf 2 und 4, dazwischen auseinander; außerhalb des Refrains nicht", () => {
+    expect(backingClapAt(c, bar + beat)).toBeCloseTo(0, 9);
+    expect(backingClapAt(c, bar + 3 * beat)).toBeCloseTo(0, 9);
+    expect(backingClapAt(c, bar)).toBe(1);
+    expect(backingClapAt(c, bar + 2 * beat)).toBe(1);
+    const verse = c.phrases.find((x) => x.section === "verse")!;
+    expect(backingClapAt(c, verse.startMs + beat)).toBeNull();
   });
 });

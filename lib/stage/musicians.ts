@@ -276,11 +276,36 @@ const SEARCH = 16;
  * zwei Schlägen holt die Hand aus und wandert zum nächsten Ziel; im Moment des Schlags liegt die Spitze auf dem Fell
  * (lift 0) – genau dann, wenn auch das Fell aufleuchtet.
  */
+/** Besen statt Stöcke: langsame Songs (höchstens so viele BPM), in denen kein Teil voll aufdreht */
+export const BRUSH_MAX_BPM = 90;
+export const brushesFor = (c: Pick<Choreography, "bpm" | "phrases">) =>
+  c.bpm > 0 && c.bpm <= BRUSH_MAX_BPM && c.phrases.every((p) => p.energy < 3);
+
+/** Besen: die linke Hand wischt einen Kreis über die Snare (Radius m, ein Kreis je Takt) */
+export const BRUSH_SWEEP = 0.06;
+
 export function drumSticks(
   c: Choreography,
   t: number,
   anchorMs: number | null = null,
   heard?: HeardDrums | null,
+): Record<Hand, StickState> {
+  const out = sticksFor(c, t, anchorMs, heard);
+  if (!brushesFor(c)) return out;
+  // Besen: links kreist der Besen flach über das Snare-Fell, rechts tippen sie nur leicht an
+  const a = (2 * Math.PI * (t - (anchorMs ?? 0))) / c.barMs;
+  const [x, y, z] = strikePoint("snare");
+  return {
+    links: { at: [x + BRUSH_SWEEP * Math.cos(a), y, z + BRUSH_SWEEP * Math.sin(a)], lift: 0.04 },
+    rechts: { at: out.rechts.at, lift: out.rechts.lift * 0.5 },
+  };
+}
+
+function sticksFor(
+  c: Choreography,
+  t: number,
+  anchorMs: number | null,
+  heard: HeardDrums | null | undefined,
 ): Record<Hand, StickState> {
   const n0 = Math.floor(((t - (anchorMs ?? 0)) / c.beatMs) * 4 + 1e-9);
   const out = {} as Record<Hand, StickState>;

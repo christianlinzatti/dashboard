@@ -57,3 +57,16 @@ export function clapInviteAt(c: Choreography, t: number): number {
   const b = (t - at.startMs) / c.beatMs;
   return envelope(b, 1, 7, 8);
 }
+
+/**
+ * Hintergrundstimme im Refrain: die Crew klatscht beim Mitsingen auf 2 und 4 (null außerhalb des Refrains). Liefert,
+ * wie weit die Hände auseinander sind – 0 im Moment des Klatschers, 1 dazwischen (`anchorMs`: gehörter Taktbeginn).
+ */
+export function backingClapAt(c: Choreography, t: number, anchorMs: number | null = null): number | null {
+  const p = c.phrases[phraseIndexAt(c, t)];
+  if (p?.section !== "chorus") return null;
+  const beats = (t - (anchorMs ?? 0)) / c.beatMs;
+  // Abstand zum nächsten Schlag 2 oder 4 (ungerade Schläge ab 0 gezählt)
+  const d = Math.abs(beats - (2 * Math.round((beats - 1) / 2) + 1));
+  return Math.sin((Math.PI / 2) * Math.min(1, d * 1.5));
+}

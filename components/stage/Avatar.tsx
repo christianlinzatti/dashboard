@@ -7,6 +7,7 @@ import {
   AnimationMixer,
   Box3,
   CircleGeometry,
+  DoubleSide,
   Euler,
   Matrix4,
   Mesh,
@@ -43,8 +44,8 @@ import {
   weightShiftAt,
   type Layer,
 } from "@/lib/dance/evaluate";
-import { BAND_PUT_DOWN, bandMove, bandReturnSteps, bandSaluteAt, holdMax, holdOf } from "@/lib/dance/gestures";
-import { clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
+import { BAND_PUT_DOWN, bandMove, bandReturnSteps, bandSaluteAt, curtainRaiseAt, holdMax, holdOf } from "@/lib/dance/gestures";
+import { backingClapAt, clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { facingEachOther } from "@/lib/dance/duet";
@@ -59,6 +60,7 @@ import type { BandRole } from "@/lib/stage/band";
 import {
   drumSticks,
   type HeardDrums,
+  brushesFor,
   headNodAt,
   hihatPedal,
   keysAt,
@@ -340,6 +342,10 @@ function handOver(g: Group, arms: ReturnType<typeof findArms>, partner: Vec2, am
  * Gesten zu einer anderen Figur (Abklatschen, Zeigen): der Arm auf ihrer Seite streckt sich zu ihr – Hand auf Höhe `y`
  * (Avatar-Raum), höchstens `dist` von der Körpermitte entfernt.
  */
+/** Reihe beim Abgang: gefasste Hände auf Hüfthöhe, zum letzten Schlag (`raise`) über den Kopf – dafür näher am Körper */
+const rowHandY = (raise: number, height: number) => TARGET_HEIGHT * height * (0.5 + 0.65 * raise);
+const rowHandReach = (raise: number, half: number) => Math.min(0.42, half) * (1 - 0.35 * raise);
+
 function reachToward(g: Group, arms: ReturnType<typeof findArms>, target: Vec2, amount: number, y: number, dist: number) {
   g.updateMatrixWorld(true);
   const to = g.worldToLocal(HAND.set(target[0], y, target[1]));
@@ -402,6 +408,7 @@ function playDrums(
   dz: number,
   heard: HeardDrums | null,
   cross = 0,
+  heads: (Mesh | null)[] = [],
 ) {
   g.updateMatrixWorld(true);
   const plan = drumSticks(choreo, t, anchorMs, heard);
@@ -435,8 +442,17 @@ function playDrums(
     stick.position.copy(TIP).addScaledVector(dir, len / 2);
     stick.quaternion.setFromUnitVectors(UP, dir);
     stick.scale.set(1, len, 1);
+    // Besen: der Drahtfächer sitzt an der Spitze, in Stockrichtung
+    const head = heads[i];
+    if (head?.visible) {
+      head.position.copy(TIP).addScaledVector(dir, BRUSH_HEAD / 2);
+      head.quaternion.copy(stick.quaternion);
+    }
   });
 }
+
+/** Länge des Besen-Fächers (m) */
+const BRUSH_HEAD = 0.14;
 
 const KICK_AT = new Vector3();
 const KICK_Q = new Quaternion();
@@ -612,6 +628,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   const animations = useMemo(() => (tanz ? mergeClips(shared.animations, own) : own), [tanz, shared, own]);
   const group = useRef<Group>(null);
   const sticks = useRef<(Mesh | null)[]>([]);
+  const brushHeads = useRef<(Mesh | null)[]>([]);
+  // ruhige Ballade: Besen statt Stöcke
+  const brushes = band?.role === "schlagzeug" && brushesFor(choreo);
   const heldGuitar = useRef<Group>(null);
   const ledsTouched = useRef(false);
   const feetState = useRef<FeetState | null>(null);
@@ -869,7 +888,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Band steht fest hinten (dreht sich nicht mit der Drehbühne)
       const g = group.current;
       // Abschiedsgruß: Gitarre hochrecken bzw. Stöcke über dem Kopf kreuzen
-      const salute = f.playing ? bandSaluteAt(choreo, f.t, !!f.bandJoins) : 0;
+      // am Platz: zum letzten Schlag mit der Reihe die Instrumente noch einmal hoch
+      const salute = f.playing
+        ? Math.max(bandSaluteAt(choreo, f.t, !!f.bandJoins), f.bandJoins ? 0 : curtainRaiseAt(choreo, f.t))
+        : 0;
       const raised = salute > 0.001 ? raiseGuitar(salute) : null;
       if (heldGuitar.current) {
         heldGuitar.current.matrixAutoUpdate = false;
@@ -883,6 +905,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const holds = put < 0.6 && (!back || back.pick >= 0.4);
       if (heldGuitar.current) heldGuitar.current.visible = holds;
       sticks.current.forEach((m) => m && (m.visible = holds));
+      brushHeads.current.forEach((m) => m && (m.visible = holds && brushes));
       if (back && g) {
         const from = offstageOf(band.position);
         const x = from[0] + (band.position[0] - from[0]) * back.move;
@@ -909,11 +932,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const bow = bowAngleAt(choreo, f.t);
         if (bow > 0.001) bendForward(root, spine, bow);
         const joined = f.curtain?.[member.avatarId];
+        const raise = curtainRaiseAt(choreo, f.t);
         for (const id of joined?.partners ?? []) {
           const mate = f.positions[id];
           if (!mate) continue;
           const half = Math.hypot(mate[0] - g.position.x, mate[1] - g.position.z) / 2;
-          reachToward(g, arms, mate, holdOf(joined!, id), TARGET_HEIGHT * look.height * 0.5, Math.min(0.42, half));
+          reachToward(g, arms, mate, holdOf(joined!, id), rowHandY(raise, look.height), rowHandReach(raise, half));
         }
         planted(g, 0, false);
         return;
@@ -945,6 +969,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           SOLO_STEP * step,
           f.micActive ? songContext.getState().live.drums : null,
           salute,
+          brushHeads.current,
         );
       if (g) planted(g, 0, false);
       // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)
@@ -1021,24 +1046,32 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         if (!sings) bend(root, spine, "z", BACKING_SWAY * back * Math.sin((Math.PI * (f.t - (f.anchorMs ?? 0))) / choreo.beatMs));
         group.current.updateMatrixWorld(true);
         const h = TARGET_HEIGHT * look.height;
-        for (const arm of arms)
-          if (arm.right === sings)
-            reachPartly(
-              group.current,
-              arm,
-              sings
-                ? HAND.set(0.08 * sideOf(group.current, arm), h * 0.9, 0.16)
-                : HAND.set(0.15 * sideOf(group.current, arm), h * 0.95, 0.02),
-              back,
-            );
+        // im Refrain klatscht die Crew dazu auf 2 und 4 (beide Hände vor der Brust) statt die Hand ans Ohr zu legen
+        const clap = sings ? null : backingClapAt(choreo, f.t, f.anchorMs);
+        if (clap !== null)
+          for (const arm of arms)
+            reachPartly(group.current, arm, HAND.set((0.035 + 0.13 * clap) * sideOf(group.current, arm), h * 0.62, 0.26), back);
+        else
+          for (const arm of arms)
+            if (arm.right === sings)
+              reachPartly(
+                group.current,
+                arm,
+                sings
+                  ? HAND.set(0.08 * sideOf(group.current, arm), h * 0.9, 0.16)
+                  : HAND.set(0.15 * sideOf(group.current, arm), h * 0.95, 0.02),
+                back,
+              );
       }
       // Abgang: in der Reihe die Hände der Nachbarn fassen (Hüfthöhe), gemeinsam verbeugen
       const joined = f.playing ? f.curtain?.[member.avatarId] : undefined;
+      // letzter Schlag: die gefassten Hände gemeinsam hoch
+      const raise = joined ? curtainRaiseAt(choreo, f.t) : 0;
       for (const id of joined?.partners ?? []) {
         const mate = f.positions[id];
         if (!mate || !p) continue;
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
-        reachToward(group.current, arms, mate, holdOf(joined!, id), TARGET_HEIGHT * look.height * 0.5, Math.min(0.42, half));
+        reachToward(group.current, arms, mate, holdOf(joined!, id), rowHandY(raise, look.height), rowHandReach(raise, half));
       }
       // Finale: Rücken an Rücken (äußere Faust hoch) oder Umarmung (beide Arme um den Partner)
       const finale = f.playing && !f.pause ? f.finale : null;
@@ -1100,7 +1133,16 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         [0, 1].map((i) => (
           <mesh key={i} ref={(m) => void (sticks.current[i] = m)}>
             <cylinderGeometry args={[0.008, 0.011, 1, 6]} />
-            <meshStandardMaterial color="#d9b27a" roughness={0.6} />
+            <meshStandardMaterial color={brushes ? "#3a3a40" : "#d9b27a"} roughness={0.6} />
+          </mesh>
+        ))}
+      {band?.role === "schlagzeug" &&
+        brushes &&
+        [0, 1].map((i) => (
+          // Besen: flacher Drahtfächer, zur Spitze hin breit
+          <mesh key={`b${i}`} ref={(m) => void (brushHeads.current[i] = m)} scale={[1, 1, 0.25]}>
+            <cylinderGeometry args={[0.012, 0.045, BRUSH_HEAD, 8, 1, true]} />
+            <meshStandardMaterial color="#c9ccd2" metalness={0.6} roughness={0.35} side={DoubleSide} />
           </mesh>
         ))}
       {artist && (
