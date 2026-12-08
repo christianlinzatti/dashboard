@@ -183,6 +183,16 @@ export function backingWindows(
 }
 
 /** Wie weit die Hintergrund-Geste zur Zeit t steht (0..1): weich vor dem Einsatz hoch, nach dem Ende runter */
+/** So laut singt das Publikum eine Hintergrundstimme mit (der Mitsing-Moment ist 1) */
+export const CROWD_BACKING = 0.6;
+
+/** Publikum singt die Hintergrundstimme mit: sobald irgendwer auf der Bühne sie singt (0..CROWD_BACKING) */
+export function crowdBackingAt(windows: ReadonlyMap<string, ReadonlyArray<[number, number]>>, t: number): number {
+  let best = 0;
+  for (const w of windows.values()) best = Math.max(best, backingAt(w, t));
+  return CROWD_BACKING * best;
+}
+
 export function backingAt(
   windows: ReadonlyArray<[number, number]> | undefined,
   t: number,

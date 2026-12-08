@@ -26,6 +26,8 @@ export type Frame = {
   bandJoins?: boolean;
   /** die Crew klatscht zur Hintergrundstimme (0..1, einen Schlag zurück) – das Publikum klatscht mit */
   crewClap?: number;
+  /** das Publikum singt die Hintergrundstimme mit (0..1) */
+  crowdBacking?: number;
   /** Zugabe: wie weit die Band zurück an den Instrumenten ist (0..1; null = keine Zugabe) */
   bandReturn?: number | null;
   /** Finale-Pose der beiden Hauptfiguren (lib/dance/gestures.ts): links/rechts und wie weit sie steht */

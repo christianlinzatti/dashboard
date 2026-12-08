@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { planChoreography, type Choreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { backingClapAt, crewClapAt } from "@/lib/dance/reactions";
-import { crowdAt } from "@/lib/stage/crowd";
+import { CHEER, crowdAt } from "@/lib/stage/crowd";
+import { CROWD_BACKING, crowdBackingAt } from "@/lib/dance/lipsync";
 import {
   brushAngle,
   BRUSH_SWEEP,
@@ -317,5 +318,29 @@ describe("Besen-Spur auf dem Snare-Fell", () => {
     expect(at[0]).toBeCloseTo(x + BRUSH_SWEEP * Math.cos(a), 9);
     expect(at[2]).toBeCloseTo(z + BRUSH_SWEEP * Math.sin(a), 9);
     expect(brushAngle(slow, t + slow.barMs) - a).toBeCloseTo(2 * Math.PI, 9);
+  });
+});
+
+describe("Publikum zum Schluss und bei Hintergrundstimmen", () => {
+  it("zum letzten Schlag schwillt der Applaus zum Jubel an", () => {
+    const end = c.durationMs;
+    expect(crowdAt(c, end - 0.1 * beat)).toEqual(CHEER);
+    expect(crowdAt(c, end - beat).jump).toBeLessThan(CHEER.jump);
+  });
+  it("singt Hintergrundstimmen mit, etwas leiser als im Mitsing-Moment", () => {
+    const w = new Map<string, Array<[number, number]>>([
+      ["a", [[10_000, 12_000]]],
+      ["b", [[20_000, 21_000]]],
+    ]);
+    expect(crowdBackingAt(w, 11_000)).toBe(CROWD_BACKING);
+    expect(crowdBackingAt(w, 20_500)).toBe(CROWD_BACKING);
+    expect(crowdBackingAt(w, 15_000)).toBe(0);
+    expect(CROWD_BACKING).toBeLessThan(1);
+  });
+});
+
+describe("Schlagzeug-Aufbau: die Snare steht nicht hinter Tom 1", () => {
+  it("von vorn nebeneinander (x-Bereiche überlappen nicht)", () => {
+    expect(KIT.snare.x + KIT.snare.r).toBeLessThanOrEqual(KIT.tom1.x - KIT.tom1.r);
   });
 });
