@@ -378,3 +378,20 @@ export function pickUpHands(
   }
   return out ?? s.hands;
 }
+
+/**
+ * Abschiedsgruß der Band mit den Instrumenten (0..1): Gitarre und Bass hoch in die Luft, der Schlagzeuger kreuzt die
+ * Stöcke über dem Kopf – im Takt, bevor sie die Instrumente ablegen und in die Reihe gehen (`joins`). Bleibt die Band am
+ * Platz, grüßt sie so im Winken des Abgangs. Je einen Schlag hinein und hinaus.
+ */
+export function bandSaluteAt(c: Choreography, t: number, joins: boolean): number {
+  const end = c.durationMs;
+  if (!end) return 0;
+  const exit = end - EXIT_BARS * c.barMs;
+  const [from, to] = joins
+    ? [exit - (CURTAIN_BAND_BARS + 1) * c.barMs, exit - CURTAIN_BAND_BARS * c.barMs]
+    : [exit, exit + c.barMs];
+  if (t <= from || t >= to) return 0;
+  const u = Math.min(1, (t - from) / c.beatMs, (to - t) / c.beatMs);
+  return u * u * (3 - 2 * u);
+}

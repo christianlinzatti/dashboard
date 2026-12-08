@@ -251,6 +251,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Bassdrum-Fuß: `kickPedal` liefert den Pedalweg (0 Ruhe, 1 Schlägel am Fell) aus demselben Raster wie
   `drumHits` – kurz vor dem Schlag beschleunigt durchgetreten, danach zurückgefedert; mit Mikrofon nur der
   Rückschwung ab dem gehörten Schlag. Band.tsx neigt den Schlägel (`PEDAL`, `pedalAngle`), `tapKick` den rechten Fuß.
+  Hi-Hat-Fuß: `hihatPedal` (1 offen, 0 getreten) tritt auf 2 und 4, mit Mikrofon nach gehörter offener/geschlossener
+  Hi-Hat; Band.tsx neigt das Pedal (`HAT_PEDAL`) und senkt das obere Becken, `tapHat` bewegt den linken Fuß.
+  Abschiedsgruß: `bandSaluteAt` (gestures.ts) hebt die Gitarre (`raiseGuitar`) und kreuzt die Stöcke (`playDrums`, `cross`).
   Mit Mikrofon nimmt `drumSticks` die gehörten Schläge (`HeardDrums`: links Snare, Crash und Tom 1, rechts Hi-Hat und
   Tom 2 – Toms je nach gerader/ungerader Sechzehntel, `heardStroke`): Spitze auf dem Fell
   bei der Erkennung, danach wartet die Hand ausgeholt (`heardLift`); sind die Schläge älter als zwei Takte, gilt

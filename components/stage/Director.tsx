@@ -120,6 +120,12 @@ export function Director({
       Vec2
     >;
   }, [band, choreo]);
+  // Geht die Band zum Abgang mit in die Reihe? (dann grüßt sie vorher mit den Instrumenten)
+  const bandJoins = useMemo(() => {
+    const exit = choreo.durationMs - EXIT_BARS * choreo.barMs;
+    const pos = (ms: number) => positionsAt(choreo, ms, { timeline, avatarOf });
+    return curtainCallAt(choreo, exit, choreo.order, pos, bandHome).bandWalk > 0;
+  }, [choreo, timeline, avatarOf, bandHome]);
   const bandIds = useMemo(() => new Set(Object.keys(bandHome)), [bandHome]);
   const singers = useMemo(() => new Set(song.cast.filter((c) => c.artistId).map((c) => c.avatarId)), [song.cast]);
   const singerColor = (artistId: string | undefined) =>
@@ -221,6 +227,7 @@ export function Director({
       curtain: pickUpHands(curtain, bandIds, positions),
       bandRow: bandTo,
       bandWalk: curtain.bandWalk,
+      bandJoins,
       bandReturn: bandReturnAt(choreo, t),
       finale: fin ? { kind: fin.kind, ids: fin.ids, pose: fin.pose } : null,
       pulse,

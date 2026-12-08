@@ -6,6 +6,7 @@ import {
   drumSticks,
   HEARD_FRESH_BARS,
   HEARD_READY,
+  hihatPedal,
   kickPedal,
   KIT,
   PEDAL,
@@ -211,5 +212,21 @@ describe("Schlagzeug: Tom-Felle leuchten", () => {
     const floor = { kick: null, snare: null, hat: 9 * s16 - 200, floor: 9 * s16 };
     expect(tomHits(c, 9 * s16, null, floor).floor).toBe(1);
     expect(drumSticks(c, 9 * s16, null, floor).rechts).toEqual({ at: strikePoint("floor"), lift: 0 });
+  });
+});
+
+describe("Schlagzeug: Hi-Hat-Fuß", () => {
+  it("hält das Pedal unten und chickt auf 2 und 4 – eine Achtel vorher hoch, im Schlag wieder unten", () => {
+    // Eins und Drei: getreten; Zwei und Vier: im Schlagmoment unten, eine Sechzehntel vorher ganz oben
+    expect(hihatPedal(c, bar)).toBe(1);
+    expect(hihatPedal(c, bar + 2 * beat + 5)).toBe(1);
+    for (const b of [1, 3]) {
+      expect(hihatPedal(c, bar + b * beat)).toBeCloseTo(1, 6);
+      expect(hihatPedal(c, bar + b * beat - beat / 4)).toBeCloseTo(0, 6);
+    }
+    // mit Mikrofon: oben, solange die gehörte Hi-Hat offen klingt, sonst unten
+    expect(hihatPedal(c, bar + 10, null, bar)).toBeLessThan(0.1);
+    expect(hihatPedal(c, bar + 2000, null, bar)).toBeGreaterThan(0.9);
+    expect(hihatPedal(c, bar, null, null)).toBe(1);
   });
 });
