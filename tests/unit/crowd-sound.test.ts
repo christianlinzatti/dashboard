@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  clapBpm,
+  nextBeatS,
   ROAR_BASE,
   ROAR_CHEER,
   applauseSchedule,
@@ -28,6 +30,21 @@ describe("Publikumsgeräusche", () => {
       return xs.reduce((s, c) => s + c.gain, 0) / xs.length;
     };
     expect(avg(7)).toBeGreaterThan(avg(0));
+  });
+  it("Zugabe-Klatschen im Tempo des Songs, auf seinen Schlag", () => {
+    expect(clapBpm(120)).toBe(120);
+    expect(clapBpm(70)).toBe(140); // langsame Ballade: doppelt so schnell geklatscht
+    expect(clapBpm(174)).toBe(87); // Drum & Bass: halbes Tempo
+    expect(clapBpm(0)).toBe(120);
+    const claps = encoreSchedule(4, 7, 100, 0.2);
+    const beats = [...new Set(claps.map((c) => Math.round((c.at - 0.2) / 0.6)))];
+    expect(beats).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(claps.every((c) => c.at >= 0.2 && c.at < 4.05)).toBe(true);
+    expect(claps.every((c) => Math.abs((c.at - 0.2) / 0.6 - Math.round((c.at - 0.2) / 0.6)) < 0.1)).toBe(true);
+    // nächster Schlag: 120 bpm → alle 500 ms, Raster ab 100 ms
+    expect(nextBeatS(1000, 120, 100)).toBeCloseTo(0.1);
+    expect(nextBeatS(1100, 120, 100)).toBe(0);
+    expect(nextBeatS(50, 120, 100)).toBeCloseTo(0.05);
   });
   it("Jubel: das Rauschen brandet zum letzten Schlag auf und fällt dann auf den Applaus zurück", () => {
     const at = (env: Array<[number, number]>, s: number) => {

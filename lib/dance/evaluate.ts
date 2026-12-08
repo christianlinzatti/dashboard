@@ -340,16 +340,33 @@ const mix3 = (x: V3, y: V3, w: number): [number, number, number] => [
 /** Anteil der Phrase zur Zeit t (0..1, geglättet) */
 const phraseProgress = (p: Phrase, t: number) => easeInOut((t - p.startMs) / Math.max(p.endMs - p.startMs, 1));
 
-/** Kamera einer Einstellung innerhalb ihrer Phrase; `focus` = Bodenposition des aktiven Sängers. */
 /** Becken des Schlagzeugs in Weltkoordinaten – die Schnitte im Schlagzeug-Solo zielen darauf */
-export type DrumCymbals = { crash: V3; ride: V3 };
+export type DrumCymbals = {
+  crash: V3;
+  ride: V3;
+  /** mit Mikrofon: Songzeit (ms) des zuletzt gehörten Crash-Schlags */
+  crashHeardMs?: number | null;
+};
 
-/** Becken, auf das die Kamera im Schlagzeug-Solo gerade geht (Takt 2: Crash, Takt 4: Ride, …), sonst null */
+/** So lange (Takte) bleibt die Kamera nach einem gehörten Crash darauf */
+export const CYMBAL_HOLD_BARS = 1;
+/** Kam in so vielen Takten ein Crash, schneidet das Raster nicht mehr selbst aufs Crash */
+export const CYMBAL_FRESH_BARS = 4;
+
+/**
+ * Becken, auf das die Kamera im Schlagzeug-Solo gerade geht, sonst null (Kit). Raster: Takt 2 Crash, Takt 4 Ride.
+ * Mit Mikrofon schneidet ein gehörter Crash sofort aufs Crash (einen Takt lang) und ersetzt den Raster-Crash; das Ride
+ * bleibt im Raster – es läuft als Zeitgeber durch und würde die Kamera sonst festhalten.
+ */
 export function drumCymbalAt(c: Choreography, p: Phrase, t: number, d: DrumCymbals): V3 | null {
+  const crash = d.crashHeardMs != null && d.crashHeardMs <= t ? t - d.crashHeardMs : Infinity;
+  if (crash < CYMBAL_HOLD_BARS * c.barMs) return d.crash;
   const bar = Math.floor((t - p.startMs) / c.barMs) % 4;
-  return bar === 1 ? d.crash : bar === 3 ? d.ride : null;
+  if (bar === 3) return d.ride;
+  return bar === 1 && crash >= CYMBAL_FRESH_BARS * c.barMs ? d.crash : null;
 }
 
+/** Kamera einer Einstellung innerhalb ihrer Phrase; `focus` = Bodenposition des aktiven Sängers. */
 function presetAt(
   c: Choreography,
   preset: CameraPreset,
