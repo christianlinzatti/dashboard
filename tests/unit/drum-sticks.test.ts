@@ -114,7 +114,12 @@ describe("Schlagzeug: mit Mikrofon die gehörten Schläge", () => {
 
   it("Spitze auf dem Fell im Moment des gehörten Schlags, danach ausgeholt bereit", () => {
     expect(drumSticks(c, t0, null, heard).links).toEqual({ at: strikePoint("snare"), lift: 0 });
-    expect(drumSticks(c, t0 + 60, null, heard).rechts).toEqual({ at: strikePoint("ride"), lift: 0 });
+    expect(drumSticks(c, t0 + 60, null, heard).rechts).toEqual({ at: strikePoint("hihat"), lift: 0 });
+    // gehörtes Ride: die rechte Hand wechselt aufs Ride
+    const ride = { ...heard, ride: t0 + 90 };
+    expect(drumSticks(c, t0 + 90, null, ride).rechts).toEqual({ at: strikePoint("ride"), lift: 0 });
+    expect(drumHits(c, t0 + 90, null, ride).ride).toBe(1);
+    expect(drumHits(c, t0 + 60, null, heard).hat).toBe(1);
     // nach einem Viertelschlag oben und wartet dort
     expect(drumSticks(c, t0 + beat / 2, null, heard).links.lift).toBeCloseTo(HEARD_READY, 9);
     expect(drumSticks(c, t0 + 3 * beat, null, heard).links.lift).toBeCloseTo(HEARD_READY, 9);
@@ -145,8 +150,8 @@ describe("Schlagzeug: mit Mikrofon die gehörten Schläge", () => {
     const odd = 9 * s16;
     const both = { kick: null, snare: even - s16, hat: even - s16, tom: odd };
     expect(drumSticks(c, odd, null, both).links).toEqual({ at: strikePoint("tom1"), lift: 0 });
-    // die rechte Hand bleibt beim jüngeren eigenen Schlag (Ride)
-    expect(drumSticks(c, odd, null, both).rechts.at).toEqual(strikePoint("ride"));
+    // die rechte Hand bleibt beim jüngeren eigenen Schlag (Hi-Hat)
+    expect(drumSticks(c, odd, null, both).rechts.at).toEqual(strikePoint("hihat"));
     // Becken: jünger als die Snare → linke Hand am Crash
     const crash = { kick: null, snare: t0, hat: null, crash: t0 + 30 };
     expect(drumSticks(c, t0 + 30, null, crash).links).toEqual({ at: strikePoint("crash"), lift: 0 });

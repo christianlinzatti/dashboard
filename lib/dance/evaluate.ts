@@ -70,7 +70,7 @@ export const WALK_CLIP_METERS = 3.4;
 export const walkTime = (meters: number) => (Math.max(0, meters) / WALK_CLIP_METERS) * WALK_CLIP_SECONDS;
 
 /** von wie weit seitlich die Crew auf die Bühne kommt */
-const OFFSTAGE_X = 6.5;
+export const OFFSTAGE_X = 6.5;
 
 /**
  * Auftritt eines Tänzers zur Zeit t: 0 = noch hinter der Bühne, 1 = am Platz. Die Crew kommt nacheinander

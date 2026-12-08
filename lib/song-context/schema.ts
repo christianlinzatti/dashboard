@@ -296,6 +296,7 @@ export type Live = {
     hat: number | null;
     tom: number | null;
     floor: number | null;
+    ride: number | null;
     crash: number | null;
   };
   micActive: boolean;

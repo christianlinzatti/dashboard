@@ -22,6 +22,8 @@ export type Frame = {
   /** Abgang: Plätze der Band in der Reihe (Welt) und wie weit sie schon dort ist (0..1, anfangs: Instrument ablegen) */
   bandRow?: Record<string, readonly [number, number]>;
   bandWalk?: number;
+  /** Zugabe: wie weit die Band zurück an den Instrumenten ist (0..1; null = keine Zugabe) */
+  bandReturn?: number | null;
   /** Finale-Pose der beiden Hauptfiguren (lib/dance/gestures.ts): links/rechts und wie weit sie steht */
   finale?: { kind: FinaleKind; ids: [string, string]; pose: number } | null;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */

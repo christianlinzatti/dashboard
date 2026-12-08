@@ -253,6 +253,25 @@ export const BAND_PUT_DOWN = 0.25;
 /** Wie weit die Band auf ihrem Weg in die Reihe ist (0 = am Instrument, 1 = in der Reihe) */
 export const bandMove = (bandWalk: number) => Math.min(1, Math.max(0, (bandWalk - BAND_PUT_DOWN) / (1 - BAND_PUT_DOWN)));
 
+/** Zugabe: so viele Takte vom Songbeginn braucht die Band zurück an die Instrumente; im letzten Teil nimmt sie sie auf */
+export const ENCORE_BAND_BARS = 2;
+export const BAND_PICK_UP = 0.25;
+
+/**
+ * Zugabe (`staging.encore`): wie weit die Band zur Songzeit t zurück ist – 0 = noch hinter der Bühne, 1 = spielt.
+ * Ohne Zugabe null (die Band steht dann von Anfang an an den Instrumenten).
+ */
+export function bandReturnAt(c: Choreography, t: number): number | null {
+  if (!c.staging?.encore) return null;
+  return Math.min(1, Math.max(0, t / (ENCORE_BAND_BARS * c.barMs)));
+}
+
+/** Rückweg der Zugabe: wie weit gegangen (0..1) und wie weit das Instrument schon aufgenommen ist (0..1) */
+export function bandReturnSteps(u: number): { move: number; pick: number } {
+  const walk = 1 - BAND_PICK_UP;
+  return { move: Math.min(1, u / walk), pick: Math.min(1, Math.max(0, (u - walk) / BAND_PICK_UP)) };
+}
+
 const NO_CURTAIN: CurtainState = { ...EMPTY, bandWalk: 0 };
 
 /**

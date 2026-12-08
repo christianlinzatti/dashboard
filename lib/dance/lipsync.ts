@@ -232,6 +232,29 @@ export function backingPositions(
   return out ?? positions;
 }
 
+/** So weit (Anteil des Winkels) dreht sich ein Hintergrund-Sänger zur Hauptstimme – halb zum Publikum bleibt er offen */
+export const BACKING_TURN = 0.6;
+
+/**
+ * Drehung (rad, 0 = Publikum) eines Sängers während seiner Hintergrundstimme: zur Hauptstimme (`focus`) hin, im selben
+ * sanften Verlauf wie `backingPositions`. 0 für die Crew, die Hauptstimme selbst und außerhalb der Hintergrundstimme.
+ */
+export function backingTurn(
+  id: string,
+  positions: Record<string, Vec2>,
+  windows: ReadonlyMap<string, ReadonlyArray<[number, number]>>,
+  singers: ReadonlySet<string>,
+  focus: string | undefined,
+  t: number,
+): number {
+  const me = positions[id];
+  const to = focus ? positions[focus] : undefined;
+  if (!me || !to || id === focus || !singers.has(id)) return 0;
+  const w = backingAt(windows.get(id), t, BACKING_STEP_MS);
+  if (w <= 0) return 0;
+  return Math.atan2(to[0] - me[0], to[1] - me[1]) * BACKING_TURN * (w * w * (3 - 2 * w));
+}
+
 /** Mund zur Zeit t: Silbe öffnet schnell, schließt zum Ende; zwischen den Silben fast zu. */
 export function mouthAt(track: readonly MouthSegment[] | undefined, t: number): Mouth {
   if (!track?.length) return CLOSED;

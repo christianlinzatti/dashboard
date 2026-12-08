@@ -17,7 +17,7 @@ import { fixtures } from "@/lib/song-context/fixtures";
 
 const live = (over: Partial<Parameters<typeof audioDrive>[0]> = {}): Parameters<typeof audioDrive>[0] => ({
   micActive: true,
-  drums: { kick: null, snare: null, hat: null, tom: null, floor: null, crash: null },
+  drums: { kick: null, snare: null, hat: null, tom: null, floor: null, ride: null, crash: null },
   bands: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5],
   vocal: 0,
   energy: 0.6,
@@ -40,7 +40,7 @@ const frame = (() => {
 describe("Audio-Mapping (lib/stage/audio-map.ts)", () => {
   it("ohne Mikrofon neutral: Licht, Puls und Spot bleiben wie geplant (Demos und Screenshots unverändert)", () => {
     const d = audioDrive(
-      live({ micActive: false, drums: { kick: 100, snare: 100, hat: 100, tom: null, floor: null, crash: null } }),
+      live({ micActive: false, drums: { kick: 100, snare: 100, hat: 100, tom: null, floor: null, ride: null, crash: null } }),
       110,
     );
     expect(d).toBe(NO_AUDIO);
@@ -51,7 +51,10 @@ describe("Audio-Mapping (lib/stage/audio-map.ts)", () => {
 
   it("Schläge als Impulse: 1 im Moment des Schlags, dann abklingend, vor dem Schlag 0", () => {
     const at = (dt: number) =>
-      audioDrive(live({ drums: { kick: 1000, snare: 1000, hat: 1000, tom: null, floor: null, crash: null } }), 1000 + dt);
+      audioDrive(
+        live({ drums: { kick: 1000, snare: 1000, hat: 1000, tom: null, floor: null, ride: null, crash: null } }),
+        1000 + dt,
+      );
     expect(at(0).kick).toBeCloseTo(1);
     expect(at(DECAY_MS.kick).kick).toBeCloseTo(Math.exp(-1));
     expect(at(-5).kick).toBe(0);
@@ -70,7 +73,7 @@ describe("Audio-Mapping (lib/stage/audio-map.ts)", () => {
   it("Snare stößt die Moving Heads im Refrain an, ohne über 1 zu gehen", () => {
     const hit = applyAudio(
       frame,
-      audioDrive(live({ drums: { kick: null, snare: 5000, hat: null, tom: null, floor: null, crash: null } }), 5000),
+      audioDrive(live({ drums: { kick: null, snare: 5000, hat: null, tom: null, floor: null, ride: null, crash: null } }), 5000),
     );
     const quiet = applyAudio(frame, audioDrive(live(), 5000));
     const lit = frame.heads.findIndex((h) => h.intensity > 0.1 && h.intensity < 0.8);
@@ -91,12 +94,18 @@ describe("Audio-Mapping (lib/stage/audio-map.ts)", () => {
 
   it("Gesang hebt den Sänger-Spot, Kick trägt den Puls", () => {
     expect(spotWithVocal(60, audioDrive(live({ vocal: 1 }), 0))).toBeGreaterThan(spotWithVocal(60, audioDrive(live(), 0)));
-    const d = audioDrive(live({ drums: { kick: 0, snare: null, hat: null, tom: null, floor: null, crash: null } }), 0);
+    const d = audioDrive(
+      live({ drums: { kick: 0, snare: null, hat: null, tom: null, floor: null, ride: null, crash: null } }),
+      0,
+    );
     expect(pulseWithKick(0.1, d)).toBeCloseTo(1);
   });
 
   it("Snare: kurzer Kamera-Stoß nur im Refrain/Drop und nur mit Mikrofon", () => {
-    const hit = audioDrive(live({ drums: { kick: null, snare: 0, hat: null, tom: null, floor: null, crash: null } }), 0);
+    const hit = audioDrive(
+      live({ drums: { kick: null, snare: 0, hat: null, tom: null, floor: null, ride: null, crash: null } }),
+      0,
+    );
     expect(fovWithSnare(40, "refrain", hit)).toBeLessThan(40);
     expect(fovWithSnare(40, "refrain", hit)).toBeGreaterThan(38);
     expect(fovWithSnare(40, "strophe", hit)).toBe(40);

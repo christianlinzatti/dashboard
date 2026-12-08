@@ -85,7 +85,7 @@ export function useMicAnalysis(enabled: boolean) {
         gridAnchorMs: null,
         lastDropMs: null,
         pauseStartMs: null,
-        drums: { kick: null, snare: null, hat: null, tom: null, floor: null, crash: null },
+        drums: { kick: null, snare: null, hat: null, tom: null, floor: null, ride: null, crash: null },
       });
     });
 
@@ -121,7 +121,10 @@ export function useMicAnalysis(enabled: boolean) {
           }
           songContext.events.emit("beat", { count: bs.beatCount });
         }
-        if (playing && (f.drums.kick || f.drums.snare || f.drums.hat || f.drums.tom || f.drums.floor || f.drums.crash)) {
+        if (
+          playing &&
+          (f.drums.kick || f.drums.snare || f.drums.hat || f.drums.tom || f.drums.floor || f.drums.ride || f.drums.crash)
+        ) {
           const at = songMs - LATENCY_MS;
           const d = s.live.drums;
           patch.drums = {
@@ -130,6 +133,7 @@ export function useMicAnalysis(enabled: boolean) {
             hat: f.drums.hat ? at : d.hat,
             tom: f.drums.tom ? at : d.tom,
             floor: f.drums.floor ? at : d.floor,
+            ride: f.drums.ride ? at : d.ride,
             crash: f.drums.crash ? at : d.crash,
           };
         }
