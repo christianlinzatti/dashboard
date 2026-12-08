@@ -87,6 +87,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`playwright/tests/render-budget.json`: Lichter genau, Partikel +50 %). Ein echtes Licht kostet auf dem Pi in jedem
   Pixel, auch mit Stärke 0 – auf „niedrig“ keine neuen Lichter (`PRESETS` in `lib/stage/quality.ts`), lieber
   leuchtende Materialien. Budgets nur bewusst anheben und die Messung (`data-*` am Canvas) im PR nennen.
+- **Sichtprüfung ohne passende Demo:** Nicht jede Bühnenregel kommt in einem Demo-Song vor (z. B. Besen bei
+  Balladen – keine Demo hat eine Ballade mit Schlagzeug; keine Hintergrundstimmen im Refrain). Zum Anschauen die
+  Bedingung lokal kurz erzwingen (`brushesFor`, `backingClapAt`), bauen, Screenshot, dann zurücksetzen und mit
+  `git diff` prüfen, dass nichts davon im Commit landet. Wann was im Demo passiert: `planChoreography(fixtures.<song>)`
+  in einem Wegwerf-Test ausgeben (Vitest unterdrückt `console.log` – in eine Datei im Scratchpad schreiben).
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.
