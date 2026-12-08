@@ -6,6 +6,7 @@ import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { commandSchema } from "@/lib/song-context/snapshot";
 import { dropCues, effectsAt, LINGER_MS, planEffects, type Cue } from "@/lib/stage/effects";
+import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { isThemeChoice, mixHex, THEMES, themedPalette, themeFor, themeIds } from "@/lib/stage/themes";
 
@@ -93,12 +94,22 @@ describe("Effekt-Regie", () => {
 
   it("Konfetti: kurzer Schuss beim ersten großen Einsatz, große Kanonen im Finale, dazu Feuerwerk", () => {
     const [first, last] = [chorusStarts[0]!, chorusStarts.at(-1)!];
-    const konfetti = cues.filter((c) => c.kind === "konfetti");
+    const konfetti = cues.filter((c) => c.kind === "konfetti" && !c.lastBeat);
     expect(konfetti.map((c) => c.startMs)).toEqual([first.startMs, last.startMs]);
     expect(konfetti[0]!.intensity).toBeLessThan(konfetti[1]!.intensity);
     expect(cues.find((c) => c.kind === "feuerwerk")!.startMs).toBeGreaterThan(last.startMs);
     // verschossenes Konfetti schwebt nach dem Ausstoß noch
     expect(effectsAt(konfetti.slice(0, 1), first.startMs + 5000).map((c) => c.kind)).toEqual(["konfetti"]);
+  });
+
+  it("letzter Schlag: die Konfetti-Kanonen schießen ein letztes Mal – auch im Abgang", () => {
+    const shot = cues.filter((c) => c.lastBeat);
+    expect(shot).toHaveLength(1);
+    expect(shot[0]).toMatchObject({ kind: "konfetti", startMs: plan.durationMs - plan.beatMs, intensity: 1 });
+    const t = plan.durationMs - plan.beatMs / 2;
+    expect(effectsThrough(effectsAt(cues, t), transitionAt(plan, t)).some((c) => c.lastBeat)).toBe(true);
+    // nur auf Bühnen mit Konfetti-Kanonen
+    expect(planEffects(planChoreography(abendrot, 84), THEMES.jazz).some((c) => c.lastBeat)).toBe(false);
   });
 
   it("Schaumparty im vorletzten Refrain – nur auf Bühnen mit Schaumkanonen", () => {
@@ -124,7 +135,7 @@ describe("Effekt-Regie", () => {
   it("ohne Refrain: Finale im letzten energiereichen Instrumentalteil", () => {
     const p = planChoreography(instrumental, 132);
     const club = planEffects(p, THEMES.club);
-    expect(club.filter((c) => c.kind === "konfetti" && c.intensity === 1)).toHaveLength(1);
+    expect(club.filter((c) => c.kind === "konfetti" && c.intensity === 1 && !c.lastBeat)).toHaveLength(1);
     expect(club.some((c) => c.kind === "ringe")).toBe(true);
   });
 

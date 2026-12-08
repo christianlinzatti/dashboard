@@ -62,6 +62,24 @@ export function clapInviteAt(c: Choreography, t: number): number {
  * Hintergrundstimme im Refrain: die Crew klatscht beim Mitsingen auf 2 und 4 (null außerhalb des Refrains). Liefert,
  * wie weit die Hände auseinander sind – 0 im Moment des Klatschers, 1 dazwischen (`anchorMs`: gehörter Taktbeginn).
  */
+/**
+ * Wie sehr die Crew gerade zur Hintergrundstimme klatscht (0..1, `lag`: so viel früher gemessen – das Publikum steigt
+ * einen Schlag später ein): nur im Refrain, Maximum über alle, die nicht selbst singen (`crew`).
+ */
+export function crewClapAt(
+  c: Choreography,
+  t: number,
+  crew: Iterable<string>,
+  backingOf: (id: string, t: number) => number,
+  lag = c.beatMs,
+): number {
+  const at = t - lag;
+  if (c.phrases[phraseIndexAt(c, at)]?.section !== "chorus") return 0;
+  let best = 0;
+  for (const id of crew) best = Math.max(best, backingOf(id, at));
+  return best;
+}
+
 export function backingClapAt(c: Choreography, t: number, anchorMs: number | null = null): number | null {
   const p = c.phrases[phraseIndexAt(c, t)];
   if (p?.section !== "chorus") return null;

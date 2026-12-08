@@ -49,7 +49,12 @@ export type CrowdFrame = {
   surf: number;
 };
 
-export type CrowdInput = { dropMs?: number | null; pause?: PauseState | null };
+export type CrowdInput = {
+  dropMs?: number | null;
+  pause?: PauseState | null;
+  /** die Crew klatscht zur Hintergrundstimme (0..1, schon um einen Schlag versetzt) – das Publikum klatscht mit */
+  crewClap?: number;
+};
 
 const QUIET: CrowdFrame = {
   hands: 0.05,
@@ -342,6 +347,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Der Lead fordert zum Klatschen auf: das Publikum steigt zwei Schläge später ein
   const invite = clapInviteAt(c, t - 2 * c.beatMs);
   if (invite > 0) frame = mix(frame, { ...frame, clap: 1, hands: Math.min(frame.hands, 0.3), jump: 0 }, invite);
+  // Die Crew klatscht im Refrain zur Hintergrundstimme: das Publikum klatscht mit (die Hände bleiben dabei oben)
+  const crew = input.crewClap ?? 0;
+  if (crew > 0) frame = mix(frame, { ...frame, clap: Math.max(frame.clap, 0.9) }, crew);
   // Break: alle erstarren mit gereckten Händen; kehrt die Musik zurück (bekannter Break), jubeln sie einen Takt lang
   const back = (c.knownPauses ?? []).find((p) => t >= p.endMs && t < p.endMs + c.barMs);
   if (back) frame = mix(frame, DROP, Math.min(1, (t - back.endMs) / (c.beatMs / 4)) * (1 - (t - back.endMs) / c.barMs));

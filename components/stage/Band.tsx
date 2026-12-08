@@ -1,12 +1,25 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
-import type { Group, Mesh, MeshBasicMaterial, MeshStandardMaterial } from "three";
+import { useEffect, useMemo, useRef } from "react";
+import {
+  AdditiveBlending,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  type Group,
+  type Mesh,
+  type MeshBasicMaterial,
+  type MeshStandardMaterial,
+} from "three";
 import type { Band as BandPlan } from "@/lib/stage/band";
 import {
   deckAngle,
   drumHits,
+  BRUSH_SWEEP,
+  brushAngle,
+  brushesFor,
   HAT_PEDAL,
   hihatPedal,
   KIT,
@@ -156,6 +169,28 @@ function DjBooth({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
   );
 }
 
+/** Höhe der Besen-Spur über dem Fell (m) */
+const TRAIL_H = 0.07;
+
+/**
+ * Spur des Besens: eine niedrige, leuchtende Wand auf seinem Kreis über der Snare, ein Viertel lang – flach auf dem Fell
+ * sähe man sie aus der Bühnenkamera kaum. Am Besen (Winkel 0) hell, nach hinten und nach oben auslaufend; Farben
+ * additiv, Schwarz ist unsichtbar. Zylinder-Winkel θ liegt bei (x, z) = (sin θ, cos θ).
+ */
+function brushTrail() {
+  const g = new CylinderGeometry(BRUSH_SWEEP, BRUSH_SWEEP, TRAIL_H, 24, 1, true, 0, Math.PI / 2);
+  const pos = g.getAttribute("position");
+  const glow = new Color("#ffd27a");
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const along = Math.atan2(pos.getX(i), pos.getZ(i)) / (Math.PI / 2);
+    const k = Math.pow(Math.max(0, 1 - along), 2) * (0.5 - pos.getY(i) / TRAIL_H);
+    colors.set([glow.r * k, glow.g * k, glow.b * k], i * 3);
+  }
+  g.setAttribute("color", new Float32BufferAttribute(colors, 3));
+  return g;
+}
+
 /** Schlagzeug: Bassdrum, Snare, Toms, Standtom, zwei Becken, Hocker – Felle leuchten bei Treffern, Becken schwingen */
 function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; accent: string } & Live) {
   const kick = useRef<MeshBasicMaterial>(null);
@@ -164,6 +199,11 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
   const cymbals = useRef<(Mesh | null)[]>([]);
   const beater = useRef<Group>(null);
   const hatPedal = useRef<Mesh>(null);
+  const trail = useRef<Mesh>(null);
+  // ruhige Ballade: der Schlagzeuger spielt Besen – ihre Spur glimmt auf dem Snare-Fell nach
+  const brushes = brushesFor(choreo);
+  const trailGeometry = useMemo(() => brushTrail(), []);
+  useEffect(() => () => trailGeometry.dispose(), [trailGeometry]);
   useFrame(() => {
     const f = frameRef.current;
     // mit Mikrofon spielt das Schlagzeug die gehörten Schläge, sonst nach dem Raster
@@ -174,6 +214,11 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     if (beater.current)
       beater.current.rotation.x = pedalAngle(f.playing ? kickPedal(choreo, f.t, f.anchorMs, heard ? heard.kick : undefined) : 0);
     if (snare.current) snare.current.emissiveIntensity = 0.6 * h.snare;
+    // Besen-Spur: hinter dem Besen auf seinem Kreis – gedreht, bis ihr Anfang (θ = 0, bei Winkel π/2) am Besen liegt
+    if (trail.current) {
+      trail.current.visible = f.playing;
+      trail.current.rotation.y = Math.PI / 2 - brushAngle(choreo, f.t, f.anchorMs);
+    }
     // Toms leuchten beim Fill bzw. beim gehörten Tom
     const th = f.playing ? tomHits(choreo, f.t, f.anchorMs, heard) : null;
     (["tom1", "tom2", "floor"] as const).forEach((k, i) => {
@@ -259,6 +304,23 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       </group>
       {/* Maße aus KIT (lib/stage/musicians.ts) – dort zielen auch die Stöcke des Schlagzeugers hin */}
       {drum([KIT.snare.x, KIT.snare.y, KIT.snare.z], KIT.snare.r, KIT.snare.h, true)}
+      {brushes && (
+        // Funkenspur des Besens: leuchtend statt beleuchtet (kein Licht)
+        <mesh
+          ref={trail}
+          geometry={trailGeometry}
+          position={[KIT.snare.x, KIT.snare.y + KIT.snare.h / 2 + TRAIL_H / 2, KIT.snare.z]}
+        >
+          <meshBasicMaterial
+            vertexColors
+            toneMapped={false}
+            transparent
+            blending={AdditiveBlending}
+            depthWrite={false}
+            side={DoubleSide}
+          />
+        </mesh>
+      )}
       {drum([KIT.tom1.x, KIT.tom1.y, KIT.tom1.z], KIT.tom1.r, KIT.tom1.h, false, 0)}
       {drum([KIT.tom2.x, KIT.tom2.y, KIT.tom2.z], KIT.tom2.r, KIT.tom2.h, false, 1)}
       {drum([KIT.floor.x, KIT.floor.y, KIT.floor.z], KIT.floor.r, KIT.floor.h, false, 2)}
