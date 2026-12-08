@@ -9,7 +9,7 @@ import { briefFor, energyLevel, type CrowdMode, type ShowMoment } from "@/lib/sh
 import type { EffectKind } from "@/lib/stage/themes";
 import { slots, type Formation, type Vec2 } from "./formations";
 import { planClimaxes, type Climax } from "@/lib/stage/climax";
-import { bandKind, type BandKind, type BandRole } from "@/lib/stage/band";
+import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
 import { CLIP_TRAITS } from "./traits";
 import { bestEntry } from "./poses";
@@ -123,7 +123,7 @@ export type Choreography = {
   staging?: Staging;
 };
 
-export type CrowdStyle = "rock" | "ballade" | null;
+export type { CrowdStyle } from "@/lib/stage/band";
 
 /** Einstellungen, die stehen (kein Fahrt) – nur zwischen diesen wird geschnitten */
 export const STATIC_SHOTS: CameraPreset[] = ["totale", "halbnah", "untersicht", "seite", "vogel", "ueberkopf"];
@@ -214,7 +214,7 @@ export function planChoreography(
   // eigener Zufall für Schnitte und Publikumsperspektive (ändert sonst nichts)
   const rCam = rng(`${song.trackKey}:schnitt${variant}`);
   const avoid = opts.avoidClips;
-  const genres = song.music.genres.length ? song.music.genres : song.artists.flatMap((a) => a.genres);
+  const genres = songGenres(song);
   const bias = genreBias(genres);
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
   // passender Stil doppelt so oft, fremder Stil (z. B. Breakdance bei Swing) seltener
@@ -398,10 +398,9 @@ export function planChoreography(
   }
 
   const climaxes = planClimaxes(phrases, barMs);
-  const kind = band;
   // eigene Zufallsfolge: die Handkamera ändert nichts an den übrigen Entscheidungen
   const rFan = rng(`${song.trackKey}:fan`);
-  const crowdStyle: CrowdStyle = kind === "rock" ? "rock" : kind === "keys" || song.music.mood === "ruhig" ? "ballade" : null;
+  const crowdStyle = crowdStyleFor(song);
   return {
     trackKey: song.trackKey,
     bpm,

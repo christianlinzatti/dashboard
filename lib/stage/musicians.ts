@@ -138,6 +138,18 @@ export const KIT = {
 } as const;
 export type KitPiece = keyof typeof KIT;
 
+/** Höhe des Band-Podests: die Band schaut über die Schultern der Tänzer */
+export const RISER = 0.42;
+
+/** Crash und Ride in Weltkoordinaten für ein Schlagzeug am Bodenplatz `pos` (Ziele der Schnitte im Schlagzeug-Solo) */
+export function drumCymbals([x, z]: readonly [number, number]): {
+  crash: [number, number, number];
+  ride: [number, number, number];
+} {
+  const at = (k: "crash" | "ride"): [number, number, number] => [x + KIT[k].x, RISER + KIT[k].y, z + KIT[k].z];
+  return { crash: at("crash"), ride: at("ride") };
+}
+
 /** Schlagpunkt: etwas zum Schlagzeuger hin versetzt (Becken: am Rand), auf der Oberfläche */
 export function strikePoint(piece: KitPiece): [number, number, number] {
   const k = KIT[piece];

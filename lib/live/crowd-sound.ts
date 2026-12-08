@@ -80,8 +80,65 @@ function playClaps(claps: Clap[], volume: number) {
 }
 
 /** Applaus mit Jubel und ein paar Pfiffen (Dauer in Sekunden) */
-export function playApplause(durationS = 6, volume = CROWD_VOLUME) {
-  const r = playClaps(applauseSchedule(durationS, Math.floor(Math.random() * 1e6) + 1), volume);
+/** Sekunden bis zum Jubel: drei Viertel des letzten Schlags vor Songende (`leftMs` = Rest des Songs in ms) */
+export const cheerAtS = (leftMs: number, beatMs: number) => (leftMs - 0.75 * beatMs) / 1000;
+
+/**
+ * Klang des Applauses nach Publikum: bei Balladen leiser und wärmer (tieferes Rauschen, kaum Pfiffe), bei Rock lauter,
+ * heller und mit mehr Pfiffen. `volume` und `roar` sind Faktoren, `tone` die Mitte des Jubel-Rauschens (Hz).
+ */
+export type ApplauseFeel = { volume: number; roar: number; tone: number; whistles: number };
+
+export const APPLAUSE_FEEL: Record<"rock" | "ballade" | "neutral", ApplauseFeel> = {
+  ballade: { volume: 0.75, roar: 0.6, tone: 650, whistles: 1 },
+  neutral: { volume: 1, roar: 1, tone: 900, whistles: 3 },
+  rock: { volume: 1.2, roar: 1.3, tone: 1150, whistles: 5 },
+};
+
+export function applauseFeel(style: "rock" | "ballade" | null | undefined): ApplauseFeel {
+  return APPLAUSE_FEEL[style ?? "neutral"];
+}
+
+/** Lautstärke des Jubel-Rauschens im Applaus; zum letzten Schlag schwillt es auf `ROAR_CHEER` an */
+export const ROAR_BASE = 0.35;
+export const ROAR_CHEER = 0.6;
+
+/**
+ * Hüllkurve des Jubel-Rauschens (Sekunden ab Einsatz → Lautstärke): schwillt an und ab. Mit `cheerAtS` (letzter
+ * Schlag, die Reihe reißt die Hände hoch) brandet er dort kurz zum Jubel auf – wie das Publikum auf der Bühne.
+ */
+export function roarEnvelope(durationS: number, cheerAtS?: number, roar = 1): Array<[number, number]> {
+  if (roar !== 1) return roarEnvelope(durationS, cheerAtS).map(([s, v]) => [s, v * roar]);
+  const peak = durationS * 0.25;
+  const base = (s: number) => (s <= peak ? (ROAR_BASE * s) / peak : (ROAR_BASE * (durationS - s)) / (durationS - peak));
+  if (cheerAtS === undefined || !(cheerAtS > 0.1) || cheerAtS > durationS - 1) {
+    return [
+      [0, 0],
+      [peak, ROAR_BASE],
+      [durationS, 0],
+    ];
+  }
+  // kurz davor kaum lauter, dann in einer Viertelsekunde zum Jubel, danach über 1,5 s wieder auf den Applaus
+  const pts: Array<[number, number]> = [[0, 0]];
+  const before = cheerAtS - 0.1;
+  const fall = Math.min(cheerAtS + 1.5, durationS - 0.2);
+  if (peak < before) pts.push([peak, ROAR_BASE]);
+  pts.push([before, base(before)], [cheerAtS + 0.25, ROAR_CHEER]);
+  if (peak > cheerAtS + 0.25 && peak < fall) pts.push([peak, ROAR_CHEER]);
+  pts.push([fall, base(fall)], [durationS, 0]);
+  return pts;
+}
+
+/**
+ * Applaus mit Jubel am Songende. `cheerAtS`: Sekunden ab jetzt bis zum letzten Schlag – dort brandet der Jubel auf,
+ * mit ein paar Pfiffen mehr.
+ */
+export function playApplause(
+  durationS = 6,
+  { volume = CROWD_VOLUME, cheerAtS, style }: { volume?: number; cheerAtS?: number; style?: "rock" | "ballade" | null } = {},
+) {
+  const feel = applauseFeel(style);
+  const r = playClaps(applauseSchedule(durationS, Math.floor(Math.random() * 1e6) + 1), volume * feel.volume);
   if (!r || !noise) return;
   const { a, master, t0 } = r;
   // Jubel: breites Rauschen, schwillt an und ab
@@ -90,18 +147,27 @@ export function playApplause(durationS = 6, volume = CROWD_VOLUME) {
   roar.loop = true;
   const lp = a.createBiquadFilter();
   lp.type = "bandpass";
-  lp.frequency.value = 900;
+  lp.frequency.value = feel.tone;
   lp.Q.value = 0.4;
   const rg = a.createGain();
+  const env = roarEnvelope(durationS, cheerAtS, feel.roar);
   rg.gain.setValueAtTime(0, t0);
-  rg.gain.linearRampToValueAtTime(0.35, t0 + durationS * 0.25);
-  rg.gain.linearRampToValueAtTime(0, t0 + durationS);
+  for (const [s, v] of env.slice(1)) rg.gain.linearRampToValueAtTime(v, t0 + s);
+  // beim Jubel klingt die Menge heller (mehr Stimmen, Schreie)
+  if (env.length > 3 && cheerAtS !== undefined) {
+    lp.frequency.setValueAtTime(feel.tone, t0 + cheerAtS - 0.1);
+    lp.frequency.linearRampToValueAtTime(feel.tone * 1.65, t0 + cheerAtS + 0.25);
+    lp.frequency.linearRampToValueAtTime(feel.tone, t0 + Math.min(cheerAtS + 1.5, durationS));
+  }
   roar.connect(lp).connect(rg).connect(master);
   roar.start(t0);
   roar.stop(t0 + durationS + 0.1);
-  // zwei, drei Pfiffe
-  for (let i = 0; i < 3; i++) {
-    const at = t0 + 0.6 + Math.random() * durationS * 0.6;
+  // ein paar Pfiffe (je nach Publikum) – beim Jubel noch einmal so viele dazu
+  const whistles = Array.from({ length: feel.whistles }, () => 0.6 + Math.random() * durationS * 0.6);
+  if (env.length > 3 && cheerAtS !== undefined)
+    for (let i = 0; i < feel.whistles; i++) whistles.push(cheerAtS + 0.1 + Math.random() * 0.8);
+  for (const s of whistles) {
+    const at = t0 + s;
     const o = a.createOscillator();
     o.frequency.setValueAtTime(2400 + Math.random() * 600, at);
     o.frequency.linearRampToValueAtTime(3200 + Math.random() * 500, at + 0.25);

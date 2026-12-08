@@ -198,6 +198,53 @@ describe("Band-Solo im Instrumentalteil", () => {
     expect(SOLO_STEP).toBeGreaterThan(0);
   });
 
+  it("Schlagzeug-Solo: Tele-Nahaufnahme aufs Kit, die über das Solo enger wird", async () => {
+    const { DRUM_FOV } = await import("@/lib/dance/evaluate");
+    const { drumCymbals } = await import("@/lib/stage/musicians");
+    const plans = Object.values(fixtures).map((s) =>
+      planChoreography({ ...s, music: { ...s.music, genres: ["rock"] } }, s.music.bpmHint ?? 120),
+    );
+    const solos = plans.flatMap((k) => k.phrases.filter((p) => p.solo === "schlagzeug").map((p) => ({ k, p })));
+    expect(solos.length).toBeGreaterThan(0);
+    const { k, p } = solos[0]!;
+    const kit: [number, number] = [0.75, -2.35];
+    const drums = drumCymbals(kit);
+    const t = p.startMs + 2 * k.beatMs;
+    const close = cameraAt(k, t, kit, { drums });
+    const wide = cameraAt(k, t, kit);
+    expect(close.fov).toBeLessThanOrEqual(DRUM_FOV);
+    expect(close.fov).toBeLessThan(wide.fov - 5);
+    // Blick auf die Kesselhöhe (Podest + Felle), vor dem Schlagzeuger – nicht auf seinen Kopf
+    expect(close.target[1]).toBeLessThan(wide.target[1]);
+    expect(close.target[2]).toBeGreaterThan(kit[1]);
+    // bleibt weit genug vorn über den Tänzern, zieht zum Ende hin enger
+    expect(close.pos[1]).toBeGreaterThan(2);
+    expect(close.pos[2]).toBeGreaterThan(kit[1] + 3);
+    const lastKitBar = Math.floor((p.endMs - p.startMs) / k.barMs / 2) * 2 - 2;
+    expect(cameraAt(k, p.startMs + (lastKitBar + 0.5) * k.barMs, kit, { drums }).fov).toBeLessThan(close.fov);
+  });
+
+  it("Schlagzeug-Solo: im Takt geschnitten – Kit, Crash, Kit, Ride", async () => {
+    const { CYMBAL_FOV } = await import("@/lib/dance/evaluate");
+    const { drumCymbals, KIT, RISER } = await import("@/lib/stage/musicians");
+    const k = Object.values(fixtures)
+      .map((s) => planChoreography({ ...s, music: { ...s.music, genres: ["rock"] } }, s.music.bpmHint ?? 120))
+      .find((x) => x.phrases.some((q) => q.solo === "schlagzeug"))!;
+    const p = k.phrases.find((q) => q.solo === "schlagzeug")!;
+    expect(p.endMs - p.startMs).toBeGreaterThanOrEqual(4 * k.barMs);
+    const kit: [number, number] = [0.75, -2.35];
+    const drums = drumCymbals(kit);
+    expect(drums.crash).toEqual([kit[0] + KIT.crash.x, RISER + KIT.crash.y, kit[1] + KIT.crash.z]);
+    const at = (bar: number) => cameraAt(k, p.startMs + (bar + 0.5) * k.barMs, kit, { drums });
+    expect(at(0).fov).toBeGreaterThan(CYMBAL_FOV + 5);
+    expect(at(1)).toMatchObject({ fov: CYMBAL_FOV });
+    expect(at(1).target[0]).toBeCloseTo(drums.crash[0], 1);
+    expect(at(2).fov).toBeGreaterThan(CYMBAL_FOV + 5);
+    expect(at(3).target[0]).toBeCloseTo(drums.ride[0], 1);
+    // harter Schnitt: gleich nach dem Taktstrich schon ganz auf dem Becken
+    expect(cameraAt(k, p.startMs + k.barMs + 1, kit, { drums }).fov).toBe(CYMBAL_FOV);
+  });
+
   it("ohne Band (kein passendes Genre) kein Solo; Jazz: Keyboard", () => {
     const none = Object.values(fixtures).map((s) =>
       planChoreography(
