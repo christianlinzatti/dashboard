@@ -23,6 +23,7 @@ import {
   HAT_PEDAL,
   hihatPedal,
   KIT,
+  RISER,
   keysAt,
   kickPedal,
   PEDAL,
@@ -35,9 +36,6 @@ import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { Avatar } from "./Avatar";
 import { BAND_PUT_DOWN, bandReturnSteps } from "@/lib/dance/gestures";
 import type { Frame } from "./types";
-
-/** Höhe des Band-Podests: die Band schaut über die Schultern der Tänzer */
-export const RISER = 0.42;
 
 /**
  * Band hinter den Tänzern: Instrumente aus einfachen Formen (wie die übrige Bühne) und die Musiker als Avatare,

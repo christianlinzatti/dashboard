@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ROAR_BASE, ROAR_CHEER, applauseSchedule, cheerAtS, encoreSchedule, roarEnvelope } from "@/lib/live/crowd-sound";
+import {
+  applauseFeel,
+  ROAR_BASE,
+  ROAR_CHEER,
+  applauseSchedule,
+  cheerAtS,
+  encoreSchedule,
+  roarEnvelope,
+} from "@/lib/live/crowd-sound";
 
 describe("Publikumsgeräusche", () => {
   it("Applaus: viele Klatscher, schwillt an und klingt aus, alles innerhalb der Dauer", () => {
@@ -56,5 +64,26 @@ describe("Publikumsgeräusche", () => {
   it("Jubel-Zeitpunkt: drei Viertel des letzten Schlags vor Songende", () => {
     // 4,5 s vor Ende, 120 bpm (500 ms je Schlag): Jubel nach 4,125 s
     expect(cheerAtS(4500, 500)).toBeCloseTo(4.125);
+  });
+  it("Applaus nach Publikum: Ballade leiser und wärmer, Rock lauter, heller, mehr Pfiffe", async () => {
+    const { crowdStyleFor } = await import("@/lib/stage/band");
+    const [ballade, neutral, rock] = [applauseFeel("ballade"), applauseFeel(null), applauseFeel("rock")];
+    expect(neutral).toEqual({ volume: 1, roar: 1, tone: 900, whistles: 3 });
+    for (const k of ["volume", "roar", "tone", "whistles"] as const) {
+      expect(ballade[k]).toBeLessThan(neutral[k]);
+      expect(rock[k]).toBeGreaterThan(neutral[k]);
+    }
+    // die Hüllkurve wird nur skaliert
+    const env = roarEnvelope(6, 3.6, rock.roar);
+    expect(env.map(([s]) => s)).toEqual(roarEnvelope(6, 3.6).map(([s]) => s));
+    expect(Math.max(...env.map(([, v]) => v))).toBeCloseTo(ROAR_CHEER * rock.roar);
+    // Stil wie in der Choreografie
+    const song = (genres: string[], mood?: "ruhig" | "mittel" | "energetisch") => ({
+      music: { genres, mood },
+      artists: [{ genres: ["pop"] }],
+    });
+    expect(crowdStyleFor(song(["rock"]) as never)).toBe("rock");
+    expect(crowdStyleFor(song(["pop"], "ruhig") as never)).toBe("ballade");
+    expect(crowdStyleFor(song([]) as never)).toBe(null);
   });
 });

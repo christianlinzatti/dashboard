@@ -298,6 +298,8 @@ export type Cam = { pos: readonly [number, number, number]; target: readonly [nu
 const FOV = 36;
 /** Brennweite der Schlagzeug-Nahaufnahme im Solo (Grad, zieht bis zum Ende des Solos um 4° enger) */
 export const DRUM_FOV = 27;
+/** … und auf ein Becken */
+export const CYMBAL_FOV = 14;
 type V3 = readonly [number, number, number];
 
 const CAMERA: Record<
@@ -339,7 +341,23 @@ const mix3 = (x: V3, y: V3, w: number): [number, number, number] => [
 const phraseProgress = (p: Phrase, t: number) => easeInOut((t - p.startMs) / Math.max(p.endMs - p.startMs, 1));
 
 /** Kamera einer Einstellung innerhalb ihrer Phrase; `focus` = Bodenposition des aktiven Sängers. */
-function presetAt(c: Choreography, preset: CameraPreset, p: Phrase, t: number, focus: Vec2 | undefined, drums = false): Cam {
+/** Becken des Schlagzeugs in Weltkoordinaten – die Schnitte im Schlagzeug-Solo zielen darauf */
+export type DrumCymbals = { crash: V3; ride: V3 };
+
+/** Becken, auf das die Kamera im Schlagzeug-Solo gerade geht (Takt 2: Crash, Takt 4: Ride, …), sonst null */
+export function drumCymbalAt(c: Choreography, p: Phrase, t: number, d: DrumCymbals): V3 | null {
+  const bar = Math.floor((t - p.startMs) / c.barMs) % 4;
+  return bar === 1 ? d.crash : bar === 3 ? d.ride : null;
+}
+
+function presetAt(
+  c: Choreography,
+  preset: CameraPreset,
+  p: Phrase,
+  t: number,
+  focus: Vec2 | undefined,
+  drums?: DrumCymbals,
+): Cam {
   switch (preset) {
     case "nah": {
       const [x, z] = focus ?? [0, 0];
@@ -349,8 +367,11 @@ function presetAt(c: Choreography, preset: CameraPreset, p: Phrase, t: number, f
       // der Musiker steht hinten auf dem Podest: von schräg oben über die Köpfe der Tänzer, die davor stehen
       const [x, z] = focus ?? [0, -2.2];
       // Schlagzeug-Solo: Tele-Nahaufnahme aufs Kit (von weiter vorn, damit keine Tänzer im Weg stehen) –
-      // Felle, Becken und Stöcke füllen das Bild, sie zieht über das Solo langsam enger
+      // Felle, Becken und Stöcke füllen das Bild, sie zieht über das Solo langsam enger. Im Takt geschnitten:
+      // jeder zweite Takt geht ganz nah auf ein Becken, erst das Crash, dann das Ride
       if (drums) {
+        const cym = drumCymbalAt(c, p, t, drums);
+        if (cym) return { pos: [x * 0.8 - 0.4 + (cym[0] - x) * 0.8, 2.6, z + 3.6], target: cym, fov: CYMBAL_FOV };
         const w = phraseProgress(p, t);
         return { pos: [x * 0.8 - 0.4, 2.75, z + 3.6], target: [x, 1.3, z + 0.3], fov: DRUM_FOV - 4 * w };
       }
@@ -415,8 +436,8 @@ function presetAt(c: Choreography, preset: CameraPreset, p: Phrase, t: number, f
  * Kamera zur Zeit t: weicher Wechsel zwischen Einstellungen (1,5 Takte, max. 3 s), dazu leichtes Schweben.
  * Kreisfahrt und Zoom bewegen sich über die ganze Phrase; die Nahaufnahme folgt dem aktiven Sänger.
  */
-export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums?: boolean } = {}): Cam {
-  const drums = opts.drums ?? false;
+export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums?: DrumCymbals } = {}): Cam {
+  const drums = opts.drums;
   const i = phraseIndexAt(c, t);
   const p: Phrase | undefined = c.phrases[i];
   if (!p) return CAMERA.totale;

@@ -62,6 +62,19 @@ export function bandKind(genres: readonly string[]): BandKind | null {
   return null;
 }
 
+/** Publikum nach Song: Rock (Rock-Band), Ballade (Keyboard-Band oder ruhiger Song), sonst neutral */
+export type CrowdStyle = "rock" | "ballade" | null;
+
+/** Genres wie in der Choreografie: die des Songs, sonst die der Künstler */
+export function songGenres(song: Pick<SongStatic, "music" | "artists">): string[] {
+  return song.music.genres.length ? song.music.genres : song.artists.flatMap((a) => a.genres);
+}
+
+export function crowdStyleFor(song: Pick<SongStatic, "music" | "artists">): CrowdStyle {
+  const kind = bandKind(songGenres(song));
+  return kind === "rock" ? "rock" : kind === "keys" || song.music.mood === "ruhig" ? "ballade" : null;
+}
+
 /**
  * Band für einen Song: Art nach Genre (Regie-Genres zuerst), Besetzung aus Avataren, die nicht schon tanzen.
  * Ohne passendes Genre oder ohne freie Avatare: keine Band.

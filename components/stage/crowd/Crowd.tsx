@@ -171,6 +171,7 @@ export function Crowd({
       uCircle: { value: 0 },
       uRunway: { value: runway ? 1 : 0 },
       uExitAge: { value: -1 },
+      uSwing: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
       uFogColor: { value: new Color(dark) },
@@ -229,6 +230,8 @@ export function Crowd({
     u.uWave!.value = c.wave;
     u.uCircle!.value = c.circle;
     u.uSing!.value = sing;
+    // Feuerzeuge/Taschenlampen schwenken im Takt
+    u.uSwing!.value = c.lighter;
     // Abgang: Sekunden seit Beginn (der Applaus läuft von vorn nach hinten durch), sonst −1
     const exitMs = f.playing ? transitionAt(choreo, f.t).exitMs : null;
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;
@@ -357,8 +360,11 @@ export function Crowd({
                     float flicker = 0.7 + 0.3 * sin(uTime * 11.0 + aRand.x * 50.0) * sin(uTime * 7.3 + aRand.z * 30.0);
                     // Displays unterschiedlich hell (Winkel zur Kamera, Helligkeit des Handys) – einzelne Lichter statt Meer
                     float screen = 0.55 + 0.45 * h(aRand.w * 71.3 + aRand.x * 9.1);
-                    level = hasPhone(aRand) * screen * mix(0.75 + 0.25 * sin(uTime * 2.0 + aRand.x * 40.0), flicker, uLighter);
-                    col = mix(uPhoneColor, vec3(1.0, 0.62, 0.22), uLighter); size = mix(0.075, 0.095, uLighter);
+                    // Ballade: gut jeder Dritte hält statt eines Feuerzeugs die Handy-Taschenlampe hoch (ruhig, kalt, größer)
+                    float torch = step(0.62, h(aRand.z * 13.7 + aRand.y * 3.1)) * uLighter;
+                    level = hasPhone(aRand) * screen * mix(0.75 + 0.25 * sin(uTime * 2.0 + aRand.x * 40.0), mix(flicker, 1.1, torch), uLighter);
+                    col = mix(mix(uPhoneColor, vec3(1.0, 0.62, 0.22), uLighter), vec3(0.92, 0.96, 1.0), torch);
+                    size = mix(mix(0.075, 0.095, uLighter), 0.115, torch);
                     // Fotoblitz: selten, kurz (1/6 s), nur wer eine Hand oben hat, nur in energiereichen Teilen
                     float up = max(hasPhone(aRand), handsUp(aRand));
                     float busy = smoothstep(0.4, 0.8, max(uHands, uJump)) * (1.0 - uLighter);

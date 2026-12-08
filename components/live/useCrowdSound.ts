@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { cheerAtS, playApplause, playEncoreClapping } from "@/lib/live/crowd-sound";
 import { settings } from "@/lib/settings";
+import { crowdStyleFor } from "@/lib/stage/band";
 import { eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
 import { songContext } from "@/lib/song-context/store";
 
@@ -29,7 +30,8 @@ export function useCrowdSound(enabled: boolean) {
           applauded.add(song.trackKey);
           // der Jubel brandet zum letzten Schlag auf (wenn die Reihe die Hände hochreißt, s. curtainRaiseAt)
           const bpm = live.bpm > 0 ? live.bpm : (song.music.bpmHint ?? 120);
-          playApplause(6, undefined, cheerAtS(left, 60000 / bpm));
+          // Ballade leiser und wärmer, Rock lauter mit mehr Pfiffen – wie das Publikum auf der Bühne
+          playApplause(6, { cheerAtS: cheerAtS(left, 60000 / bpm), style: crowdStyleFor(song) });
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {
           encored.add(song.trackKey);
