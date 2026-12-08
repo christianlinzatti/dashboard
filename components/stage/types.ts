@@ -24,6 +24,8 @@ export type Frame = {
   bandWalk?: number;
   /** Abgang: die Band geht mit in die Reihe (sonst verbeugt sie sich am Platz) */
   bandJoins?: boolean;
+  /** die Crew klatscht zur Hintergrundstimme (0..1, einen Schlag zurück) – das Publikum klatscht mit */
+  crewClap?: number;
   /** Zugabe: wie weit die Band zurück an den Instrumenten ist (0..1; null = keine Zugabe) */
   bandReturn?: number | null;
   /** Finale-Pose der beiden Hauptfiguren (lib/dance/gestures.ts): links/rechts und wie weit sie steht */

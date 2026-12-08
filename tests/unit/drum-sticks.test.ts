@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography, type Choreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { backingClapAt } from "@/lib/dance/reactions";
+import { backingClapAt, crewClapAt } from "@/lib/dance/reactions";
+import { crowdAt } from "@/lib/stage/crowd";
 import {
+  brushAngle,
   BRUSH_SWEEP,
   brushesFor,
   drumHits,
@@ -275,5 +277,45 @@ describe("Hintergrundstimme im Refrain: die Crew klatscht auf 2 und 4", () => {
     expect(backingClapAt(c, bar + 2 * beat)).toBe(1);
     const verse = c.phrases.find((x) => x.section === "verse")!;
     expect(backingClapAt(c, verse.startMs + beat)).toBeNull();
+  });
+});
+
+describe("Publikum klatscht mit, wenn die Crew klatscht", () => {
+  const chorus = c.phrases.find((x) => x.section === "chorus")!;
+  const verse = c.phrases.find((x) => x.section === "verse")!;
+  const backing = (id: string) => (id === "crew" ? 1 : 0);
+  it("nur im Refrain, einen Schlag versetzt, nur wer nicht selbst singt", () => {
+    expect(crewClapAt(c, chorus.startMs + 4 * beat, ["crew"], backing)).toBe(1);
+    expect(crewClapAt(c, chorus.startMs + 4 * beat, ["saenger"], (id) => (id === "crew" ? 1 : 0))).toBe(0);
+    expect(crewClapAt(c, verse.startMs + 4 * beat, ["crew"], backing)).toBe(0);
+    // gemessen einen Schlag zurück
+    const seen: number[] = [];
+    crewClapAt(c, chorus.startMs + 4 * beat, ["crew"], (_, at) => (seen.push(at), 0));
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).toBeCloseTo(chorus.startMs + 3 * beat, 6);
+  });
+  it("das Publikum klatscht dann mit", () => {
+    const t = chorus.startMs + 4 * beat;
+    expect(crowdAt(c, t, { crewClap: 1 }).clap).toBeGreaterThanOrEqual(0.9);
+    expect(crowdAt(c, t, { crewClap: 0 })).toEqual(crowdAt(c, t));
+  });
+});
+
+describe("Besen-Spur auf dem Snare-Fell", () => {
+  it("der Besen sitzt auf seinem Kreis bei brushAngle – dort beginnt die Spur", () => {
+    const slow: Choreography = {
+      ...c,
+      bpm: 80,
+      beatMs: 750,
+      barMs: 3000,
+      phrases: c.phrases.map((x) => ({ ...x, energy: 0 as const })),
+    };
+    const t = 4321;
+    const a = brushAngle(slow, t);
+    const [x, , z] = strikePoint("snare");
+    const at = drumSticks(slow, t).links.at;
+    expect(at[0]).toBeCloseTo(x + BRUSH_SWEEP * Math.cos(a), 9);
+    expect(at[2]).toBeCloseTo(z + BRUSH_SWEEP * Math.sin(a), 9);
+    expect(brushAngle(slow, t + slow.barMs) - a).toBeCloseTo(2 * Math.PI, 9);
   });
 });

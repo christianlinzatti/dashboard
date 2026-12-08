@@ -283,6 +283,9 @@ export const brushesFor = (c: Pick<Choreography, "bpm" | "phrases">) =>
 
 /** Besen: die linke Hand wischt einen Kreis über die Snare (Radius m, ein Kreis je Takt) */
 export const BRUSH_SWEEP = 0.06;
+/** Winkel des Besens auf seinem Kreis über der Snare (rad, in der x-z-Ebene: x = cos, z = sin) */
+export const brushAngle = (c: Pick<Choreography, "barMs">, t: number, anchorMs: number | null = null) =>
+  (2 * Math.PI * (t - (anchorMs ?? 0))) / c.barMs;
 
 export function drumSticks(
   c: Choreography,
@@ -293,7 +296,7 @@ export function drumSticks(
   const out = sticksFor(c, t, anchorMs, heard);
   if (!brushesFor(c)) return out;
   // Besen: links kreist der Besen flach über das Snare-Fell, rechts tippen sie nur leicht an
-  const a = (2 * Math.PI * (t - (anchorMs ?? 0))) / c.barMs;
+  const a = brushAngle(c, t, anchorMs);
   const [x, y, z] = strikePoint("snare");
   return {
     links: { at: [x + BRUSH_SWEEP * Math.cos(a), y, z + BRUSH_SWEEP * Math.sin(a)], lift: 0.04 },

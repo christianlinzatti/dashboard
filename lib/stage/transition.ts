@@ -72,6 +72,6 @@ export function effectsThrough(active: ActiveCue[], tr: SongTransition): ActiveC
   if (tr.phase !== "abgang" || tr.exitStartMs === null) return active;
   const start = tr.exitStartMs;
   return active
-    .filter((q) => q.startMs < start)
+    .filter((q) => q.startMs < start || q.lastBeat)
     .map((q) => (q.kind === "konfetti" || q.kind === "schaum" ? q : { ...q, intensity: q.intensity * (1 - tr.fadeOut) }));
 }

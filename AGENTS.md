@@ -92,6 +92,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Bedingung lokal kurz erzwingen (`brushesFor`, `backingClapAt`), bauen, Screenshot, dann zurücksetzen und mit
   `git diff` prüfen, dass nichts davon im Commit landet. Wann was im Demo passiert: `planChoreography(fixtures.<song>)`
   in einem Wegwerf-Test ausgeben (Vitest unterdrückt `console.log` – in eine Datei im Scratchpad schreiben).
+  Bleibt etwas unsichtbar: `npx next dev -p 3200` (lädt Änderungen ohne Build neu) mit `console.warn` der
+  Weltposition. Flache Teile auf Kesseln oder Boden sieht die fast waagerechte Bühnenkamera nur als Linie.
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

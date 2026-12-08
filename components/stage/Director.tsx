@@ -15,7 +15,8 @@ import {
   highFiveCast,
   highFivePositions,
 } from "@/lib/dance/gestures";
-import { answerTurn, backingPositions, backingTurn, backingWindows } from "@/lib/dance/lipsync";
+import { answerTurn, backingAt, backingPositions, backingTurn, backingWindows } from "@/lib/dance/lipsync";
+import { crewClapAt } from "@/lib/dance/reactions";
 import { pauseAt } from "@/lib/dance/pauses";
 import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
@@ -128,6 +129,7 @@ export function Director({
   }, [choreo, timeline, avatarOf, bandHome]);
   const bandIds = useMemo(() => new Set(Object.keys(bandHome)), [bandHome]);
   const singers = useMemo(() => new Set(song.cast.filter((c) => c.artistId).map((c) => c.avatarId)), [song.cast]);
+  const crew = useMemo(() => choreo.order.filter((id) => !singers.has(id)), [choreo.order, singers]);
   const singerColor = (artistId: string | undefined) =>
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
 
@@ -228,6 +230,7 @@ export function Director({
       bandRow: bandTo,
       bandWalk: curtain.bandWalk,
       bandJoins,
+      crewClap: crewClapAt(choreo, t, crew, (id, at) => backingAt(backing.get(id), at)),
       bandReturn: bandReturnAt(choreo, t),
       finale: fin ? { kind: fin.kind, ids: fin.ids, pose: fin.pose } : null,
       pulse,
