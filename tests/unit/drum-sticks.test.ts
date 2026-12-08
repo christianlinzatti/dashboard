@@ -343,4 +343,18 @@ describe("Schlagzeug-Aufbau: die Snare steht nicht hinter Tom 1", () => {
   it("von vorn nebeneinander (x-Bereiche überlappen nicht)", () => {
     expect(KIT.snare.x + KIT.snare.r).toBeLessThanOrEqual(KIT.tom1.x - KIT.tom1.r);
   });
+  it("die Kessel berühren sich nicht, und über der Snare bleibt Platz bis zum Crash", () => {
+    const drums = ["snare", "tom1", "tom2", "floor"] as const;
+    for (const a of drums)
+      for (const b of drums) {
+        if (a >= b) continue;
+        const [p, q] = [KIT[a], KIT[b]];
+        // 1,5 cm Spiel: die Hängetoms sitzen wie an echten Sets fast aneinander
+        const apart = Math.hypot(p.x - q.x, p.z - q.z) >= p.r + q.r - 0.015;
+        // übereinander dürfen sie stehen, wenn sie sich in der Höhe nicht überschneiden
+        const stacked = p.y + p.h / 2 <= q.y - q.h / 2 || q.y + q.h / 2 <= p.y - p.h / 2;
+        expect(apart || stacked, `${a} und ${b}`).toBe(true);
+      }
+    expect(KIT.crash.y - (KIT.snare.y + KIT.snare.h / 2)).toBeGreaterThan(0.25);
+  });
 });
