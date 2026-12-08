@@ -19,6 +19,9 @@ export type Frame = {
   highFive?: Record<string, HighFive>;
   /** Abgang: Hände der Nachbarn in der Reihe gefasst (lib/dance/gestures.ts, `curtainCallAt`) */
   curtain?: Record<string, HighFive>;
+  /** Abgang: Plätze der Band in der Reihe (Welt) und wie weit sie schon dort ist (0..1, anfangs: Instrument ablegen) */
+  bandRow?: Record<string, readonly [number, number]>;
+  bandWalk?: number;
   /** Finale-Pose der beiden Hauptfiguren (lib/dance/gestures.ts): links/rechts und wie weit sie steht */
   finale?: { kind: FinaleKind; ids: [string, string]; pose: number } | null;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */

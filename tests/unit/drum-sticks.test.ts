@@ -197,5 +197,9 @@ describe("Schlagzeug: Tom-Felle leuchten", () => {
     expect(tomHits(c, 8 * s16, null, { kick: null, snare: null, hat: null, tom: 8 * s16 }).tom2).toBe(1);
     expect(tomHits(c, 9 * s16, null, { kick: null, snare: null, hat: null, tom: 9 * s16 }).tom1).toBe(1);
     expect(tomHits(c, 9 * s16, null, { kick: null, snare: null, hat: null })).toEqual({ tom1: 0, tom2: 0, floor: 0 });
+    // gehörtes Standtom: Fell leuchtet, die rechte Hand liegt im Moment der Erkennung darauf
+    const floor = { kick: null, snare: null, hat: 9 * s16 - 200, floor: 9 * s16 };
+    expect(tomHits(c, 9 * s16, null, floor).floor).toBe(1);
+    expect(drumSticks(c, 9 * s16, null, floor).rechts).toEqual({ at: strikePoint("floor"), lift: 0 });
   });
 });

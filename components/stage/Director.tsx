@@ -2,6 +2,7 @@
 
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
+  bandMove,
   curtainCallAt,
   finaleAt,
   finaleHeading,
@@ -12,7 +13,9 @@ import {
   highFiveCast,
   highFivePositions,
 } from "@/lib/dance/gestures";
+import { backingPositions, backingWindows } from "@/lib/dance/lipsync";
 import { pauseAt } from "@/lib/dance/pauses";
+import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
@@ -20,6 +23,7 @@ import { Object3D, type PointLight, type SpotLight } from "three";
 import {
   REF_ASPECT,
   cameraAt,
+  EXIT_BARS,
   fitAspect,
   focusTimeline,
   headingAt,
@@ -104,6 +108,17 @@ export function Director({
   }, [song.cast]);
   const pair = useMemo(() => finalePair(choreo.order, duet?.pair, avatarOf), [choreo.order, duet, avatarOf]);
   const finaleMs = useMemo(() => finaleMoment(choreo), [choreo]);
+  // Hintergrundstimmen: Sänger mit eigener Hintergrundstimme rücken dafür zur Hauptstimme
+  const backing = useMemo(() => backingWindows(song, avatarOf), [song, avatarOf]);
+  // Band zum Abgang: Plätze auf dem Podest im Raum der Drehbühne (wie sie beim Abgang steht)
+  const bandHome = useMemo(() => {
+    const angle = stageAngleAt(choreo, choreo.durationMs - EXIT_BARS * choreo.barMs);
+    return Object.fromEntries((band?.members ?? []).map((m) => [m.avatarId, rotateOnStage(m.position, -angle)])) as Record<
+      string,
+      Vec2
+    >;
+  }, [band, choreo]);
+  const singers = useMemo(() => new Set(song.cast.filter((c) => c.artistId).map((c) => c.avatarId)), [song.cast]);
   const singerColor = (artistId: string | undefined) =>
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
 
@@ -137,6 +152,8 @@ export function Director({
             place.spread,
           )
         : raw;
+    const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
+    const backed = backingPositions(placed, backing, singers, focus, t);
     // Finale (lib/dance/gestures.ts): am Ende des letzten Refrains Rücken an Rücken oder Umarmung in der Mitte
     const fin = finaleAt(choreo, t, pair, (ms) => positionsAt(choreo, ms, { timeline, avatarOf }));
     // Abklatschen am Refrainende: alle außer den Duett-Sängern (und im Finale dem Paar) laufen zur Mitte zusammen
@@ -150,17 +167,26 @@ export function Director({
       (ms) => positionsAt(choreo, ms, { timeline, avatarOf }),
     );
     // Abgang: alle in einer Reihe, Hände gefasst, gemeinsame Verbeugung
-    const curtain = curtainCallAt(choreo, t, choreo.order, (ms) => positionsAt(choreo, ms, { timeline, avatarOf }));
+    const curtain = curtainCallAt(choreo, t, choreo.order, (ms) => positionsAt(choreo, ms, { timeline, avatarOf }), bandHome);
+    const bandRow = curtain.bandWalk > 0 ? Object.keys(bandHome).filter((id) => curtain.targets[id]) : [];
     const positions = Object.fromEntries(
-      Object.entries(highFivePositions(finalePositions(highFivePositions(placed, five), fin), curtain)).map(([id, p]) => [
+      Object.entries(highFivePositions(finalePositions(highFivePositions(backed, five), fin), curtain)).map(([id, p]) => [
         id,
         rotateOnStage(p, stageAngle),
       ]),
     );
+    // Band auf dem Weg in die Reihe (Welt): für die Hände der Nachbarn
+    const bandTo = Object.fromEntries(bandRow.map((id) => [id, rotateOnStage(curtain.targets[id]!, stageAngle)]));
+    const move = bandMove(curtain.bandWalk);
+    for (const m of band?.members ?? [])
+      if (bandTo[m.avatarId])
+        positions[m.avatarId] = [
+          m.position[0] + (bandTo[m.avatarId]![0] - m.position[0]) * move,
+          m.position[1] + (bandTo[m.avatarId]![1] - m.position[1]) * move,
+        ];
     const headings = Object.fromEntries(
       choreo.order.map((id) => [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + duetTurn(id, dState), fin)]),
     );
-    const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
     const sig = signatureAt(choreo.staging?.signatures, t, choreo.barMs);
     const mic = live.micActive;
     // Puls: kurz nach jedem Schlag hell, dann abklingend; ohne Mikro ruhig
@@ -180,6 +206,8 @@ export function Director({
       duet: dState,
       highFive: five.hands,
       curtain: curtain.hands,
+      bandRow: bandTo,
+      bandWalk: curtain.bandWalk,
       finale: fin ? { kind: fin.kind, ids: fin.ids, pose: fin.pose } : null,
       pulse,
       vocal: mic ? live.vocal : 0,

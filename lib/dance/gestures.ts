@@ -239,40 +239,73 @@ export function finalePair(
 export const CURTAIN_SPACING = 0.8;
 /** Weiter als das (m) läuft keiner in die Reihe */
 export const CURTAIN_MAX_WALK = 3.5;
+/** Die Band kommt vom Podest dazu – sie darf weiter laufen und bricht früher auf (Takte vor dem Abgang) */
+export const CURTAIN_BAND_WALK = 5;
+export const CURTAIN_BAND_BARS = 1.5;
+
+export type CurtainState = HighFiveState & {
+  /** wie weit die Band schon in der Reihe ist (0..1; die ersten Prozent: Instrument ablegen) */
+  bandWalk: number;
+};
+
+/** Anteil des Band-Wegs, in dem sie das Instrument ablegt (steht noch am Platz) */
+export const BAND_PUT_DOWN = 0.25;
+/** Wie weit die Band auf ihrem Weg in die Reihe ist (0 = am Instrument, 1 = in der Reihe) */
+export const bandMove = (bandWalk: number) => Math.min(1, Math.max(0, (bandWalk - BAND_PUT_DOWN) / (1 - BAND_PUT_DOWN)));
+
+const NO_CURTAIN: CurtainState = { ...EMPTY, bandWalk: 0 };
 
 /**
- * Verbeugung als Reihe zur Songzeit t: einen Takt vor dem Abgang laufen alle (`ids`, ohne Band) in eine Reihe nach x
- * um ihre Mitte, winken dort, fassen im letzten Schlag vor der Verbeugung die Hände der Nachbarn und verbeugen sich
+ * Verbeugung als Reihe zur Songzeit t: einen Takt vor dem Abgang laufen alle (`ids`) in eine Reihe nach x um ihre
+ * Mitte, winken dort, fassen im letzten Schlag vor der Verbeugung die Hände der Nachbarn und verbeugen sich
  * gemeinsam. `hands[id].amount` = wie fest die Hände gefasst sind. Plätze werden zum Beginn des Abgangs bestimmt.
+ * Die Band (`band`: feste Plätze auf dem Podest, im selben Raum wie die Crew) legt etwas früher die Instrumente ab
+ * und stellt sich an die Enden der Reihe – wer links von der Mitte spielt, nach links. Ist ihr Weg zu weit, bleibt
+ * die Band am Platz.
  */
 export function curtainCallAt(
   c: Choreography,
   t: number,
   ids: string[],
   positionsAt: (ms: number) => Record<string, Vec2>,
-): HighFiveState {
+  band: Record<string, Vec2> = {},
+): CurtainState {
   const end = c.durationMs;
-  if (!end) return EMPTY;
+  if (!end) return NO_CURTAIN;
   const exit = end - EXIT_BARS * c.barMs;
   const bow = end - c.barMs;
-  if (t < exit - c.barMs || t >= end) return EMPTY;
+  if (t < exit - CURTAIN_BAND_BARS * c.barMs || t >= end) return NO_CURTAIN;
   const pos = positionsAt(exit);
-  const order = ids.filter((id) => pos[id]).sort((a, b) => pos[a]![0] - pos[b]![0]);
-  if (order.length < 2) return EMPTY;
-  const cx = order.reduce((s, id) => s + pos[id]![0], 0) / order.length;
-  const cz = order.reduce((s, id) => s + pos[id]![1], 0) / order.length;
-  const targets: Record<string, Vec2> = {};
-  for (const [i, id] of order.entries()) {
-    const to: Vec2 = [cx + (i - (order.length - 1) / 2) * CURTAIN_SPACING, cz];
-    if (Math.hypot(to[0] - pos[id]![0], to[1] - pos[id]![1]) > CURTAIN_MAX_WALK) return EMPTY;
-    targets[id] = to;
-  }
+  const crew = ids.filter((id) => pos[id]).sort((a, b) => pos[a]![0] - pos[b]![0]);
+  if (crew.length < 2) return NO_CURTAIN;
+  const cx = crew.reduce((s, id) => s + pos[id]![0], 0) / crew.length;
+  const cz = crew.reduce((s, id) => s + pos[id]![1], 0) / crew.length;
+  const row = (order: string[]) => {
+    const targets: Record<string, Vec2> = {};
+    for (const [i, id] of order.entries()) {
+      const from = band[id] ?? pos[id]!;
+      const to: Vec2 = [cx + (i - (order.length - 1) / 2) * CURTAIN_SPACING, cz];
+      if (Math.hypot(to[0] - from[0], to[1] - from[1]) > (band[id] ? CURTAIN_BAND_WALK : CURTAIN_MAX_WALK)) return null;
+      targets[id] = to;
+    }
+    return targets;
+  };
+  const players = Object.keys(band).sort((a, b) => band[a]![0] - band[b]![0]);
+  const left = players.filter((id) => band[id]![0] < cx);
+  const right = players.filter((id) => band[id]![0] >= cx);
+  const full = players.length ? [...left, ...crew, ...right] : crew;
+  const withBand = players.length ? row(full) : null;
+  const order = withBand ? full : crew;
+  const targets = withBand ?? row(crew);
+  if (!targets) return NO_CURTAIN;
+  if (t < exit - c.barMs && !withBand) return NO_CURTAIN;
   const walk = ramp(t, [exit - c.barMs, exit]);
+  const bandWalk = withBand ? ramp(t, [exit - CURTAIN_BAND_BARS * c.barMs, exit]) : 0;
   const amount = ramp(t, [bow - c.beatMs, bow]);
   const hands: Record<string, HighFive> = {};
   if (amount > 0)
     order.forEach((id, i) => {
       hands[id] = { partners: [order[i - 1], order[i + 1]].filter((x): x is string => !!x), amount };
     });
-  return { hands, targets, walk };
+  return { hands, targets, walk, bandWalk };
 }

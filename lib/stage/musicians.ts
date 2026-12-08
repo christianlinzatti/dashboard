@@ -29,6 +29,7 @@ export type HeardDrums = {
   snare: number | null;
   hat: number | null;
   tom?: number | null;
+  floor?: number | null;
   crash?: number | null;
 };
 
@@ -191,7 +192,8 @@ export function heardLift(sinceMs: number, beatMs: number): number {
 
 /**
  * Jüngster gehörter Schlag einer Hand: links Snare und Crash, rechts die Hi-Hat auf dem Ride. Toms im Wechsel wie
- * ein Fill – auf geraden Sechzehnteln die rechte Hand (hohes Tom 2), auf ungeraden die linke (Tom 1).
+ * ein Fill – auf geraden Sechzehnteln die rechte Hand (hohes Tom 2), auf ungeraden die linke (Tom 1); das Standtom
+ * spielt die rechte Hand.
  */
 function heardStroke(
   c: Choreography,
@@ -212,6 +214,7 @@ function heardStroke(
       : [
           { ms: heard.hat, piece: "ride" },
           { ms: tomHand === "rechts" ? tom : null, piece: "tom2" },
+          { ms: heard.floor ?? null, piece: "floor" },
         ];
   let best: { ms: number; piece: KitPiece } | null = null;
   for (const o of options) if (o.ms !== null && (!best || o.ms > best.ms)) best = { ms: o.ms, piece: o.piece };
@@ -223,7 +226,7 @@ const TOMS = ["tom1", "tom2", "floor"] as const;
 
 /**
  * Tom-Felle zur Songzeit t (Impulse 0..1 wie `drumHits`): ohne Mikrofon aus den Fills des Rasters (dieselben Schläge,
- * die die Stöcke spielen), mit Mikrofon der gehörte Tom – Tom 1 oder Tom 2 je nach Hand wie in `heardStroke`.
+ * die die Stöcke spielen), mit Mikrofon der gehörte Tom – Tom 1 oder Tom 2 je nach Hand wie in `heardStroke`, dazu das gehörte Standtom.
  */
 export function tomHits(c: Choreography, t: number, anchorMs: number | null = null, heard?: HeardDrums | null): TomHits {
   const out: TomHits = { tom1: 0, tom2: 0, floor: 0 };
@@ -233,6 +236,8 @@ export function tomHits(c: Choreography, t: number, anchorMs: number | null = nu
       const right = Math.round((tom - (anchorMs ?? 0)) / (c.beatMs / 4)) % 2 === 0;
       out[right ? "tom2" : "tom1"] = pulse(t - tom);
     }
+    const floor = heard.floor ?? null;
+    if (floor !== null && t >= floor) out.floor = pulse(t - floor);
     return out;
   }
   const sixteenth = c.beatMs / 4;

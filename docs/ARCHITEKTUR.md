@@ -235,9 +235,12 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   dreht es in die Pose (`finaleHeading`); das Paar fehlt dann in der Abklatsch-Reihe. `finalePose` (`Avatar.tsx`) setzt
   die Arme nach `Frame.finale`: Faust hoch auf der Außenseite oder beide Hände um den Partner. Zum Abgang bildet
   `curtainCallAt` eine Reihe aller Tänzer (Plätze zum Beginn des Abgangs); `Frame.curtain` nennt je Figur die Nachbarn,
-  deren Hände sie zur Verbeugung auf Hüfthöhe fasst (`reachToward`). Die Band verbeugt sich am Platz mit
-  (`bowAngleAt`, im Band-Zweig von `Avatar.tsx`). Hintergrundstimmen: `backingWindows` (`lib/dance/lipsync.ts`) legt
-  je Figur die Zeitfenster fest, `backingAt` liefert die Rampe für Mikro an den Mund bzw. Hand ans Ohr.
+  deren Hände sie zur Verbeugung auf Hüfthöhe fasst (`reachToward`). Mit Band (`band`: Podestplätze im Raum der Drehbühne)
+  stellt `curtainCallAt` sie an die Enden der Reihe; `Frame.bandRow`/`bandWalk` treiben im Band-Zweig von `Avatar.tsx`
+  Ablegen, Weg (`bandMove`, `bandLayers`) und Verbeugung, `GuitarStand` (`Band.tsx`) zeigt das abgelegte Instrument.
+  Zu weit weg: Verbeugung am Platz (`bowAngleAt`). Hintergrundstimmen: `backingWindows` (`lib/dance/lipsync.ts`) legt
+  je Figur die Zeitfenster fest, `backingAt` liefert die Rampe für Mikro an den Mund bzw. Hand ans Ohr; `backingPositions` (Director) rückt Sänger
+  dabei zur Hauptstimme.
 - **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
   Raster (Ride, Snare, Crash, Fill), `tomHits` das Aufleuchten der Tom-Felle; `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –

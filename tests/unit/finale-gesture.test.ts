@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  BAND_PUT_DOWN,
+  bandMove,
+  CURTAIN_BAND_BARS,
   CURTAIN_SPACING,
   curtainCallAt,
   FINALE_HALF_GAP,
@@ -103,6 +106,33 @@ describe("Gesten: Verbeugung als Reihe beim Abgang", () => {
     expect(bow.hands.l!.partners).toEqual(["lead"]);
     // nach dem Song nichts mehr
     expect(call(end).walk).toBe(0);
+  });
+
+  it("die Band legt ab, kommt vom Podest an die Enden der Reihe und fasst mit die Hände", () => {
+    const band: Record<string, [number, number]> = { gitarre: [-1.6, -2.15], drums: [0.75, -2.35], bass: [2.3, -2.15] };
+    const callB = (t: number) => curtainCallAt(c, t, ["lead", "l", "r"], () => crew, band);
+    // bricht vor der Crew auf
+    const early = callB(exit - CURTAIN_BAND_BARS * c.barMs + c.beatMs);
+    expect(early.bandWalk).toBeGreaterThan(0);
+    expect(early.walk).toBe(0);
+    expect(callB(exit - CURTAIN_BAND_BARS * c.barMs - 10).bandWalk).toBe(0);
+    const s = callB(exit + 10);
+    expect(s.bandWalk).toBe(1);
+    // Reihe: Gitarre links außen, dann Crew, dann Schlagzeug und Bass rechts; um die Mitte der Crew
+    const xs = ["gitarre", "l", "lead", "r", "drums", "bass"].map((id) => s.targets[id]![0]);
+    xs.forEach((x, i) => i && expect(x - xs[i - 1]!).toBeCloseTo(CURTAIN_SPACING, 9));
+    expect(s.targets.gitarre![1]).toBeCloseTo(s.targets.lead![1], 9);
+    const bow = callB(end - c.barMs / 2);
+    expect(bow.hands.gitarre!.partners).toEqual(["l"]);
+    expect(bow.hands.r!.partners).toEqual(["lead", "drums"]);
+    expect(bow.hands.bass!.partners).toEqual(["drums"]);
+    // erst ablegen, dann gehen
+    expect(bandMove(BAND_PUT_DOWN)).toBe(0);
+    expect(bandMove(1)).toBe(1);
+    // Band zu weit weg: sie bleibt am Platz, die Crew bildet ihre Reihe wie ohne Band
+    const far = curtainCallAt(c, exit + 10, ["lead", "l", "r"], () => crew, { weit: [9, -2] });
+    expect(far.bandWalk).toBe(0);
+    expect(far.targets).toEqual(call(exit + 10).targets);
   });
 
   it("allein oder zu weit: keine Reihe", () => {
