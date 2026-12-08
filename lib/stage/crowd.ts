@@ -55,7 +55,14 @@ export type CrowdInput = {
   pause?: PauseState | null;
   /** die Crew klatscht zur Hintergrundstimme (0..1, schon um einen Schlag versetzt) – das Publikum klatscht mit */
   crewClap?: number;
+  /** die Menge singt eine Hintergrundstimme mit (0..1) – ein Teil hebt dabei die Handys */
+  backing?: number;
 };
+
+/** Anteil der Menge mit erhobenem Handy beim Mitsingen (knapp unter der Schwelle, ab der sie als „handys“ gilt) */
+export const SING_PHONES = 0.5;
+/** … und beim Mitsingen einer Hintergrundstimme */
+export const BACKING_PHONES = 0.35;
 
 const QUIET: CrowdFrame = {
   hands: 0.05,
@@ -240,11 +247,14 @@ function baseProfile(p: Pick<Phrase, "section" | "energy">): CrowdFrame {
   };
 }
 
-/** Mitsing-Moment: alle Hände hoch, die ganze Menge schwenkt gemeinsam die Arme, Armbänder in Farbfeldern */
+/**
+ * Mitsing-Moment: alle Hände hoch, die ganze Menge schwenkt gemeinsam die Arme, Armbänder in Farbfeldern; jeder
+ * Zweite hebt das Handy und filmt
+ */
 const SINGALONG: CrowdFrame = {
   hands: 0.95,
   jump: 0,
-  phones: 0.25,
+  phones: SING_PHONES,
   bands: 1,
   bandMode: 3,
   sway: 1,
@@ -357,6 +367,10 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Die Crew klatscht im Refrain zur Hintergrundstimme: das Publikum klatscht mit (die Hände bleiben dabei oben)
   const crew = input.crewClap ?? 0;
   if (crew > 0) frame = mix(frame, { ...frame, clap: Math.max(frame.clap, 0.9) }, crew);
+  // Hintergrundstimme: wer mitsingt, hebt das Handy und schwenkt mit
+  const backing = input.backing ?? 0;
+  if (backing > 0)
+    frame = mix(frame, { ...frame, phones: Math.max(frame.phones, BACKING_PHONES), sway: Math.max(frame.sway, 0.6) }, backing);
   // Break: alle erstarren mit gereckten Händen; kehrt die Musik zurück (bekannter Break), jubeln sie einen Takt lang
   const back = (c.knownPauses ?? []).find((p) => t >= p.endMs && t < p.endMs + c.barMs);
   if (back) frame = mix(frame, DROP, Math.min(1, (t - back.endMs) / (c.beatMs / 4)) * (1 - (t - back.endMs) / c.barMs));

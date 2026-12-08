@@ -410,7 +410,8 @@ Alles zustandslos aus Songzeit, Choreografie und Abend-Gedächtnis (`lib/stage/s
   Kamera und Verfolger auf den Musiker, er tritt vor); Fan-Schilder in den vorderen Reihen
   (`components/stage/crowd/FanSigns.tsx`, ein Draw-Call, Texte aus `lib/stage/fan-signs.ts`).
 - **Songende:** Band winkt und verbeugt sich, Publikum applaudiert (`APPLAUSE` in `lib/stage/crowd.ts`), Lichtszene
-  „applaus“ (warm), Govee warm-orange; optional Applaus-Geräusch (`lib/live/crowd-sound.ts`, Einstellung, Standard aus).
+  „applaus“ (warm), Govee warm-orange; optional Applaus-Geräusch (`lib/live/crowd-sound.ts`, Einstellung, Standard aus), dessen Jubel-Rauschen zum letzten
+  Schlag aufbrandet (`roarEnvelope`).
 - **Raumlicht (Govee):** Blackout vor dem Einsatz, Lauflicht beim Einschlag, Applaus warm, Balladen mit Handy-/
   Feuerzeug-Meer flimmern unregelmäßig (`roomSignal` in `lib/stage/lights.ts`).
 - **Abend:** derselbe Künstler kommt auf dieselbe Bühne zurück (Tour-Look, `tourTheme`); nach dem letzten Song rollt

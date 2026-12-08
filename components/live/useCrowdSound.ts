@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { playApplause, playEncoreClapping } from "@/lib/live/crowd-sound";
+import { cheerAtS, playApplause, playEncoreClapping } from "@/lib/live/crowd-sound";
 import { settings } from "@/lib/settings";
 import { eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
 import { songContext } from "@/lib/song-context/store";
@@ -22,12 +22,14 @@ export function useCrowdSound(enabled: boolean) {
       (s) => Math.floor(s.positionMs / 250),
       () => {
         if (!settings.getState().crowdSound) return;
-        const { song, positionMs, playback } = songContext.getState();
+        const { song, positionMs, playback, live } = songContext.getState();
         if (!song || !playback.isPlaying) return;
         const left = song.track.durationMs - positionMs;
         if (left > 0 && left <= APPLAUSE_BEFORE_END_MS && !applauded.has(song.trackKey)) {
           applauded.add(song.trackKey);
-          playApplause(6);
+          // der Jubel brandet zum letzten Schlag auf (wenn die Reihe die Hände hochreißt, s. curtainRaiseAt)
+          const bpm = live.bpm > 0 ? live.bpm : (song.music.bpmHint ?? 120);
+          playApplause(6, undefined, cheerAtS(left, 60000 / bpm));
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {
           encored.add(song.trackKey);

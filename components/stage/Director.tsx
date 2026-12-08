@@ -290,7 +290,10 @@ export function Director({
     const soloist = solo && band?.members.find((m) => m.role === solo.role);
     const soloPos = soloist ? ([soloist.position[0], soloist.position[1] + SOLO_STEP * solo.w] as [number, number]) : undefined;
     const aspect = "aspect" in camera ? (camera.aspect as number) : REF_ASPECT;
-    const { cam, distance } = fitAspect(cameraAt(choreo, t, soloPos ?? (focus ? positions[focus] : undefined)), aspect);
+    const { cam, distance } = fitAspect(
+      cameraAt(choreo, t, soloPos ?? (focus ? positions[focus] : undefined), { drums: soloist?.role === "schlagzeug" }),
+      aspect,
+    );
     if (scene.fog && "near" in scene.fog) {
       scene.fog.near = FOG_NEAR * distance;
       scene.fog.far = theme.fogFar * distance;

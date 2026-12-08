@@ -296,6 +296,8 @@ export function headingAt(c: Choreography, avatarId: string, t: number, x: numbe
 export type Cam = { pos: readonly [number, number, number]; target: readonly [number, number, number]; fov: number };
 
 const FOV = 36;
+/** Brennweite der Schlagzeug-Nahaufnahme im Solo (Grad, zieht bis zum Ende des Solos um 4° enger) */
+export const DRUM_FOV = 27;
 type V3 = readonly [number, number, number];
 
 const CAMERA: Record<
@@ -337,7 +339,7 @@ const mix3 = (x: V3, y: V3, w: number): [number, number, number] => [
 const phraseProgress = (p: Phrase, t: number) => easeInOut((t - p.startMs) / Math.max(p.endMs - p.startMs, 1));
 
 /** Kamera einer Einstellung innerhalb ihrer Phrase; `focus` = Bodenposition des aktiven Sängers. */
-function presetAt(c: Choreography, preset: CameraPreset, p: Phrase, t: number, focus: Vec2 | undefined): Cam {
+function presetAt(c: Choreography, preset: CameraPreset, p: Phrase, t: number, focus: Vec2 | undefined, drums = false): Cam {
   switch (preset) {
     case "nah": {
       const [x, z] = focus ?? [0, 0];
@@ -346,6 +348,12 @@ function presetAt(c: Choreography, preset: CameraPreset, p: Phrase, t: number, f
     case "solo": {
       // der Musiker steht hinten auf dem Podest: von schräg oben über die Köpfe der Tänzer, die davor stehen
       const [x, z] = focus ?? [0, -2.2];
+      // Schlagzeug-Solo: Tele-Nahaufnahme aufs Kit (von weiter vorn, damit keine Tänzer im Weg stehen) –
+      // Felle, Becken und Stöcke füllen das Bild, sie zieht über das Solo langsam enger
+      if (drums) {
+        const w = phraseProgress(p, t);
+        return { pos: [x * 0.8 - 0.4, 2.75, z + 3.6], target: [x, 1.3, z + 0.3], fov: DRUM_FOV - 4 * w };
+      }
       return { pos: [x * 0.8, 2.75, z + 3.4], target: [x, 1.45, z], fov: FOV };
     }
     case "laufsteg": {
@@ -407,7 +415,8 @@ function presetAt(c: Choreography, preset: CameraPreset, p: Phrase, t: number, f
  * Kamera zur Zeit t: weicher Wechsel zwischen Einstellungen (1,5 Takte, max. 3 s), dazu leichtes Schweben.
  * Kreisfahrt und Zoom bewegen sich über die ganze Phrase; die Nahaufnahme folgt dem aktiven Sänger.
  */
-export function cameraAt(c: Choreography, t: number, focus?: Vec2): Cam {
+export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums?: boolean } = {}): Cam {
+  const drums = opts.drums ?? false;
   const i = phraseIndexAt(c, t);
   const p: Phrase | undefined = c.phrases[i];
   if (!p) return CAMERA.totale;
@@ -418,8 +427,8 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2): Cam {
   const bars = cutBarsFor(p);
   const cutStart = Math.max(p.startMs, p.startMs + Math.floor((t - p.startMs) / (bars * c.barMs)) * bars * c.barMs);
   const before = prev ? prev.camera : p.camera;
-  const a = hard ? presetAt(c, now, p, t, focus) : presetAt(c, before, prev ?? p, t, focus);
-  const b = presetAt(c, now, p, t, focus);
+  const a = hard ? presetAt(c, now, p, t, focus, drums) : presetAt(c, before, prev ?? p, t, focus, drums);
+  const b = presetAt(c, now, p, t, focus, drums);
   const w = hard ? 1 : easeInOut((t - Math.max(p.startMs, cutStart)) / Math.min(c.barMs * 1.5, 3000));
   // Signature-Moment und Bridge-Kontrast: ruhige Kamera – der Moment soll wirken, nicht die Kamera
   const calm = signatureShotAt(c.staging?.signatures, t) !== null || showArcAt(c, t).step === "kontrast";

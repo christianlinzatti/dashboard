@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { planChoreography, type Choreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { backingClapAt, crewClapAt } from "@/lib/dance/reactions";
-import { CHEER, crowdAt } from "@/lib/stage/crowd";
+import { BACKING_PHONES, CHEER, crowdAt, SING_PHONES } from "@/lib/stage/crowd";
 import { CROWD_BACKING, crowdBackingAt } from "@/lib/dance/lipsync";
 import {
   brushAngle,
@@ -299,6 +299,23 @@ describe("Publikum klatscht mit, wenn die Crew klatscht", () => {
     const t = chorus.startMs + 4 * beat;
     expect(crowdAt(c, t, { crewClap: 1 }).clap).toBeGreaterThanOrEqual(0.9);
     expect(crowdAt(c, t, { crewClap: 0 })).toEqual(crowdAt(c, t));
+  });
+});
+
+describe("Publikum hebt beim Mitsingen die Handys", () => {
+  const chorus = c.phrases.find((x) => x.section === "chorus")!;
+  const t = chorus.startMs + 4 * beat;
+  it("im Mitsing-Moment filmt jeder Zweite – knapp unter der Schwelle „handys“", () => {
+    const sing: Choreography = { ...c, singAlong: { startMs: chorus.startMs, endMs: chorus.startMs + 8 * c.barMs } };
+    const f = crowdAt(sing, t);
+    expect(f.phones).toBeCloseTo(SING_PHONES);
+    expect(f.phones).toBeLessThanOrEqual(0.5);
+  });
+  it("singt die Menge eine Hintergrundstimme mit, heben einige die Handys und schwenken", () => {
+    const f = crowdAt(c, t, { backing: 1 });
+    expect(f.phones).toBeGreaterThanOrEqual(BACKING_PHONES);
+    expect(f.sway).toBeGreaterThanOrEqual(0.6);
+    expect(crowdAt(c, t, { backing: 0 })).toEqual(crowdAt(c, t));
   });
 });
 

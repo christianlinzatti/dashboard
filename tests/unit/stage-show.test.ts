@@ -198,6 +198,29 @@ describe("Band-Solo im Instrumentalteil", () => {
     expect(SOLO_STEP).toBeGreaterThan(0);
   });
 
+  it("Schlagzeug-Solo: Tele-Nahaufnahme aufs Kit, die über das Solo enger wird", async () => {
+    const { DRUM_FOV } = await import("@/lib/dance/evaluate");
+    const plans = Object.values(fixtures).map((s) =>
+      planChoreography({ ...s, music: { ...s.music, genres: ["rock"] } }, s.music.bpmHint ?? 120),
+    );
+    const drums = plans.flatMap((k) => k.phrases.filter((p) => p.solo === "schlagzeug").map((p) => ({ k, p })));
+    expect(drums.length).toBeGreaterThan(0);
+    const { k, p } = drums[0]!;
+    const kit: [number, number] = [0.75, -2.35];
+    const t = p.startMs + 2 * k.beatMs;
+    const close = cameraAt(k, t, kit, { drums: true });
+    const wide = cameraAt(k, t, kit);
+    expect(close.fov).toBeLessThanOrEqual(DRUM_FOV);
+    expect(close.fov).toBeLessThan(wide.fov - 5);
+    // Blick auf die Kesselhöhe (Podest + Felle), vor dem Schlagzeuger – nicht auf seinen Kopf
+    expect(close.target[1]).toBeLessThan(wide.target[1]);
+    expect(close.target[2]).toBeGreaterThan(kit[1]);
+    // bleibt weit genug vorn über den Tänzern, zieht zum Ende hin enger
+    expect(close.pos[1]).toBeGreaterThan(2);
+    expect(close.pos[2]).toBeGreaterThan(kit[1] + 3);
+    expect(cameraAt(k, p.endMs - k.beatMs, kit, { drums: true }).fov).toBeLessThan(close.fov);
+  });
+
   it("ohne Band (kein passendes Genre) kein Solo; Jazz: Keyboard", () => {
     const none = Object.values(fixtures).map((s) =>
       planChoreography(
