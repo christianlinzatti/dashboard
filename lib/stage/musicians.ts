@@ -126,7 +126,8 @@ export function soloAt(c: Choreography, t: number): { role: NonNullable<Phrase["
  * Schlagfläche.
  */
 export const KIT = {
-  snare: { x: -0.32, y: 0.62, z: 0.42, r: 0.17, h: 0.12 },
+  // Snare links neben Tom 1 (nicht dahinter), damit man sie – und die Besen-Spur – von vorn sieht
+  snare: { x: -0.44, y: 0.62, z: 0.5, r: 0.17, h: 0.12 },
   tom1: { x: -0.12, y: 0.82, z: 0.6, r: 0.13, h: 0.14 },
   tom2: { x: 0.14, y: 0.82, z: 0.6, r: 0.14, h: 0.15 },
   floor: { x: 0.42, y: 0.42, z: 0.35, r: 0.2, h: 0.36 },

@@ -257,7 +257,8 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Letzter Schlag: `curtainRaiseAt` hebt die gefassten Hände der Reihe (`rowHandY`/`rowHandReach` in Avatar.tsx).
   Besen: `brushesFor` schaltet `drumSticks` auf Wischen (links Kreis über der Snare, `brushAngle`) und Avatar.tsx auf
   Besenköpfe; Band.tsx zeichnet die Spur hinter dem Besen. Publikum: `crewClapAt` (reactions.ts) → `Frame.crewClap` →
-  `crowdAt`. Konfetti zum letzten Schlag: Einsatz mit `lastBeat`, den `effectsThrough` im Abgang durchlässt.
+  `crowdAt`, Mitsingen der Hintergrundstimme: `crowdBackingAt` (lipsync.ts) → `Frame.crowdBacking` → `uSing`; Jubel
+  zum letzten Schlag: `CHEER` über `curtainRaiseAt`. Konfetti zum letzten Schlag: Einsatz mit `lastBeat`, den `effectsThrough` im Abgang durchlässt.
   Mit Mikrofon nimmt `drumSticks` die gehörten Schläge (`HeardDrums`: links Snare, Crash und Tom 1, rechts Hi-Hat und
   Tom 2 – Toms je nach gerader/ungerader Sechzehntel, `heardStroke`): Spitze auf dem Fell
   bei der Erkennung, danach wartet die Hand ausgeholt (`heardLift`); sind die Schläge älter als zwei Takte, gilt

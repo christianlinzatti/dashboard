@@ -209,7 +209,8 @@ export function Crowd({
     // Audio-Mapping: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder (nur mit Mikrofon)
     const { crowd: c, sing } = crowdWithAudio(
       f.playing ? crowdAt(choreo, f.t, { dropMs: f.dropMs, pause: f.pause, crewClap: f.crewClap }) : CROWD_IDLE,
-      f.playing ? singAlongAt(choreo.singAlong, f.t, choreo.beatMs) : 0,
+      // Mitsing-Moment im letzten Refrain; Hintergrundstimmen singt die Menge etwas leiser mit
+      f.playing ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), f.crowdBacking ?? 0) : 0,
       audioDrive(songContext.getState().live, f.t),
     );
     // gemeinsame Uniforms (beide Materialien teilen dieselben Objekte) über das Material setzen

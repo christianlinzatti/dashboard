@@ -1,5 +1,6 @@
 import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
 import type { PauseState } from "@/lib/dance/pauses";
+import { curtainRaiseAt } from "@/lib/dance/gestures";
 import { clapInviteAt } from "@/lib/dance/reactions";
 import type { Choreography, CrowdStyle, Phrase } from "@/lib/dance/plan";
 import { singAlongAt } from "@/lib/show/singalong";
@@ -273,6 +274,9 @@ export const APPLAUSE: CrowdFrame = {
   surf: 0,
 };
 
+/** Jubel zum letzten Schlag: alle Hände oben, springen, Armbänder voll – geklatscht wird nicht mehr */
+export const CHEER: CrowdFrame = { ...APPLAUSE, hands: 1, jump: 1, clap: 0, sway: 0 };
+
 const DROP: CrowdFrame = {
   hands: 1,
   jump: 1,
@@ -343,6 +347,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   if (exit) {
     const into = exit.phase === "verbeugen" ? 1 : Math.min(1, (exit.u * c.barMs) / c.beatMs);
     frame = mix(frame, APPLAUSE, into);
+    // letzter Schlag: die Reihe reißt die Hände hoch – der Applaus schwillt zum Jubel an (alle Hände oben, springen)
+    const cheer = curtainRaiseAt(c, t);
+    if (cheer > 0) frame = mix(frame, CHEER, cheer);
   }
   // Der Lead fordert zum Klatschen auf: das Publikum steigt zwei Schläge später ein
   const invite = clapInviteAt(c, t - 2 * c.beatMs);
