@@ -127,7 +127,7 @@ export const cheerAtS = (leftMs: number, beatMs: number) => (leftMs - 0.75 * bea
 export type ApplauseFeel = { volume: number; roar: number; tone: number; whistles: number; shouts: number };
 
 export const APPLAUSE_FEEL: Record<"rock" | "ballade" | "neutral", ApplauseFeel> = {
-  ballade: { volume: 0.75, roar: 0.6, tone: 650, whistles: 1, shouts: 0 },
+  ballade: { volume: 0.75, roar: 0.6, tone: 650, whistles: 1, shouts: 1 },
   neutral: { volume: 1, roar: 1, tone: 900, whistles: 3, shouts: 0 },
   rock: { volume: 1.2, roar: 1.3, tone: 1150, whistles: 5, shouts: 1 },
 };
@@ -277,17 +277,36 @@ export function playApplause(
   const whistles = Array.from({ length: feel.whistles }, () => 0.6 + Math.random() * durationS * 0.6);
   if (env.length > 3 && cheerAtS !== undefined)
     for (let i = 0; i < feel.whistles; i++) whistles.push(cheerAtS + 0.1 + Math.random() * 0.8);
-  // „Wuuh!“-Rufe einzelner Fans (je später am Abend, desto mehr), gern um den Jubel herum
-  const shouts: Syllable[] = Array.from({ length: feel.shouts }, (_, i) => ({
-    at: cheerAtS !== undefined && i % 2 === 0 ? cheerAtS + 0.15 + Math.random() * 0.6 : 0.5 + Math.random() * durationS * 0.6,
-    dur: 0.45 + Math.random() * 0.3,
-    vowel: "u",
-    text: "Wuh",
-    gain: 0.35 + Math.random() * 0.25,
-    pan: crowdPan(),
-  }));
+  // Rufe einzelner Fans (je später am Abend, desto mehr), gern um den Jubel herum: „Wuh!“, bei Balladen „Bravo!“
+  const shouts: Syllable[] = Array.from({ length: feel.shouts }, (_, i) =>
+    shout(
+      style,
+      cheerAtS !== undefined && i % 2 === 0 ? cheerAtS + 0.15 + Math.random() * 0.6 : 0.5 + Math.random() * durationS * 0.6,
+      0.45 + Math.random() * 0.3,
+      0.35 + Math.random() * 0.25,
+      crowdPan(),
+    ),
+  ).flat();
   playChant(a, master, t0, shouts, 3);
   for (const s of whistles) whistle(a, master, t0 + s);
+}
+
+/**
+ * Ein Ruf eines einzelnen Fans ab `at` (s), `dur` lang: „Wuh!“ – bei Balladen ein „Bravo!“ (kurzes „Bra“, gedehntes
+ * „vo“ mit Betonung auf der ersten Silbe), beide Silben vom selben Platz in der Menge.
+ */
+export function shout(
+  style: "rock" | "ballade" | null | undefined,
+  at: number,
+  dur: number,
+  gain: number,
+  pan?: number,
+): Syllable[] {
+  if (style !== "ballade") return [{ at, dur, vowel: "u", text: "Wuh", gain, pan }];
+  return [
+    { at, dur: dur * 0.4, vowel: "a", text: "Bra", gain, pan },
+    { at: at + dur * 0.4, dur: dur * 0.8, vowel: "o", text: "vo", gain: gain * 0.8, pan },
+  ];
 }
 
 /** Sekunden bis zum nächsten Schlag des Songs (Raster ab `anchorMs`, Schlaglänge aus `bpm`) */
@@ -366,7 +385,7 @@ function whistle(a: AudioContext, master: GainNode, at: number, pan = crowdPan()
 }
 
 /** Vokal einer Silbe: Formanten F1/F2 (Hz) */
-export const VOWELS = { u: [320, 800], a: [750, 1200], e: [450, 1900] } as const;
+export const VOWELS = { u: [320, 800], a: [750, 1200], e: [450, 1900], o: [500, 900] } as const;
 export type Syllable = {
   at: number;
   dur: number;

@@ -6,7 +6,7 @@ import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { mergeObservation, trustedPauses } from "@/lib/song-memory/memory";
 import { COUNTDOWN_HANDS, COUNTDOWN_JUMP, crowdAt } from "@/lib/stage/crowd";
-import { lightsAt, PAUSE_REST, spotInPause, withPause } from "@/lib/stage/lights";
+import { countdownFlash, lightsAt, PAUSE_REST, spotInPause, withCountdownFlash, withPause } from "@/lib/stage/lights";
 
 /** Energie-Verlauf in 10-ms-Schritten durch den Detektor schicken; gemeldete Ereignisse mit Zeit */
 function run(parts: { s: number; energy: number }[], longEnergy = 0.7) {
@@ -155,6 +155,36 @@ describe("Countdown auf der Anzeige", () => {
     expect(cd(end - 0.5 * c.beatMs)).toBe(1);
     expect(cd(end - 4 * c.beatMs)).toBeNull();
     expect(cd(end + 10)).toBeNull();
+  });
+});
+
+describe("LED-Wand blitzt zur Eins", () => {
+  it("nur zur „Eins“ des Countdowns weiß, klingt im Schlag ab; nach withPause noch voll", () => {
+    const base = planChoreography(fixtures.neonlicht!, 124);
+    const start = 20_000;
+    const end = start + 2 * base.barMs;
+    const c = { ...base, knownPauses: [{ startMs: start, endMs: end }] };
+    const beat = c.beatMs;
+    expect(countdownFlash(c, end - beat)).toBeCloseTo(1);
+    expect(countdownFlash(c, end - 0.5 * beat)).toBeLessThan(0.1);
+    expect(countdownFlash(c, end - 1.5 * beat)).toBe(0); // „Zwei“
+    expect(countdownFlash(base, end - beat)).toBe(0); // ohne Break
+    const lf = withPause(
+      lightsAt(fixtures.neonlicht!, c, 8, {
+        t: end - beat,
+        anchorMs: null,
+        dropMs: null,
+        energy: 0.5,
+        micActive: false,
+        strobeAllowed: true,
+      }),
+      1,
+    );
+    const on = withCountdownFlash(lf, 1);
+    expect(on.wall.colorA).toBe("#ffffff");
+    expect(on.wall.colorB).toBe("#ffffff");
+    expect(on.wall.level).toBe(1);
+    expect(withCountdownFlash(lf, 0)).toBe(lf);
   });
 });
 

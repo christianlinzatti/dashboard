@@ -508,3 +508,27 @@ describe("Becken abstoppen", () => {
     expect(chokeAt(c, 20_400, { ...heard, crash: null }, 20_000 + 0.5 * beat)).toBe(false);
   });
 });
+
+describe("Crash zum Einsatz nach dem Break", () => {
+  it("bekannter Break: auf den Einsatz schlagen beide Hände das Crash, einen Schlag lang – das Becken schwingt", async () => {
+    const { entryCrashSince, ENTRY_CRASH_BEATS } = await import("@/lib/stage/musicians");
+    const end = bar + 2 * c.barMs;
+    const k = { ...c, knownPauses: [{ startMs: bar, endMs: end }] };
+    expect(entryCrashSince(k, end - 10)).toBeNull();
+    expect(entryCrashSince(k, end)).toBe(0);
+    expect(entryCrashSince(k, end + ENTRY_CRASH_BEATS * beat + 1)).toBeNull();
+    expect(entryCrashSince(c, end)).toBeNull(); // ohne bekannten Break
+    const s = drumSticks(k, end, null, null);
+    const [x, y, z] = strikePoint("crash");
+    for (const h of [s.links, s.rechts]) {
+      expect(Math.abs(h.at[0] - x)).toBeLessThan(0.05);
+      expect(h.at[1]).toBeCloseTo(y);
+      expect(h.at[2]).toBeCloseTo(z);
+      expect(h.lift).toBeCloseTo(0);
+    }
+    expect(drumSticks(k, end + beat / 4, null, null).links.lift).toBeCloseTo(HEARD_READY);
+    // das Becken schwingt ab dem Einsatz (ohne Break an dieser Stelle nicht)
+    expect(drumHits(k, end + 20).crash).toBeGreaterThan(0.9);
+    expect(drumHits(c, end + 20).crash).toBeLessThan(0.5);
+  });
+});
