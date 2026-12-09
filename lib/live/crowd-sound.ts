@@ -201,7 +201,82 @@ export function nextBeatS(positionMs: number, bpm: number, anchorMs = 0): number
   return phase === 0 ? 0 : (beatMs - phase) / 1000;
 }
 
-/** Rhythmisches Klatschen („Zugabe!“) zu Beginn einer Zugabe – im Tempo des Songs, auf seinen Schlag */
+/** Rhythmisches Klatschen mit „Zu-ga-be!“-Rufen zu Beginn einer Zugabe – im Tempo des Songs, auf seinen Schlag */
 export function playEncoreClapping(durationS = 5, { volume = CROWD_VOLUME, bpm = 120, offsetS = 0 } = {}) {
-  playClaps(encoreSchedule(durationS, 7, bpm, offsetS), volume);
+  const r = playClaps(encoreSchedule(durationS, 7, bpm, offsetS), volume);
+  if (r) playChant(r.a, r.master, r.t0, chantSchedule(durationS, bpm, offsetS));
+}
+
+/** Vokal einer Silbe: Formanten F1/F2 (Hz) */
+export const VOWELS = { u: [320, 800], a: [750, 1200], e: [450, 1900] } as const;
+export type Syllable = { at: number; dur: number; vowel: keyof typeof VOWELS; text: string; gain: number };
+
+/**
+ * „Zu-ga-be!“ als Sprechchor zwischen den Klatschern: ab dem zweiten Takt in jedem Takt auf die Schläge 1, 2 und 3
+ * (das „be“ gedehnt), Schlag 4 bleibt frei fürs Klatschen. Wird wie das Klatschen lauter.
+ */
+export function chantSchedule(durationS: number, bpm = 120, offsetS = 0): Syllable[] {
+  const beat = 60 / clapBpm(bpm);
+  const out: Syllable[] = [];
+  for (let bar = 1; offsetS + (bar * 4 + 3) * beat <= durationS; bar++) {
+    const t = offsetS + bar * 4 * beat;
+    const gain = Math.min(1, 0.55 + bar * 0.15);
+    out.push(
+      { at: t, dur: beat * 0.7, vowel: "u", text: "Zu", gain },
+      { at: t + beat, dur: beat * 0.7, vowel: "a", text: "ga", gain },
+      { at: t + 2 * beat, dur: beat * 1.3, vowel: "e", text: "be", gain },
+    );
+  }
+  return out;
+}
+
+/** Sprechchor abspielen: ein paar Dutzend Stimmen (Sägezahn, verschiedene Tonhöhen) durch die Formanten der Silbe */
+function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syllable[]) {
+  if (!syllables.length) return;
+  const voice = a.createGain();
+  voice.gain.value = 0.5;
+  voice.connect(master);
+  const pitches = Array.from({ length: 8 }, (_, i) => 105 + i * 14 + Math.random() * 8);
+  for (const syl of syllables) {
+    const at = t0 + syl.at;
+    const env = a.createGain();
+    env.gain.setValueAtTime(0, at);
+    env.gain.linearRampToValueAtTime(syl.gain, at + 0.04);
+    env.gain.setValueAtTime(syl.gain, at + syl.dur * 0.6);
+    env.gain.linearRampToValueAtTime(0, at + syl.dur);
+    const [f1, f2] = VOWELS[syl.vowel];
+    for (const f of [f1, f2]) {
+      const bp = a.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = f;
+      bp.Q.value = 6;
+      bp.connect(env);
+      for (const p of pitches) {
+        const o = a.createOscillator();
+        o.type = "sawtooth";
+        // Silbenende fällt leicht ab (Rufen), jede Stimme etwas versetzt
+        const start = at + Math.random() * 0.03;
+        o.frequency.setValueAtTime(p * 1.06, start);
+        o.frequency.linearRampToValueAtTime(p, start + syl.dur);
+        o.connect(bp);
+        o.start(start);
+        o.stop(at + syl.dur + 0.05);
+      }
+    }
+    env.connect(voice);
+    // „Z“: kurzer Zischlaut vor dem Vokal
+    if (syl.text.startsWith("Z") && noise) {
+      const src = a.createBufferSource();
+      src.buffer = noise;
+      const hp = a.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 4000;
+      const g = a.createGain();
+      g.gain.setValueAtTime(0, at - 0.04);
+      g.gain.linearRampToValueAtTime(0.25 * syl.gain, at - 0.01);
+      g.gain.linearRampToValueAtTime(0, at + 0.04);
+      src.connect(hp).connect(g).connect(voice);
+      src.start(Math.max(at - 0.05, a.currentTime), Math.random() * 0.5, 0.1);
+    }
+  }
 }

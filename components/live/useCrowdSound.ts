@@ -37,7 +37,7 @@ export function useCrowdSound(enabled: boolean) {
           encored.add(song.trackKey);
           const phase = eveningPhaseFor(setlistStore.getState().played, song.trackKey, song.music.mood);
           // im Tempo der Zugabe, auf ihren Schlag (Raster vom Mikrofon, sonst ab Songbeginn)
-          if (phase === "zugabe") playEncoreClapping(4, { bpm, offsetS: nextBeatS(positionMs, bpm, live.gridAnchorMs ?? 0) });
+          if (phase === "zugabe") playEncoreClapping(6, { bpm, offsetS: nextBeatS(positionMs, bpm, live.gridAnchorMs ?? 0) });
         }
       },
     );

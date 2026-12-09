@@ -19,6 +19,22 @@ export type DrumOnsets = Record<DrumKind, boolean> & { hatOpen: boolean };
 export const HAT_OPEN_CHECK_S = 0.1;
 const HAT_OPEN_DROP_DB = 18;
 
+/** Snare-Wirbel: Schläge höchstens so weit auseinander (ms), mindestens so viele hintereinander */
+export const ROLL_GAP_MS = 170;
+export const ROLL_HITS = 4;
+export type SnareRoll = { start: number | null; last: number | null; hits: number };
+export const NO_ROLL: SnareRoll = { start: null, last: null, hits: 0 };
+
+/** Nächster Snare-Schlag (Songzeit `at`): schließt er dicht an, wächst der Wirbel, sonst beginnt ein neuer */
+export function snareRollStep(r: SnareRoll, at: number): SnareRoll {
+  if (r.last !== null && at >= r.last && at - r.last <= ROLL_GAP_MS)
+    return { start: r.start ?? r.last, last: at, hits: r.hits + 1 };
+  return { start: at, last: at, hits: 1 };
+}
+
+/** Beginn des Wirbels, sobald er als solcher zählt (`ROLL_HITS` Schläge), sonst null */
+export const rollStartOf = (r: SnareRoll) => (r.hits >= ROLL_HITS ? r.start : null);
+
 type Range = readonly [number, number];
 const RANGES: Record<DrumKind, readonly Range[]> = {
   kick: [[40, 120]],

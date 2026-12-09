@@ -375,3 +375,23 @@ describe("Schlagzeug-Aufbau: die Snare steht nicht hinter Tom 1", () => {
     expect(KIT.crash.y - (KIT.snare.y + KIT.snare.h / 2)).toBeGreaterThan(0.25);
   });
 });
+
+describe("Snare-Wirbel aus dem Mikrofon", () => {
+  it("vier dichte Schläge zählen als Wirbel, eine Lücke beginnt neu", async () => {
+    const { NO_ROLL, ROLL_GAP_MS, rollStartOf, snareRollStep } = await import("@/lib/audio/drums");
+    const { snareRollAt, ROLL_HOLD_MS } = await import("@/lib/dance/evaluate");
+    let r = NO_ROLL;
+    for (const at of [1000, 1120, 1240]) r = snareRollStep(r, at);
+    expect(rollStartOf(r)).toBeNull(); // drei Schläge: noch kein Wirbel
+    r = snareRollStep(r, 1360);
+    expect(rollStartOf(r)).toBe(1000);
+    r = snareRollStep(r, 1360 + ROLL_GAP_MS + 1);
+    expect(rollStartOf(r)).toBeNull();
+    expect(r).toMatchObject({ start: 1360 + ROLL_GAP_MS + 1, hits: 1 });
+    // läuft, solange der letzte Schlag nah ist
+    expect(snareRollAt({ snareRollMs: 1000, snareHeardMs: 1360 }, 1400)).toBe(true);
+    expect(snareRollAt({ snareRollMs: 1000, snareHeardMs: 1360 }, 1360 + ROLL_HOLD_MS)).toBe(false);
+    expect(snareRollAt({ snareRollMs: 1000, snareHeardMs: 900 }, 950)).toBe(false); // alter Schlag vor dem Wirbel
+    expect(snareRollAt({ snareRollMs: null, snareHeardMs: 1360 }, 1400)).toBe(false);
+  });
+});

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  chantSchedule,
   clapBpm,
   nextBeatS,
   ROAR_BASE,
@@ -45,6 +46,16 @@ describe("Publikumsgeräusche", () => {
     expect(nextBeatS(1000, 120, 100)).toBeCloseTo(0.1);
     expect(nextBeatS(1100, 120, 100)).toBe(0);
     expect(nextBeatS(50, 120, 100)).toBeCloseTo(0.05);
+  });
+  it("„Zu-ga-be!“: ab dem zweiten Takt auf 1, 2, 3 – Schlag 4 frei, wird lauter, bleibt in der Dauer", () => {
+    const syl = chantSchedule(6, 120, 0.25);
+    expect(syl.map((x) => x.text)).toEqual(["Zu", "ga", "be", "Zu", "ga", "be"]);
+    expect(syl[0]!.at).toBeCloseTo(0.25 + 2); // Takt 2 (4 Schläge à 0,5 s)
+    expect(syl[1]!.at - syl[0]!.at).toBeCloseTo(0.5);
+    expect(syl[2]!.dur).toBeGreaterThan(syl[0]!.dur); // „be“ gedehnt
+    expect(syl[3]!.gain).toBeGreaterThan(syl[0]!.gain);
+    expect(syl.every((x) => x.at + x.dur <= 6 + 0.25)).toBe(true);
+    expect(chantSchedule(2)).toEqual([]); // zu kurz: nur Klatschen
   });
   it("Jubel: das Rauschen brandet zum letzten Schlag auf und fällt dann auf den Applaus zurück", () => {
     const at = (env: Array<[number, number]>, s: number) => {

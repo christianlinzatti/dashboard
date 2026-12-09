@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { beatStride, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
-import { HAT_OPEN_CHECK_S } from "@/lib/audio/drums";
+import { HAT_OPEN_CHECK_S, NO_ROLL, rollStartOf, snareRollStep, type SnareRoll } from "@/lib/audio/drums";
 import { startMic, type MicHandle } from "@/lib/audio/mic";
 import { LIVE_DETECT_MS } from "@/lib/dance/pauses";
 import { positionAt } from "@/lib/song-context/derive";
@@ -73,12 +73,14 @@ export function useMicAnalysis(enabled: boolean) {
     setMic("startet");
     const lock = new TempoLock();
     let anchor: number | null = null;
+    let roll: SnareRoll = NO_ROLL;
     let frame = 0;
 
     // Bei Songwechsel: Tempo und Raster neu bestimmen
     const unsub = songContext.events.on("trackChanged", () => {
       lock.reset();
       anchor = null;
+      roll = NO_ROLL;
       const hint = songContext.getState().song?.music.bpmHint;
       songContext.getState().setLive({
         bpm: hint ?? 120,
@@ -135,6 +137,7 @@ export function useMicAnalysis(enabled: boolean) {
         ) {
           const at = songMs - LATENCY_MS;
           const d = s.live.drums;
+          if (f.drums.snare) roll = snareRollStep(roll, at);
           patch.drums = {
             kick: f.drums.kick ? at : d.kick,
             snare: f.drums.snare ? at : d.snare,
@@ -145,6 +148,8 @@ export function useMicAnalysis(enabled: boolean) {
             crash: f.drums.crash ? at : d.crash,
             // offene Hi-Hat: erst nach dem Nachhören entschieden – zurück auf den Schlag datiert
             hatOpen: f.drums.hatOpen ? at - HAT_OPEN_CHECK_S * 1000 : d.hatOpen,
+            // Snare-Wirbel: viele Schläge dicht hintereinander (die Kamera geht im Solo nah auf die Snare)
+            snareRoll: rollStartOf(roll) ?? d.snareRoll ?? null,
           };
         }
         // Break: Beginn sofort an die Bühne (rückgerechnet um die Erkennungsdauer), Ende ins Song-Gedächtnis

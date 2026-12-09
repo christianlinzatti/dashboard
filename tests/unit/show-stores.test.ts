@@ -147,6 +147,10 @@ describe("Publikumsgeräusche abspielen", () => {
     const before = made.length;
     playEncoreClapping(1);
     expect(made.length).toBeGreaterThan(before);
+    // längeres Zugabe-Klatschen: dazu der „Zu-ga-be“-Sprechchor (Stimmen als Oszillatoren)
+    const osc = made.filter((k) => k === "osc").length;
+    playEncoreClapping(6);
+    expect(made.filter((k) => k === "osc").length).toBeGreaterThan(osc + 40);
 
     vi.resetModules();
     vi.stubGlobal("window", {});

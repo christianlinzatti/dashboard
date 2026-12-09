@@ -18,7 +18,7 @@ import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
 import { crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
-import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
+import { audioDrive, crowdWithAudio, quietAt, quietMemoryAt } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext } from "@/lib/song-context/store";
 import type { LightFrame } from "@/lib/stage/lights";
@@ -83,6 +83,7 @@ export function Crowd({
   const size = useThree((s) => s.size);
   const people = useRef<ShaderMaterial>(null);
   const lights = useRef<ShaderMaterial>(null);
+  const quiet = useRef({ memory: 0, t: 0 });
 
   const { bodies, points, holders } = useMemo(() => {
     const spots = crowdSpots(MAX, rng("publikum").next);
@@ -208,13 +209,19 @@ export function Crowd({
   useFrame(({ camera, gl }) => {
     const f = frameRef.current;
     // Audio-Mapping: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder (nur mit Mikrofon)
+    const drive = audioDrive(songContext.getState().live, f.t);
+    // Gedächtnis der leisen Stelle (für den Wiedereinsatz danach) – läuft in Songzeit
+    const q = quiet.current;
+    q.memory = drive.active ? quietMemoryAt(q.memory, quietAt(drive.energy), f.t - q.t) : 0;
+    q.t = f.t;
     const { crowd: c, sing } = crowdWithAudio(
       f.playing
         ? crowdAt(choreo, f.t, { dropMs: f.dropMs, pause: f.pause, crewClap: f.crewClap, backing: f.crowdBacking })
         : CROWD_IDLE,
       // Mitsing-Moment im letzten Refrain; Hintergrundstimmen singt die Menge etwas leiser mit
       f.playing ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), f.crowdBacking ?? 0) : 0,
-      audioDrive(songContext.getState().live, f.t),
+      drive,
+      q.memory,
     );
     // gemeinsame Uniforms (beide Materialien teilen dieselben Objekte) über das Material setzen
     const u = people.current?.uniforms;

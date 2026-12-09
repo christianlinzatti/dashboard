@@ -7,6 +7,8 @@ import {
   AUDIO_ROUTES,
   crowdWithAudio,
   QUIET_PHONES,
+  QUIET_RELEASE_MS,
+  quietMemoryAt,
   quietAt,
   DECAY_MS,
   fovWithSnare,
@@ -136,6 +138,26 @@ describe("Audio-Mapping (lib/stage/audio-map.ts)", () => {
     const pit = { ...verse, phones: 0, mosh: 1 };
     expect(at(0.05, pit)).toBe(0);
     expect(crowdWithAudio(verse, 0, NO_AUDIO).crowd.phones).toBe(verse.phones);
+  });
+
+  it("Wiedereinsatz nach der leisen Stelle: Lichter schlagartig runter, Hände hoch – klingt ab", () => {
+    const verse = { ...crowdProfile({ section: "verse", energy: 1 }), phones: 0.5, hands: 0.2, lighter: 1 };
+    // Gedächtnis: folgt dem leiser werden sofort, klingt danach ab, vergisst bei Sprüngen
+    expect(quietMemoryAt(0, 1, 16)).toBe(1);
+    expect(quietMemoryAt(1, 0, 1000)).toBeCloseTo(1 - 1000 / QUIET_RELEASE_MS);
+    expect(quietMemoryAt(1, 0, 5000)).toBe(0);
+    expect(quietMemoryAt(1, 0, -100)).toBe(0);
+    const loud = audioDrive(live({ energy: 0.7 }), 0);
+    const now = crowdWithAudio(verse, 0, loud, 1).crowd;
+    expect(now.phones).toBe(0);
+    expect(now.lighter).toBe(0);
+    expect(now.hands).toBe(1);
+    const later = crowdWithAudio(verse, 0, loud, 0.4).crowd;
+    expect(later.phones).toBeCloseTo(0.3);
+    expect(later.hands).toBeCloseTo(0.4);
+    // ohne Gedächtnis (oder ohne Mikrofon) wie bisher
+    expect(crowdWithAudio(verse, 0, loud, 0).crowd.phones).toBe(0.5);
+    expect(crowdWithAudio(verse, 0, NO_AUDIO, 1).crowd).toEqual(verse);
   });
 
   it("Publikum: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder – nur wo die Szene es vorsieht", () => {
