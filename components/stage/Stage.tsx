@@ -6,6 +6,7 @@ import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
+import { singersOf } from "@/lib/stage/name-calls";
 import type { LightFrame } from "@/lib/stage/lights";
 import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
 import {
@@ -159,6 +160,8 @@ function Scene({
   );
   const choreo = useMemo(() => (plan.choreo && staging ? { ...plan.choreo, staging } : plan.choreo), [plan.choreo, staging]);
   const shown = useMemo(() => (plan.shown && staging ? { ...plan.shown, staging } : plan.shown), [plan.shown, staging]);
+  // Name des Leads: schreiben die Laser zum Schlussakkord auf die Rückwand
+  const leadName = useMemo(() => (song ? (singersOf(song)[0]?.name ?? "") : ""), [song]);
   const frame = useRef<Frame>(initialFrame);
   const lights = useRef<LightFrame | null>(null);
   const strobe = useRef<HTMLDivElement>(null);
@@ -338,7 +341,9 @@ function Scene({
           lightsRef={lights}
         />
         {hasBlinders(theme) && <Blinders lightsRef={lights} frontLight={preset.blinderLight} />}
-        {theme.lasers && <Lasers key={`l${preset.lasers}`} count={preset.lasers} lightsRef={lights} title={song.track.title} />}
+        {theme.lasers && (
+          <Lasers key={`l${preset.lasers}`} count={preset.lasers} lightsRef={lights} title={song.track.title} lead={leadName} />
+        )}
         {preset.fog && <Fog lightsRef={lights} color={song.album.palette.accent} />}
         {SMOKE_COUNTS[quality].ground + SMOKE_COUNTS[quality].burst > 0 && (
           <Smoke

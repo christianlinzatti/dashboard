@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BREAK_MAX_S, BreakDetector } from "@/lib/audio/dynamics";
-import { layersAt } from "@/lib/dance/evaluate";
+import { EXIT_BARS, layersAt } from "@/lib/dance/evaluate";
 import { countdownAt, countdownStarts, frozenTime, LIVE_DETECT_MS, pauseAt } from "@/lib/dance/pauses";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
@@ -12,6 +12,7 @@ import {
   countdownFlash,
   LASER_DIGITS,
   laserCountdownAt,
+  laserLeadAt,
   laserStrokes,
   laserTitleAt,
   lightsAt,
@@ -345,9 +346,9 @@ describe("Laser schreiben den Songtitel zum Einsatz", () => {
     const c = { ...base, knownPauses: [{ startMs: start, endMs: end }] };
     const { barMs, beatMs } = c;
     expect(laserTitleAt(c, end - 1)).toBeNull();
-    expect(laserTitleAt(c, end)).toEqual({ draw: 0, level: 1 });
+    expect(laserTitleAt(c, end)).toEqual({ text: "titel", draw: 0, level: 1 });
     expect(laserTitleAt(c, end + barMs / 2)!.draw).toBeCloseTo(0.5);
-    expect(laserTitleAt(c, end + 1.5 * barMs)).toEqual({ draw: 1, level: 1 });
+    expect(laserTitleAt(c, end + 1.5 * barMs)).toEqual({ text: "titel", draw: 1, level: 1 });
     expect(laserTitleAt(c, end + 2 * barMs + beatMs)!.level).toBeCloseTo(0.5);
     expect(laserTitleAt(c, end + 2 * barMs + 2 * beatMs)).toBeNull();
     // ohne bekannten Break oder bei zu kurzer Pause (kein Countdown) nichts
@@ -363,8 +364,31 @@ describe("Laser schreiben den Songtitel zum Einsatz", () => {
       micActive: false,
       strobeAllowed: true,
     });
-    const on = withLaserTitle({ ...lf, lasers: { ...lf.lasers, on: false, intensity: 0.2 } }, { draw: 0.5, level: 0.8 });
-    expect(on.lasers).toMatchObject({ on: true, rotation: 0, intensity: 0.8, figure: null, title: { draw: 0.5, level: 0.8 } });
+    const on = withLaserTitle(
+      { ...lf, lasers: { ...lf.lasers, on: false, intensity: 0.2 } },
+      { text: "titel", draw: 0.5, level: 0.8 },
+    );
+    expect(on.lasers).toMatchObject({
+      on: true,
+      rotation: 0,
+      intensity: 0.8,
+      figure: null,
+      title: { text: "titel", draw: 0.5, level: 0.8 },
+    });
     expect(withLaserTitle(lf, null)).toBe(lf);
+  });
+});
+
+describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
+  it("ab dem Winken einen Takt schreiben, stehen lassen, in den letzten zwei Schlägen ausblenden", () => {
+    const c = { durationMs: 200_000, beatMs: 500, barMs: 2000 };
+    const start = c.durationMs - EXIT_BARS * c.barMs;
+    expect(laserLeadAt(c, start - 1)).toBeNull();
+    expect(laserLeadAt(c, start)).toEqual({ text: "lead", draw: 0, level: 1 });
+    expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
+    expect(laserLeadAt(c, start + 1.5 * c.barMs)).toEqual({ text: "lead", draw: 1, level: 1 });
+    expect(laserLeadAt(c, c.durationMs - c.beatMs)!.level).toBeCloseTo(0.5);
+    expect(laserLeadAt(c, c.durationMs)).toBeNull();
+    expect(laserLeadAt({ ...c, durationMs: 0 }, 1000)).toBeNull();
   });
 });

@@ -62,6 +62,8 @@ import {
   type HeardDrums,
   brushesFor,
   headNodAt,
+  chordFingersAt,
+  chordIndexAt,
   countFingers,
   djCountAt,
   POINT_FINGERS,
@@ -77,8 +79,20 @@ import {
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
-import { cheerClapAt, cheerFor, nameCalls, singersOf, WAVE_HZ, WAVE_SWING, waveBackAt } from "@/lib/stage/name-calls";
-import { curlFingers, findArms, findHand, reach, reachPartly, sideOf } from "./pose";
+import {
+  cheerClapAt,
+  cheerFor,
+  HEART_FRONT,
+  HEART_HEIGHT,
+  HEART_SIDE,
+  heartAt,
+  nameCalls,
+  singersOf,
+  WAVE_HZ,
+  WAVE_SWING,
+  waveBackAt,
+} from "@/lib/stage/name-calls";
+import { curlFingers, findArms, findHand, type Hand, reach, reachPartly, sideOf } from "./pose";
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { blinkAt, breathAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
@@ -576,6 +590,9 @@ function bandReturnLayers(t: number, play: Layer, u: number, meters: number): La
 /** Zugabe: von hier (Bühnenseite, auf Höhe des eigenen Platzes) kommt der Musiker zurück */
 const offstageOf = (home: Vec2): Vec2 => [(home[0] < 0 ? -1 : 1) * OFFSTAGE_X, home[1]];
 
+/** Bass: die Greifhand liegt mit allen Fingern gleich gebeugt auf einer Saite */
+const BASS_FINGERS = { Thumb: 0.5, Index: 0.6, Middle: 0.6, Ring: 0.6, Little: 0.6 } as const;
+
 /**
  * Gitarre und Bass führen: die Greifhand sitzt am Hals (wandert alle zwei Takte zu einer anderen Lage), die
  * Anschlaghand schlägt über den Saiten im Achtel-Raster an. Punkte im Raum der Gitarre (Saiten laufen entlang y).
@@ -583,6 +600,7 @@ const offstageOf = (home: Vec2): Vec2 => [(home[0] < 0 ? -1 : 1) * OFFSTAGE_X, h
 function holdGuitar(
   g: Group,
   arms: ReturnType<typeof findArms>,
+  hands: { left: Hand | null; right: Hand | null },
   bass: boolean,
   choreo: Choreography,
   t: number,
@@ -592,7 +610,7 @@ function holdGuitar(
   if (arms.length !== 2) return;
   const neckLen = bass ? 0.7 : 0.55;
   const beats = (t - (anchorMs ?? 0)) / choreo.beatMs;
-  const lage = [0.25, 0.45, 0.35, 0.6][Math.floor(beats / 8) % 4]!;
+  const lage = [0.25, 0.45, 0.35, 0.6][chordIndexAt(beats)]!;
   // hochgereckt: Hände am Instrument, wo es gerade ist; angeschlagen wird dann nicht
   const at = raised ? HELD.multiplyMatrices(raised, GUITAR) : GUITAR;
   const neck = new Vector3(0, 0.2 + neckLen * lage, 0.045).applyMatrix4(at);
@@ -601,6 +619,9 @@ function holdGuitar(
   for (const arm of arms) {
     const fret = Math.sign(neck.x) === sideOf(g, arm);
     reach(g, arm, GRIP.copy(fret ? neck : strum));
+    // Greifhand: jeder Finger einzeln gebeugt, je nach Griff (Bass: alle Finger gleich auf einer Saite)
+    const hand = arm.right ? hands.right : hands.left;
+    if (fret && hand) curlFingers(hand, bass ? BASS_FINGERS : chordFingersAt(beats, choreo.beatMs), 1);
   }
 }
 
@@ -991,7 +1012,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       }
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
-        holdGuitar(g, arms, band.role === "bass", choreo, f.t, f.anchorMs, raised);
+        holdGuitar(g, arms, hands, band.role === "bass", choreo, f.t, f.anchorMs, raised);
       // Schlagzeug: Stöcke treffen Felle und Becken im Takt
       if (g && f.playing && band.role === "schlagzeug")
         playDrums(
@@ -1165,7 +1186,19 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         for (const arm of arms)
           reachPartly(group.current, arm, HAND.set((0.035 + 0.12 * open) * sideOf(group.current, arm), h * 0.68, 0.28), cheer.w);
       }
-      // Abgang: ruft die Menge seinen Namen, winkt der Sänger mit der freien Hand groß über dem Kopf zurück
+      // Abgang: ruft die Menge seinen Namen, legt der Sänger die Mikrofonhand aufs Herz …
+      const heart = f.playing ? heartAt(nameCallPlan, member.avatarId, f.t) : 0;
+      if (heart > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const h = TARGET_HEIGHT * look.height;
+        for (const arm of arms) {
+          if (!arm.right) continue;
+          // links der Mitte: auf der Seite gegenüber der rechten Hand
+          const x = -HEART_SIDE * sideOf(group.current, arm);
+          reachPartly(group.current, arm, HAND.set(x, h * HEART_HEIGHT, HEART_FRONT), heart);
+        }
+      }
+      // … und winkt mit der freien Hand groß über dem Kopf zurück
       const waveBack = f.playing ? waveBackAt(nameCallPlan, member.avatarId, f.t) : 0;
       if (waveBack > 0.001) {
         group.current.updateMatrixWorld(true);

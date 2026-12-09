@@ -495,17 +495,22 @@ export function Lasers({
   count,
   lightsRef,
   title = "",
+  lead = "",
 }: {
   count: number;
   lightsRef: React.RefObject<LightFrame | null>;
   /** Songtitel: schreiben die Laser zum Einsatz nach dem Break auf die Rückwand */
   title?: string;
+  /** Name des Leads: schreiben die Laser zum Schlussakkord auf die Rückwand */
+  lead?: string;
 }) {
   const group = useRef<Group>(null);
   const titleMesh = useRef<Mesh>(null);
   const titleMaterial = useRef<MeshBasicMaterial>(null);
   const titleTex = useMemo(() => titleTexture(title), [title]);
   useEffect(() => () => titleTex?.texture.dispose(), [titleTex]);
+  const leadTex = useMemo(() => titleTexture(lead), [lead]);
+  useEffect(() => () => leadTex?.texture.dispose(), [leadTex]);
   const beams = useRef<InstancedMesh>(null);
   const strokes = useRef<InstancedMesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
@@ -525,23 +530,26 @@ export function Lasers({
     const b = beams.current;
     const fig = l.figure ? laserStrokes(l.figure.digit, l.figure.draw) : null;
     const toWall = (x: number, y: number) => AT.set((x - 0.5) * DIGIT_UNIT, DIGIT_Y + (y - 1) * DIGIT_UNIT, DIGIT_Z);
-    // Songtitel: von links nach rechts aufgedeckt, die Strahlen treffen die „Feder“ (rechte Kante)
-    const written = !fig?.length && l.title && titleTex ? l.title : null;
+    // Songtitel oder Name des Leads: von links nach rechts aufgedeckt, die Strahlen treffen die „Feder“ (rechte Kante)
+    const tex = l.title?.text === "lead" ? leadTex : titleTex;
+    const written = !fig?.length && l.title && tex ? l.title : null;
     const tm = titleMesh.current;
     if (tm) {
       tm.visible = !!written;
-      if (written && titleTex) {
+      if (written && tex) {
+        const mat = titleMaterial.current;
+        if (mat && mat.map !== tex.texture) mat.map = tex.texture;
         const shown = Math.max(written.draw, 0.001);
-        tm.scale.set(titleTex.width * shown, titleTex.height, 1);
-        tm.position.set(-titleTex.width / 2 + (titleTex.width * shown) / 2, DIGIT_Y, DIGIT_Z);
-        titleTex.texture.repeat.set(shown, 1);
+        tm.scale.set(tex.width * shown, tex.height, 1);
+        tm.position.set(-tex.width / 2 + (tex.width * shown) / 2, DIGIT_Y, DIGIT_Z);
+        tex.texture.repeat.set(shown, 1);
       }
     }
     if (b) {
       for (let i = 0; i < count; i++) {
-        if (written && titleTex) {
+        if (written && tex) {
           const v = count > 1 ? i / (count - 1) - 0.5 : 0;
-          AT.set(-titleTex.width / 2 + titleTex.width * written.draw, DIGIT_Y + v * titleTex.height * 0.7, DIGIT_Z);
+          AT.set(-tex.width / 2 + tex.width * written.draw, DIGIT_Y + v * tex.height * 0.7, DIGIT_Z);
           const len = AT.length();
           Q.setFromUnitVectors(UP_AXIS, AIM.copy(AT).normalize());
           m.compose(AIM.set(0, 0, 0), Q, SCALE.set(1, len / 14, 1));
@@ -605,13 +613,13 @@ export function Lasers({
         <boxGeometry args={[0.07, 1, 0.02]} />
         <meshBasicMaterial ref={strokeMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </Instances>
-      {/* Songtitel auf der Rückwand – nur zum Einsatz nach dem Break sichtbar */}
-      {titleTex && (
+      {/* Songtitel / Name des Leads auf der Rückwand – nur zum Einsatz nach dem Break und zum Schluss sichtbar */}
+      {(titleTex ?? leadTex) && (
         <mesh ref={titleMesh} visible={false}>
           <planeGeometry args={[1, 1]} />
           <meshBasicMaterial
             ref={titleMaterial}
-            map={titleTex.texture}
+            map={(titleTex ?? leadTex)!.texture}
             transparent
             depthWrite={false}
             blending={AdditiveBlending}

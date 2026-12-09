@@ -8,6 +8,7 @@ import {
   cheerClapAt,
   cheerFor,
   cheerTurn,
+  heartAt,
   leadCheerWindow,
   NAME_LAST_MS,
   nameCalls,
@@ -158,5 +159,17 @@ describe("Crew feiert den Gerufenen", () => {
     expect(cheerClapAt(125, 500)).toBeCloseTo(1);
     expect(cheerClapAt(250, 500)).toBeCloseTo(0);
     expect(cheerClapAt(375, 500)).toBeCloseTo(1);
+  });
+});
+
+describe("Hand aufs Herz beim eigenen Namen", () => {
+  const calls = [{ id: "a", atMs: 10_000, waveUntilMs: 12_000 }] as unknown as Parameters<typeof heartAt>[0];
+  it("ab der ersten Silbe bis zum Ende des Winkens – nur der Gerufene", () => {
+    expect(heartAt(calls, "a", 9_999)).toBe(0);
+    expect(heartAt(calls, "a", 10_050)).toBeGreaterThan(0);
+    expect(heartAt(calls, "a", 10_050)).toBeLessThan(1);
+    expect(heartAt(calls, "a", 11_000)).toBe(1);
+    expect(heartAt(calls, "a", 12_000)).toBe(0);
+    expect(heartAt(calls, "b", 11_000)).toBe(0);
   });
 });
