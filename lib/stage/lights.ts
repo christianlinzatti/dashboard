@@ -81,6 +81,8 @@ export type LightFrame = {
   signature: SignatureState | null;
   /** Höhe der ganzen Lampen-Traverse (m, 0 = oben; Lagerhalle: senkt sich und fährt hoch) */
   rig: number;
+  /** Wiedereinsatz nach einer leisen Stelle: Blitz 0..1 (withSurgeFlash) – auch Signal für den Jubel der Menge */
+  surge?: number;
 };
 
 export type LightInput = {
@@ -466,6 +468,7 @@ export function withSurgeFlash(lf: LightFrame, sinceMs: number | null, beatMs: n
     heads: lf.heads.map((h) => ({ ...h, intensity: Math.max(h.intensity, flash) })),
     blinders: Math.max(lf.blinders, flash),
     signal: { ...lf.signal, brightness: Math.max(lf.signal.brightness, flash) },
+    surge: flash,
   };
 }
 

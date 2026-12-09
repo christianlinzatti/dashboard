@@ -316,6 +316,14 @@ export function drumSticks(
   anchorMs: number | null = null,
   heard?: HeardDrums | null,
 ): Record<Hand, StickState> {
+  // der Wirbel endet auf dem Becken: beide Hände schlagen zusammen das Crash (geht vor – der Wirbel gilt nach seinem
+  // letzten Schlag noch kurz als laufend)
+  const end = rollCrashSince(heard, t);
+  if (end !== null) {
+    const [x, y, z] = strikePoint("crash");
+    const lift = heardLift(end, c.beatMs);
+    return { links: { at: [x - ROLL_SPREAD, y, z], lift }, rechts: { at: [x + ROLL_SPREAD, y, z], lift } };
+  }
   // gehörter Snare-Wirbel: beide Stöcke auf der Snare, schnell im Wechsel aus dem Handgelenk
   const roll = rollSince(heard, t);
   if (roll !== null) return rollSticks(roll);
@@ -359,10 +367,27 @@ export function rollGlow(sinceMs: number): number {
   return 0.45 + 0.55 * Math.exp(-sinceHit / ROLL_GLOW_DECAY_MS);
 }
 
-/** Läuft gerade ein gehörter Snare-Wirbel? Dann ms seit seinem Beginn, sonst null */
+/** Läuft gerade ein gehörter Snare-Wirbel (und endete noch nicht auf dem Becken)? Dann ms seit seinem Beginn, sonst null */
 export function rollSince(heard: HeardDrums | null | undefined, t: number): number | null {
   if (!heard?.snareRoll || !snareRollAt({ snareHeardMs: heard.snare, snareRollMs: heard.snareRoll }, t)) return null;
+  // ein Crash nach dem letzten Wirbelschlag beendet ihn sofort (das Fell flackert nicht weiter)
+  if (rollCrashSince(heard, t) !== null) return null;
   return t - heard.snareRoll;
+}
+
+/** Ein Crash so kurz (ms) nach dem letzten Wirbelschlag gilt als Ende des Wirbels */
+export const ROLL_CRASH_MS = 300;
+/** So lange (ms) bleiben danach beide Hände am Crash, bevor wieder die gehörten Einzelschläge zählen */
+export const ROLL_CRASH_HOLD_MS = 600;
+
+/** Endete der Wirbel auf dem Becken (gehörter Crash direkt danach)? Dann ms seit dem Crash, sonst null */
+export function rollCrashSince(heard: HeardDrums | null | undefined, t: number): number | null {
+  const roll = heard?.snareRoll ?? null;
+  const last = heard?.snare ?? null;
+  const crash = heard?.crash ?? null;
+  if (roll === null || last === null || crash === null || last < roll) return null;
+  if (crash < last || crash - last > ROLL_CRASH_MS || t < crash || t - crash >= ROLL_CRASH_HOLD_MS) return null;
+  return t - crash;
 }
 
 function sticksFor(

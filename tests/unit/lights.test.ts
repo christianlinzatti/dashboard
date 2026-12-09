@@ -119,6 +119,9 @@ describe("Wiedereinsatz nach einer leisen Stelle", () => {
     expect(on.blinders).toBe(1);
     expect(on.heads.every((h) => h.intensity === 1)).toBe(true);
     expect(on.signal.brightness).toBe(1);
+    // Signal für den Jubel der Menge (useCrowdSound)
+    expect(on.surge).toBe(1);
+    expect(lf.surge).toBeUndefined();
     const mid = withSurgeFlash(lf, 0.5 * beat, beat);
     expect(mid.blinders).toBeGreaterThan(0.3);
     expect(mid.blinders).toBeLessThan(1);
