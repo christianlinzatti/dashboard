@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  shout,
   APPLAUSE_SWEEP_S,
   clapDepth,
   CLAP_SPOTS,
@@ -244,5 +245,22 @@ describe("Applaus läuft von vorn nach hinten", () => {
     expect(back.delayS).toBe(APPLAUSE_SWEEP_S);
     expect(clapDepth(0.5).delayS).toBeCloseTo(APPLAUSE_SWEEP_S / 2);
     expect(clapDepth(2)).toEqual(back);
+  });
+});
+
+describe("Bravo bei Balladen", () => {
+  it("Balladen-Publikum ruft „Bra-vo!“ (zwei Silben vom selben Platz), sonst „Wuh!“", () => {
+    expect(shout("rock", 1, 0.5, 0.4, 0.3)).toEqual([{ at: 1, dur: 0.5, vowel: "u", text: "Wuh", gain: 0.4, pan: 0.3 }]);
+    expect(shout(null, 1, 0.5, 0.4).map((x) => x.text)).toEqual(["Wuh"]);
+    const bravo = shout("ballade", 1, 0.5, 0.4, -0.2);
+    expect(bravo.map((x) => x.text)).toEqual(["Bra", "vo"]);
+    expect(bravo.map((x) => x.vowel)).toEqual(["a", "o"]);
+    // „vo“ direkt nach „Bra“, gedehnt und etwas leiser (Betonung auf der ersten Silbe), beide vom selben Platz
+    expect(bravo[1]!.at).toBeCloseTo(bravo[0]!.at + bravo[0]!.dur);
+    expect(bravo[1]!.dur).toBeGreaterThan(bravo[0]!.dur);
+    expect(bravo[1]!.gain).toBeLessThan(bravo[0]!.gain);
+    expect(bravo.every((x) => x.pan === -0.2)).toBe(true);
+    // Balladen rufen schon zu Beginn des Abends ein „Bravo“
+    expect(applauseFeel("ballade").shouts).toBeGreaterThan(0);
   });
 });

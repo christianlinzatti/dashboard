@@ -88,7 +88,9 @@ export function drumHits(c: Choreography, t: number, anchorMs: number | null = n
   // (gezählt ab Phrasenbeginn – Phrasen beginnen auf ihrer eigenen Eins)
   const crashBar = barInPhrase === 0 || (phrase.section === "chorus" && barInPhrase % 4 === 0);
   const sinceBar = t - phrase.startMs - barInPhrase * c.barMs;
-  const crash = crashBar ? pulse(sinceBar, 600) : 0;
+  // Einsatz nach einem bekannten Break: der Crash beider Hände
+  const entry = c.knownPauses?.find((k) => t >= k.endMs && t - k.endMs < c.barMs);
+  const crash = Math.max(crashBar ? pulse(sinceBar, 600) : 0, entry ? pulse(t - entry.endMs, 600) : 0);
   return { kick, snare, hat: 0, hatOpen: 0, ride, crash };
 }
 
@@ -345,6 +347,13 @@ export function drumSticks(
     const lift = heardLift(end, c.beatMs);
     return { links: { at: [x - ROLL_SPREAD, y, z], lift }, rechts: { at: [x + ROLL_SPREAD, y, z], lift } };
   }
+  // Einsatz nach einem bekannten Break: beide Hände schlagen zusammen das Crash – genau auf den Einsatz
+  const entry = entryCrashSince(c, t);
+  if (entry !== null) {
+    const [x, y, z] = strikePoint("crash");
+    const lift = heardLift(entry, c.beatMs);
+    return { links: { at: [x - ROLL_SPREAD, y, z], lift }, rechts: { at: [x + ROLL_SPREAD, y, z], lift } };
+  }
   // gehörter Snare-Wirbel: beide Stöcke auf der Snare, schnell im Wechsel aus dem Handgelenk
   const roll = rollSince(heard, t);
   if (roll !== null) return rollSticks(roll);
@@ -357,6 +366,18 @@ export function drumSticks(
     links: { at: [x + BRUSH_SWEEP * Math.cos(a), y, z + BRUSH_SWEEP * Math.sin(a)], lift: 0.04 },
     rechts: { at: out.rechts.at, lift: out.rechts.lift * 0.5 },
   };
+}
+
+/** Einsatz nach einem Break: so viele Schläge bleiben beide Hände am Crash, bevor wieder das Raster spielt */
+export const ENTRY_CRASH_BEATS = 1;
+
+/**
+ * Einsatz nach einem bekannten Break (Song-Gedächtnis): ms seit dem Einsatz, solange beide Hände den Crash schlagen,
+ * sonst null. Live gehörte Breaks kennen ihr Ende nicht vorher – dort spielt das Schlagzeug, was zu hören ist.
+ */
+export function entryCrashSince(c: Pick<Choreography, "knownPauses" | "beatMs">, t: number): number | null {
+  const p = c.knownPauses?.find((k) => t >= k.endMs && t - k.endMs < ENTRY_CRASH_BEATS * c.beatMs);
+  return p ? t - p.endMs : null;
 }
 
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */

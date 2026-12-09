@@ -474,6 +474,35 @@ export function withSurgeFlash(lf: LightFrame, sinceMs: number | null, beatMs: n
   };
 }
 
+const WHITE = "#ffffff";
+
+/** Countdown im Break: so schnell klingt der weiße Blitz der LED-Wand zur „Eins“ ab (Anteil eines Schlags je e-tel) */
+const COUNT_FLASH_DECAY = 0.2;
+
+/** Weißer Blitz der LED-Wand zur „Eins“ des Countdowns in einem bekannten Break (0..1), sonst 0 */
+export function countdownFlash(c: Pick<Choreography, "knownPauses" | "beatMs">, t: number): number {
+  const count = countdownAt(c.knownPauses, t, c.beatMs);
+  return count?.count === 1 ? Math.exp(-count.phase / COUNT_FLASH_DECAY) : 0;
+}
+
+/**
+ * LED-Wand blitzt zur „Eins“ weiß auf: beide Farben in Richtung Weiß, voll hell – nach `withPause`, damit der Blitz
+ * im dunklen Break zu sehen ist. Externe Lampen blitzen mit.
+ */
+export function withCountdownFlash(lf: LightFrame, flash: number): LightFrame {
+  if (flash <= 0.001) return lf;
+  return {
+    ...lf,
+    wall: {
+      ...lf.wall,
+      colorA: mixHex(lf.wall.colorA, WHITE, flash),
+      colorB: mixHex(lf.wall.colorB, WHITE, flash),
+      level: Math.max(lf.wall.level, flash),
+    },
+    signal: { ...lf.signal, brightness: Math.max(lf.signal.brightness, flash) },
+  };
+}
+
 /** Spot im Break: heller und warmweiß statt in der Sängerfarbe – alle Augen auf den Lead */
 export const spotInPause = (intensity: number, color: string, hold: number) =>
   hold <= 0

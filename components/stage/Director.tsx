@@ -41,7 +41,17 @@ import type { Choreography } from "@/lib/dance/plan";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
-import { lightsAt, PAUSE_REST, spotInPause, withDaytime, withPause, withSurgeFlash, type LightFrame } from "@/lib/stage/lights";
+import {
+  countdownFlash,
+  lightsAt,
+  PAUSE_REST,
+  spotInPause,
+  withCountdownFlash,
+  withDaytime,
+  withPause,
+  withSurgeFlash,
+  type LightFrame,
+} from "@/lib/stage/lights";
 import {
   applyAudio,
   audioDrive,
@@ -294,7 +304,10 @@ export function Director({
     );
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
-    const lf = withPause(withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs), pauseHold);
+    const lf = withCountdownFlash(
+      withPause(withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs), pauseHold),
+      countdownFlash(choreo, t),
+    );
     lightsRef.current = lf;
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);
