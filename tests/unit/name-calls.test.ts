@@ -4,7 +4,17 @@ import { LEAD_CHEER_TAIL_S, leadCheerEnvelope, NAME_VOICES, nameCallSyllables, R
 import { curtainCallAt } from "@/lib/dance/gestures";
 import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
-import { leadCheerWindow, NAME_LAST_MS, nameCalls, nameSyllables, singersOf, waveBackAt } from "@/lib/stage/name-calls";
+import {
+  cheerClapAt,
+  cheerFor,
+  cheerTurn,
+  leadCheerWindow,
+  NAME_LAST_MS,
+  nameCalls,
+  nameSyllables,
+  singersOf,
+  waveBackAt,
+} from "@/lib/stage/name-calls";
 
 const c = { durationMs: 200_000, beatMs: 500, barMs: 2000 };
 const wave = c.durationMs - EXIT_BARS * c.barMs;
@@ -122,5 +132,31 @@ describe("Namensrufe beim Abschied", () => {
     expect(env.every(([s], i) => i === 0 || s > env[i - 1]![0])).toBe(true);
     // sehr kurzes Winken: trotzdem ein hörbares Johlen
     expect(leadCheerEnvelope(0.05).every(([s], i, e) => i === 0 || s > e[i - 1]![0])).toBe(true);
+  });
+});
+
+describe("Crew feiert den Gerufenen", () => {
+  const calls = [
+    { id: "a", atMs: 10_000, waveUntilMs: 12_000 },
+    { id: "b", atMs: 12_000, waveUntilMs: 14_000 },
+  ] as unknown as Parameters<typeof cheerFor>[0];
+  it("dreht sich zum Gerufenen – nie zu sich selbst – und blendet ein und aus", () => {
+    expect(cheerFor(calls, "x", 9_000)).toBeNull();
+    expect(cheerFor(calls, "x", 11_000)).toEqual({ to: "a", w: 1 });
+    expect(cheerFor(calls, "x", 10_010)!.w).toBeLessThan(1);
+    expect(cheerFor(calls, "a", 11_000)).toBeNull();
+    expect(cheerFor(calls, "a", 13_000)).toMatchObject({ to: "b" });
+    const pos = { a: [-2, 0], b: [2, 0], x: [0, 0] } as const;
+    expect(cheerTurn(calls, "x", pos, 11_000)).toBeLessThan(0);
+    expect(cheerTurn(calls, "x", pos, 13_000)).toBeGreaterThan(0);
+    expect(Math.abs(cheerTurn(calls, "x", pos, 13_000))).toBeLessThanOrEqual(Math.PI / 2);
+    expect(cheerTurn(calls, "x", pos, 20_000)).toBe(0);
+    expect(cheerTurn(calls, "fehlt", pos, 11_000)).toBe(0);
+  });
+  it("klatscht zwei Mal je Schlag", () => {
+    expect(cheerClapAt(0, 500)).toBeCloseTo(0);
+    expect(cheerClapAt(125, 500)).toBeCloseTo(1);
+    expect(cheerClapAt(250, 500)).toBeCloseTo(0);
+    expect(cheerClapAt(375, 500)).toBeCloseTo(1);
   });
 });

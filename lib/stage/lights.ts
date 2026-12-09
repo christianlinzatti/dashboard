@@ -1,4 +1,4 @@
-import { countdownAt } from "@/lib/dance/pauses";
+import { COUNTDOWN_MIN_BEATS, countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/plan";
 import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
 import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
@@ -68,6 +68,8 @@ export type LightFrame = {
     intensity: number;
     /** Countdown im Break: die Laser zeichnen die Ziffer auf die Rückwand (`draw` 0..1 = wie weit gezeichnet) */
     figure?: { digit: 1 | 2 | 3; draw: number } | null;
+    /** Einsatz nach dem Break: die Laser schreiben den Songtitel auf die Rückwand (`draw` 0..1, `level` Helligkeit) */
+    title?: { draw: number; level: number } | null;
   };
   /** 0..1 Blitz-Helligkeit (nur bei Drops, höchstens ein Blitz pro Schlag) */
   strobe: number;
@@ -614,6 +616,40 @@ export function laserStrokes(digit: 1 | 2 | 3, draw: number): Seg[] {
 export function withLaserCountdown(lf: LightFrame, figure: { digit: 1 | 2 | 3; draw: number } | null): LightFrame {
   if (!figure) return lf;
   return { ...lf, lasers: { ...lf.lasers, on: true, intensity: 1, rotation: 0, figure } };
+}
+
+/** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
+export const TITLE_DRAW_BARS = 1;
+export const TITLE_HOLD_BARS = 1;
+export const TITLE_FADE_BEATS = 2;
+
+/**
+ * Zum Einsatz nach einem bekannten Break mit Countdown schreiben die Laser den Songtitel von links nach rechts auf die
+ * Rückwand (ein Takt), er steht einen Takt und blendet über zwei Schläge aus. Sonst null.
+ */
+export function laserTitleAt(
+  c: Pick<Choreography, "knownPauses" | "beatMs" | "barMs">,
+  t: number,
+): { draw: number; level: number } | null {
+  const drawMs = TITLE_DRAW_BARS * c.barMs;
+  const holdMs = drawMs + TITLE_HOLD_BARS * c.barMs;
+  const endMs = holdMs + TITLE_FADE_BEATS * c.beatMs;
+  for (const p of c.knownPauses ?? []) {
+    if (p.endMs - p.startMs < COUNTDOWN_MIN_BEATS * c.beatMs) continue;
+    const since = t - p.endMs;
+    if (since < 0 || since >= endMs) continue;
+    return { draw: Math.min(1, since / drawMs), level: since < holdMs ? 1 : 1 - (since - holdMs) / (endMs - holdMs) };
+  }
+  return null;
+}
+
+/** Laser schreiben den Titel: an, ohne Drehung, so hell wie der Titel (über dem, was der Refrain ohnehin zeigt) */
+export function withLaserTitle(lf: LightFrame, title: { draw: number; level: number } | null): LightFrame {
+  if (!title) return lf;
+  return {
+    ...lf,
+    lasers: { ...lf.lasers, on: true, rotation: 0, intensity: Math.max(lf.lasers.intensity, title.level), figure: null, title },
+  };
 }
 
 /** Spot im Break: heller und warmweiß statt in der Sängerfarbe – alle Augen auf den Lead */

@@ -338,7 +338,7 @@ function Scene({
           lightsRef={lights}
         />
         {hasBlinders(theme) && <Blinders lightsRef={lights} frontLight={preset.blinderLight} />}
-        {theme.lasers && <Lasers key={`l${preset.lasers}`} count={preset.lasers} lightsRef={lights} />}
+        {theme.lasers && <Lasers key={`l${preset.lasers}`} count={preset.lasers} lightsRef={lights} title={song.track.title} />}
         {preset.fog && <Fog lightsRef={lights} color={song.album.palette.accent} />}
         {SMOKE_COUNTS[quality].ground + SMOKE_COUNTS[quality].burst > 0 && (
           <Smoke
