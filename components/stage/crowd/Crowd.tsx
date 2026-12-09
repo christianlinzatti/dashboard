@@ -21,7 +21,7 @@ import { crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext, useSongContext } from "@/lib/song-context/store";
-import { encoreCalls, encoreFistAt, encoreLeapAt, nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { encoreBandsAt, encoreCalls, encoreFistAt, encoreLeapAt, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
@@ -160,6 +160,8 @@ export function Crowd({
   // „Zugabe!“-Rufe nach den Namen (wie im Ton, lib/live/crowd-sound.ts)
   const song = useSongContext((st) => st.song);
   const encore = useMemo(() => (song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : []), [choreo, song]);
+  // Farbe des Leads (Armbänder zum Sprung)
+  const leadColor = song ? singersOf(song)[0]?.color : undefined;
   const shared = useMemo(
     () => ({
       uBeats: { value: 0 },
@@ -178,6 +180,7 @@ export function Crowd({
       uSwing: { value: 0 },
       uFist: { value: 0 },
       uLeap: { value: 0 },
+      uRaise: { value: 0 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
@@ -207,9 +210,10 @@ export function Crowd({
       uC: { value: new Color(accent) },
       uPhoneColor: { value: new Color(theme.id === "jazz" || theme.id === "kathedrale" ? "#ffcf8a" : "#f2f6ff") },
       uLighter: { value: 0 },
+      uLead: { value: new Color(leadColor ?? accent) },
       uPx: { value: 500 },
     }),
-    [shared, accent, theme.id],
+    [shared, accent, theme.id, leadColor],
   );
 
   useFrame(({ camera, gl }) => {
@@ -248,6 +252,8 @@ export function Crowd({
     u.uPunch!.value = fist?.punch ?? 0;
     // … und zum letzten „be!“ springen alle gemeinsam
     u.uLeap!.value = f.playing ? encoreLeapAt(encore, f.t) : 0;
+    // … mit hochgereckten Armbändern in den Farben des Leads
+    u.uRaise!.value = f.playing ? encoreBandsAt(encore, f.t) : 0;
     // Abgang: Sekunden seit Beginn (der Applaus läuft von vorn nach hinten durch), sonst −1
     const exitMs = f.playing ? transitionAt(choreo, f.t).exitMs : null;
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;
@@ -360,7 +366,7 @@ export function Crowd({
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aKind;
                 ${MOTION}
                 uniform float uBands, uBandMode, uPx, uFogFar, uLighter;
-                uniform vec3 uA, uB, uC, uPhoneColor;
+                uniform vec3 uA, uB, uC, uPhoneColor, uLead;
                 varying vec3 vColor;
                 float h(float x) { return fract(sin(x) * 43758.5453); }
                 void main() {
@@ -398,6 +404,12 @@ export function Crowd({
                       : uBandMode < 3.5 ? 0.75 + 0.25 * pow(1.0 - fract(uBeats), 2.0) : rings);
                     col = uBandMode > 3.5 ? uA : uBandMode > 2.5 ? (slice < 0.5 ? uA : slice < 1.5 ? uB : uC) : aRand.w < 0.5 ? uA : uB;
                     size = 0.06;
+                    // Sprung zur Zugabe: alle Armbänder leuchten in den Farben des Leads (Farbe und hellerer Ton)
+                    vec3 lead = aRand.w < 0.5 ? uLead : mix(uLead, vec3(1.0), 0.45);
+                    float glow = 0.85 + 0.25 * sin(uTime * 9.0 + aRand.x * 40.0);
+                    level = mix(level, glow, uRaise);
+                    col = mix(col, lead, uRaise);
+                    size = mix(size, 0.085, uRaise);
                   }
                   float near = smoothstep(1.2, 2.1, distance(aSpot.xy, uCam.xz));
                   float fog = 1.0 - 0.7 * smoothstep(9.0, uFogFar, distance(uCam, w));

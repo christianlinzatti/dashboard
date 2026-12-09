@@ -408,7 +408,7 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
     const c = { durationMs: 200_000, beatMs: 500, barMs: 2000 };
     const start = c.durationMs - EXIT_BARS * c.barMs;
     expect(laserLeadAt(c, start - 1)).toBeNull();
-    expect(laserLeadAt(c, start)).toEqual({ text: "lead", draw: 0, level: 1, frame: 0, flash: 0 });
+    expect(laserLeadAt(c, start)).toEqual({ text: "lead", draw: 0, level: 1, frame: 0, flash: 0, fan: 0 });
     expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
     expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
     expect(laserLeadAt(c, c.durationMs - c.beatMs)!.level).toBeCloseTo(0.5);
@@ -601,6 +601,22 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(laserLeadAt(c, c.durationMs - 1)!.flash).toBeLessThan(0.2);
     // der Rahmen steht dann schon ganz
     expect(laserLeadAt(c, beat)!.frame).toBe(1);
+  });
+  it("nach dem Aufblitzen fächern die Strahlen weit übers Publikum", async () => {
+    const { FAN_AFTER_MS, FAN_OPEN_MS, LASER_FAN, leadFanAt } = await import("@/lib/stage/lights");
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const beat = c.durationMs - c.beatMs;
+    expect(laserLeadAt(c, beat - 1)!.fan).toBe(0);
+    // erst nach dem Blitz (der ist dann schon zur Hälfte verklungen)
+    expect(laserLeadAt(c, beat + FAN_AFTER_MS)!.fan).toBe(0);
+    expect(laserLeadAt(c, beat + FAN_AFTER_MS + FAN_OPEN_MS / 2)!.fan).toBeCloseTo(0.5);
+    expect(laserLeadAt(c, beat + FAN_AFTER_MS + FAN_OPEN_MS)!.fan).toBe(1);
+    // vor Songende ganz offen
+    expect(FAN_AFTER_MS + FAN_OPEN_MS).toBeLessThan(c.beatMs);
+    expect(leadFanAt(1000, 999)).toBe(0);
+    // übers Publikum: deutlich nach vorn geneigt, weit zur Seite (weiter als die normale Streuung)
+    expect(LASER_FAN.tilt).toBeGreaterThan(0.9);
+    expect(LASER_FAN.spread).toBeGreaterThan(0.8);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

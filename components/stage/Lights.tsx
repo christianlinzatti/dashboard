@@ -9,6 +9,7 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
+  Euler,
   DoubleSide,
   FrontSide,
   InstancedBufferAttribute,
@@ -27,7 +28,7 @@ import {
   type ShaderMaterial,
   type SpotLight,
 } from "three";
-import { besideWriting, laserStrokes, leadFrameSegs, strokesOf, type LightFrame } from "@/lib/stage/lights";
+import { besideWriting, LASER_FAN, laserStrokes, leadFrameSegs, strokesOf, type LightFrame } from "@/lib/stage/lights";
 import { songContext } from "@/lib/song-context/store";
 import { Instances, mat } from "./instances";
 import { NOT_ON_SCREENS, TRUSS_Y, TRUSS_Z } from "./layout";
@@ -452,6 +453,8 @@ const AIM = new Vector3();
 const SCALE = new Vector3();
 const AT = new Vector3();
 const Q = new Quaternion();
+const FAN_DIR = new Vector3();
+const FAN_EULER = new Euler();
 const MAX_STROKES = 16;
 /** Abstand (m) des Ausrufezeichens hinter dem Namen */
 const BANG_GAP = 0.3;
@@ -568,8 +571,16 @@ export function Lasers({
           // während der Rahmen entsteht, laufen die Strahlen der Schrift auf seine Spitze
           if (pen) AT.set(pen[2], DIGIT_Y + pen[3], DIGIT_Z);
           else AT.set(-tex.width / 2 + tex.width * written.draw, DIGIT_Y + v * tex.height * 0.7, DIGIT_Z);
-          const len = AT.length();
-          Q.setFromUnitVectors(UP_AXIS, AIM.copy(AT).normalize());
+          let len = AT.length();
+          AIM.copy(AT).normalize();
+          // nach dem Aufblitzen des Rahmens: die Strahlen lösen sich von der Wand und fächern weit übers Publikum
+          const fan = written.fan ?? 0;
+          if (fan > 0) {
+            FAN_DIR.copy(UP_AXIS).applyEuler(FAN_EULER.set(-LASER_FAN.tilt, 0, v * 2 * LASER_FAN.spread));
+            AIM.lerp(FAN_DIR, fan).normalize();
+            len += (14 - len) * fan;
+          }
+          Q.setFromUnitVectors(UP_AXIS, AIM);
           m.compose(AIM.set(0, 0, 0), Q, SCALE.set(1, len / 14, 1));
           b.setMatrixAt(i, m.multiply(down));
         } else if (fig?.length) {

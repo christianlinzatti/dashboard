@@ -793,3 +793,61 @@ export function kickPedal(c: Choreography, t: number, anchorMs: number | null = 
 export const PEDAL = { x: -0.09, y: 0.06, z: 0.36, len: 0.26, rest: -0.45, hit: 0.3 } as const;
 /** Neigung des Schlägels für einen Pedalwert 0..1 */
 export const pedalAngle = (p: number) => PEDAL.rest + (PEDAL.hit - PEDAL.rest) * p;
+
+/** Glitzer des Keyboarders: so viele Flitter, so viele Schläge nach Beginn des Abschiedsgrußes geworfen */
+export const GLITTER_COUNT = 48;
+export const GLITTER_AFTER_BEATS = 1;
+/** Bremsweg (s) der Luft: so schnell verliert ein Flitter seinen Schwung; danach sinkt er so schnell (m/s) */
+export const GLITTER_DRAG_S = 0.35;
+export const GLITTER_FALL = 0.45;
+
+/**
+ * Zum Schlussakkord wirft der Keyboarder eine Handvoll Glitzer in die Luft: einen Schlag nach Beginn des
+ * Abschiedsgrußes (`bandSaluteWindow`; die Hand ist dann über dem Kopf, `glitterHandAt`). ms seit dem Wurf, bis zum
+ * Songende; sonst null.
+ */
+export function glitterThrowAt(c: Choreography, t: number, joins: boolean): number | null {
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return null;
+  const since = t - win[0] - GLITTER_AFTER_BEATS * c.beatMs;
+  return since < 0 ? null : since;
+}
+
+/**
+ * Wurfhand des Keyboarders (0..1 = wie weit über dem Kopf): holt im ersten Schlag des Grußes aus, ist zum Wurf oben
+ * und sinkt im nächsten Schlag zurück auf die Tasten
+ */
+export function glitterHandAt(c: Choreography, t: number, joins: boolean): number {
+  const win = bandSaluteWindow(c, joins);
+  if (!win) return 0;
+  const at = win[0] + GLITTER_AFTER_BEATS * c.beatMs;
+  const u = t < at ? (t - win[0]) / (at - win[0]) : 1 - (t - at) / c.beatMs;
+  if (u <= 0) return 0;
+  const k = Math.min(1, u);
+  return k * k * (3 - 2 * k);
+}
+
+/** fester Zufall je Flitter (0..1) */
+const glitterRand = (i: number, k: number) => {
+  const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/**
+ * Ein Flitter `i` `sinceMs` nach dem Wurf, relativ zur Wurfhand (m, Welt): fliegt nach oben, zur Seite und etwas zum
+ * Publikum auseinander, wird von der Luft gebremst und sinkt dann langsam (taumelnd) zu Boden. `sparkle` 0..1 =
+ * wie hell er gerade glitzert (dreht sich: blitzt kurz auf).
+ */
+export function glitterFlake(i: number, sinceMs: number): { x: number; y: number; z: number; sparkle: number } {
+  const s = Math.max(0, sinceMs) / 1000;
+  const a = (glitterRand(i, 1) - 0.5) * 1.8; // seitlicher Winkel (rad) um die Senkrechte
+  const speed = 1.6 + 1.0 * glitterRand(i, 2);
+  const vx = Math.sin(a) * speed * 0.7;
+  const vy = Math.cos(a) * speed;
+  const vz = (0.2 + 0.6 * glitterRand(i, 3)) * speed * 0.5;
+  const coast = GLITTER_DRAG_S * (1 - Math.exp(-s / GLITTER_DRAG_S));
+  const fall = GLITTER_FALL * (0.7 + 0.6 * glitterRand(i, 4)) * Math.max(0, s - GLITTER_DRAG_S);
+  const wobble = 0.08 * Math.sin(s * (3 + 3 * glitterRand(i, 5)) + 6.3 * glitterRand(i, 6));
+  const spin = Math.sin(s * (9 + 8 * glitterRand(i, 7)) + 6.3 * glitterRand(i, 8));
+  return { x: vx * coast + wobble, y: vy * coast - fall, z: vz * coast, sparkle: 0.35 + 0.65 * spin * spin };
+}

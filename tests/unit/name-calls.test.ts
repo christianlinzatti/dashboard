@@ -17,6 +17,9 @@ import {
   cheerTurn,
   callerTurn,
   encoreCalls,
+  BANDS_FADE_MS,
+  BANDS_RISE_MS,
+  encoreBandsAt,
   encoreFistAt,
   encoreLeapAt,
   LEAP_MS,
@@ -256,6 +259,22 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     // vor dem Songende wieder gelandet
     expect(last.atMs + LEAP_MS).toBeLessThanOrEqual(song.durationMs!);
     expect(encoreLeapAt([], 1000)).toBe(0);
+  });
+  it("zum Sprung recken alle ihr Armband hoch – kurz davor hinauf, nach der Landung klingt es aus", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const last = enc.at(-1)!;
+    expect(encoreBandsAt(enc, last.atMs - BANDS_RISE_MS)).toBe(0);
+    expect(encoreBandsAt(enc, last.atMs - BANDS_RISE_MS / 2)).toBeCloseTo(0.5);
+    // während des ganzen Sprungs oben
+    for (const k of [0, 0.5, 1]) expect(encoreBandsAt(enc, last.atMs + k * LEAP_MS)).toBe(1);
+    expect(encoreBandsAt(enc, last.atMs + LEAP_MS + BANDS_FADE_MS / 2)).toBeCloseTo(0.5);
+    expect(encoreBandsAt(enc, last.atMs + LEAP_MS + BANDS_FADE_MS)).toBe(0);
+    // nicht zu früheren Silben
+    for (const s of enc.slice(0, -1)) expect(encoreBandsAt(enc, s.atMs)).toBe(0);
+    expect(encoreBandsAt([], 1000)).toBe(0);
+    // der Lead hat eine Farbe für die Bänder
+    expect(singersOf(neonlicht)[0]?.color).toMatch(/^#[0-9a-f]{6}$/i);
   });
   it("im Chor mit mehr Stimmen als die Namen, nach den Namen", () => {
     const song = planChoreography(neonlicht, 124);

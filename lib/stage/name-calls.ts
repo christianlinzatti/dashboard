@@ -173,6 +173,25 @@ export function encoreLeapAt(encore: readonly NameSyllable[], t: number): number
   return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u);
 }
 
+/** Armbänder zum Sprung: so früh (ms) vor dem letzten „be!“ gehen sie hoch, so lange (ms) nach der Landung leuchten sie aus */
+export const BANDS_RISE_MS = 200;
+export const BANDS_FADE_MS = 1500;
+
+/**
+ * Zum Sprung auf das letzte „be!“ recken alle das linke Handgelenk mit dem Armband hoch – die Bänder leuchten in den
+ * Farben des Leads: 0..1, steigt kurz vor der Silbe an, voll während des Sprungs, klingt nach der Landung aus.
+ * Ohne Rufe 0.
+ */
+export function encoreBandsAt(encore: readonly NameSyllable[], t: number): number {
+  const last = encore.at(-1);
+  if (!last) return 0;
+  const from = last.atMs - BANDS_RISE_MS;
+  const land = last.atMs + LEAP_MS;
+  if (t <= from || t >= land + BANDS_FADE_MS) return 0;
+  if (t < last.atMs) return (t - from) / BANDS_RISE_MS;
+  return t <= land ? 1 : 1 - (t - land) / BANDS_FADE_MS;
+}
+
 /** Ab hier winkt der Gerufene zurück: mit der zweiten Silbe seines Namens (bei einer Silbe kurz nach ihrem Beginn) */
 export const waveFromMs = (call: NameCall) => call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
 

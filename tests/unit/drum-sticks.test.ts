@@ -708,6 +708,44 @@ describe("DJ zählt im Break mit", () => {
     expect(Math.sign(BASS_PICK_TARGET[0])).not.toBe(Math.sign(PICK_TARGET[0]));
     expect(Math.hypot(BASS_PICK_TARGET[0], BASS_PICK_TARGET[2])).toBeGreaterThan(5.4);
   });
+  it("Glitzer: der Keyboarder wirft zum Abschiedsgruß eine Handvoll in die Luft, die langsam sinkt", async () => {
+    const { GLITTER_AFTER_BEATS, GLITTER_COUNT, glitterFlake, glitterHandAt, glitterThrowAt } =
+      await import("@/lib/stage/musicians");
+    const { bandSaluteWindow } = await import("@/lib/dance/gestures");
+    const c = planChoreography(fixtures.abendrot!, 84);
+    for (const joins of [false, true]) {
+      const [start] = bandSaluteWindow(c, joins)!;
+      const at = start + GLITTER_AFTER_BEATS * c.beatMs;
+      expect(glitterThrowAt(c, at - 1, joins)).toBeNull();
+      expect(glitterThrowAt(c, at + 300, joins)).toBeCloseTo(300);
+      expect(glitterThrowAt(c, c.durationMs, joins)).toBeNull();
+      // die Hand holt aus, ist zum Wurf oben und sinkt im nächsten Schlag zurück
+      expect(glitterHandAt(c, start, joins)).toBe(0);
+      expect(glitterHandAt(c, start + 0.5 * GLITTER_AFTER_BEATS * c.beatMs, joins)).toBeCloseTo(0.5);
+      expect(glitterHandAt(c, at, joins)).toBe(1);
+      expect(glitterHandAt(c, at + c.beatMs, joins)).toBeCloseTo(0);
+    }
+    // jeder Flitter startet an der Hand, fliegt nach oben auseinander und sinkt später langsam
+    const ys = (ms: number) => Array.from({ length: GLITTER_COUNT }, (_, i) => glitterFlake(i, ms).y);
+    for (let i = 0; i < GLITTER_COUNT; i++) {
+      const f0 = glitterFlake(i, 0);
+      expect(Math.hypot(f0.x, f0.y, f0.z)).toBeLessThan(0.1);
+      expect(glitterFlake(i, 400).y).toBeGreaterThan(0.15);
+      expect(glitterFlake(i, 3000).y).toBeLessThan(glitterFlake(i, 600).y);
+      // zum Publikum hin, nicht in die Rückwand
+      expect(glitterFlake(i, 1000).z).toBeGreaterThan(0);
+      const s = glitterFlake(i, 1234).sparkle;
+      expect(s).toBeGreaterThanOrEqual(0.35);
+      expect(s).toBeLessThanOrEqual(1);
+    }
+    // auseinander: mal links, mal rechts
+    const xs = Array.from({ length: GLITTER_COUNT }, (_, i) => glitterFlake(i, 800).x);
+    expect(Math.min(...xs)).toBeLessThan(-0.2);
+    expect(Math.max(...xs)).toBeGreaterThan(0.2);
+    // schwebt: nach 2 s im Mittel noch etwa auf Höhe der Hand (ein Stein wäre schon 19 m gefallen)
+    const avg = ys(2000).reduce((a, b) => a + b, 0) / GLITTER_COUNT;
+    expect(avg).toBeGreaterThan(-0.5);
+  });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
     const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
     // Mitte des ersten Achtels: der Zeigefinger zieht durch, der Mittelfinger wartet – im nächsten umgekehrt
