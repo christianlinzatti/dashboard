@@ -1,5 +1,6 @@
 import { phraseIndexAt, ROLL_CRASH_MS, rollEndCrash, snareRollAt } from "@/lib/dance/evaluate";
 import type { Choreography, Phrase } from "@/lib/dance/plan";
+import { bandSaluteWindow } from "@/lib/dance/gestures";
 import { countdownAt } from "@/lib/dance/pauses";
 
 /**
@@ -516,6 +517,45 @@ export function stickTwirlAt(c: Pick<Choreography, "climaxes" | "beatMs">, t: nu
   if (b <= 0 || b >= span) return null;
   const amount = Math.min(1, b / TWIRL_RAMP_BEATS, (span - b) / TWIRL_RAMP_BEATS);
   return { angle: (b / span) * TWIRL_TURNS * 2 * Math.PI, amount };
+}
+
+/**
+ * Stockwurf: so viele Schläge vor dem Ende des Abschiedsgrußes lässt die Hand den Stock los, so viele Schläge fliegt er,
+ * so oft überschlägt er sich, so hoch (m über der geraden Linie) steigt er
+ */
+export const THROW_BEFORE_BEATS = 1;
+export const THROW_FLIGHT_BEATS = 3;
+export const THROW_SPINS = 3;
+export const THROW_APEX = 0.5;
+/** Hier fängt ihn die Menge (Welt, m): vordere Reihen, etwas seitlich, in Höhe der gereckten Hände */
+export const THROW_TARGET: readonly [number, number, number] = [1.4, 1.9, 6.4];
+
+/**
+ * Zum Schlussakkord wirft der Schlagzeuger den rechten Stock ins Publikum: aus den über dem Kopf gekreuzten Stöcken
+ * des Abschiedsgrußes (`bandSaluteWindow`), einen Schlag bevor er die Arme senkt. `u` 0..1 Flug, `angle` Überschlag
+ * (Rad); `landed` gefangen – der Stock bleibt bis zum Songende weg. Sonst null.
+ */
+export function stickThrowAt(c: Choreography, t: number, joins: boolean): { u: number; angle: number; landed: boolean } | null {
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return null;
+  const from = win[1] - THROW_BEFORE_BEATS * c.beatMs;
+  if (t < from) return null;
+  const u = Math.min(1, (t - from) / (THROW_FLIGHT_BEATS * c.beatMs));
+  return { u, angle: u * THROW_SPINS * 2 * Math.PI, landed: u >= 1 };
+}
+
+/** Flugbahn des Stocks: gerade von `from` nach `to`, darüber ein Bogen bis `apex` (m) in der Mitte */
+export function stickFlight(
+  from: readonly [number, number, number],
+  to: readonly [number, number, number],
+  apex: number,
+  u: number,
+): [number, number, number] {
+  return [
+    from[0] + (to[0] - from[0]) * u,
+    from[1] + (to[1] - from[1]) * u + 4 * apex * u * (1 - u),
+    from[2] + (to[2] - from[2]) * u,
+  ];
 }
 
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */

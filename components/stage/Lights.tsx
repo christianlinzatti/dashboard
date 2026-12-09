@@ -529,10 +529,12 @@ export function Lasers({
     group.current.rotation.z = l.rotation;
     const b = beams.current;
     const fig = l.figure ? laserStrokes(l.figure.digit, l.figure.draw) : null;
-    const toWall = (x: number, y: number) => AT.set((x - 0.5) * DIGIT_UNIT, DIGIT_Y + (y - 1) * DIGIT_UNIT, DIGIT_Z);
+    const figX = l.figure?.x ?? 0;
+    const toWall = (x: number, y: number) => AT.set((x - 0.5) * DIGIT_UNIT + figX, DIGIT_Y + (y - 1) * DIGIT_UNIT, DIGIT_Z);
     // Songtitel oder Name des Leads: von links nach rechts aufgedeckt, die Strahlen treffen die „Feder“ (rechte Kante)
     const tex = l.title?.text === "lead" ? leadTex : titleTex;
-    const written = !fig?.length && l.title && tex ? l.title : null;
+    // der Stern über dem Gerufenen darf neben dem Namen stehen – dann teilen sich Stern und Schrift die Strahlen
+    const written = (!fig?.length || l.figure?.digit === "stern") && l.title && tex ? l.title : null;
     const tm = titleMesh.current;
     if (tm) {
       tm.visible = !!written;
@@ -547,7 +549,7 @@ export function Lasers({
     }
     if (b) {
       for (let i = 0; i < count; i++) {
-        if (written && tex) {
+        if (written && tex && !(fig?.length && i % 2 === 0)) {
           const v = count > 1 ? i / (count - 1) - 0.5 : 0;
           AT.set(-tex.width / 2 + tex.width * written.draw, DIGIT_Y + v * tex.height * 0.7, DIGIT_Z);
           const len = AT.length();

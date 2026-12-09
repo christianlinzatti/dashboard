@@ -17,6 +17,8 @@ import {
   cheerTurn,
   callerTurn,
   encoreCalls,
+  encoreFistAt,
+  FIST_FADE_MS,
   heartAt,
   NAME_BOW,
   NAME_BOW_MS,
@@ -224,6 +226,19 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
       expect(enc.filter((s) => s.last).map((s) => s.text)).toEqual(Array(enc.length / 3).fill("be"));
     }
     expect(encoreCalls([], { durationMs: 200_000, beatMs: 500 })).toEqual([]);
+  });
+  it("Fäuste: oben während der Rufe, Stoß zu jeder Silbe, abklingend", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const first = enc[0]!;
+    const end = enc.at(-1)!.atMs + enc.at(-1)!.durMs;
+    expect(encoreFistAt(enc, first.atMs - FIST_FADE_MS - 1)).toEqual({ weight: 0, punch: 0 });
+    expect(encoreFistAt(enc, first.atMs).weight).toBe(1);
+    expect(encoreFistAt(enc, first.atMs).punch).toBeCloseTo(1);
+    expect(encoreFistAt(enc, first.atMs + 300).punch).toBeLessThan(0.3);
+    expect(encoreFistAt(enc, enc[1]!.atMs).punch).toBeCloseTo(1);
+    expect(encoreFistAt(enc, end + 1).weight).toBe(0);
+    expect(encoreFistAt([], 1000)).toEqual({ weight: 0, punch: 0 });
   });
   it("im Chor mit mehr Stimmen als die Namen, nach den Namen", () => {
     const song = planChoreography(neonlicht, 124);
