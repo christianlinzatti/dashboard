@@ -292,7 +292,14 @@ export function Director({
     const aspect = "aspect" in camera ? (camera.aspect as number) : REF_ASPECT;
     const { cam, distance } = fitAspect(
       cameraAt(choreo, t, soloPos ?? (focus ? positions[focus] : undefined), {
-        drums: soloist?.role === "schlagzeug" ? drumCymbals(soloist.position) : undefined,
+        drums:
+          soloist?.role === "schlagzeug"
+            ? {
+                ...drumCymbals(soloist.position),
+                // mit Mikrofon: auf den gehörten Crash schneiden
+                crashHeardMs: mic ? live.drums.crash : null,
+              }
+            : undefined,
       }),
       aspect,
     );

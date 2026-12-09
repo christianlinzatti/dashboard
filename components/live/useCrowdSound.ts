@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { cheerAtS, playApplause, playEncoreClapping } from "@/lib/live/crowd-sound";
+import { cheerAtS, nextBeatS, playApplause, playEncoreClapping } from "@/lib/live/crowd-sound";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
 import { eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
@@ -26,17 +26,18 @@ export function useCrowdSound(enabled: boolean) {
         const { song, positionMs, playback, live } = songContext.getState();
         if (!song || !playback.isPlaying) return;
         const left = song.track.durationMs - positionMs;
+        const bpm = live.bpm > 0 ? live.bpm : (song.music.bpmHint ?? 120);
         if (left > 0 && left <= APPLAUSE_BEFORE_END_MS && !applauded.has(song.trackKey)) {
           applauded.add(song.trackKey);
           // der Jubel brandet zum letzten Schlag auf (wenn die Reihe die Hände hochreißt, s. curtainRaiseAt)
-          const bpm = live.bpm > 0 ? live.bpm : (song.music.bpmHint ?? 120);
           // Ballade leiser und wärmer, Rock lauter mit mehr Pfiffen – wie das Publikum auf der Bühne
           playApplause(6, { cheerAtS: cheerAtS(left, 60000 / bpm), style: crowdStyleFor(song) });
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {
           encored.add(song.trackKey);
           const phase = eveningPhaseFor(setlistStore.getState().played, song.trackKey, song.music.mood);
-          if (phase === "zugabe") playEncoreClapping(4);
+          // im Tempo der Zugabe, auf ihren Schlag (Raster vom Mikrofon, sonst ab Songbeginn)
+          if (phase === "zugabe") playEncoreClapping(4, { bpm, offsetS: nextBeatS(positionMs, bpm, live.gridAnchorMs ?? 0) });
         }
       },
     );

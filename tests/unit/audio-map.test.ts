@@ -6,6 +6,8 @@ import {
   audioDrive,
   AUDIO_ROUTES,
   crowdWithAudio,
+  QUIET_PHONES,
+  quietAt,
   DECAY_MS,
   fovWithSnare,
   NO_AUDIO,
@@ -116,6 +118,24 @@ describe("Audio-Mapping (lib/stage/audio-map.ts)", () => {
     expect(fovWithSnare(40, "refrain", hit)).toBeGreaterThan(38);
     expect(fovWithSnare(40, "strophe", hit)).toBe(40);
     expect(fovWithSnare(40, "drop", NO_AUDIO)).toBe(40);
+  });
+
+  it("leise Stelle: mehr Handys und Feuerzeuge oben – nicht im Moshpit, nicht ohne Mikrofon", () => {
+    const verse = crowdProfile({ section: "verse", energy: 1 });
+    const at = (energy: number, frame = verse) => crowdWithAudio(frame, 0, audioDrive(live({ energy }), 0)).crowd.phones;
+    expect(quietAt(0.6)).toBe(0);
+    expect(quietAt(0.05)).toBe(1);
+    expect(at(0.6)).toBe(verse.phones);
+    expect(at(0.22)).toBeGreaterThan(verse.phones);
+    expect(at(0.22)).toBeLessThan(at(0.05));
+    expect(at(0.05)).toBeCloseTo(QUIET_PHONES);
+    // wer schon mehr Lichter hat, behält sie
+    const lights = { ...verse, phones: 0.95 };
+    expect(at(0.05, lights)).toBe(0.95);
+    // Moshpit: keine Handys
+    const pit = { ...verse, phones: 0, mosh: 1 };
+    expect(at(0.05, pit)).toBe(0);
+    expect(crowdWithAudio(verse, 0, NO_AUDIO).crowd.phones).toBe(verse.phones);
   });
 
   it("Publikum: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder – nur wo die Szene es vorsieht", () => {

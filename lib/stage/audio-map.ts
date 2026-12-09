@@ -123,17 +123,26 @@ export const SNARE_PUNCH = 0.035;
 export const fovWithSnare = (fov: number, scene: string, d: AudioDrive) =>
   d.active && PUNCHY.has(scene) ? fov * (1 - SNARE_PUNCH * d.snare) : fov;
 
+/** So viele Lichter sind an der leisesten Stelle oben (Anteil der Menge) */
+export const QUIET_PHONES = 0.9;
+
+/** Wie leise es gerade ist (0 ab Lautstärke 0,35, 1 unter 0,1) – Grundlage fürs Lichtermeer an leisen Stellen */
+export const quietAt = (energy: number) => Math.min(1, Math.max(0, (0.35 - energy) / 0.25));
+
 /**
  * Publikum hört mit: Bass trägt das Springen (dumpf und schwer → höher), Gesang das Mitsingen (nur wo geplant), Höhen
- * die LED-Armbänder. Was die Szene nicht vorsieht (Springen in der Ballade, Mitsingen in der Strophe), bleibt aus.
+ * die LED-Armbänder; an leisen Stellen gehen mehr Lichter hoch. Was die Szene nicht vorsieht (Springen in der Ballade, Mitsingen in der Strophe), bleibt aus.
  */
 export function crowdWithAudio(c: CrowdFrame, sing: number, d: AudioDrive): { crowd: CrowdFrame; sing: number } {
   if (!d.active) return { crowd: c, sing };
+  // leise Stelle: mehr Handys und Feuerzeuge gehen hoch (nicht im Moshpit oder Circle-Pit)
+  const q = quietAt(d.energy) * (1 - Math.max(c.mosh, c.circle));
   return {
     crowd: {
       ...c,
       jump: Math.min(1, c.jump * (0.75 + 0.5 * d.bass)),
       bands: Math.min(1, c.bands * (0.7 + 0.6 * d.highs)),
+      phones: c.phones + Math.max(0, QUIET_PHONES - c.phones) * q,
     },
     sing: Math.min(1, sing * (0.6 + 0.6 * d.vocal)),
   };

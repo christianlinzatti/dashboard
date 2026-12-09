@@ -24,15 +24,28 @@ export function applauseSchedule(durationS: number, seed = 1): Clap[] {
   return out;
 }
 
-/** Zugabe-Klatschen: alle im Takt (zwei Schläge pro Sekunde), etwas unscharf, wird lauter */
-export function encoreSchedule(durationS: number, seed = 7): Clap[] {
+/** Klatsch-Tempo für ein Songtempo: verdoppelt oder halbiert in den Bereich, in dem eine Menge klatscht (90–150) */
+export function clapBpm(bpm: number): number {
+  if (!(bpm > 0)) return 120;
+  let b = bpm;
+  while (b < 90) b *= 2;
+  while (b > 150) b /= 2;
+  return b;
+}
+
+/**
+ * Zugabe-Klatschen: alle im Takt des Songs (`bpm`, s. `clapBpm`), etwas unscharf, wird lauter. `offsetS`: erster
+ * Klatscher (Sekunden bis zum nächsten Schlag des Songs).
+ */
+export function encoreSchedule(durationS: number, seed = 7, bpm = 120, offsetS = 0): Clap[] {
   let s = seed;
   const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   const out: Clap[] = [];
-  for (let beat = 0; beat * 0.5 < durationS; beat++)
+  const step = 60 / clapBpm(bpm);
+  for (let beat = 0; offsetS + beat * step < durationS; beat++)
     for (let k = 0; k < 14; k++)
       out.push({
-        at: beat * 0.5 + rnd() * 0.04,
+        at: offsetS + beat * step + rnd() * 0.04,
         gain: (0.3 + 0.5 * rnd()) * Math.min(1, 0.4 + beat / 12),
         freq: 1000 + rnd() * 1400,
       });
@@ -181,7 +194,14 @@ export function playApplause(
   }
 }
 
-/** Rhythmisches Klatschen („Zugabe!“) zwischen den Songs */
-export function playEncoreClapping(durationS = 5, volume = CROWD_VOLUME) {
-  playClaps(encoreSchedule(durationS), volume);
+/** Sekunden bis zum nächsten Schlag des Songs (Raster ab `anchorMs`, Schlaglänge aus `bpm`) */
+export function nextBeatS(positionMs: number, bpm: number, anchorMs = 0): number {
+  const beatMs = 60000 / clapBpm(bpm);
+  const phase = (((positionMs - anchorMs) % beatMs) + beatMs) % beatMs;
+  return phase === 0 ? 0 : (beatMs - phase) / 1000;
+}
+
+/** Rhythmisches Klatschen („Zugabe!“) zu Beginn einer Zugabe – im Tempo des Songs, auf seinen Schlag */
+export function playEncoreClapping(durationS = 5, { volume = CROWD_VOLUME, bpm = 120, offsetS = 0 } = {}) {
+  playClaps(encoreSchedule(durationS, 7, bpm, offsetS), volume);
 }

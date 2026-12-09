@@ -243,6 +243,16 @@ describe("Band-Solo im Instrumentalteil", () => {
     expect(at(3).target[0]).toBeCloseTo(drums.ride[0], 1);
     // harter Schnitt: gleich nach dem Taktstrich schon ganz auf dem Becken
     expect(cameraAt(k, p.startMs + k.barMs + 1, kit, { drums }).fov).toBe(CYMBAL_FOV);
+    // mit Mikrofon: ein gehörter Crash schneidet sofort aufs Crash (einen Takt lang) und ersetzt den Raster-Crash
+    const hit = p.startMs + 2.3 * k.barMs;
+    const heard = { ...drums, crashHeardMs: hit };
+    const crashOf = (tt: number) => cameraAt(k, tt, kit, { drums: heard });
+    expect(crashOf(hit - 10).fov).toBeGreaterThan(CYMBAL_FOV + 5); // Takt 3: Kit
+    expect(crashOf(hit + 10)).toMatchObject({ fov: CYMBAL_FOV });
+    expect(crashOf(hit + 10).target[0]).toBeCloseTo(drums.crash[0], 1);
+    expect(crashOf(hit + k.barMs + 10).target[0]).toBeCloseTo(drums.ride[0], 1); // Ride bleibt im Raster
+    // Raster-Crash im nächsten Durchgang (Takt 6) entfällt, solange kürzlich ein Crash zu hören war
+    if (p.endMs - p.startMs > 6 * k.barMs) expect(crashOf(p.startMs + 5.5 * k.barMs).fov).toBeGreaterThan(CYMBAL_FOV + 5);
   });
 
   it("ohne Band (kein passendes Genre) kein Solo; Jazz: Keyboard", () => {
