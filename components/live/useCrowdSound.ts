@@ -69,6 +69,7 @@ export function useCrowdSound(enabled: boolean) {
           playApplause(FAREWELL_APPLAUSE_S, {
             cheerAtS: cheer,
             farewellAtS: cheer + FAREWELL_AFTER_S,
+            names: song.artists.map((a) => a.name),
             style: crowdStyleFor(song),
             warmth: eveningWarmth(songsBefore),
             room: roomFor(song.trackKey),

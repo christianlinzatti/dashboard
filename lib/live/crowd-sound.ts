@@ -261,6 +261,7 @@ export function playApplause(
     volume = CROWD_VOLUME,
     cheerAtS,
     farewellAtS,
+    names = [],
     style,
     warmth = 0,
     room,
@@ -269,6 +270,8 @@ export function playApplause(
     cheerAtS?: number;
     /** Sekunden ab jetzt bis zum Abschied der Band: der abgeebbte Applaus flammt noch einmal auf */
     farewellAtS?: number;
+    /** Namen der Sänger: die Menge ruft sie zum Abschied */
+    names?: readonly string[];
     style?: "rock" | "ballade" | null;
     warmth?: number;
     /** Raum für den Nachhall (applauseRoom) – ohne: trocken */
@@ -322,6 +325,9 @@ export function playApplause(
   if (farewellAtS !== undefined && env.some(([s]) => s === farewellAtS))
     for (let i = 0; i < Math.min(2, feel.whistles); i++) whistles.push(farewellAtS + 0.1 + Math.random() * 0.5);
   for (const s of whistles) whistle(a, master, t0 + s);
+  // zum Abschied ruft die Menge die Namen der Sänger
+  if (farewellAtS !== undefined && env.some(([s]) => s === farewellAtS))
+    playChant(a, master, t0, farewellNames(names, farewellAtS + 0.1, durationS - 0.3));
 }
 
 /**
@@ -451,6 +457,71 @@ export const CHANT_VOICES = 8;
 
 /** Sprechchor: im ersten Takt rufen zwei, mit jedem Takt stimmen zwei mehr ein – bis alle mitrufen */
 export const chantVoices = (bar: number) => Math.min(CHANT_VOICES, 2 * Math.max(1, bar));
+
+/** Artikel vor Bandnamen – gerufen wird das Wort danach („The Kooks“ → „Kooks“) */
+const ARTICLES = new Set(["the", "die", "der", "das", "los", "las", "les", "la", "le", "el"]);
+const VOWEL_OF: Record<string, keyof typeof VOWELS> = { a: "a", ä: "e", e: "e", i: "e", y: "e", o: "o", ö: "e", u: "u", ü: "e" };
+
+/**
+ * Silben, die die Menge von einem Künstlernamen ruft: der Vorname (bzw. das erste Wort nach einem Artikel), in Silben
+ * aus Konsonanten und Vokalgruppe zerlegt, höchstens drei – „Mira Sol“ → „Mi-ra“, „Kai Vento“ → „Kai“
+ */
+export function nameSyllables(name: string): Array<{ text: string; vowel: keyof typeof VOWELS }> {
+  const words = name
+    .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2") // „AnnenMayKantereit“
+    .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}]/gu, ""))
+    .filter(Boolean);
+  const word = words.find((w) => !ARTICLES.has(w.toLowerCase())) ?? words[0] ?? "";
+  const parts = word.match(/[^aeiouyäöü]*[aeiouyäöü]+/giu) ?? [];
+  if (!parts.length) return [];
+  // übrige Konsonanten am Ende gehören zur letzten Silbe; von mehreren Konsonanten vor einem Vokal beginnt nur der
+  // letzte die neue Silbe („An-nen“)
+  parts[parts.length - 1] += word.slice(parts.join("").length);
+  for (let i = 1; i < parts.length; i++) {
+    const lead = parts[i]!.match(/^[^aeiouyäöü]*/iu)![0].length;
+    if (lead > 1) {
+      parts[i - 1] += parts[i]!.slice(0, lead - 1);
+      parts[i] = parts[i]!.slice(lead - 1);
+    }
+  }
+  return parts.slice(0, 3).map((text) => ({
+    text,
+    vowel: VOWEL_OF[text.match(/[aeiouyäöü]/iu)![0].toLowerCase()] ?? "a",
+  }));
+}
+
+/** Namensrufe: so lang ist eine Silbe, die letzte gedehnt, und so viel Luft zwischen zwei Rufen (s) */
+const NAME_SYLLABLE_S = 0.24;
+const NAME_LAST_S = 0.45;
+const NAME_GAP_S = 0.3;
+/** So viele Stimmen der Menge rufen die Namen (ein Teil des Chors, `CHANT_VOICES`) */
+export const NAME_VOICES = 6;
+
+/**
+ * Abschied: die Menge ruft die Namen der Sänger (`names`, höchstens zwei; ein einzelner zweimal), ab `atS` – alles,
+ * was bis `untilS` nicht mehr passt, fällt weg
+ */
+export function farewellNames(names: readonly string[], atS: number, untilS: number): Syllable[] {
+  const calls = names
+    .slice(0, 2)
+    .map(nameSyllables)
+    .filter((n) => n.length);
+  const order = calls.length === 1 ? [calls[0]!, calls[0]!] : calls;
+  const out: Syllable[] = [];
+  let t = atS;
+  for (const call of order) {
+    const length = (call.length - 1) * NAME_SYLLABLE_S + NAME_LAST_S;
+    if (t + length > untilS) break;
+    call.forEach((syl, i) => {
+      const last = i === call.length - 1;
+      out.push({ at: t, dur: last ? NAME_LAST_S : NAME_SYLLABLE_S, ...syl, gain: last ? 0.75 : 0.65, voices: NAME_VOICES });
+      t += last ? NAME_LAST_S : NAME_SYLLABLE_S;
+    });
+    t += NAME_GAP_S;
+  }
+  return out;
+}
 
 /**
  * „Zu-ga-be!“ als Sprechchor zwischen den Klatschern: ab dem zweiten Takt in jedem Takt auf die Schläge 1, 2 und 3

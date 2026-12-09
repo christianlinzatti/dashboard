@@ -555,3 +555,18 @@ describe("Sprung zum Einsatz nach dem Break", () => {
     expect(entryJumpAt(tiny, end - beat / 4, "bass")).toBe(0);
   });
 });
+
+describe("Keyboarder zum Einsatz nach dem Break", () => {
+  it("reißt im letzten Schlag die Hände hoch und ist auf der Eins zurück in den Tasten", async () => {
+    const { entryHandsUpAt } = await import("@/lib/stage/musicians");
+    const end = bar + 2 * c.barMs;
+    const k = { ...c, knownPauses: [{ startMs: bar, endMs: end }] };
+    expect(entryHandsUpAt(k, end - beat - 1, "keyboard")).toBe(0);
+    expect(entryHandsUpAt(k, end - beat / 4, "keyboard")).toBeGreaterThan(0.6);
+    expect(entryHandsUpAt(k, end - beat / 2, "keyboard")).toBeCloseTo(1);
+    expect(entryHandsUpAt(k, end - 1, "keyboard")).toBeLessThan(0.02);
+    expect(entryHandsUpAt(k, end, "keyboard")).toBe(0);
+    for (const role of ["gitarre", "bass", "schlagzeug", "dj"]) expect(entryHandsUpAt(k, end - beat / 2, role)).toBe(0);
+    expect(entryHandsUpAt(c, end - beat / 2, "keyboard")).toBe(0);
+  });
+});

@@ -41,7 +41,8 @@ export const LINGER_MS: Record<EffectKind, number> = {
  * - erster großer Einsatz (nach dem Countdown): kurzer Konfetti-Schuss
  * - vorletzter Refrain: Schaumkanonen über dem Publikum (Schaumparty), wenn die Bühne sie hat
  * - letzter Refrain: Konfetti-Kanonen und Feuerwerk, vier Takte später Luftschlangen über die Menge
- * - Einsatz nach einem bekannten Break mit Countdown: Konfetti-Kanonen schießen auf die Rückkehr der Musik
+ * - Einsatz nach einem bekannten Break mit Countdown: Konfetti-Kanonen schießen auf die Rückkehr der Musik (ohne
+ *   Kanonen: ein CO2-Stoß)
  * - letzter Schlag (die Reihe reißt die Hände hoch): Konfetti-Kanonen ein letztes Mal
  * - Abschnitte mit hoher Energie: Beat-Ringe auf dem Boden, Funken auf jedem zweiten Takt
  * - ruhige Abschnitte: Sternschnuppen bzw. Spiegelkugel-Glitzer
@@ -108,8 +109,12 @@ export function planEffects(c: Choreography, theme: Theme, opts: { bigNight?: bo
   // Bekannter Break mit Countdown: die Konfetti-Kanonen schießen genau auf den Einsatz (nicht doppelt zu einem Drop)
   for (const p of c.knownPauses ?? [])
     if (p.endMs - p.startMs >= COUNTDOWN_MIN_BEATS * c.beatMs && p.endMs < (c.durationMs || Infinity))
-      if (!out.some((q) => q.kind === "konfetti" && Math.abs(q.startMs - p.endMs) < c.beatMs))
-        add("konfetti", p.endMs, BREAK_KONFETTI_MS, 0.8);
+      if (allowed.has("konfetti")) {
+        if (!out.some((q) => q.kind === "konfetti" && Math.abs(q.startMs - p.endMs) < c.beatMs))
+          add("konfetti", p.endMs, BREAK_KONFETTI_MS, 0.8);
+        // ohne Konfetti-Kanonen: ein CO2-Stoß (nicht doppelt zu einem Knall am selben Einsatz)
+      } else if (!out.some((q) => q.kind === "co2" && Math.abs(q.startMs - p.endMs) < c.beatMs))
+        add("co2", p.endMs, BREAK_KONFETTI_MS, 1);
   // Letzter Schlag: die Reihe reißt die Hände hoch, die Konfetti-Kanonen schießen ein letztes Mal
   if (c.durationMs > 0 && allowed.has("konfetti"))
     out.push({
