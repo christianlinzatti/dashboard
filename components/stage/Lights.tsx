@@ -7,6 +7,7 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   Color,
   DoubleSide,
   FrontSide,
@@ -21,6 +22,7 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   type PointLight,
+  SRGBColorSpace,
   type Points,
   type ShaderMaterial,
   type SpotLight,
@@ -457,8 +459,53 @@ const STROKE_WHITE = new Color("#ffffff");
  * Laser-Fächer von der Traverse – nur bei hoher Energie (Refrain, Drop). Im Countdown eines bekannten Breaks zeichnen
  * sie die Ziffer auf die Rückwand: die Strahlen laufen auf Punkte der gezeichneten Striche, die Striche leuchten.
  */
-export function Lasers({ count, lightsRef }: { count: number; lightsRef: React.RefObject<LightFrame | null> }) {
+/** Breite des Songtitels auf der Rückwand (m), höchstens so hoch */
+const TITLE_WIDTH = 5.6;
+const TITLE_MAX_HEIGHT = 0.9;
+
+/** Titel als leuchtende Umrissschrift (weiß, die Farbe kommt vom Material); Breite/Höhe in Metern */
+function titleTexture(title: string): { texture: CanvasTexture; width: number; height: number } | null {
+  if (typeof document === "undefined" || !title.trim()) return null;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  const font = "bold 96px system-ui, sans-serif";
+  ctx.font = font;
+  const textW = Math.ceil(ctx.measureText(title).width) + 32;
+  canvas.width = Math.min(2048, textW);
+  canvas.height = 128;
+  ctx.font = font;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  // zu lange Titel schmaler setzen statt abschneiden
+  const squeeze = Math.min(1, canvas.width / textW);
+  ctx.setTransform(squeeze, 0, 0, 1, canvas.width / 2, canvas.height / 2);
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 5;
+  ctx.lineJoin = "round";
+  ctx.strokeText(title, 0, 0);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  const aspect = canvas.width / canvas.height;
+  const height = Math.min(TITLE_MAX_HEIGHT, TITLE_WIDTH / aspect);
+  return { texture, width: height * aspect, height };
+}
+
+export function Lasers({
+  count,
+  lightsRef,
+  title = "",
+}: {
+  count: number;
+  lightsRef: React.RefObject<LightFrame | null>;
+  /** Songtitel: schreiben die Laser zum Einsatz nach dem Break auf die Rückwand */
+  title?: string;
+}) {
   const group = useRef<Group>(null);
+  const titleMesh = useRef<Mesh>(null);
+  const titleMaterial = useRef<MeshBasicMaterial>(null);
+  const titleTex = useMemo(() => titleTexture(title), [title]);
+  useEffect(() => () => titleTex?.texture.dispose(), [titleTex]);
   const beams = useRef<InstancedMesh>(null);
   const strokes = useRef<InstancedMesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
@@ -478,9 +525,28 @@ export function Lasers({ count, lightsRef }: { count: number; lightsRef: React.R
     const b = beams.current;
     const fig = l.figure ? laserStrokes(l.figure.digit, l.figure.draw) : null;
     const toWall = (x: number, y: number) => AT.set((x - 0.5) * DIGIT_UNIT, DIGIT_Y + (y - 1) * DIGIT_UNIT, DIGIT_Z);
+    // Songtitel: von links nach rechts aufgedeckt, die Strahlen treffen die „Feder“ (rechte Kante)
+    const written = !fig?.length && l.title && titleTex ? l.title : null;
+    const tm = titleMesh.current;
+    if (tm) {
+      tm.visible = !!written;
+      if (written && titleTex) {
+        const shown = Math.max(written.draw, 0.001);
+        tm.scale.set(titleTex.width * shown, titleTex.height, 1);
+        tm.position.set(-titleTex.width / 2 + (titleTex.width * shown) / 2, DIGIT_Y, DIGIT_Z);
+        titleTex.texture.repeat.set(shown, 1);
+      }
+    }
     if (b) {
       for (let i = 0; i < count; i++) {
-        if (fig?.length) {
+        if (written && titleTex) {
+          const v = count > 1 ? i / (count - 1) - 0.5 : 0;
+          AT.set(-titleTex.width / 2 + titleTex.width * written.draw, DIGIT_Y + v * titleTex.height * 0.7, DIGIT_Z);
+          const len = AT.length();
+          Q.setFromUnitVectors(UP_AXIS, AIM.copy(AT).normalize());
+          m.compose(AIM.set(0, 0, 0), Q, SCALE.set(1, len / 14, 1));
+          b.setMatrixAt(i, m.multiply(down));
+        } else if (fig?.length) {
           // Strahl auf einen Punkt der gezeichneten Striche (gleichmäßig verteilt, der letzte auf der Spitze)
           const s = fig[Math.min(fig.length - 1, Math.floor(((i + 0.5) / count) * fig.length))]!;
           const u = i === count - 1 ? 1 : ((i + 0.5) / count) * fig.length - Math.floor(((i + 0.5) / count) * fig.length);
@@ -523,6 +589,10 @@ export function Lasers({ count, lightsRef }: { count: number; lightsRef: React.R
     if (material.current) material.current.opacity = l.intensity * 0.8;
     // die Striche etwas heller als die Strahlen (dort trifft der Laser die Wand)
     strokeMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.35);
+    if (written && titleMaterial.current) {
+      titleMaterial.current.color.set(l.color).lerp(STROKE_WHITE, 0.35);
+      titleMaterial.current.opacity = written.level;
+    }
   });
   return (
     <group ref={group} position={[0, TRUSS_Y - 0.1, TRUSS_Z]}>
@@ -535,6 +605,20 @@ export function Lasers({ count, lightsRef }: { count: number; lightsRef: React.R
         <boxGeometry args={[0.07, 1, 0.02]} />
         <meshBasicMaterial ref={strokeMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </Instances>
+      {/* Songtitel auf der Rückwand – nur zum Einsatz nach dem Break sichtbar */}
+      {titleTex && (
+        <mesh ref={titleMesh} visible={false}>
+          <planeGeometry args={[1, 1]} />
+          <meshBasicMaterial
+            ref={titleMaterial}
+            map={titleTex.texture}
+            transparent
+            depthWrite={false}
+            blending={AdditiveBlending}
+            toneMapped={false}
+          />
+        </mesh>
+      )}
     </group>
   );
 }

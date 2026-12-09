@@ -443,6 +443,9 @@ export function countFingers(count: 1 | 2 | 3): Record<FingerName, number> {
   return { Thumb: 1, Index: 0, Middle: count >= 2 ? 0 : 1, Ring: count >= 3 ? 0 : 1, Little: 1 };
 }
 
+/** Zeigen: nur der Zeigefinger gestreckt (wie die „1“) */
+export const POINT_FINGERS: Readonly<Record<FingerName, number>> = countFingers(1);
+
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */
 export const CHOKE_BEATS = 1;
 /** Abstoppen: die Hand greift so weit vor dem Schlagpunkt an den Beckenrand (m, zum Publikum hin) */

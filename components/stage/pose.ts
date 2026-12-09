@@ -104,7 +104,7 @@ const Z_AXIS = new Vector3(0, 0, 1);
 const QC = new Quaternion();
 
 /** Finger beugen (`curl` 0 = gestreckt, 1 = Faust), überblendet mit `amount` – nach der Animation, je Bild */
-export function curlFingers(hand: Hand, curl: Record<FingerName, number>, amount: number) {
+export function curlFingers(hand: Hand, curl: Readonly<Record<FingerName, number>>, amount: number) {
   if (amount <= 0.001) return;
   for (const f of FINGERS) {
     const k = curl[f] * amount;

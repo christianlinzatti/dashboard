@@ -136,3 +136,40 @@ export function waveBackAt(calls: readonly NameCall[], id: string, t: number): n
 /** Zurückwinken: die Hand schwingt so oft hin und her (je Sekunde) und so weit (m) */
 export const WAVE_HZ = 2.5;
 export const WAVE_SWING = 0.14;
+
+/** Die übrigen auf der Bühne drehen sich zum Gerufenen – so weit (Anteil des Winkels, offen zum Publikum) */
+export const CHEER_TURN = 0.6;
+/** … und klatschen ihm zu: so oft je Schlag (schneller Applaus, nicht im Takt des Songs) */
+export const CHEER_CLAPS_PER_BEAT = 2;
+
+/**
+ * Wem `id` zur Zeit t zujubelt: dem gerufenen Sänger, solange sein Name gerufen wird und er zurückwinkt (`w` 0..1, mit
+ * kurzer Rampe) – nie sich selbst. Sonst null.
+ */
+export function cheerFor(calls: readonly NameCall[], id: string, t: number): { to: string; w: number } | null {
+  for (const call of calls) {
+    if (call.id === id || t <= call.atMs || t >= call.waveUntilMs) continue;
+    return { to: call.id, w: Math.min(1, (t - call.atMs) / WAVE_FADE_MS, (call.waveUntilMs - t) / WAVE_FADE_MS) };
+  }
+  return null;
+}
+
+/** Drehung (rad, 0 = Publikum) zum Gerufenen, aus den Plätzen auf der Bühne; 0, wenn niemand gerufen wird */
+export function cheerTurn(
+  calls: readonly NameCall[],
+  id: string,
+  positions: Record<string, readonly [number, number]>,
+  t: number,
+): number {
+  const c = cheerFor(calls, id, t);
+  const me = positions[id];
+  const to = c ? positions[c.to] : undefined;
+  if (!c || !me || !to) return 0;
+  return Math.atan2(to[0] - me[0], to[1] - me[1]) * CHEER_TURN * c.w;
+}
+
+/** Zuklatschen: Abstand der Hände 0 (zusammen) … 1 (auseinander), zweimal je Schlag zusammen */
+export function cheerClapAt(t: number, beatMs: number): number {
+  const u = ((t / beatMs) * CHEER_CLAPS_PER_BEAT) % 1;
+  return Math.sin(Math.PI * u);
+}

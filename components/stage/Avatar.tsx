@@ -64,6 +64,7 @@ import {
   headNodAt,
   countFingers,
   djCountAt,
+  POINT_FINGERS,
   entryHandsUpAt,
   entryJumpAt,
   hihatPedal,
@@ -76,7 +77,7 @@ import {
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
-import { nameCalls, singersOf, WAVE_HZ, WAVE_SWING, waveBackAt } from "@/lib/stage/name-calls";
+import { cheerClapAt, cheerFor, nameCalls, singersOf, WAVE_HZ, WAVE_SWING, waveBackAt } from "@/lib/stage/name-calls";
 import { curlFingers, findArms, findHand, reach, reachPartly, sideOf } from "./pose";
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
@@ -1052,7 +1053,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       group.current.position.set(p[0], f.lifts[member.avatarId] ?? 0, p[1]);
       // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
       group.current.rotation.y = f.stageAngle + (f.headings[member.avatarId] ?? 0);
-      if (sing > 0) holdOutMic(group.current, arms, sing);
+      if (sing > 0) {
+        holdOutMic(group.current, arms, sing);
+        // die freie Hand zeigt mit dem Zeigefinger ins Publikum („Alle zusammen!“)
+        if (hands.left) curlFingers(hands.left, POINT_FINGERS, sing);
+      }
       // Sänger: zum Einsatz von Vorrefrain und Refrain die freie Hand zum Publikum (nicht beim Mitsingen)
       const gesture = sings && sing <= 0 && f.playing && choreo.order[0] === member.avatarId ? crowdGestureAt(choreo, f.t) : 0;
       // Lead fordert zum Klatschen auf: Hände über dem Kopf, im Takt zusammen und auseinander
@@ -1151,6 +1156,15 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
             );
       }
       if (fin > 0.001 && finale) finalePose(group.current, arms, finale, member.avatarId, fin, TARGET_HEIGHT * look.height);
+      // Abgang: ruft die Menge einen anderen Namen, klatscht die Crew dem Gerufenen zu (Sänger halten das Mikrofon)
+      const cheer = f.playing && !sings ? cheerFor(nameCallPlan, member.avatarId, f.t) : null;
+      if (cheer) {
+        group.current.updateMatrixWorld(true);
+        const open = cheerClapAt(f.t, choreo.beatMs);
+        const h = TARGET_HEIGHT * look.height;
+        for (const arm of arms)
+          reachPartly(group.current, arm, HAND.set((0.035 + 0.12 * open) * sideOf(group.current, arm), h * 0.68, 0.28), cheer.w);
+      }
       // Abgang: ruft die Menge seinen Namen, winkt der Sänger mit der freien Hand groß über dem Kopf zurück
       const waveBack = f.playing ? waveBackAt(nameCallPlan, member.avatarId, f.t) : 0;
       if (waveBack > 0.001) {

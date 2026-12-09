@@ -606,4 +606,8 @@ describe("DJ zählt im Break mit", () => {
     expect(countFingers(3).Thumb).toBe(1);
     expect(countFingers(3).Little).toBe(1);
   });
+  it("„Alle zusammen!“: der Sänger zeigt mit dem Zeigefinger, die übrigen Finger zur Faust", async () => {
+    const { POINT_FINGERS } = await import("@/lib/stage/musicians");
+    expect(Object.entries(POINT_FINGERS).filter(([, v]) => v === 0)).toEqual([["Index", 0]]);
+  });
 });

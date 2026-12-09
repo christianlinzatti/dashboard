@@ -41,10 +41,12 @@ import type { Choreography } from "@/lib/dance/plan";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
+import { cheerTurn, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import {
   breakSweepAt,
   countdownFlash,
   laserCountdownAt,
+  laserTitleAt,
   lightsAt,
   PAUSE_REST,
   spotInPause,
@@ -52,6 +54,7 @@ import {
   withCountdownFlash,
   withDaytime,
   withLaserCountdown,
+  withLaserTitle,
   withPause,
   withSurgeFlash,
   type LightFrame,
@@ -129,6 +132,8 @@ export function Director({
   const target = useMemo(() => new Object3D(), []);
   const timeline = useMemo(() => focusTimeline(song), [song]);
   const duet = useMemo(() => duetPlan(song), [song]);
+  // Namensrufe im Abgang (lib/stage/name-calls.ts)
+  const nameCallPlan = useMemo(() => nameCalls(choreo, singersOf(song)), [choreo, song]);
   const avatarOf = useMemo(() => {
     const map = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
     return (artistId: string | undefined) => (artistId ? map.get(artistId) : undefined);
@@ -210,12 +215,9 @@ export function Director({
     // Abgang: alle in einer Reihe, Hände gefasst, gemeinsame Verbeugung
     const curtain = curtainCallAt(choreo, t, choreo.order, (ms) => positionsAt(choreo, ms, { timeline, avatarOf }), bandHome);
     const bandRow = curtain.bandWalk > 0 ? Object.keys(bandHome).filter((id) => curtain.targets[id]) : [];
-    const positions = Object.fromEntries(
-      Object.entries(highFivePositions(finalePositions(highFivePositions(backed, five), fin), curtain)).map(([id, p]) => [
-        id,
-        rotateOnStage(p, stageAngle),
-      ]),
-    );
+    // Plätze auf der Bühne (vor der Drehbühne): danach richten sich auch die Drehungen zueinander
+    const staged = highFivePositions(finalePositions(highFivePositions(backed, five), fin), curtain);
+    const positions = Object.fromEntries(Object.entries(staged).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]));
     // Band auf dem Weg in die Reihe (Welt): für die Hände der Nachbarn
     const bandTo = Object.fromEntries(bandRow.map((id) => [id, rotateOnStage(curtain.targets[id]!, stageAngle)]));
     const move = bandMove(curtain.bandWalk);
@@ -233,7 +235,9 @@ export function Director({
         const turn =
           duetT ||
           backingTurn(id, backed, backing, singers, focus, t) ||
-          answerTurn(id, backed, backing, singers, focus, t, choreo.beatMs);
+          answerTurn(id, backed, backing, singers, focus, t, choreo.beatMs) ||
+          // Abgang: ruft die Menge einen Namen, drehen sich die anderen zum Gerufenen
+          cheerTurn(nameCallPlan, id, staged, t);
         return [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + turn, fin)];
       }),
     );
@@ -309,19 +313,23 @@ export function Director({
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
     // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand
-    const lf = withLaserCountdown(
-      withCountdownFlash(
-        withPause(
-          // bekannter Break: Strahler fahren zur Mitte zusammen und reißen zum Einsatz auseinander
-          withBreakSweep(
-            withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs),
-            breakSweepAt(choreo, t),
+    // Einsatz danach: die Laser schreiben den Songtitel
+    const lf = withLaserTitle(
+      withLaserCountdown(
+        withCountdownFlash(
+          withPause(
+            // bekannter Break: Strahler fahren zur Mitte zusammen und reißen zum Einsatz auseinander
+            withBreakSweep(
+              withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs),
+              breakSweepAt(choreo, t),
+            ),
+            pauseHold,
           ),
-          pauseHold,
+          countdownFlash(choreo, t),
         ),
-        countdownFlash(choreo, t),
+        laserCountdownAt(choreo, t),
       ),
-      laserCountdownAt(choreo, t),
+      laserTitleAt(choreo, t),
     );
     lightsRef.current = lf;
     lightBus.publish(lf);

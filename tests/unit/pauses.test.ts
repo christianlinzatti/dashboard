@@ -13,12 +13,14 @@ import {
   LASER_DIGITS,
   laserCountdownAt,
   laserStrokes,
+  laserTitleAt,
   lightsAt,
   PAUSE_REST,
   spotInPause,
   withBreakSweep,
   withCountdownFlash,
   withLaserCountdown,
+  withLaserTitle,
   withPause,
 } from "@/lib/stage/lights";
 
@@ -332,5 +334,37 @@ describe("Laser zeichnen den Countdown", () => {
     const on = withLaserCountdown(lf, { digit: 2, draw: 1 });
     expect(on.lasers).toMatchObject({ on: true, intensity: 1, rotation: 0, figure: { digit: 2, draw: 1 } });
     expect(withLaserCountdown(lf, null)).toBe(lf);
+  });
+});
+
+describe("Laser schreiben den Songtitel zum Einsatz", () => {
+  it("ab dem Einsatz einen Takt schreiben, einen Takt stehen, über zwei Schläge ausblenden", () => {
+    const base = planChoreography(fixtures.neonlicht!, 124);
+    const start = 20_000;
+    const end = start + 2 * base.barMs;
+    const c = { ...base, knownPauses: [{ startMs: start, endMs: end }] };
+    const { barMs, beatMs } = c;
+    expect(laserTitleAt(c, end - 1)).toBeNull();
+    expect(laserTitleAt(c, end)).toEqual({ draw: 0, level: 1 });
+    expect(laserTitleAt(c, end + barMs / 2)!.draw).toBeCloseTo(0.5);
+    expect(laserTitleAt(c, end + 1.5 * barMs)).toEqual({ draw: 1, level: 1 });
+    expect(laserTitleAt(c, end + 2 * barMs + beatMs)!.level).toBeCloseTo(0.5);
+    expect(laserTitleAt(c, end + 2 * barMs + 2 * beatMs)).toBeNull();
+    // ohne bekannten Break oder bei zu kurzer Pause (kein Countdown) nichts
+    expect(laserTitleAt(base, end + barMs / 2)).toBeNull();
+    const short = { ...base, knownPauses: [{ startMs: start, endMs: start + 2 * beatMs }] };
+    expect(laserTitleAt(short, start + 2 * beatMs + 10)).toBeNull();
+
+    const lf = lightsAt(fixtures.neonlicht!, c, 8, {
+      t: end + 10,
+      anchorMs: null,
+      dropMs: null,
+      energy: 0.2,
+      micActive: false,
+      strobeAllowed: true,
+    });
+    const on = withLaserTitle({ ...lf, lasers: { ...lf.lasers, on: false, intensity: 0.2 } }, { draw: 0.5, level: 0.8 });
+    expect(on.lasers).toMatchObject({ on: true, rotation: 0, intensity: 0.8, figure: null, title: { draw: 0.5, level: 0.8 } });
+    expect(withLaserTitle(lf, null)).toBe(lf);
   });
 });
