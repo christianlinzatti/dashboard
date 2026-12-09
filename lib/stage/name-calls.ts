@@ -151,6 +151,35 @@ export const HEART_SIDE = 0.07;
 export const HEART_HEIGHT = 0.72;
 export const HEART_FRONT = 0.13;
 
+/** Verbeugung beim eigenen Namen: so tief (Rad) und so lange (ms), ab der gedehnten letzten Silbe */
+export const NAME_BOW = 0.35;
+export const NAME_BOW_MS = 600;
+/** Dort stehen die Rufer (Mitte des Publikums vor der Bühne, x/z in m) */
+export const CALLERS_AT = [0, 6] as const;
+
+/** Kurze Verbeugung des Gerufenen (Rad) zur gedehnten letzten Silbe seines Namens: hin und zurück */
+export function nameBowAt(calls: readonly NameCall[], id: string, t: number): number {
+  for (const call of calls) {
+    if (call.id !== id) continue;
+    const u = (t - (call.endMs - NAME_LAST_MS)) / NAME_BOW_MS;
+    if (u > 0 && u < 1) return NAME_BOW * Math.sin(Math.PI * u);
+  }
+  return 0;
+}
+
+/** Der Gerufene wendet sich den Rufern zu (Drehung in Rad, gewichtet wie die Hand aufs Herz), sonst 0 */
+export function callerTurn(
+  calls: readonly NameCall[],
+  id: string,
+  positions: Record<string, readonly [number, number]>,
+  t: number,
+): number {
+  const w = heartAt(calls, id, t);
+  const me = positions[id];
+  if (w <= 0 || !me) return 0;
+  return Math.atan2(CALLERS_AT[0] - me[0], CALLERS_AT[1] - me[1]) * w;
+}
+
 /** Zurückwinken: die Hand schwingt so oft hin und her (je Sekunde) und so weit (m) */
 export const WAVE_HZ = 2.5;
 export const WAVE_SWING = 0.14;

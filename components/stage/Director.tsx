@@ -41,11 +41,12 @@ import type { Choreography } from "@/lib/dance/plan";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
-import { cheerTurn, nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { callerTurn, cheerTurn, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import {
   breakSweepAt,
   countdownFlash,
   laserCountdownAt,
+  laserHeartAt,
   laserLeadAt,
   laserTitleAt,
   lightsAt,
@@ -238,7 +239,8 @@ export function Director({
           backingTurn(id, backed, backing, singers, focus, t) ||
           answerTurn(id, backed, backing, singers, focus, t, choreo.beatMs) ||
           // Abgang: ruft die Menge einen Namen, drehen sich die anderen zum Gerufenen
-          cheerTurn(nameCallPlan, id, staged, t);
+          cheerTurn(nameCallPlan, id, staged, t) ||
+          callerTurn(nameCallPlan, id, staged, t);
         return [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + turn, fin)];
       }),
     );
@@ -313,7 +315,7 @@ export function Director({
     );
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
-    // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand
+    // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand; zum Finale-Refrain ein Herz
     // Einsatz danach: die Laser schreiben den Songtitel; zum Schlussakkord den Namen des Leads
     const lf = withLaserTitle(
       withLaserCountdown(
@@ -328,7 +330,7 @@ export function Director({
           ),
           countdownFlash(choreo, t),
         ),
-        laserCountdownAt(choreo, t),
+        laserCountdownAt(choreo, t) ?? laserHeartAt(choreo, t),
       ),
       laserTitleAt(choreo, t) ?? laserLeadAt(choreo, t),
     );

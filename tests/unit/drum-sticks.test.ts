@@ -610,6 +610,18 @@ describe("DJ zählt im Break mit", () => {
     const { POINT_FINGERS } = await import("@/lib/stage/musicians");
     expect(Object.entries(POINT_FINGERS).filter(([, v]) => v === 0)).toEqual([["Index", 0]]);
   });
+  it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
+    const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
+    // Mitte des ersten Achtels: der Zeigefinger zieht durch, der Mittelfinger wartet – im nächsten umgekehrt
+    expect(pluckFingersAt(0.25).Index).toBeGreaterThan(0.7);
+    expect(pluckFingersAt(0.25).Middle).toBe(PLUCK_WAIT);
+    expect(pluckFingersAt(0.75).Middle).toBeGreaterThan(0.7);
+    expect(pluckFingersAt(0.75).Index).toBe(PLUCK_WAIT);
+    // am Anfang des Achtels setzt der Finger gestreckt an
+    expect(pluckFingersAt(1).Index).toBeLessThan(0.2);
+    expect(pluckFingersAt(-0.25).Middle).toBeGreaterThan(0.7);
+    expect(pluckFingersAt(0.25).Ring).toBeGreaterThan(0.5);
+  });
   it("Gitarrengriffe: jeder Finger einzeln gebeugt, Wechsel alle acht Schläge, kurz gleitend", async () => {
     const { CHORD_BEATS, CHORD_CHANGE_MS, chordFingersAt, chordIndexAt, GUITAR_CHORDS } = await import("@/lib/stage/musicians");
     // in jedem Griff sind die Finger unterschiedlich tief gebeugt (kein Einheitsgriff)
