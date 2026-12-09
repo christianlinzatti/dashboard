@@ -464,3 +464,19 @@ describe("Wirbel endet auf dem Becken", () => {
     expect(rollCrashSince({ ...heard, crash: 5300 }, 5500)).toBeNull();
   });
 });
+
+describe("Schluss-Crash schwingt aus", () => {
+  it("ein Crash, mit dem ein Wirbel endet, schwingt zwei Takte lang – ein einzelner nur kurz", async () => {
+    const { ROLL_CRASH_RING_BARS } = await import("@/lib/stage/musicians");
+    const t0 = bar + 100;
+    const single = { kick: null, snare: null, hat: null, crash: t0 };
+    const ended = { kick: null, snare: t0 - 80, hat: null, snareRoll: t0 - 600, crash: t0 };
+    const ring = (heard: typeof ended | typeof single, after: number) => drumHits(c, t0 + after, null, heard).crash;
+    expect(ring(ended, 0)).toBeCloseTo(1);
+    // nach einem Takt: der Schluss-Crash schwingt noch deutlich, der einzelne ist verklungen
+    expect(ring(ended, c.barMs)).toBeGreaterThan(0.15);
+    expect(ring(single, c.barMs)).toBeLessThan(0.1);
+    // nach zwei Takten auf ein Zwanzigstel abgeklungen
+    expect(ring(ended, ROLL_CRASH_RING_BARS * c.barMs)).toBeCloseTo(Math.exp(-3), 3);
+  });
+});

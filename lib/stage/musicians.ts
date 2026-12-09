@@ -38,6 +38,9 @@ export type HeardDrums = {
   snareRoll?: number | null;
 };
 
+/** Schluss-Crash eines Wirbels: das Becken schwingt so viele Takte aus (bis es auf ein Zwanzigstel abgeklungen ist) */
+export const ROLL_CRASH_RING_BARS = 2;
+
 /** Gehörte Becken gelten so viele Takte – solange spielt das Becken nur, was zu hören ist, danach nach der Songstruktur */
 const HEARD_CRASH_BARS = 8;
 
@@ -59,7 +62,17 @@ export function drumHits(c: Choreography, t: number, anchorMs: number | null = n
       hat: at(heard.hat, 60),
       hatOpen: at(heard.hatOpen ?? null, 400),
       ride: at(heard.ride ?? null, 200),
-      crash: heardCrash ? at(crashMs, 600) : crashBar ? pulse(t - phrase.startMs - barInPhrase * c.barMs, 600) : 0,
+      // ein Crash, mit dem ein Wirbel endet, schwingt zwei Takte lang aus (statt 0,6 s)
+      crash: heardCrash
+        ? at(
+            crashMs,
+            rollEndCrash({ snareRollMs: heard.snareRoll, snareHeardMs: heard.snare, crashHeardMs: crashMs }) === null
+              ? 600
+              : (ROLL_CRASH_RING_BARS * c.barMs) / 3,
+          )
+        : crashBar
+          ? pulse(t - phrase.startMs - barInPhrase * c.barMs, 600)
+          : 0,
     };
   }
   // ohne Mikrofon spielt die rechte Hand das Ride (Achtel bzw. ruhig Viertel) – das Becken schwingt mit, die Hi-Hat
