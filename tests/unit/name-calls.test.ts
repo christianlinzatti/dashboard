@@ -19,7 +19,9 @@ import {
   encoreCalls,
   BANDS_FADE_MS,
   BANDS_RISE_MS,
+  BLINK_RISE_MS,
   encoreBandsAt,
+  encoreBlinkAt,
   encoreFistAt,
   encoreLeapAt,
   LEAP_MS,
@@ -275,6 +277,21 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(encoreBandsAt([], 1000)).toBe(0);
     // der Lead hat eine Farbe für die Bänder
     expect(singersOf(neonlicht)[0]?.color).toMatch(/^#[0-9a-f]{6}$/i);
+  });
+  it("nach der Landung blinken die Armbänder im Applaus weiter – bis zum Songende", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const land = enc.at(-1)!.atMs + LEAP_MS;
+    const end = song.durationMs!;
+    expect(encoreBlinkAt(enc, land, end)).toBe(0);
+    expect(encoreBlinkAt(enc, land + BLINK_RISE_MS / 2, end)).toBeCloseTo(0.5);
+    expect(encoreBlinkAt(enc, end - 1, end)).toBe(1);
+    expect(encoreBlinkAt(enc, end, end)).toBe(0);
+    // genug Zeit für ein paar Klatscher
+    expect(end - land).toBeGreaterThan(1.5 * song.beatMs);
+    // die Arme sind dann unten, die Hände frei zum Klatschen
+    expect(encoreBandsAt(enc, land + BANDS_FADE_MS)).toBe(0);
+    expect(encoreBlinkAt([], 1000, end)).toBe(0);
   });
   it("im Chor mit mehr Stimmen als die Namen, nach den Namen", () => {
     const song = planChoreography(neonlicht, 124);

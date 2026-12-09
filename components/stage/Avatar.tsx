@@ -85,6 +85,8 @@ import {
   countFingers,
   pluckFingersAt,
   djCountAt,
+  djFinaleAt,
+  DJ_KNOB,
   POINT_FINGERS,
   entryHandsUpAt,
   entryJumpAt,
@@ -1198,6 +1200,18 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           // die Zahl mit den Fingern: Zeigefinger, dann Mittel- und Ringfinger dazu
           const hand = arm.right ? hands.right : hands.left;
           if (hand) curlFingers(hand, countFingers(djCount.count), djCount.amount);
+        }
+      }
+      // DJ zum Schlussakkord: beide Arme hoch, dann dreht die rechte Hand den Regler am Mischpult zu
+      const djEnd = g && f.playing && band.role === "dj" ? djFinaleAt(choreo, f.t, !!f.bandJoins) : null;
+      if (g && djEnd && (djEnd.arms > 0.001 || djEnd.reach > 0.001)) {
+        g.updateMatrixWorld(true);
+        const top = TARGET_HEIGHT * look.height * 1.2;
+        for (const arm of arms) {
+          const side = sideOf(g, arm);
+          if (djEnd.arms > 0.001) reachPartly(g, arm, HAND.set(0.3 * side, top, 0.2), djEnd.arms);
+          if (side > 0 && djEnd.reach > 0.001)
+            reachPartly(g, arm, HAND.set(DJ_KNOB[0], DJ_KNOB[1] + 0.05, DJ_KNOB[2]), djEnd.reach);
         }
       }
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)

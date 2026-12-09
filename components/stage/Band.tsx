@@ -16,6 +16,9 @@ import {
 import type { Band as BandPlan } from "@/lib/stage/band";
 import {
   deckAngle,
+  DJ_KNOB,
+  DJ_KNOB_TURN,
+  djFinaleAt,
   drumHits,
   BRUSH_SWEEP,
   brushAngle,
@@ -121,14 +124,18 @@ type Live = { choreo: Choreography; frameRef: React.RefObject<Frame> };
 function DjBooth({ x, z, accent, choreo, frameRef }: { x: number; z: number; accent: string } & Live) {
   const decks = useRef<(Group | null)[]>([]);
   const front = useRef<MeshBasicMaterial>(null);
+  const knob = useRef<Group>(null);
   useFrame(() => {
     const f = frameRef.current;
     if (!f.playing) return;
     const a = deckAngle(f.t);
     decks.current.forEach((d) => d && (d.rotation.y = -a));
-    // Front pulsiert mit der Bassdrum
+    // Schlussakkord: der DJ dreht den Regler zu (im Uhrzeigersinn von oben), der letzte Ton klingt aus
+    const { turn } = djFinaleAt(choreo, f.t, !!f.bandJoins);
+    if (knob.current) knob.current.rotation.y = -turn * DJ_KNOB_TURN;
+    // Front pulsiert mit der Bassdrum – und verlischt mit dem zugedrehten Regler
     const heard = f.micActive ? songContext.getState().live.drums : null;
-    if (front.current) front.current.opacity = 0.55 + 0.45 * drumHits(choreo, f.t, f.anchorMs, heard).kick;
+    if (front.current) front.current.opacity = (0.55 + 0.45 * drumHits(choreo, f.t, f.anchorMs, heard).kick) * (1 - 0.85 * turn);
   });
   return (
     <group position={[x, 0, z + 0.5]}>
@@ -166,6 +173,17 @@ function DjBooth({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
         <boxGeometry args={[0.36, 0.05, 0.4]} />
         <meshStandardMaterial color="#18181c" />
       </mesh>
+      {/* Lautstärkeregler: dreht der DJ zum Schlussakkord zu; der leuchtende Strich zeigt die Stellung */}
+      <group ref={knob} position={[DJ_KNOB[0], DJ_KNOB[1] - 0.005, DJ_KNOB[2] - 0.5]}>
+        <mesh>
+          <cylinderGeometry args={[0.035, 0.04, 0.04, 16]} />
+          <meshStandardMaterial color="#2c2c33" metalness={0.6} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 0.021, 0.018]}>
+          <boxGeometry args={[0.01, 0.004, 0.036]} />
+          <Glow color={accent} />
+        </mesh>
+      </group>
     </group>
   );
 }

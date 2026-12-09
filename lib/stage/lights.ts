@@ -805,10 +805,12 @@ export type LaserWriting = {
   level: number;
   /** Rahmen um den Namen des Leads: wie weit gezeichnet (0..1) */
   frame?: number;
-  /** Rahmen blitzt zum letzten Schlag auf (0..1, klingt ab) */
+  /** Rahmen blitzt auf, sobald er sich schließt (0..1, klingt ab) */
   flash?: number;
   /** danach fächern die Strahlen zum Applaus weit übers Publikum (0..1, `LASER_FAN`) */
   fan?: number;
+  /** … und der Fächer schwenkt langsam von links (−1) nach rechts (1) über die Menge */
+  sweep?: number;
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
@@ -843,22 +845,39 @@ export const LEAD_NAME_FADE_BEATS = 2;
 /**
  * Zum Schlussakkord (Abgang: Winken und Verbeugung) schreiben die Laser den Namen des Leads auf die Rückwand – einen
  * Takt lang, während die Menge die Namen ruft; er steht bis kurz vor Schluss und blendet über zwei Schläge aus. Im
- * letzten Takt ziehen sie in zwei Schlägen einen Rahmen um ihn (`frame`, `leadFrameSegs`), der zum letzten Schlag
- * hell aufblitzt (`flash`); danach fächern die Strahlen zum Applaus weit übers Publikum (`fan`).
+ * letzten Takt ziehen sie in zwei Schlägen einen Rahmen um ihn (`frame`, `leadFrameSegs`), der hell aufblitzt, sobald
+ * er sich schließt (`flash`, zwei Schläge vor Schluss); danach fächern die Strahlen zum Applaus weit übers Publikum
+ * (`fan`) und schwenken langsam von links nach rechts (`sweep`).
  */
 export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "barMs">, t: number): LaserWriting | null {
   const end = c.durationMs ?? 0;
   const start = end - EXIT_BARS * c.barMs;
   if (!end || t < start || t >= end) return null;
   const fade = LEAD_NAME_FADE_BEATS * c.beatMs;
+  const flashAt = leadFlashMs(c);
   return {
     text: "lead",
     draw: Math.min(1, (t - start) / c.barMs),
     level: Math.min(1, (end - t) / fade),
     frame: Math.max(0, Math.min(1, (t - (end - c.barMs)) / (FRAME_DRAW_BEATS * c.beatMs))),
-    flash: t < end - c.beatMs ? 0 : Math.exp(-(t - (end - c.beatMs)) / FRAME_FLASH_MS),
-    fan: leadFanAt(end - c.beatMs, t),
+    flash: t < flashAt ? 0 : Math.exp(-(t - flashAt) / FRAME_FLASH_MS),
+    fan: leadFanAt(flashAt, t),
+    sweep: leadSweepAt(flashAt, end, t),
   };
+}
+
+/** Der Rahmen blitzt auf, sobald er sich schließt (Songzeit): zwei Schläge vor Schluss */
+export function leadFlashMs(c: Pick<Choreography, "durationMs" | "beatMs" | "barMs">): number {
+  return (c.durationMs ?? 0) - c.barMs + FRAME_DRAW_BEATS * c.beatMs;
+}
+
+/**
+ * Schwenk des Fächers: steht beim Öffnen links (−1) und zieht bis zum Songende weich nach rechts (1) über die Menge
+ */
+export function leadSweepAt(flashAt: number, endMs: number, t: number): number {
+  const open = flashAt + FAN_AFTER_MS + FAN_OPEN_MS;
+  const u = Math.max(0, Math.min(1, (t - open) / Math.max(endMs - open, 1)));
+  return -1 + 2 * u * u * (3 - 2 * u);
 }
 
 /** Fächer zum Applaus: so lange (ms) nach dem Aufblitzen setzt er ein, in so vielen ms ist er ganz offen */
@@ -868,7 +887,7 @@ export const FAN_OPEN_MS = 260;
  * Lage der Strahlen im Fächer (rad, Drehung an der Traverse): `tilt` nach vorn übers Publikum (der Strahl zeigt
  * sonst senkrecht nach unten), `spread` seitlich für den äußersten Strahl (die anderen gleichmäßig dazwischen)
  */
-export const LASER_FAN = { tilt: 1.2, spread: 1.05 } as const;
+export const LASER_FAN = { tilt: 1.2, spread: 1.05, sweep: 0.4 } as const;
 
 /** Wie weit die Strahlen nach dem Aufblitzen (`flashAt`, Songzeit) übers Publikum gefächert sind: 0..1, weich */
 export function leadFanAt(flashAt: number, t: number): number {
@@ -876,7 +895,7 @@ export function leadFanAt(flashAt: number, t: number): number {
   return u * u * (3 - 2 * u);
 }
 
-/** Aufblitzen des Rahmens zum letzten Schlag: klingt mit dieser Zeitkonstante ab (ms) */
+/** Aufblitzen des Rahmens, sobald er sich schließt: klingt mit dieser Zeitkonstante ab (ms) */
 export const FRAME_FLASH_MS = 220;
 
 /** Rahmen um den Namen: in so vielen Schlägen des letzten Takts gezeichnet; so viel Luft (m) um Schrift und „!“ */

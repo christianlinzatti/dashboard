@@ -106,6 +106,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **`useShaderArgs` nur mit festen Uniforms:** `uniforms: {}` oder ein neues Objekt im Rendern lässt den Hook bei jedem
   Rendern State setzen – React-Fehler #301 („too many re-renders“), sobald die Bühne neu rendert (z. B. Erinnerungsfoto).
   Uniforms per `useMemo` oder als Konstante auf Modulebene anlegen.
+  GLSL steht in Template-Strings (`/* glsl */`): ein Backtick in einem Shader-Kommentar beendet den String – dort Namen
+  ohne Backticks schreiben.
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 
