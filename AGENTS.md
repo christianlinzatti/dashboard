@@ -98,6 +98,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Weltposition. Flache Teile auf Kesseln oder Boden sieht die fast waagerechte Bühnenkamera nur als Linie.
   Kleine Teile, die durchs Bild fliegen (Stock, Plektrum): zum Orten kurz riesig machen – oben links verdeckt die
   Titel-Einblendung, oben verlässt ein hoher Bogen die nahe Kamera; Flugbahn flach zur Bildmitte legen.
+  Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
+  kaum ein Pixel.
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

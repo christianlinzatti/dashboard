@@ -7,7 +7,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise;
   uniform vec3 uCam;
   const float PI = 3.14159265;
   const float ARM = 0.58;
@@ -55,6 +55,8 @@ export const MOTION = /* glsl */ `
     if (side > 0.0) up = mix(up, 2.1 + 0.8 * uPunch, uFist * handsUp(r));
     if (side > 0.0) up = mix(up, 2.78 + 0.06 * sin(uTime * 1.3 + r.z * 6.0), hasPhone(r));
     up = mix(up, 2.95, gOla);
+    // Sprung zur Zugabe: alle recken das linke Handgelenk mit dem Armband hoch
+    if (side < 0.0) up = mix(up, 2.8 + 0.08 * sin(r.z * 9.0), uRaise);
     return max(up, 0.12);
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */

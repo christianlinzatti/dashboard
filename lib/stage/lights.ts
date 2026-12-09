@@ -807,6 +807,8 @@ export type LaserWriting = {
   frame?: number;
   /** Rahmen blitzt zum letzten Schlag auf (0..1, klingt ab) */
   flash?: number;
+  /** danach fächern die Strahlen zum Applaus weit übers Publikum (0..1, `LASER_FAN`) */
+  fan?: number;
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
@@ -842,7 +844,7 @@ export const LEAD_NAME_FADE_BEATS = 2;
  * Zum Schlussakkord (Abgang: Winken und Verbeugung) schreiben die Laser den Namen des Leads auf die Rückwand – einen
  * Takt lang, während die Menge die Namen ruft; er steht bis kurz vor Schluss und blendet über zwei Schläge aus. Im
  * letzten Takt ziehen sie in zwei Schlägen einen Rahmen um ihn (`frame`, `leadFrameSegs`), der zum letzten Schlag
- * hell aufblitzt (`flash`).
+ * hell aufblitzt (`flash`); danach fächern die Strahlen zum Applaus weit übers Publikum (`fan`).
  */
 export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "barMs">, t: number): LaserWriting | null {
   const end = c.durationMs ?? 0;
@@ -855,7 +857,23 @@ export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "bar
     level: Math.min(1, (end - t) / fade),
     frame: Math.max(0, Math.min(1, (t - (end - c.barMs)) / (FRAME_DRAW_BEATS * c.beatMs))),
     flash: t < end - c.beatMs ? 0 : Math.exp(-(t - (end - c.beatMs)) / FRAME_FLASH_MS),
+    fan: leadFanAt(end - c.beatMs, t),
   };
+}
+
+/** Fächer zum Applaus: so lange (ms) nach dem Aufblitzen setzt er ein, in so vielen ms ist er ganz offen */
+export const FAN_AFTER_MS = 90;
+export const FAN_OPEN_MS = 260;
+/**
+ * Lage der Strahlen im Fächer (rad, Drehung an der Traverse): `tilt` nach vorn übers Publikum (der Strahl zeigt
+ * sonst senkrecht nach unten), `spread` seitlich für den äußersten Strahl (die anderen gleichmäßig dazwischen)
+ */
+export const LASER_FAN = { tilt: 1.2, spread: 1.05 } as const;
+
+/** Wie weit die Strahlen nach dem Aufblitzen (`flashAt`, Songzeit) übers Publikum gefächert sind: 0..1, weich */
+export function leadFanAt(flashAt: number, t: number): number {
+  const u = Math.max(0, Math.min(1, (t - flashAt - FAN_AFTER_MS) / FAN_OPEN_MS));
+  return u * u * (3 - 2 * u);
 }
 
 /** Aufblitzen des Rahmens zum letzten Schlag: klingt mit dieser Zeitkonstante ab (ms) */

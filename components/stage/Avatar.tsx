@@ -4,8 +4,12 @@ import { useFrame } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import {
+  AdditiveBlending,
   AnimationMixer,
   Box3,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
   CircleGeometry,
   DoubleSide,
   Euler,
@@ -61,6 +65,10 @@ import {
   drumSticks,
   fanStickAt,
   BASS_PICK_TARGET,
+  GLITTER_COUNT,
+  glitterFlake,
+  glitterHandAt,
+  glitterThrowAt,
   pickThrowAt,
   PICK_APEX,
   PICK_TARGET,
@@ -580,6 +588,30 @@ function flyPick(
   pick.rotation.set(1.3, flick.angle, 0);
 }
 
+/** Farben des Glitzers: Gold, Weiß, Rosa, Hellblau (je Flitter fest) */
+const GLITTER_COLORS = ["#ffd166", "#ffffff", "#ff9de2", "#9be7ff"].map((c) => new Color(c));
+
+/**
+ * Glitzer des Keyboarders: jeder Flitter fliegt von der Wurfhand (`from`, Bezugsraum der Band) auseinander und sinkt
+ * taumelnd; er blitzt auf, wenn er sich zur Kamera dreht (Farbe × Helligkeit)
+ */
+function tossGlitter(g: Group, geo: BufferGeometry, sinceMs: number, from: readonly [number, number, number]) {
+  g.updateMatrixWorld(true);
+  const pos = geo.getAttribute("position") as BufferAttribute;
+  const col = geo.getAttribute("color") as BufferAttribute;
+  FLY_FROM.set(...from);
+  if (g.parent) g.parent.localToWorld(FLY_FROM);
+  for (let i = 0; i < GLITTER_COUNT; i++) {
+    const f = glitterFlake(i, sinceMs);
+    g.worldToLocal(FLY_TO.set(FLY_FROM.x + f.x, Math.max(FLY_FROM.y + f.y, -1), FLY_FROM.z + f.z));
+    pos.setXYZ(i, FLY_TO.x, FLY_TO.y, FLY_TO.z);
+    const c = GLITTER_COLORS[i % GLITTER_COLORS.length]!;
+    col.setXYZ(i, c.r * f.sparkle, c.g * f.sparkle, c.b * f.sparkle);
+  }
+  pos.needsUpdate = true;
+  col.needsUpdate = true;
+}
+
 /** So lang ist ein Stock, wenn er frei in der Hand wirbelt (m) */
 const STICK_LENGTH = 0.42;
 
@@ -774,6 +806,16 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   const brushes = band?.role === "schlagzeug" && brushesFor(choreo);
   const heldGuitar = useRef<Group>(null);
   const pick = useRef<Mesh>(null);
+  const glitter = useRef<Object3D>(null);
+  // Glitzer des Keyboarders: je Flitter ein Punkt (Lage und Farbe setzt tossGlitter je Bild)
+  const glitterGeo = useMemo(() => {
+    if (band?.role !== "keyboard") return null;
+    const geo = new BufferGeometry();
+    geo.setAttribute("position", new BufferAttribute(new Float32Array(GLITTER_COUNT * 3), 3));
+    geo.setAttribute("color", new BufferAttribute(new Float32Array(GLITTER_COUNT * 3), 3));
+    return geo;
+  }, [band?.role]);
+  useEffect(() => () => glitterGeo?.dispose(), [glitterGeo]);
   const ledsTouched = useRef(false);
   const feetState = useRef<FeetState | null>(null);
 
@@ -1070,6 +1112,14 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         band.position[1] + 0.25,
       ];
       if (pick.current) pick.current.visible = !!flick;
+      // … und der Keyboarder wirft eine Handvoll Glitzer aus der hochgerissenen rechten Hand
+      const tossed = f.playing && glitterGeo ? glitterThrowAt(choreo, f.t, !!f.bandJoins) : null;
+      const glitterFrom: [number, number, number] = [
+        band.position[0] + 0.3,
+        (band.lift ?? 0) + TARGET_HEIGHT * look.height * 0.95,
+        band.position[1] + 0.2,
+      ];
+      if (glitter.current) glitter.current.visible = tossed !== null;
       if (back && g) {
         const from = offstageOf(band.position);
         const x = from[0] + (band.position[0] - from[0]) * back.move;
@@ -1106,6 +1156,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         planted(g, 0, false);
         if (thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
         if (flick && pick.current) flyPick(g, pick.current, flick, pickFrom, bass ? BASS_PICK_TARGET : PICK_TARGET);
+        if (tossed !== null && glitterGeo) tossGlitter(g, glitterGeo, tossed, glitterFrom);
         return;
       }
       // Solo: tritt nach vorn an die Podestkante und spielt mit vollem Einsatz (headbangen)
@@ -1128,6 +1179,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         g.updateMatrixWorld(true);
         const top = TARGET_HEIGHT * look.height * 1.2;
         for (const arm of arms) reachPartly(g, arm, HAND.set(0.25 * sideOf(g, arm), top, 0.15), handsUp);
+      }
+      // Schlussakkord: der Keyboarder holt mit der rechten Hand über den Kopf aus und wirft den Glitzer
+      const toss = g && f.playing && band.role === "keyboard" ? glitterHandAt(choreo, f.t, !!f.bandJoins) : 0;
+      if (g && toss > 0.001) {
+        g.updateMatrixWorld(true);
+        for (const arm of arms)
+          if (sideOf(g, arm) > 0) reachPartly(g, arm, HAND.set(0.3, TARGET_HEIGHT * look.height * 1.2, 0.2), toss);
       }
       // DJ im Countdown eines bekannten Breaks: die Plattenhand zählt „3, 2, 1“ in die Luft, auf der Eins zurück
       const djCount = g && f.playing && band.role === "dj" ? djCountAt(choreo, f.t) : null;
@@ -1163,6 +1221,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         );
       if (g && thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
       if (g && flick && pick.current) flyPick(g, pick.current, flick, pickFrom, bass ? BASS_PICK_TARGET : PICK_TARGET);
+      if (g && tossed !== null && glitterGeo) tossGlitter(g, glitterGeo, tossed, glitterFrom);
       if (g) planted(g, 0, false);
       // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)
       if (g && f.playing && band.role === "schlagzeug") {
@@ -1365,6 +1424,19 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           <cylinderGeometry args={[0.06, 0.06, 0.01, 3]} />
           <meshBasicMaterial color="#ffd166" toneMapped={false} />
         </mesh>
+      )}
+      {glitterGeo && (
+        // Glitzer: nur nach dem Wurf zum Schlussakkord zu sehen; leuchtende Punkte, kein Licht
+        <points ref={glitter} geometry={glitterGeo} visible={false} frustumCulled={false}>
+          <pointsMaterial
+            size={0.08}
+            vertexColors
+            transparent
+            depthWrite={false}
+            blending={AdditiveBlending}
+            toneMapped={false}
+          />
+        </points>
       )}
       {band?.role === "schlagzeug" &&
         [0, 1].map((i) => (
