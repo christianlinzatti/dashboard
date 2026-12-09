@@ -599,11 +599,18 @@ export const LASER_HEART: Seg[] = (() => {
   return Array.from({ length: HEART_STROKES }, (_, k) => [...at(k), ...at(k + 1)] as Seg);
 })();
 
-/** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer oder das Herz */
-export type LaserFigure = 1 | 2 | 3 | "herz";
+/** Blitz als Zickzack (Fläche einer Ziffer): von oben rechts zur Mitte links, kurz nach rechts, Spitze unten links */
+export const LASER_BOLT: Seg[] = [
+  [0.85, 2, 0.15, 0.95],
+  [0.15, 0.95, 0.85, 1.05],
+  [0.85, 1.05, 0.2, 0],
+];
+
+/** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer, das Herz oder der Blitz */
+export type LaserFigure = 1 | 2 | 3 | "herz" | "blitz";
 /** Gezeichnete Figur: wie weit (`draw` 0..1) und wie hell (`level`, ohne Angabe voll) */
 export type LaserFigureState = { digit: LaserFigure; draw: number; level?: number };
-const figureSegs = (f: LaserFigure) => (f === "herz" ? LASER_HEART : LASER_DIGITS[f]);
+const figureSegs = (f: LaserFigure) => (f === "herz" ? LASER_HEART : f === "blitz" ? LASER_BOLT : LASER_DIGITS[f]);
 
 /** Eine Ziffer ist nach so viel ihres Schlags fertig gezeichnet */
 const LASER_DRAW_BEATS = 0.5;
@@ -639,6 +646,26 @@ export function laserStrokes(digit: LaserFigure, draw: number): Seg[] {
 export function withLaserCountdown(lf: LightFrame, figure: LaserFigureState | null): LightFrame {
   if (!figure) return lf;
   return { ...lf, lasers: { ...lf.lasers, on: true, intensity: figure.level ?? 1, rotation: 0, figure } };
+}
+
+/** Laser-Blitz zum Drop: in so vielen Schlägen gezeichnet, bis hier gehalten, bis hier ausgeblendet */
+export const BOLT_DRAW_BEATS = 0.25;
+export const BOLT_HOLD_BEATS = 2;
+export const BOLT_END_BEATS = 3;
+
+/**
+ * Zum Drop (bekannt aus dem Song-Gedächtnis oder live gemessen, `dropMs`) zucken die Laser einen Blitz auf die
+ * Rückwand: in einer Viertel-Schlag-Länge gezeichnet, zwei Schläge hell, im dritten aus. Sonst null.
+ */
+export function laserBoltAt(c: Pick<Choreography, "beatMs">, dropMs: number | null, t: number): LaserFigureState | null {
+  if (dropMs === null) return null;
+  const b = (t - dropMs) / c.beatMs;
+  if (b < 0 || b >= BOLT_END_BEATS) return null;
+  return {
+    digit: "blitz",
+    draw: Math.min(1, b / BOLT_DRAW_BEATS),
+    level: b < BOLT_HOLD_BEATS ? 1 : 1 - (b - BOLT_HOLD_BEATS) / (BOLT_END_BEATS - BOLT_HOLD_BEATS),
+  };
 }
 
 /** Laser-Herz zum Höhepunkt: so lange (Takte) wird gezeichnet, so lange steht es, so lange (Schläge) blendet es aus */

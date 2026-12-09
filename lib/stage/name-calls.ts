@@ -106,6 +106,40 @@ export function nameCalls(
   return out;
 }
 
+/** „Zu-ga-be!“: Silben auf den Schlägen 1, 2 und 3 (Länge in Schlägen, das „be“ gedehnt), Schlag 4 bleibt frei */
+export const ENCORE_CALL: ReadonlyArray<{ text: string; vowel: NameVowel; beats: number }> = [
+  { text: "Zu", vowel: "u", beats: 0.7 },
+  { text: "ga", vowel: "a", beats: 0.7 },
+  { text: "be", vowel: "e", beats: 1.3 },
+];
+
+/**
+ * Nach dem letzten Namen ruft die Menge „Zu-ga-be!“, bis der Vorhang fällt (Songende): ab dem nächsten Schlag nach dem
+ * letzten Ruf (Raster vom Songende aus, wie die Takte des Abgangs), je Ruf vier Schläge – nur ganze Rufe, die vor dem
+ * Ende fertig sind. Ohne Namensrufe nichts.
+ */
+export function encoreCalls(calls: readonly NameCall[], c: Pick<Choreography, "durationMs" | "beatMs">): NameSyllable[] {
+  const last = calls.at(-1);
+  if (!last || !c.durationMs) return [];
+  const end = c.durationMs;
+  // nächster Schlag (vom Songende aus gezählt) nach dem letzten Ruf und kurzer Luft
+  let t = end - Math.floor((end - last.endMs - NAME_GAP_MS) / c.beatMs) * c.beatMs;
+  const out: NameSyllable[] = [];
+  while (t + (ENCORE_CALL.length - 1 + ENCORE_CALL.at(-1)!.beats) * c.beatMs <= end + 1e-6) {
+    ENCORE_CALL.forEach((s, i) =>
+      out.push({
+        text: s.text,
+        vowel: s.vowel,
+        atMs: t + i * c.beatMs,
+        durMs: s.beats * c.beatMs,
+        last: i === ENCORE_CALL.length - 1,
+      }),
+    );
+    t += 4 * c.beatMs;
+  }
+  return out;
+}
+
 /** Ab hier winkt der Gerufene zurück: mit der zweiten Silbe seines Namens (bei einer Silbe kurz nach ihrem Beginn) */
 export const waveFromMs = (call: NameCall) => call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
 

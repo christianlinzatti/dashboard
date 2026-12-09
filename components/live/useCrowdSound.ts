@@ -17,7 +17,7 @@ import {
 } from "@/lib/live/crowd-sound";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { lightBus } from "@/lib/stage/light-bus";
-import { leadCheerWindow, nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { encoreCalls, leadCheerWindow, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { trustedPauses } from "@/lib/song-memory/memory";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
@@ -81,13 +81,15 @@ export function useCrowdSound(enabled: boolean) {
         // Abgang: im Winken ruft die Menge die Namen der Sänger – im Takt der Bühne (dasselbe Raster wie planChoreography)
         if (!named.has(song.trackKey)) {
           const beatMs = 500 / timeScaleFor(Math.round(live.bpm));
-          const calls = nameCalls({ durationMs: song.track.durationMs, beatMs, barMs: 4 * beatMs }, singersOf(song));
+          const grid = { durationMs: song.track.durationMs, beatMs, barMs: 4 * beatMs };
+          const calls = nameCalls(grid, singersOf(song));
           const first = calls[0];
           if (first && first.atMs >= positionMs && first.atMs - positionMs <= COUNTDOWN_LEAD_MS) {
             named.add(song.trackKey);
             // winkt der Lead zurück, johlt die Menge lauter
             const cheer = leadCheerWindow(calls, singersOf(song)[0]?.id);
-            playNameCalls(calls, positionMs, { room: roomFor(song.trackKey), cheer });
+            // nach dem letzten Namen ruft sie „Zugabe!“, bis der Vorhang fällt
+            playNameCalls(calls, positionMs, { room: roomFor(song.trackKey), cheer, encore: encoreCalls(calls, grid) });
           }
         }
         // bekannter Break (Gedächtnis): die Menge zählt den Wiedereinsatz mit – „Drei, zwei, eins!“ bis zum Einsatz

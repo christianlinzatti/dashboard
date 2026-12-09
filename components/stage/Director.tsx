@@ -45,6 +45,7 @@ import { callerTurn, cheerTurn, nameCalls, singersOf } from "@/lib/stage/name-ca
 import {
   breakSweepAt,
   countdownFlash,
+  laserBoltAt,
   laserCountdownAt,
   laserHeartAt,
   laserLeadAt,
@@ -315,7 +316,7 @@ export function Director({
     );
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
-    // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand; zum Finale-Refrain ein Herz
+    // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand, zum Finale-Refrain ein Herz, zum Drop einen Blitz
     // Einsatz danach: die Laser schreiben den Songtitel; zum Schlussakkord den Namen des Leads
     const lf = withLaserTitle(
       withLaserCountdown(
@@ -330,7 +331,7 @@ export function Director({
           ),
           countdownFlash(choreo, t),
         ),
-        laserCountdownAt(choreo, t) ?? laserHeartAt(choreo, t),
+        laserCountdownAt(choreo, t) ?? laserHeartAt(choreo, t) ?? laserBoltAt(choreo, frameRef.current.dropMs, t),
       ),
       laserTitleAt(choreo, t) ?? laserLeadAt(choreo, t),
     );

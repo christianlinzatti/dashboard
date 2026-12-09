@@ -4,7 +4,7 @@
  * Leise gemischt – Spotify bleibt die Hauptsache. Die Zeitpläne sind rein (testbar), das Abspielen dünn darüber.
  */
 
-import type { NameCall } from "@/lib/stage/name-calls";
+import type { NameCall, NameSyllable } from "@/lib/stage/name-calls";
 import type { ThemeId } from "@/lib/stage/themes";
 import { OPEN_AIR } from "@/lib/stage/weather";
 
@@ -560,8 +560,23 @@ export const NAME_VOICES = 6;
  * Namensrufe (`nameCalls` in lib/stage/name-calls.ts) als Silben des Chors, in Sekunden ab `positionMs` – die
  * letzte Silbe jedes Namens lauter. Was schon vorbei ist, fällt weg.
  */
-export function nameCallSyllables(calls: readonly NameCall[], positionMs: number): Syllable[] {
-  return calls.flatMap((call) =>
+export function nameCallSyllables(
+  calls: readonly NameCall[],
+  positionMs: number,
+  encore: readonly NameSyllable[] = [],
+): Syllable[] {
+  // danach „Zu-ga-be!“ bis zum Songende: mehr Stimmen, lauter (das „be“ am lautesten)
+  const chant = encore
+    .filter((s) => s.atMs >= positionMs)
+    .map((s) => ({
+      at: (s.atMs - positionMs) / 1000,
+      dur: s.durMs / 1000,
+      vowel: s.vowel,
+      text: s.text,
+      gain: s.last ? 0.85 : 0.75,
+      voices: ENCORE_CALL_VOICES,
+    }));
+  const names = calls.flatMap((call) =>
     call.syllables
       .filter((s) => s.atMs >= positionMs)
       .map((s) => ({
@@ -573,7 +588,11 @@ export function nameCallSyllables(calls: readonly NameCall[], positionMs: number
         voices: NAME_VOICES,
       })),
   );
+  return [...names, ...chant];
 }
+
+/** So viele Stimmen rufen nach den Namen „Zugabe!“ – mehr als die Namen, die ganze Menge stimmt ein */
+export const ENCORE_CALL_VOICES = 10;
 
 /** Johlen, wenn der Lead zurückwinkt: so laut wie der Jubel zum letzten Schlag, klingt danach in 0,6 s aus */
 export const LEAD_CHEER_TAIL_S = 0.6;
@@ -590,7 +609,7 @@ export function leadCheerEnvelope(durationS: number): Array<[number, number]> {
 }
 
 /**
- * Die Menge ruft im Winken des Abgangs die Namen der Sänger. `cheer` (`leadCheerWindow`, Songzeit): winkt der Lead
+ * Die Menge ruft im Winken des Abgangs die Namen der Sänger, danach „Zu-ga-be!“ bis zum Songende (`encore`). `cheer` (`leadCheerWindow`, Songzeit): winkt der Lead
  * zurück, johlt sie lauter – helles Rauschen, „Wuh!“-Rufe von überall und Pfiffe.
  */
 export function playNameCalls(
@@ -600,9 +619,16 @@ export function playNameCalls(
     volume = CROWD_VOLUME,
     room,
     cheer,
-  }: { volume?: number; room?: ApplauseRoom; cheer?: { fromMs: number; untilMs: number } | null } = {},
+    encore = [],
+  }: {
+    volume?: number;
+    room?: ApplauseRoom;
+    cheer?: { fromMs: number; untilMs: number } | null;
+    /** „Zu-ga-be!“ nach dem letzten Namen (`encoreCalls`) */
+    encore?: readonly NameSyllable[];
+  } = {},
 ) {
-  const syllables = nameCallSyllables(calls, positionMs);
+  const syllables = nameCallSyllables(calls, positionMs, encore);
   if (!syllables.length) return;
   const r = playClaps([], volume);
   if (!r) return;

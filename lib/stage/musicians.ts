@@ -497,6 +497,27 @@ export function pluckFingersAt(beats: number): Record<FingerName, number> {
 /** so weit gebeugt wartet der gerade nicht zupfende Finger */
 export const PLUCK_WAIT = 0.35;
 
+/** Stock wirbeln: so viele Umdrehungen, so viele Schläge vor dem Finale-Einsatz beginnt es, so lange hebt die Hand an */
+export const TWIRL_TURNS = 2;
+export const TWIRL_FROM_BEATS = 3;
+export const TWIRL_RAMP_BEATS = 0.5;
+
+/**
+ * Zum Finale (Einsatz des letzten Refrains, `climaxes`) wirbelt der Schlagzeuger im Takt davor den rechten Stock durch
+ * die Finger: ab drei Schlägen vor dem Einsatz hebt er die Hand, der Stock dreht sich zwei Mal um sie, einen halben
+ * Schlag vor dem Einsatz ist er wieder gefangen – zum Einsatz schlägt er normal. `angle` Drehung (Rad), `amount` 0..1
+ * wie weit die Hand gehoben ist; sonst null.
+ */
+export function stickTwirlAt(c: Pick<Choreography, "climaxes" | "beatMs">, t: number): { angle: number; amount: number } | null {
+  const finale = (c.climaxes ?? []).find((x) => x.finale);
+  if (!finale) return null;
+  const b = (t - finale.atMs) / c.beatMs + TWIRL_FROM_BEATS;
+  const span = TWIRL_FROM_BEATS - TWIRL_RAMP_BEATS;
+  if (b <= 0 || b >= span) return null;
+  const amount = Math.min(1, b / TWIRL_RAMP_BEATS, (span - b) / TWIRL_RAMP_BEATS);
+  return { angle: (b / span) * TWIRL_TURNS * 2 * Math.PI, amount };
+}
+
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */
 export const CHOKE_BEATS = 1;
 /** Abstoppen: die Hand greift so weit vor dem Schlagpunkt an den Beckenrand (m, zum Publikum hin) */
