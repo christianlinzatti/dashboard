@@ -159,6 +159,20 @@ export function encoreFistAt(encore: readonly NameSyllable[], t: number): { weig
   return { weight, punch: hit ? Math.exp(-(t - hit.atMs) / FIST_DECAY_MS) : 0 };
 }
 
+/** Gemeinsamer Sprung zum letzten „be!“: so lange (ms) ist die Menge in der Luft */
+export const LEAP_MS = 450;
+
+/**
+ * Zum letzten „be!“ der Zugabe-Rufe springt die ganze Menge einmal gemeinsam hoch: Höhe 0..1 (Parabel, Scheitel in der
+ * Mitte des Sprungs), abgesprungen auf die Silbe. Ohne Rufe oder außerhalb des Sprungs 0.
+ */
+export function encoreLeapAt(encore: readonly NameSyllable[], t: number): number {
+  const last = encore.at(-1);
+  if (!last) return 0;
+  const u = (t - last.atMs) / LEAP_MS;
+  return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u);
+}
+
 /** Ab hier winkt der Gerufene zurück: mit der zweiten Silbe seines Namens (bei einer Silbe kurz nach ihrem Beginn) */
 export const waveFromMs = (call: NameCall) => call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
 

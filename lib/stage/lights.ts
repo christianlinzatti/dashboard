@@ -622,15 +622,39 @@ export const LASER_STAR: Seg[] = (() => {
   return Array.from({ length: 2 * STAR_POINTS }, (_, k) => [...at(k), ...at(k + 1)] as Seg);
 })();
 
-/** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer, das Herz, der Blitz oder der Stern */
-export type LaserFigure = 1 | 2 | 3 | "herz" | "blitz" | "stern";
+/**
+ * Ausrufezeichen: schmaler Keil von oben zur Spitze, darunter ein Punkt (Raute) – so hoch wie die Schrift auf der Wand
+ * (y 0,55..1,45), um x = 0,5
+ */
+export const LASER_BANG: Seg[] = [
+  [0.42, 1.45, 0.58, 1.45],
+  [0.58, 1.45, 0.5, 0.78],
+  [0.5, 0.78, 0.42, 1.45],
+  [0.5, 0.67, 0.56, 0.61],
+  [0.56, 0.61, 0.5, 0.55],
+  [0.5, 0.55, 0.44, 0.61],
+  [0.44, 0.61, 0.5, 0.67],
+];
+
+/** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer, das Herz, der Blitz, der Stern oder das Ausrufezeichen */
+export type LaserFigure = 1 | 2 | 3 | "herz" | "blitz" | "stern" | "ausruf";
+/** Diese Figuren dürfen neben dem Namen des Leads stehen (die Strahlen teilen sich Figur und Schrift) */
+export const besideWriting = (f: LaserFigure | undefined) => f === "stern" || f === "ausruf";
 /**
  * Gezeichnete Figur: wie weit (`draw` 0..1), wie hell (`level`, ohne Angabe voll) und wie weit seitlich (`x` in
  * Metern, ohne Angabe mittig)
  */
 export type LaserFigureState = { digit: LaserFigure; draw: number; level?: number; x?: number };
 const figureSegs = (f: LaserFigure) =>
-  f === "herz" ? LASER_HEART : f === "blitz" ? LASER_BOLT : f === "stern" ? LASER_STAR : LASER_DIGITS[f];
+  f === "herz"
+    ? LASER_HEART
+    : f === "blitz"
+      ? LASER_BOLT
+      : f === "stern"
+        ? LASER_STAR
+        : f === "ausruf"
+          ? LASER_BANG
+          : LASER_DIGITS[f];
 
 /** Eine Ziffer ist nach so viel ihres Schlags fertig gezeichnet */
 const LASER_DRAW_BEATS = 0.5;
@@ -746,6 +770,30 @@ export function laserStarAt(
   };
 }
 
+/** Ausrufezeichen: so lange (Schläge) blendet es zum Songende aus */
+export const BANG_FADE_BEATS = 0.5;
+
+/**
+ * Zum letzten „Zu-ga-be!“ zeichnen die Laser ein Ausrufezeichen auf die Rückwand (neben den Namen des Leads): vom „Zu“
+ * bis zum „be!“ in einem Zug, dann steht es bis zum Songende und blendet im letzten halben Schlag aus. `encore` die
+ * Silben der Rufe (je drei). Sonst null.
+ */
+export function laserBangAt(
+  encore: readonly { atMs: number }[],
+  c: Pick<Choreography, "durationMs" | "beatMs">,
+  t: number,
+): LaserFigureState | null {
+  const end = c.durationMs ?? 0;
+  const from = encore.at(-3);
+  const be = encore.at(-1);
+  if (!end || !from || !be || t < from.atMs || t >= end) return null;
+  return {
+    digit: "ausruf",
+    draw: Math.min(1, (t - from.atMs) / Math.max(1, be.atMs - from.atMs)),
+    level: Math.min(1, (end - t) / (BANG_FADE_BEATS * c.beatMs)),
+  };
+}
+
 /** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */
 export type LaserWriting = { text: "titel" | "lead"; draw: number; level: number };
 
@@ -800,8 +848,8 @@ export function withLaserTitle(lf: LightFrame, title: LaserWriting | null): Ligh
       on: true,
       rotation: 0,
       intensity: Math.max(lf.lasers.intensity, title.level),
-      // der Stern über dem Gerufenen bleibt neben dem Namen des Leads stehen
-      figure: lf.lasers.figure?.digit === "stern" ? lf.lasers.figure : null,
+      // Stern über dem Gerufenen und Ausrufezeichen bleiben neben dem Namen des Leads stehen
+      figure: besideWriting(lf.lasers.figure?.digit) ? lf.lasers.figure! : null,
       title,
     },
   };

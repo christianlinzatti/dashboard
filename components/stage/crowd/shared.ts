@@ -7,7 +7,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap;
   uniform vec3 uCam;
   const float PI = 3.14159265;
   const float ARM = 0.58;
@@ -84,7 +84,8 @@ export const MOTION = /* glsl */ `
     float beat = abs(sin(PI * (uBeats - gLag)));
     float jumps = step(r.w, (0.25 + 0.75 * uJump) * min(gZeal, 1.0));
     float bob = 0.035 * beat * max(uJump, uHands * 0.5) * (1.0 - jumps);
-    return uJump * jumps * beat * 0.2 * min(gZeal, 1.1) + bob;
+    // letztes „be!“ der Zugabe-Rufe: alle springen gemeinsam einmal hoch (statt im eigenen Takt)
+    return mix(uJump * jumps * beat * 0.2 * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap));
   }
   /** Nicken im Takt (Rad, nach vorn): vorne kräftiger, alle etwas versetzt */
   float nod(vec4 r) {

@@ -638,11 +638,12 @@ describe("DJ zählt im Break mit", () => {
       // losgelassen, solange die Stöcke noch gekreuzt oben sind
       expect(bandSaluteAt(c, from, joins)).toBeCloseTo(1);
       expect(stickThrowAt(c, from - 1, joins)).toBeNull();
-      expect(stickThrowAt(c, from, joins)).toEqual({ u: 0, angle: 0, landed: false });
+      expect(stickThrowAt(c, from, joins)).toEqual({ u: 0, angle: 0, landed: false, heldMs: 0 });
       const mid = stickThrowAt(c, from + (THROW_FLIGHT_BEATS / 2) * beatMs, joins)!;
       expect(mid.u).toBeCloseTo(0.5);
       expect(mid.angle).toBeCloseTo(THROW_SPINS * Math.PI);
       expect(stickThrowAt(c, from + THROW_FLIGHT_BEATS * beatMs, joins)!.landed).toBe(true);
+      expect(stickThrowAt(c, from + THROW_FLIGHT_BEATS * beatMs + 250, joins)!.heldMs).toBeCloseTo(250);
       expect(stickThrowAt(c, c.durationMs - 1, joins)!.landed).toBe(true);
       expect(stickThrowAt(c, c.durationMs, joins)).toBeNull();
       // vor dem Songende gefangen
@@ -653,6 +654,17 @@ describe("DJ zählt im Break mit", () => {
     expect(stickFlight([0, 2, -2], [1, 2, 6], 2, 0)).toEqual([0, 2, -2]);
     expect(stickFlight([0, 2, -2], [1, 2, 6], 2, 1)).toEqual([1, 2, 6]);
     expect(stickFlight([0, 2, -2], [1, 2, 6], 2, 0.5)).toEqual([0.5, 4, 2]);
+  });
+  it("Gefangener Stock: ein Fan reckt ihn hoch und schwenkt ihn im Takt, aufrecht wie gefangen", async () => {
+    const { fanStickAt, FAN_LIFT, FAN_RISE_MS, FAN_SWAY, THROW_SPINS } = await import("@/lib/stage/musicians");
+    // gelandet nach ganzen Überschlägen: aufrecht, ohne Sprung in die Hand des Fans
+    expect((THROW_SPINS * 2 * Math.PI) % (2 * Math.PI)).toBeCloseTo(0);
+    expect(fanStickAt(0, 500)).toEqual({ lift: 0, sway: 0 });
+    expect(fanStickAt(FAN_RISE_MS, 500).lift).toBeCloseTo(FAN_LIFT);
+    // ein Hin und Her über zwei Schläge: nach einem halben Schlag ganz zur Seite, nach einem Schlag mittig
+    expect(fanStickAt(750, 500).sway).toBeCloseTo(-FAN_SWAY);
+    expect(fanStickAt(1000, 500).sway).toBeCloseTo(0);
+    expect(fanStickAt(1250, 500).sway).toBeCloseTo(FAN_SWAY);
   });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
     const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
