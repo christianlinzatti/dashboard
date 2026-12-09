@@ -15,19 +15,31 @@ export const CROWD_VOLUME = 0.22;
 
 export type Clap = { at: number; gain: number; freq: number };
 
-/** Applaus: Klatscher-Dichte schwillt an und klingt aus; deterministisch aus `seed` */
-export function applauseSchedule(durationS: number, seed = 1): Clap[] {
+/**
+ * Applaus: Klatscher-Dichte schwillt an und klingt aus; deterministisch aus `seed`. `farewellAtS`: zum Abschied der
+ * Band (s. `roarEnvelope`) klatschen noch einmal mehr und kräftiger, danach klingt es aus.
+ */
+export function applauseSchedule(durationS: number, seed = 1, farewellAtS?: number): Clap[] {
   let s = seed;
   const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
   const out: Clap[] = [];
   for (let t = 0; t < durationS;) {
     const u = t / durationS;
-    const density = 18 + 60 * Math.sin(Math.PI * Math.min(1, u * 1.4)) * (1 - u * 0.6); // Klatscher pro Sekunde
+    const flare = farewellAt(t, farewellAtS);
+    const density = 18 + 60 * Math.sin(Math.PI * Math.min(1, u * 1.4)) * (1 - u * 0.6) + 45 * flare; // Klatscher pro Sekunde
     t += (0.5 + rnd()) / density;
     if (t >= durationS) break;
-    out.push({ at: t, gain: (0.35 + 0.65 * rnd()) * (1 - Math.max(0, u - 0.7) / 0.3), freq: 1100 + rnd() * 1600 });
+    const fade = Math.max(1 - Math.max(0, u - 0.7) / 0.3, 0.9 * flare);
+    out.push({ at: t, gain: (0.35 + 0.65 * rnd()) * fade, freq: 1100 + rnd() * 1600 });
   }
   return out;
+}
+
+/** Aufflammen zum Abschied (0..1): in `FAREWELL_RISE_S` hoch, dann über gut eine Sekunde abklingend */
+function farewellAt(t: number, farewellAtS?: number): number {
+  if (farewellAtS === undefined || !(t > farewellAtS)) return 0;
+  const since = t - farewellAtS;
+  return since < FAREWELL_RISE_S ? since / FAREWELL_RISE_S : Math.exp(-(since - FAREWELL_RISE_S) / 1.2);
 }
 
 /** Klatsch-Tempo für ein Songtempo: verdoppelt oder halbiert in den Bereich, in dem eine Menge klatscht (90–150) */
@@ -163,8 +175,19 @@ export const ROAR_CHEER = 0.6;
  * Hüllkurve des Jubel-Rauschens (Sekunden ab Einsatz → Lautstärke): schwillt an und ab. Mit `cheerAtS` (letzter
  * Schlag, die Reihe reißt die Hände hoch) brandet er dort kurz zum Jubel auf – wie das Publikum auf der Bühne.
  */
-export function roarEnvelope(durationS: number, cheerAtS?: number, roar = 1): Array<[number, number]> {
-  if (roar !== 1) return roarEnvelope(durationS, cheerAtS).map(([s, v]) => [s, v * roar]);
+/**
+ * Abschied: so viele Sekunden nach dem Jubel winkt die Band beim Abgehen noch einmal – der Applaus ist bis dahin auf
+ * `FAREWELL_EBB` des Grundpegels abgeebbt und flammt in `FAREWELL_RISE_S` auf `ROAR_FAREWELL` auf
+ */
+export const FAREWELL_AFTER_S = 2.4;
+export const FAREWELL_EBB = 0.5;
+export const FAREWELL_RISE_S = 0.4;
+export const ROAR_FAREWELL = 0.45;
+/** Applausdauer (s) mit Abschied: reicht über das Aufflammen hinaus, bis er ausklingt */
+export const FAREWELL_APPLAUSE_S = 8.5;
+
+export function roarEnvelope(durationS: number, cheerAtS?: number, roar = 1, farewellAtS?: number): Array<[number, number]> {
+  if (roar !== 1) return roarEnvelope(durationS, cheerAtS, 1, farewellAtS).map(([s, v]) => [s, v * roar]);
   const peak = durationS * 0.25;
   const base = (s: number) => (s <= peak ? (ROAR_BASE * s) / peak : (ROAR_BASE * (durationS - s)) / (durationS - peak));
   if (cheerAtS === undefined || !(cheerAtS > 0.1) || cheerAtS > durationS - 1) {
@@ -181,7 +204,11 @@ export function roarEnvelope(durationS: number, cheerAtS?: number, roar = 1): Ar
   if (peak < before) pts.push([peak, ROAR_BASE]);
   pts.push([before, base(before)], [cheerAtS + 0.25, ROAR_CHEER]);
   if (peak > cheerAtS + 0.25 && peak < fall) pts.push([peak, ROAR_CHEER]);
-  pts.push([fall, base(fall)], [durationS, 0]);
+  pts.push([fall, base(fall)]);
+  // Abschied: abgeebbt bis zum Winken, dann flammt der Applaus noch einmal auf und klingt aus
+  if (farewellAtS !== undefined && farewellAtS > fall + 0.3 && farewellAtS + FAREWELL_RISE_S < durationS - 1)
+    pts.push([farewellAtS, base(farewellAtS) * FAREWELL_EBB], [farewellAtS + FAREWELL_RISE_S, ROAR_FAREWELL]);
+  pts.push([durationS, 0]);
   return pts;
 }
 
@@ -233,12 +260,15 @@ export function playApplause(
   {
     volume = CROWD_VOLUME,
     cheerAtS,
+    farewellAtS,
     style,
     warmth = 0,
     room,
   }: {
     volume?: number;
     cheerAtS?: number;
+    /** Sekunden ab jetzt bis zum Abschied der Band: der abgeebbte Applaus flammt noch einmal auf */
+    farewellAtS?: number;
     style?: "rock" | "ballade" | null;
     warmth?: number;
     /** Raum für den Nachhall (applauseRoom) – ohne: trocken */
@@ -246,7 +276,7 @@ export function playApplause(
   } = {},
 ) {
   const feel = applauseFeel(style, warmth);
-  const r = playClaps(applauseSchedule(durationS, Math.floor(Math.random() * 1e6) + 1), volume * feel.volume, {
+  const r = playClaps(applauseSchedule(durationS, Math.floor(Math.random() * 1e6) + 1, farewellAtS), volume * feel.volume, {
     depth: true,
   });
   if (!r || !noise) return;
@@ -261,7 +291,7 @@ export function playApplause(
   lp.frequency.value = feel.tone;
   lp.Q.value = 0.4;
   const rg = a.createGain();
-  const env = roarEnvelope(durationS, cheerAtS, feel.roar);
+  const env = roarEnvelope(durationS, cheerAtS, feel.roar, farewellAtS);
   rg.gain.setValueAtTime(0, t0);
   for (const [s, v] of env.slice(1)) rg.gain.linearRampToValueAtTime(v, t0 + s);
   // beim Jubel klingt die Menge heller (mehr Stimmen, Schreie)
@@ -288,6 +318,9 @@ export function playApplause(
     ),
   ).flat();
   playChant(a, master, t0, shouts, 3);
+  // zum Abschied noch ein, zwei Pfiffe
+  if (farewellAtS !== undefined && env.some(([s]) => s === farewellAtS))
+    for (let i = 0; i < Math.min(2, feel.whistles); i++) whistles.push(farewellAtS + 0.1 + Math.random() * 0.5);
   for (const s of whistles) whistle(a, master, t0 + s);
 }
 

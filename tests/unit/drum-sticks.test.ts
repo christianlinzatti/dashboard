@@ -532,3 +532,26 @@ describe("Crash zum Einsatz nach dem Break", () => {
     expect(drumHits(c, end + 20).crash).toBeLessThan(0.5);
   });
 });
+
+describe("Sprung zum Einsatz nach dem Break", () => {
+  it("Gitarre und Bass springen einen halben Schlag vor dem Einsatz ab und landen auf der Eins", async () => {
+    const { entryJumpAt, ENTRY_JUMP_BEATS, ENTRY_JUMP_HEIGHT } = await import("@/lib/stage/musicians");
+    const end = bar + 2 * c.barMs;
+    const k = { ...c, knownPauses: [{ startMs: bar, endMs: end }] };
+    const off = end - ENTRY_JUMP_BEATS * beat;
+    for (const role of ["gitarre", "bass"]) {
+      expect(entryJumpAt(k, off - 1, role)).toBe(0); // steht noch
+      expect(entryJumpAt(k, off + (ENTRY_JUMP_BEATS * beat) / 2, role)).toBeCloseTo(ENTRY_JUMP_HEIGHT); // höchster Punkt
+      expect(entryJumpAt(k, off + 10, role)).toBeGreaterThan(0);
+      expect(entryJumpAt(k, end - 1, role)).toBeLessThan(0.01); // landet auf dem Einsatz
+      expect(entryJumpAt(k, end, role)).toBe(0);
+    }
+    // der Schlagzeuger bleibt sitzen, ohne bekannten Break springt niemand
+    expect(entryJumpAt(k, end - beat / 4, "schlagzeug")).toBe(0);
+    expect(entryJumpAt(k, end - beat / 4, "keys")).toBe(0);
+    expect(entryJumpAt(c, end - beat / 4, "gitarre")).toBe(0);
+    // zu kurzer Break (unter einem Schlag): kein Sprung
+    const tiny = { ...c, knownPauses: [{ startMs: end - beat / 2, endMs: end }] };
+    expect(entryJumpAt(tiny, end - beat / 4, "bass")).toBe(0);
+  });
+});

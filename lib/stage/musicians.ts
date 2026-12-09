@@ -380,6 +380,24 @@ export function entryCrashSince(c: Pick<Choreography, "knownPauses" | "beatMs">,
   return p ? t - p.endMs : null;
 }
 
+/** Sprung zum Einsatz: so lange in der Luft (Schläge, Absprung vor dem Einsatz) und so hoch (m) */
+export const ENTRY_JUMP_BEATS = 0.5;
+export const ENTRY_JUMP_HEIGHT = 0.3;
+
+/**
+ * Gitarrist und Bassist springen zum Einsatz nach einem bekannten Break (Song-Gedächtnis): Absprung einen halben
+ * Schlag davor, Landung genau auf der „Eins“ des Einsatzes. Höhe über dem Stand (m), sonst 0. Der Schlagzeuger
+ * bleibt sitzen (er schlägt das Crash), live gehörte Breaks kennen ihr Ende nicht vorher.
+ */
+export function entryJumpAt(c: Pick<Choreography, "knownPauses" | "beatMs">, t: number, role: string): number {
+  if (role !== "gitarre" && role !== "bass") return 0;
+  const air = ENTRY_JUMP_BEATS * c.beatMs;
+  const p = c.knownPauses?.find((k) => k.endMs - k.startMs >= c.beatMs && t > k.endMs - air && t < k.endMs);
+  if (!p) return 0;
+  const u = (t - (p.endMs - air)) / air;
+  return 4 * ENTRY_JUMP_HEIGHT * u * (1 - u);
+}
+
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */
 export const CHOKE_BEATS = 1;
 /** Abstoppen: die Hand greift so weit vor dem Schlagpunkt an den Beckenrand (m, zum Publikum hin) */

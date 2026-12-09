@@ -25,6 +25,10 @@ import {
   applauseSchedule,
   cheerAtS,
   encoreSchedule,
+  FAREWELL_AFTER_S,
+  FAREWELL_APPLAUSE_S,
+  FAREWELL_RISE_S,
+  ROAR_FAREWELL,
   roarEnvelope,
 } from "@/lib/live/crowd-sound";
 
@@ -118,6 +122,42 @@ describe("Publikumsgeräusche", () => {
     expect(roarEnvelope(6, -1)).toEqual(plain);
     expect(roarEnvelope(6, 5.5)).toEqual(plain);
     expect(roarEnvelope(6, Number.NaN)).toEqual(plain);
+  });
+  it("Abschied: nach dem Jubel ebbt der Applaus ab und flammt beim winkenden Abgang noch einmal auf", () => {
+    const at = (env: Array<[number, number]>, s: number) => {
+      const i = env.findIndex(([x]) => x >= s);
+      const [x0, y0] = env[i - 1]!;
+      const [x1, y1] = env[i]!;
+      return y0 + ((y1 - y0) * (s - x0)) / (x1 - x0);
+    };
+    const d = FAREWELL_APPLAUSE_S;
+    const cheer = 4.1;
+    const bye = cheer + FAREWELL_AFTER_S;
+    const env = roarEnvelope(d, cheer, 1, bye);
+    expect(env.every(([s], i) => i === 0 || s > env[i - 1]![0])).toBe(true);
+    expect(env.at(-1)).toEqual([d, 0]);
+    // abgeebbt: kurz vor dem Abschied leiser als ohne
+    const without = roarEnvelope(d, cheer);
+    expect(at(env, bye)).toBeLessThan(at(without, bye) * 0.75);
+    expect(at(env, bye)).toBeLessThan(at(env, cheer + 0.25));
+    // flammt auf: deutlich lauter als eben noch, aber unter dem Jubel
+    expect(at(env, bye + FAREWELL_RISE_S)).toBeCloseTo(ROAR_FAREWELL);
+    expect(ROAR_FAREWELL).toBeGreaterThan(at(env, bye) * 2);
+    expect(ROAR_FAREWELL).toBeLessThan(ROAR_CHEER);
+    // ohne Platz (zu spät, zu früh): wie ohne Abschied
+    expect(roarEnvelope(d, cheer, 1, d - 0.5)).toEqual(without);
+    expect(roarEnvelope(d, cheer, 1, cheer + 0.5)).toEqual(without);
+    // die Klatscher flammen mit auf
+    const claps = applauseSchedule(d, 42, bye);
+    const plainClaps = applauseSchedule(d, 42);
+    const count = (cs: typeof claps, from: number, to: number) => cs.filter((c) => c.at >= from && c.at < to).length;
+    const loud = (cs: typeof claps, from: number, to: number) =>
+      cs.filter((c) => c.at >= from && c.at < to).reduce((s, c) => s + c.gain, 0);
+    expect(count(claps, bye + 0.2, bye + 1)).toBeGreaterThan(count(plainClaps, bye + 0.2, bye + 1) * 1.5);
+    expect(loud(claps, bye + 0.2, bye + 1)).toBeGreaterThan(loud(plainClaps, bye + 0.2, bye + 1) * 2);
+    expect(claps.every((c) => c.at >= 0 && c.at < d && c.gain <= 1)).toBe(true);
+    // davor wie ohne Abschied
+    expect(claps.filter((c) => c.at < bye)).toEqual(plainClaps.filter((c) => c.at < bye));
   });
   it("Jubel-Zeitpunkt: drei Viertel des letzten Schlags vor Songende", () => {
     // 4,5 s vor Ende, 120 bpm (500 ms je Schlag): Jubel nach 4,125 s

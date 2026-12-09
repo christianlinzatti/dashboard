@@ -62,6 +62,7 @@ import {
   type HeardDrums,
   brushesFor,
   headNodAt,
+  entryJumpAt,
   hihatPedal,
   keysAt,
   kickPedal,
@@ -949,7 +950,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Finale: Gitarre und Bass kommen ebenfalls nach vorn (die ganze Band an die Podestkante)
       const forward = f.playing ? bandForwardAt(choreo, f.t, band.role) : 0;
       const step = Math.max(solo?.role === band.role ? solo.w : 0, forward);
-      g?.position.set(band.position[0], band.lift ?? 0, band.position[1] + SOLO_STEP * step);
+      // Einsatz nach einem bekannten Break: Gitarre und Bass springen und landen auf der „Eins“
+      const jump = f.playing ? entryJumpAt(choreo, f.t, band.role) : 0;
+      g?.position.set(band.position[0], (band.lift ?? 0) + jump, band.position[1] + SOLO_STEP * step);
       // Verbeugung am Songende: die Band verbeugt sich mit – Hände bleiben am Instrument, der Schlagzeuger sitzt
       // und beugt sich nur halb (vor den Händen, damit sie danach ihre Ziele vom gebeugten Oberkörper aus finden)
       const bandBow = f.playing ? bowAngleAt(choreo, f.t) * (band.role === "schlagzeug" ? 0.5 : 0.8) : 0;

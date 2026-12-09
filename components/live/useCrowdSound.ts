@@ -6,6 +6,8 @@ import {
   cheerAtS,
   countdownStarts,
   eveningWarmth,
+  FAREWELL_AFTER_S,
+  FAREWELL_APPLAUSE_S,
   nextBeatS,
   playApplause,
   playCountdown,
@@ -62,8 +64,11 @@ export function useCrowdSound(enabled: boolean) {
           const { played } = setlistStore.getState();
           const songsBefore = before(played, song.trackKey).filter((p) => p.finished).length;
           // der Applaus klingt im Raum der Bühne nach – je größer das Publikum, desto länger
-          playApplause(6, {
-            cheerAtS: cheerAtS(left, 60000 / bpm),
+          // nach dem Jubel ebbt er ab und flammt noch einmal auf, wenn die Band winkend abgeht
+          const cheer = cheerAtS(left, 60000 / bpm);
+          playApplause(FAREWELL_APPLAUSE_S, {
+            cheerAtS: cheer,
+            farewellAtS: cheer + FAREWELL_AFTER_S,
             style: crowdStyleFor(song),
             warmth: eveningWarmth(songsBefore),
             room: roomFor(song.trackKey),

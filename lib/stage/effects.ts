@@ -1,5 +1,6 @@
 import { phraseIndexAt } from "@/lib/dance/evaluate";
 import type { Choreography } from "@/lib/dance/plan";
+import { COUNTDOWN_MIN_BEATS } from "@/lib/dance/pauses";
 import { rng } from "@/lib/dance/rng";
 import type { EffectKind, Theme } from "./themes";
 
@@ -40,10 +41,14 @@ export const LINGER_MS: Record<EffectKind, number> = {
  * - erster großer Einsatz (nach dem Countdown): kurzer Konfetti-Schuss
  * - vorletzter Refrain: Schaumkanonen über dem Publikum (Schaumparty), wenn die Bühne sie hat
  * - letzter Refrain: Konfetti-Kanonen und Feuerwerk, vier Takte später Luftschlangen über die Menge
+ * - Einsatz nach einem bekannten Break mit Countdown: Konfetti-Kanonen schießen auf die Rückkehr der Musik
  * - letzter Schlag (die Reihe reißt die Hände hoch): Konfetti-Kanonen ein letztes Mal
  * - Abschnitte mit hoher Energie: Beat-Ringe auf dem Boden, Funken auf jedem zweiten Takt
  * - ruhige Abschnitte: Sternschnuppen bzw. Spiegelkugel-Glitzer
  */
+/** Konfetti-Schuss zum Einsatz nach einem bekannten Break (ms) */
+export const BREAK_KONFETTI_MS = 1000;
+
 export function planEffects(c: Choreography, theme: Theme, opts: { bigNight?: boolean } = {}): Cue[] {
   const allowed = new Set(theme.effects);
   const r = rng(`${c.trackKey}:fx:${theme.id}`);
@@ -100,6 +105,11 @@ export function planEffects(c: Choreography, theme: Theme, opts: { bigNight?: bo
       // Höhepunkt des Abends / Zugabe: Feuerwerk schon beim ersten großen Einsatz
       if (!k.finale && opts.bigNight) add("feuerwerk", k.atMs + c.barMs, 8 * c.barMs, 1);
     }
+  // Bekannter Break mit Countdown: die Konfetti-Kanonen schießen genau auf den Einsatz (nicht doppelt zu einem Drop)
+  for (const p of c.knownPauses ?? [])
+    if (p.endMs - p.startMs >= COUNTDOWN_MIN_BEATS * c.beatMs && p.endMs < (c.durationMs || Infinity))
+      if (!out.some((q) => q.kind === "konfetti" && Math.abs(q.startMs - p.endMs) < c.beatMs))
+        add("konfetti", p.endMs, BREAK_KONFETTI_MS, 0.8);
   // Letzter Schlag: die Reihe reißt die Hände hoch, die Konfetti-Kanonen schießen ein letztes Mal
   if (c.durationMs > 0 && allowed.has("konfetti"))
     out.push({
