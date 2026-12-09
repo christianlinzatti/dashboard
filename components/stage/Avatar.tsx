@@ -396,7 +396,8 @@ const STICK = 0.36;
  * liegt im Moment des Schlags auf dem Fell, dazwischen holt die Hand aus. Die linke Hand der Figur liegt bei +x (sie
  * schaut nach +z): sie spielt Ride und Standtom, die rechte Snare und Crash. Der Stock wird von der tatsächlichen Hand
  * zur Spitze gelegt – so trifft er auch, wenn der Arm das Ziel nicht ganz erreicht. `dz`: Versatz der Figur zum Kit
- * (Solo: nach vorn getreten). Mit Mikrofon (`heard`) schlagen die Stöcke die gehörten Schläge.
+ * (Solo: nach vorn getreten). Mit Mikrofon (`heard`) schlagen die Stöcke die gehörten Schläge. Im Break direkt nach einem
+ * Crash (`pauseFromMs`) greift die Hand das Becken und stoppt es ab.
  */
 function playDrums(
   g: Group,
@@ -409,9 +410,10 @@ function playDrums(
   heard: HeardDrums | null,
   cross = 0,
   heads: (Mesh | null)[] = [],
+  pauseFromMs: number | null = null,
 ) {
   g.updateMatrixWorld(true);
-  const plan = drumSticks(choreo, t, anchorMs, heard);
+  const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs);
   arms.forEach((arm, i) => {
     const side = sideOf(g, arm);
     const st = plan[side < 0 ? "links" : "rechts"];
@@ -970,6 +972,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           f.micActive ? songContext.getState().live.drums : null,
           salute,
           brushHeads.current,
+          // Break direkt nach dem Crash: die Hand stoppt das Becken ab
+          f.pause?.fromMs ?? null,
         );
       if (g) planted(g, 0, false);
       // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)

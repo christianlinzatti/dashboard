@@ -73,7 +73,19 @@ function audio(): AudioContext | null {
   return ctx;
 }
 
-function playClaps(claps: Clap[], volume: number) {
+/** Applaus läuft von vorn nach hinten durch: die hintersten Reihen setzen so viel später ein (s) */
+export const APPLAUSE_SWEEP_S = 0.6;
+
+/**
+ * Klatscher in der Tiefe der Menge (`depth` 0 = erste Reihe … 1 = ganz hinten): vorne lauter und heller, hinten leiser,
+ * dumpfer und später – der Applaus setzt vorne ein und läuft nach hinten durch (wie auf der Bühne, s. gStart im Shader).
+ */
+export function clapDepth(depth: number): { gain: number; freq: number; delayS: number } {
+  const d = Math.min(1, Math.max(0, depth));
+  return { gain: 1 - 0.55 * d, freq: 1 - 0.35 * d, delayS: d * APPLAUSE_SWEEP_S };
+}
+
+function playClaps(claps: Clap[], volume: number, { depth = false } = {}) {
   const a = audio();
   if (!a || !noise) return;
   const master = a.createGain();
@@ -83,16 +95,18 @@ function playClaps(claps: Clap[], volume: number) {
   // die Klatscher stehen über die ganze Menge verteilt: ein paar Plätze im Stereobild, jeder Klatscher an einem davon
   const spots = claps.length ? CLAP_SPOTS.map((x) => panned(a, master, x * CROWD_PAN)) : [];
   for (const c of claps) {
+    // Applaus: jeder Klatscher steht irgendwo in der Tiefe der Menge (Zugabe-Klatschen bleibt im Takt, ohne Versatz)
+    const place = depth ? clapDepth(Math.random()) : { gain: 1, freq: 1, delayS: 0 };
     const src = a.createBufferSource();
     src.buffer = noise;
     const bp = a.createBiquadFilter();
     bp.type = "bandpass";
-    bp.frequency.value = c.freq;
+    bp.frequency.value = c.freq * place.freq;
     bp.Q.value = 1.2;
     const g = a.createGain();
-    const at = t0 + c.at;
+    const at = t0 + c.at + place.delayS;
     g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(c.gain, at + 0.004);
+    g.gain.linearRampToValueAtTime(c.gain * place.gain, at + 0.004);
     g.gain.exponentialRampToValueAtTime(0.001, at + 0.07);
     src
       .connect(bp)
@@ -232,7 +246,9 @@ export function playApplause(
   } = {},
 ) {
   const feel = applauseFeel(style, warmth);
-  const r = playClaps(applauseSchedule(durationS, Math.floor(Math.random() * 1e6) + 1), volume * feel.volume);
+  const r = playClaps(applauseSchedule(durationS, Math.floor(Math.random() * 1e6) + 1), volume * feel.volume, {
+    depth: true,
+  });
   if (!r || !noise) return;
   const { a, master, t0 } = r;
   if (room) addRoom(a, master, room);

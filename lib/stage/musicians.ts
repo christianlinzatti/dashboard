@@ -328,7 +328,15 @@ export function drumSticks(
   t: number,
   anchorMs: number | null = null,
   heard?: HeardDrums | null,
+  /** Beginn des laufenden Breaks (Songzeit) oder null – nach einem Crash greift die Hand dann das Becken */
+  pauseFromMs: number | null = null,
 ): Record<Hand, StickState> {
+  // abgestoppter Crash: wird es direkt nach dem Becken still, greift die Hand an den Rand und hält es fest
+  if (chokeAt(c, t, heard, pauseFromMs)) {
+    const [x, y, z] = strikePoint("crash");
+    const held = sticksFor(c, pauseFromMs!, anchorMs, heard).rechts;
+    return { links: { at: [x, y, z - CHOKE_GRIP], lift: 0 }, rechts: { at: held.at, lift: HEARD_READY } };
+  }
   // der Wirbel endet auf dem Becken: beide Hände schlagen zusammen das Crash (geht vor – der Wirbel gilt nach seinem
   // letzten Schlag noch kurz als laufend)
   const end = rollCrashSince(heard, t);
@@ -349,6 +357,36 @@ export function drumSticks(
     links: { at: [x + BRUSH_SWEEP * Math.cos(a), y, z + BRUSH_SWEEP * Math.sin(a)], lift: 0.04 },
     rechts: { at: out.rechts.at, lift: out.rechts.lift * 0.5 },
   };
+}
+
+/** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */
+export const CHOKE_BEATS = 1;
+/** Abstoppen: die Hand greift so weit vor dem Schlagpunkt an den Beckenrand (m, zum Publikum hin) */
+const CHOKE_GRIP = 0.05;
+
+/** Letzter Crash bis `ms`: gehört (Mikrofon) oder nach dem Raster (Phrasenbeginn, im Refrain alle vier Takte) */
+export function lastCrashMs(c: Choreography, ms: number, heard?: HeardDrums | null): number | null {
+  if (heard) return heard.crash != null && heard.crash <= ms ? heard.crash : null;
+  const p = c.phrases[phraseIndexAt(c, ms)];
+  if (!p || p.energy <= 0) return null;
+  for (let bar = Math.floor((ms - p.startMs) / c.barMs); bar >= 0; bar--)
+    if (bar === 0 || (p.section === "chorus" && bar % 4 === 0)) return p.startMs + bar * c.barMs;
+  return null;
+}
+
+/**
+ * Abgestoppter Crash: setzt höchstens einen Schlag nach einem Crash ein Break ein (`pauseFromMs`), greift der
+ * Schlagzeuger das Becken mit der linken Hand – es verstummt sofort, solange der Break dauert.
+ */
+export function chokeAt(
+  c: Choreography,
+  t: number,
+  heard: HeardDrums | null | undefined,
+  pauseFromMs: number | null | undefined,
+): boolean {
+  if (pauseFromMs == null || t < pauseFromMs) return false;
+  const crash = lastCrashMs(c, pauseFromMs, heard);
+  return crash !== null && pauseFromMs - crash <= CHOKE_BEATS * c.beatMs;
 }
 
 /** Wirbel: ein Schlag je Hand alle so viele ms (die Hände im Wechsel – zusammen doppelt so dicht) */
