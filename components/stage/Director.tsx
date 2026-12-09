@@ -298,6 +298,9 @@ export function Director({
                 ...drumCymbals(soloist.position),
                 // mit Mikrofon: auf den gehörten Crash schneiden
                 crashHeardMs: mic ? live.drums.crash : null,
+                // … und im Snare-Wirbel auf die Snare
+                snareHeardMs: mic ? live.drums.snare : null,
+                snareRollMs: mic ? (live.drums.snareRoll ?? null) : null,
               }
             : undefined,
       }),

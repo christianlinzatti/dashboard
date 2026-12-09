@@ -129,20 +129,39 @@ export const QUIET_PHONES = 0.9;
 /** Wie leise es gerade ist (0 ab Lautstärke 0,35, 1 unter 0,1) – Grundlage fürs Lichtermeer an leisen Stellen */
 export const quietAt = (energy: number) => Math.min(1, Math.max(0, (0.35 - energy) / 0.25));
 
+/** So lange (ms) klingt das Gedächtnis einer leisen Stelle ab – so lange gilt ein Einsatz danach als „Wiedereinsatz“ */
+export const QUIET_RELEASE_MS = 2500;
+
+/**
+ * Gedächtnis der leisen Stelle (0..1): folgt einem leiser werden sofort, klingt danach über `QUIET_RELEASE_MS` ab.
+ * `dtMs` = vergangene Songzeit seit dem letzten Bild (rückwärts oder große Sprünge: vergessen).
+ */
+export function quietMemoryAt(prev: number, quiet: number, dtMs: number): number {
+  if (dtMs < 0 || dtMs > 1000) return quiet;
+  return Math.max(quiet, prev - dtMs / QUIET_RELEASE_MS);
+}
+
 /**
  * Publikum hört mit: Bass trägt das Springen (dumpf und schwer → höher), Gesang das Mitsingen (nur wo geplant), Höhen
- * die LED-Armbänder; an leisen Stellen gehen mehr Lichter hoch. Was die Szene nicht vorsieht (Springen in der Ballade, Mitsingen in der Strophe), bleibt aus.
+ * die LED-Armbänder; an leisen Stellen gehen mehr Lichter hoch, beim
+ * Wiedereinsatz schlagartig runter und die Hände hoch. Was die Szene nicht vorsieht (Springen in der Ballade, Mitsingen in der Strophe), bleibt aus.
  */
-export function crowdWithAudio(c: CrowdFrame, sing: number, d: AudioDrive): { crowd: CrowdFrame; sing: number } {
+export function crowdWithAudio(c: CrowdFrame, sing: number, d: AudioDrive, quietMemory = 0): { crowd: CrowdFrame; sing: number } {
   if (!d.active) return { crowd: c, sing };
+  const quiet = quietAt(d.energy);
   // leise Stelle: mehr Handys und Feuerzeuge gehen hoch (nicht im Moshpit oder Circle-Pit)
-  const q = quietAt(d.energy) * (1 - Math.max(c.mosh, c.circle));
+  const q = quiet * (1 - Math.max(c.mosh, c.circle));
+  const phones = c.phones + Math.max(0, QUIET_PHONES - c.phones) * q;
+  // Wiedereinsatz nach der leisen Stelle: Lichter schlagartig runter, Hände hoch (klingt mit dem Gedächtnis ab)
+  const surge = Math.max(0, quietMemory - quiet);
   return {
     crowd: {
       ...c,
       jump: Math.min(1, c.jump * (0.75 + 0.5 * d.bass)),
       bands: Math.min(1, c.bands * (0.7 + 0.6 * d.highs)),
-      phones: c.phones + Math.max(0, QUIET_PHONES - c.phones) * q,
+      phones: phones * (1 - surge),
+      hands: Math.max(c.hands, surge),
+      lighter: c.lighter * (1 - surge),
     },
     sing: Math.min(1, sing * (0.6 + 0.6 * d.vocal)),
   };

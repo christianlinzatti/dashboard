@@ -141,13 +141,21 @@ export type KitPiece = keyof typeof KIT;
 /** Höhe des Band-Podests: die Band schaut über die Schultern der Tänzer */
 export const RISER = 0.42;
 
-/** Crash und Ride in Weltkoordinaten für ein Schlagzeug am Bodenplatz `pos` (Ziele der Schnitte im Schlagzeug-Solo) */
+/**
+ * Crash, Ride und Snare-Fell in Weltkoordinaten für ein Schlagzeug am Bodenplatz `pos` (Ziele der Schnitte im
+ * Schlagzeug-Solo)
+ */
 export function drumCymbals([x, z]: readonly [number, number]): {
   crash: [number, number, number];
   ride: [number, number, number];
+  snare: [number, number, number];
 } {
-  const at = (k: "crash" | "ride"): [number, number, number] => [x + KIT[k].x, RISER + KIT[k].y, z + KIT[k].z];
-  return { crash: at("crash"), ride: at("ride") };
+  const at = (k: "crash" | "ride" | "snare"): [number, number, number] => [
+    x + KIT[k].x,
+    RISER + KIT[k].y + KIT[k].h / 2,
+    z + KIT[k].z,
+  ];
+  return { crash: at("crash"), ride: at("ride"), snare: at("snare") };
 }
 
 /** Schlagpunkt: etwas zum Schlagzeuger hin versetzt (Becken: am Rand), auf der Oberfläche */

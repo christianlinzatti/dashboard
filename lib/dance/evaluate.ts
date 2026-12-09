@@ -344,9 +344,23 @@ const phraseProgress = (p: Phrase, t: number) => easeInOut((t - p.startMs) / Mat
 export type DrumCymbals = {
   crash: V3;
   ride: V3;
+  /** Snare-Fell – im Wirbel geht die Kamera darauf */
+  snare?: V3;
   /** mit Mikrofon: Songzeit (ms) des zuletzt gehörten Crash-Schlags */
   crashHeardMs?: number | null;
+  /** mit Mikrofon: letzter Snare-Schlag und Beginn des laufenden Wirbels (Songzeit, ms) */
+  snareHeardMs?: number | null;
+  snareRollMs?: number | null;
 };
+
+/** So lange (ms) nach dem letzten Schlag eines Wirbels bleibt die Kamera auf der Snare */
+export const ROLL_HOLD_MS = 400;
+
+/** Läuft gerade ein gehörter Snare-Wirbel (mit kurzem Nachhalten)? */
+export function snareRollAt(d: Pick<DrumCymbals, "snareHeardMs" | "snareRollMs">, t: number): boolean {
+  const { snareHeardMs: last, snareRollMs: start } = d;
+  return start != null && last != null && last >= start && t >= start && t - last < ROLL_HOLD_MS;
+}
 
 /** So lange (Takte) bleibt die Kamera nach einem gehörten Crash darauf */
 export const CYMBAL_HOLD_BARS = 1;
@@ -356,9 +370,12 @@ export const CYMBAL_FRESH_BARS = 4;
 /**
  * Becken, auf das die Kamera im Schlagzeug-Solo gerade geht, sonst null (Kit). Raster: Takt 2 Crash, Takt 4 Ride.
  * Mit Mikrofon schneidet ein gehörter Crash sofort aufs Crash (einen Takt lang) und ersetzt den Raster-Crash; das Ride
- * bleibt im Raster – es läuft als Zeitgeber durch und würde die Kamera sonst festhalten.
+ * bleibt im Raster – es läuft als Zeitgeber durch und würde die Kamera sonst festhalten. Ein gehörter Snare-Wirbel geht
+ * allem vor: die Kamera bleibt auf dem Snare-Fell, bis er verklingt.
  */
 export function drumCymbalAt(c: Choreography, p: Phrase, t: number, d: DrumCymbals): V3 | null {
+  // Snare-Wirbel (mit Mikrofon) geht vor: ganz nah aufs Fell, solange er läuft
+  if (d.snare && snareRollAt(d, t)) return d.snare;
   const crash = d.crashHeardMs != null && d.crashHeardMs <= t ? t - d.crashHeardMs : Infinity;
   if (crash < CYMBAL_HOLD_BARS * c.barMs) return d.crash;
   const bar = Math.floor((t - p.startMs) / c.barMs) % 4;

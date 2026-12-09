@@ -300,6 +300,8 @@ export type Live = {
     crash: number | null;
     /** offene Hi-Hat (Songzeit des Schlags) */
     hatOpen: number | null;
+    /** Beginn des laufenden (oder letzten) Snare-Wirbels – Songzeit; gilt, solange `snare` dicht folgt */
+    snareRoll?: number | null;
   };
   micActive: boolean;
   micState: MicState;

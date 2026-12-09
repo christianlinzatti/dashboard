@@ -253,6 +253,15 @@ describe("Band-Solo im Instrumentalteil", () => {
     expect(crashOf(hit + k.barMs + 10).target[0]).toBeCloseTo(drums.ride[0], 1); // Ride bleibt im Raster
     // Raster-Crash im nächsten Durchgang (Takt 6) entfällt, solange kürzlich ein Crash zu hören war
     if (p.endMs - p.startMs > 6 * k.barMs) expect(crashOf(p.startMs + 5.5 * k.barMs).fov).toBeGreaterThan(CYMBAL_FOV + 5);
+    // Snare-Wirbel (Mikrofon): solange er läuft, ganz nah aufs Snare-Fell – vor allem anderen, auch vor dem Ride
+    const roll = { ...drums, snareRollMs: p.startMs + 3.1 * k.barMs, snareHeardMs: p.startMs + 3.4 * k.barMs };
+    const rollCam = cameraAt(k, p.startMs + 3.45 * k.barMs, kit, { drums: roll });
+    expect(rollCam).toMatchObject({ fov: CYMBAL_FOV });
+    expect(rollCam.target[0]).toBeCloseTo(drums.snare[0], 1);
+    expect(rollCam.target[1]).toBeCloseTo(drums.snare[1], 1);
+    // verklungen: wieder Raster (Takt 4 = Ride)
+    const after = roll.snareHeardMs + 500;
+    expect(cameraAt(k, after, kit, { drums: roll }).target[0]).toBeCloseTo(drums.ride[0], 1);
   });
 
   it("ohne Band (kein passendes Genre) kein Solo; Jazz: Keyboard", () => {
