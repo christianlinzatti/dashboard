@@ -5,7 +5,7 @@ import { abendrot } from "@/lib/song-context/fixtures/abendrot";
 import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { commandSchema } from "@/lib/song-context/snapshot";
-import { dropCues, effectsAt, LINGER_MS, planEffects, type Cue } from "@/lib/stage/effects";
+import { BREAK_KONFETTI_MS, dropCues, effectsAt, LINGER_MS, planEffects, type Cue } from "@/lib/stage/effects";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { isThemeChoice, mixHex, THEMES, themedPalette, themeFor, themeIds } from "@/lib/stage/themes";
@@ -110,6 +110,30 @@ describe("Effekt-Regie", () => {
     expect(effectsThrough(effectsAt(cues, t), transitionAt(plan, t)).some((c) => c.lastBeat)).toBe(true);
     // nur auf Bühnen mit Konfetti-Kanonen
     expect(planEffects(planChoreography(abendrot, 84), THEMES.jazz).some((c) => c.lastBeat)).toBe(false);
+  });
+
+  it("bekannter Break mit Countdown: Konfetti-Kanonen schießen genau auf den Einsatz", () => {
+    const verse = plan.phrases.find((p) => p.section === "verse" && p.startMs > 0)!;
+    const start = verse.startMs + 2 * plan.barMs;
+    const long = { startMs: start, endMs: start + 6 * plan.beatMs };
+    const short = { startMs: start + 4 * plan.barMs, endMs: start + 4 * plan.barMs + 2 * plan.beatMs };
+    const shots = planEffects({ ...plan, knownPauses: [long, short] }, THEMES.festival).filter(
+      (c) => c.kind === "konfetti" && !c.lastBeat,
+    );
+    expect(shots).toHaveLength(3); // erster Refrain, Finale, Einsatz nach dem Break
+    expect(shots.map((c) => [c.startMs, c.durationMs])).toContainEqual([long.endMs, BREAK_KONFETTI_MS]);
+    // zu kurz für einen Countdown: kein Schuss
+    expect(shots.some((c) => c.startMs === short.endMs)).toBe(false);
+    // nicht doppelt, wenn dort ohnehin Konfetti fliegt (Refrain-Einsatz)
+    const chorus = chorusStarts.at(-1)!.startMs;
+    const onChorus = planEffects(
+      { ...plan, knownPauses: [{ startMs: chorus - 6 * plan.beatMs, endMs: chorus }] },
+      THEMES.festival,
+    );
+    expect(onChorus.filter((c) => c.kind === "konfetti" && c.startMs === chorus)).toHaveLength(1);
+    // nur auf Bühnen mit Konfetti-Kanonen
+    const jazz = planChoreography(abendrot, 84);
+    expect(planEffects({ ...jazz, knownPauses: [long] }, THEMES.jazz).some((c) => c.kind === "konfetti")).toBe(false);
   });
 
   it("Schaumparty im vorletzten Refrain – nur auf Bühnen mit Schaumkanonen", () => {
