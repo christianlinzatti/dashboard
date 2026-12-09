@@ -1,3 +1,4 @@
+import type { FingerName } from "@/lib/stage/musicians";
 import { Quaternion, Vector3, type Object3D } from "three";
 
 /**
@@ -78,4 +79,38 @@ export function reachPartly(space: Object3D, arm: Arm, targetLocal: Vector3, amo
 export function sideOf(space: Object3D, arm: Arm) {
   arm.upper.getWorldPosition(S);
   return Math.sign(space.worldToLocal(S).x) || 1;
+}
+
+/** Finger einer Hand (je zwei Glieder, Grundglied zuerst) – alle Figuren teilen dasselbe Skelett */
+export type Hand = Record<FingerName, Object3D[]>;
+const FINGERS: FingerName[] = ["Thumb", "Index", "Middle", "Ring", "Little"];
+
+export function findHand(model: Object3D, right: boolean): Hand | null {
+  const side = right ? "Right" : "Left";
+  const hand = Object.fromEntries(
+    FINGERS.map((f) => [f, [1, 2].map((i) => model.getObjectByName(`${side}${f}${i}`)).filter((b): b is Object3D => !!b)]),
+  ) as Hand;
+  return FINGERS.every((f) => hand[f].length) ? hand : null;
+}
+
+/**
+ * Beugung je Glied bei voller Krümmung (Rad): Finger um die lokale X-Achse (dorthin sind sie in Ruhe leicht gebeugt),
+ * der Daumen um Z – so legt er sich an die Hand, statt seitlich abzustehen (beide Hände an Figuren geprüft)
+ */
+const CURL = [1.35, 1.5];
+const THUMB_CURL = [0.7, 0.9];
+const X_AXIS = new Vector3(1, 0, 0);
+const Z_AXIS = new Vector3(0, 0, 1);
+const QC = new Quaternion();
+
+/** Finger beugen (`curl` 0 = gestreckt, 1 = Faust), überblendet mit `amount` – nach der Animation, je Bild */
+export function curlFingers(hand: Hand, curl: Record<FingerName, number>, amount: number) {
+  if (amount <= 0.001) return;
+  for (const f of FINGERS) {
+    const k = curl[f] * amount;
+    if (Math.abs(k) < 0.001) continue;
+    const angles = f === "Thumb" ? THUMB_CURL : CURL;
+    const axis = f === "Thumb" ? Z_AXIS : X_AXIS;
+    hand[f].forEach((bone, i) => bone.quaternion.multiply(QC.setFromAxisAngle(axis, angles[i]! * k)));
+  }
 }

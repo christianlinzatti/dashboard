@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { EXIT_BARS } from "@/lib/dance/evaluate";
-import { NAME_VOICES, nameCallSyllables } from "@/lib/live/crowd-sound";
+import { LEAD_CHEER_TAIL_S, leadCheerEnvelope, NAME_VOICES, nameCallSyllables, ROAR_CHEER } from "@/lib/live/crowd-sound";
 import { curtainCallAt } from "@/lib/dance/gestures";
 import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
-import { NAME_LAST_MS, nameCalls, nameSyllables, singersOf, waveBackAt } from "@/lib/stage/name-calls";
+import { leadCheerWindow, NAME_LAST_MS, nameCalls, nameSyllables, singersOf, waveBackAt } from "@/lib/stage/name-calls";
 
 const c = { durationMs: 200_000, beatMs: 500, barMs: 2000 };
 const wave = c.durationMs - EXIT_BARS * c.barMs;
@@ -101,5 +101,26 @@ describe("Namensrufe beim Abschied", () => {
     expect(syl.every((s) => s.voices === NAME_VOICES && s.pan === undefined)).toBe(true);
     expect(syl[1]!.gain).toBeGreaterThan(syl[0]!.gain);
     expect(nameCallSyllables(calls, calls[1]!.atMs + 1).map((s) => s.text)).toEqual(["ra"]);
+  });
+
+  it("winkt der Lead zurück, johlt die Menge lauter – genau so lange, wie er winkt", () => {
+    const calls = nameCalls(c, [
+      { id: "a", name: "Mira Sol" },
+      { id: "b", name: "Kai Vento" },
+    ]);
+    const win = leadCheerWindow(calls, "a")!;
+    expect(waveBackAt(calls, "a", win.fromMs - 1)).toBe(0);
+    expect(waveBackAt(calls, "a", win.fromMs + 200)).toBeGreaterThan(0.9);
+    expect(win.untilMs).toBe(calls[0]!.waveUntilMs);
+    expect(leadCheerWindow(calls, "x")).toBeNull();
+    expect(leadCheerWindow(calls, undefined)).toBeNull();
+    const env = leadCheerEnvelope((win.untilMs - win.fromMs) / 1000);
+    expect(env[0]).toEqual([0, 0]);
+    expect(Math.max(...env.map(([, v]) => v))).toBeCloseTo(ROAR_CHEER);
+    expect(env.at(-1)![1]).toBe(0);
+    expect(env.at(-1)![0]).toBeCloseTo((win.untilMs - win.fromMs) / 1000 + LEAD_CHEER_TAIL_S);
+    expect(env.every(([s], i) => i === 0 || s > env[i - 1]![0])).toBe(true);
+    // sehr kurzes Winken: trotzdem ein hörbares Johlen
+    expect(leadCheerEnvelope(0.05).every(([s], i, e) => i === 0 || s > e[i - 1]![0])).toBe(true);
   });
 });

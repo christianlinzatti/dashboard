@@ -44,12 +44,14 @@ import { songContext } from "@/lib/song-context/store";
 import {
   breakSweepAt,
   countdownFlash,
+  laserCountdownAt,
   lightsAt,
   PAUSE_REST,
   spotInPause,
   withBreakSweep,
   withCountdownFlash,
   withDaytime,
+  withLaserCountdown,
   withPause,
   withSurgeFlash,
   type LightFrame,
@@ -306,16 +308,20 @@ export function Director({
     );
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
-    const lf = withCountdownFlash(
-      withPause(
-        // bekannter Break: Strahler fahren zur Mitte zusammen und reißen zum Einsatz auseinander
-        withBreakSweep(
-          withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs),
-          breakSweepAt(choreo, t),
+    // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand
+    const lf = withLaserCountdown(
+      withCountdownFlash(
+        withPause(
+          // bekannter Break: Strahler fahren zur Mitte zusammen und reißen zum Einsatz auseinander
+          withBreakSweep(
+            withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs),
+            breakSweepAt(choreo, t),
+          ),
+          pauseHold,
         ),
-        pauseHold,
+        countdownFlash(choreo, t),
       ),
-      countdownFlash(choreo, t),
+      laserCountdownAt(choreo, t),
     );
     lightsRef.current = lf;
     lightBus.publish(lf);

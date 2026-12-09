@@ -414,17 +414,33 @@ export function entryHandsUpAt(c: Pick<Choreography, "knownPauses" | "beatMs">, 
 /**
  * DJ im Countdown eines bekannten Breaks: er hebt die Hand vom Plattenteller und zählt „3, 2, 1“ mit – auf jede Zahl
  * stößt sie höher in die Luft (`level` 0, ½, 1; `punch` 1 auf dem Schlag, klingt ab) und liegt auf der „Eins“ des
- * Einsatzes wieder auf der Platte. `amount` 0..1 = wie weit die Hand oben ist.
+ * Einsatzes wieder auf der Platte. `amount` 0..1 = wie weit die Hand oben ist, `count` = die Zahl, die sie mit den
+ * Fingern zeigt (`countFingers`).
  */
 export function djCountAt(
   c: Pick<Choreography, "knownPauses" | "beatMs">,
   t: number,
-): { amount: number; level: number; punch: number } | null {
+): { amount: number; level: number; punch: number; count: 1 | 2 | 3 } | null {
   const count = countdownAt(c.knownPauses, t, c.beatMs);
   if (!count) return null;
   const left = count.count - count.phase; // Schläge bis zum Einsatz (3..0)
   const amount = Math.min(1, (3 - left) / 0.15, left / 0.2);
-  return { amount: Math.max(0, amount), level: (3 - count.count) / 2, punch: Math.exp(-count.phase / 0.25) };
+  return {
+    amount: Math.max(0, amount),
+    level: (3 - count.count) / 2,
+    punch: Math.exp(-count.phase / 0.25),
+    count: count.count,
+  };
+}
+
+export type FingerName = "Thumb" | "Index" | "Middle" | "Ring" | "Little";
+
+/**
+ * Zählen mit den Fingern (wie man es von vorn sieht): Zeigefinger für 1, dazu Mittelfinger für 2 und Ringfinger für 3;
+ * Daumen und die übrigen Finger zur Faust gebeugt (0 = gestreckt, 1 = gebeugt)
+ */
+export function countFingers(count: 1 | 2 | 3): Record<FingerName, number> {
+  return { Thumb: 1, Index: 0, Middle: count >= 2 ? 0 : 1, Ring: count >= 3 ? 0 : 1, Little: 1 };
 }
 
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */

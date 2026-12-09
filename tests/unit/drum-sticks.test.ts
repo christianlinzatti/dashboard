@@ -591,5 +591,19 @@ describe("DJ zählt im Break mit", () => {
     expect(djCountAt(k, end - 1)!.amount).toBeLessThan(0.02);
     expect(djCountAt(k, end)).toBeNull();
     expect(djCountAt(c, end - beat / 2)).toBeNull(); // ohne bekannten Break
+    // die Zahl zeigt er mit den Fingern
+    expect([a.count, b.count, d.count]).toEqual([3, 2, 1]);
+  });
+  it("Finger zählen: Zeigefinger, dann Mittel- und Ringfinger dazu, der Rest zur Faust", async () => {
+    const { countFingers } = await import("@/lib/stage/musicians");
+    const up = (n: 1 | 2 | 3) =>
+      Object.entries(countFingers(n))
+        .filter(([, v]) => v === 0)
+        .map(([k]) => k);
+    expect(up(1)).toEqual(["Index"]);
+    expect(up(2)).toEqual(["Index", "Middle"]);
+    expect(up(3)).toEqual(["Index", "Middle", "Ring"]);
+    expect(countFingers(3).Thumb).toBe(1);
+    expect(countFingers(3).Little).toBe(1);
   });
 });

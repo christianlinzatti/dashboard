@@ -17,7 +17,7 @@ import {
 } from "@/lib/live/crowd-sound";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { lightBus } from "@/lib/stage/light-bus";
-import { nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { leadCheerWindow, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { trustedPauses } from "@/lib/song-memory/memory";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
@@ -85,7 +85,9 @@ export function useCrowdSound(enabled: boolean) {
           const first = calls[0];
           if (first && first.atMs >= positionMs && first.atMs - positionMs <= COUNTDOWN_LEAD_MS) {
             named.add(song.trackKey);
-            playNameCalls(calls, positionMs, { room: roomFor(song.trackKey) });
+            // winkt der Lead zurück, johlt die Menge lauter
+            const cheer = leadCheerWindow(calls, singersOf(song)[0]?.id);
+            playNameCalls(calls, positionMs, { room: roomFor(song.trackKey), cheer });
           }
         }
         // bekannter Break (Gedächtnis): die Menge zählt den Wiedereinsatz mit – „Drei, zwei, eins!“ bis zum Einsatz

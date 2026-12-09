@@ -14,6 +14,7 @@ import {
   type InstancedMesh,
   Matrix4,
   Object3D,
+  Quaternion,
   Vector3,
   type Group,
   type Mesh,
@@ -24,7 +25,7 @@ import {
   type ShaderMaterial,
   type SpotLight,
 } from "three";
-import type { LightFrame } from "@/lib/stage/lights";
+import { laserStrokes, type LightFrame } from "@/lib/stage/lights";
 import { songContext } from "@/lib/song-context/store";
 import { Instances, mat } from "./instances";
 import { NOT_ON_SCREENS, TRUSS_Y, TRUSS_Z } from "./layout";
@@ -439,16 +440,35 @@ function Head({
   );
 }
 
-/** Laser-Fächer von der Traverse – nur bei hoher Energie (Refrain, Drop). */
+/** Laser-Ziffer auf der Rückwand: so groß (m je Einheit, Ziffer 1 × 2) und so weit hinter der Traverse */
+const DIGIT_UNIT = 1.05;
+const DIGIT_Z = -0.42;
+/** Mitte der Ziffer, relativ zur Traverse (die Rückwand hat ihre Mitte auf 2,3 m) */
+const DIGIT_Y = 2.3 - (TRUSS_Y - 0.1);
+const UP_AXIS = new Vector3(0, -1, 0);
+const AIM = new Vector3();
+const SCALE = new Vector3();
+const AT = new Vector3();
+const Q = new Quaternion();
+const MAX_STROKES = 5;
+const STROKE_WHITE = new Color("#ffffff");
+
+/**
+ * Laser-Fächer von der Traverse – nur bei hoher Energie (Refrain, Drop). Im Countdown eines bekannten Breaks zeichnen
+ * sie die Ziffer auf die Rückwand: die Strahlen laufen auf Punkte der gezeichneten Striche, die Striche leuchten.
+ */
 export function Lasers({ count, lightsRef }: { count: number; lightsRef: React.RefObject<LightFrame | null> }) {
   const group = useRef<Group>(null);
   const beams = useRef<InstancedMesh>(null);
+  const strokes = useRef<InstancedMesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
+  const strokeMaterial = useRef<MeshBasicMaterial>(null);
   const pivot = useMemo(() => new Object3D(), []);
   const m = useMemo(() => new Matrix4(), []);
   // Drehpunkt an der Traverse, Strahl nach unten/vorn: Strahlmitte 7 m unter dem Drehpunkt
   const down = useMemo(() => new Matrix4().makeTranslation(0, -7, 0), []);
   const start = useMemo(() => Array.from({ length: count }, () => new Matrix4()), [count]);
+  const strokeStart = useMemo(() => Array.from({ length: MAX_STROKES }, () => new Matrix4()), []);
   useFrame(() => {
     const l = lightsRef.current?.lasers;
     if (!l || !group.current) return;
@@ -456,24 +476,64 @@ export function Lasers({ count, lightsRef }: { count: number; lightsRef: React.R
     if (!l.on) return;
     group.current.rotation.z = l.rotation;
     const b = beams.current;
+    const fig = l.figure ? laserStrokes(l.figure.digit, l.figure.draw) : null;
+    const toWall = (x: number, y: number) => AT.set((x - 0.5) * DIGIT_UNIT, DIGIT_Y + (y - 1) * DIGIT_UNIT, DIGIT_Z);
     if (b) {
       for (let i = 0; i < count; i++) {
-        pivot.rotation.set(-0.35, 0, ((i / Math.max(count - 1, 1)) * 2 - 1) * l.spread);
-        pivot.updateMatrix();
-        b.setMatrixAt(i, m.multiplyMatrices(pivot.matrix, down));
+        if (fig?.length) {
+          // Strahl auf einen Punkt der gezeichneten Striche (gleichmäßig verteilt, der letzte auf der Spitze)
+          const s = fig[Math.min(fig.length - 1, Math.floor(((i + 0.5) / count) * fig.length))]!;
+          const u = i === count - 1 ? 1 : ((i + 0.5) / count) * fig.length - Math.floor(((i + 0.5) / count) * fig.length);
+          toWall(s[0] + (s[2] - s[0]) * u, s[1] + (s[3] - s[1]) * u);
+          const len = AT.length();
+          Q.setFromUnitVectors(UP_AXIS, AIM.copy(AT).normalize());
+          m.compose(AIM.set(0, 0, 0), Q, SCALE.set(1, len / 14, 1));
+          b.setMatrixAt(i, m.multiply(down));
+        } else {
+          pivot.rotation.set(-0.35, 0, ((i / Math.max(count - 1, 1)) * 2 - 1) * l.spread);
+          pivot.updateMatrix();
+          b.setMatrixAt(i, m.multiplyMatrices(pivot.matrix, down));
+        }
       }
       b.instanceMatrix.needsUpdate = true;
       b.computeBoundingSphere();
     }
+    const st = strokes.current;
+    if (st) {
+      st.visible = !!fig?.length;
+      if (fig?.length) {
+        for (let i = 0; i < MAX_STROKES; i++) {
+          const s = fig[i];
+          if (!s) {
+            st.setMatrixAt(i, m.makeScale(0, 0, 0));
+            continue;
+          }
+          const dx = (s[2] - s[0]) * DIGIT_UNIT;
+          const dy = (s[3] - s[1]) * DIGIT_UNIT;
+          toWall((s[0] + s[2]) / 2, (s[1] + s[3]) / 2);
+          Q.setFromAxisAngle(AIM.set(0, 0, 1), Math.atan2(dy, dx) - Math.PI / 2);
+          st.setMatrixAt(i, m.compose(AT, Q, SCALE.set(1, Math.max(Math.hypot(dx, dy), 0.001), 1)));
+        }
+        st.instanceMatrix.needsUpdate = true;
+        st.computeBoundingSphere();
+      }
+    }
     // alle Strahlen in derselben Farbe: ein Material, ein Zeichenaufruf
     material.current?.color.set(l.color);
     if (material.current) material.current.opacity = l.intensity * 0.8;
+    // die Striche etwas heller als die Strahlen (dort trifft der Laser die Wand)
+    strokeMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.35);
   });
   return (
     <group ref={group} position={[0, TRUSS_Y - 0.1, TRUSS_Z]}>
       <Instances matrices={start} meshRef={beams}>
         <boxGeometry args={[0.025, 14, 0.025]} />
         <meshBasicMaterial ref={material} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+      </Instances>
+      {/* gezeichnete Ziffer: dünne leuchtende Striche (Länge 1 je Instanz, skaliert) – nur im Countdown sichtbar */}
+      <Instances matrices={strokeStart} meshRef={strokes}>
+        <boxGeometry args={[0.07, 1, 0.02]} />
+        <meshBasicMaterial ref={strokeMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </Instances>
     </group>
   );
