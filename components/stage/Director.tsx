@@ -17,7 +17,7 @@ import {
 } from "@/lib/dance/gestures";
 import { answerTurn, backingAt, backingPositions, backingTurn, backingWindows, crowdBackingAt } from "@/lib/dance/lipsync";
 import { crewClapAt } from "@/lib/dance/reactions";
-import { pauseAt } from "@/lib/dance/pauses";
+import { countdownAt, pauseAt } from "@/lib/dance/pauses";
 import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
@@ -305,8 +305,13 @@ export function Director({
       const text = lf.countdown === null ? "" : String(lf.countdown);
       if (cd.textContent !== text) cd.textContent = text;
       // jede Ziffer leuchtet beim Schlag auf und klingt ab
+      const breakCount = countdownAt(choreo.knownPauses, t, choreo.beatMs);
       const beat =
-        lf.countdown === null ? 1 : ((((t - (choreo.climaxes.find((k) => k.atMs > t)?.atMs ?? t)) / choreo.beatMs) % 1) + 1) % 1;
+        lf.countdown === null
+          ? 1
+          : breakCount?.count === lf.countdown
+            ? breakCount.phase
+            : ((((t - (choreo.climaxes.find((k) => k.atMs > t)?.atMs ?? t)) / choreo.beatMs) % 1) + 1) % 1;
       cd.style.opacity = lf.countdown === null ? "0" : String(0.55 + 0.45 * (1 - beat));
     }
 

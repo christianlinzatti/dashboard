@@ -141,6 +141,23 @@ describe("Countdown vor dem Wiedereinsatz", () => {
   });
 });
 
+describe("Countdown auf der Anzeige", () => {
+  it("vor dem Einsatz eines bekannten Breaks zählt die Anzeige 3, 2, 1 mit – sonst nichts", () => {
+    const base = planChoreography(fixtures.neonlicht!, 124);
+    const p = base.phrases.find((x) => x.section === "verse")!;
+    const start = p.startMs + base.barMs;
+    const end = start + 2 * base.barMs;
+    const c = { ...base, knownPauses: [{ startMs: start, endMs: end }] };
+    const input = { anchorMs: null, dropMs: null, energy: 0.5, micActive: false, strobeAllowed: true };
+    const cd = (t: number) => lightsAt(fixtures.neonlicht!, c, 8, { ...input, t }).countdown;
+    expect(cd(end - 2.5 * c.beatMs)).toBe(3);
+    expect(cd(end - 1.5 * c.beatMs)).toBe(2);
+    expect(cd(end - 0.5 * c.beatMs)).toBe(1);
+    expect(cd(end - 4 * c.beatMs)).toBeNull();
+    expect(cd(end + 10)).toBeNull();
+  });
+});
+
 describe("Licht im Break", () => {
   const base = planChoreography(fixtures.neonlicht!, 124);
   const p = base.phrases.find((x) => x.section === "chorus")!;

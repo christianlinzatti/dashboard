@@ -20,6 +20,7 @@ import {
   BRUSH_SWEEP,
   brushAngle,
   brushesFor,
+  chokeAt,
   HAT_PEDAL,
   hihatPedal,
   KIT,
@@ -231,9 +232,18 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     const press = f.playing ? hihatPedal(choreo, f.t, f.anchorMs, heard ? heard.hatOpen : undefined) : 1;
     if (hatPedal.current) hatPedal.current.rotation.x = -0.25 + 0.2 * press;
     // Becken: Crash schwingt kräftig, Ride mit jedem Ride-Schlag leicht, die Hi-Hat zuckt nur kurz (geschlossen)
+    // abgestoppter Crash: im Break direkt nach dem Becken hält die Hand es fest – es schwingt und leuchtet nicht mehr
+    const choked = f.playing && chokeAt(choreo, f.t, heard, f.pause?.fromMs);
     cymbals.current.forEach((c, i) => {
       if (!c) return;
-      const hit = i === 0 ? h.crash : i === 1 ? Math.max(h.crash * 0.6, h.ride * 0.5) : Math.max(h.hat * 0.5, h.hatOpen * 0.8);
+      const hit =
+        i === 0
+          ? choked
+            ? 0
+            : h.crash
+          : i === 1
+            ? Math.max(h.crash * 0.6, h.ride * 0.5)
+            : Math.max(h.hat * 0.5, h.hatOpen * 0.8);
       c.rotation.x = 0.15 + hit * 0.22 * Math.sin(f.t / 45);
       // offene Hi-Hat: das obere Becken hebt sich vom unteren ab
       if (i === 2) c.position.y = KIT.hihat.y + 0.035 * Math.max(h.hatOpen, (1 - press) * 0.6);

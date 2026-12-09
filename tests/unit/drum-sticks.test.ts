@@ -480,3 +480,31 @@ describe("Schluss-Crash schwingt aus", () => {
     expect(ring(ended, ROLL_CRASH_RING_BARS * c.barMs)).toBeCloseTo(Math.exp(-3), 3);
   });
 });
+
+describe("Becken abstoppen", () => {
+  it("Break höchstens einen Schlag nach dem Crash: die linke Hand greift das Becken, es verstummt", async () => {
+    const { chokeAt, lastCrashMs, CHOKE_BEATS } = await import("@/lib/stage/musicians");
+    // Raster: Crash auf dem Phrasenbeginn
+    expect(lastCrashMs(c, p.startMs + 100)).toBe(p.startMs);
+    const from = p.startMs + 0.5 * beat;
+    expect(chokeAt(c, from + 200, null, from)).toBe(true);
+    expect(chokeAt(c, from - 10, null, from)).toBe(false); // vor dem Break
+    expect(chokeAt(c, from + 200, null, null)).toBe(false); // kein Break
+    // Break zu lange nach dem Crash: das Becken klingt einfach aus
+    const late = p.startMs + (CHOKE_BEATS + 0.5) * beat;
+    expect(chokeAt(c, late + 200, null, late)).toBe(false);
+    // Hände: links am Crash, Spitze unten (hält fest), rechts bereit
+    const s = drumSticks(c, from + 200, null, null, from);
+    const [x, y, z] = strikePoint("crash");
+    expect(s.links.lift).toBe(0);
+    expect(s.links.at[0]).toBeCloseTo(x);
+    expect(s.links.at[1]).toBeCloseTo(y);
+    expect(Math.abs(s.links.at[2] - z)).toBeLessThan(0.1);
+    expect(s.rechts.lift).toBeCloseTo(HEARD_READY);
+    // mit Mikrofon zählt der gehörte Crash
+    const heard = { kick: null, snare: null, hat: null, crash: 20_000 };
+    expect(lastCrashMs(c, 20_100, heard)).toBe(20_000);
+    expect(chokeAt(c, 20_400, heard, 20_000 + 0.5 * beat)).toBe(true);
+    expect(chokeAt(c, 20_400, { ...heard, crash: null }, 20_000 + 0.5 * beat)).toBe(false);
+  });
+});

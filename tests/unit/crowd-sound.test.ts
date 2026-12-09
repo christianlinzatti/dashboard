@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  APPLAUSE_SWEEP_S,
+  clapDepth,
   CLAP_SPOTS,
   COUNTDOWN_MIN_BEATS,
   countdownSchedule,
@@ -229,5 +231,18 @@ describe("Klatschen im Stereobild", () => {
     expect(Math.min(...CLAP_SPOTS)).toBe(-1);
     expect(Math.max(...CLAP_SPOTS)).toBe(1);
     expect(CLAP_SPOTS.reduce<number>((a, b) => a + b, 0)).toBe(0);
+  });
+});
+
+describe("Applaus läuft von vorn nach hinten", () => {
+  it("vorne lauter, heller und früher als hinten", () => {
+    const front = clapDepth(0);
+    const back = clapDepth(1);
+    expect(front).toEqual({ gain: 1, freq: 1, delayS: 0 });
+    expect(back.gain).toBeLessThan(front.gain);
+    expect(back.freq).toBeLessThan(front.freq);
+    expect(back.delayS).toBe(APPLAUSE_SWEEP_S);
+    expect(clapDepth(0.5).delayS).toBeCloseTo(APPLAUSE_SWEEP_S / 2);
+    expect(clapDepth(2)).toEqual(back);
   });
 });

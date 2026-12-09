@@ -1,3 +1,4 @@
+import { countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/plan";
 import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
 import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
@@ -372,7 +373,8 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
     // Lagerhalle: während die Traverse hochfährt, schneiden die Kegel durch dichten Nebel
     fog: sig?.kind === "traverse" && sig.rise < 1 ? 1 : scene === "aufbau" ? 0.6 + 0.4 * build : prof.fog,
     blackout,
-    countdown: climax?.countdown ?? null,
+    // Countdown: vor einem geplanten Höhepunkt, sonst vor dem Einsatz eines bekannten Breaks (die Menge zählt mit)
+    countdown: climax?.countdown ?? countdownAt(c.knownPauses, t, c.beatMs)?.count ?? null,
     signal: roomSignal(),
     arc: { step: arc.step, level: arc.level },
     signature: sig,
