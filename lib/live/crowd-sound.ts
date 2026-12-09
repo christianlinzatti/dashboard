@@ -4,6 +4,9 @@
  * Leise gemischt – Spotify bleibt die Hauptsache. Die Zeitpläne sind rein (testbar), das Abspielen dünn darüber.
  */
 
+import type { ThemeId } from "@/lib/stage/themes";
+import { OPEN_AIR } from "@/lib/stage/weather";
+
 /** Gesamtlautstärke (0..1) */
 export const CROWD_VOLUME = 0.22;
 
@@ -92,7 +95,6 @@ function playClaps(claps: Clap[], volume: number) {
   return { a, master, t0 };
 }
 
-/** Applaus mit Jubel und ein paar Pfiffen (Dauer in Sekunden) */
 /** Sekunden bis zum Jubel: drei Viertel des letzten Schlags vor Songende (`leftMs` = Rest des Songs in ms) */
 export const cheerAtS = (leftMs: number, beatMs: number) => (leftMs - 0.75 * beatMs) / 1000;
 
@@ -165,6 +167,45 @@ export function roarEnvelope(durationS: number, cheerAtS?: number, roar = 1): Ar
  * Applaus mit Jubel am Songende. `cheerAtS`: Sekunden ab jetzt bis zum letzten Schlag – dort brandet der Jubel auf,
  * mit ein paar Pfiffen mehr.
  */
+/**
+ * Raum, in dem der Applaus nachklingt: `decayS` = Nachhallzeit (bis −60 dB), `wet` = Anteil des Halls. Je größer das
+ * Publikum (`crowd` 0..1, Dichte der Bühne), desto größer der Raum. Unter freiem Himmel kaum Hall (nur ein kurzes Echo
+ * von Tribünen und Bühne), in Hallen mehr, in der Kathedrale lange.
+ */
+export type ApplauseRoom = { decayS: number; wet: number };
+
+export function applauseRoom(theme: ThemeId | undefined, crowd = 0.6): ApplauseRoom {
+  const c = Math.min(1, Math.max(0, crowd));
+  if (theme === "kathedrale") return { decayS: 3 + c, wet: 0.4 };
+  if (theme && OPEN_AIR.has(theme)) return { decayS: 0.5 + 0.9 * c, wet: 0.08 + 0.08 * c };
+  return { decayS: 0.7 + 1.3 * c, wet: 0.18 + 0.12 * c };
+}
+
+/**
+ * Impulsantwort des Raums (ein Kanal): Rauschen, das in `decayS` um 60 dB abklingt; `rnd` liefert Zufall in 0..1.
+ * Rein, damit testbar – das Abspielen legt je Kanal eine eigene an (Breite im Stereobild).
+ */
+export function roomImpulse(sampleRate: number, decayS: number, rnd: () => number = Math.random): Float32Array {
+  const n = Math.max(1, Math.ceil(sampleRate * decayS));
+  const out = new Float32Array(n);
+  // ln(1000) ≈ 6.91: nach decayS ist die Hüllkurve bei 1/1000 (−60 dB)
+  for (let i = 0; i < n; i++) out[i] = (rnd() * 2 - 1) * Math.exp((-6.91 * i) / n);
+  return out;
+}
+
+/** Hall hinter `master` hängen: der Applaus klingt nach seinem Ende noch im Raum nach */
+function addRoom(a: AudioContext, master: GainNode, room: ApplauseRoom) {
+  const conv = a.createConvolver();
+  const n = Math.ceil(a.sampleRate * room.decayS);
+  const buf = a.createBuffer(2, n, a.sampleRate);
+  for (let ch = 0; ch < 2; ch++) buf.getChannelData(ch).set(roomImpulse(a.sampleRate, room.decayS));
+  conv.buffer = buf;
+  const wet = a.createGain();
+  wet.gain.value = room.wet;
+  master.connect(conv).connect(wet).connect(a.destination);
+}
+
+/** Applaus mit Jubel und ein paar Pfiffen (Dauer in Sekunden) */
 export function playApplause(
   durationS = 6,
   {
@@ -172,12 +213,21 @@ export function playApplause(
     cheerAtS,
     style,
     warmth = 0,
-  }: { volume?: number; cheerAtS?: number; style?: "rock" | "ballade" | null; warmth?: number } = {},
+    room,
+  }: {
+    volume?: number;
+    cheerAtS?: number;
+    style?: "rock" | "ballade" | null;
+    warmth?: number;
+    /** Raum für den Nachhall (applauseRoom) – ohne: trocken */
+    room?: ApplauseRoom;
+  } = {},
 ) {
   const feel = applauseFeel(style, warmth);
   const r = playClaps(applauseSchedule(durationS, Math.floor(Math.random() * 1e6) + 1), volume * feel.volume);
   if (!r || !noise) return;
   const { a, master, t0 } = r;
+  if (room) addRoom(a, master, room);
   // Jubel: breites Rauschen, schwillt an und ab
   const roar = a.createBufferSource();
   roar.buffer = noise;

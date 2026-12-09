@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  applauseRoom,
+  roomImpulse,
   eveningWarmth,
   chantSchedule,
   clapBpm,
@@ -128,5 +130,34 @@ describe("Publikumsgeräusche", () => {
     expect(crowdStyleFor(song(["rock"]) as never)).toBe("rock");
     expect(crowdStyleFor(song(["pop"], "ruhig") as never)).toBe("ballade");
     expect(crowdStyleFor(song([]) as never)).toBe(null);
+  });
+});
+
+describe("Nachhall des Applauses", () => {
+  it("Raum nach Bühne und Publikum: draußen kurz, in Hallen länger, in der Kathedrale lang", () => {
+    const strand = applauseRoom("strand", 0.7);
+    const halle = applauseRoom("lagerhalle", 0.85);
+    const kirche = applauseRoom("kathedrale", 0.5);
+    expect(strand.decayS).toBeLessThan(halle.decayS);
+    expect(halle.decayS).toBeLessThan(kirche.decayS);
+    expect(strand.wet).toBeLessThan(halle.wet);
+    expect(halle.wet).toBeLessThan(kirche.wet);
+    // je größer das Publikum, desto größer der Raum
+    expect(applauseRoom("club", 1).decayS).toBeGreaterThan(applauseRoom("club", 0.3).decayS);
+    expect(applauseRoom("stadion", 1).decayS).toBeGreaterThan(applauseRoom("festival", 0.3).decayS);
+    // ohne Bühne: mittlerer Raum
+    expect(applauseRoom(undefined).decayS).toBeGreaterThan(0.5);
+  });
+
+  it("Impulsantwort klingt in der Nachhallzeit um 60 dB ab", () => {
+    let s = 7;
+    const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+    const ir = roomImpulse(8000, 1.5, rnd);
+    expect(ir.length).toBe(12000);
+    const rms = (a: Float32Array) => Math.sqrt(a.reduce((x, v) => x + v * v, 0) / a.length);
+    const head = rms(ir.subarray(0, 400));
+    const tail = rms(ir.subarray(ir.length - 400));
+    expect(head).toBeGreaterThan(0.3);
+    expect(tail / head).toBeLessThan(0.002);
   });
 });

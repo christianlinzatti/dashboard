@@ -317,8 +317,8 @@ export function drumSticks(
   heard?: HeardDrums | null,
 ): Record<Hand, StickState> {
   // gehörter Snare-Wirbel: beide Stöcke auf der Snare, schnell im Wechsel aus dem Handgelenk
-  if (heard && snareRollAt({ snareHeardMs: heard.snare, snareRollMs: heard.snareRoll ?? null }, t))
-    return rollSticks(t - (heard.snareRoll ?? t));
+  const roll = rollSince(heard, t);
+  if (roll !== null) return rollSticks(roll);
   const out = sticksFor(c, t, anchorMs, heard);
   if (!brushesFor(c)) return out;
   // Besen: links kreist der Besen flach über das Snare-Fell, rechts tippen sie nur leicht an
@@ -344,6 +344,25 @@ export function rollSticks(sinceMs: number): Record<Hand, StickState> {
     return { at: [x + side * ROLL_SPREAD, y, z], lift: ROLL_LIFT * (0.5 - 0.5 * Math.cos(2 * Math.PI * ph)) };
   };
   return { links: hand(0, -1), rechts: hand(0.5, 1) };
+}
+
+/** Wirbel: so schnell klingt das Leuchten nach jedem Stockschlag ab (ms) */
+const ROLL_GLOW_DECAY_MS = 22;
+
+/**
+ * Leuchten des Snare-Fells im Wirbel (0..1), `sinceMs` nach seinem Beginn: flackert mit jedem Stockschlag (alle
+ * halbe `ROLL_STROKE_MS`, die Hände im Wechsel) und fällt dazwischen nie ganz ab – das Fell zittert durchgehend.
+ */
+export function rollGlow(sinceMs: number): number {
+  if (sinceMs < 0) return 0;
+  const sinceHit = sinceMs % (ROLL_STROKE_MS / 2);
+  return 0.45 + 0.55 * Math.exp(-sinceHit / ROLL_GLOW_DECAY_MS);
+}
+
+/** Läuft gerade ein gehörter Snare-Wirbel? Dann ms seit seinem Beginn, sonst null */
+export function rollSince(heard: HeardDrums | null | undefined, t: number): number | null {
+  if (!heard?.snareRoll || !snareRollAt({ snareHeardMs: heard.snare, snareRollMs: heard.snareRoll }, t)) return null;
+  return t - heard.snareRoll;
 }
 
 function sticksFor(

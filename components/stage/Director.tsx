@@ -41,7 +41,7 @@ import type { Choreography } from "@/lib/dance/plan";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
-import { lightsAt, PAUSE_REST, spotInPause, withDaytime, withPause, type LightFrame } from "@/lib/stage/lights";
+import { lightsAt, PAUSE_REST, spotInPause, withDaytime, withPause, withSurgeFlash, type LightFrame } from "@/lib/stage/lights";
 import {
   applyAudio,
   audioDrive,
@@ -144,7 +144,12 @@ export function Director({
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
 
   const shot = useRef("");
-  const quietRef = useRef({ memory: 0, t: 0 });
+  const quietRef = useRef<{ memory: number; t: number; cut: boolean; surgeMs: number | null }>({
+    memory: 0,
+    t: 0,
+    cut: false,
+    surgeMs: null,
+  });
   useFrame(({ gl, camera, scene }) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
     const t = positionMs;
@@ -229,6 +234,10 @@ export function Director({
     quiet.memory = drive.active ? quietMemoryAt(quiet.memory, quietAt(drive.energy), t - quiet.t) : 0;
     quiet.t = t;
     const crowdCut = drive.active && quietSurge(quiet.memory, drive.energy) >= SURGE_CUT;
+    // Beginn des Wiedereinsatzes merken (Songzeit): die Strahler blitzen dazu einmal auf; Zurückspulen vergisst ihn
+    if (crowdCut && !quiet.cut) quiet.surgeMs = t;
+    if (quiet.surgeMs !== null && t < quiet.surgeMs) quiet.surgeMs = null;
+    quiet.cut = crowdCut;
     const pulse = mic ? pulseWithKick(Math.pow(1 - live.beatPhase, 3), drive) : 0;
     frameRef.current = {
       t,
@@ -285,7 +294,7 @@ export function Director({
     );
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
-    const lf = withPause(lfPlanned, pauseHold);
+    const lf = withPause(withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs), pauseHold);
     lightsRef.current = lf;
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);

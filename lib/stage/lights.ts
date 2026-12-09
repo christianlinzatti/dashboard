@@ -449,6 +449,26 @@ export function withPause(lf: LightFrame, hold: number): LightFrame {
   };
 }
 
+/** Wiedereinsatz nach einer leisen Stelle: so viele Schläge lang klingt der Blitz der Strahler ab */
+export const SURGE_FLASH_BEATS = 1.5;
+
+/**
+ * Wiedereinsatz (Mikrofon, s. `quietSurge` in audio-map.ts): Blinder und Moving Heads blitzen `sinceMs` nach dem
+ * Einsatz einmal voll auf und klingen über anderthalb Schläge ab – ein einziges Aufleuchten, kein Strobe.
+ */
+export function withSurgeFlash(lf: LightFrame, sinceMs: number | null, beatMs: number): LightFrame {
+  if (sinceMs === null || sinceMs < 0) return lf;
+  const k = 1 - sinceMs / (SURGE_FLASH_BEATS * beatMs);
+  if (k <= 0) return lf;
+  const flash = k * k;
+  return {
+    ...lf,
+    heads: lf.heads.map((h) => ({ ...h, intensity: Math.max(h.intensity, flash) })),
+    blinders: Math.max(lf.blinders, flash),
+    signal: { ...lf.signal, brightness: Math.max(lf.signal.brightness, flash) },
+  };
+}
+
 /** Spot im Break: heller und warmweiß statt in der Sängerfarbe – alle Augen auf den Lead */
 export const spotInPause = (intensity: number, color: string, hold: number) =>
   hold <= 0
