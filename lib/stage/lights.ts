@@ -670,7 +670,11 @@ export function laserCountdownAt(
 
 /** Gezeichnete Striche einer Ziffer bei `draw` 0..1 – Strich für Strich, der letzte nur zum Teil (gleiche Zeit je Länge) */
 export function laserStrokes(digit: LaserFigure, draw: number): Seg[] {
-  const segs = figureSegs(digit);
+  return strokesOf(figureSegs(digit), draw);
+}
+
+/** Gezeichnete Striche eines Linienzugs bei `draw` 0..1 (gleiche Zeit je Länge, der letzte nur zum Teil) */
+export function strokesOf(segs: readonly Seg[], draw: number): Seg[] {
   const len = (s: Seg) => Math.hypot(s[2] - s[0], s[3] - s[1]);
   let left = Math.max(0, Math.min(1, draw)) * segs.reduce((sum, s) => sum + len(s), 0);
   const out: Seg[] = [];
@@ -795,7 +799,13 @@ export function laserBangAt(
 }
 
 /** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */
-export type LaserWriting = { text: "titel" | "lead"; draw: number; level: number };
+export type LaserWriting = {
+  text: "titel" | "lead";
+  draw: number;
+  level: number;
+  /** Rahmen um den Namen des Leads: wie weit gezeichnet (0..1) */
+  frame?: number;
+};
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
 export const TITLE_DRAW_BARS = 1;
@@ -828,14 +838,42 @@ export const LEAD_NAME_FADE_BEATS = 2;
 
 /**
  * Zum Schlussakkord (Abgang: Winken und Verbeugung) schreiben die Laser den Namen des Leads auf die Rückwand – einen
- * Takt lang, während die Menge die Namen ruft; er steht bis kurz vor Schluss und blendet über zwei Schläge aus.
+ * Takt lang, während die Menge die Namen ruft; er steht bis kurz vor Schluss und blendet über zwei Schläge aus. Im
+ * letzten Takt ziehen sie in zwei Schlägen einen Rahmen um ihn (`frame`, `leadFrameSegs`).
  */
 export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "barMs">, t: number): LaserWriting | null {
   const end = c.durationMs ?? 0;
   const start = end - EXIT_BARS * c.barMs;
   if (!end || t < start || t >= end) return null;
   const fade = LEAD_NAME_FADE_BEATS * c.beatMs;
-  return { text: "lead", draw: Math.min(1, (t - start) / c.barMs), level: Math.min(1, (end - t) / fade) };
+  return {
+    text: "lead",
+    draw: Math.min(1, (t - start) / c.barMs),
+    level: Math.min(1, (end - t) / fade),
+    frame: Math.max(0, Math.min(1, (t - (end - c.barMs)) / (FRAME_DRAW_BEATS * c.beatMs))),
+  };
+}
+
+/** Rahmen um den Namen: in so vielen Schlägen des letzten Takts gezeichnet; so viel Luft (m) um Schrift und „!“ */
+export const FRAME_DRAW_BEATS = 2;
+export const FRAME_PAD_X = 0.25;
+export const FRAME_PAD_Y = 0.15;
+
+/**
+ * Zum Songende umrahmen die Laser den Namen des Leads: ein Rechteck um die Schrift (Mitte im Ursprung, `width` ×
+ * `height` m) und, wenn es dasteht, das Ausrufezeichen rechts dahinter (bis `bangRight` m rechts der Mitte).
+ * Linienzug in Metern, oben links begonnen, im Uhrzeigersinn.
+ */
+export function leadFrameSegs(width: number, height: number, bangRight: number | null): Seg[] {
+  const left = -width / 2 - FRAME_PAD_X;
+  const right = Math.max(width / 2, bangRight ?? -Infinity) + FRAME_PAD_X;
+  const half = height / 2 + FRAME_PAD_Y;
+  return [
+    [left, half, right, half],
+    [right, half, right, -half],
+    [right, -half, left, -half],
+    [left, -half, left, half],
+  ];
 }
 
 /** Laser schreiben den Titel: an, ohne Drehung, so hell wie der Titel (über dem, was der Refrain ohnehin zeigt) */

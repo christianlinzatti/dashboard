@@ -10,6 +10,7 @@ import { isBigNight } from "@/lib/show/evening";
 import { useSongContext } from "@/lib/song-context/store";
 import { planBand } from "@/lib/stage/band";
 import { planEffects } from "@/lib/stage/effects";
+import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { signTexts } from "@/lib/stage/fan-signs";
 import { setlistStore, useEveningPhase, usePreviousTheme, useRecentClipsKey, useTourTheme } from "@/lib/stage/setlist";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -108,8 +109,14 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
     [choreo, band],
   );
   const cues = useMemo(
-    () => (choreo && theme ? planEffects(choreo, theme, { bigNight: isBigNight(phase) }) : []),
-    [choreo, theme, phase],
+    () =>
+      choreo && theme
+        ? planEffects(choreo, theme, {
+            bigNight: isBigNight(phase),
+            encore: song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : [],
+          })
+        : [],
+    [choreo, theme, phase, song],
   );
   // Fernbedienung: welche Bühne steht und welche Effekte sie hat
   useEffect(() => {

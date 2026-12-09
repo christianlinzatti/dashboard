@@ -43,14 +43,23 @@ export const LINGER_MS: Record<EffectKind, number> = {
  * - letzter Refrain: Konfetti-Kanonen und Feuerwerk, vier Takte später Luftschlangen über die Menge
  * - Einsatz nach einem bekannten Break mit Countdown: Konfetti-Kanonen schießen auf die Rückkehr der Musik (ohne
  *   Kanonen: ein CO2-Stoß)
- * - letzter Schlag (die Reihe reißt die Hände hoch): Konfetti-Kanonen ein letztes Mal
+ * - letzter Schlag (die Reihe reißt die Hände hoch): Konfetti-Kanonen ein letztes Mal – mit „Zugabe!“-Rufen schon zum
+ *   gemeinsamen Sprung der Menge beim letzten „be!“
  * - Abschnitte mit hoher Energie: Beat-Ringe auf dem Boden, Funken auf jedem zweiten Takt
  * - ruhige Abschnitte: Sternschnuppen bzw. Spiegelkugel-Glitzer
  */
 /** Konfetti-Schuss zum Einsatz nach einem bekannten Break (ms) */
 export const BREAK_KONFETTI_MS = 1000;
 
-export function planEffects(c: Choreography, theme: Theme, opts: { bigNight?: boolean } = {}): Cue[] {
+export function planEffects(
+  c: Choreography,
+  theme: Theme,
+  opts: {
+    bigNight?: boolean;
+    /** Silben der „Zu-ga-be!“-Rufe (`encoreCalls`): zum letzten „be!“ regnet das letzte Konfetti */
+    encore?: readonly { atMs: number }[];
+  } = {},
+): Cue[] {
   const allowed = new Set(theme.effects);
   const r = rng(`${c.trackKey}:fx:${theme.id}`);
   const out: Cue[] = [];
@@ -115,11 +124,13 @@ export function planEffects(c: Choreography, theme: Theme, opts: { bigNight?: bo
         // ohne Konfetti-Kanonen: ein CO2-Stoß (nicht doppelt zu einem Knall am selben Einsatz)
       } else if (!out.some((q) => q.kind === "co2" && Math.abs(q.startMs - p.endMs) < c.beatMs))
         add("co2", p.endMs, BREAK_KONFETTI_MS, 1);
-  // Letzter Schlag: die Reihe reißt die Hände hoch, die Konfetti-Kanonen schießen ein letztes Mal
+  // Letzter Schlag: die Reihe reißt die Hände hoch, die Konfetti-Kanonen schießen ein letztes Mal – mit „Zugabe!“-Rufen
+  // schon zum letzten „be!“, wenn die ganze Menge hochspringt (eine Wolke: ein zweiter Schuss danach ersetzte sie)
+  const leap = opts.encore?.at(-1)?.atMs;
   if (c.durationMs > 0 && allowed.has("konfetti"))
     out.push({
       kind: "konfetti",
-      startMs: c.durationMs - c.beatMs,
+      startMs: leap !== undefined && leap < c.durationMs ? leap : c.durationMs - c.beatMs,
       durationMs: 500,
       intensity: 1,
       seed: Math.floor(r.next() * 1e6),

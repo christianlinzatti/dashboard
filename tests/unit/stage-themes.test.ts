@@ -6,6 +6,7 @@ import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { commandSchema } from "@/lib/song-context/snapshot";
 import { BREAK_KONFETTI_MS, dropCues, effectsAt, LINGER_MS, planEffects, type Cue } from "@/lib/stage/effects";
+import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { isThemeChoice, mixHex, THEMES, themedPalette, themeFor, themeIds } from "@/lib/stage/themes";
@@ -110,6 +111,24 @@ describe("Effekt-Regie", () => {
     expect(effectsThrough(effectsAt(cues, t), transitionAt(plan, t)).some((c) => c.lastBeat)).toBe(true);
     // nur auf Bühnen mit Konfetti-Kanonen
     expect(planEffects(planChoreography(abendrot, 84), THEMES.jazz).some((c) => c.lastBeat)).toBe(false);
+  });
+
+  it("mit „Zugabe!“-Rufen regnet das letzte Konfetti schon zum gemeinsamen Sprung beim letzten „be!“", () => {
+    const encore = encoreCalls(nameCalls(plan, singersOf(neonlicht)), plan);
+    const be = encore.at(-1)!;
+    const withEncore = planEffects(plan, THEMES.festival, { encore });
+    const shot = withEncore.filter((c) => c.lastBeat);
+    expect(shot).toHaveLength(1);
+    expect(shot[0]).toMatchObject({ kind: "konfetti", startMs: be.atMs });
+    // im Abgang darf es noch zünden, und es schwebt noch bis zum Songende
+    expect(effectsThrough(effectsAt(withEncore, be.atMs + 100), transitionAt(plan, be.atMs + 100)).some((c) => c.lastBeat)).toBe(
+      true,
+    );
+    expect(effectsAt(shot, plan.durationMs - 1)).toHaveLength(1);
+    // ohne Rufe weiter zum letzten Schlag
+    expect(planEffects(plan, THEMES.festival, { encore: [] }).find((c) => c.lastBeat)!.startMs).toBe(
+      plan.durationMs - plan.beatMs,
+    );
   });
 
   it("bekannter Break mit Countdown: Konfetti-Kanonen schießen genau auf den Einsatz", () => {
