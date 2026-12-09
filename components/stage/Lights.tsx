@@ -27,7 +27,7 @@ import {
   type ShaderMaterial,
   type SpotLight,
 } from "three";
-import { besideWriting, laserStrokes, type LightFrame } from "@/lib/stage/lights";
+import { besideWriting, laserStrokes, leadFrameSegs, strokesOf, type LightFrame } from "@/lib/stage/lights";
 import { songContext } from "@/lib/song-context/store";
 import { Instances, mat } from "./instances";
 import { NOT_ON_SCREENS, TRUSS_Y, TRUSS_Z } from "./layout";
@@ -455,6 +455,9 @@ const Q = new Quaternion();
 const MAX_STROKES = 16;
 /** Abstand (m) des Ausrufezeichens hinter dem Namen */
 const BANG_GAP = 0.3;
+/** Ausrufezeichen: halbe Breite und Höhe auf der Wand (m), für den Rahmen um Name und „!“ */
+const BANG_HALF = 0.08 * DIGIT_UNIT;
+const BANG_HEIGHT = 0.9 * DIGIT_UNIT;
 const STROKE_WHITE = new Color("#ffffff");
 
 /**
@@ -538,6 +541,13 @@ export function Lasers({
     // das Ausrufezeichen steht rechts hinter dem Namen
     const figX = l.figure?.digit === "ausruf" && written && tex ? tex.width / 2 + BANG_GAP : (l.figure?.x ?? 0);
     const toWall = (x: number, y: number) => AT.set((x - 0.5) * DIGIT_UNIT + figX, DIGIT_Y + (y - 1) * DIGIT_UNIT, DIGIT_Z);
+    // zum Songende: Rahmen um den Namen (und das „!“ dahinter), in Metern um die Schriftmitte
+    const bangRight = l.figure?.digit === "ausruf" && fig?.length ? figX + BANG_HALF : null;
+    const frame =
+      written?.frame && tex
+        ? strokesOf(leadFrameSegs(tex.width, Math.max(tex.height, BANG_HEIGHT), bangRight), written.frame)
+        : [];
+    const pen = written?.frame !== undefined && written.frame < 1 ? frame.at(-1) : undefined;
     const tm = titleMesh.current;
     if (tm) {
       tm.visible = !!written;
@@ -554,7 +564,9 @@ export function Lasers({
       for (let i = 0; i < count; i++) {
         if (written && tex && !(fig?.length && i % 2 === 0)) {
           const v = count > 1 ? i / (count - 1) - 0.5 : 0;
-          AT.set(-tex.width / 2 + tex.width * written.draw, DIGIT_Y + v * tex.height * 0.7, DIGIT_Z);
+          // während der Rahmen entsteht, laufen die Strahlen der Schrift auf seine Spitze
+          if (pen) AT.set(pen[2], DIGIT_Y + pen[3], DIGIT_Z);
+          else AT.set(-tex.width / 2 + tex.width * written.draw, DIGIT_Y + v * tex.height * 0.7, DIGIT_Z);
           const len = AT.length();
           Q.setFromUnitVectors(UP_AXIS, AIM.copy(AT).normalize());
           m.compose(AIM.set(0, 0, 0), Q, SCALE.set(1, len / 14, 1));
@@ -579,17 +591,24 @@ export function Lasers({
     }
     const st = strokes.current;
     if (st) {
-      st.visible = !!fig?.length;
-      if (fig?.length) {
+      // Striche auf der Wand in Metern: erst die Figur, dann der Rahmen um den Namen
+      const wall: [number, number, number, number][] = [];
+      for (const s of fig ?? []) {
+        const [x0, y0] = [toWall(s[0], s[1]).x, AT.y];
+        wall.push([x0, y0, toWall(s[2], s[3]).x, AT.y]);
+      }
+      for (const s of frame) wall.push([s[0], DIGIT_Y + s[1], s[2], DIGIT_Y + s[3]]);
+      st.visible = wall.length > 0;
+      if (wall.length) {
         for (let i = 0; i < MAX_STROKES; i++) {
-          const s = fig[i];
+          const s = wall[i];
           if (!s) {
             st.setMatrixAt(i, m.makeScale(0, 0, 0));
             continue;
           }
-          const dx = (s[2] - s[0]) * DIGIT_UNIT;
-          const dy = (s[3] - s[1]) * DIGIT_UNIT;
-          toWall((s[0] + s[2]) / 2, (s[1] + s[3]) / 2);
+          const dx = s[2] - s[0];
+          const dy = s[3] - s[1];
+          AT.set((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, DIGIT_Z);
           Q.setFromAxisAngle(AIM.set(0, 0, 1), Math.atan2(dy, dx) - Math.PI / 2);
           st.setMatrixAt(i, m.compose(AT, Q, SCALE.set(1, Math.max(Math.hypot(dx, dy), 0.001), 1)));
         }
@@ -603,7 +622,8 @@ export function Lasers({
     // die Striche etwas heller als die Strahlen (dort trifft der Laser die Wand)
     strokeMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.35);
     // das Herz blendet zum Schluss aus
-    if (strokeMaterial.current) strokeMaterial.current.opacity = l.figure?.level ?? 1;
+    if (strokeMaterial.current)
+      strokeMaterial.current.opacity = Math.min(l.figure?.level ?? 1, frame.length ? (written?.level ?? 1) : 1);
     if (written && titleMaterial.current) {
       titleMaterial.current.color.set(l.color).lerp(STROKE_WHITE, 0.35);
       titleMaterial.current.opacity = written.level;

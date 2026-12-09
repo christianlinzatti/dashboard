@@ -19,6 +19,11 @@ import {
   LASER_BANG,
   laserBangAt,
   LASER_BOLT,
+  leadFrameSegs,
+  FRAME_DRAW_BEATS,
+  FRAME_PAD_X,
+  FRAME_PAD_Y,
+  strokesOf,
   LASER_DIGITS,
   LASER_HEART,
   LASER_STAR,
@@ -402,9 +407,9 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
     const c = { durationMs: 200_000, beatMs: 500, barMs: 2000 };
     const start = c.durationMs - EXIT_BARS * c.barMs;
     expect(laserLeadAt(c, start - 1)).toBeNull();
-    expect(laserLeadAt(c, start)).toEqual({ text: "lead", draw: 0, level: 1 });
+    expect(laserLeadAt(c, start)).toEqual({ text: "lead", draw: 0, level: 1, frame: 0 });
     expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
-    expect(laserLeadAt(c, start + 1.5 * c.barMs)).toEqual({ text: "lead", draw: 1, level: 1 });
+    expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
     expect(laserLeadAt(c, c.durationMs - c.beatMs)!.level).toBeCloseTo(0.5);
     expect(laserLeadAt(c, c.durationMs)).toBeNull();
     expect(laserLeadAt({ ...c, durationMs: 0 }, 1000)).toBeNull();
@@ -571,5 +576,42 @@ describe("Laser zeichnen zum letzten „Zugabe!“ ein Ausrufezeichen", () => {
     });
     const title = { text: "lead" as const, draw: 1, level: 1 };
     expect(withLaserTitle(withLaserCountdown(lf, laserBangAt(enc, c, be.atMs)), title).lasers.figure?.digit).toBe("ausruf");
+  });
+});
+
+describe("Laser umrahmen zum Songende den Namen des Leads", () => {
+  it("im letzten Takt in zwei Schlägen gezeichnet, vorher nicht", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const last = c.durationMs - c.barMs;
+    expect(laserLeadAt(c, last - 1)!.frame).toBe(0);
+    expect(laserLeadAt(c, last + c.beatMs)!.frame).toBeCloseTo(1 / FRAME_DRAW_BEATS);
+    expect(laserLeadAt(c, last + FRAME_DRAW_BEATS * c.beatMs)!.frame).toBe(1);
+    expect(laserLeadAt(c, c.durationMs - 1)!.frame).toBe(1);
+    // der Songtitel bekommt keinen Rahmen
+    const p = c.knownPauses?.[0];
+    if (p) expect(laserTitleAt(c, p.endMs + 1)?.frame).toBeUndefined();
+  });
+  it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
+    const segs = leadFrameSegs(4, 0.8, null);
+    expect(segs).toHaveLength(4);
+    segs.forEach((s, i) => {
+      const next = segs[(i + 1) % segs.length]!;
+      expect(next[0]).toBeCloseTo(s[2]);
+      expect(next[1]).toBeCloseTo(s[3]);
+    });
+    const xs = segs.flatMap((s) => [s[0], s[2]]);
+    const ys = segs.flatMap((s) => [s[1], s[3]]);
+    expect(Math.min(...xs)).toBeCloseTo(-2 - FRAME_PAD_X);
+    expect(Math.max(...xs)).toBeCloseTo(2 + FRAME_PAD_X);
+    expect(Math.max(...ys)).toBeCloseTo(0.4 + FRAME_PAD_Y);
+    expect(Math.min(...ys)).toBeCloseTo(-0.4 - FRAME_PAD_Y);
+    // oben links begonnen
+    expect(segs[0]!.slice(0, 2)).toEqual([-2 - FRAME_PAD_X, 0.4 + FRAME_PAD_Y]);
+    const withBang = leadFrameSegs(4, 0.8, 2.5).flatMap((s) => [s[0], s[2]]);
+    expect(Math.max(...withBang)).toBeCloseTo(2.5 + FRAME_PAD_X);
+    // halb gezeichnet: die obere Kante ist länger als die Seite, daher noch nicht über die rechte Ecke hinaus
+    const half = strokesOf(segs, 0.5);
+    expect(half).toHaveLength(2);
+    expect(half[1]![3]).toBeCloseTo(-0.4 - FRAME_PAD_Y);
   });
 });

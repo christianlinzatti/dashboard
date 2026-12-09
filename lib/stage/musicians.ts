@@ -567,6 +567,27 @@ export function fanStickAt(heldMs: number, beatMs: number): { lift: number; sway
   return { lift: FAN_LIFT * eased, sway: FAN_SWAY * eased * Math.sin((Math.PI * held) / beatMs) };
 }
 
+/** Plektrum-Wurf: so viele Schläge nach Beginn des Abschiedsgrußes (Gitarre oben), so lange fliegt es, so oft dreht es sich */
+export const PICK_AFTER_BEATS = 1;
+export const PICK_FLIGHT_BEATS = 2.5;
+export const PICK_SPINS = 4;
+export const PICK_APEX = 0.3;
+/** Hier fängt es die Menge (Welt, m): vordere Reihen links, vor dem Gitarristen */
+export const PICK_TARGET: readonly [number, number, number] = [-0.6, 1.8, 6.2];
+
+/**
+ * Zum Schlussakkord schnippt der Gitarrist sein Plektrum ins Publikum: wenn er die Gitarre zum Abschiedsgruß hochreckt
+ * (einen Schlag nach Beginn des Grußes), fliegt es aus der Anschlaghand und dreht sich dabei (`angle`, in seiner Ebene);
+ * `u` 0..1 Flug. Gefangen oder außerhalb null (dann ist es nicht zu sehen).
+ */
+export function pickThrowAt(c: Choreography, t: number, joins: boolean): { u: number; angle: number } | null {
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return null;
+  const u = (t - win[0] - PICK_AFTER_BEATS * c.beatMs) / (PICK_FLIGHT_BEATS * c.beatMs);
+  if (u < 0 || u >= 1) return null;
+  return { u, angle: u * PICK_SPINS * 2 * Math.PI };
+}
+
 /** Flugbahn des Stocks: gerade von `from` nach `to`, darüber ein Bogen bis `apex` (m) in der Mitte */
 export function stickFlight(
   from: readonly [number, number, number],
