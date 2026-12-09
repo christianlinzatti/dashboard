@@ -10,9 +10,13 @@ import {
   BREAK_BURST_BEATS,
   breakSweepAt,
   countdownFlash,
+  BOLT_END_BEATS,
+  BOLT_HOLD_BEATS,
   HEART_STROKES,
+  LASER_BOLT,
   LASER_DIGITS,
   LASER_HEART,
+  laserBoltAt,
   laserCountdownAt,
   laserHeartAt,
   laserLeadAt,
@@ -441,5 +445,27 @@ describe("Laser zeichnen zum Finale-Refrain ein Herz", () => {
       strobeAllowed: true,
     });
     expect(withLaserCountdown(lf, { digit: "herz", draw: 1, level: 0.4 }).lasers.intensity).toBeCloseTo(0.4);
+  });
+});
+
+describe("Laser zucken zum Drop einen Blitz", () => {
+  it("Zickzack von oben nach unten in der Fläche einer Ziffer, zusammenhängend", () => {
+    LASER_BOLT.slice(1).forEach((s, i) => {
+      expect(s[0]).toBeCloseTo(LASER_BOLT[i]![2]);
+      expect(s[1]).toBeCloseTo(LASER_BOLT[i]![3]);
+    });
+    expect(LASER_BOLT[0]![1]).toBe(2);
+    expect(LASER_BOLT.at(-1)![3]).toBe(0);
+    expect(LASER_BOLT.flat().every((v) => v >= 0 && v <= 2)).toBe(true);
+    expect(laserStrokes("blitz", 1)).toHaveLength(LASER_BOLT.length);
+  });
+  it("schnell gezeichnet, zwei Schläge hell, im dritten aus – nur mit Drop", () => {
+    const c = { beatMs: 500 };
+    expect(laserBoltAt(c, null, 10_000)).toBeNull();
+    expect(laserBoltAt(c, 10_000, 9_999)).toBeNull();
+    expect(laserBoltAt(c, 10_000, 10_000)).toEqual({ digit: "blitz", draw: 0, level: 1 });
+    expect(laserBoltAt(c, 10_000, 10_125)!.draw).toBeCloseTo(1);
+    expect(laserBoltAt(c, 10_000, 10_000 + (BOLT_HOLD_BEATS + 0.5) * 500)!.level).toBeCloseTo(0.5);
+    expect(laserBoltAt(c, 10_000, 10_000 + BOLT_END_BEATS * 500)).toBeNull();
   });
 });

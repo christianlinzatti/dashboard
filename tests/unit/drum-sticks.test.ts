@@ -610,6 +610,22 @@ describe("DJ zählt im Break mit", () => {
     const { POINT_FINGERS } = await import("@/lib/stage/musicians");
     expect(Object.entries(POINT_FINGERS).filter(([, v]) => v === 0)).toEqual([["Index", 0]]);
   });
+  it("Stock wirbeln: im Takt vor dem Finale-Einsatz zwei Umdrehungen, zum Einsatz wieder gefangen", async () => {
+    const { stickTwirlAt, TWIRL_FROM_BEATS, TWIRL_RAMP_BEATS, TWIRL_TURNS } = await import("@/lib/stage/musicians");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    const fin = c.climaxes.find((x) => x.finale)!;
+    const { beatMs } = c;
+    const start = fin.atMs - TWIRL_FROM_BEATS * beatMs;
+    const end = fin.atMs - TWIRL_RAMP_BEATS * beatMs;
+    expect(stickTwirlAt(c, start)).toBeNull();
+    expect(stickTwirlAt(c, start + TWIRL_RAMP_BEATS * beatMs + 1)!.amount).toBeCloseTo(1);
+    expect(stickTwirlAt(c, (start + end) / 2)!.angle).toBeCloseTo(TWIRL_TURNS * Math.PI);
+    expect(stickTwirlAt(c, end - 1)!.angle).toBeCloseTo(TWIRL_TURNS * 2 * Math.PI, 1);
+    expect(stickTwirlAt(c, end)).toBeNull();
+    expect(stickTwirlAt(c, fin.atMs)).toBeNull();
+    // nicht vor früheren Refrains
+    for (const x of c.climaxes.filter((y) => !y.finale)) expect(stickTwirlAt(c, x.atMs - beatMs)).toBeNull();
+  });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
     const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
     // Mitte des ersten Achtels: der Zeigefinger zieht durch, der Mittelfinger wartet – im nächsten umgekehrt

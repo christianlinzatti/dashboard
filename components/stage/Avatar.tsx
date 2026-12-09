@@ -59,6 +59,7 @@ import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
 import {
   drumSticks,
+  stickTwirlAt,
   type HeardDrums,
   brushesFor,
   headNodAt,
@@ -436,8 +437,14 @@ function playDrums(
 ) {
   g.updateMatrixWorld(true);
   const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs);
+  // vor dem Finale-Einsatz: der rechte Stock wirbelt durch die Finger
+  const twirl = cross > 0.001 ? null : stickTwirlAt(choreo, t);
   arms.forEach((arm, i) => {
     const side = sideOf(g, arm);
+    if (twirl && side >= 0) {
+      twirlStick(g, arm, sticks[i] ?? null, twirl);
+      return;
+    }
     const st = plan[side < 0 ? "links" : "rechts"];
     TIP.set(st.at[0], st.at[1] + 0.22 * st.lift, st.at[2] - 0.06 * st.lift - dz);
     // Hand auf dem Weg von der Schulter zur Spitze, in natürlicher Armlänge (gebeugt, nicht gestreckt, nie an der
@@ -474,6 +481,29 @@ function playDrums(
     }
   });
 }
+
+/**
+ * Stock wirbeln: die Hand hebt sich vor die Schulter, der Stock liegt mittig in ihr und dreht sich wie ein Propeller zum
+ * Publikum hin (um die Blickrichtung der Figur, +z)
+ */
+function twirlStick(
+  g: Group,
+  arm: ReturnType<typeof findArms>[number],
+  stick: Mesh | null,
+  twirl: { angle: number; amount: number },
+) {
+  arm.upper.getWorldPosition(SHOULDER);
+  g.worldToLocal(SHOULDER);
+  reachPartly(g, arm, HOLD.set(SHOULDER.x * 0.8, SHOULDER.y + 0.05, SHOULDER.z + 0.32), twirl.amount);
+  if (!stick) return;
+  arm.hand.getWorldPosition(HOLD);
+  g.worldToLocal(HOLD);
+  stick.position.copy(HOLD);
+  stick.quaternion.setFromUnitVectors(UP, TIP.set(Math.sin(twirl.angle), Math.cos(twirl.angle), 0));
+  stick.scale.set(1, STICK_LENGTH, 1);
+}
+/** So lang ist ein Stock, wenn er frei in der Hand wirbelt (m) */
+const STICK_LENGTH = 0.42;
 
 /** Länge des Besen-Fächers (m) */
 const BRUSH_HEAD = 0.14;

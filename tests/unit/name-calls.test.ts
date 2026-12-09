@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { EXIT_BARS } from "@/lib/dance/evaluate";
-import { LEAD_CHEER_TAIL_S, leadCheerEnvelope, NAME_VOICES, nameCallSyllables, ROAR_CHEER } from "@/lib/live/crowd-sound";
+import {
+  ENCORE_CALL_VOICES,
+  LEAD_CHEER_TAIL_S,
+  leadCheerEnvelope,
+  NAME_VOICES,
+  nameCallSyllables,
+  ROAR_CHEER,
+} from "@/lib/live/crowd-sound";
 import { curtainCallAt } from "@/lib/dance/gestures";
 import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
@@ -9,6 +16,7 @@ import {
   cheerFor,
   cheerTurn,
   callerTurn,
+  encoreCalls,
   heartAt,
   NAME_BOW,
   NAME_BOW_MS,
@@ -194,5 +202,40 @@ describe("Verbeugung zu den Rufern", () => {
     expect(callerTurn(calls, "a", { a: [0, 0] }, 11_000)).toBe(0);
     expect(callerTurn(calls, "b", pos, 11_000)).toBe(0);
     expect(callerTurn(calls, "a", pos, 13_000)).toBe(0);
+  });
+});
+
+describe("„Zugabe!“ nach dem letzten Namen", () => {
+  it("auf den Schlägen nach dem letzten Ruf, ganze „Zu-ga-be!“ bis zum Songende", () => {
+    for (const bpm of [90, 124, 160]) {
+      const song = planChoreography(neonlicht, bpm);
+      const calls = nameCalls(song, singersOf(neonlicht));
+      const enc = encoreCalls(calls, song);
+      expect(enc.length).toBeGreaterThanOrEqual(3);
+      expect(enc.length % 3).toBe(0);
+      expect(enc.map((s) => s.text).slice(0, 3)).toEqual(["Zu", "ga", "be"]);
+      // nach dem letzten Namen, auf dem Schlagraster vom Songende aus, vor dem Ende fertig
+      expect(enc[0]!.atMs).toBeGreaterThan(calls.at(-1)!.endMs);
+      for (const syl of enc) {
+        const beatsToEnd = (song.durationMs! - syl.atMs) / song.beatMs;
+        expect(beatsToEnd - Math.round(beatsToEnd)).toBeCloseTo(0);
+        expect(syl.atMs + syl.durMs).toBeLessThanOrEqual(song.durationMs! + 1e-6);
+      }
+      expect(enc.filter((s) => s.last).map((s) => s.text)).toEqual(Array(enc.length / 3).fill("be"));
+    }
+    expect(encoreCalls([], { durationMs: 200_000, beatMs: 500 })).toEqual([]);
+  });
+  it("im Chor mit mehr Stimmen als die Namen, nach den Namen", () => {
+    const song = planChoreography(neonlicht, 124);
+    const calls = nameCalls(song, singersOf(neonlicht));
+    const enc = encoreCalls(calls, song);
+    const from = calls[0]!.atMs;
+    const syl = nameCallSyllables(calls, from, enc);
+    const chant = syl.filter((s) => s.voices === ENCORE_CALL_VOICES);
+    expect(chant.map((s) => s.text)).toEqual(enc.map((s) => s.text));
+    expect(ENCORE_CALL_VOICES).toBeGreaterThan(NAME_VOICES);
+    expect(Math.min(...chant.map((s) => s.at))).toBeGreaterThan(
+      Math.max(...syl.filter((s) => s.voices === NAME_VOICES).map((s) => s.at)),
+    );
   });
 });
