@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+import { EXIT_BARS } from "@/lib/dance/evaluate";
+import { NAME_VOICES, nameCallSyllables } from "@/lib/live/crowd-sound";
+import { curtainCallAt } from "@/lib/dance/gestures";
+import { planChoreography } from "@/lib/dance/plan";
+import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
+import { NAME_LAST_MS, nameCalls, nameSyllables, singersOf, waveBackAt } from "@/lib/stage/name-calls";
+
+const c = { durationMs: 200_000, beatMs: 500, barMs: 2000 };
+const wave = c.durationMs - EXIT_BARS * c.barMs;
+const bow = c.durationMs - c.barMs;
+
+describe("Namensrufe beim Abschied", () => {
+  it("Vorname in Silben – Artikel übersprungen, Binnenmajuskeln und Konsonanten getrennt", () => {
+    const syl = (n: string) => nameSyllables(n).map((x) => x.text);
+    expect(syl("Mira Sol")).toEqual(["Mi", "ra"]);
+    expect(syl("Kai Vento")).toEqual(["Kai"]);
+    expect(syl("The Kooks")).toEqual(["Kooks"]);
+    expect(syl("AnnenMayKantereit")).toEqual(["An", "nen"]);
+    expect(syl("2Pac")).toEqual(["Pac"]);
+    expect(nameSyllables("Mrs")).toEqual([]);
+    expect(nameSyllables("Mira")[1]).toMatchObject({ vowel: "a" });
+  });
+
+  it("Sänger: Lead vor Feature, Backup-Tänzer nicht, Namen aus den Künstlern", () => {
+    const song = {
+      cast: [
+        { avatarId: "b", artistId: "2", role: "feature" },
+        { avatarId: "x", role: "backup" },
+        { avatarId: "a", artistId: "1", role: "lead" },
+      ],
+      artists: [
+        { spotifyId: "1", name: "Mira Sol" },
+        { spotifyId: "2", name: "Kai Vento" },
+      ],
+    };
+    expect(singersOf(song)).toEqual([
+      { id: "a", name: "Mira Sol" },
+      { id: "b", name: "Kai Vento" },
+    ]);
+    expect(singersOf(neonlicht).length).toBeGreaterThan(0);
+  });
+
+  it("im Winken des Abgangs, nacheinander, fertig einen Schlag vor der Verbeugung", () => {
+    const calls = nameCalls(c, [
+      { id: "a", name: "Mira Sol" },
+      { id: "b", name: "Kai Vento" },
+      { id: "c", name: "Dritte" },
+    ]);
+    expect(calls.map((x) => x.id)).toEqual(["a", "b"]);
+    expect(calls[0]!.atMs).toBe(wave - c.beatMs);
+    expect(calls[1]!.atMs).toBeGreaterThan(calls[0]!.endMs);
+    expect(calls.every((x) => x.endMs <= bow - c.beatMs && x.waveUntilMs <= bow - c.beatMs)).toBe(true);
+    expect(calls[0]!.syllables.map((s) => s.text)).toEqual(["Mi", "ra"]);
+    // letzte Silbe gedehnt
+    expect(calls[0]!.syllables[1]).toMatchObject({ last: true, durMs: NAME_LAST_MS });
+    // ein einzelner Sänger wird zweimal gerufen
+    expect(nameCalls(c, [{ id: "a", name: "Mira" }]).map((x) => x.id)).toEqual(["a", "a"]);
+    // schnelles Tempo: nur, was passt
+    const fast = { durationMs: 200_000, beatMs: 300, barMs: 1200 };
+    const short = nameCalls(fast, [
+      { id: "a", name: "Mira Sol" },
+      { id: "b", name: "Kai Vento" },
+    ]);
+    expect(short.length).toBeLessThan(2);
+    expect(short.every((x) => x.endMs <= fast.durationMs - fast.barMs - fast.beatMs)).toBe(true);
+    expect(nameCalls({ ...c, durationMs: 0 }, [{ id: "a", name: "Mira" }])).toEqual([]);
+    expect(nameCalls(c, [])).toEqual([]);
+  });
+
+  it("wer gerufen wird, winkt zurück – ab der zweiten Silbe, vor dem Händefassen wieder unten", () => {
+    const calls = nameCalls(c, [
+      { id: "a", name: "Mira Sol" },
+      { id: "b", name: "Kai Vento" },
+    ]);
+    const [a, b] = calls;
+    expect(waveBackAt(calls, "a", a!.atMs)).toBe(0);
+    expect(waveBackAt(calls, "a", a!.endMs)).toBeCloseTo(1);
+    expect(waveBackAt(calls, "b", a!.endMs)).toBe(0);
+    expect(waveBackAt(calls, "b", b!.endMs)).toBeCloseTo(1);
+    expect(waveBackAt(calls, "x", b!.endMs)).toBe(0);
+    for (const id of ["a", "b"]) expect(waveBackAt(calls, id, bow - c.beatMs)).toBe(0);
+    // die Reihe fasst erst danach die Hände
+    const plan = planChoreography(neonlicht, 124);
+    const ids = plan.order;
+    const pos = () => Object.fromEntries(ids.map((id, i) => [id, [i - 1, 0] as [number, number]]));
+    const real = nameCalls(plan, singersOf(neonlicht));
+    expect(real.length).toBeGreaterThan(0);
+    for (const call of real) {
+      const s = curtainCallAt(plan, call.waveUntilMs - 1, ids, pos);
+      expect(Object.values(s.hands).every((h) => h.amount === 0)).toBe(true);
+    }
+  });
+
+  it("Ton: Silben des Chors ab der Songzeit, letzte Silbe lauter, Vergangenes fällt weg", () => {
+    const calls = nameCalls(c, [{ id: "a", name: "Mira Sol" }]);
+    const from = calls[0]!.atMs - 400;
+    const syl = nameCallSyllables(calls, from);
+    expect(syl.map((s) => s.text)).toEqual(["Mi", "ra", "Mi", "ra"]);
+    expect(syl[0]!.at).toBeCloseTo(0.4);
+    expect(syl.every((s) => s.voices === NAME_VOICES && s.pan === undefined)).toBe(true);
+    expect(syl[1]!.gain).toBeGreaterThan(syl[0]!.gain);
+    expect(nameCallSyllables(calls, calls[1]!.atMs + 1).map((s) => s.text)).toEqual(["ra"]);
+  });
+});

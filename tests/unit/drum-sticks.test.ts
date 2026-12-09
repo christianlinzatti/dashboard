@@ -570,3 +570,26 @@ describe("Keyboarder zum Einsatz nach dem Break", () => {
     expect(entryHandsUpAt(c, end - beat / 2, "keyboard")).toBe(0);
   });
 });
+
+describe("DJ zählt im Break mit", () => {
+  it("hebt die Hand zu „3, 2, 1“ jedes Mal höher und liegt auf der Eins wieder auf der Platte", async () => {
+    const { djCountAt } = await import("@/lib/stage/musicians");
+    const end = bar + 2 * c.barMs;
+    const k = { ...c, knownPauses: [{ startMs: bar, endMs: end }] };
+    expect(djCountAt(k, end - 3 * beat - 1)).toBeNull();
+    const three = djCountAt(k, end - 3 * beat + 1)!;
+    expect(three.amount).toBeLessThan(0.1); // hebt gerade erst ab
+    expect(three.punch).toBeCloseTo(1, 1);
+    const [a, b, d] = [2.5, 1.5, 0.5].map((x) => djCountAt(k, end - x * beat)!) as [
+      NonNullable<ReturnType<typeof djCountAt>>,
+      NonNullable<ReturnType<typeof djCountAt>>,
+      NonNullable<ReturnType<typeof djCountAt>>,
+    ];
+    expect(a.amount).toBeCloseTo(1);
+    expect([a.level, b.level, d.level]).toEqual([0, 0.5, 1]);
+    expect(a.punch).toBeLessThan(0.2); // zwischen den Zahlen abgeklungen
+    expect(djCountAt(k, end - 1)!.amount).toBeLessThan(0.02);
+    expect(djCountAt(k, end)).toBeNull();
+    expect(djCountAt(c, end - beat / 2)).toBeNull(); // ohne bekannten Break
+  });
+});

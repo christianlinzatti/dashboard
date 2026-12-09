@@ -503,6 +503,49 @@ export function withCountdownFlash(lf: LightFrame, flash: number): LightFrame {
   };
 }
 
+/** Break-Schwenk: so lange (Schläge) reißen die Strahler nach dem Einsatz auseinander, so weit darüber hinaus */
+export const BREAK_BURST_BEATS = 1;
+const BREAK_BURST_SPREAD = 0.6;
+const BREAK_BURST_TILT = 0.35;
+/** Zurück aus der Mitte: so schnell (Anteil eines Schlags) */
+const BREAK_RELEASE_BEATS = 0.25;
+/** Mitte der Bühne: dorthin neigen sich die Strahler (wie beim Abgang, transition.ts) */
+const GATHER_TILT = 0.3;
+
+/**
+ * Strahler im bekannten Break (Song-Gedächtnis, ab zwei Schlägen): über den ganzen Break fahren sie langsam auf die
+ * Bühnenmitte zusammen (`gather` 0..1), zum Einsatz reißen sie in einer Viertel-Schlag auseinander, schießen über ihre
+ * Plätze hinaus und federn über einen Schlag zurück (`burst` 1..0)
+ */
+export function breakSweepAt(c: Pick<Choreography, "knownPauses" | "beatMs">, t: number): { gather: number; burst: number } {
+  for (const p of c.knownPauses ?? []) {
+    if (p.endMs - p.startMs < 2 * c.beatMs) continue;
+    if (t >= p.startMs && t < p.endMs) {
+      const u = (t - p.startMs) / (p.endMs - p.startMs);
+      return { gather: u * u * (3 - 2 * u), burst: 0 };
+    }
+    const since = t - p.endMs;
+    if (since >= 0 && since < BREAK_BURST_BEATS * c.beatMs) {
+      const b = 1 - since / (BREAK_BURST_BEATS * c.beatMs);
+      return { gather: Math.max(0, 1 - since / (BREAK_RELEASE_BEATS * c.beatMs)), burst: b * b };
+    }
+  }
+  return { gather: 0, burst: 0 };
+}
+
+/** Strahler nach `breakSweepAt` schwenken: zur Mitte zusammen (Schwenk 0, leicht geneigt) bzw. weit auseinander */
+export function withBreakSweep(lf: LightFrame, { gather, burst }: { gather: number; burst: number }): LightFrame {
+  if (gather <= 0.001 && burst <= 0.001) return lf;
+  return {
+    ...lf,
+    heads: lf.heads.map((h) => ({
+      ...h,
+      pan: h.pan * (1 - gather) * (1 + BREAK_BURST_SPREAD * burst),
+      tilt: h.tilt + (GATHER_TILT - h.tilt) * gather + BREAK_BURST_TILT * burst,
+    })),
+  };
+}
+
 /** Spot im Break: heller und warmweiß statt in der Sängerfarbe – alle Augen auf den Lead */
 export const spotInPause = (intensity: number, color: string, hold: number) =>
   hold <= 0

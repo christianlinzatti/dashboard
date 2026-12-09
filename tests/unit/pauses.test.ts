@@ -6,7 +6,17 @@ import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { mergeObservation, trustedPauses } from "@/lib/song-memory/memory";
 import { COUNTDOWN_HANDS, COUNTDOWN_JUMP, crowdAt } from "@/lib/stage/crowd";
-import { countdownFlash, lightsAt, PAUSE_REST, spotInPause, withCountdownFlash, withPause } from "@/lib/stage/lights";
+import {
+  BREAK_BURST_BEATS,
+  breakSweepAt,
+  countdownFlash,
+  lightsAt,
+  PAUSE_REST,
+  spotInPause,
+  withBreakSweep,
+  withCountdownFlash,
+  withPause,
+} from "@/lib/stage/lights";
 
 /** Energie-Verlauf in 10-ms-Schritten durch den Detektor schicken; gemeldete Ereignisse mit Zeit */
 function run(parts: { s: number; energy: number }[], longEnergy = 0.7) {
@@ -221,5 +231,48 @@ describe("Licht im Break", () => {
     const lit = spotInPause(50, "#ff00ff", 1);
     expect(lit.intensity).toBe(75);
     expect(lit.color).not.toBe("#ff00ff");
+  });
+});
+
+describe("Strahler im Break", () => {
+  it("fahren über den Break langsam zur Mitte zusammen und reißen zum Einsatz auseinander", () => {
+    const base = planChoreography(fixtures.neonlicht!, 124);
+    const start = 20_000;
+    const end = start + 2 * base.barMs;
+    const c = { ...base, knownPauses: [{ startMs: start, endMs: end }] };
+    const beat = c.beatMs;
+    expect(breakSweepAt(c, start - 1)).toEqual({ gather: 0, burst: 0 });
+    // langsam: am Anfang kaum, zur Mitte halb, kurz vor dem Einsatz fast ganz
+    expect(breakSweepAt(c, start + 100).gather).toBeLessThan(0.01);
+    expect(breakSweepAt(c, (start + end) / 2).gather).toBeCloseTo(0.5);
+    expect(breakSweepAt(c, end - 1).gather).toBeGreaterThan(0.99);
+    expect(breakSweepAt(c, end - 1).burst).toBe(0);
+    // zum Einsatz: schnell aus der Mitte heraus, über die Plätze hinaus, federt über einen Schlag zurück
+    expect(breakSweepAt(c, end)).toEqual({ gather: 1, burst: 1 });
+    expect(breakSweepAt(c, end + beat / 4).gather).toBeCloseTo(0);
+    expect(breakSweepAt(c, end + beat / 2).burst).toBeCloseTo(0.25);
+    expect(breakSweepAt(c, end + BREAK_BURST_BEATS * beat)).toEqual({ gather: 0, burst: 0 });
+    expect(breakSweepAt(base, end)).toEqual({ gather: 0, burst: 0 }); // ohne bekannten Break
+    // zu kurz (unter zwei Schlägen): nichts
+    const short = { ...base, knownPauses: [{ startMs: start, endMs: start + beat }] };
+    expect(breakSweepAt(short, start + beat / 2)).toEqual({ gather: 0, burst: 0 });
+
+    const lf = lightsAt(fixtures.neonlicht!, c, 8, {
+      t: start - 10,
+      anchorMs: null,
+      dropMs: null,
+      energy: 0.5,
+      micActive: false,
+      strobeAllowed: true,
+    });
+    expect(withBreakSweep(lf, { gather: 0, burst: 0 })).toBe(lf);
+    const gathered = withBreakSweep(lf, { gather: 1, burst: 0 });
+    expect(gathered.heads.every((h) => h.pan === 0 && Math.abs(h.tilt - 0.3) < 1e-9)).toBe(true);
+    const burst = withBreakSweep(lf, { gather: 0, burst: 1 });
+    burst.heads.forEach((h, i) => {
+      expect(Math.abs(h.pan)).toBeGreaterThanOrEqual(Math.abs(lf.heads[i]!.pan));
+      expect(h.tilt).toBeGreaterThan(lf.heads[i]!.tilt);
+      expect(h.intensity).toBe(lf.heads[i]!.intensity);
+    });
   });
 });

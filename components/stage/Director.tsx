@@ -42,10 +42,12 @@ import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import {
+  breakSweepAt,
   countdownFlash,
   lightsAt,
   PAUSE_REST,
   spotInPause,
+  withBreakSweep,
   withCountdownFlash,
   withDaytime,
   withPause,
@@ -305,7 +307,14 @@ export function Director({
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
     const lf = withCountdownFlash(
-      withPause(withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs), pauseHold),
+      withPause(
+        // bekannter Break: Strahler fahren zur Mitte zusammen und reißen zum Einsatz auseinander
+        withBreakSweep(
+          withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs),
+          breakSweepAt(choreo, t),
+        ),
+        pauseHold,
+      ),
       countdownFlash(choreo, t),
     );
     lightsRef.current = lf;
