@@ -260,6 +260,7 @@ export function playApplause(
     vowel: "u",
     text: "Wuh",
     gain: 0.35 + Math.random() * 0.25,
+    pan: crowdPan(),
   }));
   playChant(a, master, t0, shouts, 3);
   for (const s of whistles) whistle(a, master, t0 + s);
@@ -320,13 +321,14 @@ export function playSurgeCheer({ volume = CROWD_VOLUME, room }: { volume?: numbe
     vowel: "u",
     text: "Wuh",
     gain: 0.4 + Math.random() * 0.2,
+    pan: crowdPan(),
   }));
   playChant(a, master, t0, shouts, 3);
   for (let i = 0; i < 2; i++) whistle(a, master, t0 + 0.15 + Math.random() * 0.6);
 }
 
-/** Ein Pfiff (aufsteigend) */
-function whistle(a: AudioContext, master: GainNode, at: number) {
+/** Ein Pfiff (aufsteigend), von irgendwo aus der Menge */
+function whistle(a: AudioContext, master: GainNode, at: number, pan = crowdPan()) {
   const o = a.createOscillator();
   o.frequency.setValueAtTime(2400 + Math.random() * 600, at);
   o.frequency.linearRampToValueAtTime(3200 + Math.random() * 500, at + 0.25);
@@ -334,7 +336,7 @@ function whistle(a: AudioContext, master: GainNode, at: number) {
   g.gain.setValueAtTime(0, at);
   g.gain.linearRampToValueAtTime(0.05, at + 0.03);
   g.gain.linearRampToValueAtTime(0, at + 0.45);
-  o.connect(g).connect(master);
+  o.connect(g).connect(panned(a, master, pan));
   o.start(at);
   o.stop(at + 0.5);
 }
@@ -349,7 +351,24 @@ export type Syllable = {
   gain: number;
   /** so viele Stimmen rufen diese Silbe (ohne Angabe: alle des Chors) */
   voices?: number;
+  /** Platz im Stereobild (−1 links … 1 rechts) – einzelne Rufer stehen irgendwo in der Menge; ohne: Mitte */
+  pan?: number;
 };
+
+/** Einzelne Rufer und Pfeifer stehen so weit links bzw. rechts in der Menge (nie ganz außen) */
+export const CROWD_PAN = 0.8;
+
+/** Zufälliger Platz in der Menge (−CROWD_PAN … CROWD_PAN) */
+export const crowdPan = (rnd: () => number = Math.random) => (rnd() * 2 - 1) * CROWD_PAN;
+
+/** Ausgang an einem Platz im Stereobild (ohne StereoPanner, z. B. alte Browser: Mitte) */
+function panned(a: AudioContext, dest: AudioNode, pan: number | undefined): AudioNode {
+  if (pan === undefined || typeof a.createStereoPanner !== "function") return dest;
+  const p = a.createStereoPanner();
+  p.pan.value = Math.max(-1, Math.min(1, pan));
+  p.connect(dest);
+  return p;
+}
 
 /** Stimmen im vollen Sprechchor */
 export const CHANT_VOICES = 8;
@@ -413,7 +432,7 @@ function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syl
         o.stop(at + syl.dur + 0.05);
       }
     }
-    env.connect(voice);
+    env.connect(panned(a, voice, syl.pan));
     // „Z“: kurzer Zischlaut vor dem Vokal
     if (syl.text.startsWith("Z") && noise) {
       const src = a.createBufferSource();
@@ -429,4 +448,39 @@ function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syl
       src.start(Math.max(at - 0.05, a.currentTime), Math.random() * 0.5, 0.1);
     }
   }
+}
+
+/** Countdown vor dem Wiedereinsatz: nur in Breaks, die mindestens so viele Schläge lang sind (Platz für „3, 2, 1“) */
+export const COUNTDOWN_MIN_BEATS = 4;
+
+/**
+ * Songzeiten (ms), zu denen die Menge vor einem bekannten Break-Ende „Drei, zwei, eins!“ zu rufen beginnt: drei Schläge
+ * vor dem Einsatz, damit die „Eins“ auf dem letzten Schlag des Breaks liegt.
+ */
+export function countdownStarts(pauses: readonly { startMs: number; endMs: number }[], beatMs: number): number[] {
+  return pauses.filter((p) => p.endMs - p.startMs >= COUNTDOWN_MIN_BEATS * beatMs).map((p) => p.endMs - 3 * beatMs);
+}
+
+/** „Drei! Zwei! Eins!“ auf drei Schläge ab `offsetS`, immer lauter – der ganze Chor ruft mit */
+export function countdownSchedule(beatS: number, offsetS = 0): Syllable[] {
+  return (["Drei", "Zwei", "Eins"] as const).map((text, i) => ({
+    at: offsetS + i * beatS,
+    dur: Math.min(0.45, beatS * 0.6),
+    vowel: "a",
+    text,
+    gain: 0.7 + i * 0.15,
+  }));
+}
+
+/** Countdown der Menge vor dem Wiedereinsatz nach einem bekannten Break abspielen */
+export function playCountdown({
+  volume = CROWD_VOLUME,
+  bpm = 120,
+  offsetS = 0,
+  room,
+}: { volume?: number; bpm?: number; offsetS?: number; room?: ApplauseRoom } = {}) {
+  const r = playClaps([], volume);
+  if (!r) return;
+  if (room) addRoom(r.a, r.master, room);
+  playChant(r.a, r.master, r.t0, countdownSchedule(60 / (bpm > 0 ? bpm : 120), offsetS));
 }

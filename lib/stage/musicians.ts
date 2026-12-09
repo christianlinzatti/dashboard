@@ -1,4 +1,4 @@
-import { phraseIndexAt, snareRollAt } from "@/lib/dance/evaluate";
+import { phraseIndexAt, ROLL_CRASH_MS, rollEndCrash, snareRollAt } from "@/lib/dance/evaluate";
 import type { Choreography, Phrase } from "@/lib/dance/plan";
 
 /**
@@ -375,19 +375,16 @@ export function rollSince(heard: HeardDrums | null | undefined, t: number): numb
   return t - heard.snareRoll;
 }
 
-/** Ein Crash so kurz (ms) nach dem letzten Wirbelschlag gilt als Ende des Wirbels */
-export const ROLL_CRASH_MS = 300;
+export { ROLL_CRASH_MS };
+
 /** So lange (ms) bleiben danach beide Hände am Crash, bevor wieder die gehörten Einzelschläge zählen */
 export const ROLL_CRASH_HOLD_MS = 600;
 
 /** Endete der Wirbel auf dem Becken (gehörter Crash direkt danach)? Dann ms seit dem Crash, sonst null */
 export function rollCrashSince(heard: HeardDrums | null | undefined, t: number): number | null {
-  const roll = heard?.snareRoll ?? null;
-  const last = heard?.snare ?? null;
-  const crash = heard?.crash ?? null;
-  if (roll === null || last === null || crash === null || last < roll) return null;
-  if (crash < last || crash - last > ROLL_CRASH_MS || t < crash || t - crash >= ROLL_CRASH_HOLD_MS) return null;
-  return t - crash;
+  if (!heard) return null;
+  const crash = rollEndCrash({ snareRollMs: heard.snareRoll, snareHeardMs: heard.snare, crashHeardMs: heard.crash });
+  return crash === null || t < crash || t - crash >= ROLL_CRASH_HOLD_MS ? null : t - crash;
 }
 
 function sticksFor(

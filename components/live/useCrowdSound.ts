@@ -4,13 +4,16 @@ import { useEffect } from "react";
 import {
   applauseRoom,
   cheerAtS,
+  countdownStarts,
   eveningWarmth,
   nextBeatS,
   playApplause,
+  playCountdown,
   playEncoreClapping,
   playSurgeCheer,
 } from "@/lib/live/crowd-sound";
 import { lightBus } from "@/lib/stage/light-bus";
+import { trustedPauses } from "@/lib/song-memory/memory";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
 import { THEMES } from "@/lib/stage/themes";
@@ -19,16 +22,19 @@ import { songContext } from "@/lib/song-context/store";
 
 /** Applaus setzt so kurz vor Songende ein (Band winkt und verbeugt sich) */
 export const APPLAUSE_BEFORE_END_MS = 4500;
+/** Der Countdown wird so weit vorher eingeplant (die Abfrage läuft alle 250 ms Songzeit) */
+const COUNTDOWN_LEAD_MS = 600;
 
 /**
  * Publikumsgeräusche (Einstellung „Publikumsgeräusche“, Standard aus; nur live): Applaus zum Songende, rhythmisches
- * Klatschen zu Beginn einer Zugabe (je Song höchstens einmal), Jubel beim Wiedereinsatz nach einer leisen Stelle.
+ * Klatschen zu Beginn einer Zugabe (je Song höchstens einmal), Jubel beim Wiedereinsatz nach einer leisen Stelle, Countdown vor dem Ende eines bekannten Breaks.
  */
 export function useCrowdSound(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     const applauded = new Set<string>();
     const encored = new Set<string>();
+    const counted = new Set<string>();
     // Wiedereinsatz nach einer leisen Stelle (Mikrofon): die Menge jubelt auf, sobald die Strahler blitzen – je Einsatz
     // einmal (der Blitz klingt ab, erst ein neuer Einsatz zählt wieder)
     let surging = false;
@@ -62,6 +68,13 @@ export function useCrowdSound(enabled: boolean) {
             warmth: eveningWarmth(songsBefore),
             room: roomFor(song.trackKey),
           });
+        }
+        // bekannter Break (Gedächtnis): die Menge zählt den Wiedereinsatz mit – „Drei, zwei, eins!“ bis zum Einsatz
+        for (const at of countdownStarts(trustedPauses(song.memory), 60000 / bpm)) {
+          const key = `${song.trackKey}:${at}`;
+          if (at < positionMs || at - positionMs > COUNTDOWN_LEAD_MS || counted.has(key)) continue;
+          counted.add(key);
+          playCountdown({ bpm, offsetS: (at - positionMs) / 1000, room: roomFor(song.trackKey) });
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {
           encored.add(song.trackKey);

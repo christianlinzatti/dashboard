@@ -262,6 +262,19 @@ describe("Band-Solo im Instrumentalteil", () => {
     // verklungen: wieder Raster (Takt 4 = Ride)
     const after = roll.snareHeardMs + 500;
     expect(cameraAt(k, after, kit, { drums: roll }).target[0]).toBeCloseTo(drums.ride[0], 1);
+    // Wirbel endet auf dem Becken: sofort von der Snare aufs Crash (obwohl der Wirbel noch nachhallt) und zwei Takte dort
+    if (p.endMs - p.startMs >= 6 * k.barMs) {
+      const { ROLL_CRASH_HOLD_BARS } = await import("@/lib/dance/evaluate");
+      const crashAt = roll.snareHeardMs + 100;
+      const ended = { ...roll, crashHeardMs: crashAt };
+      const endCam = (tt: number) => cameraAt(k, tt, kit, { drums: ended });
+      expect(endCam(crashAt - 10).target[0]).toBeCloseTo(drums.snare[0], 1);
+      expect(endCam(crashAt + 10)).toMatchObject({ fov: CYMBAL_FOV });
+      expect(endCam(crashAt + 10).target[0]).toBeCloseTo(drums.crash[0], 1);
+      // länger als ein einzelner gehörter Crash (ein Takt) – das Raster käme dann aufs Kit
+      expect(endCam(crashAt + 1.5 * k.barMs).target[0]).toBeCloseTo(drums.crash[0], 1);
+      expect(endCam(crashAt + ROLL_CRASH_HOLD_BARS * k.barMs + 10).fov).toBeGreaterThan(CYMBAL_FOV + 5);
+    }
   });
 
   it("ohne Band (kein passendes Genre) kein Solo; Jazz: Keyboard", () => {
