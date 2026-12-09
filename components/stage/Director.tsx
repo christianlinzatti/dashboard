@@ -42,7 +42,17 @@ import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { lightsAt, PAUSE_REST, spotInPause, withDaytime, withPause, type LightFrame } from "@/lib/stage/lights";
-import { applyAudio, audioDrive, fovWithSnare, pulseWithKick, spotWithVocal } from "@/lib/stage/audio-map";
+import {
+  applyAudio,
+  audioDrive,
+  fovWithSnare,
+  pulseWithKick,
+  quietAt,
+  quietMemoryAt,
+  quietSurge,
+  spotWithVocal,
+  SURGE_CUT,
+} from "@/lib/stage/audio-map";
 import type { DayPhase } from "@/lib/stage/daylight";
 import { clearOfFoh, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
 import { floatAt, signatureAt } from "@/lib/stage/signature";
@@ -134,6 +144,7 @@ export function Director({
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
 
   const shot = useRef("");
+  const quietRef = useRef({ memory: 0, t: 0 });
   useFrame(({ gl, camera, scene }) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
     const t = positionMs;
@@ -213,6 +224,11 @@ export function Director({
     // mit gehörter Bassdrum: Puls auf jedem echten Kick (kurz und hart), sonst auf dem gezählten Schlag
     // Audio-Mapping (lib/stage/audio-map.ts): Kick, Snare, Hi-Hat, Bänder und Gesang auf die Bühne verteilt
     const drive = audioDrive(live, t);
+    // Gedächtnis der leisen Stelle (läuft in Songzeit): Grundlage für den Wiedereinsatz danach (Publikum, Kamera)
+    const quiet = quietRef.current;
+    quiet.memory = drive.active ? quietMemoryAt(quiet.memory, quietAt(drive.energy), t - quiet.t) : 0;
+    quiet.t = t;
+    const crowdCut = drive.active && quietSurge(quiet.memory, drive.energy) >= SURGE_CUT;
     const pulse = mic ? pulseWithKick(Math.pow(1 - live.beatPhase, 3), drive) : 0;
     frameRef.current = {
       t,
@@ -231,6 +247,7 @@ export function Director({
       bandWalk: curtain.bandWalk,
       bandJoins,
       crowdBacking: crowdBackingAt(backing, t),
+      quietMemory: quiet.memory,
       crewClap: crewClapAt(choreo, t, crew, (id, at) => backingAt(backing.get(id), at)),
       bandReturn: bandReturnAt(choreo, t),
       finale: fin ? { kind: fin.kind, ids: fin.ids, pose: fin.pose } : null,
@@ -303,6 +320,7 @@ export function Director({
                 snareRollMs: mic ? (live.drums.snareRoll ?? null) : null,
               }
             : undefined,
+        crowdCut,
       }),
       aspect,
     );
@@ -322,8 +340,9 @@ export function Director({
     frameRef.current.camPos = [camera.position.x, camera.position.y, camera.position.z];
     // für Tests und Debug: aktuelle Kameraeinstellung und Drehbühne am Canvas
     const phrase = choreo.phrases[phraseIndexAt(choreo, t)];
-    const label = `${shotAt(choreo, t)}${phrase?.turn ? "+drehbuehne" : ""}`;
-    frameRef.current.shot = shotAt(choreo, t);
+    const now = crowdCut ? "publikum" : shotAt(choreo, t);
+    const label = `${now}${phrase?.turn ? "+drehbuehne" : ""}`;
+    frameRef.current.shot = now;
     if (label !== shot.current) gl.domElement.dataset.camera = shot.current = label;
     if (phrase && gl.domElement.dataset.moment !== phrase.moment) gl.domElement.dataset.moment = phrase.moment;
     if (gl.domElement.dataset.scene !== lf.scene) gl.domElement.dataset.scene = lf.scene;

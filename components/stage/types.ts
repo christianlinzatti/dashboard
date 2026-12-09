@@ -28,6 +28,8 @@ export type Frame = {
   crewClap?: number;
   /** das Publikum singt die Hintergrundstimme mit (0..1) */
   crowdBacking?: number;
+  /** Gedächtnis der leisen Stelle (Mikrofon, lib/stage/audio-map.ts) – für den Wiedereinsatz danach */
+  quietMemory?: number;
   /** Zugabe: wie weit die Band zurück an den Instrumenten ist (0..1; null = keine Zugabe) */
   bandReturn?: number | null;
   /** Finale-Pose der beiden Hauptfiguren (lib/dance/gestures.ts): links/rechts und wie weit sie steht */

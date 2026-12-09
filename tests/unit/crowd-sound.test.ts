@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  eveningWarmth,
   chantSchedule,
   clapBpm,
   nextBeatS,
@@ -46,6 +47,20 @@ describe("Publikumsgeräusche", () => {
     expect(nextBeatS(1000, 120, 100)).toBeCloseTo(0.1);
     expect(nextBeatS(1100, 120, 100)).toBe(0);
     expect(nextBeatS(50, 120, 100)).toBeCloseTo(0.05);
+  });
+  it("Applaus über den Abend: je mehr Songs schon liefen, desto lauter, mehr Pfiffe und Rufe", () => {
+    expect(eveningWarmth(0)).toBe(0);
+    expect(eveningWarmth(2)).toBeCloseTo(0.4);
+    expect(eveningWarmth(12)).toBe(1);
+    expect(applauseFeel(null, 0)).toEqual(applauseFeel(null));
+    const [early, late] = [applauseFeel(null, 0), applauseFeel(null, 1)];
+    expect(late.volume).toBeCloseTo(early.volume * 1.3);
+    expect(late.roar).toBeGreaterThan(early.roar);
+    expect(late.whistles).toBe(early.whistles + 2);
+    expect(late.shouts).toBe(early.shouts + 3);
+    expect(late.tone).toBe(early.tone); // Klangfarbe bleibt die des Publikums
+    // Ballade bleibt auch spät leiser als ein früher Rock-Abend
+    expect(applauseFeel("ballade", 1).volume).toBeLessThan(applauseFeel("rock", 0).volume);
   });
   it("„Zu-ga-be!“: ab dem zweiten Takt auf 1, 2, 3 – Schlag 4 frei, wird lauter, bleibt in der Dauer", () => {
     const syl = chantSchedule(6, 120, 0.25);
@@ -96,7 +111,7 @@ describe("Publikumsgeräusche", () => {
   it("Applaus nach Publikum: Ballade leiser und wärmer, Rock lauter, heller, mehr Pfiffe", async () => {
     const { crowdStyleFor } = await import("@/lib/stage/band");
     const [ballade, neutral, rock] = [applauseFeel("ballade"), applauseFeel(null), applauseFeel("rock")];
-    expect(neutral).toEqual({ volume: 1, roar: 1, tone: 900, whistles: 3 });
+    expect(neutral).toEqual({ volume: 1, roar: 1, tone: 900, whistles: 3, shouts: 0 });
     for (const k of ["volume", "roar", "tone", "whistles"] as const) {
       expect(ballade[k]).toBeLessThan(neutral[k]);
       expect(rock[k]).toBeGreaterThan(neutral[k]);

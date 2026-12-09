@@ -470,13 +470,14 @@ function presetAt(
  * Kamera zur Zeit t: weicher Wechsel zwischen Einstellungen (1,5 Takte, max. 3 s), dazu leichtes Schweben.
  * Kreisfahrt und Zoom bewegen sich über die ganze Phrase; die Nahaufnahme folgt dem aktiven Sänger.
  */
-export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums?: DrumCymbals } = {}): Cam {
+export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums?: DrumCymbals; crowdCut?: boolean } = {}): Cam {
   const drums = opts.drums;
   const i = phraseIndexAt(c, t);
   const p: Phrase | undefined = c.phrases[i];
   if (!p) return CAMERA.totale;
   const prev = c.phrases[i - 1];
-  const now = shotAt(c, t);
+  // Wiedereinsatz nach der leisen Stelle (Mikrofon): harter Schnitt auf die Menge, die die Hände hochreißt
+  const now = opts.crowdCut ? "publikum" : shotAt(c, t);
   // hohe Energie: harter Schnitt (wie ein Konzertmitschnitt), sonst weiche Fahrt in die neue Einstellung
   const hard = p.energy >= 2 || HARD_SHOTS.includes(now);
   const bars = cutBarsFor(p);

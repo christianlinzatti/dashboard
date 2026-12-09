@@ -1,4 +1,4 @@
-import { phraseIndexAt } from "@/lib/dance/evaluate";
+import { phraseIndexAt, snareRollAt } from "@/lib/dance/evaluate";
 import type { Choreography, Phrase } from "@/lib/dance/plan";
 
 /**
@@ -34,6 +34,8 @@ export type HeardDrums = {
   ride?: number | null;
   crash?: number | null;
   hatOpen?: number | null;
+  /** Beginn des laufenden Snare-Wirbels (lib/audio/drums.ts) */
+  snareRoll?: number | null;
 };
 
 /** Gehörte Becken gelten so viele Takte – solange spielt das Becken nur, was zu hören ist, danach nach der Songstruktur */
@@ -314,6 +316,9 @@ export function drumSticks(
   anchorMs: number | null = null,
   heard?: HeardDrums | null,
 ): Record<Hand, StickState> {
+  // gehörter Snare-Wirbel: beide Stöcke auf der Snare, schnell im Wechsel aus dem Handgelenk
+  if (heard && snareRollAt({ snareHeardMs: heard.snare, snareRollMs: heard.snareRoll ?? null }, t))
+    return rollSticks(t - (heard.snareRoll ?? t));
   const out = sticksFor(c, t, anchorMs, heard);
   if (!brushesFor(c)) return out;
   // Besen: links kreist der Besen flach über das Snare-Fell, rechts tippen sie nur leicht an
@@ -323,6 +328,22 @@ export function drumSticks(
     links: { at: [x + BRUSH_SWEEP * Math.cos(a), y, z + BRUSH_SWEEP * Math.sin(a)], lift: 0.04 },
     rechts: { at: out.rechts.at, lift: out.rechts.lift * 0.5 },
   };
+}
+
+/** Wirbel: ein Schlag je Hand alle so viele ms (die Hände im Wechsel – zusammen doppelt so dicht) */
+export const ROLL_STROKE_MS = 110;
+/** Wirbel: so hoch holt die Hand aus (nur aus dem Handgelenk) und so weit liegen die Stöcke auf dem Fell auseinander */
+export const ROLL_LIFT = 0.22;
+const ROLL_SPREAD = 0.035;
+
+/** Stöcke im Snare-Wirbel, `sinceMs` nach seinem Beginn: links auf den Schlag, rechts eine halbe Periode versetzt */
+export function rollSticks(sinceMs: number): Record<Hand, StickState> {
+  const [x, y, z] = strikePoint("snare");
+  const hand = (offset: number, side: number): StickState => {
+    const ph = (((sinceMs / ROLL_STROKE_MS + offset) % 1) + 1) % 1;
+    return { at: [x + side * ROLL_SPREAD, y, z], lift: ROLL_LIFT * (0.5 - 0.5 * Math.cos(2 * Math.PI * ph)) };
+  };
+  return { links: hand(0, -1), rechts: hand(0.5, 1) };
 }
 
 function sticksFor(

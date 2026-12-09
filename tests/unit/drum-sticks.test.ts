@@ -395,3 +395,25 @@ describe("Snare-Wirbel aus dem Mikrofon", () => {
     expect(snareRollAt({ snareRollMs: null, snareHeardMs: 1360 }, 1400)).toBe(false);
   });
 });
+
+describe("Stöcke im Snare-Wirbel", () => {
+  it("beide Stöcke auf der Snare, im Wechsel aus dem Handgelenk – nur solange der Wirbel läuft", async () => {
+    const { rollSticks, ROLL_LIFT, ROLL_STROKE_MS } = await import("@/lib/stage/musicians");
+    const heard = { kick: null, snare: 5360, hat: null, snareRoll: 5000 };
+    const s = drumSticks(c, 5400, null, heard);
+    const [x, , z] = strikePoint("snare");
+    for (const h of [s.links, s.rechts]) {
+      expect(Math.abs(h.at[0] - x)).toBeLessThan(0.05);
+      expect(h.at[2]).toBeCloseTo(z);
+      expect(h.lift).toBeLessThanOrEqual(ROLL_LIFT + 1e-9);
+    }
+    // im Wechsel: trifft links, ist rechts ausgeholt (und umgekehrt)
+    const on = rollSticks(2 * ROLL_STROKE_MS);
+    expect(on.links.lift).toBeCloseTo(0);
+    expect(on.rechts.lift).toBeCloseTo(ROLL_LIFT);
+    const off = rollSticks(2.5 * ROLL_STROKE_MS);
+    expect(off.rechts.lift).toBeCloseTo(0);
+    // verklungen: wieder die gehörten Einzelschläge
+    expect(drumSticks(c, 6000, null, heard)).toEqual(drumSticks(c, 6000, null, { ...heard, snareRoll: null }));
+  });
+});
