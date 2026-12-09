@@ -7,6 +7,8 @@ import {
   AUDIO_ROUTES,
   crowdWithAudio,
   QUIET_PHONES,
+  quietSurge,
+  SURGE_CUT,
   QUIET_RELEASE_MS,
   quietMemoryAt,
   quietAt,
@@ -158,6 +160,29 @@ describe("Audio-Mapping (lib/stage/audio-map.ts)", () => {
     // ohne Gedächtnis (oder ohne Mikrofon) wie bisher
     expect(crowdWithAudio(verse, 0, loud, 0).crowd.phones).toBe(0.5);
     expect(crowdWithAudio(verse, 0, NO_AUDIO, 1).crowd).toEqual(verse);
+  });
+
+  it("Wiedereinsatz: Stärke aus Gedächtnis und jetziger Lautstärke – ab SURGE_CUT schneidet die Kamera auf die Menge", async () => {
+    const { cameraAt, shotAt } = await import("@/lib/dance/evaluate");
+    const { planChoreography } = await import("@/lib/dance/plan");
+    const { fixtures } = await import("@/lib/song-context/fixtures");
+    expect(quietSurge(1, 0.7)).toBe(1);
+    expect(quietSurge(1, 0.05)).toBe(0); // noch leise
+    expect(quietSurge(0.2, 0.7)).toBeLessThan(SURGE_CUT); // abgeklungen
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    const t = c.phrases.find((p) => p.section === "verse")!.startMs + 3000;
+    expect(shotAt(c, t)).not.toBe("publikum");
+    const crowd = cameraAt(c, t, undefined, { crowdCut: true });
+    const wide = cameraAt(c, t);
+    expect(crowd).not.toEqual(wide);
+    // dieselbe Einstellung wie der Schnitt aufs Publikum beim Refrain-Einsatz
+    const entry = c.phrases.find((p) => p.section === "chorus")!;
+    const bar = c.barMs;
+    for (let x = entry.startMs + bar; x < entry.startMs + 3 * bar; x += 200)
+      if (shotAt(c, x) === "publikum") {
+        expect(cameraAt(c, x).fov).toBeCloseTo(cameraAt(c, t, undefined, { crowdCut: true }).fov, 0);
+        break;
+      }
   });
 
   it("Publikum: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder – nur wo die Szene es vorsieht", () => {

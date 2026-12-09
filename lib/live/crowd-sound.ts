@@ -100,16 +100,35 @@ export const cheerAtS = (leftMs: number, beatMs: number) => (leftMs - 0.75 * bea
  * Klang des Applauses nach Publikum: bei Balladen leiser und wärmer (tieferes Rauschen, kaum Pfiffe), bei Rock lauter,
  * heller und mit mehr Pfiffen. `volume` und `roar` sind Faktoren, `tone` die Mitte des Jubel-Rauschens (Hz).
  */
-export type ApplauseFeel = { volume: number; roar: number; tone: number; whistles: number };
+export type ApplauseFeel = { volume: number; roar: number; tone: number; whistles: number; shouts: number };
 
 export const APPLAUSE_FEEL: Record<"rock" | "ballade" | "neutral", ApplauseFeel> = {
-  ballade: { volume: 0.75, roar: 0.6, tone: 650, whistles: 1 },
-  neutral: { volume: 1, roar: 1, tone: 900, whistles: 3 },
-  rock: { volume: 1.2, roar: 1.3, tone: 1150, whistles: 5 },
+  ballade: { volume: 0.75, roar: 0.6, tone: 650, whistles: 1, shouts: 0 },
+  neutral: { volume: 1, roar: 1, tone: 900, whistles: 3, shouts: 0 },
+  rock: { volume: 1.2, roar: 1.3, tone: 1150, whistles: 5, shouts: 1 },
 };
 
-export function applauseFeel(style: "rock" | "ballade" | null | undefined): ApplauseFeel {
-  return APPLAUSE_FEEL[style ?? "neutral"];
+/** Nach so vielen Songs ist das Publikum ganz warm (lautester Applaus, meiste Rufe) */
+export const WARM_AFTER_SONGS = 5;
+
+/** Wie warm das Publikum ist (0..1): wächst mit jedem fertig gespielten Song des Abends */
+export const eveningWarmth = (songsBefore: number) => Math.min(1, Math.max(0, songsBefore) / WARM_AFTER_SONGS);
+
+/**
+ * Klang des Applauses nach Publikum (`style`) und Abend (`warmth`, s. `eveningWarmth`): je weiter der Abend, desto
+ * lauter (bis +30 %), voller (Jubel bis +25 %) und mit mehr Pfiffen (+2) und „Wuuh!“-Rufen (+3)
+ */
+export function applauseFeel(style: "rock" | "ballade" | null | undefined, warmth = 0): ApplauseFeel {
+  const f = APPLAUSE_FEEL[style ?? "neutral"];
+  const w = Math.min(1, Math.max(0, warmth));
+  if (w === 0) return f;
+  return {
+    ...f,
+    volume: f.volume * (1 + 0.3 * w),
+    roar: f.roar * (1 + 0.25 * w),
+    whistles: f.whistles + Math.round(2 * w),
+    shouts: f.shouts + Math.round(3 * w),
+  };
 }
 
 /** Lautstärke des Jubel-Rauschens im Applaus; zum letzten Schlag schwillt es auf `ROAR_CHEER` an */
@@ -148,9 +167,14 @@ export function roarEnvelope(durationS: number, cheerAtS?: number, roar = 1): Ar
  */
 export function playApplause(
   durationS = 6,
-  { volume = CROWD_VOLUME, cheerAtS, style }: { volume?: number; cheerAtS?: number; style?: "rock" | "ballade" | null } = {},
+  {
+    volume = CROWD_VOLUME,
+    cheerAtS,
+    style,
+    warmth = 0,
+  }: { volume?: number; cheerAtS?: number; style?: "rock" | "ballade" | null; warmth?: number } = {},
 ) {
-  const feel = applauseFeel(style);
+  const feel = applauseFeel(style, warmth);
   const r = playClaps(applauseSchedule(durationS, Math.floor(Math.random() * 1e6) + 1), volume * feel.volume);
   if (!r || !noise) return;
   const { a, master, t0 } = r;
@@ -179,6 +203,15 @@ export function playApplause(
   const whistles = Array.from({ length: feel.whistles }, () => 0.6 + Math.random() * durationS * 0.6);
   if (env.length > 3 && cheerAtS !== undefined)
     for (let i = 0; i < feel.whistles; i++) whistles.push(cheerAtS + 0.1 + Math.random() * 0.8);
+  // „Wuuh!“-Rufe einzelner Fans (je später am Abend, desto mehr), gern um den Jubel herum
+  const shouts: Syllable[] = Array.from({ length: feel.shouts }, (_, i) => ({
+    at: cheerAtS !== undefined && i % 2 === 0 ? cheerAtS + 0.15 + Math.random() * 0.6 : 0.5 + Math.random() * durationS * 0.6,
+    dur: 0.45 + Math.random() * 0.3,
+    vowel: "u",
+    text: "Wuh",
+    gain: 0.35 + Math.random() * 0.25,
+  }));
+  playChant(a, master, t0, shouts, 3);
   for (const s of whistles) {
     const at = t0 + s;
     const o = a.createOscillator();
@@ -231,12 +264,14 @@ export function chantSchedule(durationS: number, bpm = 120, offsetS = 0): Syllab
 }
 
 /** Sprechchor abspielen: ein paar Dutzend Stimmen (Sägezahn, verschiedene Tonhöhen) durch die Formanten der Silbe */
-function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syllable[]) {
+function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syllable[], voices = 8) {
   if (!syllables.length) return;
   const voice = a.createGain();
   voice.gain.value = 0.5;
   voice.connect(master);
-  const pitches = Array.from({ length: 8 }, (_, i) => 105 + i * 14 + Math.random() * 8);
+  // ein Chor singt tief bis mittel; einzelne Rufer (wenige Stimmen) rufen höher
+  const base = voices < 4 ? 190 : 105;
+  const pitches = Array.from({ length: voices }, (_, i) => base + i * 14 + Math.random() * 8);
   for (const syl of syllables) {
     const at = t0 + syl.at;
     const env = a.createGain();

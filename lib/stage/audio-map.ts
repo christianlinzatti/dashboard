@@ -141,6 +141,12 @@ export function quietMemoryAt(prev: number, quiet: number, dtMs: number): number
   return Math.max(quiet, prev - dtMs / QUIET_RELEASE_MS);
 }
 
+/** Wiedereinsatz nach der leisen Stelle (0..1): wie viel lauter es gerade ist als im Gedächtnis */
+export const quietSurge = (quietMemory: number, energy: number) => Math.max(0, quietMemory - quietAt(energy));
+
+/** Ab diesem Wiedereinsatz schneidet die Kamera auf die Menge (solange er anhält) */
+export const SURGE_CUT = 0.35;
+
 /**
  * Publikum hört mit: Bass trägt das Springen (dumpf und schwer → höher), Gesang das Mitsingen (nur wo geplant), Höhen
  * die LED-Armbänder; an leisen Stellen gehen mehr Lichter hoch, beim
@@ -153,7 +159,7 @@ export function crowdWithAudio(c: CrowdFrame, sing: number, d: AudioDrive, quiet
   const q = quiet * (1 - Math.max(c.mosh, c.circle));
   const phones = c.phones + Math.max(0, QUIET_PHONES - c.phones) * q;
   // Wiedereinsatz nach der leisen Stelle: Lichter schlagartig runter, Hände hoch (klingt mit dem Gedächtnis ab)
-  const surge = Math.max(0, quietMemory - quiet);
+  const surge = quietSurge(quietMemory, d.energy);
   return {
     crowd: {
       ...c,
