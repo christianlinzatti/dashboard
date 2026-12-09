@@ -576,7 +576,9 @@ export function Lasers({
           // nach dem Aufblitzen des Rahmens: die Strahlen lösen sich von der Wand und fächern weit übers Publikum
           const fan = written.fan ?? 0;
           if (fan > 0) {
-            FAN_DIR.copy(UP_AXIS).applyEuler(FAN_EULER.set(-LASER_FAN.tilt, 0, v * 2 * LASER_FAN.spread));
+            FAN_DIR.copy(UP_AXIS).applyEuler(
+              FAN_EULER.set(-LASER_FAN.tilt, 0, v * 2 * LASER_FAN.spread + (written.sweep ?? 0) * LASER_FAN.sweep),
+            );
             AIM.lerp(FAN_DIR, fan).normalize();
             len += (14 - len) * fan;
           }
@@ -622,7 +624,7 @@ export function Lasers({
           const dy = s[3] - s[1];
           AT.set((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, DIGIT_Z);
           Q.setFromAxisAngle(AIM.set(0, 0, 1), Math.atan2(dy, dx) - Math.PI / 2);
-          // zum letzten Schlag blitzt der Rahmen auf: die Striche werden kurz breiter
+          // geschlossen blitzt der Rahmen auf: die Striche werden kurz breiter
           st.setMatrixAt(i, m.compose(AT, Q, SCALE.set(1 + 1.5 * flash, Math.max(Math.hypot(dx, dy), 0.001), 1)));
         }
         st.instanceMatrix.needsUpdate = true;

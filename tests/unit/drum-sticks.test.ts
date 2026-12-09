@@ -746,6 +746,36 @@ describe("DJ zählt im Break mit", () => {
     const avg = ys(2000).reduce((a, b) => a + b, 0) / GLITTER_COUNT;
     expect(avg).toBeGreaterThan(-0.5);
   });
+  it("DJ zum Schlussakkord: beide Arme hoch, dann dreht er den Regler zu – der bleibt bis zum Songende zu", async () => {
+    const { DJ_ARMS_BEATS, DJ_KNOB, djFinaleAt } = await import("@/lib/stage/musicians");
+    const { bandSaluteWindow } = await import("@/lib/dance/gestures");
+    const c = planChoreography(fixtures.instrumental!, 132);
+    const b = c.beatMs;
+    for (const joins of [false, true]) {
+      const [from, to] = bandSaluteWindow(c, joins)!;
+      expect(djFinaleAt(c, from, joins)).toEqual({ arms: 0, reach: 0, turn: 0 });
+      // in einem halben Schlag oben, bis die Hand zum Regler geht
+      expect(djFinaleAt(c, from + 0.5 * b, joins).arms).toBe(1);
+      expect(djFinaleAt(c, from + 1.5 * b, joins)).toMatchObject({ arms: 1, reach: 0, turn: 0 });
+      const down = from + DJ_ARMS_BEATS * b;
+      // dann die rechte Hand an den Regler (die Arme sinken zugleich)
+      const at = djFinaleAt(c, down + 0.5 * b, joins);
+      expect(at.arms).toBeCloseTo(0);
+      expect(at.reach).toBeCloseTo(1);
+      expect(at.turn).toBeCloseTo(0);
+      const mid = djFinaleAt(c, (down + 0.5 * b + to) / 2, joins);
+      expect(mid.turn).toBeCloseTo(0.5);
+      expect(mid.reach).toBe(1);
+      expect(djFinaleAt(c, to, joins).turn).toBe(1);
+      // Hand wieder weg, Regler bleibt zu – bis zum nächsten Song
+      expect(djFinaleAt(c, to + 0.5 * b, joins)).toMatchObject({ reach: 0, turn: 1 });
+      expect(djFinaleAt(c, c.durationMs - 1, joins).turn).toBe(1);
+      expect(djFinaleAt(c, c.durationMs, joins).turn).toBe(0);
+    }
+    // der Regler liegt vor dem DJ auf dem Mischpult (Pult 0,5 m vor ihm, Oberkante 1,1 m)
+    expect(DJ_KNOB[1]).toBeGreaterThan(1.08);
+    expect(Math.abs(DJ_KNOB[2] - 0.5)).toBeLessThan(0.2);
+  });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
     const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
     // Mitte des ersten Achtels: der Zeigefinger zieht durch, der Mittelfinger wartet – im nächsten umgekehrt

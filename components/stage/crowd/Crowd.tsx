@@ -21,7 +21,15 @@ import { crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext, useSongContext } from "@/lib/song-context/store";
-import { encoreBandsAt, encoreCalls, encoreFistAt, encoreLeapAt, nameCalls, singersOf } from "@/lib/stage/name-calls";
+import {
+  encoreBandsAt,
+  encoreBlinkAt,
+  encoreCalls,
+  encoreFistAt,
+  encoreLeapAt,
+  nameCalls,
+  singersOf,
+} from "@/lib/stage/name-calls";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
@@ -211,6 +219,7 @@ export function Crowd({
       uPhoneColor: { value: new Color(theme.id === "jazz" || theme.id === "kathedrale" ? "#ffcf8a" : "#f2f6ff") },
       uLighter: { value: 0 },
       uLead: { value: new Color(leadColor ?? accent) },
+      uBlink: { value: 0 },
       uPx: { value: 500 },
     }),
     [shared, accent, theme.id, leadColor],
@@ -266,6 +275,7 @@ export function Crowd({
       l.uBands!.value = c.bands;
       l.uBandMode!.value = c.bandMode;
       l.uLighter!.value = c.lighter;
+      l.uBlink!.value = f.playing ? encoreBlinkAt(encore, f.t, choreo.durationMs ?? 0) : 0;
       if (lf) {
         (l.uA!.value as Color).set(lf.wall.colorB);
         (l.uB!.value as Color).set(lf.signal.base);
@@ -365,7 +375,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aKind;
                 ${MOTION}
-                uniform float uBands, uBandMode, uPx, uFogFar, uLighter;
+                uniform float uBands, uBandMode, uPx, uFogFar, uLighter, uBlink;
                 uniform vec3 uA, uB, uC, uPhoneColor, uLead;
                 varying vec3 vColor;
                 float h(float x) { return fract(sin(x) * 43758.5453); }
@@ -408,8 +418,11 @@ export function Crowd({
                     vec3 lead = aRand.w < 0.5 ? uLead : mix(uLead, vec3(1.0), 0.45);
                     float glow = 0.85 + 0.25 * sin(uTime * 9.0 + aRand.x * 40.0);
                     level = mix(level, glow, uRaise);
-                    col = mix(col, lead, uRaise);
-                    size = mix(size, 0.085, uRaise);
+                    // danach im Applaus: blitzen auf jedem Klatscher auf (wie die Hände in armRoll)
+                    float hit = pow(1.0 - abs(sin(PI * uBeats)), 3.0);
+                    level = mix(level, 0.2 + 1.1 * hit, uBlink * (1.0 - uRaise));
+                    col = mix(col, lead, max(uRaise, uBlink));
+                    size = mix(size, 0.085, max(uRaise, uBlink));
                   }
                   float near = smoothstep(1.2, 2.1, distance(aSpot.xy, uCam.xz));
                   float fog = 1.0 - 0.7 * smoothstep(9.0, uFogFar, distance(uCam, w));

@@ -173,13 +173,14 @@ export function encoreLeapAt(encore: readonly NameSyllable[], t: number): number
   return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u);
 }
 
-/** Armbänder zum Sprung: so früh (ms) vor dem letzten „be!“ gehen sie hoch, so lange (ms) nach der Landung leuchten sie aus */
+/** Armbänder zum Sprung: so früh (ms) vor dem letzten „be!“ gehen sie hoch, so schnell (ms) sinken die Arme nach der Landung */
 export const BANDS_RISE_MS = 200;
-export const BANDS_FADE_MS = 1500;
+export const BANDS_FADE_MS = 600;
 
 /**
  * Zum Sprung auf das letzte „be!“ recken alle das linke Handgelenk mit dem Armband hoch – die Bänder leuchten in den
- * Farben des Leads: 0..1, steigt kurz vor der Silbe an, voll während des Sprungs, klingt nach der Landung aus.
+ * Farben des Leads: 0..1, steigt kurz vor der Silbe an, voll während des Sprungs; nach der Landung sinken die Arme zum
+ * Klatschen (die Bänder blinken dann weiter, `encoreBlinkAt`).
  * Ohne Rufe 0.
  */
 export function encoreBandsAt(encore: readonly NameSyllable[], t: number): number {
@@ -190,6 +191,22 @@ export function encoreBandsAt(encore: readonly NameSyllable[], t: number): numbe
   if (t <= from || t >= land + BANDS_FADE_MS) return 0;
   if (t < last.atMs) return (t - from) / BANDS_RISE_MS;
   return t <= land ? 1 : 1 - (t - land) / BANDS_FADE_MS;
+}
+
+/** Blinken im Applaus: in so vielen ms nach der Landung voll */
+export const BLINK_RISE_MS = 150;
+
+/**
+ * Nach der Landung klatscht die Menge – die Armbänder bleiben in den Farben des Leads und blinken noch einmal im Takt
+ * der klatschenden Hände (der Shader blitzt sie auf jedem Schlag auf): 0..1, ab der Landung bis zum Songende (`endMs`).
+ * Ohne Rufe 0.
+ */
+export function encoreBlinkAt(encore: readonly NameSyllable[], t: number, endMs: number): number {
+  const last = encore.at(-1);
+  if (!last) return 0;
+  const land = last.atMs + LEAP_MS;
+  if (t <= land || t >= endMs) return 0;
+  return Math.min(1, (t - land) / BLINK_RISE_MS);
 }
 
 /** Ab hier winkt der Gerufene zurück: mit der zweiten Silbe seines Namens (bei einer Silbe kurz nach ihrem Beginn) */

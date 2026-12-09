@@ -851,3 +851,32 @@ export function glitterFlake(i: number, sinceMs: number): { x: number; y: number
   const spin = Math.sin(s * (9 + 8 * glitterRand(i, 7)) + 6.3 * glitterRand(i, 8));
   return { x: vx * coast + wobble, y: vy * coast - fall, z: vz * coast, sparkle: 0.35 + 0.65 * spin * spin };
 }
+
+/** DJ zum Schlussakkord: so viele Schläge des Abschiedsgrußes beide Arme oben, so weit (rad) dreht er den Regler zu */
+export const DJ_ARMS_BEATS = 2;
+export const DJ_KNOB_TURN = 2.4;
+/** Lage des Reglers (m, vom DJ aus: rechts vor ihm auf dem Mischpult, über dem Podest) */
+export const DJ_KNOB: readonly [number, number, number] = [0.08, 1.12, 0.56];
+
+/**
+ * DJ zum Schlussakkord (im Abschiedsgruß der Band, `bandSaluteWindow`): reißt beide Arme hoch (in einem halben Schlag,
+ * `arms` 0..1), legt nach zwei Schlägen die rechte Hand an den Regler am Mischpult (`reach` 0..1) und dreht ihn bis
+ * zum Ende des Grußes zu (`turn` 0..1, weich) – der letzte Ton klingt aus, die Front des Pults verlischt. Der Regler
+ * bleibt bis zum Songende zu. Außerhalb: alles 0.
+ */
+export function djFinaleAt(c: Choreography, t: number, joins: boolean): { arms: number; reach: number; turn: number } {
+  const none = { arms: 0, reach: 0, turn: 0 };
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t <= win[0] || t >= c.durationMs) return none;
+  const [from, to] = win;
+  const b = c.beatMs;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  const down = from + DJ_ARMS_BEATS * b;
+  const arms = t < down ? ease((t - from) / (0.5 * b)) : 1 - ease((t - down) / (0.5 * b));
+  const reach = t < to ? ease((t - down) / (0.5 * b)) : 1 - ease((t - to) / (0.5 * b));
+  const turn = ease((t - down - 0.5 * b) / (to - down - 0.5 * b));
+  return { arms, reach, turn };
+}
