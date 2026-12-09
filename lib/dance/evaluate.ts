@@ -362,6 +362,19 @@ export function snareRollAt(d: Pick<DrumCymbals, "snareHeardMs" | "snareRollMs">
   return start != null && last != null && last >= start && t >= start && t - last < ROLL_HOLD_MS;
 }
 
+/** Ein Crash so kurz (ms) nach dem letzten Wirbelschlag gilt als Ende des Wirbels (er endet auf dem Becken) */
+export const ROLL_CRASH_MS = 300;
+
+/** Endete der gehörte Wirbel auf dem Becken? Songzeit des Crashs, der ihn beendet hat, sonst null */
+export function rollEndCrash(d: Pick<DrumCymbals, "snareHeardMs" | "snareRollMs" | "crashHeardMs">): number | null {
+  const { snareRollMs: roll, snareHeardMs: last, crashHeardMs: crash } = d;
+  if (roll == null || last == null || crash == null || last < roll) return null;
+  return crash >= last && crash - last <= ROLL_CRASH_MS ? crash : null;
+}
+
+/** Endet ein Wirbel auf dem Becken, bleibt die Kamera so viele Takte auf dem Crash */
+export const ROLL_CRASH_HOLD_BARS = 2;
+
 /** So lange (Takte) bleibt die Kamera nach einem gehörten Crash darauf */
 export const CYMBAL_HOLD_BARS = 1;
 /** Kam in so vielen Takten ein Crash, schneidet das Raster nicht mehr selbst aufs Crash */
@@ -371,9 +384,13 @@ export const CYMBAL_FRESH_BARS = 4;
  * Becken, auf das die Kamera im Schlagzeug-Solo gerade geht, sonst null (Kit). Raster: Takt 2 Crash, Takt 4 Ride.
  * Mit Mikrofon schneidet ein gehörter Crash sofort aufs Crash (einen Takt lang) und ersetzt den Raster-Crash; das Ride
  * bleibt im Raster – es läuft als Zeitgeber durch und würde die Kamera sonst festhalten. Ein gehörter Snare-Wirbel geht
- * allem vor: die Kamera bleibt auf dem Snare-Fell, bis er verklingt.
+ * allem vor: die Kamera bleibt auf dem Snare-Fell, bis er verklingt – endet er auf dem Becken, schneidet sie direkt aufs
+ * Crash und bleibt zwei Takte dort.
  */
 export function drumCymbalAt(c: Choreography, p: Phrase, t: number, d: DrumCymbals): V3 | null {
+  // Wirbel endet auf dem Becken: von der Snare direkt aufs Crash, und dort etwas länger als bei einem einzelnen Crash
+  const end = rollEndCrash(d);
+  if (end !== null && t >= end && t - end < ROLL_CRASH_HOLD_BARS * c.barMs) return d.crash;
   // Snare-Wirbel (mit Mikrofon) geht vor: ganz nah aufs Fell, solange er läuft
   if (d.snare && snareRollAt(d, t)) return d.snare;
   const crash = d.crashHeardMs != null && d.crashHeardMs <= t ? t - d.crashHeardMs : Infinity;

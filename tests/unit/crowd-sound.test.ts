@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  COUNTDOWN_MIN_BEATS,
+  countdownSchedule,
+  countdownStarts,
+  CROWD_PAN,
+  crowdPan,
   CHANT_VOICES,
   chantVoices,
   surgeCheerEnvelope,
@@ -189,5 +194,31 @@ describe("Jubel beim Wiedereinsatz", () => {
     expect(env.find(([, v]) => v === peak)![0]).toBeLessThanOrEqual(0.2);
     expect(peak).toBeGreaterThan(ROAR_BASE);
     expect(env.at(-1)).toEqual([SURGE_CHEER_S, 0]);
+  });
+});
+
+describe("Rufer und Pfeifer im Stereobild", () => {
+  it("stehen irgendwo links oder rechts in der Menge, nie ganz außen", () => {
+    expect(crowdPan(() => 0)).toBeCloseTo(-CROWD_PAN);
+    expect(crowdPan(() => 1)).toBeCloseTo(CROWD_PAN);
+    expect(crowdPan(() => 0.5)).toBeCloseTo(0);
+    expect(CROWD_PAN).toBeLessThan(1);
+  });
+});
+
+describe("Countdown vor dem Wiedereinsatz", () => {
+  it("nur in langen bekannten Breaks, „Eins“ auf dem letzten Schlag vor dem Einsatz", () => {
+    const beat = 500;
+    const long = { startMs: 10_000, endMs: 10_000 + COUNTDOWN_MIN_BEATS * beat };
+    const short = { startMs: 20_000, endMs: 20_000 + 2 * beat };
+    expect(countdownStarts([long, short], beat)).toEqual([long.endMs - 3 * beat]);
+    const syl = countdownSchedule(0.5, 0.2);
+    expect(syl.map((x) => x.text)).toEqual(["Drei", "Zwei", "Eins"]);
+    expect(syl.map((x) => x.at)).toEqual([0.2, 0.7, 1.2]);
+    // die „Eins“ endet vor dem Einsatz (drei Schläge nach dem Beginn)
+    expect(syl[2]!.at + syl[2]!.dur).toBeLessThanOrEqual(0.2 + 3 * 0.5);
+    // immer lauter, der ganze Chor (keine Stimmenzahl = alle)
+    expect(syl[2]!.gain).toBeGreaterThan(syl[0]!.gain);
+    expect(syl.every((x) => x.voices === undefined)).toBe(true);
   });
 });
