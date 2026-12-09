@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect } from "react";
-import { applauseRoom, cheerAtS, eveningWarmth, nextBeatS, playApplause, playEncoreClapping } from "@/lib/live/crowd-sound";
+import {
+  applauseRoom,
+  cheerAtS,
+  eveningWarmth,
+  nextBeatS,
+  playApplause,
+  playEncoreClapping,
+  playSurgeCheer,
+} from "@/lib/live/crowd-sound";
+import { lightBus } from "@/lib/stage/light-bus";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
 import { THEMES } from "@/lib/stage/themes";
@@ -13,14 +22,25 @@ export const APPLAUSE_BEFORE_END_MS = 4500;
 
 /**
  * Publikumsgeräusche (Einstellung „Publikumsgeräusche“, Standard aus; nur live): Applaus zum Songende, rhythmisches
- * Klatschen zu Beginn einer Zugabe. Je Song höchstens einmal.
+ * Klatschen zu Beginn einer Zugabe (je Song höchstens einmal), Jubel beim Wiedereinsatz nach einer leisen Stelle.
  */
 export function useCrowdSound(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     const applauded = new Set<string>();
     const encored = new Set<string>();
-    return songContext.subscribe(
+    // Wiedereinsatz nach einer leisen Stelle (Mikrofon): die Menge jubelt auf, sobald die Strahler blitzen – je Einsatz
+    // einmal (der Blitz klingt ab, erst ein neuer Einsatz zählt wieder)
+    let surging = false;
+    const offSurge = lightBus.subscribe((f) => {
+      const on = (f.surge ?? 0) > 0;
+      if (on && !surging && settings.getState().crowdSound) {
+        const { song, playback } = songContext.getState();
+        if (song && playback.isPlaying) playSurgeCheer({ room: roomFor(song.trackKey) });
+      }
+      surging = on;
+    });
+    const offSong = songContext.subscribe(
       (s) => Math.floor(s.positionMs / 250),
       () => {
         if (!settings.getState().crowdSound) return;
@@ -36,12 +56,11 @@ export function useCrowdSound(enabled: boolean) {
           const { played } = setlistStore.getState();
           const songsBefore = before(played, song.trackKey).filter((p) => p.finished).length;
           // der Applaus klingt im Raum der Bühne nach – je größer das Publikum, desto länger
-          const theme = played.findLast((p) => p.trackKey === song.trackKey)?.theme;
           playApplause(6, {
             cheerAtS: cheerAtS(left, 60000 / bpm),
             style: crowdStyleFor(song),
             warmth: eveningWarmth(songsBefore),
-            room: applauseRoom(theme, theme ? THEMES[theme].crowd : undefined),
+            room: roomFor(song.trackKey),
           });
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {
@@ -52,5 +71,15 @@ export function useCrowdSound(enabled: boolean) {
         }
       },
     );
+    return () => {
+      offSurge();
+      offSong();
+    };
   }, [enabled]);
+}
+
+/** Raum der Bühne dieses Songs (aus dem Gedächtnis des Abends) – je größer das Publikum, desto länger der Nachhall */
+function roomFor(trackKey: string) {
+  const theme = setlistStore.getState().played.findLast((p) => p.trackKey === trackKey)?.theme;
+  return applauseRoom(theme, theme ? THEMES[theme].crowd : undefined);
 }

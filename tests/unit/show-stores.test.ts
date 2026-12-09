@@ -147,10 +147,18 @@ describe("Publikumsgeräusche abspielen", () => {
     const before = made.length;
     playEncoreClapping(1);
     expect(made.length).toBeGreaterThan(before);
-    // längeres Zugabe-Klatschen: dazu der „Zu-ga-be“-Sprechchor (Stimmen als Oszillatoren)
+    // längeres Zugabe-Klatschen: dazu der „Zu-ga-be“-Sprechchor (Stimmen als Oszillatoren) – erst zwei, dann vier
+    // Stimmen je Silbe und Formant: 3 Silben × 2 Formanten × (2 + 4)
     const osc = made.filter((k) => k === "osc").length;
     playEncoreClapping(6);
-    expect(made.filter((k) => k === "osc").length).toBeGreaterThan(osc + 40);
+    expect(made.filter((k) => k === "osc").length - osc).toBeGreaterThanOrEqual(36);
+    // Jubel beim Wiedereinsatz: Rauschen, „Wuh!“-Rufe und zwei Pfiffe, kein Klatschen
+    const { playSurgeCheer } = await import("@/lib/live/crowd-sound");
+    const src = made.filter((k) => k === "source").length;
+    const osc2 = made.filter((k) => k === "osc").length;
+    playSurgeCheer();
+    expect(made.filter((k) => k === "source").length - src).toBe(1);
+    expect(made.filter((k) => k === "osc").length - osc2).toBeGreaterThan(2);
 
     vi.resetModules();
     vi.stubGlobal("window", {});

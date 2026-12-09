@@ -436,3 +436,31 @@ describe("Snare-Fell im Wirbel", () => {
     expect(rollSince(null, 5400)).toBeNull();
   });
 });
+
+describe("Wirbel endet auf dem Becken", () => {
+  it("ein Crash direkt nach dem Wirbel: beide Hände schlagen zusammen das Crash, danach wieder Einzelschläge", async () => {
+    const { rollCrashSince, rollSince, ROLL_CRASH_HOLD_MS, ROLL_CRASH_MS } = await import("@/lib/stage/musicians");
+    const heard = { kick: null, snare: 5360, hat: null, snareRoll: 5000, crash: 5500 };
+    // noch im Wirbel (letzter Schlag gerade gehört) – der Crash kommt erst
+    expect(rollCrashSince(heard, 5450)).toBeNull();
+    expect(rollCrashSince(heard, 5500)).toBe(0);
+    // der Wirbel ist damit vorbei (das Fell flackert nicht weiter)
+    expect(rollSince(heard, 5450)).not.toBeNull();
+    expect(rollSince(heard, 5500)).toBeNull();
+    const s = drumSticks(c, 5500, null, heard);
+    const [x, y, z] = strikePoint("crash");
+    for (const h of [s.links, s.rechts]) {
+      expect(Math.abs(h.at[0] - x)).toBeLessThan(0.05);
+      expect(h.at[1]).toBeCloseTo(y);
+      expect(h.at[2]).toBeCloseTo(z);
+      expect(h.lift).toBeCloseTo(0);
+    }
+    // danach holen beide aus
+    expect(drumSticks(c, 5500 + beat / 4, null, heard).rechts.lift).toBeCloseTo(HEARD_READY);
+    // vorbei bzw. Crash zu spät oder ohne Wirbel: kein gemeinsamer Schlag
+    expect(rollCrashSince(heard, 5500 + ROLL_CRASH_HOLD_MS)).toBeNull();
+    expect(rollCrashSince({ ...heard, crash: 5360 + ROLL_CRASH_MS + 1 }, 5700)).toBeNull();
+    expect(rollCrashSince({ ...heard, snareRoll: null }, 5500)).toBeNull();
+    expect(rollCrashSince({ ...heard, crash: 5300 }, 5500)).toBeNull();
+  });
+});

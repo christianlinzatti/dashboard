@@ -262,19 +262,7 @@ export function playApplause(
     gain: 0.35 + Math.random() * 0.25,
   }));
   playChant(a, master, t0, shouts, 3);
-  for (const s of whistles) {
-    const at = t0 + s;
-    const o = a.createOscillator();
-    o.frequency.setValueAtTime(2400 + Math.random() * 600, at);
-    o.frequency.linearRampToValueAtTime(3200 + Math.random() * 500, at + 0.25);
-    const g = a.createGain();
-    g.gain.setValueAtTime(0, at);
-    g.gain.linearRampToValueAtTime(0.05, at + 0.03);
-    g.gain.linearRampToValueAtTime(0, at + 0.45);
-    o.connect(g).connect(master);
-    o.start(at);
-    o.stop(at + 0.5);
-  }
+  for (const s of whistles) whistle(a, master, t0 + s);
 }
 
 /** Sekunden bis zum nächsten Schlag des Songs (Raster ab `anchorMs`, Schlaglänge aus `bpm`) */
@@ -290,13 +278,89 @@ export function playEncoreClapping(durationS = 5, { volume = CROWD_VOLUME, bpm =
   if (r) playChant(r.a, r.master, r.t0, chantSchedule(durationS, bpm, offsetS));
 }
 
+/** Jubel beim Wiedereinsatz: so lange (s) brandet er auf und klingt ab */
+export const SURGE_CHEER_S = 2.4;
+
+/** Hüllkurve des Jubels beim Wiedereinsatz: in einer Fünftelsekunde fast auf vollen Jubel, dann langsam ab */
+export function surgeCheerEnvelope(durationS = SURGE_CHEER_S): Array<[number, number]> {
+  return [
+    [0, 0],
+    [0.2, ROAR_CHEER * 0.8],
+    [0.6, ROAR_CHEER * 0.6],
+    [durationS, 0],
+  ];
+}
+
+/**
+ * Die Menge jubelt auf, wenn die Musik nach einer leisen Stelle zurückkommt (Mikrofon, s. `quietSurge`): kurzes
+ * helles Jubel-Rauschen, ein paar „Wuh!“-Rufe und Pfiffe – ohne Klatschen.
+ */
+export function playSurgeCheer({ volume = CROWD_VOLUME, room }: { volume?: number; room?: ApplauseRoom } = {}) {
+  const r = playClaps([], volume);
+  if (!r || !noise) return;
+  const { a, master, t0 } = r;
+  if (room) addRoom(a, master, room);
+  const roar = a.createBufferSource();
+  roar.buffer = noise;
+  roar.loop = true;
+  const bp = a.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 1400;
+  bp.Q.value = 0.4;
+  const g = a.createGain();
+  const env = surgeCheerEnvelope();
+  g.gain.setValueAtTime(0, t0);
+  for (const [s, v] of env.slice(1)) g.gain.linearRampToValueAtTime(v, t0 + s);
+  roar.connect(bp).connect(g).connect(master);
+  roar.start(t0);
+  roar.stop(t0 + SURGE_CHEER_S + 0.1);
+  const shouts: Syllable[] = [0.1, 0.25, 0.4].map((at) => ({
+    at: at + Math.random() * 0.15,
+    dur: 0.5 + Math.random() * 0.3,
+    vowel: "u",
+    text: "Wuh",
+    gain: 0.4 + Math.random() * 0.2,
+  }));
+  playChant(a, master, t0, shouts, 3);
+  for (let i = 0; i < 2; i++) whistle(a, master, t0 + 0.15 + Math.random() * 0.6);
+}
+
+/** Ein Pfiff (aufsteigend) */
+function whistle(a: AudioContext, master: GainNode, at: number) {
+  const o = a.createOscillator();
+  o.frequency.setValueAtTime(2400 + Math.random() * 600, at);
+  o.frequency.linearRampToValueAtTime(3200 + Math.random() * 500, at + 0.25);
+  const g = a.createGain();
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(0.05, at + 0.03);
+  g.gain.linearRampToValueAtTime(0, at + 0.45);
+  o.connect(g).connect(master);
+  o.start(at);
+  o.stop(at + 0.5);
+}
+
 /** Vokal einer Silbe: Formanten F1/F2 (Hz) */
 export const VOWELS = { u: [320, 800], a: [750, 1200], e: [450, 1900] } as const;
-export type Syllable = { at: number; dur: number; vowel: keyof typeof VOWELS; text: string; gain: number };
+export type Syllable = {
+  at: number;
+  dur: number;
+  vowel: keyof typeof VOWELS;
+  text: string;
+  gain: number;
+  /** so viele Stimmen rufen diese Silbe (ohne Angabe: alle des Chors) */
+  voices?: number;
+};
+
+/** Stimmen im vollen Sprechchor */
+export const CHANT_VOICES = 8;
+
+/** Sprechchor: im ersten Takt rufen zwei, mit jedem Takt stimmen zwei mehr ein – bis alle mitrufen */
+export const chantVoices = (bar: number) => Math.min(CHANT_VOICES, 2 * Math.max(1, bar));
 
 /**
  * „Zu-ga-be!“ als Sprechchor zwischen den Klatschern: ab dem zweiten Takt in jedem Takt auf die Schläge 1, 2 und 3
- * (das „be“ gedehnt), Schlag 4 bleibt frei fürs Klatschen. Wird wie das Klatschen lauter.
+ * (das „be“ gedehnt), Schlag 4 bleibt frei fürs Klatschen. Wird wie das Klatschen lauter – erst rufen wenige, Takt
+ * für Takt stimmen mehr ein (`chantVoices`).
  */
 export function chantSchedule(durationS: number, bpm = 120, offsetS = 0): Syllable[] {
   const beat = 60 / clapBpm(bpm);
@@ -304,17 +368,18 @@ export function chantSchedule(durationS: number, bpm = 120, offsetS = 0): Syllab
   for (let bar = 1; offsetS + (bar * 4 + 3) * beat <= durationS; bar++) {
     const t = offsetS + bar * 4 * beat;
     const gain = Math.min(1, 0.55 + bar * 0.15);
+    const voices = chantVoices(bar);
     out.push(
-      { at: t, dur: beat * 0.7, vowel: "u", text: "Zu", gain },
-      { at: t + beat, dur: beat * 0.7, vowel: "a", text: "ga", gain },
-      { at: t + 2 * beat, dur: beat * 1.3, vowel: "e", text: "be", gain },
+      { at: t, dur: beat * 0.7, vowel: "u", text: "Zu", gain, voices },
+      { at: t + beat, dur: beat * 0.7, vowel: "a", text: "ga", gain, voices },
+      { at: t + 2 * beat, dur: beat * 1.3, vowel: "e", text: "be", gain, voices },
     );
   }
   return out;
 }
 
 /** Sprechchor abspielen: ein paar Dutzend Stimmen (Sägezahn, verschiedene Tonhöhen) durch die Formanten der Silbe */
-function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syllable[], voices = 8) {
+function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syllable[], voices = CHANT_VOICES) {
   if (!syllables.length) return;
   const voice = a.createGain();
   voice.gain.value = 0.5;
@@ -336,7 +401,7 @@ function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syl
       bp.frequency.value = f;
       bp.Q.value = 6;
       bp.connect(env);
-      for (const p of pitches) {
+      for (const p of pitches.slice(0, syl.voices ?? voices)) {
         const o = a.createOscillator();
         o.type = "sawtooth";
         // Silbenende fällt leicht ab (Rufen), jede Stimme etwas versetzt

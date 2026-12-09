@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  CHANT_VOICES,
+  chantVoices,
+  surgeCheerEnvelope,
+  SURGE_CHEER_S,
   applauseRoom,
   roomImpulse,
   eveningWarmth,
@@ -159,5 +163,31 @@ describe("Nachhall des Applauses", () => {
     const tail = rms(ir.subarray(ir.length - 400));
     expect(head).toBeGreaterThan(0.3);
     expect(tail / head).toBeLessThan(0.002);
+  });
+});
+
+describe("Sprechchor schwillt an", () => {
+  it("erst rufen zwei, mit jedem Takt zwei mehr – bis der ganze Chor ruft", () => {
+    expect(chantVoices(1)).toBe(2);
+    expect(chantVoices(2)).toBe(4);
+    expect(chantVoices(10)).toBe(CHANT_VOICES);
+    const syl = chantSchedule(12, 120, 0);
+    const counts = syl.map((x) => x.voices!);
+    // nie weniger als davor, die drei Silben eines Takts gleich viele Stimmen
+    counts.forEach((v, i) => i && expect(v).toBeGreaterThanOrEqual(counts[i - 1]!));
+    expect(counts[0]).toBe(2);
+    expect(counts[0]).toBe(counts[2]);
+    expect(counts.at(-1)).toBe(CHANT_VOICES);
+  });
+});
+
+describe("Jubel beim Wiedereinsatz", () => {
+  it("brandet in einer Fünftelsekunde auf und klingt bis zum Ende ab", () => {
+    const env = surgeCheerEnvelope();
+    expect(env[0]).toEqual([0, 0]);
+    const peak = Math.max(...env.map(([, v]) => v));
+    expect(env.find(([, v]) => v === peak)![0]).toBeLessThanOrEqual(0.2);
+    expect(peak).toBeGreaterThan(ROAR_BASE);
+    expect(env.at(-1)).toEqual([SURGE_CHEER_S, 0]);
   });
 });
