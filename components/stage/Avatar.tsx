@@ -59,6 +59,7 @@ import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
 import {
   drumSticks,
+  fanStickAt,
   stickFlight,
   stickThrowAt,
   stickTwirlAt,
@@ -509,17 +510,19 @@ function twirlStick(
 const FLY_FROM = new Vector3();
 const FLY_TO = new Vector3();
 const FLY_AXIS = new Vector3(1, 0, 0);
+const FAN_AXIS = new Vector3(0, 0, 1);
 
 /**
  * Stockwurf: der rechte Stock fliegt von über dem Kopf (dort, wo der Gruß die Stöcke kreuzt) im Bogen zu den vorderen
- * Reihen und überschlägt sich dabei (um die Querachse); gefangen ist er weg
+ * Reihen und überschlägt sich dabei (um die Querachse); gefangen reckt ihn ein Fan bis zum Songende in die Luft
  */
 function throwStick(
   g: Group,
   arms: ReturnType<typeof findArms>,
   sticks: (Mesh | null)[],
   heads: (Mesh | null)[],
-  thrown: { u: number; angle: number; landed: boolean },
+  thrown: { u: number; angle: number; landed: boolean; heldMs: number },
+  beatMs: number,
   /** Abflugpunkt im Bezugsraum der Band (über dem Hocker) */
   from: readonly [number, number, number],
 ) {
@@ -530,10 +533,18 @@ function throwStick(
   // ein Besen fliegt ohne seinen Fächer (der bliebe sonst in der Luft stehen)
   const head = heads[i];
   if (head) head.visible = false;
-  // im Flug sichtbar, auch wenn die Band die Instrumente schon ablegt; gefangen ist er weg
-  stick.visible = !thrown.landed;
-  if (thrown.landed) return;
+  // sichtbar, auch wenn die Band die Instrumente schon ablegt
+  stick.visible = true;
   g.updateMatrixWorld(true);
+  stick.scale.set(1, STICK_LENGTH, 1);
+  if (thrown.landed) {
+    // gefangen: ein Fan reckt ihn über den Kopf und schwenkt ihn im Takt (um die Blickachse zur Bühne)
+    const fan = fanStickAt(thrown.heldMs, beatMs);
+    g.worldToLocal(FLY_TO.set(THROW_TARGET[0], THROW_TARGET[1] + fan.lift, THROW_TARGET[2]));
+    stick.position.copy(FLY_TO);
+    stick.quaternion.setFromAxisAngle(FAN_AXIS, fan.sway);
+    return;
+  }
   FLY_FROM.set(...from);
   if (g.parent) g.parent.localToWorld(FLY_FROM);
   g.worldToLocal(FLY_FROM);
@@ -541,7 +552,6 @@ function throwStick(
   const [x, y, z] = stickFlight(FLY_FROM.toArray(), FLY_TO.toArray(), THROW_APEX, thrown.u);
   stick.position.set(x, y, z);
   stick.quaternion.setFromAxisAngle(FLY_AXIS, thrown.angle);
-  stick.scale.set(1, STICK_LENGTH, 1);
 }
 
 /** So lang ist ein Stock, wenn er frei in der Hand wirbelt (m) */
@@ -1058,7 +1068,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           reachToward(g, arms, mate, holdOf(joined!, id), rowHandY(raise, look.height), rowHandReach(raise, half));
         }
         planted(g, 0, false);
-        if (thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, throwFrom);
+        if (thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
         return;
       }
       // Solo: tritt nach vorn an die Podestkante und spielt mit vollem Einsatz (headbangen)
@@ -1114,7 +1124,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           // Break direkt nach dem Crash: die Hand stoppt das Becken ab
           f.pause?.fromMs ?? null,
         );
-      if (g && thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, throwFrom);
+      if (g && thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
       if (g) planted(g, 0, false);
       // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)
       if (g && f.playing && band.role === "schlagzeug") {

@@ -41,13 +41,14 @@ import type { Choreography } from "@/lib/dance/plan";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
-import { callerTurn, cheerTurn, nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { callerTurn, cheerTurn, encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import {
   breakSweepAt,
   countdownFlash,
   laserBoltAt,
   laserCountdownAt,
   laserHeartAt,
+  laserBangAt,
   laserStarAt,
   laserLeadAt,
   laserTitleAt,
@@ -138,6 +139,8 @@ export function Director({
   const duet = useMemo(() => duetPlan(song), [song]);
   // Namensrufe im Abgang (lib/stage/name-calls.ts)
   const nameCallPlan = useMemo(() => nameCalls(choreo, singersOf(song)), [choreo, song]);
+  // „Zu-ga-be!“-Rufe danach: zum letzten zeichnen die Laser ein Ausrufezeichen
+  const encorePlan = useMemo(() => encoreCalls(nameCallPlan, choreo), [nameCallPlan, choreo]);
   const avatarOf = useMemo(() => {
     const map = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
     return (artistId: string | undefined) => (artistId ? map.get(artistId) : undefined);
@@ -318,7 +321,8 @@ export function Director({
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
     // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand, zum Finale-Refrain ein Herz, zum Drop einen Blitz
-    // Einsatz danach: die Laser schreiben den Songtitel; zum Schlussakkord den Namen des Leads, beim Namensruf einen Stern über den Gerufenen
+    // Einsatz danach: die Laser schreiben den Songtitel; zum Schlussakkord den Namen des Leads, beim Namensruf einen Stern
+    // über den Gerufenen, zum letzten „Zugabe!“ ein Ausrufezeichen hinter den Namen
     const lf = withLaserTitle(
       withLaserCountdown(
         withCountdownFlash(
@@ -335,6 +339,7 @@ export function Director({
         laserCountdownAt(choreo, t) ??
           laserHeartAt(choreo, t) ??
           laserBoltAt(choreo, frameRef.current.dropMs, t) ??
+          laserBangAt(encorePlan, choreo, t) ??
           laserStarAt(nameCallPlan, (id) => positions[id]?.[0], choreo.beatMs, t),
       ),
       laserTitleAt(choreo, t) ?? laserLeadAt(choreo, t),

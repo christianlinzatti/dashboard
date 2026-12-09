@@ -27,7 +27,7 @@ import {
   type ShaderMaterial,
   type SpotLight,
 } from "three";
-import { laserStrokes, type LightFrame } from "@/lib/stage/lights";
+import { besideWriting, laserStrokes, type LightFrame } from "@/lib/stage/lights";
 import { songContext } from "@/lib/song-context/store";
 import { Instances, mat } from "./instances";
 import { NOT_ON_SCREENS, TRUSS_Y, TRUSS_Z } from "./layout";
@@ -453,6 +453,8 @@ const SCALE = new Vector3();
 const AT = new Vector3();
 const Q = new Quaternion();
 const MAX_STROKES = 16;
+/** Abstand (m) des Ausrufezeichens hinter dem Namen */
+const BANG_GAP = 0.3;
 const STROKE_WHITE = new Color("#ffffff");
 
 /**
@@ -529,12 +531,13 @@ export function Lasers({
     group.current.rotation.z = l.rotation;
     const b = beams.current;
     const fig = l.figure ? laserStrokes(l.figure.digit, l.figure.draw) : null;
-    const figX = l.figure?.x ?? 0;
-    const toWall = (x: number, y: number) => AT.set((x - 0.5) * DIGIT_UNIT + figX, DIGIT_Y + (y - 1) * DIGIT_UNIT, DIGIT_Z);
     // Songtitel oder Name des Leads: von links nach rechts aufgedeckt, die Strahlen treffen die „Feder“ (rechte Kante)
     const tex = l.title?.text === "lead" ? leadTex : titleTex;
-    // der Stern über dem Gerufenen darf neben dem Namen stehen – dann teilen sich Stern und Schrift die Strahlen
-    const written = (!fig?.length || l.figure?.digit === "stern") && l.title && tex ? l.title : null;
+    // Stern und Ausrufezeichen dürfen neben dem Namen stehen – dann teilen sich Figur und Schrift die Strahlen
+    const written = (!fig?.length || besideWriting(l.figure?.digit)) && l.title && tex ? l.title : null;
+    // das Ausrufezeichen steht rechts hinter dem Namen
+    const figX = l.figure?.digit === "ausruf" && written && tex ? tex.width / 2 + BANG_GAP : (l.figure?.x ?? 0);
+    const toWall = (x: number, y: number) => AT.set((x - 0.5) * DIGIT_UNIT + figX, DIGIT_Y + (y - 1) * DIGIT_UNIT, DIGIT_Z);
     const tm = titleMesh.current;
     if (tm) {
       tm.visible = !!written;

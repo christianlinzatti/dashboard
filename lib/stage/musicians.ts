@@ -533,15 +533,38 @@ export const THROW_TARGET: readonly [number, number, number] = [1.4, 1.9, 6.4];
 /**
  * Zum Schlussakkord wirft der Schlagzeuger den rechten Stock ins Publikum: aus den über dem Kopf gekreuzten Stöcken
  * des Abschiedsgrußes (`bandSaluteWindow`), einen Schlag bevor er die Arme senkt. `u` 0..1 Flug, `angle` Überschlag
- * (Rad); `landed` gefangen – der Stock bleibt bis zum Songende weg. Sonst null.
+ * (Rad, gelandet wieder aufrecht); `landed` gefangen, `heldMs` seitdem (dann hält ihn ein Fan hoch, `fanStickAt`).
+ * Bis zum Songende, sonst null.
  */
-export function stickThrowAt(c: Choreography, t: number, joins: boolean): { u: number; angle: number; landed: boolean } | null {
+export function stickThrowAt(
+  c: Choreography,
+  t: number,
+  joins: boolean,
+): { u: number; angle: number; landed: boolean; heldMs: number } | null {
   const win = bandSaluteWindow(c, joins);
   if (!win || !c.durationMs || t >= c.durationMs) return null;
   const from = win[1] - THROW_BEFORE_BEATS * c.beatMs;
   if (t < from) return null;
-  const u = Math.min(1, (t - from) / (THROW_FLIGHT_BEATS * c.beatMs));
-  return { u, angle: u * THROW_SPINS * 2 * Math.PI, landed: u >= 1 };
+  const flight = THROW_FLIGHT_BEATS * c.beatMs;
+  const u = Math.min(1, (t - from) / flight);
+  return { u, angle: u * THROW_SPINS * 2 * Math.PI, landed: u >= 1, heldMs: Math.max(0, t - from - flight) };
+}
+
+/** Gefangener Stock: so schnell (ms) reckt der Fan ihn hoch, so hoch (m über dem Fangpunkt), so weit schwenkt er (Rad) */
+export const FAN_RISE_MS = 300;
+export const FAN_LIFT = 0.35;
+export const FAN_SWAY = 0.35;
+
+/**
+ * Ein Fan in der ersten Reihe reckt den gefangenen Stock in die Luft: hebt ihn in 300 ms über den Kopf (`lift` m über
+ * dem Fangpunkt) und schwenkt ihn im Takt hin und her (`sway` Rad um die Blickachse, ein Hin und Her über zwei
+ * Schläge), aufrecht wie gefangen
+ */
+export function fanStickAt(heldMs: number, beatMs: number): { lift: number; sway: number } {
+  const held = Math.max(0, heldMs);
+  const rise = Math.min(1, held / FAN_RISE_MS);
+  const eased = rise * rise * (3 - 2 * rise);
+  return { lift: FAN_LIFT * eased, sway: FAN_SWAY * eased * Math.sin((Math.PI * held) / beatMs) };
 }
 
 /** Flugbahn des Stocks: gerade von `from` nach `to`, darüber ein Bogen bis `apex` (m) in der Mitte */

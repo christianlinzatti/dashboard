@@ -21,7 +21,7 @@ import { crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext, useSongContext } from "@/lib/song-context/store";
-import { encoreCalls, encoreFistAt, nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { encoreCalls, encoreFistAt, encoreLeapAt, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
@@ -177,6 +177,7 @@ export function Crowd({
       uExitAge: { value: -1 },
       uSwing: { value: 0 },
       uFist: { value: 0 },
+      uLeap: { value: 0 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
@@ -245,6 +246,8 @@ export function Crowd({
     const fist = f.playing ? encoreFistAt(encore, f.t) : null;
     u.uFist!.value = fist?.weight ?? 0;
     u.uPunch!.value = fist?.punch ?? 0;
+    // … und zum letzten „be!“ springen alle gemeinsam
+    u.uLeap!.value = f.playing ? encoreLeapAt(encore, f.t) : 0;
     // Abgang: Sekunden seit Beginn (der Applaus läuft von vorn nach hinten durch), sonst −1
     const exitMs = f.playing ? transitionAt(choreo, f.t).exitMs : null;
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;

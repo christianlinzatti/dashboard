@@ -3,7 +3,7 @@ import { BREAK_MAX_S, BreakDetector } from "@/lib/audio/dynamics";
 import { EXIT_BARS, layersAt } from "@/lib/dance/evaluate";
 import { countdownAt, countdownStarts, frozenTime, LIVE_DETECT_MS, pauseAt } from "@/lib/dance/pauses";
 import { planChoreography } from "@/lib/dance/plan";
-import { nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { mergeObservation, trustedPauses } from "@/lib/song-memory/memory";
 import { COUNTDOWN_HANDS, COUNTDOWN_JUMP, crowdAt } from "@/lib/stage/crowd";
@@ -14,6 +14,10 @@ import {
   BOLT_END_BEATS,
   BOLT_HOLD_BEATS,
   HEART_STROKES,
+  BANG_FADE_BEATS,
+  besideWriting,
+  LASER_BANG,
+  laserBangAt,
   LASER_BOLT,
   LASER_DIGITS,
   LASER_HEART,
@@ -529,5 +533,43 @@ describe("Laser zeichnen beim Namensruf einen Stern über den Gerufenen", () => 
     expect(star.lasers.figure?.digit).toBe("stern");
     expect(star.lasers.title).toEqual(title);
     expect(withLaserTitle(withLaserCountdown(lf, { digit: "herz", draw: 1 }), title).lasers.figure).toBeNull();
+  });
+});
+
+describe("Laser zeichnen zum letzten „Zugabe!“ ein Ausrufezeichen", () => {
+  it("Keil und Punkt, so hoch wie die Schrift, darf neben dem Namen stehen", () => {
+    const ys = LASER_BANG.flatMap((s) => [s[1], s[3]]);
+    expect(Math.min(...ys)).toBeCloseTo(0.55);
+    expect(Math.max(...ys)).toBeCloseTo(1.45);
+    expect(laserStrokes("ausruf", 1)).toHaveLength(LASER_BANG.length);
+    expect(besideWriting("ausruf")).toBe(true);
+    expect(besideWriting("stern")).toBe(true);
+    expect(besideWriting("herz")).toBe(false);
+    expect(besideWriting(undefined)).toBe(false);
+  });
+  it("vom „Zu“ bis zum „be!“ gezeichnet, steht bis zum Songende, blendet im letzten halben Schlag aus", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const enc = encoreCalls(nameCalls(c, singersOf(fixtures.neonlicht!)), c);
+    const zu = enc.at(-3)!;
+    const be = enc.at(-1)!;
+    expect(zu.text).toBe("Zu");
+    expect(laserBangAt(enc, c, zu.atMs - 1)).toBeNull();
+    expect(laserBangAt(enc, c, zu.atMs)).toEqual({ digit: "ausruf", draw: 0, level: 1 });
+    expect(laserBangAt(enc, c, (zu.atMs + be.atMs) / 2)!.draw).toBeCloseTo(0.5);
+    expect(laserBangAt(enc, c, be.atMs)!.draw).toBe(1);
+    expect(laserBangAt(enc, c, c.durationMs - (BANG_FADE_BEATS * c.beatMs) / 2)!.level).toBeCloseTo(0.5);
+    expect(laserBangAt(enc, c, c.durationMs)).toBeNull();
+    expect(laserBangAt([], c, zu.atMs)).toBeNull();
+    // neben dem Namen des Leads
+    const lf = lightsAt(fixtures.neonlicht!, c, 8, {
+      t: be.atMs,
+      anchorMs: null,
+      dropMs: null,
+      energy: 0.5,
+      micActive: false,
+      strobeAllowed: true,
+    });
+    const title = { text: "lead" as const, draw: 1, level: 1 };
+    expect(withLaserTitle(withLaserCountdown(lf, laserBangAt(enc, c, be.atMs)), title).lasers.figure?.digit).toBe("ausruf");
   });
 });
