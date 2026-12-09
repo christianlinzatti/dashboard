@@ -1,6 +1,6 @@
 import { COUNTDOWN_MIN_BEATS, countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/plan";
-import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
+import { EXIT_BARS, exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
 import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
 import { climaxAt } from "./climax";
 import { crowdProfile } from "./crowd";
@@ -69,7 +69,7 @@ export type LightFrame = {
     /** Countdown im Break: die Laser zeichnen die Ziffer auf die Rückwand (`draw` 0..1 = wie weit gezeichnet) */
     figure?: { digit: 1 | 2 | 3; draw: number } | null;
     /** Einsatz nach dem Break: die Laser schreiben den Songtitel auf die Rückwand (`draw` 0..1, `level` Helligkeit) */
-    title?: { draw: number; level: number } | null;
+    title?: LaserWriting | null;
   };
   /** 0..1 Blitz-Helligkeit (nur bei Drops, höchstens ein Blitz pro Schlag) */
   strobe: number;
@@ -618,6 +618,9 @@ export function withLaserCountdown(lf: LightFrame, figure: { digit: 1 | 2 | 3; d
   return { ...lf, lasers: { ...lf.lasers, on: true, intensity: 1, rotation: 0, figure } };
 }
 
+/** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */
+export type LaserWriting = { text: "titel" | "lead"; draw: number; level: number };
+
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
 export const TITLE_DRAW_BARS = 1;
 export const TITLE_HOLD_BARS = 1;
@@ -627,10 +630,7 @@ export const TITLE_FADE_BEATS = 2;
  * Zum Einsatz nach einem bekannten Break mit Countdown schreiben die Laser den Songtitel von links nach rechts auf die
  * Rückwand (ein Takt), er steht einen Takt und blendet über zwei Schläge aus. Sonst null.
  */
-export function laserTitleAt(
-  c: Pick<Choreography, "knownPauses" | "beatMs" | "barMs">,
-  t: number,
-): { draw: number; level: number } | null {
+export function laserTitleAt(c: Pick<Choreography, "knownPauses" | "beatMs" | "barMs">, t: number): LaserWriting | null {
   const drawMs = TITLE_DRAW_BARS * c.barMs;
   const holdMs = drawMs + TITLE_HOLD_BARS * c.barMs;
   const endMs = holdMs + TITLE_FADE_BEATS * c.beatMs;
@@ -638,13 +638,32 @@ export function laserTitleAt(
     if (p.endMs - p.startMs < COUNTDOWN_MIN_BEATS * c.beatMs) continue;
     const since = t - p.endMs;
     if (since < 0 || since >= endMs) continue;
-    return { draw: Math.min(1, since / drawMs), level: since < holdMs ? 1 : 1 - (since - holdMs) / (endMs - holdMs) };
+    return {
+      text: "titel",
+      draw: Math.min(1, since / drawMs),
+      level: since < holdMs ? 1 : 1 - (since - holdMs) / (endMs - holdMs),
+    };
   }
   return null;
 }
 
+/** Name des Leads zum Schluss: so lange (Schläge) blendet er vor dem Songende aus */
+export const LEAD_NAME_FADE_BEATS = 2;
+
+/**
+ * Zum Schlussakkord (Abgang: Winken und Verbeugung) schreiben die Laser den Namen des Leads auf die Rückwand – einen
+ * Takt lang, während die Menge die Namen ruft; er steht bis kurz vor Schluss und blendet über zwei Schläge aus.
+ */
+export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "barMs">, t: number): LaserWriting | null {
+  const end = c.durationMs ?? 0;
+  const start = end - EXIT_BARS * c.barMs;
+  if (!end || t < start || t >= end) return null;
+  const fade = LEAD_NAME_FADE_BEATS * c.beatMs;
+  return { text: "lead", draw: Math.min(1, (t - start) / c.barMs), level: Math.min(1, (end - t) / fade) };
+}
+
 /** Laser schreiben den Titel: an, ohne Drehung, so hell wie der Titel (über dem, was der Refrain ohnehin zeigt) */
-export function withLaserTitle(lf: LightFrame, title: { draw: number; level: number } | null): LightFrame {
+export function withLaserTitle(lf: LightFrame, title: LaserWriting | null): LightFrame {
   if (!title) return lf;
   return {
     ...lf,

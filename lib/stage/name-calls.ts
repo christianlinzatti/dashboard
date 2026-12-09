@@ -133,6 +133,24 @@ export function waveBackAt(calls: readonly NameCall[], id: string, t: number): n
   return w;
 }
 
+/**
+ * Wie weit der Sänger `id` zur Zeit t die Mikrofonhand aufs Herz legt (0..1): schon mit der ersten Silbe seines Namens,
+ * bis er zu Ende gewunken hat – die freie Hand winkt derweil.
+ */
+export function heartAt(calls: readonly NameCall[], id: string, t: number): number {
+  let w = 0;
+  for (const call of calls) {
+    if (call.id !== id || t <= call.atMs || t >= call.waveUntilMs) continue;
+    w = Math.max(w, Math.min(1, (t - call.atMs) / WAVE_FADE_MS, (call.waveUntilMs - t) / WAVE_FADE_MS));
+  }
+  return w;
+}
+
+/** Hand aufs Herz: so weit links der Körpermitte, auf dieser Höhe (Anteil der Größe) und so weit vor der Brust (m) */
+export const HEART_SIDE = 0.07;
+export const HEART_HEIGHT = 0.72;
+export const HEART_FRONT = 0.13;
+
 /** Zurückwinken: die Hand schwingt so oft hin und her (je Sekunde) und so weit (m) */
 export const WAVE_HZ = 2.5;
 export const WAVE_SWING = 0.14;

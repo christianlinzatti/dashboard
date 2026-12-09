@@ -610,4 +610,17 @@ describe("DJ zählt im Break mit", () => {
     const { POINT_FINGERS } = await import("@/lib/stage/musicians");
     expect(Object.entries(POINT_FINGERS).filter(([, v]) => v === 0)).toEqual([["Index", 0]]);
   });
+  it("Gitarrengriffe: jeder Finger einzeln gebeugt, Wechsel alle acht Schläge, kurz gleitend", async () => {
+    const { CHORD_BEATS, CHORD_CHANGE_MS, chordFingersAt, chordIndexAt, GUITAR_CHORDS } = await import("@/lib/stage/musicians");
+    // in jedem Griff sind die Finger unterschiedlich tief gebeugt (kein Einheitsgriff)
+    for (const g of GUITAR_CHORDS) expect(new Set([g.Index, g.Middle, g.Ring, g.Little]).size).toBeGreaterThan(1);
+    expect(new Set(GUITAR_CHORDS.map((g) => JSON.stringify(g))).size).toBe(GUITAR_CHORDS.length);
+    expect([0, 8, 16, 24, 32, -1].map(chordIndexAt)).toEqual([0, 1, 2, 3, 0, 3]);
+    const beatMs = 500;
+    expect(chordFingersAt(CHORD_BEATS + 4, beatMs)).toEqual(GUITAR_CHORDS[1]);
+    // direkt nach dem Wechsel noch der alte Griff, nach CHORD_CHANGE_MS der neue
+    expect(chordFingersAt(CHORD_BEATS, beatMs)).toEqual(GUITAR_CHORDS[0]);
+    const mid = chordFingersAt(CHORD_BEATS + CHORD_CHANGE_MS / 2 / beatMs, beatMs);
+    expect(mid.Index).toBeCloseTo((GUITAR_CHORDS[0]!.Index + GUITAR_CHORDS[1]!.Index) / 2);
+  });
 });

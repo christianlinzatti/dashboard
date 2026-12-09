@@ -46,6 +46,7 @@ import {
   breakSweepAt,
   countdownFlash,
   laserCountdownAt,
+  laserLeadAt,
   laserTitleAt,
   lightsAt,
   PAUSE_REST,
@@ -313,7 +314,7 @@ export function Director({
     // Break: die Bühne wird dunkel, nur der Spot bleibt auf dem Lead
     const pauseHold = frameRef.current.pause?.hold ?? 0;
     // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand
-    // Einsatz danach: die Laser schreiben den Songtitel
+    // Einsatz danach: die Laser schreiben den Songtitel; zum Schlussakkord den Namen des Leads
     const lf = withLaserTitle(
       withLaserCountdown(
         withCountdownFlash(
@@ -329,7 +330,7 @@ export function Director({
         ),
         laserCountdownAt(choreo, t),
       ),
-      laserTitleAt(choreo, t),
+      laserTitleAt(choreo, t) ?? laserLeadAt(choreo, t),
     );
     lightsRef.current = lf;
     lightBus.publish(lf);

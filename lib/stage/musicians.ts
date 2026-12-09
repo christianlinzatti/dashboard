@@ -446,6 +446,36 @@ export function countFingers(count: 1 | 2 | 3): Record<FingerName, number> {
 /** Zeigen: nur der Zeigefinger gestreckt (wie die „1“) */
 export const POINT_FINGERS: Readonly<Record<FingerName, number>> = countFingers(1);
 
+/**
+ * Griffe der Gitarre (0 = gestreckt, 1 = gebeugt), je Lage einer: die Finger drücken unterschiedlich tief auf die
+ * Saiten, freie Finger bleiben angehoben, der Daumen liegt halb gebeugt hinter dem Hals. Der zweite ist ein Barré.
+ */
+export const GUITAR_CHORDS: ReadonlyArray<Readonly<Record<FingerName, number>>> = [
+  { Thumb: 0.5, Index: 0.75, Middle: 0.6, Ring: 0.6, Little: 0.25 },
+  { Thumb: 0.5, Index: 0.45, Middle: 0.85, Ring: 0.85, Little: 0.85 },
+  { Thumb: 0.5, Index: 0.65, Middle: 0.8, Ring: 0.3, Little: 0.3 },
+  { Thumb: 0.5, Index: 0.7, Middle: 0.3, Ring: 0.8, Little: 0.75 },
+];
+/** Griffwechsel: so lange (ms) gleiten die Finger vom alten in den neuen Griff */
+export const CHORD_CHANGE_MS = 140;
+/** so viele Schläge hält die Greifhand eine Lage und einen Griff */
+export const CHORD_BEATS = 8;
+
+/** Lage am Hals (0..1, Anteil der Halslänge) und Griff (Index in GUITAR_CHORDS) zum Schlag `beats` */
+export const chordIndexAt = (beats: number) => (((Math.floor(beats / CHORD_BEATS) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
+
+/** Fingerbeugung der Greifhand zum Schlag `beats` – beim Griffwechsel gleitend vom vorigen Griff */
+export function chordFingersAt(beats: number, beatMs: number): Record<FingerName, number> {
+  const i = chordIndexAt(beats);
+  const to = GUITAR_CHORDS[i]!;
+  const sinceMs = (beats - Math.floor(beats / CHORD_BEATS) * CHORD_BEATS) * beatMs;
+  const w = Math.min(1, sinceMs / CHORD_CHANGE_MS);
+  const from = GUITAR_CHORDS[(i + 3) % 4]!;
+  const out = {} as Record<FingerName, number>;
+  for (const f of Object.keys(to) as FingerName[]) out[f] = from[f] + (to[f] - from[f]) * w;
+  return out;
+}
+
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */
 export const CHOKE_BEATS = 1;
 /** Abstoppen: die Hand greift so weit vor dem Schlagpunkt an den Beckenrand (m, zum Publikum hin) */
