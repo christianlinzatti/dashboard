@@ -5,7 +5,7 @@ import { abendrot } from "@/lib/song-context/fixtures/abendrot";
 import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { commandSchema } from "@/lib/song-context/snapshot";
-import { BREAK_KONFETTI_MS, dropCues, effectsAt, LINGER_MS, planEffects, type Cue } from "@/lib/stage/effects";
+import { BREAK_KONFETTI_MS, dropCues, effectsAt, leadConfetti, LINGER_MS, planEffects, type Cue } from "@/lib/stage/effects";
 import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
@@ -128,6 +128,25 @@ describe("Effekt-Regie", () => {
     // ohne Rufe weiter zum letzten Schlag
     expect(planEffects(plan, THEMES.festival, { encore: [] }).find((c) => c.lastBeat)!.startMs).toBe(
       plan.durationMs - plan.beatMs,
+    );
+  });
+
+  it("das Konfetti zum Sprung regnet in den Farben des Leads", () => {
+    const encore = encoreCalls(nameCalls(plan, singersOf(neonlicht)), plan);
+    const lead = singersOf(neonlicht)[0]!;
+    expect(lead.color).toMatch(/^#/);
+    const shot = planEffects(plan, THEMES.festival, { encore, leadColor: lead.color }).find((c) => c.lastBeat)!;
+    expect(shot.colors).toEqual(leadConfetti(lead.color!));
+    expect(shot.colors).toHaveLength(4);
+    expect(shot.colors![0]).toBe(lead.color);
+    // heller, dunkler, fast weiß – alles Töne der Lead-Farbe
+    expect(new Set(shot.colors).size).toBe(4);
+    // ohne Rufe (Schuss zum letzten Schlag) oder ohne Farbe: Bühnenpalette
+    expect(planEffects(plan, THEMES.festival, { leadColor: lead.color }).find((c) => c.lastBeat)!.colors).toBeUndefined();
+    expect(planEffects(plan, THEMES.festival, { encore }).find((c) => c.lastBeat)!.colors).toBeUndefined();
+    // alle anderen Konfetti-Schüsse bleiben in den Bühnenfarben
+    expect(planEffects(plan, THEMES.festival, { encore, leadColor: lead.color }).filter((c) => !c.lastBeat && c.colors)).toEqual(
+      [],
     );
   });
 

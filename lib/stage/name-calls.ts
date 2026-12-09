@@ -54,15 +54,15 @@ export function nameSyllables(name: string): Array<{ text: string; vowel: NameVo
 /** Sänger auf der Bühne (Lead, dann Feature) mit ihrem Künstlernamen – Backup-Tänzer werden nicht gerufen */
 export function singersOf(song: {
   cast: ReadonlyArray<{ avatarId: string; artistId?: string; role: string }>;
-  artists: ReadonlyArray<{ spotifyId: string; name: string }>;
-}): Array<{ id: string; name: string }> {
+  artists: ReadonlyArray<{ spotifyId: string; name: string; color?: string }>;
+}): Array<{ id: string; name: string; color?: string }> {
   const rank = (r: string) => (r === "lead" ? 0 : r === "feature" ? 1 : 2);
   return [...song.cast]
     .filter((m) => m.role !== "backup" && m.artistId)
     .sort((a, b) => rank(a.role) - rank(b.role))
     .flatMap((m) => {
       const artist = song.artists.find((a) => a.spotifyId === m.artistId);
-      return artist ? [{ id: m.avatarId, name: artist.name }] : [];
+      return artist ? [{ id: m.avatarId, name: artist.name, ...(artist.color ? { color: artist.color } : {}) }] : [];
     });
 }
 

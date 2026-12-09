@@ -21,6 +21,7 @@ import {
   LASER_BOLT,
   leadFrameSegs,
   FRAME_DRAW_BEATS,
+  FRAME_FLASH_MS,
   FRAME_PAD_X,
   FRAME_PAD_Y,
   strokesOf,
@@ -407,7 +408,7 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
     const c = { durationMs: 200_000, beatMs: 500, barMs: 2000 };
     const start = c.durationMs - EXIT_BARS * c.barMs;
     expect(laserLeadAt(c, start - 1)).toBeNull();
-    expect(laserLeadAt(c, start)).toEqual({ text: "lead", draw: 0, level: 1, frame: 0 });
+    expect(laserLeadAt(c, start)).toEqual({ text: "lead", draw: 0, level: 1, frame: 0, flash: 0 });
     expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
     expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
     expect(laserLeadAt(c, c.durationMs - c.beatMs)!.level).toBeCloseTo(0.5);
@@ -590,6 +591,16 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     // der Songtitel bekommt keinen Rahmen
     const p = c.knownPauses?.[0];
     if (p) expect(laserTitleAt(c, p.endMs + 1)?.frame).toBeUndefined();
+  });
+  it("zum letzten Schlag blitzt der Rahmen auf und klingt ab", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const beat = c.durationMs - c.beatMs;
+    expect(laserLeadAt(c, beat - 1)!.flash).toBe(0);
+    expect(laserLeadAt(c, beat)!.flash).toBe(1);
+    expect(laserLeadAt(c, beat + FRAME_FLASH_MS)!.flash).toBeCloseTo(Math.exp(-1));
+    expect(laserLeadAt(c, c.durationMs - 1)!.flash).toBeLessThan(0.2);
+    // der Rahmen steht dann schon ganz
+    expect(laserLeadAt(c, beat)!.frame).toBe(1);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

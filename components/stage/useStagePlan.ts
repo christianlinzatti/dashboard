@@ -114,6 +114,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
         ? planEffects(choreo, theme, {
             bigNight: isBigNight(phase),
             encore: song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : [],
+            leadColor: song ? singersOf(song)[0]?.color : undefined,
           })
         : [],
     [choreo, theme, phase, song],

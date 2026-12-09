@@ -805,6 +805,8 @@ export type LaserWriting = {
   level: number;
   /** Rahmen um den Namen des Leads: wie weit gezeichnet (0..1) */
   frame?: number;
+  /** Rahmen blitzt zum letzten Schlag auf (0..1, klingt ab) */
+  flash?: number;
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
@@ -839,7 +841,8 @@ export const LEAD_NAME_FADE_BEATS = 2;
 /**
  * Zum Schlussakkord (Abgang: Winken und Verbeugung) schreiben die Laser den Namen des Leads auf die Rückwand – einen
  * Takt lang, während die Menge die Namen ruft; er steht bis kurz vor Schluss und blendet über zwei Schläge aus. Im
- * letzten Takt ziehen sie in zwei Schlägen einen Rahmen um ihn (`frame`, `leadFrameSegs`).
+ * letzten Takt ziehen sie in zwei Schlägen einen Rahmen um ihn (`frame`, `leadFrameSegs`), der zum letzten Schlag
+ * hell aufblitzt (`flash`).
  */
 export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "barMs">, t: number): LaserWriting | null {
   const end = c.durationMs ?? 0;
@@ -851,8 +854,12 @@ export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "bar
     draw: Math.min(1, (t - start) / c.barMs),
     level: Math.min(1, (end - t) / fade),
     frame: Math.max(0, Math.min(1, (t - (end - c.barMs)) / (FRAME_DRAW_BEATS * c.beatMs))),
+    flash: t < end - c.beatMs ? 0 : Math.exp(-(t - (end - c.beatMs)) / FRAME_FLASH_MS),
   };
 }
+
+/** Aufblitzen des Rahmens zum letzten Schlag: klingt mit dieser Zeitkonstante ab (ms) */
+export const FRAME_FLASH_MS = 220;
 
 /** Rahmen um den Namen: in so vielen Schlägen des letzten Takts gezeichnet; so viel Luft (m) um Schrift und „!“ */
 export const FRAME_DRAW_BEATS = 2;
