@@ -28,6 +28,8 @@ import {
   kickPedal,
   PEDAL,
   pedalAngle,
+  rollGlow,
+  rollSince,
   tomHits,
 } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
@@ -211,7 +213,9 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     // Pedal: der Schlägel liegt im Schlagmoment am Fell (mit Mikrofon beim gehörten Schlag)
     if (beater.current)
       beater.current.rotation.x = pedalAngle(f.playing ? kickPedal(choreo, f.t, f.anchorMs, heard ? heard.kick : undefined) : 0);
-    if (snare.current) snare.current.emissiveIntensity = 0.6 * h.snare;
+    // im gehörten Wirbel flackert das Fell mit jedem Stockschlag (zittert), sonst leuchtet es beim Schlag auf
+    const roll = f.playing ? rollSince(heard, f.t) : null;
+    if (snare.current) snare.current.emissiveIntensity = 0.6 * (roll === null ? h.snare : rollGlow(roll));
     // Besen-Spur: hinter dem Besen auf seinem Kreis – gedreht, bis ihr Anfang (θ = 0, bei Winkel π/2) am Besen liegt
     if (trail.current) {
       trail.current.visible = f.playing;

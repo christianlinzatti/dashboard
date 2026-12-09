@@ -417,3 +417,22 @@ describe("Stöcke im Snare-Wirbel", () => {
     expect(drumSticks(c, 6000, null, heard)).toEqual(drumSticks(c, 6000, null, { ...heard, snareRoll: null }));
   });
 });
+
+describe("Snare-Fell im Wirbel", () => {
+  it("flackert mit jedem Stockschlag (beide Hände) und bleibt dazwischen halb hell – nur solange der Wirbel läuft", async () => {
+    const { rollGlow, rollSince, ROLL_STROKE_MS } = await import("@/lib/stage/musicians");
+    const hit = ROLL_STROKE_MS / 2;
+    expect(rollGlow(0)).toBeCloseTo(1);
+    // der Schlag der anderen Hand: wieder voll
+    expect(rollGlow(hit)).toBeCloseTo(1);
+    const between = rollGlow(hit * 1.9);
+    expect(between).toBeGreaterThanOrEqual(0.45);
+    expect(between).toBeLessThan(0.7);
+    expect(rollGlow(-10)).toBe(0);
+    const heard = { kick: null, snare: 5360, hat: null, snareRoll: 5000 };
+    expect(rollSince(heard, 5400)).toBe(400);
+    expect(rollSince(heard, 6000)).toBeNull();
+    expect(rollSince({ ...heard, snareRoll: null }, 5400)).toBeNull();
+    expect(rollSince(null, 5400)).toBeNull();
+  });
+});

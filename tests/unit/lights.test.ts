@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
-import { lightsAt, type LightInput } from "@/lib/stage/lights";
+import { lightsAt, SURGE_FLASH_BEATS, withSurgeFlash, type LightInput } from "@/lib/stage/lights";
 import { PRESETS, stepQuality } from "@/lib/stage/quality";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 
@@ -108,5 +108,24 @@ describe("Applaus am Songende und Raumlicht (Govee) nach Show-Moment", () => {
     const levels = [0, 400, 900, 1700, 2600].map((d) => sig(t0 + d).pulse);
     expect(new Set(levels.map((v) => v.toFixed(2))).size).toBeGreaterThan(3);
     expect(Math.max(...levels)).toBeLessThanOrEqual(0.5);
+  });
+});
+
+describe("Wiedereinsatz nach einer leisen Stelle", () => {
+  it("Blinder und Moving Heads blitzen einmal voll auf und klingen über anderthalb Schläge ab", () => {
+    const lf = at(20_000);
+    const beat = plan.beatMs;
+    const on = withSurgeFlash(lf, 0, beat);
+    expect(on.blinders).toBe(1);
+    expect(on.heads.every((h) => h.intensity === 1)).toBe(true);
+    expect(on.signal.brightness).toBe(1);
+    const mid = withSurgeFlash(lf, 0.5 * beat, beat);
+    expect(mid.blinders).toBeGreaterThan(0.3);
+    expect(mid.blinders).toBeLessThan(1);
+    // abgeklungen bzw. kein Einsatz: unverändert
+    expect(withSurgeFlash(lf, SURGE_FLASH_BEATS * beat, beat)).toBe(lf);
+    expect(withSurgeFlash(lf, null, beat)).toBe(lf);
+    // was schon heller ist, bleibt hell
+    expect(withSurgeFlash({ ...lf, blinders: 1 }, beat, beat).blinders).toBe(1);
   });
 });

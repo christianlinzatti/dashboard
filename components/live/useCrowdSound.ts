@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
-import { cheerAtS, eveningWarmth, nextBeatS, playApplause, playEncoreClapping } from "@/lib/live/crowd-sound";
+import { applauseRoom, cheerAtS, eveningWarmth, nextBeatS, playApplause, playEncoreClapping } from "@/lib/live/crowd-sound";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
+import { THEMES } from "@/lib/stage/themes";
 import { before, eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
 import { songContext } from "@/lib/song-context/store";
 
@@ -32,11 +33,15 @@ export function useCrowdSound(enabled: boolean) {
           // der Jubel brandet zum letzten Schlag auf (wenn die Reihe die Hände hochreißt, s. curtainRaiseAt)
           // Ballade leiser und wärmer, Rock lauter mit mehr Pfiffen – wie das Publikum auf der Bühne
           // je weiter der Abend, desto lauter und mit mehr Rufen
-          const songsBefore = before(setlistStore.getState().played, song.trackKey).filter((p) => p.finished).length;
+          const { played } = setlistStore.getState();
+          const songsBefore = before(played, song.trackKey).filter((p) => p.finished).length;
+          // der Applaus klingt im Raum der Bühne nach – je größer das Publikum, desto länger
+          const theme = played.findLast((p) => p.trackKey === song.trackKey)?.theme;
           playApplause(6, {
             cheerAtS: cheerAtS(left, 60000 / bpm),
             style: crowdStyleFor(song),
             warmth: eveningWarmth(songsBefore),
+            room: applauseRoom(theme, theme ? THEMES[theme].crowd : undefined),
           });
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {

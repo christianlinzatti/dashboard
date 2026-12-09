@@ -12,7 +12,8 @@ import type { ThemeId } from "./themes";
  */
 export type Weather = "regen" | "schnee" | null;
 
-const OPEN_AIR: ReadonlySet<ThemeId> = new Set(["festival", "stadion", "strand", "synthwave"]);
+/** Freiluftbühnen (Wetter; kaum Hall im Applaus) */
+export const OPEN_AIR: ReadonlySet<ThemeId> = new Set(["festival", "stadion", "strand", "synthwave"]);
 const SNOW_WORDS = /christmas|xmas|weihnacht|winter|snow|schnee|jingle|frost|frozen|\bice\b|\beis\b|december|dezember|sleigh/i;
 const RAIN_WORDS = /\brain|regen|storm|sturm|thunder|gewitter|umbrella|tears|tränen|\bgrey\b|\bgrau\b|november/i;
 
