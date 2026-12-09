@@ -62,6 +62,7 @@ import {
   type HeardDrums,
   brushesFor,
   headNodAt,
+  entryHandsUpAt,
   entryJumpAt,
   hihatPedal,
   keysAt,
@@ -959,6 +960,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (bandBow > 0.001) bendForward(root, spine, bandBow);
       if (g && f.playing)
         playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
+      // Keyboard zum Einsatz nach einem bekannten Break: Hände über den Kopf, auf der „Eins“ zurück in die Tasten
+      const handsUp = g && f.playing ? entryHandsUpAt(choreo, f.t, band.role) : 0;
+      if (g && handsUp > 0.001) {
+        g.updateMatrixWorld(true);
+        const top = TARGET_HEIGHT * look.height * 1.2;
+        for (const arm of arms) reachPartly(g, arm, HAND.set(0.25 * sideOf(g, arm), top, 0.15), handsUp);
+      }
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
         holdGuitar(g, arms, band.role === "bass", choreo, f.t, f.anchorMs, raised);

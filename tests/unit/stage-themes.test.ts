@@ -131,9 +131,17 @@ describe("Effekt-Regie", () => {
       THEMES.festival,
     );
     expect(onChorus.filter((c) => c.kind === "konfetti" && c.startMs === chorus)).toHaveLength(1);
-    // nur auf Bühnen mit Konfetti-Kanonen
+    // nur auf Bühnen mit Konfetti-Kanonen – ohne sie ein CO2-Stoß, wenn die Bühne CO2 hat, sonst nichts
     const jazz = planChoreography(abendrot, 84);
     expect(planEffects({ ...jazz, knownPauses: [long] }, THEMES.jazz).some((c) => c.kind === "konfetti")).toBe(false);
+    const co2Only = { ...THEMES.festival, effects: THEMES.festival.effects.filter((k) => k !== "konfetti") };
+    const co2 = planEffects({ ...plan, knownPauses: [long, short] }, co2Only).filter((c) => c.kind === "co2");
+    expect(co2.filter((c) => c.startMs === long.endMs)).toHaveLength(1);
+    expect(co2.some((c) => c.startMs === short.endMs)).toBe(false);
+    const none = { ...co2Only, effects: co2Only.effects.filter((k) => k !== "co2") };
+    expect(planEffects({ ...plan, knownPauses: [long] }, none).some((c) => c.startMs === long.endMs && c.kind === "co2")).toBe(
+      false,
+    );
   });
 
   it("Schaumparty im vorletzten Refrain – nur auf Bühnen mit Schaumkanonen", () => {

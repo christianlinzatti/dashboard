@@ -398,6 +398,18 @@ export function entryJumpAt(c: Pick<Choreography, "knownPauses" | "beatMs">, t: 
   return 4 * ENTRY_JUMP_HEIGHT * u * (1 - u);
 }
 
+/**
+ * Keyboarder zum Einsatz nach einem bekannten Break: im letzten Schlag davor reißt er beide Hände über den Kopf (in
+ * einem halben Schlag oben) und schlägt sie genau auf der „Eins“ wieder in die Tasten. 0..1 = wie weit oben.
+ */
+export function entryHandsUpAt(c: Pick<Choreography, "knownPauses" | "beatMs">, t: number, role: string): number {
+  if (role !== "keyboard") return 0;
+  const p = c.knownPauses?.find((k) => k.endMs - k.startMs >= c.beatMs && t > k.endMs - c.beatMs && t < k.endMs);
+  if (!p) return 0;
+  const u = (t - (p.endMs - c.beatMs)) / c.beatMs;
+  return Math.min(1, u / 0.5, (1 - u) / 0.2);
+}
+
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */
 export const CHOKE_BEATS = 1;
 /** Abstoppen: die Hand greift so weit vor dem Schlagpunkt an den Beckenrand (m, zum Publikum hin) */
