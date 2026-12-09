@@ -3,6 +3,7 @@ import type { Choreography } from "@/lib/dance/plan";
 import { COUNTDOWN_MIN_BEATS } from "@/lib/dance/pauses";
 import { rng } from "@/lib/dance/rng";
 import type { EffectKind, Theme } from "./themes";
+import { mixHex } from "./time-of-day";
 
 /** Ein Spezialeffekt-Einsatz: Art, Start, Dauer der Auslösung, Stärke 0..1, Zufallssaat für die Partikel. */
 export type Cue = {
@@ -13,6 +14,8 @@ export type Cue = {
   seed: number;
   /** Schuss zum letzten Schlag: darf im Abgang noch starten */
   lastBeat?: boolean;
+  /** eigene Farben (Konfetti zum Sprung: die des Leads) statt der Bühnenpalette */
+  colors?: readonly string[];
 };
 
 /** Wie lange Partikel nach dem Ende der Auslösung noch sichtbar sind (Flugzeit). */
@@ -44,7 +47,7 @@ export const LINGER_MS: Record<EffectKind, number> = {
  * - Einsatz nach einem bekannten Break mit Countdown: Konfetti-Kanonen schießen auf die Rückkehr der Musik (ohne
  *   Kanonen: ein CO2-Stoß)
  * - letzter Schlag (die Reihe reißt die Hände hoch): Konfetti-Kanonen ein letztes Mal – mit „Zugabe!“-Rufen schon zum
- *   gemeinsamen Sprung der Menge beim letzten „be!“
+ *   gemeinsamen Sprung der Menge beim letzten „be!“, in den Farben des Leads
  * - Abschnitte mit hoher Energie: Beat-Ringe auf dem Boden, Funken auf jedem zweiten Takt
  * - ruhige Abschnitte: Sternschnuppen bzw. Spiegelkugel-Glitzer
  */
@@ -58,6 +61,8 @@ export function planEffects(
     bigNight?: boolean;
     /** Silben der „Zu-ga-be!“-Rufe (`encoreCalls`): zum letzten „be!“ regnet das letzte Konfetti */
     encore?: readonly { atMs: number }[];
+    /** Farbe des Leads: das Konfetti zum Sprung regnet in seinen Farben (`leadConfetti`) */
+    leadColor?: string;
   } = {},
 ): Cue[] {
   const allowed = new Set(theme.effects);
@@ -126,17 +131,27 @@ export function planEffects(
         add("co2", p.endMs, BREAK_KONFETTI_MS, 1);
   // Letzter Schlag: die Reihe reißt die Hände hoch, die Konfetti-Kanonen schießen ein letztes Mal – mit „Zugabe!“-Rufen
   // schon zum letzten „be!“, wenn die ganze Menge hochspringt (eine Wolke: ein zweiter Schuss danach ersetzte sie)
-  const leap = opts.encore?.at(-1)?.atMs;
+  const raw = opts.encore?.at(-1)?.atMs;
+  const leap = raw !== undefined && raw < c.durationMs ? raw : undefined;
   if (c.durationMs > 0 && allowed.has("konfetti"))
     out.push({
       kind: "konfetti",
-      startMs: leap !== undefined && leap < c.durationMs ? leap : c.durationMs - c.beatMs,
+      ...(leap !== undefined && opts.leadColor ? { colors: leadConfetti(opts.leadColor) } : {}),
+      startMs: leap ?? c.durationMs - c.beatMs,
       durationMs: 500,
       intensity: 1,
       seed: Math.floor(r.next() * 1e6),
       lastBeat: true,
     });
   return out.sort((a, b) => a.startMs - b.startMs);
+}
+
+/**
+ * Konfetti in den Farben des Leads (zum gemeinsamen Sprung beim letzten „be!“): seine Farbe, aufgehellt, abgedunkelt
+ * und ein fast weißer Glanz – vier Töne wie die Bühnenpalette
+ */
+export function leadConfetti(color: string): string[] {
+  return [color, mixHex(color, "#ffffff", 0.45), mixHex(color, "#000000", 0.3), mixHex(color, "#ffffff", 0.85)];
 }
 
 /** Bei einem (per Mikrofon erkannten) Drop: alles, was die Bühne hergibt. */

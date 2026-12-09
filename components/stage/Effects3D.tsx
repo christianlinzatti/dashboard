@@ -389,15 +389,18 @@ export function Confetti3D({
   useEffect(() => setInstances(geometry, Math.round(COUNT * scale)), [geometry, scale]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   // Konfetti wird in einer halben Sekunde verschossen
+  const shown = useRef<{ colors: readonly string[] | null; uniforms: typeof uniforms } | null>(null);
   useFrame(() => {
-    if (mesh.current)
-      applyCue(
-        mesh.current,
-        activeRef.current.find((c) => c.kind === "konfetti"),
-        lightsRef?.current,
-        0.5,
-        0.35,
-      );
+    if (!mesh.current) return;
+    const cue = activeRef.current.find((c) => c.kind === "konfetti");
+    applyCue(mesh.current, cue, lightsRef?.current, 0.5, 0.35);
+    // Schuss mit eigenen Farben (zum Sprung: die des Leads), sonst die Bühnenpalette
+    const colors = cue?.colors ?? null;
+    if (colors !== shown.current?.colors || uniforms !== shown.current.uniforms) {
+      shown.current = { colors, uniforms };
+      const base = [palette.accent, palette.dominant, palette.light, theme.colors.accent];
+      ["uP0", "uP1", "uP2", "uP3"].forEach((k, i) => (uniforms[k]!.value as Color).set(colors?.[i] ?? base[i]!));
+    }
   });
   const shaderArgs2 = useShaderArgs({ vertexShader: confettiVertex, fragmentShader: confettiFragment, uniforms, fog: true });
   return (

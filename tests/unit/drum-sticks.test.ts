@@ -687,6 +687,27 @@ describe("DJ zählt im Break mit", () => {
     // in die vorderen Reihen
     expect(Math.hypot(PICK_TARGET[0], PICK_TARGET[2])).toBeGreaterThan(5.4);
   });
+  it("Plektrum des Bassisten: einen Schlag nach dem des Gitarristen, auf die andere Seite", async () => {
+    const { BASS_PICK_LATER_BEATS, BASS_PICK_TARGET, PICK_FLIGHT_BEATS, PICK_TARGET, pickThrowAt } =
+      await import("@/lib/stage/musicians");
+    const { bandSaluteWindow } = await import("@/lib/dance/gestures");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    for (const joins of [false, true]) {
+      const [from] = bandSaluteWindow(c, joins)!;
+      for (const k of [0.1, 0.5, 0.9]) {
+        const t = from + (1 + k * PICK_FLIGHT_BEATS) * c.beatMs;
+        expect(pickThrowAt(c, t, joins)!.u).toBeCloseTo(k);
+        // der Bassist ist zur selben Zeit erst einen Schlag weniger weit
+        expect(pickThrowAt(c, t + BASS_PICK_LATER_BEATS * c.beatMs, joins, true)!.u).toBeCloseTo(k);
+      }
+      expect(pickThrowAt(c, from + 1.01 * c.beatMs, joins, true)).toBeNull();
+    }
+    // beide Würfe vor Songende gelandet
+    const [start] = bandSaluteWindow(c, false)!;
+    expect(start + (2 + BASS_PICK_LATER_BEATS + PICK_FLIGHT_BEATS) * c.beatMs).toBeLessThan(c.durationMs);
+    expect(Math.sign(BASS_PICK_TARGET[0])).not.toBe(Math.sign(PICK_TARGET[0]));
+    expect(Math.hypot(BASS_PICK_TARGET[0], BASS_PICK_TARGET[2])).toBeGreaterThan(5.4);
+  });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
     const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
     // Mitte des ersten Achtels: der Zeigefinger zieht durch, der Mittelfinger wartet – im nächsten umgekehrt

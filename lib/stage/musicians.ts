@@ -574,16 +574,21 @@ export const PICK_SPINS = 4;
 export const PICK_APEX = 0.3;
 /** Hier fängt es die Menge (Welt, m): vordere Reihen links, vor dem Gitarristen */
 export const PICK_TARGET: readonly [number, number, number] = [-0.6, 1.8, 6.2];
+/** Der Bassist schnippt seins so viele Schläge später hinterher, rechts der Mitte in die vorderen Reihen */
+export const BASS_PICK_LATER_BEATS = 1;
+export const BASS_PICK_TARGET: readonly [number, number, number] = [0.8, 1.8, 6.2];
 
 /**
  * Zum Schlussakkord schnippt der Gitarrist sein Plektrum ins Publikum: wenn er die Gitarre zum Abschiedsgruß hochreckt
  * (einen Schlag nach Beginn des Grußes), fliegt es aus der Anschlaghand und dreht sich dabei (`angle`, in seiner Ebene);
- * `u` 0..1 Flug. Gefangen oder außerhalb null (dann ist es nicht zu sehen).
+ * `u` 0..1 Flug. Der Bassist (`bass`) schnippt seins einen Schlag später hinterher. Gefangen oder außerhalb null (dann
+ * ist es nicht zu sehen).
  */
-export function pickThrowAt(c: Choreography, t: number, joins: boolean): { u: number; angle: number } | null {
+export function pickThrowAt(c: Choreography, t: number, joins: boolean, bass = false): { u: number; angle: number } | null {
   const win = bandSaluteWindow(c, joins);
   if (!win || !c.durationMs || t >= c.durationMs) return null;
-  const u = (t - win[0] - PICK_AFTER_BEATS * c.beatMs) / (PICK_FLIGHT_BEATS * c.beatMs);
+  const after = PICK_AFTER_BEATS + (bass ? BASS_PICK_LATER_BEATS : 0);
+  const u = (t - win[0] - after * c.beatMs) / (PICK_FLIGHT_BEATS * c.beatMs);
   if (u < 0 || u >= 1) return null;
   return { u, angle: u * PICK_SPINS * 2 * Math.PI };
 }

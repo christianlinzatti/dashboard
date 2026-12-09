@@ -60,6 +60,7 @@ import type { BandRole } from "@/lib/stage/band";
 import {
   drumSticks,
   fanStickAt,
+  BASS_PICK_TARGET,
   pickThrowAt,
   PICK_APEX,
   PICK_TARGET,
@@ -561,12 +562,18 @@ function throwStick(
  * Plektrum-Wurf: von der Anschlaghand (`from`, Bezugsraum der Band) im flachen Bogen zu den vorderen Reihen, dreht sich
  * dabei in seiner Ebene
  */
-function flyPick(g: Group, pick: Mesh, flick: { u: number; angle: number }, from: readonly [number, number, number]) {
+function flyPick(
+  g: Group,
+  pick: Mesh,
+  flick: { u: number; angle: number },
+  from: readonly [number, number, number],
+  target: readonly [number, number, number],
+) {
   g.updateMatrixWorld(true);
   FLY_FROM.set(...from);
   if (g.parent) g.parent.localToWorld(FLY_FROM);
   g.worldToLocal(FLY_FROM);
-  g.worldToLocal(FLY_TO.set(...PICK_TARGET));
+  g.worldToLocal(FLY_TO.set(...target));
   const [x, y, z] = stickFlight(FLY_FROM.toArray(), FLY_TO.toArray(), PICK_APEX, flick.u);
   pick.position.set(x, y, z);
   // fast senkrecht zur Bühnenkamera gekippt (flach gesehen wäre es nur ein Strich), dreht sich in seiner Ebene
@@ -1054,8 +1061,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         (band.lift ?? 0) + TARGET_HEIGHT * look.height * 0.95,
         band.position[1] + 0.15,
       ];
-      // … und der Gitarrist schnippt sein Plektrum aus der Anschlaghand (rechts vor dem Bauch) hinterher
-      const flick = f.playing && band.role === "gitarre" ? pickThrowAt(choreo, f.t, !!f.bandJoins) : null;
+      // … Gitarrist und (einen Schlag später) Bassist schnippen ihr Plektrum aus der Anschlaghand (rechts vor dem Bauch)
+      const bass = band.role === "bass";
+      const flick = f.playing && (band.role === "gitarre" || bass) ? pickThrowAt(choreo, f.t, !!f.bandJoins, bass) : null;
       const pickFrom: [number, number, number] = [
         band.position[0] - 0.2,
         (band.lift ?? 0) + TARGET_HEIGHT * look.height * 0.6,
@@ -1097,7 +1105,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         }
         planted(g, 0, false);
         if (thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
-        if (flick && pick.current) flyPick(g, pick.current, flick, pickFrom);
+        if (flick && pick.current) flyPick(g, pick.current, flick, pickFrom, bass ? BASS_PICK_TARGET : PICK_TARGET);
         return;
       }
       // Solo: tritt nach vorn an die Podestkante und spielt mit vollem Einsatz (headbangen)
@@ -1154,7 +1162,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           f.pause?.fromMs ?? null,
         );
       if (g && thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
-      if (g && flick && pick.current) flyPick(g, pick.current, flick, pickFrom);
+      if (g && flick && pick.current) flyPick(g, pick.current, flick, pickFrom, bass ? BASS_PICK_TARGET : PICK_TARGET);
       if (g) planted(g, 0, false);
       // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)
       if (g && f.playing && band.role === "schlagzeug") {
@@ -1351,7 +1359,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           <Guitar bass={band.role === "bass"} />
         </group>
       )}
-      {band?.role === "gitarre" && (
+      {(band?.role === "gitarre" || band?.role === "bass") && (
         // Plektrum: nur im Wurf zum Schlussakkord zu sehen – leuchtend, damit der kleine Punkt im Flug auffällt
         <mesh ref={pick} visible={false}>
           <cylinderGeometry args={[0.06, 0.06, 0.01, 3]} />

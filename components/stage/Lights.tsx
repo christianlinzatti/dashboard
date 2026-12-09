@@ -548,6 +548,7 @@ export function Lasers({
         ? strokesOf(leadFrameSegs(tex.width, Math.max(tex.height, BANG_HEIGHT), bangRight), written.frame)
         : [];
     const pen = written?.frame !== undefined && written.frame < 1 ? frame.at(-1) : undefined;
+    const flash = frame.length ? (written?.flash ?? 0) : 0;
     const tm = titleMesh.current;
     if (tm) {
       tm.visible = !!written;
@@ -610,7 +611,8 @@ export function Lasers({
           const dy = s[3] - s[1];
           AT.set((s[0] + s[2]) / 2, (s[1] + s[3]) / 2, DIGIT_Z);
           Q.setFromAxisAngle(AIM.set(0, 0, 1), Math.atan2(dy, dx) - Math.PI / 2);
-          st.setMatrixAt(i, m.compose(AT, Q, SCALE.set(1, Math.max(Math.hypot(dx, dy), 0.001), 1)));
+          // zum letzten Schlag blitzt der Rahmen auf: die Striche werden kurz breiter
+          st.setMatrixAt(i, m.compose(AT, Q, SCALE.set(1 + 1.5 * flash, Math.max(Math.hypot(dx, dy), 0.001), 1)));
         }
         st.instanceMatrix.needsUpdate = true;
         st.computeBoundingSphere();
@@ -620,10 +622,10 @@ export function Lasers({
     material.current?.color.set(l.color);
     if (material.current) material.current.opacity = l.intensity * 0.8;
     // die Striche etwas heller als die Strahlen (dort trifft der Laser die Wand)
-    strokeMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.35);
+    strokeMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.35 + 0.6 * flash);
     // das Herz blendet zum Schluss aus
     if (strokeMaterial.current)
-      strokeMaterial.current.opacity = Math.min(l.figure?.level ?? 1, frame.length ? (written?.level ?? 1) : 1);
+      strokeMaterial.current.opacity = Math.max(flash, Math.min(l.figure?.level ?? 1, frame.length ? (written?.level ?? 1) : 1));
     if (written && titleMaterial.current) {
       titleMaterial.current.color.set(l.color).lerp(STROKE_WHITE, 0.35);
       titleMaterial.current.opacity = written.level;
