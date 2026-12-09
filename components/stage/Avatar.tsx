@@ -62,6 +62,7 @@ import {
   type HeardDrums,
   brushesFor,
   headNodAt,
+  djCountAt,
   entryHandsUpAt,
   entryJumpAt,
   hihatPedal,
@@ -74,6 +75,7 @@ import {
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
+import { nameCalls, singersOf, WAVE_HZ, WAVE_SWING, waveBackAt } from "@/lib/stage/name-calls";
 import { findArms, reach, reachPartly, sideOf } from "./pose";
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
@@ -812,6 +814,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   const mirror = choreo.order.indexOf(member.avatarId) % 2 === 1;
   const rank = Math.max(0, choreo.order.indexOf(member.avatarId));
   const style = useMemo(() => styleOf(seed), [seed]);
+  // Namensrufe im Abgang (lib/stage/name-calls.ts): wer gerufen wird, winkt zurück
+  const nameCallPlan = useMemo(() => nameCalls(choreo, singersOf(song)), [choreo, song]);
   // Fußkontakt halten und Bodenausgleich (Band: ohne Ausgleich – ihr Körper wird nicht je Bild neu gesetzt)
   const planted = (g: Group, stageAngle: number, ground: boolean) => {
     const f = frameRef.current;
@@ -966,6 +970,14 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         g.updateMatrixWorld(true);
         const top = TARGET_HEIGHT * look.height * 1.2;
         for (const arm of arms) reachPartly(g, arm, HAND.set(0.25 * sideOf(g, arm), top, 0.15), handsUp);
+      }
+      // DJ im Countdown eines bekannten Breaks: die Plattenhand zählt „3, 2, 1“ in die Luft, auf der Eins zurück
+      const djCount = g && f.playing && band.role === "dj" ? djCountAt(choreo, f.t) : null;
+      if (g && djCount && djCount.amount > 0.001) {
+        g.updateMatrixWorld(true);
+        const y = TARGET_HEIGHT * look.height * (1.02 + 0.14 * djCount.level) + 0.06 * djCount.punch;
+        for (const arm of arms)
+          if (sideOf(g, arm) > 0) reachPartly(g, arm, HAND.set(0.32, y, 0.32 - 0.05 * djCount.punch), djCount.amount);
       }
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
@@ -1130,6 +1142,18 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
             );
       }
       if (fin > 0.001 && finale) finalePose(group.current, arms, finale, member.avatarId, fin, TARGET_HEIGHT * look.height);
+      // Abgang: ruft die Menge seinen Namen, winkt der Sänger mit der freien Hand groß über dem Kopf zurück
+      const waveBack = f.playing ? waveBackAt(nameCallPlan, member.avatarId, f.t) : 0;
+      if (waveBack > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const top = TARGET_HEIGHT * look.height * 1.22;
+        const swing = WAVE_SWING * Math.sin((f.t / 1000) * WAVE_HZ * 2 * Math.PI);
+        for (const arm of arms) {
+          if (arm.right) continue;
+          const side = sideOf(group.current, arm);
+          reachPartly(group.current, arm, HAND.set((0.3 + swing) * side, top, 0.18), waveBack);
+        }
+      }
     }
     if (group.current) planted(group.current, f.stageAngle, true);
   }, AVATAR_PRIORITY);

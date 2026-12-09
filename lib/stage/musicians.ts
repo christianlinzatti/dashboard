@@ -1,5 +1,6 @@
 import { phraseIndexAt, ROLL_CRASH_MS, rollEndCrash, snareRollAt } from "@/lib/dance/evaluate";
 import type { Choreography, Phrase } from "@/lib/dance/plan";
+import { countdownAt } from "@/lib/dance/pauses";
 
 /**
  * Was die Band gerade spielt – zustandslos aus Songzeit und Choreografie (gleiche Zeit → gleiches Bild):
@@ -408,6 +409,22 @@ export function entryHandsUpAt(c: Pick<Choreography, "knownPauses" | "beatMs">, 
   if (!p) return 0;
   const u = (t - (p.endMs - c.beatMs)) / c.beatMs;
   return Math.min(1, u / 0.5, (1 - u) / 0.2);
+}
+
+/**
+ * DJ im Countdown eines bekannten Breaks: er hebt die Hand vom Plattenteller und zählt „3, 2, 1“ mit – auf jede Zahl
+ * stößt sie höher in die Luft (`level` 0, ½, 1; `punch` 1 auf dem Schlag, klingt ab) und liegt auf der „Eins“ des
+ * Einsatzes wieder auf der Platte. `amount` 0..1 = wie weit die Hand oben ist.
+ */
+export function djCountAt(
+  c: Pick<Choreography, "knownPauses" | "beatMs">,
+  t: number,
+): { amount: number; level: number; punch: number } | null {
+  const count = countdownAt(c.knownPauses, t, c.beatMs);
+  if (!count) return null;
+  const left = count.count - count.phase; // Schläge bis zum Einsatz (3..0)
+  const amount = Math.min(1, (3 - left) / 0.15, left / 0.2);
+  return { amount: Math.max(0, amount), level: (3 - count.count) / 2, punch: Math.exp(-count.phase / 0.25) };
 }
 
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */

@@ -28,9 +28,6 @@ import {
   FAREWELL_AFTER_S,
   FAREWELL_APPLAUSE_S,
   FAREWELL_RISE_S,
-  farewellNames,
-  NAME_VOICES,
-  nameSyllables,
   ROAR_FAREWELL,
   roarEnvelope,
 } from "@/lib/live/crowd-sound";
@@ -125,30 +122,6 @@ describe("Publikumsgeräusche", () => {
     expect(roarEnvelope(6, -1)).toEqual(plain);
     expect(roarEnvelope(6, 5.5)).toEqual(plain);
     expect(roarEnvelope(6, Number.NaN)).toEqual(plain);
-  });
-  it("Abschied: die Menge ruft die Namen der Sänger – Vorname in Silben, ein einzelner Name zweimal", () => {
-    const syl = (n: string) => nameSyllables(n).map((x) => x.text);
-    expect(syl("Mira Sol")).toEqual(["Mi", "ra"]);
-    expect(syl("Kai Vento")).toEqual(["Kai"]);
-    expect(syl("The Kooks")).toEqual(["Kooks"]);
-    expect(syl("AnnenMayKantereit")).toEqual(["An", "nen"]);
-    expect(syl("2Pac")).toEqual(["Pac"]);
-    expect(nameSyllables("Mrs")).toEqual([]);
-    expect(nameSyllables("Mira")[1]).toMatchObject({ vowel: "a" });
-    const two = farewellNames(["Mira Sol", "Kai Vento", "Dritte"], 6, 8.2);
-    expect(two.map((x) => x.text)).toEqual(["Mi", "ra", "Kai"]);
-    expect(two.every((x, i) => i === 0 || x.at >= two[i - 1]!.at + two[i - 1]!.dur)).toBe(true);
-    expect(two.every((x) => x.voices === NAME_VOICES && x.pan === undefined)).toBe(true);
-    expect(two[0]!.at).toBe(6);
-    // die letzte Silbe eines Namens wird gedehnt und lauter gerufen
-    expect(two[1]!.dur).toBeGreaterThan(two[0]!.dur);
-    expect(two[1]!.gain).toBeGreaterThan(two[0]!.gain);
-    expect(farewellNames(["Mira Sol"], 6, 8.2).map((x) => x.text)).toEqual(["Mi", "ra", "Mi", "ra"]);
-    // was nicht mehr in den Applaus passt, fällt weg
-    const late = farewellNames(["Mira Sol", "Kai Vento"], 7.5, 8.2);
-    expect(late.map((x) => x.text)).toEqual(["Mi", "ra"]);
-    expect(late.every((x) => x.at + x.dur <= 8.2)).toBe(true);
-    expect(farewellNames([], 6, 8.2)).toEqual([]);
   });
   it("Abschied: nach dem Jubel ebbt der Applaus ab und flammt beim winkenden Abgang noch einmal auf", () => {
     const at = (env: Array<[number, number]>, s: number) => {

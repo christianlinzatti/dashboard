@@ -1,0 +1,123 @@
+/**
+ * Namensrufe beim Abschied: zum Winken des Abgangs (vorletzter Takt) ruft die Menge die Vornamen der Sänger – „Mi-ra!“,
+ * „Kai!“ –, und wer gerufen wird, winkt mit der freien Hand groß zurück. Ton (lib/live/crowd-sound.ts) und Bild
+ * (components/stage/Avatar.tsx) rechnen aus derselben Songzeit, rein und ohne Zustand.
+ */
+import { EXIT_BARS } from "@/lib/dance/evaluate";
+import type { Choreography } from "@/lib/dance/plan";
+
+export type NameVowel = "u" | "a" | "e" | "o";
+export type NameSyllable = { text: string; vowel: NameVowel; atMs: number; durMs: number; last: boolean };
+export type NameCall = {
+  /** Avatar des gerufenen Sängers */
+  id: string;
+  atMs: number;
+  endMs: number;
+  syllables: NameSyllable[];
+  /** bis hierhin winkt er zurück (vor dem Fassen der Hände zur Verbeugung) */
+  waveUntilMs: number;
+};
+
+/** Artikel vor Bandnamen – gerufen wird das Wort danach („The Kooks“ → „Kooks“) */
+const ARTICLES = new Set(["the", "die", "der", "das", "los", "las", "les", "la", "le", "el"]);
+const VOWEL_OF: Record<string, NameVowel> = { a: "a", ä: "e", e: "e", i: "e", y: "e", o: "o", ö: "e", u: "u", ü: "e" };
+
+/**
+ * Silben, die die Menge von einem Künstlernamen ruft: der Vorname (bzw. das erste Wort nach einem Artikel), in Silben
+ * aus Konsonanten und Vokalgruppe zerlegt, höchstens drei – „Mira Sol“ → „Mi-ra“, „Kai Vento“ → „Kai“
+ */
+export function nameSyllables(name: string): Array<{ text: string; vowel: NameVowel }> {
+  const words = name
+    .replace(/(\p{Ll})(\p{Lu})/gu, "$1 $2") // „AnnenMayKantereit“
+    .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}]/gu, ""))
+    .filter(Boolean);
+  const word = words.find((w) => !ARTICLES.has(w.toLowerCase())) ?? words[0] ?? "";
+  const parts = word.match(/[^aeiouyäöü]*[aeiouyäöü]+/giu) ?? [];
+  if (!parts.length) return [];
+  // übrige Konsonanten am Ende gehören zur letzten Silbe; von mehreren Konsonanten vor einem Vokal beginnt nur der
+  // letzte die neue Silbe („An-nen“)
+  parts[parts.length - 1] += word.slice(parts.join("").length);
+  for (let i = 1; i < parts.length; i++) {
+    const lead = parts[i]!.match(/^[^aeiouyäöü]*/iu)![0].length;
+    if (lead > 1) {
+      parts[i - 1] += parts[i]!.slice(0, lead - 1);
+      parts[i] = parts[i]!.slice(lead - 1);
+    }
+  }
+  return parts.slice(0, 3).map((text) => ({
+    text,
+    vowel: VOWEL_OF[text.match(/[aeiouyäöü]/iu)![0].toLowerCase()] ?? "a",
+  }));
+}
+
+/** Sänger auf der Bühne (Lead, dann Feature) mit ihrem Künstlernamen – Backup-Tänzer werden nicht gerufen */
+export function singersOf(song: {
+  cast: ReadonlyArray<{ avatarId: string; artistId?: string; role: string }>;
+  artists: ReadonlyArray<{ spotifyId: string; name: string }>;
+}): Array<{ id: string; name: string }> {
+  const rank = (r: string) => (r === "lead" ? 0 : r === "feature" ? 1 : 2);
+  return [...song.cast]
+    .filter((m) => m.role !== "backup" && m.artistId)
+    .sort((a, b) => rank(a.role) - rank(b.role))
+    .flatMap((m) => {
+      const artist = song.artists.find((a) => a.spotifyId === m.artistId);
+      return artist ? [{ id: m.avatarId, name: artist.name }] : [];
+    });
+}
+
+/** Silbenlänge, gedehnte letzte Silbe und Luft zwischen zwei Rufen (ms) */
+export const NAME_SYLLABLE_MS = 240;
+export const NAME_LAST_MS = 450;
+export const NAME_GAP_MS = 300;
+/** Die Rufe beginnen so viele Schläge vor dem Winken (die Reihe steht dann fast) */
+const NAME_LEAD_BEATS = 1;
+/** Zurückwinken: setzt eine Silbe nach Rufbeginn ein, hält höchstens einen Schlag über den Ruf, je 150 ms ein und aus */
+const WAVE_FADE_MS = 150;
+
+/**
+ * Namensrufe zum Winken des Abgangs (ab einem Schlag davor): höchstens zwei Sänger nacheinander (ein einzelner zweimal), bis einen Schlag vor
+ * der Verbeugung – dann fassen alle die Hände. Was nicht mehr passt, fällt weg.
+ */
+export function nameCalls(
+  c: Pick<Choreography, "durationMs" | "barMs" | "beatMs">,
+  singers: ReadonlyArray<{ id: string; name: string }>,
+): NameCall[] {
+  if (!c.durationMs) return [];
+  const bow = c.durationMs - c.barMs;
+  const until = bow - c.beatMs;
+  const named = singers
+    .slice(0, 2)
+    .map((s) => ({ id: s.id, syl: nameSyllables(s.name) }))
+    .filter((s) => s.syl.length);
+  const order = named.length === 1 ? [named[0]!, named[0]!] : named;
+  const out: NameCall[] = [];
+  let t = c.durationMs - EXIT_BARS * c.barMs - NAME_LEAD_BEATS * c.beatMs;
+  for (const { id, syl } of order) {
+    const length = (syl.length - 1) * NAME_SYLLABLE_MS + NAME_LAST_MS;
+    if (t + length > until) break;
+    const syllables = syl.map((s, i) => {
+      const last = i === syl.length - 1;
+      return { ...s, atMs: t + i * NAME_SYLLABLE_MS, durMs: last ? NAME_LAST_MS : NAME_SYLLABLE_MS, last };
+    });
+    out.push({ id, atMs: t, endMs: t + length, syllables, waveUntilMs: Math.min(t + length + c.beatMs, until) });
+    t += length + NAME_GAP_MS;
+  }
+  return out;
+}
+
+/** Wie weit der Sänger `id` zur Zeit t zurückwinkt (0..1) – ab der zweiten Silbe seines Namens */
+export function waveBackAt(calls: readonly NameCall[], id: string, t: number): number {
+  let w = 0;
+  for (const call of calls) {
+    if (call.id !== id) continue;
+    const from = call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
+    if (t <= from || t >= call.waveUntilMs) continue;
+    w = Math.max(w, Math.min(1, (t - from) / WAVE_FADE_MS, (call.waveUntilMs - t) / WAVE_FADE_MS));
+  }
+  return w;
+}
+
+/** Zurückwinken: die Hand schwingt so oft hin und her (je Sekunde) und so weit (m) */
+export const WAVE_HZ = 2.5;
+export const WAVE_SWING = 0.14;

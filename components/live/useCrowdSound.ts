@@ -12,9 +12,12 @@ import {
   playApplause,
   playCountdown,
   playEncoreClapping,
+  playNameCalls,
   playSurgeCheer,
 } from "@/lib/live/crowd-sound";
+import { timeScaleFor } from "@/lib/avatars/catalog";
 import { lightBus } from "@/lib/stage/light-bus";
+import { nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { trustedPauses } from "@/lib/song-memory/memory";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
@@ -37,6 +40,7 @@ export function useCrowdSound(enabled: boolean) {
     const applauded = new Set<string>();
     const encored = new Set<string>();
     const counted = new Set<string>();
+    const named = new Set<string>();
     // Wiedereinsatz nach einer leisen Stelle (Mikrofon): die Menge jubelt auf, sobald die Strahler blitzen – je Einsatz
     // einmal (der Blitz klingt ab, erst ein neuer Einsatz zählt wieder)
     let surging = false;
@@ -69,11 +73,20 @@ export function useCrowdSound(enabled: boolean) {
           playApplause(FAREWELL_APPLAUSE_S, {
             cheerAtS: cheer,
             farewellAtS: cheer + FAREWELL_AFTER_S,
-            names: song.artists.map((a) => a.name),
             style: crowdStyleFor(song),
             warmth: eveningWarmth(songsBefore),
             room: roomFor(song.trackKey),
           });
+        }
+        // Abgang: im Winken ruft die Menge die Namen der Sänger – im Takt der Bühne (dasselbe Raster wie planChoreography)
+        if (!named.has(song.trackKey)) {
+          const beatMs = 500 / timeScaleFor(Math.round(live.bpm));
+          const calls = nameCalls({ durationMs: song.track.durationMs, beatMs, barMs: 4 * beatMs }, singersOf(song));
+          const first = calls[0];
+          if (first && first.atMs >= positionMs && first.atMs - positionMs <= COUNTDOWN_LEAD_MS) {
+            named.add(song.trackKey);
+            playNameCalls(calls, positionMs, { room: roomFor(song.trackKey) });
+          }
         }
         // bekannter Break (Gedächtnis): die Menge zählt den Wiedereinsatz mit – „Drei, zwei, eins!“ bis zum Einsatz
         for (const at of countdownStarts(trustedPauses(song.memory), 60000 / bpm)) {
