@@ -65,6 +65,7 @@ import {
   chordFingersAt,
   chordIndexAt,
   countFingers,
+  pluckFingersAt,
   djCountAt,
   POINT_FINGERS,
   entryHandsUpAt,
@@ -86,6 +87,7 @@ import {
   HEART_HEIGHT,
   HEART_SIDE,
   heartAt,
+  nameBowAt,
   nameCalls,
   singersOf,
   WAVE_HZ,
@@ -622,6 +624,8 @@ function holdGuitar(
     // Greifhand: jeder Finger einzeln gebeugt, je nach Griff (Bass: alle Finger gleich auf einer Saite)
     const hand = arm.right ? hands.right : hands.left;
     if (fret && hand) curlFingers(hand, bass ? BASS_FINGERS : chordFingersAt(beats, choreo.beatMs), 1);
+    // Bass: die Anschlaghand zupft mit Zeige- und Mittelfinger im Wechsel (hochgereckt nicht)
+    if (!fret && hand && bass && !raised) curlFingers(hand, pluckFingersAt(beats), 1);
   }
 }
 
@@ -1041,7 +1045,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       return;
     }
     // Verbeugung am Songende: Oberkörper nach vorn beugen (über die Grundhaltung gelegt)
-    const bow = f.playing ? bowAngleAt(choreo, f.t) : 0;
+    // dazu beim eigenen Namen eine kurze Verbeugung zu den Rufern
+    const bow = f.playing ? bowAngleAt(choreo, f.t) + nameBowAt(nameCallPlan, member.avatarId, f.t) : 0;
     if (bow > 0.001) bendForward(root, spine, bow);
 
     // Groove über dem Tanz: im Takt federn, nicken, wiegen (nicht während der Verbeugung)

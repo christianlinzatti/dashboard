@@ -476,6 +476,27 @@ export function chordFingersAt(beats: number, beatMs: number): Record<FingerName
   return out;
 }
 
+/**
+ * Bass zupfen: Zeige- und Mittelfinger schlagen im Wechsel an, einer je Achtel – der zupfende Finger zieht durch die
+ * Saite (gestreckt → gebeugt → zurück), der andere wartet leicht gebeugt; Ring- und kleiner Finger eingerollt, der Daumen
+ * ruht auf dem Tonabnehmer
+ */
+export function pluckFingersAt(beats: number): Record<FingerName, number> {
+  const eighth = beats * 2;
+  const u = eighth - Math.floor(eighth);
+  const pull = 0.15 + 0.65 * Math.sin(Math.PI * u);
+  const indexPlucks = ((Math.floor(eighth) % 2) + 2) % 2 === 0;
+  return {
+    Thumb: 0.3,
+    Index: indexPlucks ? pull : PLUCK_WAIT,
+    Middle: indexPlucks ? PLUCK_WAIT : pull,
+    Ring: 0.8,
+    Little: 0.85,
+  };
+}
+/** so weit gebeugt wartet der gerade nicht zupfende Finger */
+export const PLUCK_WAIT = 0.35;
+
 /** Abstoppen: so kurz (Schläge) vor dem Break darf der Crash liegen, damit der Schlagzeuger ihn mit der Hand stoppt */
 export const CHOKE_BEATS = 1;
 /** Abstoppen: die Hand greift so weit vor dem Schlagpunkt an den Beckenrand (m, zum Publikum hin) */

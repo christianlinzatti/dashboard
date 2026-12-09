@@ -8,7 +8,11 @@ import {
   cheerClapAt,
   cheerFor,
   cheerTurn,
+  callerTurn,
   heartAt,
+  NAME_BOW,
+  NAME_BOW_MS,
+  nameBowAt,
   leadCheerWindow,
   NAME_LAST_MS,
   nameCalls,
@@ -171,5 +175,24 @@ describe("Hand aufs Herz beim eigenen Namen", () => {
     expect(heartAt(calls, "a", 11_000)).toBe(1);
     expect(heartAt(calls, "a", 12_000)).toBe(0);
     expect(heartAt(calls, "b", 11_000)).toBe(0);
+  });
+});
+
+describe("Verbeugung zu den Rufern", () => {
+  const calls = [{ id: "a", atMs: 10_000, endMs: 11_000, waveUntilMs: 12_000 }] as unknown as Parameters<typeof nameBowAt>[0];
+  const from = 11_000 - NAME_LAST_MS;
+  it("kurz zur gedehnten letzten Silbe, hin und zurück – nur der Gerufene", () => {
+    expect(nameBowAt(calls, "a", from)).toBe(0);
+    expect(nameBowAt(calls, "a", from + NAME_BOW_MS / 2)).toBeCloseTo(NAME_BOW);
+    expect(nameBowAt(calls, "a", from + NAME_BOW_MS)).toBe(0);
+    expect(nameBowAt(calls, "b", from + NAME_BOW_MS / 2)).toBe(0);
+  });
+  it("dreht sich zur Mitte des Publikums: von links nach rechts, von rechts nach links", () => {
+    const pos = { a: [-2, 0], b: [2, 0] } as const;
+    expect(callerTurn(calls, "a", pos, 11_000)).toBeGreaterThan(0);
+    expect(callerTurn(calls, "a", { a: [2, 0] }, 11_000)).toBeLessThan(0);
+    expect(callerTurn(calls, "a", { a: [0, 0] }, 11_000)).toBe(0);
+    expect(callerTurn(calls, "b", pos, 11_000)).toBe(0);
+    expect(callerTurn(calls, "a", pos, 13_000)).toBe(0);
   });
 });

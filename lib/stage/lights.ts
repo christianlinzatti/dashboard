@@ -67,7 +67,7 @@ export type LightFrame = {
     color: string;
     intensity: number;
     /** Countdown im Break: die Laser zeichnen die Ziffer auf die Rückwand (`draw` 0..1 = wie weit gezeichnet) */
-    figure?: { digit: 1 | 2 | 3; draw: number } | null;
+    figure?: LaserFigureState | null;
     /** Einsatz nach dem Break: die Laser schreiben den Songtitel auf die Rückwand (`draw` 0..1, `level` Helligkeit) */
     title?: LaserWriting | null;
   };
@@ -582,6 +582,29 @@ export const LASER_DIGITS: Record<1 | 2 | 3, Seg[]> = {
     [1, 1, 1, 0],
   ],
 };
+/** Striche des Laser-Herzes (über die Breite zweier Ziffern, Ursprung wie bei den Ziffern) */
+export const HEART_STROKES = 16;
+
+/**
+ * Herz als geschlossener Linienzug (klassische Herzkurve), oben in der Mitte begonnen: x −0,5..1,5, y 0,1..1,9 –
+ * dieselbe Wandfläche wie eine Ziffer, nur breiter
+ */
+export const LASER_HEART: Seg[] = (() => {
+  const at = (k: number): [number, number] => {
+    const a = (k / HEART_STROKES) * 2 * Math.PI;
+    const x = 16 * Math.sin(a) ** 3;
+    const y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
+    return [0.5 + x / 16, 0.1 + ((y + 17) / 29) * 1.8];
+  };
+  return Array.from({ length: HEART_STROKES }, (_, k) => [...at(k), ...at(k + 1)] as Seg);
+})();
+
+/** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer oder das Herz */
+export type LaserFigure = 1 | 2 | 3 | "herz";
+/** Gezeichnete Figur: wie weit (`draw` 0..1) und wie hell (`level`, ohne Angabe voll) */
+export type LaserFigureState = { digit: LaserFigure; draw: number; level?: number };
+const figureSegs = (f: LaserFigure) => (f === "herz" ? LASER_HEART : LASER_DIGITS[f]);
+
 /** Eine Ziffer ist nach so viel ihres Schlags fertig gezeichnet */
 const LASER_DRAW_BEATS = 0.5;
 
@@ -595,8 +618,8 @@ export function laserCountdownAt(
 }
 
 /** Gezeichnete Striche einer Ziffer bei `draw` 0..1 – Strich für Strich, der letzte nur zum Teil (gleiche Zeit je Länge) */
-export function laserStrokes(digit: 1 | 2 | 3, draw: number): Seg[] {
-  const segs = LASER_DIGITS[digit];
+export function laserStrokes(digit: LaserFigure, draw: number): Seg[] {
+  const segs = figureSegs(digit);
   const len = (s: Seg) => Math.hypot(s[2] - s[0], s[3] - s[1]);
   let left = Math.max(0, Math.min(1, draw)) * segs.reduce((sum, s) => sum + len(s), 0);
   const out: Seg[] = [];
@@ -613,9 +636,33 @@ export function laserStrokes(digit: 1 | 2 | 3, draw: number): Seg[] {
  * Laser zeichnen den Countdown: an, hell, ohne Drehung – nach `withPause`, das sie im Break sonst ausschaltet. Auf
  * Bühnen ohne Laser bleibt das unsichtbar (die Bühne baut dann keine).
  */
-export function withLaserCountdown(lf: LightFrame, figure: { digit: 1 | 2 | 3; draw: number } | null): LightFrame {
+export function withLaserCountdown(lf: LightFrame, figure: LaserFigureState | null): LightFrame {
   if (!figure) return lf;
-  return { ...lf, lasers: { ...lf.lasers, on: true, intensity: 1, rotation: 0, figure } };
+  return { ...lf, lasers: { ...lf.lasers, on: true, intensity: figure.level ?? 1, rotation: 0, figure } };
+}
+
+/** Laser-Herz zum Höhepunkt: so lange (Takte) wird gezeichnet, so lange steht es, so lange (Schläge) blendet es aus */
+export const HEART_DRAW_BARS = 1;
+export const HEART_HOLD_BARS = 2;
+export const HEART_FADE_BEATS = 2;
+
+/**
+ * Zum Einsatz des letzten Refrains (Finale-Höhepunkt) zeichnen die Laser ein Herz auf die Rückwand – einen Takt lang
+ * in einem Zug, dann steht es zwei Takte und blendet über zwei Schläge aus. Sonst null.
+ */
+export function laserHeartAt(c: Pick<Choreography, "climaxes" | "beatMs" | "barMs">, t: number): LaserFigureState | null {
+  const finale = (c.climaxes ?? []).find((x) => x.finale);
+  if (!finale) return null;
+  const since = t - finale.atMs;
+  const drawMs = HEART_DRAW_BARS * c.barMs;
+  const holdMs = drawMs + HEART_HOLD_BARS * c.barMs;
+  const endMs = holdMs + HEART_FADE_BEATS * c.beatMs;
+  if (since < 0 || since >= endMs) return null;
+  return {
+    digit: "herz",
+    draw: Math.min(1, since / drawMs),
+    level: since < holdMs ? 1 : 1 - (since - holdMs) / (endMs - holdMs),
+  };
 }
 
 /** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */

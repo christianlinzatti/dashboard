@@ -452,7 +452,7 @@ const AIM = new Vector3();
 const SCALE = new Vector3();
 const AT = new Vector3();
 const Q = new Quaternion();
-const MAX_STROKES = 5;
+const MAX_STROKES = 16;
 const STROKE_WHITE = new Color("#ffffff");
 
 /**
@@ -597,6 +597,8 @@ export function Lasers({
     if (material.current) material.current.opacity = l.intensity * 0.8;
     // die Striche etwas heller als die Strahlen (dort trifft der Laser die Wand)
     strokeMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.35);
+    // das Herz blendet zum Schluss aus
+    if (strokeMaterial.current) strokeMaterial.current.opacity = l.figure?.level ?? 1;
     if (written && titleMaterial.current) {
       titleMaterial.current.color.set(l.color).lerp(STROKE_WHITE, 0.35);
       titleMaterial.current.opacity = written.level;

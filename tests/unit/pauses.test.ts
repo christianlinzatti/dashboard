@@ -10,8 +10,11 @@ import {
   BREAK_BURST_BEATS,
   breakSweepAt,
   countdownFlash,
+  HEART_STROKES,
   LASER_DIGITS,
+  LASER_HEART,
   laserCountdownAt,
+  laserHeartAt,
   laserLeadAt,
   laserStrokes,
   laserTitleAt,
@@ -390,5 +393,53 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
     expect(laserLeadAt(c, c.durationMs - c.beatMs)!.level).toBeCloseTo(0.5);
     expect(laserLeadAt(c, c.durationMs)).toBeNull();
     expect(laserLeadAt({ ...c, durationMs: 0 }, 1000)).toBeNull();
+  });
+});
+
+describe("Laser zeichnen zum Finale-Refrain ein Herz", () => {
+  it("geschlossener Linienzug, symmetrisch, auf der Wandfläche der Ziffern", () => {
+    expect(LASER_HEART).toHaveLength(HEART_STROKES);
+    // jeder Strich beginnt, wo der vorige endet, der letzte schließt das Herz
+    LASER_HEART.forEach((s, i) => {
+      const next = LASER_HEART[(i + 1) % HEART_STROKES]!;
+      expect(next[0]).toBeCloseTo(s[2]);
+      expect(next[1]).toBeCloseTo(s[3]);
+    });
+    const xs = LASER_HEART.flatMap((s) => [s[0], s[2]]);
+    const ys = LASER_HEART.flatMap((s) => [s[1], s[3]]);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(-0.5 - 1e-9);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(1.5 + 1e-9);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(2);
+    // Spitze unten in der Mitte
+    const bottom = LASER_HEART.find((s) => s[1] === Math.min(...ys))!;
+    expect(bottom[0]).toBeCloseTo(0.5);
+    expect(laserStrokes("herz", 1)).toHaveLength(HEART_STROKES);
+    expect(laserStrokes("herz", 0.5).length).toBeLessThan(HEART_STROKES);
+  });
+  it("ab dem Einsatz des letzten Refrains einen Takt zeichnen, zwei stehen, über zwei Schläge ausblenden", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const fin = c.climaxes.find((x) => x.finale)!;
+    expect(fin).toBeTruthy();
+    const { barMs, beatMs } = c;
+    expect(laserHeartAt(c, fin.atMs - 1)).toBeNull();
+    expect(laserHeartAt(c, fin.atMs)).toEqual({ digit: "herz", draw: 0, level: 1 });
+    expect(laserHeartAt(c, fin.atMs + barMs / 2)!.draw).toBeCloseTo(0.5);
+    expect(laserHeartAt(c, fin.atMs + 2 * barMs)).toEqual({ digit: "herz", draw: 1, level: 1 });
+    expect(laserHeartAt(c, fin.atMs + 3 * barMs + beatMs)!.level).toBeCloseTo(0.5);
+    expect(laserHeartAt(c, fin.atMs + 3 * barMs + 2 * beatMs + 1)).toBeNull();
+    // nicht bei früheren Refrains
+    for (const x of c.climaxes.filter((y) => !y.finale)) expect(laserHeartAt(c, x.atMs + barMs / 2)).toBeNull();
+    expect(laserHeartAt({ ...c, climaxes: [] }, fin.atMs)).toBeNull();
+    // ausblenden: die Laser werden dunkler
+    const lf = lightsAt(fixtures.neonlicht!, c, 8, {
+      t: fin.atMs,
+      anchorMs: null,
+      dropMs: null,
+      energy: 0.8,
+      micActive: false,
+      strobeAllowed: true,
+    });
+    expect(withLaserCountdown(lf, { digit: "herz", draw: 1, level: 0.4 }).lasers.intensity).toBeCloseTo(0.4);
   });
 });
