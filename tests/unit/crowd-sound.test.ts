@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applauseFeel,
+  CLAP_SPOTS,
   COUNTDOWN_MIN_BEATS,
   countdownSchedule,
   countdownStarts,
@@ -220,5 +221,13 @@ describe("Countdown vor dem Wiedereinsatz", () => {
     // immer lauter, der ganze Chor (keine Stimmenzahl = alle)
     expect(syl[2]!.gain).toBeGreaterThan(syl[0]!.gain);
     expect(syl.every((x) => x.voices === undefined)).toBe(true);
+  });
+});
+
+describe("Klatschen im Stereobild", () => {
+  it("die Plätze der Klatscher reichen von links bis rechts, symmetrisch um die Mitte", () => {
+    expect(Math.min(...CLAP_SPOTS)).toBe(-1);
+    expect(Math.max(...CLAP_SPOTS)).toBe(1);
+    expect(CLAP_SPOTS.reduce<number>((a, b) => a + b, 0)).toBe(0);
   });
 });

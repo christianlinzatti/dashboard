@@ -7,6 +7,9 @@
 import type { ThemeId } from "@/lib/stage/themes";
 import { OPEN_AIR } from "@/lib/stage/weather";
 
+/** Plätze der Klatscher im Stereobild (Anteil von CROWD_PAN): links, halb links, Mitte, halb rechts, rechts */
+export const CLAP_SPOTS = [-1, -0.5, 0, 0.5, 1] as const;
+
 /** Gesamtlautstärke (0..1) */
 export const CROWD_VOLUME = 0.22;
 
@@ -77,6 +80,8 @@ function playClaps(claps: Clap[], volume: number) {
   master.gain.value = volume;
   master.connect(a.destination);
   const t0 = a.currentTime + 0.05;
+  // die Klatscher stehen über die ganze Menge verteilt: ein paar Plätze im Stereobild, jeder Klatscher an einem davon
+  const spots = claps.length ? CLAP_SPOTS.map((x) => panned(a, master, x * CROWD_PAN)) : [];
   for (const c of claps) {
     const src = a.createBufferSource();
     src.buffer = noise;
@@ -89,7 +94,10 @@ function playClaps(claps: Clap[], volume: number) {
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(c.gain, at + 0.004);
     g.gain.exponentialRampToValueAtTime(0.001, at + 0.07);
-    src.connect(bp).connect(g).connect(master);
+    src
+      .connect(bp)
+      .connect(g)
+      .connect(spots[Math.floor(Math.random() * spots.length)] ?? master);
     src.start(at, Math.random() * 0.8, 0.08);
   }
   return { a, master, t0 };
@@ -450,16 +458,7 @@ function playChant(a: AudioContext, master: GainNode, t0: number, syllables: Syl
   }
 }
 
-/** Countdown vor dem Wiedereinsatz: nur in Breaks, die mindestens so viele Schläge lang sind (Platz für „3, 2, 1“) */
-export const COUNTDOWN_MIN_BEATS = 4;
-
-/**
- * Songzeiten (ms), zu denen die Menge vor einem bekannten Break-Ende „Drei, zwei, eins!“ zu rufen beginnt: drei Schläge
- * vor dem Einsatz, damit die „Eins“ auf dem letzten Schlag des Breaks liegt.
- */
-export function countdownStarts(pauses: readonly { startMs: number; endMs: number }[], beatMs: number): number[] {
-  return pauses.filter((p) => p.endMs - p.startMs >= COUNTDOWN_MIN_BEATS * beatMs).map((p) => p.endMs - 3 * beatMs);
-}
+export { COUNTDOWN_MIN_BEATS, countdownStarts } from "@/lib/dance/pauses";
 
 /** „Drei! Zwei! Eins!“ auf drei Schläge ab `offsetS`, immer lauter – der ganze Chor ruft mit */
 export function countdownSchedule(beatS: number, offsetS = 0): Syllable[] {

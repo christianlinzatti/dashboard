@@ -40,3 +40,31 @@ export function pauseAt(
 
 /** Tanzzeit im Break: der Clip steht auf dem Moment, in dem die Musik wegbrach */
 export const frozenTime = (t: number, p: PauseState | null) => (p ? Math.min(t, p.freezeMs) : t);
+
+/** Countdown vor dem Wiedereinsatz: nur in Breaks, die mindestens so viele Schläge lang sind (Platz für „3, 2, 1“) */
+export const COUNTDOWN_MIN_BEATS = 4;
+
+/**
+ * Songzeiten (ms), zu denen die Menge vor einem bekannten Break-Ende „Drei, zwei, eins!“ zu zählen beginnt: drei
+ * Schläge vor dem Einsatz, damit die „Eins“ auf dem letzten Schlag des Breaks liegt.
+ */
+export function countdownStarts(pauses: readonly KnownPause[] | undefined, beatMs: number): number[] {
+  return (pauses ?? []).filter((p) => p.endMs - p.startMs >= COUNTDOWN_MIN_BEATS * beatMs).map((p) => p.endMs - 3 * beatMs);
+}
+
+/** Countdown zur Songzeit t: welche Zahl gerade dran ist (3, 2, 1) und wie weit im Schlag (0..1), sonst null */
+export function countdownAt(
+  pauses: readonly KnownPause[] | undefined,
+  t: number,
+  beatMs: number,
+): { count: 3 | 2 | 1; phase: number } | null {
+  for (const p of pauses ?? []) {
+    if (p.endMs - p.startMs < COUNTDOWN_MIN_BEATS * beatMs || t >= p.endMs) continue;
+    // Schläge bis zum Einsatz: (2, 3] heißt „Drei“, (1, 2] „Zwei“, (0, 1] „Eins“
+    const left = (p.endMs - t) / beatMs;
+    if (left > 3) continue;
+    const count = Math.max(1, Math.ceil(left - 1e-9)) as 3 | 2 | 1;
+    return { count, phase: count - left };
+  }
+  return null;
+}

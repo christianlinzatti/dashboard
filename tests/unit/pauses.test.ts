@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { BREAK_MAX_S, BreakDetector } from "@/lib/audio/dynamics";
 import { layersAt } from "@/lib/dance/evaluate";
-import { frozenTime, LIVE_DETECT_MS, pauseAt } from "@/lib/dance/pauses";
+import { countdownAt, countdownStarts, frozenTime, LIVE_DETECT_MS, pauseAt } from "@/lib/dance/pauses";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { mergeObservation, trustedPauses } from "@/lib/song-memory/memory";
-import { crowdAt } from "@/lib/stage/crowd";
+import { COUNTDOWN_HANDS, COUNTDOWN_JUMP, crowdAt } from "@/lib/stage/crowd";
 import { lightsAt, PAUSE_REST, spotInPause, withPause } from "@/lib/stage/lights";
 
 /** Energie-Verlauf in 10-ms-Schritten durch den Detektor schicken; gemeldete Ereignisse mit Zeit */
@@ -98,8 +98,9 @@ describe("Breaks aus der Audioanalyse", () => {
       const pause = pauseAt(c.knownPauses, null, t, c.beatMs);
       return { layers: layersAt(c, id, t, { pause }), crowd: crowdAt(c, t, { pause }) };
     };
-    const a = at(start + c.beatMs);
-    const b = at(start + 3 * c.beatMs);
+    // vor dem Countdown (die letzten drei Schläge des Breaks): alle stehen still
+    const a = at(start + 0.5 * c.beatMs);
+    const b = at(start + 0.9 * c.beatMs);
     expect(b.layers[0]!.time).toBeCloseTo(a.layers[0]!.time, 6);
     expect(b.crowd.jump).toBe(0);
     expect(b.crowd.clap).toBe(0);
@@ -109,6 +110,34 @@ describe("Breaks aus der Audioanalyse", () => {
     expect(after.layers[0]!.time).not.toBeCloseTo(a.layers[0]!.time, 3);
     const plain = crowdAt(base, start + c.barMs + c.beatMs);
     expect(after.crowd.hands).toBeGreaterThan(plain.hands);
+  });
+});
+
+describe("Countdown vor dem Wiedereinsatz", () => {
+  it("in langen bekannten Breaks: „3, 2, 1“ auf den letzten drei Schlägen – zu jeder Zahl mehr Arme oben", () => {
+    const base = planChoreography(fixtures.neonlicht!, 124);
+    const p = base.phrases.find((x) => x.section === "chorus" && x.moment !== "solo")!;
+    const start = p.startMs + 4 * base.barMs;
+    const end = start + 2 * base.barMs;
+    const beat = base.beatMs;
+    const c = { ...base, knownPauses: [{ startMs: start, endMs: end }] };
+    expect(countdownStarts(c.knownPauses, beat)).toEqual([end - 3 * beat]);
+    // zu kurz für einen Countdown
+    expect(countdownStarts([{ startMs: start, endMs: start + 3 * beat }], beat)).toEqual([]);
+    expect(countdownAt(c.knownPauses, end - 3.5 * beat, beat)).toBeNull();
+    expect(countdownAt(c.knownPauses, end - 2.9 * beat, beat)).toMatchObject({ count: 3 });
+    const two = countdownAt(c.knownPauses, end - 1.5 * beat, beat)!;
+    expect(two.count).toBe(2);
+    expect(two.phase).toBeCloseTo(0.5, 6);
+    expect(countdownAt(c.knownPauses, end - 0.1 * beat, beat)).toMatchObject({ count: 1 });
+    expect(countdownAt(c.knownPauses, end, beat)).toBeNull();
+    const crowd = (t: number) => crowdAt(c, t, { pause: pauseAt(c.knownPauses, null, t, beat) });
+    const hands = [3, 2, 1].map((n) => crowd(end - n * beat + 0.5 * beat).hands);
+    expect(hands).toEqual([...COUNTDOWN_HANDS]);
+    // die Menge federt auf jede Zahl, davor steht sie still
+    expect(crowd(end - 2 * beat + 10).jump).toBeGreaterThan(0.8 * COUNTDOWN_JUMP);
+    expect(crowd(end - 2 * beat - 10).jump).toBeLessThan(0.1);
+    expect(crowd(end - 4 * beat).jump).toBe(0);
   });
 });
 

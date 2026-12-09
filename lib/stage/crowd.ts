@@ -1,5 +1,5 @@
 import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
-import type { PauseState } from "@/lib/dance/pauses";
+import { countdownAt, type PauseState } from "@/lib/dance/pauses";
 import { curtainRaiseAt } from "@/lib/dance/gestures";
 import { clapInviteAt } from "@/lib/dance/reactions";
 import type { Choreography, CrowdStyle, Phrase } from "@/lib/dance/plan";
@@ -339,6 +339,11 @@ const BUILD: CrowdFrame = {
   surf: 0,
 };
 
+/** Countdown: Anteil erhobener Arme bei „Drei“, „Zwei“, „Eins“ – zu jeder Zahl gehen mehr hoch */
+export const COUNTDOWN_HANDS = [0.85, 0.95, 1] as const;
+/** Countdown: so stark federt die Menge auf jede Zahl */
+export const COUNTDOWN_JUMP = 0.35;
+
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
   const i = phraseIndexAt(c, t);
@@ -375,6 +380,12 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   const back = (c.knownPauses ?? []).find((p) => t >= p.endMs && t < p.endMs + c.barMs);
   if (back) frame = mix(frame, DROP, Math.min(1, (t - back.endMs) / (c.beatMs / 4)) * (1 - (t - back.endMs) / c.barMs));
   if (input.pause) frame = mix(frame, { ...frame, ...FROZEN, hands: Math.max(frame.hands, 0.8) }, input.pause.hold);
+  // Countdown vor dem Einsatz (bekannter Break): zu jeder Zahl reißen mehr Leute die Arme hoch und federn auf den Schlag
+  const count = countdownAt(c.knownPauses, t, c.beatMs);
+  if (count) {
+    const hit = Math.exp(-count.phase * 4);
+    frame = { ...frame, hands: COUNTDOWN_HANDS[3 - count.count]!, jump: Math.max(frame.jump, COUNTDOWN_JUMP * hit) };
+  }
   const drop = input.dropMs;
   if (drop != null && t >= drop && t < drop + 2 * c.barMs) {
     const out = Math.min((drop + 2 * c.barMs - t) / c.beatMs, 1);
