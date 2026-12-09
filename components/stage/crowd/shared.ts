@@ -7,7 +7,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch;
   uniform vec3 uCam;
   const float PI = 3.14159265;
   const float ARM = 0.58;
@@ -51,6 +51,8 @@ export const MOTION = /* glsl */ `
     float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
     float up = handsUp(r) * pump;
     up = mix(up, 2.45, clapper(r));
+    // „Zugabe!“: wer die Hände oben hat, stößt die rechte Faust zu jeder Silbe in die Luft
+    if (side > 0.0) up = mix(up, 2.1 + 0.8 * uPunch, uFist * handsUp(r));
     if (side > 0.0) up = mix(up, 2.78 + 0.06 * sin(uTime * 1.3 + r.z * 6.0), hasPhone(r));
     up = mix(up, 2.95, gOla);
     return max(up, 0.12);

@@ -140,6 +140,25 @@ export function encoreCalls(calls: readonly NameCall[], c: Pick<Choreography, "d
   return out;
 }
 
+/** Fäuste zum „Zugabe!“: so schnell (ms) sinkt die Faust nach jedem Stoß zurück, so lange blendet das Recken ein/aus */
+export const FIST_DECAY_MS = 180;
+export const FIST_FADE_MS = 200;
+
+/**
+ * Die Menge reckt beim „Zugabe!“ die Fäuste im Takt der Rufe: `weight` wie viele mitmachen (0..1, über die Rufe), `punch`
+ * der Stoß nach oben – zu jeder Silbe 1, danach rasch zurück. Ohne Rufe 0.
+ */
+export function encoreFistAt(encore: readonly NameSyllable[], t: number): { weight: number; punch: number } {
+  const first = encore[0];
+  const last = encore.at(-1);
+  if (!first || !last) return { weight: 0, punch: 0 };
+  const end = last.atMs + last.durMs;
+  const weight = Math.max(0, Math.min(1, (t - first.atMs + FIST_FADE_MS) / FIST_FADE_MS, (end - t) / FIST_FADE_MS));
+  if (weight <= 0) return { weight: 0, punch: 0 };
+  const hit = encore.findLast((s) => s.atMs <= t);
+  return { weight, punch: hit ? Math.exp(-(t - hit.atMs) / FIST_DECAY_MS) : 0 };
+}
+
 /** Ab hier winkt der Gerufene zurück: mit der zweiten Silbe seines Namens (bei einer Silbe kurz nach ihrem Beginn) */
 export const waveFromMs = (call: NameCall) => call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
 

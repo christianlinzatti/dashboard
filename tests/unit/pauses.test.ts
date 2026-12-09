@@ -3,6 +3,7 @@ import { BREAK_MAX_S, BreakDetector } from "@/lib/audio/dynamics";
 import { EXIT_BARS, layersAt } from "@/lib/dance/evaluate";
 import { countdownAt, countdownStarts, frozenTime, LIVE_DETECT_MS, pauseAt } from "@/lib/dance/pauses";
 import { planChoreography } from "@/lib/dance/plan";
+import { nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { mergeObservation, trustedPauses } from "@/lib/song-memory/memory";
 import { COUNTDOWN_HANDS, COUNTDOWN_JUMP, crowdAt } from "@/lib/stage/crowd";
@@ -16,15 +17,21 @@ import {
   LASER_BOLT,
   LASER_DIGITS,
   LASER_HEART,
+  LASER_STAR,
   laserBoltAt,
   laserCountdownAt,
   laserHeartAt,
   laserLeadAt,
+  laserStarAt,
   laserStrokes,
   laserTitleAt,
   lightsAt,
   PAUSE_REST,
   spotInPause,
+  STAR_HOLD_BEATS,
+  STAR_MAX_X,
+  STAR_POINTS,
+  STAR_SWITCH_MS,
   withBreakSweep,
   withCountdownFlash,
   withLaserCountdown,
@@ -467,5 +474,60 @@ describe("Laser zucken zum Drop einen Blitz", () => {
     expect(laserBoltAt(c, 10_000, 10_125)!.draw).toBeCloseTo(1);
     expect(laserBoltAt(c, 10_000, 10_000 + (BOLT_HOLD_BEATS + 0.5) * 500)!.level).toBeCloseTo(0.5);
     expect(laserBoltAt(c, 10_000, 10_000 + BOLT_END_BEATS * 500)).toBeNull();
+  });
+});
+
+describe("Laser zeichnen beim Namensruf einen Stern über den Gerufenen", () => {
+  it("geschlossener Fünfzack über Kopfhöhe, oben an der Spitze begonnen", () => {
+    expect(LASER_STAR).toHaveLength(2 * STAR_POINTS);
+    LASER_STAR.forEach((s, i) => {
+      const next = LASER_STAR[(i + 1) % LASER_STAR.length]!;
+      expect(next[0]).toBeCloseTo(s[2]);
+      expect(next[1]).toBeCloseTo(s[3]);
+    });
+    expect(LASER_STAR[0]![0]).toBeCloseTo(0.5);
+    const ys = LASER_STAR.flatMap((s) => [s[1], s[3]]);
+    expect(LASER_STAR[0]![1]).toBeCloseTo(Math.max(...ys));
+    expect(Math.min(...ys)).toBeGreaterThan(0.9);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(2);
+    expect(laserStrokes("stern", 1)).toHaveLength(2 * STAR_POINTS);
+  });
+  it("in einem Zug während des Rufs, über dem Gerufenen, wechselt zum Nächsten, der letzte blendet aus", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const calls = nameCalls(c, singersOf(fixtures.neonlicht!));
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+    const xs: Record<string, number> = { [calls[0]!.id]: -1.5, [calls[1]!.id]: 9 };
+    const xOf = (id: string) => xs[id];
+    const [a, b] = calls as [(typeof calls)[0], (typeof calls)[0]];
+    expect(laserStarAt(calls, xOf, c.beatMs, a.atMs - 1)).toBeNull();
+    expect(laserStarAt(calls, xOf, c.beatMs, a.atMs)).toMatchObject({ digit: "stern", draw: 0, level: 1, x: -1.5 });
+    expect(laserStarAt(calls, xOf, c.beatMs, (a.atMs + a.endMs) / 2)!.draw).toBeCloseTo(0.5);
+    expect(laserStarAt(calls, xOf, c.beatMs, a.endMs)!.draw).toBe(1);
+    // kurz vor dem nächsten Ruf ausgeblendet, dann neu über dem Nächsten (am Rand der Wand gehalten)
+    expect(laserStarAt(calls, xOf, c.beatMs, b.atMs - STAR_SWITCH_MS / 2)!.level).toBeCloseTo(0.5);
+    expect(laserStarAt(calls, xOf, c.beatMs, b.atMs)).toMatchObject({ draw: 0, x: STAR_MAX_X });
+    const last = calls.at(-1)!;
+    const end = last.endMs + (STAR_HOLD_BEATS + 1) * c.beatMs;
+    expect(laserStarAt(calls, xOf, c.beatMs, end - c.beatMs - 1)!.level).toBe(1);
+    expect(laserStarAt(calls, xOf, c.beatMs, end - c.beatMs / 2)!.level).toBeCloseTo(0.5);
+    expect(laserStarAt(calls, xOf, c.beatMs, end)).toBeNull();
+    expect(laserStarAt(calls, () => undefined, c.beatMs, a.atMs)).toBeNull();
+    expect(laserStarAt([], xOf, c.beatMs, a.atMs)).toBeNull();
+  });
+  it("bleibt neben dem Namen des Leads stehen, andere Figuren nicht", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const lf = lightsAt(fixtures.neonlicht!, c, 8, {
+      t: c.durationMs - c.barMs,
+      anchorMs: null,
+      dropMs: null,
+      energy: 0.5,
+      micActive: false,
+      strobeAllowed: true,
+    });
+    const title = { text: "lead" as const, draw: 0.5, level: 1 };
+    const star = withLaserTitle(withLaserCountdown(lf, { digit: "stern", draw: 1, x: 1 }), title);
+    expect(star.lasers.figure?.digit).toBe("stern");
+    expect(star.lasers.title).toEqual(title);
+    expect(withLaserTitle(withLaserCountdown(lf, { digit: "herz", draw: 1 }), title).lasers.figure).toBeNull();
   });
 });

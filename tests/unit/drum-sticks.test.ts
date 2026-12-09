@@ -626,6 +626,34 @@ describe("DJ zählt im Break mit", () => {
     // nicht vor früheren Refrains
     for (const x of c.climaxes.filter((y) => !y.finale)) expect(stickTwirlAt(c, x.atMs - beatMs)).toBeNull();
   });
+  it("Stockwurf: zum Schlussakkord aus dem Gruß ins Publikum, im Bogen, gefangen weg bis zum Songende", async () => {
+    const { stickFlight, stickThrowAt, THROW_BEFORE_BEATS, THROW_FLIGHT_BEATS, THROW_SPINS } =
+      await import("@/lib/stage/musicians");
+    const { bandSaluteAt, bandSaluteWindow } = await import("@/lib/dance/gestures");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    const { beatMs } = c;
+    for (const joins of [false, true]) {
+      const [, to] = bandSaluteWindow(c, joins)!;
+      const from = to - THROW_BEFORE_BEATS * beatMs;
+      // losgelassen, solange die Stöcke noch gekreuzt oben sind
+      expect(bandSaluteAt(c, from, joins)).toBeCloseTo(1);
+      expect(stickThrowAt(c, from - 1, joins)).toBeNull();
+      expect(stickThrowAt(c, from, joins)).toEqual({ u: 0, angle: 0, landed: false });
+      const mid = stickThrowAt(c, from + (THROW_FLIGHT_BEATS / 2) * beatMs, joins)!;
+      expect(mid.u).toBeCloseTo(0.5);
+      expect(mid.angle).toBeCloseTo(THROW_SPINS * Math.PI);
+      expect(stickThrowAt(c, from + THROW_FLIGHT_BEATS * beatMs, joins)!.landed).toBe(true);
+      expect(stickThrowAt(c, c.durationMs - 1, joins)!.landed).toBe(true);
+      expect(stickThrowAt(c, c.durationMs, joins)).toBeNull();
+      // vor dem Songende gefangen
+      expect(from + THROW_FLIGHT_BEATS * beatMs).toBeLessThan(c.durationMs);
+    }
+    expect(stickThrowAt({ ...c, durationMs: 0 }, 1000, false)).toBeNull();
+    // Bogen: Anfang und Ende auf den Punkten, in der Mitte um `apex` über der Geraden
+    expect(stickFlight([0, 2, -2], [1, 2, 6], 2, 0)).toEqual([0, 2, -2]);
+    expect(stickFlight([0, 2, -2], [1, 2, 6], 2, 1)).toEqual([1, 2, 6]);
+    expect(stickFlight([0, 2, -2], [1, 2, 6], 2, 0.5)).toEqual([0.5, 4, 2]);
+  });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
     const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
     // Mitte des ersten Achtels: der Zeigefinger zieht durch, der Mittelfinger wartet – im nächsten umgekehrt

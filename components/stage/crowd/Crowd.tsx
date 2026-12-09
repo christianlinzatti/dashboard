@@ -20,7 +20,8 @@ import { singAlongAt } from "@/lib/show/singalong";
 import { crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
-import { songContext } from "@/lib/song-context/store";
+import { songContext, useSongContext } from "@/lib/song-context/store";
+import { encoreCalls, encoreFistAt, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
@@ -156,6 +157,9 @@ export function Crowd({
     [bodies, points],
   );
 
+  // „Zugabe!“-Rufe nach den Namen (wie im Ton, lib/live/crowd-sound.ts)
+  const song = useSongContext((st) => st.song);
+  const encore = useMemo(() => (song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : []), [choreo, song]);
   const shared = useMemo(
     () => ({
       uBeats: { value: 0 },
@@ -172,6 +176,8 @@ export function Crowd({
       uRunway: { value: runway ? 1 : 0 },
       uExitAge: { value: -1 },
       uSwing: { value: 0 },
+      uFist: { value: 0 },
+      uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
       uFogColor: { value: new Color(dark) },
@@ -235,6 +241,10 @@ export function Crowd({
     u.uSing!.value = sing;
     // Feuerzeuge/Taschenlampen schwenken im Takt
     u.uSwing!.value = c.lighter;
+    // „Zugabe!“ nach den Namensrufen: Fäuste im Takt der Rufe
+    const fist = f.playing ? encoreFistAt(encore, f.t) : null;
+    u.uFist!.value = fist?.weight ?? 0;
+    u.uPunch!.value = fist?.punch ?? 0;
     // Abgang: Sekunden seit Beginn (der Applaus läuft von vorn nach hinten durch), sonst −1
     const exitMs = f.playing ? transitionAt(choreo, f.t).exitMs : null;
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;

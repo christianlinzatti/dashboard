@@ -606,11 +606,31 @@ export const LASER_BOLT: Seg[] = [
   [0.85, 1.05, 0.2, 0],
 ];
 
-/** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer, das Herz oder der Blitz */
-export type LaserFigure = 1 | 2 | 3 | "herz" | "blitz";
-/** Gezeichnete Figur: wie weit (`draw` 0..1) und wie hell (`level`, ohne Angabe voll) */
-export type LaserFigureState = { digit: LaserFigure; draw: number; level?: number };
-const figureSegs = (f: LaserFigure) => (f === "herz" ? LASER_HEART : f === "blitz" ? LASER_BOLT : LASER_DIGITS[f]);
+/** Zacken des Laser-Sterns und sein Platz auf der Wand (Einheiten wie bei den Ziffern: über den Köpfen) */
+export const STAR_POINTS = 5;
+const STAR_CENTER_Y = 1.45;
+const STAR_OUTER = 0.42;
+const STAR_INNER = 0.17;
+
+/** Stern als geschlossener Umriss (zehn Striche), oben an der Spitze begonnen, um x = 0,5 */
+export const LASER_STAR: Seg[] = (() => {
+  const at = (k: number): [number, number] => {
+    const a = (k / (2 * STAR_POINTS)) * 2 * Math.PI;
+    const r = k % 2 === 0 ? STAR_OUTER : STAR_INNER;
+    return [0.5 + r * Math.sin(a), STAR_CENTER_Y + r * Math.cos(a)];
+  };
+  return Array.from({ length: 2 * STAR_POINTS }, (_, k) => [...at(k), ...at(k + 1)] as Seg);
+})();
+
+/** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer, das Herz, der Blitz oder der Stern */
+export type LaserFigure = 1 | 2 | 3 | "herz" | "blitz" | "stern";
+/**
+ * Gezeichnete Figur: wie weit (`draw` 0..1), wie hell (`level`, ohne Angabe voll) und wie weit seitlich (`x` in
+ * Metern, ohne Angabe mittig)
+ */
+export type LaserFigureState = { digit: LaserFigure; draw: number; level?: number; x?: number };
+const figureSegs = (f: LaserFigure) =>
+  f === "herz" ? LASER_HEART : f === "blitz" ? LASER_BOLT : f === "stern" ? LASER_STAR : LASER_DIGITS[f];
 
 /** Eine Ziffer ist nach so viel ihres Schlags fertig gezeichnet */
 const LASER_DRAW_BEATS = 0.5;
@@ -692,6 +712,40 @@ export function laserHeartAt(c: Pick<Choreography, "climaxes" | "beatMs" | "barM
   };
 }
 
+/** Laser-Stern beim Namensruf: so lange (ms) wechselt er zum nächsten Gerufenen, so viele Schläge steht der letzte */
+export const STAR_SWITCH_MS = 120;
+export const STAR_HOLD_BEATS = 2;
+/** so weit (m) darf der Stern zur Seite – weiter reicht die Rückwand nicht */
+export const STAR_MAX_X = 3.2;
+
+/**
+ * Ruft das Publikum einen Sänger beim Namen, zeichnen die Laser einen Stern auf die Rückwand über ihm: in einem Zug,
+ * solange der Ruf dauert, dann steht er bis zum nächsten Ruf (kurz ausgeblendet, neu über dem nächsten); über dem
+ * letzten Gerufenen steht er noch zwei Schläge und blendet in einem aus. `xOf` gibt die Bühnenposition (x, m). Sonst null.
+ */
+export function laserStarAt(
+  calls: readonly { id: string; atMs: number; endMs: number }[],
+  xOf: (id: string) => number | undefined,
+  beatMs: number,
+  t: number,
+): LaserFigureState | null {
+  const i = calls.findLastIndex((c) => c.atMs <= t);
+  const call = calls[i];
+  if (!call) return null;
+  const next = calls[i + 1];
+  const until = next ? next.atMs : call.endMs + (STAR_HOLD_BEATS + 1) * beatMs;
+  const fade = next ? STAR_SWITCH_MS : beatMs;
+  if (t >= until) return null;
+  const x = xOf(call.id);
+  if (x === undefined) return null;
+  return {
+    digit: "stern",
+    draw: Math.min(1, (t - call.atMs) / Math.max(1, call.endMs - call.atMs)),
+    level: Math.min(1, (until - t) / fade),
+    x: Math.max(-STAR_MAX_X, Math.min(STAR_MAX_X, x)),
+  };
+}
+
 /** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */
 export type LaserWriting = { text: "titel" | "lead"; draw: number; level: number };
 
@@ -741,7 +795,15 @@ export function withLaserTitle(lf: LightFrame, title: LaserWriting | null): Ligh
   if (!title) return lf;
   return {
     ...lf,
-    lasers: { ...lf.lasers, on: true, rotation: 0, intensity: Math.max(lf.lasers.intensity, title.level), figure: null, title },
+    lasers: {
+      ...lf.lasers,
+      on: true,
+      rotation: 0,
+      intensity: Math.max(lf.lasers.intensity, title.level),
+      // der Stern über dem Gerufenen bleibt neben dem Namen des Leads stehen
+      figure: lf.lasers.figure?.digit === "stern" ? lf.lasers.figure : null,
+      title,
+    },
   };
 }
 
