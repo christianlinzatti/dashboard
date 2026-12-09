@@ -10,11 +10,15 @@ import {
   BREAK_BURST_BEATS,
   breakSweepAt,
   countdownFlash,
+  LASER_DIGITS,
+  laserCountdownAt,
+  laserStrokes,
   lightsAt,
   PAUSE_REST,
   spotInPause,
   withBreakSweep,
   withCountdownFlash,
+  withLaserCountdown,
   withPause,
 } from "@/lib/stage/lights";
 
@@ -274,5 +278,59 @@ describe("Strahler im Break", () => {
       expect(h.tilt).toBeGreaterThan(lf.heads[i]!.tilt);
       expect(h.intensity).toBe(lf.heads[i]!.intensity);
     });
+  });
+});
+
+describe("Laser zeichnen den Countdown", () => {
+  it("die Ziffer des Countdowns, in einem halben Schlag gezeichnet – Strich für Strich", () => {
+    const base = planChoreography(fixtures.neonlicht!, 124);
+    const start = 20_000;
+    const end = start + 2 * base.barMs;
+    const c = { ...base, knownPauses: [{ startMs: start, endMs: end }] };
+    const beat = c.beatMs;
+    expect(laserCountdownAt(c, end - 3 * beat - 1)).toBeNull();
+    expect(laserCountdownAt(c, end - 3 * beat + 1)).toMatchObject({ digit: 3 });
+    expect(laserCountdownAt(c, end - 2.75 * beat)!.draw).toBeCloseTo(0.5);
+    expect(laserCountdownAt(c, end - 2.25 * beat)).toEqual({ digit: 3, draw: 1 });
+    expect(laserCountdownAt(c, end - 1.5 * beat)!.digit).toBe(2);
+    expect(laserCountdownAt(c, end - 0.5 * beat)!.digit).toBe(1);
+    expect(laserCountdownAt(c, end)).toBeNull();
+    expect(laserCountdownAt(base, end - beat / 2)).toBeNull();
+
+    for (const d of [1, 2, 3] as const) {
+      expect(laserStrokes(d, 0)).toEqual([]);
+      const drawn = laserStrokes(d, 1);
+      expect(drawn).toHaveLength(LASER_DIGITS[d].length);
+      drawn.flat().forEach((v, i) => expect(v).toBeCloseTo(LASER_DIGITS[d].flat()[i]!));
+      // alle Striche in der Ziffer (Breite 1, Höhe 2)
+      expect(LASER_DIGITS[d].flat().every((v) => v >= 0 && v <= 2)).toBe(true);
+    }
+    // halb gezeichnet: weniger Striche, der letzte nur zum Teil
+    const half = laserStrokes(3, 0.5);
+    expect(half.length).toBeGreaterThan(1);
+    expect(half.length).toBeLessThan(LASER_DIGITS[3].length);
+    const last = half.at(-1)!;
+    const full = LASER_DIGITS[3][half.length - 1]!;
+    expect(last.slice(0, 2)).toEqual(full.slice(0, 2));
+    expect(Math.hypot(last[2] - last[0], last[3] - last[1])).toBeLessThanOrEqual(
+      Math.hypot(full[2] - full[0], full[3] - full[1]) + 1e-9,
+    );
+
+    // im Break: Laser an (withPause schaltet sie sonst aus), voll hell, ohne Drehung
+    const lf = withPause(
+      lightsAt(fixtures.neonlicht!, c, 8, {
+        t: end - beat,
+        anchorMs: null,
+        dropMs: null,
+        energy: 0.5,
+        micActive: false,
+        strobeAllowed: true,
+      }),
+      1,
+    );
+    expect(lf.lasers.on).toBe(false);
+    const on = withLaserCountdown(lf, { digit: 2, draw: 1 });
+    expect(on.lasers).toMatchObject({ on: true, intensity: 1, rotation: 0, figure: { digit: 2, draw: 1 } });
+    expect(withLaserCountdown(lf, null)).toBe(lf);
   });
 });

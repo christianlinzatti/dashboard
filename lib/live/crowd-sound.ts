@@ -575,16 +575,64 @@ export function nameCallSyllables(calls: readonly NameCall[], positionMs: number
   );
 }
 
-/** Die Menge ruft im Winken des Abgangs die Namen der Sänger */
+/** Johlen, wenn der Lead zurückwinkt: so laut wie der Jubel zum letzten Schlag, klingt danach in 0,6 s aus */
+export const LEAD_CHEER_TAIL_S = 0.6;
+
+/** Hüllkurve des Johlens für den Lead (Sekunden ab seinem Zurückwinken, `durationS` = so lange winkt er) */
+export function leadCheerEnvelope(durationS: number): Array<[number, number]> {
+  const d = Math.max(durationS, 0.3);
+  return [
+    [0, 0],
+    [0.15, ROAR_CHEER],
+    [d, ROAR_CHEER * 0.7],
+    [d + LEAD_CHEER_TAIL_S, 0],
+  ];
+}
+
+/**
+ * Die Menge ruft im Winken des Abgangs die Namen der Sänger. `cheer` (`leadCheerWindow`, Songzeit): winkt der Lead
+ * zurück, johlt sie lauter – helles Rauschen, „Wuh!“-Rufe von überall und Pfiffe.
+ */
 export function playNameCalls(
   calls: readonly NameCall[],
   positionMs: number,
-  { volume = CROWD_VOLUME, room }: { volume?: number; room?: ApplauseRoom } = {},
+  {
+    volume = CROWD_VOLUME,
+    room,
+    cheer,
+  }: { volume?: number; room?: ApplauseRoom; cheer?: { fromMs: number; untilMs: number } | null } = {},
 ) {
   const syllables = nameCallSyllables(calls, positionMs);
   if (!syllables.length) return;
   const r = playClaps([], volume);
   if (!r) return;
-  if (room) addRoom(r.a, r.master, room);
-  playChant(r.a, r.master, r.t0, syllables);
+  const { a, master, t0 } = r;
+  if (room) addRoom(a, master, room);
+  playChant(a, master, t0, syllables);
+  if (!cheer || cheer.fromMs < positionMs || !noise) return;
+  const at = (cheer.fromMs - positionMs) / 1000;
+  const env = leadCheerEnvelope((cheer.untilMs - cheer.fromMs) / 1000);
+  const roar = a.createBufferSource();
+  roar.buffer = noise;
+  roar.loop = true;
+  const bp = a.createBiquadFilter();
+  bp.type = "bandpass";
+  bp.frequency.value = 1500;
+  bp.Q.value = 0.4;
+  const g = a.createGain();
+  g.gain.setValueAtTime(0, t0 + at);
+  for (const [s, v] of env.slice(1)) g.gain.linearRampToValueAtTime(v, t0 + at + s);
+  roar.connect(bp).connect(g).connect(master);
+  roar.start(t0 + at);
+  roar.stop(t0 + at + env.at(-1)![0] + 0.1);
+  const shouts: Syllable[] = [0.05, 0.2, 0.3, 0.45, 0.6].map((s) => ({
+    at: at + s + Math.random() * 0.1,
+    dur: 0.45 + Math.random() * 0.3,
+    vowel: "u",
+    text: "Wuh",
+    gain: 0.45 + Math.random() * 0.2,
+    pan: crowdPan(),
+  }));
+  playChant(a, master, t0, shouts, 3);
+  for (let i = 0; i < 3; i++) whistle(a, master, t0 + at + 0.1 + Math.random() * 0.6);
 }

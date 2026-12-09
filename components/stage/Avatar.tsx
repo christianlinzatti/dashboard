@@ -62,6 +62,7 @@ import {
   type HeardDrums,
   brushesFor,
   headNodAt,
+  countFingers,
   djCountAt,
   entryHandsUpAt,
   entryJumpAt,
@@ -76,7 +77,7 @@ import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
 import { nameCalls, singersOf, WAVE_HZ, WAVE_SWING, waveBackAt } from "@/lib/stage/name-calls";
-import { findArms, reach, reachPartly, sideOf } from "./pose";
+import { curlFingers, findArms, findHand, reach, reachPartly, sideOf } from "./pose";
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { blinkAt, breathAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
@@ -657,7 +658,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     [member.avatarId, member.artistId, song.trackKey, isBand, member.look, song.music.genres, song.music.mood],
   );
   const sings = !isBand && !!member.artistId;
-  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, neck, rest, body, life, legs } = useMemo(() => {
+  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, hands, neck, rest, body, life, legs } = useMemo(() => {
     const model = cloneSkinned(scene) as Group;
     // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
     applyVertexPbrTo(model);
@@ -718,6 +719,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const spine = ["Spine", "Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
     // Arme und Hals für Musiker ohne eigene Animation (Keyboard, DJ) und fürs Kopfnicken
     const arms = findArms(model);
+    // Finger (DJ zählt den Countdown mit)
+    const hands = { left: findHand(model, false), right: findHand(model, true) };
     const neck = ["Neck", "Head"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
     // Lebendigkeit (lib/dance/life.ts): Augen zum Blinzeln (gemalte Comic-Augen), Brust zum Atmen, Schultern
     const life = {
@@ -752,6 +755,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       mouth,
       extras,
       arms,
+      hands,
       neck,
       rest,
       body,
@@ -976,8 +980,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (g && djCount && djCount.amount > 0.001) {
         g.updateMatrixWorld(true);
         const y = TARGET_HEIGHT * look.height * (1.02 + 0.14 * djCount.level) + 0.06 * djCount.punch;
-        for (const arm of arms)
-          if (sideOf(g, arm) > 0) reachPartly(g, arm, HAND.set(0.32, y, 0.32 - 0.05 * djCount.punch), djCount.amount);
+        for (const arm of arms) {
+          if (sideOf(g, arm) <= 0) continue;
+          reachPartly(g, arm, HAND.set(0.32, y, 0.32 - 0.05 * djCount.punch), djCount.amount);
+          // die Zahl mit den Fingern: Zeigefinger, dann Mittel- und Ringfinger dazu
+          const hand = arm.right ? hands.right : hands.left;
+          if (hand) curlFingers(hand, countFingers(djCount.count), djCount.amount);
+        }
       }
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))

@@ -60,7 +60,15 @@ export type HeadState = {
 export type LightFrame = {
   scene: LightScene;
   heads: HeadState[];
-  lasers: { on: boolean; spread: number; rotation: number; color: string; intensity: number };
+  lasers: {
+    on: boolean;
+    spread: number;
+    rotation: number;
+    color: string;
+    intensity: number;
+    /** Countdown im Break: die Laser zeichnen die Ziffer auf die Rückwand (`draw` 0..1 = wie weit gezeichnet) */
+    figure?: { digit: 1 | 2 | 3; draw: number } | null;
+  };
   /** 0..1 Blitz-Helligkeit (nur bei Drops, höchstens ein Blitz pro Schlag) */
   strobe: number;
   wall: { colorA: string; colorB: string; level: number; mode: 0 | 1 | 2 };
@@ -544,6 +552,68 @@ export function withBreakSweep(lf: LightFrame, { gather, burst }: { gather: numb
       tilt: h.tilt + (GATHER_TILT - h.tilt) * gather + BREAK_BURST_TILT * burst,
     })),
   };
+}
+
+type Seg = [number, number, number, number];
+/**
+ * Ziffern als Laserstriche (Siebensegment: Breite 1, Höhe 2, Ursprung unten links) in Zeichenreihenfolge – die 1 mit
+ * Fähnchen, damit sie nicht wie ein Strich aussieht
+ */
+export const LASER_DIGITS: Record<1 | 2 | 3, Seg[]> = {
+  3: [
+    [0, 2, 1, 2],
+    [1, 2, 1, 1],
+    [1, 1, 0.2, 1],
+    [1, 1, 1, 0],
+    [1, 0, 0, 0],
+  ],
+  2: [
+    [0, 2, 1, 2],
+    [1, 2, 1, 1],
+    [1, 1, 0, 1],
+    [0, 1, 0, 0],
+    [0, 0, 1, 0],
+  ],
+  1: [
+    [0.35, 1.6, 1, 2],
+    [1, 2, 1, 1],
+    [1, 1, 1, 0],
+  ],
+};
+/** Eine Ziffer ist nach so viel ihres Schlags fertig gezeichnet */
+const LASER_DRAW_BEATS = 0.5;
+
+/** Laser-Countdown im bekannten Break: die Ziffer des Countdowns und wie weit sie gezeichnet ist, sonst null */
+export function laserCountdownAt(
+  c: Pick<Choreography, "knownPauses" | "beatMs">,
+  t: number,
+): { digit: 1 | 2 | 3; draw: number } | null {
+  const count = countdownAt(c.knownPauses, t, c.beatMs);
+  return count ? { digit: count.count, draw: Math.min(1, count.phase / LASER_DRAW_BEATS) } : null;
+}
+
+/** Gezeichnete Striche einer Ziffer bei `draw` 0..1 – Strich für Strich, der letzte nur zum Teil (gleiche Zeit je Länge) */
+export function laserStrokes(digit: 1 | 2 | 3, draw: number): Seg[] {
+  const segs = LASER_DIGITS[digit];
+  const len = (s: Seg) => Math.hypot(s[2] - s[0], s[3] - s[1]);
+  let left = Math.max(0, Math.min(1, draw)) * segs.reduce((sum, s) => sum + len(s), 0);
+  const out: Seg[] = [];
+  for (const s of segs) {
+    if (left <= 1e-9) break;
+    const k = Math.min(1, left / len(s));
+    out.push([s[0], s[1], s[0] + (s[2] - s[0]) * k, s[1] + (s[3] - s[1]) * k]);
+    left -= len(s);
+  }
+  return out;
+}
+
+/**
+ * Laser zeichnen den Countdown: an, hell, ohne Drehung – nach `withPause`, das sie im Break sonst ausschaltet. Auf
+ * Bühnen ohne Laser bleibt das unsichtbar (die Bühne baut dann keine).
+ */
+export function withLaserCountdown(lf: LightFrame, figure: { digit: 1 | 2 | 3; draw: number } | null): LightFrame {
+  if (!figure) return lf;
+  return { ...lf, lasers: { ...lf.lasers, on: true, intensity: 1, rotation: 0, figure } };
 }
 
 /** Spot im Break: heller und warmweiß statt in der Sängerfarbe – alle Augen auf den Lead */

@@ -106,12 +106,27 @@ export function nameCalls(
   return out;
 }
 
+/** Ab hier winkt der Gerufene zurück: mit der zweiten Silbe seines Namens (bei einer Silbe kurz nach ihrem Beginn) */
+export const waveFromMs = (call: NameCall) => call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
+
+/**
+ * Winkt der Lead (`leadId`, der Erstgenannte in `singersOf`) zurück, johlt die Menge lauter: Zeitfenster (Songzeit) vom
+ * ersten Zurückwinken des Leads bis zum Ende dieses Winkens, sonst null
+ */
+export function leadCheerWindow(
+  calls: readonly NameCall[],
+  leadId: string | undefined,
+): { fromMs: number; untilMs: number } | null {
+  const call = calls.find((c) => c.id === leadId);
+  return call ? { fromMs: waveFromMs(call), untilMs: call.waveUntilMs } : null;
+}
+
 /** Wie weit der Sänger `id` zur Zeit t zurückwinkt (0..1) – ab der zweiten Silbe seines Namens */
 export function waveBackAt(calls: readonly NameCall[], id: string, t: number): number {
   let w = 0;
   for (const call of calls) {
     if (call.id !== id) continue;
-    const from = call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
+    const from = waveFromMs(call);
     if (t <= from || t >= call.waveUntilMs) continue;
     w = Math.max(w, Math.min(1, (t - from) / WAVE_FADE_MS, (call.waveUntilMs - t) / WAVE_FADE_MS));
   }
