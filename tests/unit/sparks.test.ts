@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { EMITTERS } from "@/components/stage/effects/emitters";
+import { LINGER_MS } from "@/lib/stage/effects";
+import { SPARK_BOUNCE, sparkAt, sparkHeight, sparkImpact } from "@/lib/stage/sparks";
+
+const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
+
+describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
+  it("Aufprallzeit: Höhe dort null, früher als ohne Luftwiderstand", () => {
+    for (const vy of [3, 4.5, 6.2]) {
+      const ti = sparkImpact(vy, k, g);
+      expect(Math.abs(sparkHeight(vy, k, g, ti))).toBeLessThan(1e-4);
+      expect(ti).toBeLessThan((2 * vy) / g);
+      expect(sparkHeight(vy, k, g, ti * 0.5)).toBeGreaterThan(0);
+    }
+  });
+
+  it("die Bahn geht am Aufprall ohne Sprung in den Hüpfer über und bleibt über dem Boden", () => {
+    const v = [0.8, 5.5, -0.4] as const;
+    const ti = sparkImpact(v[1], k, g);
+    const a = sparkAt(v, k, g, ti - 1e-4);
+    const b = sparkAt(v, k, g, ti + 1e-4);
+    expect(a.bounces).toBe(0);
+    expect(b.bounces).toBe(1);
+    expect(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)).toBeLessThan(0.01);
+    for (let t = 0; t < 3; t += 0.01) expect(sparkAt(v, k, g, t).y).toBeGreaterThan(-1e-3);
+  });
+
+  it("Hüpfer: so hoch wie die gebremste Aufprallgeschwindigkeit erlaubt, danach liegt der Funke", () => {
+    const vy = 5.5;
+    const ti = sparkImpact(vy, k, g);
+    const vHit = -(vy * Math.exp(-k * ti) - g * ti);
+    const up = vHit * SPARK_BOUNCE;
+    const peak = sparkAt([0, vy, 0], k, g, ti + up / g).y;
+    expect(peak).toBeCloseTo((up * up) / (2 * g), 4);
+    // deutlich unter der ersten Steighöhe, aber sichtbar (einige Zentimeter)
+    expect(peak).toBeGreaterThan(0.05);
+    expect(peak).toBeLessThan(0.3 * sparkHeight(vy, k, g, ti / 2));
+    const rest = sparkAt([0.5, vy, 0], k, g, ti + (2 * up) / g + 0.5);
+    expect(rest.bounces).toBe(2);
+    expect(rest.y).toBeCloseTo(0, 6);
+    expect(sparkAt([0.5, vy, 0], k, g, ti + (2 * up) / g + 0.9)).toEqual(rest);
+  });
+
+  it("die meisten Funken landen, bevor sie verglühen – auch der schnellste", () => {
+    // Steiggeschwindigkeit: speed · (0,72…1) · cos(Streuung)
+    const fastest = speed;
+    const slowest = speed * 0.72 * Math.cos(Math.atan(spread));
+    expect(sparkImpact(fastest, k, g)).toBeLessThan(life);
+    expect(sparkImpact(slowest, k, g)).toBeLessThan(life * 0.7);
+    // nach dem letzten Ausstoß fliegen sie noch eine Lebensdauer lang
+    expect(LINGER_MS.funken).toBeGreaterThanOrEqual(life * 1000);
+  });
+});

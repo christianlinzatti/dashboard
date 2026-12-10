@@ -1,0 +1,54 @@
+/**
+ * Funken, die auf dem Boden abprallen (Effekt „funken“, components/stage/effects/ParticleFx.tsx).
+ *
+ * Flug mit Luftwiderstand k und Schwerkraft g, wie im Partikel-Shader: x(t) = v·(1 − e^{−kt})/k, y zusätzlich − g·t²/2.
+ * Die Aufprallzeit hat keine geschlossene Form – Newton ab der Flugzeit ohne Luftwiderstand (2·vy/g) läuft von oben
+ * monoton auf die Nullstelle zu (die Bahn ist dort fallend und konkav), vier Schritte genügen. Danach ein kurzer Hüpfer
+ * ohne Luftwiderstand: senkrecht mit SPARK_BOUNCE der Aufprallgeschwindigkeit, waagrecht gebremst (SPARK_SKID); nach
+ * der zweiten Landung bleibt der Funke liegen und verglüht.
+ *
+ * Reine Funktionen: der Shader rechnet dasselbe (gleiche Songzeit, gleiches Bild). Höhen relativ zum Startpunkt
+ * (die Funken-Kanonen stehen auf dem Boden).
+ */
+export const SPARK_BOUNCE = 0.35;
+export const SPARK_SKID = 0.55;
+export const SPARK_NEWTON_STEPS = 4;
+
+/** Höhe über dem Startpunkt nach t s (ohne Boden) */
+export function sparkHeight(vy: number, k: number, g: number, t: number): number {
+  return (vy * (1 - Math.exp(-k * t))) / k - 0.5 * g * t * t;
+}
+
+/** Zeitpunkt, an dem der Funke wieder auf Starthöhe ankommt */
+export function sparkImpact(vy: number, k: number, g: number): number {
+  let t = (2 * vy) / g;
+  for (let i = 0; i < SPARK_NEWTON_STEPS; i++) {
+    const e = Math.exp(-k * t);
+    t -= ((vy * (1 - e)) / k - 0.5 * g * t * t) / (vy * e - g * t);
+  }
+  return t;
+}
+
+export type SparkState = { x: number; y: number; z: number; bounces: 0 | 1 | 2 };
+
+/** Ort (relativ zum Start) nach t s bei Startgeschwindigkeit v = [vx, vy, vz] */
+export function sparkAt(v: readonly [number, number, number], k: number, g: number, t: number): SparkState {
+  const [vx, vy, vz] = v;
+  const ti = sparkImpact(vy, k, g);
+  if (t <= ti) {
+    const f = (1 - Math.exp(-k * t)) / k;
+    return { x: vx * f, y: sparkHeight(vy, k, g, t), z: vz * f, bounces: 0 };
+  }
+  const e = Math.exp(-k * ti);
+  const f = (1 - e) / k;
+  const up = -(vy * e - g * ti) * SPARK_BOUNCE;
+  const hop = (2 * up) / g;
+  const s = Math.min(t - ti, hop);
+  const skid = e * SPARK_SKID;
+  return {
+    x: vx * f + vx * skid * s,
+    y: up * s - 0.5 * g * s * s,
+    z: vz * f + vz * skid * s,
+    bounces: t - ti < hop ? 1 : 2,
+  };
+}

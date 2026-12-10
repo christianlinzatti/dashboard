@@ -96,6 +96,8 @@ export type Phrase = {
   solo?: BandRole;
   moves: Record<string, Move>;
   positions: Record<string, Vec2>;
+  /** Anlauf: letzte Takte des Vorrefrains – gleiche Aufstellung, aber größere Tänze (siehe ANLAUF_BARS) */
+  anlauf?: true;
 };
 
 export type Choreography = {
@@ -158,6 +160,12 @@ const CAMERAS: Record<SectionKind, CameraPreset[]> = {
   outro: ["totale"],
 };
 
+/**
+ * Vorrefrain: die letzten so vielen Takte werden zum Anlauf – Aufstellung, Kamera und Moment bleiben, die Tänzer
+ * wechseln aber in größere Bewegungen (rampFit). Nur wenn die letzte Phrase des Vorrefrains mindestens doppelt so lang ist.
+ */
+export const ANLAUF_BARS = 4;
+
 /** Abschnitte, in denen sich die Drehbühne drehen darf (Anteil der Phrasen) */
 const TURN_CHANCE: Partial<Record<SectionKind, number>> = { chorus: 0.4, instrumental: 0.5, bridge: 0.35 };
 
@@ -213,6 +221,8 @@ export function planChoreography(
   const rMoment = rng(`${song.trackKey}:moment${variant}`);
   // eigener Zufall für Schnitte und Publikumsperspektive (ändert sonst nichts)
   const rCam = rng(`${song.trackKey}:schnitt${variant}`);
+  // eigener Zufall für den Anlauf im Vorrefrain (ändert die übrige Choreografie nicht)
+  const rRamp = rng(`${song.trackKey}:anlauf${variant}`);
   const avoid = opts.avoidClips;
   const genres = songGenres(song);
   const bias = genreBias(genres);
@@ -242,6 +252,72 @@ export function planChoreography(
   const band = bandKind(genres);
   let solos = 0;
 
+  // Anlauf: gleiche Aufstellung wie die Phrase davor, größere Tänze, Energie höchstens bis zum Refrain
+  const chorusEnergy = energyFor("chorus", song);
+  const rampPhrase = (base: Phrase, from: number, to: number): Phrase => {
+    const energy = Math.max(base.energy, Math.min(base.energy + 1, chorusEnergy)) as Energy;
+    const together = base.moment === "synchron" || base.moment === "kanon";
+    const picks: Record<string, string> = {};
+    // nur Clips, die größer sind als der bisherige (gibt es keinen, bleibt die Auswahl offen)
+    const options = (list: string[], current: string) => {
+      const from = clipSize(current);
+      const bigger = list.filter((c) => clipSize(c) > from);
+      return (bigger.length ? bigger : list).map((c) => [c, weightOf(c) * rampFit(c, from, genres)] as const);
+    };
+    if (together) {
+      const lead = base.moves[order[0]!]!.clip;
+      const common = clipsFor(energy).filter((c) => order.every((id) => available[id]!.has(c)) && !CLIP_TRAITS[c]?.tags.floor);
+      const clip = common.length ? rRamp.weighted(options(common, lead)) : lead;
+      order.forEach((id) => (picks[id] = clip));
+    } else {
+      const used = new Set<string>();
+      order.forEach((id, i) => {
+        // im Solo tanzt nur der Lead größer, die Crew hält weiter still
+        if (base.moment === "solo" && i > 0) return (picks[id] = base.moves[id]!.clip);
+        const all = clipsFor(energy).filter((c) => available[id]!.has(c));
+        const fresh = all.filter((c) => !used.has(c));
+        const opts = options(fresh.length ? fresh : all, base.moves[id]!.clip);
+        picks[id] = opts.length ? rRamp.weighted(opts) : base.moves[id]!.clip;
+        used.add(picks[id]!);
+      });
+    }
+    const leftToRight = order.map((_, i) => i).sort((a, b) => base.positions[order[a]!]![0] - base.positions[order[b]!]![0]);
+    const entryOf = (who: string) => {
+      const m = base.moves[who]!;
+      const beatOld = Math.round(((from - m.clipStartMs) / 1000) * timeScale * 2 + m.offsetBeats);
+      return bestEntry(m.clip, beatOld, picks[who]!);
+    };
+    return {
+      ...base,
+      startMs: from,
+      endMs: to,
+      energy,
+      turn: false,
+      cut: undefined,
+      anlauf: true,
+      moves: Object.fromEntries(
+        order.map((id, i) => {
+          const before = base.moves[id]!;
+          const clip = picks[id]!;
+          if (before.clip === clip) return [id, { ...before }];
+          const entry = together ? entryOf(order[0]!) : entryOf(id);
+          const offsetBeats = entry + (base.moment === "kanon" ? leftToRight.indexOf(i) : 0);
+          const followBeats = base.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
+          return [
+            id,
+            {
+              clip,
+              offsetBeats,
+              clipStartMs: from,
+              ...(before.lagMs ? { lagMs: before.lagMs } : {}),
+              ...(followBeats ? { followBeats } : {}),
+            },
+          ];
+        }),
+      ),
+    };
+  };
+
   // Schlussrefrain als Höhepunkt; der Refrain hat eine feste Routine (Wiedererkennung wie bei echten Shows)
   const lastChorus = sections.map((x) => x.kind).lastIndexOf("chorus");
   let chorusRoutine: string | undefined;
@@ -255,6 +331,11 @@ export function planChoreography(
       ] as const);
       let end = Math.min(t + bars * barMs, sec.endMs);
       if (sec.endMs - end < 4 * barMs) end = sec.endMs; // kurze Reste anhängen
+      // Vorrefrain: die letzten Takte als Anlauf abtrennen (alle Entscheidungen dieser Phrase bleiben wie ohne)
+      const rampFrom =
+        sec.kind === "prechorus" && end === sec.endMs && end - t >= 2 * ANLAUF_BARS * barMs
+          ? end - ANLAUF_BARS * barMs
+          : undefined;
       // Schlussrefrain eine Stufe höher – außer die Regie (KI) gibt die Energie vor
       const energy = (
         secIndex === lastChorus && sections.filter((x) => x.kind === "chorus").length > 1 && !briefFor(song.show, sec.kind)
@@ -341,7 +422,7 @@ export function planChoreography(
       const kanonBeats = (i: number) => leftToRight.indexOf(i);
       phrases.push({
         startMs: t,
-        endMs: end,
+        endMs: rampFrom ?? end,
         section: sec.kind,
         energy,
         sync,
@@ -393,6 +474,7 @@ export function planChoreography(
         if (list.at(-1) !== moves[id]) list.push(moves[id]!);
         if (list.length > 4) list.shift();
       });
+      if (rampFrom !== undefined) phrases.push(rampPhrase(phrases.at(-1)!, rampFrom, end));
       t = end;
     }
   }
@@ -501,14 +583,42 @@ function rankOf(c: CastMember) {
 export function sectionFit(clip: string, kind: SectionKind, genres: readonly string[] = []): number {
   const t = CLIP_TRAITS[clip]?.tags;
   if (!t) return 1;
-  // Größe der Bewegung 0..~1: Weite der Hände, Arme oben, Sprünge, Wippen
-  const size = Math.min(1.2, t.reach / 4 + t.armsUp * 0.5 + t.jump * 0.6 + t.bounce * 2);
+  const size = clipSize(clip);
   let f = 1;
   if (kind === "verse" || kind === "intro" || kind === "outro") f = 1.4 - size;
   else if (kind === "prechorus") f = 1.2 - Math.abs(size - 0.5);
   else if (kind === "chorus") f = 0.6 + size + t.armsUp * 0.4;
   else if (kind === "bridge") f = 1.1 - size * 0.6 + Math.min(t.turn, 3) * 0.15;
-  if (t.floor && !genres.some((g) => /hip ?hop|break|rap/i.test(g))) f *= 0.1;
-  if (t.travel > 0.9) f *= 0.5;
+  return fitPenalties(clip, f, genres);
+}
+
+/** Größe der Bewegung 0..~1,2: Weite der Hände, Arme oben, Sprünge, Wippen (nicht gemessen: mittel) */
+export function clipSize(clip: string): number {
+  const t = CLIP_TRAITS[clip]?.tags;
+  if (!t) return 0.5;
+  return Math.min(1.2, t.reach / 4 + t.armsUp * 0.5 + t.jump * 0.6 + t.bounce * 2);
+}
+
+/** Anlauf am Ende des Vorrefrains: eine Stufe größer als der Vorrefrain (0,5), noch nicht ganz Refrain */
+export const ANLAUF_SIZE = 0.8;
+
+/** Anlauf: mindestens so viel größer als der Tanz davor */
+export const ANLAUF_STEP = 0.2;
+
+/**
+ * Wie gut ein Clip zum Anlauf passt, wenn bisher ein Clip der Größe from lief: nahe an ANLAUF_SIZE bzw. eine Stufe über
+ * dem bisherigen, Arme gehen schon hoch
+ */
+export function rampFit(clip: string, from = 0.5, genres: readonly string[] = []): number {
+  const t = CLIP_TRAITS[clip]?.tags;
+  if (!t) return 1;
+  const target = Math.max(ANLAUF_SIZE, from + ANLAUF_STEP);
+  return fitPenalties(clip, 1.2 - Math.abs(clipSize(clip) - target) + t.armsUp * 0.2, genres);
+}
+
+function fitPenalties(clip: string, f: number, genres: readonly string[]): number {
+  const t = CLIP_TRAITS[clip]?.tags;
+  if (t?.floor && !genres.some((g) => /hip ?hop|break|rap/i.test(g))) f *= 0.1;
+  if (t && t.travel > 0.9) f *= 0.5;
   return Math.max(0.05, f);
 }

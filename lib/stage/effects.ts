@@ -21,7 +21,8 @@ export type Cue = {
 /** Wie lange Partikel nach dem Ende der Auslösung noch sichtbar sind (Flugzeit). */
 export const LINGER_MS: Record<EffectKind, number> = {
   pyro: 1600,
-  funken: 1300,
+  // Lebensdauer 1,7 s (EMITTERS) – mit Aufprall und Hüpfer
+  funken: 1900,
   flammen: 500,
   co2: 1800,
   // Konfetti wird in einer halben Sekunde verschossen, schwebt herab und bleibt liegen (CONFETTI_LIFE in Effects3D)
