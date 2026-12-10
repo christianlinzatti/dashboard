@@ -55,6 +55,7 @@ import {
   STAR_BURST_RAYS,
   starBurstRays,
   starRayTint,
+  starRayAbove,
   STAR_TINT_BANDS,
   CUP_SPARK_FROM_Y,
   HEART_RAIN_RADIUS,
@@ -893,6 +894,14 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(new Set(starBurstRays(1).map((r) => r.band))).toEqual(new Set([0, 1, 2]));
     expect(STAR_TINT_BANDS).toBe(3);
     expect(starRayTint(4, 1).band).toBe(1);
+  });
+  it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
+    expect(starRayAbove(0)).toBe(0);
+    expect(starRayAbove(0.2)).toBe(0);
+    expect(starRayAbove(0.6)).toBe(1);
+    expect(starRayAbove(-0.6)).toBe(STAR_BURST_RAYS - 1);
+    expect(starRayAbove(5)).toBe(2);
+    expect(starRayAbove(-5)).toBe(STAR_BURST_RAYS - 2);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

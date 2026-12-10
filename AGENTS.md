@@ -110,6 +110,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   übertreiben, dann zurücknehmen; ob die Uniform ankommt, per `console.warn` im `useFrame` prüfen.
   Formen aus Punkten über der Menge (z. B. Funken-Herz) nicht direkt über `LASER_POINT` legen: die Schlusskamera steht
   nah dran, dort füllt ein Meter das halbe Bild – näher zur Bühne (z ≈ 5,5) liest sich die Form.
+  Schildträger: aus der Publikumskamera verdeckt das eigene Schild den Kopf – Kopfgesten (Nicken, Drehen) dort zusätzlich
+  am Schild zeigen (`FanSigns.tsx`). Der Leuchtring der Bassdrum sitzt auf dem Fell zum Schlagzeuger, von vorn unsichtbar.
   Kein Demo-Song hat einen Vorrefrain (Anlauf, `ANLAUF_BARS`): zum Prüfen die Abschnitte im Test umbauen wie in
   `tests/unit/anlauf.test.ts` (`withPrechorus`), nicht die Demo-Songs ändern – das trifft viele Bilder.
   Gitarrist: nur die Rockband in Funkenflug hat einen; zum Songende verdecken ihn die Tänzer – Gesten am Instrument

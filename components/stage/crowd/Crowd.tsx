@@ -34,6 +34,9 @@ import {
   signBowAt,
   signWiggleAt,
   thumbsUpAt,
+  signThanksAt,
+  THANKS_NOD,
+  THANKS_TURN,
   frontRowLeapAt,
   frontHandsAt,
   signTossAt,
@@ -42,9 +45,15 @@ import {
 } from "@/lib/stage/name-calls";
 import { leadSignTile } from "@/lib/stage/fan-signs";
 import {
+  cupSparkAt,
   HEART_RAIN_RADIUS,
   heartRainAt,
   LASER_POINT,
+  STAR_BURST_RAYS,
+  STAR_RAY_HEIGHT,
+  STAR_TINT_BANDS,
+  STAR_TINT_LEN,
+  STAR_TINT_SPREAD,
   type LightFrame,
   SPARK_HEART_CENTER,
   SPOT_HAND_RADIUS,
@@ -257,6 +266,8 @@ export function Crowd({
       uSpotPos: { value: new Vector3(...LASER_POINT) },
       uLeadTile: { value: 0 },
       uSignCount: { value: 0 },
+      uThanksLook: { value: 0 },
+      uThanksNod: { value: 0 },
     }),
     [shared, dark, accent],
   );
@@ -272,6 +283,7 @@ export function Crowd({
       uLighter: { value: 0 },
       uLead: { value: new Color(leadColor ?? accent) },
       uBlink: { value: 0 },
+      uStarBurst: { value: 0 },
       uPx: { value: 500 },
     }),
     [shared, accent, theme.id, leadColor],
@@ -326,6 +338,10 @@ export function Crowd({
     u.uSignBow!.value = f.playing ? signBowAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignWiggle!.value = f.playing ? signWiggleAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uThumbs!.value = f.playing ? thumbsUpAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
+    // … und die Schilderträger nicken ihnen zum Dank zu
+    const thanks = f.playing ? signThanksAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;
+    u.uThanksLook!.value = thanks?.look ?? 0;
+    u.uThanksNod!.value = thanks?.nod ?? 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch
@@ -348,6 +364,8 @@ export function Crowd({
     const l = lights.current?.uniforms;
     const lf = lightsRef.current;
     if (l) {
+      // Stern aus dem Funken über der Menge: die Armbänder darunter blitzen in der Farbe des Strahls über ihnen auf
+      l.uStarBurst!.value = tt?.collapseMs != null && tt.windowMs ? (cupSparkAt(tt.collapseMs / tt.windowMs)?.burst ?? 0) : 0;
       l.uBands!.value = c.bands;
       l.uBandMode!.value = c.bandMode;
       l.uLighter!.value = c.lighter;
@@ -385,7 +403,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
                 ${MOTION}
-                uniform float uSignCount;
+                uniform float uSignCount, uThanksLook, uThanksNod;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
@@ -418,10 +436,15 @@ export function Crowd({
                   if (aPart > 0.5) p = armXform(p, aPart < 1.5 ? -1.0 : 1.0, aRand);
                   else if (position.y > 1.45) {
                     // Kopf nickt um den Hals nach vorn (Gesicht zeigt +z)
-                    float a = nod(aRand);
+                    // Schilderträger vorne danken den Nachbarn: Kopf zur Seite drehen und nicken (signThanksAt)
+                    float thank = gSign * gFront;
+                    float a = nod(aRand) + ${THANKS_NOD.toFixed(2)} * uThanksNod * thank;
                     vec2 q = p.yz - vec2(1.45, 0.0);
                     p.yz = vec2(1.45, 0.0) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
                     nrm.yz = vec2(nrm.y * cos(a) - nrm.z * sin(a), nrm.y * sin(a) + nrm.z * cos(a));
+                    float yaw = ${THANKS_TURN.toFixed(2)} * uThanksLook * thank;
+                    p.xz = vec2(p.x * cos(yaw) + p.z * sin(yaw), -p.x * sin(yaw) + p.z * cos(yaw));
+                    nrm.xz = vec2(nrm.x * cos(yaw) + nrm.z * sin(yaw), -nrm.x * sin(yaw) + nrm.z * cos(yaw));
                   }
                   vW = toWorld(p, aSpot, aRand);
                   // gleiche Blickrichtung wie die Position (toWorld setzt sie; im Circle-Pit in Laufrichtung)
@@ -467,7 +490,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aKind;
                 ${MOTION}
-                uniform float uBands, uBandMode, uPx, uFogFar, uLighter, uBlink;
+                uniform float uBands, uBandMode, uPx, uFogFar, uLighter, uBlink, uStarBurst;
                 uniform vec3 uA, uB, uC, uPhoneColor, uLead;
                 varying vec3 vColor;
                 float h(float x) { return fract(sin(x) * 43758.5453); }
@@ -515,6 +538,19 @@ export function Crowd({
                     level = mix(level, 0.2 + 1.1 * hit, uBlink * (1.0 - uRaise));
                     col = mix(col, lead, max(uRaise, uBlink));
                     size = mix(size, 0.085, max(uRaise, uBlink));
+                    if (uStarBurst > 0.0) {
+                      // unter dem Stern (starRayTint): der Strahl über dieser Person – je weiter seitlich, desto flacher –
+                      // färbt sich ein, und in diesem Moment blitzt das Armband in seiner Farbe auf
+                      vec2 d = aSpot.xy - vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)});
+                      float under = smoothstep(${HEART_RAIN_RADIUS.toFixed(2)}, ${(HEART_RAIN_RADIUS * 0.6).toFixed(2)}, length(d));
+                      float ray = mod(floor(atan(d.x, ${STAR_RAY_HEIGHT.toFixed(2)}) / ${((2 * Math.PI) / STAR_BURST_RAYS).toFixed(4)} + 0.5) + ${STAR_BURST_RAYS.toFixed(1)}, ${STAR_BURST_RAYS.toFixed(1)});
+                      float band = mod(ray, ${STAR_TINT_BANDS.toFixed(1)});
+                      float u = clamp((uStarBurst - ray / ${(STAR_BURST_RAYS - 1).toFixed(1)} * ${STAR_TINT_SPREAD.toFixed(3)}) / ${STAR_TINT_LEN.toFixed(3)}, 0.0, 1.0);
+                      float flash = sin(PI * u) * under;
+                      col = mix(col, band < 0.5 ? uA : band < 1.5 ? uB : uC, step(0.05, flash));
+                      level = max(level, 1.4 * flash);
+                      size = mix(size, 0.1, flash);
+                    }
                   }
                   float near = smoothstep(1.2, 2.1, distance(aSpot.xy, uCam.xz));
                   float fog = 1.0 - 0.7 * smoothstep(9.0, uFogFar, distance(uCam, w));

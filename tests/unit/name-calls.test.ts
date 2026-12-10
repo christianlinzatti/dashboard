@@ -55,6 +55,7 @@ import {
   signBowAt,
   signWiggleAt,
   thumbsUpAt,
+  signThanksAt,
   signSpinAt,
   singersOf,
   waveBackAt,
@@ -462,6 +463,39 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     // vor der Landung (dann fasst die Reihe sich an den Händen) wieder unten
     expect(thumbsUpAt(enc, end - b + FRONT_LEAP_BEATS * b, end, b)).toBeCloseTo(0);
     expect(thumbsUpAt([], first + 10, end, b)).toBe(0);
+  });
+  it("nach dem Daumen hoch nicken die Schilderträger den Nachbarn zum Dank zu – erst links, dann rechts", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    let lastThumb = 0;
+    let first = 0;
+    let lastThanks = 0;
+    let leftAt = 0;
+    let rightAt = 0;
+    let nodMax = 0;
+    for (let t = end - b; t < end; t += 1) {
+      if (thumbsUpAt(enc, t, end, b) > 0) lastThumb = t;
+      const { look, nod } = signThanksAt(enc, t, end, b);
+      if (nod > 0 && !first) first = t;
+      if (nod > 0) lastThanks = t;
+      if (look < -0.99 && !leftAt) leftAt = t;
+      if (look > 0.99 && !rightAt) rightAt = t;
+      nodMax = Math.max(nodMax, nod);
+      expect(Math.abs(look)).toBeLessThanOrEqual(1);
+    }
+    expect(nodMax).toBeGreaterThan(0.99);
+    // erst, wenn der Daumen wieder unten ist; vorbei vor dem Songende
+    expect(first).toBeGreaterThan(lastThumb);
+    expect(lastThanks).toBeLessThan(end - 1);
+    expect(leftAt).toBeGreaterThan(0);
+    expect(rightAt).toBeGreaterThan(leftAt);
+    // zwischen den beiden Seiten kurz geradeaus
+    let straight = 1;
+    for (let t = leftAt; t < rightAt; t += 1) straight = Math.min(straight, Math.abs(signThanksAt(enc, t, end, b).look));
+    expect(straight).toBeLessThan(0.05);
+    expect(signThanksAt([], leftAt, end, b)).toEqual({ look: 0, nod: 0 });
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

@@ -1038,6 +1038,29 @@ describe("DJ zählt im Break mit", () => {
     const c = planChoreography(fixtures.neonlicht!, 120);
     expect(crossTomsAt(c, 1000, false)).toEqual([0, 0, 0]);
   });
+  it("zum Abschluss tritt der Schlagzeuger ein letztes Mal leise die Bassdrum – wenn die Stöcke ganz gekreuzt sind", async () => {
+    const { FINAL_KICK, finalKickAt, finalChokeAt, sticksCrossAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let first = 0;
+        let peak = 0;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const k = finalKickAt(c, t, joins);
+          if (k > 0 && !first) first = t;
+          peak = Math.max(peak, k);
+          if (k > 0) expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+        }
+        // leise (unter einem vollen Schlag), im Moment der ganz gekreuzten Stöcke
+        expect(peak).toBeGreaterThan(FINAL_KICK * 0.95);
+        expect(peak).toBeLessThan(1);
+        expect(sticksCrossAt(c, first, joins)).toBeGreaterThan(0.99);
+        // verklingt
+        expect(finalKickAt(c, first + 400, joins)).toBeLessThan(FINAL_KICK * 0.1);
+      }
+    }
+    expect(finalKickAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBe(0);
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

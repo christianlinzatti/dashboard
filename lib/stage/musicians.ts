@@ -805,6 +805,22 @@ export function crossTomsAt(c: Choreography, t: number, joins: boolean): [number
   return [glow(0), glow(1), glow(2)];
 }
 
+/** Letzter leiser Puls der Bassdrum, wenn die Stöcke ganz gekreuzt sind: so stark (Anteil eines Schlags), so schnell verklingt er (ms) */
+export const FINAL_KICK = 0.45;
+export const FINAL_KICK_DECAY_MS = 160;
+
+/**
+ * Bassdrum zum Abschluss: im Moment, in dem die Stöcke ganz gekreuzt über dem Kopf sind (Mitte von `sticksCrossAt`),
+ * tritt der Schlagzeuger ein letztes Mal leise – Fell glimmt auf, Schlägel geht halb ans Fell, dann verklingt beides.
+ * 0..FINAL_KICK, nur solange das Schlussbecken gehalten wird; sonst 0.
+ */
+export function finalKickAt(c: Choreography, t: number, joins: boolean): number {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
+  const at = span.start + (STICKS_CROSS_FROM + STICKS_CROSS_LEN / 2) * span.len;
+  return t < at ? 0 : FINAL_KICK * Math.exp(-(t - at) / FINAL_KICK_DECAY_MS);
+}
+
 /** Wirbel: ein Schlag je Hand alle so viele ms (die Hände im Wechsel – zusammen doppelt so dicht) */
 export const ROLL_STROKE_MS = 110;
 /** Wirbel: so hoch holt die Hand aus (nur aus dem Handgelenk) und so weit liegen die Stöcke auf dem Fell auseinander */
