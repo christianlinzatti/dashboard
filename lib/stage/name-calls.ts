@@ -206,6 +206,22 @@ export function leadSignAt(encore: readonly NameSyllable[], t: number, endMs: nu
   return Math.min(1, (t - last.atMs) / LEAD_SIGN_RISE_MS);
 }
 
+/** Schilder in die Luft: so lange (Schläge) fliegen sie, so hoch (m), so viele Überschläge */
+export const SIGN_TOSS_BEATS = 0.8;
+export const SIGN_TOSS_HEIGHT = 0.9;
+export const SIGN_TOSS_FLIPS = 1;
+
+/**
+ * Zum letzten Klatscher (dem letzten Schlag vor Songende) werfen die Schilderträger ihre Schilder in die Luft und fangen
+ * sie wieder: Flug 0..1 (0 = in der Hand), vor dem Songende gefangen. Nur mit Zugabe-Rufen (dann zeigen alle den Namen
+ * des Leads, `leadSignAt`); sonst 0.
+ */
+export function signTossAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length) return 0;
+  const u = (t - (endMs - beatMs)) / (SIGN_TOSS_BEATS * beatMs);
+  return u <= 0 || u >= 1 ? 0 : u;
+}
+
 /** Blinken im Applaus: in so vielen ms nach der Landung voll */
 export const BLINK_RISE_MS = 150;
 

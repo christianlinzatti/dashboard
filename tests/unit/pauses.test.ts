@@ -422,6 +422,7 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
       sweep: -1,
       collapse: 0,
       out: 0,
+      spot: 0,
     });
     expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
     expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
@@ -649,6 +650,11 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(laserLeadAt(c, from + draw / 2)!.collapse).toBeCloseTo(0.5);
     expect(laserLeadAt(c, from + draw)).toMatchObject({ collapse: 1, out: 0 });
     expect(laserLeadAt(c, c.durationMs - 1)!.out).toBeGreaterThan(0.95);
+    // Lichtfleck am Treffpunkt: erst wenn die Strahlen beisammen sind, dann verglimmt er
+    expect(laserLeadAt(c, from - 1)!.spot).toBe(0);
+    expect(laserLeadAt(c, from + draw)!.spot).toBe(1);
+    expect(laserLeadAt(c, from + draw + 0.1 * c.beatMs)!.spot).toBeLessThan(1);
+    expect(laserLeadAt(c, c.durationMs - 1)!.spot).toBeLessThan(0.02);
     // mitten im Publikum (vor der Bühne, auf der Mittelachse), in Höhe der Hände
     expect(LASER_POINT[0]).toBe(0);
     expect(LASER_POINT[2]).toBeGreaterThan(5.5);

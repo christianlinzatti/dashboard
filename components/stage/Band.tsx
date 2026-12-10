@@ -28,8 +28,14 @@ import {
   hihatPedal,
   KIT,
   RISER,
+  KEYBOARD_AHEAD,
+  keyboardLidAt,
   keysAt,
   kickPedal,
+  LID_HINGE_Y,
+  LID_HINGE_Z,
+  LID_LENGTH,
+  lidAngle,
   PEDAL,
   pedalAngle,
   rollGlow,
@@ -374,18 +380,26 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
 /** Keyboard auf X-Ständer mit leuchtender Tastatur-Kante; gedrückte Tastengruppen leuchten im Anschlag */
 function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; accent: string } & Live) {
   const zones = useRef<(MeshBasicMaterial | null)[]>([]);
+  const lid = useRef<Group>(null);
   useFrame(() => {
     const f = frameRef.current;
     const k = f.playing ? keysAt(choreo, f.t, f.anchorMs) : { zones: [false, false, false, false], press: 0 };
+    const l = f.playing ? keyboardLidAt(choreo, f.t, !!f.bandJoins) : null;
+    // Deckel: nur zum Schluss da (offen stünde er zwischen Publikum und Tasten), klappt um die Kante hinten
+    if (lid.current) {
+      lid.current.visible = !!l && (l.pull > 0 || l.close > 0);
+      lid.current.rotation.x = -lidAngle(l?.close ?? 0);
+    }
+    const shut = !!l && l.close > 0.5;
     zones.current.forEach((m, i) => {
       if (!m) return;
-      m.opacity = k.zones[i] ? 0.35 + 0.65 * k.press : 0;
+      m.opacity = k.zones[i] && !shut ? 0.35 + 0.65 * k.press : 0;
       // dunkle Tastengruppen gar nicht erst zeichnen (durchsichtig kostet trotzdem einen Zeichenaufruf)
       m.visible = m.opacity > 0.005;
     });
   });
   return (
-    <group position={[x, 0, z + 0.45]}>
+    <group position={[x, 0, z + KEYBOARD_AHEAD]}>
       {[-0.45, 0.45].map((dx) =>
         [0.5, -0.5].map((tilt) => (
           <mesh key={`${dx}${tilt}`} position={[dx, 0.43, 0]} rotation-x={tilt}>
@@ -407,6 +421,18 @@ function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; ac
         <planeGeometry args={[1.2, 0.03]} />
         <Glow color={accent} />
       </mesh>
+      {/* Deckel (Scharnier an der Kante hinten, zum Publikum): klappt zum Schluss über die Tasten */}
+      <group ref={lid} position={[0, LID_HINGE_Y, LID_HINGE_Z]} visible={false}>
+        <mesh position-z={-LID_LENGTH / 2}>
+          <boxGeometry args={[1.22, 0.012, LID_LENGTH]} />
+          <meshStandardMaterial color="#141418" roughness={0.35} />
+        </mesh>
+        {/* Leuchtkante am vorderen Rand, wie an der Tastatur */}
+        <mesh position={[0, 0.007, -LID_LENGTH + 0.012]} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[1.2, 0.02]} />
+          <Glow color={accent} />
+        </mesh>
+      </group>
       {/* Tastengruppen (vier Lagen), leuchten beim Anschlag */}
       {[0, 1, 2, 3].map((i) => (
         <mesh key={i} position={[-0.435 + i * 0.29, 0.954, 0.06]} rotation-x={-Math.PI / 2}>

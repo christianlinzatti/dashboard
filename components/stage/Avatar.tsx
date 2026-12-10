@@ -68,6 +68,8 @@ import {
   GLITTER_COUNT,
   glitterFlake,
   glitterHandAt,
+  keyboardLidAt,
+  lidEdge,
   glitterThrowAt,
   pickThrowAt,
   PICK_APEX,
@@ -1209,6 +1211,17 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         g.updateMatrixWorld(true);
         for (const arm of arms)
           if (sideOf(g, arm) > 0) reachPartly(g, arm, HAND.set(0.3, TARGET_HEIGHT * look.height * 1.2, 0.2), toss);
+      }
+      // … dann greift die rechte Hand an den Deckel, klappt ihn zu, und beide Hände liegen flach darauf
+      const lid = g && f.playing && band.role === "keyboard" ? keyboardLidAt(choreo, f.t, !!f.bandJoins) : null;
+      if (g && lid && (lid.pull > 0.001 || lid.rest > 0.001)) {
+        g.updateMatrixWorld(true);
+        const edge = lidEdge(lid.close);
+        for (const arm of arms) {
+          const side = sideOf(g, arm);
+          if (side > 0 && lid.pull > 0.001) reachPartly(g, arm, HAND.set(0.3, edge.y + 0.03, edge.z), lid.pull);
+          if (lid.rest > 0.001) reachPartly(g, arm, HAND.set(0.26 * side, 1.0, 0.44), lid.rest);
+        }
       }
       // DJ im Countdown eines bekannten Breaks: die Plattenhand zählt „3, 2, 1“ in die Luft, auf der Eins zurück
       const djCount = g && f.playing && band.role === "dj" ? djCountAt(choreo, f.t) : null;
