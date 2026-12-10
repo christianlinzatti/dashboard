@@ -76,6 +76,9 @@ import {
   backToBackAt,
   backToBackSpot,
   backToBackAsideAt,
+  drummerNodAt,
+  DRUMMER_NOD_DIP,
+  DRUMMER_NOD_TURN,
   BACK_TO_BACK_ASIDE,
   BACK_TO_BACK_LEAN,
   VIBRATO_BEND,
@@ -1364,6 +1367,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           // zum letzten Ton: Schlussbecken, abgestoppt, während Gitarre und Bass verklingen
           !!f.bandJoins,
         );
+      // nach dem Abstoppen: kurzes Nicken erst zum Gitarristen (links), dann zum Bassisten (rechts)
+      const nodTo = f.playing && band.role === "schlagzeug" ? drummerNodAt(choreo, f.t, !!f.bandJoins) : null;
+      if (nodTo && (Math.abs(nodTo.look) > 0.001 || nodTo.nod > 0.001)) {
+        bend(root, neck, "y", DRUMMER_NOD_TURN * nodTo.look);
+        bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * nodTo.nod);
+      }
       if (g && thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
       if (g && flick && pick.current) flyPick(g, pick.current, flick, pickFrom, bass ? BASS_PICK_TARGET : PICK_TARGET);
       if (g && tossed !== null && glitterGeo) tossGlitter(g, glitterGeo, tossed, glitterFrom);

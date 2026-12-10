@@ -665,18 +665,50 @@ export function finalChokeAt(
   t: number,
   joins: boolean,
 ): { hitAt: number; lift: number; ring: number; held: boolean } | null {
-  const win = bandSaluteWindow(c, joins);
-  if (!win || !c.durationMs || t >= c.durationMs) return null;
+  const span = finalChokeSpan(c, joins);
+  if (!span || t >= (c.durationMs ?? 0)) return null;
   const b = c.beatMs;
-  const from = joins ? win[0] - VIBRATO_BEATS * b : win[1];
-  const until = joins ? win[0] : c.durationMs - 0.75 * b;
-  const hitAt = from + FINAL_CRASH_SWING_BEATS * b;
+  const { from, until, hitAt } = span;
   if (t < from || t >= until) return null;
   if (t < hitAt) return { hitAt, lift: (hitAt - t) / (FINAL_CRASH_SWING_BEATS * b), ring: 0, held: false };
   const since = t - hitAt;
   const ringMs = FINAL_CRASH_RING_BEATS * b;
   if (since < ringMs) return { hitAt, lift: 0.6 * Math.min(1, since / (0.25 * b)), ring: Math.exp(-since / ringMs), held: false };
   return { hitAt, lift: 0, ring: 0, held: true };
+}
+
+/** Zeitraum des Schlussbeckens (`finalChokeAt`): Ausholen ab `from`, Schlag `hitAt`, Hand am Rand bis `until` */
+function finalChokeSpan(c: Choreography, joins: boolean): { from: number; until: number; hitAt: number } | null {
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs) return null;
+  const b = c.beatMs;
+  const from = joins ? win[0] - VIBRATO_BEATS * b : win[1];
+  return { from, until: joins ? win[0] : c.durationMs - 0.75 * b, hitAt: from + FINAL_CRASH_SWING_BEATS * b };
+}
+
+/** Nicken nach dem Abstoppen: so weit (rad) dreht der Schlagzeuger den Kopf, so tief nickt er, so lange je Musiker (Schläge) */
+export const DRUMMER_NOD_TURN = 0.6;
+export const DRUMMER_NOD_DIP = 0.3;
+export const DRUMMER_NOD_BEATS = 0.75;
+
+/**
+ * Nach dem Abstoppen des Schlussbeckens (`finalChokeAt`, Hand am Rand) nickt der Schlagzeuger erst dem Gitarristen
+ * (links, `look` −1), dann dem Bassisten (rechts, `look` +1) kurz zu: Kopf hin, kleines Nicken (`nod` 0..1), zurück.
+ * Passt die Zeit bis zum Ende des Beckens nicht, wird beides gestaucht. Sonst 0.
+ */
+export function drummerNodAt(c: Choreography, t: number, joins: boolean): { look: number; nod: number } {
+  const fin = finalChokeAt(c, t, joins);
+  const span = finalChokeSpan(c, joins);
+  if (!fin?.held || !span) return { look: 0, nod: 0 };
+  const start = span.hitAt + FINAL_CRASH_RING_BEATS * c.beatMs;
+  const len = Math.min(DRUMMER_NOD_BEATS * c.beatMs, (span.until - start) / 2);
+  if (len <= 0) return { look: 0, nod: 0 };
+  const k = (t - start) / len;
+  if (k < 0 || k >= 2) return { look: 0, nod: 0 };
+  const u = k % 1;
+  const side = k < 1 ? -1 : 1;
+  const dip = Math.max(0, Math.min(1, (u - 0.3) / 0.4));
+  return { look: side * Math.sin(Math.PI * u), nod: Math.sin(Math.PI * dip) };
 }
 
 /** Wirbel: ein Schlag je Hand alle so viele ms (die Hände im Wechsel – zusammen doppelt so dicht) */

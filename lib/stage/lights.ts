@@ -942,14 +942,36 @@ export const SPARK_PULSE_GROW = 0.3;
 
 /**
  * Laser zeichnen zum Herzschlag den Umriss des Herzens nach: `draw` 0..1 (wie weit der Umriss gezogen ist, ab dem
- * Schließen des Herzens bis zum Herzschlag), `glow` 0..1 (hell im Herzschlag, verglüht mit den Funken). `w` Anteil
- * des Fensters bis Songende (`leadCollapseAt`).
+ * Schließen des Herzens bis zum Herzschlag), `glow` 0..1 (hell im Herzschlag, verglüht bis Songende), `crumble` 0..1
+ * (nach dem Herzschlag zerfällt er in Funken, `heartCrumble`). `w` Anteil des Fensters bis Songende (`leadCollapseAt`).
  */
-export function heartOutlineAt(w: number): { draw: number; glow: number } {
-  if (w < SPARK_HEART_SHUT || w >= 1) return { draw: 0, glow: 0 };
+export function heartOutlineAt(w: number): { draw: number; glow: number; crumble: number } {
+  if (w < SPARK_HEART_SHUT || w >= 1) return { draw: 0, glow: 0, crumble: 0 };
   const draw = Math.min(1, (w - SPARK_HEART_SHUT) / (SPARK_PULSE_AT - SPARK_HEART_SHUT));
-  const fade = w <= SPARK_PULSE_AT ? 1 : Math.max(0, 1 - (w - SPARK_PULSE_AT) / (SPARK_FADE_FROM - SPARK_PULSE_AT));
-  return { draw, glow: (0.5 + 0.5 * sparkPulseAt(w)) * fade };
+  // nach dem Herzschlag zerfällt der Umriss in Funken, die in die Menge rieseln und bis zum Songende verglühen
+  const crumble = w <= SPARK_PULSE_AT ? 0 : (w - SPARK_PULSE_AT) / (1 - SPARK_PULSE_AT);
+  return { draw, glow: (0.5 + 0.5 * sparkPulseAt(w)) * (1 - crumble * crumble), crumble };
+}
+
+/** Zerfall des Umrisses: so tief (m) fallen die Funken bis Songende (vom Herz bis in die Köpfe der vorderen Reihen) */
+export const HEART_CRUMBLE_DROP = 1.3;
+/** … so weit (m) treiben sie höchstens zur Seite, auf so viel ihrer Länge schrumpfen die Striche zu Funken */
+export const HEART_CRUMBLE_DRIFT = 0.35;
+export const HEART_CRUMBLE_DOT = 0.35;
+
+/**
+ * Strich `i` des zerfallenden Umrisses (`crumble` 0..1 aus `heartOutlineAt`): Versatz (m) nach unten und zur Seite –
+ * jeder Funke etwas anders schnell (fester Zufall), zuerst langsam, dann fallend – und Länge (Anteil) des Strichs
+ */
+export function heartCrumble(i: number, crumble: number): { dx: number; dy: number; len: number } {
+  if (crumble <= 0) return { dx: 0, dy: 0, len: 1 };
+  const fall = crumble * crumble * (0.6 + 0.4 * sparkRand(i, 7)) + 0.15 * crumble * sparkRand(i, 8);
+  const shrink = Math.min(1, crumble * 4);
+  return {
+    dx: (sparkRand(i, 9) - 0.5) * 2 * HEART_CRUMBLE_DRIFT * crumble,
+    dy: -HEART_CRUMBLE_DROP * fall,
+    len: 1 - (1 - HEART_CRUMBLE_DOT) * shrink * (2 - shrink),
+  };
 }
 
 /** Umriss des Herzens als geschlossener Linienzug (Welt, m), `n` Punkte; `grow` vergrößert um die Mitte (Herzschlag) */

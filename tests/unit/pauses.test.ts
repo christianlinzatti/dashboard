@@ -48,6 +48,8 @@ import {
   SPARK_PULSE_GROW,
   SPARK_PULSE_WIDTH,
   sparkPulseAt,
+  heartCrumble,
+  HEART_CRUMBLE_DOT,
   heartOutline,
   heartOutlineAt,
   laserStarAt,
@@ -768,13 +770,16 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
   });
   it("zum Herzschlag zeichnen die Laser den Umriss des Herzens nach", () => {
     // erst wenn das Herz geschlossen ist; bis zum Herzschlag ganz gezogen, dann verglüht er mit den Funken
-    expect(heartOutlineAt(SPARK_HEART_SHUT - 0.01)).toEqual({ draw: 0, glow: 0 });
+    expect(heartOutlineAt(SPARK_HEART_SHUT - 0.01)).toEqual({ draw: 0, glow: 0, crumble: 0 });
     expect(heartOutlineAt((SPARK_HEART_SHUT + SPARK_PULSE_AT) / 2).draw).toBeCloseTo(0.5);
     const beat = heartOutlineAt(SPARK_PULSE_AT);
-    expect(beat).toEqual({ draw: 1, glow: 1 });
+    expect(beat).toEqual({ draw: 1, glow: 1, crumble: 0 });
     expect(heartOutlineAt(SPARK_HEART_SHUT + 0.01).glow).toBeLessThan(beat.glow);
-    expect(heartOutlineAt(SPARK_FADE_FROM).glow).toBe(0);
-    expect(heartOutlineAt(1)).toEqual({ draw: 0, glow: 0 });
+    // danach zerfällt er und verglüht bis zum Songende
+    const late = heartOutlineAt(0.99);
+    expect(late.crumble).toBeGreaterThan(0.9);
+    expect(late.glow).toBeLessThan(0.1);
+    expect(heartOutlineAt(1)).toEqual({ draw: 0, glow: 0, crumble: 0 });
     // derselbe Umriss wie die Funken: jeder Funke liegt im Herz genau auf ihm
     const pts = heartOutline(SPARK_COUNT);
     for (let i = 0; i < SPARK_COUNT; i++) {
@@ -784,6 +789,19 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     // im Herzschlag größer um die Mitte
     const big = heartOutline(SPARK_COUNT, 1 + SPARK_PULSE_GROW);
     expect(big[SPARK_COUNT / 2]![1]).toBeLessThan(pts[SPARK_COUNT / 2]![1]);
+  });
+  it("nach dem Herzschlag zerfällt der Umriss in Funken, die nach unten in die Menge rieseln", () => {
+    expect(heartCrumble(3, 0)).toEqual({ dx: 0, dy: 0, len: 1 });
+    const ys = Array.from({ length: 40 }, (_, i) => heartCrumble(i, 1).dy);
+    // alle fallen, unterschiedlich weit, bis in die Köpfe der vorderen Reihen (Herz bei 3,3 m)
+    for (const y of ys) expect(y).toBeLessThan(-0.6);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.2);
+    expect(Math.min(...ys)).toBeGreaterThan(-1.6);
+    // erst langsam, dann schneller
+    const half = heartCrumble(5, 0.5).dy;
+    expect(half).toBeGreaterThan(heartCrumble(5, 1).dy / 2);
+    // die Striche schrumpfen zu Funken
+    expect(heartCrumble(5, 0.5).len).toBeCloseTo(HEART_CRUMBLE_DOT);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);
