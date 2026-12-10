@@ -54,6 +54,8 @@ import {
   STAR_BURST_LEN,
   STAR_BURST_RAYS,
   starBurstRays,
+  starRayTint,
+  STAR_TINT_BANDS,
   CUP_SPARK_FROM_Y,
   HEART_RAIN_RADIUS,
   HEART_CRUMBLE_DOT,
@@ -873,6 +875,24 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
       expect(r.length).toBeCloseTo(STAR_BURST_LEN);
     });
     expect(starBurstRays(0.3)[0]!.length).toBeLessThan(STAR_BURST_LEN);
+  });
+  it("Sternstrahlen färben sich reihum in den Farben der Armbänder", () => {
+    // zu Beginn alle weiß, am Ende alle eingefärbt
+    expect(starBurstRays(0.01).every((r) => r.tint === 0 || r.tint < 0.01)).toBe(true);
+    expect(starBurstRays(1).every((r) => r.tint === 1)).toBe(true);
+    // nacheinander: ein Strahl ist nie weiter als der vor ihm
+    for (let b = 0; b <= 1; b += 0.02) {
+      const rays = starBurstRays(b);
+      for (let i = 1; i < rays.length; i++) expect(rays[i]!.tint).toBeLessThanOrEqual(rays[i - 1]!.tint);
+    }
+    // mittendrin: der erste schon farbig, der letzte noch weiß
+    const mid = starBurstRays(0.3);
+    expect(mid[0]!.tint).toBeGreaterThan(0.9);
+    expect(mid.at(-1)!.tint).toBe(0);
+    // alle drei Armband-Farben kommen vor, reihum
+    expect(new Set(starBurstRays(1).map((r) => r.band))).toEqual(new Set([0, 1, 2]));
+    expect(STAR_TINT_BANDS).toBe(3);
+    expect(starRayTint(4, 1).band).toBe(1);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

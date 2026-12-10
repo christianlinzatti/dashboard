@@ -1006,15 +1006,34 @@ export function cupSparkAt(w: number): { x: number; y: number; z: number; glow: 
 
 /**
  * Strahlen des zerplatzten Funkens (`cupSparkAt`), `burst` 0..1: je Strahl Richtung (rad, in der Ebene quer zur Bühne,
- * 0 = nach oben) und Länge (m) – gleichmäßig rundum, schnell herausgeschossen, dann langsamer
+ * 0 = nach oben) und Länge (m) – gleichmäßig rundum, schnell herausgeschossen, dann langsamer; dazu die Farbe
+ * (`starRayTint`)
  */
-export function starBurstRays(burst: number): Array<{ angle: number; length: number }> {
+export function starBurstRays(burst: number): Array<{ angle: number; length: number; tint: number; band: number }> {
   if (burst <= 0) return [];
   const grow = 1 - (1 - burst) ** 3;
   return Array.from({ length: STAR_BURST_RAYS }, (_, i) => ({
     angle: (i / STAR_BURST_RAYS) * Math.PI * 2,
     length: STAR_BURST_LEN * grow,
+    ...starRayTint(i, burst),
   }));
+}
+
+/** Sternstrahlen färben sich reihum ein: der letzte beginnt bei diesem Anteil des Zerplatzens … */
+export const STAR_TINT_SPREAD = 0.55;
+/** … und jeder braucht so lange (Anteil), bis er ganz in seiner Farbe leuchtet */
+export const STAR_TINT_LEN = 0.3;
+/** Farben der LED-Armbänder im Publikum (Crowd.tsx: uA, uB, uC) – die Strahlen nehmen sie der Reihe nach an */
+export const STAR_TINT_BANDS = 3;
+
+/**
+ * Farbe eines Sternstrahls: aus dem Weiß des Funkens (tint 0) reihum im Uhrzeigersinn in die Farbe eines Armbands
+ * (`band`: 0 = uA, 1 = uB, 2 = uC wie im Publikum) – der Stern trägt die Farben der Menge, die ihn hochgeschickt hat
+ */
+export function starRayTint(i: number, burst: number): { tint: number; band: number } {
+  const from = (i / Math.max(STAR_BURST_RAYS - 1, 1)) * STAR_TINT_SPREAD;
+  const u = Math.min(Math.max((burst - from) / STAR_TINT_LEN, 0), 1);
+  return { tint: u * u * (3 - 2 * u), band: i % STAR_TINT_BANDS };
 }
 
 /**

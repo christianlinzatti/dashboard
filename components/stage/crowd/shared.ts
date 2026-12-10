@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
+import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
 import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS, THUMBS_ANGLE } from "@/lib/stage/name-calls";
@@ -83,6 +83,8 @@ export const MOTION = /* glsl */ `
   /** Klatscher sind andere Leute als die mit erhobenen Händen (vom anderen Ende der Zufallswerte) */
   float clapper(vec4 r) { return step(1.0 - uClap, r.x) * (1.0 - handsUp(r)) * gStart; }
   /** Klatschen über dem Kopf der Nachbarn eines Schilderträgers (0..1: wie weit die Arme oben sind) */
+  /** Daumen hoch zum Schild: nur die Nachbarn der Schildhalter in der ersten Reihe (rechte Hand mit Daumen) */
+  float thumbShow() { return uThumbs * gFront * gNear * (1.0 - gSign); }
   float overheadClap() { return smoothstep(0.0, 0.35, uSignBow) * gFront * gNear * (1.0 - gSign); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
@@ -104,7 +106,7 @@ export const MOTION = /* glsl */ `
     // Verbeugung des Schilds zur Band: die Nachbarn reißen beide Arme hoch und klatschen einmal über dem Kopf
     up = mix(up, 2.7, overheadClap());
     // … nach dem Wippen des Schilds: rechter Arm kurz schräg nach vorn oben, Daumen hoch zum Schilderträger
-    if (side > 0.0) up = mix(up, ${THUMBS_ANGLE.toFixed(2)}, uThumbs * gFront * gNear * (1.0 - gSign));
+    if (side > 0.0) up = mix(up, ${THUMBS_ANGLE.toFixed(2)}, thumbShow());
     // Funken in den Händen: beide Hände vor dem Gesicht zur Schale zusammengelegt hochgehalten (lassen die Nachbarn los)
     up = mix(up, 2.3, gCup * (1.0 - gSign));
     return max(up, 0.12);
@@ -121,7 +123,7 @@ export const MOTION = /* glsl */ `
     float over = side * (0.05 + 0.32 * pow(uSignBow, 3.0));
     float roll = mix(mix(mix(clap + swing, hold, uFrontHold * gFront), over, overheadClap()), side * 0.42, gCup * (1.0 - gSign));
     // Daumen hoch: der rechte Arm zeigt gerade nach vorn
-    return side > 0.0 ? mix(roll, 0.0, uThumbs * gFront * gNear * (1.0 - gSign)) : roll;
+    return side > 0.0 ? mix(roll, 0.0, thumbShow()) : roll;
   }
   /** Armpunkt (Grundhaltung: hängend) an die aktuelle Armhaltung: erst heben (um x), dann zur Mitte schwingen (um z) */
   vec3 armXform(vec3 p, float side, vec4 r) {
@@ -215,7 +217,12 @@ export const MOTION = /* glsl */ `
   }
 `;
 
-export function personGeometry() {
+/** Daumen: Größe (m) und Ansatz an der Hand (Personen-Koordinaten, rechter Arm hängend) */
+export const THUMB_SIZE = [0.035, 0.035, 0.1] as const;
+export const THUMB_AT = [0.26, 0.84, 0.02] as const;
+
+/** Person aus Rumpf, Kopf und Armen; mit `thumb` (nur das Publikum, Crowd.tsx) dazu der Daumen der rechten Hand */
+export function personGeometry({ thumb = false } = {}) {
   const part = (g: BufferGeometry, id: number) => {
     const flat = g.index ? g.toNonIndexed() : g;
     flat.deleteAttribute("uv");
@@ -229,5 +236,10 @@ export function personGeometry() {
     part(new IcosahedronGeometry(0.115, 1).translate(0, 1.57, 0), 0),
     part(arm(-1), 1),
     part(arm(1), 2),
+    // Daumen der rechten Hand: hängt der Arm, zeigt er nach vorn – beim Daumen-hoch-Winkel (THUMBS_ANGLE) nach oben.
+    // Sonst auf einen Punkt in der Hand zusammengezogen (Crowd.tsx, thumbShow)
+    ...(thumb
+      ? [part(new BoxGeometry(...THUMB_SIZE).translate(THUMB_AT[0], THUMB_AT[1], THUMB_AT[2] + THUMB_SIZE[2] / 2), 3)]
+      : []),
   ]);
 }

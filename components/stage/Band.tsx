@@ -46,6 +46,7 @@ import {
   rollGlow,
   rollSince,
   tomHits,
+  crossTomsAt,
 } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
@@ -253,9 +254,11 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     }
     // Toms leuchten beim Fill bzw. beim gehörten Tom
     const th = f.playing ? tomHits(choreo, f.t, f.anchorMs, heard) : null;
+    // … und beim Kreuzen der Stöcke zum Schluss glimmen sie nacheinander mit
+    const crossToms = f.playing ? crossTomsAt(choreo, f.t, !!f.bandJoins) : null;
     (["tom1", "tom2", "floor"] as const).forEach((k, i) => {
       const m = toms.current[i];
-      if (m) m.emissiveIntensity = 0.6 * (th?.[k] ?? 0);
+      if (m) m.emissiveIntensity = 0.6 * Math.max(th?.[k] ?? 0, crossToms?.[i] ?? 0);
     });
     // Hi-Hat-Pedal: der linke Fuß hält es unten und chickt auf 2 und 4 – dann öffnet sich die Hi-Hat einen Spalt
     const press = f.playing ? hihatPedal(choreo, f.t, f.anchorMs, heard ? heard.hatOpen : undefined) : 1;

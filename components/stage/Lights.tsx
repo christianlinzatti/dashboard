@@ -504,6 +504,9 @@ const BANG_GAP = 0.3;
 const BANG_HALF = 0.08 * DIGIT_UNIT;
 const BANG_HEIGHT = 0.9 * DIGIT_UNIT;
 const STROKE_WHITE = new Color("#ffffff");
+/** Farben der Sternstrahlen (je Instanz) */
+const TINT = new Color();
+const BAND = new Color();
 
 /**
  * Laser-Fächer von der Traverse – nur bei hoher Energie (Refrain, Drop). Im Countdown eines bekannten Breaks zeichnen
@@ -773,10 +776,15 @@ export function Lasers({
             Q.setFromAxisAngle(AIM.set(0, 0, 1), -ray.angle);
             AT.set(up.x + (dx * ray.length) / 2, up.y + (dy * ray.length) / 2, up.z);
             rise.setMatrixAt(i + 1, m.compose(AT, Q, SCALE.set(0.6, ray.length, 0.6)));
+            // reihum in den Farben der Armbänder im Publikum (wie dort: Wand-Farbe B, Signal, Wand-Farbe A)
+            const lf = lightsRef.current;
+            const band = lf ? [lf.wall.colorB, lf.signal.base, lf.wall.colorA][ray.band]! : l.color;
+            rise.setColorAt(i + 1, TINT.set(l.color).lerp(STROKE_WHITE, 0.6).lerp(BAND.set(band), ray.tint));
           });
+          rise.setColorAt(0, TINT.set(l.color).lerp(STROKE_WHITE, 0.6));
           rise.count = 1 + rays.length;
           rise.instanceMatrix.needsUpdate = true;
-          cupMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.6);
+          if (rise.instanceColor) rise.instanceColor.needsUpdate = true;
           if (cupMaterial.current) cupMaterial.current.opacity = up.glow;
         }
       }

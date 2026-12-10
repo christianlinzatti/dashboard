@@ -51,7 +51,7 @@ import {
 } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
-import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX } from "./shared";
+import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX, THUMB_AT } from "./shared";
 import { FanSigns } from "./FanSigns";
 import { CrowdProps } from "./CrowdProps";
 import { useShaderArgs } from "../shader-args";
@@ -122,7 +122,7 @@ export function Crowd({
       spot.set(spots.subarray(i * 7, i * 7 + 3), i * 3);
       rand.set(spots.subarray(i * 7 + 3, i * 7 + 7), i * 4);
     }
-    const base = personGeometry();
+    const base = personGeometry({ thumb: true });
     const bodies = new InstancedBufferGeometry();
     bodies.setAttribute("position", base.getAttribute("position"));
     bodies.setAttribute("normal", base.getAttribute("normal"));
@@ -413,6 +413,8 @@ export function Crowd({
                   vHand = aPart > 0.5 && position.y < 1.12 ? 1.0 : 0.0;
                   gSign = step(0.5, aSign) * step(aSign, uSignCount + 0.5);
                   prep(aSpot, aRand);
+                  // Daumen: nur beim Daumen hoch zu sehen, sonst auf seinen Ansatz in der Hand zusammengezogen
+                  if (aPart > 2.5) p = mix(vec3(${THUMB_AT.map((v) => v.toFixed(3)).join(", ")}), p, thumbShow());
                   if (aPart > 0.5) p = armXform(p, aPart < 1.5 ? -1.0 : 1.0, aRand);
                   else if (position.y > 1.45) {
                     // Kopf nickt um den Hals nach vorn (Gesicht zeigt +z)
