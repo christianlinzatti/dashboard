@@ -17,7 +17,7 @@ import {
 } from "@/lib/live/crowd-sound";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { lightBus } from "@/lib/stage/light-bus";
-import { encoreCalls, leadCheerWindow, nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { encoreCalls, finalNameCall, leadCheerWindow, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { trustedPauses } from "@/lib/song-memory/memory";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
@@ -89,7 +89,10 @@ export function useCrowdSound(enabled: boolean) {
             // winkt der Lead zurück, johlt die Menge lauter
             const cheer = leadCheerWindow(calls, singersOf(song)[0]?.id);
             // nach dem letzten Namen ruft sie „Zugabe!“, bis der Vorhang fällt
-            playNameCalls(calls, positionMs, { room: roomFor(song.trackKey), cheer, encore: encoreCalls(calls, grid) });
+            // … und zum Schluss den Namen des Leads ein letztes Mal, laut im Chor
+            const encore = encoreCalls(calls, grid);
+            const finale = finalNameCall(encore, singersOf(song)[0]?.name, grid);
+            playNameCalls(calls, positionMs, { room: roomFor(song.trackKey), cheer, encore, finale });
           }
         }
         // bekannter Break (Gedächtnis): die Menge zählt den Wiedereinsatz mit – „Drei, zwei, eins!“ bis zum Einsatz

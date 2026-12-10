@@ -222,6 +222,32 @@ export function signTossAt(encore: readonly NameSyllable[], t: number, endMs: nu
   return u <= 0 || u >= 1 ? 0 : u;
 }
 
+/** Letzter Namensruf: so weit (Schläge) liegen die Silben auseinander, wenn der Name in den letzten Schlag passt */
+export const FINAL_CALL_STEP_BEATS = 0.35;
+
+/**
+ * Zum Hochrecken der Schilder (letzter Klatscher, ein Schlag vor Songende, `signRaiseAt`) ruft die Menge den Namen des
+ * Leads ein letztes Mal laut im Chor: seine Silben (`nameSyllables`) in diesem letzten Schlag, die letzte bis zum
+ * Songende gehalten. Nur nach „Zu-ga-be!“-Rufen (`encore`); sonst leer.
+ */
+export function finalNameCall(
+  encore: readonly NameSyllable[],
+  leadName: string | undefined,
+  c: Pick<Choreography, "durationMs" | "beatMs">,
+): NameSyllable[] {
+  const syl = leadName ? nameSyllables(leadName) : [];
+  if (!encore.length || !syl.length || !c.durationMs) return [];
+  const end = c.durationMs;
+  const from = end - c.beatMs;
+  // lange Namen enger, damit die letzte Silbe noch ein Stück klingt
+  const step = Math.min(FINAL_CALL_STEP_BEATS * c.beatMs, (0.75 * c.beatMs) / syl.length);
+  return syl.map((s, i) => {
+    const last = i === syl.length - 1;
+    const atMs = from + i * step;
+    return { ...s, atMs, durMs: last ? end - atMs : step, last };
+  });
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

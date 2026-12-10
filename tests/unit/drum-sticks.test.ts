@@ -708,6 +708,34 @@ describe("DJ zählt im Break mit", () => {
     expect(Math.sign(BASS_PICK_TARGET[0])).not.toBe(Math.sign(PICK_TARGET[0]));
     expect(Math.hypot(BASS_PICK_TARGET[0], BASS_PICK_TARGET[2])).toBeGreaterThan(5.4);
   });
+  it("Bass: zum Schluss dreht der Bassist den Lautstärkeregler langsam auf null, die Saiten verklingen", async () => {
+    const { bassStringsAt, bassVolumeAt, BASS_PICK_LATER_BEATS, PICK_AFTER_BEATS } = await import("@/lib/stage/musicians");
+    const { bandSaluteWindow, curtainRaiseAt } = await import("@/lib/dance/gestures");
+    for (const fixture of [fixtures.abendrot!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        const [w0, w1] = bandSaluteWindow(c, joins)!;
+        const until = joins ? w0 : c.durationMs - 0.75 * c.beatMs;
+        const from = until - 2.5 * c.beatMs;
+        expect(bassVolumeAt(c, from - 1, joins)).toEqual({ reach: 0, turn: 0 });
+        // Hand am Regler, dreht langsam (über mehr als einen Schlag) zu, Hand wieder weg
+        expect(bassVolumeAt(c, from + 0.5 * c.beatMs, joins).reach).toBe(1);
+        const mid = bassVolumeAt(c, (from + until) / 2, joins).turn;
+        expect(mid).toBeGreaterThan(0.2);
+        expect(mid).toBeLessThan(0.8);
+        expect(bassVolumeAt(c, until, joins)).toEqual({ reach: 0, turn: 1 });
+        expect(bassVolumeAt(c, c.durationMs - 1, joins).turn).toBe(1);
+        expect(bassVolumeAt(c, c.durationMs, joins).turn).toBe(0);
+        // nicht während des Abschiedsgrußes (Bass in der Luft) oder des Hochreißens zum letzten Schlag
+        if (!joins) {
+          expect(from).toBeGreaterThanOrEqual(w1);
+          expect(curtainRaiseAt(c, until - 1)).toBe(0);
+        } else expect(until).toBeLessThanOrEqual(w0 + (PICK_AFTER_BEATS + BASS_PICK_LATER_BEATS) * c.beatMs);
+      }
+    }
+    expect(bassStringsAt(0)).toBe(1);
+    expect(bassStringsAt(1)).toBe(0);
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

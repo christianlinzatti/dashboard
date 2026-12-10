@@ -28,6 +28,7 @@ import {
   hihatPedal,
   KIT,
   RISER,
+  BASS_KNOB,
   KEYBOARD_AHEAD,
   keyboardLidAt,
   keyboardTapAt,
@@ -510,11 +511,25 @@ function GuitarStand({
   );
 }
 
+/** Saiten des Basses: von hier (Korpus-Raum, m) bis zum Kopf */
+const BASS_STRINGS_FROM = -0.12;
+
 /**
  * E-Gitarre (oder Bass: dunkler, längerer Hals) vor dem Körper des Musikers (im Avatar-Raum, schräg gehalten);
- * `held={false}`: aufrecht, Korpus um den Ursprung (für den Ständer)
+ * `held={false}`: aufrecht, Korpus um den Ursprung (für den Ständer). Der gehaltene Bass hat leuchtende Saiten und einen
+ * Lautstärkeregler (`knob`, `strings`: der Avatar dreht ihn zum Schluss zu, `bassVolumeAt`).
  */
-export function Guitar({ bass = false, held = true }: { bass?: boolean; held?: boolean }) {
+export function Guitar({
+  bass = false,
+  held = true,
+  knob,
+  strings,
+}: {
+  bass?: boolean;
+  held?: boolean;
+  knob?: React.Ref<Group>;
+  strings?: React.Ref<Mesh>;
+}) {
   const neck = bass ? 0.7 : 0.55;
   return (
     <group position={held ? [0.02, 0.98, 0.2] : [0, 0, 0]} rotation={held ? [0.1, 0, 0.95] : [0, 0, 0]}>
@@ -532,6 +547,27 @@ export function Guitar({ bass = false, held = true }: { bass?: boolean; held?: b
         <boxGeometry args={[0.09, 0.12, 0.03]} />
         <meshStandardMaterial color="#111" />
       </mesh>
+      {bass && held && (
+        <>
+          {/* Saiten: leuchten und schwingen, solange der Bass klingt */}
+          <mesh ref={strings} position={[0, (BASS_STRINGS_FROM + 0.2 + neck) / 2, 0.034]}>
+            <planeGeometry args={[0.035, 0.2 + neck - BASS_STRINGS_FROM]} />
+            <meshBasicMaterial color="#7fd6ff" toneMapped={false} transparent depthWrite={false} blending={AdditiveBlending} />
+          </mesh>
+          {/* Lautstärkeregler unten am Korpus */}
+          <group ref={knob} position={BASS_KNOB as [number, number, number]}>
+            <mesh rotation-x={Math.PI / 2}>
+              <cylinderGeometry args={[0.028, 0.03, 0.025, 16]} />
+              <meshStandardMaterial color="#d9d9d9" metalness={0.8} roughness={0.25} />
+            </mesh>
+            {/* Strich zeigt die Stellung */}
+            <mesh position={[0, 0.014, 0.014]}>
+              <boxGeometry args={[0.006, 0.026, 0.004]} />
+              <meshBasicMaterial color="#111" />
+            </mesh>
+          </group>
+        </>
+      )}
     </group>
   );
 }

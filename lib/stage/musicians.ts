@@ -980,3 +980,33 @@ export function keyboardTapAt(c: Choreography, t: number, joins: boolean): { lif
 
 /** Deckelwinkel (rad um die Scharnierachse hinten am Keyboard): offen `LID_OPEN`, zu 0 */
 export const lidAngle = (close: number) => LID_OPEN * (1 - close);
+
+/** Lautstärkeregler am Bass (Korpus-Raum, m): unten an der Kante zum Spieler; so weit (rad) dreht er ihn zu */
+export const BASS_KNOB: readonly [number, number, number] = [0.11, -0.16, 0.04];
+export const BASS_KNOB_TURN = 2.6;
+
+/**
+ * Bassist zum Schluss: greift mit der Anschlaghand an den Lautstärkeregler (`reach` 0..1), dreht ihn langsam auf null
+ * (`turn` 0..1, die Saiten hören auf zu leuchten und zu schwingen) und nimmt die Hand wieder an die Saiten. Bleibt die
+ * Band am Platz: nach dem Abschiedsgruß, bevor sie zum letzten Schlag die Instrumente hebt (`curtainRaiseAt`); geht sie
+ * in die Reihe (`joins`): direkt vor dem Gruß. Danach bleibt der Regler zu bis zum Songende.
+ */
+export function bassVolumeAt(c: Choreography, t: number, joins: boolean): { reach: number; turn: number } {
+  const none = { reach: 0, turn: 0 };
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return none;
+  const b = c.beatMs;
+  const until = joins ? win[0] : c.durationMs - 0.75 * b;
+  const from = until - 2.5 * b;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  return {
+    reach: Math.min(ease((t - from) / (0.4 * b)), 1 - ease((t - until + 0.3 * b) / (0.3 * b))),
+    turn: ease((t - from - 0.4 * b) / (until - from - 0.7 * b)),
+  };
+}
+
+/** Saiten des Basses: wie hell sie leuchten und wie weit sie schwingen (0..1) – mit dem Regler zugedreht verklingen sie */
+export const bassStringsAt = (turn: number) => 1 - turn;

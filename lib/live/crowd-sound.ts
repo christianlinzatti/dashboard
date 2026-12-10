@@ -564,7 +564,19 @@ export function nameCallSyllables(
   calls: readonly NameCall[],
   positionMs: number,
   encore: readonly NameSyllable[] = [],
+  finale: readonly NameSyllable[] = [],
 ): Syllable[] {
+  // zum Schluss der Name des Leads ein letztes Mal: die ganze Menge, am lautesten
+  const last = finale
+    .filter((s) => s.atMs >= positionMs)
+    .map((s) => ({
+      at: (s.atMs - positionMs) / 1000,
+      dur: s.durMs / 1000,
+      vowel: s.vowel,
+      text: s.text,
+      gain: s.last ? 1 : 0.9,
+      voices: FINAL_CALL_VOICES,
+    }));
   // danach „Zu-ga-be!“ bis zum Songende: mehr Stimmen, lauter (das „be“ am lautesten)
   const chant = encore
     .filter((s) => s.atMs >= positionMs)
@@ -588,11 +600,13 @@ export function nameCallSyllables(
         voices: NAME_VOICES,
       })),
   );
-  return [...names, ...chant];
+  return [...names, ...chant, ...last];
 }
 
 /** So viele Stimmen rufen nach den Namen „Zugabe!“ – mehr als die Namen, die ganze Menge stimmt ein */
 export const ENCORE_CALL_VOICES = 10;
+/** … und so viele den Namen des Leads ein letztes Mal zum Hochrecken der Schilder (`finalNameCall`) */
+export const FINAL_CALL_VOICES = 12;
 
 /** Johlen, wenn der Lead zurückwinkt: so laut wie der Jubel zum letzten Schlag, klingt danach in 0,6 s aus */
 export const LEAD_CHEER_TAIL_S = 0.6;
@@ -620,15 +634,18 @@ export function playNameCalls(
     room,
     cheer,
     encore = [],
+    finale = [],
   }: {
     volume?: number;
     room?: ApplauseRoom;
     cheer?: { fromMs: number; untilMs: number } | null;
     /** „Zu-ga-be!“ nach dem letzten Namen (`encoreCalls`) */
     encore?: readonly NameSyllable[];
+    /** zum Schluss der Name des Leads ein letztes Mal (`finalNameCall`) */
+    finale?: readonly NameSyllable[];
   } = {},
 ) {
-  const syllables = nameCallSyllables(calls, positionMs, encore);
+  const syllables = nameCallSyllables(calls, positionMs, encore, finale);
   if (!syllables.length) return;
   const r = playClaps([], volume);
   if (!r) return;
