@@ -30,6 +30,7 @@ import {
   RISER,
   KEYBOARD_AHEAD,
   keyboardLidAt,
+  keyboardTapAt,
   keysAt,
   kickPedal,
   LID_HINGE_Y,
@@ -377,10 +378,18 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
   );
 }
 
+const WHITE = new Color("#ffffff");
+
 /** Keyboard auf X-Ständer mit leuchtender Tastatur-Kante; gedrückte Tastengruppen leuchten im Anschlag */
 function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; accent: string } & Live) {
   const zones = useRef<(MeshBasicMaterial | null)[]>([]);
   const lid = useRef<Group>(null);
+  const lidEdgeMesh = useRef<Mesh>(null);
+  const lidGlow = useRef<MeshBasicMaterial>(null);
+  // die Leuchtleiste vorn (zum Publikum) blitzt beim Tipp mit – die Kante des Deckels zeigt zum Spieler
+  const frontEdge = useRef<Mesh>(null);
+  const frontGlow = useRef<MeshBasicMaterial>(null);
+  const edgeColor = useMemo(() => new Color(accent), [accent]);
   useFrame(() => {
     const f = frameRef.current;
     const k = f.playing ? keysAt(choreo, f.t, f.anchorMs) : { zones: [false, false, false, false], press: 0 };
@@ -390,6 +399,11 @@ function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; ac
       lid.current.visible = !!l && (l.pull > 0 || l.close > 0);
       lid.current.rotation.x = -lidAngle(l?.close ?? 0);
     }
+    const tap = l && l.close >= 1 ? keyboardTapAt(choreo, f.t, !!f.bandJoins).flash : 0;
+    lidGlow.current?.color.copy(edgeColor).lerp(WHITE, 0.7 * tap);
+    lidEdgeMesh.current?.scale.set(1, 1 + 2.5 * tap, 1);
+    frontGlow.current?.color.copy(edgeColor).lerp(WHITE, 0.7 * tap);
+    frontEdge.current?.scale.set(1, 1 + 2 * tap, 1);
     const shut = !!l && l.close > 0.5;
     zones.current.forEach((m, i) => {
       if (!m) return;
@@ -417,9 +431,9 @@ function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; ac
         <boxGeometry args={[1.16, 0.012, 0.16]} />
         <meshStandardMaterial color="#f2f0ea" roughness={0.5} />
       </mesh>
-      <mesh position={[0, 0.91, 0.181]}>
+      <mesh ref={frontEdge} position={[0, 0.91, 0.181]}>
         <planeGeometry args={[1.2, 0.03]} />
-        <Glow color={accent} />
+        <meshBasicMaterial ref={frontGlow} color={accent} toneMapped={false} />
       </mesh>
       {/* Deckel (Scharnier an der Kante hinten, zum Publikum): klappt zum Schluss über die Tasten */}
       <group ref={lid} position={[0, LID_HINGE_Y, LID_HINGE_Z]} visible={false}>
@@ -427,10 +441,10 @@ function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; ac
           <boxGeometry args={[1.22, 0.012, LID_LENGTH]} />
           <meshStandardMaterial color="#141418" roughness={0.35} />
         </mesh>
-        {/* Leuchtkante am vorderen Rand, wie an der Tastatur */}
-        <mesh position={[0, 0.007, -LID_LENGTH + 0.012]} rotation-x={-Math.PI / 2}>
+        {/* Leuchtkante am vorderen Rand, wie an der Tastatur – blitzt zum letzten Ton auf, wenn der Finger tippt */}
+        <mesh ref={lidEdgeMesh} position={[0, 0.007, -LID_LENGTH + 0.012]} rotation-x={-Math.PI / 2}>
           <planeGeometry args={[1.2, 0.02]} />
-          <Glow color={accent} />
+          <meshBasicMaterial ref={lidGlow} color={accent} toneMapped={false} />
         </mesh>
       </group>
       {/* Tastengruppen (vier Lagen), leuchten beim Anschlag */}

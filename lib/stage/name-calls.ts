@@ -212,14 +212,28 @@ export const SIGN_TOSS_HEIGHT = 0.9;
 export const SIGN_TOSS_FLIPS = 1;
 
 /**
- * Zum letzten Klatscher (dem letzten Schlag vor Songende) werfen die Schilderträger ihre Schilder in die Luft und fangen
- * sie wieder: Flug 0..1 (0 = in der Hand), vor dem Songende gefangen. Nur mit Zugabe-Rufen (dann zeigen alle den Namen
- * des Leads, `leadSignAt`); sonst 0.
+ * Zum vorletzten Klatscher (zwei Schläge vor Songende) werfen die Schilderträger ihre Schilder in die Luft und fangen sie
+ * wieder: Flug 0..1 (0 = in der Hand), vor dem letzten Klatscher gefangen (`signRaiseAt`). Nur mit Zugabe-Rufen (dann
+ * zeigen alle den Namen des Leads, `leadSignAt`); sonst 0.
  */
 export function signTossAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
   if (!encore.length) return 0;
-  const u = (t - (endMs - beatMs)) / (SIGN_TOSS_BEATS * beatMs);
+  const u = (t - (endMs - 2 * beatMs)) / (SIGN_TOSS_BEATS * beatMs);
   return u <= 0 || u >= 1 ? 0 : u;
+}
+
+/** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
+export const SIGN_RAISE_HEIGHT = 0.35;
+export const SIGN_RAISE_BEATS = 0.25;
+
+/**
+ * Nach dem Fangen: zum letzten Klatscher (ein Schlag vor Songende) recken alle Schilderträger ihre Schilder gleichzeitig
+ * noch einmal nach oben (0..1, weich) und halten sie dort bis zum Songende; nur mit Zugabe-Rufen, sonst 0
+ */
+export function signRaiseAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length || t >= endMs) return 0;
+  const k = Math.max(0, Math.min(1, (t - (endMs - beatMs)) / (SIGN_RAISE_BEATS * beatMs)));
+  return k * k * (3 - 2 * k);
 }
 
 /** Blinken im Applaus: in so vielen ms nach der Landung voll */

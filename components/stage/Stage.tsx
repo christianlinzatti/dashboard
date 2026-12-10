@@ -326,6 +326,7 @@ function Scene({
             signs={quality !== "niedrig" ? signs : undefined}
             runway={runway}
             balls={BALL_THEMES.includes(theme.id)}
+            laserSpot={!!theme.lasers && preset.lasers > 0}
           />
         )}
         {crowdCount > 0 && theme.id === "festival" && (

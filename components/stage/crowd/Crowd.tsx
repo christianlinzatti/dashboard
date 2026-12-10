@@ -28,12 +28,13 @@ import {
   encoreFistAt,
   encoreLeapAt,
   leadSignAt,
+  signRaiseAt,
   signTossAt,
   nameCalls,
   singersOf,
 } from "@/lib/stage/name-calls";
 import { leadSignTile } from "@/lib/stage/fan-signs";
-import type { LightFrame } from "@/lib/stage/lights";
+import { LASER_POINT, type LightFrame, SPOT_HAND_RADIUS } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
 import { BASE_Y, MAX, MOTION, personGeometry } from "./shared";
@@ -76,7 +77,10 @@ export function Crowd({
   signs = [],
   runway = false,
   balls = false,
+  laserSpot = false,
 }: {
+  /** Laser zeichnen den Lichtfleck zum letzten Ton (dann leuchten die Hände darunter mit) */
+  laserSpot?: boolean;
   /** Laufsteg mit B-Bühne: dort steht niemand */
   runway?: boolean;
   /** Bühne mit Wasserbällen (Open Air, große Hallen) */
@@ -213,6 +217,10 @@ export function Crowd({
       // Schilder zum Schluss: alle zeigen den Namen des Leads (Kachel) und wippen im Takt der Klatscher
       uLeadSign: { value: 0 },
       uSignToss: { value: 0 },
+      uSignRaise: { value: 0 },
+      uSpot: { value: 0 },
+      uSpotColor: { value: new Color() },
+      uSpotPos: { value: new Vector3(...LASER_POINT) },
       uLeadTile: { value: 0 },
     }),
     [shared, dark, accent],
@@ -278,6 +286,11 @@ export function Crowd({
     u.uBlind!.value = lightsRef.current?.blinders ?? 0;
     u.uLeadSign!.value = f.playing ? leadSignAt(encore, f.t, choreo.durationMs ?? 0) : 0;
     u.uSignToss!.value = f.playing ? signTossAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
+    u.uSignRaise!.value = f.playing ? signRaiseAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
+    // Lichtfleck der Laser zum letzten Ton: die Hände darunter leuchten in der Laserfarbe mit
+    const lz = lightsRef.current?.lasers;
+    u.uSpot!.value = laserSpot && lz?.on ? (lz.title?.spot ?? 0) : 0;
+    if (lz && u.uSpot!.value > 0) (u.uSpotColor!.value as Color).set(lz.color);
     u.uLeadTile!.value = leadTile;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uEnergy!.value = f.energy;
@@ -321,7 +334,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart;
                 ${MOTION}
-                varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo;
+                varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
                   return k < 0.125 ? a : k < 0.25 ? b : k < 0.375 ? c : k < 0.5 ? d : k < 0.625 ? e : k < 0.75 ? f : k < 0.875 ? g : i;
@@ -345,6 +358,7 @@ export function Crowd({
                   } else if (aPart > 0.5 && position.y < 1.12) {
                     vAlbedo = skin; // Unterarme und Hände
                   }
+                  vHand = aPart > 0.5 && position.y < 1.12 ? 1.0 : 0.0;
                   prep(aSpot, aRand);
                   if (aPart > 0.5) p = armXform(p, aPart < 1.5 ? -1.0 : 1.0, aRand);
                   else if (position.y > 1.45) {
@@ -362,8 +376,8 @@ export function Crowd({
                 }
               `,
     fragmentShader: /* glsl */ `
-                uniform vec3 uColor, uGlow, uFogColor, uCam; uniform float uEnergy, uFogFar, uBlind;
-                varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo;
+                uniform vec3 uColor, uGlow, uFogColor, uCam, uSpotColor, uSpotPos; uniform float uEnergy, uFogFar, uBlind, uSpot;
+                varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand;
                 void main() {
                   vec3 n = normalize(vN);
                   vec3 albedo = mix(uColor, vAlbedo, 0.7);
@@ -377,6 +391,12 @@ export function Crowd({
                     + uGlow * (rim * 0.1 + top * 0.12 * (0.5 + uEnergy))
                     // Blinder strahlen warm über die Menge
                     + vec3(1.0, 0.7, 0.4) * uBlind * (0.35 * lit * front + 0.25 * top) * (0.4 + albedo);
+                  // Hände unter dem Lichtfleck der Laser (zum letzten Ton): leuchten in der Laserfarbe, als hielten sie das Licht
+                  if (uSpot > 0.0) {
+                    float near = smoothstep(${SPOT_HAND_RADIUS.toFixed(2)}, 0.3, distance(vW, uSpotPos));
+                    near *= near; // wie Licht: nah am Fleck hell, nach außen rasch schwächer
+                    col += uSpotColor * uSpot * near * (0.25 + 1.1 * vHand);
+                  }
                   float fog = smoothstep(9.0, uFogFar, distance(uCam, vW));
                   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
                 }

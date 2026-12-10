@@ -69,6 +69,8 @@ import {
   glitterFlake,
   glitterHandAt,
   keyboardLidAt,
+  keyboardTapAt,
+  LID_TAP_LIFT,
   lidEdge,
   glitterThrowAt,
   pickThrowAt,
@@ -1220,7 +1222,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         for (const arm of arms) {
           const side = sideOf(g, arm);
           if (side > 0 && lid.pull > 0.001) reachPartly(g, arm, HAND.set(0.3, edge.y + 0.03, edge.z), lid.pull);
-          if (lid.rest > 0.001) reachPartly(g, arm, HAND.set(0.26 * side, 1.0, 0.44), lid.rest);
+          // zum letzten Ton hebt die rechte Hand kurz ab und tippt mit dem Zeigefinger auf den Deckel
+          const tap = side > 0 ? keyboardTapAt(choreo, f.t, !!f.bandJoins) : null;
+          const up = tap ? LID_TAP_LIFT * tap.lift : 0;
+          if (lid.rest > 0.001) reachPartly(g, arm, HAND.set(0.26 * side, 1.0 + up, 0.44), lid.rest);
+          const hand = arm.right ? hands.right : hands.left;
+          if (tap && hand && (tap.lift > 0 || tap.flash > 0)) curlFingers(hand, POINT_FINGERS, 1);
         }
       }
       // DJ im Countdown eines bekannten Breaks: die Plattenhand zählt „3, 2, 1“ in die Luft, auf der Eins zurück

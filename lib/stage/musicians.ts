@@ -947,5 +947,36 @@ export function keyboardLidAt(c: Choreography, t: number, joins: boolean): { clo
   return { close: ease((t - from) / b), pull, rest };
 }
 
+/** Tippen auf den Deckel: so hoch (m) hebt der Finger ab, so lange (Schläge) blitzt die Leuchtkante nach */
+export const LID_TAP_LIFT = 0.08;
+export const LID_TAP_FLASH_BEATS = 0.4;
+
+/**
+ * Wann der Keyboarder auf den geschlossenen Deckel tippt (Songzeit): zum letzten Ton (einen halben Schlag vor Songende) –
+ * geht die Band in die Reihe (`joins`), kurz bevor er losgeht (Ende des Abschiedsgrußes, `bandSaluteWindow`)
+ */
+export function keyboardTapMs(c: Choreography, joins: boolean): number | null {
+  if (!c.durationMs) return null;
+  const win = joins ? bandSaluteWindow(c, true) : null;
+  return win ? win[1] - 0.25 * c.beatMs : c.durationMs - 0.5 * c.beatMs;
+}
+
+/**
+ * Der Keyboarder tippt mit einem Finger der rechten Hand auf den geschlossenen Deckel (`keyboardTapMs`): `lift` 0..1
+ * (hebt im halben Schlag davor ab und kommt genau zum Tipp auf), danach blitzt die Leuchtkante auf (`flash` 1 → 0).
+ * Nur wenn der Deckel dann zu ist (`keyboardLidAt`); sonst beides 0.
+ */
+export function keyboardTapAt(c: Choreography, t: number, joins: boolean): { lift: number; flash: number } {
+  const none = { lift: 0, flash: 0 };
+  const at = keyboardTapMs(c, joins);
+  if (at === null || !c.durationMs || t >= c.durationMs || keyboardLidAt(c, t, joins).close < 1) return none;
+  const b = c.beatMs;
+  if (t < at) {
+    const u = (t - (at - 0.5 * b)) / (0.5 * b);
+    return u <= 0 ? none : { lift: Math.sin(Math.PI * u), flash: 0 };
+  }
+  return { lift: 0, flash: Math.max(0, 1 - (t - at) / (LID_TAP_FLASH_BEATS * b)) };
+}
+
 /** Deckelwinkel (rad um die Scharnierachse hinten am Keyboard): offen `LID_OPEN`, zu 0 */
 export const lidAngle = (close: number) => LID_OPEN * (1 - close);

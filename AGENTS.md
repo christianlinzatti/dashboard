@@ -100,6 +100,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Titel-Einblendung, oben verlässt ein hoher Bogen die nahe Kamera; Flugbahn flach zur Bildmitte legen.
   Unten in der Bildmitte verdecken Einblendungen (Künstler-Karte im Outro) das Publikum: für die Sichtprüfung im
   Playwright-Skript alle Elemente ohne Canvas per `page.evaluate` auf `visibility: hidden` setzen.
+  Effekte im Publikum um einen Weltpunkt (z. B. Hände im Laser-Lichtfleck, `SPOT_HAND_RADIUS`): sichtbar sind vor allem
+  Leute näher an der Kamera, die direkt am Punkt verdeckt oft das Leuchten selbst – Radius im Dev-Server erst stark
+  übertreiben, dann zurücknehmen; ob die Uniform ankommt, per `console.warn` im `useFrame` prüfen.
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –
