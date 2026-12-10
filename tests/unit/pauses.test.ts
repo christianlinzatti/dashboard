@@ -50,6 +50,7 @@ import {
   sparkPulseAt,
   heartCrumble,
   heartRainAt,
+  HEART_RAIN_RADIUS,
   HEART_CRUMBLE_DOT,
   heartOutline,
   heartOutlineAt,
@@ -817,6 +818,10 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(heartRainAt(SPARK_PULSE_AT + 0.85 * (1 - SPARK_PULSE_AT))).toBeCloseTo(1);
     expect(heartRainAt(0.999)).toBeLessThan(0.5);
     expect(heartRainAt(1)).toBe(0);
+    // unter dem Herz steht die vorderste Reihe (gut 5,4 bis 6,2 m vor der Bühne): dort legen sie die Hände zur Schale
+    const r = Math.hypot(SPARK_HEART_CENTER[0], SPARK_HEART_CENTER[2]);
+    expect(r - HEART_RAIN_RADIUS).toBeLessThan(5.4);
+    expect(r + HEART_RAIN_RADIUS).toBeGreaterThan(6.2);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

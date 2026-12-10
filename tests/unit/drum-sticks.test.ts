@@ -962,6 +962,35 @@ describe("DJ zählt im Break mit", () => {
       }
     }
   });
+  it("zum Abschluss des Zurücknickens heben Gitarrist und Bassist kurz den Hals ihres Instruments", async () => {
+    const { backToBackAsideAt, finalChokeAt, neckLiftAt, nodBackAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      const b = c.beatMs;
+      for (const joins of [false, true]) {
+        for (const role of ["gitarre", "bass"] as const) {
+          let nodPeak = -1;
+          let nod = 0;
+          let liftPeak = -1;
+          let lift = 0;
+          for (let t = c.durationMs - 40 * b; t < c.durationMs; t += 2) {
+            const n = nodBackAt(c, t, joins, role).nod;
+            const l = neckLiftAt(c, t, joins, role);
+            if (n > nod) [nod, nodPeak] = [n, t];
+            if (l > lift) [lift, liftPeak] = [l, t];
+            if (l > 0) {
+              expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+              // noch auseinander, nicht schon auf dem Rückweg Rücken an Rücken
+              expect(backToBackAsideAt(c, t, joins)).toBe(1);
+            }
+          }
+          expect(lift).toBeGreaterThan(0.95);
+          // nach dem Nicken
+          expect(liftPeak).toBeGreaterThan(nodPeak);
+        }
+      }
+    }
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");
