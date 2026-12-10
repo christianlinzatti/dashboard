@@ -75,6 +75,8 @@ import {
   guitarVibratoAt,
   backToBackAt,
   backToBackSpot,
+  backToBackAsideAt,
+  BACK_TO_BACK_ASIDE,
   BACK_TO_BACK_LEAN,
   VIBRATO_BEND,
   VIBRATO_SHAKE,
@@ -1235,6 +1237,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const pair = f.playing && (band.role === "gitarre" || band.role === "bass") ? backToBackAt(choreo, f.t, !!f.bandJoins) : 0;
       if (g && (band.role === "gitarre" || band.role === "bass")) {
         const spot = backToBackSpot(band.role);
+        // zum Schlussbecken einen halben Schritt zur Seite, damit man den Schlagzeuger sieht
+        const aside = pair > 0.001 && f.playing ? backToBackAsideAt(choreo, f.t, !!f.bandJoins) : 0;
+        spot.x += BACK_TO_BACK_ASIDE[band.role] * aside;
         if (pair > 0.001) {
           g.position.x += (spot.x - g.position.x) * pair;
           g.position.z += (spot.z - g.position.z) * pair;

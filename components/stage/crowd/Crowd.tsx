@@ -9,6 +9,7 @@ import {
   Color,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
+  Vector2,
   Vector3,
   type Mesh,
   type Points,
@@ -39,7 +40,7 @@ import { leadSignTile } from "@/lib/stage/fan-signs";
 import { LASER_POINT, type LightFrame, SPOT_HAND_RADIUS } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
-import { BASE_Y, MAX, MOTION, personGeometry } from "./shared";
+import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX } from "./shared";
 import { FanSigns } from "./FanSigns";
 import { CrowdProps } from "./CrowdProps";
 import { useShaderArgs } from "../shader-args";
@@ -61,8 +62,6 @@ const CROWD_IDLE: CrowdFrame = {
   surf: 0,
 };
 
-/** so viele Fans halten höchstens ein Schild hoch */
-const SIGN_HOLDERS_MAX = 12;
 /** Lichtfleck im Herzschlag: die Hände darunter blitzen weiß mit */
 const WHITE = new Color("#ffffff");
 
@@ -209,13 +208,21 @@ export function Crowd({
       uFrontLeap: { value: 0 },
       uFrontHold: { value: 0 },
       uFrontUp: { value: 0 },
+      // Schilderträger (x, z): ihre Nachbarn in der vordersten Reihe fassen zum Schluss den Ellbogen
+      uHolders: {
+        value: Array.from(
+          { length: SIGN_HOLDERS_MAX },
+          (_, k) => new Vector2(holders.spot[k * 3] ?? 99, holders.spot[k * 3 + 1] ?? 99),
+        ),
+      },
+      uHolderCount: { value: 0 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
       uFogColor: { value: new Color(dark) },
       uFogFar: { value: theme.fogFar },
     }),
-    [dark, theme.fogFar, runway],
+    [dark, theme.fogFar, runway, holders],
   );
   const peopleUniforms = useMemo(
     () => ({
@@ -312,6 +319,7 @@ export function Crowd({
     if (lz && u.uSpot!.value > 0) (u.uSpotColor!.value as Color).set(lz.color).lerp(WHITE, 0.5 * (lz.title?.pulse ?? 0));
     u.uLeadTile!.value = leadTile;
     u.uSignCount!.value = signHolders.count;
+    u.uHolderCount!.value = signHolders.count;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uEnergy!.value = f.energy;
     const l = lights.current?.uniforms;

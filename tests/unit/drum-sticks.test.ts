@@ -849,6 +849,42 @@ describe("DJ zählt im Break mit", () => {
       }
     }
   });
+  it("Schlussbecken: Gitarrist und Bassist treten einen halben Schritt zur Seite, damit man den Schlagzeuger sieht", async () => {
+    const {
+      backToBackAsideAt,
+      backToBackAt,
+      backToBackSpot,
+      BACK_TO_BACK_ASIDE,
+      finalChokeAt,
+      FINAL_CRASH_RING_BEATS,
+      FINAL_CRASH_SWING_BEATS,
+    } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      const b = c.beatMs;
+      for (const joins of [false, true]) {
+        let hit: number | undefined;
+        for (let t = c.durationMs - 40 * b; hit === undefined && t < c.durationMs; t += 50)
+          hit = finalChokeAt(c, t, joins)?.hitAt;
+        expect(hit).toBeDefined();
+        const h = hit!;
+        // zur Seite, solange er ausholt, trifft und das Becken schwingt – dann zurück Rücken an Rücken
+        expect(backToBackAsideAt(c, h - FINAL_CRASH_SWING_BEATS * b - 1, joins)).toBe(0);
+        expect(backToBackAsideAt(c, h, joins)).toBe(1);
+        expect(backToBackAsideAt(c, h + FINAL_CRASH_RING_BEATS * b, joins)).toBe(1);
+        expect(backToBackAsideAt(c, h + (FINAL_CRASH_RING_BEATS + 0.5) * b, joins)).toBe(0);
+        // geht die Band in die Reihe, stehen sie dabei Rücken an Rücken; sonst sind sie noch auf dem Weg dorthin (sie
+        // kommen versetzt an und rücken nach dem Becken zusammen)
+        if (joins) expect(backToBackAt(c, h, joins)).toBeGreaterThan(0.5);
+        else expect(backToBackAt(c, h, joins)).toBeLessThan(0.5);
+      }
+    }
+    // auseinander, am Schlagzeuger (x = 0,75) vorbei
+    const g = backToBackSpot("gitarre").x + BACK_TO_BACK_ASIDE.gitarre;
+    const bs = backToBackSpot("bass").x + BACK_TO_BACK_ASIDE.bass;
+    expect(g).toBeLessThan(0.75 - 0.5);
+    expect(bs).toBeGreaterThan(0.75 + 0.3);
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

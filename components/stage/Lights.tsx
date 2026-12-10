@@ -35,6 +35,10 @@ import {
   LASER_POINT,
   SPARK_COUNT,
   spotSpark,
+  heartOutline,
+  heartOutlineAt,
+  sparkPulseAt,
+  SPARK_PULSE_GROW,
   laserStrokes,
   leadFrameSegs,
   strokesOf,
@@ -469,6 +473,8 @@ const POINT = new Vector3();
 /** Lichtfleck am Treffpunkt der Strahlen: Durchmesser (m) von Kern und Hof */
 const SPOT_CORE = 1.0;
 const SPARK_COLOR = new Color();
+/** Umriss des Funken-Herzens: so viele Striche */
+const HEART_SEGS = 40;
 const SPOT_HALO = 3.6;
 
 /** weicher runder Lichtpunkt (Mitte hell, nach außen auslaufend) für den Fleck am Treffpunkt der Strahlen */
@@ -568,6 +574,9 @@ export function Lasers({
     return g;
   }, []);
   useEffect(() => () => sparkGeo.dispose(), [sparkGeo]);
+  // Umriss des Funken-Herzens, von den Lasern zum Herzschlag nachgezeichnet (Welt-Raum, dünne Striche)
+  const outline = useRef<InstancedMesh>(null);
+  const outlineMaterial = useRef<MeshBasicMaterial>(null);
   useEffect(() => () => dot?.dispose(), [dot]);
   const pivot = useMemo(() => new Object3D(), []);
   const m = useMemo(() => new Matrix4(), []);
@@ -718,6 +727,28 @@ export function Lasers({
         col.needsUpdate = true;
       }
     }
+    // zum Herzschlag zeichnen die Laser den Umriss des Herzens nach (Strich für Strich, dann verglüht er mit den Funken)
+    const ol = outline.current;
+    if (ol) {
+      const w = since !== null && written?.windowMs ? since / written.windowMs : -1;
+      const heart = heartOutlineAt(w);
+      const shown = Math.round(heart.draw * HEART_SEGS);
+      ol.visible = shown > 0 && heart.glow > 0.01;
+      if (ol.visible) {
+        const pts = heartOutline(HEART_SEGS, 1 + SPARK_PULSE_GROW * sparkPulseAt(w));
+        for (let i = 0; i < shown; i++) {
+          const [x0, y0, z0] = pts[i]!;
+          const [x1, y1] = pts[(i + 1) % HEART_SEGS]!;
+          AT.set((x0 + x1) / 2, (y0 + y1) / 2, z0);
+          Q.setFromAxisAngle(AIM.set(0, 0, 1), Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2);
+          ol.setMatrixAt(i, m.compose(AT, Q, SCALE.set(1, Math.hypot(x1 - x0, y1 - y0) * 1.05, 1)));
+        }
+        ol.count = shown;
+        ol.instanceMatrix.needsUpdate = true;
+        outlineMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.5);
+        if (outlineMaterial.current) outlineMaterial.current.opacity = heart.glow;
+      }
+    }
     // alle Strahlen in derselben Farbe: ein Material, ein Zeichenaufruf
     material.current?.color.set(l.color);
     // … und erlöschen zum Schluss
@@ -746,6 +777,11 @@ export function Lasers({
           toneMapped={false}
         />
       </points>
+      {/* Umriss des Funken-Herzens: dünne leuchtende Laser-Striche (kein Licht) */}
+      <instancedMesh ref={outline} args={[undefined, undefined, HEART_SEGS]} visible={false} frustumCulled={false}>
+        <boxGeometry args={[0.03, 1, 0.01]} />
+        <meshBasicMaterial ref={outlineMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+      </instancedMesh>
       <group ref={group} position={[0, TRUSS_Y - 0.1, TRUSS_Z]}>
         <Instances matrices={start} meshRef={beams}>
           <boxGeometry args={[0.025, 14, 0.025]} />
