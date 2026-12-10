@@ -128,6 +128,7 @@ export function FanSigns({
               varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW;
               void main() {
                 vec3 p = position;
+                prep(aSpot, aRand);
                 // Schild im Takt hoch und runter, leicht schräg – jeder etwas anders
                 float bob = (0.04 + 0.05 * uJump) * sin(uBeats * PI + aRand.z * 6.0);
                 float tilt = 0.12 * sin(uTime * 0.9 + aRand.x * 9.0);
@@ -138,6 +139,9 @@ export function FanSigns({
                 // nach dem Fangen, zum letzten Klatscher: alle recken ihr Schild gleichzeitig noch einmal hoch, kerzengerade
                 bob += ${SIGN_RAISE_HEIGHT.toFixed(4)} * uSignRaise;
                 tilt *= 1.0 - uSignRaise;
+                // vorderste Reihe zum Schluss: mit beiden Händen gerade über den Kopf, statt die Nachbarn zu fassen
+                bob += 0.2 * uFrontHold * gFront;
+                tilt *= 1.0 - uFrontHold * gFront;
                 vec2 c = vec2(0.0, 1.66);
                 vec2 d = p.xy - c;
                 p.xy = c + vec2(d.x * cos(tilt) - d.y * sin(tilt), d.x * sin(tilt) + d.y * cos(tilt));
@@ -151,7 +155,6 @@ export function FanSigns({
                   p.yz = h + vec2(e.x * cos(turn) - e.y * sin(turn), e.x * sin(turn) + e.y * cos(turn));
                   p.y += ${(4 * SIGN_TOSS_HEIGHT).toFixed(4)} * u * (1.0 - u);
                 }
-                prep(aSpot, aRand);
                 vW = toWorld(p, aSpot, aRand);
                 vUv = uv; vPart = aPart; vTile = uLeadSign > 0.5 ? uLeadTile : aTile;
                 gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);

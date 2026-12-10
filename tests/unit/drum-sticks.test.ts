@@ -808,6 +808,47 @@ describe("DJ zählt im Break mit", () => {
     expect(b.turn).toBeGreaterThan(0.8);
     expect(g.z).toBe(b.z);
   });
+  it("Schlussbecken: ein letzter Crash, kurz schwingen lassen, dann mit der Hand abgestoppt", async () => {
+    const { finalChokeAt, guitarVibratoAt, bassVolumeAt, FINAL_CRASH_SWING_BEATS, FINAL_CRASH_RING_BEATS, VIBRATO_BEATS } =
+      await import("@/lib/stage/musicians");
+    const { bandSaluteAt, bandSaluteWindow, curtainRaiseAt } = await import("@/lib/dance/gestures");
+    const crash = strikePoint("crash");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      const b = c.beatMs;
+      for (const joins of [false, true]) {
+        const [w0, w1] = bandSaluteWindow(c, joins)!;
+        const from = joins ? w0 - VIBRATO_BEATS * b : w1;
+        const until = joins ? w0 : c.durationMs - 0.75 * b;
+        expect(finalChokeAt(c, from - 1, joins)).toBeNull();
+        expect(finalChokeAt(c, until, joins)).toBeNull();
+        const hitAt = from + FINAL_CRASH_SWING_BEATS * b;
+        // ausholen, treffen, schwingen lassen, festhalten
+        expect(finalChokeAt(c, from, joins)!.lift).toBe(1);
+        const hit = finalChokeAt(c, hitAt, joins)!;
+        expect(hit.lift).toBe(0);
+        expect(hit.ring).toBe(1);
+        expect(finalChokeAt(c, hitAt + 0.5 * FINAL_CRASH_RING_BEATS * b, joins)!.ring).toBeLessThan(1);
+        const held = finalChokeAt(c, hitAt + FINAL_CRASH_RING_BEATS * b + 1, joins)!;
+        expect(held).toMatchObject({ held: true, ring: 0 });
+        expect(hitAt + FINAL_CRASH_RING_BEATS * b).toBeLessThan(until);
+        // die linke Hand hält den Rand, die Spitze liegt am Becken
+        const plan = drumSticks(c, hitAt + FINAL_CRASH_RING_BEATS * b + 1, null, null, null, joins);
+        expect(plan.links.lift).toBe(0);
+        expect(Math.hypot(plan.links.at[0] - crash[0], plan.links.at[2] - crash[2])).toBeLessThan(0.1);
+        expect(drumSticks(c, hitAt, null, null, null, joins).links.at).toEqual(crash);
+        // ohne Schluss-Angabe spielt er wie immer
+        expect(drumSticks(c, hitAt + FINAL_CRASH_RING_BEATS * b + 1, null, null, null, null)).not.toEqual(plan);
+        // während Gitarre und Bass verklingen, nie beim Gruß oder Hochreißen
+        expect(guitarVibratoAt(c, hitAt + b, joins).hold).toBe(1);
+        if (!joins) expect(bassVolumeAt(c, hitAt + b, joins).turn).toBeGreaterThan(0);
+        for (let t = from; t < until; t += 50) {
+          expect(bandSaluteAt(c, t, joins)).toBe(0);
+          expect(curtainRaiseAt(c, t)).toBe(0);
+        }
+      }
+    }
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

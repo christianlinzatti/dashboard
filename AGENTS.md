@@ -109,6 +109,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   nah dran, dort füllt ein Meter das halbe Bild – näher zur Bühne (z ≈ 5,5) liest sich die Form.
   Gitarrist: nur die Rockband in Funkenflug hat einen; zum Songende verdecken ihn die Tänzer – Gesten am Instrument
   zum Anschauen auf t ≈ 41 000 legen (Kamera von oben, er steht oben links frei).
+  Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze nur
+  im kleinen Kern weiß machen, den Hof farbig lassen.
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –

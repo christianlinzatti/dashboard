@@ -691,10 +691,14 @@ export function Lasers({
       spot.current.visible = glow > 0.005;
       if (glow > 0.005) {
         spot.current.position.set(LASER_POINT[0], LASER_POINT[1] - (TRUSS_Y - 0.1), LASER_POINT[2] - TRUSS_Z);
-        spotCore.current?.color.set(l.color).lerp(STROKE_WHITE, 0.7);
-        if (spotCore.current) spotCore.current.opacity = glow;
-        spotHalo.current?.color.set(l.color);
+        // zum Herzschlag der Funken blitzt der Fleck weiß auf
+        const beat = written?.pulse ?? 0;
+        // (nur der Kern wird weiß und etwas größer – ein weißer Hof überstrahlt im Nachglühen das ganze Bild)
+        spotCore.current?.color.set(l.color).lerp(STROKE_WHITE, 0.7 + 0.3 * beat);
+        if (spotCore.current) spotCore.current.opacity = Math.min(1, glow * (1 + 0.8 * beat));
+        spotHalo.current?.color.set(l.color).lerp(STROKE_WHITE, 0.25 * beat);
         if (spotHalo.current) spotHalo.current.opacity = 0.6 * glow;
+        spot.current.scale.setScalar(1 + 0.15 * beat);
       }
     }
     // … und aus den Händen darunter steigen Funken auf (ab dem Zusammenfallen der Strahlen), die sich zum Herz sammeln

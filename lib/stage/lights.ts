@@ -821,6 +821,8 @@ export type LaserWriting = {
   collapseMs?: number | null;
   /** so lange (ms) dauert es vom Zusammenfallen bis zum Songende (Funken-Herz, `spotSpark`) */
   windowMs?: number;
+  /** Herzschlag der Funken 0..1: der Lichtfleck blitzt dabei weiß (`sparkPulseAt`) */
+  pulse?: number;
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
@@ -888,12 +890,13 @@ export const SPOT_HAND_RADIUS = 5.5;
 
 /**
  * Zum letzten Ton fallen alle Strahlen auf einen Punkt mitten im Publikum zusammen (`collapse` 0..1, weich) und
- * erlöschen danach bis zum Songende (`out` 0..1); am Treffpunkt glimmt ein Lichtfleck (`spot` 0..1)
+ * erlöschen danach bis zum Songende (`out` 0..1); am Treffpunkt glimmt ein Lichtfleck (`spot` 0..1), der zum Herzschlag
+ * der Funken weiß aufblitzt (`pulse` 0..1)
  */
 export function leadCollapseAt(
   c: Pick<Choreography, "durationMs" | "beatMs">,
   t: number,
-): { collapse: number; out: number; spot: number; collapseMs: number | null; windowMs: number } {
+): { collapse: number; out: number; spot: number; collapseMs: number | null; windowMs: number; pulse: number } {
   const end = c.durationMs ?? 0;
   const from = end - COLLAPSE_BEATS * c.beatMs;
   const draw = COLLAPSE_DRAW_BEATS * c.beatMs;
@@ -907,6 +910,8 @@ export function leadCollapseAt(
     spot: collapse * collapse * (1 - out) ** 1.5,
     collapseMs: t >= from && end ? t - from : null,
     windowMs: end - from,
+    // Herzschlag der Funken: der Fleck darunter blitzt mit (`sparkPulseAt`)
+    pulse: t >= from && t < end ? sparkPulseAt((t - from) / (end - from)) : 0,
   };
 }
 
