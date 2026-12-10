@@ -783,6 +783,28 @@ export function sticksCrossAt(c: Choreography, t: number, joins: boolean): numbe
   return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }
 
+/** Tom-Ringe beim Kreuzen der Stöcke: so hell glimmen sie auf (Anteil des Leuchtens beim Treffer) … */
+export const CROSS_TOM_GLOW = 0.7;
+/** … nacheinander Hängetom 1, Hängetom 2, Standtom – jeder so lange (Anteil des Kreuzens), wie ein kleines Echo des Fills */
+export const CROSS_TOM_LEN = 0.5;
+
+/**
+ * Tom-Ringe glimmen beim Kreuzen der Stöcke mit: einer nach dem anderen (wie ein Fill über die Toms), gleich verteilt
+ * über die Zeit des Kreuzens. Werte 0..CROSS_TOM_GLOW für [Hängetom 1, Hängetom 2, Standtom]; ohne Kreuzen null.
+ */
+export function crossTomsAt(c: Choreography, t: number, joins: boolean): [number, number, number] {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return [0, 0, 0];
+  const u = ((t - span.start) / span.len - STICKS_CROSS_FROM) / STICKS_CROSS_LEN;
+  if (u <= 0 || u >= 1) return [0, 0, 0];
+  const step = (1 - CROSS_TOM_LEN) / 2;
+  const glow = (k: number) => {
+    const v = (u - k * step) / CROSS_TOM_LEN;
+    return v <= 0 || v >= 1 ? 0 : CROSS_TOM_GLOW * Math.sin(Math.PI * v);
+  };
+  return [glow(0), glow(1), glow(2)];
+}
+
 /** Wirbel: ein Schlag je Hand alle so viele ms (die Hände im Wechsel – zusammen doppelt so dicht) */
 export const ROLL_STROKE_MS = 110;
 /** Wirbel: so hoch holt die Hand aus (nur aus dem Handgelenk) und so weit liegen die Stöcke auf dem Fell auseinander */

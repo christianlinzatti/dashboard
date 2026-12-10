@@ -1013,6 +1013,31 @@ describe("DJ zählt im Break mit", () => {
       }
     }
   });
+  it("beim Kreuzen der Stöcke glimmen die Tom-Ringe nacheinander mit – nur solange gekreuzt", async () => {
+    const { CROSS_TOM_GLOW, crossTomsAt, sticksCrossAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        const peaks = [-1, -1, -1];
+        const best = [0, 0, 0];
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const g = crossTomsAt(c, t, joins);
+          if (g.some((v) => v > 0)) expect(sticksCrossAt(c, t, joins)).toBeGreaterThan(0);
+          g.forEach((v, k) => {
+            expect(v).toBeLessThanOrEqual(CROSS_TOM_GLOW + 1e-9);
+            if (v > best[k]!) [best[k], peaks[k]] = [v, t];
+          });
+        }
+        for (const v of best) expect(v).toBeGreaterThan(CROSS_TOM_GLOW * 0.95);
+        // Hängetom 1, dann Hängetom 2, dann Standtom
+        expect(peaks[0]).toBeLessThan(peaks[1]!);
+        expect(peaks[1]).toBeLessThan(peaks[2]!);
+      }
+    }
+    // ohne Schluss-Choke: nichts
+    const c = planChoreography(fixtures.neonlicht!, 120);
+    expect(crossTomsAt(c, 1000, false)).toEqual([0, 0, 0]);
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");
