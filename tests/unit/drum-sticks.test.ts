@@ -708,6 +708,28 @@ describe("DJ zählt im Break mit", () => {
     expect(Math.sign(BASS_PICK_TARGET[0])).not.toBe(Math.sign(PICK_TARGET[0]));
     expect(Math.hypot(BASS_PICK_TARGET[0], BASS_PICK_TARGET[2])).toBeGreaterThan(5.4);
   });
+  it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
+    const { GLITTER_AFTER_BEATS, keyboardLidAt, lidAngle, LID_OPEN } = await import("@/lib/stage/musicians");
+    const { bandSaluteWindow } = await import("@/lib/dance/gestures");
+    const c = planChoreography(fixtures.abendrot!, 84);
+    for (const joins of [false, true]) {
+      const [start] = bandSaluteWindow(c, joins)!;
+      const from = start + 2 * c.beatMs;
+      // erst nachdem die Wurfhand wieder unten ist
+      expect(from).toBeGreaterThanOrEqual(start + (GLITTER_AFTER_BEATS + 1) * c.beatMs);
+      expect(keyboardLidAt(c, start, joins)).toEqual({ close: 0, pull: 0, rest: 0 });
+      expect(keyboardLidAt(c, from, joins).pull).toBe(1);
+      expect(keyboardLidAt(c, from + 0.5 * c.beatMs, joins).close).toBeCloseTo(0.5);
+      const shut = keyboardLidAt(c, from + 1.5 * c.beatMs, joins);
+      expect(shut).toEqual({ close: 1, pull: 0, rest: 1 });
+      // bleibt zu bis zum Songende
+      expect(keyboardLidAt(c, c.durationMs - 1, joins).close).toBe(1);
+      expect(keyboardLidAt(c, c.durationMs, joins).close).toBe(0);
+    }
+    expect(lidAngle(0)).toBe(LID_OPEN);
+    expect(lidAngle(1)).toBeCloseTo(0);
+    expect(LID_OPEN).toBeLessThan(-Math.PI / 2);
+  });
   it("Glitzer: der Keyboarder wirft zum Abschiedsgruß eine Handvoll in die Luft, die langsam sinkt", async () => {
     const { GLITTER_AFTER_BEATS, GLITTER_COUNT, glitterFlake, glitterHandAt, glitterThrowAt } =
       await import("@/lib/stage/musicians");

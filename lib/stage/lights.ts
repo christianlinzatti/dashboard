@@ -815,6 +815,8 @@ export type LaserWriting = {
   collapse?: number;
   /** … und erlöschen (0..1 = wie weit aus) */
   out?: number;
+  /** wo sie zusammenfallen, glimmt kurz ein heller Lichtfleck über den Händen (0..1) */
+  spot?: number;
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
@@ -875,20 +877,25 @@ export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "bar
 /** Zum letzten Ton: so viele Schläge vor Schluss beginnen die Strahlen zusammenzufallen, in so vielen sind sie beisammen */
 export const COLLAPSE_BEATS = 0.5;
 export const COLLAPSE_DRAW_BEATS = 0.3;
-/** Hier treffen sich die Strahlen (Welt, m): mitten im Publikum, in Höhe der gereckten Hände */
-export const LASER_POINT: readonly [number, number, number] = [0, 1.6, 8];
+/** Hier treffen sich die Strahlen (Welt, m): mitten im Publikum, knapp über den gereckten Händen */
+export const LASER_POINT: readonly [number, number, number] = [0, 2.3, 8];
 
 /**
  * Zum letzten Ton fallen alle Strahlen auf einen Punkt mitten im Publikum zusammen (`collapse` 0..1, weich) und
- * erlöschen danach bis zum Songende (`out` 0..1)
+ * erlöschen danach bis zum Songende (`out` 0..1); am Treffpunkt glimmt ein Lichtfleck (`spot` 0..1)
  */
-export function leadCollapseAt(c: Pick<Choreography, "durationMs" | "beatMs">, t: number): { collapse: number; out: number } {
+export function leadCollapseAt(
+  c: Pick<Choreography, "durationMs" | "beatMs">,
+  t: number,
+): { collapse: number; out: number; spot: number } {
   const end = c.durationMs ?? 0;
   const from = end - COLLAPSE_BEATS * c.beatMs;
   const draw = COLLAPSE_DRAW_BEATS * c.beatMs;
   const u = Math.max(0, Math.min(1, (t - from) / draw));
   const out = Math.max(0, Math.min(1, (t - from - draw) / (end - from - draw)));
-  return { collapse: u * u * (3 - 2 * u), out };
+  const collapse = u * u * (3 - 2 * u);
+  // der Fleck flammt auf, sobald die Strahlen beisammen sind, und verglimmt etwas schneller als sie
+  return { collapse, out, spot: collapse * collapse * (1 - out) ** 1.5 };
 }
 
 /** Der Rahmen blitzt auf, sobald er sich schließt (Songzeit): zwei Schläge vor Schluss */

@@ -908,3 +908,44 @@ export function phonesPath(lift: number): { up: number; forward: number; tilt: n
   const u = Math.max(0, Math.min(1, lift));
   return { up: 0.6 * Math.sin(Math.PI * Math.min(1, u * 1.6)) - 1.0 * u * u, forward: 0.5 * u, tilt: (Math.PI / 2) * u };
 }
+
+/** Deckel des Keyboards: so weit (rad) steht er offen nach hinten (aufrecht, leicht zurückgelehnt), so lang ist er (m) */
+export const LID_OPEN = -1.75;
+export const LID_LENGTH = 0.36;
+/** Scharnier des Deckels (Keyboard-Raum, m; das Keyboard steht 0,45 m vor dem Musiker): knapp über den Tasten, hinten */
+export const LID_HINGE_Y = 0.962;
+export const LID_HINGE_Z = 0.175;
+/** Keyboard vor dem Musiker (m) */
+export const KEYBOARD_AHEAD = 0.45;
+
+/** Vordere Kante des Deckels (Avatar-Raum des Keyboarders, ohne x): dort greift die Hand beim Zuklappen */
+export function lidEdge(close: number): { y: number; z: number } {
+  const a = -lidAngle(close);
+  return {
+    y: LID_HINGE_Y + LID_LENGTH * Math.sin(a),
+    z: KEYBOARD_AHEAD + LID_HINGE_Z - LID_LENGTH * Math.cos(a),
+  };
+}
+
+/**
+ * Keyboarder zum Schluss (nach dem Glitzer im Abschiedsgruß, `bandSaluteWindow`): greift mit der rechten Hand an die
+ * Kante des offenen Deckels (`pull` 0..1), klappt ihn im dritten Schlag über die Tasten (`close` 0 = offen, 1 = zu) und
+ * legt dann beide Hände flach darauf (`rest` 0..1). Deckel und Hände bleiben so bis zum Songende; sonst alles 0.
+ */
+export function keyboardLidAt(c: Choreography, t: number, joins: boolean): { close: number; pull: number; rest: number } {
+  const none = { close: 0, pull: 0, rest: 0 };
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return none;
+  const b = c.beatMs;
+  const from = win[0] + 2 * b;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  const rest = ease((t - from - b) / (0.3 * b));
+  const pull = Math.min(ease((t - from + 0.3 * b) / (0.3 * b)), 1 - rest);
+  return { close: ease((t - from) / b), pull, rest };
+}
+
+/** Deckelwinkel (rad um die Scharnierachse hinten am Keyboard): offen `LID_OPEN`, zu 0 */
+export const lidAngle = (close: number) => LID_OPEN * (1 - close);

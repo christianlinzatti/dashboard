@@ -27,6 +27,7 @@ import {
   type Points,
   type ShaderMaterial,
   type SpotLight,
+  type SpriteMaterial,
 } from "three";
 import {
   besideWriting,
@@ -463,6 +464,25 @@ const AT = new Vector3();
 const Q = new Quaternion();
 const FAN_DIR = new Vector3();
 const POINT = new Vector3();
+/** Lichtfleck am Treffpunkt der Strahlen: Durchmesser (m) von Kern und Hof */
+const SPOT_CORE = 1.0;
+const SPOT_HALO = 3.6;
+
+/** weicher runder Lichtpunkt (Mitte hell, nach außen auslaufend) für den Fleck am Treffpunkt der Strahlen */
+function softDotTexture(): CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext("2d");
+  if (!g) return null;
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.35, "rgba(255,255,255,0.45)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return new CanvasTexture(canvas);
+}
 const FAN_EULER = new Euler();
 const MAX_STROKES = 16;
 /** Abstand (m) des Ausrufezeichens hinter dem Namen */
@@ -532,6 +552,11 @@ export function Lasers({
   const strokes = useRef<InstancedMesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
   const strokeMaterial = useRef<MeshBasicMaterial>(null);
+  const spot = useRef<Group>(null);
+  const spotCore = useRef<SpriteMaterial>(null);
+  const spotHalo = useRef<SpriteMaterial>(null);
+  const dot = useMemo(() => softDotTexture(), []);
+  useEffect(() => () => dot?.dispose(), [dot]);
   const pivot = useMemo(() => new Object3D(), []);
   const m = useMemo(() => new Matrix4(), []);
   // Drehpunkt an der Traverse, Strahl nach unten/vorn: Strahlmitte 7 m unter dem Drehpunkt
@@ -647,6 +672,18 @@ export function Lasers({
         st.computeBoundingSphere();
       }
     }
+    // Lichtfleck, wo die Strahlen zusammenfallen (kein echtes Licht: nur zwei leuchtende Sprites)
+    const glow = written?.spot ?? 0;
+    if (spot.current) {
+      spot.current.visible = glow > 0.005;
+      if (glow > 0.005) {
+        spot.current.position.set(LASER_POINT[0], LASER_POINT[1] - (TRUSS_Y - 0.1), LASER_POINT[2] - TRUSS_Z);
+        spotCore.current?.color.set(l.color).lerp(STROKE_WHITE, 0.7);
+        if (spotCore.current) spotCore.current.opacity = glow;
+        spotHalo.current?.color.set(l.color);
+        if (spotHalo.current) spotHalo.current.opacity = 0.6 * glow;
+      }
+    }
     // alle Strahlen in derselben Farbe: ein Material, ein Zeichenaufruf
     material.current?.color.set(l.color);
     // … und erlöschen zum Schluss
@@ -672,6 +709,31 @@ export function Lasers({
         <boxGeometry args={[0.07, 1, 0.02]} />
         <meshBasicMaterial ref={strokeMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </Instances>
+      {/* Lichtfleck am Treffpunkt der Strahlen zum letzten Ton */}
+      {dot && (
+        <group ref={spot} visible={false}>
+          <sprite scale={SPOT_HALO}>
+            <spriteMaterial
+              ref={spotHalo}
+              map={dot}
+              transparent
+              depthWrite={false}
+              blending={AdditiveBlending}
+              toneMapped={false}
+            />
+          </sprite>
+          <sprite scale={SPOT_CORE}>
+            <spriteMaterial
+              ref={spotCore}
+              map={dot}
+              transparent
+              depthWrite={false}
+              blending={AdditiveBlending}
+              toneMapped={false}
+            />
+          </sprite>
+        </group>
+      )}
       {/* Songtitel / Name des Leads auf der Rückwand – nur zum Einsatz nach dem Break und zum Schluss sichtbar */}
       {(titleTex ?? leadTex) && (
         <mesh ref={titleMesh} visible={false}>

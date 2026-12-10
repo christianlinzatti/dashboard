@@ -28,6 +28,7 @@ import {
   encoreFistAt,
   encoreLeapAt,
   leadSignAt,
+  signTossAt,
   nameCalls,
   singersOf,
 } from "@/lib/stage/name-calls";
@@ -211,6 +212,7 @@ export function Crowd({
       uCapColor: { value: new Color(accent) },
       // Schilder zum Schluss: alle zeigen den Namen des Leads (Kachel) und wippen im Takt der Klatscher
       uLeadSign: { value: 0 },
+      uSignToss: { value: 0 },
       uLeadTile: { value: 0 },
     }),
     [shared, dark, accent],
@@ -275,6 +277,7 @@ export function Crowd({
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;
     u.uBlind!.value = lightsRef.current?.blinders ?? 0;
     u.uLeadSign!.value = f.playing ? leadSignAt(encore, f.t, choreo.durationMs ?? 0) : 0;
+    u.uSignToss!.value = f.playing ? signTossAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uLeadTile!.value = leadTile;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uEnergy!.value = f.energy;
