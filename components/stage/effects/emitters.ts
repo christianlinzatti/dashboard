@@ -21,6 +21,8 @@ export type Emitter = {
   drag: number;
   size: number;
   grow: number;
+  /** Fontäne: Partikel prallen auf dem Boden ab (lib/stage/sparks.ts) */
+  bounce?: boolean;
   /** Helligkeit (viele überlagerte, große Partikel würden sonst weiß ausbrennen) */
   gain?: number;
   additive: boolean;
@@ -54,13 +56,15 @@ export const EMITTERS: Record<Exclude<EffectKind, "ringe" | "glitzer" | "konfett
       [-3.6, 0, -0.8],
       [3.6, 0, -0.8],
     ],
-    life: 1.1,
+    // lang genug, dass die Funken wieder unten ankommen und noch einmal hüpfen
+    life: 1.7,
     speed: 6.2,
     spread: 0.38,
     gravity: 9.8,
     drag: 0.2,
     size: 0.06,
     grow: 0,
+    bounce: true,
     additive: true,
   },
   co2: {

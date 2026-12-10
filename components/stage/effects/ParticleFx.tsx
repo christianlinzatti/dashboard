@@ -16,11 +16,15 @@ import { rng } from "@/lib/dance/rng";
 import type { Palette } from "@/lib/song-context/schema";
 import { type ActiveCue } from "@/lib/stage/effects";
 import type { Theme } from "@/lib/stage/themes";
+import { SPARK_BOUNCE, SPARK_NEWTON_STEPS, SPARK_SKID } from "@/lib/stage/sparks";
 import { EMITTERS } from "./emitters";
 import { useShaderArgs } from "../shader-args";
 const vertexShader = /* glsl */ `
+  #define SPARK_NEWTON_STEPS ${SPARK_NEWTON_STEPS}
+  #define SPARK_BOUNCE ${SPARK_BOUNCE.toFixed(3)}
+  #define SPARK_SKID ${SPARK_SKID.toFixed(3)}
   attribute vec4 aRand;
-  uniform float uAge, uDur, uSpawn, uLife, uSpeed, uSpread, uGravity, uDrag, uSize, uGrow, uPx, uMode, uIntensity, uSeed;
+  uniform float uAge, uDur, uSpawn, uLife, uSpeed, uSpread, uGravity, uDrag, uSize, uGrow, uPx, uMode, uIntensity, uSeed, uBounce;
   uniform vec3 uO0, uO1, uO2, uO3; uniform float uOriginCount;
   varying float vAlpha; varying float vHeat; varying float vPick;
 
@@ -71,6 +75,22 @@ const vertexShader = /* glsl */ `
     float k = max(uDrag, 0.001);
     vec3 p = origin + dir * uSpeed * (1.0 - exp(-k * age)) / k;
     p.y -= 0.5 * uGravity * age * age;
+    if (uBounce > 0.5 && uMode < 0.5) {
+      // Abprallen am Boden (wie lib/stage/sparks.ts): Aufprallzeit per Newton ab der Flugzeit ohne Luftwiderstand
+      vec3 v0 = dir * uSpeed;
+      float ti = 2.0 * v0.y / uGravity;
+      for (int i = 0; i < SPARK_NEWTON_STEPS; i++) {
+        float e = exp(-k * ti);
+        ti -= (v0.y * (1.0 - e) / k - 0.5 * uGravity * ti * ti) / (v0.y * e - uGravity * ti);
+      }
+      if (age > ti) {
+        float e = exp(-k * ti);
+        float up = -(v0.y * e - uGravity * ti) * SPARK_BOUNCE;
+        float s = min(age - ti, 2.0 * up / uGravity);
+        vec2 hit = origin.xz + v0.xz * (1.0 - e) / k;
+        p = vec3(hit.x, origin.y, hit.y) + vec3(v0.x * e * SPARK_SKID * s, up * s - 0.5 * uGravity * s * s, v0.z * e * SPARK_SKID * s);
+      }
+    }
     if (uMode > 2.5 && uMode < 3.5) {
       // CO₂: kalt und schwerer als Luft – der Strahl schießt mit seinem Schwung hoch, oben bremst er, quillt als Pilz
       // zur Seite auf und sackt dann langsam ab (Schwerkraft positiv in emitters.ts); Wirbel lassen den Rand ausfransen
@@ -155,6 +175,7 @@ export function ParticleFx({
       uDrag: { value: e.drag },
       uSize: { value: e.size },
       uGrow: { value: e.grow },
+      uBounce: { value: e.bounce ? 1 : 0 },
       uPx: { value: 500 },
       uMode: { value: e.mode },
       uIntensity: { value: 1 },

@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { ANLAUF_BARS, ANLAUF_SIZE, clipSize, planChoreography, rampFit, sectionFit } from "@/lib/dance/plan";
+import { CLIP_TRAITS } from "@/lib/dance/traits";
+import { fixtures } from "@/lib/song-context/fixtures";
+
+const base = fixtures.neonlicht!;
+const barMs = planChoreography(base, 124).barMs;
+/** Neonlicht hat keinen Vorrefrain: die erste Strophe endet für den Test mit einem (ab preFrom bis zum Refrain) */
+const withPrechorus = (preFrom: number) => ({
+  ...base,
+  lyrics: {
+    ...base.lyrics!,
+    sections: base.lyrics!.sections.flatMap((s) =>
+      s.startMs === 12000
+        ? [
+            { ...s, endMs: preFrom },
+            { ...s, kind: "prechorus" as const, startMs: preFrom },
+          ]
+        : [s],
+    ),
+  },
+});
+const song = withPrechorus(24000);
+
+describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
+  const c = planChoreography(song, 124);
+  const pre = c.phrases.filter((p) => p.section === "prechorus");
+
+  it("die letzten Takte des Vorrefrains werden zur eigenen Phrase, Aufstellung und Kamera bleiben", () => {
+    expect(song.lyrics.sections.some((s) => s.kind === "prechorus")).toBe(true);
+    const ramp = pre.at(-1)!;
+    const before = pre.at(-2)!;
+    expect(ramp.anlauf).toBe(true);
+    expect(ramp.endMs - ramp.startMs).toBeCloseTo(ANLAUF_BARS * c.barMs, 0);
+    expect(before.endMs).toBe(ramp.startMs);
+    expect(ramp.formation).toBe(before.formation);
+    expect(ramp.camera).toBe(before.camera);
+    expect(ramp.positions).toEqual(before.positions);
+    expect(ramp.moment).toBe(before.moment);
+    expect(ramp.turn).toBe(false);
+    expect(ramp.energy).toBeGreaterThanOrEqual(before.energy);
+  });
+
+  it("Anlauf tanzt größer als der Vorrefrain davor", () => {
+    const ramp = pre.at(-1)!;
+    const before = pre.at(-2)!;
+    const size = (p: typeof ramp) => Object.values(p.moves).reduce((a, m) => a + clipSize(m.clip), 0) / c.order.length;
+    expect(size(ramp)).toBeGreaterThan(size(before));
+  });
+
+  it("neue Clips im Anlauf setzen an seinem Beginn ein", () => {
+    const ramp = pre.at(-1)!;
+    const before = pre.at(-2)!;
+    for (const id of c.order) {
+      const m = ramp.moves[id]!;
+      if (m.clip === before.moves[id]!.clip) expect(m).toEqual(before.moves[id]);
+      else expect(m.clipStartMs).toBe(ramp.startMs);
+    }
+  });
+
+  it("zu kurzer Vorrefrain: kein Anlauf", () => {
+    const k = planChoreography(withPrechorus(40000 - 7 * barMs), 124);
+    expect(k.phrases.some((p) => p.section === "prechorus")).toBe(true);
+    expect(k.phrases.some((p) => p.anlauf)).toBe(false);
+  });
+
+  it("rampFit bevorzugt Clips nahe der Anlauf-Größe, mehr als der Vorrefrain", () => {
+    const measured = Object.keys(CLIP_TRAITS);
+    const near = measured.reduce((a, b) => (Math.abs(clipSize(a) - ANLAUF_SIZE) <= Math.abs(clipSize(b) - ANLAUF_SIZE) ? a : b));
+    const small = measured.reduce((a, b) => (clipSize(a) <= clipSize(b) ? a : b));
+    expect(rampFit(near)).toBeGreaterThan(rampFit(small));
+    // gegenüber dem Vorrefrain verschiebt sich die Vorliebe zu großen Clips
+    expect(rampFit(near) / rampFit(small)).toBeGreaterThan(sectionFit(near, "prechorus") / sectionFit(small, "prechorus"));
+    expect(rampFit("gibt-es-nicht")).toBe(1);
+  });
+});
