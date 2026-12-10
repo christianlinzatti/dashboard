@@ -1,13 +1,14 @@
 import { BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
+import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS } from "@/lib/stage/name-calls";
 export const MAX = 520;
 /** Die Menge steht tiefer als die Bühne (Bühnenkante ≈ 1 m hoch): Köpfe knapp unter Podesthöhe, Hände darüber */
 export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap;
   uniform vec3 uCam;
   const float PI = 3.14159265;
   const float ARM = 0.58;
@@ -89,6 +90,10 @@ export const MOTION = /* glsl */ `
     // letztes „be!“ der Zugabe-Rufe: alle springen gemeinsam einmal hoch (statt im eigenen Takt)
     return mix(uJump * jumps * beat * 0.2 * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap));
   }
+  /** letzter Namensruf: die vorderste Reihe springt einmal gemeinsam hoch */
+  float frontLeap(vec3 spot) {
+    return ${FRONT_LEAP_HEIGHT.toFixed(3)} * uFrontLeap * smoothstep(${(FRONT_ROW_RADIUS + 0.4).toFixed(2)}, ${(FRONT_ROW_RADIUS - 0.4).toFixed(2)}, length(spot.xy));
+  }
   /** Nicken im Takt (Rad, nach vorn): vorne kräftiger, alle etwas versetzt */
   float nod(vec4 r) {
     float e = clamp(uHands * 0.6 + uJump + uClap * 0.5, 0.0, 1.0) * (1.0 - gOla);
@@ -149,7 +154,7 @@ export const MOTION = /* glsl */ `
     float extra = m * abs(sin(PI * (uBeats * 1.5 + r.w * 3.0))) * 0.22;
     return vec3(
       spot.x + shove.x + p.x * f.y + p.z * f.x,
-      uBaseY + p.y + (hop(r) + extra + gOla * 0.24) * near,
+      uBaseY + p.y + (hop(r) + extra + gOla * 0.24 + frontLeap(spot)) * near,
       spot.y + shove.y - p.x * f.x + p.z * f.y
     );
   }

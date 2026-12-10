@@ -819,6 +819,8 @@ export type LaserWriting = {
   spot?: number;
   /** ms seit Beginn des Zusammenfallens (vorher null): ab da steigen Funken aus den Händen (`spotSpark`) */
   collapseMs?: number | null;
+  /** so lange (ms) dauert es vom Zusammenfallen bis zum Songende (Funken-Herz, `spotSpark`) */
+  windowMs?: number;
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
@@ -891,7 +893,7 @@ export const SPOT_HAND_RADIUS = 5.5;
 export function leadCollapseAt(
   c: Pick<Choreography, "durationMs" | "beatMs">,
   t: number,
-): { collapse: number; out: number; spot: number; collapseMs: number | null } {
+): { collapse: number; out: number; spot: number; collapseMs: number | null; windowMs: number } {
   const end = c.durationMs ?? 0;
   const from = end - COLLAPSE_BEATS * c.beatMs;
   const draw = COLLAPSE_DRAW_BEATS * c.beatMs;
@@ -899,11 +901,17 @@ export function leadCollapseAt(
   const out = Math.max(0, Math.min(1, (t - from - draw) / (end - from - draw)));
   const collapse = u * u * (3 - 2 * u);
   // der Fleck flammt auf, sobald die Strahlen beisammen sind, und verglimmt etwas schneller als sie
-  return { collapse, out, spot: collapse * collapse * (1 - out) ** 1.5, collapseMs: t >= from && end ? t - from : null };
+  return {
+    collapse,
+    out,
+    spot: collapse * collapse * (1 - out) ** 1.5,
+    collapseMs: t >= from && end ? t - from : null,
+    windowMs: end - from,
+  };
 }
 
 /** Funken aus den Händen im Lichtfleck: so viele, so lange (ms) glüht jeder */
-export const SPARK_COUNT = 24;
+export const SPARK_COUNT = 32;
 export const SPARK_LIFE_MS = 900;
 
 /** fester Zufall je Funke (0..1) */
@@ -913,22 +921,68 @@ const sparkRand = (i: number, k: number) => {
 };
 
 /**
+ * Funken-Herz über der Menge: Mitte (Welt, m; über den vorderen Reihen, weiter weg von der nahen Kamera als der
+ * Lichtfleck, sonst füllt es das halbe Bild), Maßstab der Herzkurve (m je Einheit, ~1,1 m breit)
+ */
+export const SPARK_HEART_CENTER: readonly [number, number, number] = [LASER_POINT[0], 3.3, 5.5];
+export const SPARK_HEART_SCALE = 0.035;
+/** Anteile des Fensters bis Songende: ab hier sammeln sich die Funken, hier ist das Herz geschlossen, ab hier verglühen sie */
+export const SPARK_HEART_FROM = 0.25;
+export const SPARK_HEART_SHUT = 0.6;
+export const SPARK_FADE_FROM = 0.85;
+
+/** Punkt `i` von `SPARK_COUNT` auf der Herzkurve (Welt, m; in der Ebene quer zur Bühne) */
+export function sparkHeartPoint(i: number): { x: number; y: number; z: number } {
+  const th = (i / SPARK_COUNT) * Math.PI * 2;
+  const hx = 16 * Math.sin(th) ** 3;
+  const hy = 13 * Math.cos(th) - 5 * Math.cos(2 * th) - 2 * Math.cos(3 * th) - Math.cos(4 * th);
+  return {
+    x: SPARK_HEART_CENTER[0] + hx * SPARK_HEART_SCALE,
+    y: SPARK_HEART_CENTER[1] + hy * SPARK_HEART_SCALE,
+    z: SPARK_HEART_CENTER[2],
+  };
+}
+
+const smooth = (a: number, b: number, x: number) => {
+  const k = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+
+/**
  * Funke `i` aus den Händen unter dem Lichtfleck (`LASER_POINT`), `sinceMs` nach dem Zusammenfallen der Strahlen
  * (`leadCollapseAt`): startet versetzt an einer Hand rund um den Fleck (in Handhöhe), steigt auf, treibt leicht zur
- * Seite und flackert, bis er verglüht (`glow` 0..1; vor dem Start und danach 0). Weltkoordinaten (m).
+ * Seite und flackert. Ist `windowMs` (Zeit bis Songende) bekannt, sammeln sich alle Funken danach über der Menge kurz zu
+ * einem leuchtenden Herz (`sparkHeartPoint`, `heart` 0..1) und verglühen bis zum Songende; sonst nach `SPARK_LIFE_MS`.
+ * `glow` 0..1 (vor dem Start und danach 0). Weltkoordinaten (m).
  */
-export function spotSpark(i: number, sinceMs: number): { x: number; y: number; z: number; glow: number } {
-  const delay = sparkRand(i, 1) * 150;
+export function spotSpark(
+  i: number,
+  sinceMs: number,
+  windowMs?: number,
+): { x: number; y: number; z: number; glow: number; heart: number } {
+  const delay = sparkRand(i, 1) * 150 * Math.min(1, (windowMs ?? SPARK_LIFE_MS) / SPARK_LIFE_MS);
   const s = (sinceMs - delay) / 1000;
   const a = sparkRand(i, 2) * Math.PI * 2;
   const r = 0.4 + sparkRand(i, 3) * 1.3;
-  const x = LASER_POINT[0] + Math.cos(a) * r + (sparkRand(i, 4) - 0.5) * 0.6 * Math.max(s, 0);
-  const z = LASER_POINT[2] + Math.sin(a) * r;
-  const y = 1.95 + (1.6 + sparkRand(i, 5)) * Math.max(s, 0);
-  const life = (sinceMs - delay) / SPARK_LIFE_MS;
-  if (life < 0 || life >= 1) return { x, y, z, glow: 0 };
+  let x = LASER_POINT[0] + Math.cos(a) * r + (sparkRand(i, 4) - 0.5) * 0.6 * Math.max(s, 0);
+  let z = LASER_POINT[2] + Math.sin(a) * r;
+  let y = 1.95 + (1.6 + sparkRand(i, 5)) * Math.max(s, 0);
   const flicker = 0.65 + 0.35 * Math.sin(sinceMs * 0.05 + i * 2.3);
-  return { x, y, z, glow: (1 - life) * flicker };
+  if (windowMs && windowMs > 0) {
+    const w = sinceMs / windowMs;
+    if (sinceMs < delay || w >= 1) return { x, y, z, glow: 0, heart: 0 };
+    const heart = smooth(SPARK_HEART_FROM, SPARK_HEART_SHUT, w);
+    const p = sparkHeartPoint(i);
+    x += (p.x - x) * heart;
+    y += (p.y - y) * heart;
+    z += (p.z - z) * heart;
+    // im Herz ruhiger und heller, dann verglühen alle zugleich
+    const glow = Math.min(1, (flicker + (1 - flicker) * heart) * (1 + 0.3 * heart)) * (1 - smooth(SPARK_FADE_FROM, 1, w));
+    return { x, y, z, glow, heart };
+  }
+  const life = (sinceMs - delay) / SPARK_LIFE_MS;
+  if (life < 0 || life >= 1) return { x, y, z, glow: 0, heart: 0 };
+  return { x, y, z, glow: (1 - life) * flicker, heart: 0 };
 }
 
 /** Der Rahmen blitzt auf, sobald er sich schließt (Songzeit): zwei Schläge vor Schluss */

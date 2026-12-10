@@ -72,6 +72,9 @@ import {
   BASS_KNOB_TURN,
   bassStringsAt,
   bassVolumeAt,
+  guitarVibratoAt,
+  VIBRATO_BEND,
+  VIBRATO_SHAKE,
   keyboardLidAt,
   keyboardTapAt,
   LID_TAP_LIFT,
@@ -758,6 +761,18 @@ const offstageOf = (home: Vec2): Vec2 => [(home[0] < 0 ? -1 : 1) * OFFSTAGE_X, h
 /** Bass: die Greifhand liegt mit allen Fingern gleich gebeugt auf einer Saite */
 const BASS_FINGERS = { Thumb: 0.5, Index: 0.6, Middle: 0.6, Ring: 0.6, Little: 0.6 } as const;
 
+/** Drehpunkt des Bebens: Mitte des gehaltenen Korpus (Avatar-Raum, wie `GUITAR`) */
+const SHAKE_PIVOT = new Vector3(0.02, 0.98, 0.2);
+const SHAKE = new Matrix4();
+const SHAKE_ROT = new Matrix4();
+/** Vibrato: die Gitarre bebt um den Korpus (kleine Drehung in ihrer Ebene, ein Hauch nach oben) */
+function shakeGuitar(wobble: number): Matrix4 {
+  SHAKE.makeTranslation(SHAKE_PIVOT.x, SHAKE_PIVOT.y + 0.006 * Math.abs(wobble), SHAKE_PIVOT.z);
+  SHAKE_ROT.makeRotationZ(VIBRATO_SHAKE * wobble);
+  SHAKE.multiply(SHAKE_ROT);
+  return SHAKE.multiply(SHAKE_ROT.makeTranslation(-SHAKE_PIVOT.x, -SHAKE_PIVOT.y, -SHAKE_PIVOT.z));
+}
+
 /**
  * Gitarre und Bass führen: die Greifhand sitzt am Hals (wandert alle zwei Takte zu einer anderen Lage), die
  * Anschlaghand schlägt über den Saiten im Achtel-Raster an. Punkte im Raum der Gitarre (Saiten laufen entlang y).
@@ -771,6 +786,7 @@ function holdGuitar(
   t: number,
   anchorMs: number | null,
   raised: Matrix4 | null = null,
+  vibrato: { hold: number; wobble: number } | null = null,
 ) {
   if (arms.length !== 2) return;
   const neckLen = bass ? 0.7 : 0.55;
@@ -778,8 +794,16 @@ function holdGuitar(
   const lage = [0.25, 0.45, 0.35, 0.6][chordIndexAt(beats)]!;
   // hochgereckt: Hände am Instrument, wo es gerade ist; angeschlagen wird dann nicht
   const at = raised ? HELD.multiplyMatrices(raised, GUITAR) : GUITAR;
-  const neck = new Vector3(0, 0.2 + neckLen * lage, 0.045).applyMatrix4(at);
-  const strum = new Vector3(raised ? 0 : Math.sin(beats * Math.PI * 2) * 0.05, -0.03, 0.07).applyMatrix4(at);
+  // Vibrato zum Schluss: hohe Lage, die Greifhand bebt quer zur Saite
+  const bend = vibrato ? vibrato.hold : 0;
+  const neck = new Vector3(
+    VIBRATO_BEND * (vibrato?.wobble ?? 0),
+    0.2 + neckLen * (lage + (0.7 - lage) * bend),
+    0.045,
+  ).applyMatrix4(at);
+  // angeschlagen wird nicht, solange die Saite im Vibrato ausklingt: die Anschlaghand ruht neben den Saiten
+  const still = raised ? 1 : bend;
+  const strum = new Vector3((1 - still) * Math.sin(beats * Math.PI * 2) * 0.05 + 0.06 * bend, -0.03, 0.07).applyMatrix4(at);
   g.updateMatrixWorld(true);
   for (const arm of arms) {
     const fret = Math.sign(neck.x) === sideOf(g, arm);
@@ -829,7 +853,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   const brushes = band?.role === "schlagzeug" && brushesFor(choreo);
   const heldGuitar = useRef<Group>(null);
   const bassKnob = useRef<Group>(null);
-  const bassStrings = useRef<Mesh>(null);
+  const strings = useRef<Mesh>(null);
   const pick = useRef<Mesh>(null);
   const glitter = useRef<Object3D>(null);
   // Glitzer des Keyboarders: je Flitter ein Punkt (Lage und Farbe setzt tossGlitter je Bild)
@@ -1112,9 +1136,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         ? Math.max(bandSaluteAt(choreo, f.t, !!f.bandJoins), f.bandJoins ? 0 : curtainRaiseAt(choreo, f.t))
         : 0;
       const raised = salute > 0.001 ? raiseGuitar(salute) : null;
+      // Gitarrist zum Schluss: die letzte Saite klingt im Vibrato aus, die Gitarre bebt dabei um den Korpus
+      const vibrato = band.role === "gitarre" && f.playing ? guitarVibratoAt(choreo, f.t, !!f.bandJoins) : null;
       if (heldGuitar.current) {
         heldGuitar.current.matrixAutoUpdate = false;
         heldGuitar.current.matrix.copy(raised ?? IDENTITY);
+        if (vibrato && vibrato.hold > 0.001) heldGuitar.current.matrix.multiply(shakeGuitar(vibrato.wobble));
       }
       // Abgang: Instrument ablegen, vom Podest in die Reihe der Crew, dort winken, Hände fassen, verbeugen
       const to = f.playing ? f.bandRow?.[member.avatarId] : undefined;
@@ -1269,17 +1296,24 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       }
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
-        holdGuitar(g, arms, hands, band.role === "bass", choreo, f.t, f.anchorMs, raised);
+        holdGuitar(g, arms, hands, band.role === "bass", choreo, f.t, f.anchorMs, raised, vibrato);
       // Bass zum Schluss: Anschlaghand an den Lautstärkeregler, langsam zudrehen – die Saiten verklingen
       const volume = band.role === "bass" && f.playing ? bassVolumeAt(choreo, f.t, !!f.bandJoins) : null;
       if (bassKnob.current) bassKnob.current.rotation.z = -BASS_KNOB_TURN * (volume?.turn ?? 0);
-      if (bassStrings.current) {
+      if (strings.current && band.role === "bass") {
         const ring = bassStringsAt(volume?.turn ?? 0);
         // schwingen: im Takt der Songzeit breiter und schmaler (fest aus der Zeit, keine Zufallszahlen je Bild)
         const swing = Math.abs(Math.sin(f.t * 0.11));
-        (bassStrings.current.material as MeshBasicMaterial).opacity = ring * (0.4 + 0.2 * swing);
-        bassStrings.current.scale.x = 1 + 0.8 * ring * swing;
-        bassStrings.current.visible = ring > 0.01;
+        (strings.current.material as MeshBasicMaterial).opacity = ring * (0.4 + 0.2 * swing);
+        strings.current.scale.x = 1 + 0.8 * ring * swing;
+        strings.current.visible = ring > 0.01;
+      }
+      // Gitarre: die letzte Saite leuchtet im Vibrato und schwingt breit, bis sie verklingt
+      if (strings.current && band.role === "gitarre") {
+        const ring = vibrato?.ring ?? 0;
+        (strings.current.material as MeshBasicMaterial).opacity = Math.min(1, ring * 1.2);
+        strings.current.scale.x = 1 + 2.5 * Math.abs(vibrato?.wobble ?? 0);
+        strings.current.visible = ring > 0.01;
       }
       if (g && volume && volume.reach > 0.001 && arms.length === 2) {
         g.updateMatrixWorld(true);
@@ -1503,7 +1537,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       <primitive object={root} />
       {(band?.role === "gitarre" || band?.role === "bass") && (
         <group ref={heldGuitar}>
-          <Guitar bass={band.role === "bass"} knob={bassKnob} strings={bassStrings} />
+          <Guitar bass={band.role === "bass"} knob={bassKnob} strings={strings} />
         </group>
       )}
       {(band?.role === "gitarre" || band?.role === "bass") && (

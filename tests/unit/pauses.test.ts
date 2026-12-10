@@ -40,6 +40,10 @@ import {
   SPARK_COUNT,
   SPARK_LIFE_MS,
   spotSpark,
+  sparkHeartPoint,
+  SPARK_HEART_CENTER,
+  SPARK_HEART_SHUT,
+  SPARK_FADE_FROM,
   laserStarAt,
   laserStrokes,
   laserTitleAt,
@@ -428,6 +432,7 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
       out: 0,
       spot: 0,
       collapseMs: null,
+      windowMs: 250,
     });
     expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
     expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
@@ -688,6 +693,39 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     // verteilt: nicht alle an derselben Stelle
     const xs = Array.from({ length: SPARK_COUNT }, (_, i) => spotSpark(i, 0).x);
     expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1);
+  });
+  it("die Funken sammeln sich über der Menge kurz zu einem Herz, bevor sie verglühen", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const lead = laserLeadAt(c, c.durationMs - 0.4 * c.beatMs)!;
+    const win = lead.windowMs!;
+    expect(win).toBeCloseTo(0.5 * c.beatMs);
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      const h = sparkHeartPoint(i);
+      // im Herz: genau auf dem Herzpunkt, hell
+      const at = spotSpark(i, (SPARK_HEART_SHUT + 0.05) * win, win);
+      expect(at.heart).toBe(1);
+      expect(at.x).toBeCloseTo(h.x);
+      expect(at.y).toBeCloseTo(h.y);
+      expect(at.glow).toBeGreaterThan(0.9);
+      // vorher aus der Hand aufgestiegen, zum Songende verglüht
+      expect(spotSpark(i, 0.05 * win, win).heart).toBe(0);
+      expect(spotSpark(i, win * 0.99, win).glow).toBeLessThan(0.05);
+      expect(spotSpark(i, win, win).glow).toBe(0);
+      expect(spotSpark(i, (SPARK_FADE_FROM + 0.05) * win, win).glow).toBeLessThan(at.glow);
+    }
+    // klein, über den Köpfen und mitten im Publikum; die Kurve hat eine Kerbe oben und eine Spitze unten
+    const pts = Array.from({ length: SPARK_COUNT }, (_, i) => sparkHeartPoint(i));
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(0.8);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(2);
+    expect(Math.min(...ys)).toBeGreaterThan(2.3);
+    expect(SPARK_HEART_CENTER[2]).toBeGreaterThan(4.9);
+    expect(SPARK_HEART_CENTER[2]).toBeLessThanOrEqual(LASER_POINT[2]);
+    const bottom = pts[SPARK_COUNT / 2]!;
+    expect(bottom.y).toBe(Math.min(...ys));
+    expect(bottom.x).toBeCloseTo(SPARK_HEART_CENTER[0]);
+    expect(pts[0]!.y).toBeLessThan(Math.max(...ys));
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

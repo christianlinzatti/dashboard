@@ -248,6 +248,21 @@ export function finalNameCall(
   });
 }
 
+/** Vorderste Reihe zum letzten Namensruf: bis zu diesem Abstand (m) von der Bühnenmitte springen sie, so lange (Schläge) */
+export const FRONT_ROW_RADIUS = 6.2;
+export const FRONT_LEAP_BEATS = 0.8;
+export const FRONT_LEAP_HEIGHT = 0.38;
+
+/**
+ * Zur ersten Silbe des letzten Namensrufs (`finalNameCall`, ein Schlag vor Songende) springt die vorderste Reihe einmal
+ * gemeinsam hoch: Höhe 0..1 (Parabel), gelandet kurz vor dem Songende. Nur mit Zugabe-Rufen, sonst 0.
+ */
+export function frontRowLeapAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length || !endMs) return 0;
+  const u = (t - (endMs - beatMs)) / (FRONT_LEAP_BEATS * beatMs);
+  return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u);
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

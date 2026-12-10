@@ -1008,5 +1008,36 @@ export function bassVolumeAt(c: Choreography, t: number, joins: boolean): { reac
   };
 }
 
+/** Vibrato des Gitarristen zum Schluss: so schnell (Hz) bebt die Greifhand, so viele Schläge klingt die Saite höchstens */
+export const VIBRATO_HZ = 6;
+export const VIBRATO_BEATS = 3.25;
+/** so weit (m) wandert die Greifhand quer zur Saite, so weit (rad) bebt die Gitarre mit */
+export const VIBRATO_BEND = 0.018;
+export const VIBRATO_SHAKE = 0.045;
+
+/**
+ * Gitarrist zum Schluss: lässt die letzte Saite mit einem langen Vibrato ausklingen. `hold` 0..1 (Greifhand am Hals,
+ * Saite leuchtet), `wobble` −1..1 (Beben im Vibrato-Takt, wird zum Ende hin schwächer), `ring` 0..1 (Leuchten der
+ * Saite, verklingt). Bleibt die Band am Platz: nach dem Abschiedsgruß, bis sie zum letzten Schlag die Instrumente hebt
+ * (`curtainRaiseAt`); geht sie in die Reihe (`joins`): direkt vor dem Gruß. Nur aus der Songzeit (keine Zufallszahlen).
+ */
+export function guitarVibratoAt(c: Choreography, t: number, joins: boolean): { hold: number; wobble: number; ring: number } {
+  const none = { hold: 0, wobble: 0, ring: 0 };
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return none;
+  const b = c.beatMs;
+  const until = joins ? win[0] : c.durationMs - 0.75 * b;
+  const from = Math.max(joins ? -Infinity : win[1], until - VIBRATO_BEATS * b);
+  if (t <= from || t >= until) return none;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  const hold = Math.min(ease((t - from) / (0.3 * b)), ease((until - t) / (0.3 * b)));
+  const k = (t - from) / (until - from);
+  const ring = hold * (1 - 0.6 * k);
+  return { hold, wobble: ring * Math.sin(2 * Math.PI * VIBRATO_HZ * ((t - from) / 1000)), ring };
+}
+
 /** Saiten des Basses: wie hell sie leuchten und wie weit sie schwingen (0..1) – mit dem Regler zugedreht verklingen sie */
 export const bassStringsAt = (turn: number) => 1 - turn;
