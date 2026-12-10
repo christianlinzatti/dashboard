@@ -36,6 +36,8 @@ import {
   SPARK_COUNT,
   spotSpark,
   cupSparkAt,
+  STAR_BURST_RAYS,
+  starBurstRays,
   heartCrumble,
   heartOutline,
   heartOutlineAt,
@@ -579,7 +581,7 @@ export function Lasers({
   // Umriss des Funken-Herzens, von den Lasern zum Herzschlag nachgezeichnet (Welt-Raum, dünne Striche)
   const outline = useRef<InstancedMesh>(null);
   const outlineMaterial = useRef<MeshBasicMaterial>(null);
-  const cupSpark = useRef<Mesh>(null);
+  const cupSpark = useRef<InstancedMesh>(null);
   const cupMaterial = useRef<MeshBasicMaterial>(null);
   useEffect(() => () => dot?.dispose(), [dot]);
   const pivot = useMemo(() => new Object3D(), []);
@@ -754,13 +756,26 @@ export function Lasers({
         outlineMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.5);
         if (outlineMaterial.current) outlineMaterial.current.opacity = heart.glow;
       }
-      // zum letzten Ton steigt aus den Händen-Schalen darunter ein einzelner Funke senkrecht auf
+      // zum letzten Ton steigt aus den Händen-Schalen darunter ein einzelner Funke senkrecht auf und zerplatzt oben
+      // in einen kleinen Stern (Instanz 0 der Funke, danach die Strahlen – ein Zeichenaufruf)
       const rise = cupSpark.current;
       const up = cupSparkAt(w);
       if (rise) {
         rise.visible = !!up && up.glow > 0.01;
         if (up) {
-          rise.position.set(up.x, up.y, up.z);
+          Q.identity();
+          // der Funke selbst: ein kurzer senkrechter Strich, beim Zerplatzen nur noch ein Punkt
+          rise.setMatrixAt(0, m.compose(AT.set(up.x, up.y, up.z), Q, SCALE.set(1, 0.28 * (1 - 0.8 * up.burst), 1)));
+          const rays = starBurstRays(up.burst);
+          rays.forEach((ray, i) => {
+            const dx = Math.sin(ray.angle);
+            const dy = Math.cos(ray.angle);
+            Q.setFromAxisAngle(AIM.set(0, 0, 1), -ray.angle);
+            AT.set(up.x + (dx * ray.length) / 2, up.y + (dy * ray.length) / 2, up.z);
+            rise.setMatrixAt(i + 1, m.compose(AT, Q, SCALE.set(0.6, ray.length, 0.6)));
+          });
+          rise.count = 1 + rays.length;
+          rise.instanceMatrix.needsUpdate = true;
           cupMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.6);
           if (cupMaterial.current) cupMaterial.current.opacity = up.glow;
         }
@@ -799,11 +814,11 @@ export function Lasers({
         <boxGeometry args={[0.03, 1, 0.01]} />
         <meshBasicMaterial ref={outlineMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </instancedMesh>
-      {/* einzelner Funke aus den Händen-Schalen: kurzer leuchtender Strich, senkrecht (kein Licht) */}
-      <mesh ref={cupSpark} visible={false} frustumCulled={false}>
-        <boxGeometry args={[0.05, 0.28, 0.05]} />
+      {/* einzelner Funke aus den Händen-Schalen: kurzer leuchtender Strich, oben ein Stern aus Strahlen (kein Licht) */}
+      <instancedMesh ref={cupSpark} args={[undefined, undefined, 1 + STAR_BURST_RAYS]} visible={false} frustumCulled={false}>
+        <boxGeometry args={[0.05, 1, 0.05]} />
         <meshBasicMaterial ref={cupMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
-      </mesh>
+      </instancedMesh>
       <group ref={group} position={[0, TRUSS_Y - 0.1, TRUSS_Z]}>
         <Instances matrices={start} meshRef={beams}>
           <boxGeometry args={[0.025, 14, 0.025]} />

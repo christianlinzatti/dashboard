@@ -25,6 +25,8 @@ import {
   brushesFor,
   chokeAt,
   finalChokeAt,
+  CROSS_CRASH_GLOW,
+  sticksCrossAt,
   HAT_PEDAL,
   hihatPedal,
   KIT,
@@ -263,6 +265,8 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     const choked = f.playing && chokeAt(choreo, f.t, heard, f.pause?.fromMs);
     // Schlussbecken: ein letzter Schlag, kurz schwingen lassen, dann mit der Hand abgestoppt
     const fin = f.playing ? finalChokeAt(choreo, f.t, !!f.bandJoins) : null;
+    // … und während der Schlagzeuger die Stöcke gekreuzt hochhält, leuchtet es noch einmal kurz auf (ohne zu schwingen)
+    const crossGlow = f.playing ? CROSS_CRASH_GLOW * sticksCrossAt(choreo, f.t, !!f.bandJoins) : 0;
     cymbals.current.forEach((c, i) => {
       if (!c) return;
       const hit =
@@ -278,7 +282,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       c.rotation.x = 0.15 + hit * 0.22 * Math.sin(f.t / 45);
       // offene Hi-Hat: das obere Becken hebt sich vom unteren ab
       if (i === 2) c.position.y = KIT.hihat.y + 0.035 * Math.max(h.hatOpen, (1 - press) * 0.6);
-      (c.material as MeshStandardMaterial).emissiveIntensity = hit * 1.2;
+      (c.material as MeshStandardMaterial).emissiveIntensity = Math.max(hit, i === 0 ? crossGlow : 0) * 1.2;
     });
   });
   const shell = { color: accent, metalness: 0.4, roughness: 0.35 } as const;

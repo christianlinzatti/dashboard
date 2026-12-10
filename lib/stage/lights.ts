@@ -976,23 +976,45 @@ export function heartRainAt(w: number): number {
 /** Ein Funke steigt aus den Händen-Schalen (Höhe der Hände, m) senkrecht auf, ab diesem Anteil des Zerfalls */
 export const CUP_SPARK_FROM_Y = 1.5;
 export const CUP_SPARK_AT = 0.7;
+/** … so viel seiner Zeit steigt er, dann zerplatzt er in einen Stern aus so vielen Strahlen, so lang (m) */
+export const CUP_SPARK_RISE = 0.55;
+export const STAR_BURST_RAYS = 8;
+export const STAR_BURST_LEN = 0.35;
 
 /**
  * Zum letzten Ton steigt aus den zur Schale gelegten Händen unter dem Herz (`heartRainAt`) ein einzelner Funke senkrecht
- * nach oben – bis dorthin, wo das Herz war, zuerst schnell, dann langsamer. Lage (Welt, m) und Leuchten 0..1, sonst
- * null. `w` Anteil des Fensters bis Songende (`leadCollapseAt`).
+ * nach oben – bis dorthin, wo das Herz war, zuerst schnell, dann langsamer – und zerplatzt oben in einen kleinen Stern
+ * (`burst` 0..1: wie weit die Strahlen gewachsen sind, `starBurstRays`). Lage (Welt, m) und Leuchten 0..1, sonst null.
+ * `w` Anteil des Fensters bis Songende (`leadCollapseAt`).
  */
-export function cupSparkAt(w: number): { x: number; y: number; z: number; glow: number } | null {
+export function cupSparkAt(w: number): { x: number; y: number; z: number; glow: number; burst: number } | null {
   const { crumble } = heartOutlineAt(w);
   if (crumble <= CUP_SPARK_AT) return null;
   const u = (crumble - CUP_SPARK_AT) / (1 - CUP_SPARK_AT);
-  const rise = 1 - (1 - u) * (1 - u);
+  const r = Math.min(1, u / CUP_SPARK_RISE);
+  const rise = 1 - (1 - r) * (1 - r);
+  const burst = u <= CUP_SPARK_RISE ? 0 : (u - CUP_SPARK_RISE) / (1 - CUP_SPARK_RISE);
   return {
     x: SPARK_HEART_CENTER[0],
     y: CUP_SPARK_FROM_Y + (SPARK_HEART_CENTER[1] - CUP_SPARK_FROM_Y) * rise,
     z: SPARK_HEART_CENTER[2],
-    glow: Math.min(1, u * 6) * (1 - 0.4 * u),
+    // beim Zerplatzen hell, dann verglühen die Strahlen
+    glow: Math.min(1, u * 6) * (burst > 0 ? 1 - 0.7 * burst * burst : 1 - 0.3 * r),
+    burst,
   };
+}
+
+/**
+ * Strahlen des zerplatzten Funkens (`cupSparkAt`), `burst` 0..1: je Strahl Richtung (rad, in der Ebene quer zur Bühne,
+ * 0 = nach oben) und Länge (m) – gleichmäßig rundum, schnell herausgeschossen, dann langsamer
+ */
+export function starBurstRays(burst: number): Array<{ angle: number; length: number }> {
+  if (burst <= 0) return [];
+  const grow = 1 - (1 - burst) ** 3;
+  return Array.from({ length: STAR_BURST_RAYS }, (_, i) => ({
+    angle: (i / STAR_BURST_RAYS) * Math.PI * 2,
+    length: STAR_BURST_LEN * grow,
+  }));
 }
 
 /**

@@ -33,6 +33,7 @@ import {
   signSpinAt,
   signBowAt,
   signWiggleAt,
+  thumbsUpAt,
   frontRowLeapAt,
   frontHandsAt,
   signTossAt,
@@ -228,6 +229,7 @@ export function Crowd({
       uHolderCount: { value: 0 },
       uSignBow: { value: 0 },
       uRain: { value: 0 },
+      uThumbs: { value: 0 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
@@ -323,6 +325,7 @@ export function Crowd({
     u.uSignSpin!.value = f.playing ? signSpinAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignBow!.value = f.playing ? signBowAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignWiggle!.value = f.playing ? signWiggleAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
+    u.uThumbs!.value = f.playing ? thumbsUpAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch

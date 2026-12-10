@@ -345,6 +345,23 @@ export function signWiggleAt(encore: readonly NameSyllable[], t: number, endMs: 
   return k <= 0 || k >= 1 ? 0 : Math.sin(2 * Math.PI * k);
 }
 
+/** Daumen hoch der Nachbarn: ab diesem Anteil des Drehens (nach dem Wippen), so lange, so weit (Armwinkel) nach vorn oben */
+export const THUMBS_FROM = 0.8;
+export const THUMBS_LEN = 0.2;
+export const THUMBS_ANGLE = 2.0;
+
+/**
+ * Nach dem Wippen des Schilds (`signWiggleAt`) recken die Nachbarn des Schilderträgers kurz den rechten Arm mit dem
+ * Daumen hoch zu ihm: 0..1 (hin und zurück), vorbei, bevor die vorderste Reihe landet und sich an den Händen fasst;
+ * nur mit Zugabe-Rufen.
+ */
+export function thumbsUpAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length || !endMs) return 0;
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const k = (u - THUMBS_FROM) / THUMBS_LEN;
+  return k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * k);
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

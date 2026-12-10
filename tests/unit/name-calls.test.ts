@@ -54,6 +54,7 @@ import {
   SIGN_SPIN_TURN,
   signBowAt,
   signWiggleAt,
+  thumbsUpAt,
   signSpinAt,
   singersOf,
   waveBackAt,
@@ -440,6 +441,27 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     // vorbei, bevor die Reihe landet und sich an den Händen fasst
     expect(signWiggleAt(enc, end - b + FRONT_LEAP_BEATS * b, end, b)).toBe(0);
     expect(signWiggleAt([], first + 10, end, b)).toBe(0);
+  });
+  it("nach dem Wippen heben die Nachbarn kurz den Daumen, bevor sie landen und sich an den Händen fassen", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    let first = 0;
+    let max = 0;
+    let wiggleAtMax = 1;
+    for (let t = end - b; t < end; t += 1) {
+      const v = thumbsUpAt(enc, t, end, b);
+      if (v > 0 && !first) first = t;
+      if (v > max) [max, wiggleAtMax] = [v, Math.abs(signWiggleAt(enc, t, end, b))];
+    }
+    expect(max).toBeGreaterThan(0.99);
+    // nach dem Wippen zu beiden Seiten (das ist dann fast vorbei)
+    expect(signWiggleAt(enc, first, end, b)).toBeLessThan(0);
+    expect(wiggleAtMax).toBeLessThan(0.5);
+    // vor der Landung (dann fasst die Reihe sich an den Händen) wieder unten
+    expect(thumbsUpAt(enc, end - b + FRONT_LEAP_BEATS * b, end, b)).toBeCloseTo(0);
+    expect(thumbsUpAt([], first + 10, end, b)).toBe(0);
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);
