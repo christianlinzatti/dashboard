@@ -51,6 +51,9 @@ import {
   heartCrumble,
   heartRainAt,
   cupSparkAt,
+  STAR_BURST_LEN,
+  STAR_BURST_RAYS,
+  starBurstRays,
   CUP_SPARK_FROM_Y,
   HEART_RAIN_RADIUS,
   HEART_CRUMBLE_DOT,
@@ -844,6 +847,32 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(cupSparkAt(first)!.y).toBeCloseTo(CUP_SPARK_FROM_Y, 1);
     expect(prev).toBeGreaterThan(SPARK_HEART_CENTER[1] - 0.1);
     expect(cupSparkAt(1)).toBeNull();
+  });
+  it("oben angekommen zerplatzt der Funke in einen kleinen Stern aus acht Strahlen", () => {
+    let topAt = -1;
+    let burstMax = 0;
+    for (let w = SPARK_PULSE_AT; w < 1; w += 0.0005) {
+      const p = cupSparkAt(w);
+      if (!p) continue;
+      if (p.burst > 0 && topAt < 0) {
+        topAt = w;
+        // erst oben, wo das Herz war
+        expect(p.y).toBeCloseTo(SPARK_HEART_CENTER[1], 2);
+      }
+      burstMax = Math.max(burstMax, p.burst);
+    }
+    expect(topAt).toBeGreaterThan(0);
+    expect(burstMax).toBeGreaterThan(0.95);
+    expect(starBurstRays(0)).toEqual([]);
+    const rays = starBurstRays(1);
+    expect(rays).toHaveLength(STAR_BURST_RAYS);
+    expect(STAR_BURST_RAYS).toBe(8);
+    // gleichmäßig rundum, alle gleich lang, ganz gewachsen
+    rays.forEach((r, i) => {
+      expect(r.angle).toBeCloseTo((i * Math.PI) / 4);
+      expect(r.length).toBeCloseTo(STAR_BURST_LEN);
+    });
+    expect(starBurstRays(0.3)[0]!.length).toBeLessThan(STAR_BURST_LEN);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

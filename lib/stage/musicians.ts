@@ -703,6 +703,8 @@ export const NECK_LIFT = 0.35;
 /** Antwort des Schlagzeugers auf den gehobenen Bass: Stöcke gekreuzt hoch – ab diesem Anteil des Nickens, so lange (Anteil) */
 export const STICKS_CROSS_FROM = 2.2;
 export const STICKS_CROSS_LEN = 1;
+/** … dabei leuchtet das abgestoppte Crash noch einmal so hell auf (Anteil des Leuchtens beim Schlag) */
+export const CROSS_CRASH_GLOW = 0.8;
 
 /**
  * Zeitraum des Nickens: ab dem Abstoppen (`start`), Länge eines Nickens (`len`, ms), Ende der Antworten (`done`). Das
