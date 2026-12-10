@@ -27,9 +27,11 @@ import {
   encoreCalls,
   encoreFistAt,
   encoreLeapAt,
+  leadSignAt,
   nameCalls,
   singersOf,
 } from "@/lib/stage/name-calls";
+import { leadSignTile } from "@/lib/stage/fan-signs";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
@@ -168,6 +170,8 @@ export function Crowd({
   // „Zugabe!“-Rufe nach den Namen (wie im Ton, lib/live/crowd-sound.ts)
   const song = useSongContext((st) => st.song);
   const encore = useMemo(() => (song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : []), [choreo, song]);
+  // Kachel mit dem Namen des Leads (Schilder zum Schluss)
+  const leadTile = leadSignTile(signs, song?.artists[0]?.name);
   // Farbe des Leads (Armbänder zum Sprung)
   const leadColor = song ? singersOf(song)[0]?.color : undefined;
   const shared = useMemo(
@@ -205,6 +209,9 @@ export function Crowd({
       uEnergy: { value: 0.5 },
       uBlind: { value: 0 },
       uCapColor: { value: new Color(accent) },
+      // Schilder zum Schluss: alle zeigen den Namen des Leads (Kachel) und wippen im Takt der Klatscher
+      uLeadSign: { value: 0 },
+      uLeadTile: { value: 0 },
     }),
     [shared, dark, accent],
   );
@@ -267,6 +274,8 @@ export function Crowd({
     const exitMs = f.playing ? transitionAt(choreo, f.t).exitMs : null;
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;
     u.uBlind!.value = lightsRef.current?.blinders ?? 0;
+    u.uLeadSign!.value = f.playing ? leadSignAt(encore, f.t, choreo.durationMs ?? 0) : 0;
+    u.uLeadTile!.value = leadTile;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uEnergy!.value = f.energy;
     const l = lights.current?.uniforms;

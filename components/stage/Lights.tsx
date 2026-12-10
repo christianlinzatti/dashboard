@@ -28,7 +28,15 @@ import {
   type ShaderMaterial,
   type SpotLight,
 } from "three";
-import { besideWriting, LASER_FAN, laserStrokes, leadFrameSegs, strokesOf, type LightFrame } from "@/lib/stage/lights";
+import {
+  besideWriting,
+  LASER_FAN,
+  LASER_POINT,
+  laserStrokes,
+  leadFrameSegs,
+  strokesOf,
+  type LightFrame,
+} from "@/lib/stage/lights";
 import { songContext } from "@/lib/song-context/store";
 import { Instances, mat } from "./instances";
 import { NOT_ON_SCREENS, TRUSS_Y, TRUSS_Z } from "./layout";
@@ -454,6 +462,7 @@ const SCALE = new Vector3();
 const AT = new Vector3();
 const Q = new Quaternion();
 const FAN_DIR = new Vector3();
+const POINT = new Vector3();
 const FAN_EULER = new Euler();
 const MAX_STROKES = 16;
 /** Abstand (m) des Ausrufezeichens hinter dem Namen */
@@ -582,6 +591,13 @@ export function Lasers({
             AIM.lerp(FAN_DIR, fan).normalize();
             len += (14 - len) * fan;
           }
+          // zum letzten Ton: alle auf einen Punkt mitten im Publikum (Raum der Laser-Gruppe an der Traverse)
+          const collapse = written.collapse ?? 0;
+          if (collapse > 0) {
+            POINT.set(LASER_POINT[0], LASER_POINT[1] - (TRUSS_Y - 0.1), LASER_POINT[2] - TRUSS_Z);
+            len += (POINT.length() - len) * collapse;
+            AIM.lerp(POINT.normalize(), collapse).normalize();
+          }
           Q.setFromUnitVectors(UP_AXIS, AIM);
           m.compose(AIM.set(0, 0, 0), Q, SCALE.set(1, len / 14, 1));
           b.setMatrixAt(i, m.multiply(down));
@@ -633,7 +649,8 @@ export function Lasers({
     }
     // alle Strahlen in derselben Farbe: ein Material, ein Zeichenaufruf
     material.current?.color.set(l.color);
-    if (material.current) material.current.opacity = l.intensity * 0.8;
+    // … und erlöschen zum Schluss
+    if (material.current) material.current.opacity = l.intensity * 0.8 * (1 - (written?.out ?? 0));
     // die Striche etwas heller als die Strahlen (dort trifft der Laser die Wand)
     strokeMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.35 + 0.6 * flash);
     // das Herz blendet zum Schluss aus

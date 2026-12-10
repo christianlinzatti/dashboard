@@ -86,6 +86,8 @@ import {
   pluckFingersAt,
   djCountAt,
   djFinaleAt,
+  djPhonesAt,
+  phonesPath,
   DJ_KNOB,
   POINT_FINGERS,
   entryHandsUpAt,
@@ -118,7 +120,7 @@ import { curlFingers, findArms, findHand, type Hand, reach, reachPartly, sideOf 
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { blinkAt, breathAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
-import { addMicrophone, dressUp } from "./Accessories";
+import { addDjHeadphones, addMicrophone, dressUp, type DjPhones } from "./Accessories";
 import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
 
 /** Bandmitglied: fester Platz hinten, eine Animation im Songtakt, ggf. Instrument in der Hand */
@@ -614,6 +616,17 @@ function tossGlitter(g: Group, geo: BufferGeometry, sinceMs: number, from: reado
   col.needsUpdate = true;
 }
 
+const PHONES_TILT = new Quaternion();
+const PHONES_X = new Vector3(1, 0, 0);
+
+/** Kopfhörer des DJs entlang ihres Wegs vom Kopf (0) zum Hals (1) setzen (`phonesPath`, im Raum des Kopfknochens) */
+function placePhones(p: DjPhones, lift: number) {
+  const { up, forward, tilt } = phonesPath(lift);
+  p.group.position.copy(p.rest).addScaledVector(p.up, up).addScaledVector(p.forward, forward);
+  // der Bügel kippt nach hinten (um die Querachse des Teils, die in der Grundhaltung waagerecht liegt)
+  p.group.quaternion.copy(p.restQ).multiply(PHONES_TILT.setFromAxisAngle(PHONES_X, -tilt));
+}
+
 /** So lang ist ein Stock, wenn er frei in der Hand wirbelt (m) */
 const STICK_LENGTH = 0.42;
 
@@ -837,111 +850,116 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     [member.avatarId, member.artistId, song.trackKey, isBand, member.look, song.music.genres, song.music.mood],
   );
   const sings = !isBand && !!member.artistId;
-  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, hands, neck, rest, body, life, legs } = useMemo(() => {
-    const model = cloneSkinned(scene) as Group;
-    // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
-    applyVertexPbrTo(model);
-    // Outfit: Anzug, Rüstung und Leuchtstreifen umfärben (Materialien sind zwischen Kopien geteilt → erst kopieren)
-    const outfit = member.outfit ? outfitById.get(member.outfit) : undefined;
-    const dyed: Material[] = [];
-    if (outfit || member.trim) {
-      model.traverse((o) => {
-        const mesh = o as Mesh;
-        if (!mesh.isMesh) return;
-        const recolor = (m: Material) => {
-          const role = materialRole(m.name);
-          const color = role === "trim" ? member.trim : role && outfit ? outfit[role] : undefined;
-          if (!color || !("color" in m)) return m;
-          const copy = m.clone() as MeshStandardMaterial;
-          copy.color.set(color);
-          // Leuchtstreifen leuchten in ihrer Farbe (Stärke wie im Original)
-          if (role === "trim" && copy.emissive) copy.emissive.set(color);
-          dyed.push(copy);
-          return copy;
-        };
-        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(recolor) : recolor(mesh.material);
+  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, hands, neck, rest, body, life, legs, phones } =
+    useMemo(() => {
+      const model = cloneSkinned(scene) as Group;
+      // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
+      applyVertexPbrTo(model);
+      // Outfit: Anzug, Rüstung und Leuchtstreifen umfärben (Materialien sind zwischen Kopien geteilt → erst kopieren)
+      const outfit = member.outfit ? outfitById.get(member.outfit) : undefined;
+      const dyed: Material[] = [];
+      if (outfit || member.trim) {
+        model.traverse((o) => {
+          const mesh = o as Mesh;
+          if (!mesh.isMesh) return;
+          const recolor = (m: Material) => {
+            const role = materialRole(m.name);
+            const color = role === "trim" ? member.trim : role && outfit ? outfit[role] : undefined;
+            if (!color || !("color" in m)) return m;
+            const copy = m.clone() as MeshStandardMaterial;
+            copy.color.set(color);
+            // Leuchtstreifen leuchten in ihrer Farbe (Stärke wie im Original)
+            if (role === "trim" && copy.emissive) copy.emissive.set(color);
+            dyed.push(copy);
+            return copy;
+          };
+          mesh.material = Array.isArray(mesh.material) ? mesh.material.map(recolor) : recolor(mesh.material);
+        });
+      }
+      // Teile (Anzug, Rüstung, Leuchtstreifen, Haut …) zu einem Teil zusammenlegen – Farben stehen jetzt fest und wandern
+      // in die Eckpunkte: ein Zeichenaufruf statt vier bis fünf (lib/avatars/merge-parts.ts)
+      const merged = mergeSkinnedParts(model);
+      model.updateMatrixWorld(true); // Bone-Matrizen aktualisieren, sonst ist die Skinned-Bounding-Box falsch
+      const box = new Box3().setFromObject(model, true);
+      const size = box.getSize(new Vector3());
+      // Statur aus dem Look: etwas größer oder kleiner als die Normalgröße
+      const scale = (TARGET_HEIGHT / Math.max(size.y, 0.001)) * look.height;
+      model.scale.setScalar(scale);
+      model.position.y = -box.min.y * scale;
+      // Ruhehöhe der Fußgelenke über dem Boden (für Fußkontakt und Bodenausgleich)
+      const footRest = model.getObjectByName("LeftFoot")?.getWorldPosition(new Vector3()).y;
+      const ankle = footRest === undefined ? 0 : (footRest - box.min.y) * scale;
+      // LED-Gesicht: Balken (Stimme) und Augen (Beat)
+      const leds = {
+        // LED-Gesicht (5 Balken) oder Visier (3 Pegel) – beide zeigen den Gesang als Balken
+        bars: [
+          ...[0, 1, 2, 3, 4].map((i) => model.getObjectByName(`FaceLedBar${i}`)),
+          ...[0, 1, 2].map((i) => model.getObjectByName(`FaceMeter${i}`)),
+        ].filter((b): b is Object3D => !!b),
+        eyes: ["FaceLedEyeLeft", "FaceLedEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+      };
+      // Comic-Gesicht: gemaltes Lächeln; zum Singen kommt ein Mund dazu (dunkle Ellipse am Lächeln-Knochen)
+      const smile = model.getObjectByName("FaceSmile") ?? undefined;
+      let mouth: Mesh | undefined;
+      if (smile?.parent) {
+        // am Kopf auf Höhe des Lächelns (nicht am Lächeln selbst – das wird beim Singen ausgeblendet)
+        mouth = new Mesh(MOUTH_GEOMETRY, MOUTH_MATERIAL);
+        mouth.position.copy(smile.position).add(new Vector3(0, -0.004, 0.006));
+        mouth.visible = false;
+        smile.parent.add(mouth);
+      }
+      // Rücken für die Verbeugung (zwei Glieder teilen sich die Beugung)
+      const spine = ["Spine", "Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
+      // Arme und Hals für Musiker ohne eigene Animation (Keyboard, DJ) und fürs Kopfnicken
+      const arms = findArms(model);
+      // Finger (DJ zählt den Countdown mit)
+      const hands = { left: findHand(model, false), right: findHand(model, true) };
+      const neck = ["Neck", "Head"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
+      // Lebendigkeit (lib/dance/life.ts): Augen zum Blinzeln (gemalte Comic-Augen), Brust zum Atmen, Schultern
+      const life = {
+        eyes: ["FaceEyeLeft", "FaceEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+        chest: ["Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+        shoulders: ["LeftShoulder", "RightShoulder"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+      };
+      // Zubehör nach dem Look (Hut, Kopfhörer, Brille) und das Mikrofon für Sänger – in der Grundhaltung angepasst
+      const outfitColors = outfit ? [outfit.suit, outfit.armor] : [];
+      const palette = [member.trim, ...outfitColors, "#1d1d24", "#e9e3d6", song.album.palette.accent].filter(
+        (c): c is string => !!c,
+      );
+      // der DJ trägt immer Kopfhörer – als eigenes Teil, damit er sie zum Schluss absetzen kann
+      const dj = band?.role === "dj";
+      const extras = dressUp(model, dj ? { ...look, headphones: false } : look, {
+        color: palette[Math.floor(look.tint * palette.length)] ?? "#1d1d24",
+        accent: member.trim ?? song.album.palette.accent,
+        comic: !!smile,
       });
-    }
-    // Teile (Anzug, Rüstung, Leuchtstreifen, Haut …) zu einem Teil zusammenlegen – Farben stehen jetzt fest und wandern
-    // in die Eckpunkte: ein Zeichenaufruf statt vier bis fünf (lib/avatars/merge-parts.ts)
-    const merged = mergeSkinnedParts(model);
-    model.updateMatrixWorld(true); // Bone-Matrizen aktualisieren, sonst ist die Skinned-Bounding-Box falsch
-    const box = new Box3().setFromObject(model, true);
-    const size = box.getSize(new Vector3());
-    // Statur aus dem Look: etwas größer oder kleiner als die Normalgröße
-    const scale = (TARGET_HEIGHT / Math.max(size.y, 0.001)) * look.height;
-    model.scale.setScalar(scale);
-    model.position.y = -box.min.y * scale;
-    // Ruhehöhe der Fußgelenke über dem Boden (für Fußkontakt und Bodenausgleich)
-    const footRest = model.getObjectByName("LeftFoot")?.getWorldPosition(new Vector3()).y;
-    const ankle = footRest === undefined ? 0 : (footRest - box.min.y) * scale;
-    // LED-Gesicht: Balken (Stimme) und Augen (Beat)
-    const leds = {
-      // LED-Gesicht (5 Balken) oder Visier (3 Pegel) – beide zeigen den Gesang als Balken
-      bars: [
-        ...[0, 1, 2, 3, 4].map((i) => model.getObjectByName(`FaceLedBar${i}`)),
-        ...[0, 1, 2].map((i) => model.getObjectByName(`FaceMeter${i}`)),
-      ].filter((b): b is Object3D => !!b),
-      eyes: ["FaceLedEyeLeft", "FaceLedEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
-    };
-    // Comic-Gesicht: gemaltes Lächeln; zum Singen kommt ein Mund dazu (dunkle Ellipse am Lächeln-Knochen)
-    const smile = model.getObjectByName("FaceSmile") ?? undefined;
-    let mouth: Mesh | undefined;
-    if (smile?.parent) {
-      // am Kopf auf Höhe des Lächelns (nicht am Lächeln selbst – das wird beim Singen ausgeblendet)
-      mouth = new Mesh(MOUTH_GEOMETRY, MOUTH_MATERIAL);
-      mouth.position.copy(smile.position).add(new Vector3(0, -0.004, 0.006));
-      mouth.visible = false;
-      smile.parent.add(mouth);
-    }
-    // Rücken für die Verbeugung (zwei Glieder teilen sich die Beugung)
-    const spine = ["Spine", "Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
-    // Arme und Hals für Musiker ohne eigene Animation (Keyboard, DJ) und fürs Kopfnicken
-    const arms = findArms(model);
-    // Finger (DJ zählt den Countdown mit)
-    const hands = { left: findHand(model, false), right: findHand(model, true) };
-    const neck = ["Neck", "Head"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
-    // Lebendigkeit (lib/dance/life.ts): Augen zum Blinzeln (gemalte Comic-Augen), Brust zum Atmen, Schultern
-    const life = {
-      eyes: ["FaceEyeLeft", "FaceEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
-      chest: ["Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
-      shoulders: ["LeftShoulder", "RightShoulder"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
-    };
-    // Zubehör nach dem Look (Hut, Kopfhörer, Brille) und das Mikrofon für Sänger – in der Grundhaltung angepasst
-    const outfitColors = outfit ? [outfit.suit, outfit.armor] : [];
-    const palette = [member.trim, ...outfitColors, "#1d1d24", "#e9e3d6", song.album.palette.accent].filter(
-      (c): c is string => !!c,
-    );
-    const extras = dressUp(model, look, {
-      color: palette[Math.floor(look.tint * palette.length)] ?? "#1d1d24",
-      accent: member.trim ?? song.album.palette.accent,
-      comic: !!smile,
-    });
-    if (sings) addMicrophone(model, extras);
-    // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
-    // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
-    const rest = captureRest(model);
-    const body = { scale, minY: box.min.y, ankle };
-    extras.geometries.push(...merged.geometries);
-    extras.materials.push(...merged.materials);
-    return {
-      root: model,
-      mixer: new AnimationMixer(model),
-      leds,
-      dyed,
-      spine,
-      smile,
-      mouth,
-      extras,
-      arms,
-      hands,
-      neck,
-      rest,
-      body,
-      life,
-      legs: findLegs(model),
-    };
-  }, [scene, member.outfit, member.trim, look, sings, song.album.palette.accent]);
+      if (sings) addMicrophone(model, extras);
+      const phones: DjPhones | null = dj ? addDjHeadphones(model, member.trim ?? song.album.palette.accent, extras) : null;
+      // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
+      // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
+      const rest = captureRest(model);
+      const body = { scale, minY: box.min.y, ankle };
+      extras.geometries.push(...merged.geometries);
+      extras.materials.push(...merged.materials);
+      return {
+        root: model,
+        mixer: new AnimationMixer(model),
+        leds,
+        dyed,
+        spine,
+        smile,
+        mouth,
+        extras,
+        arms,
+        hands,
+        neck,
+        rest,
+        body,
+        life,
+        legs: findLegs(model),
+        phones,
+      };
+    }, [scene, member.outfit, member.trim, look, sings, song.album.palette.accent, band?.role]);
   useEffect(
     () => () => {
       extras.geometries.forEach((g) => g.dispose());
@@ -1122,6 +1140,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         band.position[1] + 0.2,
       ];
       if (glitter.current) glitter.current.visible = tossed !== null;
+      // DJ zum Schluss: Kopfhörer vom Kopf heben und um den Hals legen (bleiben dort, auch auf dem Weg in die Reihe)
+      const djPhones = phones && f.playing ? djPhonesAt(choreo, f.t, !!f.bandJoins) : null;
+      if (phones) placePhones(phones, djPhones?.lift ?? 0);
       if (back && g) {
         const from = offstageOf(band.position);
         const x = from[0] + (band.position[0] - from[0]) * back.move;
@@ -1201,6 +1222,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           const hand = arm.right ? hands.right : hands.left;
           if (hand) curlFingers(hand, countFingers(djCount.count), djCount.amount);
         }
+      }
+      // … dafür greifen beide Hände an die Ohrmuscheln und folgen ihnen bis zum Hals
+      if (g && djPhones && djPhones.hands > 0.001) {
+        g.updateMatrixWorld(true);
+        const y = TARGET_HEIGHT * look.height * (0.92 - 0.1 * djPhones.lift);
+        for (const arm of arms) reachPartly(g, arm, HAND.set(0.13 * sideOf(g, arm), y, 0.08), djPhones.hands);
       }
       // DJ zum Schlussakkord: beide Arme hoch, dann dreht die rechte Hand den Regler am Mischpult zu
       const djEnd = g && f.playing && band.role === "dj" ? djFinaleAt(choreo, f.t, !!f.bandJoins) : null;

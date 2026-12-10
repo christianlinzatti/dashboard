@@ -776,6 +776,32 @@ describe("DJ zählt im Break mit", () => {
     expect(DJ_KNOB[1]).toBeGreaterThan(1.08);
     expect(Math.abs(DJ_KNOB[2] - 0.5)).toBeLessThan(0.2);
   });
+  it("DJ setzt vor dem Abschiedsgruß die Kopfhörer ab und legt sie um den Hals", async () => {
+    const { djPhonesAt, phonesPath } = await import("@/lib/stage/musicians");
+    const { bandSaluteWindow } = await import("@/lib/dance/gestures");
+    const c = planChoreography(fixtures.instrumental!, 132);
+    const b = c.beatMs;
+    for (const joins of [false, true]) {
+      const [from] = bandSaluteWindow(c, joins)!;
+      const start = from - 2 * b;
+      expect(djPhonesAt(c, start, joins)).toEqual({ hands: 0, lift: 0 });
+      // Hände an die Ohrmuscheln, dann ein Schlag vom Kopf zum Hals
+      expect(djPhonesAt(c, start + 0.5 * b, joins).hands).toBeCloseTo(1);
+      expect(djPhonesAt(c, start + 0.5 * b, joins).lift).toBeCloseTo(0);
+      expect(djPhonesAt(c, start + b, joins).lift).toBeCloseTo(0.5);
+      expect(djPhonesAt(c, from - 0.5 * b, joins).hands).toBeCloseTo(1);
+      expect(djPhonesAt(c, from - 0.5 * b, joins).lift).toBeCloseTo(1);
+      // zum Gruß sind die Hände wieder frei, die Kopfhörer bleiben bis zum Songende um den Hals
+      expect(djPhonesAt(c, from, joins).hands).toBeCloseTo(0);
+      expect(djPhonesAt(c, c.durationMs - 1, joins)).toEqual({ hands: 0, lift: 1 });
+      expect(djPhonesAt(c, c.durationMs, joins)).toEqual({ hands: 0, lift: 0 });
+    }
+    // Weg: auf dem Kopf in Ruhe, erst hoch (abheben), am Ende gut zwei Kopfradien tiefer, Bügel nach hinten gekippt
+    expect(phonesPath(0)).toEqual({ up: 0, forward: 0, tilt: 0 });
+    expect(phonesPath(0.3).up).toBeGreaterThan(0.2);
+    expect(phonesPath(1).up).toBeLessThan(-2);
+    expect(phonesPath(1).tilt).toBeCloseTo(Math.PI / 2);
+  });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
     const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
     // Mitte des ersten Achtels: der Zeigefinger zieht durch, der Mittelfinger wartet – im nächsten umgekehrt

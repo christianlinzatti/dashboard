@@ -880,3 +880,31 @@ export function djFinaleAt(c: Choreography, t: number, joins: boolean): { arms: 
   const turn = ease((t - down - 0.5 * b) / (to - down - 0.5 * b));
   return { arms, reach, turn };
 }
+
+/**
+ * DJ setzt zum Schluss die Kopfhörer ab (in den zwei Schlägen vor dem Abschiedsgruß, `bandSaluteWindow`): beide Hände
+ * an die Ohrmuscheln (`hands` 0..1), heben sie vom Kopf und legen sie um den Hals (`lift` 0 = auf dem Kopf, 1 = um den
+ * Hals), Hände zurück. Bis zum Songende bleiben sie um den Hals; sonst beides 0.
+ */
+export function djPhonesAt(c: Choreography, t: number, joins: boolean): { hands: number; lift: number } {
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return { hands: 0, lift: 0 };
+  const b = c.beatMs;
+  const start = win[0] - 2 * b;
+  if (t <= start) return { hands: 0, lift: 0 };
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  const hands = t < win[0] - 0.5 * b ? ease((t - start) / (0.5 * b)) : 1 - ease((t - (win[0] - 0.5 * b)) / (0.5 * b));
+  return { hands, lift: ease((t - start - 0.5 * b) / b) };
+}
+
+/**
+ * Weg der Kopfhörer vom Kopf zum Hals, in Kopfradien (`lift` 0..1): erst ein Stück hoch (vom Kopf heben), dann hinunter
+ * und etwas nach vorn; der Bügel kippt dabei nach hinten (`tilt` rad), damit er um den Nacken liegt
+ */
+export function phonesPath(lift: number): { up: number; forward: number; tilt: number } {
+  const u = Math.max(0, Math.min(1, lift));
+  return { up: 0.6 * Math.sin(Math.PI * Math.min(1, u * 1.6)) - 2.4 * u * u, forward: 0.3 * u, tilt: (Math.PI / 2) * u };
+}

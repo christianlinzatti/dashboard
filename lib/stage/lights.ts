@@ -811,6 +811,10 @@ export type LaserWriting = {
   fan?: number;
   /** … und der Fächer schwenkt langsam von links (−1) nach rechts (1) über die Menge */
   sweep?: number;
+  /** zum letzten Ton fallen alle Strahlen auf einen Punkt im Publikum zusammen (0..1, `LASER_POINT`) … */
+  collapse?: number;
+  /** … und erlöschen (0..1 = wie weit aus) */
+  out?: number;
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
@@ -847,7 +851,8 @@ export const LEAD_NAME_FADE_BEATS = 2;
  * Takt lang, während die Menge die Namen ruft; er steht bis kurz vor Schluss und blendet über zwei Schläge aus. Im
  * letzten Takt ziehen sie in zwei Schlägen einen Rahmen um ihn (`frame`, `leadFrameSegs`), der hell aufblitzt, sobald
  * er sich schließt (`flash`, zwei Schläge vor Schluss); danach fächern die Strahlen zum Applaus weit übers Publikum
- * (`fan`) und schwenken langsam von links nach rechts (`sweep`).
+ * (`fan`) und schwenken langsam von links nach rechts (`sweep`); zum letzten Ton fallen sie auf einen Punkt im
+ * Publikum zusammen und erlöschen (`collapse`, `out`).
  */
 export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "barMs">, t: number): LaserWriting | null {
   const end = c.durationMs ?? 0;
@@ -862,8 +867,28 @@ export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "bar
     frame: Math.max(0, Math.min(1, (t - (end - c.barMs)) / (FRAME_DRAW_BEATS * c.beatMs))),
     flash: t < flashAt ? 0 : Math.exp(-(t - flashAt) / FRAME_FLASH_MS),
     fan: leadFanAt(flashAt, t),
-    sweep: leadSweepAt(flashAt, end, t),
+    sweep: leadSweepAt(flashAt, end - COLLAPSE_BEATS * c.beatMs, t),
+    ...leadCollapseAt(c, t),
   };
+}
+
+/** Zum letzten Ton: so viele Schläge vor Schluss beginnen die Strahlen zusammenzufallen, in so vielen sind sie beisammen */
+export const COLLAPSE_BEATS = 0.5;
+export const COLLAPSE_DRAW_BEATS = 0.3;
+/** Hier treffen sich die Strahlen (Welt, m): mitten im Publikum, in Höhe der gereckten Hände */
+export const LASER_POINT: readonly [number, number, number] = [0, 1.6, 8];
+
+/**
+ * Zum letzten Ton fallen alle Strahlen auf einen Punkt mitten im Publikum zusammen (`collapse` 0..1, weich) und
+ * erlöschen danach bis zum Songende (`out` 0..1)
+ */
+export function leadCollapseAt(c: Pick<Choreography, "durationMs" | "beatMs">, t: number): { collapse: number; out: number } {
+  const end = c.durationMs ?? 0;
+  const from = end - COLLAPSE_BEATS * c.beatMs;
+  const draw = COLLAPSE_DRAW_BEATS * c.beatMs;
+  const u = Math.max(0, Math.min(1, (t - from) / draw));
+  const out = Math.max(0, Math.min(1, (t - from - draw) / (end - from - draw)));
+  return { collapse: u * u * (3 - 2 * u), out };
 }
 
 /** Der Rahmen blitzt auf, sobald er sich schließt (Songzeit): zwei Schläge vor Schluss */
@@ -872,7 +897,8 @@ export function leadFlashMs(c: Pick<Choreography, "durationMs" | "beatMs" | "bar
 }
 
 /**
- * Schwenk des Fächers: steht beim Öffnen links (−1) und zieht bis zum Songende weich nach rechts (1) über die Menge
+ * Schwenk des Fächers: steht beim Öffnen links (−1) und zieht bis `endMs` (dann fallen die Strahlen zusammen) weich
+ * nach rechts (1) über die Menge
  */
 export function leadSweepAt(flashAt: number, endMs: number, t: number): number {
   const open = flashAt + FAN_AFTER_MS + FAN_OPEN_MS;
