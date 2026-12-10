@@ -63,6 +63,8 @@ const CROWD_IDLE: CrowdFrame = {
 
 /** so viele Fans halten höchstens ein Schild hoch */
 const SIGN_HOLDERS_MAX = 12;
+/** Lichtfleck im Herzschlag: die Hände darunter blitzen weiß mit */
+const WHITE = new Color("#ffffff");
 
 /**
  * Publikum vor der Bühne: Silhouetten (ein Draw-Call, Bewegung im Vertex-Shader) mit Handylichtern und
@@ -142,6 +144,10 @@ export function Crowd({
       const r = Math.hypot(x, z);
       if (r > 5.4 && r < 9.5 && Math.abs(x) < 6) holderIdx.push(i);
     }
+    // Silhouetten wissen, wer ein Schild trägt: Nummer des Trägers ab 1 (sichtbar bis uSignCount), sonst 0
+    const sign = new Float32Array(MAX);
+    holderIdx.forEach((i, k) => (sign[i] = k + 1));
+    bodies.setAttribute("aSign", new InstancedBufferAttribute(sign, 1));
     const holders = {
       spot: Float32Array.from(holderIdx.flatMap((i) => [...spot.subarray(i * 3, i * 3 + 3)])),
       rand: Float32Array.from(holderIdx.flatMap((i) => [...rand.subarray(i * 4, i * 4 + 4)])),
@@ -227,6 +233,7 @@ export function Crowd({
       uSpotColor: { value: new Color() },
       uSpotPos: { value: new Vector3(...LASER_POINT) },
       uLeadTile: { value: 0 },
+      uSignCount: { value: 0 },
     }),
     [shared, dark, accent],
   );
@@ -301,8 +308,10 @@ export function Crowd({
     // Lichtfleck der Laser zum letzten Ton: die Hände darunter leuchten in der Laserfarbe mit
     const lz = lightsRef.current?.lasers;
     u.uSpot!.value = laserSpot && lz?.on ? (lz.title?.spot ?? 0) : 0;
-    if (lz && u.uSpot!.value > 0) (u.uSpotColor!.value as Color).set(lz.color);
+    // … zum Herzschlag der Funken blitzt der Fleck weiß – die Hände darunter auch
+    if (lz && u.uSpot!.value > 0) (u.uSpotColor!.value as Color).set(lz.color).lerp(WHITE, 0.5 * (lz.title?.pulse ?? 0));
     u.uLeadTile!.value = leadTile;
+    u.uSignCount!.value = signHolders.count;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uEnergy!.value = f.energy;
     const l = lights.current?.uniforms;
@@ -343,8 +352,9 @@ export function Crowd({
   const shaderArgs1 = useShaderArgs({
     uniforms: peopleUniforms,
     vertexShader: /* glsl */ `
-                attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart;
+                attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
                 ${MOTION}
+                uniform float uSignCount;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
@@ -370,6 +380,7 @@ export function Crowd({
                     vAlbedo = skin; // Unterarme und Hände
                   }
                   vHand = aPart > 0.5 && position.y < 1.12 ? 1.0 : 0.0;
+                  gSign = step(0.5, aSign) * step(aSign, uSignCount + 0.5);
                   prep(aSpot, aRand);
                   if (aPart > 0.5) p = armXform(p, aPart < 1.5 ? -1.0 : 1.0, aRand);
                   else if (position.y > 1.45) {

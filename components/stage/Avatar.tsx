@@ -469,9 +469,10 @@ function playDrums(
   cross = 0,
   heads: (Mesh | null)[] = [],
   pauseFromMs: number | null = null,
+  finalJoins: boolean | null = null,
 ) {
   g.updateMatrixWorld(true);
-  const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs);
+  const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs, finalJoins);
   // vor dem Finale-Einsatz: der rechte Stock wirbelt durch die Finger
   const twirl = cross > 0.001 ? null : stickTwirlAt(choreo, t);
   arms.forEach((arm, i) => {
@@ -1355,6 +1356,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           brushHeads.current,
           // Break direkt nach dem Crash: die Hand stoppt das Becken ab
           f.pause?.fromMs ?? null,
+          // zum letzten Ton: Schlussbecken, abgestoppt, während Gitarre und Bass verklingen
+          !!f.bandJoins,
         );
       if (g && thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
       if (g && flick && pick.current) flyPick(g, pick.current, flick, pickFrom, bass ? BASS_PICK_TARGET : PICK_TARGET);

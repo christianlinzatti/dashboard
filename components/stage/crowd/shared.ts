@@ -33,6 +33,8 @@ export const MOTION = /* glsl */ `
   float gStart = 1.0;
   /** vorderste Reihe (1) bis gut 6 m vor der Bühne, dahinter 0: springt zum letzten Namensruf und fasst sich an den Händen */
   float gFront = 0.0;
+  /** trägt diese Person ein Schild (1)? Nur die Silhouetten wissen es (Attribut aSign), sonst 0 */
+  float gSign = 0.0;
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
@@ -62,7 +64,9 @@ export const MOTION = /* glsl */ `
     // Sprung zur Zugabe: alle recken das linke Handgelenk mit dem Armband hoch
     if (side < 0.0) up = mix(up, 2.8 + 0.08 * sin(r.z * 9.0), uRaise);
     // Schluss: die vorderste Reihe fasst sich an den Händen (Arme schräg nach unten zu den Nachbarn) und reißt sie hoch
-    up = mix(up, mix(0.75, 2.5, uFrontUp), uFrontHold * gFront);
+    up = mix(up, mix(0.75, 2.5, uFrontUp), uFrontHold * gFront * (1.0 - gSign));
+    // … wer dort ein Schild trägt, hält es stattdessen mit beiden Händen gerade über den Kopf
+    up = mix(up, 2.9, uFrontHold * gFront * gSign);
     return max(up, 0.12);
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */
@@ -72,7 +76,8 @@ export const MOTION = /* glsl */ `
     // Ballade: Feuerzeuge und Handy-Taschenlampen schwenken gemeinsam im Takt (links auf 1, rechts auf 3)
     float swing = step(0.0, side) * hasPhone(r) * uSwing * 0.38 * sin(PI * 0.5 * (uBeats - 0.3 * gLag));
     // gefasste Hände der vordersten Reihe: beide Arme zur Seite, zu den Nachbarn
-    return mix(clap + swing, -side * mix(0.95, 0.55, uFrontUp), uFrontHold * gFront);
+    float hold = mix(-side * mix(0.95, 0.55, uFrontUp), side * 0.16, gSign);
+    return mix(clap + swing, hold, uFrontHold * gFront);
   }
   /** Armpunkt (Grundhaltung: hängend) an die aktuelle Armhaltung: erst heben (um x), dann zur Mitte schwingen (um z) */
   vec3 armXform(vec3 p, float side, vec4 r) {

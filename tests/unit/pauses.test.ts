@@ -437,6 +437,7 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
       spot: 0,
       collapseMs: null,
       windowMs: 250,
+      pulse: 0,
     });
     expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
     expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
@@ -750,6 +751,18 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
       expect(beat.pulse).toBe(1);
       expect(beat.glow).toBeGreaterThan(before.glow);
     }
+  });
+  it("zum Herzschlag der Funken blitzt der Lichtfleck darunter weiß mit", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const end = c.durationMs!;
+    const from = end - COLLAPSE_BEATS * c.beatMs;
+    const at = (w: number) => laserLeadAt(c, from + w * (end - from))!;
+    // genau mit dem Herzschlag, solange der Fleck noch leuchtet
+    expect(at(SPARK_PULSE_AT).pulse).toBeCloseTo(1);
+    expect(at(SPARK_PULSE_AT).spot).toBeGreaterThan(0.3);
+    expect(at(SPARK_HEART_SHUT).pulse).toBeCloseTo(0);
+    expect(at(SPARK_FADE_FROM).pulse).toBeCloseTo(0);
+    expect(laserLeadAt(c, from - 1)!.pulse).toBe(0);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

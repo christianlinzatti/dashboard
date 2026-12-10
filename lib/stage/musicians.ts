@@ -334,7 +334,19 @@ export function drumSticks(
   heard?: HeardDrums | null,
   /** Beginn des laufenden Breaks (Songzeit) oder null – nach einem Crash greift die Hand dann das Becken */
   pauseFromMs: number | null = null,
+  /** Schluss: geht die Band danach in die Reihe (`finalChokeAt`)? null = ohne Schlussbecken */
+  finalJoins: boolean | null = null,
 ): Record<Hand, StickState> {
+  // Schlussbecken: links ein letzter Schlag aufs Crash, dann greift die Hand den Rand; rechts wartet über dem Set
+  const fin = finalJoins === null ? null : finalChokeAt(c, t, finalJoins);
+  if (fin) {
+    const [x, y, z] = strikePoint("crash");
+    const ready = sticksFor(c, fin.hitAt - FINAL_CRASH_SWING_BEATS * c.beatMs, anchorMs, heard).rechts;
+    return {
+      links: fin.held ? { at: [x, y, z - CHOKE_GRIP], lift: 0 } : { at: [x, y, z], lift: fin.lift },
+      rechts: { at: ready.at, lift: HEARD_READY },
+    };
+  }
   // abgestoppter Crash: wird es direkt nach dem Becken still, greift die Hand an den Rand und hält es fest
   if (chokeAt(c, t, heard, pauseFromMs)) {
     const [x, y, z] = strikePoint("crash");
@@ -635,6 +647,36 @@ export function chokeAt(
   if (pauseFromMs == null || t < pauseFromMs) return false;
   const crash = lastCrashMs(c, pauseFromMs, heard);
   return crash !== null && pauseFromMs - crash <= CHOKE_BEATS * c.beatMs;
+}
+
+/** Schlussbecken: so viele Schläge holt der Stock aus, so lange schwingt das Becken nach dem Schlag, bevor die Hand greift */
+export const FINAL_CRASH_SWING_BEATS = 0.5;
+export const FINAL_CRASH_RING_BEATS = 0.75;
+
+/**
+ * Letzter Ton: der Schlagzeuger schlägt mit links ein letztes Mal das Crash, lässt es kurz schwingen und stoppt es dann
+ * mit der Hand ab – während Gitarre (Vibrato, `guitarVibratoAt`) und Bass (Regler, `bassVolumeAt`) verklingen. `hitAt`
+ * Songzeit des Schlags; `lift` 0..1 (Stock über dem Becken, 0 = auf dem Becken); `ring` 0..1 (Becken schwingt und
+ * leuchtet); `held` die Hand hält den Rand. Bleibt die Band am Platz: nach dem Abschiedsgruß bis zum Hochreißen
+ * (`curtainRaiseAt`); geht sie in die Reihe (`joins`): vor dem Gruß. Sonst null.
+ */
+export function finalChokeAt(
+  c: Choreography,
+  t: number,
+  joins: boolean,
+): { hitAt: number; lift: number; ring: number; held: boolean } | null {
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return null;
+  const b = c.beatMs;
+  const from = joins ? win[0] - VIBRATO_BEATS * b : win[1];
+  const until = joins ? win[0] : c.durationMs - 0.75 * b;
+  const hitAt = from + FINAL_CRASH_SWING_BEATS * b;
+  if (t < from || t >= until) return null;
+  if (t < hitAt) return { hitAt, lift: (hitAt - t) / (FINAL_CRASH_SWING_BEATS * b), ring: 0, held: false };
+  const since = t - hitAt;
+  const ringMs = FINAL_CRASH_RING_BEATS * b;
+  if (since < ringMs) return { hitAt, lift: 0.6 * Math.min(1, since / (0.25 * b)), ring: Math.exp(-since / ringMs), held: false };
+  return { hitAt, lift: 0, ring: 0, held: true };
 }
 
 /** Wirbel: ein Schlag je Hand alle so viele ms (die Hände im Wechsel – zusammen doppelt so dicht) */
