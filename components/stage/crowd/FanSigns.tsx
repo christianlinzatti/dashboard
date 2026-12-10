@@ -12,7 +12,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { SIGN_TILES } from "@/lib/stage/fan-signs";
-import { SIGN_TOSS_FLIPS, SIGN_TOSS_HEIGHT } from "@/lib/stage/name-calls";
+import { SIGN_RAISE_HEIGHT, SIGN_TOSS_FLIPS, SIGN_TOSS_HEIGHT } from "@/lib/stage/name-calls";
 import { MOTION } from "./shared";
 import { useShaderArgs } from "../shader-args";
 
@@ -124,7 +124,7 @@ export function FanSigns({
     vertexShader: /* glsl */ `
               attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile;
               ${MOTION}
-              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss;
+              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise;
               varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW;
               void main() {
                 vec3 p = position;
@@ -135,11 +135,14 @@ export function FanSigns({
                 float hit = pow(1.0 - abs(sin(PI * uBeats)), 3.0);
                 bob = mix(bob, 0.3 + 0.1 * hit, uLeadSign);
                 tilt *= 1.0 - 0.8 * uLeadSign;
+                // nach dem Fangen, zum letzten Klatscher: alle recken ihr Schild gleichzeitig noch einmal hoch, kerzengerade
+                bob += ${SIGN_RAISE_HEIGHT.toFixed(4)} * uSignRaise;
+                tilt *= 1.0 - uSignRaise;
                 vec2 c = vec2(0.0, 1.66);
                 vec2 d = p.xy - c;
                 p.xy = c + vec2(d.x * cos(tilt) - d.y * sin(tilt), d.x * sin(tilt) + d.y * cos(tilt));
                 p.y += bob;
-                // zum letzten Klatscher: Schild hoch in die Luft, ein Überschlag um die Querachse, wieder gefangen
+                // zum vorletzten Klatscher: Schild hoch in die Luft, ein Überschlag um die Querachse, wieder gefangen
                 if (uSignToss > 0.0) {
                   float u = uSignToss;
                   float turn = ${(2 * Math.PI * SIGN_TOSS_FLIPS).toFixed(4)} * u * u * (3.0 - 2.0 * u);

@@ -709,7 +709,8 @@ describe("DJ zählt im Break mit", () => {
     expect(Math.hypot(BASS_PICK_TARGET[0], BASS_PICK_TARGET[2])).toBeGreaterThan(5.4);
   });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
-    const { GLITTER_AFTER_BEATS, keyboardLidAt, lidAngle, LID_OPEN } = await import("@/lib/stage/musicians");
+    const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
+      await import("@/lib/stage/musicians");
     const { bandSaluteWindow } = await import("@/lib/dance/gestures");
     const c = planChoreography(fixtures.abendrot!, 84);
     for (const joins of [false, true]) {
@@ -726,6 +727,23 @@ describe("DJ zählt im Break mit", () => {
       expect(keyboardLidAt(c, c.durationMs - 1, joins).close).toBe(1);
       expect(keyboardLidAt(c, c.durationMs, joins).close).toBe(0);
     }
+    const start2 = (joins: boolean) => bandSaluteWindow(c, joins)![0];
+    // zum letzten Ton tippt ein Finger auf den geschlossenen Deckel, die Leuchtkante blitzt
+    for (const joins of [false, true]) {
+      const at = keyboardTapMs(c, joins)!;
+      // ohne Gang in die Reihe zum letzten Ton, sonst kurz bevor er losgeht (dann ist er nicht mehr am Keyboard)
+      if (joins) {
+        expect(at).toBeLessThan(bandSaluteWindow(c, true)![1]);
+        expect(at).toBeGreaterThan(start2(joins) + 3 * c.beatMs);
+      } else expect(at).toBe(c.durationMs - 0.5 * c.beatMs);
+      expect(keyboardTapAt(c, at - 0.6 * c.beatMs, joins)).toEqual({ lift: 0, flash: 0 });
+      expect(keyboardTapAt(c, at - 0.25 * c.beatMs, joins).lift).toBeCloseTo(1);
+      expect(keyboardTapAt(c, at, joins)).toEqual({ lift: 0, flash: 1 });
+      expect(keyboardTapAt(c, at + 0.5 * LID_TAP_FLASH_BEATS * c.beatMs, joins).flash).toBeCloseTo(0.5);
+      expect(keyboardTapAt(c, at + LID_TAP_FLASH_BEATS * c.beatMs + 1, joins).flash).toBe(0);
+      expect(keyboardTapAt(c, c.durationMs, joins).flash).toBe(0);
+    }
+    expect(LID_TAP_FLASH_BEATS).toBeLessThan(0.5);
     expect(lidAngle(0)).toBe(LID_OPEN);
     expect(lidAngle(1)).toBeCloseTo(0);
     expect(LID_OPEN).toBeLessThan(-Math.PI / 2);

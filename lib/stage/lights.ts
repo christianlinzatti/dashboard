@@ -879,6 +879,8 @@ export const COLLAPSE_BEATS = 0.5;
 export const COLLAPSE_DRAW_BEATS = 0.3;
 /** Hier treffen sich die Strahlen (Welt, m): mitten im Publikum, knapp über den gereckten Händen */
 export const LASER_POINT: readonly [number, number, number] = [0, 2.3, 8];
+/** So weit (m) um den Treffpunkt leuchten die Hände der Menge im Lichtfleck mit */
+export const SPOT_HAND_RADIUS = 5.5;
 
 /**
  * Zum letzten Ton fallen alle Strahlen auf einen Punkt mitten im Publikum zusammen (`collapse` 0..1, weich) und

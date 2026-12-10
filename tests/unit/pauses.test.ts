@@ -36,6 +36,7 @@ import {
   COLLAPSE_BEATS,
   COLLAPSE_DRAW_BEATS,
   LASER_POINT,
+  SPOT_HAND_RADIUS,
   laserStarAt,
   laserStrokes,
   laserTitleAt,
@@ -659,6 +660,9 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(LASER_POINT[0]).toBe(0);
     expect(LASER_POINT[2]).toBeGreaterThan(5.5);
     expect(LASER_POINT[1]).toBeGreaterThan(1);
+    // die Hände der Menge (gereckt ~2 m, gesenkt ~1,2 m) liegen im Umkreis, in dem sie im Lichtfleck mitleuchten
+    expect(SPOT_HAND_RADIUS).toBeGreaterThan(LASER_POINT[1] - 1.2);
+    expect(SPOT_HAND_RADIUS).toBeLessThan(6);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);
