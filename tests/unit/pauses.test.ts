@@ -37,6 +37,9 @@ import {
   COLLAPSE_DRAW_BEATS,
   LASER_POINT,
   SPOT_HAND_RADIUS,
+  SPARK_COUNT,
+  SPARK_LIFE_MS,
+  spotSpark,
   laserStarAt,
   laserStrokes,
   laserTitleAt,
@@ -424,6 +427,7 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
       collapse: 0,
       out: 0,
       spot: 0,
+      collapseMs: null,
     });
     expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
     expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
@@ -653,6 +657,9 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(laserLeadAt(c, c.durationMs - 1)!.out).toBeGreaterThan(0.95);
     // Lichtfleck am Treffpunkt: erst wenn die Strahlen beisammen sind, dann verglimmt er
     expect(laserLeadAt(c, from - 1)!.spot).toBe(0);
+    // Funken ab dem Zusammenfallen
+    expect(laserLeadAt(c, from - 1)!.collapseMs).toBeNull();
+    expect(laserLeadAt(c, from + 100)!.collapseMs).toBeCloseTo(100);
     expect(laserLeadAt(c, from + draw)!.spot).toBe(1);
     expect(laserLeadAt(c, from + draw + 0.1 * c.beatMs)!.spot).toBeLessThan(1);
     expect(laserLeadAt(c, c.durationMs - 1)!.spot).toBeLessThan(0.02);
@@ -663,6 +670,24 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     // die Hände der Menge (gereckt ~2 m, gesenkt ~1,2 m) liegen im Umkreis, in dem sie im Lichtfleck mitleuchten
     expect(SPOT_HAND_RADIUS).toBeGreaterThan(LASER_POINT[1] - 1.2);
     expect(SPOT_HAND_RADIUS).toBeLessThan(6);
+  });
+  it("aus den Händen unter dem Lichtfleck steigen Funken auf und verglühen", () => {
+    expect(SPARK_COUNT).toBeLessThanOrEqual(32);
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      const a = spotSpark(i, 200);
+      const b = spotSpark(i, 600);
+      // an einer Hand rund um den Fleck, in Handhöhe; steigt auf
+      expect(Math.hypot(spotSpark(i, 0).x - LASER_POINT[0], spotSpark(i, 0).z - LASER_POINT[2])).toBeLessThan(1.8);
+      expect(spotSpark(i, 0).y).toBeCloseTo(1.95);
+      expect(b.y).toBeGreaterThan(a.y);
+      expect(spotSpark(i, 500).glow).toBeGreaterThan(0);
+      expect(spotSpark(i, 500).glow).toBeLessThanOrEqual(1);
+      expect(spotSpark(i, -1).glow).toBe(0);
+      expect(spotSpark(i, SPARK_LIFE_MS + 200).glow).toBe(0);
+    }
+    // verteilt: nicht alle an derselben Stelle
+    const xs = Array.from({ length: SPARK_COUNT }, (_, i) => spotSpark(i, 0).x);
+    expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

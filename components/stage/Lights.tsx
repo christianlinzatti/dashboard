@@ -33,6 +33,8 @@ import {
   besideWriting,
   LASER_FAN,
   LASER_POINT,
+  SPARK_COUNT,
+  spotSpark,
   laserStrokes,
   leadFrameSegs,
   strokesOf,
@@ -466,6 +468,7 @@ const FAN_DIR = new Vector3();
 const POINT = new Vector3();
 /** Lichtfleck am Treffpunkt der Strahlen: Durchmesser (m) von Kern und Hof */
 const SPOT_CORE = 1.0;
+const SPARK_COLOR = new Color();
 const SPOT_HALO = 3.6;
 
 /** weicher runder Lichtpunkt (Mitte hell, nach außen auslaufend) für den Fleck am Treffpunkt der Strahlen */
@@ -556,6 +559,15 @@ export function Lasers({
   const spotCore = useRef<SpriteMaterial>(null);
   const spotHalo = useRef<SpriteMaterial>(null);
   const dot = useMemo(() => softDotTexture(), []);
+  // Funken aus den Händen unter dem Lichtfleck (Welt-Raum, außerhalb der drehbaren Laser-Gruppe)
+  const sparks = useRef<Points>(null);
+  const sparkGeo = useMemo(() => {
+    const g = new BufferGeometry();
+    g.setAttribute("position", new BufferAttribute(new Float32Array(SPARK_COUNT * 3), 3));
+    g.setAttribute("color", new BufferAttribute(new Float32Array(SPARK_COUNT * 3), 3));
+    return g;
+  }, []);
+  useEffect(() => () => sparkGeo.dispose(), [sparkGeo]);
   useEffect(() => () => dot?.dispose(), [dot]);
   const pivot = useMemo(() => new Object3D(), []);
   const m = useMemo(() => new Matrix4(), []);
@@ -567,6 +579,7 @@ export function Lasers({
     const l = lightsRef.current?.lasers;
     if (!l || !group.current) return;
     group.current.visible = l.on;
+    if (sparks.current && !l.on) sparks.current.visible = false;
     if (!l.on) return;
     group.current.rotation.z = l.rotation;
     const b = beams.current;
@@ -684,6 +697,23 @@ export function Lasers({
         if (spotHalo.current) spotHalo.current.opacity = 0.6 * glow;
       }
     }
+    // … und aus den Händen darunter steigen Funken auf (ab dem Zusammenfallen der Strahlen)
+    const since = written?.collapseMs ?? null;
+    if (sparks.current) {
+      sparks.current.visible = since !== null && since >= 0;
+      if (since !== null && since >= 0) {
+        const pos = sparkGeo.getAttribute("position") as BufferAttribute;
+        const col = sparkGeo.getAttribute("color") as BufferAttribute;
+        SPARK_COLOR.set(l.color).lerp(STROKE_WHITE, 0.6).multiplyScalar(1.6);
+        for (let i = 0; i < SPARK_COUNT; i++) {
+          const p = spotSpark(i, since);
+          pos.setXYZ(i, p.x, p.y, p.z);
+          col.setXYZ(i, SPARK_COLOR.r * p.glow, SPARK_COLOR.g * p.glow, SPARK_COLOR.b * p.glow);
+        }
+        pos.needsUpdate = true;
+        col.needsUpdate = true;
+      }
+    }
     // alle Strahlen in derselben Farbe: ein Material, ein Zeichenaufruf
     material.current?.color.set(l.color);
     // … und erlöschen zum Schluss
@@ -699,56 +729,70 @@ export function Lasers({
     }
   });
   return (
-    <group ref={group} position={[0, TRUSS_Y - 0.1, TRUSS_Z]}>
-      <Instances matrices={start} meshRef={beams}>
-        <boxGeometry args={[0.025, 14, 0.025]} />
-        <meshBasicMaterial ref={material} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
-      </Instances>
-      {/* gezeichnete Ziffer: dünne leuchtende Striche (Länge 1 je Instanz, skaliert) – nur im Countdown sichtbar */}
-      <Instances matrices={strokeStart} meshRef={strokes}>
-        <boxGeometry args={[0.07, 1, 0.02]} />
-        <meshBasicMaterial ref={strokeMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
-      </Instances>
-      {/* Lichtfleck am Treffpunkt der Strahlen zum letzten Ton */}
-      {dot && (
-        <group ref={spot} visible={false}>
-          <sprite scale={SPOT_HALO}>
-            <spriteMaterial
-              ref={spotHalo}
-              map={dot}
+    <>
+      {/* Funken: leuchtende Punkte (kein Licht), additiv – schwarz = unsichtbar */}
+      <points ref={sparks} geometry={sparkGeo} visible={false} frustumCulled={false}>
+        <pointsMaterial
+          size={0.2}
+          map={dot ?? undefined}
+          vertexColors
+          transparent
+          depthWrite={false}
+          blending={AdditiveBlending}
+          toneMapped={false}
+        />
+      </points>
+      <group ref={group} position={[0, TRUSS_Y - 0.1, TRUSS_Z]}>
+        <Instances matrices={start} meshRef={beams}>
+          <boxGeometry args={[0.025, 14, 0.025]} />
+          <meshBasicMaterial ref={material} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+        </Instances>
+        {/* gezeichnete Ziffer: dünne leuchtende Striche (Länge 1 je Instanz, skaliert) – nur im Countdown sichtbar */}
+        <Instances matrices={strokeStart} meshRef={strokes}>
+          <boxGeometry args={[0.07, 1, 0.02]} />
+          <meshBasicMaterial ref={strokeMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+        </Instances>
+        {/* Lichtfleck am Treffpunkt der Strahlen zum letzten Ton */}
+        {dot && (
+          <group ref={spot} visible={false}>
+            <sprite scale={SPOT_HALO}>
+              <spriteMaterial
+                ref={spotHalo}
+                map={dot}
+                transparent
+                depthWrite={false}
+                blending={AdditiveBlending}
+                toneMapped={false}
+              />
+            </sprite>
+            <sprite scale={SPOT_CORE}>
+              <spriteMaterial
+                ref={spotCore}
+                map={dot}
+                transparent
+                depthWrite={false}
+                blending={AdditiveBlending}
+                toneMapped={false}
+              />
+            </sprite>
+          </group>
+        )}
+        {/* Songtitel / Name des Leads auf der Rückwand – nur zum Einsatz nach dem Break und zum Schluss sichtbar */}
+        {(titleTex ?? leadTex) && (
+          <mesh ref={titleMesh} visible={false}>
+            <planeGeometry args={[1, 1]} />
+            <meshBasicMaterial
+              ref={titleMaterial}
+              map={(titleTex ?? leadTex)!.texture}
               transparent
               depthWrite={false}
               blending={AdditiveBlending}
               toneMapped={false}
             />
-          </sprite>
-          <sprite scale={SPOT_CORE}>
-            <spriteMaterial
-              ref={spotCore}
-              map={dot}
-              transparent
-              depthWrite={false}
-              blending={AdditiveBlending}
-              toneMapped={false}
-            />
-          </sprite>
-        </group>
-      )}
-      {/* Songtitel / Name des Leads auf der Rückwand – nur zum Einsatz nach dem Break und zum Schluss sichtbar */}
-      {(titleTex ?? leadTex) && (
-        <mesh ref={titleMesh} visible={false}>
-          <planeGeometry args={[1, 1]} />
-          <meshBasicMaterial
-            ref={titleMaterial}
-            map={(titleTex ?? leadTex)!.texture}
-            transparent
-            depthWrite={false}
-            blending={AdditiveBlending}
-            toneMapped={false}
-          />
-        </mesh>
-      )}
-    </group>
+          </mesh>
+        )}
+      </group>
+    </>
   );
 }
 

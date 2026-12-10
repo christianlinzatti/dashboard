@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EXIT_BARS } from "@/lib/dance/evaluate";
 import {
   ENCORE_CALL_VOICES,
+  FINAL_CALL_VOICES,
   LEAD_CHEER_TAIL_S,
   leadCheerEnvelope,
   NAME_VOICES,
@@ -31,6 +32,7 @@ import {
   SIGN_RAISE_BEATS,
   SIGN_RAISE_HEIGHT,
   signRaiseAt,
+  finalNameCall,
   LEAP_MS,
   FIST_FADE_MS,
   heartAt,
@@ -334,6 +336,37 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(signRaiseAt(enc, end, end, b)).toBe(0);
     expect(signRaiseAt([], end - 1, end, b)).toBe(0);
     expect(SIGN_RAISE_HEIGHT).toBeGreaterThan(0.2);
+  });
+  it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
+    const song = planChoreography(neonlicht, 124);
+    const calls = nameCalls(song, singersOf(neonlicht));
+    const enc = encoreCalls(calls, song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    const lead = singersOf(neonlicht)[0]!.name;
+    const fin = finalNameCall(enc, lead, song);
+    expect(fin.map((s) => s.text)).toEqual(nameSyllables(lead).map((s) => s.text));
+    // im letzten Schlag, zusammen mit dem Hochrecken; die letzte Silbe hält bis zum Songende
+    expect(fin[0]!.atMs).toBeCloseTo(end - b);
+    expect(signRaiseAt(enc, fin[0]!.atMs + 0.3 * b, end, b)).toBe(1);
+    expect(fin.at(-1)!.last).toBe(true);
+    expect(fin.at(-1)!.atMs + fin.at(-1)!.durMs).toBeCloseTo(end);
+    expect(fin.at(-1)!.durMs).toBeGreaterThan(0.2 * b);
+    // lange Namen passen auch hinein
+    const long = finalNameCall(enc, "Kalimbarinoleta", song);
+    expect(long.length).toBe(3);
+    expect(long.at(-1)!.durMs).toBeGreaterThanOrEqual(0.25 * b - 1e-6);
+    // ohne Zugabe-Rufe oder Namen nichts
+    expect(finalNameCall([], lead, song)).toEqual([]);
+    expect(finalNameCall(enc, undefined, song)).toEqual([]);
+    // im Chor: lauter und mit mehr Stimmen als „Zu-ga-be!“
+    const syl = nameCallSyllables(calls, calls[0]!.atMs, enc, fin);
+    const last = syl.filter((s) => s.voices === FINAL_CALL_VOICES);
+    expect(last.map((s) => s.text)).toEqual(fin.map((s) => s.text));
+    expect(FINAL_CALL_VOICES).toBeGreaterThan(ENCORE_CALL_VOICES);
+    expect(Math.min(...last.map((s) => s.gain))).toBeGreaterThan(
+      Math.max(...syl.filter((s) => s.voices === ENCORE_CALL_VOICES).map((s) => s.gain)),
+    );
   });
   it("im Chor mit mehr Stimmen als die Namen, nach den Namen", () => {
     const song = planChoreography(neonlicht, 124);

@@ -817,6 +817,8 @@ export type LaserWriting = {
   out?: number;
   /** wo sie zusammenfallen, glimmt kurz ein heller Lichtfleck über den Händen (0..1) */
   spot?: number;
+  /** ms seit Beginn des Zusammenfallens (vorher null): ab da steigen Funken aus den Händen (`spotSpark`) */
+  collapseMs?: number | null;
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
@@ -889,7 +891,7 @@ export const SPOT_HAND_RADIUS = 5.5;
 export function leadCollapseAt(
   c: Pick<Choreography, "durationMs" | "beatMs">,
   t: number,
-): { collapse: number; out: number; spot: number } {
+): { collapse: number; out: number; spot: number; collapseMs: number | null } {
   const end = c.durationMs ?? 0;
   const from = end - COLLAPSE_BEATS * c.beatMs;
   const draw = COLLAPSE_DRAW_BEATS * c.beatMs;
@@ -897,7 +899,36 @@ export function leadCollapseAt(
   const out = Math.max(0, Math.min(1, (t - from - draw) / (end - from - draw)));
   const collapse = u * u * (3 - 2 * u);
   // der Fleck flammt auf, sobald die Strahlen beisammen sind, und verglimmt etwas schneller als sie
-  return { collapse, out, spot: collapse * collapse * (1 - out) ** 1.5 };
+  return { collapse, out, spot: collapse * collapse * (1 - out) ** 1.5, collapseMs: t >= from && end ? t - from : null };
+}
+
+/** Funken aus den Händen im Lichtfleck: so viele, so lange (ms) glüht jeder */
+export const SPARK_COUNT = 24;
+export const SPARK_LIFE_MS = 900;
+
+/** fester Zufall je Funke (0..1) */
+const sparkRand = (i: number, k: number) => {
+  const x = Math.sin(i * 17.31 + k * 91.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/**
+ * Funke `i` aus den Händen unter dem Lichtfleck (`LASER_POINT`), `sinceMs` nach dem Zusammenfallen der Strahlen
+ * (`leadCollapseAt`): startet versetzt an einer Hand rund um den Fleck (in Handhöhe), steigt auf, treibt leicht zur
+ * Seite und flackert, bis er verglüht (`glow` 0..1; vor dem Start und danach 0). Weltkoordinaten (m).
+ */
+export function spotSpark(i: number, sinceMs: number): { x: number; y: number; z: number; glow: number } {
+  const delay = sparkRand(i, 1) * 150;
+  const s = (sinceMs - delay) / 1000;
+  const a = sparkRand(i, 2) * Math.PI * 2;
+  const r = 0.4 + sparkRand(i, 3) * 1.3;
+  const x = LASER_POINT[0] + Math.cos(a) * r + (sparkRand(i, 4) - 0.5) * 0.6 * Math.max(s, 0);
+  const z = LASER_POINT[2] + Math.sin(a) * r;
+  const y = 1.95 + (1.6 + sparkRand(i, 5)) * Math.max(s, 0);
+  const life = (sinceMs - delay) / SPARK_LIFE_MS;
+  if (life < 0 || life >= 1) return { x, y, z, glow: 0 };
+  const flicker = 0.65 + 0.35 * Math.sin(sinceMs * 0.05 + i * 2.3);
+  return { x, y, z, glow: (1 - life) * flicker };
 }
 
 /** Der Rahmen blitzt auf, sobald er sich schließt (Songzeit): zwei Schläge vor Schluss */

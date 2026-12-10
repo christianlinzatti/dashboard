@@ -68,6 +68,10 @@ import {
   GLITTER_COUNT,
   glitterFlake,
   glitterHandAt,
+  BASS_KNOB,
+  BASS_KNOB_TURN,
+  bassStringsAt,
+  bassVolumeAt,
   keyboardLidAt,
   keyboardTapAt,
   LID_TAP_LIFT,
@@ -824,6 +828,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
   // ruhige Ballade: Besen statt Stöcke
   const brushes = band?.role === "schlagzeug" && brushesFor(choreo);
   const heldGuitar = useRef<Group>(null);
+  const bassKnob = useRef<Group>(null);
+  const bassStrings = useRef<Mesh>(null);
   const pick = useRef<Mesh>(null);
   const glitter = useRef<Object3D>(null);
   // Glitzer des Keyboarders: je Flitter ein Punkt (Lage und Farbe setzt tossGlitter je Bild)
@@ -1264,6 +1270,27 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
         holdGuitar(g, arms, hands, band.role === "bass", choreo, f.t, f.anchorMs, raised);
+      // Bass zum Schluss: Anschlaghand an den Lautstärkeregler, langsam zudrehen – die Saiten verklingen
+      const volume = band.role === "bass" && f.playing ? bassVolumeAt(choreo, f.t, !!f.bandJoins) : null;
+      if (bassKnob.current) bassKnob.current.rotation.z = -BASS_KNOB_TURN * (volume?.turn ?? 0);
+      if (bassStrings.current) {
+        const ring = bassStringsAt(volume?.turn ?? 0);
+        // schwingen: im Takt der Songzeit breiter und schmaler (fest aus der Zeit, keine Zufallszahlen je Bild)
+        const swing = Math.abs(Math.sin(f.t * 0.11));
+        (bassStrings.current.material as MeshBasicMaterial).opacity = ring * (0.4 + 0.2 * swing);
+        bassStrings.current.scale.x = 1 + 0.8 * ring * swing;
+        bassStrings.current.visible = ring > 0.01;
+      }
+      if (g && volume && volume.reach > 0.001 && arms.length === 2) {
+        g.updateMatrixWorld(true);
+        // der Regler im Avatar-Raum; die Hand folgt der Drehung ein Stück
+        const knobAt = HAND.set(
+          BASS_KNOB[0] + 0.02 * Math.sin(volume.turn * BASS_KNOB_TURN),
+          BASS_KNOB[1] - 0.01,
+          BASS_KNOB[2] + 0.04,
+        ).applyMatrix4(GUITAR);
+        for (const arm of arms) if (sideOf(g, arm) > 0) reachPartly(g, arm, knobAt, volume.reach);
+      }
       // Schlagzeug: Stöcke treffen Felle und Becken im Takt
       if (g && f.playing && band.role === "schlagzeug")
         playDrums(
@@ -1476,7 +1503,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       <primitive object={root} />
       {(band?.role === "gitarre" || band?.role === "bass") && (
         <group ref={heldGuitar}>
-          <Guitar bass={band.role === "bass"} />
+          <Guitar bass={band.role === "bass"} knob={bassKnob} strings={bassStrings} />
         </group>
       )}
       {(band?.role === "gitarre" || band?.role === "bass") && (
