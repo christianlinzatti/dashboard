@@ -695,6 +695,11 @@ export const NOD_BACK_DELAY = 0.35;
 export const NOD_BACK_TURN = 0.9;
 /** … danach bleibt so viel Zeit (Schläge), bis sie wieder Rücken an Rücken stehen */
 const NOD_RETURN_BEATS = 0.6;
+/** Zum Abschluss des Zurücknickens: den Hals des Instruments kurz anheben – ab diesem Anteil des Nickens, so lange (Anteil) */
+export const NECK_LIFT_FROM = 0.55;
+export const NECK_LIFT_LEN = 0.7;
+/** … so weit (Anteil des Hochreckens beim Abschiedsgruß) */
+export const NECK_LIFT = 0.35;
 
 /**
  * Zeitraum des Nickens: ab dem Abstoppen (`start`), Länge eines Nickens (`len`, ms), Ende der Antworten (`done`). Das
@@ -706,9 +711,11 @@ function nodSpan(c: Choreography, joins: boolean): { start: number; len: number;
   if (!span) return null;
   const b = c.beatMs;
   const start = span.hitAt + FINAL_CRASH_RING_BEATS * b;
-  const len = Math.min(DRUMMER_NOD_BEATS * b, (span.until - start - NOD_RETURN_BEATS * b) / (2 + NOD_BACK_DELAY));
+  // der Bassist nickt als Letzter (ab 1 + Verzögerung) und hebt danach noch den Hals seines Basses
+  const lastNod = 1 + NOD_BACK_DELAY + NECK_LIFT_FROM + NECK_LIFT_LEN;
+  const len = Math.min(DRUMMER_NOD_BEATS * b, (span.until - start - NOD_RETURN_BEATS * b) / lastNod);
   if (len <= 0) return null;
-  return { start, len, done: start + (2 + NOD_BACK_DELAY) * len };
+  return { start, len, done: start + lastNod * len };
 }
 
 /** Ein Nicken zur Seite `side` über `k` 0..1: Kopf hin und zurück (`look`), in der Mitte kurz nach unten (`nod`) */
@@ -740,6 +747,18 @@ export function nodBackAt(c: Choreography, t: number, joins: boolean, role: "git
   if (!span || !finalChokeAt(c, t, joins)?.held) return { look: 0, nod: 0 };
   const k = (t - span.start) / span.len - NOD_BACK_DELAY - (role === "bass" ? 1 : 0);
   return nodShape(k, role === "gitarre" ? -1 : 1);
+}
+
+/**
+ * Zum Abschluss des Zurücknickens (`nodBackAt`) heben Gitarrist und Bassist den Hals ihres Instruments kurz zum
+ * Schlagzeuger an: 0..1 (hin und zurück), noch bevor sie wieder Rücken an Rücken stehen. Sonst 0.
+ */
+export function neckLiftAt(c: Choreography, t: number, joins: boolean, role: "gitarre" | "bass"): number {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
+  const k = (t - span.start) / span.len - NOD_BACK_DELAY - (role === "bass" ? 1 : 0) - NECK_LIFT_FROM;
+  const u = k / NECK_LIFT_LEN;
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }
 
 /** Wirbel: ein Schlag je Hand alle so viele ms (die Hände im Wechsel – zusammen doppelt so dicht) */

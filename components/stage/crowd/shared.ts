@@ -2,6 +2,7 @@ import { BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry 
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
 import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS } from "@/lib/stage/name-calls";
+import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER } from "@/lib/stage/lights";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
 export const ELBOW_REACH = 1.3;
@@ -12,7 +13,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -43,6 +44,10 @@ export const MOTION = /* glsl */ `
   float gSign = 0.0;
   /** Nachbar eines Schilderträgers in der vordersten Reihe: auf dieser Seite (−1 links, 1 rechts) fasst er den Ellbogen */
   float gElbow = 0.0;
+  /** … überhaupt Nachbar eines Schilderträgers der vordersten Reihe (1): klatscht zur Verbeugung des Schilds über dem Kopf */
+  float gNear = 0.0;
+  /** Hände mit Funken des zerfallenen Herzens (0..1, unter dem Herz): zur Schale zusammengelegt hochgehalten */
+  float gCup = 0.0;
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
@@ -55,7 +60,11 @@ export const MOTION = /* glsl */ `
     gStart = uExitAge < 0.0 ? 1.0 : smoothstep(late, late + 0.35, uExitAge);
     gFront = smoothstep(${(FRONT_ROW_RADIUS + 0.4).toFixed(2)}, ${(FRONT_ROW_RADIUS - 0.4).toFixed(2)}, length(spot.xy));
     gElbow = 0.0;
-    if (uFrontHold > 0.001 && gFront > 0.01) {
+    gNear = 0.0;
+    gCup = uRain > 0.001
+      ? uRain * smoothstep(${HEART_RAIN_RADIUS.toFixed(2)}, ${(HEART_RAIN_RADIUS * 0.6).toFixed(2)}, distance(spot.xy, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})))
+      : 0.0;
+    if ((uFrontHold > 0.001 || uSignBow > 0.001) && gFront > 0.01) {
       // rechts der Person (Blick zur Bühne) liegt in der Welt (f.y, -f.x), wie in toWorld
       vec2 f = normalize(-spot.xy);
       vec2 right = vec2(f.y, -f.x);
@@ -64,7 +73,7 @@ export const MOTION = /* glsl */ `
         vec2 d = uHolders[i] - spot.xy;
         float l = length(d);
         if (l > 0.05 && l < ${ELBOW_REACH.toFixed(2)} && length(uHolders[i]) < ${(FRONT_ROW_RADIUS + 0.4).toFixed(2)})
-          gElbow = sign(dot(d, right));
+          { gElbow = sign(dot(d, right)); gNear = 1.0; }
       }
     }
   }
@@ -73,6 +82,8 @@ export const MOTION = /* glsl */ `
   float hasPhone(vec4 r) { return step(r.y, uPhones); }
   /** Klatscher sind andere Leute als die mit erhobenen Händen (vom anderen Ende der Zufallswerte) */
   float clapper(vec4 r) { return step(1.0 - uClap, r.x) * (1.0 - handsUp(r)) * gStart; }
+  /** Klatschen über dem Kopf der Nachbarn eines Schilderträgers (0..1: wie weit die Arme oben sind) */
+  float overheadClap() { return smoothstep(0.0, 0.35, uSignBow) * gFront * gNear * (1.0 - gSign); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
     float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
@@ -90,6 +101,10 @@ export const MOTION = /* glsl */ `
     up = mix(up, mix(0.75, reachUp, uFrontUp), uFrontHold * gFront * (1.0 - gSign));
     // … wer dort ein Schild trägt, hält es stattdessen mit beiden Händen gerade über den Kopf
     up = mix(up, 2.9, uFrontHold * gFront * gSign);
+    // Verbeugung des Schilds zur Band: die Nachbarn reißen beide Arme hoch und klatschen einmal über dem Kopf
+    up = mix(up, 2.7, overheadClap());
+    // Funken in den Händen: beide Hände vor dem Gesicht zur Schale zusammengelegt hochgehalten (lassen die Nachbarn los)
+    up = mix(up, 2.3, gCup * (1.0 - gSign));
     return max(up, 0.12);
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */
@@ -100,7 +115,9 @@ export const MOTION = /* glsl */ `
     float swing = step(0.0, side) * hasPhone(r) * uSwing * 0.38 * sin(PI * 0.5 * (uBeats - 0.3 * gLag));
     // gefasste Hände der vordersten Reihe: beide Arme zur Seite, zu den Nachbarn
     float hold = mix(-side * mix(0.95, 0.55, uFrontUp), side * 0.16, gSign);
-    return mix(clap + swing, hold, uFrontHold * gFront);
+    // über dem Kopf: die Hände treffen sich genau, wenn das Schild am tiefsten verneigt ist
+    float over = side * (0.05 + 0.32 * pow(uSignBow, 3.0));
+    return mix(mix(mix(clap + swing, hold, uFrontHold * gFront), over, overheadClap()), side * 0.42, gCup * (1.0 - gSign));
   }
   /** Armpunkt (Grundhaltung: hängend) an die aktuelle Armhaltung: erst heben (um x), dann zur Mitte schwingen (um z) */
   vec3 armXform(vec3 p, float side, vec4 r) {

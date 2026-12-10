@@ -124,7 +124,7 @@ export function FanSigns({
     vertexShader: /* glsl */ `
               attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile;
               ${MOTION}
-              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin, uSignBow;
+              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin;
               varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW; varying float vBlank;
               void main() {
                 vec3 p = position;

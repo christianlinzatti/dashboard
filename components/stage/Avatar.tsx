@@ -81,6 +81,8 @@ import {
   DRUMMER_NOD_TURN,
   nodBackAt,
   NOD_BACK_TURN,
+  neckLiftAt,
+  NECK_LIFT,
   BACK_TO_BACK_ASIDE,
   BACK_TO_BACK_LEAN,
   VIBRATO_BEND,
@@ -1144,7 +1146,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Abschiedsgruß: Gitarre hochrecken bzw. Stöcke über dem Kopf kreuzen
       // am Platz: zum letzten Schlag mit der Reihe die Instrumente noch einmal hoch
       const salute = f.playing
-        ? Math.max(bandSaluteAt(choreo, f.t, !!f.bandJoins), f.bandJoins ? 0 : curtainRaiseAt(choreo, f.t))
+        ? Math.max(
+            bandSaluteAt(choreo, f.t, !!f.bandJoins),
+            f.bandJoins ? 0 : curtainRaiseAt(choreo, f.t),
+            // nach dem Zurücknicken: den Hals kurz zum Schlagzeuger anheben
+            band.role === "gitarre" || band.role === "bass" ? NECK_LIFT * neckLiftAt(choreo, f.t, !!f.bandJoins, band.role) : 0,
+          )
         : 0;
       const raised = salute > 0.001 ? raiseGuitar(salute) : null;
       // Gitarrist zum Schluss: die letzte Saite klingt im Vibrato aus, die Gitarre bebt dabei um den Korpus
