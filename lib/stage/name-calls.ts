@@ -328,6 +328,23 @@ export function signBowAt(encore: readonly NameSyllable[], t: number, endMs: num
   return k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * k) ** 2;
 }
 
+/** Dank an die klatschenden Nachbarn: so weit (rad) wippt das Schild zu jeder Seite, ab diesem Anteil des Drehens, so lange */
+export const SIGN_WIGGLE = 0.3;
+export const SIGN_WIGGLE_FROM = 0.5;
+export const SIGN_WIGGLE_LEN = 0.4;
+
+/**
+ * Antwort der Schilderträger der vordersten Reihe auf das Klatschen der Nachbarn (zur Verbeugung, `signBowAt`): das
+ * Schild wippt kurz zum einen, dann zum anderen Nachbarn – Neigung −1..1 (Anteil von `SIGN_WIGGLE`, erst links, dann
+ * rechts), sonst 0; nur mit Zugabe-Rufen.
+ */
+export function signWiggleAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length || !endMs) return 0;
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const k = (u - SIGN_WIGGLE_FROM) / SIGN_WIGGLE_LEN;
+  return k <= 0 || k >= 1 ? 0 : Math.sin(2 * Math.PI * k);
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

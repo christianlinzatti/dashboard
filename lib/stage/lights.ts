@@ -973,6 +973,28 @@ export function heartRainAt(w: number): number {
   return smooth(0.45, 0.8, crumble) * (1 - 0.6 * smooth(0.85, 1, crumble));
 }
 
+/** Ein Funke steigt aus den Händen-Schalen (Höhe der Hände, m) senkrecht auf, ab diesem Anteil des Zerfalls */
+export const CUP_SPARK_FROM_Y = 1.5;
+export const CUP_SPARK_AT = 0.7;
+
+/**
+ * Zum letzten Ton steigt aus den zur Schale gelegten Händen unter dem Herz (`heartRainAt`) ein einzelner Funke senkrecht
+ * nach oben – bis dorthin, wo das Herz war, zuerst schnell, dann langsamer. Lage (Welt, m) und Leuchten 0..1, sonst
+ * null. `w` Anteil des Fensters bis Songende (`leadCollapseAt`).
+ */
+export function cupSparkAt(w: number): { x: number; y: number; z: number; glow: number } | null {
+  const { crumble } = heartOutlineAt(w);
+  if (crumble <= CUP_SPARK_AT) return null;
+  const u = (crumble - CUP_SPARK_AT) / (1 - CUP_SPARK_AT);
+  const rise = 1 - (1 - u) * (1 - u);
+  return {
+    x: SPARK_HEART_CENTER[0],
+    y: CUP_SPARK_FROM_Y + (SPARK_HEART_CENTER[1] - CUP_SPARK_FROM_Y) * rise,
+    z: SPARK_HEART_CENTER[2],
+    glow: Math.min(1, u * 6) * (1 - 0.4 * u),
+  };
+}
+
 /**
  * Strich `i` des zerfallenden Umrisses (`crumble` 0..1 aus `heartOutlineAt`): Versatz (m) nach unten und zur Seite –
  * jeder Funke etwas anders schnell (fester Zufall), zuerst langsam, dann fallend – und Länge (Anteil) des Strichs

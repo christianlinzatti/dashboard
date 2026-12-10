@@ -991,6 +991,28 @@ describe("DJ zählt im Break mit", () => {
       }
     }
   });
+  it("der Schlagzeuger antwortet auf den gehobenen Bass mit gekreuzten Stöcken über dem Kopf", async () => {
+    const { finalChokeAt, neckLiftAt, sticksCrossAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      const b = c.beatMs;
+      for (const joins of [false, true]) {
+        let liftPeak = -1;
+        let lift = 0;
+        let crossPeak = -1;
+        let cross = 0;
+        for (let t = c.durationMs - 40 * b; t < c.durationMs; t += 2) {
+          const l = neckLiftAt(c, t, joins, "bass");
+          const x = sticksCrossAt(c, t, joins);
+          if (l > lift) [lift, liftPeak] = [l, t];
+          if (x > cross) [cross, crossPeak] = [x, t];
+          if (x > 0) expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+        }
+        expect(cross).toBeGreaterThan(0.95);
+        expect(crossPeak).toBeGreaterThan(liftPeak);
+      }
+    }
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

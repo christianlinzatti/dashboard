@@ -12,7 +12,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { SIGN_TILES } from "@/lib/stage/fan-signs";
-import { SIGN_BOW, SIGN_RAISE_HEIGHT, SIGN_TOSS_FLIPS, SIGN_TOSS_HEIGHT } from "@/lib/stage/name-calls";
+import { SIGN_BOW, SIGN_RAISE_HEIGHT, SIGN_WIGGLE, SIGN_TOSS_FLIPS, SIGN_TOSS_HEIGHT } from "@/lib/stage/name-calls";
 import { MOTION } from "./shared";
 import { useShaderArgs } from "../shader-args";
 
@@ -124,7 +124,7 @@ export function FanSigns({
     vertexShader: /* glsl */ `
               attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile;
               ${MOTION}
-              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin;
+              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin, uSignWiggle;
               varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW; varying float vBlank;
               void main() {
                 vec3 p = position;
@@ -142,6 +142,8 @@ export function FanSigns({
                 // vorderste Reihe zum Schluss: mit beiden Händen gerade über den Kopf, statt die Nachbarn zu fassen
                 bob += 0.2 * uFrontHold * gFront;
                 tilt *= 1.0 - uFrontHold * gFront;
+                // vorderste Reihe: zum Dank fürs Klatschen wippt das Schild kurz zum einen, dann zum anderen Nachbarn
+                tilt += ${SIGN_WIGGLE.toFixed(3)} * uSignWiggle * gFront;
                 vec2 c = vec2(0.0, 1.66);
                 vec2 d = p.xy - c;
                 p.xy = c + vec2(d.x * cos(tilt) - d.y * sin(tilt), d.x * sin(tilt) + d.y * cos(tilt));

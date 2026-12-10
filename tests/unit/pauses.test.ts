@@ -50,6 +50,8 @@ import {
   sparkPulseAt,
   heartCrumble,
   heartRainAt,
+  cupSparkAt,
+  CUP_SPARK_FROM_Y,
   HEART_RAIN_RADIUS,
   HEART_CRUMBLE_DOT,
   heartOutline,
@@ -822,6 +824,26 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     const r = Math.hypot(SPARK_HEART_CENTER[0], SPARK_HEART_CENTER[2]);
     expect(r - HEART_RAIN_RADIUS).toBeLessThan(5.4);
     expect(r + HEART_RAIN_RADIUS).toBeGreaterThan(6.2);
+  });
+  it("zum letzten Ton steigt aus den Händen-Schalen ein einzelner Funke senkrecht auf", () => {
+    expect(cupSparkAt(SPARK_PULSE_AT)).toBeNull();
+    let first = -1;
+    let prev = -Infinity;
+    for (let w = SPARK_PULSE_AT; w < 1; w += 0.001) {
+      const p = cupSparkAt(w);
+      if (!p) continue;
+      if (first < 0) first = w;
+      // senkrecht über der Herzmitte, stetig nach oben
+      expect(p.x).toBeCloseTo(SPARK_HEART_CENTER[0]);
+      expect(p.z).toBeCloseTo(SPARK_HEART_CENTER[2]);
+      expect(p.y).toBeGreaterThanOrEqual(prev);
+      prev = p.y;
+    }
+    // erst, wenn die Hände die Funken halten
+    expect(heartRainAt(first)).toBeGreaterThan(0.5);
+    expect(cupSparkAt(first)!.y).toBeCloseTo(CUP_SPARK_FROM_Y, 1);
+    expect(prev).toBeGreaterThan(SPARK_HEART_CENTER[1] - 0.1);
+    expect(cupSparkAt(1)).toBeNull();
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

@@ -53,6 +53,7 @@ import {
   SIGN_SPIN_HOLD,
   SIGN_SPIN_TURN,
   signBowAt,
+  signWiggleAt,
   signSpinAt,
   singersOf,
   waveBackAt,
@@ -416,6 +417,29 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(signSpinAt(enc, at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD / 2), end, b)).toBeCloseTo(0.5);
     expect(signBowAt(enc, at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD) + 1, end, b)).toBe(0);
     expect(signBowAt([], at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD / 2), end, b)).toBe(0);
+  });
+  it("auf das Klatschen der Nachbarn wippt das Schild kurz zu beiden Seiten", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    let first = 0;
+    let min = 0;
+    let max = 0;
+    let bowAtFirst = 0;
+    for (let t = end - b; t < end; t += 1) {
+      const v = signWiggleAt(enc, t, end, b);
+      if (v !== 0 && !first) [first, bowAtFirst] = [t, signBowAt(enc, t, end, b)];
+      min = Math.min(min, v);
+      max = Math.max(max, v);
+    }
+    // nach dem Klatschen (das trifft, wenn die Verbeugung am tiefsten ist) – zu beiden Seiten ganz
+    expect(bowAtFirst).toBeGreaterThan(0.95);
+    expect(max).toBeGreaterThan(0.99);
+    expect(min).toBeLessThan(-0.99);
+    // vorbei, bevor die Reihe landet und sich an den Händen fasst
+    expect(signWiggleAt(enc, end - b + FRONT_LEAP_BEATS * b, end, b)).toBe(0);
+    expect(signWiggleAt([], first + 10, end, b)).toBe(0);
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);
