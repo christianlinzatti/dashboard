@@ -1112,6 +1112,27 @@ export function backToBackAt(c: Choreography, t: number, joins: boolean): number
   return Math.min(ease((t - from) / walk), joins ? ease((to - t) / walk) : 1);
 }
 
+/** Schlussbecken: so weit (m) treten Gitarrist (nach links) und Bassist (nach rechts, am Schlagzeuger vorbei) zur Seite */
+export const BACK_TO_BACK_ASIDE: Readonly<Record<"gitarre" | "bass", number>> = { gitarre: -0.3, bass: 0.55 };
+
+/**
+ * Zum Schlussbecken (`finalChokeAt`) treten Gitarrist und Bassist einen halben Schritt auseinander, damit man den
+ * Schlagzeuger dahinter sieht (0..1): beim Ausholen zur Seite, bis das Becken abgestoppt ist, dann wieder Rücken an
+ * Rücken. Sonst 0.
+ */
+export function backToBackAsideAt(c: Choreography, t: number, joins: boolean): number {
+  const fin = finalChokeAt(c, t, joins);
+  if (!fin) return 0;
+  const b = c.beatMs;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  const out = fin.hitAt - FINAL_CRASH_SWING_BEATS * b;
+  const back = fin.hitAt + FINAL_CRASH_RING_BEATS * b;
+  return Math.min(ease((t - out) / (0.4 * b)), 1 - ease((t - back) / (0.5 * b)));
+}
+
 /**
  * Platz und Drehung am Treffpunkt: der Gitarrist (links) steht links davon und schaut nach links, der Bassist rechts
  * und schaut nach rechts – die Rücken zueinander, beide noch halb zum Publikum. `turn` wie `rotation.y` (0 = Publikum).

@@ -2,13 +2,19 @@ import { BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry 
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
 import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS } from "@/lib/stage/name-calls";
+/** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
+export const SIGN_HOLDERS_MAX = 12;
+export const ELBOW_REACH = 1.3;
+export const ELBOW_ANGLE = 1.75;
 export const MAX = 520;
 /** Die Menge steht tiefer als die Bühne (Bühnenkante ≈ 1 m hoch): Köpfe knapp unter Podesthöhe, Hände darüber */
 export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount;
+  /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
+  uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
   const float PI = 3.14159265;
   const float ARM = 0.58;
@@ -35,6 +41,8 @@ export const MOTION = /* glsl */ `
   float gFront = 0.0;
   /** trägt diese Person ein Schild (1)? Nur die Silhouetten wissen es (Attribut aSign), sonst 0 */
   float gSign = 0.0;
+  /** Nachbar eines Schilderträgers in der vordersten Reihe: auf dieser Seite (−1 links, 1 rechts) fasst er den Ellbogen */
+  float gElbow = 0.0;
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
@@ -46,6 +54,19 @@ export const MOTION = /* glsl */ `
     float late = 0.1 * max(length(spot.xy) - 4.9, 0.0) + 0.3 * hc(cell + 5.0) + 0.15 * r.w;
     gStart = uExitAge < 0.0 ? 1.0 : smoothstep(late, late + 0.35, uExitAge);
     gFront = smoothstep(${(FRONT_ROW_RADIUS + 0.4).toFixed(2)}, ${(FRONT_ROW_RADIUS - 0.4).toFixed(2)}, length(spot.xy));
+    gElbow = 0.0;
+    if (uFrontHold > 0.001 && gFront > 0.01) {
+      // rechts der Person (Blick zur Bühne) liegt in der Welt (f.y, -f.x), wie in toWorld
+      vec2 f = normalize(-spot.xy);
+      vec2 right = vec2(f.y, -f.x);
+      for (int i = 0; i < ${SIGN_HOLDERS_MAX}; i++) {
+        if (float(i) >= uHolderCount) break;
+        vec2 d = uHolders[i] - spot.xy;
+        float l = length(d);
+        if (l > 0.05 && l < ${ELBOW_REACH.toFixed(2)} && length(uHolders[i]) < ${(FRONT_ROW_RADIUS + 0.4).toFixed(2)})
+          gElbow = sign(dot(d, right));
+      }
+    }
   }
   /** vorne gehen mehr Hände hoch als hinten */
   float handsUp(vec4 r) { return step(r.x, uHands * clamp(gZeal * 1.1, 0.35, 1.15)); }
@@ -64,7 +85,9 @@ export const MOTION = /* glsl */ `
     // Sprung zur Zugabe: alle recken das linke Handgelenk mit dem Armband hoch
     if (side < 0.0) up = mix(up, 2.8 + 0.08 * sin(r.z * 9.0), uRaise);
     // Schluss: die vorderste Reihe fasst sich an den Händen (Arme schräg nach unten zu den Nachbarn) und reißt sie hoch
-    up = mix(up, mix(0.75, 2.5, uFrontUp), uFrontHold * gFront * (1.0 - gSign));
+    // neben einem Schilderträger: auf seiner Seite nur bis zu seinem Ellbogen (er reckt die Arme zum Stiel)
+    float reachUp = side * gElbow > 0.5 ? ${ELBOW_ANGLE.toFixed(2)} : 2.5;
+    up = mix(up, mix(0.75, reachUp, uFrontUp), uFrontHold * gFront * (1.0 - gSign));
     // … wer dort ein Schild trägt, hält es stattdessen mit beiden Händen gerade über den Kopf
     up = mix(up, 2.9, uFrontHold * gFront * gSign);
     return max(up, 0.12);

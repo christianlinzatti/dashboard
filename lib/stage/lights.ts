@@ -940,6 +940,32 @@ export const SPARK_PULSE_AT = 0.73;
 export const SPARK_PULSE_WIDTH = 0.08;
 export const SPARK_PULSE_GROW = 0.3;
 
+/**
+ * Laser zeichnen zum Herzschlag den Umriss des Herzens nach: `draw` 0..1 (wie weit der Umriss gezogen ist, ab dem
+ * Schließen des Herzens bis zum Herzschlag), `glow` 0..1 (hell im Herzschlag, verglüht mit den Funken). `w` Anteil
+ * des Fensters bis Songende (`leadCollapseAt`).
+ */
+export function heartOutlineAt(w: number): { draw: number; glow: number } {
+  if (w < SPARK_HEART_SHUT || w >= 1) return { draw: 0, glow: 0 };
+  const draw = Math.min(1, (w - SPARK_HEART_SHUT) / (SPARK_PULSE_AT - SPARK_HEART_SHUT));
+  const fade = w <= SPARK_PULSE_AT ? 1 : Math.max(0, 1 - (w - SPARK_PULSE_AT) / (SPARK_FADE_FROM - SPARK_PULSE_AT));
+  return { draw, glow: (0.5 + 0.5 * sparkPulseAt(w)) * fade };
+}
+
+/** Umriss des Herzens als geschlossener Linienzug (Welt, m), `n` Punkte; `grow` vergrößert um die Mitte (Herzschlag) */
+export function heartOutline(n: number, grow = 1): Array<[number, number, number]> {
+  return Array.from({ length: n }, (_, i) => {
+    const th = (i / n) * Math.PI * 2;
+    const hx = 16 * Math.sin(th) ** 3;
+    const hy = 13 * Math.cos(th) - 5 * Math.cos(2 * th) - 2 * Math.cos(3 * th) - Math.cos(4 * th);
+    return [
+      SPARK_HEART_CENTER[0] + hx * SPARK_HEART_SCALE * grow,
+      SPARK_HEART_CENTER[1] + hy * SPARK_HEART_SCALE * grow,
+      SPARK_HEART_CENTER[2],
+    ];
+  });
+}
+
 /** Herzschlag 0..1 (Anteil `w` des Fensters bis Songende): ein kurzer Puls zwischen Schließen und Verglühen */
 export function sparkPulseAt(w: number): number {
   const d = (w - SPARK_PULSE_AT) / SPARK_PULSE_WIDTH;
