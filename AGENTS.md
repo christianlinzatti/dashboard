@@ -100,6 +100,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Titel-Einblendung, oben verlässt ein hoher Bogen die nahe Kamera; Flugbahn flach zur Bildmitte legen.
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
   kaum ein Pixel.
+  Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –
+  „um den Hals“ landet sonst im Rumpf; Lage per `console.warn` der Weltposition gegen den Kopfknochen prüfen.
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

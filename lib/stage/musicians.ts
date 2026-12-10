@@ -906,5 +906,5 @@ export function djPhonesAt(c: Choreography, t: number, joins: boolean): { hands:
  */
 export function phonesPath(lift: number): { up: number; forward: number; tilt: number } {
   const u = Math.max(0, Math.min(1, lift));
-  return { up: 0.6 * Math.sin(Math.PI * Math.min(1, u * 1.6)) - 2.4 * u * u, forward: 0.3 * u, tilt: (Math.PI / 2) * u };
+  return { up: 0.6 * Math.sin(Math.PI * Math.min(1, u * 1.6)) - 1.0 * u * u, forward: 0.5 * u, tilt: (Math.PI / 2) * u };
 }

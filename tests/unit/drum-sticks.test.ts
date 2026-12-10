@@ -796,10 +796,10 @@ describe("DJ zählt im Break mit", () => {
       expect(djPhonesAt(c, c.durationMs - 1, joins)).toEqual({ hands: 0, lift: 1 });
       expect(djPhonesAt(c, c.durationMs, joins)).toEqual({ hands: 0, lift: 0 });
     }
-    // Weg: auf dem Kopf in Ruhe, erst hoch (abheben), am Ende gut zwei Kopfradien tiefer, Bügel nach hinten gekippt
+    // Weg: auf dem Kopf in Ruhe, erst hoch (abheben), am Ende einen Kopfradius tiefer (unter dem Kinn, um den Hals), Bügel nach hinten gekippt
     expect(phonesPath(0)).toEqual({ up: 0, forward: 0, tilt: 0 });
     expect(phonesPath(0.3).up).toBeGreaterThan(0.2);
-    expect(phonesPath(1).up).toBeLessThan(-2);
+    expect(phonesPath(1).up).toBeCloseTo(-1);
     expect(phonesPath(1).tilt).toBeCloseTo(Math.PI / 2);
   });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
