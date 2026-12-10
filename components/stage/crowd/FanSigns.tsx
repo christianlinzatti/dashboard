@@ -123,20 +123,24 @@ export function FanSigns({
     vertexShader: /* glsl */ `
               attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile;
               ${MOTION}
-              uniform float uEnergy;
+              uniform float uEnergy, uLeadSign, uLeadTile;
               varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW;
               void main() {
                 vec3 p = position;
                 // Schild im Takt hoch und runter, leicht schräg – jeder etwas anders
                 float bob = (0.04 + 0.05 * uJump) * sin(uBeats * PI + aRand.z * 6.0);
                 float tilt = 0.12 * sin(uTime * 0.9 + aRand.x * 9.0);
+                // zum Schluss: alle recken das Schild mit dem Namen des Leads hoch, gerade, und es wippt auf jedem Klatscher
+                float hit = pow(1.0 - abs(sin(PI * uBeats)), 3.0);
+                bob = mix(bob, 0.3 + 0.1 * hit, uLeadSign);
+                tilt *= 1.0 - 0.8 * uLeadSign;
                 vec2 c = vec2(0.0, 1.66);
                 vec2 d = p.xy - c;
                 p.xy = c + vec2(d.x * cos(tilt) - d.y * sin(tilt), d.x * sin(tilt) + d.y * cos(tilt));
                 p.y += bob;
                 prep(aSpot, aRand);
                 vW = toWorld(p, aSpot, aRand);
-                vUv = uv; vPart = aPart; vTile = aTile;
+                vUv = uv; vPart = aPart; vTile = uLeadSign > 0.5 ? uLeadTile : aTile;
                 gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
               }
             `,

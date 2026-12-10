@@ -33,6 +33,9 @@ import {
   laserHeartAt,
   laserLeadAt,
   leadFlashMs,
+  COLLAPSE_BEATS,
+  COLLAPSE_DRAW_BEATS,
+  LASER_POINT,
   laserStarAt,
   laserStrokes,
   laserTitleAt,
@@ -409,7 +412,17 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
     const c = { durationMs: 200_000, beatMs: 500, barMs: 2000 };
     const start = c.durationMs - EXIT_BARS * c.barMs;
     expect(laserLeadAt(c, start - 1)).toBeNull();
-    expect(laserLeadAt(c, start)).toEqual({ text: "lead", draw: 0, level: 1, frame: 0, flash: 0, fan: 0, sweep: -1 });
+    expect(laserLeadAt(c, start)).toEqual({
+      text: "lead",
+      draw: 0,
+      level: 1,
+      frame: 0,
+      flash: 0,
+      fan: 0,
+      sweep: -1,
+      collapse: 0,
+      out: 0,
+    });
     expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
     expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
     expect(laserLeadAt(c, c.durationMs - c.beatMs)!.level).toBeCloseTo(0.5);
@@ -618,13 +631,28 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(leadFanAt(1000, 999)).toBe(0);
     // geöffnet links, dann langsam (über gut anderthalb Schläge) nach rechts
     expect(laserLeadAt(c, open)!.sweep).toBe(-1);
-    expect(laserLeadAt(c, (open + c.durationMs) / 2)!.sweep).toBeCloseTo(0);
-    expect(laserLeadAt(c, c.durationMs - 1)!.sweep).toBeGreaterThan(0.99);
-    expect(c.durationMs - open).toBeGreaterThan(c.beatMs);
+    // … bis die Strahlen zum letzten Ton zusammenfallen
+    const stop = c.durationMs - COLLAPSE_BEATS * c.beatMs;
+    expect(laserLeadAt(c, (open + stop) / 2)!.sweep).toBeCloseTo(0);
+    expect(laserLeadAt(c, stop)!.sweep).toBe(1);
+    expect(stop - open).toBeGreaterThan(0.5 * c.beatMs);
     // übers Publikum: deutlich nach vorn geneigt, weit zur Seite (weiter als die normale Streuung)
     expect(LASER_FAN.tilt).toBeGreaterThan(0.9);
     expect(LASER_FAN.spread).toBeGreaterThan(0.8);
     expect(LASER_FAN.sweep).toBeGreaterThan(0.2);
+  });
+  it("zum letzten Ton fallen alle Strahlen auf einen Punkt im Publikum zusammen und erlöschen", () => {
+    const c = planChoreography(fixtures.neonlicht!, 124);
+    const from = c.durationMs - COLLAPSE_BEATS * c.beatMs;
+    const draw = COLLAPSE_DRAW_BEATS * c.beatMs;
+    expect(laserLeadAt(c, from - 1)).toMatchObject({ collapse: 0, out: 0 });
+    expect(laserLeadAt(c, from + draw / 2)!.collapse).toBeCloseTo(0.5);
+    expect(laserLeadAt(c, from + draw)).toMatchObject({ collapse: 1, out: 0 });
+    expect(laserLeadAt(c, c.durationMs - 1)!.out).toBeGreaterThan(0.95);
+    // mitten im Publikum (vor der Bühne, auf der Mittelachse), in Höhe der Hände
+    expect(LASER_POINT[0]).toBe(0);
+    expect(LASER_POINT[2]).toBeGreaterThan(5.5);
+    expect(LASER_POINT[1]).toBeGreaterThan(1);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

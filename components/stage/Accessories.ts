@@ -203,3 +203,48 @@ export function addMicrophone(model: Object3D, built: Built = { geometries: [], 
   hand.attach(mic);
   return built;
 }
+
+/** Bewegliche Kopfhörer des DJs: am Kopf aufgehängt; Basis der Bewegung (Kopfradius, Richtungen im Kopf-Raum) */
+export type DjPhones = {
+  group: Group;
+  /** Lage am Kopf (Kopf-Raum) */
+  rest: Vector3;
+  restQ: Quaternion;
+  /** ein Kopfradius nach oben bzw. nach vorn (Welt der Grundhaltung), im Kopf-Raum */
+  up: Vector3;
+  forward: Vector3;
+};
+
+/**
+ * Kopfhörer des DJs als eigenes Teil (nicht mit Hut und Brille verschmolzen), damit er sie absetzen und um den Hals
+ * legen kann. Ursprung in der Kopfmitte, Bügel über dem Scheitel; an den Kopfknochen gehängt.
+ */
+export function addDjHeadphones(model: Object3D, accent: string, built: Built): DjPhones | null {
+  const head = model.getObjectByName("Head");
+  const shape = head ? measureHead(model) : null;
+  if (!head || !shape) return null;
+  const { top, center, radius: R } = shape;
+  const cy = top - R * 0.95;
+  const shell = material("#1a1a20", built, { metalness: 0.5, roughness: 0.35 });
+  const band = material(accent, built, { emissive: accent, roughness: 0.5 });
+  const group = new Group();
+  group.add(part(new TorusGeometry(R * 1.14, R * 0.07, 8, 24, Math.PI), shell, built, [0, 0, 0]));
+  for (const s of [-1, 1]) {
+    group.add(
+      part(new CylinderGeometry(R * 0.34, R * 0.34, R * 0.22, 18), shell, built, [s * R * 1.12, 0, 0], [0, 0, Math.PI / 2]),
+    );
+    group.add(part(new CylinderGeometry(R * 0.2, R * 0.2, R * 0.23, 14), band, built, [s * R * 1.13, 0, 0], [0, 0, Math.PI / 2]));
+  }
+  model.updateMatrixWorld(true);
+  const at = new Vector3(center.x, cy, center.z);
+  group.position.copy(at);
+  head.attach(group);
+  const origin = head.worldToLocal(at.clone());
+  return {
+    group,
+    rest: group.position.clone(),
+    restQ: group.quaternion.clone(),
+    up: head.worldToLocal(at.clone().add(new Vector3(0, R, 0))).sub(origin),
+    forward: head.worldToLocal(at.clone().add(new Vector3(0, 0, R))).sub(origin),
+  };
+}

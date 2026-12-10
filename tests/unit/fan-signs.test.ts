@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SIGN_TILES, signTexts } from "@/lib/stage/fan-signs";
+import { leadSignTile, SIGN_TILES, signTexts } from "@/lib/stage/fan-signs";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 
 describe("Fan-Schilder", () => {
@@ -19,5 +19,12 @@ describe("Fan-Schilder", () => {
     expect(long).toContain("Wir ♥ Mira Sol");
     expect(long.some((x) => x.includes("langer"))).toBe(false);
     expect(signTexts({ ...neonlicht, artists: [] })).toEqual([]);
+  });
+  it("zum Schluss: das Schild mit dem Namen des Leads (in Großbuchstaben, sonst eins, auf dem er steht)", () => {
+    const t = signTexts(neonlicht);
+    expect(t[leadSignTile(t, "Mira Sol")]).toBe("MIRA SOL");
+    expect(leadSignTile(["ZUGABE!", "♥ Lena ♥"], "Lena")).toBe(1);
+    expect(leadSignTile(["ZUGABE!"], "Lena")).toBe(0);
+    expect(leadSignTile(t, undefined)).toBe(0);
   });
 });

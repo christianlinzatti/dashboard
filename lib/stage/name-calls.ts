@@ -193,6 +193,19 @@ export function encoreBandsAt(encore: readonly NameSyllable[], t: number): numbe
   return t <= land ? 1 : 1 - (t - land) / BANDS_FADE_MS;
 }
 
+/** Schild zum Schluss: in so vielen ms ab dem Sprung hochgereckt */
+export const LEAD_SIGN_RISE_MS = 300;
+
+/**
+ * Zum Sprung auf das letzte „be!“ recken die Schilderträger vorn alle das Schild mit dem Namen des Leads hoch und
+ * lassen es bis zum Songende im Takt der Klatscher wippen: 0..1 (in 300 ms oben). Ohne Rufe 0.
+ */
+export function leadSignAt(encore: readonly NameSyllable[], t: number, endMs: number): number {
+  const last = encore.at(-1);
+  if (!last || t <= last.atMs || t >= endMs) return 0;
+  return Math.min(1, (t - last.atMs) / LEAD_SIGN_RISE_MS);
+}
+
 /** Blinken im Applaus: in so vielen ms nach der Landung voll */
 export const BLINK_RISE_MS = 150;
 

@@ -24,6 +24,8 @@ import {
   encoreBlinkAt,
   encoreFistAt,
   encoreLeapAt,
+  LEAD_SIGN_RISE_MS,
+  leadSignAt,
   LEAP_MS,
   FIST_FADE_MS,
   heartAt,
@@ -292,6 +294,19 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     // die Arme sind dann unten, die Hände frei zum Klatschen
     expect(encoreBandsAt(enc, land + BANDS_FADE_MS)).toBe(0);
     expect(encoreBlinkAt([], 1000, end)).toBe(0);
+  });
+  it("zum Sprung recken die Schilderträger das Schild mit dem Namen des Leads hoch – bis zum Songende", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const last = enc.at(-1)!;
+    const end = song.durationMs!;
+    expect(leadSignAt(enc, last.atMs, end)).toBe(0);
+    expect(leadSignAt(enc, last.atMs + LEAD_SIGN_RISE_MS / 2, end)).toBeCloseTo(0.5);
+    expect(leadSignAt(enc, last.atMs + LEAD_SIGN_RISE_MS, end)).toBe(1);
+    expect(leadSignAt(enc, end - 1, end)).toBe(1);
+    expect(leadSignAt(enc, end, end)).toBe(0);
+    for (const s of enc.slice(0, -1)) expect(leadSignAt(enc, s.atMs + 10, end)).toBe(0);
+    expect(leadSignAt([], 1000, end)).toBe(0);
   });
   it("im Chor mit mehr Stimmen als die Namen, nach den Namen", () => {
     const song = planChoreography(neonlicht, 124);
