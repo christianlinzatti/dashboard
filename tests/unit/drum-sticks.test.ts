@@ -768,6 +768,46 @@ describe("DJ zählt im Break mit", () => {
       }
     }
   });
+  it("Rücken an Rücken: Gitarrist und Bassist treffen sich zum letzten Ton vor dem Schlagzeug", async () => {
+    const { backToBackAt, backToBackSpot, BACK_TO_BACK_WALK_BEATS, guitarVibratoAt, bassVolumeAt } =
+      await import("@/lib/stage/musicians");
+    const { bandSaluteAt, bandSaluteWindow } = await import("@/lib/dance/gestures");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      const walk = BACK_TO_BACK_WALK_BEATS * c.beatMs;
+      for (const joins of [false, true]) {
+        const [w0, w1] = bandSaluteWindow(c, joins)!;
+        const from = joins ? w0 - 3 * walk : w1;
+        expect(backToBackAt(c, from, joins)).toBe(0);
+        expect(backToBackAt(c, from + walk, joins)).toBe(1);
+        expect(backToBackAt(c, from + 0.5 * walk, joins)).toBeCloseTo(0.5);
+        // zusammen, während die Gitarre im Vibrato und der Bass mit dem Regler ausklingt
+        const vib = from + walk + 0.3 * c.beatMs;
+        if (!joins) {
+          expect(guitarVibratoAt(c, vib, joins).hold).toBe(1);
+          expect(bassVolumeAt(c, vib, joins).reach).toBeGreaterThan(0);
+          expect(backToBackAt(c, c.durationMs - 1, joins)).toBe(1);
+        } else {
+          expect(guitarVibratoAt(c, w0 - 2.5 * c.beatMs, joins).hold).toBe(1);
+          expect(backToBackAt(c, w0 - 2.5 * c.beatMs, joins)).toBeGreaterThan(0.5);
+          // zum Abschiedsgruß wieder am eigenen Platz
+          expect(backToBackAt(c, w0, joins)).toBe(0);
+        }
+        // nie während der hochgereckten Instrumente beim Gruß
+        for (let t = from; t < from + 3 * walk; t += 50)
+          if (backToBackAt(c, t, joins) > 0) expect(bandSaluteAt(c, t, joins)).toBe(0);
+        expect(backToBackAt(c, c.durationMs, joins)).toBe(0);
+      }
+    }
+    // Rücken an Rücken: links der Gitarrist nach links gedreht, rechts der Bassist nach rechts, dicht beieinander
+    const g = backToBackSpot("gitarre");
+    const b = backToBackSpot("bass");
+    expect(g.x).toBeLessThan(b.x);
+    expect(b.x - g.x).toBeLessThan(0.7);
+    expect(g.turn).toBeLessThan(-0.8);
+    expect(b.turn).toBeGreaterThan(0.8);
+    expect(g.z).toBe(b.z);
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

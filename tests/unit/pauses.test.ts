@@ -44,6 +44,10 @@ import {
   SPARK_HEART_CENTER,
   SPARK_HEART_SHUT,
   SPARK_FADE_FROM,
+  SPARK_PULSE_AT,
+  SPARK_PULSE_GROW,
+  SPARK_PULSE_WIDTH,
+  sparkPulseAt,
   laserStarAt,
   laserStrokes,
   laserTitleAt,
@@ -726,6 +730,26 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(bottom.y).toBe(Math.min(...ys));
     expect(bottom.x).toBeCloseTo(SPARK_HEART_CENTER[0]);
     expect(pts[0]!.y).toBeLessThan(Math.max(...ys));
+  });
+  it("das Funken-Herz schlägt einmal, bevor es verglüht", () => {
+    // ein Puls zwischen Schließen und Verglühen
+    expect(SPARK_PULSE_AT - SPARK_PULSE_WIDTH).toBeGreaterThanOrEqual(SPARK_HEART_SHUT);
+    expect(SPARK_PULSE_AT + SPARK_PULSE_WIDTH).toBeLessThanOrEqual(SPARK_FADE_FROM);
+    expect(sparkPulseAt(SPARK_PULSE_AT)).toBe(1);
+    expect(sparkPulseAt(SPARK_PULSE_AT - SPARK_PULSE_WIDTH)).toBe(0);
+    expect(sparkPulseAt(SPARK_HEART_SHUT)).toBe(0);
+    expect(sparkPulseAt(SPARK_FADE_FROM)).toBe(0);
+    const win = 250;
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      const before = spotSpark(i, (SPARK_PULSE_AT - SPARK_PULSE_WIDTH) * win, win);
+      const beat = spotSpark(i, SPARK_PULSE_AT * win, win);
+      // größer um die Mitte und heller
+      const r0 = Math.hypot(before.x - SPARK_HEART_CENTER[0], before.y - SPARK_HEART_CENTER[1]);
+      const r1 = Math.hypot(beat.x - SPARK_HEART_CENTER[0], beat.y - SPARK_HEART_CENTER[1]);
+      expect(r1).toBeCloseTo(r0 * (1 + SPARK_PULSE_GROW));
+      expect(beat.pulse).toBe(1);
+      expect(beat.glow).toBeGreaterThan(before.glow);
+    }
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);

@@ -34,6 +34,9 @@ import {
   signRaiseAt,
   finalNameCall,
   frontRowLeapAt,
+  frontHandsAt,
+  FRONT_HOLD_BEATS,
+  FRONT_UP_BEATS,
   FRONT_LEAP_BEATS,
   FRONT_ROW_RADIUS,
   LEAP_MS,
@@ -358,6 +361,25 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     // vorderste Reihe: die Menge beginnt bei 4,9 m
     expect(FRONT_ROW_RADIUS).toBeGreaterThan(5.3);
     expect(FRONT_ROW_RADIUS).toBeLessThan(7);
+  });
+  it("nach der Landung fasst sich die vorderste Reihe an den Händen und reißt sie zum Songende hoch", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    const land = end - b + FRONT_LEAP_BEATS * b;
+    // erst nach der Landung, mit genug Zeit bis zum Songende
+    expect(frontRowLeapAt(enc, land - 1, end, b)).toBeGreaterThan(0);
+    expect(frontHandsAt(enc, land, end, b)).toEqual({ hold: 0, up: 0 });
+    expect(land + (FRONT_HOLD_BEATS + FRONT_UP_BEATS) * b).toBeLessThan(end - 0.05 * b);
+    const held = frontHandsAt(enc, land + FRONT_HOLD_BEATS * b, end, b);
+    expect(held.hold).toBe(1);
+    expect(held.up).toBe(0);
+    expect(frontHandsAt(enc, land + (FRONT_HOLD_BEATS + 0.5 * FRONT_UP_BEATS) * b, end, b).up).toBeCloseTo(0.5);
+    // oben bis zum Schluss, danach und ohne Zugabe nichts
+    expect(frontHandsAt(enc, end - 1, end, b)).toEqual({ hold: 1, up: 1 });
+    expect(frontHandsAt(enc, end, end, b)).toEqual({ hold: 0, up: 0 });
+    expect(frontHandsAt([], end - 1, end, b)).toEqual({ hold: 0, up: 0 });
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

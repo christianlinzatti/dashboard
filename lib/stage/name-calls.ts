@@ -250,17 +250,43 @@ export function finalNameCall(
 
 /** Vorderste Reihe zum letzten Namensruf: bis zu diesem Abstand (m) von der Bühnenmitte springen sie, so lange (Schläge) */
 export const FRONT_ROW_RADIUS = 6.2;
-export const FRONT_LEAP_BEATS = 0.8;
+export const FRONT_LEAP_BEATS = 0.6;
 export const FRONT_LEAP_HEIGHT = 0.38;
 
 /**
  * Zur ersten Silbe des letzten Namensrufs (`finalNameCall`, ein Schlag vor Songende) springt die vorderste Reihe einmal
- * gemeinsam hoch: Höhe 0..1 (Parabel), gelandet kurz vor dem Songende. Nur mit Zugabe-Rufen, sonst 0.
+ * gemeinsam hoch: Höhe 0..1 (Parabel), gelandet gut einen halben Schlag vor dem Songende (`frontHandsAt`). Nur mit
+ * Zugabe-Rufen, sonst 0.
  */
 export function frontRowLeapAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
   if (!encore.length || !endMs) return 0;
   const u = (t - (endMs - beatMs)) / (FRONT_LEAP_BEATS * beatMs);
   return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u);
+}
+
+/** Nach der Landung: so viele Schläge, bis die vorderste Reihe sich an den Händen hat, und bis die Hände oben sind */
+export const FRONT_HOLD_BEATS = 0.12;
+export const FRONT_UP_BEATS = 0.2;
+
+/**
+ * Nach dem Sprung (`frontRowLeapAt`) fasst sich die vorderste Reihe an den Händen (`hold` 0..1: Arme seitlich zu den
+ * Nachbarn) und reißt die gefassten Hände zum Songende hoch (`up` 0..1), oben gehalten bis zum Schluss. Nur mit
+ * Zugabe-Rufen, sonst 0.
+ */
+export function frontHandsAt(
+  encore: readonly NameSyllable[],
+  t: number,
+  endMs: number,
+  beatMs: number,
+): { hold: number; up: number } {
+  if (!encore.length || !endMs || t >= endMs) return { hold: 0, up: 0 };
+  const land = endMs - beatMs + FRONT_LEAP_BEATS * beatMs;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  const hold = ease((t - land) / (FRONT_HOLD_BEATS * beatMs));
+  return { hold, up: ease((t - land - FRONT_HOLD_BEATS * beatMs) / (FRONT_UP_BEATS * beatMs)) };
 }
 
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
