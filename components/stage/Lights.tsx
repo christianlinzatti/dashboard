@@ -35,6 +35,7 @@ import {
   LASER_POINT,
   SPARK_COUNT,
   spotSpark,
+  cupSparkAt,
   heartCrumble,
   heartOutline,
   heartOutlineAt,
@@ -578,6 +579,8 @@ export function Lasers({
   // Umriss des Funken-Herzens, von den Lasern zum Herzschlag nachgezeichnet (Welt-Raum, dünne Striche)
   const outline = useRef<InstancedMesh>(null);
   const outlineMaterial = useRef<MeshBasicMaterial>(null);
+  const cupSpark = useRef<Mesh>(null);
+  const cupMaterial = useRef<MeshBasicMaterial>(null);
   useEffect(() => () => dot?.dispose(), [dot]);
   const pivot = useMemo(() => new Object3D(), []);
   const m = useMemo(() => new Matrix4(), []);
@@ -751,6 +754,17 @@ export function Lasers({
         outlineMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.5);
         if (outlineMaterial.current) outlineMaterial.current.opacity = heart.glow;
       }
+      // zum letzten Ton steigt aus den Händen-Schalen darunter ein einzelner Funke senkrecht auf
+      const rise = cupSpark.current;
+      const up = cupSparkAt(w);
+      if (rise) {
+        rise.visible = !!up && up.glow > 0.01;
+        if (up) {
+          rise.position.set(up.x, up.y, up.z);
+          cupMaterial.current?.color.set(l.color).lerp(STROKE_WHITE, 0.6);
+          if (cupMaterial.current) cupMaterial.current.opacity = up.glow;
+        }
+      }
     }
     // alle Strahlen in derselben Farbe: ein Material, ein Zeichenaufruf
     material.current?.color.set(l.color);
@@ -785,6 +799,11 @@ export function Lasers({
         <boxGeometry args={[0.03, 1, 0.01]} />
         <meshBasicMaterial ref={outlineMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </instancedMesh>
+      {/* einzelner Funke aus den Händen-Schalen: kurzer leuchtender Strich, senkrecht (kein Licht) */}
+      <mesh ref={cupSpark} visible={false} frustumCulled={false}>
+        <boxGeometry args={[0.05, 0.28, 0.05]} />
+        <meshBasicMaterial ref={cupMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
+      </mesh>
       <group ref={group} position={[0, TRUSS_Y - 0.1, TRUSS_Z]}>
         <Instances matrices={start} meshRef={beams}>
           <boxGeometry args={[0.025, 14, 0.025]} />

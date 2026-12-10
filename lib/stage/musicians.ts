@@ -700,6 +700,9 @@ export const NECK_LIFT_FROM = 0.55;
 export const NECK_LIFT_LEN = 0.7;
 /** … so weit (Anteil des Hochreckens beim Abschiedsgruß) */
 export const NECK_LIFT = 0.35;
+/** Antwort des Schlagzeugers auf den gehobenen Bass: Stöcke gekreuzt hoch – ab diesem Anteil des Nickens, so lange (Anteil) */
+export const STICKS_CROSS_FROM = 2.2;
+export const STICKS_CROSS_LEN = 1;
 
 /**
  * Zeitraum des Nickens: ab dem Abstoppen (`start`), Länge eines Nickens (`len`, ms), Ende der Antworten (`done`). Das
@@ -713,7 +716,12 @@ function nodSpan(c: Choreography, joins: boolean): { start: number; len: number;
   const start = span.hitAt + FINAL_CRASH_RING_BEATS * b;
   // der Bassist nickt als Letzter (ab 1 + Verzögerung) und hebt danach noch den Hals seines Basses
   const lastNod = 1 + NOD_BACK_DELAY + NECK_LIFT_FROM + NECK_LIFT_LEN;
-  const len = Math.min(DRUMMER_NOD_BEATS * b, (span.until - start - NOD_RETURN_BEATS * b) / lastNod);
+  // die gekreuzten Stöcke des Schlagzeugers dürfen in den Rückweg der beiden fallen, müssen aber vor dem Ende passen
+  const len = Math.min(
+    DRUMMER_NOD_BEATS * b,
+    (span.until - start - NOD_RETURN_BEATS * b) / lastNod,
+    (span.until - start) / (STICKS_CROSS_FROM + STICKS_CROSS_LEN),
+  );
   if (len <= 0) return null;
   return { start, len, done: start + lastNod * len };
 }
@@ -758,6 +766,18 @@ export function neckLiftAt(c: Choreography, t: number, joins: boolean, role: "gi
   if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
   const k = (t - span.start) / span.len - NOD_BACK_DELAY - (role === "bass" ? 1 : 0) - NECK_LIFT_FROM;
   const u = k / NECK_LIFT_LEN;
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
+}
+
+/**
+ * Antwort auf den gehobenen Hals des Basses (`neckLiftAt`): der Schlagzeuger hält beide Stöcke kurz über dem Kopf
+ * gekreuzt hoch – 0..1 (hin und zurück, wie das Kreuzen beim Abschiedsgruß), danach greift die Hand wieder das Becken.
+ * Sonst 0.
+ */
+export function sticksCrossAt(c: Choreography, t: number, joins: boolean): number {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
+  const u = ((t - span.start) / span.len - STICKS_CROSS_FROM) / STICKS_CROSS_LEN;
   return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }
 

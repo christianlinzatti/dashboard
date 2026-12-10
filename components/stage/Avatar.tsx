@@ -83,6 +83,7 @@ import {
   NOD_BACK_TURN,
   neckLiftAt,
   NECK_LIFT,
+  sticksCrossAt,
   BACK_TO_BACK_ASIDE,
   BACK_TO_BACK_LEAN,
   VIBRATO_BEND,
@@ -1151,6 +1152,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
             f.bandJoins ? 0 : curtainRaiseAt(choreo, f.t),
             // nach dem Zurücknicken: den Hals kurz zum Schlagzeuger anheben
             band.role === "gitarre" || band.role === "bass" ? NECK_LIFT * neckLiftAt(choreo, f.t, !!f.bandJoins, band.role) : 0,
+            // … der Schlagzeuger antwortet mit gekreuzten Stöcken über dem Kopf
+            band.role === "schlagzeug" ? sticksCrossAt(choreo, f.t, !!f.bandJoins) : 0,
           )
         : 0;
       const raised = salute > 0.001 ? raiseGuitar(salute) : null;
