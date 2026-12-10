@@ -736,6 +736,38 @@ describe("DJ zählt im Break mit", () => {
     expect(bassStringsAt(0)).toBe(1);
     expect(bassStringsAt(1)).toBe(0);
   });
+  it("Gitarre: zum Schluss klingt die letzte Saite mit einem langen Vibrato aus, die Gitarre bebt", async () => {
+    const { guitarVibratoAt, VIBRATO_BEATS, VIBRATO_HZ } = await import("@/lib/stage/musicians");
+    const { bandSaluteAt, bandSaluteWindow, curtainRaiseAt } = await import("@/lib/dance/gestures");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        const [w0, w1] = bandSaluteWindow(c, joins)!;
+        const until = joins ? w0 : c.durationMs - 0.75 * c.beatMs;
+        const from = until - VIBRATO_BEATS * c.beatMs;
+        expect(guitarVibratoAt(c, from - 1, joins)).toEqual({ hold: 0, wobble: 0, ring: 0 });
+        expect(guitarVibratoAt(c, until, joins)).toEqual({ hold: 0, wobble: 0, ring: 0 });
+        // lang: über drei Schläge; die Hand bebt mehrmals hin und her, das Beben wird leiser
+        const ts = Array.from({ length: 400 }, (_, i) => from + ((i + 0.5) / 400) * (until - from));
+        const ws = ts.map((t) => guitarVibratoAt(c, t, joins).wobble);
+        let flips = 0;
+        for (let i = 1; i < ws.length; i++) if (Math.sign(ws[i]!) !== Math.sign(ws[i - 1]!)) flips++;
+        expect(flips).toBeGreaterThan(2 * VIBRATO_HZ * ((until - from) / 1000) - 3);
+        const mid = guitarVibratoAt(c, from + 0.5 * c.beatMs, joins);
+        const late = guitarVibratoAt(c, until - 0.5 * c.beatMs, joins);
+        expect(mid.hold).toBe(1);
+        expect(late.ring).toBeLessThan(mid.ring);
+        expect(Math.abs(mid.wobble)).toBeLessThanOrEqual(mid.ring);
+        // nicht während des Abschiedsgrußes (Gitarre in der Luft) oder des Hochreißens zum letzten Schlag
+        for (const t of ts) {
+          expect(bandSaluteAt(c, t, joins)).toBe(0);
+          if (!joins) expect(curtainRaiseAt(c, t)).toBe(0);
+        }
+        if (!joins) expect(from).toBeGreaterThanOrEqual(w1);
+        expect(guitarVibratoAt(c, c.durationMs, joins).hold).toBe(0);
+      }
+    }
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

@@ -103,6 +103,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Effekte im Publikum um einen Weltpunkt (z. B. Hände im Laser-Lichtfleck, `SPOT_HAND_RADIUS`): sichtbar sind vor allem
   Leute näher an der Kamera, die direkt am Punkt verdeckt oft das Leuchten selbst – Radius im Dev-Server erst stark
   übertreiben, dann zurücknehmen; ob die Uniform ankommt, per `console.warn` im `useFrame` prüfen.
+  Formen aus Punkten über der Menge (z. B. Funken-Herz) nicht direkt über `LASER_POINT` legen: die Schlusskamera steht
+  nah dran, dort füllt ein Meter das halbe Bild – näher zur Bühne (z ≈ 5,5) liest sich die Form.
+  Gitarrist: nur die Rockband in Funkenflug hat einen; zum Songende verdecken ihn die Tänzer – Gesten am Instrument
+  zum Anschauen auf t ≈ 41 000 legen (Kamera von oben, er steht oben links frei).
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –

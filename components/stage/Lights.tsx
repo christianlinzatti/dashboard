@@ -697,7 +697,7 @@ export function Lasers({
         if (spotHalo.current) spotHalo.current.opacity = 0.6 * glow;
       }
     }
-    // … und aus den Händen darunter steigen Funken auf (ab dem Zusammenfallen der Strahlen)
+    // … und aus den Händen darunter steigen Funken auf (ab dem Zusammenfallen der Strahlen), die sich zum Herz sammeln
     const since = written?.collapseMs ?? null;
     if (sparks.current) {
       sparks.current.visible = since !== null && since >= 0;
@@ -706,7 +706,7 @@ export function Lasers({
         const col = sparkGeo.getAttribute("color") as BufferAttribute;
         SPARK_COLOR.set(l.color).lerp(STROKE_WHITE, 0.6).multiplyScalar(1.6);
         for (let i = 0; i < SPARK_COUNT; i++) {
-          const p = spotSpark(i, since);
+          const p = spotSpark(i, since, written?.windowMs);
           pos.setXYZ(i, p.x, p.y, p.z);
           col.setXYZ(i, SPARK_COLOR.r * p.glow, SPARK_COLOR.g * p.glow, SPARK_COLOR.b * p.glow);
         }

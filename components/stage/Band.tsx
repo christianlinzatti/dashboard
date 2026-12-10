@@ -517,7 +517,8 @@ const BASS_STRINGS_FROM = -0.12;
 /**
  * E-Gitarre (oder Bass: dunkler, längerer Hals) vor dem Körper des Musikers (im Avatar-Raum, schräg gehalten);
  * `held={false}`: aufrecht, Korpus um den Ursprung (für den Ständer). Der gehaltene Bass hat leuchtende Saiten und einen
- * Lautstärkeregler (`knob`, `strings`: der Avatar dreht ihn zum Schluss zu, `bassVolumeAt`).
+ * Lautstärkeregler (`knob`, `strings`: der Avatar dreht ihn zum Schluss zu, `bassVolumeAt`); die gehaltene Gitarre hat
+ * eine letzte Saite (`strings`), die zum Schluss im Vibrato leuchtet (`guitarVibratoAt`).
  */
 export function Guitar({
   bass = false,
@@ -547,6 +548,13 @@ export function Guitar({
         <boxGeometry args={[0.09, 0.12, 0.03]} />
         <meshStandardMaterial color="#111" />
       </mesh>
+      {!bass && held && (
+        // letzte Saite: leuchtet und bebt, wenn der Gitarrist sie zum Schluss mit Vibrato ausklingen lässt
+        <mesh ref={strings} position={[0.018, (BASS_STRINGS_FROM + 0.2 + neck) / 2, 0.034]} visible={false}>
+          <planeGeometry args={[0.008, 0.2 + neck - BASS_STRINGS_FROM]} />
+          <meshBasicMaterial color="#ffc27a" toneMapped={false} transparent depthWrite={false} blending={AdditiveBlending} />
+        </mesh>
+      )}
       {bass && held && (
         <>
           {/* Saiten: leuchten und schwingen, solange der Bass klingt */}

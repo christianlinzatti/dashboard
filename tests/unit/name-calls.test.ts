@@ -33,6 +33,9 @@ import {
   SIGN_RAISE_HEIGHT,
   signRaiseAt,
   finalNameCall,
+  frontRowLeapAt,
+  FRONT_LEAP_BEATS,
+  FRONT_ROW_RADIUS,
   LEAP_MS,
   FIST_FADE_MS,
   heartAt,
@@ -336,6 +339,25 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(signRaiseAt(enc, end, end, b)).toBe(0);
     expect(signRaiseAt([], end - 1, end, b)).toBe(0);
     expect(SIGN_RAISE_HEIGHT).toBeGreaterThan(0.2);
+  });
+  it("zum letzten Namensruf springt die vorderste Reihe einmal gemeinsam hoch", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    const fin = finalNameCall(enc, singersOf(neonlicht)[0]!.name, song);
+    // abgesprungen auf die erste Silbe, Scheitel in der Mitte, gelandet vor dem Songende
+    expect(frontRowLeapAt(enc, fin[0]!.atMs, end, b)).toBe(0);
+    expect(frontRowLeapAt(enc, fin[0]!.atMs + 0.5 * FRONT_LEAP_BEATS * b, end, b)).toBeCloseTo(1);
+    expect(frontRowLeapAt(enc, end - b + FRONT_LEAP_BEATS * b + 1, end, b)).toBe(0);
+    expect(FRONT_LEAP_BEATS).toBeLessThan(1);
+    expect(frontRowLeapAt(enc, end - 1, end, b)).toBe(0);
+    // nicht schon beim Sprung zum letzten „be!“, ohne Zugabe-Rufe gar nicht
+    expect(frontRowLeapAt(enc, enc.at(-1)!.atMs + 100, end, b)).toBe(0);
+    expect(frontRowLeapAt([], end - 0.5 * b, end, b)).toBe(0);
+    // vorderste Reihe: die Menge beginnt bei 4,9 m
+    expect(FRONT_ROW_RADIUS).toBeGreaterThan(5.3);
+    expect(FRONT_ROW_RADIUS).toBeLessThan(7);
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

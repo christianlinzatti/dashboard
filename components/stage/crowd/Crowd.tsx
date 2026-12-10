@@ -29,6 +29,7 @@ import {
   encoreLeapAt,
   leadSignAt,
   signRaiseAt,
+  frontRowLeapAt,
   signTossAt,
   nameCalls,
   singersOf,
@@ -198,6 +199,7 @@ export function Crowd({
       uFist: { value: 0 },
       uLeap: { value: 0 },
       uRaise: { value: 0 },
+      uFrontLeap: { value: 0 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
@@ -287,6 +289,8 @@ export function Crowd({
     u.uLeadSign!.value = f.playing ? leadSignAt(encore, f.t, choreo.durationMs ?? 0) : 0;
     u.uSignToss!.value = f.playing ? signTossAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignRaise!.value = f.playing ? signRaiseAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
+    // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
+    u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // Lichtfleck der Laser zum letzten Ton: die Hände darunter leuchten in der Laserfarbe mit
     const lz = lightsRef.current?.lasers;
     u.uSpot!.value = laserSpot && lz?.on ? (lz.title?.spot ?? 0) : 0;
