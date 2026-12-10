@@ -930,6 +930,16 @@ export const SPARK_HEART_SCALE = 0.035;
 export const SPARK_HEART_FROM = 0.25;
 export const SPARK_HEART_SHUT = 0.6;
 export const SPARK_FADE_FROM = 0.85;
+/** Herzschlag: so (Anteil des Fensters) schlägt das geschlossene Herz einmal, so viel größer wird es dabei */
+export const SPARK_PULSE_AT = 0.73;
+export const SPARK_PULSE_WIDTH = 0.08;
+export const SPARK_PULSE_GROW = 0.3;
+
+/** Herzschlag 0..1 (Anteil `w` des Fensters bis Songende): ein kurzer Puls zwischen Schließen und Verglühen */
+export function sparkPulseAt(w: number): number {
+  const d = (w - SPARK_PULSE_AT) / SPARK_PULSE_WIDTH;
+  return Math.abs(d) >= 1 ? 0 : 0.5 + 0.5 * Math.cos(Math.PI * d);
+}
 
 /** Punkt `i` von `SPARK_COUNT` auf der Herzkurve (Welt, m; in der Ebene quer zur Bühne) */
 export function sparkHeartPoint(i: number): { x: number; y: number; z: number } {
@@ -952,14 +962,15 @@ const smooth = (a: number, b: number, x: number) => {
  * Funke `i` aus den Händen unter dem Lichtfleck (`LASER_POINT`), `sinceMs` nach dem Zusammenfallen der Strahlen
  * (`leadCollapseAt`): startet versetzt an einer Hand rund um den Fleck (in Handhöhe), steigt auf, treibt leicht zur
  * Seite und flackert. Ist `windowMs` (Zeit bis Songende) bekannt, sammeln sich alle Funken danach über der Menge kurz zu
- * einem leuchtenden Herz (`sparkHeartPoint`, `heart` 0..1) und verglühen bis zum Songende; sonst nach `SPARK_LIFE_MS`.
- * `glow` 0..1 (vor dem Start und danach 0). Weltkoordinaten (m).
+ * einem leuchtenden Herz (`sparkHeartPoint`, `heart` 0..1), das einmal schlägt (`pulse` 0..1, `sparkPulseAt`), und
+ * verglühen bis zum Songende; sonst nach `SPARK_LIFE_MS`. `glow` 0..1,5 (im Herzschlag über 1; vor dem Start und danach
+ * 0). Weltkoordinaten (m).
  */
 export function spotSpark(
   i: number,
   sinceMs: number,
   windowMs?: number,
-): { x: number; y: number; z: number; glow: number; heart: number } {
+): { x: number; y: number; z: number; glow: number; heart: number; pulse: number } {
   const delay = sparkRand(i, 1) * 150 * Math.min(1, (windowMs ?? SPARK_LIFE_MS) / SPARK_LIFE_MS);
   const s = (sinceMs - delay) / 1000;
   const a = sparkRand(i, 2) * Math.PI * 2;
@@ -970,19 +981,28 @@ export function spotSpark(
   const flicker = 0.65 + 0.35 * Math.sin(sinceMs * 0.05 + i * 2.3);
   if (windowMs && windowMs > 0) {
     const w = sinceMs / windowMs;
-    if (sinceMs < delay || w >= 1) return { x, y, z, glow: 0, heart: 0 };
+    if (sinceMs < delay || w >= 1) return { x, y, z, glow: 0, heart: 0, pulse: 0 };
     const heart = smooth(SPARK_HEART_FROM, SPARK_HEART_SHUT, w);
-    const p = sparkHeartPoint(i);
+    // geschlossen schlägt das Herz einmal: kurz größer (um seine Mitte) und heller
+    const pulse = sparkPulseAt(w);
+    const q = sparkHeartPoint(i);
+    const grow = 1 + SPARK_PULSE_GROW * pulse;
+    const p = {
+      x: SPARK_HEART_CENTER[0] + (q.x - SPARK_HEART_CENTER[0]) * grow,
+      y: SPARK_HEART_CENTER[1] + (q.y - SPARK_HEART_CENTER[1]) * grow,
+      z: q.z,
+    };
     x += (p.x - x) * heart;
     y += (p.y - y) * heart;
     z += (p.z - z) * heart;
     // im Herz ruhiger und heller, dann verglühen alle zugleich
-    const glow = Math.min(1, (flicker + (1 - flicker) * heart) * (1 + 0.3 * heart)) * (1 - smooth(SPARK_FADE_FROM, 1, w));
-    return { x, y, z, glow, heart };
+    const calm = Math.min(1, (flicker + (1 - flicker) * heart) * (1 + 0.3 * heart));
+    const glow = Math.min(1.5, calm * (1 + 0.5 * pulse)) * (1 - smooth(SPARK_FADE_FROM, 1, w));
+    return { x, y, z, glow, heart, pulse };
   }
   const life = (sinceMs - delay) / SPARK_LIFE_MS;
-  if (life < 0 || life >= 1) return { x, y, z, glow: 0, heart: 0 };
-  return { x, y, z, glow: (1 - life) * flicker, heart: 0 };
+  if (life < 0 || life >= 1) return { x, y, z, glow: 0, heart: 0, pulse: 0 };
+  return { x, y, z, glow: (1 - life) * flicker, heart: 0, pulse: 0 };
 }
 
 /** Der Rahmen blitzt auf, sobald er sich schließt (Songzeit): zwei Schläge vor Schluss */

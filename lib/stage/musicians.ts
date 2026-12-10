@@ -1039,5 +1039,45 @@ export function guitarVibratoAt(c: Choreography, t: number, joins: boolean): { h
   return { hold, wobble: ring * Math.sin(2 * Math.PI * VIBRATO_HZ * ((t - from) / 1000)), ring };
 }
 
+/**
+ * Gitarrist und Bassist Rücken an Rücken: Treffpunkt auf der Bühne (x, z in m; vor dem Schlagzeug, an der Podestkante),
+ * halber Abstand ihrer Mitten (m), so weit (rad) drehen sie sich vom Publikum weg zur Seite, so weit (rad) lehnen sie
+ * sich zurück an den anderen, so viele Schläge brauchen sie für den Weg
+ */
+export const BACK_TO_BACK_AT: readonly [number, number] = [0.35, -1.55];
+export const BACK_TO_BACK_GAP = 0.3;
+export const BACK_TO_BACK_TURN = 1.15;
+export const BACK_TO_BACK_LEAN = 0.12;
+export const BACK_TO_BACK_WALK_BEATS = 2;
+
+/**
+ * Zum letzten Ton gehen Gitarrist und Bassist aufeinander zu und stellen sich Rücken an Rücken (0..1: 0 am eigenen Platz,
+ * 1 am Treffpunkt). Bleibt die Band am Platz: nach dem Abschiedsgruß bis zum Songende – dort klingt die Gitarre im
+ * Vibrato aus und der Bassist dreht den Regler zu (`guitarVibratoAt`, `bassVolumeAt`); geht sie in die Reihe (`joins`):
+ * vor dem Gruß, rechtzeitig zurück am Platz. Nur aus der Songzeit.
+ */
+export function backToBackAt(c: Choreography, t: number, joins: boolean): number {
+  const win = bandSaluteWindow(c, joins);
+  if (!win || !c.durationMs || t >= c.durationMs) return 0;
+  const walk = BACK_TO_BACK_WALK_BEATS * c.beatMs;
+  const to = joins ? win[0] : c.durationMs;
+  const from = joins ? to - 3 * walk : win[1];
+  if (t <= from || t >= to) return 0;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  return Math.min(ease((t - from) / walk), joins ? ease((to - t) / walk) : 1);
+}
+
+/**
+ * Platz und Drehung am Treffpunkt: der Gitarrist (links) steht links davon und schaut nach links, der Bassist rechts
+ * und schaut nach rechts – die Rücken zueinander, beide noch halb zum Publikum. `turn` wie `rotation.y` (0 = Publikum).
+ */
+export function backToBackSpot(role: "gitarre" | "bass"): { x: number; z: number; turn: number } {
+  const side = role === "gitarre" ? -1 : 1;
+  return { x: BACK_TO_BACK_AT[0] + side * BACK_TO_BACK_GAP, z: BACK_TO_BACK_AT[1], turn: side * BACK_TO_BACK_TURN };
+}
+
 /** Saiten des Basses: wie hell sie leuchten und wie weit sie schwingen (0..1) – mit dem Regler zugedreht verklingen sie */
 export const bassStringsAt = (turn: number) => 1 - turn;

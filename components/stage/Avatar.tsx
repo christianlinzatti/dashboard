@@ -73,6 +73,9 @@ import {
   bassStringsAt,
   bassVolumeAt,
   guitarVibratoAt,
+  backToBackAt,
+  backToBackSpot,
+  BACK_TO_BACK_LEAN,
   VIBRATO_BEND,
   VIBRATO_SHAKE,
   keyboardLidAt,
@@ -1227,10 +1230,22 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Einsatz nach einem bekannten Break: Gitarre und Bass springen und landen auf der „Eins“
       const jump = f.playing ? entryJumpAt(choreo, f.t, band.role) : 0;
       g?.position.set(band.position[0], (band.lift ?? 0) + jump, band.position[1] + SOLO_STEP * step);
+      // Schluss: Gitarrist und Bassist gehen aufeinander zu und stellen sich Rücken an Rücken (vor dem Schlagzeug)
+      const pair = f.playing && (band.role === "gitarre" || band.role === "bass") ? backToBackAt(choreo, f.t, !!f.bandJoins) : 0;
+      if (g && (band.role === "gitarre" || band.role === "bass")) {
+        const spot = backToBackSpot(band.role);
+        if (pair > 0.001) {
+          g.position.x += (spot.x - g.position.x) * pair;
+          g.position.z += (spot.z - g.position.z) * pair;
+        }
+        g.rotation.y = spot.turn * pair;
+      }
       // Verbeugung am Songende: die Band verbeugt sich mit – Hände bleiben am Instrument, der Schlagzeuger sitzt
       // und beugt sich nur halb (vor den Händen, damit sie danach ihre Ziele vom gebeugten Oberkörper aus finden)
       const bandBow = f.playing ? bowAngleAt(choreo, f.t) * (band.role === "schlagzeug" ? 0.5 : 0.8) : 0;
       if (bandBow > 0.001) bendForward(root, spine, bandBow);
+      // Rücken an Rücken: etwas zurück an den anderen gelehnt
+      else if (pair > 0.001) bendForward(root, spine, -BACK_TO_BACK_LEAN * pair);
       if (g && f.playing)
         playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
       // Keyboard zum Einsatz nach einem bekannten Break: Hände über den Kopf, auf der „Eins“ zurück in die Tasten

@@ -8,7 +8,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp;
   uniform vec3 uCam;
   const float PI = 3.14159265;
   const float ARM = 0.58;
@@ -31,6 +31,8 @@ export const MOTION = /* glsl */ `
   float gLag = 0.0;
   /** Applaus im Abgang: setzt vorne zuerst ein und läuft nach hinten durch (je Grüppchen etwas versetzt), 0..1 */
   float gStart = 1.0;
+  /** vorderste Reihe (1) bis gut 6 m vor der Bühne, dahinter 0: springt zum letzten Namensruf und fasst sich an den Händen */
+  float gFront = 0.0;
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
@@ -41,6 +43,7 @@ export const MOTION = /* glsl */ `
     gLag = 0.25 * hc(cell + 17.0) + 0.06 * r.z;
     float late = 0.1 * max(length(spot.xy) - 4.9, 0.0) + 0.3 * hc(cell + 5.0) + 0.15 * r.w;
     gStart = uExitAge < 0.0 ? 1.0 : smoothstep(late, late + 0.35, uExitAge);
+    gFront = smoothstep(${(FRONT_ROW_RADIUS + 0.4).toFixed(2)}, ${(FRONT_ROW_RADIUS - 0.4).toFixed(2)}, length(spot.xy));
   }
   /** vorne gehen mehr Hände hoch als hinten */
   float handsUp(vec4 r) { return step(r.x, uHands * clamp(gZeal * 1.1, 0.35, 1.15)); }
@@ -58,6 +61,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, 2.95, gOla);
     // Sprung zur Zugabe: alle recken das linke Handgelenk mit dem Armband hoch
     if (side < 0.0) up = mix(up, 2.8 + 0.08 * sin(r.z * 9.0), uRaise);
+    // Schluss: die vorderste Reihe fasst sich an den Händen (Arme schräg nach unten zu den Nachbarn) und reißt sie hoch
+    up = mix(up, mix(0.75, 2.5, uFrontUp), uFrontHold * gFront);
     return max(up, 0.12);
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */
@@ -66,7 +71,8 @@ export const MOTION = /* glsl */ `
     float clap = side * clapper(r) * (1.0 - hasPhone(r)) * (0.12 + 0.5 * hit) * (1.0 - gOla);
     // Ballade: Feuerzeuge und Handy-Taschenlampen schwenken gemeinsam im Takt (links auf 1, rechts auf 3)
     float swing = step(0.0, side) * hasPhone(r) * uSwing * 0.38 * sin(PI * 0.5 * (uBeats - 0.3 * gLag));
-    return clap + swing;
+    // gefasste Hände der vordersten Reihe: beide Arme zur Seite, zu den Nachbarn
+    return mix(clap + swing, -side * mix(0.95, 0.55, uFrontUp), uFrontHold * gFront);
   }
   /** Armpunkt (Grundhaltung: hängend) an die aktuelle Armhaltung: erst heben (um x), dann zur Mitte schwingen (um z) */
   vec3 armXform(vec3 p, float side, vec4 r) {
