@@ -49,6 +49,9 @@ import {
   NAME_LAST_MS,
   nameCalls,
   nameSyllables,
+  SIGN_SPIN_BEATS,
+  SIGN_SPIN_TURN,
+  signSpinAt,
   singersOf,
   waveBackAt,
 } from "@/lib/stage/name-calls";
@@ -380,6 +383,24 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(frontHandsAt(enc, end - 1, end, b)).toEqual({ hold: 1, up: 1 });
     expect(frontHandsAt(enc, end, end, b)).toEqual({ hold: 0, up: 0 });
     expect(frontHandsAt([], end - 1, end, b)).toEqual({ hold: 0, up: 0 });
+  });
+  it("zum letzten Schlag dreht die vorderste Reihe ihr Schild einmal zur Band um, während sie springt", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    expect(signSpinAt(enc, end - b, end, b)).toBe(0);
+    // halb herum zur Band, dort gehalten …
+    expect(signSpinAt(enc, end - b + SIGN_SPIN_TURN * SIGN_SPIN_BEATS * b, end, b)).toBeCloseTo(0.5);
+    expect(signSpinAt(enc, end - b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBeCloseTo(0.5);
+    // … dann weiter herum
+    expect(signSpinAt(enc, end - b + 0.9 * SIGN_SPIN_BEATS * b, end, b)).toBeGreaterThan(0.75);
+    // ganz herum, bevor die Hände zum Schluss hochgehen – und das Schild steht wieder wie vorher
+    expect(SIGN_SPIN_BEATS).toBeLessThanOrEqual(FRONT_LEAP_BEATS);
+    expect(signSpinAt(enc, end - b + SIGN_SPIN_BEATS * b + 1, end, b)).toBe(0);
+    // mitten in der Drehung springt die Reihe noch
+    expect(frontRowLeapAt(enc, end - b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBeGreaterThan(0.5);
+    expect(signSpinAt([], end - b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBe(0);
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

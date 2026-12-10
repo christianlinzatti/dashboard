@@ -885,6 +885,39 @@ describe("DJ zählt im Break mit", () => {
     expect(g).toBeLessThan(0.75 - 0.5);
     expect(bs).toBeGreaterThan(0.75 + 0.3);
   });
+  it("nach dem Abstoppen nickt der Schlagzeuger erst dem Gitarristen, dann dem Bassisten zu", async () => {
+    const { drummerNodAt, finalChokeAt, FINAL_CRASH_RING_BEATS } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      const b = c.beatMs;
+      for (const joins of [false, true]) {
+        let hit: number | undefined;
+        for (let t = c.durationMs - 40 * b; hit === undefined && t < c.durationMs; t += 50)
+          hit = finalChokeAt(c, t, joins)?.hitAt;
+        const held = hit! + FINAL_CRASH_RING_BEATS * b;
+        // solange das Becken schwingt: noch nicht
+        expect(drummerNodAt(c, held - 1, joins)).toEqual({ look: 0, nod: 0 });
+        // Zeitraum mit gehaltener Hand absuchen: erst links (Gitarre), dann rechts (Bass), jeweils mit Nicken
+        let leftAt = -1;
+        let rightAt = -1;
+        let nodLeft = 0;
+        let nodRight = 0;
+        for (let t = held; t < c.durationMs; t += 5) {
+          const n = drummerNodAt(c, t, joins);
+          if (n.look < -0.9 && leftAt < 0) leftAt = t;
+          if (n.look > 0.9 && rightAt < 0) rightAt = t;
+          if (n.look < 0) nodLeft = Math.max(nodLeft, n.nod);
+          if (n.look > 0) nodRight = Math.max(nodRight, n.nod);
+          // nur während die Hand den Rand hält
+          if (!finalChokeAt(c, t, joins)?.held) expect(drummerNodAt(c, t, joins)).toEqual({ look: 0, nod: 0 });
+        }
+        expect(leftAt).toBeGreaterThan(0);
+        expect(rightAt).toBeGreaterThan(leftAt);
+        expect(nodLeft).toBeGreaterThan(0.95);
+        expect(nodRight).toBeGreaterThan(0.95);
+      }
+    }
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

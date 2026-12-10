@@ -124,8 +124,8 @@ export function FanSigns({
     vertexShader: /* glsl */ `
               attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile;
               ${MOTION}
-              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise;
-              varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW;
+              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin;
+              varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW; varying float vBlank;
               void main() {
                 vec3 p = position;
                 prep(aSpot, aRand);
@@ -146,6 +146,11 @@ export function FanSigns({
                 vec2 d = p.xy - c;
                 p.xy = c + vec2(d.x * cos(tilt) - d.y * sin(tilt), d.x * sin(tilt) + d.y * cos(tilt));
                 p.y += bob;
+                // vorderste Reihe zum letzten Schlag: das Schild einmal um den Stiel gedreht, kurz mit der Schrift zur Band
+                float spin = 6.2832 * uSignSpin * gFront;
+                vBlank = step(cos(spin), 0.0);
+                vec2 sz = vec2(p.x, p.z - 0.05);
+                p.xz = vec2(sz.x * cos(spin) + sz.y * sin(spin), -sz.x * sin(spin) + sz.y * cos(spin) + 0.05);
                 // zum vorletzten Klatscher: Schild hoch in die Luft, ein Überschlag um die Querachse, wieder gefangen
                 if (uSignToss > 0.0) {
                   float u = uSignToss;
@@ -162,11 +167,13 @@ export function FanSigns({
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uAtlas; uniform vec3 uFogColor, uCam; uniform float uFogFar, uEnergy;
-              varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW;
+              varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW; varying float vBlank;
               void main() {
                 if (vPart > 0.5) { gl_FragColor = vec4(mix(vec3(0.12), uFogColor, 0.3), 1.0); return; }
                 // von hinten (Kamera hinter dem Publikum) lesbar: Schrift dann gespiegelt zurück
                 vec2 uv = vec2(gl_FrontFacing ? vUv.x : 1.0 - vUv.x, vUv.y);
+                // zur Band gedreht: von hier nur die leere Rückseite (Farbe des Schilds ohne Schrift, vom Rand der Kachel)
+                if (vBlank > 0.5) uv = vec2(0.04, 0.5);
                 // Kachelnummer erst runden: interpoliert ist sie mal 1,9999, mal 2,0001 – sonst flackert die Kachel pixelweise
                 float tile = floor(vTile + 0.5);
                 float col = mod(tile, ${COLS}.0); float row = floor(tile / ${COLS}.0);

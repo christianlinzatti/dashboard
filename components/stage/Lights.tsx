@@ -35,6 +35,7 @@ import {
   LASER_POINT,
   SPARK_COUNT,
   spotSpark,
+  heartCrumble,
   heartOutline,
   heartOutlineAt,
   sparkPulseAt,
@@ -727,7 +728,7 @@ export function Lasers({
         col.needsUpdate = true;
       }
     }
-    // zum Herzschlag zeichnen die Laser den Umriss des Herzens nach (Strich für Strich, dann verglüht er mit den Funken)
+    // zum Herzschlag zeichnen die Laser den Umriss des Herzens nach (Strich für Strich), danach zerfällt er in Funken
     const ol = outline.current;
     if (ol) {
       const w = since !== null && written?.windowMs ? since / written.windowMs : -1;
@@ -739,9 +740,11 @@ export function Lasers({
         for (let i = 0; i < shown; i++) {
           const [x0, y0, z0] = pts[i]!;
           const [x1, y1] = pts[(i + 1) % HEART_SEGS]!;
-          AT.set((x0 + x1) / 2, (y0 + y1) / 2, z0);
+          // nach dem Herzschlag: jeder Strich schrumpft zum Funken und rieselt in die Menge
+          const bit = heartCrumble(i, heart.crumble);
+          AT.set((x0 + x1) / 2 + bit.dx, (y0 + y1) / 2 + bit.dy, z0);
           Q.setFromAxisAngle(AIM.set(0, 0, 1), Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2);
-          ol.setMatrixAt(i, m.compose(AT, Q, SCALE.set(1, Math.hypot(x1 - x0, y1 - y0) * 1.05, 1)));
+          ol.setMatrixAt(i, m.compose(AT, Q, SCALE.set(1, Math.hypot(x1 - x0, y1 - y0) * 1.05 * bit.len, 1)));
         }
         ol.count = shown;
         ol.instanceMatrix.needsUpdate = true;

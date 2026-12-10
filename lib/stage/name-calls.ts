@@ -289,6 +289,30 @@ export function frontHandsAt(
   return { hold, up: ease((t - land - FRONT_HOLD_BEATS * beatMs) / (FRONT_UP_BEATS * beatMs)) };
 }
 
+/** Schilderträger der vordersten Reihe: in so vielen Schlägen ist das Schild einmal ganz herum (mit Halt dazwischen) */
+export const SIGN_SPIN_BEATS = 0.6;
+/** … davon diesen Anteil zur Band gedreht, dann diesen Anteil dort gehalten, im Rest weiter bis ganz herum */
+export const SIGN_SPIN_TURN = 0.3;
+export const SIGN_SPIN_HOLD = 0.4;
+
+/**
+ * Zum letzten Schlag (ein Schlag vor Songende, mit dem Sprung der vordersten Reihe) drehen die Schilderträger der
+ * vordersten Reihe ihr Schild einmal um den Stiel: erst eine halbe Drehung, die Schrift zur Band (das Publikum sieht
+ * die leere Rückseite), kurz gehalten, dann weiter herum zurück zum Publikum. Anteil einer ganzen Drehung 0..1
+ * (0 davor und danach); nur mit Zugabe-Rufen.
+ */
+export function signSpinAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length || !endMs) return 0;
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  if (u <= 0 || u >= 1) return 0;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  const back = SIGN_SPIN_TURN + SIGN_SPIN_HOLD;
+  return 0.5 * ease(u / SIGN_SPIN_TURN) + 0.5 * ease((u - back) / (1 - back));
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

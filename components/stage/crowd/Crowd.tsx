@@ -30,6 +30,7 @@ import {
   encoreLeapAt,
   leadSignAt,
   signRaiseAt,
+  signSpinAt,
   frontRowLeapAt,
   frontHandsAt,
   signTossAt,
@@ -236,6 +237,7 @@ export function Crowd({
       uLeadSign: { value: 0 },
       uSignToss: { value: 0 },
       uSignRaise: { value: 0 },
+      uSignSpin: { value: 0 },
       uSpot: { value: 0 },
       uSpotColor: { value: new Color() },
       uSpotPos: { value: new Vector3(...LASER_POINT) },
@@ -306,6 +308,7 @@ export function Crowd({
     u.uLeadSign!.value = f.playing ? leadSignAt(encore, f.t, choreo.durationMs ?? 0) : 0;
     u.uSignToss!.value = f.playing ? signTossAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignRaise!.value = f.playing ? signRaiseAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
+    u.uSignSpin!.value = f.playing ? signSpinAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch
