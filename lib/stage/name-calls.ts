@@ -313,6 +313,21 @@ export function signSpinAt(encore: readonly NameSyllable[], t: number, endMs: nu
   return 0.5 * ease(u / SIGN_SPIN_TURN) + 0.5 * ease((u - back) / (1 - back));
 }
 
+/** Verbeugung der Schilder zur Band (rad): so weit kippt das Schild mit der Oberkante nach vorn */
+export const SIGN_BOW = 0.5;
+
+/**
+ * Solange die Schrift zur Band zeigt (`signSpinAt`, gehalten), neigen die Schilderträger der vordersten Reihe ihr
+ * Schild kurz nach vorn zur Band, wie eine kleine Verbeugung: 0..1 (hin und zurück, vor dem Weiterdrehen wieder
+ * gerade); nur mit Zugabe-Rufen.
+ */
+export function signBowAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length || !endMs) return 0;
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const k = (u - SIGN_SPIN_TURN) / SIGN_SPIN_HOLD;
+  return k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * k) ** 2;
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

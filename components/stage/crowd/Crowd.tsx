@@ -31,6 +31,7 @@ import {
   leadSignAt,
   signRaiseAt,
   signSpinAt,
+  signBowAt,
   frontRowLeapAt,
   frontHandsAt,
   signTossAt,
@@ -38,7 +39,14 @@ import {
   singersOf,
 } from "@/lib/stage/name-calls";
 import { leadSignTile } from "@/lib/stage/fan-signs";
-import { LASER_POINT, type LightFrame, SPOT_HAND_RADIUS } from "@/lib/stage/lights";
+import {
+  HEART_RAIN_RADIUS,
+  heartRainAt,
+  LASER_POINT,
+  type LightFrame,
+  SPARK_HEART_CENTER,
+  SPOT_HAND_RADIUS,
+} from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "../types";
 import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX } from "./shared";
@@ -238,7 +246,9 @@ export function Crowd({
       uSignToss: { value: 0 },
       uSignRaise: { value: 0 },
       uSignSpin: { value: 0 },
+      uSignBow: { value: 0 },
       uSpot: { value: 0 },
+      uRain: { value: 0 },
       uSpotColor: { value: new Color() },
       uSpotPos: { value: new Vector3(...LASER_POINT) },
       uLeadTile: { value: 0 },
@@ -309,6 +319,7 @@ export function Crowd({
     u.uSignToss!.value = f.playing ? signTossAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignRaise!.value = f.playing ? signRaiseAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignSpin!.value = f.playing ? signSpinAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
+    u.uSignBow!.value = f.playing ? signBowAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch
@@ -320,6 +331,9 @@ export function Crowd({
     u.uSpot!.value = laserSpot && lz?.on ? (lz.title?.spot ?? 0) : 0;
     // … zum Herzschlag der Funken blitzt der Fleck weiß – die Hände darunter auch
     if (lz && u.uSpot!.value > 0) (u.uSpotColor!.value as Color).set(lz.color).lerp(WHITE, 0.5 * (lz.title?.pulse ?? 0));
+    // … und wo die Funken des zerfallenen Herzens ankommen, leuchten die Hände kurz auf
+    const tt = laserSpot && lz?.on ? lz.title : null;
+    u.uRain!.value = tt?.collapseMs != null && tt.windowMs ? heartRainAt(tt.collapseMs / tt.windowMs) : 0;
     u.uLeadTile!.value = leadTile;
     u.uSignCount!.value = signHolders.count;
     u.uHolderCount!.value = signHolders.count;
@@ -409,7 +423,7 @@ export function Crowd({
                 }
               `,
     fragmentShader: /* glsl */ `
-                uniform vec3 uColor, uGlow, uFogColor, uCam, uSpotColor, uSpotPos; uniform float uEnergy, uFogFar, uBlind, uSpot;
+                uniform vec3 uColor, uGlow, uFogColor, uCam, uSpotColor, uSpotPos; uniform float uEnergy, uFogFar, uBlind, uSpot, uRain;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand;
                 void main() {
                   vec3 n = normalize(vN);
@@ -429,6 +443,11 @@ export function Crowd({
                     float near = smoothstep(${SPOT_HAND_RADIUS.toFixed(2)}, 0.3, distance(vW, uSpotPos));
                     near *= near; // wie Licht: nah am Fleck hell, nach außen rasch schwächer
                     col += uSpotColor * uSpot * near * (0.25 + 1.1 * vHand);
+                  }
+                  // Funken des zerfallenen Herzens landen in den Händen darunter: nur die Hände, warm-hell in der Laserfarbe
+                  if (uRain > 0.0) {
+                    float under = smoothstep(${HEART_RAIN_RADIUS.toFixed(2)}, 0.2, distance(vW.xz, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})));
+                    col += mix(uSpotColor, vec3(1.0, 0.85, 0.6), 0.4) * uRain * under * 1.4 * vHand;
                   }
                   float fog = smoothstep(9.0, uFogFar, distance(uCam, vW));
                   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);

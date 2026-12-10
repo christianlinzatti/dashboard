@@ -12,6 +12,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - **Pull Request immer anlegen:** Wenn eine Änderung fertig, getestet und auf den Arbeits-Branch gepusht ist, lege
   ohne Rückfrage einen Pull Request gegen `main` an (Beschreibung auf Deutsch: was sich ändert, wie getestet).
+- **PR anlegen scheitert mit HTTP 500** (`gh api …/pulls` ohne Fehlermeldung, auch mit kurzem Text): eine Störung bei
+  GitHub, nicht der Inhalt – nach ein paar Minuten erneut anlegen (z. B. per `send_later`); vorher mit
+  `gh api "repos/{owner}/{repo}/pulls?head={owner}:<branch>&state=open"` prüfen, dass nicht doch einer entstanden ist.
 - **Auto-Merge einschalten:** Direkt nach dem Anlegen des PRs Auto-Merge aktivieren (vom Nutzer so gewünscht), z. B.
   `gh api -X PUT repos/{owner}/{repo}/pulls/<nr>/ccr/auto_merge -f merge_method=merge`. GitHub merged erst, wenn alle
   Pflicht-Checks grün sind; nie selbst mergen. Der Nutzer kann Auto-Merge im PR jederzeit abschalten.

@@ -50,7 +50,9 @@ import {
   nameCalls,
   nameSyllables,
   SIGN_SPIN_BEATS,
+  SIGN_SPIN_HOLD,
   SIGN_SPIN_TURN,
+  signBowAt,
   signSpinAt,
   singersOf,
   waveBackAt,
@@ -401,6 +403,19 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     // mitten in der Drehung springt die Reihe noch
     expect(frontRowLeapAt(enc, end - b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBeGreaterThan(0.5);
     expect(signSpinAt([], end - b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBe(0);
+  });
+  it("mit der Schrift zur Band neigen die Schilderträger ihr Schild kurz nach vorn, wie eine Verbeugung", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    const at = (u: number) => end - b + u * SIGN_SPIN_BEATS * b;
+    // nur während das Schild zur Band zeigt (halb herum gehalten)
+    expect(signBowAt(enc, at(SIGN_SPIN_TURN), end, b)).toBe(0);
+    expect(signBowAt(enc, at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD / 2), end, b)).toBeCloseTo(1);
+    expect(signSpinAt(enc, at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD / 2), end, b)).toBeCloseTo(0.5);
+    expect(signBowAt(enc, at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD) + 1, end, b)).toBe(0);
+    expect(signBowAt([], at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD / 2), end, b)).toBe(0);
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);
