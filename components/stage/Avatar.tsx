@@ -79,6 +79,8 @@ import {
   drummerNodAt,
   DRUMMER_NOD_DIP,
   DRUMMER_NOD_TURN,
+  nodBackAt,
+  NOD_BACK_TURN,
   BACK_TO_BACK_ASIDE,
   BACK_TO_BACK_LEAN,
   VIBRATO_BEND,
@@ -1372,6 +1374,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (nodTo && (Math.abs(nodTo.look) > 0.001 || nodTo.nod > 0.001)) {
         bend(root, neck, "y", DRUMMER_NOD_TURN * nodTo.look);
         bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * nodTo.nod);
+      }
+      // … Gitarrist und Bassist nicken zurück, mit einem Blick über die Schulter nach hinten zum Schlagzeug
+      const nodBack =
+        f.playing && (band.role === "gitarre" || band.role === "bass") ? nodBackAt(choreo, f.t, !!f.bandJoins, band.role) : null;
+      if (nodBack && (Math.abs(nodBack.look) > 0.001 || nodBack.nod > 0.001)) {
+        bend(root, neck, "y", NOD_BACK_TURN * nodBack.look);
+        bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * nodBack.nod);
       }
       if (g && thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
       if (g && flick && pick.current) flyPick(g, pick.current, flick, pickFrom, bass ? BASS_PICK_TARGET : PICK_TARGET);

@@ -959,6 +959,20 @@ export const HEART_CRUMBLE_DROP = 1.3;
 export const HEART_CRUMBLE_DRIFT = 0.35;
 export const HEART_CRUMBLE_DOT = 0.35;
 
+/** Wo die Funken des zerfallenen Herzens ankommen: in diesem Umkreis (m, waagerecht um die Herzmitte) leuchten die Hände */
+export const HEART_RAIN_RADIUS = 1.3;
+
+/**
+ * Leuchten der erhobenen Hände unter dem zerfallenden Herz (`heartCrumble`), 0..1: setzt ein, wenn die ersten Funken
+ * bei den Händen ankommen, ist am stärksten, wenn alle da sind, und klingt mit ihnen bis zum Songende ab. `w` Anteil
+ * des Fensters bis Songende (`leadCollapseAt`).
+ */
+export function heartRainAt(w: number): number {
+  const { crumble } = heartOutlineAt(w);
+  if (crumble <= 0) return 0;
+  return smooth(0.45, 0.8, crumble) * (1 - 0.6 * smooth(0.85, 1, crumble));
+}
+
 /**
  * Strich `i` des zerfallenden Umrisses (`crumble` 0..1 aus `heartOutlineAt`): Versatz (m) nach unten und zur Seite –
  * jeder Funke etwas anders schnell (fester Zufall), zuerst langsam, dann fallend – und Länge (Anteil) des Strichs

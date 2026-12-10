@@ -690,6 +690,33 @@ function finalChokeSpan(c: Choreography, joins: boolean): { from: number; until:
 export const DRUMMER_NOD_TURN = 0.6;
 export const DRUMMER_NOD_DIP = 0.3;
 export const DRUMMER_NOD_BEATS = 0.75;
+/** Gitarrist und Bassist nicken zurück: so viel (Anteil eines Nickens) nach dem Schlagzeuger, so weit über die Schulter (rad) */
+export const NOD_BACK_DELAY = 0.35;
+export const NOD_BACK_TURN = 0.9;
+/** … danach bleibt so viel Zeit (Schläge), bis sie wieder Rücken an Rücken stehen */
+const NOD_RETURN_BEATS = 0.6;
+
+/**
+ * Zeitraum des Nickens: ab dem Abstoppen (`start`), Länge eines Nickens (`len`, ms), Ende der Antworten (`done`). Das
+ * Nicken des Schlagzeugers und das Zurücknicken müssen samt Rückweg vor das Ende des Beckens passen – sonst gestaucht,
+ * ohne Zeit dafür null.
+ */
+function nodSpan(c: Choreography, joins: boolean): { start: number; len: number; done: number } | null {
+  const span = finalChokeSpan(c, joins);
+  if (!span) return null;
+  const b = c.beatMs;
+  const start = span.hitAt + FINAL_CRASH_RING_BEATS * b;
+  const len = Math.min(DRUMMER_NOD_BEATS * b, (span.until - start - NOD_RETURN_BEATS * b) / (2 + NOD_BACK_DELAY));
+  if (len <= 0) return null;
+  return { start, len, done: start + (2 + NOD_BACK_DELAY) * len };
+}
+
+/** Ein Nicken zur Seite `side` über `k` 0..1: Kopf hin und zurück (`look`), in der Mitte kurz nach unten (`nod`) */
+function nodShape(k: number, side: number): { look: number; nod: number } {
+  if (k < 0 || k >= 1) return { look: 0, nod: 0 };
+  const dip = Math.max(0, Math.min(1, (k - 0.3) / 0.4));
+  return { look: side * Math.sin(Math.PI * k), nod: Math.sin(Math.PI * dip) };
+}
 
 /**
  * Nach dem Abstoppen des Schlussbeckens (`finalChokeAt`, Hand am Rand) nickt der Schlagzeuger erst dem Gitarristen
@@ -697,18 +724,22 @@ export const DRUMMER_NOD_BEATS = 0.75;
  * Passt die Zeit bis zum Ende des Beckens nicht, wird beides gestaucht. Sonst 0.
  */
 export function drummerNodAt(c: Choreography, t: number, joins: boolean): { look: number; nod: number } {
-  const fin = finalChokeAt(c, t, joins);
-  const span = finalChokeSpan(c, joins);
-  if (!fin?.held || !span) return { look: 0, nod: 0 };
-  const start = span.hitAt + FINAL_CRASH_RING_BEATS * c.beatMs;
-  const len = Math.min(DRUMMER_NOD_BEATS * c.beatMs, (span.until - start) / 2);
-  if (len <= 0) return { look: 0, nod: 0 };
-  const k = (t - start) / len;
-  if (k < 0 || k >= 2) return { look: 0, nod: 0 };
-  const u = k % 1;
-  const side = k < 1 ? -1 : 1;
-  const dip = Math.max(0, Math.min(1, (u - 0.3) / 0.4));
-  return { look: side * Math.sin(Math.PI * u), nod: Math.sin(Math.PI * dip) };
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return { look: 0, nod: 0 };
+  const k = (t - span.start) / span.len;
+  return k < 1 ? nodShape(k, -1) : nodShape(k - 1, 1);
+}
+
+/**
+ * Gitarrist und Bassist nicken dem Schlagzeuger zurück, jeder kurz nach seinem Nicken (`drummerNodAt`): Blick über die
+ * Schulter nach hinten zum Schlagzeug (`look`: Gitarrist −1 über die rechte, Bassist +1 über die linke Schulter, als
+ * Drehung wie `rotation.y`) und ein kleines Nicken. Sonst 0.
+ */
+export function nodBackAt(c: Choreography, t: number, joins: boolean, role: "gitarre" | "bass"): { look: number; nod: number } {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return { look: 0, nod: 0 };
+  const k = (t - span.start) / span.len - NOD_BACK_DELAY - (role === "bass" ? 1 : 0);
+  return nodShape(k, role === "gitarre" ? -1 : 1);
 }
 
 /** Wirbel: ein Schlag je Hand alle so viele ms (die Hände im Wechsel – zusammen doppelt so dicht) */
@@ -1149,8 +1180,8 @@ export const BACK_TO_BACK_ASIDE: Readonly<Record<"gitarre" | "bass", number>> = 
 
 /**
  * Zum Schlussbecken (`finalChokeAt`) treten Gitarrist und Bassist einen halben Schritt auseinander, damit man den
- * Schlagzeuger dahinter sieht (0..1): beim Ausholen zur Seite, bis das Becken abgestoppt ist, dann wieder Rücken an
- * Rücken. Sonst 0.
+ * Schlagzeuger dahinter sieht (0..1): beim Ausholen zur Seite, bis das Becken abgestoppt ist und sie dem Schlagzeuger
+ * zurückgenickt haben (`nodBackAt`), dann wieder Rücken an Rücken. Sonst 0.
  */
 export function backToBackAsideAt(c: Choreography, t: number, joins: boolean): number {
   const fin = finalChokeAt(c, t, joins);
@@ -1161,7 +1192,8 @@ export function backToBackAsideAt(c: Choreography, t: number, joins: boolean): n
     return k * k * (3 - 2 * k);
   };
   const out = fin.hitAt - FINAL_CRASH_SWING_BEATS * b;
-  const back = fin.hitAt + FINAL_CRASH_RING_BEATS * b;
+  // zurück erst, wenn sie dem Schlagzeuger zurückgenickt haben (`nodBackAt`)
+  const back = nodSpan(c, joins)?.done ?? fin.hitAt + FINAL_CRASH_RING_BEATS * b;
   return Math.min(ease((t - out) / (0.4 * b)), 1 - ease((t - back) / (0.5 * b)));
 }
 

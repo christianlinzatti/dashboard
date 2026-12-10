@@ -12,7 +12,7 @@ import {
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { SIGN_TILES } from "@/lib/stage/fan-signs";
-import { SIGN_RAISE_HEIGHT, SIGN_TOSS_FLIPS, SIGN_TOSS_HEIGHT } from "@/lib/stage/name-calls";
+import { SIGN_BOW, SIGN_RAISE_HEIGHT, SIGN_TOSS_FLIPS, SIGN_TOSS_HEIGHT } from "@/lib/stage/name-calls";
 import { MOTION } from "./shared";
 import { useShaderArgs } from "../shader-args";
 
@@ -124,7 +124,7 @@ export function FanSigns({
     vertexShader: /* glsl */ `
               attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile;
               ${MOTION}
-              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin;
+              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin, uSignBow;
               varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW; varying float vBlank;
               void main() {
                 vec3 p = position;
@@ -151,6 +151,10 @@ export function FanSigns({
                 vBlank = step(cos(spin), 0.0);
                 vec2 sz = vec2(p.x, p.z - 0.05);
                 p.xz = vec2(sz.x * cos(spin) + sz.y * sin(spin), -sz.x * sin(spin) + sz.y * cos(spin) + 0.05);
+                // … und, die Schrift zur Band, kurz nach vorn geneigt wie eine kleine Verbeugung (um die Hände am Stiel)
+                float bow = ${SIGN_BOW.toFixed(3)} * uSignBow * gFront;
+                vec2 by = vec2(p.y - 1.66 - bob, p.z - 0.05);
+                p.yz = vec2(1.66 + bob + by.x * cos(bow) - by.y * sin(bow), 0.05 + by.x * sin(bow) + by.y * cos(bow));
                 // zum vorletzten Klatscher: Schild hoch in die Luft, ein Überschlag um die Querachse, wieder gefangen
                 if (uSignToss > 0.0) {
                   float u = uSignToss;

@@ -872,7 +872,13 @@ describe("DJ zählt im Break mit", () => {
         expect(backToBackAsideAt(c, h - FINAL_CRASH_SWING_BEATS * b - 1, joins)).toBe(0);
         expect(backToBackAsideAt(c, h, joins)).toBe(1);
         expect(backToBackAsideAt(c, h + FINAL_CRASH_RING_BEATS * b, joins)).toBe(1);
-        expect(backToBackAsideAt(c, h + (FINAL_CRASH_RING_BEATS + 0.5) * b, joins)).toBe(0);
+        // zurück erst nach dem Zurücknicken – und Rücken an Rücken, bevor das Becken endet
+        let back = h;
+        while (finalChokeAt(c, back, joins) && backToBackAsideAt(c, back, joins) === 1) back += 5;
+        expect(back).toBeGreaterThan(h + FINAL_CRASH_RING_BEATS * b);
+        let again = back;
+        while (finalChokeAt(c, again, joins) && backToBackAsideAt(c, again, joins) > 0) again += 5;
+        expect(finalChokeAt(c, again, joins)).not.toBeNull();
         // geht die Band in die Reihe, stehen sie dabei Rücken an Rücken; sonst sind sie noch auf dem Weg dorthin (sie
         // kommen versetzt an und rücken nach dem Becken zusammen)
         if (joins) expect(backToBackAt(c, h, joins)).toBeGreaterThan(0.5);
@@ -915,6 +921,44 @@ describe("DJ zählt im Break mit", () => {
         expect(rightAt).toBeGreaterThan(leftAt);
         expect(nodLeft).toBeGreaterThan(0.95);
         expect(nodRight).toBeGreaterThan(0.95);
+      }
+    }
+  });
+  it("Gitarrist und Bassist nicken dem Schlagzeuger zurück, bevor sie wieder Rücken an Rücken stehen", async () => {
+    const { backToBackAsideAt, drummerNodAt, finalChokeAt, nodBackAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      const b = c.beatMs;
+      for (const joins of [false, true]) {
+        const peak = { drumL: -1, drumR: -1, gitarre: -1, bass: -1 };
+        const best = { drumL: 0, drumR: 0, gitarre: 0, bass: 0 };
+        let lastNod = -1;
+        for (let t = c.durationMs - 40 * b; t < c.durationMs; t += 2) {
+          const d = drummerNodAt(c, t, joins);
+          const g = nodBackAt(c, t, joins, "gitarre");
+          const s = nodBackAt(c, t, joins, "bass");
+          const track = (k: keyof typeof peak, v: number) => {
+            if (v > best[k]) [best[k], peak[k]] = [v, t];
+          };
+          track(d.look < 0 ? "drumL" : "drumR", d.nod);
+          track("gitarre", g.nod);
+          track("bass", s.nod);
+          // Blick über die Schulter: Gitarrist nach rechts hinten (−), Bassist nach links hinten (+)
+          expect(g.look).toBeLessThanOrEqual(0);
+          expect(s.look).toBeGreaterThanOrEqual(0);
+          if (g.nod > 0 || s.nod > 0) {
+            lastNod = t;
+            expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+            // solange sie zurücknicken, stehen sie noch auseinander
+            expect(backToBackAsideAt(c, t, joins)).toBe(1);
+          }
+        }
+        for (const k of Object.keys(best) as (keyof typeof best)[]) expect(best[k]).toBeGreaterThan(0.95);
+        // jeder nickt kurz nach dem Schlagzeuger zurück, erst der Gitarrist, dann der Bassist
+        expect(peak.gitarre).toBeGreaterThan(peak.drumL);
+        expect(peak.gitarre).toBeLessThan(peak.drumR);
+        expect(peak.bass).toBeGreaterThan(peak.drumR);
+        expect(lastNod).toBeGreaterThan(0);
       }
     }
   });

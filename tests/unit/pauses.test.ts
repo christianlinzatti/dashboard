@@ -49,6 +49,7 @@ import {
   SPARK_PULSE_WIDTH,
   sparkPulseAt,
   heartCrumble,
+  heartRainAt,
   HEART_CRUMBLE_DOT,
   heartOutline,
   heartOutlineAt,
@@ -802,6 +803,20 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(half).toBeGreaterThan(heartCrumble(5, 1).dy / 2);
     // die Striche schrumpfen zu Funken
     expect(heartCrumble(5, 0.5).len).toBeCloseTo(HEART_CRUMBLE_DOT);
+  });
+  it("wo die Funken des Herzens ankommen, leuchten die Hände kurz auf", () => {
+    // erst, wenn die Funken unten sind – nicht schon beim Zerfall
+    expect(heartRainAt(SPARK_PULSE_AT)).toBe(0);
+    let firstLow = 1;
+    for (let w = SPARK_PULSE_AT; w < 1; w += 0.002) {
+      if (heartRainAt(w) > 0 && firstLow === 1) firstLow = w;
+    }
+    const crumbleAt = (w: number) => heartOutlineAt(w).crumble;
+    expect(crumbleAt(firstLow)).toBeGreaterThan(0.4);
+    // ganz da, sobald alle Funken unten sind, und bis zum Songende wieder schwächer
+    expect(heartRainAt(SPARK_PULSE_AT + 0.85 * (1 - SPARK_PULSE_AT))).toBeCloseTo(1);
+    expect(heartRainAt(0.999)).toBeLessThan(0.5);
+    expect(heartRainAt(1)).toBe(0);
   });
   it("geschlossenes Rechteck um die Schrift, mit „!“ nach rechts verlängert", () => {
     const segs = leadFrameSegs(4, 0.8, null);
