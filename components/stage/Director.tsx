@@ -86,7 +86,8 @@ import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
-import { fountainFlinchAt, fountainPush } from "@/lib/stage/sparks";
+import { chorusQuakeAt } from "@/lib/stage/crowd";
+import { fountainFlinchAt, fountainPush, fountainShield } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
 
 /** Nebelbeginn der Szene (siehe <fog> in Stage.tsx) */
@@ -247,10 +248,14 @@ export function Director({
     const sparkStarts = sparkStartsFor(cues ?? [], theme, dropMs, manualCues.getState(), choreo.trackKey);
     const sp = EMITTERS.funken;
     const flinch = sparkStarts.length ? fountainFlinchAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    const shield: NonNullable<Frame["shield"]> = {};
     if (flinch > 0)
       for (const id of choreo.order) {
         const p = positions[id];
         if (!p || bandTo[id]) continue;
+        // … und hebt dabei den Arm auf ihrer Seite schützend vors Gesicht
+        const s = fountainShield(p, sp.origins, flinch);
+        if (s) shield[id] = s;
         const [dx, dz] = fountainPush(p, sp.origins, flinch);
         positions[id] = [p[0] + dx, p[1] + dz];
       }
@@ -293,6 +298,7 @@ export function Director({
       anchorMs: mic ? live.gridAnchorMs : null,
       // Drop: bekannt aus dem Song-Gedächtnis (punktgenau) oder live gemessen – der jüngere zählt
       dropMs,
+      shield: flinch > 0 ? shield : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,
@@ -413,13 +419,16 @@ export function Director({
     }
     // Kamerafahrten (Finale-Flug, Eröffnung, Hochkant-Abstand) gehen über den Mischpult-Turm, nicht hindurch
     camera.position.set(...(foh ? clearOfFoh(cam.pos) : cam.pos));
+    // Landung nach dem Refrain-Sprung der vorderen Reihen: der Boden bebt, die Kamera wackelt kurz mit
+    const quake = playback.isPlaying || frozen ? chorusQuakeAt(choreo, t) : 0;
+    camera.position.y += quake;
     // Snare: kurzer Kamera-Stoß im Refrain/Drop (nur mit Mikrofon)
     const fov = fovWithSnare(cam.fov, lf.scene, drive);
     if ("fov" in camera && Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    camera.lookAt(...cam.target);
+    camera.lookAt(cam.target[0], cam.target[1] + quake, cam.target[2]);
     frameRef.current.camPos = [camera.position.x, camera.position.y, camera.position.z];
     // für Tests und Debug: aktuelle Kameraeinstellung und Drehbühne am Canvas
     const phrase = choreo.phrases[phraseIndexAt(choreo, t)];

@@ -1473,4 +1473,30 @@ describe("DJ zählt im Break mit", () => {
     // ein Zittern, kein Hüpfen
     expect(SNARE_RATTLE_DEPTH).toBeLessThan(0.01);
   });
+  it("nach dem Hälse-Stoß grinsen sich Gitarrist und Bassist kurz an, solange sie am Mikrofon stehen", async () => {
+    const { neckBumpAt, neckGrinAt, sharedMicAt, NECK_GRIN_BEATS } = await import("@/lib/stage/musicians");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    let bumpEnd = 0;
+    let first = 0;
+    let last = 0;
+    let top = 0;
+    for (let t = 0; t < c.durationMs; t += 5) {
+      const bump = neckBumpAt(c, t);
+      const g = neckGrinAt(c, t);
+      if (bump > 0) bumpEnd = t;
+      expect(g).toBeGreaterThanOrEqual(0);
+      expect(g).toBeLessThanOrEqual(1);
+      if (g > 0) {
+        // nicht mehr beim Stoß selbst, und nur am gemeinsamen Mikrofon
+        expect(bump).toBe(0);
+        expect(sharedMicAt(c, t)).toBeGreaterThan(0.999);
+        if (!first) first = t;
+        last = t;
+      }
+      top = Math.max(top, g);
+    }
+    expect(top).toBeGreaterThan(0.99);
+    expect(first).toBeGreaterThanOrEqual(bumpEnd);
+    expect(last - first).toBeLessThanOrEqual(NECK_GRIN_BEATS * c.beatMs);
+  });
 });

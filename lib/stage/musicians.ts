@@ -1442,6 +1442,25 @@ function neckBumpStart(c: Choreography, t: number): number | null {
   return peak ?? Math.min(Math.max(mid, from), to);
 }
 
+/** Nach dem Hälse-Stoß grinsen sich Gitarrist und Bassist an: so weit (rad) dreht sich der Kopf zum anderen, so weit
+ * (rad) legt er ihn schief, so viele Schläge ab dem Ende des Stoßes */
+export const NECK_GRIN_TURN = 0.45;
+export const NECK_GRIN_TILT = 0.15;
+export const NECK_GRIN_BEATS = 1.5;
+
+/**
+ * Gleich nach dem Hälse-Stoß (`neckBumpAt`) schauen sich Gitarrist und Bassist grinsend an: 0..1 (hin und zurück); nur,
+ * solange sie am gemeinsamen Mikrofon stehen, sonst 0. Der Gitarrist dreht den Kopf weiter zum Bassisten (+, wie
+ * `rotation.y`, der steht bei +x), der Bassist zu ihm zurück (−; `sharedMicSpot`).
+ */
+export function neckGrinAt(c: Choreography, t: number): number {
+  if (sharedMicAt(c, t) < 0.999) return 0;
+  const at = neckBumpStart(c, t);
+  if (at === null || neckBumpAt(c, at + (NECK_BUMP_BEATS * c.beatMs) / 2) < 0.999) return 0;
+  const u = (t - at - NECK_BUMP_BEATS * c.beatMs) / (NECK_GRIN_BEATS * c.beatMs);
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
+}
+
 /** Jubel des Publikums zum Hälse-Stoß: so viele Schläge ab der Berührung, in diesem Anteil davon ganz oben */
 export const NECK_CHEER_BEATS = 2;
 export const NECK_CHEER_RISE = 0.15;

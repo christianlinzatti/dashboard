@@ -8,6 +8,8 @@ import {
   chorusLeapAt,
   CHORUS_LEAP_BEATS,
   CHORUS_LEAP_FROM_BEATS,
+  chorusQuakeAt,
+  CHORUS_QUAKE_DEPTH,
   CHORUS_LEAP_HEIGHT,
   CLAP_THROW_BEATS,
   clapRateAt,
@@ -149,5 +151,29 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(CHORUS_LEAP_HEIGHT).toBeLessThan(0.5);
     const plain = planChoreography(base, 124);
     for (let t = 0; t < plain.durationMs; t += 100) expect(chorusLeapAt(plain, t)).toBe(0);
+  });
+  it("beim Landen nach dem Refrain-Sprung bebt der Boden: die Kamera wackelt kurz und klingt ab", () => {
+    const ramp = pre.at(-1)!;
+    const land = ramp.endMs + (CHORUS_LEAP_FROM_BEATS + CHORUS_LEAP_BEATS) * c.beatMs;
+    // in der Luft noch ruhig
+    expect(chorusQuakeAt(c, land - 5)).toBe(0);
+    // beim Aufsetzen nach unten gestaucht, danach hin und her
+    expect(chorusQuakeAt(c, land + 1)).toBeLessThan(-0.9 * CHORUS_QUAKE_DEPTH);
+    let flips = 0;
+    let prev = chorusQuakeAt(c, land + 1);
+    let late = 0;
+    for (let t = land + 1; t < land + 2000; t += 2) {
+      const v = chorusQuakeAt(c, t);
+      expect(Math.abs(v)).toBeLessThanOrEqual(CHORUS_QUAKE_DEPTH + 1e-9);
+      if (v !== 0 && Math.sign(v) !== Math.sign(prev)) flips += 1;
+      if (v !== 0) prev = v;
+      if (t > land + 1000) late = Math.max(late, Math.abs(v));
+    }
+    expect(flips).toBeGreaterThanOrEqual(2);
+    expect(late).toBe(0);
+    // ein Beben, kein Erdbeben
+    expect(CHORUS_QUAKE_DEPTH).toBeLessThan(0.1);
+    const plain = planChoreography(base, 124);
+    for (let t = 0; t < plain.durationMs; t += 50) expect(chorusQuakeAt(plain, t)).toBe(0);
   });
 });

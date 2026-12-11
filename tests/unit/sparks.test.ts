@@ -13,6 +13,7 @@ import {
   FOUNTAIN_FLINCH_STEP,
   fountainFlinchAt,
   fountainPush,
+  fountainShield,
 } from "@/lib/stage/sparks";
 
 const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
@@ -139,5 +140,18 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(sparkStartsFor(planned, withSparks, null, manual, "anderer")).toEqual([1000]);
     // Bühne ohne Funken: nichts
     expect(sparkStartsFor(planned, { effects: ["konfetti"] }, 3000, manual, "song")).toEqual([]);
+  });
+  it("wer zurückweicht, hebt den Arm zur Kanone schützend vors Gesicht – nah ganz, am Rand des Umkreises nicht", () => {
+    const e = EMITTERS.funken;
+    const o = e.origins[0]!;
+    const near = fountainShield([o[0] + 0.3, o[2]], e.origins, 1)!;
+    expect(near.amount).toBeCloseTo(1);
+    expect(near.from).toEqual([o[0], o[2]]);
+    const edge = fountainShield([o[0] + FOUNTAIN_FLINCH_RADIUS * 0.9, o[2]], e.origins, 1)!;
+    expect(edge.amount).toBeLessThan(0.3);
+    expect(fountainShield([o[0] + FOUNTAIN_FLINCH_RADIUS + 0.1, o[2]], e.origins, 1)).toBeNull();
+    expect(fountainShield([o[0] + 0.3, o[2]], e.origins, 0)).toBeNull();
+    // halb so stark ausgewichen: halb so hoch der Arm
+    expect(fountainShield([o[0] + 0.3, o[2]], e.origins, 0.5)!.amount).toBeCloseTo(0.5);
   });
 });
