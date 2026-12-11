@@ -84,7 +84,8 @@ import type { Band } from "@/lib/stage/band";
 import { drumCymbals, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
-import type { Cue } from "@/lib/stage/effects";
+import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
+import { manualCues } from "@/lib/stage/manual-cues";
 import { fountainFlinchAt, fountainPush } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
 
@@ -145,11 +146,6 @@ export function Director({
   const duet = useMemo(() => duetPlan(song), [song]);
   // Namensrufe im Abgang (lib/stage/name-calls.ts)
   const nameCallPlan = useMemo(() => nameCalls(choreo, singersOf(song)), [choreo, song]);
-  // Funken-Einsätze (Startzeiten): zum Aufprall der Funken weichen die Tänzer nah an den Kanonen zurück
-  const sparkStarts = useMemo(
-    () => (theme.effects.includes("funken") ? (cues ?? []).filter((q) => q.kind === "funken").map((q) => q.startMs) : []),
-    [cues, theme],
-  );
   // „Zu-ga-be!“-Rufe danach: zum letzten zeichnen die Laser ein Ausrufezeichen
   const encorePlan = useMemo(() => encoreCalls(nameCallPlan, choreo), [nameCallPlan, choreo]);
   const avatarOf = useMemo(() => {
@@ -245,7 +241,10 @@ export function Director({
           m.position[0] + (bandTo[m.avatarId]![0] - m.position[0]) * move,
           m.position[1] + (bandTo[m.avatarId]![1] - m.position[1]) * move,
         ];
-    // Funkenbrunnen: wer nah an einer Kanone steht, tritt beim ersten Aufprall der Funken kurz von ihr weg
+    // Funkenbrunnen: wer nah an einer Kanone steht, tritt beim ersten Aufprall der Funken kurz von ihr weg – geplant, zum
+    // Drop und auf Knopfdruck
+    const dropMs = latestDrop(lastDropBefore(choreo.knownDrops ?? [], t), live.micActive ? live.lastDropMs : null);
+    const sparkStarts = sparkStartsFor(cues ?? [], theme, dropMs, manualCues.getState(), choreo.trackKey);
     const sp = EMITTERS.funken;
     const flinch = sparkStarts.length ? fountainFlinchAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
     if (flinch > 0)
@@ -293,7 +292,7 @@ export function Director({
       focus,
       anchorMs: mic ? live.gridAnchorMs : null,
       // Drop: bekannt aus dem Song-Gedächtnis (punktgenau) oder live gemessen – der jüngere zählt
-      dropMs: latestDrop(lastDropBefore(choreo.knownDrops ?? [], t), mic ? live.lastDropMs : null),
+      dropMs,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,

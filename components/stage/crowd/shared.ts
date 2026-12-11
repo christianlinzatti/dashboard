@@ -13,6 +13,7 @@ import {
   PAT_TAP,
   THUMBS_ANGLE,
 } from "@/lib/stage/name-calls";
+import { CHORUS_LEAP_HEIGHT, CHORUS_LEAP_ROWS } from "@/lib/stage/crowd";
 import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER, STAR_GLITTER_HEAD_RADIUS, STAR_GLITTER_REACH } from "@/lib/stage/lights";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
@@ -24,7 +25,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uGlitterLook;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uGlitterLook;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -143,6 +144,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, 2.3, gCup * (1.0 - gSign));
     // Refrain-Einsatz nach dem Anlauf: alle Klatscher reißen die Arme hoch (nicht die Schilderträger)
     up = mix(up, 2.85 + 0.08 * sin(r.y * 11.0), uClapThrow * (1.0 - gSign) * (1.0 - hasPhone(r)));
+    // Hälse-Stoß der Band: die meisten reißen kurz beide Arme hoch und jubeln
+    up = mix(up, 2.8 + 0.1 * sin(r.w * 13.0), uCheer * step(0.3, r.x) * gZeal * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Glitzer aus dem Stern: wer hochschaut, streckt eine Hand danach (je Person die linke oder die rechte)
     up = mix(up, ${STAR_GLITTER_REACH.toFixed(2)}, gGlit * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Schulterklopfen: der Arm zum Schilderträger geht los vom Ellbogen, nur wenig nach vorn (seitlich hoch in armRoll)
@@ -195,6 +198,10 @@ export const MOTION = /* glsl */ `
     return mix(uJump * jumps * beat * 0.2 * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap));
   }
   /** letzter Namensruf: die vorderste Reihe springt einmal gemeinsam hoch */
+  /** Refrain-Einsatz nach dem Anlauf: die vorderen Reihen springen mit hochgerissenen Armen (nach hinten weniger) */
+  float chorusLeap(vec3 spot) {
+    return ${CHORUS_LEAP_HEIGHT.toFixed(3)} * uChorusLeap * smoothstep(${CHORUS_LEAP_ROWS.toFixed(2)}, ${(CHORUS_LEAP_ROWS - 2.5).toFixed(2)}, length(spot.xy));
+  }
   float frontLeap(vec3 spot) {
     return ${FRONT_LEAP_HEIGHT.toFixed(3)} * uFrontLeap * smoothstep(${(FRONT_ROW_RADIUS + 0.4).toFixed(2)}, ${(FRONT_ROW_RADIUS - 0.4).toFixed(2)}, length(spot.xy));
   }
@@ -258,7 +265,7 @@ export const MOTION = /* glsl */ `
     float extra = m * abs(sin(PI * (uBeats * 1.5 + r.w * 3.0))) * 0.22;
     return vec3(
       spot.x + shove.x + p.x * f.y + p.z * f.x,
-      uBaseY + p.y + (hop(r) + extra + gOla * 0.24 + frontLeap(spot)) * near,
+      uBaseY + p.y + (hop(r) + extra + gOla * 0.24 + frontLeap(spot) + chorusLeap(spot)) * near,
       spot.y + shove.y - p.x * f.x + p.z * f.y
     );
   }
