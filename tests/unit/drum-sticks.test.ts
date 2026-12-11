@@ -1111,6 +1111,26 @@ describe("DJ zählt im Break mit", () => {
     expect(b.butt[1]).not.toBe(a.butt[1]);
     expect(sticksRestAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBeNull();
   });
+  it("liegen die Stöcke ganz auf der Snare, glimmt das Fell kurz auf und verklingt", async () => {
+    const { SNARE_REST_GLOW, snareRestGlowAt, sticksRestAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let first = 0;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const g = snareRestGlowAt(c, t, joins);
+          expect(g).toBeLessThanOrEqual(SNARE_REST_GLOW + 1e-9);
+          if (g > 0 && !first) first = t;
+        }
+        expect(first).toBeGreaterThan(0);
+        // erst, wenn sie ganz liegen
+        expect(sticksRestAt(c, first, joins)!.lay).toBeGreaterThan(0.99);
+        expect(snareRestGlowAt(c, first, joins)).toBeGreaterThan(SNARE_REST_GLOW * 0.95);
+        expect(snareRestGlowAt(c, first + 600, joins)).toBeLessThan(SNARE_REST_GLOW * 0.1);
+      }
+    }
+    expect(snareRestGlowAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBe(0);
+  });
   it("im Refrain treten Gitarrist und Bassist zusammen ans gemeinsame Mikrofon – nicht im Finale, nicht beim Solo", async () => {
     const { sharedMicAt, sharedMicSpot, SHARED_MIC_AT, soloAt } = await import("@/lib/stage/musicians");
     const { bandForwardAt } = await import("@/lib/stage/zones");
@@ -1143,6 +1163,27 @@ describe("DJ zählt im Break mit", () => {
     expect(Math.sin(b.turn)).toBeLessThan(-0.5);
     // ohne Refrain-Block: nie
     expect(sharedMicAt(c, 1)).toBe(0);
+  });
+  it("am gemeinsamen Mikrofon stoßen Gitarre und Bass einmal je Refrain kurz die Hälse aneinander", async () => {
+    const { neckBumpAt, sharedMicAt, NECK_BUMP_BEATS } = await import("@/lib/stage/musicians");
+    const { blocksOf } = await import("@/lib/stage/show-arc");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    const peaks: number[] = [];
+    let prev = 0;
+    let len = 0;
+    for (let t = 0; t < c.durationMs; t += 5) {
+      const v = neckBumpAt(c, t);
+      if (v > 0) {
+        expect(sharedMicAt(c, t)).toBeGreaterThan(0.999);
+        len += 5;
+      }
+      if (v > 0 && prev === 0) peaks.push(t);
+      prev = v;
+    }
+    const micChoruses = blocksOf(c).filter((b) => b.section === "chorus" && sharedMicAt(c, (b.startMs + b.endMs) / 2) > 0.99);
+    expect(micChoruses.length).toBeGreaterThan(0);
+    expect(peaks.length).toBe(micChoruses.length);
+    expect(len).toBeLessThanOrEqual(micChoruses.length * NECK_BUMP_BEATS * c.beatMs + 10);
   });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =

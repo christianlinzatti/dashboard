@@ -23,6 +23,9 @@ import {
   SPARK_EMBER_SECOND,
   SPARK_EMBER_TAU,
   SPARK_NEWTON_STEPS,
+  SPARK_REST_RED,
+  SPARK_REST_SLOW,
+  SPARK_REST_TINT,
   SPARK_SKID,
 } from "@/lib/stage/sparks";
 import { EMITTERS } from "./emitters";
@@ -37,7 +40,7 @@ const vertexShader = /* glsl */ `
   attribute vec4 aRand;
   uniform float uAge, uDur, uSpawn, uLife, uSpeed, uSpread, uGravity, uDrag, uSize, uGrow, uPx, uMode, uIntensity, uSeed, uBounce;
   uniform vec3 uO0, uO1, uO2, uO3; uniform float uOriginCount;
-  varying float vAlpha; varying float vHeat; varying float vPick; varying float vEmber;
+  varying float vAlpha; varying float vHeat; varying float vPick; varying float vEmber; varying float vRest;
 
   float h(float n) { return fract(sin(n) * 43758.5453); }
   vec3 originOf(float e) { return e < 0.5 ? uO0 : e < 1.5 ? uO1 : e < 2.5 ? uO2 : uO3; }
@@ -47,6 +50,7 @@ const vertexShader = /* glsl */ `
     vec3 origin = originOf(floor(r.w * uOriginCount));
     float age; float alive; vec3 dir; float life = uLife;
     vEmber = 0.0;
+    vRest = 0.0;
 
     if (uMode > 0.5 && uMode < 1.5) {
       // Feuerwerk: 8 Raketen nacheinander, jede ein Kugelburst
@@ -105,6 +109,8 @@ const vertexShader = /* glsl */ `
         float hop = 2.0 * up / uGravity;
         float second = age - ti - hop;
         vEmber = min(1.0, exp(-(age - ti) / SPARK_EMBER_TAU) + (second < 0.0 ? 0.0 : SPARK_EMBER_SECOND * exp(-second / SPARK_EMBER_TAU)));
+        // … danach liegt er und glimmt rot nach (sparkRestGlow)
+        vRest = second <= 0.0 ? 0.0 : min(1.0, second / SPARK_EMBER_TAU);
       }
     }
     if (uMode > 2.5 && uMode < 3.5) {
@@ -118,6 +124,8 @@ const vertexShader = /* glsl */ `
     float l01 = clamp(age / life, 0.0, 1.0);
     vHeat = l01;
     float fade = uMode > 3.5 ? (1.0 - aRand.x) * (1.0 - l01) : 1.0 - l01;
+    // liegengebliebene Funken verglühen langsamer
+    fade = mix(fade, pow(max(fade, 0.0), ${SPARK_REST_SLOW.toFixed(2)}), vRest);
     alive *= step(-0.25, p.y);
     vAlpha = alive * uIntensity * fade;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
@@ -128,7 +136,7 @@ const vertexShader = /* glsl */ `
 
 const fragmentShader = /* glsl */ `
   uniform vec3 uColorA, uColorB, uP0, uP1; uniform float uMode;
-  varying float vAlpha; varying float vHeat; varying float vPick; varying float vEmber;
+  varying float vAlpha; varying float vHeat; varying float vPick; varying float vEmber; varying float vRest;
   void main() {
     if (vAlpha <= 0.001) discard;
     vec2 q = gl_PointCoord - 0.5;
@@ -140,6 +148,8 @@ const fragmentShader = /* glsl */ `
     else c = mix(uColorA, uColorB, vHeat);
     // Glut beim Aufschlag: zurück zur heißen Farbe, heller
     c = mix(c, uColorA, vEmber) * (1.0 + ${SPARK_EMBER_GLOW.toFixed(2)} * vEmber);
+    // liegengeblieben: rote Glut
+    c = mix(c, vec3(${SPARK_REST_RED.map((v) => v.toFixed(2)).join(", ")}), ${SPARK_REST_TINT.toFixed(2)} * vRest);
     gl_FragColor = vec4(c * soft * vAlpha, 1.0);
   }
 `;

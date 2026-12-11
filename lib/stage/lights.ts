@@ -1053,7 +1053,7 @@ export function starRayTint(i: number, burst: number): { tint: number; band: num
 export const STAR_GLITTER_PER_RAY = 5;
 export const STAR_GLITTER_FROM = 0.3;
 /** … und rieseln bis zum Songende so tief (m; vom Stern bis auf die Köpfe der Menge), so weit treiben sie zur Seite */
-export const STAR_GLITTER_DROP = 2.6;
+export const STAR_GLITTER_DROP = 3.4;
 export const STAR_GLITTER_DRIFT = 0.25;
 
 /**
@@ -1089,6 +1089,20 @@ export function starGlitter(
     });
   }
   return out;
+}
+
+/** Glitzer auf den Köpfen: in diesem Umkreis (m, waagerecht um die Sternmitte) landen die Flitter */
+export const STAR_GLITTER_HEAD_RADIUS = 1.2;
+/** … ab diesem Anteil des Zerplatzens kommen die ersten auf Kopfhöhe an, hier sind alle unten */
+export const STAR_GLITTER_LAND_FROM = 0.82;
+export const STAR_GLITTER_LAND_TO = 0.97;
+
+/**
+ * Wie sehr die Haare und Kappen unter dem Stern glitzern (0..1): setzt ein, wenn die Flitter (`starGlitter`) auf
+ * Kopfhöhe ankommen, und bleibt bis zum Songende. Das Publikum funkelt dort in den Farben der Strahlen (Crowd.tsx).
+ */
+export function starGlitterHeadsAt(burst: number): number {
+  return smooth(STAR_GLITTER_LAND_FROM, STAR_GLITTER_LAND_TO, burst);
 }
 
 /**

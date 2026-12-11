@@ -400,6 +400,8 @@ export const PAT_TAPS = 2;
 export const PAT_ANGLE = 0.3;
 export const PAT_ROLL = 1.3;
 export const PAT_TAP = 0.22;
+/** … und der Schilderträger federt bei jedem Klopfer so weit (m) in den Knien ein (mit seinem Schild) */
+export const PAT_DIP = 0.07;
 
 /**
  * Zum Dank-Nicken (`signThanksAt`) klopft der Nachbar, dem der Schilderträger gerade zunickt, ihm kurz auf die Schulter:

@@ -58,6 +58,7 @@ import {
   signThanksAt,
   shoulderPatAt,
   PAT_TAPS,
+  PAT_DIP,
   signSpinAt,
   singersOf,
   waveBackAt,
@@ -523,6 +524,9 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
       wasDown[pat.side] = down;
     }
     expect(reachMax).toBeGreaterThan(0.99);
+    // der Schilderträger federt dabei ein: höchstens PAT_DIP, nur solange geklopft wird (Shader: PAT_DIP · reach · tap)
+    expect(PAT_DIP).toBeGreaterThan(0.03);
+    expect(PAT_DIP).toBeLessThan(0.15);
     expect(taps[1]).toBe(PAT_TAPS);
     expect(taps[-1]).toBe(PAT_TAPS);
     expect(shoulderPatAt([], end - 0.2 * b, end, b)).toBeNull();

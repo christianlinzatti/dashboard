@@ -75,6 +75,8 @@ import {
   guitarVibratoAt,
   backToBackAt,
   sharedMicAt,
+  neckBumpAt,
+  NECK_BUMP,
   sharedMicSpot,
   SHARED_MIC_LEAN,
   backToBackSpot,
@@ -1183,6 +1185,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
             f.bandJoins ? 0 : curtainRaiseAt(choreo, f.t),
             // nach dem Zurücknicken: den Hals kurz zum Schlagzeuger anheben
             band.role === "gitarre" || band.role === "bass" ? NECK_LIFT * neckLiftAt(choreo, f.t, !!f.bandJoins, band.role) : 0,
+            // … am gemeinsamen Mikrofon im Refrain-Höhepunkt: die Hälse kurz aneinander
+            band.role === "gitarre" || band.role === "bass" ? NECK_BUMP * neckBumpAt(choreo, f.t) : 0,
             // … der Schlagzeuger antwortet mit gekreuzten Stöcken über dem Kopf
             band.role === "schlagzeug" ? sticksCrossAt(choreo, f.t, !!f.bandJoins) : 0,
           )

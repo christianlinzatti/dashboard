@@ -18,7 +18,7 @@ import {
 import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
-import { crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
+import { clapRateAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext, useSongContext } from "@/lib/song-context/store";
@@ -47,6 +47,8 @@ import {
 import { leadSignTile } from "@/lib/stage/fan-signs";
 import {
   cupSparkAt,
+  starGlitterHeadsAt,
+  STAR_GLITTER_HEAD_RADIUS,
   HEART_RAIN_RADIUS,
   heartRainAt,
   LASER_POINT,
@@ -243,6 +245,7 @@ export function Crowd({
       uPat: { value: 0 },
       uPatTap: { value: 0 },
       uPatSide: { value: 0 },
+      uClapRate: { value: 1 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
@@ -272,6 +275,12 @@ export function Crowd({
       uSignCount: { value: 0 },
       uThanksLook: { value: 0 },
       uThanksNod: { value: 0 },
+      // Flitter aus dem Stern landen auf den Köpfen darunter: Haare und Kappen funkeln in den Farben der Strahlen
+      uGlitter: { value: 0 },
+      uGlitterSeed: { value: 0 },
+      uGlitA: { value: new Color() },
+      uGlitB: { value: new Color() },
+      uGlitC: { value: new Color() },
     }),
     [shared, dark, accent],
   );
@@ -351,6 +360,8 @@ export function Crowd({
     u.uPat!.value = pat?.reach ?? 0;
     u.uPatTap!.value = pat?.tap ?? 0;
     u.uPatSide!.value = pat?.side ?? 0;
+    // Anlauf: im letzten Takt vor dem Refrain klatscht die Menge doppelt so schnell
+    u.uClapRate!.value = f.playing ? clapRateAt(choreo, f.t) : 1;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch
@@ -375,6 +386,15 @@ export function Crowd({
     if (l) {
       // Stern aus dem Funken über der Menge: die Armbänder darunter blitzen in der Farbe des Strahls über ihnen auf
       l.uStarBurst!.value = tt?.collapseMs != null && tt.windowMs ? (cupSparkAt(tt.collapseMs / tt.windowMs)?.burst ?? 0) : 0;
+      // … und wo seine Flitter landen, funkeln Haare und Kappen (Farben wie die Strahlen: Wand B, Signal, Wand A)
+      const burst = l.uStarBurst!.value as number;
+      u.uGlitter!.value = burst > 0 ? starGlitterHeadsAt(burst) : 0;
+      u.uGlitterSeed!.value = burst;
+      if (burst > 0 && lf) {
+        (u.uGlitA!.value as Color).set(lf.wall.colorB);
+        (u.uGlitB!.value as Color).set(lf.signal.base);
+        (u.uGlitC!.value as Color).set(lf.wall.colorA);
+      }
       l.uBands!.value = c.bands;
       l.uBandMode!.value = c.bandMode;
       l.uLighter!.value = c.lighter;
@@ -413,7 +433,7 @@ export function Crowd({
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
                 ${MOTION}
                 uniform float uSignCount, uThanksLook, uThanksNod;
-                varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand;
+                varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
                   return k < 0.125 ? a : k < 0.25 ? b : k < 0.375 ? c : k < 0.5 ? d : k < 0.625 ? e : k < 0.75 ? f : k < 0.875 ? g : i;
@@ -438,6 +458,7 @@ export function Crowd({
                     vAlbedo = skin; // Unterarme und Hände
                   }
                   vHand = aPart > 0.5 && position.y < 1.12 ? 1.0 : 0.0;
+                  vHead = aPart < 0.5 && position.y > 1.45 ? 1.0 : 0.0;
                   gSign = step(0.5, aSign) * step(aSign, uSignCount + 0.5);
                   prep(aSpot, aRand);
                   // Daumen: nur beim Daumen hoch zu sehen, sonst auf seinen Ansatz in der Hand zusammengezogen
@@ -455,6 +476,8 @@ export function Crowd({
                     p.xz = vec2(p.x * cos(yaw) + p.z * sin(yaw), -p.x * sin(yaw) + p.z * cos(yaw));
                     nrm.xz = vec2(nrm.x * cos(yaw) + nrm.z * sin(yaw), -nrm.x * sin(yaw) + nrm.z * cos(yaw));
                   }
+                  // Schilderträger vorne: bei jedem Schulterklopfer kurz in den Knien eingefedert
+                  p.y -= patDip() * gSign;
                   vW = toWorld(p, aSpot, aRand);
                   // gleiche Blickrichtung wie die Position (toWorld setzt sie; im Circle-Pit in Laufrichtung)
                   vec2 f = gFace;
@@ -464,7 +487,8 @@ export function Crowd({
               `,
     fragmentShader: /* glsl */ `
                 uniform vec3 uColor, uGlow, uFogColor, uCam, uSpotColor, uSpotPos; uniform float uEnergy, uFogFar, uBlind, uSpot, uRain;
-                varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand;
+                uniform float uGlitter, uGlitterSeed; uniform vec3 uGlitA, uGlitB, uGlitC;
+                varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 void main() {
                   vec3 n = normalize(vN);
                   vec3 albedo = mix(uColor, vAlbedo, 0.7);
@@ -488,6 +512,16 @@ export function Crowd({
                   if (uRain > 0.0) {
                     float under = smoothstep(${HEART_RAIN_RADIUS.toFixed(2)}, 0.2, distance(vW.xz, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})));
                     col += mix(uSpotColor, vec3(1.0, 0.85, 0.6), 0.4) * uRain * under * 1.4 * vHand;
+                  }
+                  // Flitter aus dem Stern auf Haaren und Kappen darunter: einzelne Pünktchen funkeln in den Strahlfarben auf
+                  if (uGlitter > 0.0 && vHead > 0.5) {
+                    float under = smoothstep(${STAR_GLITTER_HEAD_RADIUS.toFixed(2)}, 0.3, distance(vW.xz, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})));
+                    vec3 cell = floor(vW * 60.0);
+                    float h1 = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+                    // jedes Pünktchen blitzt zu seiner Zeit (aus der Songzeit, nicht der Uhr)
+                    float twinkle = step(0.84, fract(h1 * 7.31 + uGlitterSeed * 3.0));
+                    vec3 glit = h1 < 0.33 ? uGlitA : h1 < 0.66 ? uGlitB : uGlitC;
+                    col += mix(glit, vec3(1.0), 0.3) * twinkle * uGlitter * under * (0.4 + 0.6 * top) * 2.0;
                   }
                   float fog = smoothstep(9.0, uFogFar, distance(uCam, vW));
                   gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);

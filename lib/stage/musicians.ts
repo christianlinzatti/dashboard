@@ -806,6 +806,21 @@ export function sticksRestAt(c: Choreography, t: number, joins: boolean): { lay:
   return { lay: ease((u - 0.5) / 0.5), release: ease(((u - 1) * STICKS_CROSS_LEN) / STICKS_REST_RELEASE) };
 }
 
+/** Snare unter den abgelegten Stöcken: so hell glimmt das Fell auf (Anteil eines Treffers), so schnell (ms) verklingt es */
+export const SNARE_REST_GLOW = 0.55;
+export const SNARE_REST_DECAY_MS = 220;
+
+/**
+ * Sobald die Stöcke ganz auf der Snare liegen (`sticksRestAt`, Ende des Kreuzens), glimmt das Fell kurz auf und
+ * verklingt: 0..SNARE_REST_GLOW, nur solange das Schlussbecken gehalten wird; sonst 0.
+ */
+export function snareRestGlowAt(c: Choreography, t: number, joins: boolean): number {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
+  const at = span.start + (STICKS_CROSS_FROM + STICKS_CROSS_LEN) * span.len;
+  return t < at ? 0 : SNARE_REST_GLOW * Math.exp(-(t - at) / SNARE_REST_DECAY_MS);
+}
+
 /**
  * Abgelegter Stock der Hand auf Seite `side` (Figur-Raum wie `KIT`: −1 die Hand bei −x, +1 bei +x): Griff (`butt`) am
  * Rand der Snare zum Schlagzeuger hin auf seiner Seite, Spitze (`tip`) schräg gegenüber – beide zusammen ein flaches X
@@ -1353,6 +1368,30 @@ export function sharedMicAt(c: Choreography, t: number): number {
     return Math.min(ease((t - b.startMs) / walk), ease((b.endMs - t) / walk));
   }
   return 0;
+}
+
+/** Hälse aneinander am Mikrofon: so weit heben beide den Hals (Anteil des Hochreckens), so lange (Schläge) */
+export const NECK_BUMP = 0.45;
+export const NECK_BUMP_BEATS = 1;
+
+/**
+ * Am gemeinsamen Mikrofon (`sharedMicAt`) stoßen Gitarrist und Bassist im Höhepunkt des Refrains kurz die Hälse ihrer
+ * Instrumente aneinander – sie stehen einander zugewandt, beide heben den Hals (0..1, hin und zurück). Höhepunkt: der
+ * erste geplante Höhepunkt (`climaxes`) in der Zeit am Mikrofon, sonst der Taktanfang in der Mitte des Refrains. Sonst 0.
+ */
+export function neckBumpAt(c: Choreography, t: number): number {
+  if (sharedMicAt(c, t) < 0.999) return 0;
+  const b = blocksOf(c).find((x) => t >= x.startMs && t < x.endMs);
+  if (!b) return 0;
+  const walk = SHARED_MIC_WALK_BEATS * c.beatMs;
+  const len = NECK_BUMP_BEATS * c.beatMs;
+  const from = b.startMs + walk;
+  const to = b.endMs - walk - len;
+  const peak = c.climaxes?.find((k) => k.atMs >= from && k.atMs <= to)?.atMs;
+  const mid = from + Math.round((b.endMs - b.startMs) / 2 / c.barMs) * c.barMs - walk;
+  const at = peak ?? Math.min(Math.max(mid, from), to);
+  const u = (t - at) / len;
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }
 
 /** Platz und Drehung am gemeinsamen Mikrofon: der Gitarrist links davon, der Bassist rechts, beide ihm zugewandt */
