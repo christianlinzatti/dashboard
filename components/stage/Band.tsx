@@ -58,6 +58,7 @@ import {
   neckFlashAt,
   NECK_FLASH_EDGE,
   NECK_FLASH_HALO,
+  syncQuakeAt,
 } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
@@ -89,8 +90,14 @@ export function Band({
   const zs = band.members.map((m) => m.position[1]);
   const [x0, x1] = [Math.min(...xs) - 0.9, Math.max(...xs) + 0.9];
   const [z0, z1] = [Math.min(...zs) - 0.55, Math.max(...zs) + 0.85];
+  // Landung nach dem gemeinsamen Sprung von Gitarre und Bass: das Podest bebt kurz (mit allem, was darauf steht)
+  const riser = useRef<Group>(null);
+  useFrame(() => {
+    const f = frameRef.current;
+    if (riser.current) riser.current.position.y = f.playing ? syncQuakeAt(choreo, f.t) : 0;
+  });
   return (
-    <group>
+    <group ref={riser}>
       {/* Podest mit Leuchtkante */}
       <mesh position={[(x0 + x1) / 2, RISER / 2, (z0 + z1) / 2]}>
         <boxGeometry args={[x1 - x0, RISER, z1 - z0]} />

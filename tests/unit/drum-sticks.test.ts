@@ -1582,5 +1582,29 @@ describe("DJ zählt im Break mit", () => {
     expect(Math.abs(up - (first + c.barMs - c.beatMs))).toBeLessThan(10);
     expect(land).toBeLessThanOrEqual(last + 10);
     for (let t = 0; t < c.durationMs; t += 50) if (syncJumpAt(c, t) > 0) expect(sharedMicAt(c, t)).toBeGreaterThan(0.999);
+    // bei der Landung stampfen beide auf, das Podest bebt kurz – erst nach dem Sprung, dann klingt es ab
+    const { syncStompAt, syncQuakeAt, SYNC_STOMP_MS, SYNC_QUAKE } = await import("@/lib/stage/musicians");
+    let stompFrom = 0;
+    let quakeTop = 0;
+    let sign = 0;
+    let swaps = 0;
+    for (let t = first; t < last + 2 * c.barMs; t += 2) {
+      const st = syncStompAt(c, t);
+      const q = syncQuakeAt(c, t);
+      if (st > 0) {
+        if (!stompFrom) stompFrom = t;
+        expect(syncJumpAt(c, t)).toBe(0);
+      } else expect(q).toBe(0);
+      expect(Math.abs(q)).toBeLessThanOrEqual(SYNC_QUAKE);
+      quakeTop = Math.max(quakeTop, Math.abs(q));
+      if (Math.sign(q) && Math.sign(q) !== sign) [sign, swaps] = [Math.sign(q), swaps + 1];
+    }
+    expect(stompFrom).toBeGreaterThanOrEqual(land);
+    expect(stompFrom - land).toBeLessThan(10);
+    expect(syncStompAt(c, stompFrom + 1)).toBeGreaterThan(0.95);
+    expect(syncStompAt(c, stompFrom + SYNC_STOMP_MS + 5)).toBe(0);
+    expect(quakeTop).toBeGreaterThan(0.5 * SYNC_QUAKE);
+    // es zittert (mehrmals hin und her), nicht nur ein Stoß
+    expect(swaps).toBeGreaterThanOrEqual(4);
   });
 });

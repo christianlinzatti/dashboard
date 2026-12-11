@@ -14,6 +14,10 @@ import {
   fountainFlinchAt,
   fountainShakeAt,
   fountainWipeAt,
+  fountainPatAt,
+  patPairs,
+  PAT_LEN,
+  PAT_REACH,
   FOUNTAIN_WIPE_LEN,
   FOUNTAIN_FLINCH_LEN,
   FOUNTAIN_FLINCH_LEAD,
@@ -172,6 +176,43 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(mid.amount).toBe(1);
     expect(at(from + FOUNTAIN_WIPE_LEN * 0.2)!.across).toBe(0);
     expect(at(from + FOUNTAIN_WIPE_LEN * 0.8)!.across).toBe(1);
+  });
+  it("nach dem Stirnwischen klopft ein Nachbar, der nicht ausweichen musste, kurz auf die Schulter", () => {
+    const e = EMITTERS.funken;
+    const impact = sparkImpact(e.speed, e.drag, e.gravity);
+    const start = 10000;
+    const at = (s: number) => fountainPatAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const wipe = (s: number) => fountainWipeAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const from = impact - FOUNTAIN_FLINCH_LEAD + FOUNTAIN_FLINCH_LEN + FOUNTAIN_SHAKE_LEN + FOUNTAIN_WIPE_LEN;
+    for (let s = 0; s < from + PAT_LEN + 1; s += 0.01) if (at(s)) expect(wipe(s)).toBeNull();
+    expect(at(from - 0.01)).toBeNull();
+    expect(at(from + PAT_LEN + 0.01)).toBeNull();
+    // mehrmals: die Hand hebt sich und fällt wieder auf die Schulter
+    let falls = 0;
+    let prev = 0;
+    for (let s = from + 0.005; s < from + PAT_LEN; s += 0.005) {
+      const p = at(s)!;
+      expect(p.amount).toBeGreaterThanOrEqual(0);
+      if (prev > 0.5 && p.tap <= 0.5) falls++;
+      prev = p.tap;
+    }
+    expect(falls).toBeGreaterThanOrEqual(2);
+    // wer klopft: der nächste Nachbar, der selbst nicht nah an der Kanone stand – und nur in Reichweite
+    const o = e.origins[0]!;
+    const pos: Record<string, [number, number]> = {
+      a: [o[0] + 0.3, o[2]],
+      b: [o[0] + 0.3 + 1.0, o[2]],
+      c: [o[0] + 0.3 + 1.4, o[2]],
+      d: [o[0] + 0.3, o[2] + PAT_REACH + 3],
+    };
+    // b steht selbst noch im Umkreis der Kanone? dann klopft c
+    const pairs = patPairs(pos, ["a", "b", "c", "d"], e.origins);
+    expect(Object.values(pairs)).toContain("a");
+    const by = Object.keys(pairs).find((k) => pairs[k] === "a")!;
+    expect(["b", "c"]).toContain(by);
+    expect(fountainShield(pos[by]!, e.origins, 1)).toBeNull();
+    expect(pairs.d).toBeUndefined();
+    expect(patPairs({ a: pos.a! }, ["a"], e.origins)).toEqual({});
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

@@ -14,6 +14,8 @@ import {
   CHORUS_DUST_TINT,
   CHORUS_DUST_BEAM,
   CHORUS_DUST_RAYS,
+  CHORUS_DUST_RAY_FOLLOW,
+  dustRayTurn,
   CHORUS_QUAKE_DEPTH,
   CHORUS_LEAP_HEIGHT,
   CLAP_THROW_BEATS,
@@ -216,5 +218,13 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     // mehrere Bahnen im Staub sichtbar (er spannt von der Traverse aus gesehen gut 0,5 rad), aber keine Streifen
     expect((0.5 * CHORUS_DUST_RAYS) / (2 * Math.PI)).toBeGreaterThan(1);
     expect(CHORUS_DUST_RAYS).toBeLessThan(40);
+  });
+  it("die Bahnen im Staub schwenken mit den Köpfen der Scheinwerfer", () => {
+    expect(dustRayTurn([])).toBe(0);
+    expect(dustRayTurn([0.2, -0.2])).toBeCloseTo(0);
+    expect(dustRayTurn([0.3, 0.3, 0.3])).toBeCloseTo(0.3 * CHORUS_DUST_RAY_FOLLOW);
+    // gleiche Richtung wie die Köpfe, aber nicht mehr als sie
+    expect(CHORUS_DUST_RAY_FOLLOW).toBeGreaterThan(0);
+    expect(CHORUS_DUST_RAY_FOLLOW).toBeLessThanOrEqual(1);
   });
 });

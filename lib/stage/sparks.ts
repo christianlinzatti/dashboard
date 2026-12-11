@@ -108,6 +108,13 @@ export const FOUNTAIN_WIPE_LEN = 0.8;
 /** … die Hand dabei (Figur-Raum: Anteil der Körpergröße, nach vorn in m; quer von der Seite der Kanone zur anderen in m) */
 export const WIPE_HAND: readonly [number, number] = [0.95, 0.13];
 export const WIPE_ACROSS: readonly [number, number] = [0.12, -0.06];
+/** … danach klopft ihm ein Nachbar (höchstens so weit weg, m) kurz auf die Schulter: Dauer (s) und wie oft */
+export const PAT_REACH = 1.8;
+export const PAT_LEN = 0.9;
+export const PAT_TAPS = 3;
+/** … die Hand dabei: Schulterhöhe (Anteil der Körpergröße), wie weit sie sich zwischen den Klopfern hebt (m), und wie weit
+ * vor der Mitte des Geklopften sie aufliegt (m, Schulter statt Brust) */
+export const PAT_HAND: readonly [number, number, number] = [0.8, 0.07, 0.2];
 
 /**
  * Wie weit die Leute nah an den Funkenbrunnen gerade zurückweichen: 0..1 (hin und zurück), um den ersten Aufprall der
@@ -158,6 +165,58 @@ export function fountainWipeAt(
     return { amount, across: w * w * (3 - 2 * w) };
   }
   return null;
+}
+
+/**
+ * … und danach klopft ihm ein Nachbar auf die Schulter: `amount` 0..1 (Hand hin, klopfen, zurück) und `tap` 0..1 (die
+ * Hand hebt sich zwischen den PAT_TAPS Klopfern kurz an), direkt nach dem Stirnwischen (`fountainWipeAt`); sonst null.
+ */
+export function fountainPatAt(
+  starts: readonly number[],
+  t: number,
+  speed: number,
+  drag: number,
+  gravity: number,
+): { amount: number; tap: number } | null {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  for (const s of starts) {
+    const v =
+      ((t - s) / 1000 - impact + FOUNTAIN_FLINCH_LEAD - FOUNTAIN_FLINCH_LEN - FOUNTAIN_SHAKE_LEN - FOUNTAIN_WIPE_LEN) / PAT_LEN;
+    if (v <= 0 || v >= 1) continue;
+    const amount = v < 0.2 ? Math.sin((Math.PI / 2) * (v / 0.2)) : v > 0.8 ? Math.sin((Math.PI / 2) * ((1 - v) / 0.2)) : 1;
+    // geklopft wird in der Mitte: die Hand hebt sich zwischen den Klopfern und fällt auf die Schulter
+    const w = Math.min(1, Math.max(0, (v - 0.2) / 0.6));
+    const tap = w > 0 && w < 1 ? Math.abs(Math.sin(Math.PI * PAT_TAPS * w)) : 0;
+    return { amount, tap };
+  }
+  return null;
+}
+
+/**
+ * Wer wem auf die Schulter klopft: zu jedem, der nah an einer Funken-Kanone stand (`fountainShield`), der nächste
+ * Nachbar innerhalb von PAT_REACH, der selbst nicht ausweichen musste – Klopfender → Geklopfter (jeder klopft nur einmal).
+ */
+export function patPairs(
+  positions: Readonly<Record<string, readonly [number, number]>>,
+  ids: readonly string[],
+  origins: readonly (readonly [number, number, number])[],
+): Record<string, string> {
+  const near = new Set(ids.filter((id) => positions[id] && fountainShield(positions[id]!, origins, 1)));
+  const out: Record<string, string> = {};
+  for (const id of ids) {
+    if (!near.has(id)) continue;
+    const p = positions[id]!;
+    let best: string | null = null;
+    let bd = PAT_REACH;
+    for (const o of ids) {
+      const q = positions[o];
+      if (!q || near.has(o) || o in out) continue;
+      const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (d < bd) [best, bd] = [o, d];
+    }
+    if (best) out[best] = id;
+  }
+  return out;
 }
 
 /**
