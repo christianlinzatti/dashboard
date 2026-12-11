@@ -42,6 +42,8 @@ export type Frame = {
   wipe?: { across: number; by: Record<string, { amount: number; from: [number, number] }> };
   /** … danach klopft ein Nachbar auf die Schulter: Klopfender → Hand hin (`amount`), angehoben (`tap`), zu wem (x/z) */
   pat?: Record<string, { amount: number; tap: number; to: readonly [number, number] }>;
+  /** … und der Geklopfte nickt ihm danach dankbar zu: Kopf zu ihm (`turn` 0..1, x/z `to`), Nicken (`nod` 0..1) */
+  thanks?: Record<string, { turn: number; nod: number; to: readonly [number, number] }>;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;

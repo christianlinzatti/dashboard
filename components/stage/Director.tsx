@@ -94,6 +94,7 @@ import {
   fountainShield,
   fountainWipeAt,
   fountainPatAt,
+  fountainThanksAt,
   patPairs,
 } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
@@ -293,6 +294,14 @@ export function Director({
       for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
         pat[by] = { amount: patT.amount, tap: patT.tap, to: positions[to]! };
     }
+    // … und der Geklopfte dreht sich danach zu ihm und nickt ihm dankbar zu
+    const thanksT = sparkStarts.length ? fountainThanksAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    const thanks: NonNullable<Frame["thanks"]> = {};
+    if (thanksT) {
+      const dancers = choreo.order.filter((id) => !bandTo[id]);
+      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
+        thanks[to] = { turn: thanksT.turn, nod: thanksT.nod, to: positions[by]! };
+    }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
@@ -336,6 +345,7 @@ export function Director({
       shake: shakeT !== 0 ? shake : undefined,
       wipe: wipeT ? { across: wipeT.across, by: wipeBy } : undefined,
       pat: patT ? pat : undefined,
+      thanks: thanksT ? thanks : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,

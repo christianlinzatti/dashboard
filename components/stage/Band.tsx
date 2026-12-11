@@ -53,6 +53,9 @@ import {
   snareRestGlowAt,
   snareRattleAt,
   crashShiverAt,
+  cymbalHopAt,
+  CYMBAL_HOP,
+  CYMBAL_HOP_TILT,
   CRASH_SHIVER_ANGLE,
   SNARE_RATTLE_DEPTH,
   neckFlashAt,
@@ -404,9 +407,16 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
           : i === 1
             ? Math.max(h.crash * 0.6, h.ride * 0.5)
             : Math.max(h.hat * 0.5, h.hatOpen * 0.8);
-      c.rotation.x = 0.15 + hit * 0.22 * Math.sin(f.t / 45) + (i === 0 ? CRASH_SHIVER_ANGLE * shiver : 0);
+      // Aufstampfen von Gitarre und Bass auf dem Podest: die Becken hüpfen kurz auf ihren Ständern mit
+      const hop = f.playing ? cymbalHopAt(choreo, f.t, i) : 0;
+      c.rotation.x =
+        0.15 +
+        hit * 0.22 * Math.sin(f.t / 45) +
+        (i === 0 ? CRASH_SHIVER_ANGLE * shiver : 0) +
+        (CYMBAL_HOP_TILT * hop) / CYMBAL_HOP;
       // offene Hi-Hat: das obere Becken hebt sich vom unteren ab
-      if (i === 2) c.position.y = KIT.hihat.y + 0.035 * Math.max(h.hatOpen, (1 - press) * 0.6);
+      c.position.y = (i === 0 ? KIT.crash.y : i === 1 ? KIT.ride.y : KIT.hihat.y) + hop;
+      if (i === 2) c.position.y += 0.035 * Math.max(h.hatOpen, (1 - press) * 0.6);
       (c.material as MeshStandardMaterial).emissiveIntensity =
         Math.max(hit, i === 0 ? Math.max(crossGlow, 0.2 * Math.abs(shiver)) : 0) * 1.2;
     });

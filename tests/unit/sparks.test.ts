@@ -15,6 +15,8 @@ import {
   fountainShakeAt,
   fountainWipeAt,
   fountainPatAt,
+  fountainThanksAt,
+  THANK_NOD_LEN,
   patPairs,
   PAT_LEN,
   PAT_REACH,
@@ -213,6 +215,26 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(fountainShield(pos[by]!, e.origins, 1)).toBeNull();
     expect(pairs.d).toBeUndefined();
     expect(patPairs({ a: pos.a! }, ["a"], e.origins)).toEqual({});
+  });
+  it("der Geklopfte dreht sich danach zum Nachbarn und nickt ihm dankbar zu", () => {
+    const e = EMITTERS.funken;
+    const impact = sparkImpact(e.speed, e.drag, e.gravity);
+    const start = 10000;
+    const at = (s: number) => fountainThanksAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const pat = (s: number) => fountainPatAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const from = impact - FOUNTAIN_FLINCH_LEAD + FOUNTAIN_FLINCH_LEN + FOUNTAIN_SHAKE_LEN + FOUNTAIN_WIPE_LEN + PAT_LEN;
+    for (let s = 0; s < from + THANK_NOD_LEN + 1; s += 0.01) if (at(s)) expect(pat(s)).toBeNull();
+    expect(at(from - 0.01)).toBeNull();
+    expect(at(from + THANK_NOD_LEN + 0.01)).toBeNull();
+    // erst den Kopf hin, dann einmal nicken, mit dem Kopf noch beim Nachbarn
+    let nodTop = 0;
+    for (let s = from + 0.005; s < from + THANK_NOD_LEN; s += 0.005) {
+      const n = at(s)!;
+      if (n.nod > 0) expect(n.turn).toBe(1);
+      nodTop = Math.max(nodTop, n.nod);
+    }
+    expect(nodTop).toBeGreaterThan(0.99);
+    expect(at(from + THANK_NOD_LEN * 0.1)!.nod).toBe(0);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

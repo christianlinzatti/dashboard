@@ -452,6 +452,13 @@ export const CHORUS_DUST_RAYS = 30;
 export const CHORUS_DUST_RAY_SHARP = 10;
 /** … die Bahnen schwenken mit den Köpfen der Scheinwerfer: so viel ihres mittleren Schwenks (rad) dreht den Fächer */
 export const CHORUS_DUST_RAY_FOLLOW = 0.8;
+/** … und blitzen auf den Schlag kurz heller: so viel heller (Anteil) direkt auf dem Schlag */
+export const CHORUS_DUST_RAY_FLASH = 0.8;
+
+/** Helligkeit der Bahnen im Staub zum Schlag: 1 + CHORUS_DUST_RAY_FLASH mal Licht-Puls (0..1, fällt nach jedem Schlag ab) */
+export function dustRayGain(pulse: number): number {
+  return 1 + CHORUS_DUST_RAY_FLASH * Math.min(1, Math.max(0, pulse));
+}
 
 /** Drehung des Bahnen-Fächers im Staub (rad, um die Traverse): mittlerer Schwenk der Köpfe mal CHORUS_DUST_RAY_FOLLOW */
 export function dustRayTurn(pans: readonly number[]): number {

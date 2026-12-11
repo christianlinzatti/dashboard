@@ -112,6 +112,10 @@ export const WIPE_ACROSS: readonly [number, number] = [0.12, -0.06];
 export const PAT_REACH = 1.8;
 export const PAT_LEN = 0.9;
 export const PAT_TAPS = 3;
+/** … und der Geklopfte nickt dem Nachbarn danach dankbar zu: Dauer (s), Kopfdrehung zu ihm höchstens (rad), Nicken (rad) */
+export const THANK_NOD_LEN = 0.7;
+export const THANK_NOD_TURN = 0.6;
+export const THANK_NOD_DIP = 0.25;
 /** … die Hand dabei: Schulterhöhe (Anteil der Körpergröße), wie weit sie sich zwischen den Klopfern hebt (m), und wie weit
  * vor der Mitte des Geklopften sie aufliegt (m, Schulter statt Brust) */
 export const PAT_HAND: readonly [number, number, number] = [0.8, 0.07, 0.2];
@@ -188,6 +192,30 @@ export function fountainPatAt(
     const w = Math.min(1, Math.max(0, (v - 0.2) / 0.6));
     const tap = w > 0 && w < 1 ? Math.abs(Math.sin(Math.PI * PAT_TAPS * w)) : 0;
     return { amount, tap };
+  }
+  return null;
+}
+
+/**
+ * … danach dreht der Geklopfte den Kopf zum Nachbarn und nickt ihm dankbar zu: `turn` 0..1 (Kopf hin und zurück) und
+ * `nod` 0..1 (einmal nicken, in der Mitte), direkt nach dem Schulterklopfen (`fountainPatAt`); sonst null.
+ */
+export function fountainThanksAt(
+  starts: readonly number[],
+  t: number,
+  speed: number,
+  drag: number,
+  gravity: number,
+): { turn: number; nod: number } | null {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  for (const s of starts) {
+    const v =
+      ((t - s) / 1000 - impact + FOUNTAIN_FLINCH_LEAD - FOUNTAIN_FLINCH_LEN - FOUNTAIN_SHAKE_LEN - FOUNTAIN_WIPE_LEN - PAT_LEN) /
+      THANK_NOD_LEN;
+    if (v <= 0 || v >= 1) continue;
+    const turn = v < 0.25 ? Math.sin((Math.PI / 2) * (v / 0.25)) : v > 0.75 ? Math.sin((Math.PI / 2) * ((1 - v) / 0.25)) : 1;
+    const w = (v - 0.3) / 0.4;
+    return { turn, nod: w > 0 && w < 1 ? Math.sin(Math.PI * w) : 0 };
   }
   return null;
 }

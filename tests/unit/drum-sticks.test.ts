@@ -1606,5 +1606,26 @@ describe("DJ zählt im Break mit", () => {
     expect(quakeTop).toBeGreaterThan(0.5 * SYNC_QUAKE);
     // es zittert (mehrmals hin und her), nicht nur ein Stoß
     expect(swaps).toBeGreaterThanOrEqual(4);
+    // die Becken hüpfen beim Aufstampfen mit: nur nach oben, mehrmals, jedes etwas später, danach ruhig
+    const { cymbalHopAt, CYMBAL_HOP } = await import("@/lib/stage/musicians");
+    for (const i of [0, 1, 2]) {
+      let up = 0;
+      let top = 0;
+      let lands = 0;
+      let prev = 0;
+      for (let t = first; t < last + 2 * c.barMs; t += 2) {
+        const hop = cymbalHopAt(c, t, i);
+        expect(hop).toBeGreaterThanOrEqual(0);
+        expect(hop).toBeLessThanOrEqual(CYMBAL_HOP);
+        if (hop > 0 && !up) up = t;
+        if (prev > 0.001 && hop <= 0.001) lands++;
+        prev = hop;
+        top = Math.max(top, hop);
+      }
+      expect(top).toBeGreaterThan(0.3 * CYMBAL_HOP);
+      expect(lands).toBeGreaterThanOrEqual(2);
+      expect(up).toBeGreaterThanOrEqual(stompFrom + 20 * i);
+    }
+    for (let t = 0; t < first; t += 50) expect(cymbalHopAt(c, t, 0)).toBe(0);
   });
 });

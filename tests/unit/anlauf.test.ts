@@ -16,6 +16,8 @@ import {
   CHORUS_DUST_RAYS,
   CHORUS_DUST_RAY_FOLLOW,
   dustRayTurn,
+  dustRayGain,
+  CHORUS_DUST_RAY_FLASH,
   CHORUS_QUAKE_DEPTH,
   CHORUS_LEAP_HEIGHT,
   CLAP_THROW_BEATS,
@@ -226,5 +228,14 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     // gleiche Richtung wie die Köpfe, aber nicht mehr als sie
     expect(CHORUS_DUST_RAY_FOLLOW).toBeGreaterThan(0);
     expect(CHORUS_DUST_RAY_FOLLOW).toBeLessThanOrEqual(1);
+  });
+  it("die Bahnen im Staub blitzen auf den Schlag kurz heller", () => {
+    expect(dustRayGain(0)).toBe(1);
+    expect(dustRayGain(1)).toBeCloseTo(1 + CHORUS_DUST_RAY_FLASH);
+    expect(dustRayGain(0.5)).toBeGreaterThan(1);
+    // nie dunkler als ohne Schlag und nicht grell
+    expect(dustRayGain(-1)).toBe(1);
+    expect(dustRayGain(5)).toBeCloseTo(1 + CHORUS_DUST_RAY_FLASH);
+    expect(CHORUS_DUST_RAY_FLASH).toBeLessThanOrEqual(1);
   });
 });
