@@ -14,6 +14,7 @@ import {
   fountainFlinchAt,
   fountainPush,
   fountainShield,
+  SHIELD_SQUINT,
 } from "@/lib/stage/sparks";
 
 const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
@@ -153,5 +154,8 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(fountainShield([o[0] + 0.3, o[2]], e.origins, 0)).toBeNull();
     // halb so stark ausgewichen: halb so hoch der Arm
     expect(fountainShield([o[0] + 0.3, o[2]], e.origins, 0.5)!.amount).toBeCloseTo(0.5);
+    // … und dabei kneift man die Augen zu (Avatar.tsx: Augen um SHIELD_SQUINT · amount flacher) – fast, nicht ganz zu
+    expect(SHIELD_SQUINT).toBeGreaterThan(0.5);
+    expect(SHIELD_SQUINT).toBeLessThan(1);
   });
 });
