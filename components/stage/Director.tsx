@@ -96,6 +96,7 @@ import {
   fountainPatAt,
   fountainThanksAt,
   fountainFiveAt,
+  fountainFistAt,
   patPairs,
 } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
@@ -315,6 +316,13 @@ export function Director({
           hands[to] = { partners: [by], amount: fiveT };
         }
     }
+    // … und stoßen danach beide kurz die Faust in die Luft
+    const fistT = sparkStarts.length ? fountainFistAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    const fist: NonNullable<Frame["fist"]> = {};
+    if (fistT) {
+      const dancers = choreo.order.filter((id) => !bandTo[id]);
+      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins))) fist[by] = fist[to] = fistT;
+    }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
@@ -359,6 +367,7 @@ export function Director({
       wipe: wipeT ? { across: wipeT.across, by: wipeBy } : undefined,
       pat: patT ? pat : undefined,
       thanks: thanksT ? thanks : undefined,
+      fist: fistT ? fist : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: hands,

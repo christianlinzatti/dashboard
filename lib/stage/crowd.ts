@@ -464,6 +464,20 @@ export function dustRayHue(ray: number, beats: number): 0 | 1 {
   return (((ray + Math.floor(beats)) % 2) + 2) % 2 === 0 ? 0 : 1;
 }
 
+/** Lauflicht der Bahnen im Drop: jede wievielte Bahn leuchtet gerade, Schritte je Schlag, wie hell die übrigen bleiben */
+export const DUST_CHASE_GROUP = 4;
+export const DUST_CHASE_STEPS = 2;
+export const DUST_CHASE_DIM = 0.35;
+
+/**
+ * Im Drop laufen die Bahnen nacheinander an: Helligkeit der Bahn `ray` (ganzzahlig) beim Schlag `beats` – 1 für die
+ * gerade leuchtende jeder DUST_CHASE_GROUP-ten, sonst DUST_CHASE_DIM; DUST_CHASE_STEPS Schritte je Schlag.
+ */
+export function dustRayChase(ray: number, beats: number): number {
+  const step = Math.floor(beats * DUST_CHASE_STEPS);
+  return (((ray - step) % DUST_CHASE_GROUP) + DUST_CHASE_GROUP) % DUST_CHASE_GROUP === 0 ? 1 : DUST_CHASE_DIM;
+}
+
 export function dustRayGain(pulse: number): number {
   return 1 + CHORUS_DUST_RAY_FLASH * Math.min(1, Math.max(0, pulse));
 }

@@ -149,6 +149,8 @@ import {
   FOUNTAIN_SHAKE_TURN,
   PAT_HAND,
   THANK_NOD_DIP,
+  FIST_HAND,
+  FIST_PUMP,
   THANK_NOD_TURN,
   SHIELD_SQUINT,
   WIPE_ACROSS,
@@ -1651,6 +1653,20 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const thanks = f.playing && !f.pause ? f.thanks?.[member.avatarId] : undefined;
       if (thanks && thanks.turn > 0.001)
         thankNod(group.current, root, neck, [thanks.to[0], thanks.to[1]], thanks.turn, thanks.nod);
+      // … und beide stoßen danach kurz die rechte Faust in die Luft
+      const fist = f.playing && !f.pause ? f.fist?.[member.avatarId] : undefined;
+      if (fist && fist.amount > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const h = TARGET_HEIGHT * look.height;
+        for (const arm of arms)
+          if (sideOf(group.current, arm) > 0)
+            reachPartly(
+              group.current,
+              arm,
+              HAND.set(FIST_HAND[0], h * FIST_HAND[1] + FIST_PUMP * fist.pump, FIST_HAND[2]),
+              fist.amount,
+            );
+      }
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
       if (back > 0.001) {
