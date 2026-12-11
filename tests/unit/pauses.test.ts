@@ -60,6 +60,7 @@ import {
   starGlitterHeadsAt,
   starGlitterLookAt,
   STAR_GLITTER_LOOK,
+  STAR_GLITTER_REACH,
   STAR_GLITTER_HEAD_RADIUS,
   STAR_GLITTER_FROM,
   STAR_GLITTER_DROP,
@@ -957,6 +958,9 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     // ein deutliches, aber kein übertriebenes Kopf-in-den-Nacken
     expect(STAR_GLITTER_LOOK).toBeGreaterThan(0.25);
     expect(STAR_GLITTER_LOOK).toBeLessThan(0.8);
+    // … und eine Hand greift dabei nach oben (Armwinkel fast senkrecht, nicht nach hinten über den Kopf)
+    expect(STAR_GLITTER_REACH).toBeGreaterThan(2.4);
+    expect(STAR_GLITTER_REACH).toBeLessThan(Math.PI);
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);

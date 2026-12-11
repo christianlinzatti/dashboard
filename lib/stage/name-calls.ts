@@ -408,6 +408,8 @@ export const PAT_BACK_FROM = 0.66;
 /** … dabei hält er das Schild nur mit der anderen Hand: so weit (rad) kippt es zur freien Seite, so weit (m) sinkt es */
 export const PAT_BACK_TILT = 0.12;
 export const PAT_BACK_DROP = 0.05;
+/** … und der Nachbar zieht unter dem Klaps die Schulter auf dieser Seite so weit (m) kurz hoch */
+export const PAT_SHRUG = 0.07;
 
 /**
  * Zum Dank-Nicken (`signThanksAt`) klopft der Nachbar, dem der Schilderträger gerade zunickt, ihm kurz auf die Schulter:

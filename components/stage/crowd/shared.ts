@@ -8,11 +8,12 @@ import {
   PAT_BACK_DROP,
   PAT_BACK_TILT,
   PAT_DIP,
+  PAT_SHRUG,
   PAT_ROLL,
   PAT_TAP,
   THUMBS_ANGLE,
 } from "@/lib/stage/name-calls";
-import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER } from "@/lib/stage/lights";
+import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER, STAR_GLITTER_HEAD_RADIUS, STAR_GLITTER_REACH } from "@/lib/stage/lights";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
 export const ELBOW_REACH = 1.3;
@@ -23,7 +24,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uGlitterLook;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -58,6 +59,8 @@ export const MOTION = /* glsl */ `
   float gNear = 0.0;
   /** Hände mit Funken des zerfallenen Herzens (0..1, unter dem Herz): zur Schale zusammengelegt hochgehalten */
   float gCup = 0.0;
+  /** Glitzer aus dem Stern auf dem Kopf (0..1, unter dem Stern): schaut kurz hoch und greift mit einer Hand danach */
+  float gGlit = 0.0;
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
@@ -74,7 +77,10 @@ export const MOTION = /* glsl */ `
     gCup = uRain > 0.001
       ? uRain * smoothstep(${HEART_RAIN_RADIUS.toFixed(2)}, ${(HEART_RAIN_RADIUS * 0.6).toFixed(2)}, distance(spot.xy, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})))
       : 0.0;
-    if ((uFrontHold > 0.001 || uSignBow > 0.001 || uThumbs > 0.001 || uPat > 0.001) && gFront > 0.01) {
+    gGlit = uGlitterLook > 0.001
+      ? uGlitterLook * smoothstep(${STAR_GLITTER_HEAD_RADIUS.toFixed(2)}, 0.3, distance(spot.xy, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})))
+      : 0.0;
+    if ((uFrontHold > 0.001 || uSignBow > 0.001 || uThumbs > 0.001 || uPat > 0.001 || uPatBack > 0.001) && gFront > 0.01) {
       // rechts der Person (Blick zur Bühne) liegt in der Welt (f.y, -f.x), wie in toWorld
       vec2 f = normalize(-spot.xy);
       vec2 right = vec2(f.y, -f.x);
@@ -106,6 +112,10 @@ export const MOTION = /* glsl */ `
   float patBack(float side) { return uPatBack * gFront * gSign * step(0.5, -side * uPatSide); }
   /** … das Schild hält er dabei nur mit der anderen Hand: es kippt zur freien Seite und sinkt etwas */
   float patBackTilt() { return ${PAT_BACK_TILT.toFixed(3)} * uPatBack * uPatSide * gFront; }
+  /** … und der Nachbar zuckt unter dem Klaps mit der Schulter auf der Seite des Schilderträgers */
+  float shrug(float side) {
+    return ${PAT_SHRUG.toFixed(3)} * uPatBackTap * gFront * gNear * (1.0 - gSign) * step(0.5, gElbow * uPatSide) * step(0.5, side * gElbow);
+  }
   float patBackDrop() { return ${PAT_BACK_DROP.toFixed(3)} * uPatBack * gFront; }
   float overheadClap() { return smoothstep(0.0, 0.35, uSignBow) * gFront * gNear * (1.0 - gSign); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
@@ -133,6 +143,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, 2.3, gCup * (1.0 - gSign));
     // Refrain-Einsatz nach dem Anlauf: alle Klatscher reißen die Arme hoch (nicht die Schilderträger)
     up = mix(up, 2.85 + 0.08 * sin(r.y * 11.0), uClapThrow * (1.0 - gSign) * (1.0 - hasPhone(r)));
+    // Glitzer aus dem Stern: wer hochschaut, streckt eine Hand danach (je Person die linke oder die rechte)
+    up = mix(up, ${STAR_GLITTER_REACH.toFixed(2)}, gGlit * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Schulterklopfen: der Arm zum Schilderträger geht los vom Ellbogen, nur wenig nach vorn (seitlich hoch in armRoll)
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, pat(side));
     // … und der Schilderträger klopft zurück: eine Hand vom Stiel, seitlich hoch zur Schulter des Nachbarn
@@ -167,7 +179,8 @@ export const MOTION = /* glsl */ `
     q = vec3(q.x, q.y * cos(a) - q.z * sin(a), q.y * sin(a) + q.z * cos(a));
     float th = armRoll(r, side);
     q = vec3(q.x * cos(th) - q.y * sin(th), q.x * sin(th) + q.y * cos(th), q.z);
-    return pivot + q;
+    // Schulterzucken: der ganze Arm geht mit der Schulter kurz hoch
+    return pivot + q + vec3(0.0, shrug(side), 0.0);
   }
   /** Moshpit: nur vor der Bühnenmitte (vorne, nicht zu weit seitlich) */
   float pit(vec3 spot) {

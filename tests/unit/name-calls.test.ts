@@ -58,6 +58,7 @@ import {
   signThanksAt,
   shoulderPatAt,
   patBackAt,
+  PAT_SHRUG,
   PAT_TAPS,
   PAT_DIP,
   signSpinAt,
@@ -557,6 +558,9 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(taps[1]).toBe(1);
     expect(taps[-1]).toBe(1);
     expect(patBackAt([], end - 0.2 * b, end, b)).toBeNull();
+    // der Nachbar zuckt dabei mit der Schulter (Shader: PAT_SHRUG · tap) – sichtbar, aber nur ein Zucken
+    expect(PAT_SHRUG).toBeGreaterThan(0.03);
+    expect(PAT_SHRUG).toBeLessThan(0.12);
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

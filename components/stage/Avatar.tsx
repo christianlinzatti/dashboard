@@ -91,6 +91,7 @@ import {
   sticksCrossAt,
   sticksRestAt,
   STICKS_REST_TAP_HEIGHT,
+  STICKS_HOP_HEIGHT,
   snareRestPose,
   BACK_TO_BACK_ASIDE,
   BACK_TO_BACK_LEAN,
@@ -492,7 +493,7 @@ function playDrums(
   heads: (Mesh | null)[] = [],
   pauseFromMs: number | null = null,
   finalJoins: boolean | null = null,
-  rest: { lay: number; release: number; tap: number } | null = null,
+  rest: { lay: number; release: number; tap: number; hop: number } | null = null,
 ) {
   g.updateMatrixWorld(true);
   const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs, finalJoins);
@@ -541,8 +542,14 @@ function playDrums(
     reach(g, arm, released > 0.001 ? CROSS : HOLD);
     const stick = sticks[i];
     if (!stick) return;
-    if (released > 0.001) HOLD.copy(REST_BUTT);
-    else {
+    if (released > 0.001) {
+      HOLD.copy(REST_BUTT);
+      // unter dem Klaps der flachen Hand hüpfen die liegenden Stöcke kurz auf dem Fell
+      if (rest && rest.hop > 0.001) {
+        HOLD.y += STICKS_HOP_HEIGHT * rest.hop;
+        TIP.y += STICKS_HOP_HEIGHT * rest.hop;
+      }
+    } else {
       arm.hand.getWorldPosition(HOLD);
       g.worldToLocal(HOLD);
     }

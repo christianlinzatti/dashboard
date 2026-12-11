@@ -1389,4 +1389,36 @@ describe("DJ zählt im Break mit", () => {
     // farbiger Lichthof, nicht deckend (kein Überstrahlen im Nachglühen)
     expect(NECK_FLASH_HALO).toBeLessThan(0.8);
   });
+  it("unter dem Klaps hüpfen die liegenden Stöcke einmal kurz auf dem Fell", async () => {
+    const { finalChokeAt, sticksRestAt, STICKS_HOP_HEIGHT } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let hops = 0;
+        let up = false;
+        let tapPeak = 0;
+        let hopPeak = 0;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const r = sticksRestAt(c, t, joins);
+          if (!r) continue;
+          if (r.tap > 0.999 && !tapPeak) tapPeak = t;
+          expect(r.hop).toBeGreaterThanOrEqual(0);
+          expect(r.hop).toBeLessThanOrEqual(1);
+          if (r.hop > 0) expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+          const now = r.hop > 0.99;
+          if (now && !up) {
+            hops += 1;
+            hopPeak = t;
+          }
+          up = now;
+        }
+        expect(hops).toBe(1);
+        // erst, wenn die Hand aufliegt
+        expect(hopPeak).toBeGreaterThan(tapPeak);
+      }
+    }
+    // ein kleiner Hüpfer, die Stöcke bleiben liegen
+    expect(STICKS_HOP_HEIGHT).toBeGreaterThan(0.01);
+    expect(STICKS_HOP_HEIGHT).toBeLessThan(0.06);
+  });
 });

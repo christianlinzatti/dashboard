@@ -446,7 +446,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
                 ${MOTION}
-                uniform float uSignCount, uThanksLook, uThanksNod, uGlitterLook;
+                uniform float uSignCount, uThanksLook, uThanksNod;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
@@ -484,10 +484,7 @@ export function Crowd({
                     float thank = gSign * gFront;
                     float a = nod(aRand) + ${THANKS_NOD.toFixed(2)} * uThanksNod * thank;
                     // Glitzer aus dem Stern auf dem Kopf: kurz den Kopf in den Nacken, hoch zum Stern
-                    if (uGlitterLook > 0.0) {
-                      float under = smoothstep(${STAR_GLITTER_HEAD_RADIUS.toFixed(2)}, 0.3, distance(place(aSpot.xy), vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})));
-                      a -= ${STAR_GLITTER_LOOK.toFixed(2)} * uGlitterLook * under;
-                    }
+                    a -= ${STAR_GLITTER_LOOK.toFixed(2)} * gGlit;
                     vec2 q = p.yz - vec2(1.45, 0.0);
                     p.yz = vec2(1.45, 0.0) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
                     nrm.yz = vec2(nrm.y * cos(a) - nrm.z * sin(a), nrm.y * sin(a) + nrm.z * cos(a));

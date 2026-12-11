@@ -1105,6 +1105,8 @@ export const STAR_GLITTER_LAND_TO = 0.97;
  * Anteil des Zerplatzens ab den ersten Flocken ganz oben (rascher als der Glitzer selbst: man schaut beim ersten auf) */
 export const STAR_GLITTER_LOOK = 0.5;
 export const STAR_GLITTER_LOOK_RISE = 0.05;
+/** … und streckt dabei eine Hand nach den Flittern aus (Armwinkel, fast senkrecht nach oben) */
+export const STAR_GLITTER_REACH = 2.75;
 
 /**
  * Blick zum Stern: 0..1, ab den ersten Glitzerflocken auf Kopfhöhe hoch, nach den letzten wieder hinunter (kurz, mit
