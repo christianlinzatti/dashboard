@@ -1526,4 +1526,36 @@ describe("DJ zählt im Break mit", () => {
     expect(first).toBeGreaterThanOrEqual(bumpEnd);
     expect(last - first).toBeLessThanOrEqual(NECK_GRIN_BEATS * c.beatMs);
   });
+  it("nach dem Grinsen schlagen Gitarrist und Bassist einen Takt im Gleichschlag an", async () => {
+    const { neckGrinAt, sharedMicAt, syncStrumAt, syncStrokeAt, SYNC_STRUM_BARS } = await import("@/lib/stage/musicians");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    let grinEnd = 0;
+    let first = 0;
+    let last = 0;
+    let top = 0;
+    for (let t = 0; t < c.durationMs; t += 5) {
+      const g = neckGrinAt(c, t);
+      const s = syncStrumAt(c, t);
+      if (g > 0) grinEnd = t;
+      expect(s).toBeGreaterThanOrEqual(0);
+      expect(s).toBeLessThanOrEqual(1);
+      if (s > 0) {
+        expect(g).toBe(0);
+        expect(sharedMicAt(c, t)).toBeGreaterThan(0.999);
+        if (!first) first = t;
+        last = t;
+      }
+      top = Math.max(top, s);
+    }
+    expect(top).toBe(1);
+    expect(first).toBeGreaterThanOrEqual(grinEnd);
+    expect(first - grinEnd).toBeLessThan(50);
+    expect(last - first).toBeLessThanOrEqual(SYNC_STRUM_BARS * c.barMs);
+    expect(last - first).toBeGreaterThan(0.9 * SYNC_STRUM_BARS * c.barMs);
+    // Abschlag: auf dem Schlag oben, rasch unten durch, dann ausgeholt zurück
+    expect(syncStrokeAt(4).x).toBeCloseTo(1);
+    expect(syncStrokeAt(4.2).x).toBeCloseTo(-1);
+    expect(syncStrokeAt(4.6).lift).toBeCloseTo(1);
+    expect(syncStrokeAt(4.1).lift).toBe(0);
+  });
 });

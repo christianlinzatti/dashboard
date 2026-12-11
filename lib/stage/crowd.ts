@@ -434,6 +434,26 @@ export function chorusQuakeAt(c: Choreography, t: number): number {
   return -CHORUS_QUAKE_DEPTH * Math.exp(-dt / CHORUS_QUAKE_DECAY_MS) * Math.cos((2 * Math.PI * CHORUS_QUAKE_HZ * dt) / 1000);
 }
 
+/** … und es staubt kurz über den vorderen Reihen: so lange (ms) steigt der Hauch auf und verweht, in so viel davon ist er
+ * am dichtesten */
+export const CHORUS_DUST_MS = 1400;
+export const CHORUS_DUST_RISE = 0.12;
+
+/**
+ * Nebelhauch nach der Landung vom Refrain-Sprung (zur selben Zeit wie `chorusQuakeAt`): `amount` 0..1 (rasch dicht, dann
+ * verweht), `ageMs` seit der Landung (der Hauch steigt damit auf); sonst null.
+ */
+export function chorusDustAt(c: Choreography, t: number): { amount: number; ageMs: number } | null {
+  const i = phraseIndexAt(c, t);
+  const p = c.phrases[i];
+  if (!p || !c.phrases[i - 1]?.anlauf) return null;
+  const land = p.startMs + (CHORUS_LEAP_FROM_BEATS + CHORUS_LEAP_BEATS) * c.beatMs;
+  const u = (t - land) / CHORUS_DUST_MS;
+  if (u <= 0 || u >= 1) return null;
+  const amount = u < CHORUS_DUST_RISE ? u / CHORUS_DUST_RISE : ((1 - u) / (1 - CHORUS_DUST_RISE)) ** 1.5;
+  return { amount, ageMs: t - land };
+}
+
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
   const i = phraseIndexAt(c, t);

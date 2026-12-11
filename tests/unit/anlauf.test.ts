@@ -9,6 +9,8 @@ import {
   CHORUS_LEAP_BEATS,
   CHORUS_LEAP_FROM_BEATS,
   chorusQuakeAt,
+  chorusDustAt,
+  CHORUS_DUST_MS,
   CHORUS_QUAKE_DEPTH,
   CHORUS_LEAP_HEIGHT,
   CLAP_THROW_BEATS,
@@ -175,5 +177,30 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(CHORUS_QUAKE_DEPTH).toBeLessThan(0.1);
     const plain = planChoreography(base, 124);
     for (let t = 0; t < plain.durationMs; t += 50) expect(chorusQuakeAt(plain, t)).toBe(0);
+  });
+  it("beim Landen staubt es kurz über der Menge: rasch dicht, steigt auf und verweht", () => {
+    const ramp = pre.at(-1)!;
+    const land = ramp.endMs + (CHORUS_LEAP_FROM_BEATS + CHORUS_LEAP_BEATS) * c.beatMs;
+    expect(chorusDustAt(c, land - 5)).toBeNull();
+    let top = 0;
+    let topAt = 0;
+    let prevAge = -1;
+    for (let t = land + 1; t < land + CHORUS_DUST_MS + 200; t += 5) {
+      const d = chorusDustAt(c, t);
+      if (!d) continue;
+      expect(d.amount).toBeGreaterThanOrEqual(0);
+      expect(d.amount).toBeLessThanOrEqual(1);
+      // zur selben Landung wie das Beben
+      expect(d.ageMs).toBeGreaterThan(prevAge);
+      prevAge = d.ageMs;
+      if (d.amount > top) [top, topAt] = [d.amount, t];
+    }
+    expect(top).toBeGreaterThan(0.99);
+    // rasch dicht (beim Aufsetzen), danach lange verweht
+    expect(topAt - land).toBeLessThan(0.3 * CHORUS_DUST_MS);
+    expect(chorusQuakeAt(c, land + 1)).not.toBe(0);
+    expect(chorusDustAt(c, land + CHORUS_DUST_MS + 1)).toBeNull();
+    const plain = planChoreography(base, 124);
+    for (let t = 0; t < plain.durationMs; t += 50) expect(chorusDustAt(plain, t)).toBeNull();
   });
 });

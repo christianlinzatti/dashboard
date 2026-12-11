@@ -15,6 +15,7 @@ import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import type { LightFrame } from "@/lib/stage/lights";
 import { activeBursts, BURST_MS, groundFogLevel, planSmoke, PUFF_LIFE_MS, SMOKE_MACHINES } from "@/lib/stage/smoke";
+import { chorusDustAt } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
 import { NOT_ON_SCREENS } from "../layout";
 import { useShaderArgs } from "../shader-args";
@@ -39,6 +40,10 @@ function puffTexture() {
   }
   return t;
 }
+
+/** Staubwölkchen nach dem Refrain-Sprung: so viele, so dicht */
+const DUST_PUFFS = 8;
+const DUST_ALPHA = 0.16;
 
 const v3 = (p: readonly number[]) => `vec3(${p.map((n) => n.toFixed(2)).join(", ")})`;
 
@@ -71,11 +76,14 @@ export function Smoke({
     g.index = base.index;
     g.setAttribute("position", base.getAttribute("position"));
     g.setAttribute("uv", base.getAttribute("uv"));
-    const n = ground + burst;
+    // dazu wenige Wölkchen Staub über den vorderen Reihen (Landung nach dem Refrain-Sprung)
+    const n = ground + burst + DUST_PUFFS;
     const r = rng("nebel-teilchen");
     const seed = new Float32Array(n * 4).map(() => r.next());
-    // 0 = Boden, 1 = Stoß A, 2 = Stoß B (die beiden jüngsten Stöße)
-    const kind = Float32Array.from({ length: n }, (_, i) => (i < ground ? 0 : (i - ground) % 2 === 0 ? 1 : 2));
+    // 0 = Boden, 1 = Stoß A, 2 = Stoß B (die beiden jüngsten Stöße), 3 = Staub über der Menge
+    const kind = Float32Array.from({ length: n }, (_, i) =>
+      i >= ground + burst ? 3 : i < ground ? 0 : (i - ground) % 2 === 0 ? 1 : 2,
+    );
     g.setAttribute("aSeed", new InstancedBufferAttribute(seed, 4));
     g.setAttribute("aKind", new InstancedBufferAttribute(kind, 1));
     g.instanceCount = n;
@@ -100,6 +108,8 @@ export function Smoke({
       uColA: { value: new Color("#ffffff") },
       uColB: { value: new Color("#ffffff") },
       uLight: { value: 1 },
+      uDust: { value: 0 },
+      uDustAge: { value: 0 },
       uPx: { value: 500 },
     }),
     [tex],
@@ -121,6 +131,10 @@ export function Smoke({
     u.uStrA!.value = a?.strength ?? 0;
     u.uAgeB!.value = b ? b.ageMs / 1000 : -1;
     u.uStrB!.value = b?.strength ?? 0;
+    // Landung nach dem Refrain-Sprung: ein Hauch Staub steigt über den vorderen Reihen auf
+    const dust = f.playing ? chorusDustAt(choreo, t) : null;
+    u.uDust!.value = dust?.amount ?? 0;
+    u.uDustAge!.value = (dust?.ageMs ?? 0) / 1000;
     (u.uColA!.value as Color).set(lf.signal.base);
     (u.uColB!.value as Color).set(lf.heads[0]?.color ?? lf.signal.accent);
     u.uLight!.value = (1 - 0.75 * lf.blackout) * (0.85 + 0.15 * lf.signal.pulse);
@@ -135,13 +149,20 @@ export function Smoke({
     uniforms,
     vertexShader: /* glsl */ `
               attribute vec4 aSeed; attribute float aKind;
-              uniform float uTime, uGround, uAgeA, uStrA, uAgeB, uStrB;
+              uniform float uTime, uGround, uAgeA, uStrA, uAgeB, uStrB, uDust, uDustAge;
               varying vec2 vUv; varying float vAlpha; varying float vMix;
               const float BURST = ${(BURST_MS / 1000).toFixed(2)};
               const float LIFE = ${(PUFF_LIFE_MS / 1000).toFixed(2)};
               void main() {
                 vec3 c; float size; float alpha;
-                if (aKind < 0.5) {
+                if (aKind > 2.5) {
+                  // Staub nach dem Refrain-Sprung: über den vorderen Reihen, steigt langsam auf, wächst und verweht
+                  float a = (aSeed.x - 0.5) * 1.6;
+                  float r = 5.4 + aSeed.y * 2.2;
+                  c = vec3(r * sin(a), 0.9 + aSeed.z * 0.5 + uDustAge * 0.45, r * cos(a));
+                  size = 1.3 + aSeed.w * 1.0 + uDustAge * 0.8;
+                  alpha = uDust * ${DUST_ALPHA.toFixed(2)};
+                } else if (aKind < 0.5) {
                   // Bodennebel: liegt flach über Bühne und Bühnenkante, treibt langsam seitlich
                   float drift = uTime * (0.05 + aSeed.w * 0.06);
                   c = vec3(

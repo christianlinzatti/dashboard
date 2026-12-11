@@ -1482,6 +1482,39 @@ export function neckGrinAt(c: Choreography, t: number): number {
   return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }
 
+/** Nach dem Grinsen spielen Gitarrist und Bassist einen Takt im Gleichschlag: so viele Takte, so weit (m) holt die
+ * Anschlaghand dann aus (sonst 0,05) und hebt sich dabei so weit nach vorn, in diesem Anteil blenden sie ein und aus */
+export const SYNC_STRUM_BARS = 1;
+export const SYNC_STRUM_SWING = 0.12;
+export const SYNC_STRUM_LIFT = 0.05;
+export const SYNC_STRUM_EDGE = 0.15;
+
+/**
+ * Nach dem Grinsen (`neckGrinAt`) schlagen Gitarrist und Bassist einen Takt lang im Gleichschlag an: beide dieselbe
+ * große Abschlagbewegung auf jeden Schlag – 0..1 (wie stark die gemeinsame Bewegung die normale ersetzt); nur am
+ * gemeinsamen Mikrofon, sonst 0.
+ */
+export function syncStrumAt(c: Choreography, t: number): number {
+  if (sharedMicAt(c, t) < 0.999) return 0;
+  const at = neckBumpStart(c, t);
+  if (at === null || neckBumpAt(c, at + (NECK_BUMP_BEATS * c.beatMs) / 2) < 0.999) return 0;
+  const u = (t - at - (NECK_BUMP_BEATS + NECK_GRIN_BEATS) * c.beatMs) / (SYNC_STRUM_BARS * c.barMs);
+  if (u <= 0 || u >= 1) return 0;
+  const k = Math.min(u, 1 - u) / SYNC_STRUM_EDGE;
+  return k >= 1 ? 1 : k * k * (3 - 2 * k);
+}
+
+/**
+ * Gleichschlag (`syncStrumAt`): Lage der Anschlaghand zur Schlagphase – `x` quer über die Saiten (−1..1, oben vor dem
+ * Schlag, auf dem Schlag unten durch), `lift` 0..1 (vor dem Abschlag nach vorn ausgeholt). Für beide gleich.
+ */
+export function syncStrokeAt(beats: number): { x: number; lift: number } {
+  const ph = beats - Math.floor(beats);
+  // schnell durch die Saiten (erstes Fünftel), dann langsam zurück nach oben
+  const x = ph < 0.2 ? Math.cos((Math.PI * ph) / 0.2) : -Math.cos((Math.PI * (ph - 0.2)) / 0.8);
+  return { x, lift: ph < 0.2 ? 0 : Math.sin((Math.PI * (ph - 0.2)) / 0.8) };
+}
+
 /** Jubel des Publikums zum Hälse-Stoß: so viele Schläge ab der Berührung, in diesem Anteil davon ganz oben */
 export const NECK_CHEER_BEATS = 2;
 export const NECK_CHEER_RISE = 0.15;

@@ -78,6 +78,10 @@ import {
   neckBumpAt,
   NECK_BUMP,
   neckGrinAt,
+  syncStrumAt,
+  syncStrokeAt,
+  SYNC_STRUM_SWING,
+  SYNC_STRUM_LIFT,
   NECK_GRIN_TURN,
   NECK_GRIN_TILT,
   sharedMicSpot,
@@ -135,7 +139,7 @@ import {
   SOLO_STEP,
   soloAt,
 } from "@/lib/stage/musicians";
-import { SHIELD_HAND } from "@/lib/stage/sparks";
+import { SHIELD_HAND, SHIELD_SQUINT } from "@/lib/stage/sparks";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -252,8 +256,9 @@ function liveliness(o: {
   const t = f.playing ? f.t : performance.now();
   const energy = f.playing ? f.energy : 0;
   const closed = blinkAt(seed, t);
-  // Comic-Augen: beim Jubeln vor Freude zusammengekniffen
-  const squint = 0.55 * o.reaction.jubeln;
+  // Comic-Augen: beim Jubeln vor Freude zusammengekniffen – und wer vor den Funken zurückweicht, kneift sie zu
+  const wince = f.playing && !f.pause ? (f.shield?.[o.id]?.amount ?? 0) : 0;
+  const squint = Math.min(0.95, Math.max(0.55 * o.reaction.jubeln, SHIELD_SQUINT * wince));
   if (closed > 0 || squint > 0) for (const e of life.eyes) e.scale.y *= (1 - 0.92 * closed) * (1 - squint);
   if (life.chest.length) bend(root, life.chest, "x", -0.03 * breathAt(seed, t, energy) + (o.band ? 0 : posture.lean));
   const m = microAt(seed, t, energy);
@@ -855,6 +860,8 @@ function holdGuitar(
   anchorMs: number | null,
   raised: Matrix4 | null = null,
   vibrato: { hold: number; wobble: number } | null = null,
+  /** Gleichschlag mit dem Partner (0..1, `syncStrumAt`): große gemeinsame Abschläge statt des normalen Anschlags */
+  sync = 0,
 ) {
   if (arms.length !== 2) return;
   const neckLen = bass ? 0.7 : 0.55;
@@ -871,7 +878,12 @@ function holdGuitar(
   ).applyMatrix4(at);
   // angeschlagen wird nicht, solange die Saite im Vibrato ausklingt: die Anschlaghand ruht neben den Saiten
   const still = raised ? 1 : bend;
-  const strum = new Vector3((1 - still) * Math.sin(beats * Math.PI * 2) * 0.05 + 0.06 * bend, -0.03, 0.07).applyMatrix4(at);
+  const stroke = sync > 0 ? syncStrokeAt(beats) : null;
+  const strum = new Vector3(
+    (1 - still) * (1 - sync) * Math.sin(beats * Math.PI * 2) * 0.05 + 0.06 * bend + sync * SYNC_STRUM_SWING * (stroke?.x ?? 0),
+    -0.03,
+    0.07 + sync * SYNC_STRUM_LIFT * (stroke?.lift ?? 0),
+  ).applyMatrix4(at);
   g.updateMatrixWorld(true);
   for (const arm of arms) {
     const fret = Math.sign(neck.x) === sideOf(g, arm);
@@ -1201,6 +1213,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     }
     // LED-Gesicht: Augen leuchten im Takt (Mikrofon) und werden beim Jubeln groß
     leds.eyes.forEach((e) => e.scale.setScalar((f.micActive ? 1 + f.pulse * 0.35 : 1) * (1 + 0.45 * reaction.jubeln)));
+    // … und werden beim Ausweichen vor den Funken zu schmalen Strichen (zugekniffen)
+    const wince = f.playing && !f.pause ? (f.shield?.[member.avatarId]?.amount ?? 0) : 0;
+    if (wince > 0.001) leds.eyes.forEach((e) => (e.scale.y *= 1 - SHIELD_SQUINT * wince));
     ledsTouched.current = singing;
     if (mouth && smile) shapeMouth(mouth, smile, singing ? open : 0, lip.round);
 
@@ -1406,7 +1421,19 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       }
       // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
-        holdGuitar(g, arms, hands, band.role === "bass", choreo, f.t, f.anchorMs, raised, vibrato);
+        holdGuitar(
+          g,
+          arms,
+          hands,
+          band.role === "bass",
+          choreo,
+          f.t,
+          f.anchorMs,
+          raised,
+          vibrato,
+          // nach dem Grinsen: ein Takt im Gleichschlag (beide dieselbe Bewegung)
+          raised ? 0 : syncStrumAt(choreo, f.t),
+        );
       // Bass zum Schluss: Anschlaghand an den Lautstärkeregler, langsam zudrehen – die Saiten verklingen
       const volume = band.role === "bass" && f.playing ? bassVolumeAt(choreo, f.t, !!f.bandJoins) : null;
       if (bassKnob.current) bassKnob.current.rotation.z = -BASS_KNOB_TURN * (volume?.turn ?? 0);

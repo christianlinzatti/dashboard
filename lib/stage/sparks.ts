@@ -169,3 +169,5 @@ export function fountainShield(
 
 /** … die Hand dabei (Figur-Raum: zur Seite der Kanone, Anteil der Körpergröße, nach vorn in m) knapp vor dem Gesicht */
 export const SHIELD_HAND: readonly [number, number, number] = [0.08, 0.9, 0.24];
+/** … und kneift dabei die Augen zu (Anteil, um den die gemalten Augen flacher werden, bei vollem Ausweichen) */
+export const SHIELD_SQUINT = 0.85;
