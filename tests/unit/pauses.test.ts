@@ -57,6 +57,8 @@ import {
   starRayTint,
   starRayAbove,
   starGlitter,
+  starGlitterHeadsAt,
+  STAR_GLITTER_HEAD_RADIUS,
   STAR_GLITTER_FROM,
   STAR_GLITTER_DROP,
   STAR_GLITTER_PER_RAY,
@@ -921,6 +923,18 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     }
     // gleiche Zeit → gleiches Bild (eingefrorene Demos)
     expect(starGlitter(0.8)).toEqual(starGlitter(0.8));
+  });
+  it("Glitzer auf den Köpfen: erst, wenn die Flitter unten ankommen, dann bis zum Songende", () => {
+    expect(starGlitterHeadsAt(0)).toBe(0);
+    expect(starGlitterHeadsAt(STAR_GLITTER_FROM)).toBe(0);
+    expect(starGlitterHeadsAt(1)).toBeCloseTo(1);
+    // die Flitter sind dann wirklich tief unten (Köpfe ≈ 0,5 m über dem Boden des Grabens, Stern auf Herzhöhe)
+    const lowest = (b: number) => Math.min(...starGlitter(b).map((g) => g.dy));
+    let first = 0;
+    for (let b = 0; b <= 1; b += 0.001) if (!first && starGlitterHeadsAt(b) > 0) first = b;
+    expect(SPARK_HEART_CENTER[1] + lowest(first)).toBeLessThan(1.2);
+    // landen um die Sternmitte, innerhalb des Umkreises
+    for (const g of starGlitter(1)) expect(Math.abs(g.dx)).toBeLessThan(STAR_GLITTER_HEAD_RADIUS);
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);

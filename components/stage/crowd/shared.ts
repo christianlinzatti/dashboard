@@ -1,7 +1,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
-import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS, PAT_ANGLE, PAT_ROLL, PAT_TAP, THUMBS_ANGLE } from "@/lib/stage/name-calls";
+import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS, PAT_ANGLE, PAT_DIP, PAT_ROLL, PAT_TAP, THUMBS_ANGLE } from "@/lib/stage/name-calls";
 import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER } from "@/lib/stage/lights";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
@@ -90,6 +90,8 @@ export const MOTION = /* glsl */ `
    * uPatSide), mit dem Arm auf dessen Seite
    */
   float pat(float side) { return uPat * gFront * gNear * (1.0 - gSign) * step(0.5, gElbow * uPatSide) * step(0.5, side * gElbow); }
+  /** … der Schilderträger federt bei jedem Klopfer in den Knien ein (m, nach unten; Silhouette und Schild) */
+  float patDip() { return ${PAT_DIP.toFixed(3)} * uPat * uPatTap * gFront; }
   float overheadClap() { return smoothstep(0.0, 0.35, uSignBow) * gFront * gNear * (1.0 - gSign); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {

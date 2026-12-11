@@ -154,6 +154,8 @@ export function FanSigns({
                 tilt += ${SIGN_WIGGLE.toFixed(3)} * uSignWiggle * gFront;
                 // … und nach dem Daumen hoch nickt es mit dem Träger erst dem linken, dann dem rechten Nachbarn zu
                 tilt -= ${THANKS_SIGN_LEAN.toFixed(3)} * uThanksLook * gFront;
+                // … und federt mit dem Träger bei jedem Schulterklopfer der Nachbarn kurz ein
+                bob -= patDip();
                 vec2 c = vec2(0.0, 1.66);
                 vec2 d = p.xy - c;
                 p.xy = c + vec2(d.x * cos(tilt) - d.y * sin(tilt), d.x * sin(tilt) + d.y * cos(tilt));

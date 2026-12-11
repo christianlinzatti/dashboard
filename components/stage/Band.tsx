@@ -50,6 +50,7 @@ import {
   tomHits,
   crossTomsAt,
   finalKickAt,
+  snareRestGlowAt,
 } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
@@ -286,7 +287,9 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       );
     // im gehörten Wirbel flackert das Fell mit jedem Stockschlag (zittert), sonst leuchtet es beim Schlag auf
     const roll = f.playing ? rollSince(heard, f.t) : null;
-    if (snare.current) snare.current.emissiveIntensity = 0.6 * (roll === null ? h.snare : rollGlow(roll));
+    // … und kurz, wenn die gekreuzten Stöcke zum Schluss darauf liegen
+    const laid = f.playing ? snareRestGlowAt(choreo, f.t, !!f.bandJoins) : 0;
+    if (snare.current) snare.current.emissiveIntensity = 0.6 * Math.max(roll === null ? h.snare : rollGlow(roll), laid);
     // Besen-Spur: hinter dem Besen auf seinem Kreis – gedreht, bis ihr Anfang (θ = 0, bei Winkel π/2) am Besen liegt
     if (trail.current) {
       trail.current.visible = f.playing;

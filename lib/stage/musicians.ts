@@ -806,6 +806,21 @@ export function sticksRestAt(c: Choreography, t: number, joins: boolean): { lay:
   return { lay: ease((u - 0.5) / 0.5), release: ease(((u - 1) * STICKS_CROSS_LEN) / STICKS_REST_RELEASE) };
 }
 
+/** Snare unter den abgelegten Stöcken: so hell glimmt das Fell auf (Anteil eines Treffers), so schnell (ms) verklingt es */
+export const SNARE_REST_GLOW = 0.55;
+export const SNARE_REST_DECAY_MS = 220;
+
+/**
+ * Sobald die Stöcke ganz auf der Snare liegen (`sticksRestAt`, Ende des Kreuzens), glimmt das Fell kurz auf und
+ * verklingt: 0..SNARE_REST_GLOW, nur solange das Schlussbecken gehalten wird; sonst 0.
+ */
+export function snareRestGlowAt(c: Choreography, t: number, joins: boolean): number {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
+  const at = span.start + (STICKS_CROSS_FROM + STICKS_CROSS_LEN) * span.len;
+  return t < at ? 0 : SNARE_REST_GLOW * Math.exp(-(t - at) / SNARE_REST_DECAY_MS);
+}
+
 /**
  * Abgelegter Stock der Hand auf Seite `side` (Figur-Raum wie `KIT`: −1 die Hand bei −x, +1 bei +x): Griff (`butt`) am
  * Rand der Snare zum Schlagzeuger hin auf seiner Seite, Spitze (`tip`) schräg gegenüber – beide zusammen ein flaches X

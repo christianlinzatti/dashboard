@@ -1111,6 +1111,26 @@ describe("DJ zählt im Break mit", () => {
     expect(b.butt[1]).not.toBe(a.butt[1]);
     expect(sticksRestAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBeNull();
   });
+  it("liegen die Stöcke ganz auf der Snare, glimmt das Fell kurz auf und verklingt", async () => {
+    const { SNARE_REST_GLOW, snareRestGlowAt, sticksRestAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let first = 0;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const g = snareRestGlowAt(c, t, joins);
+          expect(g).toBeLessThanOrEqual(SNARE_REST_GLOW + 1e-9);
+          if (g > 0 && !first) first = t;
+        }
+        expect(first).toBeGreaterThan(0);
+        // erst, wenn sie ganz liegen
+        expect(sticksRestAt(c, first, joins)!.lay).toBeGreaterThan(0.99);
+        expect(snareRestGlowAt(c, first, joins)).toBeGreaterThan(SNARE_REST_GLOW * 0.95);
+        expect(snareRestGlowAt(c, first + 600, joins)).toBeLessThan(SNARE_REST_GLOW * 0.1);
+      }
+    }
+    expect(snareRestGlowAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBe(0);
+  });
   it("im Refrain treten Gitarrist und Bassist zusammen ans gemeinsame Mikrofon – nicht im Finale, nicht beim Solo", async () => {
     const { sharedMicAt, sharedMicSpot, SHARED_MIC_AT, soloAt } = await import("@/lib/stage/musicians");
     const { bandForwardAt } = await import("@/lib/stage/zones");
