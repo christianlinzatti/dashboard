@@ -1489,16 +1489,38 @@ export const SYNC_STRUM_SWING = 0.12;
 export const SYNC_STRUM_LIFT = 0.05;
 export const SYNC_STRUM_EDGE = 0.15;
 
+/** Beginn des Gleichschlags zum Hälse-Stoß vor `t` (nur am gemeinsamen Mikrofon und nach echter Berührung); sonst null */
+function syncStrumFrom(c: Choreography, t: number): number | null {
+  if (sharedMicAt(c, t) < 0.999) return null;
+  const at = neckBumpStart(c, t);
+  if (at === null || neckBumpAt(c, at + (NECK_BUMP_BEATS * c.beatMs) / 2) < 0.999) return null;
+  return at + (NECK_BUMP_BEATS + NECK_GRIN_BEATS) * c.beatMs;
+}
+
+/** Zum letzten Abschlag des Gleichschlags springen beide hoch: Luftzeit (Schläge) und Höhe (m) */
+export const SYNC_JUMP_BEATS = 0.6;
+export const SYNC_JUMP_HEIGHT = 0.22;
+
+/**
+ * Sprung zum letzten Abschlag (`syncStrumAt`): Absprung auf dem letzten Schlag des Takts, Landung nach SYNC_JUMP_BEATS –
+ * Höhe in m (Parabel), für beide gleich; sonst 0.
+ */
+export function syncJumpAt(c: Choreography, t: number): number {
+  const from = syncStrumFrom(c, t);
+  if (from === null) return 0;
+  const u = (t - (from + SYNC_STRUM_BARS * c.barMs - c.beatMs)) / (SYNC_JUMP_BEATS * c.beatMs);
+  return u > 0 && u < 1 ? 4 * SYNC_JUMP_HEIGHT * u * (1 - u) : 0;
+}
+
 /**
  * Nach dem Grinsen (`neckGrinAt`) schlagen Gitarrist und Bassist einen Takt lang im Gleichschlag an: beide dieselbe
  * große Abschlagbewegung auf jeden Schlag – 0..1 (wie stark die gemeinsame Bewegung die normale ersetzt); nur am
  * gemeinsamen Mikrofon, sonst 0.
  */
 export function syncStrumAt(c: Choreography, t: number): number {
-  if (sharedMicAt(c, t) < 0.999) return 0;
-  const at = neckBumpStart(c, t);
-  if (at === null || neckBumpAt(c, at + (NECK_BUMP_BEATS * c.beatMs) / 2) < 0.999) return 0;
-  const u = (t - at - (NECK_BUMP_BEATS + NECK_GRIN_BEATS) * c.beatMs) / (SYNC_STRUM_BARS * c.barMs);
+  const from = syncStrumFrom(c, t);
+  if (from === null) return 0;
+  const u = (t - from) / (SYNC_STRUM_BARS * c.barMs);
   if (u <= 0 || u >= 1) return 0;
   const k = Math.min(u, 1 - u) / SYNC_STRUM_EDGE;
   return k >= 1 ? 1 : k * k * (3 - 2 * k);

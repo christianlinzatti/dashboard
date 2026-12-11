@@ -440,6 +440,16 @@ export const CHORUS_DUST_MS = 1400;
 export const CHORUS_DUST_RISE = 0.12;
 /** … und fängt das Refrain-Licht: Anteil der Lichtfarbe am Staub (Nebel sonst 0,7, Rest grau) */
 export const CHORUS_DUST_TINT = 0.95;
+/**
+ * … und darin zeichnen sich die Strahlen der Scheinwerfer ab: helle Bahnen, die von der Traverse über der Bühne
+ * ausgehen – so hell (Anteil) mitten in einer Bahn, Bahnen je Radiant (um die Traverse gesehen) und wie
+ * schmal sie sind (Exponent)
+ */
+export const CHORUS_DUST_BEAM = 2.4;
+/** … zwischen den Bahnen bleibt so viel vom Staub (Anteil): erst der Unterschied lässt die Strahlen hervortreten */
+export const CHORUS_DUST_RAY_FLOOR = 0.3;
+export const CHORUS_DUST_RAYS = 30;
+export const CHORUS_DUST_RAY_SHARP = 10;
 
 /**
  * Nebelhauch nach der Landung vom Refrain-Sprung (zur selben Zeit wie `chorusQuakeAt`): `amount` 0..1 (rasch dicht, dann

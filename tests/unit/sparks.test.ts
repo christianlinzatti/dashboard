@@ -13,6 +13,8 @@ import {
   FOUNTAIN_FLINCH_STEP,
   fountainFlinchAt,
   fountainShakeAt,
+  fountainWipeAt,
+  FOUNTAIN_WIPE_LEN,
   FOUNTAIN_FLINCH_LEN,
   FOUNTAIN_FLINCH_LEAD,
   FOUNTAIN_SHAKE_LEN,
@@ -147,6 +149,29 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(lo).toBeLessThan(-0.4);
     expect(Math.abs(at(from + FOUNTAIN_SHAKE_LEN * 0.95))).toBeLessThan(0.06);
     expect(at(from + FOUNTAIN_SHAKE_LEN + 0.01)).toBe(0);
+  });
+  it("nach dem Kopfschütteln wischen sie sich mit dem Handrücken über die Stirn", () => {
+    const e = EMITTERS.funken;
+    const impact = sparkImpact(e.speed, e.drag, e.gravity);
+    const start = 10000;
+    const at = (s: number) => fountainWipeAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const shake = (s: number) => fountainShakeAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const from = impact - FOUNTAIN_FLINCH_LEAD + FOUNTAIN_FLINCH_LEN + FOUNTAIN_SHAKE_LEN;
+    // erst nach dem Kopfschütteln, nie beides zugleich
+    for (let s = 0; s < from + FOUNTAIN_WIPE_LEN + 1; s += 0.01) if (at(s)) expect(shake(s)).toBe(0);
+    expect(at(from - 0.01)).toBeNull();
+    expect(at(from + FOUNTAIN_WIPE_LEN + 0.01)).toBeNull();
+    // Hand oben, quer über die Stirn: von der einen Seite zur anderen, nur vorwärts
+    let prev = -1;
+    for (let s = from + 0.01; s < from + FOUNTAIN_WIPE_LEN; s += 0.01) {
+      const w = at(s)!;
+      expect(w.across).toBeGreaterThanOrEqual(prev);
+      prev = w.across;
+    }
+    const mid = at(from + FOUNTAIN_WIPE_LEN / 2)!;
+    expect(mid.amount).toBe(1);
+    expect(at(from + FOUNTAIN_WIPE_LEN * 0.2)!.across).toBe(0);
+    expect(at(from + FOUNTAIN_WIPE_LEN * 0.8)!.across).toBe(1);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

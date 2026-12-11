@@ -87,7 +87,7 @@ import type { Frame } from "./types";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
 import { chorusQuakeAt } from "@/lib/stage/crowd";
-import { fountainFlinchAt, fountainPush, fountainShakeAt, fountainShield } from "@/lib/stage/sparks";
+import { fountainFlinchAt, fountainPush, fountainShakeAt, fountainShield, fountainWipeAt } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
 
 /** Nebelbeginn der Szene (siehe <fog> in Stage.tsx) */
@@ -268,6 +268,15 @@ export function Director({
         const near = p && !bandTo[id] ? fountainShield(p, sp.origins, 1) : null;
         if (near) shake[id] = shakeT * near.amount;
       }
+    // … und wischen sich dann mit dem Handrücken über die Stirn
+    const wipeT = sparkStarts.length ? fountainWipeAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    const wipeBy: NonNullable<Frame["wipe"]>["by"] = {};
+    if (wipeT)
+      for (const id of choreo.order) {
+        const p = positions[id];
+        const w = p && !bandTo[id] ? fountainShield(p, sp.origins, wipeT.amount) : null;
+        if (w) wipeBy[id] = w;
+      }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
@@ -309,6 +318,7 @@ export function Director({
       dropMs,
       shield: flinch > 0 ? shield : undefined,
       shake: shakeT !== 0 ? shake : undefined,
+      wipe: wipeT ? { across: wipeT.across, by: wipeBy } : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,

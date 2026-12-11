@@ -80,6 +80,7 @@ import {
   neckGrinAt,
   syncStrumAt,
   syncKneeAt,
+  syncJumpAt,
   SYNC_KNEE_DIP,
   syncStrokeAt,
   SYNC_STRUM_SWING,
@@ -141,7 +142,7 @@ import {
   SOLO_STEP,
   soloAt,
 } from "@/lib/stage/musicians";
-import { SHIELD_HAND, FOUNTAIN_SHAKE_TURN, SHIELD_SQUINT } from "@/lib/stage/sparks";
+import { SHIELD_HAND, FOUNTAIN_SHAKE_TURN, SHIELD_SQUINT, WIPE_ACROSS, WIPE_HAND } from "@/lib/stage/sparks";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -442,6 +443,16 @@ function shieldFace(g: Group, arms: ReturnType<typeof findArms>, from: Vec2, amo
   for (const arm of arms)
     if (sideOf(g, arm) === side)
       reachPartly(g, arm, HAND.set(SHIELD_HAND[0] * side, height * SHIELD_HAND[1], SHIELD_HAND[2]), amount);
+}
+
+/** … danach mit dem Handrücken über die Stirn: dieselbe Hand, von ihrer Seite quer zur anderen (`fountainWipeAt`) */
+function wipeBrow(g: Group, arms: ReturnType<typeof findArms>, from: Vec2, amount: number, across: number, height: number) {
+  g.updateMatrixWorld(true);
+  const to = g.worldToLocal(HAND.set(from[0], 0, from[1]));
+  const side = to.x >= 0 ? 1 : -1;
+  const x = WIPE_ACROSS[0] + (WIPE_ACROSS[1] - WIPE_ACROSS[0]) * across;
+  for (const arm of arms)
+    if (sideOf(g, arm) === side) reachPartly(g, arm, HAND.set(x * side, height * WIPE_HAND[0], WIPE_HAND[1]), amount);
 }
 
 function reachToward(g: Group, arms: ReturnType<typeof findArms>, target: Vec2, amount: number, y: number, dist: number) {
@@ -1332,7 +1343,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // Gleichschlag nach dem Grinsen: beide wippen dabei im selben Takt in den Knien
       const kneeSync = f.playing && (band.role === "gitarre" || band.role === "bass") ? syncStrumAt(choreo, f.t) : 0;
       const knee = kneeSync > 0.001 ? SYNC_KNEE_DIP * kneeSync * syncKneeAt((f.t - (f.anchorMs ?? 0)) / choreo.beatMs) : 0;
-      g?.position.set(band.position[0], (band.lift ?? 0) + jump - knee, band.position[1] + SOLO_STEP * step);
+      // … und zum letzten Abschlag springen beide gleichzeitig hoch
+      const hop = f.playing && (band.role === "gitarre" || band.role === "bass") ? syncJumpAt(choreo, f.t) : 0;
+      g?.position.set(band.position[0], (band.lift ?? 0) + jump + (hop > 0 ? hop : -knee), band.position[1] + SOLO_STEP * step);
       // Schluss: Gitarrist und Bassist gehen aufeinander zu und stellen sich Rücken an Rücken (vor dem Schlagzeug)
       const pair = f.playing && (band.role === "gitarre" || band.role === "bass") ? backToBackAt(choreo, f.t, !!f.bandJoins) : 0;
       if (g && (band.role === "gitarre" || band.role === "bass")) {
@@ -1590,6 +1603,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       // … und schüttelt danach kurz den Kopf, als wäre nichts gewesen
       const shake = f.playing && !f.pause ? (f.shake?.[member.avatarId] ?? 0) : 0;
       if (Math.abs(shake) > 0.001) bend(root, neck, "y", FOUNTAIN_SHAKE_TURN * shake);
+      const wipe = f.playing && !f.pause ? f.wipe?.by[member.avatarId] : undefined;
+      if (wipe && wipe.amount > 0.001)
+        wipeBrow(group.current, arms, wipe.from, wipe.amount, f.wipe!.across, TARGET_HEIGHT * look.height);
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
       if (back > 0.001) {

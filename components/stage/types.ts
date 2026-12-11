@@ -38,6 +38,8 @@ export type Frame = {
   shield?: Record<string, { amount: number; from: [number, number] }>;
   /** … und schüttelt danach kurz den Kopf (-1..1, Seite und Stärke; lib/stage/sparks.ts `fountainShakeAt`) */
   shake?: Record<string, number>;
+  /** … und wischt sich danach über die Stirn: Hand auf der Seite der Kanone, `across` 0..1 quer (`fountainWipeAt`) */
+  wipe?: { across: number; by: Record<string, { amount: number; from: [number, number] }> };
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;
