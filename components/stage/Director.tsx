@@ -87,7 +87,15 @@ import type { Frame } from "./types";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
 import { chorusQuakeAt } from "@/lib/stage/crowd";
-import { fountainFlinchAt, fountainPush, fountainShakeAt, fountainShield, fountainWipeAt } from "@/lib/stage/sparks";
+import {
+  fountainFlinchAt,
+  fountainPush,
+  fountainShakeAt,
+  fountainShield,
+  fountainWipeAt,
+  fountainPatAt,
+  patPairs,
+} from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
 
 /** Nebelbeginn der Szene (siehe <fog> in Stage.tsx) */
@@ -277,6 +285,14 @@ export function Director({
         const w = p && !bandTo[id] ? fountainShield(p, sp.origins, wipeT.amount) : null;
         if (w) wipeBy[id] = w;
       }
+    // … danach klopft ihnen ein Nachbar, der nicht ausweichen musste, kurz auf die Schulter
+    const patT = sparkStarts.length ? fountainPatAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    const pat: NonNullable<Frame["pat"]> = {};
+    if (patT) {
+      const dancers = choreo.order.filter((id) => !bandTo[id]);
+      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
+        pat[by] = { amount: patT.amount, tap: patT.tap, to: positions[to]! };
+    }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
@@ -319,6 +335,7 @@ export function Director({
       shield: flinch > 0 ? shield : undefined,
       shake: shakeT !== 0 ? shake : undefined,
       wipe: wipeT ? { across: wipeT.across, by: wipeBy } : undefined,
+      pat: patT ? pat : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,

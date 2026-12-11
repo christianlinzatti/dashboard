@@ -40,6 +40,8 @@ export type Frame = {
   shake?: Record<string, number>;
   /** … und wischt sich danach über die Stirn: Hand auf der Seite der Kanone, `across` 0..1 quer (`fountainWipeAt`) */
   wipe?: { across: number; by: Record<string, { amount: number; from: [number, number] }> };
+  /** … danach klopft ein Nachbar auf die Schulter: Klopfender → Hand hin (`amount`), angehoben (`tap`), zu wem (x/z) */
+  pat?: Record<string, { amount: number; tap: number; to: readonly [number, number] }>;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;

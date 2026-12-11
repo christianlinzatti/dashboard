@@ -1512,6 +1512,37 @@ export function syncJumpAt(c: Choreography, t: number): number {
   return u > 0 && u < 1 ? 4 * SYNC_JUMP_HEIGHT * u * (1 - u) : 0;
 }
 
+/** Landung nach dem Sprung: beide stampfen auf (so tief in die Knie, m), das Podest bebt (Ausschlag m, Frequenz Hz) */
+export const SYNC_STOMP_MS = 400;
+export const SYNC_STOMP_DIP = 0.06;
+export const SYNC_QUAKE = 0.02;
+export const SYNC_QUAKE_HZ = 14;
+
+/** Aufstampfen nach dem Sprung (`syncJumpAt`): 0..1, bei der Landung voll, klingt über SYNC_STOMP_MS ab; sonst 0 */
+export function syncStompAt(c: Choreography, t: number): number {
+  const since = syncLandSince(c, t);
+  return since === null ? 0 : (1 - since / SYNC_STOMP_MS) ** 2;
+}
+
+/** … das Podest bebt dabei kurz: Versatz nach oben/unten (m), zittert mit SYNC_QUAKE_HZ und klingt ab; sonst 0 */
+export function syncQuakeAt(c: Choreography, t: number): number {
+  const since = syncLandSince(c, t);
+  if (since === null) return 0;
+  return SYNC_QUAKE * (1 - since / SYNC_STOMP_MS) ** 2 * Math.sin((2 * Math.PI * SYNC_QUAKE_HZ * since) / 1000);
+}
+
+/** ms seit der Landung nach dem Sprung, solange das Aufstampfen dauert; sonst null */
+function syncLandSince(c: Choreography, t: number): number | null {
+  // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag am Absprung suchen
+  for (const back of [0, SYNC_STOMP_MS]) {
+    const from = syncStrumFrom(c, t - back);
+    if (from === null) continue;
+    const since = t - (from + SYNC_STRUM_BARS * c.barMs - c.beatMs + SYNC_JUMP_BEATS * c.beatMs);
+    if (since >= 0 && since < SYNC_STOMP_MS) return since;
+  }
+  return null;
+}
+
 /**
  * Nach dem Grinsen (`neckGrinAt`) schlagen Gitarrist und Bassist einen Takt lang im Gleichschlag an: beide dieselbe
  * große Abschlagbewegung auf jeden Schlag – 0..1 (wie stark die gemeinsame Bewegung die normale ersetzt); nur am

@@ -81,6 +81,8 @@ import {
   syncStrumAt,
   syncKneeAt,
   syncJumpAt,
+  syncStompAt,
+  SYNC_STOMP_DIP,
   SYNC_KNEE_DIP,
   syncStrokeAt,
   SYNC_STRUM_SWING,
@@ -142,7 +144,7 @@ import {
   SOLO_STEP,
   soloAt,
 } from "@/lib/stage/musicians";
-import { SHIELD_HAND, FOUNTAIN_SHAKE_TURN, SHIELD_SQUINT, WIPE_ACROSS, WIPE_HAND } from "@/lib/stage/sparks";
+import { SHIELD_HAND, FOUNTAIN_SHAKE_TURN, PAT_HAND, SHIELD_SQUINT, WIPE_ACROSS, WIPE_HAND } from "@/lib/stage/sparks";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -1345,7 +1347,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const knee = kneeSync > 0.001 ? SYNC_KNEE_DIP * kneeSync * syncKneeAt((f.t - (f.anchorMs ?? 0)) / choreo.beatMs) : 0;
       // … und zum letzten Abschlag springen beide gleichzeitig hoch
       const hop = f.playing && (band.role === "gitarre" || band.role === "bass") ? syncJumpAt(choreo, f.t) : 0;
-      g?.position.set(band.position[0], (band.lift ?? 0) + jump + (hop > 0 ? hop : -knee), band.position[1] + SOLO_STEP * step);
+      // … und stampfen bei der Landung auf (tief in die Knie, federn zurück)
+      const stomp = f.playing && (band.role === "gitarre" || band.role === "bass") ? syncStompAt(choreo, f.t) : 0;
+      g?.position.set(
+        band.position[0],
+        (band.lift ?? 0) + jump + (hop > 0 ? hop : -knee) - SYNC_STOMP_DIP * stomp,
+        band.position[1] + SOLO_STEP * step,
+      );
       // Schluss: Gitarrist und Bassist gehen aufeinander zu und stellen sich Rücken an Rücken (vor dem Schlagzeug)
       const pair = f.playing && (band.role === "gitarre" || band.role === "bass") ? backToBackAt(choreo, f.t, !!f.bandJoins) : 0;
       if (g && (band.role === "gitarre" || band.role === "bass")) {
@@ -1606,6 +1614,21 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const wipe = f.playing && !f.pause ? f.wipe?.by[member.avatarId] : undefined;
       if (wipe && wipe.amount > 0.001)
         wipeBrow(group.current, arms, wipe.from, wipe.amount, f.wipe!.across, TARGET_HEIGHT * look.height);
+      // … und ein Nachbar klopft ihm danach kurz auf die Schulter
+      const pat = f.playing && !f.pause && p ? f.pat?.[member.avatarId] : undefined;
+      if (pat && pat.amount > 0.001) {
+        const h = TARGET_HEIGHT * look.height;
+        const d = Math.hypot(pat.to[0] - p![0], pat.to[1] - p![1]);
+        const toward: Vec2 = [pat.to[0], pat.to[1]];
+        reachToward(
+          group.current,
+          arms,
+          toward,
+          pat.amount,
+          h * PAT_HAND[0] + PAT_HAND[1] * pat.tap,
+          Math.max(0.25, d - PAT_HAND[2]),
+        );
+      }
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
       if (back > 0.001) {

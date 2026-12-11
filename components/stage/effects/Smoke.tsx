@@ -22,6 +22,7 @@ import {
   CHORUS_DUST_RAY_SHARP,
   CHORUS_DUST_TINT,
   chorusDustAt,
+  dustRayTurn,
 } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
 import { NOT_ON_SCREENS, TRUSS_Y } from "../layout";
@@ -115,6 +116,7 @@ export function Smoke({
       uColA: { value: new Color("#ffffff") },
       uColB: { value: new Color("#ffffff") },
       uLight: { value: 1 },
+      uRayTurn: { value: 0 },
       uDust: { value: 0 },
       uDustAge: { value: 0 },
       uPx: { value: 500 },
@@ -145,6 +147,8 @@ export function Smoke({
     (u.uColA!.value as Color).set(lf.signal.base);
     (u.uColB!.value as Color).set(lf.heads[0]?.color ?? lf.signal.accent);
     u.uLight!.value = (1 - 0.75 * lf.blackout) * (0.85 + 0.15 * lf.signal.pulse);
+    // die Bahnen im Staub schwenken mit den Köpfen der Scheinwerfer
+    u.uRayTurn!.value = dust ? dustRayTurn(lf.heads.map((h) => h.pan)) : 0;
     const fov = "fov" in camera ? (camera.fov as number) : 36;
     u.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     // für Tests und Debug
@@ -214,15 +218,15 @@ export function Smoke({
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
-              uniform float uTime;
+              uniform float uRayTurn;
               varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
               void main() {
                 float m = texture2D(uTex, vUv).a;
                 // Nebel fängt das Bühnenlicht: Grundton grau, darüber die Farben der Scheinwerfer
                 vec3 col = mix(vec3(0.5), mix(uColA, uColB, vMix), vTint) * uLight;
-                // im Staub nach dem Refrain-Sprung zeichnen sich die Strahlen ab (wandern langsam mit der Songzeit)
+                // im Staub nach dem Refrain-Sprung zeichnen sich die Strahlen ab (schwenken mit den Köpfen der Scheinwerfer)
                 if (vTint > 0.9) {
-                  float ray = pow(0.5 + 0.5 * cos(atan(vRay.x, vRay.y) * ${CHORUS_DUST_RAYS.toFixed(1)} + uTime * 0.4), ${CHORUS_DUST_RAY_SHARP.toFixed(1)});
+                  float ray = pow(0.5 + 0.5 * cos((atan(vRay.x, vRay.y) - uRayTurn) * ${CHORUS_DUST_RAYS.toFixed(1)}), ${CHORUS_DUST_RAY_SHARP.toFixed(1)});
                   col *= ${CHORUS_DUST_RAY_FLOOR.toFixed(2)} + ${CHORUS_DUST_BEAM.toFixed(2)} * ray;
                 }
                 gl_FragColor = vec4(col * m * vAlpha * 4.0, 1.0);
