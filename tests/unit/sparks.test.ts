@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { EMITTERS } from "@/components/stage/effects/emitters";
 import { LINGER_MS } from "@/lib/stage/effects";
-import { SPARK_BOUNCE, SPARK_EMBER_SECOND, sparkAt, sparkEmber, sparkHeight, sparkImpact } from "@/lib/stage/sparks";
+import {
+  SPARK_BOUNCE,
+  SPARK_EMBER_SECOND,
+  sparkAt,
+  sparkEmber,
+  sparkHeight,
+  sparkImpact,
+  sparkRestGlow,
+} from "@/lib/stage/sparks";
 
 const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
 
@@ -66,5 +74,14 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(second).toBeGreaterThan(SPARK_EMBER_SECOND * 0.9);
     expect(second).toBeLessThan(0.9);
     expect(sparkEmber(vy, k, g, landed2 + 1)).toBeLessThan(0.01);
+  });
+  it("liegengebliebene Funken glimmen rot nach – erst nach dem zweiten Aufschlag", () => {
+    const vy = 5;
+    let lie = 0;
+    for (let t = 0; t < 3; t += 0.001) if (!lie && sparkAt([0, vy, 0], k, g, t).bounces === 2) lie = t;
+    expect(lie).toBeGreaterThan(0);
+    for (let t = 0; t < lie - 0.002; t += 0.01) expect(sparkRestGlow(vy, k, g, t)).toBe(0);
+    expect(sparkRestGlow(vy, k, g, lie + 0.01)).toBeGreaterThan(0);
+    expect(sparkRestGlow(vy, k, g, lie + 1)).toBe(1);
   });
 });

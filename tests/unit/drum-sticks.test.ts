@@ -1164,6 +1164,27 @@ describe("DJ zählt im Break mit", () => {
     // ohne Refrain-Block: nie
     expect(sharedMicAt(c, 1)).toBe(0);
   });
+  it("am gemeinsamen Mikrofon stoßen Gitarre und Bass einmal je Refrain kurz die Hälse aneinander", async () => {
+    const { neckBumpAt, sharedMicAt, NECK_BUMP_BEATS } = await import("@/lib/stage/musicians");
+    const { blocksOf } = await import("@/lib/stage/show-arc");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    const peaks: number[] = [];
+    let prev = 0;
+    let len = 0;
+    for (let t = 0; t < c.durationMs; t += 5) {
+      const v = neckBumpAt(c, t);
+      if (v > 0) {
+        expect(sharedMicAt(c, t)).toBeGreaterThan(0.999);
+        len += 5;
+      }
+      if (v > 0 && prev === 0) peaks.push(t);
+      prev = v;
+    }
+    const micChoruses = blocksOf(c).filter((b) => b.section === "chorus" && sharedMicAt(c, (b.startMs + b.endMs) / 2) > 0.99);
+    expect(micChoruses.length).toBeGreaterThan(0);
+    expect(peaks.length).toBe(micChoruses.length);
+    expect(len).toBeLessThanOrEqual(micChoruses.length * NECK_BUMP_BEATS * c.beatMs + 10);
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");

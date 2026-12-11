@@ -73,3 +73,21 @@ export function sparkEmber(vy: number, k: number, g: number, t: number): number 
   const flash = (s: number) => (s < 0 ? 0 : Math.exp(-s / SPARK_EMBER_TAU));
   return Math.min(1, flash(t - ti) + SPARK_EMBER_SECOND * flash(t - ti - hop));
 }
+
+/** Nachglühen liegengebliebener Funken: so rot (Farbe), so viel ihrer Farbe nehmen sie an, so viel langsamer verglühen sie */
+export const SPARK_REST_RED: readonly [number, number, number] = [1, 0.16, 0.04];
+export const SPARK_REST_TINT = 0.8;
+export const SPARK_REST_SLOW = 0.5;
+
+/**
+ * Liegt der Funke nach dem zweiten Aufschlag (`sparkAt`, bounces 2) am Boden, glimmt er rot nach: 0..1 (setzt mit dem
+ * Liegenbleiben ein). Der Shader färbt ihn danach zur roten Glut und lässt ihn langsamer verglühen (Exponent
+ * SPARK_REST_SLOW auf das Ausblenden).
+ */
+export function sparkRestGlow(vy: number, k: number, g: number, t: number): number {
+  const ti = sparkImpact(vy, k, g);
+  const e = Math.exp(-k * ti);
+  const up = -(vy * e - g * ti) * SPARK_BOUNCE;
+  const lie = ti + (2 * up) / g;
+  return t <= lie ? 0 : Math.min(1, (t - lie) / SPARK_EMBER_TAU);
+}

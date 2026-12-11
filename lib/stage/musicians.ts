@@ -1370,6 +1370,30 @@ export function sharedMicAt(c: Choreography, t: number): number {
   return 0;
 }
 
+/** Hälse aneinander am Mikrofon: so weit heben beide den Hals (Anteil des Hochreckens), so lange (Schläge) */
+export const NECK_BUMP = 0.45;
+export const NECK_BUMP_BEATS = 1;
+
+/**
+ * Am gemeinsamen Mikrofon (`sharedMicAt`) stoßen Gitarrist und Bassist im Höhepunkt des Refrains kurz die Hälse ihrer
+ * Instrumente aneinander – sie stehen einander zugewandt, beide heben den Hals (0..1, hin und zurück). Höhepunkt: der
+ * erste geplante Höhepunkt (`climaxes`) in der Zeit am Mikrofon, sonst der Taktanfang in der Mitte des Refrains. Sonst 0.
+ */
+export function neckBumpAt(c: Choreography, t: number): number {
+  if (sharedMicAt(c, t) < 0.999) return 0;
+  const b = blocksOf(c).find((x) => t >= x.startMs && t < x.endMs);
+  if (!b) return 0;
+  const walk = SHARED_MIC_WALK_BEATS * c.beatMs;
+  const len = NECK_BUMP_BEATS * c.beatMs;
+  const from = b.startMs + walk;
+  const to = b.endMs - walk - len;
+  const peak = c.climaxes?.find((k) => k.atMs >= from && k.atMs <= to)?.atMs;
+  const mid = from + Math.round((b.endMs - b.startMs) / 2 / c.barMs) * c.barMs - walk;
+  const at = peak ?? Math.min(Math.max(mid, from), to);
+  const u = (t - at) / len;
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
+}
+
 /** Platz und Drehung am gemeinsamen Mikrofon: der Gitarrist links davon, der Bassist rechts, beide ihm zugewandt */
 export function sharedMicSpot(role: "gitarre" | "bass"): { x: number; z: number; turn: number } {
   const side = role === "gitarre" ? -1 : 1;

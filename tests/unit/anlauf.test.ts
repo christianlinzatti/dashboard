@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ANLAUF_BARS, ANLAUF_SIZE, clipSize, planChoreography, rampFit, sectionFit } from "@/lib/dance/plan";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { ANLAUF_CLAP_FROM, anlaufClapAt, crowdAt } from "@/lib/stage/crowd";
+import { ANLAUF_CLAP_FROM, anlaufClapAt, clapRateAt, crowdAt } from "@/lib/stage/crowd";
 
 const base = fixtures.neonlicht!;
 const barMs = planChoreography(base, 124).barMs;
@@ -93,5 +93,16 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     // ohne Vorrefrain (Neonlicht wie geliefert) nirgends
     const plain = planChoreography(base, 124);
     for (let t = 0; t < plain.durationMs; t += 500) expect(anlaufClapAt(plain, t)).toBeNull();
+  });
+  it("im letzten Anlauf-Takt klatscht das Publikum doppelt so schnell, sonst im Schlag", () => {
+    const ramp = pre.at(-1)!;
+    expect(clapRateAt(c, ramp.startMs)).toBe(1);
+    expect(clapRateAt(c, ramp.endMs - c.barMs - 1)).toBe(1);
+    expect(clapRateAt(c, ramp.endMs - c.barMs)).toBe(2);
+    expect(clapRateAt(c, ramp.endMs - 1)).toBe(2);
+    // im Refrain wieder im Schlag
+    expect(clapRateAt(c, ramp.endMs)).toBe(1);
+    const plain = planChoreography(base, 124);
+    for (let t = 0; t < plain.durationMs; t += 500) expect(clapRateAt(plain, t)).toBe(1);
   });
 });

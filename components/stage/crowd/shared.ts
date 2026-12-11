@@ -13,7 +13,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uClapRate;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -122,7 +122,8 @@ export const MOTION = /* glsl */ `
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */
   float armRoll(vec4 r, float side) {
-    float hit = pow(1.0 - abs(sin(PI * uBeats)), 3.0);
+    // Klatsch-Tempo: im letzten Anlauf-Takt doppelt so schnell (clapRateAt)
+    float hit = pow(1.0 - abs(sin(PI * uBeats * uClapRate)), 3.0);
     float clap = side * clapper(r) * (1.0 - hasPhone(r)) * (0.12 + 0.5 * hit) * (1.0 - gOla);
     // Ballade: Feuerzeuge und Handy-Taschenlampen schwenken gemeinsam im Takt (links auf 1, rechts auf 3)
     float swing = step(0.0, side) * hasPhone(r) * uSwing * 0.38 * sin(PI * 0.5 * (uBeats - 0.3 * gLag));

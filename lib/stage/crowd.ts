@@ -362,6 +362,15 @@ export function anlaufClapAt(c: Choreography, t: number): { weight: number; clap
   };
 }
 
+/**
+ * Klatsch-Tempo des Publikums (Schläge je Takt-Schlag): im letzten Takt des Anlaufs doppelt so schnell (Achtel) – die
+ * Spannung kurz vor dem Refrain; sonst 1. Der Shader klatscht damit (Crowd.tsx, uClapRate).
+ */
+export function clapRateAt(c: Choreography, t: number): number {
+  const p = c.phrases[phraseIndexAt(c, t)];
+  return p?.anlauf && t >= p.endMs - c.barMs && t < p.endMs ? 2 : 1;
+}
+
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
   const i = phraseIndexAt(c, t);
