@@ -1019,6 +1019,19 @@ export function starBurstRays(burst: number): Array<{ angle: number; length: num
   }));
 }
 
+/** Welcher Strahl über einer Person steht: so hoch (m) wirkt der Stern über der Menge – weiter seitlich, flacher */
+export const STAR_RAY_HEIGHT = 0.6;
+
+/**
+ * Index des Sternstrahls über einer Person, die `dx` m (quer zur Bühne) neben der Mitte des Sterns steht: direkt darunter
+ * der senkrechte (0), rechts die im Uhrzeigersinn folgenden, links die letzten. Das Publikum rechnet dasselbe im Shader
+ * (Armbänder blitzen in der Farbe dieses Strahls, Crowd.tsx).
+ */
+export function starRayAbove(dx: number): number {
+  const i = Math.floor(Math.atan2(dx, STAR_RAY_HEIGHT) / ((2 * Math.PI) / STAR_BURST_RAYS) + 0.5);
+  return ((i % STAR_BURST_RAYS) + STAR_BURST_RAYS) % STAR_BURST_RAYS;
+}
+
 /** Sternstrahlen färben sich reihum ein: der letzte beginnt bei diesem Anteil des Zerplatzens … */
 export const STAR_TINT_SPREAD = 0.55;
 /** … und jeder braucht so lange (Anteil), bis er ganz in seiner Farbe leuchtet */

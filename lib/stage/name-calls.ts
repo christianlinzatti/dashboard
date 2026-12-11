@@ -362,6 +362,37 @@ export function thumbsUpAt(encore: readonly NameSyllable[], t: number, endMs: nu
   return k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * k);
 }
 
+/** Dank der Schilderträger an die Nachbarn: ab diesem Anteil des Drehens (nach dem Daumen hoch), so lange … */
+export const THANKS_FROM = 1;
+export const THANKS_LEN = 0.5;
+/** … so weit (rad) dreht sich der Kopf zur Seite und so weit nickt er */
+export const THANKS_TURN = 0.6;
+export const THANKS_NOD = 0.3;
+/** … und das Schild nickt mit (der Kopf steckt von hinten oft hinter dem eigenen Schild): so weit (rad) neigt es sich zur
+ * Seite des Nachbarn und nach vorn */
+export const THANKS_SIGN_LEAN = 0.25;
+export const THANKS_SIGN_NOD = 0.35;
+
+/**
+ * Nach dem Daumen hoch (`thumbsUpAt`) nicken die Schilderträger der vordersten Reihe den Nachbarn zum Dank kurz zu: erst
+ * nach links, dann nach rechts – `look` −1..1 (Kopf zur Seite, Anteil von THANKS_TURN), `nod` 0..1 (Anteil von
+ * THANKS_NOD), zwischendurch wieder geradeaus; nur mit Zugabe-Rufen, sonst null.
+ */
+export function signThanksAt(
+  encore: readonly NameSyllable[],
+  t: number,
+  endMs: number,
+  beatMs: number,
+): { look: number; nod: number } {
+  if (!encore.length || !endMs) return { look: 0, nod: 0 };
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const k = (u - THANKS_FROM) / THANKS_LEN;
+  if (k <= 0 || k >= 1) return { look: 0, nod: 0 };
+  const half = k < 0.5 ? k * 2 : k * 2 - 1;
+  const env = Math.sin(Math.PI * half);
+  return { look: (k < 0.5 ? -1 : 1) * env, nod: env * env };
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

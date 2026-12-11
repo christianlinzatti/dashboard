@@ -47,6 +47,7 @@ import {
   rollSince,
   tomHits,
   crossTomsAt,
+  finalKickAt,
 } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
@@ -225,6 +226,7 @@ function brushTrail() {
 /** Schlagzeug: Bassdrum, Snare, Toms, Standtom, zwei Becken, Hocker – Felle leuchten bei Treffern, Becken schwingen */
 function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; accent: string } & Live) {
   const kick = useRef<MeshBasicMaterial>(null);
+  const kickShell = useRef<MeshStandardMaterial>(null);
   const snare = useRef<MeshStandardMaterial>(null);
   const toms = useRef<(MeshStandardMaterial | null)[]>([]);
   const cymbals = useRef<(Mesh | null)[]>([]);
@@ -240,10 +242,15 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     // mit Mikrofon spielt das Schlagzeug die gehörten Schläge, sonst nach dem Raster
     const heard = f.micActive ? songContext.getState().live.drums : null;
     const h = f.playing ? drumHits(choreo, f.t, f.anchorMs, heard) : { kick: 0, snare: 0, hat: 0, hatOpen: 0, ride: 0, crash: 0 };
-    if (kick.current) kick.current.opacity = 0.25 + 0.75 * h.kick;
+    // zum Abschluss (Stöcke gekreuzt) ein letzter leiser Tritt auf die Bassdrum
+    const lastKick = f.playing ? finalKickAt(choreo, f.t, !!f.bandJoins) : 0;
+    if (kick.current) kick.current.opacity = 0.25 + 0.75 * Math.max(h.kick, lastKick);
+    if (kickShell.current) kickShell.current.emissiveIntensity = lastKick;
     // Pedal: der Schlägel liegt im Schlagmoment am Fell (mit Mikrofon beim gehörten Schlag)
     if (beater.current)
-      beater.current.rotation.x = pedalAngle(f.playing ? kickPedal(choreo, f.t, f.anchorMs, heard ? heard.kick : undefined) : 0);
+      beater.current.rotation.x = pedalAngle(
+        f.playing ? Math.max(kickPedal(choreo, f.t, f.anchorMs, heard ? heard.kick : undefined), lastKick) : 0,
+      );
     // im gehörten Wirbel flackert das Fell mit jedem Stockschlag (zittert), sonst leuchtet es beim Schlag auf
     const roll = f.playing ? rollSince(heard, f.t) : null;
     if (snare.current) snare.current.emissiveIntensity = 0.6 * (roll === null ? h.snare : rollGlow(roll));
@@ -330,7 +337,8 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
       <group position={[0, 0.3, 0.62]} rotation-x={Math.PI / 2}>
         <mesh>
           <cylinderGeometry args={[0.3, 0.3, 0.36, 32]} />
-          <meshStandardMaterial {...shell} />
+          {/* Kessel glimmt nur beim letzten leisen Puls (finalKickAt) – das Fell mit dem Ring zeigt zum Schlagzeuger */}
+          <meshStandardMaterial ref={kickShell} {...shell} emissive={accent} emissiveIntensity={0} />
         </mesh>
         <mesh position-y={-0.181}>
           <cylinderGeometry args={[0.28, 0.28, 0.002, 32]} />
