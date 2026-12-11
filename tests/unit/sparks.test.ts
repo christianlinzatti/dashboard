@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EMITTERS } from "@/components/stage/effects/emitters";
 import { LINGER_MS } from "@/lib/stage/effects";
-import { SPARK_BOUNCE, sparkAt, sparkHeight, sparkImpact } from "@/lib/stage/sparks";
+import { SPARK_BOUNCE, SPARK_EMBER_SECOND, sparkAt, sparkEmber, sparkHeight, sparkImpact } from "@/lib/stage/sparks";
 
 const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
 
@@ -50,5 +50,21 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(sparkImpact(slowest, k, g)).toBeLessThan(life * 0.7);
     // nach dem letzten Ausstoß fliegen sie noch eine Lebensdauer lang
     expect(LINGER_MS.funken).toBeGreaterThanOrEqual(life * 1000);
+  });
+  it("Glut am Boden: bei jedem Aufschlag glimmt der Funke kurz auf, beim zweiten schwächer, im Flug nie", () => {
+    const vy = 5;
+    const ti = sparkImpact(vy, k, g);
+    for (let t = 0; t < ti; t += 0.01) expect(sparkEmber(vy, k, g, t)).toBe(0);
+    expect(sparkEmber(vy, k, g, ti)).toBeCloseTo(1);
+    // klingt schnell ab, bevor der Funke wieder landet
+    let landed2 = 0;
+    for (let t = ti; t < ti + 2; t += 0.001) if (!landed2 && sparkAt([0, vy, 0], k, g, t).bounces === 2) landed2 = t;
+    expect(landed2).toBeGreaterThan(ti);
+    expect(sparkEmber(vy, k, g, landed2 - 0.002)).toBeLessThan(0.6);
+    // zweiter Aufschlag: wieder aufglimmen, schwächer
+    const second = sparkEmber(vy, k, g, landed2 + 0.001);
+    expect(second).toBeGreaterThan(SPARK_EMBER_SECOND * 0.9);
+    expect(second).toBeLessThan(0.9);
+    expect(sparkEmber(vy, k, g, landed2 + 1)).toBeLessThan(0.01);
   });
 });

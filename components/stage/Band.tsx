@@ -31,6 +31,8 @@ import {
   hihatPedal,
   KIT,
   RISER,
+  SHARED_MIC_AT,
+  SHARED_MIC_HEIGHT,
   BASS_KNOB,
   KEYBOARD_AHEAD,
   keyboardLidAt,
@@ -121,6 +123,12 @@ export function Band({
           </group>
         );
       })}
+      {/* gemeinsames Mikrofon von Gitarrist und Bassist (sharedMicAt) */}
+      {band.members.some((m) => m.role === "gitarre") && band.members.some((m) => m.role === "bass") && (
+        <group position-y={RISER}>
+          <SharedMic accent={accent} />
+        </group>
+      )}
     </group>
   );
 }
@@ -132,6 +140,31 @@ function Glow({ color, opacity = 1 }: { color: string; opacity?: number }) {
 }
 
 type Live = { choreo: Choreography; frameRef: React.RefObject<Frame> };
+
+/** Mikrofonständer vorn auf dem Podest: Fuß, Stange, schwarzer Korb mit Leuchtring – dort singen Gitarre und Bass im Refrain */
+function SharedMic({ accent }: { accent: string }) {
+  const [x, z] = SHARED_MIC_AT;
+  return (
+    <group position={[x, 0, z]}>
+      <mesh position={[0, 0.01, 0]}>
+        <cylinderGeometry args={[0.13, 0.15, 0.02, 12]} />
+        <meshStandardMaterial {...METAL} />
+      </mesh>
+      <mesh position={[0, SHARED_MIC_HEIGHT / 2, 0]}>
+        <cylinderGeometry args={[0.012, 0.012, SHARED_MIC_HEIGHT, 6]} />
+        <meshStandardMaterial {...METAL} />
+      </mesh>
+      <mesh position={[0, SHARED_MIC_HEIGHT + 0.04, 0]}>
+        <sphereGeometry args={[0.04, 12, 8]} />
+        <meshStandardMaterial color="#1b1b20" metalness={0.4} roughness={0.6} />
+      </mesh>
+      <mesh position={[0, SHARED_MIC_HEIGHT + 0.005, 0]} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.03, 0.006, 6, 16]} />
+        <Glow color={accent} />
+      </mesh>
+    </group>
+  );
+}
 
 /** DJ-Pult: Tisch mit leuchtender Front, zwei Plattenteller (drehen sich mit 33⅓), Mischpult */
 function DjBooth({ x, z, accent, choreo, frameRef }: { x: number; z: number; accent: string } & Live) {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ANLAUF_BARS, ANLAUF_SIZE, clipSize, planChoreography, rampFit, sectionFit } from "@/lib/dance/plan";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
+import { ANLAUF_CLAP_FROM, anlaufClapAt, crowdAt } from "@/lib/stage/crowd";
 
 const base = fixtures.neonlicht!;
 const barMs = planChoreography(base, 124).barMs;
@@ -72,5 +73,25 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     // gegenüber dem Vorrefrain verschiebt sich die Vorliebe zu großen Clips
     expect(rampFit(near) / rampFit(small)).toBeGreaterThan(sectionFit(near, "prechorus") / sectionFit(small, "prechorus"));
     expect(rampFit("gibt-es-nicht")).toBe(1);
+  });
+  it("im Anlauf klatscht das Publikum im Takt mit – immer mehr, bis zum Refrain alle", () => {
+    const ramp = pre.at(-1)!;
+    const before = pre.at(-2)!;
+    expect(anlaufClapAt(c, before.startMs + c.barMs)).toBeNull();
+    expect(anlaufClapAt(c, ramp.endMs)).toBeNull();
+    const start = anlaufClapAt(c, ramp.startMs)!;
+    expect(start.weight).toBe(0);
+    expect(start.clap).toBeCloseTo(ANLAUF_CLAP_FROM);
+    const late = anlaufClapAt(c, ramp.endMs - 1)!;
+    expect(late.weight).toBe(1);
+    expect(late.clap).toBeGreaterThan(0.99);
+    // im Publikum: nach dem Einsetzen klatschen mindestens so viele, kurz vor dem Refrain fast alle, niemand springt
+    const mid = crowdAt(c, ramp.startMs + 2 * c.barMs);
+    expect(mid.clap).toBeGreaterThanOrEqual(anlaufClapAt(c, ramp.startMs + 2 * c.barMs)!.clap - 1e-9);
+    expect(mid.jump).toBe(0);
+    expect(crowdAt(c, ramp.endMs - 1).clap).toBeGreaterThan(0.95);
+    // ohne Vorrefrain (Neonlicht wie geliefert) nirgends
+    const plain = planChoreography(base, 124);
+    for (let t = 0; t < plain.durationMs; t += 500) expect(anlaufClapAt(plain, t)).toBeNull();
   });
 });
