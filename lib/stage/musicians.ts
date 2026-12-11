@@ -1531,6 +1531,22 @@ export function syncQuakeAt(c: Choreography, t: number): number {
   return SYNC_QUAKE * (1 - since / SYNC_STOMP_MS) ** 2 * Math.sin((2 * Math.PI * SYNC_QUAKE_HZ * since) / 1000);
 }
 
+/** … die Becken des Schlagzeugs hüpfen dabei mit: so hoch (m), wie oft (Hüpfer in SYNC_STOMP_MS), Kippen dabei (rad) */
+export const CYMBAL_HOP = 0.025;
+export const CYMBAL_HOPS = 3;
+export const CYMBAL_HOP_TILT = 0.08;
+
+/**
+ * Becken beim Aufstampfen (`syncStompAt`): Höhe über der Ruhelage (m, nie darunter – sie springen vom Ständer ab und
+ * fallen zurück), jedes Becken (`i`) etwas versetzt, klingt ab; sonst 0.
+ */
+export function cymbalHopAt(c: Choreography, t: number, i: number): number {
+  const since = syncLandSince(c, t - 25 * i);
+  if (since === null) return 0;
+  const u = since / SYNC_STOMP_MS;
+  return CYMBAL_HOP * (1 - u) ** 2 * Math.abs(Math.sin(Math.PI * CYMBAL_HOPS * u));
+}
+
 /** ms seit der Landung nach dem Sprung, solange das Aufstampfen dauert; sonst null */
 function syncLandSince(c: Choreography, t: number): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag am Absprung suchen

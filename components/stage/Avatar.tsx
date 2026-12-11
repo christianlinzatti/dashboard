@@ -144,7 +144,16 @@ import {
   SOLO_STEP,
   soloAt,
 } from "@/lib/stage/musicians";
-import { SHIELD_HAND, FOUNTAIN_SHAKE_TURN, PAT_HAND, SHIELD_SQUINT, WIPE_ACROSS, WIPE_HAND } from "@/lib/stage/sparks";
+import {
+  SHIELD_HAND,
+  FOUNTAIN_SHAKE_TURN,
+  PAT_HAND,
+  THANK_NOD_DIP,
+  THANK_NOD_TURN,
+  SHIELD_SQUINT,
+  WIPE_ACROSS,
+  WIPE_HAND,
+} from "@/lib/stage/sparks";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -455,6 +464,15 @@ function wipeBrow(g: Group, arms: ReturnType<typeof findArms>, from: Vec2, amoun
   const x = WIPE_ACROSS[0] + (WIPE_ACROSS[1] - WIPE_ACROSS[0]) * across;
   for (const arm of arms)
     if (sideOf(g, arm) === side) reachPartly(g, arm, HAND.set(x * side, height * WIPE_HAND[0], WIPE_HAND[1]), amount);
+}
+
+/** … der Geklopfte dreht den Kopf zum Nachbarn (höchstens THANK_NOD_TURN) und nickt ihm zu (`fountainThanksAt`) */
+function thankNod(g: Group, root: Object3D, neck: Object3D[], to: Vec2, turn: number, nod: number) {
+  g.updateMatrixWorld(true);
+  const local = g.worldToLocal(HAND.set(to[0], 0, to[1]));
+  const yaw = Math.max(-THANK_NOD_TURN, Math.min(THANK_NOD_TURN, Math.atan2(local.x, local.z)));
+  bend(root, neck, "y", yaw * turn);
+  if (nod > 0.001) bendForward(root, neck.slice(-1), THANK_NOD_DIP * nod);
 }
 
 function reachToward(g: Group, arms: ReturnType<typeof findArms>, target: Vec2, amount: number, y: number, dist: number) {
@@ -1629,6 +1647,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           Math.max(0.25, d - PAT_HAND[2]),
         );
       }
+      // … der Geklopfte dreht sich danach zu ihm und nickt ihm dankbar zu
+      const thanks = f.playing && !f.pause ? f.thanks?.[member.avatarId] : undefined;
+      if (thanks && thanks.turn > 0.001)
+        thankNod(group.current, root, neck, [thanks.to[0], thanks.to[1]], thanks.turn, thanks.nod);
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
       if (back > 0.001) {
