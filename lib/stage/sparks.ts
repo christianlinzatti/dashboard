@@ -99,6 +99,11 @@ export const FOUNTAIN_FLINCH_STEP = 0.3;
 export const FOUNTAIN_FLINCH_LEAD = 0.1;
 export const FOUNTAIN_FLINCH_LEN = 0.7;
 
+/** Kopfschütteln danach (s), wie oft hin und her und wie weit (Rad, um den Hals) – „als wäre nichts gewesen“ */
+export const FOUNTAIN_SHAKE_LEN = 0.6;
+export const FOUNTAIN_SHAKE_TIMES = 2;
+export const FOUNTAIN_SHAKE_TURN = 0.3;
+
 /**
  * Wie weit die Leute nah an den Funkenbrunnen gerade zurückweichen: 0..1 (hin und zurück), um den ersten Aufprall der
  * Funken (`sparkImpact` des senkrechten Strahls) nach dem Start eines Funken-Einsatzes, sonst 0. `starts` sind die
@@ -112,6 +117,19 @@ export function fountainFlinchAt(starts: readonly number[], t: number, speed: nu
     if (u > 0 && u < 1) best = Math.max(best, Math.sin(Math.PI * u));
   }
   return best;
+}
+
+/**
+ * … und schütteln danach kurz den Kopf: -1..1 (Seite und Stärke der Drehung, klingt ab), direkt nach dem Ausweichen
+ * (`fountainFlinchAt`) für FOUNTAIN_SHAKE_LEN Sekunden; sonst 0.
+ */
+export function fountainShakeAt(starts: readonly number[], t: number, speed: number, drag: number, gravity: number): number {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  for (const s of starts) {
+    const v = ((t - s) / 1000 - impact + FOUNTAIN_FLINCH_LEAD - FOUNTAIN_FLINCH_LEN) / FOUNTAIN_SHAKE_LEN;
+    if (v > 0 && v < 1) return Math.sin(2 * Math.PI * FOUNTAIN_SHAKE_TIMES * v) * (1 - v);
+  }
+  return 0;
 }
 
 /**

@@ -1515,6 +1515,15 @@ export function syncStrokeAt(beats: number): { x: number; lift: number } {
   return { x, lift: ph < 0.2 ? 0 : Math.sin((Math.PI * (ph - 0.2)) / 0.8) };
 }
 
+/** … und wippen dabei beide im selben Takt in den Knien (m, am tiefsten, wenn der Abschlag unten durch ist) */
+export const SYNC_KNEE_DIP = 0.035;
+
+/** Kniewippen zum Gleichschlag: 0..1 zur Schlagphase, am tiefsten am Ende des Abschlags (`syncStrokeAt`), für beide gleich */
+export function syncKneeAt(beats: number): number {
+  const ph = beats - Math.floor(beats);
+  return 0.5 + 0.5 * Math.cos(2 * Math.PI * (ph - 0.2));
+}
+
 /** Jubel des Publikums zum Hälse-Stoß: so viele Schläge ab der Berührung, in diesem Anteil davon ganz oben */
 export const NECK_CHEER_BEATS = 2;
 export const NECK_CHEER_RISE = 0.15;

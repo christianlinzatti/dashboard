@@ -1557,5 +1557,12 @@ describe("DJ zählt im Break mit", () => {
     expect(syncStrokeAt(4.2).x).toBeCloseTo(-1);
     expect(syncStrokeAt(4.6).lift).toBeCloseTo(1);
     expect(syncStrokeAt(4.1).lift).toBe(0);
+    // in den Knien: am tiefsten, wenn der Abschlag unten durch ist, oben beim Ausholen – kleine Bewegung
+    const { syncKneeAt, SYNC_KNEE_DIP } = await import("@/lib/stage/musicians");
+    expect(syncKneeAt(4.2)).toBeCloseTo(1);
+    expect(syncKneeAt(4.7)).toBeCloseTo(0);
+    for (let b = 0; b < 2; b += 0.01) expect(syncKneeAt(b)).toBeGreaterThanOrEqual(0);
+    expect(SYNC_KNEE_DIP).toBeGreaterThan(0.01);
+    expect(SYNC_KNEE_DIP).toBeLessThan(0.08);
   });
 });

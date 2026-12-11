@@ -438,6 +438,8 @@ export function chorusQuakeAt(c: Choreography, t: number): number {
  * am dichtesten */
 export const CHORUS_DUST_MS = 1400;
 export const CHORUS_DUST_RISE = 0.12;
+/** … und fängt das Refrain-Licht: Anteil der Lichtfarbe am Staub (Nebel sonst 0,7, Rest grau) */
+export const CHORUS_DUST_TINT = 0.95;
 
 /**
  * Nebelhauch nach der Landung vom Refrain-Sprung (zur selben Zeit wie `chorusQuakeAt`): `amount` 0..1 (rasch dicht, dann

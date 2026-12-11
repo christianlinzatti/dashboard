@@ -12,6 +12,10 @@ import {
   FOUNTAIN_FLINCH_RADIUS,
   FOUNTAIN_FLINCH_STEP,
   fountainFlinchAt,
+  fountainShakeAt,
+  FOUNTAIN_FLINCH_LEN,
+  FOUNTAIN_FLINCH_LEAD,
+  FOUNTAIN_SHAKE_LEN,
   fountainPush,
   fountainShield,
   SHIELD_SQUINT,
@@ -122,6 +126,27 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(fountainPush([o[0] + 0.3, o[2]], e.origins, 0)).toEqual([0, 0]);
     // genau auf der Kanone: zur Bühnenmitte hin
     expect(fountainPush([o[0], o[2]], e.origins, 1)[0] * Math.sign(o[0])).toBeLessThan(0);
+  });
+  it("nach dem Ausweichen schütteln sie kurz den Kopf, als wäre nichts gewesen", () => {
+    const e = EMITTERS.funken;
+    const impact = sparkImpact(e.speed, e.drag, e.gravity);
+    const start = 10000;
+    const at = (s: number) => fountainShakeAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const flinch = (s: number) => fountainFlinchAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const from = impact - FOUNTAIN_FLINCH_LEAD + FOUNTAIN_FLINCH_LEN;
+    // erst, wenn das Ausweichen vorbei ist – nie beides zugleich
+    for (let s = 0; s < from + FOUNTAIN_SHAKE_LEN + 1; s += 0.01) expect(Math.min(Math.abs(at(s)), flinch(s))).toBe(0);
+    let lo = 0;
+    let hi = 0;
+    for (let s = from; s < from + FOUNTAIN_SHAKE_LEN; s += 0.005) {
+      lo = Math.min(lo, at(s));
+      hi = Math.max(hi, at(s));
+    }
+    // nach beiden Seiten, deutlich, und klingt danach ab
+    expect(hi).toBeGreaterThan(0.5);
+    expect(lo).toBeLessThan(-0.4);
+    expect(Math.abs(at(from + FOUNTAIN_SHAKE_LEN * 0.95))).toBeLessThan(0.06);
+    expect(at(from + FOUNTAIN_SHAKE_LEN + 0.01)).toBe(0);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [
