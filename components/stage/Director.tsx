@@ -87,7 +87,7 @@ import type { Frame } from "./types";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
 import { chorusQuakeAt } from "@/lib/stage/crowd";
-import { fountainFlinchAt, fountainPush, fountainShield } from "@/lib/stage/sparks";
+import { fountainFlinchAt, fountainPush, fountainShakeAt, fountainShield } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
 
 /** Nebelbeginn der Szene (siehe <fog> in Stage.tsx) */
@@ -259,6 +259,15 @@ export function Director({
         const [dx, dz] = fountainPush(p, sp.origins, flinch);
         positions[id] = [p[0] + dx, p[1] + dz];
       }
+    // … danach schütteln sie kurz den Kopf, als wäre nichts gewesen (wer näher stand, deutlicher)
+    const shakeT = sparkStarts.length ? fountainShakeAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    const shake: NonNullable<Frame["shake"]> = {};
+    if (shakeT !== 0)
+      for (const id of choreo.order) {
+        const p = positions[id];
+        const near = p && !bandTo[id] ? fountainShield(p, sp.origins, 1) : null;
+        if (near) shake[id] = shakeT * near.amount;
+      }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
@@ -299,6 +308,7 @@ export function Director({
       // Drop: bekannt aus dem Song-Gedächtnis (punktgenau) oder live gemessen – der jüngere zählt
       dropMs,
       shield: flinch > 0 ? shield : undefined,
+      shake: shakeT !== 0 ? shake : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: five.hands,

@@ -79,6 +79,8 @@ import {
   NECK_BUMP,
   neckGrinAt,
   syncStrumAt,
+  syncKneeAt,
+  SYNC_KNEE_DIP,
   syncStrokeAt,
   SYNC_STRUM_SWING,
   SYNC_STRUM_LIFT,
@@ -139,7 +141,7 @@ import {
   SOLO_STEP,
   soloAt,
 } from "@/lib/stage/musicians";
-import { SHIELD_HAND, SHIELD_SQUINT } from "@/lib/stage/sparks";
+import { SHIELD_HAND, FOUNTAIN_SHAKE_TURN, SHIELD_SQUINT } from "@/lib/stage/sparks";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -1327,7 +1329,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const step = Math.max(solo?.role === band.role ? solo.w : 0, forward);
       // Einsatz nach einem bekannten Break: Gitarre und Bass springen und landen auf der „Eins“
       const jump = f.playing ? entryJumpAt(choreo, f.t, band.role) : 0;
-      g?.position.set(band.position[0], (band.lift ?? 0) + jump, band.position[1] + SOLO_STEP * step);
+      // Gleichschlag nach dem Grinsen: beide wippen dabei im selben Takt in den Knien
+      const kneeSync = f.playing && (band.role === "gitarre" || band.role === "bass") ? syncStrumAt(choreo, f.t) : 0;
+      const knee = kneeSync > 0.001 ? SYNC_KNEE_DIP * kneeSync * syncKneeAt((f.t - (f.anchorMs ?? 0)) / choreo.beatMs) : 0;
+      g?.position.set(band.position[0], (band.lift ?? 0) + jump - knee, band.position[1] + SOLO_STEP * step);
       // Schluss: Gitarrist und Bassist gehen aufeinander zu und stellen sich Rücken an Rücken (vor dem Schlagzeug)
       const pair = f.playing && (band.role === "gitarre" || band.role === "bass") ? backToBackAt(choreo, f.t, !!f.bandJoins) : 0;
       if (g && (band.role === "gitarre" || band.role === "bass")) {
@@ -1582,6 +1587,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const shield = f.playing && !f.pause ? f.shield?.[member.avatarId] : undefined;
       if (shield && shield.amount > 0.001)
         shieldFace(group.current, arms, shield.from, shield.amount, TARGET_HEIGHT * look.height);
+      // … und schüttelt danach kurz den Kopf, als wäre nichts gewesen
+      const shake = f.playing && !f.pause ? (f.shake?.[member.avatarId] ?? 0) : 0;
+      if (Math.abs(shake) > 0.001) bend(root, neck, "y", FOUNTAIN_SHAKE_TURN * shake);
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
       if (back > 0.001) {

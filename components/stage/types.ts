@@ -36,6 +36,8 @@ export type Frame = {
   finale?: { kind: FinaleKind; ids: [string, string]; pose: number } | null;
   /** Funkenbrunnen: wer ausweicht, hebt den Arm zur Kanone (x/z) schützend vors Gesicht (lib/stage/sparks.ts) */
   shield?: Record<string, { amount: number; from: [number, number] }>;
+  /** … und schüttelt danach kurz den Kopf (-1..1, Seite und Stärke; lib/stage/sparks.ts `fountainShakeAt`) */
+  shake?: Record<string, number>;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;

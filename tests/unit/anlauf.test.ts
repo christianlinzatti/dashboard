@@ -11,6 +11,7 @@ import {
   chorusQuakeAt,
   chorusDustAt,
   CHORUS_DUST_MS,
+  CHORUS_DUST_TINT,
   CHORUS_QUAKE_DEPTH,
   CHORUS_LEAP_HEIGHT,
   CLAP_THROW_BEATS,
@@ -202,5 +203,9 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(chorusDustAt(c, land + CHORUS_DUST_MS + 1)).toBeNull();
     const plain = planChoreography(base, 124);
     for (let t = 0; t < plain.durationMs; t += 50) expect(chorusDustAt(plain, t)).toBeNull();
+  });
+  it("der Staub fängt die Farbe des Refrain-Lichts – stärker als der übrige Nebel, aber nie ganz ohne Grau", () => {
+    expect(CHORUS_DUST_TINT).toBeGreaterThan(0.7);
+    expect(CHORUS_DUST_TINT).toBeLessThan(1);
   });
 });

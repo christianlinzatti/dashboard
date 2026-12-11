@@ -15,7 +15,7 @@ import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import type { LightFrame } from "@/lib/stage/lights";
 import { activeBursts, BURST_MS, groundFogLevel, planSmoke, PUFF_LIFE_MS, SMOKE_MACHINES } from "@/lib/stage/smoke";
-import { chorusDustAt } from "@/lib/stage/crowd";
+import { CHORUS_DUST_TINT, chorusDustAt } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
 import { NOT_ON_SCREENS } from "../layout";
 import { useShaderArgs } from "../shader-args";
@@ -150,7 +150,7 @@ export function Smoke({
     vertexShader: /* glsl */ `
               attribute vec4 aSeed; attribute float aKind;
               uniform float uTime, uGround, uAgeA, uStrA, uAgeB, uStrB, uDust, uDustAge;
-              varying vec2 vUv; varying float vAlpha; varying float vMix;
+              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint;
               const float BURST = ${(BURST_MS / 1000).toFixed(2)};
               const float LIFE = ${(PUFF_LIFE_MS / 1000).toFixed(2)};
               void main() {
@@ -197,16 +197,18 @@ export function Smoke({
                 // nah an der Kamera ausblenden: keine Flächen über das ganze Bild (Füllrate auf dem Pi)
                 alpha *= smoothstep(1.2, 3.5, -mv.z);
                 vAlpha = alpha; vUv = uv; vMix = aSeed.z;
+                // Staub nimmt fast ganz die Farbe des Refrain-Lichts an, Nebel bleibt halb grau
+                vTint = aKind > 2.5 ? ${CHORUS_DUST_TINT.toFixed(2)} : 0.7;
                 gl_Position = alpha > 0.001 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
               }
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
-              varying vec2 vUv; varying float vAlpha; varying float vMix;
+              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint;
               void main() {
                 float m = texture2D(uTex, vUv).a;
                 // Nebel fängt das Bühnenlicht: Grundton grau, darüber die Farben der Scheinwerfer
-                vec3 col = mix(vec3(0.5), mix(uColA, uColB, vMix), 0.7) * uLight;
+                vec3 col = mix(vec3(0.5), mix(uColA, uColB, vMix), vTint) * uLight;
                 gl_FragColor = vec4(col * m * vAlpha * 4.0, 1.0);
               }
             `,
