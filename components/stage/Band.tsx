@@ -54,6 +54,7 @@ import {
   snareRattleAt,
   crashShiverAt,
   cymbalHopAt,
+  crashGrabAt,
   CYMBAL_HOP,
   CYMBAL_HOP_TILT,
   CRASH_SHIVER_ANGLE,
@@ -395,13 +396,15 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     const crossGlow = f.playing ? CROSS_CRASH_GLOW * sticksCrossAt(choreo, f.t, !!f.bandJoins) : 0;
     // … und beim Klaps auf die liegenden Stöcke zittert es unter der Hand leise nach
     const shiver = f.playing ? crashShiverAt(choreo, f.t, !!f.bandJoins) : 0;
+    // … nach dem Hüpfen hält der Schlagzeuger das Crash-Becken kurz fest: es schwingt und leuchtet nicht
+    const grabbed = f.playing && crashGrabAt(choreo, f.t);
     cymbals.current.forEach((c, i) => {
       if (!c) return;
       const hit =
         i === 0
           ? fin
             ? fin.ring
-            : choked
+            : choked || grabbed
               ? 0
               : h.crash
           : i === 1

@@ -116,6 +116,8 @@ export const PAT_TAPS = 3;
 export const THANK_NOD_LEN = 0.7;
 export const THANK_NOD_TURN = 0.6;
 export const THANK_NOD_DIP = 0.25;
+/** … und danach klatschen beide kurz ab (s) */
+export const THANK_FIVE_LEN = 0.6;
 /** … die Hand dabei: Schulterhöhe (Anteil der Körpergröße), wie weit sie sich zwischen den Klopfern hebt (m), und wie weit
  * vor der Mitte des Geklopften sie aufliegt (m, Schulter statt Brust) */
 export const PAT_HAND: readonly [number, number, number] = [0.8, 0.07, 0.2];
@@ -218,6 +220,20 @@ export function fountainThanksAt(
     return { turn, nod: w > 0 && w < 1 ? Math.sin(Math.PI * w) : 0 };
   }
   return null;
+}
+
+/**
+ * … und danach klatschen beide kurz ab: 0..1 (Arme hoch, in der Mitte treffen sich die Hände, wieder runter), direkt nach
+ * dem Nicken (`fountainThanksAt`); sonst 0.
+ */
+export function fountainFiveAt(starts: readonly number[], t: number, speed: number, drag: number, gravity: number): number {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  const lead = FOUNTAIN_FLINCH_LEAD - FOUNTAIN_FLINCH_LEN - FOUNTAIN_SHAKE_LEN - FOUNTAIN_WIPE_LEN - PAT_LEN - THANK_NOD_LEN;
+  for (const s of starts) {
+    const v = ((t - s) / 1000 - impact + lead) / THANK_FIVE_LEN;
+    if (v > 0 && v < 1) return Math.sin(Math.PI * v);
+  }
+  return 0;
 }
 
 /**

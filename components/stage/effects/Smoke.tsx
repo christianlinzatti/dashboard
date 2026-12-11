@@ -23,6 +23,7 @@ import {
   CHORUS_DUST_TINT,
   chorusDustAt,
   dustRayGain,
+  dustRayHue,
   dustRayTurn,
 } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
@@ -119,6 +120,8 @@ export function Smoke({
       uLight: { value: 1 },
       uRayTurn: { value: 0 },
       uRayGain: { value: 1 },
+      uRayAlt: { value: 0 },
+      uRayFlip: { value: 0 },
       uDust: { value: 0 },
       uDustAge: { value: 0 },
       uPx: { value: 500 },
@@ -153,6 +156,9 @@ export function Smoke({
     u.uRayTurn!.value = dust ? dustRayTurn(lf.heads.map((h) => h.pan)) : 0;
     // … und blitzen auf den Schlag kurz heller
     u.uRayGain!.value = dustRayGain(lf.signal.pulse);
+    // … und färben sich im Drop abwechselnd in den beiden Lichtfarben, auf jedem Schlag getauscht (dustRayHue)
+    u.uRayAlt!.value = lf.scene === "drop" ? 1 : 0;
+    u.uRayFlip!.value = dustRayHue(0, (t - (f.anchorMs ?? 0)) / choreo.beatMs);
     const fov = "fov" in camera ? (camera.fov as number) : 36;
     u.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     // für Tests und Debug
@@ -222,7 +228,7 @@ export function Smoke({
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
-              uniform float uRayTurn, uRayGain;
+              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip;
               varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
               void main() {
                 float m = texture2D(uTex, vUv).a;
@@ -230,7 +236,11 @@ export function Smoke({
                 vec3 col = mix(vec3(0.5), mix(uColA, uColB, vMix), vTint) * uLight;
                 // im Staub nach dem Refrain-Sprung zeichnen sich die Strahlen ab (schwenken mit den Köpfen der Scheinwerfer)
                 if (vTint > 0.9) {
-                  float ray = pow(0.5 + 0.5 * cos((atan(vRay.x, vRay.y) - uRayTurn) * ${CHORUS_DUST_RAYS.toFixed(1)}), ${CHORUS_DUST_RAY_SHARP.toFixed(1)});
+                  float phase = (atan(vRay.x, vRay.y) - uRayTurn) * ${CHORUS_DUST_RAYS.toFixed(1)};
+                  float ray = pow(0.5 + 0.5 * cos(phase), ${CHORUS_DUST_RAY_SHARP.toFixed(1)});
+                  // im Drop: jede zweite Bahn in der anderen Lichtfarbe, auf jedem Schlag getauscht
+                  float side = mod(floor(phase / 6.2832 + 0.5) + uRayFlip, 2.0);
+                  col = mix(col, mix(uColA, uColB, side) * uLight, uRayAlt);
                   col *= ${CHORUS_DUST_RAY_FLOOR.toFixed(2)} + ${CHORUS_DUST_BEAM.toFixed(2)} * uRayGain * ray;
                 }
                 gl_FragColor = vec4(col * m * vAlpha * 4.0, 1.0);

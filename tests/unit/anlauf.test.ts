@@ -17,6 +17,7 @@ import {
   CHORUS_DUST_RAY_FOLLOW,
   dustRayTurn,
   dustRayGain,
+  dustRayHue,
   CHORUS_DUST_RAY_FLASH,
   CHORUS_QUAKE_DEPTH,
   CHORUS_LEAP_HEIGHT,
@@ -228,6 +229,14 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     // gleiche Richtung wie die Köpfe, aber nicht mehr als sie
     expect(CHORUS_DUST_RAY_FOLLOW).toBeGreaterThan(0);
     expect(CHORUS_DUST_RAY_FOLLOW).toBeLessThanOrEqual(1);
+  });
+  it("im Drop färben sich die Bahnen abwechselnd in den beiden Lichtfarben und tauschen sie auf jedem Schlag", () => {
+    // Nachbarbahnen verschieden
+    for (let r = -3; r < 3; r++) expect(dustRayHue(r, 0)).not.toBe(dustRayHue(r + 1, 0));
+    // auf dem nächsten Schlag getauscht, innerhalb eines Schlags gleich
+    expect(dustRayHue(0, 4.1)).not.toBe(dustRayHue(0, 5.1));
+    expect(dustRayHue(2, 4.1)).toBe(dustRayHue(2, 4.9));
+    expect(dustRayHue(0, -1.5)).toBe(dustRayHue(0, 0.5));
   });
   it("die Bahnen im Staub blitzen auf den Schlag kurz heller", () => {
     expect(dustRayGain(0)).toBe(1);
