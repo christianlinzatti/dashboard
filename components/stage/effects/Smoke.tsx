@@ -15,9 +15,16 @@ import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import type { LightFrame } from "@/lib/stage/lights";
 import { activeBursts, BURST_MS, groundFogLevel, planSmoke, PUFF_LIFE_MS, SMOKE_MACHINES } from "@/lib/stage/smoke";
-import { CHORUS_DUST_TINT, chorusDustAt } from "@/lib/stage/crowd";
+import {
+  CHORUS_DUST_BEAM,
+  CHORUS_DUST_RAY_FLOOR,
+  CHORUS_DUST_RAYS,
+  CHORUS_DUST_RAY_SHARP,
+  CHORUS_DUST_TINT,
+  chorusDustAt,
+} from "@/lib/stage/crowd";
 import type { Frame } from "../types";
-import { NOT_ON_SCREENS } from "../layout";
+import { NOT_ON_SCREENS, TRUSS_Y } from "../layout";
 import { useShaderArgs } from "../shader-args";
 
 /** Weiche, unregelmäßige Nebelwolke (einmal gezeichnet, für alle Teilchen) */
@@ -150,7 +157,7 @@ export function Smoke({
     vertexShader: /* glsl */ `
               attribute vec4 aSeed; attribute float aKind;
               uniform float uTime, uGround, uAgeA, uStrA, uAgeB, uStrB, uDust, uDustAge;
-              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint;
+              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
               const float BURST = ${(BURST_MS / 1000).toFixed(2)};
               const float LIFE = ${(PUFF_LIFE_MS / 1000).toFixed(2)};
               void main() {
@@ -199,16 +206,25 @@ export function Smoke({
                 vAlpha = alpha; vUv = uv; vMix = aSeed.z;
                 // Staub nimmt fast ganz die Farbe des Refrain-Lichts an, Nebel bleibt halb grau
                 vTint = aKind > 2.5 ? ${CHORUS_DUST_TINT.toFixed(2)} : 0.7;
+                // Strahlen im Staub: Lage des Pixels von der Traverse aus gesehen (Bildraum, linear – genau interpoliert)
+                vec4 rig = viewMatrix * vec4(0.0, ${TRUSS_Y.toFixed(1)}, 0.0, 1.0);
+                vRay = vec2(mv.x - rig.x, rig.y - mv.y);
                 gl_Position = alpha > 0.001 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
               }
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
-              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint;
+              uniform float uTime;
+              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
               void main() {
                 float m = texture2D(uTex, vUv).a;
                 // Nebel fängt das Bühnenlicht: Grundton grau, darüber die Farben der Scheinwerfer
                 vec3 col = mix(vec3(0.5), mix(uColA, uColB, vMix), vTint) * uLight;
+                // im Staub nach dem Refrain-Sprung zeichnen sich die Strahlen ab (wandern langsam mit der Songzeit)
+                if (vTint > 0.9) {
+                  float ray = pow(0.5 + 0.5 * cos(atan(vRay.x, vRay.y) * ${CHORUS_DUST_RAYS.toFixed(1)} + uTime * 0.4), ${CHORUS_DUST_RAY_SHARP.toFixed(1)});
+                  col *= ${CHORUS_DUST_RAY_FLOOR.toFixed(2)} + ${CHORUS_DUST_BEAM.toFixed(2)} * ray;
+                }
                 gl_FragColor = vec4(col * m * vAlpha * 4.0, 1.0);
               }
             `,

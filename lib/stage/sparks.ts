@@ -103,6 +103,11 @@ export const FOUNTAIN_FLINCH_LEN = 0.7;
 export const FOUNTAIN_SHAKE_LEN = 0.6;
 export const FOUNTAIN_SHAKE_TIMES = 2;
 export const FOUNTAIN_SHAKE_TURN = 0.3;
+/** … und wischen sich dann mit dem Handrücken über die Stirn (s) */
+export const FOUNTAIN_WIPE_LEN = 0.8;
+/** … die Hand dabei (Figur-Raum: Anteil der Körpergröße, nach vorn in m; quer von der Seite der Kanone zur anderen in m) */
+export const WIPE_HAND: readonly [number, number] = [0.95, 0.13];
+export const WIPE_ACROSS: readonly [number, number] = [0.12, -0.06];
 
 /**
  * Wie weit die Leute nah an den Funkenbrunnen gerade zurückweichen: 0..1 (hin und zurück), um den ersten Aufprall der
@@ -130,6 +135,29 @@ export function fountainShakeAt(starts: readonly number[], t: number, speed: num
     if (v > 0 && v < 1) return Math.sin(2 * Math.PI * FOUNTAIN_SHAKE_TIMES * v) * (1 - v);
   }
   return 0;
+}
+
+/**
+ * … und wischen sich danach über die Stirn: `amount` 0..1 (Hand hin, wischen, wieder weg) und `across` 0..1 (wie weit
+ * die Hand quer über die Stirn ist), direkt nach dem Kopfschütteln (`fountainShakeAt`); sonst null.
+ */
+export function fountainWipeAt(
+  starts: readonly number[],
+  t: number,
+  speed: number,
+  drag: number,
+  gravity: number,
+): { amount: number; across: number } | null {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  for (const s of starts) {
+    const v = ((t - s) / 1000 - impact + FOUNTAIN_FLINCH_LEAD - FOUNTAIN_FLINCH_LEN - FOUNTAIN_SHAKE_LEN) / FOUNTAIN_WIPE_LEN;
+    if (v <= 0 || v >= 1) continue;
+    // hin (erstes Viertel), quer über die Stirn (Mitte), wieder runter (letztes Viertel)
+    const amount = v < 0.25 ? Math.sin((Math.PI / 2) * (v / 0.25)) : v > 0.75 ? Math.sin((Math.PI / 2) * ((1 - v) / 0.25)) : 1;
+    const w = Math.min(1, Math.max(0, (v - 0.25) / 0.5));
+    return { amount, across: w * w * (3 - 2 * w) };
+  }
+  return null;
 }
 
 /**

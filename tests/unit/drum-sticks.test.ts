@@ -1564,5 +1564,23 @@ describe("DJ zählt im Break mit", () => {
     for (let b = 0; b < 2; b += 0.01) expect(syncKneeAt(b)).toBeGreaterThanOrEqual(0);
     expect(SYNC_KNEE_DIP).toBeGreaterThan(0.01);
     expect(SYNC_KNEE_DIP).toBeLessThan(0.08);
+    // zum letzten Abschlag springen beide hoch und landen, wenn der Gleichschlag vorbei ist
+    const { syncJumpAt, SYNC_JUMP_HEIGHT } = await import("@/lib/stage/musicians");
+    let up = 0;
+    let land = 0;
+    let high = 0;
+    for (let t = first - c.barMs; t < last + c.barMs; t += 2) {
+      const h = syncJumpAt(c, t);
+      expect(h).toBeGreaterThanOrEqual(0);
+      if (h > 0) {
+        if (!up) up = t;
+        land = t;
+      }
+      high = Math.max(high, h);
+    }
+    expect(high).toBeGreaterThan(0.99 * SYNC_JUMP_HEIGHT);
+    expect(Math.abs(up - (first + c.barMs - c.beatMs))).toBeLessThan(10);
+    expect(land).toBeLessThanOrEqual(last + 10);
+    for (let t = 0; t < c.durationMs; t += 50) if (syncJumpAt(c, t) > 0) expect(sharedMicAt(c, t)).toBeGreaterThan(0.999);
   });
 });

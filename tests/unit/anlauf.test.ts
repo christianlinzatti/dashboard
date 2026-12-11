@@ -12,6 +12,8 @@ import {
   chorusDustAt,
   CHORUS_DUST_MS,
   CHORUS_DUST_TINT,
+  CHORUS_DUST_BEAM,
+  CHORUS_DUST_RAYS,
   CHORUS_QUAKE_DEPTH,
   CHORUS_LEAP_HEIGHT,
   CLAP_THROW_BEATS,
@@ -207,5 +209,12 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
   it("der Staub fängt die Farbe des Refrain-Lichts – stärker als der übrige Nebel, aber nie ganz ohne Grau", () => {
     expect(CHORUS_DUST_TINT).toBeGreaterThan(0.7);
     expect(CHORUS_DUST_TINT).toBeLessThan(1);
+  });
+  it("im Staub zeichnen sich die Strahlen der Scheinwerfer ab – einige Bahnen, nicht überstrahlt", () => {
+    expect(CHORUS_DUST_BEAM).toBeGreaterThan(0.3);
+    expect(CHORUS_DUST_BEAM).toBeLessThanOrEqual(3);
+    // mehrere Bahnen im Staub sichtbar (er spannt von der Traverse aus gesehen gut 0,5 rad), aber keine Streifen
+    expect((0.5 * CHORUS_DUST_RAYS) / (2 * Math.PI)).toBeGreaterThan(1);
+    expect(CHORUS_DUST_RAYS).toBeLessThan(40);
   });
 });
