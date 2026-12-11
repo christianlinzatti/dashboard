@@ -23,7 +23,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -131,6 +131,8 @@ export const MOTION = /* glsl */ `
     if (side > 0.0) up = mix(up, ${THUMBS_ANGLE.toFixed(2)}, thumbShow());
     // Funken in den Händen: beide Hände vor dem Gesicht zur Schale zusammengelegt hochgehalten (lassen die Nachbarn los)
     up = mix(up, 2.3, gCup * (1.0 - gSign));
+    // Refrain-Einsatz nach dem Anlauf: alle Klatscher reißen die Arme hoch (nicht die Schilderträger)
+    up = mix(up, 2.85 + 0.08 * sin(r.y * 11.0), uClapThrow * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Schulterklopfen: der Arm zum Schilderträger geht los vom Ellbogen, nur wenig nach vorn (seitlich hoch in armRoll)
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, pat(side));
     // … und der Schilderträger klopft zurück: eine Hand vom Stiel, seitlich hoch zur Schulter des Nachbarn
@@ -149,6 +151,8 @@ export const MOTION = /* glsl */ `
     // über dem Kopf: die Hände treffen sich genau, wenn das Schild am tiefsten verneigt ist
     float over = side * (0.05 + 0.32 * pow(uSignBow, 3.0));
     float roll = mix(mix(mix(clap + swing, hold, uFrontHold * gFront), over, overheadClap()), side * 0.42, gCup * (1.0 - gSign));
+    // … zum V gespreizt
+    roll = mix(roll, -side * 0.32, uClapThrow * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Daumen hoch: der rechte Arm zeigt gerade nach vorn
     roll = side > 0.0 ? mix(roll, 0.0, thumbShow()) : roll;
     // Schulterklopfen: Arm seitlich hoch zur Schulter des Schilderträgers, die Hand federt zu jedem Klopfen herunter

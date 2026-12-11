@@ -130,6 +130,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –
   „um den Hals“ landet sonst im Rumpf; Lage per `console.warn` der Weltposition gegen den Kopfknochen prüfen.
+- **Werte für Figuren aus Effekten:** Der Director ersetzt `frameRef.current` in jedem Bild durch ein neues Objekt; die
+  Effekte (`components/stage/effects/index.tsx`, `useFrame` mit −0,5) laufen davor. Was die Figuren aus Effekt-Einsätzen
+  brauchen (z. B. Ausweichen vor den Funken), im Director aus den `cues` berechnen, nicht von den Effekten ins Frame schreiben.
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

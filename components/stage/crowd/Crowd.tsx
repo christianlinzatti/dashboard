@@ -18,7 +18,7 @@ import {
 import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
-import { clapRateAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
+import { clapRateAt, clapThrowAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext, useSongContext } from "@/lib/song-context/store";
@@ -248,6 +248,7 @@ export function Crowd({
       uPat: { value: 0 },
       uPatTap: { value: 0 },
       uPatSide: { value: 0 },
+      uClapThrow: { value: 0 },
       uPatBack: { value: 0 },
       uPatBackTap: { value: 0 },
       uClapRate: { value: 1 },
@@ -372,6 +373,8 @@ export function Crowd({
     u.uPatSide!.value = pat?.side ?? back?.side ?? 0;
     // Anlauf: im letzten Takt vor dem Refrain klatscht die Menge doppelt so schnell
     u.uClapRate!.value = f.playing ? clapRateAt(choreo, f.t) : 1;
+    // … und zum Refrain-Einsatz reißen die Klatscher die Arme hoch
+    u.uClapThrow!.value = f.playing ? clapThrowAt(choreo, f.t) : 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch

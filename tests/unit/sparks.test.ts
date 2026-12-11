@@ -9,6 +9,10 @@ import {
   sparkHeight,
   sparkImpact,
   sparkRestGlow,
+  FOUNTAIN_FLINCH_RADIUS,
+  FOUNTAIN_FLINCH_STEP,
+  fountainFlinchAt,
+  fountainPush,
 } from "@/lib/stage/sparks";
 
 const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
@@ -83,5 +87,38 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     for (let t = 0; t < lie - 0.002; t += 0.01) expect(sparkRestGlow(vy, k, g, t)).toBe(0);
     expect(sparkRestGlow(vy, k, g, lie + 0.01)).toBeGreaterThan(0);
     expect(sparkRestGlow(vy, k, g, lie + 1)).toBe(1);
+  });
+  it("wer nah an einem Funkenbrunnen steht, weicht beim ersten Aufprall kurz von ihm weg", () => {
+    const e = EMITTERS.funken;
+    const impact = sparkImpact(e.speed, e.drag, e.gravity);
+    const start = 10000;
+    const at = (s: number) => fountainFlinchAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    // vor dem Start und lange danach nichts, um den Aufprall herum deutlich
+    expect(at(-0.5)).toBe(0);
+    expect(at(0.2)).toBe(0);
+    let peak = 0;
+    let peakAt = 0;
+    for (let s = 0; s < 4; s += 0.005)
+      if (at(s) > peak) {
+        peak = at(s);
+        peakAt = s;
+      }
+    expect(peak).toBeGreaterThan(0.99);
+    // am weitesten weg kurz nach dem Aufprall (Zeit zum Erschrecken), wieder zurück, bevor der Strahl verlischt
+    expect(peakAt).toBeGreaterThan(impact - 0.1);
+    expect(peakAt).toBeLessThan(impact + 0.5);
+    expect(at(impact + 1)).toBe(0);
+    // weg von der Kanone, umso weiter, je näher man steht; außerhalb des Umkreises bleibt man stehen
+    const o = e.origins[0]!;
+    const near = fountainPush([o[0] + 0.3, o[2]], e.origins, 1);
+    const far = fountainPush([o[0] + 1.0, o[2]], e.origins, 1);
+    expect(near[0]).toBeGreaterThan(far[0]);
+    expect(far[0]).toBeGreaterThan(0);
+    expect(Math.abs(near[1])).toBeLessThan(1e-9);
+    expect(Math.hypot(...near)).toBeLessThanOrEqual(FOUNTAIN_FLINCH_STEP);
+    expect(fountainPush([o[0] + FOUNTAIN_FLINCH_RADIUS + 0.1, o[2]], e.origins, 1)).toEqual([0, 0]);
+    expect(fountainPush([o[0] + 0.3, o[2]], e.origins, 0)).toEqual([0, 0]);
+    // genau auf der Kanone: zur Bühnenmitte hin
+    expect(fountainPush([o[0], o[2]], e.origins, 1)[0] * Math.sign(o[0])).toBeLessThan(0);
   });
 });

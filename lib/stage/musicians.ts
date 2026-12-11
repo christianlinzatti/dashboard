@@ -1407,6 +1407,20 @@ export function neckBumpAt(c: Choreography, t: number): number {
   return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }
 
+/** Lichtblitz zum Hälse-Stoß: so viel heller leuchtet die Kante des Bandpodests auf, so deckend der Lichthof über dem
+ * Mikrofon (kurz, spitzer als der Stoß selbst: Potenz NECK_FLASH_SHARP) */
+export const NECK_FLASH_EDGE = 2.5;
+export const NECK_FLASH_HALO = 0.55;
+export const NECK_FLASH_SHARP = 3;
+
+/**
+ * Zum Hälse-Stoß (`neckBumpAt`) blitzt das Licht über dem Bandpodest kurz auf: 0..1, am hellsten, wenn die Hälse sich
+ * berühren; sonst 0.
+ */
+export function neckFlashAt(c: Choreography, t: number): number {
+  return neckBumpAt(c, t) ** NECK_FLASH_SHARP;
+}
+
 /** Platz und Drehung am gemeinsamen Mikrofon: der Gitarrist links davon, der Bassist rechts, beide ihm zugewandt */
 export function sharedMicSpot(role: "gitarre" | "bass"): { x: number; z: number; turn: number } {
   const side = role === "gitarre" ? -1 : 1;

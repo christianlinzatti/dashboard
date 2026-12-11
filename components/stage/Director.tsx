@@ -84,6 +84,9 @@ import type { Band } from "@/lib/stage/band";
 import { drumCymbals, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
+import type { Cue } from "@/lib/stage/effects";
+import { fountainFlinchAt, fountainPush } from "@/lib/stage/sparks";
+import { EMITTERS } from "./effects/emitters";
 
 /** Nebelbeginn der Szene (siehe <fog> in Stage.tsx) */
 export const FOG_NEAR = 9;
@@ -108,6 +111,8 @@ type DirectorProps = {
   foh?: boolean;
   /** Lichttemperatur nach Tageszeit (Einstellung „Bühne nach Tageszeit“); ohne: unverändert */
   daytime?: DayPhase;
+  /** geplante Effekt-Einsätze: wer nah an einem Funkenbrunnen steht, weicht beim Aufprall der Funken zurück */
+  cues?: readonly Cue[];
 };
 
 /** Verfolger beim Solo: warmweiß */
@@ -131,6 +136,7 @@ export function Director({
   band,
   foh = false,
   daytime,
+  cues,
 }: DirectorProps) {
   const spot = useRef<SpotLight>(null);
   const back = useRef<PointLight>(null);
@@ -139,6 +145,11 @@ export function Director({
   const duet = useMemo(() => duetPlan(song), [song]);
   // Namensrufe im Abgang (lib/stage/name-calls.ts)
   const nameCallPlan = useMemo(() => nameCalls(choreo, singersOf(song)), [choreo, song]);
+  // Funken-Einsätze (Startzeiten): zum Aufprall der Funken weichen die Tänzer nah an den Kanonen zurück
+  const sparkStarts = useMemo(
+    () => (theme.effects.includes("funken") ? (cues ?? []).filter((q) => q.kind === "funken").map((q) => q.startMs) : []),
+    [cues, theme],
+  );
   // „Zu-ga-be!“-Rufe danach: zum letzten zeichnen die Laser ein Ausrufezeichen
   const encorePlan = useMemo(() => encoreCalls(nameCallPlan, choreo), [nameCallPlan, choreo]);
   const avatarOf = useMemo(() => {
@@ -234,6 +245,16 @@ export function Director({
           m.position[0] + (bandTo[m.avatarId]![0] - m.position[0]) * move,
           m.position[1] + (bandTo[m.avatarId]![1] - m.position[1]) * move,
         ];
+    // Funkenbrunnen: wer nah an einer Kanone steht, tritt beim ersten Aufprall der Funken kurz von ihr weg
+    const sp = EMITTERS.funken;
+    const flinch = sparkStarts.length ? fountainFlinchAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    if (flinch > 0)
+      for (const id of choreo.order) {
+        const p = positions[id];
+        if (!p || bandTo[id]) continue;
+        const [dx, dz] = fountainPush(p, sp.origins, flinch);
+        positions[id] = [p[0] + dx, p[1] + dz];
+      }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {

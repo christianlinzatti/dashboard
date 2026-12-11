@@ -1370,4 +1370,23 @@ describe("DJ zählt im Break mit", () => {
     const mid = chordFingersAt(CHORD_BEATS + CHORD_CHANGE_MS / 2 / beatMs, beatMs);
     expect(mid.Index).toBeCloseTo((GUITAR_CHORDS[0]!.Index + GUITAR_CHORDS[1]!.Index) / 2);
   });
+  it("beim Hälse-Stoß blitzt das Licht über dem Bandpodest kurz auf, am hellsten, wenn die Hälse sich berühren", async () => {
+    const { neckBumpAt, neckFlashAt, NECK_FLASH_HALO } = await import("@/lib/stage/musicians");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    let lit = 0;
+    for (let t = 0; t < c.durationMs; t += 5) {
+      const bump = neckBumpAt(c, t);
+      const flash = neckFlashAt(c, t);
+      expect(flash).toBeGreaterThanOrEqual(0);
+      expect(flash).toBeLessThanOrEqual(bump + 1e-9);
+      if (bump === 0) expect(flash).toBe(0);
+      if (bump > 0.999) expect(flash).toBeGreaterThan(0.99);
+      if (flash > 0.5) lit += 5;
+    }
+    // kurz: kürzer als der Stoß selbst
+    expect(lit).toBeGreaterThan(0);
+    expect(lit).toBeLessThan(c.beatMs);
+    // farbiger Lichthof, nicht deckend (kein Überstrahlen im Nachglühen)
+    expect(NECK_FLASH_HALO).toBeLessThan(0.8);
+  });
 });

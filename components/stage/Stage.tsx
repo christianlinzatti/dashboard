@@ -370,6 +370,7 @@ function Scene({
           band={stagedBand}
           foh={runway && quality !== "niedrig"}
           daytime={daytimeLight ? clockPhase : undefined}
+          cues={cues}
         />
         {weather && <Weather kind={weather} frameRef={frame} lightsRef={lights} scale={preset.particles} />}
         <Effects
