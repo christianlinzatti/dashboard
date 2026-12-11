@@ -122,6 +122,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   den abgelegten Stöcken – neue Schlagzeuger-Gesten nach dem Kreuzen in dieses Fenster legen (Zeiten per Wegwerf-Test ausgeben).
   Schulterklopfen u. ä. zwischen Leuten im Publikum: aus der Publikumskamera kaum zu sehen – im Dev-Server dasselbe Bild
   einmal mit, einmal ohne die Geste (Uniform auf 0) aufnehmen und die Differenz einfärben, das zeigt, wo die Arme sind.
+  Nachbarn der Schilderträger (`gElbow`, `gNear` im Publikums-Shader) sucht `prep()` nur, solange eine der Uniforms in
+  dessen Bedingung (`uFrontHold`, `uPat`, `uPatBack` …) aktiv ist – eine neue Geste dieser Nachbarn dort eintragen,
+  sonst bleibt sie unsichtbar.
   Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze nur
   im kleinen Kern weiß machen, den Hof farbig lassen.
   Fan-Schilder sind von beiden Seiten lesbar (die Rückseite spiegelt die Schrift zurück): eine halbe oder ganze

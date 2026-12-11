@@ -792,6 +792,9 @@ export const STICKS_REST_RELEASE = 0.6;
 export const STICKS_REST_TAP_FROM = 0.12;
 export const STICKS_REST_TAP_LEN = 0.36;
 export const STICKS_REST_TAP_HEIGHT = 0.05;
+/** … unter dem Klaps hüpfen die liegenden Stöcke so hoch (m), ab dem Aufliegen der Hand so lange (Anteil eines Nickens) */
+export const STICKS_HOP_HEIGHT = 0.025;
+export const STICKS_HOP_LEN = 0.16;
 /** … so weit (m) liegen Griff und Spitze von der Snare-Mitte entfernt (quer, zum Schlagzeuger hin bzw. von ihm weg) */
 const REST_HALF = 0.125;
 
@@ -799,9 +802,14 @@ const REST_HALF = 0.125;
  * Nach den gekreuzten Stöcken (`sticksCrossAt`): statt sie wieder zum Spielen zu senken, legt der Schlagzeuger sie in der
  * zweiten Hälfte des Kreuzens gekreuzt quer über die Snare (`lay` 0..1) und nimmt danach die Hände ohne Stöcke zurück
  * (`release` 0..1) – die Stöcke bleiben liegen, solange das Schlussbecken gehalten wird. Auf dem Rückweg klopft die
- * rechte Hand einmal flach auf die Kreuzung (`tap` 0..1, aufgelegt bei 1). Sonst null.
+ * rechte Hand einmal flach auf die Kreuzung (`tap` 0..1, aufgelegt bei 1), die Stöcke hüpfen darunter kurz auf dem Fell
+ * (`hop` 0..1). Sonst null.
  */
-export function sticksRestAt(c: Choreography, t: number, joins: boolean): { lay: number; release: number; tap: number } | null {
+export function sticksRestAt(
+  c: Choreography,
+  t: number,
+  joins: boolean,
+): { lay: number; release: number; tap: number; hop: number } | null {
   const span = nodSpan(c, joins);
   if (!span || !finalChokeAt(c, t, joins)?.held) return null;
   const u = ((t - span.start) / span.len - STICKS_CROSS_FROM) / STICKS_CROSS_LEN;
@@ -812,10 +820,12 @@ export function sticksRestAt(c: Choreography, t: number, joins: boolean): { lay:
   };
   const after = (u - 1) * STICKS_CROSS_LEN;
   const k = (after - STICKS_REST_TAP_FROM) / STICKS_REST_TAP_LEN;
+  const h = (after - STICKS_REST_TAP_FROM - STICKS_REST_TAP_LEN / 2) / STICKS_HOP_LEN;
   return {
     lay: ease((u - 0.5) / 0.5),
     release: ease(after / STICKS_REST_RELEASE),
     tap: k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * k),
+    hop: h <= 0 || h >= 1 ? 0 : Math.sin(Math.PI * h),
   };
 }
 
