@@ -327,6 +327,9 @@ function Scene({
             runway={runway}
             balls={BALL_THEMES.includes(theme.id)}
             laserSpot={!!theme.lasers && preset.lasers > 0}
+            micPair={
+              !!stagedBand?.members.some((m) => m.role === "gitarre") && !!stagedBand?.members.some((m) => m.role === "bass")
+            }
           />
         )}
         {crowdCount > 0 && theme.id === "festival" && (

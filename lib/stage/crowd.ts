@@ -394,6 +394,26 @@ export function clapThrowAt(c: Choreography, t: number): number {
   return ease(u / CLAP_THROW_RISE) * (1 - ease((u - CLAP_THROW_HOLD) / (1 - CLAP_THROW_HOLD)));
 }
 
+/** … dabei springen die vorderen Reihen (bis so weit, m, von der Bühnenmitte, nach hinten auslaufend) so hoch (m), in so
+ * vielen Schlägen hoch und wieder unten */
+export const CHORUS_LEAP_ROWS = 8.5;
+export const CHORUS_LEAP_HEIGHT = 0.3;
+export const CHORUS_LEAP_BEATS = 0.8;
+/** … abgesprungen wird erst so viele Schläge nach dem Einsatz, wenn die Arme fast oben sind (`clapThrowAt`) */
+export const CHORUS_LEAP_FROM_BEATS = 0.2;
+
+/**
+ * Zum Refrain-Einsatz nach dem Anlauf (`clapThrowAt`) springen die vorderen Reihen mit hochgerissenen Armen einmal hoch:
+ * Höhe als Anteil von CHORUS_LEAP_HEIGHT (Wurfparabel, 0 am Absprung und bei der Landung); sonst 0.
+ */
+export function chorusLeapAt(c: Choreography, t: number): number {
+  const i = phraseIndexAt(c, t);
+  const p = c.phrases[i];
+  if (!p || !c.phrases[i - 1]?.anlauf) return 0;
+  const u = (t - p.startMs - CHORUS_LEAP_FROM_BEATS * c.beatMs) / (CHORUS_LEAP_BEATS * c.beatMs);
+  return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u);
+}
+
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
   const i = phraseIndexAt(c, t);

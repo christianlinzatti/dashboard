@@ -2,7 +2,18 @@ import { describe, expect, it } from "vitest";
 import { ANLAUF_BARS, ANLAUF_SIZE, clipSize, planChoreography, rampFit, sectionFit } from "@/lib/dance/plan";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { ANLAUF_CLAP_FROM, anlaufClapAt, CLAP_THROW_BEATS, clapRateAt, clapThrowAt, crowdAt } from "@/lib/stage/crowd";
+import {
+  ANLAUF_CLAP_FROM,
+  anlaufClapAt,
+  chorusLeapAt,
+  CHORUS_LEAP_BEATS,
+  CHORUS_LEAP_FROM_BEATS,
+  CHORUS_LEAP_HEIGHT,
+  CLAP_THROW_BEATS,
+  clapRateAt,
+  clapThrowAt,
+  crowdAt,
+} from "@/lib/stage/crowd";
 
 const base = fixtures.neonlicht!;
 const barMs = planChoreography(base, 124).barMs;
@@ -123,5 +134,20 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     // ohne Anlauf kein Hochreißen
     const plain = planChoreography(base, 124);
     for (let t = 0; t < plain.durationMs; t += 100) expect(clapThrowAt(plain, t)).toBe(0);
+  });
+  it("zum Refrain-Einsatz springen die vorderen Reihen einmal hoch, solange die Arme oben sind", () => {
+    const ramp = pre.at(-1)!;
+    expect(chorusLeapAt(c, ramp.endMs - 1)).toBe(0);
+    const jump = ramp.endMs + CHORUS_LEAP_FROM_BEATS * c.beatMs;
+    expect(chorusLeapAt(c, jump - 1)).toBe(0);
+    expect(chorusLeapAt(c, jump + (CHORUS_LEAP_BEATS * c.beatMs) / 2)).toBeCloseTo(1);
+    expect(chorusLeapAt(c, jump + CHORUS_LEAP_BEATS * c.beatMs)).toBeCloseTo(0, 6);
+    // in der Luft sind die Arme oben (Hochreißen)
+    for (let t = ramp.endMs; t < jump + CHORUS_LEAP_BEATS * c.beatMs; t += 5)
+      if (chorusLeapAt(c, t) > 0.5) expect(clapThrowAt(c, t)).toBeGreaterThan(0.9);
+    expect(CHORUS_LEAP_HEIGHT).toBeGreaterThan(0.15);
+    expect(CHORUS_LEAP_HEIGHT).toBeLessThan(0.5);
+    const plain = planChoreography(base, 124);
+    for (let t = 0; t < plain.durationMs; t += 100) expect(chorusLeapAt(plain, t)).toBe(0);
   });
 });

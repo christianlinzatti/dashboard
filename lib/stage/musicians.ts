@@ -1404,17 +1404,41 @@ export const NECK_BUMP_BEATS = 1;
  */
 export function neckBumpAt(c: Choreography, t: number): number {
   if (sharedMicAt(c, t) < 0.999) return 0;
+  const at = neckBumpStart(c, t);
+  if (at === null) return 0;
+  const u = (t - at) / (NECK_BUMP_BEATS * c.beatMs);
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
+}
+
+/** Beginn des Hälse-Stoßes im Refrain um t (ms; `neckBumpAt`), null außerhalb eines Blocks */
+function neckBumpStart(c: Choreography, t: number): number | null {
   const b = blocksOf(c).find((x) => t >= x.startMs && t < x.endMs);
-  if (!b) return 0;
+  if (!b) return null;
   const walk = SHARED_MIC_WALK_BEATS * c.beatMs;
   const len = NECK_BUMP_BEATS * c.beatMs;
   const from = b.startMs + walk;
   const to = b.endMs - walk - len;
   const peak = c.climaxes?.find((k) => k.atMs >= from && k.atMs <= to)?.atMs;
   const mid = from + Math.round((b.endMs - b.startMs) / 2 / c.barMs) * c.barMs - walk;
-  const at = peak ?? Math.min(Math.max(mid, from), to);
-  const u = (t - at) / len;
-  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
+  return peak ?? Math.min(Math.max(mid, from), to);
+}
+
+/** Jubel des Publikums zum Hälse-Stoß: so viele Schläge ab der Berührung, in diesem Anteil davon ganz oben */
+export const NECK_CHEER_BEATS = 2;
+export const NECK_CHEER_RISE = 0.15;
+
+/**
+ * Berühren sich die Hälse (Mitte von `neckBumpAt`), jubelt das Publikum kurz auf: 0..1, rasch oben, dann über
+ * NECK_CHEER_BEATS abklingend; sonst 0.
+ */
+export function neckCheerAt(c: Choreography, t: number): number {
+  const at = neckBumpStart(c, t);
+  if (at === null) return 0;
+  const touch = at + (NECK_BUMP_BEATS * c.beatMs) / 2;
+  if (neckBumpAt(c, touch) < 0.999) return 0;
+  const u = (t - touch) / (NECK_CHEER_BEATS * c.beatMs);
+  if (u <= 0 || u >= 1) return 0;
+  return Math.min(1, u / NECK_CHEER_RISE) * (1 - Math.max(0, (u - NECK_CHEER_RISE) / (1 - NECK_CHEER_RISE))) ** 2;
 }
 
 /** Lichtblitz zum Hälse-Stoß: so viel heller leuchtet die Kante des Bandpodests auf, so deckend der Lichthof über dem

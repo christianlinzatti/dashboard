@@ -1421,4 +1421,29 @@ describe("DJ zählt im Break mit", () => {
     expect(STICKS_HOP_HEIGHT).toBeGreaterThan(0.01);
     expect(STICKS_HOP_HEIGHT).toBeLessThan(0.06);
   });
+  it("berühren sich die Hälse, jubelt das Publikum kurz auf", async () => {
+    const { neckBumpAt, neckCheerAt, NECK_CHEER_BEATS } = await import("@/lib/stage/musicians");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    let touch = 0;
+    let cheerFrom = 0;
+    let cheerTop = 0;
+    let cheerTo = 0;
+    for (let t = 0; t < c.durationMs; t += 5) {
+      if (neckBumpAt(c, t) > 0.999 && !touch) touch = t;
+      const v = neckCheerAt(c, t);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+      if (v > 0 && !cheerFrom) cheerFrom = t;
+      if (v > 0.999 && !cheerTop) cheerTop = t;
+      if (v > 0) cheerTo = t;
+    }
+    expect(touch).toBeGreaterThan(0);
+    // erst mit der Berührung, rasch laut, nach NECK_CHEER_BEATS vorbei
+    expect(cheerFrom).toBeGreaterThanOrEqual(touch - 5);
+    expect(cheerTop - cheerFrom).toBeLessThan(c.beatMs);
+    expect(cheerTo - touch).toBeLessThanOrEqual(NECK_CHEER_BEATS * c.beatMs + 5);
+    // Neonlicht hat keine Gitarre (Crowd.tsx fragt nur mit Gitarre und Bass), die Rechnung selbst bleibt aber stumm
+    // außerhalb von Refrains
+    expect(neckCheerAt(c, 1000)).toBe(0);
+  });
 });

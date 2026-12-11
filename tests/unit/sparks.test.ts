@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMITTERS } from "@/components/stage/effects/emitters";
-import { LINGER_MS } from "@/lib/stage/effects";
+import { LINGER_MS, sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import {
   SPARK_BOUNCE,
   SPARK_EMBER_SECOND,
@@ -120,5 +120,24 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(fountainPush([o[0] + 0.3, o[2]], e.origins, 0)).toEqual([0, 0]);
     // genau auf der Kanone: zur Bühnenmitte hin
     expect(fountainPush([o[0], o[2]], e.origins, 1)[0] * Math.sign(o[0])).toBeLessThan(0);
+  });
+  it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
+    const planned: Cue[] = [
+      { kind: "funken", startMs: 1000, durationMs: 500, intensity: 1, seed: 1 },
+      { kind: "konfetti", startMs: 2000, durationMs: 500, intensity: 1, seed: 2 },
+    ];
+    const manual = {
+      trackKey: "song",
+      cues: [
+        { kind: "funken" as const, songMs: 5000 },
+        { kind: "co2" as const, songMs: 6000 },
+      ],
+    };
+    const withSparks = { effects: ["funken", "konfetti", "co2"] as Cue["kind"][] };
+    expect(sparkStartsFor(planned, withSparks, 3000, manual, "song").sort((a, b) => a - b)).toEqual([1000, 3000, 5000]);
+    // Knopfdruck eines anderen Songs zählt nicht, ohne Drop kein Drop-Einsatz
+    expect(sparkStartsFor(planned, withSparks, null, manual, "anderer")).toEqual([1000]);
+    // Bühne ohne Funken: nichts
+    expect(sparkStartsFor(planned, { effects: ["konfetti"] }, 3000, manual, "song")).toEqual([]);
   });
 });

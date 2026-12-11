@@ -18,7 +18,8 @@ import {
 import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
-import { clapRateAt, clapThrowAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
+import { neckCheerAt } from "@/lib/stage/musicians";
+import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext, useSongContext } from "@/lib/song-context/store";
@@ -107,7 +108,10 @@ export function Crowd({
   runway = false,
   balls = false,
   laserSpot = false,
+  micPair = false,
 }: {
+  /** Gitarre und Bass in der Band (gemeinsames Mikrofon): zum Hälse-Stoß jubelt das Publikum kurz auf */
+  micPair?: boolean;
   /** Laser zeichnen den Lichtfleck zum letzten Ton (dann leuchten die Hände darunter mit) */
   laserSpot?: boolean;
   /** Laufsteg mit B-Bühne: dort steht niemand */
@@ -249,6 +253,8 @@ export function Crowd({
       uPatTap: { value: 0 },
       uPatSide: { value: 0 },
       uClapThrow: { value: 0 },
+      uChorusLeap: { value: 0 },
+      uCheer: { value: 0 },
       uPatBack: { value: 0 },
       uPatBackTap: { value: 0 },
       uClapRate: { value: 1 },
@@ -375,6 +381,10 @@ export function Crowd({
     u.uClapRate!.value = f.playing ? clapRateAt(choreo, f.t) : 1;
     // … und zum Refrain-Einsatz reißen die Klatscher die Arme hoch
     u.uClapThrow!.value = f.playing ? clapThrowAt(choreo, f.t) : 0;
+    // … und die vorderen Reihen springen dabei einmal hoch
+    u.uChorusLeap!.value = f.playing ? chorusLeapAt(choreo, f.t) : 0;
+    // Hälse-Stoß von Gitarre und Bass am gemeinsamen Mikrofon: kurzer Jubel
+    u.uCheer!.value = f.playing && micPair ? neckCheerAt(choreo, f.t) : 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch

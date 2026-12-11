@@ -169,6 +169,25 @@ export function dropCues(dropMs: number, c: Choreography, theme: Theme): Cue[] {
     }));
 }
 
+/**
+ * Startzeiten (ms) aller Funken-Einsätze, auf die die Tänzer reagieren (Ausweichen vor den Funkenbrunnen,
+ * `fountainFlinchAt`): geplante, der zum letzten Drop (`dropCues`) und die auf Knopfdruck (`manualCues`, nur für den
+ * laufenden Song) – alles nur auf Bühnen mit Funken.
+ */
+export function sparkStartsFor(
+  planned: readonly Cue[],
+  theme: Pick<Theme, "effects">,
+  dropMs: number | null,
+  manual: { trackKey: string | null; cues: readonly { kind: EffectKind; songMs: number }[] },
+  trackKey: string,
+): number[] {
+  if (!theme.effects.includes("funken")) return [];
+  const out = planned.filter((q) => q.kind === "funken").map((q) => q.startMs);
+  if (dropMs !== null) out.push(dropMs);
+  if (manual.trackKey === trackKey) for (const m of manual.cues) if (m.kind === "funken") out.push(m.songMs);
+  return out;
+}
+
 /** Pause zwischen zwei Snare-Flammenstößen: höchstens einer je Takt (sonst brennt die Bühne durchgehend) */
 export const SNARE_FLAME_BARS = 1;
 
