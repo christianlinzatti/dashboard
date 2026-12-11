@@ -56,6 +56,8 @@ import {
   signWiggleAt,
   thumbsUpAt,
   signThanksAt,
+  shoulderPatAt,
+  PAT_TAPS,
   signSpinAt,
   singersOf,
   waveBackAt,
@@ -496,6 +498,35 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     for (let t = leftAt; t < rightAt; t += 1) straight = Math.min(straight, Math.abs(signThanksAt(enc, t, end, b).look));
     expect(straight).toBeLessThan(0.05);
     expect(signThanksAt([], leftAt, end, b)).toEqual({ look: 0, nod: 0 });
+  });
+  it("zum Dank-Nicken klopft der Nachbar, dem zugenickt wird, dem Schilderträger zweimal auf die Schulter", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    const taps = { 1: 0, [-1]: 0 } as Record<number, number>;
+    const wasDown = { 1: false, [-1]: false } as Record<number, boolean>;
+    let reachMax = 0;
+    for (let t = end - b; t < end; t += 0.5) {
+      const pat = shoulderPatAt(enc, t, end, b);
+      const { look, nod } = signThanksAt(enc, t, end, b);
+      if (!pat) continue;
+      // nur während des Nickens, und es klopft der Nachbar auf der Seite, zu der der Schilderträger schaut
+      expect(nod).toBeGreaterThan(0);
+      if (Math.abs(look) > 0.05) expect(pat.side).toBe(-Math.sign(look));
+      reachMax = Math.max(reachMax, pat.reach);
+      expect(pat.tap).toBeGreaterThanOrEqual(0);
+      expect(pat.tap).toBeLessThanOrEqual(1);
+      // Klopfer zählen: Hand unten auf der Schulter
+      const down = pat.tap > 0.99;
+      if (down && !wasDown[pat.side]) taps[pat.side]! += 1;
+      wasDown[pat.side] = down;
+    }
+    expect(reachMax).toBeGreaterThan(0.99);
+    expect(taps[1]).toBe(PAT_TAPS);
+    expect(taps[-1]).toBe(PAT_TAPS);
+    expect(shoulderPatAt([], end - 0.2 * b, end, b)).toBeNull();
+    expect(shoulderPatAt(enc, end - 0.8 * b, end, b)).toBeNull();
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

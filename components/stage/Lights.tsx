@@ -37,6 +37,8 @@ import {
   spotSpark,
   cupSparkAt,
   STAR_BURST_RAYS,
+  STAR_GLITTER_PER_RAY,
+  starGlitter,
   starBurstRays,
   heartCrumble,
   heartOutline,
@@ -585,6 +587,16 @@ export function Lasers({
   const outline = useRef<InstancedMesh>(null);
   const outlineMaterial = useRef<MeshBasicMaterial>(null);
   const cupSpark = useRef<InstancedMesh>(null);
+  // Flitter aus dem zerplatzten Stern, der auf die Köpfe rieselt (Welt-Raum, leuchtende Punkte)
+  const glitter = useRef<Points>(null);
+  const glitterGeo = useMemo(() => {
+    const g = new BufferGeometry();
+    const n = STAR_BURST_RAYS * STAR_GLITTER_PER_RAY;
+    g.setAttribute("position", new BufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute("color", new BufferAttribute(new Float32Array(n * 3), 3));
+    return g;
+  }, []);
+  useEffect(() => () => glitterGeo.dispose(), [glitterGeo]);
   const cupMaterial = useRef<MeshBasicMaterial>(null);
   useEffect(() => () => dot?.dispose(), [dot]);
   const pivot = useMemo(() => new Object3D(), []);
@@ -788,6 +800,29 @@ export function Lasers({
           if (cupMaterial.current) cupMaterial.current.opacity = up.glow;
         }
       }
+      // … dessen Flitter lösen sich von den Strahlspitzen und rieseln funkelnd auf die Köpfe
+      const gl = glitter.current;
+      if (gl) {
+        const bits = up ? starGlitter(up.burst) : [];
+        gl.visible = bits.length > 0;
+        if (up && bits.length) {
+          const pos = glitterGeo.getAttribute("position") as BufferAttribute;
+          const col = glitterGeo.getAttribute("color") as BufferAttribute;
+          const lf = lightsRef.current;
+          bits.forEach((b, i) => {
+            pos.setXYZ(i, up.x + b.dx, up.y + b.dy, up.z);
+            const band = lf ? [lf.wall.colorB, lf.signal.base, lf.wall.colorA][b.band]! : l.color;
+            TINT.set(l.color)
+              .lerp(STROKE_WHITE, 0.6)
+              .lerp(BAND.set(band), b.tint)
+              .multiplyScalar(b.fade * (0.35 + 0.65 * b.sparkle));
+            col.setXYZ(i, TINT.r, TINT.g, TINT.b);
+          });
+          glitterGeo.setDrawRange(0, bits.length);
+          pos.needsUpdate = true;
+          col.needsUpdate = true;
+        }
+      }
     }
     // alle Strahlen in derselben Farbe: ein Material, ein Zeichenaufruf
     material.current?.color.set(l.color);
@@ -822,6 +857,18 @@ export function Lasers({
         <boxGeometry args={[0.03, 1, 0.01]} />
         <meshBasicMaterial ref={outlineMaterial} transparent depthWrite={false} blending={AdditiveBlending} toneMapped={false} />
       </instancedMesh>
+      {/* Flitter aus dem Stern: leuchtende Punkte (kein Licht), additiv – schwarz = unsichtbar */}
+      <points ref={glitter} geometry={glitterGeo} visible={false} frustumCulled={false}>
+        <pointsMaterial
+          size={0.2}
+          map={dot ?? undefined}
+          vertexColors
+          transparent
+          depthWrite={false}
+          blending={AdditiveBlending}
+          toneMapped={false}
+        />
+      </points>
       {/* einzelner Funke aus den Händen-Schalen: kurzer leuchtender Strich, oben ein Stern aus Strahlen (kein Licht) */}
       <instancedMesh ref={cupSpark} args={[undefined, undefined, 1 + STAR_BURST_RAYS]} visible={false} frustumCulled={false}>
         <boxGeometry args={[0.05, 1, 0.05]} />

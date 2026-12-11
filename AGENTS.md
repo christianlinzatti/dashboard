@@ -115,7 +115,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Kein Demo-Song hat einen Vorrefrain (Anlauf, `ANLAUF_BARS`): zum Prüfen die Abschnitte im Test umbauen wie in
   `tests/unit/anlauf.test.ts` (`withPrechorus`), nicht die Demo-Songs ändern – das trifft viele Bilder.
   Gitarrist: nur die Rockband in Funkenflug hat einen; zum Songende verdecken ihn die Tänzer – Gesten am Instrument
-  zum Anschauen auf t ≈ 41 000 legen (Kamera von oben, er steht oben links frei).
+  zum Anschauen auf t ≈ 41 000 legen (Kamera von oben, er steht oben links frei). Dasselbe gilt für den Schlagzeuger
+  (zum Schluss steht der Roboter vor ihm): Haltung im Aufruf von `playDrums` kurz fest vorgeben, bei t ≈ 41 000 ist das
+  Kit mittig von oben zu sehen.
+  Schulterklopfen u. ä. zwischen Leuten im Publikum: aus der Publikumskamera kaum zu sehen – im Dev-Server dasselbe Bild
+  einmal mit, einmal ohne die Geste (Uniform auf 0) aufnehmen und die Differenz einfärben, das zeigt, wo die Arme sind.
   Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze nur
   im kleinen Kern weiß machen, den Hof farbig lassen.
   Fan-Schilder sind von beiden Seiten lesbar (die Rückseite spiegelt die Schrift zurück): eine halbe oder ganze

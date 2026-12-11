@@ -1049,6 +1049,48 @@ export function starRayTint(i: number, burst: number): { tint: number; band: num
   return { tint: u * u * (3 - 2 * u), band: i % STAR_TINT_BANDS };
 }
 
+/** Glitzer aus dem Stern: so viele Flitter je Strahl, ab diesem Anteil des Zerplatzens lösen sie sich von den Spitzen … */
+export const STAR_GLITTER_PER_RAY = 5;
+export const STAR_GLITTER_FROM = 0.3;
+/** … und rieseln bis zum Songende so tief (m; vom Stern bis auf die Köpfe der Menge), so weit treiben sie zur Seite */
+export const STAR_GLITTER_DROP = 2.6;
+export const STAR_GLITTER_DRIFT = 0.25;
+
+/**
+ * Flitter des zerplatzten Sterns (`cupSparkAt`, `burst` 0..1): jeder löst sich (etwas versetzt) von einer Strahlspitze,
+ * fliegt noch ein Stück nach außen und rieselt dann flatternd auf die Köpfe – in der Farbe seines Strahls (`band`,
+ * `tint` wie `starRayTint`). Lage relativ zur Sternmitte (m, x quer, y hoch), `sparkle` 0..1 funkelt (aus `burst`, also
+ * aus der Songzeit), `fade` 0..1. Vor dem Ablösen leer.
+ */
+export function starGlitter(
+  burst: number,
+): Array<{ dx: number; dy: number; band: number; tint: number; sparkle: number; fade: number }> {
+  if (burst <= STAR_GLITTER_FROM) return [];
+  const out: Array<{ dx: number; dy: number; band: number; tint: number; sparkle: number; fade: number }> = [];
+  for (let i = 0; i < STAR_BURST_RAYS * STAR_GLITTER_PER_RAY; i++) {
+    const ray = i % STAR_BURST_RAYS;
+    const from = STAR_GLITTER_FROM + 0.15 * sparkRand(i, 11);
+    const u = (burst - from) / (1 - from);
+    if (u <= 0) continue;
+    const angle = (ray / STAR_BURST_RAYS) * Math.PI * 2;
+    // Ablösepunkt: auf dem Strahl, eher außen
+    const r0 = STAR_BURST_LEN * (0.55 + 0.45 * sparkRand(i, 12));
+    const out1 = r0 + 0.25 * Math.sqrt(u) * (0.5 + 0.5 * sparkRand(i, 13));
+    const fall = STAR_GLITTER_DROP * (0.75 + 0.25 * sparkRand(i, 14)) * u * u;
+    const flutter = STAR_GLITTER_DRIFT * u * Math.sin(u * 9 + sparkRand(i, 15) * 6.28);
+    const { tint, band } = starRayTint(ray, burst);
+    out.push({
+      dx: Math.sin(angle) * out1 + flutter,
+      dy: Math.cos(angle) * out1 - fall,
+      band,
+      tint,
+      sparkle: 0.5 + 0.5 * Math.sin(burst * 60 + sparkRand(i, 16) * 6.28),
+      fade: Math.min(1, u * 5) * (1 - 0.5 * u * u),
+    });
+  }
+  return out;
+}
+
 /**
  * Strich `i` des zerfallenden Umrisses (`crumble` 0..1 aus `heartOutlineAt`): Versatz (m) nach unten und zur Seite –
  * jeder Funke etwas anders schnell (fester Zufall), zuerst langsam, dann fallend – und Länge (Anteil) des Strichs

@@ -84,6 +84,8 @@ import {
   neckLiftAt,
   NECK_LIFT,
   sticksCrossAt,
+  sticksRestAt,
+  snareRestPose,
   BACK_TO_BACK_ASIDE,
   BACK_TO_BACK_LEAN,
   VIBRATO_BEND,
@@ -455,6 +457,9 @@ const TIP = new Vector3();
 const HOLD = new Vector3();
 const SHOULDER = new Vector3();
 const CROSS = new Vector3();
+const PLAN_HOLD = new Vector3();
+const REST_BUTT = new Vector3();
+const REST_TIP = new Vector3();
 const IDENTITY = new Matrix4();
 /** Stocklänge von der Hand bis zur Spitze (m) */
 const STICK = 0.36;
@@ -480,6 +485,7 @@ function playDrums(
   heads: (Mesh | null)[] = [],
   pauseFromMs: number | null = null,
   finalJoins: boolean | null = null,
+  rest: { lay: number; release: number } | null = null,
 ) {
   g.updateMatrixWorld(true);
   const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs, finalJoins);
@@ -503,16 +509,29 @@ function playDrums(
     HOLD.y += -0.04 + 0.1 * st.lift;
     // der Stock zeigt zum Fell hinunter, nie nach oben
     HOLD.y = Math.max(HOLD.y, TIP.y + 0.04);
+    // nach den gekreuzten Stöcken: quer über die Snare gelegt (aus dem Kreuzen heraus), die Hand danach ohne Stock zurück
+    const laid = rest && rest.lay > 0.001 ? snareRestPose(side) : null;
+    if (laid && rest) {
+      PLAN_HOLD.copy(HOLD);
+      REST_BUTT.set(laid.butt[0], laid.butt[1], laid.butt[2] - dz);
+      REST_TIP.set(laid.tip[0], laid.tip[1], laid.tip[2] - dz);
+      HOLD.lerp(CROSS.copy(REST_BUTT).setY(REST_BUTT.y + 0.03), rest.lay);
+      TIP.lerp(REST_TIP, rest.lay);
+    }
     // Abschiedsgruß: Hände über den Kopf, die Stöcke kreuzen sich darüber zu einem X
     if (cross > 0.001) {
       HOLD.lerp(CROSS.set(SHOULDER.x * 0.6, SHOULDER.y + 0.4, SHOULDER.z + 0.12), cross);
       TIP.lerp(CROSS.set(-SHOULDER.x * 1.4, SHOULDER.y + 0.72, SHOULDER.z + 0.12), cross);
     }
-    reach(g, arm, HOLD);
+    const released = laid && rest ? rest.release : 0;
+    reach(g, arm, released > 0.001 ? CROSS.copy(HOLD).lerp(PLAN_HOLD, released) : HOLD);
     const stick = sticks[i];
     if (!stick) return;
-    arm.hand.getWorldPosition(HOLD);
-    g.worldToLocal(HOLD);
+    if (released > 0.001) HOLD.copy(REST_BUTT);
+    else {
+      arm.hand.getWorldPosition(HOLD);
+      g.worldToLocal(HOLD);
+    }
     // Stock von der Hand zur Spitze; die Spitze sitzt immer auf dem Ziel (auch wenn der Arm es knapp verfehlt)
     const len = Math.max(0.2, Math.min(0.55, HOLD.distanceTo(TIP)));
     const dir = HOLD.sub(TIP).normalize();
@@ -1378,6 +1397,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           f.pause?.fromMs ?? null,
           // zum letzten Ton: Schlussbecken, abgestoppt, während Gitarre und Bass verklingen
           !!f.bandJoins,
+          // … nach den gekreuzten Stöcken: quer über die Snare gelegt
+          sticksRestAt(choreo, f.t, !!f.bandJoins),
         );
       // nach dem Abstoppen: kurzes Nicken erst zum Gitarristen (links), dann zum Bassisten (rechts)
       const nodTo = f.playing && band.role === "schlagzeug" ? drummerNodAt(choreo, f.t, !!f.bandJoins) : null;

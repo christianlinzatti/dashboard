@@ -393,6 +393,37 @@ export function signThanksAt(
   return { look: (k < 0.5 ? -1 : 1) * env, nod: env * env };
 }
 
+/** Schulterklopfen der Nachbarn: ab diesem Anteil eines Nickens setzt es ein (kurz nach dem Blick), so oft klopft die Hand */
+export const PAT_FROM = 0.15;
+export const PAT_TAPS = 2;
+/** … Arm so weit nach vorn (Armwinkel) und so weit zur Seite gehoben (rad), die Hand federt beim Klopfen so weit (rad) */
+export const PAT_ANGLE = 0.3;
+export const PAT_ROLL = 1.3;
+export const PAT_TAP = 0.22;
+
+/**
+ * Zum Dank-Nicken (`signThanksAt`) klopft der Nachbar, dem der Schilderträger gerade zunickt, ihm kurz auf die Schulter:
+ * er lässt den Ellbogen los, hebt den Arm auf dessen Seite seitlich hoch und klopft PAT_TAPS-mal. `side` ist die Seite
+ * (wie `gElbow` im Shader), auf der der Schilderträger vom klopfenden Nachbarn aus steht – nickt er nach links, klopft
+ * der Nachbar links von ihm, der ihn rechts neben sich hat (+1), danach umgekehrt (−1). `reach` 0..1 (Arm oben), `tap`
+ * 0..1 (Hand unten auf der Schulter bei 1); nur mit Zugabe-Rufen, sonst null.
+ */
+export function shoulderPatAt(
+  encore: readonly NameSyllable[],
+  t: number,
+  endMs: number,
+  beatMs: number,
+): { side: number; reach: number; tap: number } | null {
+  if (!encore.length || !endMs) return null;
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const k = (u - THANKS_FROM) / THANKS_LEN;
+  if (k <= 0 || k >= 1) return null;
+  const half = k < 0.5 ? k * 2 : k * 2 - 1;
+  const h = (half - PAT_FROM) / (1 - PAT_FROM);
+  if (h <= 0) return null;
+  return { side: k < 0.5 ? 1 : -1, reach: Math.sin(Math.PI * h), tap: Math.sin(Math.PI * PAT_TAPS * h) ** 2 };
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

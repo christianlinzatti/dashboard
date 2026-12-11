@@ -773,14 +773,50 @@ export function neckLiftAt(c: Choreography, t: number, joins: boolean, role: "gi
 
 /**
  * Antwort auf den gehobenen Hals des Basses (`neckLiftAt`): der Schlagzeuger hält beide Stöcke kurz über dem Kopf
- * gekreuzt hoch – 0..1 (hin und zurück, wie das Kreuzen beim Abschiedsgruß), danach greift die Hand wieder das Becken.
- * Sonst 0.
+ * gekreuzt hoch – 0..1 (hin und zurück, wie das Kreuzen beim Abschiedsgruß), auf dem Rückweg legt er sie quer über die
+ * Snare (`sticksRestAt`), danach greift die Hand wieder das Becken. Sonst 0.
  */
 export function sticksCrossAt(c: Choreography, t: number, joins: boolean): number {
   const span = nodSpan(c, joins);
   if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
   const u = ((t - span.start) / span.len - STICKS_CROSS_FROM) / STICKS_CROSS_LEN;
   return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
+}
+
+/** Stöcke ablegen: so lange (Anteil eines Nickens) nach dem Kreuzen kehrt die Hand ohne Stock zurück zum Becken */
+export const STICKS_REST_RELEASE = 0.6;
+/** … so weit (m) liegen Griff und Spitze von der Snare-Mitte entfernt (quer, zum Schlagzeuger hin bzw. von ihm weg) */
+const REST_HALF = 0.125;
+
+/**
+ * Nach den gekreuzten Stöcken (`sticksCrossAt`): statt sie wieder zum Spielen zu senken, legt der Schlagzeuger sie in der
+ * zweiten Hälfte des Kreuzens gekreuzt quer über die Snare (`lay` 0..1) und nimmt danach die Hände ohne Stöcke zurück
+ * (`release` 0..1) – die Stöcke bleiben liegen, solange das Schlussbecken gehalten wird. Sonst null.
+ */
+export function sticksRestAt(c: Choreography, t: number, joins: boolean): { lay: number; release: number } | null {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return null;
+  const u = ((t - span.start) / span.len - STICKS_CROSS_FROM) / STICKS_CROSS_LEN;
+  if (u <= 0.5) return null;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  return { lay: ease((u - 0.5) / 0.5), release: ease(((u - 1) * STICKS_CROSS_LEN) / STICKS_REST_RELEASE) };
+}
+
+/**
+ * Abgelegter Stock der Hand auf Seite `side` (Figur-Raum wie `KIT`: −1 die Hand bei −x, +1 bei +x): Griff (`butt`) am
+ * Rand der Snare zum Schlagzeuger hin auf seiner Seite, Spitze (`tip`) schräg gegenüber – beide zusammen ein flaches X
+ * auf dem Fell, der Stock der +x-Hand eine Stockdicke höher (er liegt oben)
+ */
+export function snareRestPose(side: number): { butt: [number, number, number]; tip: [number, number, number] } {
+  const s = KIT.snare;
+  const y = s.y + s.h / 2 + 0.012 + (side > 0 ? 0.014 : 0);
+  return {
+    butt: [s.x + side * REST_HALF, y, s.z - REST_HALF],
+    tip: [s.x - side * REST_HALF, y, s.z + REST_HALF],
+  };
 }
 
 /** Tom-Ringe beim Kreuzen der Stöcke: so hell glimmen sie auf (Anteil des Leuchtens beim Treffer) … */

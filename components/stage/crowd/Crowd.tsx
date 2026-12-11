@@ -34,6 +34,7 @@ import {
   signBowAt,
   signWiggleAt,
   thumbsUpAt,
+  shoulderPatAt,
   signThanksAt,
   THANKS_NOD,
   THANKS_TURN,
@@ -239,6 +240,9 @@ export function Crowd({
       uSignBow: { value: 0 },
       uRain: { value: 0 },
       uThumbs: { value: 0 },
+      uPat: { value: 0 },
+      uPatTap: { value: 0 },
+      uPatSide: { value: 0 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
@@ -342,6 +346,11 @@ export function Crowd({
     const thanks = f.playing ? signThanksAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;
     u.uThanksLook!.value = thanks?.look ?? 0;
     u.uThanksNod!.value = thanks?.nod ?? 0;
+    // … und der Nachbar, dem sie zunicken, klopft ihnen auf die Schulter
+    const pat = f.playing ? shoulderPatAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;
+    u.uPat!.value = pat?.reach ?? 0;
+    u.uPatTap!.value = pat?.tap ?? 0;
+    u.uPatSide!.value = pat?.side ?? 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch

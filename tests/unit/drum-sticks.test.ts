@@ -1061,6 +1061,56 @@ describe("DJ zählt im Break mit", () => {
     }
     expect(finalKickAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBe(0);
   });
+  it("nach dem Kreuzen legt der Schlagzeuger die Stöcke als flaches X quer über die Snare und nimmt die Hände zurück", async () => {
+    const { finalChokeAt, snareRestPose, sticksCrossAt, sticksRestAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let crossPeak = 0;
+        let cross = 0;
+        let firstLay = 0;
+        let laidAt = 0;
+        let releaseMax = 0;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const x = sticksCrossAt(c, t, joins);
+          if (x > cross) [cross, crossPeak] = [x, t];
+          const r = sticksRestAt(c, t, joins);
+          if (!r) continue;
+          expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+          if (r.lay > 0 && !firstLay) firstLay = t;
+          if (r.lay > 0.999 && !laidAt) laidAt = t;
+          // erst ganz abgelegt, dann lässt die Hand los
+          if (r.release > 0) expect(r.lay).toBeCloseTo(1);
+          releaseMax = Math.max(releaseMax, r.release);
+        }
+        // aus dem ganz gekreuzten Moment heraus, abgelegt, wenn das Kreuzen vorbei ist
+        expect(firstLay).toBeGreaterThan(crossPeak - 2);
+        expect(laidAt).toBeGreaterThan(0);
+        expect(sticksCrossAt(c, laidAt, joins)).toBeLessThan(0.05);
+        expect(releaseMax).toBeGreaterThan(0);
+      }
+    }
+    // flaches X auf dem Fell: beide Stöcke über der Snare, so lang wie ein Stock, über Kreuz
+    const a = snareRestPose(-1);
+    const b = snareRestPose(1);
+    const top = KIT.snare.y + KIT.snare.h / 2;
+    for (const p of [a.butt, a.tip, b.butt, b.tip]) {
+      expect(Math.hypot(p[0] - KIT.snare.x, p[2] - KIT.snare.z)).toBeLessThan(KIT.snare.r + 0.02);
+      expect(p[1]).toBeGreaterThan(top);
+      expect(p[1]).toBeLessThan(top + 0.05);
+    }
+    const len = (s: typeof a) => Math.hypot(s.tip[0] - s.butt[0], s.tip[2] - s.butt[2]);
+    expect(len(a)).toBeGreaterThan(0.3);
+    expect(len(a)).toBeLessThan(0.4);
+    // Griffe zum Schlagzeuger hin, je auf der Seite der Hand; die Spitzen schräg gegenüber
+    expect(a.butt[0]).toBeLessThan(KIT.snare.x);
+    expect(b.butt[0]).toBeGreaterThan(KIT.snare.x);
+    expect(a.butt[2]).toBeLessThan(a.tip[2]);
+    expect(a.tip[0]).toBeGreaterThan(KIT.snare.x);
+    // der eine liegt auf dem anderen
+    expect(b.butt[1]).not.toBe(a.butt[1]);
+    expect(sticksRestAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBeNull();
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");
