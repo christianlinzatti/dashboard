@@ -1627,5 +1627,21 @@ describe("DJ zählt im Break mit", () => {
       expect(up).toBeGreaterThanOrEqual(stompFrom + 20 * i);
     }
     for (let t = 0; t < first; t += 50) expect(cymbalHopAt(c, t, 0)).toBe(0);
+    // danach hält der Schlagzeuger das Crash-Becken einen Schlag lang fest – linke Hand am Rand, nicht während es hüpft
+    const { crashGrabAt, CRASH_GRAB_BEATS, drumSticks, KIT } = await import("@/lib/stage/musicians");
+    let grabFrom = 0;
+    let grabTo = 0;
+    for (let t = first; t < last + 2 * c.barMs; t += 2)
+      if (crashGrabAt(c, t)) {
+        if (!grabFrom) grabFrom = t;
+        grabTo = t;
+        expect(cymbalHopAt(c, t, 0)).toBe(0);
+        const hand = drumSticks(c, t).links;
+        expect(hand.lift).toBe(0);
+        expect(Math.abs(hand.at[0] - KIT.crash.x)).toBeLessThan(0.3);
+      }
+    expect(grabFrom - stompFrom).toBeGreaterThanOrEqual(SYNC_STOMP_MS - 5);
+    expect(grabTo - grabFrom).toBeGreaterThan(0.9 * CRASH_GRAB_BEATS * c.beatMs);
+    for (let t = 0; t < first; t += 50) expect(crashGrabAt(c, t)).toBe(false);
   });
 });

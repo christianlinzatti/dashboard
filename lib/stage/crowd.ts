@@ -456,6 +456,14 @@ export const CHORUS_DUST_RAY_FOLLOW = 0.8;
 export const CHORUS_DUST_RAY_FLASH = 0.8;
 
 /** Helligkeit der Bahnen im Staub zum Schlag: 1 + CHORUS_DUST_RAY_FLASH mal Licht-Puls (0..1, fällt nach jedem Schlag ab) */
+/**
+ * Im Drop färben sich die Bahnen im Staub abwechselnd in den beiden Lichtfarben und tauschen sie auf jedem Schlag:
+ * 0 = erste, 1 = zweite Farbe für die Bahn `ray` (ganzzahlig, um die Traverse gezählt) beim Schlag `beats`.
+ */
+export function dustRayHue(ray: number, beats: number): 0 | 1 {
+  return (((ray + Math.floor(beats)) % 2) + 2) % 2 === 0 ? 0 : 1;
+}
+
 export function dustRayGain(pulse: number): number {
   return 1 + CHORUS_DUST_RAY_FLASH * Math.min(1, Math.max(0, pulse));
 }

@@ -95,6 +95,7 @@ import {
   fountainWipeAt,
   fountainPatAt,
   fountainThanksAt,
+  fountainFiveAt,
   patPairs,
 } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
@@ -302,6 +303,18 @@ export function Director({
       for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
         thanks[to] = { turn: thanksT.turn, nod: thanksT.nod, to: positions[by]! };
     }
+    // … und danach klatschen beide kurz ab (wie am Refrainende, nur zu zweit)
+    const fiveT = sparkStarts.length ? fountainFiveAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    let hands = five.hands;
+    if (fiveT > 0) {
+      hands = { ...hands };
+      const dancers = choreo.order.filter((id) => !bandTo[id]);
+      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
+        if (!hands[by] && !hands[to]) {
+          hands[by] = { partners: [to], amount: fiveT };
+          hands[to] = { partners: [by], amount: fiveT };
+        }
+    }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
@@ -348,7 +361,7 @@ export function Director({
       thanks: thanksT ? thanks : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
-      highFive: five.hands,
+      highFive: hands,
       // die Crew fasst die Band schon auf dem Weg in die Reihe an der Hand
       curtain: pickUpHands(curtain, bandIds, positions),
       bandRow: bandTo,

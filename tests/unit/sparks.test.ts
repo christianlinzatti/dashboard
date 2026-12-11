@@ -16,6 +16,8 @@ import {
   fountainWipeAt,
   fountainPatAt,
   fountainThanksAt,
+  fountainFiveAt,
+  THANK_FIVE_LEN,
   THANK_NOD_LEN,
   patPairs,
   PAT_LEN,
@@ -235,6 +237,19 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     }
     expect(nodTop).toBeGreaterThan(0.99);
     expect(at(from + THANK_NOD_LEN * 0.1)!.nod).toBe(0);
+  });
+  it("nach dem Nicken klatschen beide kurz ab", () => {
+    const e = EMITTERS.funken;
+    const impact = sparkImpact(e.speed, e.drag, e.gravity);
+    const start = 10000;
+    const at = (s: number) => fountainFiveAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const thanks = (s: number) => fountainThanksAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const from =
+      impact - FOUNTAIN_FLINCH_LEAD + FOUNTAIN_FLINCH_LEN + FOUNTAIN_SHAKE_LEN + FOUNTAIN_WIPE_LEN + PAT_LEN + THANK_NOD_LEN;
+    for (let s = 0; s < from + THANK_FIVE_LEN + 1; s += 0.01) if (at(s) > 0) expect(thanks(s)).toBeNull();
+    expect(at(from - 0.01)).toBe(0);
+    expect(at(from + THANK_FIVE_LEN / 2)).toBeCloseTo(1);
+    expect(at(from + THANK_FIVE_LEN + 0.01)).toBe(0);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

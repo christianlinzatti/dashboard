@@ -348,6 +348,11 @@ export function drumSticks(
       rechts: { at: ready.at, lift: HEARD_READY },
     };
   }
+  // nach dem Aufstampfen von Gitarre und Bass: die linke Hand hält das nachhüpfende Crash-Becken kurz fest
+  if (crashGrabAt(c, t)) {
+    const [x, y, z] = strikePoint("crash");
+    return { links: { at: [x, y, z - CHOKE_GRIP], lift: 0 }, rechts: sticksFor(c, t, anchorMs, heard).rechts };
+  }
   // abgestoppter Crash: wird es direkt nach dem Becken still, greift die Hand an den Rand und hält es fest
   if (chokeAt(c, t, heard, pauseFromMs)) {
     const [x, y, z] = strikePoint("crash");
@@ -1547,14 +1552,23 @@ export function cymbalHopAt(c: Choreography, t: number, i: number): number {
   return CYMBAL_HOP * (1 - u) ** 2 * Math.abs(Math.sin(Math.PI * CYMBAL_HOPS * u));
 }
 
-/** ms seit der Landung nach dem Sprung, solange das Aufstampfen dauert; sonst null */
-function syncLandSince(c: Choreography, t: number): number | null {
-  // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag am Absprung suchen
-  for (const back of [0, SYNC_STOMP_MS]) {
+/** … danach hält der Schlagzeuger das Crash-Becken so viele Schläge mit der Hand fest */
+export const CRASH_GRAB_BEATS = 1;
+
+/** Hält der Schlagzeuger gerade das Crash-Becken fest (direkt nach dem Hüpfen der Becken, `cymbalHopAt`)? */
+export function crashGrabAt(c: Choreography, t: number): boolean {
+  const since = syncLandSince(c, t, SYNC_STOMP_MS + CRASH_GRAB_BEATS * c.beatMs);
+  return since !== null && since >= SYNC_STOMP_MS;
+}
+
+/** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
+function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
+  // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen
+  for (let back = 0; back <= window + c.beatMs; back += 200) {
     const from = syncStrumFrom(c, t - back);
     if (from === null) continue;
     const since = t - (from + SYNC_STRUM_BARS * c.barMs - c.beatMs + SYNC_JUMP_BEATS * c.beatMs);
-    if (since >= 0 && since < SYNC_STOMP_MS) return since;
+    return since >= 0 && since < window ? since : null;
   }
   return null;
 }
