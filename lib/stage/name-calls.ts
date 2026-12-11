@@ -479,6 +479,27 @@ export function signLaughAt(encore: readonly NameSyllable[], t: number, endMs: n
   return env * (1 - LAUGH_CHUCKLE + LAUGH_CHUCKLE * Math.abs(Math.sin(Math.PI * LAUGH_CHUCKLES * h)));
 }
 
+/** Der Nachbar lacht zurück: so viel (Anteil des Zurückklopfens) nach dem Schilderträger setzt er ein, so weit (Anteil von
+ * LAUGH_BACK) legt er den Kopf in den Nacken */
+export const LAUGH_REPLY_LAG = 0.3;
+export const LAUGH_REPLY = 0.8;
+
+/**
+ * Der Nachbar, dem der Schilderträger zurückklopft (`patBackAt`), lacht kurz danach mit: Kopf in den Nacken, gluckst
+ * dabei – 0..1 (Anteil von LAUGH_BACK, höchstens LAUGH_REPLY); sonst 0.
+ */
+export function neighborLaughAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length || !endMs) return 0;
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const k = (u - THANKS_FROM) / THANKS_LEN;
+  if (k <= 0 || k >= 1) return 0;
+  const half = k < 0.5 ? k * 2 : k * 2 - 1;
+  const h = ((half - PAT_BACK_FROM) / (1 - PAT_BACK_FROM) - LAUGH_REPLY_LAG) / (1 - LAUGH_REPLY_LAG);
+  if (h <= 0 || h >= 1) return 0;
+  const env = Math.sin(Math.PI * h);
+  return LAUGH_REPLY * env * (1 - LAUGH_CHUCKLE + LAUGH_CHUCKLE * Math.abs(Math.sin(Math.PI * LAUGH_CHUCKLES * h)));
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

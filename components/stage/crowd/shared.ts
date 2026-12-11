@@ -19,6 +19,8 @@ import {
   SPARK_HEART_CENTER,
   STAR_GLITTER_CATCH_ANGLE,
   STAR_GLITTER_CATCH_ROLL,
+  STAR_GLITTER_SHOW_ANGLE,
+  STAR_GLITTER_SHOW_ROLL,
   STAR_GLITTER_HEAD_RADIUS,
   STAR_GLITTER_REACH,
 } from "@/lib/stage/lights";
@@ -32,7 +34,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uGlitterLook, uGlitterCatch;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uGlitterLook, uGlitterCatch, uGlitterShow;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -126,6 +128,8 @@ export const MOTION = /* glsl */ `
   }
   float patBackDrop() { return ${PAT_BACK_DROP.toFixed(3)} * uPatBack * gFront; }
   float overheadClap() { return smoothstep(0.0, 0.35, uSignBow) * gFront * gNear * (1.0 - gSign); }
+  /** Flocke gefangen und gezeigt (0..1): wer gegriffen hat, öffnet die Hand zur Seite (zum Nachbarn) */
+  float glitShow(vec4 r) { return gGlit * uGlitterShow * (1.0 - gSign) * (1.0 - hasPhone(r)); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
     float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
@@ -158,6 +162,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, ${STAR_GLITTER_REACH.toFixed(2)}, grab);
     // … fängt eine Flocke und zieht die geschlossene Hand zur Brust
     up = mix(up, ${STAR_GLITTER_CATCH_ANGLE.toFixed(2)}, grab * uGlitterCatch);
+    // … und zeigt sie dem Nachbarn: die offene Hand vor dem Körper zur Seite
+    up = mix(up, ${STAR_GLITTER_SHOW_ANGLE.toFixed(2)}, grab * uGlitterShow);
     // Schulterklopfen: der Arm zum Schilderträger geht los vom Ellbogen, nur wenig nach vorn (seitlich hoch in armRoll)
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, pat(side));
     // … und der Schilderträger klopft zurück: eine Hand vom Stiel, seitlich hoch zur Schulter des Nachbarn
@@ -181,6 +187,8 @@ export const MOTION = /* glsl */ `
     // Flocke gefangen: die Hand vor die Brust, zur Mitte geschwenkt
     float caught = gGlit * uGlitterCatch * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r));
     roll = mix(roll, side * ${STAR_GLITTER_CATCH_ROLL.toFixed(2)}, caught);
+    // … und die Hand zum Zeigen nach außen geschwenkt
+    roll = mix(roll, -side * ${STAR_GLITTER_SHOW_ROLL.toFixed(2)}, step(0.0, side * (r.z - 0.5)) * glitShow(r));
     // Daumen hoch: der rechte Arm zeigt gerade nach vorn
     roll = side > 0.0 ? mix(roll, 0.0, thumbShow()) : roll;
     // Schulterklopfen: Arm seitlich hoch zur Schulter des Schilderträgers, die Hand federt zu jedem Klopfen herunter

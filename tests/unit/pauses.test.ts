@@ -60,6 +60,8 @@ import {
   starGlitterHeadsAt,
   starGlitterLookAt,
   starGlitterCatchAt,
+  starGlitterShowAt,
+  STAR_GLITTER_SHOW_FROM,
   STAR_GLITTER_CATCH_FROM,
   STAR_GLITTER_LOOK,
   STAR_GLITTER_REACH,
@@ -976,6 +978,22 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     // im Demo endet der Stern bei etwa 0,89: dort ist die Hand schon an der Brust
     expect(starGlitterCatchAt(0.89)).toBeGreaterThan(0.99);
     expect(starGlitterCatchAt(1)).toBe(0);
+  });
+  it("wer eine Flocke gefangen hat, zeigt sie danach dem Nachbarn (Hand zur Seite)", () => {
+    for (let b = 0; b <= 1; b += 0.001) {
+      const v = starGlitterShowAt(b);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+      // erst, wenn die Hand gefangen hat und noch hochgeschaut wird (gGlit)
+      if (v > 0) {
+        expect(starGlitterCatchAt(b)).toBeGreaterThan(0.99 * v);
+        expect(starGlitterLookAt(b)).toBeGreaterThan(0);
+      }
+    }
+    expect(STAR_GLITTER_SHOW_FROM).toBeGreaterThan(0.89);
+    expect(starGlitterShowAt(STAR_GLITTER_SHOW_FROM)).toBe(0);
+    expect(starGlitterShowAt(0.95)).toBeGreaterThan(0.99);
+    expect(starGlitterShowAt(1)).toBe(0);
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);

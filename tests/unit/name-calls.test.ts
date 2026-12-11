@@ -59,6 +59,8 @@ import {
   shoulderPatAt,
   patBackAt,
   signLaughAt,
+  neighborLaughAt,
+  LAUGH_REPLY,
   LAUGH_BACK,
   PAT_SHRUG,
   PAT_TAPS,
@@ -592,6 +594,28 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(LAUGH_BACK).toBeGreaterThan(0.15);
     expect(LAUGH_BACK).toBeLessThan(0.6);
     expect(signLaughAt([], end - 0.2 * b, end, b)).toBe(0);
+  });
+  it("der Nachbar lacht zurück – kurz nach dem Schilderträger, etwas verhaltener", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    let top = 0;
+    let firstSign = 0;
+    let firstReply = 0;
+    for (let t = end - b; t < end; t += 0.1) {
+      const v = neighborLaughAt(enc, t, end, b);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(LAUGH_REPLY);
+      // nur, solange zurückgeklopft wird (der Nachbar ist im Shader dann gefunden)
+      if (v > 0) expect(patBackAt(enc, t, end, b)!.reach).toBeGreaterThan(0);
+      if (!firstSign && signLaughAt(enc, t, end, b) > 0) firstSign = t;
+      if (!firstReply && v > 0) firstReply = t;
+      top = Math.max(top, v);
+    }
+    expect(top).toBeGreaterThan(0.5);
+    expect(firstReply).toBeGreaterThan(firstSign + 1);
+    expect(neighborLaughAt([], end - 0.2 * b, end, b)).toBe(0);
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

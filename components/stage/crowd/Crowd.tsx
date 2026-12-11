@@ -38,6 +38,7 @@ import {
   shoulderPatAt,
   patBackAt,
   signLaughAt,
+  neighborLaughAt,
   LAUGH_BACK,
   signThanksAt,
   THANKS_NOD,
@@ -54,6 +55,8 @@ import {
   starGlitterHeadsAt,
   starGlitterLookAt,
   starGlitterCatchAt,
+  starGlitterShowAt,
+  STAR_GLITTER_SHOW_LOOK,
   STAR_GLITTER_LOOK,
   STAR_GLITTER_HEAD_RADIUS,
   HEART_RAIN_RADIUS,
@@ -260,6 +263,7 @@ export function Crowd({
       uCheer: { value: 0 },
       uPatBack: { value: 0 },
       uLaugh: { value: 0 },
+      uLaughReply: { value: 0 },
       uPatBackTap: { value: 0 },
       uClapRate: { value: 1 },
       uPunch: { value: 0 },
@@ -296,6 +300,7 @@ export function Crowd({
       uGlitterSeed: { value: 0 },
       uGlitterLook: { value: 0 },
       uGlitterCatch: { value: 0 },
+      uGlitterShow: { value: 0 },
       uGlitA: { value: new Color() },
       uGlitB: { value: new Color() },
       uGlitC: { value: new Color() },
@@ -381,6 +386,8 @@ export function Crowd({
     const back = f.playing ? patBackAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;
     u.uPatBack!.value = back?.reach ?? 0;
     u.uLaugh!.value = f.playing ? signLaughAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
+    // … und der Nachbar lacht zurück
+    u.uLaughReply!.value = f.playing ? neighborLaughAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uPatBackTap!.value = back?.tap ?? 0;
     u.uPatSide!.value = pat?.side ?? back?.side ?? 0;
     // Anlauf: im letzten Takt vor dem Refrain klatscht die Menge doppelt so schnell
@@ -421,6 +428,7 @@ export function Crowd({
       u.uGlitterSeed!.value = burst;
       u.uGlitterLook!.value = burst > 0 ? starGlitterLookAt(burst) : 0;
       u.uGlitterCatch!.value = burst > 0 ? starGlitterCatchAt(burst) : 0;
+      u.uGlitterShow!.value = burst > 0 ? starGlitterShowAt(burst) : 0;
       if (burst > 0 && lf) {
         (u.uGlitA!.value as Color).set(lf.wall.colorB);
         (u.uGlitB!.value as Color).set(lf.signal.base);
@@ -463,7 +471,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
                 ${MOTION}
-                uniform float uSignCount, uThanksLook, uThanksNod, uLaugh;
+                uniform float uSignCount, uThanksLook, uThanksNod, uLaugh, uLaughReply;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
@@ -502,12 +510,16 @@ export function Crowd({
                     float a = nod(aRand) + ${THANKS_NOD.toFixed(2)} * uThanksNod * thank;
                     // … und lacht beim Zurückklopfen dem Nachbarn zu: Kopf in den Nacken
                     a -= ${LAUGH_BACK.toFixed(2)} * uLaugh * thank;
+                    // … der Nachbar, dem er zurückklopft, lacht kurz danach mit
+                    a -= ${LAUGH_BACK.toFixed(2)} * uLaughReply * gFront * gNear * (1.0 - gSign) * step(0.5, gElbow * uPatSide);
                     // Glitzer aus dem Stern auf dem Kopf: kurz den Kopf in den Nacken, hoch zum Stern
                     a -= ${STAR_GLITTER_LOOK.toFixed(2)} * gGlit;
                     vec2 q = p.yz - vec2(1.45, 0.0);
                     p.yz = vec2(1.45, 0.0) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
                     nrm.yz = vec2(nrm.y * cos(a) - nrm.z * sin(a), nrm.y * sin(a) + nrm.z * cos(a));
                     float yaw = ${THANKS_TURN.toFixed(2)} * uThanksLook * thank;
+                    // Flocke gefangen und gezeigt: Kopf zur offenen Hand (Seite der greifenden Hand)
+                    yaw += ${STAR_GLITTER_SHOW_LOOK.toFixed(2)} * glitShow(aRand) * sign(aRand.z - 0.5);
                     p.xz = vec2(p.x * cos(yaw) + p.z * sin(yaw), -p.x * sin(yaw) + p.z * cos(yaw));
                     nrm.xz = vec2(nrm.x * cos(yaw) + nrm.z * sin(yaw), -nrm.x * sin(yaw) + nrm.z * cos(yaw));
                   }

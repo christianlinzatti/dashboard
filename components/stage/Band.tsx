@@ -52,6 +52,8 @@ import {
   finalKickAt,
   snareRestGlowAt,
   snareRattleAt,
+  crashShiverAt,
+  CRASH_SHIVER_ANGLE,
   SNARE_RATTLE_DEPTH,
   neckFlashAt,
   NECK_FLASH_EDGE,
@@ -381,6 +383,8 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     const fin = f.playing ? finalChokeAt(choreo, f.t, !!f.bandJoins) : null;
     // … und während der Schlagzeuger die Stöcke gekreuzt hochhält, leuchtet es noch einmal kurz auf (ohne zu schwingen)
     const crossGlow = f.playing ? CROSS_CRASH_GLOW * sticksCrossAt(choreo, f.t, !!f.bandJoins) : 0;
+    // … und beim Klaps auf die liegenden Stöcke zittert es unter der Hand leise nach
+    const shiver = f.playing ? crashShiverAt(choreo, f.t, !!f.bandJoins) : 0;
     cymbals.current.forEach((c, i) => {
       if (!c) return;
       const hit =
@@ -393,10 +397,11 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
           : i === 1
             ? Math.max(h.crash * 0.6, h.ride * 0.5)
             : Math.max(h.hat * 0.5, h.hatOpen * 0.8);
-      c.rotation.x = 0.15 + hit * 0.22 * Math.sin(f.t / 45);
+      c.rotation.x = 0.15 + hit * 0.22 * Math.sin(f.t / 45) + (i === 0 ? CRASH_SHIVER_ANGLE * shiver : 0);
       // offene Hi-Hat: das obere Becken hebt sich vom unteren ab
       if (i === 2) c.position.y = KIT.hihat.y + 0.035 * Math.max(h.hatOpen, (1 - press) * 0.6);
-      (c.material as MeshStandardMaterial).emissiveIntensity = Math.max(hit, i === 0 ? crossGlow : 0) * 1.2;
+      (c.material as MeshStandardMaterial).emissiveIntensity =
+        Math.max(hit, i === 0 ? Math.max(crossGlow, 0.2 * Math.abs(shiver)) : 0) * 1.2;
     });
   });
   const shell = { color: accent, metalness: 0.4, roughness: 0.35 } as const;

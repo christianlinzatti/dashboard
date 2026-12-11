@@ -1123,6 +1123,23 @@ export function starGlitterCatchAt(burst: number): number {
   return pull * (1 - smooth(STAR_GLITTER_LAND_TO, 1, burst));
 }
 
+/** … und zeigt die Flocke dem Nachbarn: ab diesem Anteil des Zerplatzens (die Hand ist an der Brust) in so viel Anteil
+ * die offene Hand zur Seite geschwenkt (Armwinkel, nach außen gedreht), den Kopf so weit (rad) mit zur Hand gedreht */
+export const STAR_GLITTER_SHOW_FROM = 0.92;
+export const STAR_GLITTER_SHOW_RISE = 0.02;
+export const STAR_GLITTER_SHOW_ANGLE = 1.45;
+export const STAR_GLITTER_SHOW_ROLL = 0.6;
+export const STAR_GLITTER_SHOW_LOOK = 0.5;
+
+/**
+ * Flocke zeigen: die gefangene Hand (`starGlitterCatchAt`) öffnet sich und schwenkt zur Seite, zum Nachbarn – 0..1, bis
+ * der Glitzer liegt (wie das Fangen), dann wieder herunter; sonst 0.
+ */
+export function starGlitterShowAt(burst: number): number {
+  const open = smooth(STAR_GLITTER_SHOW_FROM, STAR_GLITTER_SHOW_FROM + STAR_GLITTER_SHOW_RISE, burst);
+  return open * (1 - smooth(STAR_GLITTER_LAND_TO, 1, burst));
+}
+
 /**
  * Blick zum Stern: 0..1, ab den ersten Glitzerflocken auf Kopfhöhe hoch, nach den letzten wieder hinunter (kurz, mit
  * dem Glitzer verbunden, `starGlitterHeadsAt`).
