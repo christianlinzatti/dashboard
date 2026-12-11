@@ -371,6 +371,29 @@ export function clapRateAt(c: Choreography, t: number): number {
   return p?.anlauf && t >= p.endMs - c.barMs && t < p.endMs ? 2 : 1;
 }
 
+/** Refrain-Einsatz nach dem Anlauf: so viele Schläge lang reißen die Klatscher die Arme hoch (in diesem Anteil oben, bis
+ * zu diesem Anteil gehalten, dann wieder herunter) */
+export const CLAP_THROW_BEATS = 3;
+export const CLAP_THROW_RISE = 0.12;
+export const CLAP_THROW_HOLD = 0.45;
+
+/**
+ * Zum Refrain-Einsatz nach einem Anlauf (`Phrase.anlauf` der Phrase davor) reißen die Klatscher – zuletzt alle – die
+ * Arme hoch zum V: 0..1 (rasch oben, kurz gehalten, dann wieder herunter in die Refrain-Bewegung); sonst 0.
+ */
+export function clapThrowAt(c: Choreography, t: number): number {
+  const i = phraseIndexAt(c, t);
+  const p = c.phrases[i];
+  if (!p || !c.phrases[i - 1]?.anlauf) return 0;
+  const u = (t - p.startMs) / (CLAP_THROW_BEATS * c.beatMs);
+  if (u < 0 || u >= 1) return 0;
+  const ease = (x: number) => {
+    const k = Math.max(0, Math.min(1, x));
+    return k * k * (3 - 2 * k);
+  };
+  return ease(u / CLAP_THROW_RISE) * (1 - ease((u - CLAP_THROW_HOLD) / (1 - CLAP_THROW_HOLD)));
+}
+
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
   const i = phraseIndexAt(c, t);

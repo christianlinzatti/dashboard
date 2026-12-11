@@ -1131,6 +1131,32 @@ describe("DJ zählt im Break mit", () => {
     }
     expect(snareRestGlowAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBe(0);
   });
+  it("nach dem Ablegen klopft der Schlagzeuger einmal flach auf die liegenden Stöcke", async () => {
+    const { finalChokeAt, sticksRestAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let taps = 0;
+        let down = false;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const r = sticksRestAt(c, t, joins);
+          if (!r) continue;
+          expect(r.tap).toBeGreaterThanOrEqual(0);
+          expect(r.tap).toBeLessThanOrEqual(1);
+          // erst, wenn die Stöcke ganz liegen, auf dem Rückweg der Hand, solange das Schlussbecken klingt
+          if (r.tap > 0) {
+            expect(r.lay).toBeGreaterThan(0.99);
+            expect(r.release).toBeGreaterThan(0);
+            expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+          }
+          const now = r.tap > 0.99;
+          if (now && !down) taps += 1;
+          down = now;
+        }
+        expect(taps).toBe(1);
+      }
+    }
+  });
   it("im Refrain treten Gitarrist und Bassist zusammen ans gemeinsame Mikrofon – nicht im Finale, nicht beim Solo", async () => {
     const { sharedMicAt, sharedMicSpot, SHARED_MIC_AT, soloAt } = await import("@/lib/stage/musicians");
     const { bandForwardAt } = await import("@/lib/stage/zones");
@@ -1343,5 +1369,24 @@ describe("DJ zählt im Break mit", () => {
     expect(chordFingersAt(CHORD_BEATS, beatMs)).toEqual(GUITAR_CHORDS[0]);
     const mid = chordFingersAt(CHORD_BEATS + CHORD_CHANGE_MS / 2 / beatMs, beatMs);
     expect(mid.Index).toBeCloseTo((GUITAR_CHORDS[0]!.Index + GUITAR_CHORDS[1]!.Index) / 2);
+  });
+  it("beim Hälse-Stoß blitzt das Licht über dem Bandpodest kurz auf, am hellsten, wenn die Hälse sich berühren", async () => {
+    const { neckBumpAt, neckFlashAt, NECK_FLASH_HALO } = await import("@/lib/stage/musicians");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    let lit = 0;
+    for (let t = 0; t < c.durationMs; t += 5) {
+      const bump = neckBumpAt(c, t);
+      const flash = neckFlashAt(c, t);
+      expect(flash).toBeGreaterThanOrEqual(0);
+      expect(flash).toBeLessThanOrEqual(bump + 1e-9);
+      if (bump === 0) expect(flash).toBe(0);
+      if (bump > 0.999) expect(flash).toBeGreaterThan(0.99);
+      if (flash > 0.5) lit += 5;
+    }
+    // kurz: kürzer als der Stoß selbst
+    expect(lit).toBeGreaterThan(0);
+    expect(lit).toBeLessThan(c.beatMs);
+    // farbiger Lichthof, nicht deckend (kein Überstrahlen im Nachglühen)
+    expect(NECK_FLASH_HALO).toBeLessThan(0.8);
   });
 });

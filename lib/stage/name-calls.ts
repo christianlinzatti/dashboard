@@ -402,6 +402,12 @@ export const PAT_ROLL = 1.3;
 export const PAT_TAP = 0.22;
 /** … und der Schilderträger federt bei jedem Klopfer so weit (m) in den Knien ein (mit seinem Schild) */
 export const PAT_DIP = 0.07;
+/** … das Klopfen des Nachbarn endet bei diesem Anteil eines Nickens, ab hier klopft der Schilderträger einmal zurück */
+export const PAT_TO = 0.7;
+export const PAT_BACK_FROM = 0.66;
+/** … dabei hält er das Schild nur mit der anderen Hand: so weit (rad) kippt es zur freien Seite, so weit (m) sinkt es */
+export const PAT_BACK_TILT = 0.12;
+export const PAT_BACK_DROP = 0.05;
 
 /**
  * Zum Dank-Nicken (`signThanksAt`) klopft der Nachbar, dem der Schilderträger gerade zunickt, ihm kurz auf die Schulter:
@@ -421,9 +427,31 @@ export function shoulderPatAt(
   const k = (u - THANKS_FROM) / THANKS_LEN;
   if (k <= 0 || k >= 1) return null;
   const half = k < 0.5 ? k * 2 : k * 2 - 1;
-  const h = (half - PAT_FROM) / (1 - PAT_FROM);
-  if (h <= 0) return null;
+  const h = (half - PAT_FROM) / (PAT_TO - PAT_FROM);
+  if (h <= 0 || h >= 1) return null;
   return { side: k < 0.5 ? 1 : -1, reach: Math.sin(Math.PI * h), tap: Math.sin(Math.PI * PAT_TAPS * h) ** 2 };
+}
+
+/**
+ * Nach dem Schulterklopfen (`shoulderPatAt`) klopft der Schilderträger dem Nachbarn einmal kurz zurück: er nimmt die
+ * Hand auf dessen Seite vom Stiel, hebt den Arm seitlich zu dessen Schulter und klopft einmal. `side` wie bei
+ * `shoulderPatAt` (aus Sicht des Nachbarn) – der Schilderträger nimmt also den Arm `-side`. `reach` 0..1, `tap` 0..1
+ * (Hand unten bei 1); nur mit Zugabe-Rufen, sonst null.
+ */
+export function patBackAt(
+  encore: readonly NameSyllable[],
+  t: number,
+  endMs: number,
+  beatMs: number,
+): { side: number; reach: number; tap: number } | null {
+  if (!encore.length || !endMs) return null;
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const k = (u - THANKS_FROM) / THANKS_LEN;
+  if (k <= 0 || k >= 1) return null;
+  const half = k < 0.5 ? k * 2 : k * 2 - 1;
+  const h = (half - PAT_BACK_FROM) / (1 - PAT_BACK_FROM);
+  if (h <= 0 || h >= 1) return null;
+  return { side: k < 0.5 ? 1 : -1, reach: Math.sin(Math.PI * h), tap: Math.sin(Math.PI * h) ** 4 };
 }
 
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */

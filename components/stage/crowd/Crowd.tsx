@@ -18,7 +18,7 @@ import {
 import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
-import { clapRateAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
+import { clapRateAt, clapThrowAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext, useSongContext } from "@/lib/song-context/store";
@@ -35,6 +35,7 @@ import {
   signWiggleAt,
   thumbsUpAt,
   shoulderPatAt,
+  patBackAt,
   signThanksAt,
   THANKS_NOD,
   THANKS_TURN,
@@ -48,6 +49,8 @@ import { leadSignTile } from "@/lib/stage/fan-signs";
 import {
   cupSparkAt,
   starGlitterHeadsAt,
+  starGlitterLookAt,
+  STAR_GLITTER_LOOK,
   STAR_GLITTER_HEAD_RADIUS,
   HEART_RAIN_RADIUS,
   heartRainAt,
@@ -245,6 +248,9 @@ export function Crowd({
       uPat: { value: 0 },
       uPatTap: { value: 0 },
       uPatSide: { value: 0 },
+      uClapThrow: { value: 0 },
+      uPatBack: { value: 0 },
+      uPatBackTap: { value: 0 },
       uClapRate: { value: 1 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
@@ -278,6 +284,7 @@ export function Crowd({
       // Flitter aus dem Stern landen auf den Köpfen darunter: Haare und Kappen funkeln in den Farben der Strahlen
       uGlitter: { value: 0 },
       uGlitterSeed: { value: 0 },
+      uGlitterLook: { value: 0 },
       uGlitA: { value: new Color() },
       uGlitB: { value: new Color() },
       uGlitC: { value: new Color() },
@@ -359,9 +366,15 @@ export function Crowd({
     const pat = f.playing ? shoulderPatAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;
     u.uPat!.value = pat?.reach ?? 0;
     u.uPatTap!.value = pat?.tap ?? 0;
-    u.uPatSide!.value = pat?.side ?? 0;
+    // … und klopfen danach einmal zurück
+    const back = f.playing ? patBackAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;
+    u.uPatBack!.value = back?.reach ?? 0;
+    u.uPatBackTap!.value = back?.tap ?? 0;
+    u.uPatSide!.value = pat?.side ?? back?.side ?? 0;
     // Anlauf: im letzten Takt vor dem Refrain klatscht die Menge doppelt so schnell
     u.uClapRate!.value = f.playing ? clapRateAt(choreo, f.t) : 1;
+    // … und zum Refrain-Einsatz reißen die Klatscher die Arme hoch
+    u.uClapThrow!.value = f.playing ? clapThrowAt(choreo, f.t) : 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch
@@ -390,6 +403,7 @@ export function Crowd({
       const burst = l.uStarBurst!.value as number;
       u.uGlitter!.value = burst > 0 ? starGlitterHeadsAt(burst) : 0;
       u.uGlitterSeed!.value = burst;
+      u.uGlitterLook!.value = burst > 0 ? starGlitterLookAt(burst) : 0;
       if (burst > 0 && lf) {
         (u.uGlitA!.value as Color).set(lf.wall.colorB);
         (u.uGlitB!.value as Color).set(lf.signal.base);
@@ -432,7 +446,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
                 ${MOTION}
-                uniform float uSignCount, uThanksLook, uThanksNod;
+                uniform float uSignCount, uThanksLook, uThanksNod, uGlitterLook;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
@@ -469,6 +483,11 @@ export function Crowd({
                     // Schilderträger vorne danken den Nachbarn: Kopf zur Seite drehen und nicken (signThanksAt)
                     float thank = gSign * gFront;
                     float a = nod(aRand) + ${THANKS_NOD.toFixed(2)} * uThanksNod * thank;
+                    // Glitzer aus dem Stern auf dem Kopf: kurz den Kopf in den Nacken, hoch zum Stern
+                    if (uGlitterLook > 0.0) {
+                      float under = smoothstep(${STAR_GLITTER_HEAD_RADIUS.toFixed(2)}, 0.3, distance(place(aSpot.xy), vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})));
+                      a -= ${STAR_GLITTER_LOOK.toFixed(2)} * uGlitterLook * under;
+                    }
                     vec2 q = p.yz - vec2(1.45, 0.0);
                     p.yz = vec2(1.45, 0.0) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
                     nrm.yz = vec2(nrm.y * cos(a) - nrm.z * sin(a), nrm.y * sin(a) + nrm.z * cos(a));

@@ -156,6 +156,9 @@ export function FanSigns({
                 tilt -= ${THANKS_SIGN_LEAN.toFixed(3)} * uThanksLook * gFront;
                 // … und federt mit dem Träger bei jedem Schulterklopfer der Nachbarn kurz ein
                 bob -= patDip();
+                // … und hält es nur noch mit einer Hand, während er dem Nachbarn zurückklopft
+                tilt += patBackTilt();
+                bob -= patBackDrop();
                 vec2 c = vec2(0.0, 1.66);
                 vec2 d = p.xy - c;
                 p.xy = c + vec2(d.x * cos(tilt) - d.y * sin(tilt), d.x * sin(tilt) + d.y * cos(tilt));

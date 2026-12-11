@@ -58,6 +58,8 @@ import {
   starRayAbove,
   starGlitter,
   starGlitterHeadsAt,
+  starGlitterLookAt,
+  STAR_GLITTER_LOOK,
   STAR_GLITTER_HEAD_RADIUS,
   STAR_GLITTER_FROM,
   STAR_GLITTER_DROP,
@@ -935,6 +937,26 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(SPARK_HEART_CENTER[1] + lowest(first)).toBeLessThan(1.2);
     // landen um die Sternmitte, innerhalb des Umkreises
     for (const g of starGlitter(1)) expect(Math.abs(g.dx)).toBeLessThan(STAR_GLITTER_HEAD_RADIUS);
+  });
+  it("wer Glitzer abbekommt, schaut kurz zum Stern hoch – ab den ersten Flocken, danach wieder geradeaus", () => {
+    let first = 0;
+    let top = 0;
+    for (let b = 0; b <= 1; b += 0.001) {
+      const look = starGlitterLookAt(b);
+      expect(look).toBeGreaterThanOrEqual(0);
+      expect(look).toBeLessThanOrEqual(1);
+      // nicht vor dem Glitzer
+      if (look > 0) expect(starGlitterHeadsAt(b)).toBeGreaterThan(0);
+      if (look > 0 && !first) first = b;
+      if (look > 0.99 && !top) top = b;
+    }
+    expect(first).toBeGreaterThan(0);
+    // rasch oben (man schaut beim ersten Flitter auf), noch während der Stern zerplatzt (Demo endet bei etwa 0,89)
+    expect(top).toBeLessThan(0.89);
+    expect(starGlitterLookAt(1)).toBe(0);
+    // ein deutliches, aber kein übertriebenes Kopf-in-den-Nacken
+    expect(STAR_GLITTER_LOOK).toBeGreaterThan(0.25);
+    expect(STAR_GLITTER_LOOK).toBeLessThan(0.8);
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);

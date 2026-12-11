@@ -786,15 +786,22 @@ export function sticksCrossAt(c: Choreography, t: number, joins: boolean): numbe
 
 /** Stöcke ablegen: so lange (Anteil eines Nickens) nach dem Kreuzen kehrt die Hand ohne Stock zurück zum Becken */
 export const STICKS_REST_RELEASE = 0.6;
+/** … auf dem Rückweg klopft die rechte Hand einmal flach auf die liegenden Stöcke (das Schlussbecken klingt nicht lange
+ * genug, um erst ganz zurückzukehren): ab so viel (Anteil eines Nickens) nach dem Kreuzen, so lange, die Hand liegt so
+ * hoch (m) über der Kreuzung auf */
+export const STICKS_REST_TAP_FROM = 0.12;
+export const STICKS_REST_TAP_LEN = 0.36;
+export const STICKS_REST_TAP_HEIGHT = 0.05;
 /** … so weit (m) liegen Griff und Spitze von der Snare-Mitte entfernt (quer, zum Schlagzeuger hin bzw. von ihm weg) */
 const REST_HALF = 0.125;
 
 /**
  * Nach den gekreuzten Stöcken (`sticksCrossAt`): statt sie wieder zum Spielen zu senken, legt der Schlagzeuger sie in der
  * zweiten Hälfte des Kreuzens gekreuzt quer über die Snare (`lay` 0..1) und nimmt danach die Hände ohne Stöcke zurück
- * (`release` 0..1) – die Stöcke bleiben liegen, solange das Schlussbecken gehalten wird. Sonst null.
+ * (`release` 0..1) – die Stöcke bleiben liegen, solange das Schlussbecken gehalten wird. Auf dem Rückweg klopft die
+ * rechte Hand einmal flach auf die Kreuzung (`tap` 0..1, aufgelegt bei 1). Sonst null.
  */
-export function sticksRestAt(c: Choreography, t: number, joins: boolean): { lay: number; release: number } | null {
+export function sticksRestAt(c: Choreography, t: number, joins: boolean): { lay: number; release: number; tap: number } | null {
   const span = nodSpan(c, joins);
   if (!span || !finalChokeAt(c, t, joins)?.held) return null;
   const u = ((t - span.start) / span.len - STICKS_CROSS_FROM) / STICKS_CROSS_LEN;
@@ -803,7 +810,13 @@ export function sticksRestAt(c: Choreography, t: number, joins: boolean): { lay:
     const k = Math.max(0, Math.min(1, x));
     return k * k * (3 - 2 * k);
   };
-  return { lay: ease((u - 0.5) / 0.5), release: ease(((u - 1) * STICKS_CROSS_LEN) / STICKS_REST_RELEASE) };
+  const after = (u - 1) * STICKS_CROSS_LEN;
+  const k = (after - STICKS_REST_TAP_FROM) / STICKS_REST_TAP_LEN;
+  return {
+    lay: ease((u - 0.5) / 0.5),
+    release: ease(after / STICKS_REST_RELEASE),
+    tap: k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * k),
+  };
 }
 
 /** Snare unter den abgelegten Stöcken: so hell glimmt das Fell auf (Anteil eines Treffers), so schnell (ms) verklingt es */
@@ -1392,6 +1405,20 @@ export function neckBumpAt(c: Choreography, t: number): number {
   const at = peak ?? Math.min(Math.max(mid, from), to);
   const u = (t - at) / len;
   return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
+}
+
+/** Lichtblitz zum Hälse-Stoß: so viel heller leuchtet die Kante des Bandpodests auf, so deckend der Lichthof über dem
+ * Mikrofon (kurz, spitzer als der Stoß selbst: Potenz NECK_FLASH_SHARP) */
+export const NECK_FLASH_EDGE = 2.5;
+export const NECK_FLASH_HALO = 0.55;
+export const NECK_FLASH_SHARP = 3;
+
+/**
+ * Zum Hälse-Stoß (`neckBumpAt`) blitzt das Licht über dem Bandpodest kurz auf: 0..1, am hellsten, wenn die Hälse sich
+ * berühren; sonst 0.
+ */
+export function neckFlashAt(c: Choreography, t: number): number {
+  return neckBumpAt(c, t) ** NECK_FLASH_SHARP;
 }
 
 /** Platz und Drehung am gemeinsamen Mikrofon: der Gitarrist links davon, der Bassist rechts, beide ihm zugewandt */

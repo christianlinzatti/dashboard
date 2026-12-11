@@ -91,3 +91,54 @@ export function sparkRestGlow(vy: number, k: number, g: number, t: number): numb
   const lie = ti + (2 * up) / g;
   return t <= lie ? 0 : Math.min(1, (t - lie) / SPARK_EMBER_TAU);
 }
+
+/** Ausweichen vor den Funkenbrunnen: wer so nah (m) an einer Funken-Kanone steht, tritt beim ersten Aufprall der Funken so
+ * weit (m) von ihr weg – ab so viel s vor dem Aufprall, insgesamt so lange (s) hin und zurück */
+export const FOUNTAIN_FLINCH_RADIUS = 1.5;
+export const FOUNTAIN_FLINCH_STEP = 0.3;
+export const FOUNTAIN_FLINCH_LEAD = 0.1;
+export const FOUNTAIN_FLINCH_LEN = 0.7;
+
+/**
+ * Wie weit die Leute nah an den Funkenbrunnen gerade zurückweichen: 0..1 (hin und zurück), um den ersten Aufprall der
+ * Funken (`sparkImpact` des senkrechten Strahls) nach dem Start eines Funken-Einsatzes, sonst 0. `starts` sind die
+ * Startzeiten (ms) der Einsätze, `speed`, `drag` und `gravity` die des Emitters.
+ */
+export function fountainFlinchAt(starts: readonly number[], t: number, speed: number, drag: number, gravity: number): number {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  let best = 0;
+  for (const s of starts) {
+    const u = ((t - s) / 1000 - impact + FOUNTAIN_FLINCH_LEAD) / FOUNTAIN_FLINCH_LEN;
+    if (u > 0 && u < 1) best = Math.max(best, Math.sin(Math.PI * u));
+  }
+  return best;
+}
+
+/**
+ * Versatz (m, x/z) für jemanden an `pos`, der vor der nächsten Funken-Kanone (`origins`, x/y/z) zurückweicht: von ihr weg,
+ * umso weiter, je näher er steht (am Rand von FOUNTAIN_FLINCH_RADIUS nichts), mal `amount` (0..1, `fountainFlinchAt`).
+ */
+export function fountainPush(
+  pos: readonly [number, number],
+  origins: readonly (readonly [number, number, number])[],
+  amount: number,
+): [number, number] {
+  if (amount <= 0) return [0, 0];
+  let near: readonly [number, number, number] | null = null;
+  let nd = FOUNTAIN_FLINCH_RADIUS;
+  for (const o of origins) {
+    const d = Math.hypot(pos[0] - o[0], pos[1] - o[2]);
+    if (d < nd) {
+      nd = d;
+      near = o;
+    }
+  }
+  if (!near) return [0, 0];
+  const dx = pos[0] - near[0];
+  const dz = pos[1] - near[2];
+  const len = Math.hypot(dx, dz);
+  // genau auf der Kanone: zur Bühnenmitte hin
+  const [ux, uz] = len > 1e-6 ? [dx / len, dz / len] : [-Math.sign(near[0]) || 1, 0];
+  const k = FOUNTAIN_FLINCH_STEP * amount * (1 - nd / FOUNTAIN_FLINCH_RADIUS);
+  return [ux * k, uz * k];
+}

@@ -51,6 +51,9 @@ import {
   crossTomsAt,
   finalKickAt,
   snareRestGlowAt,
+  neckFlashAt,
+  NECK_FLASH_EDGE,
+  NECK_FLASH_HALO,
 } from "@/lib/stage/musicians";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/plan";
@@ -89,10 +92,15 @@ export function Band({
         <boxGeometry args={[x1 - x0, RISER, z1 - z0]} />
         <meshStandardMaterial color="#141418" metalness={0.5} roughness={0.4} />
       </mesh>
-      <mesh position={[(x0 + x1) / 2, RISER - 0.03, z1 + 0.001]}>
-        <planeGeometry args={[x1 - x0, 0.03]} />
-        <Glow color={accent} />
-      </mesh>
+      <RiserEdge
+        x={(x0 + x1) / 2}
+        z={z1 + 0.001}
+        width={x1 - x0}
+        accent={accent}
+        choreo={choreo}
+        frameRef={frameRef}
+        flash={hasMicPair(band)}
+      />
       {band.members.map((m) => {
         const member: CastMember = { avatarId: m.avatarId, role: "backup", position: 0, outfit: lead?.outfit, trim: lead?.trim };
         const [x, z] = m.position;
@@ -125,9 +133,9 @@ export function Band({
         );
       })}
       {/* gemeinsames Mikrofon von Gitarrist und Bassist (sharedMicAt) */}
-      {band.members.some((m) => m.role === "gitarre") && band.members.some((m) => m.role === "bass") && (
+      {hasMicPair(band) && (
         <group position-y={RISER}>
-          <SharedMic accent={accent} />
+          <SharedMic accent={accent} choreo={choreo} frameRef={frameRef} />
         </group>
       )}
     </group>
@@ -136,6 +144,38 @@ export function Band({
 
 const METAL = { color: "#2a2a30", metalness: 0.7, roughness: 0.35 } as const;
 
+/** Gitarre und Bass zusammen in der Band: nur dann gibt es das gemeinsame Mikrofon (und den Hälse-Stoß davor) */
+function hasMicPair(band: NonNullable<BandPlan>): boolean {
+  return band.members.some((m) => m.role === "gitarre") && band.members.some((m) => m.role === "bass");
+}
+
+/** Leuchtkante vorn am Podest – blitzt zum Hälse-Stoß von Gitarre und Bass kurz auf (`neckFlashAt`) */
+function RiserEdge({
+  x,
+  z,
+  width,
+  accent,
+  choreo,
+  frameRef,
+  flash,
+}: { x: number; z: number; width: number; accent: string; flash: boolean } & Live) {
+  const mat = useRef<MeshBasicMaterial>(null);
+  const base = useMemo(() => new Color(accent), [accent]);
+  useFrame(() => {
+    const m = mat.current;
+    if (!m || !flash) return;
+    const f = frameRef.current;
+    const k = f.playing ? neckFlashAt(choreo, f.t) : 0;
+    m.color.copy(base).multiplyScalar(1 + NECK_FLASH_EDGE * k);
+  });
+  return (
+    <mesh position={[x, RISER - 0.03, z]}>
+      <planeGeometry args={[width, 0.03]} />
+      <meshBasicMaterial ref={mat} color={accent} toneMapped={false} />
+    </mesh>
+  );
+}
+
 function Glow({ color, opacity = 1 }: { color: string; opacity?: number }) {
   return <meshBasicMaterial color={color} toneMapped={false} transparent={opacity < 1} opacity={opacity} />;
 }
@@ -143,8 +183,18 @@ function Glow({ color, opacity = 1 }: { color: string; opacity?: number }) {
 type Live = { choreo: Choreography; frameRef: React.RefObject<Frame> };
 
 /** Mikrofonständer vorn auf dem Podest: Fuß, Stange, schwarzer Korb mit Leuchtring – dort singen Gitarre und Bass im Refrain */
-function SharedMic({ accent }: { accent: string }) {
+function SharedMic({ accent, choreo, frameRef }: { accent: string } & Live) {
   const [x, z] = SHARED_MIC_AT;
+  const halo = useRef<Mesh>(null);
+  // zum Hälse-Stoß: ein Lichthof über dem Mikrofon blitzt kurz auf (farbig, kein weißer Riesenfleck im Nachglühen)
+  useFrame(() => {
+    const h = halo.current;
+    if (!h) return;
+    const f = frameRef.current;
+    const k = f.playing ? neckFlashAt(choreo, f.t) : 0;
+    h.visible = k > 0.001;
+    (h.material as MeshBasicMaterial).opacity = NECK_FLASH_HALO * k;
+  });
   return (
     <group position={[x, 0, z]}>
       <mesh position={[0, 0.01, 0]}>
@@ -162,6 +212,17 @@ function SharedMic({ accent }: { accent: string }) {
       <mesh position={[0, SHARED_MIC_HEIGHT + 0.005, 0]} rotation-x={Math.PI / 2}>
         <torusGeometry args={[0.03, 0.006, 6, 16]} />
         <Glow color={accent} />
+      </mesh>
+      <mesh ref={halo} position={[0, SHARED_MIC_HEIGHT + 0.45, 0]} visible={false}>
+        <sphereGeometry args={[0.3, 16, 12]} />
+        <meshBasicMaterial
+          color={accent}
+          toneMapped={false}
+          transparent
+          opacity={0}
+          depthWrite={false}
+          blending={AdditiveBlending}
+        />
       </mesh>
     </group>
   );

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ANLAUF_BARS, ANLAUF_SIZE, clipSize, planChoreography, rampFit, sectionFit } from "@/lib/dance/plan";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { ANLAUF_CLAP_FROM, anlaufClapAt, clapRateAt, crowdAt } from "@/lib/stage/crowd";
+import { ANLAUF_CLAP_FROM, anlaufClapAt, CLAP_THROW_BEATS, clapRateAt, clapThrowAt, crowdAt } from "@/lib/stage/crowd";
 
 const base = fixtures.neonlicht!;
 const barMs = planChoreography(base, 124).barMs;
@@ -104,5 +104,24 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(clapRateAt(c, ramp.endMs)).toBe(1);
     const plain = planChoreography(base, 124);
     for (let t = 0; t < plain.durationMs; t += 500) expect(clapRateAt(plain, t)).toBe(1);
+  });
+  it("zum Refrain-Einsatz nach dem Anlauf reißen die Klatscher die Arme hoch, kurz, dann wieder herunter", () => {
+    const ramp = pre.at(-1)!;
+    // im Anlauf selbst noch nicht
+    expect(clapThrowAt(c, ramp.endMs - 1)).toBe(0);
+    let top = 0;
+    for (let t = ramp.endMs; t < ramp.endMs + CLAP_THROW_BEATS * c.beatMs; t += 5) {
+      const v = clapThrowAt(c, t);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+      if (v > 0.999 && !top) top = t;
+    }
+    // rasch oben (im ersten Schlag), danach wieder unten
+    expect(top).toBeGreaterThan(0);
+    expect(top - ramp.endMs).toBeLessThan(c.beatMs);
+    expect(clapThrowAt(c, ramp.endMs + CLAP_THROW_BEATS * c.beatMs)).toBe(0);
+    // ohne Anlauf kein Hochreißen
+    const plain = planChoreography(base, 124);
+    for (let t = 0; t < plain.durationMs; t += 100) expect(clapThrowAt(plain, t)).toBe(0);
   });
 });
