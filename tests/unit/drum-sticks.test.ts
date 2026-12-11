@@ -1473,6 +1473,33 @@ describe("DJ zählt im Break mit", () => {
     // ein Zittern, kein Hüpfen
     expect(SNARE_RATTLE_DEPTH).toBeLessThan(0.01);
   });
+  it("das gehaltene Schlussbecken zittert beim Klaps auf die Stöcke leise nach", async () => {
+    const { finalChokeAt, crashShiverAt, snareRattleAt, CRASH_SHIVER_ANGLE } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let top = 0;
+        let flips = 0;
+        let prev = 0;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const v = crashShiverAt(c, t, joins);
+          expect(Math.abs(v)).toBeLessThanOrEqual(1);
+          if (v !== 0) {
+            expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+            // zum selben Klaps wie die Teppiche
+            expect(snareRattleAt(c, t, joins)).not.toBe(0);
+            if (prev !== 0 && Math.sign(v) !== Math.sign(prev)) flips += 1;
+          }
+          top = Math.max(top, Math.abs(v));
+          prev = v;
+        }
+        expect(top).toBeGreaterThan(0.3);
+        expect(flips).toBeGreaterThanOrEqual(1);
+      }
+    }
+    // leise: ein Zittern, kein Schwingen wie beim Schlag (0,22 rad)
+    expect(CRASH_SHIVER_ANGLE).toBeLessThan(0.08);
+  });
   it("nach dem Hälse-Stoß grinsen sich Gitarrist und Bassist kurz an, solange sie am Mikrofon stehen", async () => {
     const { neckBumpAt, neckGrinAt, sharedMicAt, NECK_GRIN_BEATS } = await import("@/lib/stage/musicians");
     const c = planChoreography(fixtures.funkenflug!, 132);

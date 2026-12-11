@@ -841,11 +841,32 @@ export const SNARE_RATTLE_DECAY_MS = 45;
  * sonst 0.
  */
 export function snareRattleAt(c: Choreography, t: number, joins: boolean): number {
-  const span = nodSpan(c, joins);
-  if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
-  const at = span.start + (STICKS_CROSS_FROM + STICKS_CROSS_LEN + STICKS_REST_TAP_FROM + STICKS_REST_TAP_LEN / 2) * span.len;
-  if (t < at) return 0;
+  const at = restTapAt(c, t, joins);
+  if (at === null) return 0;
   return Math.exp(-(t - at) / SNARE_RATTLE_DECAY_MS) * Math.sin((2 * Math.PI * SNARE_RATTLE_HZ * (t - at)) / 1000 + Math.PI / 2);
+}
+
+/** Songzeit des Klapses auf die liegenden Stöcke (Hand aufgelegt), falls er schon war und das Schlussbecken noch gehalten wird */
+function restTapAt(c: Choreography, t: number, joins: boolean): number | null {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return null;
+  const at = span.start + (STICKS_CROSS_FROM + STICKS_CROSS_LEN + STICKS_REST_TAP_FROM + STICKS_REST_TAP_LEN / 2) * span.len;
+  return t < at ? null : at;
+}
+
+/** … und das gehaltene Schlussbecken zittert leise nach: so weit (rad), so schnell (Hz), klingt in so vielen ms ab */
+export const CRASH_SHIVER_ANGLE = 0.035;
+export const CRASH_SHIVER_HZ = 11;
+export const CRASH_SHIVER_DECAY_MS = 110;
+
+/**
+ * Klaps auf die liegenden Stöcke (wie `snareRattleAt`): das Crash unter der haltenden Hand zittert leise mit – Auslenkung
+ * −1..1 (Anteil von CRASH_SHIVER_ANGLE, aus der Songzeit), langsamer und länger als die Teppiche; sonst 0.
+ */
+export function crashShiverAt(c: Choreography, t: number, joins: boolean): number {
+  const at = restTapAt(c, t, joins);
+  if (at === null) return 0;
+  return Math.exp(-(t - at) / CRASH_SHIVER_DECAY_MS) * Math.sin((2 * Math.PI * CRASH_SHIVER_HZ * (t - at)) / 1000);
 }
 
 /** Snare unter den abgelegten Stöcken: so hell glimmt das Fell auf (Anteil eines Treffers), so schnell (ms) verklingt es */
