@@ -21,6 +21,8 @@ import {
   LASER_BOLT,
   leadFrameSegs,
   FRAME_DRAW_BEATS,
+  FRAME_FROM_BEATS,
+  HEART_CRUMBLE_TO,
   FRAME_FLASH_MS,
   FRAME_PAD_X,
   FRAME_PAD_Y,
@@ -463,10 +465,11 @@ describe("Laser schreiben zum Schlussakkord den Namen des Leads", () => {
       out: 0,
       spot: 0,
       collapseMs: null,
-      windowMs: 250,
+      windowMs: COLLAPSE_BEATS * c.beatMs,
       pulse: 0,
     });
-    expect(laserLeadAt(c, start + c.barMs / 2)!.draw).toBeCloseTo(0.5);
+    // in zwei Schlägen geschrieben (danach Rahmen, Fächer und das Finale)
+    expect(laserLeadAt(c, start + c.beatMs)!.draw).toBeCloseTo(0.5);
     expect(laserLeadAt(c, start + 1.5 * c.barMs)).toMatchObject({ text: "lead", draw: 1, level: 1 });
     expect(laserLeadAt(c, c.durationMs - c.beatMs)!.level).toBeCloseTo(0.5);
     expect(laserLeadAt(c, c.durationMs)).toBeNull();
@@ -638,9 +641,9 @@ describe("Laser zeichnen zum letzten „Zugabe!“ ein Ausrufezeichen", () => {
 });
 
 describe("Laser umrahmen zum Songende den Namen des Leads", () => {
-  it("im letzten Takt in zwei Schlägen gezeichnet, vorher nicht", () => {
+  it("ab FRAME_FROM_BEATS vor Schluss in FRAME_DRAW_BEATS Schlägen gezeichnet, vorher nicht", () => {
     const c = planChoreography(fixtures.neonlicht!, 124);
-    const last = c.durationMs - c.barMs;
+    const last = c.durationMs - FRAME_FROM_BEATS * c.beatMs;
     expect(laserLeadAt(c, last - 1)!.frame).toBe(0);
     expect(laserLeadAt(c, last + c.beatMs)!.frame).toBeCloseTo(1 / FRAME_DRAW_BEATS);
     expect(laserLeadAt(c, last + FRAME_DRAW_BEATS * c.beatMs)!.frame).toBe(1);
@@ -652,7 +655,9 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
   it("sobald der Rahmen sich schließt, blitzt er auf und klingt ab", () => {
     const c = planChoreography(fixtures.neonlicht!, 124);
     const beat = leadFlashMs(c);
-    expect(beat).toBeCloseTo(c.durationMs - 2 * c.beatMs);
+    // so früh, dass danach Fächer, Schwenk und das lange Finale (Herz, Stern) Platz haben
+    expect(beat).toBeCloseTo(c.durationMs - (FRAME_FROM_BEATS - FRAME_DRAW_BEATS) * c.beatMs);
+    expect(c.durationMs - beat).toBeGreaterThanOrEqual(COLLAPSE_BEATS * c.beatMs + 400);
     expect(laserLeadAt(c, beat - 1)!.flash).toBe(0);
     expect(laserLeadAt(c, beat)!.flash).toBe(1);
     expect(laserLeadAt(c, beat + FRAME_FLASH_MS)!.flash).toBeCloseTo(Math.exp(-1));
@@ -730,11 +735,13 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     const c = planChoreography(fixtures.neonlicht!, 124);
     const lead = laserLeadAt(c, c.durationMs - 0.4 * c.beatMs)!;
     const win = lead.windowMs!;
-    expect(win).toBeCloseTo(0.5 * c.beatMs);
+    expect(win).toBeCloseTo(COLLAPSE_BEATS * c.beatMs);
+    // lang genug, dass man Herz und Stern sieht
+    expect(win).toBeGreaterThan(1500);
     for (let i = 0; i < SPARK_COUNT; i++) {
       const h = sparkHeartPoint(i);
       // im Herz: genau auf dem Herzpunkt, hell
-      const at = spotSpark(i, (SPARK_HEART_SHUT + 0.05) * win, win);
+      const at = spotSpark(i, (SPARK_HEART_SHUT + 0.01) * win, win);
       expect(at.heart).toBe(1);
       expect(at.x).toBeCloseTo(h.x);
       expect(at.y).toBeCloseTo(h.y);
@@ -836,7 +843,7 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     const crumbleAt = (w: number) => heartOutlineAt(w).crumble;
     expect(crumbleAt(firstLow)).toBeGreaterThan(0.4);
     // ganz da, sobald alle Funken unten sind, und bis zum Songende wieder schwächer
-    expect(heartRainAt(SPARK_PULSE_AT + 0.85 * (1 - SPARK_PULSE_AT))).toBeCloseTo(1);
+    expect(heartRainAt(SPARK_PULSE_AT + 0.85 * (HEART_CRUMBLE_TO - SPARK_PULSE_AT))).toBeCloseTo(1);
     expect(heartRainAt(0.999)).toBeLessThan(0.5);
     expect(heartRainAt(1)).toBe(0);
     // unter dem Herz steht die vorderste Reihe (gut 5,4 bis 6,2 m vor der Bühne): dort legen sie die Hände zur Schale
@@ -975,9 +982,32 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
       if (c > 0) expect(starGlitterLookAt(b)).toBeGreaterThan(0);
     }
     expect(starGlitterCatchAt(STAR_GLITTER_CATCH_FROM)).toBe(0);
-    // im Demo endet der Stern bei etwa 0,89: dort ist die Hand schon an der Brust
-    expect(starGlitterCatchAt(0.89)).toBeGreaterThan(0.99);
+    expect(starGlitterCatchAt(STAR_GLITTER_CATCH_FROM + 0.07)).toBeGreaterThan(0.99);
     expect(starGlitterCatchAt(1)).toBe(0);
+  });
+  it("Stern, Glitzer und die Gesten dazu sind im Demo lange genug zu sehen (nicht nur ein paar ms vor Songende)", () => {
+    for (const [fixture, bpm] of [
+      [fixtures.neonlicht!, 124],
+      [fixtures.funkenflug!, 132],
+    ] as const) {
+      const c = planChoreography(fixture, bpm);
+      let star = 0;
+      let look = 0;
+      let caught = 0;
+      let shown = 0;
+      for (let t = c.durationMs - 4000; t < c.durationMs; t += 1) {
+        const l = laserLeadAt(c, t);
+        const burst = l?.collapseMs != null && l.windowMs ? (cupSparkAt(l.collapseMs / l.windowMs)?.burst ?? 0) : 0;
+        if (burst > 0) star += 1;
+        if (starGlitterLookAt(burst) > 0.5) look += 1;
+        if (starGlitterCatchAt(burst) > 0.5) caught += 1;
+        if (starGlitterShowAt(burst) > 0.5) shown += 1;
+      }
+      expect(star).toBeGreaterThan(700);
+      expect(look).toBeGreaterThan(250);
+      expect(caught).toBeGreaterThan(150);
+      expect(shown).toBeGreaterThan(80);
+    }
   });
   it("wer eine Flocke gefangen hat, zeigt sie danach dem Nachbarn (Hand zur Seite)", () => {
     for (let b = 0; b <= 1; b += 0.001) {
@@ -990,9 +1020,8 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
         expect(starGlitterLookAt(b)).toBeGreaterThan(0);
       }
     }
-    expect(STAR_GLITTER_SHOW_FROM).toBeGreaterThan(0.89);
     expect(starGlitterShowAt(STAR_GLITTER_SHOW_FROM)).toBe(0);
-    expect(starGlitterShowAt(0.95)).toBeGreaterThan(0.99);
+    expect(starGlitterShowAt(STAR_GLITTER_SHOW_FROM + 0.07)).toBeGreaterThan(0.99);
     expect(starGlitterShowAt(1)).toBe(0);
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {

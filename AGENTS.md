@@ -127,9 +127,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   sonst bleibt sie unsichtbar.
   Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze nur
   im kleinen Kern weiß machen, den Hof farbig lassen.
-  Der Stern aus dem Funken über der Menge (`cupSparkAt`.burst) und alles, was daran hängt (Glitzer, Hochschauen, Fangen,
-  Zeigen der Flocke), läuft im Fenster `leadCollapseAt` (½ Schlag) erst in den letzten ≈ 15 ms vor Songende: neue Gesten
-  daran nicht über `burst` timen, ohne die Zeiten per Wegwerf-Test auszugeben.
+  Das Finale endet hart mit dem Song (danach rendert nichts mehr): Laser-Herz und Stern laufen in `COLLAPSE_BEATS`
+  (3,5 Schläge), die Dank-Folge der Schilderträger in `SIGN_CHAIN_BEATS` (letzter Takt). Neue Gesten darin nicht als
+  Bruchteil eines Bruchteils timen, ohne die echte Dauer in ms zu prüfen (Test „im Demo lange genug zu sehen“ in
+  `tests/unit/pauses.test.ts`) – früher lief der Stern nur in den letzten ≈ 15 ms.
   Fan-Schilder sind von beiden Seiten lesbar (die Rückseite spiegelt die Schrift zurück): eine halbe oder ganze
   Drehung sieht man darum nicht – die Rückseite leer zeichnen (`vBlank` in `components/stage/crowd/FanSigns.tsx`).
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
