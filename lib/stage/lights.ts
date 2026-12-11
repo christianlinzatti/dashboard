@@ -1107,6 +1107,21 @@ export const STAR_GLITTER_LOOK = 0.5;
 export const STAR_GLITTER_LOOK_RISE = 0.05;
 /** … und streckt dabei eine Hand nach den Flittern aus (Armwinkel, fast senkrecht nach oben) */
 export const STAR_GLITTER_REACH = 2.75;
+/** … fängt eine Flocke: ab diesem Anteil des Zerplatzens (kurz nach dem Hochgreifen) in so viel Anteil die Hand
+ * geschlossen zur Brust gezogen (Armwinkel nach vorn, zur Mitte geschwenkt) */
+export const STAR_GLITTER_CATCH_FROM = 0.865;
+export const STAR_GLITTER_CATCH_RISE = 0.025;
+export const STAR_GLITTER_CATCH_ANGLE = 1.7;
+export const STAR_GLITTER_CATCH_ROLL = 0.55;
+
+/**
+ * Flocke gefangen: die hochgestreckte Hand (`STAR_GLITTER_REACH`) schließt sich und wird zur Brust gezogen – 0..1, bis
+ * der Glitzer liegt (`STAR_GLITTER_LAND_TO`), dann wieder herunter; sonst 0.
+ */
+export function starGlitterCatchAt(burst: number): number {
+  const pull = smooth(STAR_GLITTER_CATCH_FROM, STAR_GLITTER_CATCH_FROM + STAR_GLITTER_CATCH_RISE, burst);
+  return pull * (1 - smooth(STAR_GLITTER_LAND_TO, 1, burst));
+}
 
 /**
  * Blick zum Stern: 0..1, ab den ersten Glitzerflocken auf Kopfhöhe hoch, nach den letzten wieder hinunter (kurz, mit

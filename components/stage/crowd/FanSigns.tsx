@@ -20,6 +20,7 @@ import {
   SIGN_WIGGLE,
   THANKS_SIGN_LEAN,
   THANKS_SIGN_NOD,
+  LAUGH_SIGN_TILT,
 } from "@/lib/stage/name-calls";
 import { MOTION } from "./shared";
 import { useShaderArgs } from "../shader-args";
@@ -132,7 +133,7 @@ export function FanSigns({
     vertexShader: /* glsl */ `
               attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile;
               ${MOTION}
-              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin, uSignWiggle, uThanksLook, uThanksNod;
+              uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin, uSignWiggle, uThanksLook, uThanksNod, uLaugh;
               varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW; varying float vBlank;
               void main() {
                 vec3 p = position;
@@ -169,7 +170,7 @@ export function FanSigns({
                 vec2 sz = vec2(p.x, p.z - 0.05);
                 p.xz = vec2(sz.x * cos(spin) + sz.y * sin(spin), -sz.x * sin(spin) + sz.y * cos(spin) + 0.05);
                 // … und, die Schrift zur Band, kurz nach vorn geneigt wie eine kleine Verbeugung (um die Hände am Stiel)
-                float bow = (${SIGN_BOW.toFixed(3)} * uSignBow + ${THANKS_SIGN_NOD.toFixed(3)} * uThanksNod) * gFront;
+                float bow = (${SIGN_BOW.toFixed(3)} * uSignBow + ${THANKS_SIGN_NOD.toFixed(3)} * uThanksNod - ${LAUGH_SIGN_TILT.toFixed(3)} * uLaugh) * gFront;
                 vec2 by = vec2(p.y - 1.66 - bob, p.z - 0.05);
                 p.yz = vec2(1.66 + bob + by.x * cos(bow) - by.y * sin(bow), 0.05 + by.x * sin(bow) + by.y * cos(bow));
                 // zum vorletzten Klatscher: Schild hoch in die Luft, ein Überschlag um die Querachse, wieder gefangen

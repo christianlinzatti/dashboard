@@ -829,6 +829,25 @@ export function sticksRestAt(
   };
 }
 
+/** Klaps auf die liegenden Stöcke: die Snare-Teppiche rasseln mit – das Fell zittert so schnell (Hz), so weit (m), und
+ * klingt in so vielen ms ab */
+export const SNARE_RATTLE_HZ = 38;
+export const SNARE_RATTLE_DEPTH = 0.004;
+export const SNARE_RATTLE_DECAY_MS = 45;
+
+/**
+ * Unter dem Klaps der flachen Hand (`sticksRestAt`.tap am stärksten) zittert das Snare-Fell kurz, die Teppiche rasseln:
+ * Auslenkung −1..1 (Anteil von SNARE_RATTLE_DEPTH, aus der Songzeit), abklingend; nur solange das Schlussbecken klingt,
+ * sonst 0.
+ */
+export function snareRattleAt(c: Choreography, t: number, joins: boolean): number {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
+  const at = span.start + (STICKS_CROSS_FROM + STICKS_CROSS_LEN + STICKS_REST_TAP_FROM + STICKS_REST_TAP_LEN / 2) * span.len;
+  if (t < at) return 0;
+  return Math.exp(-(t - at) / SNARE_RATTLE_DECAY_MS) * Math.sin((2 * Math.PI * SNARE_RATTLE_HZ * (t - at)) / 1000 + Math.PI / 2);
+}
+
 /** Snare unter den abgelegten Stöcken: so hell glimmt das Fell auf (Anteil eines Treffers), so schnell (ms) verklingt es */
 export const SNARE_REST_GLOW = 0.55;
 export const SNARE_REST_DECAY_MS = 220;
@@ -1421,6 +1440,25 @@ function neckBumpStart(c: Choreography, t: number): number | null {
   const peak = c.climaxes?.find((k) => k.atMs >= from && k.atMs <= to)?.atMs;
   const mid = from + Math.round((b.endMs - b.startMs) / 2 / c.barMs) * c.barMs - walk;
   return peak ?? Math.min(Math.max(mid, from), to);
+}
+
+/** Nach dem Hälse-Stoß grinsen sich Gitarrist und Bassist an: so weit (rad) dreht sich der Kopf zum anderen, so weit
+ * (rad) legt er ihn schief, so viele Schläge ab dem Ende des Stoßes */
+export const NECK_GRIN_TURN = 0.45;
+export const NECK_GRIN_TILT = 0.15;
+export const NECK_GRIN_BEATS = 1.5;
+
+/**
+ * Gleich nach dem Hälse-Stoß (`neckBumpAt`) schauen sich Gitarrist und Bassist grinsend an: 0..1 (hin und zurück); nur,
+ * solange sie am gemeinsamen Mikrofon stehen, sonst 0. Der Gitarrist dreht den Kopf weiter zum Bassisten (+, wie
+ * `rotation.y`, der steht bei +x), der Bassist zu ihm zurück (−; `sharedMicSpot`).
+ */
+export function neckGrinAt(c: Choreography, t: number): number {
+  if (sharedMicAt(c, t) < 0.999) return 0;
+  const at = neckBumpStart(c, t);
+  if (at === null || neckBumpAt(c, at + (NECK_BUMP_BEATS * c.beatMs) / 2) < 0.999) return 0;
+  const u = (t - at - NECK_BUMP_BEATS * c.beatMs) / (NECK_GRIN_BEATS * c.beatMs);
+  return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }
 
 /** Jubel des Publikums zum Hälse-Stoß: so viele Schläge ab der Berührung, in diesem Anteil davon ganz oben */

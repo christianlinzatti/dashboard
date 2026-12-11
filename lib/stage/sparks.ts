@@ -142,3 +142,30 @@ export function fountainPush(
   const k = FOUNTAIN_FLINCH_STEP * amount * (1 - nd / FOUNTAIN_FLINCH_RADIUS);
   return [ux * k, uz * k];
 }
+
+/**
+ * Schützender Arm beim Zurückweichen (`fountainPush`): wer nah an einer Funken-Kanone steht, hebt den Arm auf ihrer Seite
+ * kurz vors Gesicht – `amount` 0..1 (`fountainFlinchAt`, wer näher steht, ganz; am Rand des Umkreises nichts) und die
+ * Kanone (x/z), vor der er sich schützt; sonst null.
+ */
+export function fountainShield(
+  pos: readonly [number, number],
+  origins: readonly (readonly [number, number, number])[],
+  amount: number,
+): { amount: number; from: [number, number] } | null {
+  if (amount <= 0) return null;
+  let near: readonly [number, number, number] | null = null;
+  let nd = FOUNTAIN_FLINCH_RADIUS;
+  for (const o of origins) {
+    const d = Math.hypot(pos[0] - o[0], pos[1] - o[2]);
+    if (d < nd) {
+      nd = d;
+      near = o;
+    }
+  }
+  if (!near) return null;
+  return { amount: amount * Math.min(1, 2 * (1 - nd / FOUNTAIN_FLINCH_RADIUS)), from: [near[0], near[2]] };
+}
+
+/** … die Hand dabei (Figur-Raum: zur Seite der Kanone, Anteil der Körpergröße, nach vorn in m) knapp vor dem Gesicht */
+export const SHIELD_HAND: readonly [number, number, number] = [0.08, 0.9, 0.24];

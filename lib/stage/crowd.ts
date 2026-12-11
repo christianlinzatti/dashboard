@@ -414,6 +414,26 @@ export function chorusLeapAt(c: Choreography, t: number): number {
   return u <= 0 || u >= 1 ? 0 : 4 * u * (1 - u);
 }
 
+/** Landung nach dem Refrain-Sprung: der Boden bebt – die Kamera wackelt so weit (m) senkrecht, so schnell (Hz), und
+ * klingt in so vielen ms ab */
+export const CHORUS_QUAKE_DEPTH = 0.05;
+export const CHORUS_QUAKE_HZ = 9;
+export const CHORUS_QUAKE_DECAY_MS = 160;
+
+/**
+ * Wenn die vorderen Reihen nach dem Refrain-Sprung (`chorusLeapAt`) landen, bebt der Boden: senkrechter Kamera-Versatz
+ * in m (aus der Songzeit, abklingend, nach 5 Abklingzeiten vorbei); sonst 0.
+ */
+export function chorusQuakeAt(c: Choreography, t: number): number {
+  const i = phraseIndexAt(c, t);
+  const p = c.phrases[i];
+  if (!p || !c.phrases[i - 1]?.anlauf) return 0;
+  const land = p.startMs + (CHORUS_LEAP_FROM_BEATS + CHORUS_LEAP_BEATS) * c.beatMs;
+  const dt = t - land;
+  if (dt < 0 || dt > 5 * CHORUS_QUAKE_DECAY_MS) return 0;
+  return -CHORUS_QUAKE_DEPTH * Math.exp(-dt / CHORUS_QUAKE_DECAY_MS) * Math.cos((2 * Math.PI * CHORUS_QUAKE_HZ * dt) / 1000);
+}
+
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
   const i = phraseIndexAt(c, t);

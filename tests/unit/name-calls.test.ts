@@ -58,6 +58,8 @@ import {
   signThanksAt,
   shoulderPatAt,
   patBackAt,
+  signLaughAt,
+  LAUGH_BACK,
   PAT_SHRUG,
   PAT_TAPS,
   PAT_DIP,
@@ -561,6 +563,35 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     // der Nachbar zuckt dabei mit der Schulter (Shader: PAT_SHRUG · tap) – sichtbar, aber nur ein Zucken
     expect(PAT_SHRUG).toBeGreaterThan(0.03);
     expect(PAT_SHRUG).toBeLessThan(0.12);
+  });
+  it("beim Zurückklopfen lacht der Schilderträger dem Nachbarn zu (Kopf zurück, mit kleinen Glucksern)", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    let top = 0;
+    let dips = 0;
+    let prev = 0;
+    let rising = true;
+    for (let t = end - b; t < end; t += 0.1) {
+      const v = signLaughAt(enc, t, end, b);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+      // nur, solange er zurückklopft
+      if (v > 0) expect(patBackAt(enc, t, end, b)).not.toBeNull();
+      top = Math.max(top, v);
+      if (rising && v < prev - 1e-6 && prev > 0.2) {
+        dips += 1;
+        rising = false;
+      } else if (v > prev + 1e-6) rising = true;
+      prev = v;
+    }
+    expect(top).toBeGreaterThan(0.6);
+    // gluckst: mehrmals kurz vor und zurück, je Nachbar
+    expect(dips).toBeGreaterThanOrEqual(4);
+    expect(LAUGH_BACK).toBeGreaterThan(0.15);
+    expect(LAUGH_BACK).toBeLessThan(0.6);
+    expect(signLaughAt([], end - 0.2 * b, end, b)).toBe(0);
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

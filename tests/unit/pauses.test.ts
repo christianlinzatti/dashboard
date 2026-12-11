@@ -59,6 +59,8 @@ import {
   starGlitter,
   starGlitterHeadsAt,
   starGlitterLookAt,
+  starGlitterCatchAt,
+  STAR_GLITTER_CATCH_FROM,
   STAR_GLITTER_LOOK,
   STAR_GLITTER_REACH,
   STAR_GLITTER_HEAD_RADIUS,
@@ -961,6 +963,19 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     // … und eine Hand greift dabei nach oben (Armwinkel fast senkrecht, nicht nach hinten über den Kopf)
     expect(STAR_GLITTER_REACH).toBeGreaterThan(2.4);
     expect(STAR_GLITTER_REACH).toBeLessThan(Math.PI);
+  });
+  it("wer eine Flocke fängt, zieht die Hand zur Brust – nach dem Hochgreifen, noch bevor der Stern verglüht", () => {
+    for (let b = 0; b <= 1; b += 0.001) {
+      const c = starGlitterCatchAt(b);
+      expect(c).toBeGreaterThanOrEqual(0);
+      expect(c).toBeLessThanOrEqual(1);
+      // erst, wenn man hochschaut (die Hand oben war)
+      if (c > 0) expect(starGlitterLookAt(b)).toBeGreaterThan(0);
+    }
+    expect(starGlitterCatchAt(STAR_GLITTER_CATCH_FROM)).toBe(0);
+    // im Demo endet der Stern bei etwa 0,89: dort ist die Hand schon an der Brust
+    expect(starGlitterCatchAt(0.89)).toBeGreaterThan(0.99);
+    expect(starGlitterCatchAt(1)).toBe(0);
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);

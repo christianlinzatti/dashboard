@@ -51,6 +51,8 @@ import {
   crossTomsAt,
   finalKickAt,
   snareRestGlowAt,
+  snareRattleAt,
+  SNARE_RATTLE_DEPTH,
   neckFlashAt,
   NECK_FLASH_EDGE,
   NECK_FLASH_HALO,
@@ -323,6 +325,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
   const kick = useRef<MeshBasicMaterial>(null);
   const kickShell = useRef<MeshStandardMaterial>(null);
   const snare = useRef<MeshStandardMaterial>(null);
+  const snareHead = useRef<Mesh>(null);
   const toms = useRef<(MeshStandardMaterial | null)[]>([]);
   const cymbals = useRef<(Mesh | null)[]>([]);
   const beater = useRef<Group>(null);
@@ -350,7 +353,11 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     const roll = f.playing ? rollSince(heard, f.t) : null;
     // … und kurz, wenn die gekreuzten Stöcke zum Schluss darauf liegen
     const laid = f.playing ? snareRestGlowAt(choreo, f.t, !!f.bandJoins) : 0;
-    if (snare.current) snare.current.emissiveIntensity = 0.6 * Math.max(roll === null ? h.snare : rollGlow(roll), laid);
+    // Klaps auf die liegenden Stöcke: das Fell zittert kurz, die Teppiche rasseln (und es flackert ein wenig)
+    const rattle = f.playing ? snareRattleAt(choreo, f.t, !!f.bandJoins) : 0;
+    if (snareHead.current) snareHead.current.position.y = KIT.snare.h / 2 + 0.001 + SNARE_RATTLE_DEPTH * rattle;
+    if (snare.current)
+      snare.current.emissiveIntensity = 0.6 * Math.max(roll === null ? h.snare : rollGlow(roll), laid) + 0.25 * Math.abs(rattle);
     // Besen-Spur: hinter dem Besen auf seinem Kreis – gedreht, bis ihr Anfang (θ = 0, bei Winkel π/2) am Besen liegt
     if (trail.current) {
       trail.current.visible = f.playing;
@@ -399,7 +406,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
         <cylinderGeometry args={[r, r, h, 24]} />
         <meshStandardMaterial {...shell} />
       </mesh>
-      <mesh position-y={h / 2 + 0.001}>
+      <mesh position-y={h / 2 + 0.001} ref={isSnare ? snareHead : undefined}>
         <cylinderGeometry args={[r * 0.97, r * 0.97, 0.004, 24]} />
         <meshStandardMaterial
           ref={isSnare ? snare : tom !== undefined ? (m) => void (toms.current[tom] = m) : undefined}

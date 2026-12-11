@@ -77,6 +77,9 @@ import {
   sharedMicAt,
   neckBumpAt,
   NECK_BUMP,
+  neckGrinAt,
+  NECK_GRIN_TURN,
+  NECK_GRIN_TILT,
   sharedMicSpot,
   SHARED_MIC_LEAN,
   backToBackSpot,
@@ -132,6 +135,7 @@ import {
   SOLO_STEP,
   soloAt,
 } from "@/lib/stage/musicians";
+import { SHIELD_HAND } from "@/lib/stage/sparks";
 import { bandForwardAt } from "@/lib/stage/zones";
 import { grooveAt } from "@/lib/stage/groove";
 import { songContext } from "@/lib/song-context/store";
@@ -422,6 +426,16 @@ function handOver(g: Group, arms: ReturnType<typeof findArms>, partner: Vec2, am
 /** Reihe beim Abgang: gefasste Hände auf Hüfthöhe, zum letzten Schlag (`raise`) über den Kopf – dafür näher am Körper */
 const rowHandY = (raise: number, height: number) => TARGET_HEIGHT * height * (0.5 + 0.65 * raise);
 const rowHandReach = (raise: number, half: number) => Math.min(0.42, half) * (1 - 0.35 * raise);
+
+/** Arm auf der Seite von `from` (Welt x/z) vors Gesicht, Unterarm quer davor – wie gegen Funken oder grelles Licht */
+function shieldFace(g: Group, arms: ReturnType<typeof findArms>, from: Vec2, amount: number, height: number) {
+  g.updateMatrixWorld(true);
+  const to = g.worldToLocal(HAND.set(from[0], 0, from[1]));
+  const side = to.x >= 0 ? 1 : -1;
+  for (const arm of arms)
+    if (sideOf(g, arm) === side)
+      reachPartly(g, arm, HAND.set(SHIELD_HAND[0] * side, height * SHIELD_HAND[1], SHIELD_HAND[2]), amount);
+}
 
 function reachToward(g: Group, arms: ReturnType<typeof findArms>, target: Vec2, amount: number, y: number, dist: number) {
   g.updateMatrixWorld(true);
@@ -1454,6 +1468,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         bend(root, neck, "y", NOD_BACK_TURN * nodBack.look);
         bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * nodBack.nod);
       }
+      // … und nach dem Hälse-Stoß grinsen sich Gitarrist und Bassist kurz an (Kopf zum anderen, schief gelegt)
+      const grin = f.playing && (band.role === "gitarre" || band.role === "bass") ? neckGrinAt(choreo, f.t) : 0;
+      if (grin > 0.001) {
+        const to = band.role === "gitarre" ? 1 : -1;
+        bend(root, neck, "y", to * NECK_GRIN_TURN * grin);
+        bend(root, neck.slice(-1), "z", to * NECK_GRIN_TILT * grin);
+      }
       if (g && thrown) throwStick(g, arms, sticks.current, brushHeads.current, thrown, choreo.beatMs, throwFrom);
       if (g && flick && pick.current) flyPick(g, pick.current, flick, pickFrom, bass ? BASS_PICK_TARGET : PICK_TARGET);
       if (g && tossed !== null && glitterGeo) tossGlitter(g, glitterGeo, tossed, glitterFrom);
@@ -1530,6 +1551,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
         reachToward(group.current, arms, mate, five!.amount, TARGET_HEIGHT * look.height * 1.02, Math.min(0.6, half));
       }
+      // Funkenbrunnen: wer zurückweicht, hebt den Arm auf der Seite der Kanone schützend vors Gesicht
+      const shield = f.playing && !f.pause ? f.shield?.[member.avatarId] : undefined;
+      if (shield && shield.amount > 0.001)
+        shieldFace(group.current, arms, shield.from, shield.amount, TARGET_HEIGHT * look.height);
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
       if (back > 0.001) {

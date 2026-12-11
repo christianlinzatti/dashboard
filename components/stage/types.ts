@@ -34,6 +34,8 @@ export type Frame = {
   bandReturn?: number | null;
   /** Finale-Pose der beiden Hauptfiguren (lib/dance/gestures.ts): links/rechts und wie weit sie steht */
   finale?: { kind: FinaleKind; ids: [string, string]; pose: number } | null;
+  /** Funkenbrunnen: wer ausweicht, hebt den Arm zur Kanone (x/z) schützend vors Gesicht (lib/stage/sparks.ts) */
+  shield?: Record<string, { amount: number; from: [number, number] }>;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;
