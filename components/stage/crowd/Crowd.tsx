@@ -37,6 +37,8 @@ import {
   thumbsUpAt,
   shoulderPatAt,
   patBackAt,
+  signLaughAt,
+  LAUGH_BACK,
   signThanksAt,
   THANKS_NOD,
   THANKS_TURN,
@@ -51,6 +53,7 @@ import {
   cupSparkAt,
   starGlitterHeadsAt,
   starGlitterLookAt,
+  starGlitterCatchAt,
   STAR_GLITTER_LOOK,
   STAR_GLITTER_HEAD_RADIUS,
   HEART_RAIN_RADIUS,
@@ -256,6 +259,7 @@ export function Crowd({
       uChorusLeap: { value: 0 },
       uCheer: { value: 0 },
       uPatBack: { value: 0 },
+      uLaugh: { value: 0 },
       uPatBackTap: { value: 0 },
       uClapRate: { value: 1 },
       uPunch: { value: 0 },
@@ -291,6 +295,7 @@ export function Crowd({
       uGlitter: { value: 0 },
       uGlitterSeed: { value: 0 },
       uGlitterLook: { value: 0 },
+      uGlitterCatch: { value: 0 },
       uGlitA: { value: new Color() },
       uGlitB: { value: new Color() },
       uGlitC: { value: new Color() },
@@ -375,6 +380,7 @@ export function Crowd({
     // … und klopfen danach einmal zurück
     const back = f.playing ? patBackAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;
     u.uPatBack!.value = back?.reach ?? 0;
+    u.uLaugh!.value = f.playing ? signLaughAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uPatBackTap!.value = back?.tap ?? 0;
     u.uPatSide!.value = pat?.side ?? back?.side ?? 0;
     // Anlauf: im letzten Takt vor dem Refrain klatscht die Menge doppelt so schnell
@@ -414,6 +420,7 @@ export function Crowd({
       u.uGlitter!.value = burst > 0 ? starGlitterHeadsAt(burst) : 0;
       u.uGlitterSeed!.value = burst;
       u.uGlitterLook!.value = burst > 0 ? starGlitterLookAt(burst) : 0;
+      u.uGlitterCatch!.value = burst > 0 ? starGlitterCatchAt(burst) : 0;
       if (burst > 0 && lf) {
         (u.uGlitA!.value as Color).set(lf.wall.colorB);
         (u.uGlitB!.value as Color).set(lf.signal.base);
@@ -456,7 +463,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
                 ${MOTION}
-                uniform float uSignCount, uThanksLook, uThanksNod;
+                uniform float uSignCount, uThanksLook, uThanksNod, uLaugh;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
@@ -493,6 +500,8 @@ export function Crowd({
                     // Schilderträger vorne danken den Nachbarn: Kopf zur Seite drehen und nicken (signThanksAt)
                     float thank = gSign * gFront;
                     float a = nod(aRand) + ${THANKS_NOD.toFixed(2)} * uThanksNod * thank;
+                    // … und lacht beim Zurückklopfen dem Nachbarn zu: Kopf in den Nacken
+                    a -= ${LAUGH_BACK.toFixed(2)} * uLaugh * thank;
                     // Glitzer aus dem Stern auf dem Kopf: kurz den Kopf in den Nacken, hoch zum Stern
                     a -= ${STAR_GLITTER_LOOK.toFixed(2)} * gGlit;
                     vec2 q = p.yz - vec2(1.45, 0.0);

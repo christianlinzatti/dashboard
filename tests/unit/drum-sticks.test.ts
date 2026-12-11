@@ -1446,4 +1446,31 @@ describe("DJ zählt im Break mit", () => {
     // außerhalb von Refrains
     expect(neckCheerAt(c, 1000)).toBe(0);
   });
+  it("unter dem Klaps zittert das Snare-Fell kurz, die Teppiche rasseln", async () => {
+    const { finalChokeAt, snareRattleAt, sticksRestAt, SNARE_RATTLE_DEPTH } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let first = 0;
+        let flips = 0;
+        let prev = 0;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const v = snareRattleAt(c, t, joins);
+          expect(Math.abs(v)).toBeLessThanOrEqual(1);
+          if (v !== 0) {
+            expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+            if (!first) first = t;
+            if (prev !== 0 && Math.sign(v) !== Math.sign(prev)) flips += 1;
+          }
+          prev = v;
+        }
+        // ab dem Klaps (Hand liegt auf), mehrmals hin und her
+        expect(first).toBeGreaterThan(0);
+        expect(sticksRestAt(c, first, joins)!.tap).toBeGreaterThan(0.99);
+        expect(flips).toBeGreaterThanOrEqual(2);
+      }
+    }
+    // ein Zittern, kein Hüpfen
+    expect(SNARE_RATTLE_DEPTH).toBeLessThan(0.01);
+  });
 });

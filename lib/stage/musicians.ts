@@ -829,6 +829,25 @@ export function sticksRestAt(
   };
 }
 
+/** Klaps auf die liegenden Stöcke: die Snare-Teppiche rasseln mit – das Fell zittert so schnell (Hz), so weit (m), und
+ * klingt in so vielen ms ab */
+export const SNARE_RATTLE_HZ = 38;
+export const SNARE_RATTLE_DEPTH = 0.004;
+export const SNARE_RATTLE_DECAY_MS = 45;
+
+/**
+ * Unter dem Klaps der flachen Hand (`sticksRestAt`.tap am stärksten) zittert das Snare-Fell kurz, die Teppiche rasseln:
+ * Auslenkung −1..1 (Anteil von SNARE_RATTLE_DEPTH, aus der Songzeit), abklingend; nur solange das Schlussbecken klingt,
+ * sonst 0.
+ */
+export function snareRattleAt(c: Choreography, t: number, joins: boolean): number {
+  const span = nodSpan(c, joins);
+  if (!span || !finalChokeAt(c, t, joins)?.held) return 0;
+  const at = span.start + (STICKS_CROSS_FROM + STICKS_CROSS_LEN + STICKS_REST_TAP_FROM + STICKS_REST_TAP_LEN / 2) * span.len;
+  if (t < at) return 0;
+  return Math.exp(-(t - at) / SNARE_RATTLE_DECAY_MS) * Math.sin((2 * Math.PI * SNARE_RATTLE_HZ * (t - at)) / 1000 + Math.PI / 2);
+}
+
 /** Snare unter den abgelegten Stöcken: so hell glimmt das Fell auf (Anteil eines Treffers), so schnell (ms) verklingt es */
 export const SNARE_REST_GLOW = 0.55;
 export const SNARE_REST_DECAY_MS = 220;

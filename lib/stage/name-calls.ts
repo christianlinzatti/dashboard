@@ -456,6 +456,29 @@ export function patBackAt(
   return { side: k < 0.5 ? 1 : -1, reach: Math.sin(Math.PI * h), tap: Math.sin(Math.PI * h) ** 4 };
 }
 
+/** Lachen des Schilderträgers beim Zurückklopfen: so weit (rad) legt er den Kopf in den Nacken, so oft gluckst er dabei
+ * (kleine Nicker), so viel davon; sein Schild kippt so weit (rad) mit nach hinten (der Kopf steckt oft dahinter) */
+export const LAUGH_BACK = 0.35;
+export const LAUGH_CHUCKLES = 3;
+export const LAUGH_CHUCKLE = 0.3;
+export const LAUGH_SIGN_TILT = 0.15;
+
+/**
+ * Beim Zurückklopfen (`patBackAt`) lacht der Schilderträger dem Nachbarn zu: Kopf zurück in den Nacken, mit ein paar
+ * kleinen Gluckser-Nickern – 0..1 (Anteil von LAUGH_BACK); sonst 0.
+ */
+export function signLaughAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
+  if (!encore.length || !endMs) return 0;
+  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const k = (u - THANKS_FROM) / THANKS_LEN;
+  if (k <= 0 || k >= 1) return 0;
+  const half = k < 0.5 ? k * 2 : k * 2 - 1;
+  const h = (half - PAT_BACK_FROM) / (1 - PAT_BACK_FROM);
+  if (h <= 0 || h >= 1) return 0;
+  const env = Math.sin(Math.PI * h);
+  return env * (1 - LAUGH_CHUCKLE + LAUGH_CHUCKLE * Math.abs(Math.sin(Math.PI * LAUGH_CHUCKLES * h)));
+}
+
 /** Schilder zum Schlussakkord: so hoch (m) recken sie alle, in so vielen Schlägen sind sie oben */
 export const SIGN_RAISE_HEIGHT = 0.35;
 export const SIGN_RAISE_BEATS = 0.25;

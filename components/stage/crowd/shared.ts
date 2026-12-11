@@ -14,7 +14,14 @@ import {
   THUMBS_ANGLE,
 } from "@/lib/stage/name-calls";
 import { CHORUS_LEAP_HEIGHT, CHORUS_LEAP_ROWS } from "@/lib/stage/crowd";
-import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER, STAR_GLITTER_HEAD_RADIUS, STAR_GLITTER_REACH } from "@/lib/stage/lights";
+import {
+  HEART_RAIN_RADIUS,
+  SPARK_HEART_CENTER,
+  STAR_GLITTER_CATCH_ANGLE,
+  STAR_GLITTER_CATCH_ROLL,
+  STAR_GLITTER_HEAD_RADIUS,
+  STAR_GLITTER_REACH,
+} from "@/lib/stage/lights";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
 export const ELBOW_REACH = 1.3;
@@ -25,7 +32,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uGlitterLook;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uGlitterLook, uGlitterCatch;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -146,8 +153,11 @@ export const MOTION = /* glsl */ `
     up = mix(up, 2.85 + 0.08 * sin(r.y * 11.0), uClapThrow * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Hälse-Stoß der Band: die meisten reißen kurz beide Arme hoch und jubeln
     up = mix(up, 2.8 + 0.1 * sin(r.w * 13.0), uCheer * step(0.3, r.x) * gZeal * (1.0 - gSign) * (1.0 - hasPhone(r)));
-    // Glitzer aus dem Stern: wer hochschaut, streckt eine Hand danach (je Person die linke oder die rechte)
-    up = mix(up, ${STAR_GLITTER_REACH.toFixed(2)}, gGlit * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r)));
+    // Glitzer aus dem Stern: wer hochschaut, streckt eine Hand danach (je Person die linke oder die rechte) …
+    float grab = gGlit * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r));
+    up = mix(up, ${STAR_GLITTER_REACH.toFixed(2)}, grab);
+    // … fängt eine Flocke und zieht die geschlossene Hand zur Brust
+    up = mix(up, ${STAR_GLITTER_CATCH_ANGLE.toFixed(2)}, grab * uGlitterCatch);
     // Schulterklopfen: der Arm zum Schilderträger geht los vom Ellbogen, nur wenig nach vorn (seitlich hoch in armRoll)
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, pat(side));
     // … und der Schilderträger klopft zurück: eine Hand vom Stiel, seitlich hoch zur Schulter des Nachbarn
@@ -168,6 +178,9 @@ export const MOTION = /* glsl */ `
     float roll = mix(mix(mix(clap + swing, hold, uFrontHold * gFront), over, overheadClap()), side * 0.42, gCup * (1.0 - gSign));
     // … zum V gespreizt
     roll = mix(roll, -side * 0.32, uClapThrow * (1.0 - gSign) * (1.0 - hasPhone(r)));
+    // Flocke gefangen: die Hand vor die Brust, zur Mitte geschwenkt
+    float caught = gGlit * uGlitterCatch * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r));
+    roll = mix(roll, side * ${STAR_GLITTER_CATCH_ROLL.toFixed(2)}, caught);
     // Daumen hoch: der rechte Arm zeigt gerade nach vorn
     roll = side > 0.0 ? mix(roll, 0.0, thumbShow()) : roll;
     // Schulterklopfen: Arm seitlich hoch zur Schulter des Schilderträgers, die Hand federt zu jedem Klopfen herunter
