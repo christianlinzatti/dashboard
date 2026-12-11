@@ -118,6 +118,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   zum Anschauen auf t ≈ 41 000 legen (Kamera von oben; dort steht er im Refrain mit dem Bassisten am gemeinsamen
   Mikrofon vor dem Schlagzeug, `sharedMicAt`). Dasselbe gilt für den Schlagzeuger (zum Schluss steht der Roboter vor
   ihm): Haltung im Aufruf von `playDrums` kurz fest vorgeben, bei t ≈ 41 000 ist das Kit von oben zu sehen.
+  Das Schlussbecken (`finalChokeAt`.held) endet in beiden Demos schon ≈ 375 ms vor Songende, mitten im Lösen der Hände von
+  den abgelegten Stöcken – neue Schlagzeuger-Gesten nach dem Kreuzen in dieses Fenster legen (Zeiten per Wegwerf-Test ausgeben).
   Schulterklopfen u. ä. zwischen Leuten im Publikum: aus der Publikumskamera kaum zu sehen – im Dev-Server dasselbe Bild
   einmal mit, einmal ohne die Geste (Uniform auf 0) aufnehmen und die Differenz einfärben, das zeigt, wo die Arme sind.
   Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze nur

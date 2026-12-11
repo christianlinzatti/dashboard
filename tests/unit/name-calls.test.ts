@@ -57,6 +57,7 @@ import {
   thumbsUpAt,
   signThanksAt,
   shoulderPatAt,
+  patBackAt,
   PAT_TAPS,
   PAT_DIP,
   signSpinAt,
@@ -531,6 +532,31 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(taps[-1]).toBe(PAT_TAPS);
     expect(shoulderPatAt([], end - 0.2 * b, end, b)).toBeNull();
     expect(shoulderPatAt(enc, end - 0.8 * b, end, b)).toBeNull();
+  });
+  it("nach dem Schulterklopfen klopft der Schilderträger dem Nachbarn einmal zurück", () => {
+    const song = planChoreography(neonlicht, 124);
+    const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
+    const end = song.durationMs!;
+    const b = song.beatMs;
+    const taps = { 1: 0, [-1]: 0 } as Record<number, number>;
+    const wasDown = { 1: false, [-1]: false } as Record<number, boolean>;
+    const lastPat = { 1: 0, [-1]: 0 } as Record<number, number>;
+    for (let t = end - b; t < end; t += 0.25) {
+      const pat = shoulderPatAt(enc, t, end, b);
+      if (pat) lastPat[pat.side] = t;
+      const back = patBackAt(enc, t, end, b);
+      if (!back) continue;
+      // derselbe Nachbar, dem gerade geklopft wurde, und erst wenn dessen Arm fast unten ist
+      expect(lastPat[back.side]).toBeGreaterThan(0);
+      if (pat) expect(pat.reach).toBeLessThan(0.5);
+      expect(back.tap).toBeLessThanOrEqual(1);
+      const down = back.tap > 0.99;
+      if (down && !wasDown[back.side]) taps[back.side]! += 1;
+      wasDown[back.side] = down;
+    }
+    expect(taps[1]).toBe(1);
+    expect(taps[-1]).toBe(1);
+    expect(patBackAt([], end - 0.2 * b, end, b)).toBeNull();
   });
   it("zum Hochrecken der Schilder ruft die Menge den Namen des Leads ein letztes Mal, laut im Chor", () => {
     const song = planChoreography(neonlicht, 124);

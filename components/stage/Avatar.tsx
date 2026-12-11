@@ -90,6 +90,7 @@ import {
   NECK_LIFT,
   sticksCrossAt,
   sticksRestAt,
+  STICKS_REST_TAP_HEIGHT,
   snareRestPose,
   BACK_TO_BACK_ASIDE,
   BACK_TO_BACK_LEAN,
@@ -465,6 +466,7 @@ const CROSS = new Vector3();
 const PLAN_HOLD = new Vector3();
 const REST_BUTT = new Vector3();
 const REST_TIP = new Vector3();
+const TAP_AT = new Vector3();
 const IDENTITY = new Matrix4();
 /** Stocklänge von der Hand bis zur Spitze (m) */
 const STICK = 0.36;
@@ -490,7 +492,7 @@ function playDrums(
   heads: (Mesh | null)[] = [],
   pauseFromMs: number | null = null,
   finalJoins: boolean | null = null,
-  rest: { lay: number; release: number } | null = null,
+  rest: { lay: number; release: number; tap: number } | null = null,
 ) {
   g.updateMatrixWorld(true);
   const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs, finalJoins);
@@ -529,7 +531,14 @@ function playDrums(
       TIP.lerp(CROSS.set(-SHOULDER.x * 1.4, SHOULDER.y + 0.72, SHOULDER.z + 0.12), cross);
     }
     const released = laid && rest ? rest.release : 0;
-    reach(g, arm, released > 0.001 ? CROSS.copy(HOLD).lerp(PLAN_HOLD, released) : HOLD);
+    if (released > 0.001) CROSS.copy(HOLD).lerp(PLAN_HOLD, released);
+    // … zum Abschluss: die rechte Hand klopft einmal flach auf die Kreuzung der liegenden Stöcke
+    if (released > 0.001 && rest && rest.tap > 0.001 && side > 0) {
+      TAP_AT.copy(REST_BUTT).add(REST_TIP).multiplyScalar(0.5);
+      TAP_AT.y += STICKS_REST_TAP_HEIGHT;
+      CROSS.lerp(TAP_AT, rest.tap);
+    }
+    reach(g, arm, released > 0.001 ? CROSS : HOLD);
     const stick = sticks[i];
     if (!stick) return;
     if (released > 0.001) HOLD.copy(REST_BUTT);

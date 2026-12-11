@@ -1,7 +1,17 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
-import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS, PAT_ANGLE, PAT_DIP, PAT_ROLL, PAT_TAP, THUMBS_ANGLE } from "@/lib/stage/name-calls";
+import {
+  FRONT_LEAP_HEIGHT,
+  FRONT_ROW_RADIUS,
+  PAT_ANGLE,
+  PAT_BACK_DROP,
+  PAT_BACK_TILT,
+  PAT_DIP,
+  PAT_ROLL,
+  PAT_TAP,
+  THUMBS_ANGLE,
+} from "@/lib/stage/name-calls";
 import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER } from "@/lib/stage/lights";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
@@ -13,7 +23,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uClapRate;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -92,6 +102,11 @@ export const MOTION = /* glsl */ `
   float pat(float side) { return uPat * gFront * gNear * (1.0 - gSign) * step(0.5, gElbow * uPatSide) * step(0.5, side * gElbow); }
   /** … der Schilderträger federt bei jedem Klopfer in den Knien ein (m, nach unten; Silhouette und Schild) */
   float patDip() { return ${PAT_DIP.toFixed(3)} * uPat * uPatTap * gFront; }
+  /** … danach klopft der Schilderträger einmal zurück, mit dem Arm zum Nachbarn (der hat ihn auf Seite uPatSide) */
+  float patBack(float side) { return uPatBack * gFront * gSign * step(0.5, -side * uPatSide); }
+  /** … das Schild hält er dabei nur mit der anderen Hand: es kippt zur freien Seite und sinkt etwas */
+  float patBackTilt() { return ${PAT_BACK_TILT.toFixed(3)} * uPatBack * uPatSide * gFront; }
+  float patBackDrop() { return ${PAT_BACK_DROP.toFixed(3)} * uPatBack * gFront; }
   float overheadClap() { return smoothstep(0.0, 0.35, uSignBow) * gFront * gNear * (1.0 - gSign); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
@@ -118,6 +133,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, 2.3, gCup * (1.0 - gSign));
     // Schulterklopfen: der Arm zum Schilderträger geht los vom Ellbogen, nur wenig nach vorn (seitlich hoch in armRoll)
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, pat(side));
+    // … und der Schilderträger klopft zurück: eine Hand vom Stiel, seitlich hoch zur Schulter des Nachbarn
+    up = mix(up, ${PAT_ANGLE.toFixed(2)}, patBack(side));
     return max(up, 0.12);
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */
@@ -135,7 +152,8 @@ export const MOTION = /* glsl */ `
     // Daumen hoch: der rechte Arm zeigt gerade nach vorn
     roll = side > 0.0 ? mix(roll, 0.0, thumbShow()) : roll;
     // Schulterklopfen: Arm seitlich hoch zur Schulter des Schilderträgers, die Hand federt zu jedem Klopfen herunter
-    return mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatTap), pat(side));
+    roll = mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatTap), pat(side));
+    return mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatBackTap), patBack(side));
   }
   /** Armpunkt (Grundhaltung: hängend) an die aktuelle Armhaltung: erst heben (um x), dann zur Mitte schwingen (um z) */
   vec3 armXform(vec3 p, float side, vec4 r) {

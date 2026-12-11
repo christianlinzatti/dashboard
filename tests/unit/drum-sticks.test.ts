@@ -1131,6 +1131,32 @@ describe("DJ zählt im Break mit", () => {
     }
     expect(snareRestGlowAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBe(0);
   });
+  it("nach dem Ablegen klopft der Schlagzeuger einmal flach auf die liegenden Stöcke", async () => {
+    const { finalChokeAt, sticksRestAt } = await import("@/lib/stage/musicians");
+    for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
+      const c = planChoreography(fixture, 120);
+      for (const joins of [false, true]) {
+        let taps = 0;
+        let down = false;
+        for (let t = c.durationMs - 40 * c.beatMs; t < c.durationMs; t += 1) {
+          const r = sticksRestAt(c, t, joins);
+          if (!r) continue;
+          expect(r.tap).toBeGreaterThanOrEqual(0);
+          expect(r.tap).toBeLessThanOrEqual(1);
+          // erst, wenn die Stöcke ganz liegen, auf dem Rückweg der Hand, solange das Schlussbecken klingt
+          if (r.tap > 0) {
+            expect(r.lay).toBeGreaterThan(0.99);
+            expect(r.release).toBeGreaterThan(0);
+            expect(finalChokeAt(c, t, joins)?.held).toBe(true);
+          }
+          const now = r.tap > 0.99;
+          if (now && !down) taps += 1;
+          down = now;
+        }
+        expect(taps).toBe(1);
+      }
+    }
+  });
   it("im Refrain treten Gitarrist und Bassist zusammen ans gemeinsame Mikrofon – nicht im Finale, nicht beim Solo", async () => {
     const { sharedMicAt, sharedMicSpot, SHARED_MIC_AT, soloAt } = await import("@/lib/stage/musicians");
     const { bandForwardAt } = await import("@/lib/stage/zones");

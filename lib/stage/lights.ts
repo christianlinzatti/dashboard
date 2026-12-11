@@ -1101,6 +1101,21 @@ export const STAR_GLITTER_LAND_TO = 0.97;
  * Wie sehr die Haare und Kappen unter dem Stern glitzern (0..1): setzt ein, wenn die Flitter (`starGlitter`) auf
  * Kopfhöhe ankommen, und bleibt bis zum Songende. Das Publikum funkelt dort in den Farben der Strahlen (Crowd.tsx).
  */
+/** Wer Glitzer abbekommt, legt den Kopf so weit (rad) in den Nacken und schaut kurz zum Stern hoch, schon nach so viel
+ * Anteil des Zerplatzens ab den ersten Flocken ganz oben (rascher als der Glitzer selbst: man schaut beim ersten auf) */
+export const STAR_GLITTER_LOOK = 0.5;
+export const STAR_GLITTER_LOOK_RISE = 0.05;
+
+/**
+ * Blick zum Stern: 0..1, ab den ersten Glitzerflocken auf Kopfhöhe hoch, nach den letzten wieder hinunter (kurz, mit
+ * dem Glitzer verbunden, `starGlitterHeadsAt`).
+ */
+export function starGlitterLookAt(burst: number): number {
+  const up = smooth(STAR_GLITTER_LAND_FROM, STAR_GLITTER_LAND_FROM + STAR_GLITTER_LOOK_RISE, burst);
+  const down = smooth(STAR_GLITTER_LAND_TO, 1, burst);
+  return up * (1 - down);
+}
+
 export function starGlitterHeadsAt(burst: number): number {
   return smooth(STAR_GLITTER_LAND_FROM, STAR_GLITTER_LAND_TO, burst);
 }
