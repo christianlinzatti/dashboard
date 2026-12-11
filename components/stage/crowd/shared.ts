@@ -1,7 +1,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
-import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS, THUMBS_ANGLE } from "@/lib/stage/name-calls";
+import { FRONT_LEAP_HEIGHT, FRONT_ROW_RADIUS, PAT_ANGLE, PAT_ROLL, PAT_TAP, THUMBS_ANGLE } from "@/lib/stage/name-calls";
 import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER } from "@/lib/stage/lights";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
@@ -13,7 +13,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -64,7 +64,7 @@ export const MOTION = /* glsl */ `
     gCup = uRain > 0.001
       ? uRain * smoothstep(${HEART_RAIN_RADIUS.toFixed(2)}, ${(HEART_RAIN_RADIUS * 0.6).toFixed(2)}, distance(spot.xy, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})))
       : 0.0;
-    if ((uFrontHold > 0.001 || uSignBow > 0.001 || uThumbs > 0.001) && gFront > 0.01) {
+    if ((uFrontHold > 0.001 || uSignBow > 0.001 || uThumbs > 0.001 || uPat > 0.001) && gFront > 0.01) {
       // rechts der Person (Blick zur Bühne) liegt in der Welt (f.y, -f.x), wie in toWorld
       vec2 f = normalize(-spot.xy);
       vec2 right = vec2(f.y, -f.x);
@@ -85,6 +85,11 @@ export const MOTION = /* glsl */ `
   /** Klatschen über dem Kopf der Nachbarn eines Schilderträgers (0..1: wie weit die Arme oben sind) */
   /** Daumen hoch zum Schild: nur die Nachbarn der Schildhalter in der ersten Reihe (rechte Hand mit Daumen) */
   float thumbShow() { return uThumbs * gFront * gNear * (1.0 - gSign); }
+  /**
+   * Schulterklopfen (shoulderPatAt): nur der Nachbar, dem der Schilderträger gerade zunickt (Schilderträger auf Seite
+   * uPatSide), mit dem Arm auf dessen Seite
+   */
+  float pat(float side) { return uPat * gFront * gNear * (1.0 - gSign) * step(0.5, gElbow * uPatSide) * step(0.5, side * gElbow); }
   float overheadClap() { return smoothstep(0.0, 0.35, uSignBow) * gFront * gNear * (1.0 - gSign); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
@@ -109,6 +114,8 @@ export const MOTION = /* glsl */ `
     if (side > 0.0) up = mix(up, ${THUMBS_ANGLE.toFixed(2)}, thumbShow());
     // Funken in den Händen: beide Hände vor dem Gesicht zur Schale zusammengelegt hochgehalten (lassen die Nachbarn los)
     up = mix(up, 2.3, gCup * (1.0 - gSign));
+    // Schulterklopfen: der Arm zum Schilderträger geht los vom Ellbogen, nur wenig nach vorn (seitlich hoch in armRoll)
+    up = mix(up, ${PAT_ANGLE.toFixed(2)}, pat(side));
     return max(up, 0.12);
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */
@@ -123,7 +130,9 @@ export const MOTION = /* glsl */ `
     float over = side * (0.05 + 0.32 * pow(uSignBow, 3.0));
     float roll = mix(mix(mix(clap + swing, hold, uFrontHold * gFront), over, overheadClap()), side * 0.42, gCup * (1.0 - gSign));
     // Daumen hoch: der rechte Arm zeigt gerade nach vorn
-    return side > 0.0 ? mix(roll, 0.0, thumbShow()) : roll;
+    roll = side > 0.0 ? mix(roll, 0.0, thumbShow()) : roll;
+    // Schulterklopfen: Arm seitlich hoch zur Schulter des Schilderträgers, die Hand federt zu jedem Klopfen herunter
+    return mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatTap), pat(side));
   }
   /** Armpunkt (Grundhaltung: hängend) an die aktuelle Armhaltung: erst heben (um x), dann zur Mitte schwingen (um z) */
   vec3 armXform(vec3 p, float side, vec4 r) {

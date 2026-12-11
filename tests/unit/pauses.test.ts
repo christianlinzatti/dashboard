@@ -56,6 +56,10 @@ import {
   starBurstRays,
   starRayTint,
   starRayAbove,
+  starGlitter,
+  STAR_GLITTER_FROM,
+  STAR_GLITTER_DROP,
+  STAR_GLITTER_PER_RAY,
   STAR_TINT_BANDS,
   CUP_SPARK_FROM_Y,
   HEART_RAIN_RADIUS,
@@ -894,6 +898,29 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(new Set(starBurstRays(1).map((r) => r.band))).toEqual(new Set([0, 1, 2]));
     expect(STAR_TINT_BANDS).toBe(3);
     expect(starRayTint(4, 1).band).toBe(1);
+  });
+  it("Flitter aus dem Stern: lösen sich von den Spitzen, rieseln bis auf die Köpfe, in den Farben der Strahlen", () => {
+    expect(starGlitter(0)).toEqual([]);
+    expect(starGlitter(STAR_GLITTER_FROM)).toEqual([]);
+    const early = starGlitter(STAR_GLITTER_FROM + 0.05);
+    const late = starGlitter(1);
+    expect(late).toHaveLength(STAR_BURST_RAYS * STAR_GLITTER_PER_RAY);
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.length).toBeLessThan(late.length);
+    // zuerst nah an den Strahlen, zum Schluss tief unten bei den Köpfen (Stern auf Herzhöhe, Köpfe knapp über 0 m)
+    for (const g of early) expect(Math.hypot(g.dx, g.dy)).toBeLessThan(STAR_BURST_LEN + 0.2);
+    const lowest = Math.min(...late.map((g) => g.dy));
+    expect(lowest).toBeLessThan(-STAR_GLITTER_DROP * 0.7);
+    expect(SPARK_HEART_CENTER[1] + lowest).toBeLessThan(1.2);
+    // alle Armband-Farben dabei, funkeln je Flitter verschieden, ganz am Ende noch sichtbar
+    expect(new Set(late.map((g) => g.band))).toEqual(new Set([0, 1, 2]));
+    expect(new Set(late.map((g) => g.sparkle.toFixed(2))).size).toBeGreaterThan(10);
+    for (const g of late) {
+      expect(g.fade).toBeGreaterThan(0.3);
+      expect(g.tint).toBeCloseTo(1);
+    }
+    // gleiche Zeit → gleiches Bild (eingefrorene Demos)
+    expect(starGlitter(0.8)).toEqual(starGlitter(0.8));
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);
