@@ -289,8 +289,18 @@ export function frontHandsAt(
   return { hold, up: ease((t - land - FRONT_HOLD_BEATS * beatMs) / (FRONT_UP_BEATS * beatMs)) };
 }
 
-/** Schilderträger der vordersten Reihe: in so vielen Schlägen ist das Schild einmal ganz herum (mit Halt dazwischen) */
-export const SIGN_SPIN_BEATS = 0.6;
+/**
+ * Dank-Folge der Schilderträger (Drehen, Verbeugen, Wippen, Daumen, Dank-Nicken, Klopfen, Lachen): beginnt so viele
+ * Schläge vor Songende (der letzte Takt – in einem Schlag wäre alles nur ein Zucken); das Schild ist in so vielen
+ * Schlägen einmal ganz herum (mit Halt dazwischen), das Dank-Nicken danach endet kurz vor Songende
+ */
+export const SIGN_CHAIN_BEATS = 4;
+export const SIGN_SPIN_BEATS = SIGN_CHAIN_BEATS / 1.55;
+
+/** Fortschritt der Dank-Folge in Drehungen des Schilds (0 = Beginn, 1 = einmal herum, 1,55 = Songende) */
+function signChainU(t: number, endMs: number, beatMs: number): number {
+  return (t - (endMs - SIGN_CHAIN_BEATS * beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+}
 /** … davon diesen Anteil zur Band gedreht, dann diesen Anteil dort gehalten, im Rest weiter bis ganz herum */
 export const SIGN_SPIN_TURN = 0.3;
 export const SIGN_SPIN_HOLD = 0.4;
@@ -303,7 +313,7 @@ export const SIGN_SPIN_HOLD = 0.4;
  */
 export function signSpinAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
   if (!encore.length || !endMs) return 0;
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   if (u <= 0 || u >= 1) return 0;
   const ease = (x: number) => {
     const k = Math.max(0, Math.min(1, x));
@@ -323,7 +333,7 @@ export const SIGN_BOW = 0.5;
  */
 export function signBowAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
   if (!encore.length || !endMs) return 0;
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   const k = (u - SIGN_SPIN_TURN) / SIGN_SPIN_HOLD;
   return k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * k) ** 2;
 }
@@ -340,7 +350,7 @@ export const SIGN_WIGGLE_LEN = 0.4;
  */
 export function signWiggleAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
   if (!encore.length || !endMs) return 0;
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   const k = (u - SIGN_WIGGLE_FROM) / SIGN_WIGGLE_LEN;
   return k <= 0 || k >= 1 ? 0 : Math.sin(2 * Math.PI * k);
 }
@@ -357,7 +367,7 @@ export const THUMBS_ANGLE = 2.0;
  */
 export function thumbsUpAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
   if (!encore.length || !endMs) return 0;
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   const k = (u - THUMBS_FROM) / THUMBS_LEN;
   return k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * k);
 }
@@ -385,7 +395,7 @@ export function signThanksAt(
   beatMs: number,
 ): { look: number; nod: number } {
   if (!encore.length || !endMs) return { look: 0, nod: 0 };
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   const k = (u - THANKS_FROM) / THANKS_LEN;
   if (k <= 0 || k >= 1) return { look: 0, nod: 0 };
   const half = k < 0.5 ? k * 2 : k * 2 - 1;
@@ -425,7 +435,7 @@ export function shoulderPatAt(
   beatMs: number,
 ): { side: number; reach: number; tap: number } | null {
   if (!encore.length || !endMs) return null;
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   const k = (u - THANKS_FROM) / THANKS_LEN;
   if (k <= 0 || k >= 1) return null;
   const half = k < 0.5 ? k * 2 : k * 2 - 1;
@@ -447,7 +457,7 @@ export function patBackAt(
   beatMs: number,
 ): { side: number; reach: number; tap: number } | null {
   if (!encore.length || !endMs) return null;
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   const k = (u - THANKS_FROM) / THANKS_LEN;
   if (k <= 0 || k >= 1) return null;
   const half = k < 0.5 ? k * 2 : k * 2 - 1;
@@ -469,7 +479,7 @@ export const LAUGH_SIGN_TILT = 0.15;
  */
 export function signLaughAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
   if (!encore.length || !endMs) return 0;
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   const k = (u - THANKS_FROM) / THANKS_LEN;
   if (k <= 0 || k >= 1) return 0;
   const half = k < 0.5 ? k * 2 : k * 2 - 1;
@@ -490,7 +500,7 @@ export const LAUGH_REPLY = 0.8;
  */
 export function neighborLaughAt(encore: readonly NameSyllable[], t: number, endMs: number, beatMs: number): number {
   if (!encore.length || !endMs) return 0;
-  const u = (t - (endMs - beatMs)) / (SIGN_SPIN_BEATS * beatMs);
+  const u = signChainU(t, endMs, beatMs);
   const k = (u - THANKS_FROM) / THANKS_LEN;
   if (k <= 0 || k >= 1) return 0;
   const half = k < 0.5 ? k * 2 : k * 2 - 1;

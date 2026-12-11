@@ -50,6 +50,7 @@ import {
   nameCalls,
   nameSyllables,
   SIGN_SPIN_BEATS,
+  SIGN_CHAIN_BEATS,
   SIGN_SPIN_HOLD,
   SIGN_SPIN_TURN,
   signBowAt,
@@ -398,32 +399,32 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     expect(frontHandsAt(enc, end, end, b)).toEqual({ hold: 0, up: 0 });
     expect(frontHandsAt([], end - 1, end, b)).toEqual({ hold: 0, up: 0 });
   });
-  it("zum letzten Schlag dreht die vorderste Reihe ihr Schild einmal zur Band um, während sie springt", () => {
+  it("im letzten Takt dreht die vorderste Reihe ihr Schild einmal zur Band um, bevor sie springt", () => {
     const song = planChoreography(neonlicht, 124);
     const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
     const end = song.durationMs!;
     const b = song.beatMs;
-    expect(signSpinAt(enc, end - b, end, b)).toBe(0);
+    expect(signSpinAt(enc, end - SIGN_CHAIN_BEATS * b, end, b)).toBe(0);
     // halb herum zur Band, dort gehalten …
-    expect(signSpinAt(enc, end - b + SIGN_SPIN_TURN * SIGN_SPIN_BEATS * b, end, b)).toBeCloseTo(0.5);
-    expect(signSpinAt(enc, end - b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBeCloseTo(0.5);
+    expect(signSpinAt(enc, end - SIGN_CHAIN_BEATS * b + SIGN_SPIN_TURN * SIGN_SPIN_BEATS * b, end, b)).toBeCloseTo(0.5);
+    expect(signSpinAt(enc, end - SIGN_CHAIN_BEATS * b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBeCloseTo(0.5);
     // … dann weiter herum
-    expect(signSpinAt(enc, end - b + 0.9 * SIGN_SPIN_BEATS * b, end, b)).toBeGreaterThan(0.75);
-    // ganz herum, bevor die Hände zum Schluss hochgehen – und das Schild steht wieder wie vorher
-    expect(SIGN_SPIN_BEATS).toBeLessThanOrEqual(FRONT_LEAP_BEATS);
-    expect(signSpinAt(enc, end - b + SIGN_SPIN_BEATS * b + 1, end, b)).toBe(0);
-    // mitten in der Drehung springt die Reihe noch
-    expect(frontRowLeapAt(enc, end - b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBeGreaterThan(0.5);
-    expect(signSpinAt([], end - b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBe(0);
+    expect(signSpinAt(enc, end - SIGN_CHAIN_BEATS * b + 0.9 * SIGN_SPIN_BEATS * b, end, b)).toBeGreaterThan(0.75);
+    // ganz herum, bevor die Reihe springt – und das Schild steht wieder wie vorher
+    expect(signSpinAt(enc, end - SIGN_CHAIN_BEATS * b + SIGN_SPIN_BEATS * b + 1, end, b)).toBe(0);
+    expect(SIGN_CHAIN_BEATS - SIGN_SPIN_BEATS).toBeGreaterThanOrEqual(1);
+    // lang genug zum Hinsehen: das Dank-Nicken danach dauert gut einen Schlag
+    expect(0.55 * SIGN_SPIN_BEATS).toBeGreaterThan(1.3);
+    expect(signSpinAt([], end - SIGN_CHAIN_BEATS * b + 0.5 * SIGN_SPIN_BEATS * b, end, b)).toBe(0);
   });
   it("mit der Schrift zur Band neigen die Schilderträger ihr Schild kurz nach vorn, wie eine Verbeugung", () => {
     const song = planChoreography(neonlicht, 124);
     const enc = encoreCalls(nameCalls(song, singersOf(neonlicht)), song);
     const end = song.durationMs!;
     const b = song.beatMs;
-    const at = (u: number) => end - b + u * SIGN_SPIN_BEATS * b;
+    const at = (u: number) => end - SIGN_CHAIN_BEATS * b + u * SIGN_SPIN_BEATS * b;
     // nur während das Schild zur Band zeigt (halb herum gehalten)
-    expect(signBowAt(enc, at(SIGN_SPIN_TURN), end, b)).toBe(0);
+    expect(signBowAt(enc, at(SIGN_SPIN_TURN), end, b)).toBeCloseTo(0, 10);
     expect(signBowAt(enc, at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD / 2), end, b)).toBeCloseTo(1);
     expect(signSpinAt(enc, at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD / 2), end, b)).toBeCloseTo(0.5);
     expect(signBowAt(enc, at(SIGN_SPIN_TURN + SIGN_SPIN_HOLD) + 1, end, b)).toBe(0);
@@ -438,7 +439,7 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     let min = 0;
     let max = 0;
     let bowAtFirst = 0;
-    for (let t = end - b; t < end; t += 1) {
+    for (let t = end - SIGN_CHAIN_BEATS * b; t < end; t += 1) {
       const v = signWiggleAt(enc, t, end, b);
       if (v !== 0 && !first) [first, bowAtFirst] = [t, signBowAt(enc, t, end, b)];
       min = Math.min(min, v);
@@ -460,7 +461,7 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     let first = 0;
     let max = 0;
     let wiggleAtMax = 1;
-    for (let t = end - b; t < end; t += 1) {
+    for (let t = end - SIGN_CHAIN_BEATS * b; t < end; t += 1) {
       const v = thumbsUpAt(enc, t, end, b);
       if (v > 0 && !first) first = t;
       if (v > max) [max, wiggleAtMax] = [v, Math.abs(signWiggleAt(enc, t, end, b))];
@@ -484,7 +485,7 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     let leftAt = 0;
     let rightAt = 0;
     let nodMax = 0;
-    for (let t = end - b; t < end; t += 1) {
+    for (let t = end - SIGN_CHAIN_BEATS * b; t < end; t += 1) {
       if (thumbsUpAt(enc, t, end, b) > 0) lastThumb = t;
       const { look, nod } = signThanksAt(enc, t, end, b);
       if (nod > 0 && !first) first = t;
@@ -514,7 +515,7 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     const taps = { 1: 0, [-1]: 0 } as Record<number, number>;
     const wasDown = { 1: false, [-1]: false } as Record<number, boolean>;
     let reachMax = 0;
-    for (let t = end - b; t < end; t += 0.5) {
+    for (let t = end - SIGN_CHAIN_BEATS * b; t < end; t += 0.5) {
       const pat = shoulderPatAt(enc, t, end, b);
       const { look, nod } = signThanksAt(enc, t, end, b);
       if (!pat) continue;
@@ -546,7 +547,7 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     const taps = { 1: 0, [-1]: 0 } as Record<number, number>;
     const wasDown = { 1: false, [-1]: false } as Record<number, boolean>;
     const lastPat = { 1: 0, [-1]: 0 } as Record<number, number>;
-    for (let t = end - b; t < end; t += 0.25) {
+    for (let t = end - SIGN_CHAIN_BEATS * b; t < end; t += 0.25) {
       const pat = shoulderPatAt(enc, t, end, b);
       if (pat) lastPat[pat.side] = t;
       const back = patBackAt(enc, t, end, b);
@@ -575,7 +576,7 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     let dips = 0;
     let prev = 0;
     let rising = true;
-    for (let t = end - b; t < end; t += 0.1) {
+    for (let t = end - SIGN_CHAIN_BEATS * b; t < end; t += 0.1) {
       const v = signLaughAt(enc, t, end, b);
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThanOrEqual(1);
@@ -603,7 +604,7 @@ describe("„Zugabe!“ nach dem letzten Namen", () => {
     let top = 0;
     let firstSign = 0;
     let firstReply = 0;
-    for (let t = end - b; t < end; t += 0.1) {
+    for (let t = end - SIGN_CHAIN_BEATS * b; t < end; t += 0.1) {
       const v = neighborLaughAt(enc, t, end, b);
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThanOrEqual(LAUGH_REPLY);
