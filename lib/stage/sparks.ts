@@ -52,3 +52,24 @@ export function sparkAt(v: readonly [number, number, number], k: number, g: numb
     bounces: t - ti < hop ? 1 : 2,
   };
 }
+
+/** Glut beim Aufschlag: so schnell (s) klingt das Aufglimmen ab, so viel größer und heller wird der Funke dabei */
+export const SPARK_EMBER_TAU = 0.12;
+export const SPARK_EMBER_GROW = 1.6;
+export const SPARK_EMBER_GLOW = 0.9;
+/** … beim zweiten, schwächeren Aufschlag (nach dem Hüpfer) nur so stark */
+export const SPARK_EMBER_SECOND = 0.55;
+
+/**
+ * Aufglimmen am Boden (0..1): im Moment jedes Aufschlags (`sparkAt`) glüht der Funke als kleine Glut auf und klingt
+ * schnell ab – beim zweiten Aufschlag schwächer. Der Shader rechnet dasselbe (ParticleFx.tsx).
+ */
+export function sparkEmber(vy: number, k: number, g: number, t: number): number {
+  const ti = sparkImpact(vy, k, g);
+  if (t < ti) return 0;
+  const e = Math.exp(-k * ti);
+  const up = -(vy * e - g * ti) * SPARK_BOUNCE;
+  const hop = (2 * up) / g;
+  const flash = (s: number) => (s < 0 ? 0 : Math.exp(-s / SPARK_EMBER_TAU));
+  return Math.min(1, flash(t - ti) + SPARK_EMBER_SECOND * flash(t - ti - hop));
+}

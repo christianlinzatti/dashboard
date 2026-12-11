@@ -16,17 +16,28 @@ import { rng } from "@/lib/dance/rng";
 import type { Palette } from "@/lib/song-context/schema";
 import { type ActiveCue } from "@/lib/stage/effects";
 import type { Theme } from "@/lib/stage/themes";
-import { SPARK_BOUNCE, SPARK_NEWTON_STEPS, SPARK_SKID } from "@/lib/stage/sparks";
+import {
+  SPARK_BOUNCE,
+  SPARK_EMBER_GLOW,
+  SPARK_EMBER_GROW,
+  SPARK_EMBER_SECOND,
+  SPARK_EMBER_TAU,
+  SPARK_NEWTON_STEPS,
+  SPARK_SKID,
+} from "@/lib/stage/sparks";
 import { EMITTERS } from "./emitters";
 import { useShaderArgs } from "../shader-args";
 const vertexShader = /* glsl */ `
   #define SPARK_NEWTON_STEPS ${SPARK_NEWTON_STEPS}
   #define SPARK_BOUNCE ${SPARK_BOUNCE.toFixed(3)}
   #define SPARK_SKID ${SPARK_SKID.toFixed(3)}
+  #define SPARK_EMBER_TAU ${SPARK_EMBER_TAU.toFixed(3)}
+  #define SPARK_EMBER_GROW ${SPARK_EMBER_GROW.toFixed(3)}
+  #define SPARK_EMBER_SECOND ${SPARK_EMBER_SECOND.toFixed(3)}
   attribute vec4 aRand;
   uniform float uAge, uDur, uSpawn, uLife, uSpeed, uSpread, uGravity, uDrag, uSize, uGrow, uPx, uMode, uIntensity, uSeed, uBounce;
   uniform vec3 uO0, uO1, uO2, uO3; uniform float uOriginCount;
-  varying float vAlpha; varying float vHeat; varying float vPick;
+  varying float vAlpha; varying float vHeat; varying float vPick; varying float vEmber;
 
   float h(float n) { return fract(sin(n) * 43758.5453); }
   vec3 originOf(float e) { return e < 0.5 ? uO0 : e < 1.5 ? uO1 : e < 2.5 ? uO2 : uO3; }
@@ -35,6 +46,7 @@ const vertexShader = /* glsl */ `
     vec4 r = fract(aRand + uSeed * vec4(0.1371, 0.2719, 0.7193, 0.3331));
     vec3 origin = originOf(floor(r.w * uOriginCount));
     float age; float alive; vec3 dir; float life = uLife;
+    vEmber = 0.0;
 
     if (uMode > 0.5 && uMode < 1.5) {
       // Feuerwerk: 8 Raketen nacheinander, jede ein Kugelburst
@@ -89,6 +101,10 @@ const vertexShader = /* glsl */ `
         float s = min(age - ti, 2.0 * up / uGravity);
         vec2 hit = origin.xz + v0.xz * (1.0 - e) / k;
         p = vec3(hit.x, origin.y, hit.y) + vec3(v0.x * e * SPARK_SKID * s, up * s - 0.5 * uGravity * s * s, v0.z * e * SPARK_SKID * s);
+        // Glut am Boden: bei jedem Aufschlag glimmt der Funke kurz auf (beim zweiten schwächer, sparkEmber)
+        float hop = 2.0 * up / uGravity;
+        float second = age - ti - hop;
+        vEmber = min(1.0, exp(-(age - ti) / SPARK_EMBER_TAU) + (second < 0.0 ? 0.0 : SPARK_EMBER_SECOND * exp(-second / SPARK_EMBER_TAU)));
       }
     }
     if (uMode > 2.5 && uMode < 3.5) {
@@ -106,13 +122,13 @@ const vertexShader = /* glsl */ `
     vAlpha = alive * uIntensity * fade;
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     gl_Position = projectionMatrix * mv;
-    gl_PointSize = alive * max(uSize * (1.0 + uGrow * l01), 0.01) * uPx / max(-mv.z, 0.1);
+    gl_PointSize = alive * max(uSize * (1.0 + uGrow * l01) * (1.0 + SPARK_EMBER_GROW * vEmber), 0.01) * uPx / max(-mv.z, 0.1);
   }
 `;
 
 const fragmentShader = /* glsl */ `
   uniform vec3 uColorA, uColorB, uP0, uP1; uniform float uMode;
-  varying float vAlpha; varying float vHeat; varying float vPick;
+  varying float vAlpha; varying float vHeat; varying float vPick; varying float vEmber;
   void main() {
     if (vAlpha <= 0.001) discard;
     vec2 q = gl_PointCoord - 0.5;
@@ -122,6 +138,8 @@ const fragmentShader = /* glsl */ `
     if (uMode > 0.5 && uMode < 1.5) c = mix(vPick < 0.5 ? uP0 : uP1, vec3(1.0), (1.0 - vHeat) * 0.6);
     else if (uMode > 3.5) c = mix(vec3(1.0), uColorB, vPick);
     else c = mix(uColorA, uColorB, vHeat);
+    // Glut beim Aufschlag: zurück zur heißen Farbe, heller
+    c = mix(c, uColorA, vEmber) * (1.0 + ${SPARK_EMBER_GLOW.toFixed(2)} * vEmber);
     gl_FragColor = vec4(c * soft * vAlpha, 1.0);
   }
 `;

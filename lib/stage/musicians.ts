@@ -2,6 +2,7 @@ import { phraseIndexAt, ROLL_CRASH_MS, rollEndCrash, snareRollAt } from "@/lib/d
 import type { Choreography, Phrase } from "@/lib/dance/plan";
 import { bandSaluteWindow } from "@/lib/dance/gestures";
 import { countdownAt } from "@/lib/dance/pauses";
+import { blocksOf, finaleBlock } from "./show-arc";
 
 /**
  * Was die Band gerade spielt – zustandslos aus Songzeit und Choreografie (gleiche Zeit → gleiches Bild):
@@ -1319,6 +1320,45 @@ export function backToBackAsideAt(c: Choreography, t: number, joins: boolean): n
 export function backToBackSpot(role: "gitarre" | "bass"): { x: number; z: number; turn: number } {
   const side = role === "gitarre" ? -1 : 1;
   return { x: BACK_TO_BACK_AT[0] + side * BACK_TO_BACK_GAP, z: BACK_TO_BACK_AT[1], turn: side * BACK_TO_BACK_TURN };
+}
+
+/**
+ * Gemeinsames Mikrofon von Gitarrist und Bassist: Ständer (x, z in m; vorn auf dem Podest, vor dem Schlagzeug), so
+ * hoch der Korb (m über dem Podest), so weit (m) stehen beide links und rechts davon, so weit (rad) drehen sie sich zu
+ * ihm hin, so weit (rad) beugen sie sich hinein, so viele Schläge brauchen sie für den Weg
+ */
+export const SHARED_MIC_AT: readonly [number, number] = [0.35, -1.42];
+export const SHARED_MIC_HEIGHT = 1.5;
+export const SHARED_MIC_GAP = 0.42;
+export const SHARED_MIC_TURN = 0.75;
+export const SHARED_MIC_LEAN = 0.14;
+export const SHARED_MIC_WALK_BEATS = 2;
+
+/**
+ * Im Refrain treten Gitarrist und Bassist zusammen ans gemeinsame Mikrofon und singen mit (0..1: 0 am eigenen Platz,
+ * 1 am Mikrofon): ab dem Beginn jedes Refrains, zurück zum Ende – nicht im Finale (dort kommen sie an die Podestkante,
+ * `bandForwardAt`) und nicht in einem Refrain mit Solo. Zu kurze Refrains (unter zwei Takten am Mikrofon) lassen sie aus.
+ */
+export function sharedMicAt(c: Choreography, t: number): number {
+  const fin = finaleBlock(c);
+  const walk = SHARED_MIC_WALK_BEATS * c.beatMs;
+  for (const b of blocksOf(c)) {
+    if (t < b.startMs || t >= b.endMs) continue;
+    if (b.section !== "chorus" || b.solo || (fin && fin.startMs === b.startMs)) return 0;
+    if (b.endMs - b.startMs - 2 * walk < 2 * c.barMs) return 0;
+    const ease = (x: number) => {
+      const k = Math.max(0, Math.min(1, x));
+      return k * k * (3 - 2 * k);
+    };
+    return Math.min(ease((t - b.startMs) / walk), ease((b.endMs - t) / walk));
+  }
+  return 0;
+}
+
+/** Platz und Drehung am gemeinsamen Mikrofon: der Gitarrist links davon, der Bassist rechts, beide ihm zugewandt */
+export function sharedMicSpot(role: "gitarre" | "bass"): { x: number; z: number; turn: number } {
+  const side = role === "gitarre" ? -1 : 1;
+  return { x: SHARED_MIC_AT[0] + side * SHARED_MIC_GAP, z: SHARED_MIC_AT[1] - 0.12, turn: -side * SHARED_MIC_TURN };
 }
 
 /** Saiten des Basses: wie hell sie leuchten und wie weit sie schwingen (0..1) – mit dem Regler zugedreht verklingen sie */

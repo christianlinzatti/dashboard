@@ -74,6 +74,9 @@ import {
   bassVolumeAt,
   guitarVibratoAt,
   backToBackAt,
+  sharedMicAt,
+  sharedMicSpot,
+  SHARED_MIC_LEAN,
   backToBackSpot,
   backToBackAsideAt,
   drummerNodAt,
@@ -1042,6 +1045,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const byArtist = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
     return lipsyncTracks(song, (a) => (a ? byArtist.get(a) : undefined)).get(member.avatarId);
   }, [song, member.avatarId]);
+  // … Gitarrist und Bassist singen am gemeinsamen Mikrofon die Zeilen des Leads mit
+  const micTrack = useMemo(() => {
+    if (!band || (band.role !== "gitarre" && band.role !== "bass") || !song.cast[0]) return undefined;
+    const byArtist = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
+    return lipsyncTracks(song, (a) => (a ? byArtist.get(a) : undefined)).get(song.cast[0].avatarId);
+  }, [song, band]);
   // Hintergrundstimme: wann diese Figur sie singt (Geste: Hand ans Ohr bzw. Mikrofon an den Mund)
   const backing = useMemo(() => {
     const byArtist = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
@@ -1139,7 +1148,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const sing =
       f.playing && sings && choreo.order[0] === member.avatarId ? singAlongAt(choreo.singAlong, f.t, choreo.beatMs) : 0;
     // Lippensynchron (nach der Animation): Silben aus den Lyrics, mit Mikrofon zusätzlich nach der Lautstärke
-    const lip = f.playing && !band && sing < 0.5 ? mouthAt(lipTrack, f.t) : CLOSED;
+    // Gitarrist und Bassist am gemeinsamen Mikrofon (Refrain): singen die Zeilen des Leads mit
+    const atMic = band && f.playing && (band.role === "gitarre" || band.role === "bass") ? sharedMicAt(choreo, f.t) : 0;
+    const lip =
+      f.playing && !band && sing < 0.5 ? mouthAt(lipTrack, f.t) : atMic > 0.5 && micTrack ? mouthAt(micTrack, f.t) : CLOSED;
     let open = lip.open;
     if (f.micActive) {
       const focusVocal = !f.focus || f.focus === member.avatarId ? f.vocal : f.vocal * 0.3;
@@ -1279,6 +1291,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           g.position.z += (spot.z - g.position.z) * pair;
         }
         g.rotation.y = spot.turn * pair;
+        // Refrain: zusammen ans gemeinsame Mikrofon, einander zugewandt
+        if (atMic > 0.001 && pair <= 0.001) {
+          const at = sharedMicSpot(band.role);
+          g.position.x += (at.x - g.position.x) * atMic;
+          g.position.z += (at.z - g.position.z) * atMic;
+          g.rotation.y = at.turn * atMic;
+        }
       }
       // Verbeugung am Songende: die Band verbeugt sich mit – Hände bleiben am Instrument, der Schlagzeuger sitzt
       // und beugt sich nur halb (vor den Händen, damit sie danach ihre Ziele vom gebeugten Oberkörper aus finden)
@@ -1286,6 +1305,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (bandBow > 0.001) bendForward(root, spine, bandBow);
       // Rücken an Rücken: etwas zurück an den anderen gelehnt
       else if (pair > 0.001) bendForward(root, spine, -BACK_TO_BACK_LEAN * pair);
+      // am gemeinsamen Mikrofon: in den Korb hineingebeugt
+      else if (atMic > 0.001) bendForward(root, spine, SHARED_MIC_LEAN * atMic);
       if (g && f.playing)
         playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
       // Keyboard zum Einsatz nach einem bekannten Break: Hände über den Kopf, auf der „Eins“ zurück in die Tasten

@@ -344,6 +344,24 @@ export const COUNTDOWN_HANDS = [0.85, 0.95, 1] as const;
 /** Countdown: so stark federt die Menge auf jede Zahl */
 export const COUNTDOWN_JUMP = 0.35;
 
+/** Anlauf vor dem Refrain: so viele (Anteil) klatschen zu Beginn mit, zum Refrain alle; in so vielen Takten setzt es ein */
+export const ANLAUF_CLAP_FROM = 0.45;
+export const ANLAUF_CLAP_IN_BARS = 1;
+
+/**
+ * Im Anlauf (letzte Takte des Vorrefrains, `Phrase.anlauf`) klatscht das Publikum im Takt mit: `weight` 0..1 (setzt
+ * über ANLAUF_CLAP_IN_BARS ein), `clap` Anteil der Klatscher – immer mehr steigen ein, bis zum Refrain alle. Sonst null.
+ */
+export function anlaufClapAt(c: Choreography, t: number): { weight: number; clap: number } | null {
+  const p = c.phrases[phraseIndexAt(c, t)];
+  if (!p?.anlauf || t < p.startMs || t >= p.endMs) return null;
+  const k = (t - p.startMs) / (p.endMs - p.startMs);
+  return {
+    weight: Math.min(1, (t - p.startMs) / (ANLAUF_CLAP_IN_BARS * c.barMs)),
+    clap: ANLAUF_CLAP_FROM + (1 - ANLAUF_CLAP_FROM) * k,
+  };
+}
+
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
   const i = phraseIndexAt(c, t);
@@ -357,6 +375,14 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   if (sing > 0) frame = mix(frame, SINGALONG, sing);
   const build = buildAt(c, t);
   if (build > 0) frame = mix(frame, BUILD, Math.min(1, build * 1.4));
+  // Anlauf zum Refrain: das Publikum klatscht im Takt mit, immer mehr steigen ein (die Hände dafür unten)
+  const ramp = anlaufClapAt(c, t);
+  if (ramp)
+    frame = mix(
+      frame,
+      { ...frame, clap: Math.max(frame.clap, ramp.clap), hands: Math.min(frame.hands, 0.3), jump: 0 },
+      ramp.weight,
+    );
   // Abgang: Applaus setzt mit dem Winken ein (über einen Schlag)
   const exit = exitAt(c, t);
   if (exit) {

@@ -1111,6 +1111,39 @@ describe("DJ zählt im Break mit", () => {
     expect(b.butt[1]).not.toBe(a.butt[1]);
     expect(sticksRestAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBeNull();
   });
+  it("im Refrain treten Gitarrist und Bassist zusammen ans gemeinsame Mikrofon – nicht im Finale, nicht beim Solo", async () => {
+    const { sharedMicAt, sharedMicSpot, SHARED_MIC_AT, soloAt } = await import("@/lib/stage/musicians");
+    const { bandForwardAt } = await import("@/lib/stage/zones");
+    const { blocksOf, finaleBlock } = await import("@/lib/stage/show-arc");
+    const c = planChoreography(fixtures.funkenflug!, 132);
+    const choruses = blocksOf(c).filter((b) => b.section === "chorus");
+    const fin = finaleBlock(c);
+    let atMic = 0;
+    for (let t = 0; t < c.durationMs; t += 50) {
+      const m = sharedMicAt(c, t);
+      expect(m).toBeGreaterThanOrEqual(0);
+      expect(m).toBeLessThanOrEqual(1);
+      if (m <= 0) continue;
+      // nur im Refrain, nie zugleich mit Finale oder Solo
+      expect(choruses.some((b) => t >= b.startMs && t < b.endMs)).toBe(true);
+      expect(bandForwardAt(c, t, "gitarre")).toBe(0);
+      expect(soloAt(c, t)).toBeNull();
+      if (fin) expect(t < fin.startMs || t >= fin.endMs).toBe(true);
+      if (m > 0.999) atMic += 50;
+    }
+    // mehrere Takte am Mikrofon; zu Beginn jedes Refrains noch am Platz (der Weg braucht seine Zeit)
+    expect(atMic).toBeGreaterThan(2 * c.barMs);
+    for (const b of choruses) expect(sharedMicAt(c, b.startMs)).toBe(0);
+    // einander zugewandt, links und rechts vom Ständer
+    const g = sharedMicSpot("gitarre");
+    const b = sharedMicSpot("bass");
+    expect(g.x).toBeLessThan(SHARED_MIC_AT[0]);
+    expect(b.x).toBeGreaterThan(SHARED_MIC_AT[0]);
+    expect(Math.sin(g.turn)).toBeGreaterThan(0.5);
+    expect(Math.sin(b.turn)).toBeLessThan(-0.5);
+    // ohne Refrain-Block: nie
+    expect(sharedMicAt(c, 1)).toBe(0);
+  });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
       await import("@/lib/stage/musicians");
