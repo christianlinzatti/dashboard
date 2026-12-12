@@ -1658,6 +1658,24 @@ export function crashRegripAt(c: Choreography, t: number): number | null {
   return (since - from) / (HAND_REGRIP_BEATS * c.beatMs);
 }
 
+/** … und wirbelt ihn danach einmal zur Probe: so viele Schläge, so viele Umdrehungen, so lange hebt die Hand an */
+export const PROBE_TWIRL_BEATS = 1;
+export const PROBE_TWIRL_TURNS = 1;
+export const PROBE_TWIRL_RAMP = 0.25;
+
+/**
+ * Probewirbel nach dem Nachgreifen (`crashRegripAt`): der linke Stock dreht sich PROBE_TWIRL_TURNS-mal in der Hand
+ * (wie `stickTwirlAt`): `angle` Drehung (rad), `amount` 0..1 wie weit die Hand gehoben ist; sonst null.
+ */
+export function crashTwirlAt(c: Choreography, t: number): { angle: number; amount: number } | null {
+  const from = SYNC_STOMP_MS + (CRASH_GRAB_BEATS + HAND_SHAKE_BEATS + HAND_BLOW_BEATS + HAND_REGRIP_BEATS) * c.beatMs;
+  const since = syncLandSince(c, t, from + PROBE_TWIRL_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  const u = (since - from) / (PROBE_TWIRL_BEATS * c.beatMs);
+  const amount = Math.min(1, u / PROBE_TWIRL_RAMP, (1 - u) / PROBE_TWIRL_RAMP);
+  return { angle: u * PROBE_TWIRL_TURNS * 2 * Math.PI, amount };
+}
+
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
 function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen

@@ -35,6 +35,8 @@ import {
   FOUNTAIN_CHEER_X,
   fountainClapAt,
   FOUNTAIN_WHISTLE_SHARE,
+  FOUNTAIN_WAVE_HAND,
+  FIST_HAND,
   FOUNTAIN_CLAP_LEN,
 } from "@/lib/stage/sparks";
 
@@ -299,6 +301,9 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     // nur ein paar pfeifen dabei auf den Fingern, die meisten klatschen
     expect(FOUNTAIN_WHISTLE_SHARE).toBeGreaterThan(0);
     expect(FOUNTAIN_WHISTLE_SHARE).toBeLessThan(0.5);
+    // … und die Tänzer winken zurück: die Hand über dem Kopf, höher als zur Faust
+    expect(FOUNTAIN_WAVE_HAND[1]).toBeGreaterThan(1);
+    expect(FOUNTAIN_WAVE_HAND[1]).toBeGreaterThanOrEqual(FIST_HAND[1]);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

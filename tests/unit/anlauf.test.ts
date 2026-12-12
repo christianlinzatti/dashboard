@@ -23,6 +23,10 @@ import {
   dustRayReach,
   dustRayLastFlash,
   DUST_LAST_FROM,
+  DUST_FADE_SPAN,
+  DUST_RAIN_WIDTH,
+  DUST_RAIN_SHARE,
+  DUST_RAIN_COLOR,
   DUST_FADE_FROM,
   DUST_FINALE_BEATS,
   DUST_FINALE_GAIN,
@@ -284,6 +288,16 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(dustRayLastFlash(0.9 * DUST_LAST_FROM)).toBeGreaterThan(0);
     expect(dustRayLastFlash(0)).toBe(0);
     expect(DUST_LAST_FROM).toBeLessThan(0.5);
+  });
+  it("durch die letzte Bahn fällt ein Funkenregen – nur in der noch leuchtenden Mitte, warm, nicht dicht", () => {
+    // der Regen liegt in dem Teil des Fächers, der beim Aufblitzen noch leuchtet
+    expect(DUST_RAIN_WIDTH).toBeLessThan(DUST_LAST_FROM * DUST_FADE_SPAN);
+    expect(DUST_RAIN_SHARE).toBeGreaterThan(0);
+    expect(DUST_RAIN_SHARE).toBeLessThan(0.5);
+    // warmer Funke (nicht weiß – Bloom)
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(DUST_RAIN_COLOR.slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(b!);
+    expect(g).toBeGreaterThan(b!);
   });
   it("zum Ende des Drops leuchten alle Bahnen zugleich auf", () => {
     const beat = 480;
