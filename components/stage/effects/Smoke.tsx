@@ -24,6 +24,9 @@ import {
   chorusDustAt,
   dustRayGain,
   dustRayHue,
+  DUST_CHASE_DIM,
+  DUST_CHASE_GROUP,
+  DUST_CHASE_STEPS,
   dustRayTurn,
 } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
@@ -122,6 +125,7 @@ export function Smoke({
       uRayGain: { value: 1 },
       uRayAlt: { value: 0 },
       uRayFlip: { value: 0 },
+      uRayStep: { value: 0 },
       uDust: { value: 0 },
       uDustAge: { value: 0 },
       uPx: { value: 500 },
@@ -159,6 +163,8 @@ export function Smoke({
     // … und färben sich im Drop abwechselnd in den beiden Lichtfarben, auf jedem Schlag getauscht (dustRayHue)
     u.uRayAlt!.value = lf.scene === "drop" ? 1 : 0;
     u.uRayFlip!.value = dustRayHue(0, (t - (f.anchorMs ?? 0)) / choreo.beatMs);
+    // … und laufen dabei nacheinander an wie ein Lauflicht (dustRayChase)
+    u.uRayStep!.value = Math.floor(((t - (f.anchorMs ?? 0)) / choreo.beatMs) * DUST_CHASE_STEPS);
     const fov = "fov" in camera ? (camera.fov as number) : 36;
     u.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     // für Tests und Debug
@@ -228,7 +234,7 @@ export function Smoke({
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
-              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip;
+              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip, uRayStep;
               varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
               void main() {
                 float m = texture2D(uTex, vUv).a;
@@ -239,7 +245,11 @@ export function Smoke({
                   float phase = (atan(vRay.x, vRay.y) - uRayTurn) * ${CHORUS_DUST_RAYS.toFixed(1)};
                   float ray = pow(0.5 + 0.5 * cos(phase), ${CHORUS_DUST_RAY_SHARP.toFixed(1)});
                   // im Drop: jede zweite Bahn in der anderen Lichtfarbe, auf jedem Schlag getauscht
-                  float side = mod(floor(phase / 6.2832 + 0.5) + uRayFlip, 2.0);
+                  float k = floor(phase / 6.2832 + 0.5);
+                  float side = mod(k + uRayFlip, 2.0);
+                  // … und laufen nacheinander an: jede ${DUST_CHASE_GROUP}. Bahn leuchtet, der Rest bleibt gedimmt
+                  float lit = mod(k - uRayStep, ${DUST_CHASE_GROUP.toFixed(1)}) < 0.5 ? 1.0 : ${DUST_CHASE_DIM.toFixed(2)};
+                  ray *= mix(1.0, lit, uRayAlt);
                   col = mix(col, mix(uColA, uColB, side) * uLight, uRayAlt);
                   col *= ${CHORUS_DUST_RAY_FLOOR.toFixed(2)} + ${CHORUS_DUST_BEAM.toFixed(2)} * uRayGain * ray;
                 }

@@ -57,6 +57,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **`npm audit` (kein Pflicht-Check) wird durch neue Advisories rot**, auch ohne eigene Änderung. Fix per
   `npm audit fix --omit=dev`, aber ganz frische Versionen vorher mit `npm pack` gegen die alte vergleichen (neue
   Abhängigkeiten, Install-Skripte, Netzwerkcode?) – Lieferketten-Angriffe kommen genau so.
+- **Erinnerungsfoto-Test (`dashboard.spec.ts`, „Knopf → Blitz → Vorschau“) wackelt gelegentlich in CI:** `tapControl`
+  wartet dann vergeblich auf `controls` mit Deckkraft 1, obwohl derselbe Commit im Dispatch-Lauf grün ist. Erst die
+  anderen Läufe desselben Commits vergleichen, dann einmal `rerun-failed-jobs` – nicht an der Bühne suchen.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.

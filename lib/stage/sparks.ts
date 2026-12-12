@@ -118,6 +118,12 @@ export const THANK_NOD_TURN = 0.6;
 export const THANK_NOD_DIP = 0.25;
 /** … und danach klatschen beide kurz ab (s) */
 export const THANK_FIVE_LEN = 0.6;
+/** … und stoßen danach kurz die Fäuste in die Luft: Dauer (s), wie oft gestoßen wird */
+export const FIST_PUMP_LEN = 0.8;
+export const FIST_PUMPS = 2;
+/** … die Faust dabei (Figur-Raum: zur Seite in m, Anteil der Körpergröße, nach vorn in m) und wie weit sie stößt (m) */
+export const FIST_HAND: readonly [number, number, number] = [0.18, 1.12, 0.08];
+export const FIST_PUMP = 0.1;
 /** … die Hand dabei: Schulterhöhe (Anteil der Körpergröße), wie weit sie sich zwischen den Klopfern hebt (m), und wie weit
  * vor der Mitte des Geklopften sie aufliegt (m, Schulter statt Brust) */
 export const PAT_HAND: readonly [number, number, number] = [0.8, 0.07, 0.2];
@@ -234,6 +240,36 @@ export function fountainFiveAt(starts: readonly number[], t: number, speed: numb
     if (v > 0 && v < 1) return Math.sin(Math.PI * v);
   }
   return 0;
+}
+
+/**
+ * … und danach stoßen beide die Faust in die Luft: `amount` 0..1 (Arm hoch, oben, wieder runter) und `pump` 0..1 (die
+ * Faust stößt FIST_PUMPS-mal nach oben), direkt nach dem Abklatschen (`fountainFiveAt`); sonst null.
+ */
+export function fountainFistAt(
+  starts: readonly number[],
+  t: number,
+  speed: number,
+  drag: number,
+  gravity: number,
+): { amount: number; pump: number } | null {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  const lead =
+    FOUNTAIN_FLINCH_LEAD -
+    FOUNTAIN_FLINCH_LEN -
+    FOUNTAIN_SHAKE_LEN -
+    FOUNTAIN_WIPE_LEN -
+    PAT_LEN -
+    THANK_NOD_LEN -
+    THANK_FIVE_LEN;
+  for (const s of starts) {
+    const v = ((t - s) / 1000 - impact + lead) / FIST_PUMP_LEN;
+    if (v <= 0 || v >= 1) continue;
+    const amount = v < 0.2 ? Math.sin((Math.PI / 2) * (v / 0.2)) : v > 0.8 ? Math.sin((Math.PI / 2) * ((1 - v) / 0.2)) : 1;
+    const w = (v - 0.2) / 0.6;
+    return { amount, pump: w > 0 && w < 1 ? Math.abs(Math.sin(Math.PI * FIST_PUMPS * w)) : 0 };
+  }
+  return null;
 }
 
 /**

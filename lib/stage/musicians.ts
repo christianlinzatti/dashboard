@@ -353,6 +353,15 @@ export function drumSticks(
     const [x, y, z] = strikePoint("crash");
     return { links: { at: [x, y, z - CHOKE_GRIP], lift: 0 }, rechts: sticksFor(c, t, anchorMs, heard).rechts };
   }
+  // … und schüttelt die Hand danach kurz aus: neben dem Becken, etwas tiefer, schnell hin und her
+  const shake = crashShakeAt(c, t);
+  if (shake !== null) {
+    const [x, y, z] = strikePoint("crash");
+    return {
+      links: { at: [x + HAND_SHAKE_OUT[0] + HAND_SHAKE_AMP * shake, y + HAND_SHAKE_OUT[1], z + HAND_SHAKE_OUT[2]], lift: 0 },
+      rechts: sticksFor(c, t, anchorMs, heard).rechts,
+    };
+  }
   // abgestoppter Crash: wird es direkt nach dem Becken still, greift die Hand an den Rand und hält es fest
   if (chokeAt(c, t, heard, pauseFromMs)) {
     const [x, y, z] = strikePoint("crash");
@@ -1559,6 +1568,21 @@ export const CRASH_GRAB_BEATS = 1;
 export function crashGrabAt(c: Choreography, t: number): boolean {
   const since = syncLandSince(c, t, SYNC_STOMP_MS + CRASH_GRAB_BEATS * c.beatMs);
   return since !== null && since >= SYNC_STOMP_MS;
+}
+
+/** … und schüttelt die Hand danach aus: so viele Schläge, so schnell (Hz), so weit hin und her (m), Lage neben dem Crash (m) */
+export const HAND_SHAKE_BEATS = 1;
+export const HAND_SHAKE_HZ = 9;
+export const HAND_SHAKE_AMP = 0.05;
+export const HAND_SHAKE_OUT: readonly [number, number, number] = [0.12, -0.25, -0.2];
+
+/** Ausschütteln nach dem Festhalten (`crashGrabAt`): Auslenkung −1..1 (schnell hin und her, klingt ab); sonst null */
+export function crashShakeAt(c: Choreography, t: number): number | null {
+  const from = SYNC_STOMP_MS + CRASH_GRAB_BEATS * c.beatMs;
+  const since = syncLandSince(c, t, from + HAND_SHAKE_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  const u = (since - from) / (HAND_SHAKE_BEATS * c.beatMs);
+  return (1 - u) * Math.sin((2 * Math.PI * HAND_SHAKE_HZ * (since - from)) / 1000);
 }
 
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */

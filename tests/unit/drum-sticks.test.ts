@@ -1643,5 +1643,28 @@ describe("DJ zählt im Break mit", () => {
     expect(grabFrom - stompFrom).toBeGreaterThanOrEqual(SYNC_STOMP_MS - 5);
     expect(grabTo - grabFrom).toBeGreaterThan(0.9 * CRASH_GRAB_BEATS * c.beatMs);
     for (let t = 0; t < first; t += 50) expect(crashGrabAt(c, t)).toBe(false);
+    // … und schüttelt die Hand danach aus: gleich nach dem Festhalten, schnell hin und her, klingt ab
+    const { crashShakeAt, HAND_SHAKE_BEATS, HAND_SHAKE_AMP } = await import("@/lib/stage/musicians");
+    let shakeFrom = 0;
+    let shakeTo = 0;
+    let turns = 0;
+    let dir = 0;
+    let prevX = 0;
+    for (let t = first; t < last + 2 * c.barMs; t += 2) {
+      const sh = crashShakeAt(c, t);
+      if (sh === null) continue;
+      expect(crashGrabAt(c, t)).toBe(false);
+      if (!shakeFrom) shakeFrom = t;
+      shakeTo = t;
+      expect(Math.abs(sh)).toBeLessThanOrEqual(1);
+      const x = drumSticks(c, t).links.at[0];
+      if (prevX && Math.sign(x - prevX) && Math.sign(x - prevX) !== dir) [dir, turns] = [Math.sign(x - prevX), turns + 1];
+      prevX = x;
+    }
+    expect(shakeFrom - grabTo).toBeLessThan(10);
+    expect(shakeTo - shakeFrom).toBeGreaterThan(0.9 * HAND_SHAKE_BEATS * c.beatMs);
+    expect(turns).toBeGreaterThanOrEqual(4);
+    expect(HAND_SHAKE_AMP).toBeLessThan(0.1);
+    for (let t = 0; t < first; t += 50) expect(crashShakeAt(c, t)).toBeNull();
   });
 });

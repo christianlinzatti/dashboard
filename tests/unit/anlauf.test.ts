@@ -18,6 +18,9 @@ import {
   dustRayTurn,
   dustRayGain,
   dustRayHue,
+  dustRayChase,
+  DUST_CHASE_GROUP,
+  DUST_CHASE_DIM,
   CHORUS_DUST_RAY_FLASH,
   CHORUS_QUAKE_DEPTH,
   CHORUS_LEAP_HEIGHT,
@@ -237,6 +240,19 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(dustRayHue(0, 4.1)).not.toBe(dustRayHue(0, 5.1));
     expect(dustRayHue(2, 4.1)).toBe(dustRayHue(2, 4.9));
     expect(dustRayHue(0, -1.5)).toBe(dustRayHue(0, 0.5));
+  });
+  it("im Drop laufen die Bahnen nacheinander an wie ein Lauflicht", () => {
+    // je Schritt leuchtet genau eine von DUST_CHASE_GROUP Nachbarbahnen
+    const lit = (beats: number) =>
+      Array.from({ length: DUST_CHASE_GROUP }, (_, r) => dustRayChase(r, beats)).filter((g) => g === 1).length;
+    for (const b of [0, 0.3, 1.7, 9.2, -2.4]) expect(lit(b)).toBe(1);
+    // die leuchtende wandert mit der Zeit zur nächsten Bahn weiter
+    const which = (beats: number) =>
+      Array.from({ length: DUST_CHASE_GROUP }, (_, r) => r).find((r) => dustRayChase(r, beats) === 1);
+    expect(which(0.6)).toBe((which(0.1)! + 1) % DUST_CHASE_GROUP);
+    expect(dustRayChase(1, 0)).toBe(DUST_CHASE_DIM);
+    expect(DUST_CHASE_DIM).toBeGreaterThan(0);
+    expect(DUST_CHASE_DIM).toBeLessThan(1);
   });
   it("die Bahnen im Staub blitzen auf den Schlag kurz heller", () => {
     expect(dustRayGain(0)).toBe(1);

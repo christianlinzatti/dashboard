@@ -17,6 +17,8 @@ import {
   fountainPatAt,
   fountainThanksAt,
   fountainFiveAt,
+  fountainFistAt,
+  FIST_PUMP_LEN,
   THANK_FIVE_LEN,
   THANK_NOD_LEN,
   patPairs,
@@ -250,6 +252,35 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(at(from - 0.01)).toBe(0);
     expect(at(from + THANK_FIVE_LEN / 2)).toBeCloseTo(1);
     expect(at(from + THANK_FIVE_LEN + 0.01)).toBe(0);
+  });
+  it("nach dem Abklatschen stoßen beide kurz die Faust in die Luft", () => {
+    const e = EMITTERS.funken;
+    const impact = sparkImpact(e.speed, e.drag, e.gravity);
+    const start = 10000;
+    const at = (s: number) => fountainFistAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const five = (s: number) => fountainFiveAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const from =
+      impact -
+      FOUNTAIN_FLINCH_LEAD +
+      FOUNTAIN_FLINCH_LEN +
+      FOUNTAIN_SHAKE_LEN +
+      FOUNTAIN_WIPE_LEN +
+      PAT_LEN +
+      THANK_NOD_LEN +
+      THANK_FIVE_LEN;
+    for (let s = 0; s < from + FIST_PUMP_LEN + 1; s += 0.01) if (at(s)) expect(five(s)).toBe(0);
+    expect(at(from - 0.01)).toBeNull();
+    expect(at(from + FIST_PUMP_LEN + 0.01)).toBeNull();
+    // die Faust stößt mehrmals nach oben, solange der Arm oben ist
+    let pumps = 0;
+    let prev = 0;
+    for (let s = from + 0.005; s < from + FIST_PUMP_LEN; s += 0.005) {
+      const f = at(s)!;
+      if (f.pump > 0) expect(f.amount).toBe(1);
+      if (prev < 0.9 && f.pump >= 0.9) pumps++;
+      prev = f.pump;
+    }
+    expect(pumps).toBeGreaterThanOrEqual(2);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [
