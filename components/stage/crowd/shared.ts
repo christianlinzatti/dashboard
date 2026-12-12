@@ -14,7 +14,14 @@ import {
   THUMBS_ANGLE,
 } from "@/lib/stage/name-calls";
 import { CHORUS_LEAP_HEIGHT, CHORUS_LEAP_ROWS } from "@/lib/stage/crowd";
-import { FOUNTAIN_CHEER_RADIUS, FOUNTAIN_CHEER_X, FOUNTAIN_CLAP_HZ } from "@/lib/stage/sparks";
+import {
+  FOUNTAIN_CHEER_RADIUS,
+  FOUNTAIN_CHEER_X,
+  FOUNTAIN_CLAP_HZ,
+  FOUNTAIN_WHISTLE_ANGLE,
+  FOUNTAIN_WHISTLE_ROLL,
+  FOUNTAIN_WHISTLE_SHARE,
+} from "@/lib/stage/sparks";
 import {
   HEART_RAIN_RADIUS,
   SPARK_HEART_CENTER,
@@ -138,6 +145,10 @@ export const MOTION = /* glsl */ `
   }
   float patBackDrop() { return ${PAT_BACK_DROP.toFixed(3)} * uPatBack * gFront; }
   float overheadClap() { return smoothstep(0.0, 0.35, uSignBow) * gFront * gNear * (1.0 - gSign); }
+  /** Beifall an den Fontänen: ein paar pfeifen auf den Fingern statt zu klatschen (0..1) */
+  float whistler(vec4 r) {
+    return gFountClap * step(${(1 - FOUNTAIN_WHISTLE_SHARE).toFixed(2)}, r.w) * (1.0 - gSign) * (1.0 - hasPhone(r));
+  }
   /** Flocke gefangen und gezeigt (0..1): wer gegriffen hat, öffnet die Hand zur Seite (zum Nachbarn) */
   float glitShow(vec4 r) { return gGlit * uGlitterShow * (1.0 - gSign) * (1.0 - hasPhone(r)); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
@@ -171,6 +182,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, 2.55 + 0.3 * uFountPump + 0.06 * sin(r.w * 11.0), gFount * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // … und klatscht ihnen danach zu: Hände vor dem Gesicht, schneller als im Takt
     up = mix(up, 2.2, gFountClap * (1.0 - gSign) * (1.0 - hasPhone(r)));
+    // … ein paar pfeifen dabei auf den Fingern: rechte Hand vor den Mund, die linke hängt
+    up = mix(up, side > 0.0 ? ${FOUNTAIN_WHISTLE_ANGLE.toFixed(2)} : 0.25, whistler(r));
     // Glitzer aus dem Stern: wer hochschaut, streckt eine Hand danach (je Person die linke oder die rechte) …
     float grab = gGlit * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r));
     up = mix(up, ${STAR_GLITTER_REACH.toFixed(2)}, grab);
@@ -208,6 +221,8 @@ export const MOTION = /* glsl */ `
     roll = mix(roll, -side * ${STAR_GLITTER_SHOW_ROLL.toFixed(2)}, step(0.0, side * (r.z - 0.5)) * glitShow(r));
     // Daumen hoch: der rechte Arm zeigt gerade nach vorn
     roll = side > 0.0 ? mix(roll, 0.0, thumbShow()) : roll;
+    // Pfeifen auf den Fingern: die rechte Hand zur Mitte vor den Mund, die linke ruhig
+    roll = mix(roll, side > 0.0 ? side * ${FOUNTAIN_WHISTLE_ROLL.toFixed(2)} : 0.0, whistler(r));
     // Schulterklopfen: Arm seitlich hoch zur Schulter des Schilderträgers, die Hand federt zu jedem Klopfen herunter
     roll = mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatTap), pat(side));
     return mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatBackTap), patBack(side));

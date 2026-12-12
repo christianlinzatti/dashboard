@@ -133,6 +133,13 @@ export const FOUNTAIN_CHEER_RADIUS = 1.5;
 /** … danach klatscht es den Tänzern zu: so lange (s), so schnell (Klatscher je s) */
 export const FOUNTAIN_CLAP_LEN = 1.4;
 export const FOUNTAIN_CLAP_HZ = 3.5;
+/**
+ * … ein paar pfeifen dabei auf den Fingern statt zu klatschen: dieser Anteil der Leute, rechte Hand vor dem Mund
+ * (Armwinkel nach vorn oben und zur Mitte geschwenkt, rad, wie im Publikums-Shader), die linke hängt
+ */
+export const FOUNTAIN_WHISTLE_SHARE = 0.2;
+export const FOUNTAIN_WHISTLE_ANGLE = 2.05;
+export const FOUNTAIN_WHISTLE_ROLL = 0.5;
 /** … die Hand dabei: Schulterhöhe (Anteil der Körpergröße), wie weit sie sich zwischen den Klopfern hebt (m), und wie weit
  * vor der Mitte des Geklopften sie aufliegt (m, Schulter statt Brust) */
 export const PAT_HAND: readonly [number, number, number] = [0.8, 0.07, 0.2];

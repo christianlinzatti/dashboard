@@ -1706,5 +1706,31 @@ describe("DJ zählt im Break mit", () => {
     expect(HAND_BLOW_MOUTH[1]).toBeGreaterThan(0);
     expect(HAND_BLOW_MOUTH[2]).toBeGreaterThan(0);
     for (let t = 0; t < first; t += 50) expect(crashBlowAt(c, t)).toBeNull();
+    // … und nimmt danach den Stock wieder richtig in die Hand: direkt nach dem Pusten, von der Ruhe zurück ins Spiel
+    const { crashRegripAt, HAND_REGRIP_BEATS } = await import("@/lib/stage/musicians");
+    let gripFrom = 0;
+    let gripTo = 0;
+    let maxLift = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const u = crashRegripAt(c, t);
+      if (u === null) continue;
+      expect(crashBlowAt(c, t)).toBeNull();
+      expect(u).toBeGreaterThanOrEqual(0);
+      expect(u).toBeLessThan(1);
+      if (!gripFrom) gripFrom = t;
+      gripTo = t;
+      const st = drumSticks(c, t).links;
+      expect(st.lift).toBeLessThanOrEqual(1);
+      maxLift = Math.max(maxLift, st.lift);
+    }
+    expect(gripFrom - blowTo).toBeLessThan(10);
+    expect(gripTo - gripFrom).toBeGreaterThan(0.9 * HAND_REGRIP_BEATS * c.beatMs);
+    // der Stock kippt dabei sichtbar hoch …
+    expect(maxLift).toBeGreaterThan(0.4);
+    // … und die Hand kommt ohne Sprung aus der Ruhe am Becken und kommt ohne Sprung im Spiel an
+    const near = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+    expect(near(drumSticks(c, gripFrom).links.at, drumSticks(c, blowTo).links.at)).toBeLessThan(0.02);
+    expect(near(drumSticks(c, gripTo).links.at, drumSticks(c, gripTo + 4).links.at)).toBeLessThan(0.05);
+    for (let t = 0; t < first; t += 50) expect(crashRegripAt(c, t)).toBeNull();
   });
 });

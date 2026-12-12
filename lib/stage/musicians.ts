@@ -370,6 +370,22 @@ export function drumSticks(
       rechts: sticksFor(c, t, anchorMs, heard).rechts,
     };
   }
+  // … und nimmt danach den Stock wieder richtig in die Hand: von der Ruhe am Becken zurück ins Spiel, der Stock kippt
+  // dabei kurz hoch (in der Hand gedreht) und sitzt zum Ende wieder auf dem Schlagziel
+  const regrip = crashRegripAt(c, t);
+  if (regrip !== null) {
+    const [x, y, z] = strikePoint("crash");
+    const play = sticksFor(c, t, anchorMs, heard);
+    const k = regrip * regrip * (3 - 2 * regrip);
+    const from = [x + HAND_SHAKE_OUT[0], y + HAND_SHAKE_OUT[1], z + HAND_SHAKE_OUT[2]];
+    return {
+      links: {
+        at: [0, 1, 2].map((i) => from[i]! + (play.links.at[i]! - from[i]!) * k) as [number, number, number],
+        lift: Math.min(1, play.links.lift * k + HAND_REGRIP_LIFT * Math.sin(Math.PI * regrip)),
+      },
+      rechts: play.rechts,
+    };
+  }
   // abgestoppter Crash: wird es direkt nach dem Becken still, greift die Hand an den Rand und hält es fest
   if (chokeAt(c, t, heard, pauseFromMs)) {
     const [x, y, z] = strikePoint("crash");
@@ -1628,6 +1644,18 @@ export function crashBlowAt(c: Choreography, t: number): { amount: number; puff:
   const amount = u < 0.25 ? Math.sin((Math.PI / 2) * (u / 0.25)) : u > 0.75 ? Math.sin((Math.PI / 2) * ((1 - u) / 0.25)) : 1;
   const w = (u - 0.25) / 0.5;
   return { amount, puff: w > 0 && w < 1 ? Math.abs(Math.sin(Math.PI * HAND_BLOW_PUFFS * w)) : 0 };
+}
+
+/** … und nimmt danach den Stock wieder richtig in die Hand: so viele Schläge, so weit kippt der Stock dabei hoch (lift) */
+export const HAND_REGRIP_BEATS = 0.75;
+export const HAND_REGRIP_LIFT = 0.6;
+
+/** Nachgreifen nach dem Pusten (`crashBlowAt`): 0..1 (von der Ruhe am Becken zurück ins Spiel); sonst null */
+export function crashRegripAt(c: Choreography, t: number): number | null {
+  const from = SYNC_STOMP_MS + (CRASH_GRAB_BEATS + HAND_SHAKE_BEATS + HAND_BLOW_BEATS) * c.beatMs;
+  const since = syncLandSince(c, t, from + HAND_REGRIP_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  return (since - from) / (HAND_REGRIP_BEATS * c.beatMs);
 }
 
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */

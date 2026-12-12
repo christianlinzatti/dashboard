@@ -31,6 +31,8 @@ import {
   dustRayFinale,
   DUST_FADE_SPAN,
   dustRayReach,
+  DUST_LAST_FLASH,
+  dustRayLastFlash,
   dustRayTurn,
 } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
@@ -132,6 +134,7 @@ export function Smoke({
       uRayStep: { value: 0 },
       uRayAll: { value: 0 },
       uRayReach: { value: 1 },
+      uRayLast: { value: 0 },
       uDust: { value: 0 },
       uDustAge: { value: 0 },
       uPx: { value: 500 },
@@ -175,6 +178,8 @@ export function Smoke({
     u.uRayAll!.value = lf.scene === "drop" ? dustRayFinale(lf.dropLeftMs, choreo.beatMs) : 0;
     // … und verlöschen danach von außen nach innen (dustRayReach)
     u.uRayReach!.value = lf.scene === "drop" ? dustRayReach(lf.dropLeftMs, choreo.beatMs) : 1;
+    // … die letzte Bahn in der Mitte blitzt noch einmal auf, bevor sie verlischt
+    u.uRayLast!.value = dustRayLastFlash(u.uRayReach!.value as number);
     const fov = "fov" in camera ? (camera.fov as number) : 36;
     u.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     // für Tests und Debug
@@ -244,7 +249,7 @@ export function Smoke({
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
-              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip, uRayStep, uRayAll, uRayReach;
+              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip, uRayStep, uRayAll, uRayReach, uRayLast;
               varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
               void main() {
                 float m = texture2D(uTex, vUv).a;
@@ -259,6 +264,8 @@ export function Smoke({
                   if (uRayReach < 0.999) {
                     float edge = uRayReach * ${DUST_FADE_SPAN.toFixed(2)};
                     ray *= 1.0 - smoothstep(edge - 0.04, edge + 0.04, abs(angle));
+                    // … die letzte in der Mitte blitzt noch einmal auf
+                    ray *= 1.0 + ${DUST_LAST_FLASH.toFixed(2)} * uRayLast;
                   }
                   // im Drop: jede zweite Bahn in der anderen Lichtfarbe, auf jedem Schlag getauscht
                   float k = floor(phase / 6.2832 + 0.5);
