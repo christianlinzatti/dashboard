@@ -19,6 +19,9 @@ import {
   dustRayGain,
   dustRayHue,
   dustRayChase,
+  dustRayFinale,
+  DUST_FINALE_BEATS,
+  DUST_FINALE_GAIN,
   DUST_CHASE_GROUP,
   DUST_CHASE_DIM,
   CHORUS_DUST_RAY_FLASH,
@@ -253,6 +256,20 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(dustRayChase(1, 0)).toBe(DUST_CHASE_DIM);
     expect(DUST_CHASE_DIM).toBeGreaterThan(0);
     expect(DUST_CHASE_DIM).toBeLessThan(1);
+  });
+  it("zum Ende des Drops leuchten alle Bahnen zugleich auf", () => {
+    const beat = 480;
+    // nur im letzten Schlag vor dem Ende, sonst läuft das Lauflicht
+    expect(dustRayFinale(undefined, beat)).toBe(0);
+    expect(dustRayFinale(2 * DUST_FINALE_BEATS * beat, beat)).toBe(0);
+    expect(dustRayFinale(DUST_FINALE_BEATS * beat + 1, beat)).toBe(0);
+    expect(dustRayFinale(0, beat)).toBe(0);
+    // setzt schlagartig voll ein und klingt zum Ende hin ab
+    expect(dustRayFinale(DUST_FINALE_BEATS * beat - 1, beat)).toBeGreaterThan(0.99);
+    expect(dustRayFinale(0.5 * DUST_FINALE_BEATS * beat, beat)).toBeLessThan(dustRayFinale(0.9 * DUST_FINALE_BEATS * beat, beat));
+    expect(dustRayFinale(0.05 * DUST_FINALE_BEATS * beat, beat)).toBeGreaterThan(0);
+    expect(DUST_FINALE_GAIN).toBeGreaterThan(0);
+    expect(DUST_FINALE_GAIN).toBeLessThanOrEqual(1);
   });
   it("die Bahnen im Staub blitzen auf den Schlag kurz heller", () => {
     expect(dustRayGain(0)).toBe(1);

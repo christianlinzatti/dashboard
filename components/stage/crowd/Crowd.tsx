@@ -261,6 +261,8 @@ export function Crowd({
       uClapThrow: { value: 0 },
       uChorusLeap: { value: 0 },
       uCheer: { value: 0 },
+      uFountCheer: { value: 0 },
+      uFountPump: { value: 0 },
       uPatBack: { value: 0 },
       uLaugh: { value: 0 },
       uLaughReply: { value: 0 },
@@ -398,6 +400,10 @@ export function Crowd({
     u.uChorusLeap!.value = f.playing ? chorusLeapAt(choreo, f.t) : 0;
     // Hälse-Stoß von Gitarre und Bass am gemeinsamen Mikrofon: kurzer Jubel
     u.uCheer!.value = f.playing && micPair ? neckCheerAt(choreo, f.t) : 0;
+    // Tänzer an den Funkenfontänen stoßen die Faust in die Luft: die vorderste Reihe davor jubelt mit
+    const fountFist = f.playing && f.fist ? Object.values(f.fist)[0] : undefined;
+    u.uFountCheer!.value = fountFist?.amount ?? 0;
+    u.uFountPump!.value = fountFist?.pump ?? 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch

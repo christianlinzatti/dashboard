@@ -31,6 +31,8 @@ import {
   fountainPush,
   fountainShield,
   SHIELD_SQUINT,
+  FOUNTAIN_CHEER_RADIUS,
+  FOUNTAIN_CHEER_X,
 } from "@/lib/stage/sparks";
 
 const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
@@ -316,5 +318,14 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     // … und dabei kneift man die Augen zu (Avatar.tsx: Augen um SHIELD_SQUINT · amount flacher) – fast, nicht ganz zu
     expect(SHIELD_SQUINT).toBeGreaterThan(0.5);
     expect(SHIELD_SQUINT).toBeLessThan(1);
+  });
+
+  it("das Publikum jubelt vor den vorderen Fontänen mit (gleiche Seitenlage, nicht bis zur Mitte)", () => {
+    const front = EMITTERS.funken.origins.filter((o) => o[2] > 0);
+    expect(front.length).toBeGreaterThan(0);
+    for (const o of front) expect(Math.abs(o[0])).toBeCloseTo(FOUNTAIN_CHEER_X);
+    // die Leute direkt vor dem Sänger (Mitte) jubeln nicht mit
+    expect(FOUNTAIN_CHEER_RADIUS).toBeLessThan(FOUNTAIN_CHEER_X);
+    expect(FOUNTAIN_CHEER_RADIUS).toBeGreaterThan(0.5);
   });
 });
