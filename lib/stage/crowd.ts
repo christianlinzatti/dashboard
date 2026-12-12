@@ -522,6 +522,19 @@ export function dustRayLastFlash(reach: number): number {
   return Math.sin(Math.PI * (1 - reach / DUST_LAST_FROM));
 }
 
+/**
+ * … und durch die letzte Bahn fällt dabei ein Funkenregen (im Staub-Shader, nur solange sie aufblitzt): Funken je m,
+ * Fallgeschwindigkeit (m/s), Anteil der Plätze mit Funke, Bahnen nebeneinander je rad, halbe Breite des Regens (rad,
+ * von der Traverse aus), Helligkeit und Farbe
+ */
+export const DUST_RAIN_DENSITY = 8;
+export const DUST_RAIN_FALL = 2;
+export const DUST_RAIN_SHARE = 0.35;
+export const DUST_RAIN_LANES = 60;
+export const DUST_RAIN_WIDTH = 0.06;
+export const DUST_RAIN_GAIN = 3;
+export const DUST_RAIN_COLOR = "#ffc070";
+
 export function dustRayGain(pulse: number): number {
   return 1 + CHORUS_DUST_RAY_FLASH * Math.min(1, Math.max(0, pulse));
 }

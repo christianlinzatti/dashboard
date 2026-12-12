@@ -140,6 +140,13 @@ export const FOUNTAIN_CLAP_HZ = 3.5;
 export const FOUNTAIN_WHISTLE_SHARE = 0.2;
 export const FOUNTAIN_WHISTLE_ANGLE = 2.05;
 export const FOUNTAIN_WHISTLE_ROLL = 0.5;
+/**
+ * … und die Tänzer winken dem Beifall zurück: rechte Hand über dem Kopf (x, y als Anteil der Figurhöhe, z in m, wie
+ * FIST_HAND), schwingt mit FOUNTAIN_WAVE_HZ so weit (m) hin und her
+ */
+export const FOUNTAIN_WAVE_HAND: readonly [number, number, number] = [0.25, 1.15, 0.15];
+export const FOUNTAIN_WAVE_HZ = 2.2;
+export const FOUNTAIN_WAVE_SWING = 0.14;
 /** … die Hand dabei: Schulterhöhe (Anteil der Körpergröße), wie weit sie sich zwischen den Klopfern hebt (m), und wie weit
  * vor der Mitte des Geklopften sie aufliegt (m, Schulter statt Brust) */
 export const PAT_HAND: readonly [number, number, number] = [0.8, 0.07, 0.2];

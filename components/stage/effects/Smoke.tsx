@@ -33,6 +33,13 @@ import {
   dustRayReach,
   DUST_LAST_FLASH,
   dustRayLastFlash,
+  DUST_RAIN_COLOR,
+  DUST_RAIN_DENSITY,
+  DUST_RAIN_FALL,
+  DUST_RAIN_GAIN,
+  DUST_RAIN_LANES,
+  DUST_RAIN_SHARE,
+  DUST_RAIN_WIDTH,
   dustRayTurn,
 } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
@@ -249,6 +256,7 @@ export function Smoke({
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
+              uniform float uTime;
               uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip, uRayStep, uRayAll, uRayReach, uRayLast;
               varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
               void main() {
@@ -277,6 +285,18 @@ export function Smoke({
                   ray *= mix(1.0, lit, uRayAlt);
                   col = mix(col, mix(uColA, uColB, side) * uLight, uRayAlt);
                   col *= ${CHORUS_DUST_RAY_FLOOR.toFixed(2)} + ${CHORUS_DUST_BEAM.toFixed(2)} * uRayGain * ray * (1.0 + ${DUST_FINALE_GAIN.toFixed(2)} * uRayAll);
+                  // … und durch die letzte, aufblitzende Bahn fällt ein Funkenregen (Zufall aus der Songzeit)
+                  if (uRayLast > 0.001) {
+                    float fall = (length(vRay) - uTime * ${DUST_RAIN_FALL.toFixed(2)}) * ${DUST_RAIN_DENSITY.toFixed(2)};
+                    float lane = floor(angle * ${DUST_RAIN_LANES.toFixed(1)});
+                    float h = fract(sin(floor(fall) * 12.9898 + lane * 78.233) * 43758.5453);
+                    float glint = step(${(1 - DUST_RAIN_SHARE).toFixed(2)}, h) * pow(1.0 - fract(fall), 8.0);
+                    float inRay = 1.0 - smoothstep(${DUST_RAIN_WIDTH.toFixed(3)} * 0.5, ${DUST_RAIN_WIDTH.toFixed(3)}, abs(angle));
+                    col += vec3(${new Color(DUST_RAIN_COLOR)
+                      .toArray()
+                      .map((v) => v.toFixed(3))
+                      .join(", ")}) * glint * inRay * uRayLast * ${DUST_RAIN_GAIN.toFixed(2)};
+                  }
                 }
                 gl_FragColor = vec4(col * m * vAlpha * 4.0, 1.0);
               }

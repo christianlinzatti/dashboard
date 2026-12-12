@@ -1732,5 +1732,28 @@ describe("DJ zählt im Break mit", () => {
     expect(near(drumSticks(c, gripFrom).links.at, drumSticks(c, blowTo).links.at)).toBeLessThan(0.02);
     expect(near(drumSticks(c, gripTo).links.at, drumSticks(c, gripTo + 4).links.at)).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(crashRegripAt(c, t)).toBeNull();
+    // … und wirbelt den Stock danach einmal zur Probe: direkt nach dem Nachgreifen, eine ganze Umdrehung
+    const { crashTwirlAt, PROBE_TWIRL_BEATS, PROBE_TWIRL_TURNS } = await import("@/lib/stage/musicians");
+    let twFrom = 0;
+    let twTo = 0;
+    let maxAngle = 0;
+    let maxAmount = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const tw = crashTwirlAt(c, t);
+      if (!tw) continue;
+      expect(crashRegripAt(c, t)).toBeNull();
+      if (!twFrom) twFrom = t;
+      twTo = t;
+      maxAngle = Math.max(maxAngle, tw.angle);
+      maxAmount = Math.max(maxAmount, tw.amount);
+      expect(tw.amount).toBeGreaterThanOrEqual(0);
+    }
+    expect(twFrom - gripTo).toBeLessThan(10);
+    expect(twTo - twFrom).toBeGreaterThan(0.9 * PROBE_TWIRL_BEATS * c.beatMs);
+    expect(maxAngle).toBeGreaterThan(0.95 * PROBE_TWIRL_TURNS * 2 * Math.PI);
+    expect(maxAmount).toBe(1);
+    // zum Ende ist die Hand wieder unten (geht ins Spiel über)
+    expect(crashTwirlAt(c, twTo)!.amount).toBeLessThan(0.05);
+    for (let t = 0; t < first; t += 50) expect(crashTwirlAt(c, t)).toBeNull();
   });
 });

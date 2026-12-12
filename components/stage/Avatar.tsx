@@ -63,6 +63,7 @@ import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
 import {
   crashBlowAt,
+  crashTwirlAt,
   HAND_BLOW_MOUTH,
   HAND_BLOW_PUFF,
   crashGrimaceAt,
@@ -155,6 +156,9 @@ import {
   PAT_HAND,
   THANK_NOD_DIP,
   FIST_HAND,
+  FOUNTAIN_WAVE_HAND,
+  FOUNTAIN_WAVE_HZ,
+  FOUNTAIN_WAVE_SWING,
   FIST_PUMP,
   THANK_NOD_TURN,
   SHIELD_SQUINT,
@@ -562,10 +566,16 @@ function playDrums(
   const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs, finalJoins);
   // vor dem Finale-Einsatz: der rechte Stock wirbelt durch die Finger
   const twirl = cross > 0.001 ? null : stickTwirlAt(choreo, t);
+  // … und nach dem Nachgreifen (Becken festgehalten, ausgeschüttelt, gepustet) wirbelt er den linken einmal zur Probe
+  const probe = cross > 0.001 ? null : crashTwirlAt(choreo, t);
   arms.forEach((arm, i) => {
     const side = sideOf(g, arm);
     if (twirl && side >= 0) {
       twirlStick(g, arm, sticks[i] ?? null, twirl);
+      return;
+    }
+    if (probe && side < 0) {
+      twirlStick(g, arm, sticks[i] ?? null, probe);
       return;
     }
     const st = plan[side < 0 ? "links" : "rechts"];
@@ -1698,6 +1708,21 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
               arm,
               HAND.set(FIST_HAND[0], h * FIST_HAND[1] + FIST_PUMP * fist.pump, FIST_HAND[2]),
               fist.amount,
+            );
+      }
+      // … und winken danach dem Beifall des Publikums davor zurück: rechte Hand über dem Kopf, hin und her
+      const waveT = f.playing && !f.pause ? (f.fountainWave?.[member.avatarId] ?? 0) : 0;
+      if (waveT > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const h = TARGET_HEIGHT * look.height;
+        const swing = FOUNTAIN_WAVE_SWING * Math.sin((f.t / 1000) * FOUNTAIN_WAVE_HZ * 2 * Math.PI);
+        for (const arm of arms)
+          if (sideOf(group.current, arm) > 0)
+            reachPartly(
+              group.current,
+              arm,
+              HAND.set(FOUNTAIN_WAVE_HAND[0] + swing, h * FOUNTAIN_WAVE_HAND[1], FOUNTAIN_WAVE_HAND[2]),
+              waveT,
             );
       }
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
