@@ -169,6 +169,17 @@ test("Gast über QR-Link: ohne Konto, Live-Strom, nur erlaubte Befehle", async (
     403,
   );
   expect((await request.get("/api/remote", { headers: { "x-ss-gast": token.slice(0, -3) + "abc" } })).status()).toBe(401);
+  // gemerkte Playlists: Gäste sehen und spielen sie (merken nur mit Konto); ohne Link nichts
+  expect(await (await request.get("/api/remote/playlists", { headers: h })).json()).toEqual({ playlists: [] });
+  expect(
+    (
+      await request.post("/api/remote", {
+        headers: h,
+        data: { command: { type: "playlist", playlistId: "deezer:playlist:1282495565" } },
+      })
+    ).status(),
+  ).toBe(200);
+  expect((await request.get("/api/remote/playlists")).status()).toBe(401);
   expect((await request.post("/api/remote/guest")).status()).toBe(401); // Links erzeugen nur mit Konto
 
   await page.goto(`/fernbedienung?gast=${encodeURIComponent(token)}`);
@@ -189,6 +200,36 @@ test("Gast über QR-Link: ohne Konto, Live-Strom, nur erlaubte Befehle", async (
   // nach einem Neuladen ohne Link: weiterhin Gast
   await page.reload();
   await expect(page.getByTestId("remote")).toHaveAttribute("data-role", "gast");
+});
+
+test("Fernbedienung: gemerkte Playlists mit einem Tipp über den Bildschirm starten", async ({ page }) => {
+  const sent: unknown[] = [];
+  await page.route("**/api/remote/stream**", (r) => r.abort());
+  await page.route("**/api/remote/playlists", (r) =>
+    r.fulfill({
+      json: {
+        playlists: [
+          { id: "deezer:playlist:1282495565", name: "Radar Weekly" },
+          { id: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7", name: "Discover Weekly" },
+        ],
+      },
+    }),
+  );
+  await page.route(/\/api\/remote(\?.*)?$/, async (r) => {
+    if (r.request().method() === "POST") {
+      sent.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    }
+    return r.fulfill({ json: { snapshot: snapshot(Date.now()), role: "gast" } });
+  });
+  await page.goto("/fernbedienung");
+  const section = page.getByTestId("remote-playlists");
+  await expect(section.getByRole("button")).toHaveText(["▶Radar Weekly", "▶Discover Weekly"]);
+  // Gäste: kein „verwalten“
+  await expect(section.getByRole("link")).toHaveCount(0);
+  await section.getByRole("button", { name: "Discover Weekly abspielen" }).click();
+  await expect(page.getByTestId("remote-message")).toHaveText("✓ ▶ Discover Weekly");
+  expect(sent).toEqual([{ command: { type: "playlist", playlistId: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7" } }]);
 });
 
 test("Fernbedienung als App: eigenes Manifest", async ({ page, request }) => {

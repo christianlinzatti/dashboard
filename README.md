@@ -342,11 +342,13 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
 - **Regler:** Lautstärke (des Spotify-Geräts) und Position im Song.
 - **Warteschlange** (mit Konto): die nächsten 10 Titel mit „⏭ hierher“ (springt so oft weiter), zuletzt gelaufene mit
   „↻ noch mal“ und eine Suche zum Anhängen. Entfernen und Umsortieren erlaubt die Spotify-API Apps nicht.
+- **Playlists:** die auf `/playlists` gemerkten als Kacheln – ein Tipp startet sie auf dem Spotify-Gerät des
+  Bildschirms (mit Konto: „verwalten“ führt zur Seite).
 - **Lieblingssong:** Herz neben dem Titel – der Bildschirm speichert ihn und zeigt das Herz ebenfalls.
 - **Mehrere Geräte:** Beliebig viele Handys mit demselben Spotify-Konto steuern gemeinsam; oben steht, wie viele
   Fernbedienungen offen sind (davon Gäste).
 - **Gäste:** „Gäste einladen“ erzeugt einen Link mit QR-Code (oder zeigt ihn zwei Minuten groß auf dem Bildschirm).
-  Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe; ihre
+  Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe und starten gemerkte Playlists; ihre
   Befehle führt der Bildschirm mit seinem Konto aus. Bühne, Licht, Lyrics, Bildschirm, Lieblingssongs und die
   Warteschlange bleiben dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht. Der Link ist
   verschlüsselt und signiert (`SESSION_SECRET`), gilt 12 Stunden und lässt sich mit „Alle Gäste-Links ungültig

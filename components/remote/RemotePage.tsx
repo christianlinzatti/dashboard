@@ -9,6 +9,7 @@ import { THEMES, themeIds, type EffectKind } from "@/lib/stage/themes";
 import { GuestSection } from "./GuestSection";
 import { InstallButton } from "./InstallButton";
 import { QueueSection } from "./QueueSection";
+import { PlaylistSection } from "./PlaylistSection";
 import { useRemoteActions } from "./useRemoteActions";
 import { useRemoteLive } from "./useRemoteLive";
 
@@ -40,7 +41,7 @@ type SpotifyState = { isPlaying: boolean; positionMs: number; at: number; volume
 /**
  * Fernbedienung fürs Handy. Live über Server-Sent Events; jede Aktion zeigt sofort eine Meldung und bestätigt sie,
  * sobald Spotify bzw. der Bildschirm sie ausgeführt hat. Mit Spotify-Konto alles (Wiedergabe direkt bei Spotify,
- * Warteschlange, Lieblingssong, Bühne, Licht, Gäste einladen); über einen Gäste-Link Musik, Lautstärke und Effekte.
+ * Warteschlange, Lieblingssong, Bühne, Licht, Gäste einladen); über einen Gäste-Link Musik, Lautstärke, Effekte und gemerkte Playlists.
  */
 export function RemotePage() {
   const { state, live, transport, headers, refresh } = useRemoteLive();
@@ -333,6 +334,8 @@ export function RemotePage() {
                 </p>
               )
             )}
+
+            <PlaylistSection host={host} headers={headers} send={send} />
 
             <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4" aria-labelledby="effekte">
               <h2 id="effekte" className="text-lg font-bold">
