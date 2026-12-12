@@ -319,7 +319,8 @@ Fakten-Ticker in Strophen, Feature-Artists abwechselnd · ✅ Wikipedia-Artikel 
 ### Stufe 5 – Persönliches, Konzerte, weitere Quellen
 ✅ Zuletzt gehört (Last.fm, sonst Spotify), Lieblingssong, Herz, Hörzahlen, ★ bei gefolgten Künstlern ·
 ✅ Song per Touch liken · ✅ Begrüßung bei gefolgten Künstlern (Avatar winkt) · ○ Tags (Last.fm) ·
-✅ „Neu für dich“: verwandte Künstler von Deezer (ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und gefolgten – Karte am Songende mit Folgen-Knopf und Link zum Künstlerprofil, Tipp im Fakten-Ticker, Alexa „Was klingt ähnlich?“. Last.fm braucht für die API inzwischen ein Pro-Konto, darum hängt das nicht mehr daran.
+✅ „Neu für dich“: verwandte Künstler von Deezer (ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und gefolgten – Karte am Songende mit Folgen-Knopf und Link zum Künstlerprofil, Tipp im Fakten-Ticker, Alexa „Was klingt ähnlich?“. Last.fm braucht für die API inzwischen ein Pro-Konto, darum hängt das nicht mehr daran ·
+✅ „▶ Anhören“ legt den bekanntesten Song in die Spotify-Warteschlange · ✅ „✕ kein Interesse“ (im Konto, nie wieder vorgeschlagen) · ✅ Abwechslung: wer gezeigt wurde, rutscht drei Stunden nach hinten; wer bei mehreren Songs verwandt ist, nach vorn · ✅ Genres (Spotify) auf der Karte · ✅ „Entdeckt heute Abend“ im Rückblick, „Neu entdeckt“ auf dem Startbildschirm (Woche), Alexa „Wer war der Tipp vorhin?“ · ✅ Schalter in den Einstellungen · ✅ großer „Zurück zur Bühne“-Knopf auf dem Künstlerprofil
 ✅ Konzerte aus vier Quellen, zusammengeführt, Umkreis Wien, Countdown, QR-Code, letzte Setlist ·
 ✅ Geocoding für Orte ohne Koordinaten (OpenStreetMap) · ✅ Heimatort/Umkreis in den Einstellungen (pro Konto, `/einstellungen`) · ✅ Eventim DE · ○ Reservix (keine öffentliche Schnittstelle: API nur für Partner auf Anfrage, Event-Feed nur über ein Awin-Affiliate-Konto; die Eventim-Suche kennt keinen Reservix-Shop)
 ✅ TheAudioDB, Flickr, Genius-Trivia, Fotoauswahl je Verwendung
@@ -555,7 +556,6 @@ und 17 und werden hier mit aufgenommen.
 
 | Punkt | Wo | Aufwand |
 |---|---|---|
-| Hörprobe in „Neu für dich“: Top-Song des Künstlers antippen (Deezer-Vorschau, Nutzungsbedingungen prüfen; viele Songs ohne Vorschau) | Stufe 5 | M |
 | Auch deine meistgehörten Künstler ausfiltern – braucht die Spotify-Berechtigung `user-top-read` (einmal neu anmelden) | Stufe 5 | S |
 | Ähnliche Künstler zum Lieblings-Genre auf der Entdecken-Seite (`/konzerte`) zusammen mit den Konzerten zeigen | Stufe 5 | M |
 

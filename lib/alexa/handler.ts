@@ -14,6 +14,7 @@ import {
   onOff,
   playsAnswer,
   similarAnswer,
+  discoveredAnswer,
   todayVienna,
   triviaAnswer,
 } from "./answers";
@@ -149,6 +150,9 @@ export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
       const s = (await live()) ?? (await deps.getSnapshot());
       return speak(similarAnswer(s));
     }
+    case "EntdecktIntent":
+      // auch nach der Musik: der letzte Stand enthält den Rückblick
+      return speak(discoveredAnswer((await live()) ?? (await deps.getSnapshot())));
     case "BildschirmIntent": {
       const on = onOff(slot(req, "zustand"));
       if (on === undefined) return speak("Soll ich den Bildschirm an- oder ausschalten?", false);
@@ -195,7 +199,7 @@ export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
     }
     case "AMAZON.HelpIntent":
       return speak(
-        "Du kannst fragen: Welcher Song läuft? Wer singt gerade? Wann spielen die in der Nähe? Erzähl mir was über die Band. Wie war der Abend? Was klingt ähnlich? Oder sagen: Konfetti, Luftschlangen, mach ein Foto, Zugabe, starte den Abspann, Lyrics später, Bildschirm aus, Bühne Weltraum.",
+        "Du kannst fragen: Welcher Song läuft? Wer singt gerade? Wann spielen die in der Nähe? Erzähl mir was über die Band. Wie war der Abend? Was klingt ähnlich? Wer war der Tipp vorhin? Oder sagen: Konfetti, Luftschlangen, mach ein Foto, Zugabe, starte den Abspann, Lyrics später, Bildschirm aus, Bühne Weltraum.",
         false,
       );
     case "AMAZON.StopIntent":

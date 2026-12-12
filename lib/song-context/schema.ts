@@ -204,6 +204,8 @@ export const discoverArtistSchema = z.object({
   /** Fans bei Deezer */
   fans: z.number().int().nonnegative().optional(),
   deezerUrl: z.string().url().optional(),
+  /** bis zu zwei Genres (Spotify) */
+  genres: z.array(z.string().max(60)).max(2).optional(),
 });
 export type DiscoverArtist = z.infer<typeof discoverArtistSchema>;
 

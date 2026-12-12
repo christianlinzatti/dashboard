@@ -108,6 +108,9 @@ export const snapshotSchema = z.object({
       liked: z.number().int().nonnegative(),
       topArtist: z.object({ name: z.string().max(200), songs: z.number().int().positive() }).optional(),
       tips: z.array(z.string().max(200)).max(5).optional(),
+      /** „Neu für dich“: heute entdeckt (gefolgt, angehört) und zuletzt auf der Karte gezeigt */
+      discovered: z.array(z.string().max(200)).max(10).optional(),
+      lastShown: z.array(z.string().max(200)).max(3).optional(),
     })
     .optional(),
 });

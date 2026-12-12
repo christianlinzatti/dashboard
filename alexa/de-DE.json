@@ -253,6 +253,19 @@
           ]
         },
         {
+          "name": "EntdecktIntent",
+          "slots": [],
+          "samples": [
+            "wer war der Tipp vorhin",
+            "wer war der Tipp gerade",
+            "wer stand eben auf der Karte",
+            "wen habe ich heute entdeckt",
+            "wen hab ich heute entdeckt",
+            "welche Künstler habe ich heute entdeckt",
+            "wer war neu für mich"
+          ]
+        },
+        {
           "name": "BildschirmIntent",
           "slots": [
             {

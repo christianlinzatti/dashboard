@@ -175,7 +175,7 @@ export function wallPhoto(song: SongStatic): Photo | null {
   return wallPhotoAt(song, 0);
 }
 
-/** Belegt gerade eine Karte (Info oder Konzerte) den unteren Bereich? */
+/** Belegt gerade eine Karte (Info, Konzerte oder „Neu für dich“) den unteren Bereich? */
 export function cardShownAt(song: SongStatic, d: Derived, t: number): boolean {
-  return !!(infoCardAt(song, d, t) ?? concertCardAt(song, d, t));
+  return !!(infoCardAt(song, d, t) ?? concertCardAt(song, d, t) ?? discoverCardAt(song, d, t));
 }

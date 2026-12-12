@@ -17,8 +17,12 @@ export type LogEntry = {
   phase?: EveningPhase;
   liked?: boolean;
   finished?: boolean;
-  /** ähnliche Künstler zum Lead (Last.fm) – daraus Tipps für den nächsten Abend */
+  /** ähnliche Künstler zum Lead (Last.fm, sonst „Neu für dich“ von Deezer) – daraus Tipps für den nächsten Abend */
   similar?: string[];
+  /** auf der Karte „Neu für dich“ gezeigt */
+  shown?: string[];
+  /** davon entdeckt: gefolgt oder in die Warteschlange gelegt */
+  discovered?: string[];
 };
 
 const STORAGE_KEY = "ss_abend";
@@ -48,7 +52,10 @@ type State = {
   /** Songstart festhalten; derselbe Song direkt nacheinander ergänzt nur */
   start: (e: Omit<LogEntry, "phase" | "liked" | "finished">) => void;
   /** Phase, Like, ausgespielt nachtragen (letzter Eintrag dieses Songs) */
-  update: (trackKey: string, patch: Partial<Pick<LogEntry, "phase" | "liked" | "finished" | "similar">>) => void;
+  update: (
+    trackKey: string,
+    patch: Partial<Pick<LogEntry, "phase" | "liked" | "finished" | "similar" | "shown" | "discovered">>,
+  ) => void;
 };
 
 export const recapStore = createStore<State>()((set, get) => ({
@@ -85,6 +92,10 @@ export type Recap = {
   topArtist?: { name: string; songs: number };
   /** „Wenn euch das gefallen hat“: Künstler, die zu mehreren gespielten passen und heute noch nicht liefen */
   tips: string[];
+  /** heute entdeckt (gefolgt oder angehört), in Reihenfolge, jeder einmal */
+  discovered: string[];
+  /** zuletzt auf der Karte „Neu für dich“ gezeigt */
+  lastShown: string[];
   /** die letzten Songs (neueste zuerst) */
   recent: LogEntry[];
   /** alle Songs des Abends in Reihenfolge (für den Abspann; höchstens 30) */
@@ -147,6 +158,8 @@ export function summarize(log: readonly LogEntry[], now: number): Recap | null {
     liked: evening.filter((e) => e.liked).length,
     ...(songs >= 2 ? { topArtist: { name, songs } } : {}),
     tips: tipsFor(evening),
+    discovered: [...new Set(evening.flatMap((e) => e.discovered ?? []))],
+    lastShown: evening.findLast((e) => e.shown?.length)?.shown ?? [],
     recent: evening.slice(-8).reverse(),
     setlist: evening.slice(-30),
   };

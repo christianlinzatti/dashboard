@@ -90,6 +90,8 @@ export function useSnapshotReporter(enabled: boolean) {
                     liked: evening.liked,
                     ...(evening.topArtist ? { topArtist: evening.topArtist } : {}),
                     ...(evening.tips.length ? { tips: evening.tips } : {}),
+                    ...(evening.discovered.length ? { discovered: evening.discovered.slice(-10) } : {}),
+                    ...(evening.lastShown.length ? { lastShown: evening.lastShown.slice(0, 3) } : {}),
                   },
                 }
               : {}),

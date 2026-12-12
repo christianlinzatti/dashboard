@@ -11,11 +11,12 @@ const HINT: Record<TickerKind, string> = {
   charts: "Aufrufe und weltweite Hörerzahlen",
 };
 
-/** Bühne nach Tageszeit (Lichttemperatur, Bühnenstil) und welche Fakten der Ticker in den Strophen zeigt */
+/** Bühne nach Tageszeit (Lichttemperatur, Bühnenstil), welche Fakten der Ticker zeigt und „Neu für dich“ */
 export function StageTimeTickerSection() {
   useEffect(() => settings.getState().hydrate(), []);
   const daytime = useSettings((s) => s.daytime);
   const ticker = useSettings((s) => s.ticker);
+  const discover = useSettings((s) => s.discover);
   const set = useSettings((s) => s.set);
   const chip = (active: boolean) =>
     `min-h-12 rounded-full px-5 text-lg font-semibold ${active ? "bg-white text-black" : "bg-white/10 text-white"}`;
@@ -72,6 +73,21 @@ export function StageTimeTickerSection() {
           : "Ticker aus."}{" "}
         Charts brauchen Genius oder Last.fm. Gilt auf allen Geräten.
       </p>
+      <label className="flex items-center justify-between gap-4 text-lg">
+        <span>
+          Neu für dich
+          <span className="block text-sm text-white/60">
+            Am Songende bis zu drei ähnliche Künstler, die du noch nicht hörst (Deezer) – zum Folgen oder Anhören.
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          className="size-7 shrink-0 accent-white"
+          checked={discover}
+          onChange={(e) => set({ discover: e.target.checked })}
+          data-testid="discover-toggle"
+        />
+      </label>
     </section>
   );
 }

@@ -7,6 +7,20 @@ import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema } from "@/lib/settings-sync";
 import { favEventSchema, favoritesSchema, MAX_AUTO_EVENTS } from "@/lib/favorites";
 
+export const MAX_DISCOVER_HIDDEN = 300;
+export const MAX_DISCOVERIES = 60;
+export const discoverySchema = z.object({
+  name: z.string().min(1).max(200),
+  spotifyId: z
+    .string()
+    .regex(/^[A-Za-z0-9]{10,40}$/)
+    .optional(),
+  action: z.enum(["gefolgt", "angehoert"]),
+  /** Unix-ms */
+  at: z.number().int().nonnegative(),
+});
+export type Discovery = z.infer<typeof discoverySchema>;
+
 /** Einstellungen pro Spotify-Konto (geräteübergreifend, z. B. vom Handy gesetzt). */
 export const prefsSchema = z.object({
   home: z
@@ -25,6 +39,10 @@ export const prefsSchema = z.object({
   favorites: favoritesSchema.optional(),
   /** automatische Konzert-Erinnerungen (Umkreis, Künstler gefolgt bzw. Song gemocht) – für Push und Kalender-Abo */
   autoEvents: z.array(favEventSchema).max(MAX_AUTO_EVENTS).optional(),
+  /** „Neu für dich“: Künstler mit „kein Interesse“ (tauchen nie wieder auf), neueste zuletzt */
+  discoverHidden: z.array(z.string().min(1).max(200)).max(MAX_DISCOVER_HIDDEN).optional(),
+  /** „Neu für dich“: entdeckt (gefolgt oder in die Warteschlange gelegt), neueste zuletzt – für die Wochenseite */
+  discoveries: z.array(discoverySchema).max(MAX_DISCOVERIES).optional(),
   /** geheimer Abo-Link für den Kalender-Export (/api/kalender/<token>.ics); fehlt = Export aus */
   calendarToken: z
     .string()

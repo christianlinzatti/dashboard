@@ -162,6 +162,21 @@ export function similarAnswer(s: Snapshot | null): string {
   return "Dazu kenne ich gerade keine ähnlichen Künstler, die du noch nicht gehört hast.";
 }
 
+/** „Wer war der Tipp vorhin?“ / „Wen habe ich heute entdeckt?“ – Karte „Neu für dich“ und der Rückblick */
+export function discoveredAnswer(s: Snapshot | null): string {
+  const found = s?.evening?.discovered ?? [];
+  const shown = s?.evening?.lastShown?.length ? s.evening.lastShown : (s?.discover ?? []);
+  const parts: string[] = [];
+  if (shown.length) parts.push(`Zuletzt neu für dich: ${listText(shown.slice(0, 3))}.`);
+  if (found.length)
+    parts.push(
+      found.length === 1 ? `Heute entdeckt hast du ${found[0]}.` : `Heute entdeckt hast du ${listText(found.slice(-5))}.`,
+    );
+  return parts.length
+    ? parts.join(" ")
+    : "Heute stand noch niemand auf der Karte Neu für dich. Sie kommt gegen Ende eines Songs.";
+}
+
 /** „Wie war der Abend?“ – aus dem Rückblick des Kiosks (letzte Meldung, auch wenn die Musik schon aus ist) */
 export function eveningAnswer(s: Snapshot | null): string {
   const e = s?.evening;

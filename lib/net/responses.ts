@@ -45,7 +45,7 @@ export const showResponseSchema = z.object({
 export const userResponseSchema = z.object({ user: userSchema });
 
 /** /api/neu-fuer-dich: verwandte Künstler, die du noch nicht kennst */
-export const freshArtistsResponseSchema = z.object({ artists: z.array(discoverArtistSchema).max(3) });
+export const freshArtistsResponseSchema = z.object({ artists: z.array(discoverArtistSchema).max(6) });
 
 export const tempoResponseSchema = z.object({ bpm: z.number().nonnegative().nullable() });
 

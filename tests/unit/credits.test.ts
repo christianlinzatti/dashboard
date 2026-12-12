@@ -19,6 +19,8 @@ const recap = (setlist: LogEntry[]): Recap => ({
   encores: [],
   liked: 0,
   tips: [],
+  discovered: [],
+  lastShown: [],
   recent: [...setlist].reverse(),
   setlist,
 });

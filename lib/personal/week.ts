@@ -9,7 +9,22 @@ export type WeekStats = {
   top: Array<{ name: string; plays: number }>;
   /** ähnlich wie der Spitzenreiter (nur mit Last.fm), ohne Künstler aus der Top-Liste */
   similar: string[];
+  /** „Neu für dich“: in den letzten 7 Tagen entdeckt (gefolgt oder angehört), neueste zuerst */
+  discovered?: string[];
 };
+
+const WEEK_MS = 7 * 24 * 3600_000;
+
+/** In den letzten 7 Tagen entdeckte Künstler, neueste zuerst, jeder einmal, höchstens fünf */
+export function weekDiscoveries(list: ReadonlyArray<{ name: string; at: number }> | undefined, now: number): string[] {
+  const seen = new Set<string>();
+  return [...(list ?? [])]
+    .filter((d) => now - d.at < WEEK_MS)
+    .sort((a, b) => b.at - a.at)
+    .filter((d) => !seen.has(d.name.toLowerCase()) && !!seen.add(d.name.toLowerCase()))
+    .slice(0, 5)
+    .map((d) => d.name);
+}
 
 const recentSchema = z.object({
   items: z.array(z.object({ track: z.object({ artists: z.array(z.object({ name: z.string() })).min(1) }) })),

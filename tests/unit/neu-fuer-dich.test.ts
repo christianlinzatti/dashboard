@@ -159,3 +159,123 @@ describe("Karte „Neu für dich“", () => {
     );
   });
 });
+
+describe("Paket 2: Abwechslung, Ausblenden, Warteschlange, Rückblick", () => {
+  const A = (name: string) => ({ name });
+  const H = 3600_000;
+
+  it("Karte: zuletzt Gezeigte rutschen nach hinten, öfter Verwandte nach vorn, sonst Deezer-Reihenfolge", async () => {
+    const { pickDiscover, noteCandidates, noteShown } = await import("@/lib/discover/memory");
+    const list = ["A", "B", "C", "D", "E"].map(A);
+    const empty = { shown: {}, seen: {} };
+    expect(pickDiscover(list, empty, 0).map((a) => a.name)).toEqual(["A", "B", "C"]);
+    // A und B gerade gezeigt → D, E dazu; vor 4 h gezeigt zählt nicht mehr
+    let mem = noteShown(empty, ["A", "B"], 10 * H);
+    expect(pickDiscover(list, mem, 10 * H + 60_000).map((a) => a.name)).toEqual(["C", "D", "E"]);
+    expect(pickDiscover(list, mem, 14 * H).map((a) => a.name)).toEqual(["A", "B", "C"]);
+    // E taucht bei drei Songs auf → vorn
+    mem = noteCandidates(noteCandidates(noteCandidates(empty, ["E"], 0), ["E", "D"], H), ["E"], 2 * H);
+    expect(mem.seen.e?.n).toBe(3);
+    expect(pickDiscover(list, mem, 2 * H).map((a) => a.name)).toEqual(["E", "D", "A"]);
+    // nach 12 h vergessen
+    expect(pickDiscover(list, mem, 20 * H).map((a) => a.name)).toEqual(["A", "B", "C"]);
+  });
+
+  it("Dienst: ausgeblendete Künstler fallen weg, Genres kommen mit, „zuletzt gehört“ je Konto kurz gecacht", async () => {
+    const cache = memoryCache();
+    const http = vi.fn<Http>(async (u) => ok(u.includes("/related") ? related : track));
+    const svc = createDiscoverService({ cache, fetch: http as typeof fetch });
+    const call = vi.fn(async (path: string) => {
+      if (path.startsWith("/me/player/recently-played")) return ok({ items: [] });
+      if (path.startsWith("/search?")) {
+        const q = new URLSearchParams(path.slice(8)).get("q")!;
+        return ok({
+          artists: {
+            items: [
+              {
+                id: `${q.replace(/\W/g, "")}xxxxxxxxxx`.slice(0, 22),
+                name: q,
+                genres: ["french house", "electro", "filter house"],
+              },
+            ],
+          },
+        });
+      }
+      return ok([false, false, false]);
+    });
+    const r = await svc({ isrc: ISRC, names: ["Daft Punk"], uid: "u1", hidden: ["cassius"] }, call);
+    expect(r.artists.map((a) => a.name)).toEqual(["Justice", "Fatboy Slim", "The Chemical Brothers"]);
+    expect(r.artists[0]!.genres).toEqual(["french house", "electro"]);
+    await svc({ isrc: ISRC, names: ["Daft Punk"], uid: "u1" }, call);
+    expect(call.mock.calls.filter(([p]) => p.startsWith("/me/player/recently-played"))).toHaveLength(1);
+  });
+
+  it("bekanntester Song: nur vom Künstler selbst, beliebtester zuerst", async () => {
+    const { topTrackOf } = await import("@/lib/music/discover-service");
+    const call = vi.fn<(path: string) => Promise<Response>>(async () =>
+      ok({
+        tracks: {
+          items: [
+            { uri: "spotify:track:aaaaaaaaaaaaaaaaaaaaaa", name: "Remix", popularity: 90, artists: [{ id: "andererxxxxxx" }] },
+            {
+              uri: "spotify:track:bbbbbbbbbbbbbbbbbbbbbb",
+              name: "D.A.N.C.E.",
+              popularity: 70,
+              artists: [{ id: "justiceid123" }],
+            },
+            { uri: "spotify:track:cccccccccccccccccccccc", name: "Genesis", popularity: 60, artists: [{ id: "justiceid123" }] },
+          ],
+        },
+      }),
+    );
+    expect(await topTrackOf(call, { id: "justiceid123", name: "Justice" })).toEqual({
+      uri: "spotify:track:bbbbbbbbbbbbbbbbbbbbbb",
+      title: "D.A.N.C.E.",
+    });
+    expect(decodeURIComponent(call.mock.calls[0]![0])).toContain('q=artist:"Justice"');
+    await expect(topTrackOf(async () => ok({}, 429), { id: "x", name: "y" })).rejects.toThrow("429");
+  });
+
+  it("Wochenseite: entdeckt in 7 Tagen, neueste zuerst, jeder einmal", async () => {
+    const { weekDiscoveries } = await import("@/lib/personal/week");
+    const now = 100 * 24 * H;
+    expect(
+      weekDiscoveries(
+        [
+          { name: "Alt", at: now - 8 * 24 * H },
+          { name: "Justice", at: now - 2 * H },
+          { name: "Cassius", at: now - H },
+          { name: "justice", at: now - 3 * H },
+        ],
+        now,
+      ),
+    ).toEqual(["Cassius", "Justice"]);
+    expect(weekDiscoveries(undefined, now)).toEqual([]);
+  });
+
+  it("Rückblick und Alexa: zuletzt gezeigt und heute entdeckt", async () => {
+    const { summarize } = await import("@/lib/show/recap");
+    const { discoveredAnswer } = await import("@/lib/alexa/answers");
+    const e = (i: number, extra = {}) => ({
+      trackKey: `t${i}`,
+      title: `S${i}`,
+      artist: `K${i}`,
+      durationMs: 180_000,
+      at: i * 200_000,
+      ...extra,
+    });
+    const r = summarize(
+      [e(0, { shown: ["A", "B"], discovered: ["A"] }), e(1), e(2, { shown: ["C"], discovered: ["C", "A"] })],
+      3 * 200_000,
+    )!;
+    expect(r.discovered).toEqual(["A", "C"]);
+    expect(r.lastShown).toEqual(["C"]);
+    const snap = {
+      title: "S",
+      artists: [{ name: "K" }],
+      evening: { discovered: r.discovered, lastShown: r.lastShown },
+    } as unknown as Snapshot;
+    expect(discoveredAnswer(snap)).toBe("Zuletzt neu für dich: C. Heute entdeckt hast du A und C.");
+    expect(discoveredAnswer(null)).toMatch(/noch niemand/);
+  });
+});

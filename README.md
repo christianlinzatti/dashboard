@@ -115,6 +115,10 @@ korrigiert der Startwert Oktavfehler (halbes/doppeltes Tempo).
 kennst: verwandte Künstler von Deezer (öffentliche API, ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten
 (Spotify) und die, denen du folgst. Antippen öffnet das Künstlerprofil, „☆ Folgen“ folgt direkt bei Spotify. Derselbe
 Tipp kommt im Fakten-Ticker und bei Alexa („Was klingt ähnlich?“). Ohne neue Anmeldung, ohne Last.fm.
+„▶ Anhören“ hängt den bekanntesten Song des Künstlers an die Spotify-Warteschlange, „✕“ blendet ihn für immer aus.
+Wer schon gezeigt wurde, rutscht ein paar Stunden nach hinten; wer zu mehreren gehörten Songs passt, nach vorn.
+Entdeckte Künstler stehen im Rückblick des Abends und auf dem Startbildschirm („Neu entdeckt“), Alexa sagt auf
+„Wer war der Tipp vorhin?“, wer zuletzt auf der Karte stand. Abschalten: Einstellungen → Bühne & Fakten.
 
 **Neu: Song merken** – Herz in der Kopfzeile antippen speichert den Song in den Spotify-Lieblingssongs („♡ Merken“)
 oder entfernt ihn wieder; per Alexa: „merk dir den Song“. Braucht die Berechtigung `user-library-modify`:
