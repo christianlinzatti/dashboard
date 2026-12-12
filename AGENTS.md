@@ -166,7 +166,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Neue geteilte Einstellung:** in `lib/settings.ts` (Typ, `defaults`, `load`, `persist`) und `lib/settings-sync.ts`
   (`SHARED_SETTINGS`, Schema mit `.default(…)` für ältere Stände im Konto) eintragen; die festen Erwartungen in
   `tests/unit/settings-sync.test.ts` und `tests/unit/server.test.ts` („Geräte-Einstellungen“) nachziehen.
-- **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite.
+- **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite. Dasselbe gilt für Cache-Schlüssel: `discover:v1:` nutzt die Genre-Suche, „Neu für dich“ hat
+  darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 

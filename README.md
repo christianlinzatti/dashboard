@@ -119,8 +119,15 @@ Tipp kommt im Fakten-Ticker und bei Alexa („Was klingt ähnlich?“). Ohne neu
 Wer schon gezeigt wurde, rutscht ein paar Stunden nach hinten; wer zu mehreren gehörten Songs passt, nach vorn.
 Entdeckte Künstler stehen im Rückblick des Abends und auf dem Startbildschirm („Neu entdeckt“), Alexa sagt auf
 „Wer war der Tipp vorhin?“, wer zuletzt auf der Karte stand. Abschalten: Einstellungen → Bühne & Fakten.
+Die Karte lässt auch deine meistgehörten Künstler weg (Spotify-Berechtigung `user-top-read`): nach dem Update einmal
+abmelden und neu anmelden – vorher läuft alles wie gehabt, nur ohne diesen Filter.
+
 Für die neue Alexa-Frage das Sprachmodell (`alexa/de-DE.json`) einmal in der Alexa-Entwicklerkonsole neu hochladen
 und das Modell bauen.
+
+**Neu: Ähnlich wie deine Lieblingskünstler** – Auf der Konzertseite stehen bis zu acht Künstler, die ähnlich klingen wie
+die, die du dir gemerkt hast oder denen du folgst (Deezer, wer zu mehreren passt zuerst) – ohne die, die du schon kennst.
+Dazu das nächste Konzert in deiner Nähe und „+ Kalender“, das den Künstler im Konzertkalender merkt.
 
 **Neu: Song merken** – Herz in der Kopfzeile antippen speichert den Song in den Spotify-Lieblingssongs („♡ Merken“)
 oder entfernt ihn wieder; per Alexa: „merk dir den Song“. Braucht die Berechtigung `user-library-modify`:

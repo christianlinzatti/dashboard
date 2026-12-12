@@ -103,7 +103,7 @@ describe("„Neu für dich“-Dienst", () => {
     const set = vi.spyOn(cache, "set");
     const svc = createDiscoverService({ cache, fetch: (async () => ok(notFound)) as typeof fetch });
     expect(await svc({ isrc: "XXINVALID000", names: ["A"] }, spotify({ recent: [], followed: [] }))).toEqual({ artists: [] });
-    expect(set).toHaveBeenCalledWith("discover:v1:XXINVALID000", { related: [] }, CACHE_TTL.discoverMissing);
+    expect(set).toHaveBeenCalledWith("neu-fuer-dich:v1:XXINVALID000", { related: [] }, CACHE_TTL.discoverMissing);
 
     const svc2 = createDiscoverService({
       cache: memoryCache(),
@@ -187,6 +187,7 @@ describe("Paket 2: Abwechslung, Ausblenden, Warteschlange, Rückblick", () => {
     const svc = createDiscoverService({ cache, fetch: http as typeof fetch });
     const call = vi.fn(async (path: string) => {
       if (path.startsWith("/me/player/recently-played")) return ok({ items: [] });
+      if (path.startsWith("/me/top/artists")) return ok({ items: [] });
       if (path.startsWith("/search?")) {
         const q = new URLSearchParams(path.slice(8)).get("q")!;
         return ok({
@@ -277,5 +278,60 @@ describe("Paket 2: Abwechslung, Ausblenden, Warteschlange, Rückblick", () => {
     } as unknown as Snapshot;
     expect(discoveredAnswer(snap)).toBe("Zuletzt neu für dich: C. Heute entdeckt hast du A und C.");
     expect(discoveredAnswer(null)).toMatch(/noch niemand/);
+  });
+});
+
+describe("Paket 3: Meistgehörte und Ähnliche zu den Lieblingskünstlern", () => {
+  const rel = (names: string[]) => ({ data: names.map((name, i) => ({ id: 100 + i + name.length * 7, name, nb_fan: 1000 })) });
+  /** Spotify-Attrappe: ohne Treffer bei der Suche, folgt niemandem; top = meistgehört (403 = alte Anmeldung) */
+  const spotifyCall = (top: string[] | 403) =>
+    vi.fn(async (path: string) => {
+      if (path.startsWith("/me/player/recently-played")) return ok({ items: [] });
+      if (path.startsWith("/me/top/artists")) return top === 403 ? ok({}, 403) : ok({ items: top.map((name) => ({ name })) });
+      if (path.startsWith("/search?")) return ok({ artists: { items: [] } });
+      return ok([]);
+    });
+
+  it("meistgehörte Künstler fallen weg; ohne Berechtigung (alte Anmeldung) läuft es trotzdem", async () => {
+    const http = (async (u: string) => ok(u.includes("/related") ? related : track)) as typeof fetch;
+    const withTop = await createDiscoverService({ cache: memoryCache(), fetch: http })(
+      { isrc: ISRC, names: ["Daft Punk"], uid: "u" },
+      spotifyCall(["Justice", "FATBOY SLIM"]),
+    );
+    expect(withTop.artists.map((a) => a.name)).toEqual(["Cassius", "The Chemical Brothers"]);
+    const old = await createDiscoverService({ cache: memoryCache(), fetch: http })(
+      { isrc: ISRC, names: ["Daft Punk"], uid: "u" },
+      spotifyCall(403),
+    );
+    expect(old.artists).toHaveLength(4);
+  });
+
+  it("Ähnliche: wer zu mehreren Startkünstlern passt, zuerst; ohne Startkünstler, Ausgeschlossene, Meistgehörte", async () => {
+    const http = vi.fn(async (u: string) => {
+      const url = new URL(u);
+      if (url.pathname === "/search/artist") {
+        const q = url.searchParams.get("q")!;
+        return ok({ data: q === "Unbekannt" ? [] : [{ id: q === "Wanda" ? 1 : 2, name: q.toUpperCase() }] });
+      }
+      if (url.pathname === "/artist/1/related")
+        return ok(rel(["Voodoo Jürgens", "Bilderbuch", "Seiler und Speer", "Pizzera & Jaus"]));
+      if (url.pathname === "/artist/2/related") return ok(rel(["Ankathie Koi", "Voodoo Jürgens", "Wanda", "Pizzera & Jaus"]));
+      return ok({}, 404);
+    });
+    const svc = createDiscoverService({ cache: memoryCache(), fetch: http as typeof fetch });
+    const r = await svc.similar(
+      { seeds: ["Wanda", "Bilderbuch", "Unbekannt"], exclude: ["Seiler und Speer"], uid: "u", hidden: [] },
+      spotifyCall(["Pizzera & Jaus"]),
+    );
+    expect(r.artists.map((a) => [a.name, a.because])).toEqual([
+      ["Voodoo Jürgens", ["Wanda", "Bilderbuch"]],
+      ["Ankathie Koi", ["Bilderbuch"]],
+    ]);
+    expect(http.mock.calls.some(([u]) => u.includes("/search/artist?q=Wanda&limit=5"))).toBe(true);
+    // je Startkünstler gecacht
+    const before = http.mock.calls.length;
+    await svc.similar({ seeds: ["Wanda"], exclude: [], uid: "u" }, spotifyCall([]));
+    expect(http.mock.calls.length).toBe(before);
+    expect(await svc.similar({ seeds: [], exclude: [] }, spotifyCall([]))).toEqual({ artists: [] });
   });
 });

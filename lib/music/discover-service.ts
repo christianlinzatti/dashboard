@@ -5,7 +5,7 @@ import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { DiscoverArtist } from "@/lib/song-context/schema";
 import { artistsFollowed } from "@/lib/personal/spotify-library";
-import { deezerArtistByIsrc, deezerRelated, type DeezerRelated } from "./deezer";
+import { deezerArtistByIsrc, deezerArtistByName, deezerRelated, type DeezerRelated } from "./deezer";
 
 /**
  * „Neu für dich“: verwandte Künstler zum Song (Deezer, ohne Key), gefiltert gegen das, was du schon kennst –
@@ -68,6 +68,24 @@ async function recentArtistNames(call: Call): Promise<string[] | null> {
   }
 }
 
+const topSchema = z.object({ items: z.array(z.object({ name: z.string() })).default([]) });
+
+/**
+ * Meistgehörte Künstler (Spotify, letzte ~6 Monate, normalisiert). Fehlt die Berechtigung (Anmeldung vor
+ * user-top-read): leer, aber kein Fehler; Spotify gestört: null (nicht cachen).
+ */
+async function topArtistNames(call: Call): Promise<string[] | null> {
+  try {
+    const res = await call("/me/top/artists?limit=50&time_range=medium_term");
+    if (res.status === 403) return [];
+    if (!res.ok) return null;
+    const body = topSchema.safeParse(await res.json());
+    return body.success ? body.data.items.map((a) => same(a.name)) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Spotify-Künstler zum Namen (nur exakter Treffer); „fehler“ = Spotify gestört (nicht cachen) */
 async function spotifyArtist(call: Call, name: string): Promise<SpArtist | null | "fehler"> {
   try {
@@ -88,7 +106,7 @@ async function spotifyArtist(call: Call, name: string): Promise<SpArtist | null 
 export function createDiscoverService(deps: { cache: Cache; fetch?: typeof fetch }) {
   /** Verwandte Künstler zum Song (Deezer, gecacht – unabhängig vom Konto) */
   async function relatedFor(isrc: string): Promise<DeezerRelated[]> {
-    const key = `discover:v1:${isrc}`;
+    const key = `neu-fuer-dich:v1:${isrc}`;
     const hit = await deps.cache.get<{ related: DeezerRelated[] }>(key);
     if (hit) return hit.related;
     const signal = AbortSignal.timeout(4000);
@@ -108,40 +126,98 @@ export function createDiscoverService(deps: { cache: Cache; fetch?: typeof fetch
     return r === "fehler" ? null : r;
   }
 
-  /** zuletzt gehörte Künstler je Konto (kurz gecacht; Fehler nicht) */
-  async function recentFor(uid: string | undefined, call: Call): Promise<string[]> {
-    const key = uid ? `discover-recent:v1:${uid}` : undefined;
+  /** Künstler, die du schon kennst: zuletzt gehört und meistgehört, je Konto kurz gecacht (Fehler nicht) */
+  async function knownFor(uid: string | undefined, call: Call): Promise<string[]> {
+    const key = uid ? `discover-known:v1:${uid}` : undefined;
     const hit = key ? await deps.cache.get<{ names: string[] }>(key) : null;
     if (hit) return hit.names;
-    const names = await recentArtistNames(call);
-    if (names && key) await deps.cache.set(key, { names }, RECENT_TTL_S);
-    return names ?? [];
+    const [recent, top] = await Promise.all([recentArtistNames(call), topArtistNames(call)]);
+    const names = [...new Set([...(recent ?? []), ...(top ?? [])])];
+    if (recent && top && key) await deps.cache.set(key, { names }, RECENT_TTL_S);
+    return names;
   }
 
-  return async function discoverFor(q: DiscoverQuery, call: Call): Promise<{ artists: DiscoverArtist[] }> {
-    const related = await relatedFor(q.isrc);
-    if (!related.length) return { artists: [] };
-    const known = new Set(await recentFor(q.uid, call));
-    for (const n of q.names) known.add(same(n));
-    for (const n of q.hidden ?? []) known.add(same(n));
-    const candidates = related.filter((a) => !known.has(same(a.name))).slice(0, DISCOVER_CANDIDATES);
+  /** Verwandte Künstler zu einem Namen (Deezer-Suche, gecacht wie die zum Song) */
+  async function relatedBySeed(name: string): Promise<DeezerRelated[]> {
+    const key = `neu-fuer-dich:seed:v1:${same(name)}`;
+    const hit = await deps.cache.get<{ related: DeezerRelated[] }>(key);
+    if (hit) return hit.related;
+    const signal = AbortSignal.timeout(4000);
+    const artist = await deezerArtistByName(name, (a, b) => same(a) === same(b), deps.fetch, signal);
+    const related = artist ? await deezerRelated(artist.id, 12, deps.fetch, signal) : [];
+    await deps.cache.set(key, { related }, related.length ? CACHE_TTL.discoverRelated : CACHE_TTL.discoverMissing);
+    return related;
+  }
+
+  /** Kandidaten mit Spotify abgleichen und Gefolgte entfernen */
+  async function resolve<T extends DeezerRelated>(candidates: readonly T[], call: Call, max: number) {
     const matched = await Promise.all(candidates.map(async (a) => ({ a, sp: await spotifyFor(a.name, call) })));
     const ids = matched.flatMap((m) => (m.sp ? [m.sp.id] : []));
     const followed = ids.length ? await artistsFollowed(call, ids).catch(() => ({}) as Record<string, boolean>) : {};
-    const artists = matched
+    return matched
       .filter((m) => !(m.sp && followed[m.sp.id]))
-      .slice(0, DISCOVER_SEND)
-      .map(({ a, sp }): DiscoverArtist => ({
-        name: a.name,
-        ...(sp ? { spotifyId: sp.id } : {}),
-        ...(sp?.imageUrl ? { imageUrl: sp.imageUrl } : {}),
-        ...(sp?.genres?.length ? { genres: sp.genres } : {}),
-        ...(a.fans !== undefined ? { fans: a.fans } : {}),
-        ...(a.link ? { deezerUrl: a.link } : {}),
+      .slice(0, max)
+      .map(({ a, sp }) => ({
+        a,
+        artist: {
+          name: a.name,
+          ...(sp ? { spotifyId: sp.id } : {}),
+          ...(sp?.imageUrl ? { imageUrl: sp.imageUrl } : {}),
+          ...(sp?.genres?.length ? { genres: sp.genres } : {}),
+          ...(a.fans !== undefined ? { fans: a.fans } : {}),
+          ...(a.link ? { deezerUrl: a.link } : {}),
+        } satisfies DiscoverArtist,
       }));
-    return { artists };
-  };
+  }
+
+  /**
+   * Ähnlich wie deine Lieblingskünstler (Konzertseite): verwandte Künstler zu bis zu fünf Startkünstlern – wer zu
+   * mehreren passt, zuerst – ohne Bekannte, Gefolgte, Favoriten und Ausgeblendete. „because“: zu welchen er passt.
+   */
+  async function similarFor(q: SimilarQuery, call: Call): Promise<{ artists: SimilarArtist[] }> {
+    const seeds = q.seeds.slice(0, SIMILAR_SEEDS);
+    if (!seeds.length) return { artists: [] };
+    const lists = await Promise.all(seeds.map((s) => relatedBySeed(s).catch(() => [] as DeezerRelated[])));
+    const known = new Set(await knownFor(q.uid, call));
+    for (const n of [...seeds, ...q.exclude, ...(q.hidden ?? [])]) known.add(same(n));
+    const score = new Map<string, DeezerRelated & { score: number; rank: number; because: string[] }>();
+    lists.forEach((list, i) =>
+      list.forEach((a, j) => {
+        const k = same(a.name);
+        if (known.has(k)) return;
+        const e = score.get(k) ?? { ...a, score: 0, rank: Infinity, because: [] };
+        e.score += 1;
+        e.rank = Math.min(e.rank, j);
+        e.because.push(seeds[i]!);
+        score.set(k, e);
+      }),
+    );
+    const candidates = [...score.values()]
+      .sort((x, y) => y.score - x.score || x.rank - y.rank || x.name.localeCompare(y.name))
+      .slice(0, DISCOVER_CANDIDATES);
+    const out = await resolve(candidates, call, SIMILAR_MAX);
+    return { artists: out.map(({ a, artist }) => ({ ...artist, because: a.because.slice(0, 3) })) };
+  }
+
+  async function discoverFor(q: DiscoverQuery, call: Call): Promise<{ artists: DiscoverArtist[] }> {
+    const related = await relatedFor(q.isrc);
+    if (!related.length) return { artists: [] };
+    const known = new Set(await knownFor(q.uid, call));
+    for (const n of q.names) known.add(same(n));
+    for (const n of q.hidden ?? []) known.add(same(n));
+    const candidates = related.filter((a) => !known.has(same(a.name))).slice(0, DISCOVER_CANDIDATES);
+    const out = await resolve(candidates, call, DISCOVER_SEND);
+    return { artists: out.map((o) => o.artist) };
+  }
+
+  return Object.assign(discoverFor, { similar: similarFor });
 }
+
+/** Startkünstler (Favoriten, sonst Gefolgte) und wer sonst nicht vorgeschlagen werden soll */
+export type SimilarQuery = { seeds: string[]; exclude: string[]; uid?: string; hidden?: readonly string[] };
+export type SimilarArtist = DiscoverArtist & { because: string[] };
+export const SIMILAR_SEEDS = 5;
+export const SIMILAR_MAX = 8;
 
 /** isrc: Song; names: seine Künstler; uid: Konto (Cache „zuletzt gehört“); hidden: „kein Interesse“ (Einstellungen) */
 export type DiscoverQuery = { isrc: string; names: string[]; uid?: string; hidden?: readonly string[] };
@@ -178,4 +254,8 @@ let shared: ReturnType<typeof createDiscoverService> | undefined;
 export function discoverFor(q: DiscoverQuery, call: Call) {
   shared ??= createDiscoverService({ cache: getCache() });
   return shared(q, call);
+}
+export function similarFor(q: SimilarQuery, call: Call) {
+  shared ??= createDiscoverService({ cache: getCache() });
+  return shared.similar(q, call);
 }
