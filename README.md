@@ -119,6 +119,8 @@ Tipp kommt im Fakten-Ticker und bei Alexa („Was klingt ähnlich?“). Ohne neu
 Wer schon gezeigt wurde, rutscht ein paar Stunden nach hinten; wer zu mehreren gehörten Songs passt, nach vorn.
 Entdeckte Künstler stehen im Rückblick des Abends und auf dem Startbildschirm („Neu entdeckt“), Alexa sagt auf
 „Wer war der Tipp vorhin?“, wer zuletzt auf der Karte stand. Abschalten: Einstellungen → Bühne & Fakten.
+Für die neue Alexa-Frage das Sprachmodell (`alexa/de-DE.json`) einmal in der Alexa-Entwicklerkonsole neu hochladen
+und das Modell bauen.
 
 **Neu: Song merken** – Herz in der Kopfzeile antippen speichert den Song in den Spotify-Lieblingssongs („♡ Merken“)
 oder entfernt ihn wieder; per Alexa: „merk dir den Song“. Braucht die Berechtigung `user-library-modify`:
