@@ -362,6 +362,14 @@ export function drumSticks(
       rechts: sticksFor(c, t, anchorMs, heard).rechts,
     };
   }
+  // … und pustet sich danach auf die Finger: die linke Hand ruht dafür neben dem Becken (zum Mund führt sie die Figur)
+  if (crashBlowAt(c, t)) {
+    const [x, y, z] = strikePoint("crash");
+    return {
+      links: { at: [x + HAND_SHAKE_OUT[0], y + HAND_SHAKE_OUT[1], z + HAND_SHAKE_OUT[2]], lift: 0 },
+      rechts: sticksFor(c, t, anchorMs, heard).rechts,
+    };
+  }
   // abgestoppter Crash: wird es direkt nach dem Becken still, greift die Hand an den Rand und hält es fest
   if (chokeAt(c, t, heard, pauseFromMs)) {
     const [x, y, z] = strikePoint("crash");
@@ -1596,6 +1604,30 @@ export function crashGrimaceAt(c: Choreography, t: number): number {
   if (since === null || since < from) return 0;
   const u = (since - from) / (HAND_SHAKE_BEATS * c.beatMs);
   return Math.min(1, u / HAND_SHAKE_GRIMACE_RISE) * (1 - u);
+}
+
+/** … und pustet sich danach auf die Finger: so viele Schläge lang, so oft pustet er (die Hand zuckt jedes Mal zum Mund) */
+export const HAND_BLOW_BEATS = 1.5;
+export const HAND_BLOW_PUFFS = 2;
+/**
+ * Hand vor dem Mund, von der linken Schulter aus (Figur, +z zum Publikum): x als Anteil der Schulter-x (Mitte = 0),
+ * y und z in m darüber bzw. davor; bei jedem Pusten HAND_BLOW_PUFF m näher heran
+ */
+export const HAND_BLOW_MOUTH: readonly [number, number, number] = [0.1, 0.22, 0.16];
+export const HAND_BLOW_PUFF = 0.04;
+
+/**
+ * Auf die Finger pusten nach dem Ausschütteln (`crashShakeAt`): `amount` 0..1 (Hand zum Mund, dort, zurück) und `puff`
+ * 0..1 (HAND_BLOW_PUFFS-mal kurz näher zum Mund); sonst null.
+ */
+export function crashBlowAt(c: Choreography, t: number): { amount: number; puff: number } | null {
+  const from = SYNC_STOMP_MS + (CRASH_GRAB_BEATS + HAND_SHAKE_BEATS) * c.beatMs;
+  const since = syncLandSince(c, t, from + HAND_BLOW_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  const u = (since - from) / (HAND_BLOW_BEATS * c.beatMs);
+  const amount = u < 0.25 ? Math.sin((Math.PI / 2) * (u / 0.25)) : u > 0.75 ? Math.sin((Math.PI / 2) * ((1 - u) / 0.25)) : 1;
+  const w = (u - 0.25) / 0.5;
+  return { amount, puff: w > 0 && w < 1 ? Math.abs(Math.sin(Math.PI * HAND_BLOW_PUFFS * w)) : 0 };
 }
 
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */

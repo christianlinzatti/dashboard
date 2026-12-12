@@ -14,7 +14,7 @@ import {
   THUMBS_ANGLE,
 } from "@/lib/stage/name-calls";
 import { CHORUS_LEAP_HEIGHT, CHORUS_LEAP_ROWS } from "@/lib/stage/crowd";
-import { FOUNTAIN_CHEER_RADIUS, FOUNTAIN_CHEER_X } from "@/lib/stage/sparks";
+import { FOUNTAIN_CHEER_RADIUS, FOUNTAIN_CHEER_X, FOUNTAIN_CLAP_HZ } from "@/lib/stage/sparks";
 import {
   HEART_RAIN_RADIUS,
   SPARK_HEART_CENTER,
@@ -35,7 +35,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uGlitterLook, uGlitterCatch, uGlitterShow;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uGlitterLook, uGlitterCatch, uGlitterShow;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -74,6 +74,8 @@ export const MOTION = /* glsl */ `
   float gGlit = 0.0;
   /** vorderste Reihe vor einer Fontäne, während die Tänzer dort die Faust stoßen (0..1): jubelt mit */
   float gFount = 0.0;
+  /** … dieselben Leute klatschen den Tänzern danach zu (0..1) */
+  float gFountClap = 0.0;
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
@@ -87,9 +89,11 @@ export const MOTION = /* glsl */ `
     gFront = smoothstep(${(FRONT_ROW_RADIUS + 0.4).toFixed(2)}, ${(FRONT_ROW_RADIUS - 0.4).toFixed(2)}, length(spot.xy));
     gElbow = 0.0;
     gNear = 0.0;
-    gFount = uFountCheer > 0.001
-      ? uFountCheer * gFront * smoothstep(${FOUNTAIN_CHEER_RADIUS.toFixed(2)}, ${(FOUNTAIN_CHEER_RADIUS * 0.4).toFixed(2)}, abs(abs(spot.x) - ${FOUNTAIN_CHEER_X.toFixed(2)}))
+    float atFount = uFountCheer > 0.001 || uFountClap > 0.001
+      ? gFront * smoothstep(${FOUNTAIN_CHEER_RADIUS.toFixed(2)}, ${(FOUNTAIN_CHEER_RADIUS * 0.4).toFixed(2)}, abs(abs(spot.x) - ${FOUNTAIN_CHEER_X.toFixed(2)}))
       : 0.0;
+    gFount = uFountCheer * atFount;
+    gFountClap = uFountClap * atFount;
     gCup = uRain > 0.001
       ? uRain * smoothstep(${HEART_RAIN_RADIUS.toFixed(2)}, ${(HEART_RAIN_RADIUS * 0.6).toFixed(2)}, distance(spot.xy, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})))
       : 0.0;
@@ -165,6 +169,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, 2.8 + 0.1 * sin(r.w * 13.0), uCheer * step(0.3, r.x) * gZeal * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Fäuste der Tänzer an den Funkenfontänen: die vorderste Reihe davor reißt die Arme hoch und stößt im selben Takt mit
     up = mix(up, 2.55 + 0.3 * uFountPump + 0.06 * sin(r.w * 11.0), gFount * (1.0 - gSign) * (1.0 - hasPhone(r)));
+    // … und klatscht ihnen danach zu: Hände vor dem Gesicht, schneller als im Takt
+    up = mix(up, 2.2, gFountClap * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Glitzer aus dem Stern: wer hochschaut, streckt eine Hand danach (je Person die linke oder die rechte) …
     float grab = gGlit * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r));
     up = mix(up, ${STAR_GLITTER_REACH.toFixed(2)}, grab);
@@ -183,6 +189,9 @@ export const MOTION = /* glsl */ `
     // Klatsch-Tempo: im letzten Anlauf-Takt doppelt so schnell (clapRateAt)
     float hit = pow(1.0 - abs(sin(PI * uBeats * uClapRate)), 3.0);
     float clap = side * clapper(r) * (1.0 - hasPhone(r)) * (0.12 + 0.5 * hit) * (1.0 - gOla);
+    // Beifall für die Tänzer an den Funkenfontänen: schnelles Klatschen, unabhängig vom Takt (Songzeit, je Person versetzt)
+    float fastHit = pow(1.0 - abs(sin(PI * (uTime * ${FOUNTAIN_CLAP_HZ.toFixed(2)} + r.z))), 3.0);
+    clap = mix(clap, side * (0.12 + 0.5 * fastHit), gFountClap * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Ballade: Feuerzeuge und Handy-Taschenlampen schwenken gemeinsam im Takt (links auf 1, rechts auf 3)
     float swing = step(0.0, side) * hasPhone(r) * uSwing * 0.38 * sin(PI * 0.5 * (uBeats - 0.3 * gLag));
     // gefasste Hände der vordersten Reihe: beide Arme zur Seite, zu den Nachbarn

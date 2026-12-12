@@ -1680,5 +1680,31 @@ describe("DJ zählt im Break mit", () => {
     expect(crashGrimaceAt(c, shakeTo)).toBeLessThan(0.1);
     expect(HAND_SHAKE_GRIMACE).toBeLessThan(1);
     for (let t = 0; t < first; t += 50) expect(crashGrimaceAt(c, t)).toBe(0);
+    // … und pustet sich danach auf die Finger: direkt nach dem Ausschütteln, mehrmals, die Hand ruht dabei am Becken
+    const { crashBlowAt, HAND_BLOW_BEATS, HAND_BLOW_MOUTH } = await import("@/lib/stage/musicians");
+    let blowFrom = 0;
+    let blowTo = 0;
+    let puffs = 0;
+    let prevPuff = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const b = crashBlowAt(c, t);
+      if (!b) continue;
+      expect(crashShakeAt(c, t)).toBeNull();
+      expect(crashGrabAt(c, t)).toBe(false);
+      if (!blowFrom) blowFrom = t;
+      blowTo = t;
+      if (b.puff > 0) expect(b.amount).toBe(1);
+      if (prevPuff < 0.9 && b.puff >= 0.9) puffs++;
+      prevPuff = b.puff;
+      expect(drumSticks(c, t).links.lift).toBe(0);
+    }
+    expect(blowFrom - shakeTo).toBeLessThan(10);
+    expect(blowTo - blowFrom).toBeGreaterThan(0.9 * HAND_BLOW_BEATS * c.beatMs);
+    expect(puffs).toBeGreaterThanOrEqual(2);
+    // die Hand vor dem Mund: über und vor der Schulter, zur Mitte hin
+    expect(HAND_BLOW_MOUTH[0]).toBeLessThan(0.5);
+    expect(HAND_BLOW_MOUTH[1]).toBeGreaterThan(0);
+    expect(HAND_BLOW_MOUTH[2]).toBeGreaterThan(0);
+    for (let t = 0; t < first; t += 50) expect(crashBlowAt(c, t)).toBeNull();
   });
 });

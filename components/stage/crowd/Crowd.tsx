@@ -263,6 +263,7 @@ export function Crowd({
       uCheer: { value: 0 },
       uFountCheer: { value: 0 },
       uFountPump: { value: 0 },
+      uFountClap: { value: 0 },
       uPatBack: { value: 0 },
       uLaugh: { value: 0 },
       uLaughReply: { value: 0 },
@@ -404,6 +405,8 @@ export function Crowd({
     const fountFist = f.playing && f.fist ? Object.values(f.fist)[0] : undefined;
     u.uFountCheer!.value = fountFist?.amount ?? 0;
     u.uFountPump!.value = fountFist?.pump ?? 0;
+    // … und klatscht ihnen danach zu
+    u.uFountClap!.value = f.playing ? (f.fountainClap ?? 0) : 0;
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch
