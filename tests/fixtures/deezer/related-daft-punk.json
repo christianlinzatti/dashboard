@@ -1,0 +1,46 @@
+{
+  "data": [
+    {
+      "id": 6404,
+      "name": "Justice",
+      "link": "https://www.deezer.com/artist/6404",
+      "picture_medium": "https://cdn-images.dzcdn.net/images/artist/3dca9fb58e93ea3901c2e8e50cf130a7/250x250-000000-80-0-0.jpg",
+      "nb_album": 51,
+      "nb_fan": 821923,
+      "radio": true,
+      "type": "artist"
+    },
+    {
+      "id": 2049,
+      "name": "Cassius",
+      "link": "https://www.deezer.com/artist/2049",
+      "picture_medium": "https://cdn-images.dzcdn.net/images/artist/7ed91fa11a9785a82e63fd9058821d8a/250x250-000000-80-0-0.jpg",
+      "nb_album": 33,
+      "nb_fan": 136600,
+      "radio": true,
+      "type": "artist"
+    },
+    {
+      "id": 76,
+      "name": "Fatboy Slim",
+      "link": "https://www.deezer.com/artist/76",
+      "picture_medium": "https://cdn-images.dzcdn.net/images/artist/f6ea7bd64ec1902feff17935fdfea263/250x250-000000-80-0-0.jpg",
+      "nb_album": 78,
+      "nb_fan": 1252807,
+      "radio": true,
+      "type": "artist"
+    },
+    {
+      "id": 81,
+      "name": "The Chemical Brothers",
+      "link": "https://www.deezer.com/artist/81",
+      "picture_medium": "https://cdn-images.dzcdn.net/images/artist/5294e68e9ef4f0359237935a4b8388f2/250x250-000000-80-0-0.jpg",
+      "nb_album": 95,
+      "nb_fan": 1461616,
+      "radio": true,
+      "type": "artist"
+    }
+  ],
+  "total": 20,
+  "next": "https://api.deezer.com/artist/27/related?limit=4&index=4"
+}

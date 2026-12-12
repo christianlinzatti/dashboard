@@ -153,9 +153,28 @@ function listText(xs: readonly string[]) {
 export function similarAnswer(s: Snapshot | null): string {
   const similar = s?.user?.similar?.slice(0, 3);
   if (s && similar?.length) return `Wenn dir ${s.artists[0]?.name ?? s.title} gefällt, hör mal in ${listText(similar)} rein.`;
+  // ohne Last.fm (braucht inzwischen ein Pro-Konto): verwandte Künstler von Deezer, die du noch nicht gehört hast
+  const fresh = s?.discover?.slice(0, 3);
+  if (s && fresh?.length)
+    return `Ähnlich wie ${s.artists[0]?.name ?? s.title} und neu für dich: ${listText(fresh)}. Die Karte am Songende zeigt sie dir.`;
   const tips = s?.evening?.tips?.slice(0, 3);
   if (tips?.length) return `Passend zum heutigen Abend: ${listText(tips)}.`;
-  return "Dazu kenne ich gerade keine ähnlichen Künstler. Dafür braucht das Dashboard einen Last.fm-Schlüssel.";
+  return "Dazu kenne ich gerade keine ähnlichen Künstler, die du noch nicht gehört hast.";
+}
+
+/** „Wer war der Tipp vorhin?“ / „Wen habe ich heute entdeckt?“ – Karte „Neu für dich“ und der Rückblick */
+export function discoveredAnswer(s: Snapshot | null): string {
+  const found = s?.evening?.discovered ?? [];
+  const shown = s?.evening?.lastShown?.length ? s.evening.lastShown : (s?.discover ?? []);
+  const parts: string[] = [];
+  if (shown.length) parts.push(`Zuletzt neu für dich: ${listText(shown.slice(0, 3))}.`);
+  if (found.length)
+    parts.push(
+      found.length === 1 ? `Heute entdeckt hast du ${found[0]}.` : `Heute entdeckt hast du ${listText(found.slice(-5))}.`,
+    );
+  return parts.length
+    ? parts.join(" ")
+    : "Heute stand noch niemand auf der Karte Neu für dich. Sie kommt gegen Ende eines Songs.";
 }
 
 /** „Wie war der Abend?“ – aus dem Rückblick des Kiosks (letzte Meldung, auch wenn die Musik schon aus ist) */

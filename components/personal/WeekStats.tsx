@@ -19,20 +19,27 @@ export function WeekStats() {
       alive = false;
     };
   }, []);
-  if (!stats?.top.length) return null;
+  if (!stats?.top.length && !stats?.discovered?.length) return null;
   return (
     <section className="w-[min(92vw,720px)] text-[clamp(12px,2vmin,20px)]" data-testid="week-stats">
-      <p>
-        <span className="font-semibold text-[#9de6ff]">Deine Woche:</span>{" "}
-        {stats.top.map((a, i) => (
-          <span key={a.name}>
-            {i > 0 && <span className="text-white/40"> · </span>}
-            {a.name}
-            {stats.source === "lastfm" && <span className="text-white/40"> {a.plays}×</span>}
-          </span>
-        ))}
-      </p>
-      {!!stats.similar.length && (
+      {stats.top.length > 0 && (
+        <p>
+          <span className="font-semibold text-[#9de6ff]">Deine Woche:</span>{" "}
+          {stats.top.map((a, i) => (
+            <span key={a.name}>
+              {i > 0 && <span className="text-white/40"> · </span>}
+              {a.name}
+              {stats.source === "lastfm" && <span className="text-white/40"> {a.plays}×</span>}
+            </span>
+          ))}
+        </p>
+      )}
+      {!!stats.discovered?.length && (
+        <p className="text-white/70" data-testid="week-discovered">
+          <span className="font-semibold text-sky-300">Neu entdeckt:</span> {stats.discovered.join(", ")}
+        </p>
+      )}
+      {!!stats.similar.length && stats.top.length > 0 && (
         <p className="text-white/60">
           Ähnlich wie {stats.top[0]!.name}: {stats.similar.join(", ")}
         </p>

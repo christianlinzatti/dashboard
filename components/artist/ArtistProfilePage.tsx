@@ -380,12 +380,17 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <ScrollPage>
       <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-8 text-white" data-testid="artist-profile">
+        {/* am Kiosk (Touch, ohne Browserleiste) führt nur dieser Knopf zurück – groß und zuerst */}
         <nav className="flex flex-wrap gap-2">
-          <Link href="/konzerte" className="rounded-full bg-white/10 px-4 py-2 font-semibold">
-            ← Konzerte
+          <Link
+            href="/"
+            className="min-h-12 rounded-full bg-white px-6 py-3 text-lg font-bold text-black"
+            data-testid="back-to-stage"
+          >
+            ← Zurück zur Bühne
           </Link>
-          <Link href="/" className="rounded-full bg-white/10 px-4 py-2 font-semibold">
-            Bühne
+          <Link href="/konzerte" className="min-h-12 rounded-full bg-white/10 px-5 py-3 text-lg font-semibold">
+            Konzerte
           </Link>
         </nav>
         {children}

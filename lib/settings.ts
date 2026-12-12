@@ -40,6 +40,8 @@ export type Settings = {
   daytime: boolean;
   /** welche Kategorien der Fakten-Ticker zeigt */
   ticker: TickerKind[];
+  /** „Neu für dich“: verwandte Künstler am Songende (Deezer) */
+  discover: boolean;
 };
 
 const KEY = "ss_settings";
@@ -54,6 +56,7 @@ const defaults: Settings = {
   ai: true,
   daytime: true,
   ticker: ["trivia", "songwriting", "samples", "charts"],
+  discover: true,
 };
 
 function load(): Settings {
@@ -75,6 +78,7 @@ function load(): Settings {
       ai: typeof raw.ai === "boolean" ? raw.ai : defaults.ai,
       daytime: typeof raw.daytime === "boolean" ? raw.daytime : defaults.daytime,
       ticker: raw.ticker === undefined ? defaults.ticker : tickerKindsFrom(raw.ticker),
+      discover: typeof raw.discover === "boolean" ? raw.discover : defaults.discover,
     };
   } catch {
     return defaults;
@@ -102,10 +106,23 @@ function loadChangedAt(): number {
 export const settings = createStore<Store>()((set, get) => {
   const persist = () => {
     try {
-      const { quality, strobe, lamps, secondLine, stage, canvas, crowdSound, ai, daytime, ticker, changedAt } = get();
+      const { quality, strobe, lamps, secondLine, stage, canvas, crowdSound, ai, daytime, ticker, discover, changedAt } = get();
       localStorage.setItem(
         KEY,
-        JSON.stringify({ quality, strobe, lamps, secondLine, stage, canvas, crowdSound, ai, daytime, ticker, changedAt }),
+        JSON.stringify({
+          quality,
+          strobe,
+          lamps,
+          secondLine,
+          stage,
+          canvas,
+          crowdSound,
+          ai,
+          daytime,
+          ticker,
+          discover,
+          changedAt,
+        }),
       );
     } catch {
       /* privater Modus */

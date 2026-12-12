@@ -111,6 +111,15 @@ ab. Avatar-Dateien tragen eine Version, damit Updates trotz Jahres-Cache ankomme
 180 Tage gecacht). Avatare und Licht tanzen damit vom ersten Takt an im richtigen Tempo, auch ohne Mikrofon. Mit Mikrofon
 korrigiert der Startwert Oktavfehler (halbes/doppeltes Tempo).
 
+**Neu: Neu für dich** – Gegen Songende zeigt eine Karte bis zu drei Künstler, die ähnlich klingen und die du noch nicht
+kennst: verwandte Künstler von Deezer (öffentliche API, ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten
+(Spotify) und die, denen du folgst. Antippen öffnet das Künstlerprofil, „☆ Folgen“ folgt direkt bei Spotify. Derselbe
+Tipp kommt im Fakten-Ticker und bei Alexa („Was klingt ähnlich?“). Ohne neue Anmeldung, ohne Last.fm.
+„▶ Anhören“ hängt den bekanntesten Song des Künstlers an die Spotify-Warteschlange, „✕“ blendet ihn für immer aus.
+Wer schon gezeigt wurde, rutscht ein paar Stunden nach hinten; wer zu mehreren gehörten Songs passt, nach vorn.
+Entdeckte Künstler stehen im Rückblick des Abends und auf dem Startbildschirm („Neu entdeckt“), Alexa sagt auf
+„Wer war der Tipp vorhin?“, wer zuletzt auf der Karte stand. Abschalten: Einstellungen → Bühne & Fakten.
+
 **Neu: Song merken** – Herz in der Kopfzeile antippen speichert den Song in den Spotify-Lieblingssongs („♡ Merken“)
 oder entfernt ihn wieder; per Alexa: „merk dir den Song“. Braucht die Berechtigung `user-library-modify`:
 **nach dem Update einmal abmelden und neu anmelden.**
@@ -425,7 +434,7 @@ Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 | Genius | Band-Infos und Fotos | `https://api.genius.com` | `GENIUS_ACCESS_TOKEN` |
 | Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
 | Last.fm | Last.fm (zuletzt gehört, Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
-| Deezer | Tempo-Startwert (Deezer) | `https://api.deezer.com` | – |
+| Deezer | Tempo-Startwert und „Neu für dich“ (Deezer) | `https://api.deezer.com` | – |
 | Ticketmaster | Konzerte | `https://app.ticketmaster.com/discovery/v2` | `TICKETMASTER_API_KEY` |
 | Bandsintown | Konzerte | `https://rest.bandsintown.com` | `BANDSINTOWN_APP_ID` |
 | setlist.fm | Konzerte | `https://api.setlist.fm/rest/1.0` | `SETLISTFM_API_KEY` |

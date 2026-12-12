@@ -5,6 +5,7 @@ import type { ThemeId } from "@/lib/stage/themes";
 import { NowPlayingBar } from "../hud/NowPlayingBar";
 import { InfoOverlay } from "../info/InfoOverlay";
 import { ConcertOverlay } from "../concerts/ConcertOverlay";
+import { DiscoverOverlay } from "../discover/DiscoverOverlay";
 import { UpNextCard } from "../hud/UpNextCard";
 import { PhotoOverlay } from "../photo/PhotoOverlay";
 import { MottoBanner } from "../hud/MottoBanner";
@@ -44,6 +45,9 @@ export function HudArea({
       </Feature>
       <Feature name="infokarte">
         <InfoOverlay />
+      </Feature>
+      <Feature name="neu-fuer-dich">
+        <DiscoverOverlay />
       </Feature>
       <Feature name="konzerte">
         <ConcertOverlay />

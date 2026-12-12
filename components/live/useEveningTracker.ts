@@ -18,7 +18,10 @@ export function useEveningTracker() {
   const mood = useSongContext((s) => s.song?.show?.mood ?? s.song?.music.mood);
   const liked = useSongContext((s) => !!(s.song?.user?.trackSaved || s.song?.user?.lovedOnLastfm));
   // als Text, damit der Selektor einen einfachen Wert liefert
-  const similar = useSongContext((s) => s.song?.user?.similar?.join("\n") ?? "");
+  // ohne Last.fm: die Deezer-Treffer („Neu für dich“) – Künstler, die zu mehreren Songs passen, werden zum Tipp
+  const similar = useSongContext(
+    (s) => (s.song?.user?.similar?.length ? s.song.user.similar : s.song?.discover?.map((a) => a.name))?.join("\n") ?? "",
+  );
 
   // Rückblick: Protokoll des Abends aus dem Browser laden (überlebt einen Neustart des Kiosks)
   useEffect(() => recapStore.getState().hydrate(), []);
@@ -43,7 +46,7 @@ export function useEveningTracker() {
     }
   }, [trackKey, mood, liked]);
 
-  // ähnliche Künstler kommen mit den persönlichen Daten etwas später nach
+  // ähnliche Künstler kommen mit den persönlichen Daten bzw. von Deezer etwas später nach
   useEffect(() => {
     if (!trackKey || !similar || songContext.getState().frozen || trackKey.startsWith("demo-")) return;
     recapStore.getState().update(trackKey, { similar: similar.split("\n") });

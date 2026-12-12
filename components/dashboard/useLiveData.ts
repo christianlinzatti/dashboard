@@ -12,6 +12,7 @@ import { useConcertReminders } from "../concerts/useConcertReminders";
 import { useLyricsTranslation } from "../lyrics/useLyricsTranslation";
 import { useCrowdSound } from "../live/useCrowdSound";
 import { useTempoLoader } from "../audio/useTempoLoader";
+import { useDiscoverLoader } from "../discover/useDiscoverLoader";
 import { useShowLoader } from "../show/useShowLoader";
 import { useArtistAvatars } from "../avatars/useArtistAvatars";
 import { useSongMemory } from "../memory/useSongMemory";
@@ -44,6 +45,8 @@ export function useLiveData(demo: string | undefined) {
   useCrowdSound(live);
   // Tempo-Startwert (Deezer), bis das Mikrofon eingerastet ist
   useTempoLoader(live);
+  // „Neu für dich“: verwandte Künstler (Deezer), die du noch nicht kennst
+  useDiscoverLoader(live);
   // Regie: Genres/Stimmung und – wenn eingerichtet – die Regieanweisung der KI
   useShowLoader(live);
   // eigene Avatare je Künstler (Einstellungen)

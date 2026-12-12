@@ -11,6 +11,7 @@ const base: SharedSettings = {
   ai: true,
   daytime: true,
   ticker: ["trivia", "songwriting", "samples", "charts"],
+  discover: true,
 };
 
 describe("Geräte-Einstellungen im Konto", () => {

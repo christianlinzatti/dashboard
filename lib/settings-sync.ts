@@ -17,6 +17,7 @@ export const SHARED_SETTINGS = [
   "ai",
   "daytime",
   "ticker",
+  "discover",
 ] as const;
 
 export const sharedSettingsSchema = z.object({
@@ -33,6 +34,7 @@ export const sharedSettingsSchema = z.object({
     .array(z.enum(tickerKinds))
     .max(tickerKinds.length)
     .default([...tickerKinds]),
+  discover: z.boolean().default(true),
 });
 export type SharedSettings = z.infer<typeof sharedSettingsSchema>;
 

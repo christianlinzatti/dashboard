@@ -129,6 +129,17 @@ test.describe("Persönliches", () => {
     await expect(list).not.toContainText("Läuft");
   });
 
+  test("Startbildschirm: in dieser Woche neu entdeckte Künstler („Neu für dich“)", async ({ page }) => {
+    await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle" } }));
+    await page.route("**/api/week", (r) =>
+      r.fulfill({
+        json: { source: "spotify", top: [{ name: "Queen", plays: 3 }], similar: [], discovered: ["Justice", "Cassius"] },
+      }),
+    );
+    await page.goto("/");
+    await expect(page.getByTestId("week-discovered")).toHaveText("Neu entdeckt: Justice, Cassius");
+  });
+
   test("APIs nur mit Anmeldung", async ({ request }) => {
     expect((await request.get("/api/recent")).status()).toBe(401);
     expect((await request.get("/api/week")).status()).toBe(401);
