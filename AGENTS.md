@@ -168,6 +168,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `tests/unit/settings-sync.test.ts` und `tests/unit/server.test.ts` („Geräte-Einstellungen“) nachziehen.
 - **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite. Dasselbe gilt für Cache-Schlüssel: `discover:v1:` nutzt die Genre-Suche, „Neu für dich“ hat
   darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
+- **Neuer Befehl an den Kiosk** (`commandSchema` in `lib/song-context/snapshot.ts`): kein Feld `id` – jeder Befehl
+  bekommt beim Einreihen seine eigene `id` (Quittung), die überschreibt es still (Beispiel: `playlistId`). Gäste-Rechte in
+  `lib/remote/permissions.ts` bewusst entscheiden und die Liste in `tests/unit/remote-live.test.ts` nachziehen.
+- **Spotify-Playlists (Entwicklungsmodus, seit Februar 2026):** Songs gibt `/playlists/{id}/items` (nicht mehr
+  `/tracks`, Feld `item` statt `track`) nur für eigene und gemeinsame Playlists heraus, sonst 403; Spotify-eigene
+  (Discover Weekly …) liefern auch ohne Songs 404 – abspielen per `context_uri` geht trotzdem. Playlist-Cover kommen
+  von `mosaic.scdn.co`, Deezer-Bilder von `cdn-images.dzcdn.net` (beide in der CSP in `next.config.ts`).
+- **Knöpfe auf dem Startbildschirm testen:** Der Startbildschirm driftet (Burn-in-Schutz), Playwrights `click()` wartet
+  vergeblich auf „stable“ – `dispatchEvent("click")` nehmen. Was dort neu hinzukommt, auf 1024×600 ansehen: der Platz
+  ist knapp (siehe `RecentList` `max`).
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 

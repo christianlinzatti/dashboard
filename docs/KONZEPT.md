@@ -158,7 +158,9 @@ Konzerte 12 h (Teilergebnis 30 min), Setlist 3 Tage, Schnappschuss 2 h, Befehle 
 ✅ PKCE-Login, verschlüsselte Session, Single-Flight-Refresh (Spotify rotiert Refresh-Tokens), Konto-Allowlist
 (`ALLOWED_SPOTIFY_USERS`), Polling mit lokaler Uhr, manueller Lyrics-Offset pro Gerät, Steuerleiste
 (Play/Pause/Skip). Spotify sperrt *Audio Features/Analysis* für neue Apps: Tempo und Energie kommen aus dem Mikrofon;
-den Startwert liefert Deezer über die ISRC (ohne Treffer 120 BPM).
+den Startwert liefert Deezer über die ISRC (ohne Treffer 120 BPM). Seit Februar 2026 gibt Spotify Apps im
+Entwicklungsmodus die Songs nur von eigenen und gemeinsamen Playlists heraus (`/playlists/{id}/items`); Spotify-eigene
+Playlists lassen sich nur abspielen.
 
 ---
 
@@ -319,7 +321,7 @@ Fakten-Ticker in Strophen, Feature-Artists abwechselnd · ✅ Wikipedia-Artikel 
 ### Stufe 5 – Persönliches, Konzerte, weitere Quellen
 ✅ Zuletzt gehört (Last.fm, sonst Spotify), Lieblingssong, Herz, Hörzahlen, ★ bei gefolgten Künstlern ·
 ✅ Song per Touch liken · ✅ Begrüßung bei gefolgten Künstlern (Avatar winkt) · ○ Tags (Last.fm) ·
-✅ „Neu für dich“ filtert auch deine meistgehörten Künstler aus (Spotify `user-top-read`, einmal neu anmelden; ohne die Berechtigung läuft es wie vorher) · ✅ Konzertseite: „Ähnlich wie deine Lieblingskünstler“ – Deezer-Verwandte deiner gemerkten und gefolgten Künstler, wer zu mehreren passt zuerst, mit nächstem Konzert und „+ Kalender“ · ✅ „Neu für dich“: verwandte Künstler von Deezer (ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und gefolgten – Karte am Songende mit Folgen-Knopf und Link zum Künstlerprofil, Tipp im Fakten-Ticker, Alexa „Was klingt ähnlich?“. Last.fm braucht für die API inzwischen ein Pro-Konto, darum hängt das nicht mehr daran ·
+✅ Playlists (`/playlists`): aus der Spotify-Bibliothek, per Link oder von Deezer (Redaktion, Suche) merken, abspielen, Songs einzeln spielen oder anhängen (Deezer-Songs über die ISRC bei Spotify), Kacheln auf dem Startbildschirm, Alexa „spiel meine Playlist …“ · ✅ „Neu für dich“ filtert auch deine meistgehörten Künstler aus (Spotify `user-top-read`, einmal neu anmelden; ohne die Berechtigung läuft es wie vorher) · ✅ Konzertseite: „Ähnlich wie deine Lieblingskünstler“ – Deezer-Verwandte deiner gemerkten und gefolgten Künstler, wer zu mehreren passt zuerst, mit nächstem Konzert und „+ Kalender“ · ✅ „Neu für dich“: verwandte Künstler von Deezer (ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und gefolgten – Karte am Songende mit Folgen-Knopf und Link zum Künstlerprofil, Tipp im Fakten-Ticker, Alexa „Was klingt ähnlich?“. Last.fm braucht für die API inzwischen ein Pro-Konto, darum hängt das nicht mehr daran ·
 ✅ „▶ Anhören“ legt den bekanntesten Song in die Spotify-Warteschlange · ✅ „✕ kein Interesse“ (im Konto, nie wieder vorgeschlagen) · ✅ Abwechslung: wer gezeigt wurde, rutscht drei Stunden nach hinten; wer bei mehreren Songs verwandt ist, nach vorn · ✅ Genres (Spotify) auf der Karte · ✅ „Entdeckt heute Abend“ im Rückblick, „Neu entdeckt“ auf dem Startbildschirm (Woche), Alexa „Wer war der Tipp vorhin?“ · ✅ Schalter in den Einstellungen · ✅ großer „Zurück zur Bühne“-Knopf auf dem Künstlerprofil
 ✅ Konzerte aus vier Quellen, zusammengeführt, Umkreis Wien, Countdown, QR-Code, letzte Setlist ·
 ✅ Geocoding für Orte ohne Koordinaten (OpenStreetMap) · ✅ Heimatort/Umkreis in den Einstellungen (pro Konto, `/einstellungen`) · ✅ Eventim DE · ○ Reservix (keine öffentliche Schnittstelle: API nur für Partner auf Anfrage, Event-Feed nur über ein Awin-Affiliate-Konto; die Eventim-Suche kennt keinen Reservix-Shop)
@@ -551,6 +553,8 @@ und 17 und werden hier mit aufgenommen.
 | Neue Grundmodelle fertigstellen (Import fremder Figuren mit Unreal-Skelett, Quaternius- und FBX-Pakete) | Stufe 12 (◐) | L |
 | KI-generierte Wandbilder zum Songthema (Bildmodell, gecacht je Song) | Stufe 14 | L |
 | Deutsche Übersetzung der Lyrics über einen Übersetzungsdienst – nur auf Wunsch (Kosten, Qualität) | 12.3 | M |
+| Alexa startet Playlists sofort statt mit der nächsten Meldung des Dashboards (bis zu 1 min): Spotify-Anmeldung zusätzlich verschlüsselt auf dem Server halten – Sicherheitsfrage, nur auf Wunsch | Stufe 5, 12.3 | M |
+| Playlists auch auf der Fernbedienung (`/fernbedienung`), dort für Gäste nur abspielen | Stufe 5 | S |
 
 ### Bühne: nächste Schritte aus Stufe 16 (Realismus) und 17 (Tanz)
 

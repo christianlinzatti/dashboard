@@ -75,6 +75,8 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       return spotify("/api/player/seek", { positionMs: c.positionMs }, fetchImpl);
     case "warteschlange":
       return spotify("/api/player/queue", { uri: c.uri }, fetchImpl);
+    case "playlist":
+      return spotify("/api/playlists/abspielen", { id: c.playlistId }, fetchImpl);
     case "gaeste-qr":
       guestQr.getState().set(c.on);
       break;

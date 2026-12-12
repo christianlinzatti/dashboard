@@ -11,6 +11,9 @@ import {
 } from "@/lib/net/responses";
 import { remoteQueueSchema } from "@/lib/remote/tracks";
 import { commandSchema } from "@/lib/song-context/snapshot";
+import { playlistIdSchema, playlistRefSchema, playlistTrackSchema, MAX_PLAYLISTS } from "@/lib/playlists/schema";
+
+const savedPlaylists = z.object({ saved: z.array(playlistRefSchema).max(MAX_PLAYLISTS) });
 
 /**
  * API-Verträge: Methode, Pfad, Eingabe (Query bzw. Body) und Antwort jeder Daten-Route als Zod-Schema – an einer
@@ -119,6 +122,61 @@ export const api = {
     method: "GET",
     path: "/api/neu-fuer-dich/aehnlich",
     response: similarArtistsResponseSchema,
+  },
+  /** gemerkte Playlists (Startbildschirm, Seite /playlists) */
+  playlists: { method: "GET", path: "/api/playlists", response: savedPlaylists },
+  playlistsChange: {
+    method: "POST",
+    path: "/api/playlists",
+    body: z.discriminatedUnion("action", [
+      /** aus der Bibliothek oder den Deezer-Vorschlägen merken */
+      z.object({ action: z.literal("merken"), playlist: playlistRefSchema }),
+      /** per Link (Spotify oder Deezer); Name nur nötig, wenn Spotify die Playlist nicht herausgibt */
+      z.object({
+        action: z.literal("link"),
+        url: z.string().trim().min(1).max(500),
+        name: z.string().trim().max(200).optional(),
+      }),
+      z.object({ action: z.literal("entfernen"), id: playlistIdSchema }),
+      /** eine Stelle nach vorn (-1) oder hinten (1) – die ersten stehen auf dem Startbildschirm */
+      z.object({ action: z.literal("verschieben"), id: playlistIdSchema, dir: z.union([z.literal(-1), z.literal(1)]) }),
+    ]),
+    response: savedPlaylists,
+  },
+  /** zum Aussuchen: deine Spotify-Bibliothek und Playlists von Deezer (beliebt bzw. zum Suchbegriff) */
+  playlistChoices: {
+    method: "GET",
+    path: "/api/playlists/auswahl",
+    query: z.object({ q: z.string().trim().max(100).optional() }),
+    response: z.object({
+      library: z.array(playlistRefSchema).max(100),
+      /** Spotify-Berechtigung fehlt: einmal neu anmelden */
+      needsLogin: z.boolean(),
+      deezer: z.array(playlistRefSchema).max(30),
+    }),
+  },
+  playlistTracks: {
+    method: "GET",
+    path: "/api/playlists/titel",
+    query: z.object({ id: playlistIdSchema }),
+    response: z.object({ tracks: z.array(playlistTrackSchema).max(50), readable: z.boolean() }),
+  },
+  playlistPlay: {
+    method: "POST",
+    path: "/api/playlists/abspielen",
+    body: z.union([
+      /** ganze Playlist, auf Wunsch ab einem Song (Spotify) */
+      z.object({
+        id: playlistIdSchema,
+        fromUri: z
+          .string()
+          .regex(/^spotify:track:[A-Za-z0-9]{10,40}$/)
+          .optional(),
+      }),
+      /** einen Song (z. B. aus einer Deezer-Playlist) bei Spotify suchen und spielen bzw. anhängen */
+      z.object({ track: playlistTrackSchema.pick({ title: true, artist: true, isrc: true, uri: true }), queue: z.boolean() }),
+    ]),
+    response: z.object({ ok: z.literal(true), detail: z.string().max(300).optional() }),
   },
   health: {
     method: "GET",

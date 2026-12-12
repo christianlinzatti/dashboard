@@ -1,0 +1,100 @@
+import { z } from "zod";
+
+/** gemerkte Playlists je Konto (Startbildschirm, Seite /playlists, Alexa) */
+export const MAX_PLAYLISTS = 24;
+
+/** Spotify- oder Deezer-Playlist: `spotify:playlist:<id>` bzw. `deezer:playlist:<nummer>` */
+export const playlistIdSchema = z
+  .string()
+  .regex(/^(spotify:playlist:[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/, "ungültige Playlist");
+export type PlaylistId = z.infer<typeof playlistIdSchema>;
+
+export const playlistRefSchema = z.object({
+  id: playlistIdSchema,
+  name: z.string().trim().min(1).max(200),
+  imageUrl: z.string().url().startsWith("https://").max(500).optional(),
+  /** wem sie gehört (Anzeige) */
+  owner: z.string().max(200).optional(),
+  /** Anzahl Songs, wenn bekannt */
+  tracks: z.number().int().nonnegative().optional(),
+  /**
+   * Songs lesbar? Spotify gibt sie Apps im Entwicklungsmodus nur für eigene und gemeinsame Playlists heraus (seit
+   * Februar 2026); Spotify-eigene wie „Discover Weekly“ lassen sich nur abspielen. Deezer: immer.
+   */
+  readable: z.boolean().optional(),
+  /** von der Deezer-Redaktion */
+  editorial: z.boolean().optional(),
+});
+export type PlaylistRef = z.infer<typeof playlistRefSchema>;
+
+/** ein Song einer Playlist; `uri` nur bei Spotify (Deezer-Songs sucht der Server beim Abspielen über die ISRC) */
+export const playlistTrackSchema = z.object({
+  title: z.string().max(300),
+  artist: z.string().max(300),
+  uri: z
+    .string()
+    .regex(/^spotify:track:[A-Za-z0-9]{10,40}$/)
+    .optional(),
+  isrc: z
+    .string()
+    .regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/)
+    .optional(),
+  imageUrl: z.string().url().max(500).optional(),
+  durationMs: z.number().int().nonnegative().optional(),
+});
+export type PlaylistTrack = z.infer<typeof playlistTrackSchema>;
+
+export const isSpotifyPlaylist = (id: string) => id.startsWith("spotify:playlist:");
+export const playlistKey = (id: string) => id.slice(id.lastIndexOf(":") + 1);
+
+/**
+ * Playlist aus einem eingefügten Link: open.spotify.com/playlist/…, spotify:playlist:…, deezer.com/…/playlist/…
+ * (auch mit Sprachpfad und ?si=…). Anderes → null.
+ */
+export function parsePlaylistLink(raw: string): PlaylistId | null {
+  const s = raw.trim();
+  const uri = /^spotify:(?:user:[^:]+:)?playlist:([A-Za-z0-9]{10,40})$/.exec(s);
+  if (uri) return `spotify:playlist:${uri[1]}`;
+  let url: URL;
+  try {
+    url = new URL(s);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const host = url.hostname.replace(/^www\./, "");
+  const parts = url.pathname.split("/").filter(Boolean);
+  const at = parts.indexOf("playlist");
+  const id = at >= 0 ? parts[at + 1] : undefined;
+  if (!id) return null;
+  if (host === "open.spotify.com" && /^[A-Za-z0-9]{10,40}$/.test(id)) return `spotify:playlist:${id}`;
+  if (host === "deezer.com" && /^\d{1,20}$/.test(id)) return `deezer:playlist:${id}`;
+  return null;
+}
+
+/** Playlist zum gesprochenen Namen (Alexa): genau gleich, dann enthalten, dann meiste gemeinsame Wörter */
+export function findPlaylistByName<T extends { name: string }>(list: readonly T[], spoken: string): T | null {
+  const norm = (s: string) =>
+    s
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/\p{M}/gu, "")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+  const want = norm(spoken).replace(/^(?:(?:meine|die|der|das|playlist)\s+)+/, "");
+  if (!want) return null;
+  const exact = list.find((p) => norm(p.name) === want);
+  if (exact) return exact;
+  const inside = list.find((p) => norm(p.name).includes(want) || want.includes(norm(p.name)));
+  if (inside) return inside;
+  const words = new Set(want.split(" ").filter((w) => w.length > 2));
+  let best: T | null = null;
+  let score = 0;
+  for (const p of list) {
+    const s = norm(p.name)
+      .split(" ")
+      .filter((w) => words.has(w)).length;
+    if (s > score) [best, score] = [p, s];
+  }
+  return best;
+}

@@ -282,6 +282,37 @@
           ]
         },
         {
+          "name": "PlaylistIntent",
+          "slots": [
+            {
+              "name": "name",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "spiel meine playlist {name}",
+            "spiele meine playlist {name}",
+            "spiel die playlist {name}",
+            "spiele die playlist {name}",
+            "starte die playlist {name}",
+            "starte meine playlist {name}",
+            "leg die playlist {name} auf",
+            "mach die playlist {name} an",
+            "playlist {name} abspielen"
+          ]
+        },
+        {
+          "name": "PlaylistsIntent",
+          "samples": [
+            "welche playlists habe ich",
+            "welche playlists hab ich",
+            "was sind meine playlists",
+            "zeig meine playlists",
+            "spiel eine playlist",
+            "spiel eine meiner playlists"
+          ]
+        },
+        {
           "name": "LyricsVersatzIntent",
           "slots": [
             {

@@ -35,6 +35,7 @@ describe("Rechte: Konto und Gast", () => {
       "abspann",
       "gaeste-qr",
       "qualitaet",
+      "playlist",
     ] as const)
       expect(allowed("gast", t)).toBe(false);
     expect([...GUEST_COMMANDS].every((t) => allowed("konto", t))).toBe(true);

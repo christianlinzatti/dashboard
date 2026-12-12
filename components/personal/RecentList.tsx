@@ -16,7 +16,8 @@ export function ago(unix: number | undefined, now = Date.now()): string {
 }
 
 /** „Zuletzt gehört“ auf dem Startbildschirm (Last.fm, sonst Spotify). */
-export function RecentList() {
+/** `max`: weniger Einträge, wenn darunter noch die Playlist-Kacheln stehen (Bildschirm des Pi: 600 px hoch) */
+export function RecentList({ max = 6 }: { max?: number }) {
   const [data, setData] = useState<{ source: string; tracks: RecentTrack[] } | null>(null);
   useEffect(() => {
     let alive = true;
@@ -32,7 +33,7 @@ export function RecentList() {
       clearInterval(t);
     };
   }, []);
-  const tracks = data?.tracks.filter((t) => !t.nowPlaying).slice(0, 6) ?? [];
+  const tracks = data?.tracks.filter((t) => !t.nowPlaying).slice(0, max) ?? [];
   if (!tracks.length) return null;
 
   return (

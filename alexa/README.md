@@ -26,6 +26,8 @@ und Bühnenqualität des Dashboards.
 | „Alexa, sag Sonic Stage Bildschirm aus“ | Bildschirm schwarz (mit Pi-Bridge per HDMI aus) bis zum Antippen oder „Bildschirm an“ |
 | „Alexa, frag Sonic Stage, wie war der Abend“ | Rückblick: wie viele Songs seit wann, Höhepunkt, Zugabe, meistgespielter Künstler – auch nach der Musik |
 | „Alexa, frag Sonic Stage, wer war der Tipp vorhin“ | wer zuletzt auf der Karte „Neu für dich“ stand und wen du heute entdeckt hast (gefolgt, angehört) |
+| „Alexa, sag Sonic Stage, spiel meine Playlist Radar Weekly“ | spielt eine auf der Seite Playlists gemerkte Playlist (Name darf ungefähr passen) auf dem aktiven Spotify-Gerät – über das Dashboard, darum mit bis zu einer Minute Verzögerung, wenn gerade nichts läuft |
+| „Alexa, frag Sonic Stage, welche Playlists habe ich“ | zählt die gemerkten Playlists auf und fragt, welche laufen soll |
 | „Alexa, frag Sonic Stage, was klingt ähnlich“ | ähnliche Künstler zum laufenden Song (Last.fm, sonst „Neu für dich“ von Deezer), nach der Musik die Tipps aus dem Rückblick |
 
 Nach dem Ändern von `de-DE.json` das Interaktionsmodell in der Alexa-Developer-Console neu einfügen und
@@ -33,7 +35,7 @@ Nach dem Ändern von `de-DE.json` das Interaktionsmodell in der Alexa-Developer-
 
 Befehle erreichen das Dashboard mit seiner nächsten Meldung an den Server: beim Abspielen nach höchstens 15 Sekunden,
 sonst nach höchstens einer Minute (ist die Fernbedienung am Handy offen, in etwa zwei Sekunden). „Merk dir den Song“ gilt dem Song, der beim Sprechen lief – auch wenn er inzwischen
-gewechselt hat. Wiedergabe-Befehle (nächster Song, Pause) sind deshalb bewusst nicht eingebaut: dafür ist die
+gewechselt hat. Wiedergabe-Befehle (nächster Song, Pause) sind deshalb bewusst nicht eingebaut (Ausnahme: eine gemerkte Playlist starten – da stört die Wartezeit nicht): dafür ist die
 Verzögerung zu groß; Alexa steuert Spotify direkt.
 
 ## Einrichtung

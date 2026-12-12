@@ -1,0 +1,47 @@
+{
+  "data": [
+    {
+      "id": 1282495565,
+      "title": "Radar Weekly",
+      "public": true,
+      "nb_tracks": 75,
+      "link": "https://www.deezer.com/playlist/1282495565",
+      "picture_medium": "https://cdn-images.dzcdn.net/images/playlist/7eee51eb9bc3316a5446f5cfdbb24022/250x250-000000-80-0-0.jpg",
+      "user": {
+        "id": 753546365,
+        "name": "Laeti - Deezer Pop Editor",
+        "type": "user"
+      },
+      "type": "playlist"
+    },
+    {
+      "id": 867825522,
+      "title": "80s Hits",
+      "public": true,
+      "nb_tracks": 100,
+      "link": "https://www.deezer.com/playlist/867825522",
+      "picture_medium": "https://cdn-images.dzcdn.net/images/playlist/9103f288c270025230263354f24bfd0d/250x250-000000-80-0-0.jpg",
+      "user": {
+        "id": 753546365,
+        "name": "Laeti - Deezer Pop Editor",
+        "type": "user"
+      },
+      "type": "playlist"
+    },
+    {
+      "id": 6399367984,
+      "title": "Lofi Girl - beats to relax/study to",
+      "public": true,
+      "nb_tracks": 490,
+      "link": "https://www.deezer.com/playlist/6399367984",
+      "picture_medium": "https://cdn-images.dzcdn.net/images/playlist/dd65e37cd15fd92d2d4a24f71ecd9990/250x250-000000-80-0-0.jpg",
+      "user": {
+        "id": 2741487522,
+        "name": "Lofi Girl",
+        "type": "user"
+      },
+      "type": "playlist"
+    }
+  ],
+  "total": 3
+}

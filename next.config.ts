@@ -2,12 +2,12 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// Content-Security-Policy: Bilder von Spotify (Cover/Artists) und Wikimedia (Stufe 4).
+// Content-Security-Policy: Bilder von Spotify (Cover/Artists, Playlist-Mosaike), Deezer (Playlists) und Wikimedia (Stufe 4).
 const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://i.scdn.co https://*.spotifycdn.com https://upload.wikimedia.org https://thumb.wikimedia.org",
+  "img-src 'self' data: blob: https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com https://cdn-images.dzcdn.net https://upload.wikimedia.org https://thumb.wikimedia.org",
   "font-src 'self' data:",
   "connect-src 'self' ws://127.0.0.1:8787",
   "media-src 'self' blob:",
