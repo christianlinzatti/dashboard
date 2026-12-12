@@ -208,6 +208,8 @@ export const discoverArtistSchema = z.object({
   genres: z.array(z.string().max(60)).max(2).optional(),
 });
 export type DiscoverArtist = z.infer<typeof discoverArtistSchema>;
+/** Konzertseite: ähnlich wie deine Lieblingskünstler – zu welchen er passt */
+export const similarArtistSchema = discoverArtistSchema.extend({ because: z.array(z.string().max(200)).max(3) });
 
 /** Bevorstehendes Konzert (Stufe 5b), aus mehreren Quellen zusammengeführt. */
 export const concertSchema = z.object({

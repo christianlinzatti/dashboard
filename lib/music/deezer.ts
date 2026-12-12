@@ -96,3 +96,25 @@ export async function deezerRelated(
       ...(a.link ? { link: a.link } : {}),
     }));
 }
+
+const artistSearchSchema = z.union([
+  z.object({ error: z.object({ code: z.number(), message: z.string().optional() }) }),
+  z.object({ data: z.array(z.object({ id: z.number().int().positive(), name: z.string() })) }),
+]);
+
+/** Deezer-Künstler zum Namen (nur exakter Treffer, Groß/klein und Akzente egal) */
+export async function deezerArtistByName(
+  name: string,
+  same: (a: string, b: string) => boolean,
+  http: Http = fetch,
+  signal?: AbortSignal,
+): Promise<{ id: number; name: string } | null> {
+  const res = await http(sourceUrl("deezer", "/search/artist", { q: name, limit: 5 }), { signal });
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const body = artistSearchSchema.parse(await res.json());
+  if ("error" in body) {
+    if (body.error.code === 800) return null;
+    throw new Error(`Deezer ${body.error.code}`);
+  }
+  return body.data.find((a) => same(a.name, name)) ?? null;
+}

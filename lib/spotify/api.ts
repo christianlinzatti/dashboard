@@ -21,6 +21,8 @@ export const SCOPES = [
   "user-follow-read",
   "user-follow-modify",
   "user-modify-playback-state",
+  // meistgehörte Künstler: „Neu für dich“ schlägt die nicht noch einmal vor (neu seit Ende 2026 – einmal neu anmelden)
+  "user-top-read",
 ].join(" ");
 
 export function authorizeUrl(p: { state: string; challenge: string; redirectUri: string }) {

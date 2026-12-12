@@ -135,6 +135,58 @@ test("Konzertkalender: Monate, Karte, Filter und Konzert merken", async ({ page 
   await expect(page.getByTestId("favorites")).toContainText("★ Voodoo Jürgens");
 });
 
+test("Konzertseite: ähnlich wie deine Lieblingskünstler, mit nächstem Konzert und „+ Kalender“", async ({ page }) => {
+  const puts = await mockApis(page);
+  await page.route("**/api/neu-fuer-dich/aehnlich", (r) =>
+    r.fulfill({
+      json: {
+        seeds: ["Wanda", "Bilderbuch"],
+        artists: [
+          {
+            name: "Voodoo Jürgens",
+            spotifyId: "1234567890abcdefghij",
+            genres: ["austropop"],
+            fans: 52_000,
+            because: ["Wanda", "Bilderbuch"],
+          },
+          { name: "Ankathie Koi", because: ["Bilderbuch"] },
+        ],
+      },
+    }),
+  );
+  let asked = "";
+  await page.route("**/api/concerts?**", (r) => {
+    const names = new URL(r.request().url()).searchParams.get("names") ?? "";
+    if (!names.includes("Voodoo")) return r.fallback();
+    asked = names;
+    return r.fulfill({
+      json: {
+        concerts: [{ ...concert("Voodoo Jürgens", "2099-11-02", "Linz", 48.3, 14.29, 160), artistId: "1234567890abcdefghij" }],
+        setlists: {},
+        providers: ["ticketmaster"],
+        area: { name: "Wien", radiusKm: 200 },
+        sources: [],
+      },
+    });
+  });
+  await page.goto("/konzerte");
+  const section = page.getByTestId("similar");
+  await expect(section).toContainText("Klingt wie Wanda, Bilderbuch");
+  const items = section.getByTestId("similar-item");
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText("austropop · 52 Tsd. Fans · ähnlich wie Wanda, Bilderbuch");
+  await expect(items.first().getByTestId("similar-concert")).toContainText("Linz · 160 km");
+  expect(asked).toContain("Ankathie Koi");
+  await expect(items.nth(1).getByTestId("similar-concert")).toHaveCount(0);
+  await items.first().getByTestId("similar-calendar").click();
+  await expect(items.first().getByTestId("similar-calendar")).toHaveText("★ Im Kalender");
+  expect(puts.some((p) => p.favorite?.kind === "artist" && p.favorite.on)).toBe(true);
+  await expect(items.first().getByRole("link", { name: "Voodoo Jürgens" })).toHaveAttribute(
+    "href",
+    "/kuenstler?name=Voodoo+J%C3%BCrgens&id=1234567890abcdefghij",
+  );
+});
+
 test("Künstlerprofil: Konzerte, populäre Songs, Releases, Setlist-Zeitleiste, folgen", async ({ page }) => {
   const puts = await mockApis(page);
   await page.route("**/api/artist?**", (r) =>
@@ -227,6 +279,7 @@ test("Einstellungen: Push ohne Server-Einrichtung erklärt, was fehlt", async ({
 
 test("Neue APIs nur mit Anmeldung", async ({ request }) => {
   expect((await request.get("/api/artist?name=Wanda")).status()).toBe(401);
+  expect((await request.get("/api/neu-fuer-dich/aehnlich")).status()).toBe(401);
   expect((await request.get("/api/calendar")).status()).toBe(401);
 });
 

@@ -6,6 +6,7 @@ import {
   showResponseSchema,
   tempoResponseSchema,
   freshArtistsResponseSchema,
+  similarArtistsResponseSchema,
   userResponseSchema,
 } from "@/lib/net/responses";
 import { remoteQueueSchema } from "@/lib/remote/tracks";
@@ -113,6 +114,11 @@ export const api = {
       names: z.string().min(1).max(1500),
     }),
     response: freshArtistsResponseSchema,
+  },
+  similarArtists: {
+    method: "GET",
+    path: "/api/neu-fuer-dich/aehnlich",
+    response: similarArtistsResponseSchema,
   },
   health: {
     method: "GET",
