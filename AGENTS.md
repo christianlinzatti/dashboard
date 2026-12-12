@@ -128,6 +128,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Nachbarn der Schilderträger (`gElbow`, `gNear` im Publikums-Shader) sucht `prep()` nur, solange eine der Uniforms in
   dessen Bedingung (`uFrontHold`, `uPat`, `uPatBack` …) aktiv ist – eine neue Geste dieser Nachbarn dort eintragen,
   sonst bleibt sie unsichtbar.
+  Arme im Publikum (`components/stage/crowd/shared.ts`) sind starr ohne Ellbogen (`ARM` ab `SHOULDER`, nur
+  `armAngle` hoch und `armRoll` zur Mitte): Gesten am Kopf (Finger im Mund, Hand am Ohr) nur andeuten – Arm nach vorn
+  oben vors Gesicht (z. B. `FOUNTAIN_WHISTLE_ANGLE`/`ROLL`), der gestreckte Arm reicht sonst über den Kopf hinaus.
   Scheinwerferkegel (`Lights.tsx`) zielen auf die Bühne und reichen nicht bis über die vorderen Reihen – Licht im
   Publikumsstaub oder -nebel darum im Partikel-Shader selbst zeichnen (Bahnen von der Traverse aus, `Smoke.tsx`).
   Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze nur
