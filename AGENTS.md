@@ -64,6 +64,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
 
+- **Offene Punkte in `docs/KONZEPT.md`:** Abschnitt 15 sammelt alles noch nicht Umgesetzte. Wer einen Punkt erledigt
+  oder einen neuen Folgepunkt (Spalte „Stand / nächster Schritt“ in Stufe 16/17) einträgt, zieht die Übersicht im selben
+  PR nach – erledigte Punkte dort streichen, neue mit der Zeile eintragen, in der sie stehen.
+
 ## Konventionen, die Tests erzwingen
 
 - **Umgebungsvariablen und Quellen:** jede neue Variable in `lib/setup/registry.ts` (`ENV`, ggf. neue Funktion in
