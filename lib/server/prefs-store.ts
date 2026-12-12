@@ -6,6 +6,7 @@ import { artistAvatarsSchema, avatarStyles } from "@/lib/avatars/overrides";
 import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema } from "@/lib/settings-sync";
 import { favEventSchema, favoritesSchema, MAX_AUTO_EVENTS } from "@/lib/favorites";
+import { MAX_PLAYLISTS, playlistRefSchema } from "@/lib/playlists/schema";
 
 export const MAX_DISCOVER_HIDDEN = 300;
 export const MAX_DISCOVERIES = 60;
@@ -43,6 +44,8 @@ export const prefsSchema = z.object({
   discoverHidden: z.array(z.string().min(1).max(200)).max(MAX_DISCOVER_HIDDEN).optional(),
   /** „Neu für dich“: entdeckt (gefolgt oder in die Warteschlange gelegt), neueste zuletzt – für die Wochenseite */
   discoveries: z.array(discoverySchema).max(MAX_DISCOVERIES).optional(),
+  /** gemerkte Playlists (Spotify, Deezer) – die ersten stehen auf dem Startbildschirm, Alexa spielt sie per Name */
+  playlists: z.array(playlistRefSchema).max(MAX_PLAYLISTS).optional(),
   /** geheimer Abo-Link für den Kalender-Export (/api/kalender/<token>.ics); fehlt = Export aus */
   calendarToken: z
     .string()

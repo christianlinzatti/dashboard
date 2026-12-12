@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { idleBrightness } from "@/lib/live/idle-dim";
 import type { SpotifyStatus } from "../spotify/useSpotifySync";
 import { RecentList } from "../personal/RecentList";
@@ -7,6 +7,7 @@ import { ConcertReminder } from "@/components/concerts/ConcertReminder";
 import { EveningRecap, useEveningRecap } from "./EveningRecap";
 import { WeekStats } from "../personal/WeekStats";
 import { Credits } from "./Credits";
+import { PlaylistTiles } from "../playlists/PlaylistTiles";
 import { creditsRequest, shouldRollCredits } from "@/lib/show/credits";
 import { useStore } from "zustand";
 import { useSettings } from "@/lib/settings";
@@ -77,6 +78,8 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
   const { title, text } = texts(status, unknownDemo);
   const { level, wake } = useIdleBrightness();
   const recap = useEveningRecap();
+  const [hasPlaylists, setHasPlaylists] = useState(false);
+  const notePlaylists = useCallback((n: number) => setHasPlaylists(n > 0), []);
   const lamps = useSettings((s) => s.lamps);
   // Abspann: einmal je Abend, kurz nachdem die Musik aufgehört hat (entschieden nach dem Laden, nicht beim Rendern)
   const [rollFor, setRollFor] = useState<number | null>(null);
@@ -132,7 +135,8 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
       {status.kind === "idle" && <ConcertReminder />}
       {/* nach einem Abend mit Musik: der Rückblick statt „Zuletzt gehört“ (beides passt nicht ohne Scrollen) */}
       {status.kind === "idle" && !recap && <WeekStats />}
-      {status.kind === "idle" && (recap ? <EveningRecap recap={recap} /> : <RecentList />)}
+      {status.kind === "idle" && (recap ? <EveningRecap recap={recap} /> : <RecentList max={hasPlaylists ? 4 : 6} />)}
+      {status.kind === "idle" && <PlaylistTiles onLoaded={notePlaylists} />}
       {status.kind === "idle" && (
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[clamp(12px,1.9vmin,20px)] text-white/60">
           <Link href="/einstellungen" className="underline" data-testid="settings-link">
@@ -140,6 +144,9 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
           </Link>
           <Link href="/fernbedienung" className="underline" data-testid="remote-link">
             Fernbedienung fürs Handy
+          </Link>
+          <Link href="/playlists" className="underline" data-testid="playlists-link">
+            Playlists
           </Link>
         </div>
       )}

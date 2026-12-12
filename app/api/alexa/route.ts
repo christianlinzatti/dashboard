@@ -2,6 +2,7 @@ import { alexaRequestSchema, applicationIdOf, handleAlexa } from "@/lib/alexa/ha
 import { AlexaVerificationError, defaultFetchCertChain, verifyAlexaRequest } from "@/lib/alexa/verify";
 import { liveStore } from "@/lib/server/live-store";
 import { serverEnv } from "@/lib/server/env";
+import { prefsStore } from "@/lib/server/prefs-store";
 
 export const dynamic = "force-dynamic";
 
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
     await handleAlexa(parsed.data, {
       getSnapshot: () => store.getSnapshot(uid),
       pushCommand: (c) => store.pushCommand(uid, c),
+      getPlaylists: async () => (await prefsStore().get(uid)).playlists ?? [],
     }),
   );
 }

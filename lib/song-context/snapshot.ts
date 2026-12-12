@@ -154,6 +154,12 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("warteschlange"), uri: z.string().regex(/^spotify:track:[A-Za-z0-9]{10,40}$/) }),
   /** QR-Code für Gäste auf dem Bildschirm zeigen bzw. ausblenden */
   z.object({ type: z.literal("gaeste-qr"), on: z.boolean() }),
+  /** gemerkte Playlist abspielen (Alexa: „spiel meine Playlist …“) */
+  z.object({
+    type: z.literal("playlist"),
+    /** nicht „id“: die trägt jeder Befehl selbst (Quittung) */
+    playlistId: z.string().regex(/^(spotify:playlist:[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/),
+  }),
 ]);
 export type CommandInput = z.infer<typeof commandSchema>;
 export type Command = CommandInput & { id: string; createdAt: number; from?: "konto" | "gast" };

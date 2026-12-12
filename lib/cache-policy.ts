@@ -31,6 +31,8 @@ export const CACHE_TTL = {
   /** Verwandte Künstler (Deezer) zum Song: gefunden / Song bzw. Künstler unbekannt */
   discoverRelated: 30 * DAY,
   discoverMissing: 3 * DAY,
+  /** Playlists von Deezer (beliebt, Suche, Songs) – Redaktionslisten wechseln wöchentlich */
+  playlistsDeezer: 6 * 3600,
   /** Genres/Stimmung (TheAudioDB, Last.fm) und KI-Regieanweisung je Song */
   showTags: 30 * DAY,
   /** Genres und Bilder eines Künstlers (Spotify, sonst Last.fm/TheAudioDB) – ändern sich selten */

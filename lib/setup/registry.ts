@@ -138,7 +138,7 @@ export const FEATURES: Record<FeatureId, FeatureDef> = {
   },
   tempo: {
     id: "tempo",
-    label: "Tempo-Startwert und „Neu für dich“ (Deezer)",
+    label: "Tempo-Startwert, „Neu für dich“ und Playlists (Deezer)",
     docs: "#schnellstart",
     needs: [],
     essential: false,

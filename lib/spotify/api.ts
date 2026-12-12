@@ -23,6 +23,9 @@ export const SCOPES = [
   "user-modify-playback-state",
   // meistgehörte Künstler: „Neu für dich“ schlägt die nicht noch einmal vor (neu seit Ende 2026 – einmal neu anmelden)
   "user-top-read",
+  // Playlists aus deiner Bibliothek zum Aussuchen (Startbildschirm, /playlists) – neu seit Ende 2026
+  "playlist-read-private",
+  "playlist-read-collaborative",
 ].join(" ");
 
 export function authorizeUrl(p: { state: string; challenge: string; redirectUri: string }) {

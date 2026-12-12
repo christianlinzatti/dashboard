@@ -118,3 +118,122 @@ export async function deezerArtistByName(
   }
   return body.data.find((a) => same(a.name, name)) ?? null;
 }
+
+const deezerError = z.object({ error: z.object({ code: z.number(), message: z.string().optional() }) });
+const deezerPlaylistItem = z.object({
+  id: z.number().int().positive(),
+  title: z.string(),
+  nb_tracks: z.number().int().nonnegative().optional(),
+  picture_medium: z.string().optional(),
+  public: z.boolean().optional(),
+  user: z.object({ name: z.string() }).optional(),
+  creator: z.object({ name: z.string() }).optional(),
+});
+type DeezerPlaylistItem = z.infer<typeof deezerPlaylistItem>;
+
+/** Deezer-Playlist, wie das Dashboard sie zeigt (Bilder nur über https) */
+export type DeezerPlaylist = {
+  id: number;
+  name: string;
+  imageUrl?: string;
+  owner?: string;
+  tracks?: number;
+  /** von der Deezer-Redaktion („… - Deezer Pop Editor“) */
+  editorial: boolean;
+};
+
+function toPlaylist(p: DeezerPlaylistItem): DeezerPlaylist {
+  const owner = (p.user ?? p.creator)?.name.trim();
+  return {
+    id: p.id,
+    name: p.title.trim() || `Playlist ${p.id}`,
+    ...(p.picture_medium?.startsWith("https://") ? { imageUrl: p.picture_medium } : {}),
+    ...(owner ? { owner } : {}),
+    ...(p.nb_tracks !== undefined ? { tracks: p.nb_tracks } : {}),
+    editorial: !!owner && /deezer/i.test(owner) && /editor/i.test(owner),
+  };
+}
+
+async function deezerList(url: string, http: Http, signal?: AbortSignal): Promise<DeezerPlaylist[]> {
+  const res = await http(url, { signal });
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const body = z.union([deezerError, z.object({ data: z.array(z.unknown()) })]).parse(await res.json());
+  if ("error" in body) throw new Error(`Deezer ${body.error.code}`);
+  return body.data.flatMap((raw) => {
+    const p = deezerPlaylistItem.safeParse(raw);
+    return p.success && p.data.public !== false && (p.data.nb_tracks ?? 1) > 0 ? [toPlaylist(p.data)] : [];
+  });
+}
+
+/** beliebte Playlists bei Deezer (`/chart/0/playlists`, meist von der Redaktion) */
+export function deezerChartPlaylists(limit = 20, http: Http = fetch, signal?: AbortSignal) {
+  return deezerList(sourceUrl("deezer", "/chart/0/playlists", { limit }), http, signal);
+}
+
+/** Playlists zum Suchbegriff – die der Deezer-Redaktion zuerst, dann die mit mehr Songs */
+export async function deezerSearchPlaylists(q: string, limit = 20, http: Http = fetch, signal?: AbortSignal) {
+  const list = await deezerList(sourceUrl("deezer", "/search/playlist", { q, limit: 40 }), http, signal);
+  return list
+    .filter((p) => (p.tracks ?? 0) >= 5)
+    .sort((a, b) => Number(b.editorial) - Number(a.editorial) || (b.tracks ?? 0) - (a.tracks ?? 0))
+    .slice(0, limit);
+}
+
+/** eine Playlist (Name, Bild …); unbekannt → null */
+export async function deezerPlaylistInfo(id: number, http: Http = fetch, signal?: AbortSignal) {
+  const res = await http(sourceUrl("deezer", `/playlist/${id}`), { signal });
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const raw: unknown = await res.json();
+  const err = deezerError.safeParse(raw);
+  if (err.success) {
+    if (err.data.error.code === 800) return null;
+    throw new Error(`Deezer ${err.data.error.code}`);
+  }
+  const p = deezerPlaylistItem.safeParse(raw);
+  return p.success ? toPlaylist(p.data) : null;
+}
+
+const deezerTrack = z.object({
+  title: z.string(),
+  isrc: z.string().optional(),
+  duration: z.number().nonnegative().optional(),
+  readable: z.boolean().optional(),
+  artist: z.object({ name: z.string() }),
+  album: z.object({ cover_medium: z.string().optional() }).optional(),
+});
+
+/** Song einer Deezer-Playlist: Titel, Künstler, ISRC (zum Finden bei Spotify), Cover */
+export type DeezerTrack = { title: string; artist: string; isrc?: string; imageUrl?: string; durationMs?: number };
+
+/** Songs einer Playlist (die ersten `limit`); unbekannte Playlist → null */
+export async function deezerPlaylistTracks(
+  id: number,
+  limit = 50,
+  http: Http = fetch,
+  signal?: AbortSignal,
+): Promise<DeezerTrack[] | null> {
+  const res = await http(sourceUrl("deezer", `/playlist/${id}/tracks`, { limit }), { signal });
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const body = z.union([deezerError, z.object({ data: z.array(z.unknown()) })]).parse(await res.json());
+  if ("error" in body) {
+    if (body.error.code === 800) return null;
+    throw new Error(`Deezer ${body.error.code}`);
+  }
+  return body.data
+    .flatMap((raw) => {
+      const t = deezerTrack.safeParse(raw);
+      if (!t.success || !t.data.title.trim()) return [];
+      const isrc = t.data.isrc?.toUpperCase();
+      const cover = t.data.album?.cover_medium;
+      return [
+        {
+          title: t.data.title.trim(),
+          artist: t.data.artist.name.trim(),
+          ...(isrc && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc) ? { isrc } : {}),
+          ...(cover?.startsWith("https://") ? { imageUrl: cover } : {}),
+          ...(t.data.duration ? { durationMs: Math.round(t.data.duration * 1000) } : {}),
+        },
+      ];
+    })
+    .slice(0, limit);
+}

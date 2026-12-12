@@ -19,6 +19,7 @@ import {
   triviaAnswer,
 } from "./answers";
 import { slot, slotRaw, speak, type AlexaRequest } from "./request";
+import { findPlaylistByName, playlistIdSchema } from "@/lib/playlists/schema";
 import { SNAPSHOT_STALE_MS as STALE_MS } from "@/lib/cache-policy";
 
 export { alexaRequestSchema, speak, type AlexaRequest } from "./request";
@@ -28,6 +29,8 @@ export { SNAPSHOT_STALE_MS as STALE_MS } from "@/lib/cache-policy";
 export type HandlerDeps = {
   getSnapshot: () => Promise<Snapshot | null>;
   pushCommand: (c: CommandInput) => Promise<unknown>;
+  /** gemerkte Playlists des Kontos (Name und Id) */
+  getPlaylists?: () => Promise<readonly { id: string; name: string }[]>;
   now?: () => number;
 };
 
@@ -197,9 +200,24 @@ export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
       await deps.pushCommand({ type: "zugabe" });
       return speak("Zugabe! Zugabe! Der nächste Song wird die Zugabe – mit allem, was die Bühne hat.");
     }
+    case "PlaylistIntent":
+    case "PlaylistsIntent": {
+      const list = (await deps.getPlaylists?.()) ?? [];
+      if (!list.length) return speak("Du hast noch keine Playlist gemerkt. Das geht auf der Seite Playlists im Dashboard.");
+      const names = list.slice(0, 5).map((p) => p.name);
+      const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}` : names[0]!;
+      const spoken = intent === "PlaylistIntent" ? slotRaw(req, "name") : undefined;
+      if (!spoken) return speak(`Deine Playlists: ${listed}. Welche soll ich spielen?`, false);
+      const hit = findPlaylistByName(list, spoken);
+      const id = hit ? playlistIdSchema.safeParse(hit.id) : null;
+      if (!hit || !id?.success) return speak(`Die Playlist ${spoken} kenne ich nicht. Gemerkt sind: ${listed}.`, false);
+      await deps.pushCommand({ type: "playlist", playlistId: id.data });
+      // erreicht den Kiosk mit seiner nächsten Meldung (beim Abspielen ≤ 15 s, sonst ≤ 1 min)
+      return speak(`Das Dashboard startet gleich ${hit.name}.`);
+    }
     case "AMAZON.HelpIntent":
       return speak(
-        "Du kannst fragen: Welcher Song läuft? Wer singt gerade? Wann spielen die in der Nähe? Erzähl mir was über die Band. Wie war der Abend? Was klingt ähnlich? Wer war der Tipp vorhin? Oder sagen: Konfetti, Luftschlangen, mach ein Foto, Zugabe, starte den Abspann, Lyrics später, Bildschirm aus, Bühne Weltraum.",
+        "Du kannst fragen: Welcher Song läuft? Wer singt gerade? Wann spielen die in der Nähe? Erzähl mir was über die Band. Wie war der Abend? Was klingt ähnlich? Wer war der Tipp vorhin? Welche Playlists habe ich? Oder sagen: spiel meine Playlist Neuheiten, Konfetti, Luftschlangen, mach ein Foto, Zugabe, starte den Abspann, Lyrics später, Bildschirm aus, Bühne Weltraum.",
         false,
       );
     case "AMAZON.StopIntent":

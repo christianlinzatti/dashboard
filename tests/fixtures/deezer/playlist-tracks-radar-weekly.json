@@ -1,0 +1,56 @@
+{
+  "data": [
+    {
+      "id": 4450690761,
+      "readable": true,
+      "title": "The Night's Coming (feat. Djo)",
+      "isrc": "FR6P12602520",
+      "duration": 258,
+      "type": "track",
+      "artist": {
+        "id": 6404,
+        "name": "Justice"
+      },
+      "album": {
+        "id": 1159903101,
+        "title": "Grand Theft Auto VI: Original Score",
+        "cover_medium": "https://cdn-images.dzcdn.net/images/cover/e79f46f73f256fb9f7dcacc0cc344d1b/250x250-000000-80-0-0.jpg"
+      }
+    },
+    {
+      "id": 4455433842,
+      "readable": true,
+      "title": "On Me",
+      "isrc": "QZQAY2668071",
+      "duration": 236,
+      "type": "track",
+      "artist": {
+        "id": 17,
+        "name": "USHER"
+      },
+      "album": {
+        "id": 1161658182,
+        "title": "On Me",
+        "cover_medium": "https://cdn-images.dzcdn.net/images/cover/b61145f19f645aa34893cbc5bc33ccef/250x250-000000-80-0-0.jpg"
+      }
+    },
+    {
+      "id": 4421721121,
+      "readable": true,
+      "title": "Know U Don't",
+      "isrc": "USZ4V2600824",
+      "duration": 128,
+      "type": "track",
+      "artist": {
+        "id": 1846,
+        "name": "Diplo"
+      },
+      "album": {
+        "id": 1149455181,
+        "title": "Know U Don't",
+        "cover_medium": "https://cdn-images.dzcdn.net/images/cover/276f850e3c805fe81b942dc79a174671/250x250-000000-80-0-0.jpg"
+      }
+    }
+  ],
+  "total": 75
+}

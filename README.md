@@ -129,6 +129,17 @@ und das Modell bauen.
 die, die du dir gemerkt hast oder denen du folgst (Deezer, wer zu mehreren passt zuerst) – ohne die, die du schon kennst.
 Dazu das nächste Konzert in deiner Nähe und „+ Kalender“, das den Künstler im Konzertkalender merkt.
 
+**Neu: Playlists** – Auf der Seite `/playlists` (Link auf dem Startbildschirm) merkst du dir Playlists: aus deiner
+Spotify-Bibliothek, per Link (Spotify oder Deezer, „Teilen → Link kopieren“) oder von Deezer – dort gibt es beliebte
+Redaktions-Playlists und eine Suche (z. B. „Neuheiten“, „Indie“), zum Neues-Entdecken mit voller Songliste. „▶ Abspielen“
+startet eine Playlist auf dem aktiven Spotify-Gerät, „Songs“ klappt die Liste auf: einzelne Songs spielen oder an die
+Warteschlange hängen. Deezer-Songs sucht das Dashboard über die ISRC bei Spotify (bis zu 25 je Playlist). Die ersten
+vier gemerkten stehen als Kacheln auf dem Startbildschirm, ein Tipp spielt sie; Alexa: „spiel meine Playlist …“ und
+„welche Playlists habe ich?“. Spotify gibt Apps seit Februar 2026 die Songs nur noch von eigenen und gemeinsamen
+Playlists heraus – Spotify-eigene wie „Discover Weekly“ oder „Release Radar“ lassen sich per Link merken und abspielen,
+aber nicht aufklappen. Für die Bibliothek braucht das Dashboard die Berechtigung `playlist-read-private`: **nach dem
+Update einmal abmelden und neu anmelden** (die Seite bietet das an). Für Alexa das Sprachmodell neu hochladen.
+
 **Neu: Song merken** – Herz in der Kopfzeile antippen speichert den Song in den Spotify-Lieblingssongs („♡ Merken“)
 oder entfernt ihn wieder; per Alexa: „merk dir den Song“. Braucht die Berechtigung `user-library-modify`:
 **nach dem Update einmal abmelden und neu anmelden.**
@@ -443,7 +454,7 @@ Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 | Genius | Band-Infos und Fotos | `https://api.genius.com` | `GENIUS_ACCESS_TOKEN` |
 | Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
 | Last.fm | Last.fm (zuletzt gehört, Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
-| Deezer | Tempo-Startwert und „Neu für dich“ (Deezer) | `https://api.deezer.com` | – |
+| Deezer | Tempo-Startwert, „Neu für dich“ und Playlists (Deezer) | `https://api.deezer.com` | – |
 | Ticketmaster | Konzerte | `https://app.ticketmaster.com/discovery/v2` | `TICKETMASTER_API_KEY` |
 | Bandsintown | Konzerte | `https://rest.bandsintown.com` | `BANDSINTOWN_APP_ID` |
 | setlist.fm | Konzerte | `https://api.setlist.fm/rest/1.0` | `SETLISTFM_API_KEY` |
