@@ -509,6 +509,19 @@ export function dustRayReach(dropLeftMs: number | undefined, beatMs: number): nu
   return u >= DUST_FADE_FROM ? 1 : u / DUST_FADE_FROM;
 }
 
+/** … bevor die letzte Bahn in der Mitte verlischt, blitzt sie noch einmal auf: ab dieser Reichweite, so viel heller */
+export const DUST_LAST_FROM = 0.35;
+export const DUST_LAST_FLASH = 1.5;
+
+/**
+ * Letztes Aufblitzen (0..1) beim Schließen des Fächers (`dustRayReach`): steigt, sobald nur noch die Mitte leuchtet
+ * (Reichweite unter DUST_LAST_FROM), und ist erloschen, wenn der Fächer zu ist; sonst 0.
+ */
+export function dustRayLastFlash(reach: number): number {
+  if (reach >= DUST_LAST_FROM || reach <= 0) return 0;
+  return Math.sin(Math.PI * (1 - reach / DUST_LAST_FROM));
+}
+
 export function dustRayGain(pulse: number): number {
   return 1 + CHORUS_DUST_RAY_FLASH * Math.min(1, Math.max(0, pulse));
 }

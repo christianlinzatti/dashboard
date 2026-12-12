@@ -21,6 +21,8 @@ import {
   dustRayChase,
   dustRayFinale,
   dustRayReach,
+  dustRayLastFlash,
+  DUST_LAST_FROM,
   DUST_FADE_FROM,
   DUST_FINALE_BEATS,
   DUST_FINALE_GAIN,
@@ -272,6 +274,16 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(dustRayReach(0.2 * DUST_FADE_FROM * len, beat)).toBeLessThan(dustRayReach(0.6 * DUST_FADE_FROM * len, beat));
     expect(dustRayReach(1, beat)).toBeLessThan(0.01);
     expect(dustRayReach(0, beat)).toBe(1);
+  });
+  it("die letzte Bahn in der Mitte blitzt noch einmal auf, bevor sie verlischt", () => {
+    // solange der Fächer weit offen ist (und sonst) nicht
+    expect(dustRayLastFlash(1)).toBe(0);
+    expect(dustRayLastFlash(DUST_LAST_FROM)).toBe(0);
+    // … erst wenn nur noch die Mitte leuchtet, am hellsten dazwischen, aus, wenn der Fächer zu ist
+    expect(dustRayLastFlash(DUST_LAST_FROM / 2)).toBeCloseTo(1);
+    expect(dustRayLastFlash(0.9 * DUST_LAST_FROM)).toBeGreaterThan(0);
+    expect(dustRayLastFlash(0)).toBe(0);
+    expect(DUST_LAST_FROM).toBeLessThan(0.5);
   });
   it("zum Ende des Drops leuchten alle Bahnen zugleich auf", () => {
     const beat = 480;
