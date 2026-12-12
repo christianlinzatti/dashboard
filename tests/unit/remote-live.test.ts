@@ -22,8 +22,8 @@ afterEach(() => {
 });
 
 describe("Rechte: Konto und Gast", () => {
-  it("Gäste: Musik, Lautstärke, Effekte, Foto, Zugabe – nicht Bühne, Licht, Bildschirm, Lyrics, Likes", () => {
-    for (const t of ["effekt", "wiedergabe", "lautstaerke", "springen", "warteschlange", "foto", "zugabe"] as const)
+  it("Gäste: Musik, Lautstärke, Effekte, Foto, Zugabe, gemerkte Playlists – nicht Bühne, Licht, Bildschirm, Lyrics, Likes", () => {
+    for (const t of ["effekt", "wiedergabe", "lautstaerke", "springen", "warteschlange", "foto", "zugabe", "playlist"] as const)
       expect(allowed("gast", t)).toBe(true);
     for (const t of [
       "buehne",
@@ -35,7 +35,6 @@ describe("Rechte: Konto und Gast", () => {
       "abspann",
       "gaeste-qr",
       "qualitaet",
-      "playlist",
     ] as const)
       expect(allowed("gast", t)).toBe(false);
     expect([...GUEST_COMMANDS].every((t) => allowed("konto", t))).toBe(true);

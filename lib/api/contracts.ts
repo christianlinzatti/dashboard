@@ -155,6 +155,14 @@ export const api = {
       deezer: z.array(playlistRefSchema).max(30),
     }),
   },
+  /** Fernbedienung (auch Gäste): gemerkte Playlists zum Abspielen über den Bildschirm */
+  remotePlaylists: {
+    method: "GET",
+    path: "/api/remote/playlists",
+    response: z.object({
+      playlists: z.array(playlistRefSchema.pick({ id: true, name: true, imageUrl: true })).max(MAX_PLAYLISTS),
+    }),
+  },
   playlistTracks: {
     method: "GET",
     path: "/api/playlists/titel",
