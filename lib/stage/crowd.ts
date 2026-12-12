@@ -492,6 +492,23 @@ export function dustRayFinale(dropLeftMs: number | undefined, beatMs: number): n
   return u >= 1 ? 0 : Math.sqrt(u);
 }
 
+/**
+ * … und verlöschen danach von außen nach innen: ab diesem Anteil des Schlussakzents (Rest des letzten Schlags) geht der
+ * Fächer zu; DUST_FADE_SPAN = halbe Breite des Fächers (rad, von der Traverse aus gesehen, 0 = senkrecht nach unten)
+ */
+export const DUST_FADE_FROM = 0.5;
+export const DUST_FADE_SPAN = 0.9;
+
+/**
+ * Wie weit die Bahnen zum Ende des Drops noch reichen: 1 = alle (sonst immer), fällt in der zweiten Hälfte des letzten
+ * Schlags auf 0 – Bahnen weiter außen als `reach` mal DUST_FADE_SPAN sind dann aus.
+ */
+export function dustRayReach(dropLeftMs: number | undefined, beatMs: number): number {
+  if (dropLeftMs === undefined || dropLeftMs <= 0) return 1;
+  const u = dropLeftMs / (DUST_FINALE_BEATS * beatMs);
+  return u >= DUST_FADE_FROM ? 1 : u / DUST_FADE_FROM;
+}
+
 export function dustRayGain(pulse: number): number {
   return 1 + CHORUS_DUST_RAY_FLASH * Math.min(1, Math.max(0, pulse));
 }

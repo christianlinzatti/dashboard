@@ -33,6 +33,8 @@ import {
   SHIELD_SQUINT,
   FOUNTAIN_CHEER_RADIUS,
   FOUNTAIN_CHEER_X,
+  fountainClapAt,
+  FOUNTAIN_CLAP_LEN,
 } from "@/lib/stage/sparks";
 
 const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
@@ -283,6 +285,16 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
       prev = f.pump;
     }
     expect(pumps).toBeGreaterThanOrEqual(2);
+    // … danach klatscht das Publikum davor zu: direkt im Anschluss, nie gleichzeitig mit den Fäusten
+    const clap = (s: number) => fountainClapAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const after = from + FIST_PUMP_LEN;
+    for (let s = 0; s < after + FOUNTAIN_CLAP_LEN + 1; s += 0.01) if (at(s)) expect(clap(s)).toBe(0);
+    expect(clap(after - 0.01)).toBe(0);
+    expect(clap(after + FOUNTAIN_CLAP_LEN / 2)).toBe(1);
+    expect(clap(after + 0.01)).toBeGreaterThan(0);
+    expect(clap(after + FOUNTAIN_CLAP_LEN + 0.01)).toBe(0);
+    // lang genug für mehrere Klatscher
+    expect(FOUNTAIN_CLAP_LEN).toBeGreaterThan(1);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

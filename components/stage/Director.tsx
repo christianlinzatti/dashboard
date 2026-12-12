@@ -96,6 +96,7 @@ import {
   fountainPatAt,
   fountainThanksAt,
   fountainFiveAt,
+  fountainClapAt,
   fountainFistAt,
   patPairs,
 } from "@/lib/stage/sparks";
@@ -323,6 +324,19 @@ export function Director({
       const dancers = choreo.order.filter((id) => !bandTo[id]);
       for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins))) fist[by] = fist[to] = fistT;
     }
+    // … und das Publikum davor klatscht ihnen danach zu (nur wenn dort jemand die Faust gestoßen hat)
+    const clapT = sparkStarts.length ? fountainClapAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    const fountainClap =
+      clapT > 0 &&
+      Object.keys(
+        patPairs(
+          positions,
+          choreo.order.filter((id) => !bandTo[id]),
+          sp.origins,
+        ),
+      ).length > 0
+        ? clapT
+        : 0;
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
@@ -368,6 +382,7 @@ export function Director({
       pat: patT ? pat : undefined,
       thanks: thanksT ? thanks : undefined,
       fist: fistT ? fist : undefined,
+      fountainClap: fountainClap > 0 ? fountainClap : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: hands,

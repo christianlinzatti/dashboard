@@ -62,6 +62,9 @@ import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
 import {
+  crashBlowAt,
+  HAND_BLOW_MOUTH,
+  HAND_BLOW_PUFF,
   crashGrimaceAt,
   HAND_SHAKE_GRIMACE,
   drumSticks,
@@ -526,6 +529,7 @@ const PLAN_HOLD = new Vector3();
 const REST_BUTT = new Vector3();
 const REST_TIP = new Vector3();
 const TAP_AT = new Vector3();
+const BLOW_AT = new Vector3();
 const IDENTITY = new Matrix4();
 /** Stocklänge von der Hand bis zur Spitze (m) */
 const STICK = 0.36;
@@ -552,6 +556,7 @@ function playDrums(
   pauseFromMs: number | null = null,
   finalJoins: boolean | null = null,
   rest: { lay: number; release: number; tap: number; hop: number } | null = null,
+  blow: { amount: number; puff: number } | null = null,
 ) {
   g.updateMatrixWorld(true);
   const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs, finalJoins);
@@ -596,6 +601,12 @@ function playDrums(
       TAP_AT.copy(REST_BUTT).add(REST_TIP).multiplyScalar(0.5);
       TAP_AT.y += STICKS_REST_TAP_HEIGHT;
       CROSS.lerp(TAP_AT, rest.tap);
+    }
+    // nach dem Ausschütteln: die linke Hand vor den Mund, er pustet sich auf die Finger (bei jedem Pusten etwas näher)
+    if (blow && blow.amount > 0.001 && side < 0) {
+      BLOW_AT.set(SHOULDER.x * HAND_BLOW_MOUTH[0], SHOULDER.y + HAND_BLOW_MOUTH[1], SHOULDER.z + HAND_BLOW_MOUTH[2]);
+      BLOW_AT.z -= HAND_BLOW_PUFF * blow.puff;
+      HOLD.lerp(BLOW_AT, blow.amount);
     }
     reach(g, arm, released > 0.001 ? CROSS : HOLD);
     const stick = sticks[i];
@@ -1547,6 +1558,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           !!f.bandJoins,
           // … nach den gekreuzten Stöcken: quer über die Snare gelegt
           sticksRestAt(choreo, f.t, !!f.bandJoins),
+          // nach dem Ausschütteln der Hand (Becken festgehalten): auf die Finger pusten
+          crashBlowAt(choreo, f.t),
         );
       // nach dem Abstoppen: kurzes Nicken erst zum Gitarristen (links), dann zum Bassisten (rechts)
       const nodTo = f.playing && band.role === "schlagzeug" ? drummerNodAt(choreo, f.t, !!f.bandJoins) : null;

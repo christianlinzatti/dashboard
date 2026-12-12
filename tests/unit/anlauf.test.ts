@@ -20,6 +20,8 @@ import {
   dustRayHue,
   dustRayChase,
   dustRayFinale,
+  dustRayReach,
+  DUST_FADE_FROM,
   DUST_FINALE_BEATS,
   DUST_FINALE_GAIN,
   DUST_CHASE_GROUP,
@@ -256,6 +258,20 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(dustRayChase(1, 0)).toBe(DUST_CHASE_DIM);
     expect(DUST_CHASE_DIM).toBeGreaterThan(0);
     expect(DUST_CHASE_DIM).toBeLessThan(1);
+  });
+  it("danach verlöschen die Bahnen von außen nach innen", () => {
+    const beat = 480;
+    const len = DUST_FINALE_BEATS * beat;
+    // sonst reichen die Bahnen ganz hinaus – auch im ersten Teil des Schlussakzents
+    expect(dustRayReach(undefined, beat)).toBe(1);
+    expect(dustRayReach(2 * len, beat)).toBe(1);
+    expect(dustRayReach(0.9 * len, beat)).toBe(1);
+    expect(dustRayReach(DUST_FADE_FROM * len, beat)).toBe(1);
+    // … dann schließt sich der Fächer zur Mitte, bis zum Ende ganz
+    expect(dustRayReach(0.5 * DUST_FADE_FROM * len, beat)).toBeCloseTo(0.5);
+    expect(dustRayReach(0.2 * DUST_FADE_FROM * len, beat)).toBeLessThan(dustRayReach(0.6 * DUST_FADE_FROM * len, beat));
+    expect(dustRayReach(1, beat)).toBeLessThan(0.01);
+    expect(dustRayReach(0, beat)).toBe(1);
   });
   it("zum Ende des Drops leuchten alle Bahnen zugleich auf", () => {
     const beat = 480;

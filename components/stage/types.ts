@@ -46,6 +46,8 @@ export type Frame = {
   thanks?: Record<string, { turn: number; nod: number; to: readonly [number, number] }>;
   /** … und beide stoßen danach die Faust in die Luft (`amount` 0..1, `pump` 0..1; lib/stage/sparks.ts `fountainFistAt`) */
   fist?: Record<string, { amount: number; pump: number }>;
+  /** … danach klatscht das Publikum vor den Fontänen den Tänzern zu (0..1; lib/stage/sparks.ts `fountainClapAt`) */
+  fountainClap?: number;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;
