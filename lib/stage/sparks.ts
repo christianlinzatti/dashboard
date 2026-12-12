@@ -124,6 +124,12 @@ export const FIST_PUMPS = 2;
 /** … die Faust dabei (Figur-Raum: zur Seite in m, Anteil der Körpergröße, nach vorn in m) und wie weit sie stößt (m) */
 export const FIST_HAND: readonly [number, number, number] = [0.18, 1.12, 0.08];
 export const FIST_PUMP = 0.1;
+/**
+ * … und das Publikum davor jubelt mit: vorderste Reihe, so weit seitlich (m, |x|) wie die vorderen Fontänen
+ * (`EMITTERS.funken` in components/stage/effects/emitters.ts), bis zu FOUNTAIN_CHEER_RADIUS m daneben
+ */
+export const FOUNTAIN_CHEER_X = 2.9;
+export const FOUNTAIN_CHEER_RADIUS = 1.5;
 /** … die Hand dabei: Schulterhöhe (Anteil der Körpergröße), wie weit sie sich zwischen den Klopfern hebt (m), und wie weit
  * vor der Mitte des Geklopften sie aufliegt (m, Schulter statt Brust) */
 export const PAT_HAND: readonly [number, number, number] = [0.8, 0.07, 0.2];

@@ -1585,6 +1585,19 @@ export function crashShakeAt(c: Choreography, t: number): number | null {
   return (1 - u) * Math.sin((2 * Math.PI * HAND_SHAKE_HZ * (since - from)) / 1000);
 }
 
+/** … und verzieht dabei kurz das Gesicht: so weit kneift er die Augen höchstens zu, nach diesem Anteil des Ausschüttelns */
+export const HAND_SHAKE_GRIMACE = 0.7;
+export const HAND_SHAKE_GRIMACE_RISE = 0.15;
+
+/** Verzogenes Gesicht beim Ausschütteln (`crashShakeAt`): 0..1 – schnell da, klingt mit dem Schütteln ab */
+export function crashGrimaceAt(c: Choreography, t: number): number {
+  const from = SYNC_STOMP_MS + CRASH_GRAB_BEATS * c.beatMs;
+  const since = syncLandSince(c, t, from + HAND_SHAKE_BEATS * c.beatMs);
+  if (since === null || since < from) return 0;
+  const u = (since - from) / (HAND_SHAKE_BEATS * c.beatMs);
+  return Math.min(1, u / HAND_SHAKE_GRIMACE_RISE) * (1 - u);
+}
+
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
 function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen

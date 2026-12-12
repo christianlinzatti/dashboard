@@ -59,6 +59,8 @@ export type HeadState = {
 
 export type LightFrame = {
   scene: LightScene;
+  /** im Drop: ms bis zu seinem Ende (Mikrofon-Drop zwei Takte, Höhepunkt ein Takt), sonst fehlt es */
+  dropLeftMs?: number;
   heads: HeadState[];
   lasers: {
     on: boolean;
@@ -179,7 +181,12 @@ function sceneAt(c: Choreography, input: LightInput, t: number) {
   // Energie aus dem Plan (+ Mikro) kann Strophen anheben / Refrains dämpfen
   const energy = input.micActive ? input.energy : ((phrase?.energy ?? 1) + 0.5) / 4;
   if (scene === "refrain" && energy < 0.3) scene = "strophe";
-  return { phrase, climax, micDrop, inDrop, blackout, applause, build, scene, energy };
+  const dropLeftMs = micDrop
+    ? input.dropMs! + 2 * c.barMs - t
+    : climax?.phase === "hit"
+      ? (1 - climax.progress) * c.barMs
+      : undefined;
+  return { phrase, climax, micDrop, inDrop, blackout, applause, build, scene, energy, dropLeftMs };
 }
 
 /** Szenen, die ein Operator weich überblendet; Einsatz (Drop), Aufbau und Blackout kommen hart – so sind sie gemeint */
@@ -234,7 +241,7 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
 
 function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: LightInput): LightFrame {
   const { t } = input;
-  const { phrase, climax, micDrop, inDrop, blackout, build, scene, energy } = sceneAt(c, input, t);
+  const { phrase, climax, micDrop, inDrop, blackout, build, scene, energy, dropLeftMs } = sceneAt(c, input, t);
   const prof = PROFILE[scene];
   // Spannungsbogen: wie groß der Moment ist (erster Refrain klar, Finale am größten, Bridge fast dunkel, Outro klingt ab).
   // Einschläge, Aufbau und Applaus behalten ihre volle Wirkung.
@@ -359,6 +366,7 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
 
   return {
     scene,
+    ...(dropLeftMs !== undefined && { dropLeftMs }),
     heads: out,
     blinders,
     lasers: {

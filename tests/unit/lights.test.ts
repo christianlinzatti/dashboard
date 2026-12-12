@@ -55,6 +55,10 @@ describe("LightDirector", () => {
     ).toBe(0);
     // nach zwei Takten vorbei
     expect(at(drop + plan.barMs * 2 + 50, { dropMs: drop, anchorMs: drop }).scene).not.toBe("drop");
+    // … und das Lichtbild weiß, wie lange der Drop noch läuft (Schlussakzent im Staub)
+    expect(at(drop + plan.barMs, { dropMs: drop, anchorMs: drop }).dropLeftMs).toBeCloseTo(plan.barMs);
+    expect(at(drop + plan.barMs * 2 + 50, { dropMs: drop, anchorMs: drop }).dropLeftMs).toBeUndefined();
+    expect(at(20_000).dropLeftMs).toBeUndefined();
   });
 
   it("Bridge in Sängerfarbe; Lichtsignal für externe Lampen gültig", () => {

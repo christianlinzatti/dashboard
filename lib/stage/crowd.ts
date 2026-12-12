@@ -478,6 +478,20 @@ export function dustRayChase(ray: number, beats: number): number {
   return (((ray - step) % DUST_CHASE_GROUP) + DUST_CHASE_GROUP) % DUST_CHASE_GROUP === 0 ? 1 : DUST_CHASE_DIM;
 }
 
+/** … und zum Ende des Drops leuchten alle Bahnen zugleich auf: so viele Schläge vor dem Ende, so viel heller */
+export const DUST_FINALE_BEATS = 1;
+export const DUST_FINALE_GAIN = 0.6;
+
+/**
+ * Schlussakzent im Drop: 0..1 im letzten DUST_FINALE_BEATS-Schlag vor dem Ende (`dropLeftMs`, ms) – setzt schlagartig
+ * ein und klingt zum Ende hin ab; dann ist das Lauflicht aus und alle Bahnen leuchten voll.
+ */
+export function dustRayFinale(dropLeftMs: number | undefined, beatMs: number): number {
+  if (dropLeftMs === undefined || dropLeftMs <= 0) return 0;
+  const u = dropLeftMs / (DUST_FINALE_BEATS * beatMs);
+  return u >= 1 ? 0 : Math.sqrt(u);
+}
+
 export function dustRayGain(pulse: number): number {
   return 1 + CHORUS_DUST_RAY_FLASH * Math.min(1, Math.max(0, pulse));
 }

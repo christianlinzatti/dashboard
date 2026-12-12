@@ -62,6 +62,8 @@ import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
 import {
+  crashGrimaceAt,
+  HAND_SHAKE_GRIMACE,
   drumSticks,
   fanStickAt,
   BASS_PICK_TARGET,
@@ -265,6 +267,8 @@ function liveliness(o: {
   lead: string | undefined;
   /** Reaktion (lib/dance/reactions.ts): Augen beim Jubeln, Zuwenden zum Sänger */
   reaction: Reaction;
+  /** verzogenes Gesicht 0..1 (Schlagzeuger schüttelt die Hand aus, `crashGrimaceAt`): Augen zugekniffen */
+  grimace?: number;
 }) {
   const { root, life, neck, seed, f } = o;
   // eigene Haltung je Figur (lib/dance/life.ts): Oberkörper vor/zurück, Kopf schief, Schultern
@@ -274,7 +278,7 @@ function liveliness(o: {
   const closed = blinkAt(seed, t);
   // Comic-Augen: beim Jubeln vor Freude zusammengekniffen – und wer vor den Funken zurückweicht, kneift sie zu
   const wince = f.playing && !f.pause ? (f.shield?.[o.id]?.amount ?? 0) : 0;
-  const squint = Math.min(0.95, Math.max(0.55 * o.reaction.jubeln, SHIELD_SQUINT * wince));
+  const squint = Math.min(0.95, Math.max(0.55 * o.reaction.jubeln, SHIELD_SQUINT * wince, HAND_SHAKE_GRIMACE * (o.grimace ?? 0)));
   if (closed > 0 || squint > 0) for (const e of life.eyes) e.scale.y *= (1 - 0.92 * closed) * (1 - squint);
   if (life.chest.length) bend(root, life.chest, "x", -0.03 * breathAt(seed, t, energy) + (o.band ? 0 : posture.lean));
   const m = microAt(seed, t, energy);
@@ -1221,7 +1225,21 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     }
     mixer.update(0);
     const reaction = f.playing && !band ? reactionAt(choreo, member.avatarId, f.t, seed) : NO_REACTION;
-    liveliness({ root, life, neck, seed, f, mirror, band: !!band, id: member.avatarId, lead: choreo.order[0], reaction });
+    // Schlagzeuger schüttelt die Hand nach dem Festhalten des Beckens aus und verzieht dabei kurz das Gesicht
+    const grimace = f.playing && band?.role === "schlagzeug" ? crashGrimaceAt(choreo, f.t) : 0;
+    liveliness({
+      root,
+      life,
+      neck,
+      seed,
+      f,
+      mirror,
+      band: !!band,
+      id: member.avatarId,
+      lead: choreo.order[0],
+      reaction,
+      grimace,
+    });
 
     // Mitsing-Moment: der Lead hält das Mikrofon ins Publikum und schweigt – die Menge singt
     const sing =
@@ -1251,6 +1269,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     // … und werden beim Ausweichen vor den Funken zu schmalen Strichen (zugekniffen)
     const wince = f.playing && !f.pause ? (f.shield?.[member.avatarId]?.amount ?? 0) : 0;
     if (wince > 0.001) leds.eyes.forEach((e) => (e.scale.y *= 1 - SHIELD_SQUINT * wince));
+    // … und ebenso beim Ausschütteln der Hand (Schlagzeuger)
+    if (grimace > 0.001) leds.eyes.forEach((e) => (e.scale.y *= 1 - HAND_SHAKE_GRIMACE * grimace));
     ledsTouched.current = singing;
     if (mouth && smile) shapeMouth(mouth, smile, singing ? open : 0, lip.round);
 

@@ -27,6 +27,8 @@ import {
   DUST_CHASE_DIM,
   DUST_CHASE_GROUP,
   DUST_CHASE_STEPS,
+  DUST_FINALE_GAIN,
+  dustRayFinale,
   dustRayTurn,
 } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
@@ -126,6 +128,7 @@ export function Smoke({
       uRayAlt: { value: 0 },
       uRayFlip: { value: 0 },
       uRayStep: { value: 0 },
+      uRayAll: { value: 0 },
       uDust: { value: 0 },
       uDustAge: { value: 0 },
       uPx: { value: 500 },
@@ -165,6 +168,8 @@ export function Smoke({
     u.uRayFlip!.value = dustRayHue(0, (t - (f.anchorMs ?? 0)) / choreo.beatMs);
     // … und laufen dabei nacheinander an wie ein Lauflicht (dustRayChase)
     u.uRayStep!.value = Math.floor(((t - (f.anchorMs ?? 0)) / choreo.beatMs) * DUST_CHASE_STEPS);
+    // … bis zum Ende des Drops: im letzten Schlag leuchten alle Bahnen zugleich auf (dustRayFinale)
+    u.uRayAll!.value = lf.scene === "drop" ? dustRayFinale(lf.dropLeftMs, choreo.beatMs) : 0;
     const fov = "fov" in camera ? (camera.fov as number) : 36;
     u.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     // für Tests und Debug
@@ -234,7 +239,7 @@ export function Smoke({
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
-              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip, uRayStep;
+              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip, uRayStep, uRayAll;
               varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
               void main() {
                 float m = texture2D(uTex, vUv).a;
@@ -249,9 +254,11 @@ export function Smoke({
                   float side = mod(k + uRayFlip, 2.0);
                   // … und laufen nacheinander an: jede ${DUST_CHASE_GROUP}. Bahn leuchtet, der Rest bleibt gedimmt
                   float lit = mod(k - uRayStep, ${DUST_CHASE_GROUP.toFixed(1)}) < 0.5 ? 1.0 : ${DUST_CHASE_DIM.toFixed(2)};
+                  // … zum Ende des Drops leuchten alle Bahnen zugleich auf (kein Lauflicht mehr, heller)
+                  lit = mix(lit, 1.0, uRayAll);
                   ray *= mix(1.0, lit, uRayAlt);
                   col = mix(col, mix(uColA, uColB, side) * uLight, uRayAlt);
-                  col *= ${CHORUS_DUST_RAY_FLOOR.toFixed(2)} + ${CHORUS_DUST_BEAM.toFixed(2)} * uRayGain * ray;
+                  col *= ${CHORUS_DUST_RAY_FLOOR.toFixed(2)} + ${CHORUS_DUST_BEAM.toFixed(2)} * uRayGain * ray * (1.0 + ${DUST_FINALE_GAIN.toFixed(2)} * uRayAll);
                 }
                 gl_FragColor = vec4(col * m * vAlpha * 4.0, 1.0);
               }

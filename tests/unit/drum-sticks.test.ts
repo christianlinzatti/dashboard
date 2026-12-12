@@ -1666,5 +1666,19 @@ describe("DJ zählt im Break mit", () => {
     expect(turns).toBeGreaterThanOrEqual(4);
     expect(HAND_SHAKE_AMP).toBeLessThan(0.1);
     for (let t = 0; t < first; t += 50) expect(crashShakeAt(c, t)).toBeNull();
+    // … und verzieht dabei kurz das Gesicht: nur solange er schüttelt, schnell da, klingt ab
+    const { crashGrimaceAt, HAND_SHAKE_GRIMACE } = await import("@/lib/stage/musicians");
+    let peak = 0;
+    for (let t = first; t < last + 2 * c.barMs; t += 2) {
+      const g = crashGrimaceAt(c, t);
+      if (crashShakeAt(c, t) === null) expect(g).toBe(0);
+      expect(g).toBeGreaterThanOrEqual(0);
+      expect(g).toBeLessThanOrEqual(1);
+      peak = Math.max(peak, g);
+    }
+    expect(peak).toBeGreaterThan(0.8);
+    expect(crashGrimaceAt(c, shakeTo)).toBeLessThan(0.1);
+    expect(HAND_SHAKE_GRIMACE).toBeLessThan(1);
+    for (let t = 0; t < first; t += 50) expect(crashGrimaceAt(c, t)).toBe(0);
   });
 });
