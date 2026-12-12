@@ -350,7 +350,7 @@ Alles läuft in der Cloud und im Test-Browser. Auf echter Hardware wurde **noch 
 
 | Thema | Vorschlag |
 |---|---|
-| Liken | Herz in der Kopfzeile antippen speichert den Song in den Lieblingssongs; auch per Alexa („merk dir den Song“) |
+| Liken | ✅ Herz in der Kopfzeile antippen speichert den Song in den Lieblingssongs; auch per Alexa („merk dir den Song“) |
 | Party-Modus | Alexa-Smart-Home-Gerät: Routine startet Playlist, mehr Tänzer, volle Lichtshow, Lampen auf Szene |
 | Leerlauf | ✅ „Deine Woche“ (Top-Künstler, ähnliche Künstler), nächstes gemerktes bzw. automatisch erinnertes Konzert |
 | Bühne | ✅ Band-Logo als Projektion, Leuchtschrift im Refrain (`ChorusSign`), Avatar winkt, Lieblingskünstler-Moment |
@@ -522,3 +522,56 @@ erwünscht · nur Deutsch · Feature-Songs mit mehreren Tänzern · Mikrofon vor
 Referenz-Screenshots im Repo · Govee-Geräte alle per LAN · zentraler Song-Kontext · Last.fm (Spotify scrobbelt) ·
 Konzerte: Wien, 200 km, oeticket inoffiziell · Flickr ohne Lizenzfilter · Schnappschuss für Alexa ohne Liedzeile,
 mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zeile.
+
+---
+
+## 15. Offene Punkte – Übersicht *(Stand 2026-12-12)*
+
+Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle. Wird ein Punkt erledigt, hier streichen
+und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16
+und 17 und werden hier mit aufgenommen.
+
+### Braucht das Gerät (Raspberry Pi)
+
+| Punkt | Wo | Aufwand |
+|---|---|---|
+| Bildrate und Frame-Zeiten je Qualitätsstufe auf dem Pi messen, Standard-Qualität danach festlegen | Stufe 6, 12.1 | S |
+| Partikel und Publikum nach dieser Messung einstellen | Stufe 13 | S |
+| Govee: Segment-Lauflichter für RGBIC-Lampen (nur inoffizielle Befehle je Modell, braucht ein Gerät zum Prüfen) | Stufe 6 | M |
+
+### Größere Bausteine
+
+| Punkt | Wo | Aufwand |
+|---|---|---|
+| Alexa-Smart-Home-Gerät „Party-Modus“ (OAuth, eigener Smart-Home-Skill): Routine startet Playlist, mehr Tänzer, volle Lichtshow, Lampen auf Szene | Stufe 3, Stufe 8, 12.3 | L |
+| Neue Grundmodelle fertigstellen (Import fremder Figuren mit Unreal-Skelett, Quaternius- und FBX-Pakete) | Stufe 12 (◐) | L |
+| KI-generierte Wandbilder zum Songthema (Bildmodell, gecacht je Song) | Stufe 14 | L |
+| Deutsche Übersetzung der Lyrics über einen Übersetzungsdienst – nur auf Wunsch (Kosten, Qualität) | 12.3 | M |
+
+### Bühne: nächste Schritte aus Stufe 16 (Realismus) und 17 (Tanz)
+
+| Punkt | steht in der Zeile | Aufwand |
+|---|---|---|
+| Echte Fuß-IK in Tanz-Clips und Arm-Kollisionen – erst, wenn dort Rutschen auffällt; dann nur ab „mittel“ und mit Messung | Gehen ohne Rutschen | M |
+| Tiefenschärfe und Bewegungsunschärfe – bisher zu teuer für den Pi | Bild: Filmkorn, Farbversatz | M |
+| Auffällige Tanz-Clips zusätzlich per Sichtprüfung aussortieren | Clips messen | M |
+| Tänzer an den Funkenfontänen verbeugen sich nach dem Zurückwinken kurz zum Publikum | Effekte physikalisch | M |
+| Funken aus dem Regen in der letzten Staub-Bahn glühen am Boden kurz nach | Choreografie nach Songabschnitt | M |
+| Schilderträger und Nachbar stoßen nach dem gemeinsamen Lachen kurz mit den Schultern aneinander | Tänzer individueller und Gruppe | S |
+| Der Nachbar beugt sich zur gezeigten Glitzer-Flocke aus dem Stern | Duett-Dialog | S |
+| Nach dem zitternden Schlussbecken schüttelt der Schlagzeuger kurz die Hand aus | Stöcke treffen die Felle | S |
+| Nach dem Probewirbel nickt der Schlagzeuger sich selbst zufrieden zu | Bewegung nach Figur | S |
+
+### Betrieb und Pflege
+
+| Punkt | Wo |
+|---|---|
+| Production: `ALLOWED_SPOTIFY_USERS` setzen, Upstash verbinden | 12.4 |
+| Flickr ohne Lizenzfilter ist nur privat vertretbar – bei öffentlicher Nutzung wieder einschränken | 12.2 |
+| Vercel-Kontingente (Bildoptimierer, Funktionsdauer, Hobby-Tarif) im Blick behalten | 12.4 |
+| Inoffizielle Dienste: bei dauerhaftem Ausfall den Provider in `LYRICS_PROVIDERS` abschalten | 12.4 |
+
+### Offene Fragen (siehe Abschnitt 14)
+
+- Rechner: Raspberry Pi 5 (8 GB) oder N100-Mini-PC – bestimmt die Standard-Qualitätsstufe.
+- Better-Lyrics-Schlüssel: bei den Betreibern anfragen oder ohne Schlüssel bleiben?
