@@ -52,6 +52,8 @@ export const snapshotSchema = z.object({
         .max(12),
     })
     .optional(),
+  /** „Neu für dich“: verwandte Künstler (Deezer), die noch nicht gehört wurden */
+  discover: z.array(z.string().max(200)).max(3).optional(),
   /** nächste Konzerte (Umkreis zuerst) */
   concerts: z
     .array(
@@ -207,9 +209,9 @@ export function firstSentence(text: string): string {
   return out.length > 300 ? `${out.slice(0, 297).trimEnd()}…` : out;
 }
 
-function extras(song: SongStatic): Pick<Snapshot, "user" | "concerts" | "about" | "trivia" | "concertArea"> {
+function extras(song: SongStatic): Pick<Snapshot, "user" | "discover" | "concerts" | "about" | "trivia" | "concertArea"> {
   const name = (id: string) => song.artists.find((a) => a.spotifyId === id)?.name;
-  const out: Pick<Snapshot, "user" | "concerts" | "about" | "trivia" | "concertArea"> = {};
+  const out: Pick<Snapshot, "user" | "discover" | "concerts" | "about" | "trivia" | "concertArea"> = {};
   if (song.concertArea) out.concertArea = { name: song.concertArea.name.slice(0, 100), radiusKm: song.concertArea.radiusKm };
   const trivia = song.info?.song?.trivia?.filter(Boolean).slice(0, 5);
   if (trivia?.length) out.trivia = trivia.map((t) => t.slice(0, 200));
@@ -226,6 +228,7 @@ function extras(song: SongStatic): Pick<Snapshot, "user" | "concerts" | "about" 
       }),
     };
   }
+  if (song.discover?.length) out.discover = song.discover.map((a) => a.name.slice(0, 200));
   if (song.concerts?.length) {
     out.concerts = topConcerts(song)
       .all.slice(0, 5)

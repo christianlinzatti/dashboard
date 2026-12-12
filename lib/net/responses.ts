@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { infoSchema, lyricsSchema, userSchema } from "@/lib/song-context/schema";
+import { discoverArtistSchema, infoSchema, lyricsSchema, userSchema } from "@/lib/song-context/schema";
 import { moods, storedBriefSchema } from "@/lib/show/brief";
 import { spotifyTrackSchema } from "@/lib/spotify/types";
 
@@ -43,6 +43,9 @@ export const showResponseSchema = z.object({
 });
 
 export const userResponseSchema = z.object({ user: userSchema });
+
+/** /api/neu-fuer-dich: verwandte Künstler, die du noch nicht kennst */
+export const freshArtistsResponseSchema = z.object({ artists: z.array(discoverArtistSchema).max(3) });
 
 export const tempoResponseSchema = z.object({ bpm: z.number().nonnegative().nullable() });
 

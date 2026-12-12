@@ -153,9 +153,13 @@ function listText(xs: readonly string[]) {
 export function similarAnswer(s: Snapshot | null): string {
   const similar = s?.user?.similar?.slice(0, 3);
   if (s && similar?.length) return `Wenn dir ${s.artists[0]?.name ?? s.title} gefällt, hör mal in ${listText(similar)} rein.`;
+  // ohne Last.fm (braucht inzwischen ein Pro-Konto): verwandte Künstler von Deezer, die du noch nicht gehört hast
+  const fresh = s?.discover?.slice(0, 3);
+  if (s && fresh?.length)
+    return `Ähnlich wie ${s.artists[0]?.name ?? s.title} und neu für dich: ${listText(fresh)}. Die Karte am Songende zeigt sie dir.`;
   const tips = s?.evening?.tips?.slice(0, 3);
   if (tips?.length) return `Passend zum heutigen Abend: ${listText(tips)}.`;
-  return "Dazu kenne ich gerade keine ähnlichen Künstler. Dafür braucht das Dashboard einen Last.fm-Schlüssel.";
+  return "Dazu kenne ich gerade keine ähnlichen Künstler, die du noch nicht gehört hast.";
 }
 
 /** „Wie war der Abend?“ – aus dem Rückblick des Kiosks (letzte Meldung, auch wenn die Musik schon aus ist) */

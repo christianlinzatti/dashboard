@@ -93,6 +93,7 @@ Browser (Dashboard)
 │  useLyricsLoader /api/lyrics        Provider-Kette (Neuversuche nach 10/30/90 s)
 │  useInfoLoader   /api/info          MusicBrainz → Wikidata → Wikipedia, Commons, TheAudioDB, Flickr, Genius
 │  useUserLoader   /api/personal      Lieblingssong, Follows, Last.fm-Hörzahlen
+│  useDiscoverLoader /api/neu-fuer-dich verwandte Künstler (Deezer), die du noch nicht hörst
 │  useConcertLoader /api/concerts     oeticket, Ticketmaster, Bandsintown, setlist.fm
 │  useMicAnalysis  Mikrofon           Tempo, Beat-Phase, Energie, Drops
 │  Cover-Palette   extractPalette()   Farben für UI, Bühne, Lampen
@@ -115,6 +116,7 @@ Stammdaten heute (Auszug, vollständig in `lib/song-context/schema.ts`):
 | `lyrics` | Zeilen mit Wörtern, **Silben** (`syllables`), Sänger (`agent` → Artist), **Umschrift** und **Übersetzung** je Zeile, Abschnitte (vom Provider oder erkannt), Qualität |
 | `info` | je Artist Text (Wikipedia oder TheAudioDB), Fakten, Logo; Fotos mit Quelle, Art und Lizenz; Song-Trivia (Genius) |
 | `user` | Lieblingssong, Last.fm-Herz, Hörzahl, Follows und Hörzahlen je Artist |
+| `discover` | „Neu für dich“: bis zu drei verwandte Künstler (Deezer) ohne Song-Künstler, zuletzt gehörte und gefolgte – mit Spotify-ID und Bild |
 | `concerts`, `setlists` | nächste Termine (Umkreis zuerst), letzte Setlist |
 | `status` | je Quelle: lädt / ok / fehlt / Fehler, mit Provider |
 
@@ -316,7 +318,8 @@ Fakten-Ticker in Strophen, Feature-Artists abwechselnd · ✅ Wikipedia-Artikel 
 
 ### Stufe 5 – Persönliches, Konzerte, weitere Quellen
 ✅ Zuletzt gehört (Last.fm, sonst Spotify), Lieblingssong, Herz, Hörzahlen, ★ bei gefolgten Künstlern ·
-✅ Song per Touch liken · ✅ Begrüßung bei gefolgten Künstlern (Avatar winkt) · ○ ähnliche Künstler und Tags (Last.fm)
+✅ Song per Touch liken · ✅ Begrüßung bei gefolgten Künstlern (Avatar winkt) · ○ Tags (Last.fm) ·
+✅ „Neu für dich“: verwandte Künstler von Deezer (ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und gefolgten – Karte am Songende mit Folgen-Knopf und Link zum Künstlerprofil, Tipp im Fakten-Ticker, Alexa „Was klingt ähnlich?“. Last.fm braucht für die API inzwischen ein Pro-Konto, darum hängt das nicht mehr daran.
 ✅ Konzerte aus vier Quellen, zusammengeführt, Umkreis Wien, Countdown, QR-Code, letzte Setlist ·
 ✅ Geocoding für Orte ohne Koordinaten (OpenStreetMap) · ✅ Heimatort/Umkreis in den Einstellungen (pro Konto, `/einstellungen`) · ✅ Eventim DE · ○ Reservix (keine öffentliche Schnittstelle: API nur für Partner auf Anfrage, Event-Feed nur über ein Awin-Affiliate-Konto; die Eventim-Suche kennt keinen Reservix-Shop)
 ✅ TheAudioDB, Flickr, Genius-Trivia, Fotoauswahl je Verwendung
@@ -548,6 +551,14 @@ und 17 und werden hier mit aufgenommen.
 | KI-generierte Wandbilder zum Songthema (Bildmodell, gecacht je Song) | Stufe 14 | L |
 | Deutsche Übersetzung der Lyrics über einen Übersetzungsdienst – nur auf Wunsch (Kosten, Qualität) | 12.3 | M |
 
+### Neue Künstler entdecken
+
+| Punkt | Wo | Aufwand |
+|---|---|---|
+| Hörprobe in „Neu für dich“: Top-Song des Künstlers antippen (Deezer-Vorschau, Nutzungsbedingungen prüfen; viele Songs ohne Vorschau) | Stufe 5 | M |
+| Auch deine meistgehörten Künstler ausfiltern – braucht die Spotify-Berechtigung `user-top-read` (einmal neu anmelden) | Stufe 5 | S |
+| Ähnliche Künstler zum Lieblings-Genre auf der Entdecken-Seite (`/konzerte`) zusammen mit den Konzerten zeigen | Stufe 5 | M |
+
 ### Bühne: nächste Schritte aus Stufe 16 (Realismus) und 17 (Tanz)
 
 | Punkt | steht in der Zeile | Aufwand |
@@ -570,6 +581,7 @@ und 17 und werden hier mit aufgenommen.
 | Flickr ohne Lizenzfilter ist nur privat vertretbar – bei öffentlicher Nutzung wieder einschränken | 12.2 |
 | Vercel-Kontingente (Bildoptimierer, Funktionsdauer, Hobby-Tarif) im Blick behalten | 12.4 |
 | Inoffizielle Dienste: bei dauerhaftem Ausfall den Provider in `LYRICS_PROVIDERS` abschalten | 12.4 |
+| Last.fm-API braucht inzwischen ein Pro-Konto: Hörzahlen, Herz, ähnliche Künstler und Tags bleiben ohne Schlüssel leer – auf Wunsch die Last.fm-Teile abbauen | Stufe 5 |
 
 ### Offene Fragen (siehe Abschnitt 14)
 

@@ -28,6 +28,9 @@ export const CACHE_TTL = {
   /** Tempo-Startwert (Deezer): gefunden / unbekannt */
   tempoFound: 180 * DAY,
   tempoMissing: 30 * DAY,
+  /** Verwandte Künstler (Deezer) zum Song: gefunden / Song bzw. Künstler unbekannt */
+  discoverRelated: 30 * DAY,
+  discoverMissing: 3 * DAY,
   /** Genres/Stimmung (TheAudioDB, Last.fm) und KI-Regieanweisung je Song */
   showTags: 30 * DAY,
   /** Genres und Bilder eines Künstlers (Spotify, sonst Last.fm/TheAudioDB) – ändern sich selten */

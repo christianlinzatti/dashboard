@@ -134,6 +134,7 @@ const SOURCE_LABEL: Record<string, string> = {
   info: "Info-Dienst",
   show: "Regie",
   tempo: "Tempo",
+  entdecken: "Neu für dich",
   persoenlich: "Persönliches",
   "spotify-bibliothek": "Spotify-Bibliothek",
   "spotify-zuletzt": "Zuletzt gehört",

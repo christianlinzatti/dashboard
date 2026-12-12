@@ -1,66 +1,161 @@
 import { describe, expect, it, vi } from "vitest";
-import { discoverByGenre } from "@/lib/concerts/discover";
+import { deezerArtistByIsrc, deezerRelated } from "@/lib/music/deezer";
+import { createDiscoverService } from "@/lib/music/discover-service";
+import { CACHE_TTL } from "@/lib/cache-policy";
 import { memoryCache } from "@/lib/lyrics/cache";
+import { discoverCardAt, formatFans } from "@/lib/discover/display";
+import { CONCERT_WINDOW_MS } from "@/lib/concerts/display";
+import { tickerFacts } from "@/lib/info/display";
+import { similarAnswer } from "@/lib/alexa/answers";
+import { derive } from "@/lib/song-context/derive";
+import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
+import type { Derived, SongStatic } from "@/lib/song-context/schema";
+import type { Snapshot } from "@/lib/song-context/snapshot";
+import track from "../fixtures/deezer/track-one-more-time.json";
+import related from "../fixtures/deezer/related-daft-punk.json";
+import notFound from "../fixtures/deezer/not-found.json";
 
-const ev = (name: string, date: string, attractions: string[], extra: Record<string, unknown> = {}) => ({
-  name,
-  url: "https://tm.example/e",
-  dates: { start: { localDate: date, localTime: "20:00:00" }, ...extra },
-  _embedded: {
-    venues: [{ name: "Arena", city: { name: "Wien" }, location: { latitude: "48.2", longitude: "16.4" } }],
-    attractions: attractions.map((n) => ({ name: n })),
-  },
-});
-const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+type Http = (url: string, init?: RequestInit) => Promise<Response>;
+const ok = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status });
+const ISRC = "GBDUW0000059";
 
-describe("Entdecken nach Genre (Ticketmaster, Format laut Discovery-API)", () => {
-  const area = { lat: 48.21, lon: 16.37, radiusKm: 200 };
-  it("Konzerte zum Genre im Umkreis, ohne bekannte Künstler und Abgesagtes, je Künstler einmal", async () => {
-    const http = vi.fn(async (url: string) =>
-      ok({
-        _embedded: {
-          events: url.includes("classificationName=indie")
-            ? [
-                ev("Wanda Live", "2099-01-01", ["Wanda"]),
-                ev("Neu", "2099-01-02", ["Neue Band", "Vorband"]),
-                ev("Neu 2", "2099-01-05", ["Neue Band"]),
-                ev("Alt", "2020-01-01", ["Altband"]),
-                ev("Abgesagt", "2099-01-03", ["Weg"], { status: { code: "cancelled" } }),
-              ]
-            : [ev("Neu", "2099-01-02", ["Neue Band"]), ev("Jazz", "2099-02-01", ["Jazztrio"])],
-        },
-      }),
-    );
-    const cache = memoryCache();
-    const r = await discoverByGenre(["indie", "jazz"], area, [{ name: "wanda" }], {
-      apiKey: "K",
-      cache,
-      today: "2026-11-30",
-      http,
-    });
-    expect(r.groups.map((g) => [g.genre, g.concerts.map((c) => c.artistName)])).toEqual([
-      ["indie", ["Neue Band"]],
-      ["jazz", ["Jazztrio"]],
-    ]);
-    const c = r.groups[0]!.concerts[0]!;
-    expect(c).toMatchObject({ date: "2099-01-02", time: "20:00", city: "Wien", lat: 48.2, lon: 16.4 });
-    expect(c.distanceKm).toBeLessThan(5);
-    const url = String(http.mock.calls[0]![0]);
-    expect(url).toContain("latlong=48.2100%2C16.3700");
-    expect(url).toContain("radius=200");
-    expect(url).toContain("segmentName=Music");
-    // zweiter Aufruf aus dem Cache
-    await discoverByGenre(["indie", "jazz"], area, [], { apiKey: "K", cache, today: "2026-11-30", http });
-    expect(http).toHaveBeenCalledTimes(2);
+describe("Deezer: Künstler zum Song und verwandte Künstler (echte Antworten)", () => {
+  it("Künstler über die ISRC", async () => {
+    const http = vi.fn<Http>(async () => ok(track));
+    expect(await deezerArtistByIsrc(ISRC, http)).toEqual({ id: 27, name: "Daft Punk" });
+    expect(http.mock.calls[0]![0]).toBe(`https://api.deezer.com/track/isrc:${ISRC}`);
+    expect(await deezerArtistByIsrc("XXINVALID000", async () => ok(notFound))).toBeNull();
+    expect(await deezerArtistByIsrc("kaputt", http)).toBeNull();
   });
-  it("Ausfall eines Genres wird gemeldet, die anderen kommen trotzdem", async () => {
-    const http = vi.fn(async (url: string) =>
-      url.includes("classificationName=rock")
-        ? new Response("", { status: 500 })
-        : ok({ _embedded: { events: [ev("x", "2099-01-01", ["Band"])] } }),
+  it("verwandte Künstler mit Fans und Link; Kontingent → Ausnahme", async () => {
+    const http = vi.fn<Http>(async () => ok(related));
+    const list = await deezerRelated(27, 12, http);
+    expect(list.map((a) => a.name)).toEqual(["Justice", "Cassius", "Fatboy Slim", "The Chemical Brothers"]);
+    expect(list[0]).toMatchObject({ id: 6404, link: "https://www.deezer.com/artist/6404" });
+    expect(list[0]!.fans).toBeGreaterThan(0);
+    expect(http.mock.calls[0]![0]).toBe("https://api.deezer.com/artist/27/related?limit=12");
+    await expect(deezerRelated(27, 12, async () => ok({ error: { code: 4, message: "Quota" } }))).rejects.toThrow("4");
+    expect(await deezerRelated(27, 12, async () => ok(notFound))).toEqual([]);
+  });
+});
+
+/** Spotify-Attrappe: zuletzt gehört, Suche (Bild nur für Justice) und „folge ich?“ */
+function spotify(opts: { recent: string[]; followed: string[] }) {
+  const ids: Record<string, string> = {
+    Justice: "1gR0gsQYfi6joyO1dlp76N",
+    Cassius: "0KR5kGNlr3OKuInoGdi4Q1",
+    "Fatboy Slim": "4Y7tXHSEejGu1vQ9bwDdXW",
+    "The Chemical Brothers": "1GhPHrq36VKCY3ucVaZCfo",
+  };
+  return vi.fn(async (path: string) => {
+    if (path.startsWith("/me/player/recently-played"))
+      return ok({ items: opts.recent.map((n) => ({ track: { name: "x", artists: [{ name: n }] } })) });
+    if (path.startsWith("/search?")) {
+      const q = new URLSearchParams(path.slice(8)).get("q")!;
+      const id = ids[q];
+      return ok({
+        artists: {
+          items: id
+            ? [
+                {
+                  id,
+                  name: q.toUpperCase(), // Groß/klein egal
+                  ...(q === "Justice" ? { images: [{ url: "https://i.scdn.co/image/justice", width: 160 }] } : {}),
+                },
+              ]
+            : [],
+        },
+      });
+    }
+    if (path.startsWith("/me/library/contains")) {
+      const uris = decodeURIComponent(path.split("uris=")[1]!).split(",");
+      return ok(uris.map((u) => opts.followed.some((n) => u.endsWith(ids[n]!))));
+    }
+    return ok({}, 404);
+  });
+}
+
+describe("„Neu für dich“-Dienst", () => {
+  it("filtert Song-Künstler, zuletzt Gehörte und Gefolgte, höchstens drei, mit Spotify-ID und Bild", async () => {
+    const cache = memoryCache();
+    const http = vi.fn<Http>(async (u) => ok(u.includes("/related") ? related : track));
+    const svc = createDiscoverService({ cache, fetch: http as typeof fetch });
+    const call = spotify({ recent: ["Cassius"], followed: ["Fatboy Slim"] });
+    const r = await svc({ isrc: ISRC, names: ["Daft Punk"] }, call);
+    expect(r.artists).toEqual([
+      expect.objectContaining({
+        name: "Justice",
+        spotifyId: "1gR0gsQYfi6joyO1dlp76N",
+        imageUrl: "https://i.scdn.co/image/justice",
+        deezerUrl: "https://www.deezer.com/artist/6404",
+      }),
+      expect.objectContaining({ name: "The Chemical Brothers", spotifyId: "1GhPHrq36VKCY3ucVaZCfo" }),
+    ]);
+    // Deezer-Teil und Spotify-Suche gecacht (unabhängig vom Konto)
+    const searches = () => call.mock.calls.filter(([p]) => p.startsWith("/search?")).length;
+    expect(searches()).toBe(3);
+    await svc({ isrc: ISRC, names: ["Daft Punk"] }, call);
+    expect(http).toHaveBeenCalledTimes(2);
+    expect(searches()).toBe(3);
+  });
+  it("Song unbekannt → leer, kürzer gecacht; Spotify-Fehler filtern nur weniger", async () => {
+    const cache = memoryCache();
+    const set = vi.spyOn(cache, "set");
+    const svc = createDiscoverService({ cache, fetch: (async () => ok(notFound)) as typeof fetch });
+    expect(await svc({ isrc: "XXINVALID000", names: ["A"] }, spotify({ recent: [], followed: [] }))).toEqual({ artists: [] });
+    expect(set).toHaveBeenCalledWith("discover:v1:XXINVALID000", { related: [] }, CACHE_TTL.discoverMissing);
+
+    const svc2 = createDiscoverService({
+      cache: memoryCache(),
+      fetch: (async (u: string) => ok(u.includes("/related") ? related : track)) as typeof fetch,
+    });
+    const down = async () => ok({}, 503);
+    const r = await svc2({ isrc: ISRC, names: ["Justice"] }, down);
+    expect(r.artists.map((a) => a.name)).toEqual(["Cassius", "Fatboy Slim", "The Chemical Brothers"]);
+    expect(r.artists[0]!.spotifyId).toBeUndefined();
+  });
+});
+
+const fresh = [
+  { name: "Justice", spotifyId: "1gR0gsQYfi6joyO1dlp76N", fans: 821_923 },
+  { name: "Cassius", fans: 1_250_000 },
+];
+
+describe("Karte „Neu für dich“", () => {
+  const d = { lineActive: false } as Derived;
+  const song = (extra: Partial<SongStatic>): SongStatic => ({ ...neonlicht, discover: fresh, ...extra });
+  const end = neonlicht.track.durationMs;
+
+  it("ohne Konzerte im Konzertfenster, mit Konzerten direkt davor; nicht während gesungen wird", () => {
+    const solo = song({ concerts: [] });
+    expect(discoverCardAt(solo, d, end - 10_000)).toEqual(fresh);
+    expect(discoverCardAt(solo, d, end - 3_000)).toBeNull();
+    expect(discoverCardAt(solo, { lineActive: true } as Derived, end - 10_000)).toBeNull();
+    expect(discoverCardAt(solo, d, end - 30_000)).toBeNull();
+
+    const withConcert = song({}); // Demo hat Konzerte
+    expect(withConcert.concerts?.length).toBeGreaterThan(0);
+    expect(discoverCardAt(withConcert, d, end - 10_000)).toBeNull();
+    expect(discoverCardAt(withConcert, d, end - CONCERT_WINDOW_MS - 5_000)).toEqual(fresh);
+    expect(discoverCardAt({ ...neonlicht, discover: [] }, d, end - 10_000)).toBeNull();
+  });
+
+  it("Demo ohne Daten: keine Karte, Fans lesbar", () => {
+    expect(discoverCardAt(neonlicht, derive(neonlicht, end - 10_000), end - 10_000)).toBeNull();
+    expect(formatFans(821_923)).toBe("822 Tsd. Fans");
+    expect(formatFans(1_250_000)).toBe("1,3 Mio. Fans");
+    expect(formatFans(12)).toBe("12 Fans");
+  });
+
+  it("Ticker-Tipp ohne Last.fm aus den Deezer-Treffern", () => {
+    const s = { ...neonlicht, user: { artists: {} }, discover: fresh };
+    expect(tickerFacts(s)).toContain(`Neu für dich, ähnlich wie ${neonlicht.artists[0]!.name} · Justice, Cassius`);
+  });
+
+  it("Alexa nennt sie, wenn Last.fm fehlt", () => {
+    const snap = { title: "Neonlicht", artists: [{ name: "Mira Sol" }], discover: ["Justice", "Cassius"] } as unknown as Snapshot;
+    expect(similarAnswer(snap)).toBe(
+      "Ähnlich wie Mira Sol und neu für dich: Justice und Cassius. Die Karte am Songende zeigt sie dir.",
     );
-    const r = await discoverByGenre(["rock", "pop"], area, [], { apiKey: "K", cache: memoryCache(), today: "2026-11-30", http });
-    expect(r.failed).toEqual(["rock"]);
-    expect(r.groups.map((g) => g.genre)).toEqual(["pop"]);
   });
 });

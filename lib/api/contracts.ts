@@ -5,6 +5,7 @@ import {
   nowPlayingSchema,
   showResponseSchema,
   tempoResponseSchema,
+  freshArtistsResponseSchema,
   userResponseSchema,
 } from "@/lib/net/responses";
 import { remoteQueueSchema } from "@/lib/remote/tracks";
@@ -102,6 +103,16 @@ export const api = {
       durationMs: z.coerce.number().int().positive().optional(),
     }),
     response: tempoResponseSchema,
+  },
+  freshArtists: {
+    method: "GET",
+    path: "/api/neu-fuer-dich",
+    query: z.object({
+      isrc: z.string().regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/),
+      /** Künstler des Songs (die kennst du schon), getrennt mit LIST_SEP */
+      names: z.string().min(1).max(1500),
+    }),
+    response: freshArtistsResponseSchema,
   },
   health: {
     method: "GET",

@@ -12,7 +12,18 @@ import { memorySchema } from "@/lib/song-memory/memory";
 
 export const SCHEMA_VERSION = 1 as const;
 
-export const sourceNames = ["spotify", "lyrics", "music", "info", "palette", "user", "concerts", "show", "tempo"] as const;
+export const sourceNames = [
+  "spotify",
+  "lyrics",
+  "music",
+  "info",
+  "palette",
+  "user",
+  "concerts",
+  "show",
+  "tempo",
+  "discover",
+] as const;
 export type SourceName = (typeof sourceNames)[number];
 
 export const sourceStatusSchema = z.object({
@@ -182,6 +193,20 @@ export const userSchema = z.object({
 });
 export type UserInfo = z.infer<typeof userSchema>;
 
+/** „Neu für dich“: verwandter Künstler (Deezer), den du noch nicht kennst – Bild und ID von Spotify */
+export const discoverArtistSchema = z.object({
+  name: z.string().min(1).max(200),
+  spotifyId: z
+    .string()
+    .regex(/^[A-Za-z0-9]{10,40}$/)
+    .optional(),
+  imageUrl: z.string().url().optional(),
+  /** Fans bei Deezer */
+  fans: z.number().int().nonnegative().optional(),
+  deezerUrl: z.string().url().optional(),
+});
+export type DiscoverArtist = z.infer<typeof discoverArtistSchema>;
+
 /** Bevorstehendes Konzert (Stufe 5b), aus mehreren Quellen zusammengeführt. */
 export const concertSchema = z.object({
   artistId: z.string(),
@@ -242,6 +267,8 @@ export const songStaticSchema = z.object({
   variant: z.string().optional(),
   info: infoSchema.optional(),
   user: userSchema.optional(),
+  /** verwandte Künstler, die du noch nicht kennst (leer: keine gefunden) */
+  discover: z.array(discoverArtistSchema).max(3).optional(),
   concerts: z.array(concertSchema).optional(),
   setlists: z.record(z.string(), setlistSchema).optional(),
   /** Bereich, für den „in deiner Nähe“ gilt (Heimatort und Umkreis) */

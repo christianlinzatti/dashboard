@@ -1,4 +1,5 @@
 import { concertCardAt } from "@/lib/concerts/display";
+import { discoverCardAt } from "@/lib/discover/display";
 import type { Derived, Info, Photo, SongStatic } from "@/lib/song-context/schema";
 import { aspect, diversify, rankPhotos } from "./photos";
 import { type TickerKind, tickerKinds } from "./ticker";
@@ -72,7 +73,7 @@ function cardPhotos(list: Photo[]): Pick<ArtistEntry, "photo" | "photos"> {
 export function infoCardAt(song: SongStatic, d: Derived, t: number): ArtistEntry | null {
   const own = songEntry(song);
   const entries = own ? [own, ...infoEntries(song)] : infoEntries(song);
-  if (!entries.length || concertCardAt(song, d, t)) return null; // Konzertkarte hat Vorrang
+  if (!entries.length || concertCardAt(song, d, t) || discoverCardAt(song, d, t)) return null; // Konzert-/Entdecken-Karte hat Vorrang
   const hasLyrics = !!song.lyrics?.lines.length && song.lyrics.quality !== "plain";
   const calmSection = d.section === "intro" || d.section === "outro" || d.section === "instrumental";
   const longGap = !d.lineActive && (d.secondsToNextLyric ?? 0) > 8;
@@ -84,11 +85,13 @@ export function infoCardAt(song: SongStatic, d: Derived, t: number): ArtistEntry
   return entry.photos && entry.photos.length > 1 ? { ...entry, photo: entry.photos[round % entry.photos.length] } : entry;
 }
 
-/** „Ähnlich wie Queen · Freddie Mercury, David Bowie“ (Last.fm) */
+/** „Ähnlich wie Queen · Freddie Mercury, David Bowie“ (Last.fm), sonst „Neu für dich · …“ (Deezer, noch nicht gehört) */
 function similarFact(song: SongStatic): string[] {
-  const similar = song.user?.similar?.slice(0, 3);
   const lead = song.artists[0]?.name;
-  return similar?.length && lead ? [`Ähnlich wie ${lead} · ${similar.join(", ")}`] : [];
+  const similar = song.user?.similar?.slice(0, 3);
+  if (similar?.length && lead) return [`Ähnlich wie ${lead} · ${similar.join(", ")}`];
+  const fresh = song.discover?.slice(0, 3).map((a) => a.name);
+  return fresh?.length && lead ? [`Neu für dich, ähnlich wie ${lead} · ${fresh.join(", ")}`] : [];
 }
 
 /**

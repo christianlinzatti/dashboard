@@ -160,6 +160,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Uniforms per `useMemo` oder als Konstante auf Modulebene anlegen.
   GLSL steht in Template-Strings (`/* glsl */`): ein Backtick in einem Shader-Kommentar beendet den String – dort Namen
   ohne Backticks schreiben.
+- **Antippbare Karten unten im Bild:** Die Steuerleiste blendet bei jedem `pointerdown` am `window` ein und liegt dann
+  über Knöpfen im unteren Bilddrittel, bevor der Klick ankommt (Playwright meldet nur „Wert unverändert“). Solche Karten
+  fangen `onPointerDown` selbst ab (`e.stopPropagation()`, siehe `components/discover/DiscoverOverlay.tsx`).
+- **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite.
 - **Vercel Hobby:** Cron-Jobs in `vercel.json` höchstens täglich; Häufigeres über einen GitHub-Workflow, der die Route
   mit `CRON_SECRET` aufruft (Beispiel: `.github/workflows/konzert-push.yml`).
 
