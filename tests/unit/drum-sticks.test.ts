@@ -1784,5 +1784,29 @@ describe("DJ zählt im Break mit", () => {
     expect(crashNodAt(c, nodTo)!.nod).toBeLessThan(0.05);
     expect(crashNodAt(c, nodTo)!.tilt).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(crashNodAt(c, t)).toBeNull();
+    // … und schaut danach kurz zum Crash-Becken: direkt nach dem Nicken, hin, halten, zurück – zur Seite des Beckens
+    const { crashCheckAt, CRASH_CHECK_BEATS, CRASH_CHECK_TURN } = await import("@/lib/stage/musicians");
+    let chFrom = 0;
+    let chTo = 0;
+    let held = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const k = crashCheckAt(c, t);
+      if (k === null) continue;
+      expect(crashNodAt(c, t)).toBeNull();
+      if (!chFrom) chFrom = t;
+      chTo = t;
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(k).toBeLessThanOrEqual(1);
+      if (k === 1) held += 2;
+    }
+    expect(chFrom - nodTo).toBeLessThan(10);
+    expect(chTo - chFrom).toBeGreaterThan(0.9 * CRASH_CHECK_BEATS * c.beatMs);
+    expect(held).toBeGreaterThan(0.2 * CRASH_CHECK_BEATS * c.beatMs);
+    expect(crashCheckAt(c, chFrom)!).toBeLessThan(0.05);
+    expect(crashCheckAt(c, chTo)!).toBeLessThan(0.05);
+    // das Becken hängt links vorn (−x, +z): der Kopf dreht dorthin (rotation.y negativ), ungefähr in seine Richtung
+    expect(KIT.crash.x).toBeLessThan(0);
+    expect(Math.abs(CRASH_CHECK_TURN - Math.atan2(-KIT.crash.x, KIT.crash.z))).toBeLessThan(0.2);
+    for (let t = 0; t < first; t += 50) expect(crashCheckAt(c, t)).toBeNull();
   });
 });

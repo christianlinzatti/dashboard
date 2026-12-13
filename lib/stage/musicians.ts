@@ -1696,6 +1696,28 @@ export function crashNodAt(c: Choreography, t: number): { nod: number; tilt: num
   return { nod, tilt: Math.sin(Math.PI * u) };
 }
 
+/**
+ * … und schaut danach kurz zum Crash-Becken, ob es wieder ruhig hängt: so viele Schläge, so weit dreht er den Kopf zur
+ * Seite des Beckens (rad, links = negativ wie `rotation.y`, Becken bei KIT.crash) und neigt ihn hinunter (rad), in
+ * diesem Anteil hin und zurück (dazwischen hält er den Blick)
+ */
+export const CRASH_CHECK_BEATS = 1;
+export const CRASH_CHECK_TURN = 0.7;
+export const CRASH_CHECK_DIP = 0.25;
+export const CRASH_CHECK_EASE = 0.3;
+
+/** Blick zum Crash-Becken nach dem zufriedenen Nicken (`crashNodAt`): 0..1 (hin, halten, zurück); sonst null */
+export function crashCheckAt(c: Choreography, t: number): number | null {
+  const from =
+    SYNC_STOMP_MS +
+    (CRASH_GRAB_BEATS + HAND_SHAKE_BEATS + HAND_BLOW_BEATS + HAND_REGRIP_BEATS + PROBE_TWIRL_BEATS + PROBE_NOD_BEATS) * c.beatMs;
+  const since = syncLandSince(c, t, from + CRASH_CHECK_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  const u = (since - from) / (CRASH_CHECK_BEATS * c.beatMs);
+  const k = Math.min(1, u / CRASH_CHECK_EASE, (1 - u) / CRASH_CHECK_EASE);
+  return k * k * (3 - 2 * k);
+}
+
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
 function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen

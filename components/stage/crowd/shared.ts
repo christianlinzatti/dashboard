@@ -29,6 +29,8 @@ import {
   STAR_GLITTER_CATCH_ROLL,
   STAR_GLITTER_SHOW_ANGLE,
   STAR_GLITTER_SHOW_ROLL,
+  STAR_GLITTER_LEAN,
+  STAR_GLITTER_LEAN_DIP,
   STAR_GLITTER_HEAD_RADIUS,
   STAR_GLITTER_REACH,
 } from "@/lib/stage/lights";
@@ -42,7 +44,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uGlitterLook, uGlitterCatch, uGlitterShow;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -151,6 +153,16 @@ export const MOTION = /* glsl */ `
   }
   /** Flocke gefangen und gezeigt (0..1): wer gegriffen hat, öffnet die Hand zur Seite (zum Nachbarn) */
   float glitShow(vec4 r) { return gGlit * uGlitterShow * (1.0 - gSign) * (1.0 - hasPhone(r)); }
+  /**
+   * … wer selbst keine zeigt (Handy in der Hand), beugt sich danach zur gezeigten Flocke (0..1) – für alle Teile der
+   * Person gleich (Handy, Armband, Schild gehen mit): darum ohne gSign und mit eigenem Bereich statt gGlit (im Shader der
+   * Handys gibt es uGlitterLook nicht)
+   */
+  float glitLean(vec4 r, vec2 spot) {
+    if (uGlitterLean < 0.001) return 0.0;
+    float d = distance(spot, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)}));
+    return uGlitterLean * smoothstep(${STAR_GLITTER_HEAD_RADIUS.toFixed(2)}, 0.3, d) * hasPhone(r);
+  }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
     float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
@@ -311,6 +323,18 @@ export const MOTION = /* glsl */ `
     vec2 f = gFace;
     float near = smoothstep(1.2, 2.1, distance(spot.xy, uCam.xz));
     p.x += swayX(r, spot, p.y);
+    // zur gezeigten Glitzer-Flocke vorbeugen: oberhalb der Hüfte zur Mitte des Glitzers, dabei etwas tiefer
+    float lean = glitLean(r, spot.xy);
+    if (lean > 0.001) {
+      vec2 d = vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)}) - spot.xy;
+      float l = length(d);
+      vec2 dir = d / max(l, 0.001) * smoothstep(0.1, 0.4, l);
+      float k = ${STAR_GLITTER_LEAN.toFixed(3)} * lean * max(p.y - 0.8, 0.0);
+      // rechts der Person liegt (f.y, -f.x), vorn f – wie unten beim Umrechnen in die Welt
+      p.x += k * dot(dir, vec2(f.y, -f.x));
+      p.z += k * dot(dir, f);
+      p.y -= ${STAR_GLITTER_LEAN_DIP.toFixed(3)} * k * length(dir);
+    }
     p *= spot.z * near;
     // Moshpit: Leute rempeln sich (seitlich und vor/zurück), höher und wilder springen
     float m = pit(spot);

@@ -65,6 +65,9 @@ import {
   crashBlowAt,
   crashTwirlAt,
   crashNodAt,
+  crashCheckAt,
+  CRASH_CHECK_TURN,
+  CRASH_CHECK_DIP,
   PROBE_NOD_TILT,
   HAND_BLOW_MOUTH,
   HAND_BLOW_PUFF,
@@ -1584,6 +1587,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (selfNod) {
         bend(root, neck.slice(-1), "z", PROBE_NOD_TILT * selfNod.tilt);
         bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * selfNod.nod);
+      }
+      // … und schaut danach kurz zum Crash-Becken (links vorn), ob es wieder ruhig hängt
+      const check = f.playing && band.role === "schlagzeug" ? crashCheckAt(choreo, f.t) : null;
+      if (check) {
+        bend(root, neck, "y", -CRASH_CHECK_TURN * check);
+        bendForward(root, neck.slice(-1), CRASH_CHECK_DIP * check);
       }
       // … Gitarrist und Bassist nicken zurück, mit einem Blick über die Schulter nach hinten zum Schlagzeug
       const nodBack =
