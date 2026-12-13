@@ -71,7 +71,7 @@ export function StageTimeTickerSection() {
               .map((k) => HINT[k])
               .join(" · ")
           : "Ticker aus."}{" "}
-        Charts brauchen Genius oder Last.fm. Gilt auf allen Geräten.
+        Charts kommen von Genius (Last.fm optional). Gilt auf allen Geräten.
       </p>
       <label className="flex items-center justify-between gap-4 text-lg">
         <span>

@@ -7,7 +7,7 @@ export type WeekStats = {
   source: "lastfm" | "spotify";
   /** meistgehörte Künstler der letzten 7 Tage (Spotify: aus den letzten 50 Songs) */
   top: Array<{ name: string; plays: number }>;
-  /** ähnlich wie der Spitzenreiter (nur mit Last.fm), ohne Künstler aus der Top-Liste */
+  /** ähnlich wie der Spitzenreiter (Last.fm, sonst Deezer), ohne Künstler aus der Top-Liste */
   similar: string[];
   /** „Neu für dich“: in den letzten 7 Tagen entdeckt (gefolgt oder angehört), neueste zuerst */
   discovered?: string[];
@@ -45,22 +45,33 @@ export function topFromRecent(body: unknown, max = 5): WeekStats["top"] {
     .map(([name, plays]) => ({ name, plays }));
 }
 
-/** Deine Woche: Last.fm (echte 7-Tage-Statistik), sonst Spotify (letzte 50 Songs) */
-export async function weekStats(deps: { spotify: Call; lastfm: ReturnType<typeof createLastfm> | null }): Promise<WeekStats> {
+/** Ähnliche Künstler ohne die aus der Top-Liste, höchstens drei */
+function withoutTop(names: readonly string[], top: WeekStats["top"]) {
+  return names.filter((n) => !top.some((t) => t.name.toLowerCase() === n.toLowerCase())).slice(0, 3);
+}
+
+/**
+ * Deine Woche: Last.fm (echte 7-Tage-Statistik), sonst Spotify (letzte 50 Songs). Last.fm ist optional (braucht
+ * inzwischen ein Pro-Konto) – ohne Schlüssel kommen die ähnlichen Künstler von `related` (Deezer).
+ */
+export async function weekStats(deps: {
+  spotify: Call;
+  lastfm: ReturnType<typeof createLastfm> | null;
+  related?: (artist: string) => Promise<string[]>;
+}): Promise<WeekStats> {
   if (deps.lastfm) {
     try {
       const top = (await deps.lastfm.topArtists("7day", 5)).filter((a) => a.plays > 0);
       const lead = top[0];
-      const similar = lead
-        ? (await deps.lastfm.similarArtists(lead.name, 8).catch(() => []))
-            .filter((n) => !top.some((t) => t.name.toLowerCase() === n.toLowerCase()))
-            .slice(0, 3)
-        : [];
+      const similar = lead ? withoutTop(await deps.lastfm.similarArtists(lead.name, 8).catch(() => []), top) : [];
       if (top.length) return { source: "lastfm", top, similar };
     } catch {
       /* Rückfall auf Spotify */
     }
   }
   const res = await deps.spotify("/me/player/recently-played?limit=50");
-  return { source: "spotify", top: res.ok ? topFromRecent(await res.json().catch(() => null)) : [], similar: [] };
+  const top = res.ok ? topFromRecent(await res.json().catch(() => null)) : [];
+  const lead = top[0];
+  const similar = lead && deps.related ? withoutTop(await deps.related(lead.name).catch(() => []), top) : [];
+  return { source: "spotify", top, similar };
 }

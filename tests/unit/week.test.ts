@@ -54,4 +54,27 @@ describe("Deine Woche", () => {
     const s = await weekStats({ spotify: async () => ok({ items: [item("X")] }), lastfm });
     expect(s).toEqual({ source: "spotify", top: [{ name: "X", plays: 1 }], similar: [] });
   });
+
+  it("ohne Last.fm: ähnliche Künstler von Deezer, ohne die aus der Top-Liste", async () => {
+    const related = vi.fn(async () => ["Y", "Z", "W", "V"]);
+    const s = await weekStats({ spotify: async () => ok({ items: [item("X"), item("X"), item("Y")] }), lastfm: null, related });
+    expect(related).toHaveBeenCalledWith("X");
+    expect(s).toEqual({
+      source: "spotify",
+      top: [
+        { name: "X", plays: 2 },
+        { name: "Y", plays: 1 },
+      ],
+      similar: ["Z", "W", "V"],
+    });
+  });
+
+  it("Deezer gestört → keine ähnlichen, Statistik bleibt", async () => {
+    const s = await weekStats({
+      spotify: async () => ok({ items: [item("X")] }),
+      lastfm: null,
+      related: async () => Promise.reject(new Error("Deezer 500")),
+    });
+    expect(s).toEqual({ source: "spotify", top: [{ name: "X", plays: 1 }], similar: [] });
+  });
 });

@@ -320,7 +320,7 @@ Fakten-Ticker in Strophen, Feature-Artists abwechselnd · ✅ Wikipedia-Artikel 
 
 ### Stufe 5 – Persönliches, Konzerte, weitere Quellen
 ✅ Zuletzt gehört (Last.fm, sonst Spotify), Lieblingssong, Herz, Hörzahlen, ★ bei gefolgten Künstlern ·
-✅ Song per Touch liken · ✅ Begrüßung bei gefolgten Künstlern (Avatar winkt) · ○ Tags (Last.fm) ·
+✅ Last.fm optional (Pro-Konto): ohne Schlüssel „Zuletzt gehört“ und „Deine Woche“ von Spotify, ähnliche Künstler von Deezer, keine Texte, die Last.fm voraussetzen · ✅ Song per Touch liken · ✅ Begrüßung bei gefolgten Künstlern (Avatar winkt) · ○ Tags (Last.fm) ·
 ✅ Playlists (`/playlists`): aus der Spotify-Bibliothek, per Link oder von Deezer (Redaktion, Suche) merken, abspielen, Songs einzeln spielen oder anhängen (Deezer-Songs über die ISRC bei Spotify), Kacheln auf dem Startbildschirm und an der Fernbedienung (auch für Gäste, nur abspielen), Alexa „spiel meine Playlist …“ · ✅ „Neu für dich“ filtert auch deine meistgehörten Künstler aus (Spotify `user-top-read`, einmal neu anmelden; ohne die Berechtigung läuft es wie vorher) · ✅ Konzertseite: „Ähnlich wie deine Lieblingskünstler“ – Deezer-Verwandte deiner gemerkten und gefolgten Künstler, wer zu mehreren passt zuerst, mit nächstem Konzert und „+ Kalender“ · ✅ „Neu für dich“: verwandte Künstler von Deezer (ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und gefolgten – Karte am Songende mit Folgen-Knopf und Link zum Künstlerprofil, Tipp im Fakten-Ticker, Alexa „Was klingt ähnlich?“. Last.fm braucht für die API inzwischen ein Pro-Konto, darum hängt das nicht mehr daran ·
 ✅ „▶ Anhören“ legt den bekanntesten Song in die Spotify-Warteschlange · ✅ „✕ kein Interesse“ (im Konto, nie wieder vorgeschlagen) · ✅ Abwechslung: wer gezeigt wurde, rutscht drei Stunden nach hinten; wer bei mehreren Songs verwandt ist, nach vorn · ✅ Genres (Spotify) auf der Karte · ✅ „Entdeckt heute Abend“ im Rückblick, „Neu entdeckt“ auf dem Startbildschirm (Woche), Alexa „Wer war der Tipp vorhin?“ · ✅ Schalter in den Einstellungen · ✅ großer „Zurück zur Bühne“-Knopf auf dem Künstlerprofil
 ✅ Konzerte aus vier Quellen, zusammengeführt, Umkreis Wien, Countdown, QR-Code, letzte Setlist ·
@@ -577,7 +577,6 @@ und 17 und werden hier mit aufgenommen.
 | Flickr ohne Lizenzfilter ist nur privat vertretbar – bei öffentlicher Nutzung wieder einschränken | 12.2 |
 | Vercel-Kontingente (Bildoptimierer, Funktionsdauer, Hobby-Tarif) im Blick behalten | 12.4 |
 | Inoffizielle Dienste: bei dauerhaftem Ausfall den Provider in `LYRICS_PROVIDERS` abschalten | 12.4 |
-| Last.fm-API braucht inzwischen ein Pro-Konto: Hörzahlen, Herz, ähnliche Künstler und Tags bleiben ohne Schlüssel leer – auf Wunsch die Last.fm-Teile abbauen | Stufe 5 |
 
 ### Offene Fragen (siehe Abschnitt 14)
 

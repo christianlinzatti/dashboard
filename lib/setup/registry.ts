@@ -114,11 +114,11 @@ export const FEATURES: Record<FeatureId, FeatureDef> = {
   },
   persoenlich: {
     id: "persoenlich",
-    label: "Last.fm (zuletzt gehört, Hörzahlen)",
+    label: "Last.fm (optional, Pro-Konto: Hörzahlen)",
     docs: "#schnellstart",
     needs: [["LASTFM_API_KEY", "LASTFM_USER"]],
     essential: false,
-    without: "zuletzt gehört kommt von Spotify, keine Hörzahlen",
+    without: "zuletzt gehört, Woche und ähnliche Künstler kommen von Spotify und Deezer – nur Hörzahlen fehlen",
   },
   konzerte: {
     id: "konzerte",
