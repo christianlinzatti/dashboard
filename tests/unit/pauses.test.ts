@@ -63,6 +63,9 @@ import {
   starGlitterLookAt,
   starGlitterCatchAt,
   starGlitterShowAt,
+  starGlitterLeanAt,
+  STAR_GLITTER_LEAN,
+  STAR_GLITTER_LEAN_LAG,
   STAR_GLITTER_SHOW_FROM,
   STAR_GLITTER_CATCH_FROM,
   STAR_GLITTER_LOOK,
@@ -995,6 +998,7 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
       let look = 0;
       let caught = 0;
       let shown = 0;
+      let leaned = 0;
       for (let t = c.durationMs - 4000; t < c.durationMs; t += 1) {
         const l = laserLeadAt(c, t);
         const burst = l?.collapseMs != null && l.windowMs ? (cupSparkAt(l.collapseMs / l.windowMs)?.burst ?? 0) : 0;
@@ -1002,11 +1006,13 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
         if (starGlitterLookAt(burst) > 0.5) look += 1;
         if (starGlitterCatchAt(burst) > 0.5) caught += 1;
         if (starGlitterShowAt(burst) > 0.5) shown += 1;
+        if (starGlitterLeanAt(burst) > 0.5) leaned += 1;
       }
       expect(star).toBeGreaterThan(700);
       expect(look).toBeGreaterThan(250);
       expect(caught).toBeGreaterThan(150);
       expect(shown).toBeGreaterThan(80);
+      expect(leaned).toBeGreaterThan(80);
     }
   });
   it("wer eine Flocke gefangen hat, zeigt sie danach dem Nachbarn (Hand zur Seite)", () => {
@@ -1023,6 +1029,25 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(starGlitterShowAt(STAR_GLITTER_SHOW_FROM)).toBe(0);
     expect(starGlitterShowAt(STAR_GLITTER_SHOW_FROM + 0.07)).toBeGreaterThan(0.99);
     expect(starGlitterShowAt(1)).toBe(0);
+  });
+  it("wer keine Flocke zeigt, beugt sich kurz danach zur gezeigten Flocke und mit den Händen wieder zurück", () => {
+    let first = -1;
+    for (let b = 0; b <= 1; b += 0.001) {
+      const v = starGlitterLeanAt(b);
+      expect(v).toBeGreaterThanOrEqual(0);
+      expect(v).toBeLessThanOrEqual(1);
+      // erst, wenn schon gezeigt wird – nie vorher
+      if (v > 0) {
+        expect(starGlitterShowAt(b)).toBeGreaterThan(0);
+        if (first < 0) first = b;
+      }
+    }
+    expect(first).toBeGreaterThanOrEqual(STAR_GLITTER_SHOW_FROM + STAR_GLITTER_LEAN_LAG - 0.002);
+    expect(starGlitterLeanAt(STAR_GLITTER_SHOW_FROM + STAR_GLITTER_LEAN_LAG + 0.07)).toBeGreaterThan(0.99);
+    expect(starGlitterLeanAt(1)).toBe(0);
+    // sichtbar, aber ohne umzufallen: der Kopf (≈ 0,9 m über der Hüfte) wandert höchstens ≈ 30 cm
+    expect(STAR_GLITTER_LEAN * 0.9).toBeGreaterThan(0.15);
+    expect(STAR_GLITTER_LEAN * 0.9).toBeLessThan(0.3);
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);

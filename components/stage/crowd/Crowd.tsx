@@ -56,6 +56,7 @@ import {
   starGlitterLookAt,
   starGlitterCatchAt,
   starGlitterShowAt,
+  starGlitterLeanAt,
   STAR_GLITTER_SHOW_LOOK,
   STAR_GLITTER_LOOK,
   STAR_GLITTER_HEAD_RADIUS,
@@ -224,6 +225,8 @@ export function Crowd({
   const leadColor = song ? singersOf(song)[0]?.color : undefined;
   const shared = useMemo(
     () => ({
+      // zur gezeigten Glitzer-Flocke vorbeugen (toWorld): auch im Shader der Handys und Armbänder, die gehen mit
+      uGlitterLean: { value: 0 },
       uBeats: { value: 0 },
       uTime: { value: 0 },
       uHands: { value: 0 },
@@ -438,6 +441,7 @@ export function Crowd({
       u.uGlitterLook!.value = burst > 0 ? starGlitterLookAt(burst) : 0;
       u.uGlitterCatch!.value = burst > 0 ? starGlitterCatchAt(burst) : 0;
       u.uGlitterShow!.value = burst > 0 ? starGlitterShowAt(burst) : 0;
+      u.uGlitterLean!.value = burst > 0 ? starGlitterLeanAt(burst) : 0;
       if (burst > 0 && lf) {
         (u.uGlitA!.value as Color).set(lf.wall.colorB);
         (u.uGlitB!.value as Color).set(lf.signal.base);

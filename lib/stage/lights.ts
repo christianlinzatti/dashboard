@@ -1165,6 +1165,23 @@ export function starGlitterShowAt(burst: number): number {
   return open * (1 - smooth(STAR_GLITTER_DOWN_FROM, 1, burst));
 }
 
+/** … und wer selbst keine Flocke zeigt (Handy in der Hand), beugt sich kurz danach zur gezeigten Flocke: so viel Anteil des
+ * Zerplatzens später, in so viel Anteil vorgebeugt, so weit (m je m Höhe über der Hüfte) zur Mitte des Glitzers, dabei
+ * so viel tiefer (Anteil davon) */
+export const STAR_GLITTER_LEAN_LAG = 0.03;
+export const STAR_GLITTER_LEAN_RISE = 0.06;
+export const STAR_GLITTER_LEAN = 0.28;
+export const STAR_GLITTER_LEAN_DIP = 0.35;
+
+/**
+ * Zur gezeigten Flocke beugen: die Nachbarn ohne Flocke (`starGlitterShowAt`) neigen sich kurz nach dem Zeigen zur Mitte
+ * des Glitzers – 0..1, wieder zurück, wenn die Hände sinken; sonst 0.
+ */
+export function starGlitterLeanAt(burst: number): number {
+  const from = STAR_GLITTER_SHOW_FROM + STAR_GLITTER_LEAN_LAG;
+  return smooth(from, from + STAR_GLITTER_LEAN_RISE, burst) * (1 - smooth(STAR_GLITTER_DOWN_FROM, 1, burst));
+}
+
 /**
  * Blick zum Stern: 0..1, ab den ersten Glitzerflocken auf Kopfhöhe hoch, nach den letzten wieder hinunter (kurz, mit
  * dem Glitzer verbunden, `starGlitterHeadsAt`).
