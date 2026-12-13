@@ -64,6 +64,8 @@ import type { BandRole } from "@/lib/stage/band";
 import {
   crashBlowAt,
   crashTwirlAt,
+  crashNodAt,
+  PROBE_NOD_TILT,
   HAND_BLOW_MOUTH,
   HAND_BLOW_PUFF,
   crashGrimaceAt,
@@ -1576,6 +1578,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (nodTo && (Math.abs(nodTo.look) > 0.001 || nodTo.nod > 0.001)) {
         bend(root, neck, "y", DRUMMER_NOD_TURN * nodTo.look);
         bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * nodTo.nod);
+      }
+      // … und nach dem Probewirbel nickt er sich selbst zufrieden zu (Kopf leicht schief)
+      const selfNod = f.playing && band.role === "schlagzeug" ? crashNodAt(choreo, f.t) : null;
+      if (selfNod) {
+        bend(root, neck.slice(-1), "z", PROBE_NOD_TILT * selfNod.tilt);
+        bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * selfNod.nod);
       }
       // … Gitarrist und Bassist nicken zurück, mit einem Blick über die Schulter nach hinten zum Schlagzeug
       const nodBack =

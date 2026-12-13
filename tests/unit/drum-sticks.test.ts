@@ -1755,5 +1755,34 @@ describe("DJ zählt im Break mit", () => {
     // zum Ende ist die Hand wieder unten (geht ins Spiel über)
     expect(crashTwirlAt(c, twTo)!.amount).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(crashTwirlAt(c, t)).toBeNull();
+    // … und nickt sich danach selbst zufrieden zu: direkt nach dem Wirbel, zwei kleine Nicker, der Kopf leicht schief
+    const { crashNodAt, PROBE_NOD_BEATS, PROBE_NOD_TIMES } = await import("@/lib/stage/musicians");
+    let nodFrom = 0;
+    let nodTo = 0;
+    let dips = 0;
+    let wasDown = false;
+    let maxTilt = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const n = crashNodAt(c, t);
+      if (!n) continue;
+      expect(crashTwirlAt(c, t)).toBeNull();
+      if (!nodFrom) nodFrom = t;
+      nodTo = t;
+      expect(n.nod).toBeGreaterThanOrEqual(0);
+      expect(n.nod).toBeLessThanOrEqual(1);
+      const down = n.nod > 0.5;
+      if (down && !wasDown) dips++;
+      wasDown = down;
+      maxTilt = Math.max(maxTilt, n.tilt);
+    }
+    expect(nodFrom - twTo).toBeLessThan(10);
+    expect(nodTo - nodFrom).toBeGreaterThan(0.9 * PROBE_NOD_BEATS * c.beatMs);
+    expect(dips).toBe(PROBE_NOD_TIMES);
+    expect(maxTilt).toBeGreaterThan(0.99);
+    // ohne Sprung: am Anfang und Ende ist der Kopf gerade
+    expect(crashNodAt(c, nodFrom)!.nod).toBeLessThan(0.05);
+    expect(crashNodAt(c, nodTo)!.nod).toBeLessThan(0.05);
+    expect(crashNodAt(c, nodTo)!.tilt).toBeLessThan(0.05);
+    for (let t = 0; t < first; t += 50) expect(crashNodAt(c, t)).toBeNull();
   });
 });
