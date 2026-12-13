@@ -1676,6 +1676,26 @@ export function crashTwirlAt(c: Choreography, t: number): { angle: number; amoun
   return { angle: u * PROBE_TWIRL_TURNS * 2 * Math.PI, amount };
 }
 
+/** … und nickt sich danach selbst zufrieden zu: so viele Schläge, so oft, so weit legt er den Kopf dabei schief (rad) */
+export const PROBE_NOD_BEATS = 1;
+export const PROBE_NOD_TIMES = 2;
+export const PROBE_NOD_TILT = 0.12;
+
+/**
+ * Zufriedenes Nicken nach dem Probewirbel (`crashTwirlAt`): `nod` 0..1 (PROBE_NOD_TIMES kleine Nicker, der zweite
+ * etwas schwächer), `tilt` 0..1 (Kopf leicht schief, hin und zurück); sonst null.
+ */
+export function crashNodAt(c: Choreography, t: number): { nod: number; tilt: number } | null {
+  const from =
+    SYNC_STOMP_MS + (CRASH_GRAB_BEATS + HAND_SHAKE_BEATS + HAND_BLOW_BEATS + HAND_REGRIP_BEATS + PROBE_TWIRL_BEATS) * c.beatMs;
+  const since = syncLandSince(c, t, from + PROBE_NOD_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  const u = (since - from) / (PROBE_NOD_BEATS * c.beatMs);
+  const n = Math.min(PROBE_NOD_TIMES - 1, Math.floor(u * PROBE_NOD_TIMES));
+  const nod = Math.sin(Math.PI * (u * PROBE_NOD_TIMES - n)) * (1 - 0.35 * n);
+  return { nod, tilt: Math.sin(Math.PI * u) };
+}
+
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
 function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen
