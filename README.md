@@ -179,7 +179,9 @@ OpenStreetMap (Nominatim, höchstens 1 Anfrage/s, 1 Jahr gecacht) verortet; `CON
 
 Stufe 5a – Persönliches: **zuletzt gehört** (Last.fm, sonst Spotify) auf dem Startbildschirm,
 **Lieblingssong** (Spotify), **auf Last.fm geliebt**, **„37× gehört“**, **★ bei Künstlern, denen du folgst**
-(Kopfzeile und Namensschilder). Last.fm braucht `LASTFM_API_KEY` und `LASTFM_USER`.
+(Kopfzeile und Namensschilder). **Last.fm ist optional** (die API braucht inzwischen ein Pro-Konto, `LASTFM_API_KEY` und
+`LASTFM_USER`): ohne Schlüssel kommen „Zuletzt gehört“ und „Deine Woche“ von Spotify, ähnliche Künstler von Deezer –
+es fehlen nur Hörzahlen, das Last.fm-Herz und die weltweiten Hörer im Ticker.
 
 Stufe 4 – Band-Infos & Fotos: MusicBrainz → Wikidata → Wikipedia (de, sonst en) und frei
 lizenzierte Fotos von Wikimedia Commons (mit Urheber und Lizenz). **Infokarte** in Intro, Outro, Instrumentalteilen
@@ -410,8 +412,8 @@ passenden Abschnitt dieser Anleitung. 🔒 = geheim (nie im Browser, nie in Prot
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `THEAUDIODB_API_KEY` | optional 🔒 | TheAudioDB: leer = öffentlicher Test-Key; eigener Key für mehr Anfragen; 0 = aus |
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `GENIUS_ACCESS_TOKEN` | optional 🔒 | Genius Client Access Token – Trivia: Produzenten, Songwriter, Samples |
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `FLICKR_API_KEY` | optional 🔒 | Flickr: Konzertfotos (neue Keys nur für Pro-Konten) |
-| [Last.fm (zuletzt gehört, Hörzahlen)](#schnellstart) | `LASTFM_API_KEY` | optional 🔒 | Last.fm API-Key (zuletzt gehört, Hörzahlen, ähnliche Künstler, Charts im Fakten-Ticker) |
-| [Last.fm (zuletzt gehört, Hörzahlen)](#schnellstart) | `LASTFM_USER` | optional | Last.fm-Benutzername |
+| [Last.fm (optional, Pro-Konto: Hörzahlen)](#schnellstart) | `LASTFM_API_KEY` | optional 🔒 | Last.fm API-Key (zuletzt gehört, Hörzahlen, ähnliche Künstler, Charts im Fakten-Ticker) |
+| [Last.fm (optional, Pro-Konto: Hörzahlen)](#schnellstart) | `LASTFM_USER` | optional | Last.fm-Benutzername |
 | [Konzerte](#schnellstart) | `OETICKET` | Schalter | oeticket als Konzertquelle (ohne Key); 0 = aus |
 | [Konzerte](#schnellstart) | `EVENTIM_DE` | Schalter | Eventim Deutschland über die Pi-Bridge (ohne Key); 0 = aus |
 | [Konzerte](#schnellstart) | `TICKETMASTER_API_KEY` | optional 🔒 | Ticketmaster Discovery API |
@@ -455,7 +457,7 @@ Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 | TheAudioDB | Band-Infos und Fotos | `https://www.theaudiodb.com/api/v1/json` | – |
 | Genius | Band-Infos und Fotos | `https://api.genius.com` | `GENIUS_ACCESS_TOKEN` |
 | Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
-| Last.fm | Last.fm (zuletzt gehört, Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
+| Last.fm | Last.fm (optional, Pro-Konto: Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
 | Deezer | Tempo-Startwert, „Neu für dich“ und Playlists (Deezer) | `https://api.deezer.com` | – |
 | Ticketmaster | Konzerte | `https://app.ticketmaster.com/discovery/v2` | `TICKETMASTER_API_KEY` |
 | Bandsintown | Konzerte | `https://rest.bandsintown.com` | `BANDSINTOWN_APP_ID` |

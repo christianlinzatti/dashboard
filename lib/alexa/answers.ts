@@ -81,7 +81,7 @@ export function concertAnswer(s: Snapshot, spoken: string | undefined, today: st
 export function playsAnswer(s: Snapshot): string {
   const u = s.user;
   if (!u || (u.trackPlays === undefined && u.trackSaved === undefined && u.lovedOnLastfm === undefined))
-    return "Dazu habe ich gerade keine Daten. Ist Last.fm verbunden?";
+    return "Dazu habe ich gerade keine Daten.";
   const parts: string[] = [];
   if (u.trackPlays !== undefined)
     parts.push(
