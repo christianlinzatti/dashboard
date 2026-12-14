@@ -67,6 +67,8 @@ import {
   crashNodAt,
   crashCheckAt,
   stickLookAt,
+  okNodAt,
+  okNodBackAt,
   STICK_LOOK_TURN,
   STICK_LOOK_DIP,
   CRASH_CHECK_TURN,
@@ -1602,6 +1604,17 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (stickLook) {
         bend(root, neck, "y", -STICK_LOOK_TURN * stickLook);
         bendForward(root, neck.slice(-1), STICK_LOOK_DIP * stickLook);
+      }
+      // … nickt danach dem Bassisten vor ihm zu (alles in Ordnung), der nickt über die Schulter zurück
+      const okNod =
+        f.playing && band.role === "schlagzeug"
+          ? okNodAt(choreo, f.t)
+          : f.playing && band.role === "bass"
+            ? okNodBackAt(choreo, f.t)
+            : null;
+      if (okNod) {
+        bend(root, neck, "y", NOD_BACK_TURN * okNod.look);
+        bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * okNod.nod);
       }
       // … Gitarrist und Bassist nicken zurück, mit einem Blick über die Schulter nach hinten zum Schlagzeug
       const nodBack =

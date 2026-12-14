@@ -1873,5 +1873,42 @@ describe("DJ zählt im Break mit", () => {
     expect(stickLookAt(c, lookFrom)!).toBeLessThan(0.05);
     expect(stickLookAt(c, lookTo)!).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(stickLookAt(c, t)).toBeNull();
+    // … und nickt danach dem Bassisten zu, der steht am gemeinsamen Mikrofon direkt vor ihm; der nickt zurück
+    const { okNodAt, okNodBackAt, OK_NOD_BEATS, OK_NOD_BACK_DELAY, sharedMicSpot } = await import("@/lib/stage/musicians");
+    let okFrom = 0;
+    let okTo = 0;
+    let okMax = 0;
+    let backFrom = 0;
+    let backLook = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const n = okNodAt(c, t);
+      if (n) {
+        expect(stickLookAt(c, t)).toBeNull();
+        expect(n.look).toBe(0);
+        if (!okFrom) okFrom = t;
+        okTo = t;
+        okMax = Math.max(okMax, n.nod);
+        // noch am gemeinsamen Mikrofon
+        expect(sharedMicAt(c, t)).toBeGreaterThan(0.99);
+      }
+      const b = okNodBackAt(c, t);
+      if (b) {
+        if (!backFrom) backFrom = t;
+        backLook = Math.min(backLook, b.look);
+      }
+    }
+    expect(okFrom - lookTo).toBeLessThan(10);
+    expect(okTo - okFrom).toBeGreaterThan(0.9 * OK_NOD_BEATS * c.beatMs);
+    expect(okMax).toBeGreaterThan(0.99);
+    expect(Math.abs(backFrom - okFrom - OK_NOD_BACK_DELAY * OK_NOD_BEATS * c.beatMs)).toBeLessThan(10);
+    expect(backLook).toBeLessThan(-0.99);
+    // der Bassist steht am Mikrofon vor dem Schlagzeug, zum Gitarristen gedreht (rotation.y negativ): über die rechte
+    // Schulter (Drehung weiter ins Negative) schaut er nach hinten
+    const bass = sharedMicSpot("bass");
+    expect(bass.turn).toBeLessThan(0);
+    for (let t = 0; t < first; t += 50) {
+      expect(okNodAt(c, t)).toBeNull();
+      expect(okNodBackAt(c, t)).toBeNull();
+    }
   });
 });
