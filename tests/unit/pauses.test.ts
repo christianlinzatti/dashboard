@@ -66,6 +66,7 @@ import {
   starGlitterLeanAt,
   starGlitterSnapAt,
   glitterSnapFlash,
+  glitterSnapLook,
   STAR_GLITTER_LEAN,
   STAR_GLITTER_LEAN_LAG,
   STAR_GLITTER_SHOW_FROM,
@@ -1057,7 +1058,9 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
   });
   it("die Vorgebeugten fotografieren die Flocke: jedes Display blitzt einmal, alle zu verschiedenen Zeiten", () => {
     // nur, solange vorgebeugt wird
-    for (let b = 0; b <= 1; b += 0.001) if (starGlitterSnapAt(b) > 0) expect(starGlitterLeanAt(b)).toBeGreaterThan(0.3);
+    for (let b = 0; b <= 1; b += 0.001)
+      for (const own of [0, 0.5, 1])
+        if (glitterSnapFlash(starGlitterSnapAt(b), own) > 0) expect(starGlitterLeanAt(b)).toBeGreaterThan(0.3);
     for (const own of [0, 0.3, 0.7, 1]) {
       let flashes = 0;
       let on = false;
@@ -1079,6 +1082,29 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
       return -1;
     };
     expect(peak(1) - peak(0)).toBeGreaterThan(0.05);
+  });
+  it("nach dem eigenen Blitz schaut jeder aufs Display, bis das Vorbeugen weich endet", () => {
+    for (const own of [0, 0.5, 1]) {
+      let prev = 0;
+      let max = 0;
+      let flashEnd = -1;
+      for (let b = 0; b <= 1; b += 0.0005) {
+        const snap = starGlitterSnapAt(b);
+        const look = glitterSnapLook(snap, own, starGlitterLeanAt(b));
+        const flash = glitterSnapFlash(snap, own);
+        if (flash > 0) {
+          expect(look).toBe(0);
+          flashEnd = b;
+        }
+        if (look > 0) expect(flashEnd).toBeGreaterThan(0);
+        // ohne Sprung, auch am Ende des Zerplatzens
+        expect(Math.abs(look - prev)).toBeLessThan(0.05);
+        prev = look;
+        max = Math.max(max, look);
+      }
+      expect(max).toBeGreaterThan(own < 1 ? 0.3 : 0.05);
+      expect(glitterSnapLook(starGlitterSnapAt(0.9999), own, starGlitterLeanAt(0.9999))).toBeLessThan(0.01);
+    }
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);

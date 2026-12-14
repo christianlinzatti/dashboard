@@ -31,6 +31,9 @@ import {
   STAR_GLITTER_SHOW_ROLL,
   STAR_GLITTER_LEAN,
   STAR_GLITTER_LEAN_DIP,
+  STAR_GLITTER_SNAP_SPREAD,
+  STAR_GLITTER_SNAP_LEN,
+  STAR_GLITTER_PEEK_RISE,
   STAR_GLITTER_HEAD_RADIUS,
   STAR_GLITTER_REACH,
 } from "@/lib/stage/lights";
@@ -44,7 +47,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -162,6 +165,17 @@ export const MOTION = /* glsl */ `
     if (uGlitterLean < 0.001) return 0.0;
     float d = distance(spot, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)}));
     return uGlitterLean * smoothstep(${STAR_GLITTER_HEAD_RADIUS.toFixed(2)}, 0.3, d) * hasPhone(r);
+  }
+  /** eigener Zeitpunkt des Fotoblitzes je Person 0..1 (wie own in glitterSnapFlash) */
+  float glitOwn(vec4 r) { return fract(sin(r.y * 53.1 + r.w * 7.7) * 43758.5453); }
+  /** Abstand zum eigenen Fotoblitz in Blitzlängen (0..1 während des Blitzes, danach größer) */
+  float glitSnapD(vec4 r) {
+    return (uGlitterSnap - glitOwn(r) * ${STAR_GLITTER_SNAP_SPREAD.toFixed(3)}) / ${STAR_GLITTER_SNAP_LEN.toFixed(3)};
+  }
+  /** … nach dem Blitz schaut jeder aufs Display (wie glitterSnapLook, mal glitLean: klingt mit dem Vorbeugen aus) */
+  float glitPeek(vec4 r, vec2 spot) {
+    if (uGlitterSnap <= 0.0) return 0.0;
+    return smoothstep(0.0, 1.0, clamp((glitSnapD(r) - 1.0) / ${STAR_GLITTER_PEEK_RISE.toFixed(3)}, 0.0, 1.0)) * glitLean(r, spot);
   }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
