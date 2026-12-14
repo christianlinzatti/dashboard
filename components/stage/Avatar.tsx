@@ -66,6 +66,9 @@ import {
   crashTwirlAt,
   crashNodAt,
   crashCheckAt,
+  stickLookAt,
+  STICK_LOOK_TURN,
+  STICK_LOOK_DIP,
   CRASH_CHECK_TURN,
   CRASH_CHECK_DIP,
   PROBE_NOD_TILT,
@@ -1593,6 +1596,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (check) {
         bend(root, neck, "y", -CRASH_CHECK_TURN * check);
         bendForward(root, neck.slice(-1), CRASH_CHECK_DIP * check);
+      }
+      // … und schaut nach dem Antippen kurz auf den Stock in der linken Hand
+      const stickLook = f.playing && band.role === "schlagzeug" ? stickLookAt(choreo, f.t) : null;
+      if (stickLook) {
+        bend(root, neck, "y", -STICK_LOOK_TURN * stickLook);
+        bendForward(root, neck.slice(-1), STICK_LOOK_DIP * stickLook);
       }
       // … Gitarrist und Bassist nicken zurück, mit einem Blick über die Schulter nach hinten zum Schlagzeug
       const nodBack =
