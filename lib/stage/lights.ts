@@ -1189,9 +1189,12 @@ export const STAR_GLITTER_SNAP_TO = 0.95;
 export const STAR_GLITTER_SNAP_SPREAD = 0.55;
 export const STAR_GLITTER_SNAP_LEN = 0.45;
 
-/** Fortschritt des Fotografierens 0..1 im Abschnitt STAR_GLITTER_SNAP_FROM..TO, sonst 0 (als Uniform an den Shader) */
+/**
+ * Fortschritt des Fotografierens (als Uniform an den Shader): 0..1 im Abschnitt STAR_GLITTER_SNAP_FROM..TO, danach weiter
+ * über 1 bis zum Ende des Zerplatzens (für den Blick aufs Display, `glitterSnapLook`), vorher 0
+ */
 export function starGlitterSnapAt(burst: number): number {
-  if (burst <= STAR_GLITTER_SNAP_FROM || burst >= STAR_GLITTER_SNAP_TO) return 0;
+  if (burst <= STAR_GLITTER_SNAP_FROM || burst >= 1) return 0;
   return (burst - STAR_GLITTER_SNAP_FROM) / (STAR_GLITTER_SNAP_TO - STAR_GLITTER_SNAP_FROM);
 }
 
@@ -1203,6 +1206,22 @@ export function glitterSnapFlash(snap: number, own: number): number {
   if (snap <= 0) return 0;
   const d = (snap - own * STAR_GLITTER_SNAP_SPREAD) / STAR_GLITTER_SNAP_LEN;
   return d <= 0 || d >= 1 ? 0 : 1 - d;
+}
+
+/** … nach dem eigenen Blitz schaut jeder aufs Display: in so viel (Anteil eines Blitzes) gesenkt, so weit (rad) nickt der
+ * Kopf dafür nach vorn */
+export const STAR_GLITTER_PEEK_RISE = 0.4;
+export const STAR_GLITTER_PEEK = 0.35;
+
+/**
+ * Blick aufs Display nach dem eigenen Fotoblitz (`glitterSnapFlash`): 0..1, steigt nach dem Blitz an und bleibt, bis
+ * das Vorbeugen endet (mit `lean` aus `starGlitterLeanAt` multipliziert, dort klingt er weich aus); sonst 0.
+ */
+export function glitterSnapLook(snap: number, own: number, lean: number): number {
+  if (snap <= 0) return 0;
+  const d = (snap - own * STAR_GLITTER_SNAP_SPREAD) / STAR_GLITTER_SNAP_LEN;
+  const k = Math.max(0, Math.min(1, (d - 1) / STAR_GLITTER_PEEK_RISE));
+  return k * k * (3 - 2 * k) * lean;
 }
 
 /**

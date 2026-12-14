@@ -1836,6 +1836,9 @@ describe("DJ zählt im Break mit", () => {
     const near2 = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
     expect(near2(drumSticks(c, tapFrom - 4).links.at, drumSticks(c, tapFrom).links.at)).toBeLessThan(0.05);
     expect(near2(drumSticks(c, tapTo).links.at, drumSticks(c, tapTo + 4).links.at)).toBeLessThan(0.05);
+    // auch das Ausholen (lift) springt weder beim Einstieg noch beim Ausstieg
+    expect(Math.abs(drumSticks(c, tapFrom - 2).links.lift - drumSticks(c, tapFrom).links.lift)).toBeLessThan(0.1);
+    expect(Math.abs(drumSticks(c, tapTo).links.lift - drumSticks(c, tapTo + 2).links.lift)).toBeLessThan(0.1);
     // erst nach der Berührung zittert es, leiser als ein Schlag, und klingt ab
     let ringMax = 0;
     for (let t = tapFrom; t < touchAt - 5; t += 2) expect(crashTapRingAt(c, t)).toBe(0);
@@ -1847,5 +1850,28 @@ describe("DJ zählt im Break mit", () => {
       expect(crashTapAt(c, t)).toBeNull();
       expect(crashTapRingAt(c, t)).toBe(0);
     }
+    // … und schaut danach auf den Stock: direkt nach dem Antippen, einen Schlag, der linke Stock kippt dabei hoch
+    const { stickLookAt, STICK_LOOK_BEATS, STICK_LOOK_LIFT } = await import("@/lib/stage/musicians");
+    let lookFrom = 0;
+    let lookTo = 0;
+    let maxStickLift = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const k = stickLookAt(c, t);
+      if (k === null) continue;
+      expect(crashTapAt(c, t)).toBeNull();
+      if (!lookFrom) lookFrom = t;
+      lookTo = t;
+      expect(k).toBeGreaterThanOrEqual(0);
+      expect(k).toBeLessThanOrEqual(1);
+      const st = drumSticks(c, t).links;
+      expect(st.lift).toBeGreaterThanOrEqual(STICK_LOOK_LIFT * k - 1e-9);
+      maxStickLift = Math.max(maxStickLift, st.lift);
+    }
+    expect(lookFrom - tapTo).toBeLessThan(10);
+    expect(lookTo - lookFrom).toBeGreaterThan(0.9 * STICK_LOOK_BEATS * c.beatMs);
+    expect(maxStickLift).toBeGreaterThanOrEqual(STICK_LOOK_LIFT - 1e-9);
+    expect(stickLookAt(c, lookFrom)!).toBeLessThan(0.05);
+    expect(stickLookAt(c, lookTo)!).toBeLessThan(0.05);
+    for (let t = 0; t < first; t += 50) expect(stickLookAt(c, t)).toBeNull();
   });
 });

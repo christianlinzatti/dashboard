@@ -396,10 +396,17 @@ export function drumSticks(
     return {
       links: {
         at: [0, 1, 2].map((i) => play.links.at[i]! + (crash[i]! - play.links.at[i]!) * k) as [number, number, number],
-        lift: (1 - k) * Math.max(play.links.lift, CRASH_TAP_LIFT),
+        // aus dem Spiel und zurück ohne Sprung, dazwischen kurz ausgeholt, beim Berühren (k = 1) auf dem Becken
+        lift: (1 - k) * play.links.lift + 4 * k * (1 - k) * CRASH_TAP_LIFT,
       },
       rechts: play.rechts,
     };
+  }
+  // … und schaut danach auf den Stock: die linke Hand kippt ihn dafür hoch (die Spitze vom Fell weg ins Blickfeld)
+  const look = stickLookAt(c, t);
+  if (look !== null) {
+    const play = sticksFor(c, t, anchorMs, heard);
+    return { links: { at: play.links.at, lift: Math.max(play.links.lift, STICK_LOOK_LIFT * look) }, rechts: play.rechts };
   }
   // abgestoppter Crash: wird es direkt nach dem Becken still, greift die Hand an den Rand und hält es fest
   if (chokeAt(c, t, heard, pauseFromMs)) {
@@ -1770,6 +1777,23 @@ export function crashTapRingAt(c: Choreography, t: number): number {
   if (since === null || since < touch) return 0;
   const dt = since - touch;
   return CRASH_TAP_RING * Math.exp(-dt / CRASH_TAP_DECAY_MS) * Math.sin((2 * Math.PI * CRASH_SHIVER_HZ * dt) / 1000);
+}
+
+/** … und schaut danach kurz auf den Stock in der linken Hand, als prüfe er ihn: so viele Schläge, Kopf so weit zur
+ * linken Hand gedreht und hinunter geneigt (rad), der Stock dabei so weit hochgekippt (Anteil wie `lift`) */
+export const STICK_LOOK_BEATS = 1;
+export const STICK_LOOK_TURN = 0.4;
+export const STICK_LOOK_DIP = 0.4;
+export const STICK_LOOK_LIFT = 0.8;
+
+/** Blick auf den Stock nach dem Antippen (`crashTapAt`): 0..1 (hin, halten, zurück); sonst null */
+export function stickLookAt(c: Choreography, t: number): number | null {
+  const from = crashTapFrom(c) + CRASH_TAP_BEATS * c.beatMs;
+  const since = syncLandSince(c, t, from + STICK_LOOK_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  const u = (since - from) / (STICK_LOOK_BEATS * c.beatMs);
+  const k = Math.min(1, u / CRASH_CHECK_EASE, (1 - u) / CRASH_CHECK_EASE);
+  return k * k * (3 - 2 * k);
 }
 
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */

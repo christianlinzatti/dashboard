@@ -58,8 +58,7 @@ import {
   starGlitterShowAt,
   starGlitterLeanAt,
   starGlitterSnapAt,
-  STAR_GLITTER_SNAP_SPREAD,
-  STAR_GLITTER_SNAP_LEN,
+  STAR_GLITTER_PEEK,
   STAR_GLITTER_SHOW_LOOK,
   STAR_GLITTER_LOOK,
   STAR_GLITTER_HEAD_RADIUS,
@@ -230,7 +229,7 @@ export function Crowd({
     () => ({
       // zur gezeigten Glitzer-Flocke vorbeugen (toWorld): auch im Shader der Handys und Armbänder, die gehen mit
       uGlitterLean: { value: 0 },
-      // … und fotografieren sie: Fortschritt des Fotografierens (nur der Shader der Handys)
+      // … und fotografieren sie (Blitz im Shader der Handys, danach der Blick aufs Display)
       uGlitterSnap: { value: 0 },
       uBeats: { value: 0 },
       uTime: { value: 0 },
@@ -533,6 +532,8 @@ export function Crowd({
                     a -= ${LAUGH_BACK.toFixed(2)} * uLaughReply * gFront * gNear * (1.0 - gSign) * step(0.5, gElbow * uPatSide);
                     // Glitzer aus dem Stern auf dem Kopf: kurz den Kopf in den Nacken, hoch zum Stern
                     a -= ${STAR_GLITTER_LOOK.toFixed(2)} * gGlit;
+                    // … wer die Flocke fotografiert hat, schaut danach aufs eigene Display
+                    a += ${STAR_GLITTER_PEEK.toFixed(2)} * glitPeek(aRand, aSpot.xy);
                     vec2 q = p.yz - vec2(1.45, 0.0);
                     p.yz = vec2(1.45, 0.0) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
                     nrm.yz = vec2(nrm.y * cos(a) - nrm.z * sin(a), nrm.y * sin(a) + nrm.z * cos(a));
@@ -599,7 +600,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aKind;
                 ${MOTION}
-                uniform float uBands, uBandMode, uPx, uFogFar, uLighter, uBlink, uStarBurst, uGlitterSnap;
+                uniform float uBands, uBandMode, uPx, uFogFar, uLighter, uBlink, uStarBurst;
                 uniform vec3 uA, uB, uC, uPhoneColor, uLead;
                 varying vec3 vColor;
                 float h(float x) { return fract(sin(x) * 43758.5453); }
@@ -628,7 +629,7 @@ export function Crowd({
                     if (flash > 0.0) { level = 1.8; col = vec3(1.0); size = 0.17; }
                     // zur Glitzer-Flocke vorgebeugt: jeder fotografiert sie einmal, zu seinem eigenen Zeitpunkt (glitterSnapFlash)
                     if (uGlitterSnap > 0.0) {
-                      float d = (uGlitterSnap - h(aRand.y * 53.1 + aRand.w * 7.7) * ${STAR_GLITTER_SNAP_SPREAD.toFixed(3)}) / ${STAR_GLITTER_SNAP_LEN.toFixed(3)};
+                      float d = glitSnapD(aRand);
                       float snap = d > 0.0 && d < 1.0 ? (1.0 - d) * step(0.3, glitLean(aRand, aSpot.xy)) : 0.0;
                       level = mix(level, 1.8, snap);
                       col = mix(col, vec3(1.0), step(0.01, snap));
