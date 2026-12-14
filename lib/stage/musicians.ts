@@ -386,6 +386,21 @@ export function drumSticks(
       rechts: play.rechts,
     };
   }
+  // … und tippt das Becken nach dem prüfenden Blick (`crashCheckAt`) noch einmal sacht an: der linke Stock wandert aus
+  // dem Spiel zum Crash, berührt es in der Mitte (lift 0) und kehrt zurück
+  const tap = crashTapAt(c, t);
+  if (tap !== null) {
+    const crash = strikePoint("crash");
+    const play = sticksFor(c, t, anchorMs, heard);
+    const k = Math.sin(Math.PI * tap);
+    return {
+      links: {
+        at: [0, 1, 2].map((i) => play.links.at[i]! + (crash[i]! - play.links.at[i]!) * k) as [number, number, number],
+        lift: (1 - k) * Math.max(play.links.lift, CRASH_TAP_LIFT),
+      },
+      rechts: play.rechts,
+    };
+  }
   // abgestoppter Crash: wird es direkt nach dem Becken still, greift die Hand an den Rand und hält es fest
   if (chokeAt(c, t, heard, pauseFromMs)) {
     const [x, y, z] = strikePoint("crash");
@@ -1716,6 +1731,45 @@ export function crashCheckAt(c: Choreography, t: number): number | null {
   const u = (since - from) / (CRASH_CHECK_BEATS * c.beatMs);
   const k = Math.min(1, u / CRASH_CHECK_EASE, (1 - u) / CRASH_CHECK_EASE);
   return k * k * (3 - 2 * k);
+}
+
+/** … und tippt es danach noch einmal sacht mit dem linken Stock an: so viele Schläge (hin, Tipp in der Mitte, zurück),
+ * so hoch (Anteil wie `lift`) holt der Stock dabei höchstens aus */
+export const CRASH_TAP_BEATS = 1;
+export const CRASH_TAP_LIFT = 0.35;
+/** … das Becken zittert danach leise (wie `crashShiverAt`, Anteil von CRASH_SHIVER_ANGLE) und klingt so schnell ab (ms) */
+export const CRASH_TAP_RING = 0.6;
+export const CRASH_TAP_DECAY_MS = 140;
+
+function crashTapFrom(c: Choreography): number {
+  return (
+    SYNC_STOMP_MS +
+    (CRASH_GRAB_BEATS +
+      HAND_SHAKE_BEATS +
+      HAND_BLOW_BEATS +
+      HAND_REGRIP_BEATS +
+      PROBE_TWIRL_BEATS +
+      PROBE_NOD_BEATS +
+      CRASH_CHECK_BEATS) *
+      c.beatMs
+  );
+}
+
+/** Antippen nach dem Blick zum Becken (`crashCheckAt`): 0..1 (Stock am Becken bei 0,5); sonst null */
+export function crashTapAt(c: Choreography, t: number): number | null {
+  const from = crashTapFrom(c);
+  const since = syncLandSince(c, t, from + CRASH_TAP_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  return (since - from) / (CRASH_TAP_BEATS * c.beatMs);
+}
+
+/** … das angetippte Becken zittert leise nach: Auslenkung −1..1 (Anteil von CRASH_SHIVER_ANGLE), klingt ab; sonst 0 */
+export function crashTapRingAt(c: Choreography, t: number): number {
+  const touch = crashTapFrom(c) + 0.5 * CRASH_TAP_BEATS * c.beatMs;
+  const since = syncLandSince(c, t, touch + 6 * CRASH_TAP_DECAY_MS);
+  if (since === null || since < touch) return 0;
+  const dt = since - touch;
+  return CRASH_TAP_RING * Math.exp(-dt / CRASH_TAP_DECAY_MS) * Math.sin((2 * Math.PI * CRASH_SHIVER_HZ * dt) / 1000);
 }
 
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */

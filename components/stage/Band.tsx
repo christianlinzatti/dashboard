@@ -53,6 +53,7 @@ import {
   snareRestGlowAt,
   snareRattleAt,
   crashShiverAt,
+  crashTapRingAt,
   cymbalHopAt,
   crashGrabAt,
   CYMBAL_HOP,
@@ -395,7 +396,8 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     // … und während der Schlagzeuger die Stöcke gekreuzt hochhält, leuchtet es noch einmal kurz auf (ohne zu schwingen)
     const crossGlow = f.playing ? CROSS_CRASH_GLOW * sticksCrossAt(choreo, f.t, !!f.bandJoins) : 0;
     // … und beim Klaps auf die liegenden Stöcke zittert es unter der Hand leise nach
-    const shiver = f.playing ? crashShiverAt(choreo, f.t, !!f.bandJoins) : 0;
+    // … nach dem Aufstampfen tippt er es zum Schluss noch einmal sacht an (`crashTapAt`): auch dann zittert es leise
+    const shiver = f.playing ? crashShiverAt(choreo, f.t, !!f.bandJoins) + crashTapRingAt(choreo, f.t) : 0;
     // … nach dem Hüpfen hält der Schlagzeuger das Crash-Becken kurz fest: es schwingt und leuchtet nicht
     const grabbed = f.playing && crashGrabAt(choreo, f.t);
     cymbals.current.forEach((c, i) => {
