@@ -1796,6 +1796,38 @@ export function stickLookAt(c: Choreography, t: number): number | null {
   return k * k * (3 - 2 * k);
 }
 
+/** … und nickt danach dem Bassisten zu (der steht am gemeinsamen Mikrofon direkt vor ihm): alles in Ordnung – so viele
+ * Schläge; der Bassist nickt so viel (Anteil des Nickens) später zurück, mit einem Blick über die Schulter nach hinten */
+export const OK_NOD_BEATS = 1;
+export const OK_NOD_BACK_DELAY = 0.4;
+
+function okNodFrom(c: Choreography): number {
+  return crashTapFrom(c) + (CRASH_TAP_BEATS + STICK_LOOK_BEATS) * c.beatMs;
+}
+
+/**
+ * Nicken nach dem Blick auf den Stock (`stickLookAt`): der Schlagzeuger nickt dem Bassisten geradeaus zu (`look` 0,
+ * `nod` 0..1 wie `drummerNodAt`); sonst null.
+ */
+export function okNodAt(c: Choreography, t: number): { look: number; nod: number } | null {
+  const from = okNodFrom(c);
+  const since = syncLandSince(c, t, from + OK_NOD_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  return nodShape((since - from) / (OK_NOD_BEATS * c.beatMs), 0);
+}
+
+/**
+ * … der Bassist nickt zurück: am gemeinsamen Mikrofon steht er dem Gitarristen zugewandt mit dem Rücken zum
+ * Schlagzeug – Blick über die rechte Schulter nach hinten (`look` −1 wie `rotation.y`) und ein kleines Nicken; sonst null.
+ */
+export function okNodBackAt(c: Choreography, t: number): { look: number; nod: number } | null {
+  const len = OK_NOD_BEATS * c.beatMs;
+  const from = okNodFrom(c) + OK_NOD_BACK_DELAY * len;
+  const since = syncLandSince(c, t, from + len);
+  if (since === null || since < from) return null;
+  return nodShape((since - from) / len, -1);
+}
+
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
 function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen
