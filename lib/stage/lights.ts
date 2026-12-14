@@ -1182,6 +1182,29 @@ export function starGlitterLeanAt(burst: number): number {
   return smooth(from, from + STAR_GLITTER_LEAN_RISE, burst) * (1 - smooth(STAR_GLITTER_DOWN_FROM, 1, burst));
 }
 
+/** … und fotografieren die Flocke dabei: in diesem Abschnitt des Zerplatzens blitzt jedes Display einmal auf – je Person
+ * zu einem eigenen Zeitpunkt (Versatz bis STAR_GLITTER_SNAP_SPREAD des Abschnitts), so lange (Anteil des Abschnitts) */
+export const STAR_GLITTER_SNAP_FROM = 0.8;
+export const STAR_GLITTER_SNAP_TO = 0.95;
+export const STAR_GLITTER_SNAP_SPREAD = 0.55;
+export const STAR_GLITTER_SNAP_LEN = 0.45;
+
+/** Fortschritt des Fotografierens 0..1 im Abschnitt STAR_GLITTER_SNAP_FROM..TO, sonst 0 (als Uniform an den Shader) */
+export function starGlitterSnapAt(burst: number): number {
+  if (burst <= STAR_GLITTER_SNAP_FROM || burst >= STAR_GLITTER_SNAP_TO) return 0;
+  return (burst - STAR_GLITTER_SNAP_FROM) / (STAR_GLITTER_SNAP_TO - STAR_GLITTER_SNAP_FROM);
+}
+
+/**
+ * Blitz eines Displays (wie im Shader der Handys): `snap` aus `starGlitterSnapAt`, `own` 0..1 je Person – 0..1, sofort
+ * hell und dann gleichmäßig abklingend, einmal je Person; sonst 0.
+ */
+export function glitterSnapFlash(snap: number, own: number): number {
+  if (snap <= 0) return 0;
+  const d = (snap - own * STAR_GLITTER_SNAP_SPREAD) / STAR_GLITTER_SNAP_LEN;
+  return d <= 0 || d >= 1 ? 0 : 1 - d;
+}
+
 /**
  * Blick zum Stern: 0..1, ab den ersten Glitzerflocken auf Kopfhöhe hoch, nach den letzten wieder hinunter (kurz, mit
  * dem Glitzer verbunden, `starGlitterHeadsAt`).

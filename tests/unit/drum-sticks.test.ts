@@ -1808,5 +1808,44 @@ describe("DJ zählt im Break mit", () => {
     expect(KIT.crash.x).toBeLessThan(0);
     expect(Math.abs(CRASH_CHECK_TURN - Math.atan2(-KIT.crash.x, KIT.crash.z))).toBeLessThan(0.2);
     for (let t = 0; t < first; t += 50) expect(crashCheckAt(c, t)).toBeNull();
+    // … und tippt das Becken danach noch einmal sacht an: direkt nach dem Blick, der linke Stock berührt das Crash
+    // einmal, ohne Sprung hin und zurück; das Becken zittert danach leise
+    const { crashTapAt, crashTapRingAt, CRASH_TAP_BEATS, CRASH_TAP_RING } = await import("@/lib/stage/musicians");
+    const crashAt = strikePoint("crash");
+    let tapFrom = 0;
+    let tapTo = 0;
+    let closest = Infinity;
+    let touchAt = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const u = crashTapAt(c, t);
+      if (u === null) continue;
+      expect(crashCheckAt(c, t)).toBeNull();
+      if (!tapFrom) tapFrom = t;
+      tapTo = t;
+      const st = drumSticks(c, t).links;
+      const dist = Math.hypot(st.at[0] - crashAt[0], st.at[1] - crashAt[1], st.at[2] - crashAt[2]) + st.lift;
+      if (dist < closest) {
+        closest = dist;
+        touchAt = t;
+      }
+    }
+    expect(tapFrom - chTo).toBeLessThan(10);
+    expect(tapTo - tapFrom).toBeGreaterThan(0.9 * CRASH_TAP_BEATS * c.beatMs);
+    expect(closest).toBeLessThan(0.01);
+    expect(Math.abs(touchAt - (tapFrom + tapTo) / 2)).toBeLessThan(20);
+    const near2 = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!);
+    expect(near2(drumSticks(c, tapFrom - 4).links.at, drumSticks(c, tapFrom).links.at)).toBeLessThan(0.05);
+    expect(near2(drumSticks(c, tapTo).links.at, drumSticks(c, tapTo + 4).links.at)).toBeLessThan(0.05);
+    // erst nach der Berührung zittert es, leiser als ein Schlag, und klingt ab
+    let ringMax = 0;
+    for (let t = tapFrom; t < touchAt - 5; t += 2) expect(crashTapRingAt(c, t)).toBe(0);
+    for (let t = touchAt; t < tapTo + c.beatMs; t += 2) ringMax = Math.max(ringMax, Math.abs(crashTapRingAt(c, t)));
+    expect(ringMax).toBeGreaterThan(0.3 * CRASH_TAP_RING);
+    expect(ringMax).toBeLessThanOrEqual(CRASH_TAP_RING);
+    expect(Math.abs(crashTapRingAt(c, tapTo + c.beatMs))).toBeLessThan(0.02);
+    for (let t = 0; t < first; t += 50) {
+      expect(crashTapAt(c, t)).toBeNull();
+      expect(crashTapRingAt(c, t)).toBe(0);
+    }
   });
 });
