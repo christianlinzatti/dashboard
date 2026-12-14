@@ -64,6 +64,8 @@ import {
   starGlitterCatchAt,
   starGlitterShowAt,
   starGlitterLeanAt,
+  starGlitterSnapAt,
+  glitterSnapFlash,
   STAR_GLITTER_LEAN,
   STAR_GLITTER_LEAN_LAG,
   STAR_GLITTER_SHOW_FROM,
@@ -999,6 +1001,7 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
       let caught = 0;
       let shown = 0;
       let leaned = 0;
+      let snapped = 0;
       for (let t = c.durationMs - 4000; t < c.durationMs; t += 1) {
         const l = laserLeadAt(c, t);
         const burst = l?.collapseMs != null && l.windowMs ? (cupSparkAt(l.collapseMs / l.windowMs)?.burst ?? 0) : 0;
@@ -1007,12 +1010,15 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
         if (starGlitterCatchAt(burst) > 0.5) caught += 1;
         if (starGlitterShowAt(burst) > 0.5) shown += 1;
         if (starGlitterLeanAt(burst) > 0.5) leaned += 1;
+        if (glitterSnapFlash(starGlitterSnapAt(burst), 0.5) > 0.2) snapped += 1;
       }
       expect(star).toBeGreaterThan(700);
       expect(look).toBeGreaterThan(250);
       expect(caught).toBeGreaterThan(150);
       expect(shown).toBeGreaterThan(80);
       expect(leaned).toBeGreaterThan(80);
+      // ein Fotoblitz ist kurz, aber mehr als ein Bild (60 Hz) lang
+      expect(snapped).toBeGreaterThan(25);
     }
   });
   it("wer eine Flocke gefangen hat, zeigt sie danach dem Nachbarn (Hand zur Seite)", () => {
@@ -1048,6 +1054,31 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     // sichtbar, aber ohne umzufallen: der Kopf (≈ 0,9 m über der Hüfte) wandert höchstens ≈ 30 cm
     expect(STAR_GLITTER_LEAN * 0.9).toBeGreaterThan(0.15);
     expect(STAR_GLITTER_LEAN * 0.9).toBeLessThan(0.3);
+  });
+  it("die Vorgebeugten fotografieren die Flocke: jedes Display blitzt einmal, alle zu verschiedenen Zeiten", () => {
+    // nur, solange vorgebeugt wird
+    for (let b = 0; b <= 1; b += 0.001) if (starGlitterSnapAt(b) > 0) expect(starGlitterLeanAt(b)).toBeGreaterThan(0.3);
+    for (const own of [0, 0.3, 0.7, 1]) {
+      let flashes = 0;
+      let on = false;
+      let max = 0;
+      for (let b = 0; b <= 1; b += 0.0005) {
+        const f = glitterSnapFlash(starGlitterSnapAt(b), own);
+        expect(f).toBeGreaterThanOrEqual(0);
+        expect(f).toBeLessThanOrEqual(1);
+        if (f > 0.2 && !on) flashes++;
+        on = f > 0.2;
+        max = Math.max(max, f);
+      }
+      expect(flashes).toBe(1);
+      expect(max).toBeGreaterThan(0.95);
+    }
+    // verschiedene Personen blitzen zu verschiedenen Zeiten
+    const peak = (own: number) => {
+      for (let b = 0; b <= 1; b += 0.0005) if (glitterSnapFlash(starGlitterSnapAt(b), own) > 0.95) return b;
+      return -1;
+    };
+    expect(peak(1) - peak(0)).toBeGreaterThan(0.05);
   });
   it("über jeder Person steht ein Strahl: mittig der senkrechte, rechts die folgenden, links die letzten", () => {
     expect(starRayAbove(0)).toBe(0);
