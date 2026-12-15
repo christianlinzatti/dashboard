@@ -33,3 +33,7 @@ updates:
       day: monday
     cooldown:
       default-days: 7
+    groups:
+      # init und analyze müssen dieselbe Version haben – einzeln scheitert der CodeQL-Lauf (früher #154/#155)
+      codeql:
+        patterns: ["github/codeql-action*"]
