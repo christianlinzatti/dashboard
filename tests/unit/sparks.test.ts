@@ -39,6 +39,9 @@ import {
   FOUNTAIN_KISS_LEN,
   FOUNTAIN_KISS_MOUTH,
   FOUNTAIN_KISS_THROWN,
+  FOUNTAIN_CATCH_SHARE,
+  FOUNTAIN_CATCH_ANGLE,
+  FOUNTAIN_WHISTLE_ANGLE,
   FOUNTAIN_BOW_LEN,
   FOUNTAIN_BOW_ANGLE,
   FOUNTAIN_WHISTLE_SHARE,
@@ -337,6 +340,10 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     // geworfen heißt: weiter vorn und höher als am Mund
     expect(FOUNTAIN_KISS_THROWN[2]).toBeGreaterThan(FOUNTAIN_KISS_MOUTH[2] + 0.2);
     expect(FOUNTAIN_KISS_THROWN[1]).toBeGreaterThan(FOUNTAIN_KISS_MOUTH[1]);
+    // … ein Teil der vordersten Reihe fängt sie: Hände vor der Brust (unter dem Pfiff-Arm vor dem Mund)
+    expect(FOUNTAIN_CATCH_SHARE).toBeGreaterThan(0.3);
+    expect(FOUNTAIN_CATCH_SHARE).toBeLessThan(1);
+    expect(FOUNTAIN_CATCH_ANGLE).toBeLessThan(FOUNTAIN_WHISTLE_ANGLE);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

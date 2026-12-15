@@ -71,6 +71,7 @@ import {
   okNodBackAt,
   okWinkAt,
   okGrinBackAt,
+  okNeckLiftAt,
   OK_GRIN_LOOK,
   STICK_LOOK_TURN,
   STICK_LOOK_DIP,
@@ -1345,6 +1346,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
             f.bandJoins ? 0 : curtainRaiseAt(choreo, f.t),
             // nach dem Zurücknicken: den Hals kurz zum Schlagzeuger anheben
             band.role === "gitarre" || band.role === "bass" ? NECK_LIFT * neckLiftAt(choreo, f.t, !!f.bandJoins, band.role) : 0,
+            // … nach dem Stock-Gruß des Schlagzeugers: der Bassist hebt zur Antwort kurz den Hals
+            band.role === "bass" ? NECK_LIFT * okNeckLiftAt(choreo, f.t) : 0,
             // … am gemeinsamen Mikrofon im Refrain-Höhepunkt: die Hälse kurz aneinander
             band.role === "gitarre" || band.role === "bass" ? NECK_BUMP * neckBumpAt(choreo, f.t) : 0,
             // … der Schlagzeuger antwortet mit gekreuzten Stöcken über dem Kopf
