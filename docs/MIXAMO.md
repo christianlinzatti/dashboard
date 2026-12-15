@@ -163,6 +163,14 @@ npm run cmu -- 60_02 61_05   # weitere Aufnahmen nach Nummer aus dem CMU-Index (
 npm run mixamo               # wandelt alles gemeinsam um
 ```
 
+- In der Auswahl sind auch Bewegungen für die Höhepunkte und zum Schmunzeln: Hampelmann, Sprung mit Drehung,
+  Hüpfen auf einem Bein, Moonwalk, Roboter und drei „Tier-Tänze“ (Bär, Ameise, Tier). Aufnahme 15_04 ist eine
+  3-Minuten-Aufnahme mit Fensterputzen, Handzeichen, Tanzschritten und Boxen. Im Katalog stehen davon nur vier
+  Tanz-Ausschnitte (`CMU_DanceMoves_15_04` bis `_4`, jeweils mit `start`/`end` in Sekunden der Aufnahme).
+  Aussortiert wurden:
+  - Saltos (85_01), weil sie Akrobatik sind und kein Konzert-Tanz;
+  - der Zombie-Marsch (20_08), weil er kürzer als ein Takt ist;
+  - der wechselnde Hampelmann (22_15), weil die Figur dabei meist steht.
 - Der Dateiname beschreibt den Tanz, daraus entstehen ID (`CMU_Salsa_60_01`), Stil und Ersatz-Clip. Aufnahmen, die
   über die Nummer geladen werden, heißen nach dem Probanden (60/61 → `salsa_60_02.bvh`, 93/103 → Charleston, 5/49 → Ballett),
   sonst `cmu_….bvh`. Wer sie umbenennt, bekommt den passenden Stil.

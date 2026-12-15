@@ -1140,6 +1140,81 @@
       "issues": [],
       "slide": 0.34,
       "tags": { "armsUp": 0.18, "jump": 0.59, "turn": 0.36, "travel": 0.5, "bounce": 0.3, "reach": 2.35, "floor": false }
+    },
+    "CMU_DanceMoves_15_04": {
+      "issues": [],
+      "slide": 0.27,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.77, "travel": 0.12, "bounce": 0.03, "reach": 0.9, "floor": false }
+    },
+    "CMU_DanceMoves_15_04_2": {
+      "issues": [],
+      "slide": 0.27,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1.01, "travel": 0.15, "bounce": 0.02, "reach": 1.26, "floor": false }
+    },
+    "CMU_DanceMoves_15_04_3": {
+      "issues": [],
+      "slide": 0.57,
+      "tags": { "armsUp": 0.18, "jump": 0, "turn": 0.79, "travel": 0.14, "bounce": 0.02, "reach": 2.22, "floor": false }
+    },
+    "CMU_DanceMoves_15_04_4": {
+      "issues": [],
+      "slide": 0.31,
+      "tags": { "armsUp": 0.7, "jump": 0, "turn": 0.56, "travel": 0.11, "bounce": 0.02, "reach": 0.79, "floor": false }
+    },
+    "CMU_JumpHop_49_02": {
+      "issues": [],
+      "slide": 0.45,
+      "tags": { "armsUp": 0, "jump": 0.26, "turn": 0.79, "travel": 0.34, "bounce": 0.19, "reach": 1.37, "floor": false }
+    },
+    "CMU_JumpHop_49_03": {
+      "issues": [],
+      "slide": 0.43,
+      "tags": { "armsUp": 0, "jump": 0.44, "turn": 0.85, "travel": 0.42, "bounce": 0.14, "reach": 0.97, "floor": false }
+    },
+    "CMU_JumpTwist_141_06": {
+      "issues": [],
+      "slide": 1.58,
+      "tags": { "armsUp": 0, "jump": 0.08, "turn": 1.85, "travel": 0.19, "bounce": 0.06, "reach": 2.14, "floor": false }
+    },
+    "CMU_JumpingJacks_22_16": {
+      "issues": [],
+      "slide": 0.3,
+      "tags": { "armsUp": 0.48, "jump": 0.49, "turn": 0.09, "travel": 0.13, "bounce": 0.11, "reach": 3.23, "floor": false }
+    },
+    "CMU_JumpingTwists_143_08": {
+      "issues": [],
+      "slide": 1.19,
+      "tags": { "armsUp": 0, "jump": 0.24, "turn": 1.1, "travel": 0.29, "bounce": 0.14, "reach": 3.32, "floor": false }
+    },
+    "CMU_JumpingTwists_143_09": {
+      "issues": [],
+      "slide": 0.66,
+      "tags": { "armsUp": 0, "jump": 0.15, "turn": 1.11, "travel": 0.16, "bounce": 0.08, "reach": 1.71, "floor": false }
+    },
+    "CMU_Moonwalk_90_32": {
+      "issues": [],
+      "slide": 1.2,
+      "tags": { "armsUp": 0, "jump": 0.03, "turn": 0.31, "travel": 0.37, "bounce": 0.01, "reach": 0.37, "floor": false }
+    },
+    "CMU_RobotDance_120_21": {
+      "issues": [],
+      "slide": 0.17,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.99, "travel": 0.7, "bounce": 0.02, "reach": 0.39, "floor": false }
+    },
+    "CMU_SillyAnimalDance_55_25": {
+      "issues": [],
+      "slide": 0.67,
+      "tags": { "armsUp": 0.53, "jump": 0.08, "turn": 1.23, "travel": 0.47, "bounce": 0.06, "reach": 1.02, "floor": false }
+    },
+    "CMU_SillyAntDance_55_27": {
+      "issues": [],
+      "slide": 0.3,
+      "tags": { "armsUp": 0, "jump": 0.03, "turn": 1.8, "travel": 0.46, "bounce": 0.04, "reach": 1.35, "floor": false }
+    },
+    "CMU_SillyBearDance_55_12": {
+      "issues": [],
+      "slide": 0.15,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1.84, "travel": 0.4, "bounce": 0.02, "reach": 1.06, "floor": false }
     }
   }
 }

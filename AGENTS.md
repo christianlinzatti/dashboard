@@ -96,6 +96,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Sichtprüfung: `DUMP=datei.json npm run clips:analyze -- --only <id>` schreibt die Gelenkpositionen, daraus
   Strichfiguren zeichnen. Neue Maße greifen auch bei Clips, die der Planer schon nimmt – vorher/nachher
   `planChoreography` der Demos vergleichen; ändert sich dort etwas, ändern sich die Referenzbilder.
+  Lange CMU-Aufnahmen mit gemischten Tätigkeiten (z. B. 15_04, 188 s): den Eintrag kurz auf die ganze Länge setzen
+  (`start`/`end`, `bpm: 120`, dann ist Clip-Zeit gleich Aufnahmezeit), umwandeln, mit `DUMP` als Zeitleiste von
+  Strichfiguren zeichnen und danach Ausschnitte als eigene Einträge mit `start`/`end` anlegen. Vorher die alte JSON und
+  `file` des Eintrags löschen, sonst sichert `npm run mixamo` den langen Clip als `…_alt`. Der CMU-Index liegt im
+  GitHub-Spiegel (`cmu-mocap-index-text.txt`).
 - **Importierte Figuren nicht fertig einchecken:** Fertige Figuren tragen alle Tänze des Spenders (~4 MB je Figur).
   Neue Importe schreiben nur die Körperdatei nach `avatars/importiert/`; `scripts/build-imported-figures.mjs` baut beim
   `prebuild`. Der Inhalt dieses Skripts und von `scripts/avatar-donor.mjs` geht in die Versionen ein – erst formatieren
