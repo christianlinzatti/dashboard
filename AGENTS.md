@@ -145,6 +145,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Arme im Publikum (`components/stage/crowd/shared.ts`) sind starr ohne Ellbogen (`ARM` ab `SHOULDER`, nur
   `armAngle` hoch und `armRoll` zur Mitte): Gesten am Kopf (Finger im Mund, Hand am Ohr) nur andeuten – Arm nach vorn
   oben vors Gesicht (z. B. `FOUNTAIN_WHISTLE_ANGLE`/`ROLL`), der gestreckte Arm reicht sonst über den Kopf hinaus.
+  Staub nach dem Refrain-Sprung (`chorusDustAt`, Bahnen, Funkenregen, Glut) gibt es nur nach einem Anlauf – keine Demo hat
+  einen. Zum Ansehen in `Smoke.tsx` den Staub kurz erzwingen (Neonlicht: Höhepunkt bei 40 000 ms, Landung ≈ 40 490 ms).
+  Die Mitte der letzten Bahn (Regen, Glut) liegt in der Publikumskamera rechts außerhalb des Bilds: zum Prüfen dort
+  `inRay` kurz weglassen. Zeitfenster gegen die Staubdauer prüfen (Test in `tests/unit/anlauf.test.ts`) – früher war
+  der Staub beim Regen schon verweht.
   Scheinwerferkegel (`Lights.tsx`) zielen auf die Bühne und reichen nicht bis über die vorderen Reihen – Licht im
   Publikumsstaub oder -nebel darum im Partikel-Shader selbst zeichnen (Bahnen von der Traverse aus, `Smoke.tsx`).
   Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze nur

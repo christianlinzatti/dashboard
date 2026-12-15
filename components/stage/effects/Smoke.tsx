@@ -41,6 +41,11 @@ import {
   DUST_RAIN_SHARE,
   DUST_RAIN_WIDTH,
   dustRayTurn,
+  DUST_EMBER_GAIN,
+  DUST_EMBER_HZ,
+  DUST_EMBER_Y,
+  dustEmber,
+  dustEmberFrom,
 } from "@/lib/stage/crowd";
 import type { Frame } from "../types";
 import { NOT_ON_SCREENS, TRUSS_Y } from "../layout";
@@ -142,6 +147,8 @@ export function Smoke({
       uRayAll: { value: 0 },
       uRayReach: { value: 1 },
       uRayLast: { value: 0 },
+      uEmber: { value: 0 },
+      uEmberT: { value: 0 },
       uDust: { value: 0 },
       uDustAge: { value: 0 },
       uPx: { value: 500 },
@@ -187,6 +194,10 @@ export function Smoke({
     u.uRayReach!.value = lf.scene === "drop" ? dustRayReach(lf.dropLeftMs, choreo.beatMs) : 1;
     // … die letzte Bahn in der Mitte blitzt noch einmal auf, bevor sie verlischt
     u.uRayLast!.value = dustRayLastFlash(u.uRayReach!.value as number);
+    // … und nach dem Drop glühen die Funken unten im Staub noch kurz nach (wo der Regen beim Ende stand)
+    const emberFrom = f.playing ? dustEmberFrom(choreo, t, f.dropMs) : null;
+    u.uEmber!.value = emberFrom === null ? 0 : dustEmber(t - emberFrom);
+    u.uEmberT!.value = (emberFrom ?? 0) / 1000;
     const fov = "fov" in camera ? (camera.fov as number) : 36;
     u.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     // für Tests und Debug
@@ -199,7 +210,7 @@ export function Smoke({
     vertexShader: /* glsl */ `
               attribute vec4 aSeed; attribute float aKind;
               uniform float uTime, uGround, uAgeA, uStrA, uAgeB, uStrB, uDust, uDustAge;
-              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
+              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay; varying float vY;
               const float BURST = ${(BURST_MS / 1000).toFixed(2)};
               const float LIFE = ${(PUFF_LIFE_MS / 1000).toFixed(2)};
               void main() {
@@ -251,14 +262,16 @@ export function Smoke({
                 // Strahlen im Staub: Lage des Pixels von der Traverse aus gesehen (Bildraum, linear – genau interpoliert)
                 vec4 rig = viewMatrix * vec4(0.0, ${TRUSS_Y.toFixed(1)}, 0.0, 1.0);
                 vRay = vec2(mv.x - rig.x, rig.y - mv.y);
+                // Höhe des Pixels über dem Boden (m, ungefähr: Bildschirm-oben ist fast Welt-oben) – für die Glut unten im Staub
+                vY = c.y + q.y;
                 gl_Position = alpha > 0.001 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
               }
             `,
     fragmentShader: /* glsl */ `
               uniform sampler2D uTex; uniform vec3 uColA, uColB; uniform float uLight;
               uniform float uTime;
-              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip, uRayStep, uRayAll, uRayReach, uRayLast;
-              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay;
+              uniform float uRayTurn, uRayGain, uRayAlt, uRayFlip, uRayStep, uRayAll, uRayReach, uRayLast, uEmber, uEmberT;
+              varying vec2 vUv; varying float vAlpha; varying float vMix; varying float vTint; varying vec2 vRay; varying float vY;
               void main() {
                 float m = texture2D(uTex, vUv).a;
                 // Nebel fängt das Bühnenlicht: Grundton grau, darüber die Farben der Scheinwerfer
@@ -296,6 +309,23 @@ export function Smoke({
                       .toArray()
                       .map((v) => v.toFixed(3))
                       .join(", ")}) * glint * inRay * uRayLast * ${DUST_RAIN_GAIN.toFixed(2)};
+                  }
+                  // … nach dem Drop: die Funken glühen unten im Staub nach, wo der Regen beim Ende stand (flackernd, kühlt rot ab)
+                  if (uEmber > 0.001) {
+                    float fall = (length(vRay) - uEmberT * ${DUST_RAIN_FALL.toFixed(2)}) * ${DUST_RAIN_DENSITY.toFixed(2)};
+                    float lane = floor(angle * ${DUST_RAIN_LANES.toFixed(1)});
+                    float h = fract(sin(floor(fall) * 12.9898 + lane * 78.233) * 43758.5453);
+                    // runde Glutpunkte: zur Mitte der Zelle hin heller, längs und quer
+                    float across = 1.0 - abs(fract(angle * ${DUST_RAIN_LANES.toFixed(1)}) - 0.5) * 2.0;
+                    float ember = step(${(1 - DUST_RAIN_SHARE).toFixed(2)}, h) * pow(1.0 - abs(fract(fall) - 0.5) * 2.0, 6.0) * pow(across, 3.0);
+                    float inRay = 1.0 - smoothstep(${DUST_RAIN_WIDTH.toFixed(3)} * 0.5, ${DUST_RAIN_WIDTH.toFixed(3)}, abs(angle));
+                    float low = 1.0 - smoothstep(${(DUST_EMBER_Y - 0.25).toFixed(2)}, ${DUST_EMBER_Y.toFixed(2)}, vY);
+                    float flicker = 0.65 + 0.35 * sin(uTime * ${(DUST_EMBER_HZ * 2 * Math.PI).toFixed(2)} + h * 40.0);
+                    vec3 hot = vec3(${new Color(DUST_RAIN_COLOR)
+                      .toArray()
+                      .map((v) => v.toFixed(3))
+                      .join(", ")});
+                    col += mix(vec3(1.0, 0.25, 0.05), hot, uEmber) * ember * inRay * low * flicker * uEmber * ${DUST_EMBER_GAIN.toFixed(2)};
                   }
                 }
                 gl_FragColor = vec4(col * m * vAlpha * 4.0, 1.0);
