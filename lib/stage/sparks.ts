@@ -144,6 +144,12 @@ export const FOUNTAIN_KISS_LEN = 0.9;
 export const FOUNTAIN_KISS_MOUTH: readonly [number, number, number] = [0.04, 0.9, 0.12];
 export const FOUNTAIN_KISS_THROWN: readonly [number, number, number] = [0.22, 1.0, 0.45];
 /**
+ * … und formen danach mit beiden Händen ein Herz zum Publikum: so lange (s); die Hände vor der Brust (Figur-Raum: Abstand
+ * jeder Hand zur Mitte in m, Anteil der Körpergröße, nach vorn in m)
+ */
+export const FOUNTAIN_HEART_LEN = 1.0;
+export const FOUNTAIN_HEART_HANDS: readonly [number, number, number] = [0.04, 0.72, 0.3];
+/**
  * … und die vorderste Reihe davor fängt sie: dieser Anteil der Leute legt beide Hände vor die Brust (Armwinkel nach vorn
  * und zur Mitte geschwenkt, rad, wie im Publikums-Shader)
  */
@@ -387,6 +393,30 @@ export function fountainKissAt(
     return { amount: k * k * (3 - 2 * k), toss: w * w * (3 - 2 * w) };
   }
   return null;
+}
+
+/** … und formen danach mit beiden Händen ein Herz zum Publikum: 0..1 (Hände hin, halten, zurück); 0 außerhalb */
+export function fountainHeartAt(starts: readonly number[], t: number, speed: number, drag: number, gravity: number): number {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  const lead =
+    FOUNTAIN_FLINCH_LEAD -
+    FOUNTAIN_FLINCH_LEN -
+    FOUNTAIN_SHAKE_LEN -
+    FOUNTAIN_WIPE_LEN -
+    PAT_LEN -
+    THANK_NOD_LEN -
+    THANK_FIVE_LEN -
+    FIST_PUMP_LEN -
+    FOUNTAIN_CLAP_LEN -
+    FOUNTAIN_BOW_LEN -
+    FOUNTAIN_KISS_LEN;
+  for (const s of starts) {
+    const v = ((t - s) / 1000 - impact + lead) / FOUNTAIN_HEART_LEN;
+    if (v <= 0 || v >= 1) continue;
+    const k = Math.min(1, v / 0.25, (1 - v) / 0.25);
+    return k * k * (3 - 2 * k);
+  }
+  return 0;
 }
 
 /**
