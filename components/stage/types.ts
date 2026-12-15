@@ -52,6 +52,8 @@ export type Frame = {
   fountainWave?: Record<string, number>;
   /** … und verbeugen sich danach kurz zum Publikum (0..1 je Tänzer; lib/stage/sparks.ts `fountainBowAt`) */
   fountainBow?: Record<string, number>;
+  /** … und werfen danach eine Kusshand (`amount` 0..1, `toss` 0..1; lib/stage/sparks.ts `fountainKissAt`) */
+  fountainKiss?: Record<string, { amount: number; toss: number }>;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;

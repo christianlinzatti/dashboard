@@ -1874,7 +1874,7 @@ describe("DJ zählt im Break mit", () => {
     expect(stickLookAt(c, lookTo)!).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(stickLookAt(c, t)).toBeNull();
     // … und nickt danach dem Bassisten zu, der steht am gemeinsamen Mikrofon direkt vor ihm; der nickt zurück
-    const { okNodAt, okNodBackAt, okWinkAt, okGrinBackAt, OK_NOD_BEATS, OK_NOD_BACK_DELAY, sharedMicSpot } =
+    const { okNodAt, okNodBackAt, okWinkAt, okGrinBackAt, stickSaluteAt, OK_NOD_BEATS, OK_NOD_BACK_DELAY, sharedMicSpot } =
       await import("@/lib/stage/musicians");
     let okFrom = 0;
     let okTo = 0;
@@ -1948,5 +1948,26 @@ describe("DJ zählt im Break mit", () => {
     expect(grinMax).toBeGreaterThan(0.99);
     expect(grinTo - grinFrom).toBeGreaterThan(300);
     for (let t = 0; t < first; t += 50) expect(okGrinBackAt(c, t)).toBe(0);
+    // … und grüßt danach mit dem linken Stock an die Stirn: erst nach dem Zwinkern, lange genug, zum Ende geschnippt
+    let saluteFrom = 0;
+    let saluteTo = 0;
+    let saluteMax = 0;
+    let flickMax = 0;
+    for (let t = first; t < last + 4 * c.barMs; t += 2) {
+      const sl = stickSaluteAt(c, t);
+      if (!sl) continue;
+      if (!saluteFrom) saluteFrom = t;
+      saluteTo = t;
+      saluteMax = Math.max(saluteMax, sl.amount);
+      flickMax = Math.max(flickMax, sl.flick);
+      expect(okWinkAt(c, t)).toBe(0);
+      // geschnippt wird nur, solange die Hand an der Stirn ist
+      if (sl.flick > 0.5) expect(sl.amount).toBeGreaterThan(0.5);
+    }
+    expect(saluteFrom).toBeGreaterThanOrEqual(winkTo);
+    expect(saluteMax).toBeGreaterThan(0.99);
+    expect(flickMax).toBeGreaterThan(0.99);
+    expect(saluteTo - saluteFrom).toBeGreaterThan(400);
+    for (let t = 0; t < first; t += 50) expect(stickSaluteAt(c, t)).toBeNull();
   });
 });

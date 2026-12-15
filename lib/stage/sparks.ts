@@ -137,6 +137,13 @@ export const FOUNTAIN_CLAP_HZ = 3.5;
 export const FOUNTAIN_BOW_LEN = 0.8;
 export const FOUNTAIN_BOW_ANGLE = 0.35;
 /**
+ * … und werfen danach eine Kusshand: so lange (s); die rechte Hand erst am Mund, dann nach vorn oben geworfen (Figur-Raum:
+ * zur Seite in m, Anteil der Körpergröße, nach vorn in m)
+ */
+export const FOUNTAIN_KISS_LEN = 0.9;
+export const FOUNTAIN_KISS_MOUTH: readonly [number, number, number] = [0.04, 0.9, 0.12];
+export const FOUNTAIN_KISS_THROWN: readonly [number, number, number] = [0.22, 1.0, 0.45];
+/**
  * … ein paar pfeifen dabei auf den Fingern statt zu klatschen: dieser Anteil der Leute, rechte Hand vor dem Mund
  * (Armwinkel nach vorn oben und zur Mitte geschwenkt, rad, wie im Publikums-Shader), die linke hängt
  */
@@ -340,6 +347,39 @@ export function fountainBowAt(starts: readonly number[], t: number, speed: numbe
     return Math.sin(Math.PI * v) ** 2;
   }
   return 0;
+}
+
+/**
+ * … und werfen dem Publikum danach eine Kusshand zu: `amount` 0..1 (Hand hoch und wieder runter), `toss` 0..1 (vom Mund
+ * nach vorn geworfen); null außerhalb
+ */
+export function fountainKissAt(
+  starts: readonly number[],
+  t: number,
+  speed: number,
+  drag: number,
+  gravity: number,
+): { amount: number; toss: number } | null {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  const lead =
+    FOUNTAIN_FLINCH_LEAD -
+    FOUNTAIN_FLINCH_LEN -
+    FOUNTAIN_SHAKE_LEN -
+    FOUNTAIN_WIPE_LEN -
+    PAT_LEN -
+    THANK_NOD_LEN -
+    THANK_FIVE_LEN -
+    FIST_PUMP_LEN -
+    FOUNTAIN_CLAP_LEN -
+    FOUNTAIN_BOW_LEN;
+  for (const s of starts) {
+    const v = ((t - s) / 1000 - impact + lead) / FOUNTAIN_KISS_LEN;
+    if (v <= 0 || v >= 1) continue;
+    const k = Math.min(1, v / 0.25, (1 - v) / 0.25);
+    const w = Math.max(0, Math.min(1, (v - 0.4) / 0.3));
+    return { amount: k * k * (3 - 2 * k), toss: w * w * (3 - 2 * w) };
+  }
+  return null;
 }
 
 /**

@@ -35,6 +35,10 @@ import {
   FOUNTAIN_CHEER_X,
   fountainClapAt,
   fountainBowAt,
+  fountainKissAt,
+  FOUNTAIN_KISS_LEN,
+  FOUNTAIN_KISS_MOUTH,
+  FOUNTAIN_KISS_THROWN,
   FOUNTAIN_BOW_LEN,
   FOUNTAIN_BOW_ANGLE,
   FOUNTAIN_WHISTLE_SHARE,
@@ -322,6 +326,17 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(bow(clapEnd + 0.02)).toBeLessThan(0.05);
     expect(FOUNTAIN_BOW_ANGLE).toBeGreaterThan(0.2);
     expect(FOUNTAIN_BOW_ANGLE).toBeLessThan(0.6);
+    // … und werfen danach eine Kusshand: direkt nach der Verbeugung, erst am Mund, dann nach vorn geworfen
+    const kiss = (s: number) => fountainKissAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const bowEnd = clapEnd + FOUNTAIN_BOW_LEN;
+    for (let s = 0; s < bowEnd + FOUNTAIN_KISS_LEN + 1; s += 0.01) if (bow(s) > 0) expect(kiss(s)).toBeNull();
+    expect(kiss(bowEnd - 0.01)).toBeNull();
+    expect(kiss(bowEnd + 0.3 * FOUNTAIN_KISS_LEN)).toMatchObject({ amount: 1, toss: 0 });
+    expect(kiss(bowEnd + 0.72 * FOUNTAIN_KISS_LEN)).toMatchObject({ amount: 1, toss: 1 });
+    expect(kiss(bowEnd + FOUNTAIN_KISS_LEN + 0.01)).toBeNull();
+    // geworfen heißt: weiter vorn und höher als am Mund
+    expect(FOUNTAIN_KISS_THROWN[2]).toBeGreaterThan(FOUNTAIN_KISS_MOUTH[2] + 0.2);
+    expect(FOUNTAIN_KISS_THROWN[1]).toBeGreaterThan(FOUNTAIN_KISS_MOUTH[1]);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [
