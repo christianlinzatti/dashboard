@@ -157,6 +157,19 @@ export const FOUNTAIN_CATCH_SHARE = 0.6;
 export const FOUNTAIN_CATCH_ANGLE = 1.45;
 export const FOUNTAIN_CATCH_ROLL = 0.5;
 /**
+ * … und antwortet auf das Hände-Herz der Tänzer: dieser Anteil der Leute (andere als beim Fangen) hebt beide Hände vor
+ * das Gesicht und formt selbst ein Herz (Armwinkel nach vorn oben und zur Mitte geschwenkt, rad); setzt etwas später
+ * ein als das Herz der Tänzer (`fountainHeartReply`)
+ */
+export const FOUNTAIN_HEART_REPLY_SHARE = 0.5;
+export const FOUNTAIN_HEART_REPLY_ANGLE = 2.35;
+export const FOUNTAIN_HEART_REPLY_ROLL = 0.55;
+
+/** Antwort der vordersten Reihe auf das Hände-Herz (`fountainHeartAt`, 0..1): setzt verzögert ein, endet mit ihm */
+export function fountainHeartReply(heart: number): number {
+  return heart * heart;
+}
+/**
  * … ein paar pfeifen dabei auf den Fingern statt zu klatschen: dieser Anteil der Leute, rechte Hand vor dem Mund
  * (Armwinkel nach vorn oben und zur Mitte geschwenkt, rad, wie im Publikums-Shader), die linke hängt
  */

@@ -24,6 +24,8 @@ import {
   patPairs,
   fountainChainFlinchMs,
   fountainChainStarts,
+  fountainHeartReply,
+  FOUNTAIN_HEART_REPLY_SHARE,
   FOUNTAIN_CHAIN_LEN,
   PAT_LEN,
   PAT_REACH,
@@ -242,6 +244,15 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(fountainShield(pos[by]!, e.origins, 1)).toBeNull();
     expect(pairs.d).toBeUndefined();
     expect(patPairs({ a: pos.a! }, ["a"], e.origins)).toEqual({});
+  });
+  it("die vorderste Reihe antwortet auf das Hände-Herz etwas später mit einem eigenen", () => {
+    expect(fountainHeartReply(0)).toBe(0);
+    expect(fountainHeartReply(1)).toBe(1);
+    // setzt verzögert ein: während die Tänzer die Hände heben, hängt die Antwort hinterher
+    for (const h of [0.2, 0.5, 0.8]) expect(fountainHeartReply(h)).toBeLessThan(h);
+    // nur ein Teil der Leute, aber spürbar viele
+    expect(FOUNTAIN_HEART_REPLY_SHARE).toBeGreaterThan(0.2);
+    expect(FOUNTAIN_HEART_REPLY_SHARE).toBeLessThanOrEqual(FOUNTAIN_CATCH_SHARE);
   });
   it("die Paare der Kette stehen beim Zurückweichen fest und gelten bis zum Herz", () => {
     const e = EMITTERS.funken;
