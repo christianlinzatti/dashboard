@@ -17,8 +17,9 @@ export function unseal<T>(token: string | undefined, secret: string): T | null {
   if (!token) return null;
   try {
     const [iv, tag, body] = token.split(".").map((p) => Buffer.from(p, "base64url"));
-    if (!iv || !tag || !body) return null;
-    const decipher = createDecipheriv("aes-256-gcm", key(secret), iv);
+    // volle 16 Byte Prüfsumme verlangen: Node nimmt sonst auch gekürzte (ab 4 Byte) an, das erleichtert Fälschungen
+    if (!iv || iv.length !== 12 || !tag || tag.length !== 16 || !body) return null;
+    const decipher = createDecipheriv("aes-256-gcm", key(secret), iv, { authTagLength: 16 });
     decipher.setAuthTag(tag);
     return JSON.parse(Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8")) as T;
   } catch {

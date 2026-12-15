@@ -37,6 +37,19 @@ export const CMU_DANCES: Record<string, string> = {
   "113_04": "dance",
   "143_34": "chicken-dance",
   "18_15": "chicken-dance",
+  // Stufe 19: Lücken im Repertoire (Höhepunkt-Energie, Spaß-Tänze); 15_04 hat vier Tanz-Ausschnitte im Katalog
+  "90_32": "moonwalk",
+  "120_21": "robot-dance",
+  "55_12": "silly-bear-dance",
+  "55_25": "silly-animal-dance",
+  "55_27": "silly-ant-dance",
+  "141_06": "jump-twist",
+  "143_08": "jumping-twists",
+  "143_09": "jumping-twists",
+  "22_16": "jumping-jacks",
+  "49_02": "jump-hop",
+  "49_03": "jump-hop",
+  "15_04": "dance-moves",
 };
 
 /** Proband → Tanz (für Aufnahmen, die über die Nummer geladen werden) */

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { z } from "zod";
 import { seal, unseal } from "./crypto";
 import { serverEnv } from "./env";
 
@@ -18,6 +19,19 @@ export type Session = {
 
 export type OAuthState = { state: string; verifier: string; redirectUri: string; createdAt: number };
 
+/**
+ * Gäste-Links und der OAuth-Zustand sind mit demselben Schlüssel versiegelt wie die Sitzung. Ohne Formprüfung würde
+ * ein anderes Siegel, ins Sitzungs-Cookie kopiert, als Anmeldung gelten – darum nur echte Sitzungen annehmen.
+ */
+const sessionSchema = z.object({
+  uid: z.string().min(1),
+  name: z.string(),
+  accessToken: z.string().min(1),
+  expiresAt: z.number(),
+  refreshToken: z.string(),
+  scope: z.string(),
+});
+
 const YEAR = 60 * 60 * 24 * 365;
 
 function cookieOptions(maxAge: number) {
@@ -32,7 +46,8 @@ function cookieOptions(maxAge: number) {
 
 export async function readSession(): Promise<Session | null> {
   const jar = await cookies();
-  return unseal<Session>(jar.get(SESSION_COOKIE)?.value, serverEnv().sessionSecret);
+  const parsed = sessionSchema.safeParse(unseal(jar.get(SESSION_COOKIE)?.value, serverEnv().sessionSecret));
+  return parsed.success ? parsed.data : null;
 }
 
 export async function writeSession(session: Session) {

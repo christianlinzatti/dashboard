@@ -200,7 +200,7 @@
       "beats": 12,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BboyUprock",
@@ -260,7 +260,7 @@
       "beats": 8,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceEnding2",
@@ -274,7 +274,7 @@
       "beats": 12,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceEnding3",
@@ -288,7 +288,7 @@
       "beats": 8,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceFootwork1",
@@ -338,7 +338,7 @@
       "beats": 4,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceFootworkToIdle_2",
@@ -352,7 +352,7 @@
       "beats": 12,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceFootworkToIdle",
@@ -458,7 +458,7 @@
       "beats": 4,
       "detectedBpm": 112.5,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceReady_3",
@@ -472,7 +472,7 @@
       "beats": 4,
       "detectedBpm": 116.1,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceReady",
@@ -483,7 +483,7 @@
       "fallback": "Dance_PowerHit",
       "auto": true,
       "skip": true,
-      "skipReason": "Übergang",
+      "skipReason": "\u00dcbergang",
       "duplicateOf": "Mixamo_BreakdanceReady_2"
     },
     {
@@ -522,7 +522,7 @@
       "beats": 4,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceUprockToGround",
@@ -536,7 +536,7 @@
       "beats": 4,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceUprockVar1End",
@@ -550,7 +550,7 @@
       "beats": 4,
       "detectedBpm": 116.1,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceUprockVar1Start",
@@ -564,7 +564,7 @@
       "beats": 12,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_BreakdanceUprockVar1",
@@ -1744,7 +1744,7 @@
       "fallback": "Dance_Groove",
       "auto": true,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_ArmStretching",
@@ -2217,7 +2217,7 @@
       "beats": 4,
       "detectedBpm": 138.5,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_Headbutt_1",
@@ -2374,7 +2374,7 @@
       "beats": 4,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_Idle_2",
@@ -2388,7 +2388,7 @@
       "beats": 24,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_Idle_3",
@@ -2402,7 +2402,7 @@
       "beats": 16,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_Idle_4",
@@ -2416,7 +2416,7 @@
       "beats": 4,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_Idle_5",
@@ -2430,7 +2430,7 @@
       "beats": 4,
       "detectedBpm": 128.6,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_IdleToBracedHang",
@@ -2444,7 +2444,7 @@
       "beats": 4,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_Idle",
@@ -2785,7 +2785,7 @@
       "beats": 12,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_Opening",
@@ -2813,7 +2813,7 @@
       "beats": 8,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_Petting",
@@ -3245,7 +3245,7 @@
       "beats": 4,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_SkinningTest",
@@ -3366,7 +3366,7 @@
       "beats": 16,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_StandingIdleToActionIdle",
@@ -3380,7 +3380,7 @@
       "beats": 4,
       "detectedBpm": 120,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_StandingJump",
@@ -3431,7 +3431,7 @@
       "fallback": "Dance_FestivalBounce",
       "auto": true,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_StartWalking_1",
@@ -3445,7 +3445,7 @@
       "beats": 4,
       "detectedBpm": 85.7,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_StartWalking",
@@ -3620,7 +3620,7 @@
       "beats": 4,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Übergang"
+      "skipReason": "\u00dcbergang"
     },
     {
       "id": "Mixamo_ThrillerPart1",
@@ -5194,7 +5194,7 @@
       "file": "/animations/Mixamo_BreakdanceFootworkToFreeze_alt.json?v=5c1936d4395c",
       "beats": 4,
       "skip": true,
-      "skipReason": "Übergang",
+      "skipReason": "\u00dcbergang",
       "detectedBpm": 100,
       "preserved": true
     },
@@ -5595,7 +5595,7 @@
       "beats": 24,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Paartanz-Figur: dreht sich fast nur – Blick seitlich"
+      "skipReason": "Paartanz-Figur: dreht sich fast nur \u2013 Blick seitlich"
     },
     {
       "id": "CMU_Salsa_61_03",
@@ -5680,7 +5680,7 @@
       "beats": 24,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Paartanz-Figur: dreht sich fast nur – Blick seitlich"
+      "skipReason": "Paartanz-Figur: dreht sich fast nur \u2013 Blick seitlich"
     },
     {
       "id": "CMU_Salsa_61_09",
@@ -5723,7 +5723,7 @@
       "beats": 24,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Paartanz-Figur: Dip – ohne Partner unpassend"
+      "skipReason": "Paartanz-Figur: Dip \u2013 ohne Partner unpassend"
     },
     {
       "id": "CMU_Salsa_61_12",
@@ -5766,7 +5766,7 @@
       "beats": 24,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Paartanz-Figur: Dip – ohne Partner unpassend"
+      "skipReason": "Paartanz-Figur: Dip \u2013 ohne Partner unpassend"
     },
     {
       "id": "CMU_Salsa_61_15",
@@ -6350,7 +6350,7 @@
       "beats": 8,
       "detectedBpm": 100,
       "skip": true,
-      "skipReason": "Rad-Figur – steht kurz kopf"
+      "skipReason": "Rad-Figur \u2013 steht kurz kopf"
     },
     {
       "id": "CMU_Ballet_05_07",
@@ -6846,6 +6846,215 @@
       "auto": true,
       "duplicateOf": "Mixamo_HipHop",
       "skip": true
+    },
+    {
+      "id": "CMU_DanceMoves_15_04",
+      "source": "dance-moves_15_04.bvh",
+      "search": "Dance Moves",
+      "energy": 1,
+      "genres": ["pop", "dance"],
+      "fallback": "Dance_Groove",
+      "auto": true,
+      "start": 108.5,
+      "end": 114,
+      "file": "/animations/CMU_DanceMoves_15_04.json?v=7bbda033c4f2",
+      "beats": 4,
+      "detectedBpm": 81.8
+    },
+    {
+      "id": "CMU_DanceMoves_15_04_2",
+      "source": "dance-moves_15_04.bvh",
+      "search": "Dance Moves",
+      "energy": 1,
+      "genres": ["pop", "dance"],
+      "fallback": "Dance_Groove",
+      "auto": true,
+      "start": 116.5,
+      "end": 127,
+      "file": "/animations/CMU_DanceMoves_15_04_2.json?v=70a3f321788b",
+      "beats": 16,
+      "detectedBpm": 109.1
+    },
+    {
+      "id": "CMU_DanceMoves_15_04_3",
+      "source": "dance-moves_15_04.bvh",
+      "search": "Dance Moves",
+      "energy": 2,
+      "genres": ["pop", "dance"],
+      "fallback": "Dance_Groove",
+      "auto": true,
+      "start": 132,
+      "end": 139,
+      "file": "/animations/CMU_DanceMoves_15_04_3.json?v=d277bc4dcf73",
+      "beats": 16,
+      "detectedBpm": 150
+    },
+    {
+      "id": "CMU_DanceMoves_15_04_4",
+      "source": "dance-moves_15_04.bvh",
+      "search": "Dance Moves",
+      "energy": 1,
+      "genres": ["pop", "dance"],
+      "fallback": "Dance_Groove",
+      "auto": true,
+      "start": 146,
+      "end": 153,
+      "file": "/animations/CMU_DanceMoves_15_04_4.json?v=5edd0911e2d1",
+      "beats": 12,
+      "detectedBpm": 120
+    },
+    {
+      "id": "CMU_JumpHop_49_02",
+      "source": "jump-hop_49_02.bvh",
+      "search": "Jump Hop",
+      "energy": 3,
+      "genres": ["edm", "techno", "party"],
+      "fallback": "Dance_FestivalBounce",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_JumpHop_49_02.json?v=4c0a2434d2b5",
+      "beats": 24,
+      "detectedBpm": 105.9
+    },
+    {
+      "id": "CMU_JumpHop_49_03",
+      "source": "jump-hop_49_03.bvh",
+      "search": "Jump Hop",
+      "energy": 2,
+      "genres": ["edm", "techno", "party"],
+      "fallback": "Dance_FestivalBounce",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_JumpHop_49_03.json?v=2e01e705f4d7",
+      "beats": 16,
+      "detectedBpm": 90
+    },
+    {
+      "id": "CMU_JumpTwist_141_06",
+      "source": "jump-twist_141_06.bvh",
+      "search": "Jump Twist",
+      "energy": 2,
+      "genres": ["rock", "oldies"],
+      "fallback": "Dance_RockDrive",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_JumpTwist_141_06.json?v=30ebd204d5a2",
+      "beats": 8
+    },
+    {
+      "id": "CMU_JumpingJacks_22_16",
+      "source": "jumping-jacks_22_16.bvh",
+      "search": "Jumping Jacks",
+      "energy": 3,
+      "genres": ["edm", "techno", "party"],
+      "fallback": "Dance_FestivalBounce",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_JumpingJacks_22_16.json?v=f1d3986df5e1",
+      "beats": 4,
+      "detectedBpm": 105.9
+    },
+    {
+      "id": "CMU_JumpingTwists_143_08",
+      "source": "jumping-twists_143_08.bvh",
+      "search": "Jumping Twists",
+      "energy": 3,
+      "genres": ["rock", "oldies"],
+      "fallback": "Dance_RockDrive",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_JumpingTwists_143_08.json?v=e628ab5e490b",
+      "beats": 4,
+      "detectedBpm": 144
+    },
+    {
+      "id": "CMU_JumpingTwists_143_09",
+      "source": "jumping-twists_143_09.bvh",
+      "search": "Jumping Twists",
+      "energy": 3,
+      "genres": ["rock", "oldies"],
+      "fallback": "Dance_RockDrive",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_JumpingTwists_143_09.json?v=005705f278fb",
+      "beats": 4,
+      "detectedBpm": 102.9
+    },
+    {
+      "id": "CMU_Moonwalk_90_32",
+      "source": "moonwalk_90_32.bvh",
+      "search": "Moonwalk",
+      "energy": 0,
+      "genres": ["disco", "funk", "pop"],
+      "fallback": "Dance_Disco",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_Moonwalk_90_32.json?v=eebdabd28af1",
+      "beats": 8,
+      "detectedBpm": 100
+    },
+    {
+      "id": "CMU_RobotDance_120_21",
+      "source": "robot-dance_120_21.bvh",
+      "search": "Robot Dance",
+      "energy": 0,
+      "genres": ["electro", "techno", "hip hop", "synth"],
+      "fallback": "Dance_Robot",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_RobotDance_120_21.json?v=32e272bf3d63",
+      "beats": 24,
+      "detectedBpm": 100
+    },
+    {
+      "id": "CMU_SillyAnimalDance_55_25",
+      "source": "silly-animal-dance_55_25.bvh",
+      "search": "Silly Animal Dance",
+      "energy": 2,
+      "genres": ["pop", "dance", "party"],
+      "fallback": "Dance_FestivalBounce",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_SillyAnimalDance_55_25.json?v=1ed5b5e80643",
+      "beats": 24,
+      "detectedBpm": 94.7
+    },
+    {
+      "id": "CMU_SillyAntDance_55_27",
+      "source": "silly-ant-dance_55_27.bvh",
+      "search": "Silly Ant Dance",
+      "energy": 1,
+      "genres": ["pop", "dance", "party"],
+      "fallback": "Dance_FestivalBounce",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_SillyAntDance_55_27.json?v=2ebbae574352",
+      "beats": 24,
+      "detectedBpm": 105.9
+    },
+    {
+      "id": "CMU_SillyBearDance_55_12",
+      "source": "silly-bear-dance_55_12.bvh",
+      "search": "Silly Bear Dance",
+      "energy": 0,
+      "genres": ["pop", "dance", "party"],
+      "fallback": "Dance_FestivalBounce",
+      "auto": true,
+      "start": 0.1,
+      "end": 16.1,
+      "file": "/animations/CMU_SillyBearDance_55_12.json?v=c60ff688c087",
+      "beats": 24,
+      "detectedBpm": 100
     }
   ]
 }
