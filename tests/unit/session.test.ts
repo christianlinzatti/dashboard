@@ -74,6 +74,28 @@ describe("Sitzung (verschlüsseltes Cookie)", () => {
     }
   });
 
+  it("Gäste-Link oder Anmelde-Zustand ins Sitzungs-Cookie kopiert: keine Anmeldung (gleicher Schlüssel, andere Form)", async () => {
+    const { readSession, SESSION_COOKIE } = await import("@/lib/server/session");
+    const { createGuestToken } = await import("@/lib/remote/access");
+    jar.set(SESSION_COOKIE, { value: createGuestToken("nutzer-1", 0).token });
+    expect(await readSession()).toBeNull();
+    const oauth: OAuthState = { state: "st", verifier: "v", redirectUri: "https://x/cb", createdAt: Date.now() };
+    jar.set(SESSION_COOKIE, { value: seal(oauth, SECRET) });
+    expect(await readSession()).toBeNull();
+    // ohne Zugangs-Token ist es keine Sitzung, auch mit passender Konto-ID
+    jar.set(SESSION_COOKIE, { value: seal({ ...session, accessToken: undefined }, SECRET) });
+    expect(await readSession()).toBeNull();
+  });
+
+  it("gekürzte Prüfsumme (GCM) wird nicht angenommen", async () => {
+    const { readSession, writeSession, SESSION_COOKIE } = await import("@/lib/server/session");
+    await writeSession(session);
+    const [iv, tag, body] = jar.get(SESSION_COOKIE)!.value.split(".");
+    const short = Buffer.from(tag!, "base64url").subarray(0, 4).toString("base64url");
+    jar.set(SESSION_COOKIE, { value: [iv, short, body].join(".") });
+    expect(await readSession()).toBeNull();
+  });
+
   it("zu kurzes Geheimnis: es wird kein (schwach geschütztes) Cookie geschrieben, Lesen ergibt keine Sitzung", async () => {
     const { readSession, writeSession, SESSION_COOKIE } = await import("@/lib/server/session");
     await writeSession(session);

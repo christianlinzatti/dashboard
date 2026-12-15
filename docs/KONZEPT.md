@@ -371,6 +371,35 @@ Alles läuft in der Cloud und im Test-Browser. Auf echter Hardware wurde **noch 
 | Vercel-Kontingente | Bildoptimierer und Funktionsdauer im Blick behalten (Hobby-Tarif); Bilder werden 30 Tage gecacht |
 | Production | `ALLOWED_SPOTIFY_USERS` setzen, Upstash verbinden |
 
+### 12.5 Sicherheit und Code *(Prüfung 2026-12-15)*
+
+Durchgesehen: Anmeldung und Sitzung, alle 53 API-Routen, Gäste-Links der Fernbedienung, Pi-Bridge, Alexa, Cron,
+Sicherheits-Header, Workflows und Abhängigkeiten, dazu die größten Dateien der Bühne.
+
+**Was schon gut ist:**
+- Anmeldung mit PKCE und Einmal-`state`, Sitzung als AES-256-GCM-Siegel im `httpOnly`-Cookie (SameSite=Lax, `secure`).
+- Jede Route außer Anmeldung, `/api/health`, Kalender-Abo und Fotos verlangt Konto oder Gäste-Link. Kalender und Fotos
+  sind nur über zufällige, nicht erratbare Adressen erreichbar.
+- Cron per `timingSafeEqual`, Alexa mit Prüfung von Signatur, Zertifikat und Zeitstempel.
+- Der Canvas-Proxy lädt nur die Datei, die Spotify für den Track nennt; Weiterleitungen sind verboten.
+- Die Bridge lässt nur das eingetragene Dashboard zu (Origin). Die Lampen-Verwaltung prüft den Host gegen DNS-Rebinding.
+- Alle GitHub-Actions sind auf Commit-Hashes festgelegt, `npm audit` meldet 0 Lücken.
+
+| Thema | Befund | Vorschlag | Aufwand |
+|---|---|---|---|
+| Sitzung nur mit Sitzungs-Form | ✅ Gäste-Links und Anmelde-Zustand sind mit demselben `SESSION_SECRET` versiegelt wie die Sitzung. Ins Sitzungs-Cookie kopiert, galten sie als Anmeldung mit vollen Konto-Rechten, auch nach Ablauf oder Zurücksetzen des Gäste-Links. | Behoben: `readSession` nimmt nur Siegel mit Sitzungs-Form an (Schema in `lib/server/session.ts`); Test in `tests/unit/session.test.ts` | – |
+| Volle GCM-Prüfsumme | ✅ Node nahm beim Entschlüsseln auch gekürzte Prüfsummen ab 4 Byte an. Das macht gefälschte Siegel durch Probieren leichter. | Behoben: `unseal` verlangt 16 Byte (`authTagLength`) | – |
+| Ein Schlüssel je Zweck | Sitzung, Gäste-Link und OAuth-Zustand teilen sich einen Schlüssel. Die Trennung hängt nur an der Formprüfung. | Je Zweck einen eigenen Schlüssel ableiten (HKDF mit „sitzung“, „gast“, „oauth“). Meldet alle einmal ab – zusammen mit dem nächsten Wechsel von `SESSION_SECRET` | S |
+| Freigabe-Liste streng | `ALLOWED_SPOTIFY_USERS` leer heißt „alle Konten“. Die Liste wird nur bei der Anmeldung geprüft, ein gestrichenes Konto bleibt bis zum Abmelden drin. | In Produktion ohne Liste keine Anmeldung (mit Hinweis in `/api/health`). Liste auch in `readSession` prüfen (nur ein Vergleich, kein Netz) | S |
+| Sitzung widerrufbar | Das Cookie gilt ein Jahr und trägt das Refresh-Token. Ein kopiertes Cookie lässt sich nur über einen neuen `SESSION_SECRET` sperren, das trifft alle Geräte. | „Überall abmelden“ in den Einstellungen: Generationszähler je Konto im Store, wie bei den Gäste-Links (`guestEpoch`) | M |
+| KI-Kosten begrenzen | `/api/show` und `/api/lyrics/translate` fragen für jeden neuen Track-Schlüssel die KI. Den Schlüssel schickt der Browser. Die Foto-Drossel (`last` in `app/api/photo/route.ts`) gilt nur je Serverless-Instanz. | Tagesbudget je Konto als Upstash-Zähler (z. B. 200 KI-Anfragen) und Drosseln im Store statt im Speicher der Instanz | S–M |
+| Strengere CSP | `script-src` erlaubt `'unsafe-inline'`, dadurch fängt die CSP eingeschleuste Skripte nicht ab. | Nonce per `proxy.ts` (Next-Anleitung `content-security-policy.md`) – macht alle Seiten dynamisch, vorher Startzeit auf dem Pi messen; sonst `experimental.sri` für statische Seiten | M |
+| `/api/health` ohne Anmeldung | Zeigt Einrichtungsstand und den Fehlertext von Redis. | Fehlertext und Einrichtungsliste nur angemeldet, öffentlich nur `ok` | S |
+| Abhängigkeiten | `next` 16.4.6 → 16.5.2, `@anthropic-ai/sdk`, `openai`, `ws` u. a. sind zurück; kein automatischer Hinweis | Dependabot wöchentlich und gruppiert; jede neue Fassung weiter mit `npm pack` prüfen (siehe AGENTS.md) | S |
+| Große Dateien | `components/stage/Avatar.tsx` (2000 Zeilen), `lib/stage/musicians.ts` (1985), `lib/stage/lights.ts` (1417), `components/stage/Lights.tsx` (1105) | Vor Stufe 18 und 19 nach Thema aufteilen wie `components/stage/crowd/` (z. B. Musiker je Instrument, Lichter je Effekt) – Verhalten gleich, Referenzbilder unverändert | M |
+| Publikums-Shader | Viele Regeln stehen nur in AGENTS.md: Reihenfolge in `prep()`, `shared` statt `peopleUniforms`, Nachbarn nur bei aktiver Uniform. Verstöße fallen erst im Bild auf. | Unit-Test, der die GLSL-Texte prüft: jede in `prep()`/`toWorld` gelesene Uniform steht in `shared`, keine Funktion wird vor ihrer Definition benutzt | S |
+| AGENTS.md wächst | Die Sichtprüfung der Bühne ist gut ein Drittel der Datei, Agenten lesen sie bei jeder Aufgabe | Bühnen-Prüfrezepte nach `docs/BUEHNE-PRUEFEN.md` auslagern, in AGENTS.md nur Verweis und Kernregeln | S |
+
 ---
 
 ## 13. Vorschlag: nächste Ausbaustufen
@@ -616,7 +645,7 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 ## 15. Offene Punkte – Übersicht *(Stand 2026-12-15)*
 
-Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle. Wird ein Punkt erledigt, hier streichen
+Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfung von Sicherheit und Code in 12.5). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
 17, 18 und 19 und werden hier mit aufgenommen.
 
@@ -680,6 +709,21 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Kamera- und Licht-Handschrift je Song | Handschrift je Song | S |
 | Fehlende Clips für Rock, Schlager, Folk und Balladen (Mixamo-Downloads mit dem Konto des Nutzers); CMU ist ausgeschöpft | Lücken im Repertoire | S |
 | Markenzeichen-Bewegung je Figur | Lieblingsbewegung je Figur | S |
+
+### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)
+
+| Punkt | steht in der Zeile | Aufwand |
+|---|---|---|
+| Freigabe-Liste streng: in Produktion ohne `ALLOWED_SPOTIFY_USERS` keine Anmeldung, Liste bei jeder Sitzung prüfen | Freigabe-Liste streng | S |
+| KI-Tagesbudget je Konto, Drosseln im Store statt im Speicher der Instanz | KI-Kosten begrenzen | S–M |
+| Ein Schlüssel je Zweck (HKDF) – mit dem nächsten Wechsel von `SESSION_SECRET` | Ein Schlüssel je Zweck | S |
+| „Überall abmelden“ (Generationszähler je Konto) | Sitzung widerrufbar | M |
+| `/api/health` öffentlich nur `ok` | `/api/health` ohne Anmeldung | S |
+| Dependabot für npm, gruppiert | Abhängigkeiten | S |
+| CSP mit Nonce statt `'unsafe-inline'` | Strengere CSP | M |
+| Test für die Regeln des Publikums-Shaders | Publikums-Shader | S |
+| Große Bühnen-Dateien aufteilen (Avatar, Musiker, Lichter) | Große Dateien | M |
+| Bühnen-Prüfrezepte aus AGENTS.md auslagern | AGENTS.md wächst | S |
 
 ### Betrieb und Pflege
 

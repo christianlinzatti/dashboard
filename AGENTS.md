@@ -189,6 +189,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Neue geteilte Einstellung:** in `lib/settings.ts` (Typ, `defaults`, `load`, `persist`) und `lib/settings-sync.ts`
   (`SHARED_SETTINGS`, Schema mit `.default(…)` für ältere Stände im Konto) eintragen; die festen Erwartungen in
   `tests/unit/settings-sync.test.ts` und `tests/unit/server.test.ts` („Geräte-Einstellungen“) nachziehen.
+- **Siegel mit `SESSION_SECRET`:** Sitzung, Gäste-Links und OAuth-Zustand nutzen denselben Schlüssel (`seal`/`unseal`
+  in `lib/server/crypto.ts`). Wer ein neues Siegel einführt oder eines liest, prüft die Form (zod-Schema bzw. Feld `k`)
+  – sonst gilt ein Siegel für einen anderen Zweck (früher: Gäste-Link als Sitzungs-Cookie = volle Konto-Rechte).
 - **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite. Dasselbe gilt für Cache-Schlüssel: `discover:v1:` nutzt die Genre-Suche, „Neu für dich“ hat
   darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
 - **Neuer Befehl an den Kiosk** (`commandSchema` in `lib/song-context/snapshot.ts`): kein Feld `id` – jeder Befehl
