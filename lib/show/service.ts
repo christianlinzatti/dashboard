@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { CACHE_TTL } from "@/lib/cache-policy";
 import { AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
+import { takeAiBudget } from "./ai-budget";
 import { foundKey } from "@/lib/lyrics/service";
 import type { Lyrics } from "@/lib/song-context/schema";
 import { contiguous } from "@/lib/song-context/sections";
@@ -103,6 +104,8 @@ export function createShowService(deps: Deps) {
           seconds: Math.round((s.endMs - s.startMs) / 1000),
         }))
       : [];
+    // Tagesbudget: aufgebraucht wie eine Störung behandeln (nicht cachen, morgen neu versuchen)
+    if (!(await takeAiBudget(deps.cache))) return { ...tags, brief: null, source: { ...source, reason: "vorübergehend" } };
     const r = await deps.direct({ ...q, tags: tags.genres, sections, lyrics: lyricsExcerpt(lyrics) });
     // dauerhafte Ergebnisse merken; bei Störungen oder falscher Konfiguration beim nächsten Song neu versuchen
     if (r.brief) await deps.cache.set(briefKey, { brief: r.brief }, CACHE_TTL.showBrief);

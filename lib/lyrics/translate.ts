@@ -9,6 +9,7 @@ import { showAi } from "@/lib/show/service";
 import { errorText } from "@/lib/show/trace";
 import type { Lyrics } from "@/lib/song-context/schema";
 import { getCache, type Cache } from "./cache";
+import { AI_BUDGET_ERROR, takeAiBudget } from "@/lib/show/ai-budget";
 import { needsGermanTranslation } from "./second-line";
 import { foundKey } from "./service";
 
@@ -134,6 +135,7 @@ export function createLyricsTranslator(deps: { cache: Cache; translate?: Transla
     const hit = await deps.cache.get<{ byText: Record<string, string> | null }>(key);
     if (hit) return hit.byText ? { status: "ok", byText: hit.byText, cached: true } : { status: "fehler", reason: "ungültig" };
 
+    if (!(await takeAiBudget(deps.cache))) return { status: "fehler", reason: "vorübergehend", error: AI_BUDGET_ERROR };
     const texts = uniqueLines(lyrics);
     const r = await deps.translate(texts);
     if (r.lines) {

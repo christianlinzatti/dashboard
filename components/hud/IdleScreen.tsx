@@ -27,6 +27,8 @@ const loginErrors: Record<string, string> = {
   ungueltig: "Die Anmeldung ist abgelaufen oder ungültig. Bitte noch einmal versuchen.",
   profil: "Das Spotify-Profil konnte nicht gelesen werden.",
   "nicht-freigegeben": "Dieses Spotify-Konto ist für das Dashboard nicht freigegeben.",
+  "keine-freigabe":
+    "Anmeldung gesperrt: Auf dem Server fehlt ALLOWED_SPOTIFY_USERS (deine Spotify-User-ID). Ohne diese Liste könnte sich jedes Konto anmelden.",
   token: "Spotify hat die Anmeldung abgelehnt.",
 };
 

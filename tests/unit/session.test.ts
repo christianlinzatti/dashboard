@@ -96,6 +96,19 @@ describe("Sitzung (verschlüsseltes Cookie)", () => {
     expect(await readSession()).toBeNull();
   });
 
+  it("Freigabe-Liste gilt auch für bestehende Sitzungen: gestrichenes Konto ist sofort abgemeldet", async () => {
+    const { readSession, writeSession } = await import("@/lib/server/session");
+    await writeSession(session);
+    vi.stubEnv("ALLOWED_SPOTIFY_USERS", "nutzer-1, anderer");
+    expect(await readSession()).toEqual(session);
+    vi.stubEnv("ALLOWED_SPOTIFY_USERS", "anderer");
+    expect(await readSession()).toBeNull();
+    // Produktion ohne Liste: schon angemeldete Geräte bleiben verbunden
+    vi.stubEnv("ALLOWED_SPOTIFY_USERS", "");
+    vi.stubEnv("NODE_ENV", "production");
+    expect(await readSession()).toEqual(session);
+  });
+
   it("zu kurzes Geheimnis: es wird kein (schwach geschütztes) Cookie geschrieben, Lesen ergibt keine Sitzung", async () => {
     const { readSession, writeSession, SESSION_COOKIE } = await import("@/lib/server/session");
     await writeSession(session);
@@ -170,6 +183,25 @@ describe("Anmeldung: Rückkehr von Spotify (/api/auth/callback)", () => {
     expect((await call("state=richtig")).location).toContain("fehler=ungueltig");
     expect(f).not.toHaveBeenCalled();
     expect(await readSession()).toBeNull();
+  });
+
+  it("Produktion ohne Freigabe-Liste: keine neue Anmeldung (weder Weiterleitung zu Spotify noch Rücksprung)", async () => {
+    const { writeOAuthState, readSession } = await import("@/lib/server/session");
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOWED_SPOTIFY_USERS", "");
+    const { GET: login } = await import("@/app/api/auth/login/route");
+    const res = await login(new NextRequest("https://dash.example/api/auth/login"));
+    expect(res.headers.get("location")).toBe("https://dash.example/?fehler=keine-freigabe");
+
+    spotify();
+    await writeOAuthState(saved());
+    expect((await call("code=c&state=richtig")).location).toContain("fehler=keine-freigabe");
+    expect(await readSession()).toBeNull();
+
+    // mit Liste geht es wieder
+    vi.stubEnv("ALLOWED_SPOTIFY_USERS", "nutzer-1");
+    const ok = await login(new NextRequest("https://dash.example/api/auth/login"));
+    expect(ok.headers.get("location")).toContain("accounts.spotify.com");
   });
 
   it("abgebrochen bei Spotify; Konto nicht freigegeben; Profil oder Token-Tausch scheitert: keine Sitzung", async () => {

@@ -205,7 +205,8 @@ export const ENV: readonly EnvDef[] = [
     feature: "spotify",
     kind: "empfohlen",
     secret: false,
-    description: "Kommagetrennte Spotify-User-IDs, die das Dashboard nutzen dürfen (leer = alle)",
+    description:
+      "Kommagetrennte Spotify-User-IDs, die das Dashboard nutzen dürfen (in Produktion nötig: leer = keine neue Anmeldung; lokal leer = alle)",
   },
   // Cache
   {
