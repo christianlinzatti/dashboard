@@ -53,6 +53,16 @@ describe("Casting", () => {
     expect(avatarForArtist("x", ["reggaeton"])).toMatch(/rio-carnival|sol-groove/);
   });
 
+  it("jede importierte Figur passt zu mindestens einem Genre", async () => {
+    const { readdirSync } = await import("node:fs");
+    const imported = readdirSync("avatars/importiert").map((f) => f.replace(/\.glb$/, ""));
+    const quaternius = ["held-max", "held-ben", "heldin-lea", "heldin-mia"];
+    const genres = ["rock", "folk", "classical", "indie", "punk", "metal", "jazz", "hip hop", "festival", "pop", "techno"];
+    genres.push("space ambient", "goth", "epic", "country", "surf");
+    const cast = new Set(genres.flatMap((g) => preferredAvatars([g])));
+    expect([...imported, ...quaternius].filter((id) => !cast.has(id))).toEqual([]);
+  });
+
   it("gibt einem Artist immer denselben Avatar", () => {
     expect(avatarForArtist("artist-123", [])).toBe(avatarForArtist("artist-123", []));
   });
