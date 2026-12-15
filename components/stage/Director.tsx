@@ -101,6 +101,9 @@ import {
   fountainKissAt,
   fountainHeartAt,
   fountainFistAt,
+  fountainChainFlinchMs,
+  fountainChainStarts,
+  FOUNTAIN_FLINCH_LEN,
   patPairs,
 } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
@@ -192,6 +195,7 @@ export function Director({
   const singerColor = (artistId: string | undefined) =>
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
 
+  const pairsRef = useRef<{ ms: number; choreo: typeof choreo; pairs: Record<string, string> } | null>(null);
   const shot = useRef("");
   const quietRef = useRef<{ memory: number; t: number; cut: boolean; surgeMs: number | null }>({
     memory: 0,
@@ -199,13 +203,11 @@ export function Director({
     cut: false,
     surgeMs: null,
   });
-  useFrame(({ gl, camera, scene }) => {
-    const { positionMs, playback, frozen, derived, live } = songContext.getState();
-    const t = positionMs;
-    // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
-    const stageAngle = stageAngleAt(choreo, t);
+  // Plätze auf der Bühne zu einem Zeitpunkt (vor der Drehbühne), mit Duett, Hintergrundstimmen, Abklatschen, Finale und
+  // Abgang – fürs aktuelle Bild und für die festen Paare der Fontänen-Kette (im Moment des Zurückweichens)
+  const stageAt = (ms: number, focus: string | undefined) => {
     // Duett-Dialog (lib/dance/duet.ts): wechseln sich die Sänger ab, stehen beide vorn und drehen sich zueinander
-    const duetNow = duetAt(duet, t, choreo.beatMs);
+    const duetNow = duetAt(duet, ms, choreo.beatMs);
     const dState = {
       ...duetNow,
       a: avatarOf(duetNow.a),
@@ -214,39 +216,48 @@ export function Director({
       to: avatarOf(duetNow.to),
     };
     // Auftritt: in Gehrichtung schauen (Platz vor der Drehung der Drehbühne bestimmt die Seite)
-    const raw = positionsAt(choreo, t, { timeline, avatarOf });
+    const raw = positionsAt(choreo, ms, { timeline, avatarOf });
     // Unisono: beide Schulter an Schulter in der Mitte (statt mit Abstand einander zugewandt)
     const place = duetPlacement(dState);
     const placed =
       place.w > 0
         ? duetPositions(
             raw,
-            positionsAt(choreo, t, { timeline: [], avatarOf })[choreo.order[0]!],
+            positionsAt(choreo, ms, { timeline: [], avatarOf })[choreo.order[0]!],
             dState.a,
             dState.b,
             place.w,
             place.spread,
           )
         : raw;
-    const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
-    const backed = backingPositions(placed, backing, singers, focus, t);
+    const backed = backingPositions(placed, backing, singers, focus, ms);
     // Finale (lib/dance/gestures.ts): am Ende des letzten Refrains Rücken an Rücken oder Umarmung in der Mitte
-    const fin = finaleAt(choreo, t, pair, (ms) => positionsAt(choreo, ms, { timeline, avatarOf }));
+    const fin = finaleAt(choreo, ms, pair, (at) => positionsAt(choreo, at, { timeline, avatarOf }));
     // Abklatschen am Refrainende: alle außer den Duett-Sängern (und im Finale dem Paar) laufen zur Mitte zusammen
     const five = highFiveAt(
       choreo,
-      t,
-      (ms) =>
-        highFiveCast(choreo.order, duetAt(duet, ms, choreo.beatMs), avatarOf).filter(
-          (id) => !(fin && ms === finaleMs && fin.ids.includes(id)),
+      ms,
+      (at) =>
+        highFiveCast(choreo.order, duetAt(duet, at, choreo.beatMs), avatarOf).filter(
+          (id) => !(fin && at === finaleMs && fin.ids.includes(id)),
         ),
-      (ms) => positionsAt(choreo, ms, { timeline, avatarOf }),
+      (at) => positionsAt(choreo, at, { timeline, avatarOf }),
     );
     // Abgang: alle in einer Reihe, Hände gefasst, gemeinsame Verbeugung
-    const curtain = curtainCallAt(choreo, t, choreo.order, (ms) => positionsAt(choreo, ms, { timeline, avatarOf }), bandHome);
+    const curtain = curtainCallAt(choreo, ms, choreo.order, (at) => positionsAt(choreo, at, { timeline, avatarOf }), bandHome);
     const bandRow = curtain.bandWalk > 0 ? Object.keys(bandHome).filter((id) => curtain.targets[id]) : [];
     // Plätze auf der Bühne (vor der Drehbühne): danach richten sich auch die Drehungen zueinander
     const staged = highFivePositions(finalePositions(highFivePositions(backed, five), fin), curtain);
+    return { dState, raw, backed, fin, five, curtain, bandRow, staged };
+  };
+
+  useFrame(({ gl, camera, scene }) => {
+    const { positionMs, playback, frozen, derived, live } = songContext.getState();
+    const t = positionMs;
+    // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
+    const stageAngle = stageAngleAt(choreo, t);
+    const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
+    const { dState, raw, backed, fin, five, curtain, bandRow, staged } = stageAt(t, focus);
     const positions = Object.fromEntries(Object.entries(staged).map(([id, p]) => [id, rotateOnStage(p, stageAngle)]));
     // Band auf dem Weg in die Reihe (Welt): für die Hände der Nachbarn
     const bandTo = Object.fromEntries(bandRow.map((id) => [id, rotateOnStage(curtain.targets[id]!, stageAngle)]));
@@ -293,72 +304,79 @@ export function Director({
         if (w) wipeBy[id] = w;
       }
     // … danach klopft ihnen ein Nachbar, der nicht ausweichen musste, kurz auf die Schulter
-    const patT = sparkStarts.length ? fountainPatAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    // Fontänen-Kette ab dem Schulterklopfen: nur nach Einsätzen, die nicht in eine laufende Kette fallen
+    const chainStarts = fountainChainStarts(sparkStarts);
+    // Die Paare der Kette stehen im Moment des Zurückweichens fest und bleiben bis zum Herz (die Tänzer gehen weiter)
+    const chainMs = chainStarts.length ? fountainChainFlinchMs(chainStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    let chainPairs: Record<string, string> = {};
+    if (chainMs !== null) {
+      if (pairsRef.current?.ms !== chainMs || pairsRef.current.choreo !== choreo) {
+        // auf dem Höhepunkt des Zurückweichens: wer dann nah an der Kanone steht, ist zurückgewichen
+        const peakMs = chainMs + FOUNTAIN_FLINCH_LEN * 500;
+        const angle = stageAngleAt(choreo, peakMs);
+        const then = stageAt(peakMs, focus);
+        const world = Object.fromEntries(Object.entries(then.staged).map(([id, p]) => [id, rotateOnStage(p, angle)]));
+        const dancers = choreo.order.filter((id) => !then.bandRow.includes(id));
+        pairsRef.current = { ms: chainMs, choreo, pairs: patPairs(world, dancers, sp.origins) };
+      }
+      chainPairs = Object.fromEntries(
+        Object.entries(pairsRef.current.pairs).filter(([by, to]) => positions[by] && positions[to] && !bandTo[by] && !bandTo[to]),
+      );
+    }
+    const patT = chainStarts.length ? fountainPatAt(chainStarts, t, sp.speed, sp.drag, sp.gravity) : null;
     const pat: NonNullable<Frame["pat"]> = {};
     if (patT) {
-      const dancers = choreo.order.filter((id) => !bandTo[id]);
-      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
-        pat[by] = { amount: patT.amount, tap: patT.tap, to: positions[to]! };
+      for (const [by, to] of Object.entries(chainPairs)) pat[by] = { amount: patT.amount, tap: patT.tap, to: positions[to]! };
     }
     // … und der Geklopfte dreht sich danach zu ihm und nickt ihm dankbar zu
-    const thanksT = sparkStarts.length ? fountainThanksAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    const thanksT = chainStarts.length ? fountainThanksAt(chainStarts, t, sp.speed, sp.drag, sp.gravity) : null;
     const thanks: NonNullable<Frame["thanks"]> = {};
     if (thanksT) {
-      const dancers = choreo.order.filter((id) => !bandTo[id]);
-      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
+      for (const [by, to] of Object.entries(chainPairs))
         thanks[to] = { turn: thanksT.turn, nod: thanksT.nod, to: positions[by]! };
     }
     // … und danach klatschen beide kurz ab (wie am Refrainende, nur zu zweit)
-    const fiveT = sparkStarts.length ? fountainFiveAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    const fiveT = chainStarts.length ? fountainFiveAt(chainStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
     let hands = five.hands;
     if (fiveT > 0) {
       hands = { ...hands };
-      const dancers = choreo.order.filter((id) => !bandTo[id]);
-      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
+      for (const [by, to] of Object.entries(chainPairs))
         if (!hands[by] && !hands[to]) {
           hands[by] = { partners: [to], amount: fiveT };
           hands[to] = { partners: [by], amount: fiveT };
         }
     }
     // … und stoßen danach beide kurz die Faust in die Luft
-    const fistT = sparkStarts.length ? fountainFistAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    const fistT = chainStarts.length ? fountainFistAt(chainStarts, t, sp.speed, sp.drag, sp.gravity) : null;
     const fist: NonNullable<Frame["fist"]> = {};
     if (fistT) {
-      const dancers = choreo.order.filter((id) => !bandTo[id]);
-      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins))) fist[by] = fist[to] = fistT;
+      for (const [by, to] of Object.entries(chainPairs)) fist[by] = fist[to] = fistT;
     }
     // … und das Publikum davor klatscht ihnen danach zu (nur wenn dort jemand die Faust gestoßen hat)
-    const clapT = sparkStarts.length ? fountainClapAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    const clapT = chainStarts.length ? fountainClapAt(chainStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
     // … und die Tänzer dort winken dem Beifall zurück
     const fountainWave: Record<string, number> = {};
     if (clapT > 0) {
-      const dancers = choreo.order.filter((id) => !bandTo[id]);
-      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
-        fountainWave[by] = fountainWave[to] = clapT;
+      for (const [by, to] of Object.entries(chainPairs)) fountainWave[by] = fountainWave[to] = clapT;
     }
     const fountainClap = Object.keys(fountainWave).length > 0 ? clapT : 0;
     // … und verbeugen sich danach kurz zum Publikum
-    const bowT = sparkStarts.length ? fountainBowAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    const bowT = chainStarts.length ? fountainBowAt(chainStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
     const fountainBow: Record<string, number> = {};
     if (bowT > 0) {
-      const dancers = choreo.order.filter((id) => !bandTo[id]);
-      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins))) fountainBow[by] = fountainBow[to] = bowT;
+      for (const [by, to] of Object.entries(chainPairs)) fountainBow[by] = fountainBow[to] = bowT;
     }
     // … und werfen danach dem Publikum eine Kusshand zu
-    const kissT = sparkStarts.length ? fountainKissAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : null;
+    const kissT = chainStarts.length ? fountainKissAt(chainStarts, t, sp.speed, sp.drag, sp.gravity) : null;
     const fountainKiss: NonNullable<Frame["fountainKiss"]> = {};
     if (kissT) {
-      const dancers = choreo.order.filter((id) => !bandTo[id]);
-      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
-        fountainKiss[by] = fountainKiss[to] = kissT;
+      for (const [by, to] of Object.entries(chainPairs)) fountainKiss[by] = fountainKiss[to] = kissT;
     }
     // … und formen danach mit beiden Händen ein Herz
-    const heartT = sparkStarts.length ? fountainHeartAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    const heartT = chainStarts.length ? fountainHeartAt(chainStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
     const fountainHeart: Record<string, number> = {};
     if (heartT > 0) {
-      const dancers = choreo.order.filter((id) => !bandTo[id]);
-      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
-        fountainHeart[by] = fountainHeart[to] = heartT;
+      for (const [by, to] of Object.entries(chainPairs)) fountainHeart[by] = fountainHeart[to] = heartT;
     }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(

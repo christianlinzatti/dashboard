@@ -136,10 +136,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Körper und Schilder, der Shader der Handys und Armbänder (`lightUniforms`) bekommt nur `shared` – sonst bleiben die
   Lichter stehen, während sich die Person bewegt (Beispiel: `uGlitterLean`).
   Die Funkenfontänen-Kette ab dem Schulterklopfen (Danke-Nicken, Abklatschen, Fäuste, Beifall, Winken, Verbeugung,
-  Kusshand, Herz) braucht ein Paar aus `patPairs` (`lib/stage/sparks.ts`): jemand steht in `FOUNTAIN_FLINCH_RADIUS` an
-  einer Kanone, ein Nachbar daneben. In beiden Demos kommt das nie vor – zum Ansehen in `patPairs` lokal ein Paar
-  erzwingen (z. B. die ersten beiden Tänzer), Neonlicht ab ≈ 50 000 ms (Kamera „kreisfahrt“), danach zurücksetzen.
-  Ob ein Paar entsteht, zeigt ein `console.warn` mit `Object.keys(patPairs(…)).length` im Director.
+  Kusshand, Herz) braucht ein Paar aus `patPairs` (`lib/stage/sparks.ts`), einmal je Kette auf dem Höhepunkt des
+  Zurückweichens bestimmt (Director, `stageAt`). Die Tänzer stehen dann oft noch im Gehen – Abstände zur Kanone nicht
+  mit `positionsAt` allein ausrechnen (ohne Duett, Abklatschen usw. stimmen die Plätze nicht), sondern im Director per
+  `console.warn` messen. Zum Ansehen: Neonlicht ≈ 43–50 s (Fäuste und Winken bei ≈ 46,5 s, Kamera „kreisfahrt“).
   `prep()` steht dort vor `hasPhone()` und den anderen Helfern: in `prep()` nur Uniforms und `r` lesen (GLSL kennt keine
   späteren Funktionen), Bedingungen wie „ohne Handy“ erst in `armAngle`/`armRoll` anwenden (Beispiel: `gFountCatch`).
   Arme im Publikum (`components/stage/crowd/shared.ts`) sind starr ohne Ellbogen (`ARM` ab `SHOULDER`, nur

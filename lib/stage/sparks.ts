@@ -94,7 +94,7 @@ export function sparkRestGlow(vy: number, k: number, g: number, t: number): numb
 
 /** Ausweichen vor den Funkenbrunnen: wer so nah (m) an einer Funken-Kanone steht, tritt beim ersten Aufprall der Funken so
  * weit (m) von ihr weg – ab so viel s vor dem Aufprall, insgesamt so lange (s) hin und zurück */
-export const FOUNTAIN_FLINCH_RADIUS = 1.5;
+export const FOUNTAIN_FLINCH_RADIUS = 1.8;
 export const FOUNTAIN_FLINCH_STEP = 0.3;
 export const FOUNTAIN_FLINCH_LEAD = 0.1;
 export const FOUNTAIN_FLINCH_LEN = 0.7;
@@ -109,7 +109,7 @@ export const FOUNTAIN_WIPE_LEN = 0.8;
 export const WIPE_HAND: readonly [number, number] = [0.95, 0.13];
 export const WIPE_ACROSS: readonly [number, number] = [0.12, -0.06];
 /** … danach klopft ihm ein Nachbar (höchstens so weit weg, m) kurz auf die Schulter: Dauer (s) und wie oft */
-export const PAT_REACH = 1.8;
+export const PAT_REACH = 2.4;
 export const PAT_LEN = 0.9;
 export const PAT_TAPS = 3;
 /** … und der Geklopfte nickt dem Nachbarn danach dankbar zu: Dauer (s), Kopfdrehung zu ihm höchstens (rad), Nicken (rad) */
@@ -417,6 +417,53 @@ export function fountainHeartAt(starts: readonly number[], t: number, speed: num
     return k * k * (3 - 2 * k);
   }
   return 0;
+}
+
+/** Dauer (s) der ganzen Fontänen-Kette, vom Zurückweichen bis zum Ende des Hände-Herz */
+export const FOUNTAIN_CHAIN_LEN =
+  FOUNTAIN_FLINCH_LEN +
+  FOUNTAIN_SHAKE_LEN +
+  FOUNTAIN_WIPE_LEN +
+  PAT_LEN +
+  THANK_NOD_LEN +
+  THANK_FIVE_LEN +
+  FIST_PUMP_LEN +
+  FOUNTAIN_CLAP_LEN +
+  FOUNTAIN_BOW_LEN +
+  FOUNTAIN_KISS_LEN +
+  FOUNTAIN_HEART_LEN;
+
+/**
+ * Die Funken-Einsätze, nach denen die Fontänen-Kette (Schulterklopfen bis Hände-Herz) läuft: ein Einsatz während einer
+ * laufenden Kette startet keine neue (Einsätze folgen oft im Abstand weniger Sekunden, die Kette dauert länger) –
+ * sonst überlagern sich die Gesten zweier Ketten und keine kommt bis zum Herz.
+ */
+export function fountainChainStarts(starts: readonly number[]): number[] {
+  const out: number[] = [];
+  for (const s of [...starts].sort((a, b) => a - b))
+    if (!out.length || s >= out[out.length - 1]! + FOUNTAIN_CHAIN_LEN * 1000) out.push(s);
+  return out;
+}
+
+/**
+ * Beginn (ms) des Zurückweichens (`fountainFlinchAt`) des Funken-Einsatzes aus `starts`, dessen Fontänen-Kette gerade
+ * läuft; sonst null. Die Paare der Kette (`patPairs`) werden einmal zu diesem Zeitpunkt bestimmt und bis zum Herz
+ * behalten – sonst lösen sich die Paare auf, sobald die Tänzer weitergehen.
+ */
+export function fountainChainFlinchMs(
+  starts: readonly number[],
+  t: number,
+  speed: number,
+  drag: number,
+  gravity: number,
+): number | null {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  let best: number | null = null;
+  for (const s of starts) {
+    const from = s + (impact - FOUNTAIN_FLINCH_LEAD) * 1000;
+    if (t >= from && t < from + FOUNTAIN_CHAIN_LEN * 1000 && (best === null || from > best)) best = from;
+  }
+  return best;
 }
 
 /**
