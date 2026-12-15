@@ -392,12 +392,12 @@ Sicherheits-Header, Workflows und Abhängigkeiten, dazu die größten Dateien de
 | Ein Schlüssel je Zweck | Sitzung, Gäste-Link und OAuth-Zustand teilen sich einen Schlüssel. Die Trennung hängt nur an der Formprüfung. | Je Zweck einen eigenen Schlüssel ableiten (HKDF mit „sitzung“, „gast“, „oauth“). Meldet alle einmal ab – zusammen mit dem nächsten Wechsel von `SESSION_SECRET` | S |
 | ✅ Freigabe-Liste streng | `ALLOWED_SPOTIFY_USERS` leer hieß „alle Konten“. Die Liste wurde nur bei der Anmeldung geprüft, ein gestrichenes Konto blieb bis zum Abmelden drin. | Umgesetzt (`userAllowed`/`loginLocked` in `lib/server/env.ts`): In Produktion ohne Liste keine neue Anmeldung, mit Hinweis auf dem Startbildschirm und in `/api/health`; schon angemeldete Geräte bleiben verbunden. Die Liste gilt auch für bestehende Sitzungen | – |
 | Sitzung widerrufbar | Das Cookie gilt ein Jahr und trägt das Refresh-Token. Ein kopiertes Cookie lässt sich nur über einen neuen `SESSION_SECRET` sperren, das trifft alle Geräte. | „Überall abmelden“ in den Einstellungen: Generationszähler je Konto im Store, wie bei den Gäste-Links (`guestEpoch`) | M |
-| ◐ KI-Kosten begrenzen | `/api/show` und `/api/lyrics/translate` fragen für jeden neuen Track-Schlüssel die KI. Den Schlüssel schickt der Browser. Die Foto-Drossel (`last` in `app/api/photo/route.ts`) gilt nur je Serverless-Instanz. | ✅ Tagesbudget von 400 KI-Aufrufen über alle Konten (`lib/show/ai-budget.ts`, Zähler im Cache): danach weder Regie-Brief noch Übersetzung, am nächsten Tag geht es weiter. Ein Budget je Konto brauchte die Konto-ID in den Diensten, bei wenigen freigegebenen Konten reicht das gemeinsame. Offen: Foto-Drossel im Store statt im Speicher der Instanz | S |
+| ✅ KI-Kosten begrenzen | `/api/show` und `/api/lyrics/translate` fragten für jeden neuen Track-Schlüssel die KI, den Schlüssel schickt der Browser. Die Foto-Drossel galt nur je Serverless-Instanz. | Umgesetzt: Tagesbudget von 400 KI-Aufrufen über alle Konten (`lib/show/ai-budget.ts`, Zähler im Cache). Ein Budget je Konto bräuchte die Konto-ID in den Diensten; bei wenigen freigegebenen Konten reicht das gemeinsame. Fotos: höchstens 60 je Konto und Stunde, gezählt im Store (`allowUpload` in `lib/server/photo-store.ts`); der 3-s-Abstand gegen Doppeltipps bleibt je Instanz | – |
 | Strengere CSP | `script-src` erlaubt `'unsafe-inline'`, dadurch fängt die CSP eingeschleuste Skripte nicht ab. | Nonce per `proxy.ts` (Next-Anleitung `content-security-policy.md`) – macht alle Seiten dynamisch, vorher Startzeit auf dem Pi messen; sonst `experimental.sri` für statische Seiten | M |
 | ✅ `/api/health` ohne Anmeldung | Zeigt Einrichtungsstand und den Fehlertext von Redis. | Geprüft, bleibt bewusst öffentlich: Die Einrichtungsliste muss vor der ersten Anmeldung lesbar sein (fehlt z. B. Spotify, kann man sich gar nicht anmelden). Sie nennt nur Namen fehlender Variablen, nie Werte (E2E-Test in `playwright/tests/betrieb.spec.ts`) | – |
-| Abhängigkeiten | `next` 16.4.6 → 16.5.2, `@anthropic-ai/sdk`, `openai`, `ws` u. a. sind zurück; kein automatischer Hinweis | Dependabot wöchentlich und gruppiert; jede neue Fassung weiter mit `npm pack` prüfen (siehe AGENTS.md) | S |
+| ◐ Abhängigkeiten | Dependabot ist eingerichtet (npm und Actions, wöchentlich, gruppiert). Seine PRs bleiben aber liegen: `next` 16.5.1 (#66) seit dem 7. 12., `codeql-action` (#154, #155). Frische Versionen kamen ohne Wartezeit. | ✅ Wartezeit von 7 Tagen für neue Versionen (`cooldown` in `.github/dependabot.yml`). Offen: Dependabot-PRs regelmäßig prüfen (mit `npm pack` gegen die alte Fassung, siehe AGENTS.md) und mergen | S |
 | Große Dateien | `components/stage/Avatar.tsx` (2000 Zeilen), `lib/stage/musicians.ts` (1985), `lib/stage/lights.ts` (1417), `components/stage/Lights.tsx` (1105) | Vor Stufe 18 und 19 nach Thema aufteilen wie `components/stage/crowd/` (z. B. Musiker je Instrument, Lichter je Effekt) – Verhalten gleich, Referenzbilder unverändert | M |
-| Publikums-Shader | Viele Regeln stehen nur in AGENTS.md: Reihenfolge in `prep()`, `shared` statt `peopleUniforms`, Nachbarn nur bei aktiver Uniform. Verstöße fallen erst im Bild auf. | Unit-Test, der die GLSL-Texte prüft: jede in `prep()`/`toWorld` gelesene Uniform steht in `shared`, keine Funktion wird vor ihrer Definition benutzt | S |
+| ✅ Publikums-Shader | Viele Regeln standen nur in AGENTS.md: Reihenfolge der Funktionen, `shared` statt `peopleUniforms`. Verstöße fielen erst im Bild auf. | Umgesetzt: `tests/unit/crowd-shader.test.ts` prüft beides. Er fand gleich einen Fehler: `uGlitterLook`, `uGlitterCatch` und `uGlitterShow` fehlten im Shader der Armbänder. Wer eine Glitzer-Flocke griff, fing oder zeigte, bewegte den Arm, das Armband blieb stehen; die drei stehen jetzt in `shared` | – |
 | AGENTS.md wächst | Die Sichtprüfung der Bühne ist gut ein Drittel der Datei, Agenten lesen sie bei jeder Aufgabe | Bühnen-Prüfrezepte nach `docs/BUEHNE-PRUEFEN.md` auslagern, in AGENTS.md nur Verweis und Kernregeln | S |
 
 ---
@@ -715,12 +715,10 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Foto-Drossel im Store statt im Speicher der Instanz (KI-Tagesbudget ist umgesetzt) | KI-Kosten begrenzen | S |
 | Ein Schlüssel je Zweck (HKDF) – mit dem nächsten Wechsel von `SESSION_SECRET` | Ein Schlüssel je Zweck | S |
 | „Überall abmelden“ (Generationszähler je Konto) | Sitzung widerrufbar | M |
-| Dependabot für npm, gruppiert | Abhängigkeiten | S |
+| Dependabot-PRs regelmäßig prüfen und mergen (`next` 16.5.1 seit 7. 12. offen) | Abhängigkeiten | S |
 | CSP mit Nonce statt `'unsafe-inline'` | Strengere CSP | M |
-| Test für die Regeln des Publikums-Shaders | Publikums-Shader | S |
 | Große Bühnen-Dateien aufteilen (Avatar, Musiker, Lichter) | Große Dateien | M |
 | Bühnen-Prüfrezepte aus AGENTS.md auslagern | AGENTS.md wächst | S |
 

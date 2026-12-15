@@ -10,6 +10,8 @@ export const PHOTO_ID = /^[A-Za-z0-9_-]{22}$/;
 
 const key = (id: string) => `foto:${id}`;
 const galleryKey = (id: string) => `fotogalerie:${id}`;
+/** höchstens so viele Fotos je Konto und Stunde – gezählt im Store, gilt also über alle Serverless-Instanzen */
+export const PHOTO_HOURLY_MAX = 60;
 /** höchstens so viele Fotos in einer Galerie */
 export const GALLERY_MAX = 30;
 
@@ -18,6 +20,12 @@ export const isJpeg = (b: Uint8Array) => b.length > 3 && b[0] === 0xff && b[1] =
 
 export function createPhotoStore(cache: Cache) {
   return {
+    /** Noch ein Foto für dieses Konto in dieser Stunde? (Store ohne Zähler: ja) */
+    async allowUpload(uid: string, now = Date.now()): Promise<boolean> {
+      if (!cache.incr) return true;
+      const n = await cache.incr(`foto-stunde:${uid}:${Math.floor(now / 3_600_000)}`, 3700);
+      return n === null || n <= PHOTO_HOURLY_MAX;
+    },
     async put(bytes: Uint8Array): Promise<string> {
       const id = randomBytes(16).toString("base64url");
       await cache.set(key(id), Buffer.from(bytes).toString("base64"), PHOTO_TTL_S);

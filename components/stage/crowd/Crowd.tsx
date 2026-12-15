@@ -232,6 +232,10 @@ export function Crowd({
       uGlitterLean: { value: 0 },
       // … und fotografieren sie (Blitz im Shader der Handys, danach der Blick aufs Display)
       uGlitterSnap: { value: 0 },
+      // Flocke greifen, fangen und zeigen (armAngle/armRoll): die Armbänder am Handgelenk gehen mit
+      uGlitterLook: { value: 0 },
+      uGlitterCatch: { value: 0 },
+      uGlitterShow: { value: 0 },
       uBeats: { value: 0 },
       uTime: { value: 0 },
       uHands: { value: 0 },
@@ -311,9 +315,6 @@ export function Crowd({
       // Flitter aus dem Stern landen auf den Köpfen darunter: Haare und Kappen funkeln in den Farben der Strahlen
       uGlitter: { value: 0 },
       uGlitterSeed: { value: 0 },
-      uGlitterLook: { value: 0 },
-      uGlitterCatch: { value: 0 },
-      uGlitterShow: { value: 0 },
       uGlitA: { value: new Color() },
       uGlitB: { value: new Color() },
       uGlitC: { value: new Color() },

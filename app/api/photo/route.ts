@@ -4,7 +4,7 @@ import { isJpeg, PHOTO_MAX_BYTES, photoStore } from "@/lib/server/photo-store";
 
 export const dynamic = "force-dynamic";
 
-/** Zuletzt hochgeladen je Nutzer – mehr als ein Foto alle 3 s braucht niemand */
+/** Zuletzt hochgeladen je Nutzer – mehr als ein Foto alle 3 s braucht niemand (Doppeltipp; je Instanz genügt) */
 const last = new Map<string, number>();
 const MIN_GAP_MS = 3000;
 
@@ -21,5 +21,7 @@ export async function POST(req: Request) {
   if (bytes.length > PHOTO_MAX_BYTES) return json({ error: "Foto zu groß." }, 413);
   if (!isJpeg(bytes)) return json({ error: "Kein JPEG." }, 400);
   last.set(session.uid, now);
+  // Stundenlimit im Store: auch über mehrere Serverless-Instanzen hinweg kein Vollschreiben von Upstash
+  if (!(await photoStore().allowUpload(session.uid, now))) return json({ error: "Zu viele Fotos in dieser Stunde." }, 429);
   return json({ id: await photoStore().put(bytes) });
 }
