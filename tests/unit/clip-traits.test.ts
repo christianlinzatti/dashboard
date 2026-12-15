@@ -23,4 +23,11 @@ describe("gemessene Clip-Qualität (lib/dance/traits.ts)", () => {
         for (const [id, m] of Object.entries(p.moves)) expect(clipOk(m.clip), `${song.trackKey} ${id} ${m.clip}`).toBe(true);
     }
   });
+
+  it("Sichtprüfung: sitzende Clips sind aussortiert, Bodenfiguren als Boden markiert", () => {
+    expect(CLIP_TRAITS["Mixamo_Clapping"]?.issues).toContain("sitzt");
+    expect(clipOk("Mixamo_Clapping")).toBe(false);
+    for (const id of ["Mixamo_CrosslegFreeze", "Mixamo_NorthernSoulSpinCombo", "Mixamo_Flair", "Mixamo_BreakdanceFootwork2"])
+      expect(CLIP_TRAITS[id]?.tags.floor, id).toBe(true);
+  });
 });

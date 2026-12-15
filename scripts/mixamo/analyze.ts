@@ -46,7 +46,18 @@ export const LIMITS = {
   kneesCross: 0.15,
   /** Sprung an der Schleifennaht (Hände/Füße, Hüfthöhen) */
   seam: 0.25,
+  /**
+   * Anteil der Bilder, in denen die Figur sitzt (beide Knie fast auf Hüfthöhe): Sitz-Clips wie Klatschen oder Schlagzeug
+   * im Sitzen schweben auf der Bühne in der Luft (Kosaken-Hocken bleiben mit ≈ 55 % darunter)
+   */
+  sit: 0.8,
 };
+
+/**
+ * Bodenakrobatik außer Sprüngen: Anteil der Bilder mit dem Kopf unter der Hüfte (Kopfstand, Freeze) oder der Hüfte nah
+ * am Boden (Liegen, Bodenfigur, Hüfthöhen über dem tiefsten Fußpunkt)
+ */
+export const FLOOR = { headDown: 0.1, hipsLow: 0.15, hipsLowBelow: 0.45 };
 
 type Traits = {
   issues: string[];
@@ -58,7 +69,7 @@ type Traits = {
     travel: number;
     bounce: number;
     reach: number;
-    /** Bodenakrobatik (Füße die meiste Zeit in der Luft: Breakdance-Freezes, Flairs) */
+    /** Bodenakrobatik (Füße die meiste Zeit in der Luft, Kopf unter der Hüfte oder Hüfte am Boden: Freezes, Flairs, Liegen) */
     floor: boolean;
   };
   poses: number[][];
@@ -131,6 +142,9 @@ function analyze(packed: PackedClip, rig: Rig, beats: number | undefined): Trait
   // Knie: links/rechts tauschen die Seite (in Blickrichtung der Hüfte) und liegen fast aufeinander
   const kneesCross = share((f) => P.LeftLeg![f]!.distanceTo(P.RightLeg![f]!) < 0.06);
   const both = share((f) => feet.every((n) => P[n]![f]!.y > footMin + 0.1));
+  const sitting = share((f) => ["LeftLeg", "RightLeg"].every((k) => P[k]![f]!.y > P.Hips![f]!.y - 0.2));
+  const headDown = share((f) => P.Head![f]!.y < P.Hips![f]!.y);
+  const hipsLow = share((f) => P.Hips![f]!.y - footMin < FLOOR.hipsLowBelow);
   const armsUp = share((f) => ["LeftHand", "RightHand"].some((h) => P[h]![f]!.y > P.Head![f]!.y));
   let turn = 0;
   for (let f = 1; f < frames; f++) {
@@ -162,6 +176,7 @@ function analyze(packed: PackedClip, rig: Rig, beats: number | undefined): Trait
   if (handInBody > LIMITS.handInBody) issues.push("Hand im Körper");
   if (kneesCross > LIMITS.kneesCross) issues.push("Beine durcheinander");
   if (seam > LIMITS.seam) issues.push("Schleifennaht springt");
+  if (sitting > LIMITS.sit) issues.push("sitzt");
   // Posen an den ersten Schlägen: Hände und Füße relativ zur Hüfte, in Hüft-Blickrichtung gedreht, in 1/50 Hüfthöhe
   const beatSec = beats ? clip.duration / beats : 0.5;
   const poses: number[][] = [];
@@ -189,7 +204,7 @@ function analyze(packed: PackedClip, rig: Rig, beats: number | undefined): Trait
       travel: r2(travel),
       bounce: r2(bounce),
       reach: r2(reach),
-      floor: both > 0.6,
+      floor: both > 0.6 || headDown > FLOOR.headDown || hipsLow > FLOOR.hipsLow,
     },
     poses,
   };

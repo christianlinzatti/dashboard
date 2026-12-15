@@ -109,7 +109,7 @@
     "Mixamo_BreakdanceFootwork2": {
       "issues": ["Füße rutschen"],
       "slide": 5.55,
-      "tags": { "armsUp": 0.28, "jump": 0.14, "turn": 2.06, "travel": 0.45, "bounce": 0.16, "reach": 2.82, "floor": false }
+      "tags": { "armsUp": 0.28, "jump": 0.14, "turn": 2.06, "travel": 0.45, "bounce": 0.16, "reach": 2.82, "floor": true }
     },
     "Mixamo_BreakdanceFootwork3": {
       "issues": ["Füße rutschen", "Fuß im Boden"],
@@ -119,22 +119,22 @@
     "Mixamo_BreakdanceFreezeVar1": {
       "issues": [],
       "slide": 0.69,
-      "tags": { "armsUp": 0.37, "jump": 0.48, "turn": 1.2, "travel": 0.64, "bounce": 0.1, "reach": 2.7, "floor": false }
+      "tags": { "armsUp": 0.37, "jump": 0.48, "turn": 1.2, "travel": 0.64, "bounce": 0.1, "reach": 2.7, "floor": true }
     },
     "Mixamo_BreakdanceFreezeVar2_1": {
       "issues": [],
       "slide": 1.4,
-      "tags": { "armsUp": 0.53, "jump": 0.6, "turn": 1.43, "travel": 0.69, "bounce": 0.11, "reach": 3.34, "floor": false }
+      "tags": { "armsUp": 0.53, "jump": 0.6, "turn": 1.43, "travel": 0.69, "bounce": 0.11, "reach": 3.34, "floor": true }
     },
     "Mixamo_BreakdanceFreezeVar3_1": {
       "issues": ["Füße rutschen"],
       "slide": 5.83,
-      "tags": { "armsUp": 0.02, "jump": 0.49, "turn": 1.28, "travel": 0.55, "bounce": 0.21, "reach": 1.3, "floor": false }
+      "tags": { "armsUp": 0.02, "jump": 0.49, "turn": 1.28, "travel": 0.55, "bounce": 0.21, "reach": 1.3, "floor": true }
     },
     "Mixamo_BreakdanceFreezeVar4": {
       "issues": ["Füße rutschen"],
       "slide": 3.39,
-      "tags": { "armsUp": 0.09, "jump": 0.55, "turn": 1.13, "travel": 0.44, "bounce": 0.21, "reach": 2.15, "floor": false }
+      "tags": { "armsUp": 0.09, "jump": 0.55, "turn": 1.13, "travel": 0.44, "bounce": 0.21, "reach": 2.15, "floor": true }
     },
     "Mixamo_BreakdanceFreezes": {
       "issues": [],
@@ -144,7 +144,7 @@
     "Mixamo_BreakdanceSwipes": {
       "issues": ["Füße rutschen", "Schleifennaht springt"],
       "slide": 6.18,
-      "tags": { "armsUp": 0.14, "jump": 0.36, "turn": 2.23, "travel": 0.52, "bounce": 0.11, "reach": 2.57, "floor": false }
+      "tags": { "armsUp": 0.14, "jump": 0.36, "turn": 2.23, "travel": 0.52, "bounce": 0.11, "reach": 2.57, "floor": true }
     },
     "Mixamo_BreakdanceUprock_2": {
       "issues": [],
@@ -169,7 +169,7 @@
     "Mixamo_CrosslegFreeze": {
       "issues": [],
       "slide": 0.42,
-      "tags": { "armsUp": 0.08, "jump": 0.32, "turn": 4.1, "travel": 0.38, "bounce": 0.22, "reach": 1.31, "floor": false }
+      "tags": { "armsUp": 0.08, "jump": 0.32, "turn": 4.1, "travel": 0.38, "bounce": 0.22, "reach": 1.31, "floor": true }
     },
     "Mixamo_Dancing_1": {
       "issues": ["Schleifennaht springt"],
@@ -204,7 +204,7 @@
     "Mixamo_Flair": {
       "issues": ["Füße rutschen"],
       "slide": 7.43,
-      "tags": { "armsUp": 0.3, "jump": 0.58, "turn": 2.14, "travel": 0.4, "bounce": 0.21, "reach": 2.92, "floor": false }
+      "tags": { "armsUp": 0.3, "jump": 0.58, "turn": 2.14, "travel": 0.4, "bounce": 0.21, "reach": 2.92, "floor": true }
     },
     "Mixamo_HipHopDancing_1": {
       "issues": [],
@@ -384,7 +384,7 @@
     "Mixamo_NorthernSoulFloorSpin": {
       "issues": ["Füße rutschen"],
       "slide": 5.9,
-      "tags": { "armsUp": 0, "jump": 0.09, "turn": 2.67, "travel": 0.86, "bounce": 0.25, "reach": 2.37, "floor": false }
+      "tags": { "armsUp": 0, "jump": 0.09, "turn": 2.67, "travel": 0.86, "bounce": 0.25, "reach": 2.37, "floor": true }
     },
     "Mixamo_NorthernSoulSpin_1": {
       "issues": ["Füße rutschen"],
@@ -394,7 +394,7 @@
     "Mixamo_NorthernSoulSpinCombo": {
       "issues": [],
       "slide": 1.9,
-      "tags": { "armsUp": 0.01, "jump": 0.48, "turn": 6.37, "travel": 0.44, "bounce": 0.35, "reach": 3.12, "floor": false }
+      "tags": { "armsUp": 0.01, "jump": 0.48, "turn": 6.37, "travel": 0.44, "bounce": 0.35, "reach": 3.12, "floor": true }
     },
     "Mixamo_SalsaDancing_6": {
       "issues": [],
@@ -467,9 +467,9 @@
       "tags": { "armsUp": 1, "jump": 0, "turn": 0.08, "travel": 0.05, "bounce": 0.01, "reach": 2.82, "floor": false }
     },
     "Mixamo_Clapping": {
-      "issues": [],
+      "issues": ["sitzt"],
       "slide": 0.01,
-      "tags": { "armsUp": 0, "jump": 0, "turn": 0.02, "travel": 0, "bounce": 0, "reach": 0.6, "floor": false }
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.02, "travel": 0, "bounce": 0, "reach": 0.6, "floor": true }
     },
     "Mixamo_Excited_1": {
       "issues": [],
@@ -507,7 +507,7 @@
       "tags": { "armsUp": 0, "jump": 0, "turn": 0.26, "travel": 0.49, "bounce": 0.01, "reach": 1.88, "floor": false }
     },
     "Mixamo_PlayingDrums": {
-      "issues": [],
+      "issues": ["sitzt"],
       "slide": 0.12,
       "tags": { "armsUp": 0, "jump": 0, "turn": 0.06, "travel": 0.02, "bounce": 0, "reach": 0.89, "floor": false }
     },
@@ -564,7 +564,7 @@
     "Mixamo_Breakdance1990_24": {
       "issues": ["Füße rutschen"],
       "slide": 3.41,
-      "tags": { "armsUp": 0.22, "jump": 0.5, "turn": 1.35, "travel": 0.68, "bounce": 0.11, "reach": 4.44, "floor": false }
+      "tags": { "armsUp": 0.22, "jump": 0.5, "turn": 1.35, "travel": 0.68, "bounce": 0.11, "reach": 4.44, "floor": true }
     },
     "Mixamo_Breakdance1990_270": {
       "issues": ["Füße rutschen", "Fuß im Boden", "Schleifennaht springt"],
