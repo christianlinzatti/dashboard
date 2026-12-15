@@ -78,6 +78,10 @@ import {
   CRASH_CHECK_DIP,
   PROBE_NOD_TILT,
   HAND_BLOW_MOUTH,
+  STICK_SALUTE_HAND,
+  STICK_SALUTE_TIP,
+  STICK_SALUTE_FLICK,
+  stickSaluteAt,
   HAND_BLOW_PUFF,
   crashGrimaceAt,
   HAND_SHAKE_GRIMACE,
@@ -173,6 +177,8 @@ import {
   FOUNTAIN_WAVE_HZ,
   FOUNTAIN_WAVE_SWING,
   FOUNTAIN_BOW_ANGLE,
+  FOUNTAIN_KISS_MOUTH,
+  FOUNTAIN_KISS_THROWN,
   FIST_PUMP,
   THANK_NOD_TURN,
   SHIELD_SQUINT,
@@ -578,6 +584,7 @@ function playDrums(
   finalJoins: boolean | null = null,
   rest: { lay: number; release: number; tap: number; hop: number } | null = null,
   blow: { amount: number; puff: number } | null = null,
+  salute: { amount: number; flick: number } | null = null,
 ) {
   g.updateMatrixWorld(true);
   const plan = drumSticks(choreo, t, anchorMs, heard, pauseFromMs, finalJoins);
@@ -634,6 +641,16 @@ function playDrums(
       BLOW_AT.set(SHOULDER.x * HAND_BLOW_MOUTH[0], SHOULDER.y + HAND_BLOW_MOUTH[1], SHOULDER.z + HAND_BLOW_MOUTH[2]);
       BLOW_AT.z -= HAND_BLOW_PUFF * blow.puff;
       HOLD.lerp(BLOW_AT, blow.amount);
+    }
+    // nach dem Zwinkern: Gruß mit dem linken Stock an die Stirn, die Spitze nach oben, zum Ende nach vorn geschnippt
+    if (salute && salute.amount > 0.001 && side < 0) {
+      const [hx, hy, hz] = STICK_SALUTE_HAND;
+      BLOW_AT.set(SHOULDER.x * hx, SHOULDER.y + hy, SHOULDER.z + hz);
+      HOLD.lerp(BLOW_AT, salute.amount);
+      BLOW_AT.x += Math.sign(SHOULDER.x) * STICK_SALUTE_TIP[0];
+      BLOW_AT.y += STICK_SALUTE_TIP[1];
+      BLOW_AT.z += STICK_SALUTE_TIP[2] + STICK_SALUTE_FLICK * salute.flick;
+      TIP.lerp(BLOW_AT, salute.amount);
     }
     reach(g, arm, released > 0.001 ? CROSS : HOLD);
     const stick = sticks[i];
@@ -1592,6 +1609,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           sticksRestAt(choreo, f.t, !!f.bandJoins),
           // nach dem Ausschütteln der Hand (Becken festgehalten): auf die Finger pusten
           crashBlowAt(choreo, f.t),
+          // nach dem Zwinkern: Gruß mit dem Stock an die Stirn
+          stickSaluteAt(choreo, f.t),
         );
       // nach dem Abstoppen: kurzes Nicken erst zum Gitarristen (links), dann zum Bassisten (rechts)
       const nodTo = f.playing && band.role === "schlagzeug" ? drummerNodAt(choreo, f.t, !!f.bandJoins) : null;
@@ -1783,6 +1802,15 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
               HAND.set(FOUNTAIN_WAVE_HAND[0] + swing, h * FOUNTAIN_WAVE_HAND[1], FOUNTAIN_WAVE_HAND[2]),
               waveT,
             );
+      }
+      // … und werfen nach der Verbeugung eine Kusshand: rechte Hand an den Mund, dann nach vorn oben geworfen
+      const kiss = f.playing && !f.pause ? f.fountainKiss?.[member.avatarId] : undefined;
+      if (kiss && kiss.amount > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const h = TARGET_HEIGHT * look.height;
+        const at = (i: 0 | 1 | 2) => FOUNTAIN_KISS_MOUTH[i] + (FOUNTAIN_KISS_THROWN[i] - FOUNTAIN_KISS_MOUTH[i]) * kiss.toss;
+        for (const arm of arms)
+          if (sideOf(group.current, arm) > 0) reachPartly(group.current, arm, HAND.set(at(0), h * at(1), at(2)), kiss.amount);
       }
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;

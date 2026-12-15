@@ -1861,6 +1861,27 @@ export function okGrinBackAt(c: Choreography, t: number): number {
   return Math.sin((Math.PI * (since - from)) / len);
 }
 
+/** … und grüßt den Bassisten danach mit dem Stock: so viele Schläge; Hand an der Stirn (Figur-Raum ab der Schulter:
+ * Anteil der Schulterbreite, m hoch, m vor), Spitze nach oben außen (m), und so weit (m) schnippt sie zum Ende nach vorn */
+export const STICK_SALUTE_BEATS = 1.2;
+export const STICK_SALUTE_HAND: readonly [number, number, number] = [0.35, 0.3, 0.14];
+export const STICK_SALUTE_TIP: readonly [number, number, number] = [0.18, 0.36, 0.04];
+export const STICK_SALUTE_FLICK = 0.22;
+
+/**
+ * Nach dem Zwinkern (`okWinkAt`) tippt der Schlagzeuger mit dem linken Stock kurz an die Stirn, ein Gruß an den Bassisten:
+ * `amount` 0..1 (Hand hin, halten, zurück), `flick` 0..1 (zum Ende schnippt der Stock nach vorn weg); sonst null.
+ */
+export function stickSaluteAt(c: Choreography, t: number): { amount: number; flick: number } | null {
+  const from = okNodFrom(c) + (OK_WINK_FROM + OK_WINK_BEATS) * c.beatMs;
+  const since = syncLandSince(c, t, from + STICK_SALUTE_BEATS * c.beatMs);
+  if (since === null || since < from) return null;
+  const u = (since - from) / (STICK_SALUTE_BEATS * c.beatMs);
+  const k = Math.max(0, Math.min(1, u / 0.3, (1 - u) / 0.3));
+  const w = (u - 0.5) / 0.35;
+  return { amount: k * k * (3 - 2 * k), flick: w > 0 && w < 1 ? Math.sin(Math.PI * w) : 0 };
+}
+
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
 function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen
