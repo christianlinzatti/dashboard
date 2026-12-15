@@ -1874,8 +1874,17 @@ describe("DJ zählt im Break mit", () => {
     expect(stickLookAt(c, lookTo)!).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(stickLookAt(c, t)).toBeNull();
     // … und nickt danach dem Bassisten zu, der steht am gemeinsamen Mikrofon direkt vor ihm; der nickt zurück
-    const { okNodAt, okNodBackAt, okWinkAt, okGrinBackAt, stickSaluteAt, OK_NOD_BEATS, OK_NOD_BACK_DELAY, sharedMicSpot } =
-      await import("@/lib/stage/musicians");
+    const {
+      okNodAt,
+      okNodBackAt,
+      okWinkAt,
+      okGrinBackAt,
+      stickSaluteAt,
+      okNeckLiftAt,
+      OK_NOD_BEATS,
+      OK_NOD_BACK_DELAY,
+      sharedMicSpot,
+    } = await import("@/lib/stage/musicians");
     let okFrom = 0;
     let okTo = 0;
     let okMax = 0;
@@ -1969,5 +1978,22 @@ describe("DJ zählt im Break mit", () => {
     expect(flickMax).toBeGreaterThan(0.99);
     expect(saluteTo - saluteFrom).toBeGreaterThan(400);
     for (let t = 0; t < first; t += 50) expect(stickSaluteAt(c, t)).toBeNull();
+    // … und der Bassist antwortet auf dem Rückweg mit dem Hals seines Basses: wenn der Stock nach vorn schnippt
+    let liftFrom = 0;
+    let liftTo = 0;
+    let liftMax = 0;
+    for (let t = first; t < last + 4 * c.barMs; t += 2) {
+      const l = okNeckLiftAt(c, t);
+      expect(l).toBeGreaterThanOrEqual(0);
+      expect(l).toBeLessThanOrEqual(1);
+      if (l <= 0) continue;
+      if (!liftFrom) liftFrom = t;
+      liftTo = t;
+      liftMax = Math.max(liftMax, l);
+    }
+    expect(stickSaluteAt(c, liftFrom)!.flick).toBeGreaterThan(0.3);
+    expect(liftMax).toBeGreaterThan(0.99);
+    expect(liftTo - liftFrom).toBeGreaterThan(0.9 * c.beatMs);
+    for (let t = 0; t < first; t += 50) expect(okNeckLiftAt(c, t)).toBe(0);
   });
 });

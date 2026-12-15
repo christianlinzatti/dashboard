@@ -135,6 +135,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Was `toWorld`/`prep()` im Publikums-Shader liest, muss in `shared` (`Crowd.tsx`) stehen: `peopleUniforms` gehen nur an
   Körper und Schilder, der Shader der Handys und Armbänder (`lightUniforms`) bekommt nur `shared` – sonst bleiben die
   Lichter stehen, während sich die Person bewegt (Beispiel: `uGlitterLean`).
+  `prep()` steht dort vor `hasPhone()` und den anderen Helfern: in `prep()` nur Uniforms und `r` lesen (GLSL kennt keine
+  späteren Funktionen), Bedingungen wie „ohne Handy“ erst in `armAngle`/`armRoll` anwenden (Beispiel: `gFountCatch`).
   Arme im Publikum (`components/stage/crowd/shared.ts`) sind starr ohne Ellbogen (`ARM` ab `SHOULDER`, nur
   `armAngle` hoch und `armRoll` zur Mitte): Gesten am Kopf (Finger im Mund, Hand am Ohr) nur andeuten – Arm nach vorn
   oben vors Gesicht (z. B. `FOUNTAIN_WHISTLE_ANGLE`/`ROLL`), der gestreckte Arm reicht sonst über den Kopf hinaus.

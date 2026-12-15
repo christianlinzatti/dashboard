@@ -1882,6 +1882,21 @@ export function stickSaluteAt(c: Choreography, t: number): { amount: number; fli
   return { amount: k * k * (3 - 2 * k), flick: w > 0 && w < 1 ? Math.sin(Math.PI * w) : 0 };
 }
 
+/** … und der Bassist antwortet auf den Gruß: so viele Schläge nach Beginn des Stock-Grußes (wenn der Stock nach vorn
+ * schnippt) hebt er auf dem Rückweg kurz den Hals seines Basses (wie `neckLiftAt`), so lange (Schläge) */
+export const OK_NECK_FROM = 0.6;
+export const OK_NECK_BEATS = 1;
+
+/** Gruß des Bassisten mit dem Hals des Basses als Antwort auf den Stock-Gruß (`stickSaluteAt`): 0..1 (hoch und wieder
+ * runter); sonst 0 */
+export function okNeckLiftAt(c: Choreography, t: number): number {
+  const from = okNodFrom(c) + (OK_WINK_FROM + OK_WINK_BEATS + OK_NECK_FROM * STICK_SALUTE_BEATS) * c.beatMs;
+  const len = OK_NECK_BEATS * c.beatMs;
+  const since = syncLandSince(c, t, from + len);
+  if (since === null || since < from) return 0;
+  return Math.sin((Math.PI * (since - from)) / len);
+}
+
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
 function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen

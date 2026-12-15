@@ -144,6 +144,13 @@ export const FOUNTAIN_KISS_LEN = 0.9;
 export const FOUNTAIN_KISS_MOUTH: readonly [number, number, number] = [0.04, 0.9, 0.12];
 export const FOUNTAIN_KISS_THROWN: readonly [number, number, number] = [0.22, 1.0, 0.45];
 /**
+ * … und die vorderste Reihe davor fängt sie: dieser Anteil der Leute legt beide Hände vor die Brust (Armwinkel nach vorn
+ * und zur Mitte geschwenkt, rad, wie im Publikums-Shader)
+ */
+export const FOUNTAIN_CATCH_SHARE = 0.6;
+export const FOUNTAIN_CATCH_ANGLE = 1.45;
+export const FOUNTAIN_CATCH_ROLL = 0.5;
+/**
  * … ein paar pfeifen dabei auf den Fingern statt zu klatschen: dieser Anteil der Leute, rechte Hand vor dem Mund
  * (Armwinkel nach vorn oben und zur Mitte geschwenkt, rad, wie im Publikums-Shader), die linke hängt
  */

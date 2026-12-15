@@ -19,6 +19,9 @@ import {
   FOUNTAIN_CHEER_X,
   FOUNTAIN_CLAP_HZ,
   FOUNTAIN_WHISTLE_ANGLE,
+  FOUNTAIN_CATCH_SHARE,
+  FOUNTAIN_CATCH_ANGLE,
+  FOUNTAIN_CATCH_ROLL,
   FOUNTAIN_WHISTLE_ROLL,
   FOUNTAIN_WHISTLE_SHARE,
 } from "@/lib/stage/sparks";
@@ -47,7 +50,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -88,6 +91,8 @@ export const MOTION = /* glsl */ `
   float gFount = 0.0;
   /** … dieselben Leute klatschen den Tänzern danach zu (0..1) */
   float gFountClap = 0.0;
+  /** … und fangen danach die Kusshand der Tänzer (0..1, nur ein Teil der Leute): beide Hände vor die Brust */
+  float gFountCatch = 0.0;
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
@@ -101,11 +106,12 @@ export const MOTION = /* glsl */ `
     gFront = smoothstep(${(FRONT_ROW_RADIUS + 0.4).toFixed(2)}, ${(FRONT_ROW_RADIUS - 0.4).toFixed(2)}, length(spot.xy));
     gElbow = 0.0;
     gNear = 0.0;
-    float atFount = uFountCheer > 0.001 || uFountClap > 0.001
+    float atFount = uFountCheer > 0.001 || uFountClap > 0.001 || uFountCatch > 0.001
       ? gFront * smoothstep(${FOUNTAIN_CHEER_RADIUS.toFixed(2)}, ${(FOUNTAIN_CHEER_RADIUS * 0.4).toFixed(2)}, abs(abs(spot.x) - ${FOUNTAIN_CHEER_X.toFixed(2)}))
       : 0.0;
     gFount = uFountCheer * atFount;
     gFountClap = uFountClap * atFount;
+    gFountCatch = uFountCatch * atFount * step(${(1 - FOUNTAIN_CATCH_SHARE).toFixed(2)}, r.y);
     gCup = uRain > 0.001
       ? uRain * smoothstep(${HEART_RAIN_RADIUS.toFixed(2)}, ${(HEART_RAIN_RADIUS * 0.6).toFixed(2)}, distance(spot.xy, vec2(${SPARK_HEART_CENTER[0].toFixed(3)}, ${SPARK_HEART_CENTER[2].toFixed(3)})))
       : 0.0;
@@ -210,6 +216,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, 2.2, gFountClap * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // … ein paar pfeifen dabei auf den Fingern: rechte Hand vor den Mund, die linke hängt
     up = mix(up, side > 0.0 ? ${FOUNTAIN_WHISTLE_ANGLE.toFixed(2)} : 0.25, whistler(r));
+    // … und fangen die Kusshand der Tänzer: beide Hände vor die Brust
+    up = mix(up, ${FOUNTAIN_CATCH_ANGLE.toFixed(2)}, gFountCatch * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Glitzer aus dem Stern: wer hochschaut, streckt eine Hand danach (je Person die linke oder die rechte) …
     float grab = gGlit * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r));
     up = mix(up, ${STAR_GLITTER_REACH.toFixed(2)}, grab);
@@ -240,6 +248,8 @@ export const MOTION = /* glsl */ `
     float roll = mix(mix(mix(clap + swing, hold, uFrontHold * gFront), over, overheadClap()), side * 0.42, gCup * (1.0 - gSign));
     // … zum V gespreizt
     roll = mix(roll, -side * 0.32, uClapThrow * (1.0 - gSign) * (1.0 - hasPhone(r)));
+    // Kusshand gefangen: beide Hände vor der Brust, zur Mitte geschwenkt
+    roll = mix(roll, side * ${FOUNTAIN_CATCH_ROLL.toFixed(2)}, gFountCatch * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Flocke gefangen: die Hand vor die Brust, zur Mitte geschwenkt
     float caught = gGlit * uGlitterCatch * step(0.0, side * (r.z - 0.5)) * (1.0 - gSign) * (1.0 - hasPhone(r));
     roll = mix(roll, side * ${STAR_GLITTER_CATCH_ROLL.toFixed(2)}, caught);
