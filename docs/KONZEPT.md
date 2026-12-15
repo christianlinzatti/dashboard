@@ -466,7 +466,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 |---|---|
 | ✅ Outfits: sieben Farbvarianten der vorhandenen Modelle (Anzug, Rüstung) zur Laufzeit, Leuchtstreifen in der Künstlerfarbe, Crew trägt den Look des Leads – aus 11 Modellen werden 88 Looks | S |
 | ✅ Requisiten: Mikrofon für die Sänger; Looks mit Hüten, Kopfhörern, Sonnenbrillen und Statur (aus 11 Modellen werden Hunderte Figuren) | M |
-| ✅ Neue Grundmodelle: Import fremder Figuren mit Unreal-Skelett (`scripts/import-quaternius.mjs`) – Quaternius „Universal Base Characters“ + „Modular Character Outfits – Fantasy“ (beide CC0, kostenlose Teile) als Held Max/Ben und Heldin Lea/Mia; dazu 30 Figuren aus FBX-Paketen (`scripts/import-fbx-figures.mjs`: Ultimate Modular Men/Women, Ultimate Animated Character Pack, Animated Robot). Alle 34 tanzen alle Tänze, haben Vorschaubild und Lizenz und passen zu mindestens einem Genre der Besetzung (Test in `tests/unit/avatars.test.ts`) | L |
+| ◐ Neue Grundmodelle *(halb fertig)*: Import fremder Figuren mit Unreal-Skelett (`scripts/import-quaternius.mjs`) – Quaternius „Universal Base Characters“ + „Modular Character Outfits – Fantasy“ (beide CC0, kostenlose Teile) als Held Max/Ben und Heldin Lea/Mia; dazu 30 Figuren aus FBX-Paketen (`scripts/import-fbx-figures.mjs`: Ultimate Modular Men/Women, Ultimate Animated Character Pack, Animated Robot). Alle 34 tanzen alle Tänze, haben Vorschaubild und Lizenz und passen zu mindestens einem Genre der Besetzung (Test in `tests/unit/avatars.test.ts`). **Offen:** die importierten Figuren ausbauen und weitere Pakete einbinden | L |
 
 ### Stufe 13 – Mehr Bühne
 
@@ -662,6 +662,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | Wo | Aufwand |
 |---|---|---|
 | Alexa-Smart-Home-Gerät „Party-Modus“ (OAuth, eigener Smart-Home-Skill): Routine startet Playlist, mehr Tänzer, volle Lichtshow, Lampen auf Szene | Stufe 3, Stufe 8, 12.3 | L |
+| Neue Grundmodelle (halb fertig): Die Quaternius- und FBX-Figuren sind importiert. Offen ist, sie auszubauen und weitere Pakete einzubinden | Stufe 12 | L |
 | KI-generierte Wandbilder zum Songthema (Bildmodell, gecacht je Song) | Stufe 14 | L |
 | Deutsche Übersetzung der Lyrics über einen Übersetzungsdienst – nur auf Wunsch (Kosten, Qualität) | 12.3 | M |
 | Alexa startet Playlists sofort statt mit der nächsten Meldung des Dashboards (bis zu 1 min): Spotify-Anmeldung zusätzlich verschlüsselt auf dem Server halten – Sicherheitsfrage, nur auf Wunsch | Stufe 5, 12.3 | M |
