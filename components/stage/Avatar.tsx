@@ -180,6 +180,7 @@ import {
   FOUNTAIN_BOW_ANGLE,
   FOUNTAIN_KISS_MOUTH,
   FOUNTAIN_KISS_THROWN,
+  FOUNTAIN_HEART_HANDS,
   FIST_PUMP,
   THANK_NOD_TURN,
   SHIELD_SQUINT,
@@ -1814,6 +1815,14 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const at = (i: 0 | 1 | 2) => FOUNTAIN_KISS_MOUTH[i] + (FOUNTAIN_KISS_THROWN[i] - FOUNTAIN_KISS_MOUTH[i]) * kiss.toss;
         for (const arm of arms)
           if (sideOf(group.current, arm) > 0) reachPartly(group.current, arm, HAND.set(at(0), h * at(1), at(2)), kiss.amount);
+      }
+      // … und formen danach mit beiden Händen ein Herz vor der Brust (die Hände berühren sich in der Mitte)
+      const handHeart = f.playing && !f.pause ? (f.fountainHeart?.[member.avatarId] ?? 0) : 0;
+      if (handHeart > 0.001) {
+        group.current.updateMatrixWorld(true);
+        const h = TARGET_HEIGHT * look.height;
+        const [hx, hy, hz] = FOUNTAIN_HEART_HANDS;
+        for (const arm of arms) reachPartly(group.current, arm, HAND.set(hx * sideOf(group.current, arm), h * hy, hz), handHeart);
       }
       // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
       const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;

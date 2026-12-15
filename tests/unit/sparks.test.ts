@@ -36,6 +36,9 @@ import {
   fountainClapAt,
   fountainBowAt,
   fountainKissAt,
+  fountainHeartAt,
+  FOUNTAIN_HEART_LEN,
+  FOUNTAIN_HEART_HANDS,
   FOUNTAIN_KISS_LEN,
   FOUNTAIN_KISS_MOUTH,
   FOUNTAIN_KISS_THROWN,
@@ -344,6 +347,19 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(FOUNTAIN_CATCH_SHARE).toBeGreaterThan(0.3);
     expect(FOUNTAIN_CATCH_SHARE).toBeLessThan(1);
     expect(FOUNTAIN_CATCH_ANGLE).toBeLessThan(FOUNTAIN_WHISTLE_ANGLE);
+    // … und formen danach mit beiden Händen ein Herz: direkt nach der Kusshand, nie gleichzeitig, eine Weile gehalten
+    const heart = (s: number) => fountainHeartAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const kissEnd = bowEnd + FOUNTAIN_KISS_LEN;
+    for (let s = 0; s < kissEnd + FOUNTAIN_HEART_LEN + 1; s += 0.01) if (kiss(s)) expect(heart(s)).toBe(0);
+    expect(heart(kissEnd - 0.01)).toBe(0);
+    expect(heart(kissEnd + FOUNTAIN_HEART_LEN / 2)).toBe(1);
+    expect(heart(kissEnd + FOUNTAIN_HEART_LEN + 0.01)).toBe(0);
+    let held = 0;
+    for (let s = kissEnd; s < kissEnd + FOUNTAIN_HEART_LEN; s += 0.005) if (heart(s) === 1) held += 5;
+    expect(held).toBeGreaterThan(400);
+    // die Hände berühren sich fast in der Mitte, vor der Brust (unter dem Mund der Kusshand)
+    expect(FOUNTAIN_HEART_HANDS[0]).toBeLessThan(0.06);
+    expect(FOUNTAIN_HEART_HANDS[1]).toBeLessThan(FOUNTAIN_KISS_MOUTH[1]);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

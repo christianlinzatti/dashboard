@@ -99,6 +99,7 @@ import {
   fountainClapAt,
   fountainBowAt,
   fountainKissAt,
+  fountainHeartAt,
   fountainFistAt,
   patPairs,
 } from "@/lib/stage/sparks";
@@ -351,6 +352,14 @@ export function Director({
       for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
         fountainKiss[by] = fountainKiss[to] = kissT;
     }
+    // … und formen danach mit beiden Händen ein Herz
+    const heartT = sparkStarts.length ? fountainHeartAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
+    const fountainHeart: Record<string, number> = {};
+    if (heartT > 0) {
+      const dancers = choreo.order.filter((id) => !bandTo[id]);
+      for (const [by, to] of Object.entries(patPairs(positions, dancers, sp.origins)))
+        fountainHeart[by] = fountainHeart[to] = heartT;
+    }
     // Hintergrundstimme: der Sänger dreht sich halb zur Hauptstimme (im Duett-Dialog stehen sie sich ohnehin zugewandt)
     const headings = Object.fromEntries(
       choreo.order.map((id) => {
@@ -400,6 +409,7 @@ export function Director({
       fountainWave: fountainClap > 0 ? fountainWave : undefined,
       fountainBow: bowT > 0 && Object.keys(fountainBow).length ? fountainBow : undefined,
       fountainKiss: Object.keys(fountainKiss).length ? fountainKiss : undefined,
+      fountainHeart: Object.keys(fountainHeart).length ? fountainHeart : undefined,
       pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: hands,
