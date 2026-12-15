@@ -69,6 +69,9 @@ import {
   stickLookAt,
   okNodAt,
   okNodBackAt,
+  okWinkAt,
+  okGrinBackAt,
+  OK_GRIN_LOOK,
   STICK_LOOK_TURN,
   STICK_LOOK_DIP,
   CRASH_CHECK_TURN,
@@ -169,6 +172,7 @@ import {
   FOUNTAIN_WAVE_HAND,
   FOUNTAIN_WAVE_HZ,
   FOUNTAIN_WAVE_SWING,
+  FOUNTAIN_BOW_ANGLE,
   FIST_PUMP,
   THANK_NOD_TURN,
   SHIELD_SQUINT,
@@ -286,6 +290,8 @@ function liveliness(o: {
   reaction: Reaction;
   /** verzogenes Gesicht 0..1 (Schlagzeuger schüttelt die Hand aus, `crashGrimaceAt`): Augen zugekniffen */
   grimace?: number;
+  /** Zwinkern 0..1 (Schlagzeuger zum Bassisten, `okWinkAt`): nur das linke Auge zu */
+  wink?: number;
 }) {
   const { root, life, neck, seed, f } = o;
   // eigene Haltung je Figur (lib/dance/life.ts): Oberkörper vor/zurück, Kopf schief, Schultern
@@ -297,6 +303,7 @@ function liveliness(o: {
   const wince = f.playing && !f.pause ? (f.shield?.[o.id]?.amount ?? 0) : 0;
   const squint = Math.min(0.95, Math.max(0.55 * o.reaction.jubeln, SHIELD_SQUINT * wince, HAND_SHAKE_GRIMACE * (o.grimace ?? 0)));
   if (closed > 0 || squint > 0) for (const e of life.eyes) e.scale.y *= (1 - 0.92 * closed) * (1 - squint);
+  if (o.wink) for (const e of life.eyes) if (e.name.includes("Left")) e.scale.y *= 1 - 0.92 * o.wink;
   if (life.chest.length) bend(root, life.chest, "x", -0.03 * breathAt(seed, t, energy) + (o.band ? 0 : posture.lean));
   const m = microAt(seed, t, energy);
   if (life.shoulders.length) bend(root, life.shoulders, "z", (m.shoulder + posture.shoulders) * (o.mirror ? -1 : 1));
@@ -1258,6 +1265,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const reaction = f.playing && !band ? reactionAt(choreo, member.avatarId, f.t, seed) : NO_REACTION;
     // Schlagzeuger schüttelt die Hand nach dem Festhalten des Beckens aus und verzieht dabei kurz das Gesicht
     const grimace = f.playing && band?.role === "schlagzeug" ? crashGrimaceAt(choreo, f.t) : 0;
+    // … und zwinkert dem Bassisten zu, während der zurücknickt
+    const wink = f.playing && band?.role === "schlagzeug" ? okWinkAt(choreo, f.t) : 0;
     liveliness({
       root,
       life,
@@ -1270,6 +1279,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       lead: choreo.order[0],
       reaction,
       grimace,
+      wink,
     });
 
     // Mitsing-Moment: der Lead hält das Mikrofon ins Publikum und schweigt – die Menge singt
@@ -1302,6 +1312,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     if (wince > 0.001) leds.eyes.forEach((e) => (e.scale.y *= 1 - SHIELD_SQUINT * wince));
     // … und ebenso beim Ausschütteln der Hand (Schlagzeuger)
     if (grimace > 0.001) leds.eyes.forEach((e) => (e.scale.y *= 1 - HAND_SHAKE_GRIMACE * grimace));
+    // … und beim Zwinkern: nur das linke Auge wird zum Strich
+    if (wink > 0.001) leds.eyes.forEach((e) => e.name.includes("Left") && (e.scale.y *= 1 - 0.92 * wink));
     ledsTouched.current = singing;
     if (mouth && smile) shapeMouth(mouth, smile, singing ? open : 0, lip.round);
 
@@ -1612,9 +1624,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           : f.playing && band.role === "bass"
             ? okNodBackAt(choreo, f.t)
             : null;
-      if (okNod) {
-        bend(root, neck, "y", NOD_BACK_TURN * okNod.look);
-        bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * okNod.nod);
+      // … und grinst zum Zwinkern des Schlagzeugers zurück: Kopf schief, Blick bleibt dabei über der Schulter
+      const grinBack = f.playing && band.role === "bass" ? okGrinBackAt(choreo, f.t) : 0;
+      const okLook = Math.min(okNod?.look ?? 0, -OK_GRIN_LOOK * grinBack);
+      if (okNod || grinBack > 0.001) {
+        bend(root, neck, "y", NOD_BACK_TURN * (band.role === "bass" ? okLook : (okNod?.look ?? 0)));
+        bendForward(root, neck.slice(-1), DRUMMER_NOD_DIP * (okNod?.nod ?? 0));
+        if (grinBack > 0.001) bend(root, neck.slice(-1), "z", -NECK_GRIN_TILT * grinBack);
       }
       // … Gitarrist und Bassist nicken zurück, mit einem Blick über die Schulter nach hinten zum Schlagzeug
       const nodBack =
@@ -1646,7 +1662,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     }
     // Verbeugung am Songende: Oberkörper nach vorn beugen (über die Grundhaltung gelegt)
     // dazu beim eigenen Namen eine kurze Verbeugung zu den Rufern
-    const bow = f.playing ? bowAngleAt(choreo, f.t) + nameBowAt(nameCallPlan, member.avatarId, f.t) : 0;
+    // … und an den Funkenfontänen nach dem Zurückwinken eine kurze zum Publikum
+    const fountainBow = f.playing && !f.pause ? (f.fountainBow?.[member.avatarId] ?? 0) : 0;
+    const bow = f.playing
+      ? bowAngleAt(choreo, f.t) + nameBowAt(nameCallPlan, member.avatarId, f.t) + FOUNTAIN_BOW_ANGLE * fountainBow
+      : 0;
     if (bow > 0.001) bendForward(root, spine, bow);
 
     // Groove über dem Tanz: im Takt federn, nicken, wiegen (nicht während der Verbeugung)

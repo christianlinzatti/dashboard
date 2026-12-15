@@ -1828,6 +1828,39 @@ export function okNodBackAt(c: Choreography, t: number): { look: number; nod: nu
   return nodShape((since - from) / len, -1);
 }
 
+/** … und zwinkert ihm zu, während der Bassist zurücknickt (der Schlagzeuger schaut dabei zur Kamera – der Bassist nicht):
+ * ab so vielen Schlägen nach Beginn seines Nickens, so lange, in diesem Anteil zu und wieder auf */
+export const OK_WINK_FROM = 0.8;
+export const OK_WINK_BEATS = 0.6;
+export const OK_WINK_EASE = 0.25;
+
+/** Zwinkern des Schlagzeugers zum zurücknickenden Bassisten (`okNodBackAt`): 0..1 (ein Auge zu); sonst 0 */
+export function okWinkAt(c: Choreography, t: number): number {
+  const from = okNodFrom(c) + OK_WINK_FROM * c.beatMs;
+  const since = syncLandSince(c, t, from + OK_WINK_BEATS * c.beatMs);
+  if (since === null || since < from) return 0;
+  const u = (since - from) / (OK_WINK_BEATS * c.beatMs);
+  return Math.max(0, Math.min(1, u / OK_WINK_EASE, (1 - u) / OK_WINK_EASE));
+}
+
+/** … und der Bassist grinst dabei zurück: ab so vielen Schlägen nach Beginn des Nickens des Schlagzeugers (mitten im
+ * Zwinkern), so lange (Schläge), Blick über die Schulter dabei mindestens (Anteil von NOD_BACK_TURN) */
+export const OK_GRIN_FROM = 1;
+export const OK_GRIN_BEATS = 0.8;
+export const OK_GRIN_LOOK = 0.6;
+
+/**
+ * Zum Zwinkern (`okWinkAt`) grinst der Bassist dem Schlagzeuger zurück: Kopf schief gelegt wie nach dem Hälse-Stoß
+ * (`neckGrinAt`) und noch über die Schulter, auch wenn er schon zu seinem Platz zurückgeht – 0..1 (hin und zurück); sonst 0.
+ */
+export function okGrinBackAt(c: Choreography, t: number): number {
+  const from = okNodFrom(c) + OK_GRIN_FROM * c.beatMs;
+  const len = OK_GRIN_BEATS * c.beatMs;
+  const since = syncLandSince(c, t, from + len);
+  if (since === null || since < from) return 0;
+  return Math.sin((Math.PI * (since - from)) / len);
+}
+
 /** ms seit der Landung nach dem Sprung, solange sie weniger als `window` ms zurückliegt; sonst null */
 function syncLandSince(c: Choreography, t: number, window = SYNC_STOMP_MS): number | null {
   // die Landung kann schon hinter dem gemeinsamen Mikrofon liegen: den Gleichschlag rückwärts in kleinen Schritten suchen

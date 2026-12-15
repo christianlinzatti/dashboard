@@ -34,6 +34,9 @@ import {
   FOUNTAIN_CHEER_RADIUS,
   FOUNTAIN_CHEER_X,
   fountainClapAt,
+  fountainBowAt,
+  FOUNTAIN_BOW_LEN,
+  FOUNTAIN_BOW_ANGLE,
   FOUNTAIN_WHISTLE_SHARE,
   FOUNTAIN_WAVE_HAND,
   FIST_HAND,
@@ -304,6 +307,21 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     // … und die Tänzer winken zurück: die Hand über dem Kopf, höher als zur Faust
     expect(FOUNTAIN_WAVE_HAND[1]).toBeGreaterThan(1);
     expect(FOUNTAIN_WAVE_HAND[1]).toBeGreaterThanOrEqual(FIST_HAND[1]);
+    // … und verbeugen sich danach kurz: direkt nach dem Beifall, nie gleichzeitig mit dem Winken
+    const bow = (s: number) => fountainBowAt([start], start + s * 1000, e.speed, e.drag, e.gravity);
+    const clapEnd = after + FOUNTAIN_CLAP_LEN;
+    for (let s = 0; s < clapEnd + FOUNTAIN_BOW_LEN + 1; s += 0.01) {
+      if (clap(s) > 0) expect(bow(s)).toBe(0);
+      expect(bow(s)).toBeGreaterThanOrEqual(0);
+      expect(bow(s)).toBeLessThanOrEqual(1);
+    }
+    expect(bow(clapEnd - 0.01)).toBe(0);
+    expect(bow(clapEnd + FOUNTAIN_BOW_LEN / 2)).toBeCloseTo(1, 5);
+    expect(bow(clapEnd + FOUNTAIN_BOW_LEN + 0.01)).toBe(0);
+    // sanft: am Anfang kaum gebeugt, eine deutliche, aber keine tiefe Verbeugung
+    expect(bow(clapEnd + 0.02)).toBeLessThan(0.05);
+    expect(FOUNTAIN_BOW_ANGLE).toBeGreaterThan(0.2);
+    expect(FOUNTAIN_BOW_ANGLE).toBeLessThan(0.6);
   });
   it("auch Funken zum Drop und auf Knopfdruck lassen die Tänzer zurückweichen – nur auf Bühnen mit Funken", () => {
     const planned: Cue[] = [

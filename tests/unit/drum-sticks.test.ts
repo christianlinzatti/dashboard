@@ -1874,7 +1874,8 @@ describe("DJ zählt im Break mit", () => {
     expect(stickLookAt(c, lookTo)!).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(stickLookAt(c, t)).toBeNull();
     // … und nickt danach dem Bassisten zu, der steht am gemeinsamen Mikrofon direkt vor ihm; der nickt zurück
-    const { okNodAt, okNodBackAt, OK_NOD_BEATS, OK_NOD_BACK_DELAY, sharedMicSpot } = await import("@/lib/stage/musicians");
+    const { okNodAt, okNodBackAt, okWinkAt, okGrinBackAt, OK_NOD_BEATS, OK_NOD_BACK_DELAY, sharedMicSpot } =
+      await import("@/lib/stage/musicians");
     let okFrom = 0;
     let okTo = 0;
     let okMax = 0;
@@ -1910,5 +1911,42 @@ describe("DJ zählt im Break mit", () => {
       expect(okNodAt(c, t)).toBeNull();
       expect(okNodBackAt(c, t)).toBeNull();
     }
+    // … und zwinkert dem Bassisten zu, während der zurücknickt (nach seinem eigenen Nicken, Kopf wieder oben)
+    let winkFrom = 0;
+    let winkTo = 0;
+    let winkMax = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const w = okWinkAt(c, t);
+      expect(w).toBeGreaterThanOrEqual(0);
+      expect(w).toBeLessThanOrEqual(1);
+      if (w <= 0) continue;
+      if (!winkFrom) winkFrom = t;
+      winkTo = t;
+      winkMax = Math.max(winkMax, w);
+      expect(okNodBackAt(c, t)).not.toBeNull();
+      expect(okNodAt(c, t)?.nod ?? 0).toBeLessThan(0.2);
+    }
+    expect(winkMax).toBe(1);
+    expect(winkTo - winkFrom).toBeGreaterThan(150);
+    for (let t = 0; t < first; t += 50) expect(okWinkAt(c, t)).toBe(0);
+    // … und der Bassist grinst zum Zwinkern zurück: nach dessen Beginn, noch nah am Mikrofon, lange genug
+    let grinFrom = 0;
+    let grinTo = 0;
+    let grinMax = 0;
+    for (let t = first; t < last + 3 * c.barMs; t += 2) {
+      const g = okGrinBackAt(c, t);
+      expect(g).toBeGreaterThanOrEqual(0);
+      expect(g).toBeLessThanOrEqual(1);
+      if (g <= 0) continue;
+      if (!grinFrom) grinFrom = t;
+      grinTo = t;
+      grinMax = Math.max(grinMax, g);
+      expect(sharedMicAt(c, t)).toBeGreaterThan(0.5);
+    }
+    expect(grinFrom).toBeGreaterThan(winkFrom);
+    expect(grinFrom).toBeLessThan(winkTo);
+    expect(grinMax).toBeGreaterThan(0.99);
+    expect(grinTo - grinFrom).toBeGreaterThan(300);
+    for (let t = 0; t < first; t += 50) expect(okGrinBackAt(c, t)).toBe(0);
   });
 });
