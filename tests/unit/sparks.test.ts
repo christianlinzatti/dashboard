@@ -22,6 +22,11 @@ import {
   THANK_FIVE_LEN,
   THANK_NOD_LEN,
   patPairs,
+  fountainChainFlinchMs,
+  fountainChainStarts,
+  fountainHeartReply,
+  FOUNTAIN_HEART_REPLY_SHARE,
+  FOUNTAIN_CHAIN_LEN,
   PAT_LEN,
   PAT_REACH,
   FOUNTAIN_WIPE_LEN,
@@ -228,7 +233,7 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     const pos: Record<string, [number, number]> = {
       a: [o[0] + 0.3, o[2]],
       b: [o[0] + 0.3 + 1.0, o[2]],
-      c: [o[0] + 0.3 + 1.4, o[2]],
+      c: [o[0] + 0.3 + 2.0, o[2]],
       d: [o[0] + 0.3, o[2] + PAT_REACH + 3],
     };
     // b steht selbst noch im Umkreis der Kanone? dann klopft c
@@ -239,6 +244,51 @@ describe("Funken prallen am Boden ab (lib/stage/sparks.ts)", () => {
     expect(fountainShield(pos[by]!, e.origins, 1)).toBeNull();
     expect(pairs.d).toBeUndefined();
     expect(patPairs({ a: pos.a! }, ["a"], e.origins)).toEqual({});
+  });
+  it("die vorderste Reihe antwortet auf das Hände-Herz etwas später mit einem eigenen", () => {
+    expect(fountainHeartReply(0)).toBe(0);
+    expect(fountainHeartReply(1)).toBe(1);
+    // setzt verzögert ein: während die Tänzer die Hände heben, hängt die Antwort hinterher
+    for (const h of [0.2, 0.5, 0.8]) expect(fountainHeartReply(h)).toBeLessThan(h);
+    // nur ein Teil der Leute, aber spürbar viele
+    expect(FOUNTAIN_HEART_REPLY_SHARE).toBeGreaterThan(0.2);
+    expect(FOUNTAIN_HEART_REPLY_SHARE).toBeLessThanOrEqual(FOUNTAIN_CATCH_SHARE);
+  });
+  it("die Paare der Kette stehen beim Zurückweichen fest und gelten bis zum Herz", () => {
+    const e = EMITTERS.funken;
+    const at = (starts: number[], t: number) => fountainChainFlinchMs(starts, t, e.speed, e.drag, e.gravity);
+    const impact = sparkImpact(e.speed, e.drag, e.gravity);
+    const from = 1000 + (impact - FOUNTAIN_FLINCH_LEAD) * 1000;
+    expect(at([1000], from - 1)).toBeNull();
+    expect(at([1000], from)).toBeCloseTo(from);
+    // in jedem Schritt der Kette derselbe Zeitpunkt – auch noch beim Herz
+    for (let t = from; t < from + 12000; t += 50) {
+      const steps =
+        fountainFlinchAt([1000], t, e.speed, e.drag, e.gravity) +
+        (fountainPatAt([1000], t, e.speed, e.drag, e.gravity)?.amount ?? 0) +
+        fountainClapAt([1000], t, e.speed, e.drag, e.gravity) +
+        fountainHeartAt([1000], t, e.speed, e.drag, e.gravity);
+      if (steps > 0) expect(at([1000], t)).toBeCloseTo(from);
+    }
+    const heartEnd = [...Array(400).keys()]
+      .map((i) => from + i * 50)
+      .filter((t) => fountainHeartAt([1000], t, e.speed, e.drag, e.gravity) > 0)
+      .pop()!;
+    expect(at([1000], heartEnd + 100)).toBeNull();
+    // überlappen sich zwei Einsätze, gilt der spätere
+    expect(at([1000, 4000], 4000 + (impact - FOUNTAIN_FLINCH_LEAD) * 1000 + 10)).toBeCloseTo(
+      4000 + (impact - FOUNTAIN_FLINCH_LEAD) * 1000,
+    );
+    // eine Kette nach der anderen: Einsätze während einer laufenden Kette starten keine neue
+    const gap = FOUNTAIN_CHAIN_LEN * 1000;
+    expect(fountainChainStarts([5000 + gap, 1000, 4000, 1000 + gap])).toEqual([1000, 1000 + gap]);
+    expect(fountainChainStarts([])).toEqual([]);
+    // Reichweite: ein Nachbar gut zwei Meter neben dem Zurückweichenden klopft noch
+    const o = e.origins[0]!;
+    const near: [number, number] = [o[0], o[2] + 1.0];
+    const side: [number, number] = [near[0] + Math.sign(-o[0]) * 2.25, near[1] + 0.3];
+    expect(fountainShield(side, e.origins, 1)).toBeNull();
+    expect(patPairs({ a: near, b: side }, ["a", "b"], e.origins)).toEqual({ b: "a" });
   });
   it("der Geklopfte dreht sich danach zum Nachbarn und nickt ihm dankbar zu", () => {
     const e = EMITTERS.funken;

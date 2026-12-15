@@ -93,6 +93,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Neue Tanz-Clips messen:** nach `npm run mixamo` auch `npm run clips:analyze` (schreibt `lib/dance/clip-traits.json`
   und `clip-poses.json`); `tests/unit/clip-traits.test.ts` schlägt sonst fehl. Der Planer nimmt nur Clips ohne
   gemessene Probleme (`clipOk` in `lib/dance/traits.ts`).
+  Sichtprüfung: `DUMP=datei.json npm run clips:analyze -- --only <id>` schreibt die Gelenkpositionen, daraus
+  Strichfiguren zeichnen. Neue Maße greifen auch bei Clips, die der Planer schon nimmt – vorher/nachher
+  `planChoreography` der Demos vergleichen; ändert sich dort etwas, ändern sich die Referenzbilder.
 - **Importierte Figuren nicht fertig einchecken:** Fertige Figuren tragen alle Tänze des Spenders (~4 MB je Figur).
   Neue Importe schreiben nur die Körperdatei nach `avatars/importiert/`; `scripts/build-imported-figures.mjs` baut beim
   `prebuild`. Der Inhalt dieses Skripts und von `scripts/avatar-donor.mjs` geht in die Versionen ein – erst formatieren
@@ -136,15 +139,20 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Körper und Schilder, der Shader der Handys und Armbänder (`lightUniforms`) bekommt nur `shared` – sonst bleiben die
   Lichter stehen, während sich die Person bewegt (Beispiel: `uGlitterLean`).
   Die Funkenfontänen-Kette ab dem Schulterklopfen (Danke-Nicken, Abklatschen, Fäuste, Beifall, Winken, Verbeugung,
-  Kusshand, Herz) braucht ein Paar aus `patPairs` (`lib/stage/sparks.ts`): jemand steht in `FOUNTAIN_FLINCH_RADIUS` an
-  einer Kanone, ein Nachbar daneben. In beiden Demos kommt das nie vor – zum Ansehen in `patPairs` lokal ein Paar
-  erzwingen (z. B. die ersten beiden Tänzer), Neonlicht ab ≈ 50 000 ms (Kamera „kreisfahrt“), danach zurücksetzen.
-  Ob ein Paar entsteht, zeigt ein `console.warn` mit `Object.keys(patPairs(…)).length` im Director.
+  Kusshand, Herz) braucht ein Paar aus `patPairs` (`lib/stage/sparks.ts`), einmal je Kette auf dem Höhepunkt des
+  Zurückweichens bestimmt (Director, `stageAt`). Die Tänzer stehen dann oft noch im Gehen – Abstände zur Kanone nicht
+  mit `positionsAt` allein ausrechnen (ohne Duett, Abklatschen usw. stimmen die Plätze nicht), sondern im Director per
+  `console.warn` messen. Zum Ansehen: Neonlicht ≈ 43–50 s (Fäuste und Winken bei ≈ 46,5 s, Kamera „kreisfahrt“).
   `prep()` steht dort vor `hasPhone()` und den anderen Helfern: in `prep()` nur Uniforms und `r` lesen (GLSL kennt keine
   späteren Funktionen), Bedingungen wie „ohne Handy“ erst in `armAngle`/`armRoll` anwenden (Beispiel: `gFountCatch`).
   Arme im Publikum (`components/stage/crowd/shared.ts`) sind starr ohne Ellbogen (`ARM` ab `SHOULDER`, nur
   `armAngle` hoch und `armRoll` zur Mitte): Gesten am Kopf (Finger im Mund, Hand am Ohr) nur andeuten – Arm nach vorn
   oben vors Gesicht (z. B. `FOUNTAIN_WHISTLE_ANGLE`/`ROLL`), der gestreckte Arm reicht sonst über den Kopf hinaus.
+  Staub nach dem Refrain-Sprung (`chorusDustAt`, Bahnen, Funkenregen, Glut) gibt es nur nach einem Anlauf – keine Demo hat
+  einen. Zum Ansehen in `Smoke.tsx` den Staub kurz erzwingen (Neonlicht: Höhepunkt bei 40 000 ms, Landung ≈ 40 490 ms).
+  Die Mitte der letzten Bahn (Regen, Glut) liegt in der Publikumskamera rechts außerhalb des Bilds: zum Prüfen dort
+  `inRay` kurz weglassen. Zeitfenster gegen die Staubdauer prüfen (Test in `tests/unit/anlauf.test.ts`) – früher war
+  der Staub beim Regen schon verweht.
   Scheinwerferkegel (`Lights.tsx`) zielen auf die Bühne und reichen nicht bis über die vorderen Reihen – Licht im
   Publikumsstaub oder -nebel darum im Partikel-Shader selbst zeichnen (Bahnen von der Traverse aus, `Smoke.tsx`).
   Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze nur

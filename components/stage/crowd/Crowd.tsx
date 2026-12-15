@@ -19,6 +19,7 @@ import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
 import { neckCheerAt } from "@/lib/stage/musicians";
+import { fountainHeartReply } from "@/lib/stage/sparks";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
@@ -272,6 +273,7 @@ export function Crowd({
       uFountPump: { value: 0 },
       uFountClap: { value: 0 },
       uFountCatch: { value: 0 },
+      uFountHeart: { value: 0 },
       uPatBack: { value: 0 },
       uLaugh: { value: 0 },
       uLaughReply: { value: 0 },
@@ -420,6 +422,9 @@ export function Crowd({
     // … und fängt die Kusshand der Tänzer, sobald sie geworfen ist
     const fountKiss = f.playing && f.fountainKiss ? Object.values(f.fountainKiss)[0] : undefined;
     u.uFountCatch!.value = fountKiss ? fountKiss.amount * fountKiss.toss : 0;
+    // … und antwortet auf das Hände-Herz der Tänzer mit einem eigenen Herz
+    const fountHeart = f.playing && f.fountainHeart ? (Object.values(f.fountainHeart)[0] ?? 0) : 0;
+    u.uFountHeart!.value = fountainHeartReply(fountHeart);
     // … und zur ersten Silbe des letzten Namensrufs springt die vorderste Reihe gemeinsam hoch
     u.uFrontLeap!.value = f.playing ? frontRowLeapAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     // … nach der Landung fasst sie sich an den Händen und reißt sie zum Songende hoch

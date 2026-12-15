@@ -27,6 +27,9 @@ import {
   DUST_RAIN_WIDTH,
   DUST_RAIN_SHARE,
   DUST_RAIN_COLOR,
+  DUST_EMBER_MS,
+  dustEmber,
+  dustEmberFrom,
   DUST_FADE_FROM,
   DUST_FINALE_BEATS,
   DUST_FINALE_GAIN,
@@ -298,6 +301,29 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(DUST_RAIN_COLOR.slice(i, i + 2), 16));
     expect(r).toBeGreaterThan(b!);
     expect(g).toBeGreaterThan(b!);
+  });
+  it("nach dem Drop glühen die Funken unten im Staub kurz nach – solange noch Staub da ist", () => {
+    // voll beim Ende des Regens, verlischt danach, nicht lange
+    expect(dustEmber(0)).toBe(1);
+    expect(dustEmber(DUST_EMBER_MS / 2)).toBeLessThan(0.5);
+    expect(dustEmber(DUST_EMBER_MS)).toBe(0);
+    expect(dustEmber(-1)).toBe(0);
+    expect(DUST_EMBER_MS).toBeLessThan(1000);
+    // nach dem Einsatz eines Höhepunkts (ein Takt) und nach einem Mikrofon-Drop (zwei Takte)
+    const hit = c.climaxes[0]!;
+    const end = hit.atMs + c.barMs;
+    expect(dustEmberFrom(c, end - 1, null)).toBeNull();
+    expect(dustEmberFrom(c, end, null)).toBe(end);
+    expect(dustEmberFrom(c, end + DUST_EMBER_MS, null)).toBeNull();
+    expect(dustEmberFrom({ ...c, climaxes: [] }, 5000 + 2 * c.barMs + 10, 5000)).toBe(5000 + 2 * c.barMs);
+    // der Staub nach dem Refrain-Sprung (in dem die Glut gezeichnet wird) liegt noch in der Luft
+    const ramp = pre.at(-1)!;
+    const atChorus = c.climaxes.find((x) => Math.abs(x.atMs - ramp.endMs) < 1)!;
+    expect(atChorus).toBeDefined();
+    const dropEnd = atChorus.atMs + c.barMs;
+    // … schon beim Funkenregen (im letzten halben Schlag) und bis die Glut verloschen ist, nicht nur ein Hauch
+    for (const t of [dropEnd - 0.25 * c.beatMs, dropEnd, dropEnd + DUST_EMBER_MS - 1])
+      expect(chorusDustAt(c, t)?.amount ?? 0).toBeGreaterThan(0.15);
   });
   it("zum Ende des Drops leuchten alle Bahnen zugleich auf", () => {
     const beat = 480;

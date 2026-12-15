@@ -435,8 +435,9 @@ export function chorusQuakeAt(c: Choreography, t: number): number {
 }
 
 /** … und es staubt kurz über den vorderen Reihen: so lange (ms) steigt der Hauch auf und verweht, in so viel davon ist er
- * am dichtesten */
-export const CHORUS_DUST_MS = 1400;
+ * am dichtesten – lang genug, dass der Funkenregen am Ende des Höhepunkt-Takts (`DUST_RAIN_*`) und die Glut danach
+ * (`DUST_EMBER_MS`) noch im Staub liegen (bei 124 BPM endet der Takt ≈ 1,45 s nach der Landung) */
+export const CHORUS_DUST_MS = 2600;
 export const CHORUS_DUST_RISE = 0.12;
 /** … und fängt das Refrain-Licht: Anteil der Lichtfarbe am Staub (Nebel sonst 0,7, Rest grau) */
 export const CHORUS_DUST_TINT = 0.95;
@@ -534,6 +535,33 @@ export const DUST_RAIN_LANES = 60;
 export const DUST_RAIN_WIDTH = 0.06;
 export const DUST_RAIN_GAIN = 3;
 export const DUST_RAIN_COLOR = "#ffc070";
+
+/**
+ * … nach dem Drop glühen die Funken unten im Staub kurz nach (Glutpunkte, wo der Regen beim Ende stand): so lange (ms),
+ * nur unterhalb dieser Höhe (m), mit diesem Flackern (Hz, Songzeit) und dieser Helligkeit
+ */
+export const DUST_EMBER_MS = 450;
+export const DUST_EMBER_Y = 1.3;
+export const DUST_EMBER_HZ = 9;
+export const DUST_EMBER_GAIN = 1.6;
+
+/**
+ * Ende (ms) des Drops, nach dem die Funken gerade nachglühen: Ende des Einsatzes eines Höhepunkts (ein Takt nach
+ * `atMs`) oder des Mikrofon-Drops (`dropMs`, zwei Takte); null, wenn keines in den letzten DUST_EMBER_MS liegt.
+ */
+export function dustEmberFrom(c: Choreography, t: number, dropMs: number | null): number | null {
+  const ends = (c.climaxes ?? []).map((x) => x.atMs + c.barMs);
+  if (dropMs !== null) ends.push(dropMs + 2 * c.barMs);
+  let best: number | null = null;
+  for (const e of ends) if (t >= e && t < e + DUST_EMBER_MS && (best === null || e > best)) best = e;
+  return best;
+}
+
+/** Glut nach dem Drop (0..1): voll beim Ende des Regens, verlischt über DUST_EMBER_MS (schneller am Ende) */
+export function dustEmber(sinceEndMs: number): number {
+  if (sinceEndMs < 0 || sinceEndMs >= DUST_EMBER_MS) return 0;
+  return (1 - sinceEndMs / DUST_EMBER_MS) ** 1.5;
+}
 
 export function dustRayGain(pulse: number): number {
   return 1 + CHORUS_DUST_RAY_FLASH * Math.min(1, Math.max(0, pulse));

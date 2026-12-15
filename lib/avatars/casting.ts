@@ -17,10 +17,10 @@ const genreAffinity: Array<[RegExp, string[]]> = [
   [/metal|emo|industrial/i, ["knochen-kalle", "eisen-ritter", "frau-soldatin", "ember-rock"]],
   [/epic|symphonic|medieval|mittelalter|power metal|soundtrack|score|fantasy|new age/i, ["eisen-ritter", "zauberer-zarko", "mann-koenig", "frau-edeldame", "frack-pinguin"]],
   [/country|americana|bluegrass|western|honky/i, ["cowboy-joe", "mann-bauer", "sol-groove"]],
-  [/folk|indie folk|singer.?songwriter|acoustic/i, ["fuchs-fritzi", "cowboy-joe", "mann-abenteurer", "frau-abenteurerin", "luna-flow"]],
+  [/folk|indie folk|singer.?songwriter|acoustic/i, ["fuchs-fritzi", "cowboy-joe", "mann-abenteurer", "frau-abenteurerin", "figur-lukas", "luna-flow"]],
   [/k-?pop|j-?pop|anime|kawaii|city pop|j-?rock|bubblegum|idol|vocaloid/i, ["chibi-pixel", "chibi-mika", "chibi-hana", "chibi-sora", "mietz-katze"]],
-  [/classical|klassik|orchestra|opera|oper|big band|crooner|lounge/i, ["frack-pinguin", "mann-anzug", "frau-gala", "velvet-jazz"]],
-  [/rock|metal/i, ["ember-rock", "punk-rocker", "mann-arbeiter", "frau-arbeiterin", "chrome-beat"]],
+  [/classical|klassik|orchestra|opera|oper|big band|crooner|lounge/i, ["frack-pinguin", "mann-anzug", "frau-gala", "frau-business", "velvet-jazz"]],
+  [/rock|metal/i, ["ember-rock", "punk-rocker", "mann-arbeiter", "frau-arbeiterin", "figur-henri", "chrome-beat"]],
   [/jazz|blues|swing/i, ["velvet-jazz", "frack-pinguin", "figur-anton", "figur-klara", "glitzer-diva", "sol-groove"]],
   [/soul|funk|disco|motown|diva|boogie/i, ["glitzer-diva", "disco-king", "sol-groove", "velvet-jazz"]],
   [/latin|reggaeton|salsa|samba|bachata|afro/i, ["rio-carnival", "sol-groove"]],
@@ -29,7 +29,7 @@ const genreAffinity: Array<[RegExp, string[]]> = [
   [/hip ?hop|rap|trap|r&b|grime|drill/i, ["mc-flow", "heldin-mia", "figur-tina", "figur-paul", "mann-swat", "atlas-prism", "quantum-bass"]],
   [/festival|dance|schlager|party|kinder|children/i, ["festival-nova", "held-max", "mann-strand", "figur-pia", "disco-baer", "aurora-synth"]],
   [/hyperpop|bedroom pop|lo-?fi|e-?girl|alt.?pop/i, ["chibi-rin", "chibi-kai", "chibi-leo", "chibi-fuchsi"]],
-  [/pop|indie|singer/i, ["aurora-synth", "luna-flow", "heldin-lea", "frau-laessig", "figur-alex", "mann-laessig", "glitzer-diva", "sol-groove"]],
+  [/pop|indie|singer/i, ["aurora-synth", "luna-flow", "heldin-lea", "frau-laessig", "figur-alex", "mann-laessig", "mann-laessig2", "glitzer-diva", "sol-groove"]],
 ];
 
 /** Deterministischer Hash (FNV-1a) – gleiche Eingabe, gleiche Besetzung. */
