@@ -1,5 +1,6 @@
 import { cacheHealth, REDIS_MISSING } from "@/lib/lyrics/cache";
 import { setupStatus } from "@/lib/setup/registry";
+import { loginLocked } from "@/lib/server/env";
 import { api } from "@/lib/api/contracts";
 import { respond } from "@/lib/api/server";
 
@@ -16,6 +17,8 @@ export async function GET() {
   const cache = await cacheHealth();
   const warnings: string[] = [];
   if (cache.backend === "speicher" && production) warnings.push(REDIS_MISSING);
+  if (loginLocked())
+    warnings.push("ALLOWED_SPOTIFY_USERS fehlt – neue Anmeldungen sind gesperrt (sonst käme jedes Spotify-Konto herein)");
   if (!cache.ok)
     warnings.push(`Redis nicht erreichbar: ${cache.error ?? "unbekannter Fehler"} – der Server arbeitet ohne Cache weiter`);
   const ok = cache.ok;

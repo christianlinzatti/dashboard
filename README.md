@@ -398,7 +398,7 @@ passenden Abschnitt dieser Anleitung. 🔒 = geheim (nie im Browser, nie in Prot
 | [Spotify-Anmeldung](#spotify-einrichten) | `SPOTIFY_CLIENT_SECRET` | Pflicht 🔒 | Client-Secret der Spotify-Developer-App |
 | [Spotify-Anmeldung](#spotify-einrichten) | `SESSION_SECRET` | Pflicht 🔒 | Zufälliger Schlüssel (mind. 32 Zeichen) zum Verschlüsseln von Session-Cookie und Gäste-Links |
 | [Spotify-Anmeldung](#spotify-einrichten) | `SPOTIFY_REDIRECT_URI` | optional | feste Callback-URL (Standard: <aktuelle Domain>/api/auth/callback) |
-| [Spotify-Anmeldung](#spotify-einrichten) | `ALLOWED_SPOTIFY_USERS` | empfohlen | Kommagetrennte Spotify-User-IDs, die das Dashboard nutzen dürfen (leer = alle) |
+| [Spotify-Anmeldung](#spotify-einrichten) | `ALLOWED_SPOTIFY_USERS` | empfohlen | Kommagetrennte Spotify-User-IDs, die das Dashboard nutzen dürfen (in Produktion nötig: leer = keine neue Anmeldung; lokal leer = alle) |
 | [Server-Cache (Upstash Redis)](#cache-upstash-redis--in-produktion-pflicht) | `UPSTASH_REDIS_REST_URL` | empfohlen | Upstash Redis REST-Adresse (oder KV_REST_API_URL vom Vercel-Marketplace) |
 | [Server-Cache (Upstash Redis)](#cache-upstash-redis--in-produktion-pflicht) | `UPSTASH_REDIS_REST_TOKEN` | empfohlen 🔒 | Upstash Redis REST-Token (oder KV_REST_API_TOKEN) |
 | [Server-Cache (Upstash Redis)](#cache-upstash-redis--in-produktion-pflicht) | `KV_REST_API_URL` | optional | vom Vercel-Marketplace gesetzt – gleichwertig zu UPSTASH_REDIS_REST_URL |
@@ -534,7 +534,9 @@ Alle Werte stehen in `lib/cache-policy.ts`.
 3. In Vercel setzen:
    - `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` (aus der App)
    - `SESSION_SECRET` – zufällig, mind. 32 Zeichen, z. B. `openssl rand -base64 48`
-   - `ALLOWED_SPOTIFY_USERS` – deine Spotify-User-ID (schützt das Dashboard vor fremden Konten)
+   - `ALLOWED_SPOTIFY_USERS` – deine Spotify-User-ID (schützt das Dashboard vor fremden Konten). In Produktion
+     nötig: ohne diese Liste nimmt das Dashboard keine neue Anmeldung an. Die ID steht auf spotify.com unter
+     Konto → Kontoübersicht → Benutzername.
    - optional `SPOTIFY_REDIRECT_URI`, falls Preview-URLs auf die Production-Callback-URL zeigen sollen.
      Die Adresse muss zu einer Domain **dieses** Vercel-Projekts gehören, und das Dashboard muss über genau
      diese Domain geöffnet werden – sonst landet die Anmeldung auf einer anderen Seite oder scheitert am

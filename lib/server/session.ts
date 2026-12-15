@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { seal, unseal } from "./crypto";
-import { serverEnv } from "./env";
+import { serverEnv, userAllowed } from "./env";
 
 export const SESSION_COOKIE = "ss_session";
 export const OAUTH_COOKIE = "ss_oauth";
@@ -47,7 +47,7 @@ function cookieOptions(maxAge: number) {
 export async function readSession(): Promise<Session | null> {
   const jar = await cookies();
   const parsed = sessionSchema.safeParse(unseal(jar.get(SESSION_COOKIE)?.value, serverEnv().sessionSecret));
-  return parsed.success ? parsed.data : null;
+  return parsed.success && userAllowed(parsed.data.uid) ? parsed.data : null;
 }
 
 export async function writeSession(session: Session) {

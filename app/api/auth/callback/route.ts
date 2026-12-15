@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SPOTIFY_TIMEOUT_MS, exchangeCode } from "@/lib/spotify/api";
-import { serverEnv } from "@/lib/server/env";
+import { serverEnv, userAllowed } from "@/lib/server/env";
 import { takeOAuthState, writeSession } from "@/lib/server/session";
 import { sourceUrl } from "@/lib/setup/sources";
 
@@ -30,8 +30,8 @@ export async function GET(req: NextRequest) {
     if (!me.ok) return back(req, "profil");
     const profile = (await me.json()) as { id: string; display_name?: string | null };
 
-    const allowed = serverEnv().allowedUsers;
-    if (allowed.length && !allowed.includes(profile.id)) return back(req, "nicht-freigegeben");
+    if (!userAllowed(profile.id, { newLogin: true }))
+      return back(req, serverEnv().allowedUsers.length ? "nicht-freigegeben" : "keine-freigabe");
 
     await writeSession({
       uid: profile.id,

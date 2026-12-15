@@ -60,6 +60,8 @@ export default defineConfig({
           SPOTIFY_CLIENT_ID: "e2e-client-id",
           SPOTIFY_CLIENT_SECRET: "e2e-client-secret",
           SESSION_SECRET: "e2e-session-secret-mindestens-32-zeichen-lang",
+          // Produktion ohne Freigabe-Liste sperrt die Anmeldung (lib/server/env.ts, loginLocked)
+          ALLOWED_SPOTIFY_USERS: "e2e-nutzer",
         },
       },
 });

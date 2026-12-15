@@ -20,6 +20,8 @@ export function decodeValue<T>(raw: string): T {
 export interface Cache {
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown, ttlSeconds: number): Promise<void>;
+  /** Zähler hochzählen (neuer Zähler läuft nach ttlSeconds ab); null, wenn der Cache nicht antwortet */
+  incr?(key: string, ttlSeconds: number): Promise<number | null>;
   /** Erreichbarkeit prüfen (nur Redis; der Speicher-Cache ist immer da) */
   ping?(): Promise<void>;
 }
@@ -37,6 +39,12 @@ export function memoryCache(max = 300): Cache {
     async set(key, v, ttl) {
       m.set(key, { v, until: Date.now() + ttl * 1000 });
       while (m.size > max) m.delete(m.keys().next().value!);
+    },
+    async incr(key, ttl) {
+      const e = m.get(key);
+      const n = (e && e.until >= Date.now() && typeof e.v === "number" ? e.v : 0) + 1;
+      m.set(key, { v: n, until: e && e.until >= Date.now() ? e.until : Date.now() + ttl * 1000 });
+      return n;
     },
   };
 }
@@ -71,6 +79,12 @@ export function upstashCache(url: string, token: string, fetchImpl: typeof fetch
     },
     async set(key, value, ttl) {
       await cmd(["SET", key, encodeValue(value), "EX", ttl]).catch(() => undefined);
+    },
+    async incr(key, ttl) {
+      const n = await cmd(["INCR", key]).catch(() => null);
+      if (typeof n !== "number") return null;
+      if (n === 1) await cmd(["EXPIRE", key, ttl]).catch(() => undefined);
+      return n;
     },
     async ping() {
       const r = await cmd(["PING"]);
