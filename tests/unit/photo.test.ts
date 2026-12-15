@@ -98,6 +98,17 @@ describe("Erinnerungsfoto: Server", () => {
     expect((await post(jpeg())).status).toBe(429);
   });
 
+  it("Stundenlimit je Konto im Store (über alle Instanzen), neue Stunde zählt neu", async () => {
+    const { createPhotoStore, PHOTO_HOURLY_MAX } = await import("@/lib/server/photo-store");
+    const { memoryCache } = await import("@/lib/lyrics/cache");
+    const store = createPhotoStore(memoryCache());
+    const t = Date.UTC(2026, 11, 15, 20, 10);
+    for (let i = 0; i < PHOTO_HOURLY_MAX; i++) expect(await store.allowUpload("a", t)).toBe(true);
+    expect(await store.allowUpload("a", t)).toBe(false);
+    expect(await store.allowUpload("b", t)).toBe(true); // anderes Konto
+    expect(await store.allowUpload("a", t + 3_600_000)).toBe(true);
+  });
+
   it("Galerie des Abends: anlegen (angemeldet), abrufen, nur gültige Adressen", async () => {
     const gallery = async (body: unknown) => {
       const { POST } = await import("@/app/api/photo/galerie/route");

@@ -6,6 +6,9 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    # ganz frische Versionen erst nach einer Woche vorschlagen: Lieferketten-Angriffe fallen meist in den ersten Tagen auf
+    cooldown:
+      default-days: 7
     groups:
       react-three:
         patterns: ["three", "@types/three", "@react-three/*"]
@@ -28,3 +31,5 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 7

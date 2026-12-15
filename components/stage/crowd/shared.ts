@@ -170,8 +170,8 @@ export const MOTION = /* glsl */ `
   float glitShow(vec4 r) { return gGlit * uGlitterShow * (1.0 - gSign) * (1.0 - hasPhone(r)); }
   /**
    * … wer selbst keine zeigt (Handy in der Hand), beugt sich danach zur gezeigten Flocke (0..1) – für alle Teile der
-   * Person gleich (Handy, Armband, Schild gehen mit): darum ohne gSign und mit eigenem Bereich statt gGlit (im Shader der
-   * Handys gibt es uGlitterLook nicht)
+   * Person gleich (Handy, Armband, Schild gehen mit): darum ohne gSign und mit eigenem Bereich statt gGlit (das gilt nur
+   * für Leute ohne Handy)
    */
   float glitLean(vec4 r, vec2 spot) {
     if (uGlitterLean < 0.001) return 0.0;

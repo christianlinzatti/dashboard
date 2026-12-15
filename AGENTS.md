@@ -140,9 +140,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Nachbarn der Schilderträger (`gElbow`, `gNear` im Publikums-Shader) sucht `prep()` nur, solange eine der Uniforms in
   dessen Bedingung (`uFrontHold`, `uPat`, `uPatBack` …) aktiv ist – eine neue Geste dieser Nachbarn dort eintragen,
   sonst bleibt sie unsichtbar.
-  Was `toWorld`/`prep()` im Publikums-Shader liest, muss in `shared` (`Crowd.tsx`) stehen: `peopleUniforms` gehen nur an
-  Körper und Schilder, der Shader der Handys und Armbänder (`lightUniforms`) bekommt nur `shared` – sonst bleiben die
-  Lichter stehen, während sich die Person bewegt (Beispiel: `uGlitterLean`).
+  Was `toWorld`/`prep()`/`armXform` im Publikums-Shader liest, muss in `shared` (`Crowd.tsx`) stehen: `peopleUniforms`
+  gehen nur an Körper und Schilder, der Shader der Handys und Armbänder (`lightUniforms`) bekommt nur `shared` – sonst
+  bleiben die Lichter stehen, während sich die Person bewegt (Beispiel: `uGlitterLean`). `tests/unit/crowd-shader.test.ts`
+  prüft das und die Reihenfolge der Funktionen.
   Die Funkenfontänen-Kette ab dem Schulterklopfen (Danke-Nicken, Abklatschen, Fäuste, Beifall, Winken, Verbeugung,
   Kusshand, Herz) braucht ein Paar aus `patPairs` (`lib/stage/sparks.ts`), einmal je Kette auf dem Höhepunkt des
   Zurückweichens bestimmt (Director, `stageAt`). Die Tänzer stehen dann oft noch im Gehen – Abstände zur Kanone nicht
