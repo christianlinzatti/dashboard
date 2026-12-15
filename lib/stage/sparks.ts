@@ -133,6 +133,9 @@ export const FOUNTAIN_CHEER_RADIUS = 1.5;
 /** … danach klatscht es den Tänzern zu: so lange (s), so schnell (Klatscher je s) */
 export const FOUNTAIN_CLAP_LEN = 1.4;
 export const FOUNTAIN_CLAP_HZ = 3.5;
+/** … und die Tänzer, die zurückgewinkt haben, verbeugen sich danach kurz zum Publikum: Dauer (s), Oberkörper (rad) */
+export const FOUNTAIN_BOW_LEN = 0.8;
+export const FOUNTAIN_BOW_ANGLE = 0.35;
 /**
  * … ein paar pfeifen dabei auf den Fingern statt zu klatschen: dieser Anteil der Leute, rechte Hand vor dem Mund
  * (Armwinkel nach vorn oben und zur Mitte geschwenkt, rad, wie im Publikums-Shader), die linke hängt
@@ -314,6 +317,27 @@ export function fountainClapAt(starts: readonly number[], t: number, speed: numb
     const v = ((t - s) / 1000 - impact + lead) / FOUNTAIN_CLAP_LEN;
     if (v <= 0 || v >= 1) continue;
     return v < 0.15 ? Math.sin((Math.PI / 2) * (v / 0.15)) : v > 0.85 ? Math.sin((Math.PI / 2) * ((1 - v) / 0.15)) : 1;
+  }
+  return 0;
+}
+
+/** … danach verbeugen sich die Tänzer dort kurz zum Publikum (0..1, sanft hin und zurück; 0 außerhalb) */
+export function fountainBowAt(starts: readonly number[], t: number, speed: number, drag: number, gravity: number): number {
+  const impact = sparkImpact(speed, Math.max(drag, 0.001), gravity);
+  const lead =
+    FOUNTAIN_FLINCH_LEAD -
+    FOUNTAIN_FLINCH_LEN -
+    FOUNTAIN_SHAKE_LEN -
+    FOUNTAIN_WIPE_LEN -
+    PAT_LEN -
+    THANK_NOD_LEN -
+    THANK_FIVE_LEN -
+    FIST_PUMP_LEN -
+    FOUNTAIN_CLAP_LEN;
+  for (const s of starts) {
+    const v = ((t - s) / 1000 - impact + lead) / FOUNTAIN_BOW_LEN;
+    if (v <= 0 || v >= 1) continue;
+    return Math.sin(Math.PI * v) ** 2;
   }
   return 0;
 }

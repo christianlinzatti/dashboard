@@ -50,6 +50,8 @@ export type Frame = {
   fountainClap?: number;
   /** … und die Tänzer, die dort die Faust gestoßen haben, winken zurück (0..1 je Tänzer; dieselbe Hüllkurve) */
   fountainWave?: Record<string, number>;
+  /** … und verbeugen sich danach kurz zum Publikum (0..1 je Tänzer; lib/stage/sparks.ts `fountainBowAt`) */
+  fountainBow?: Record<string, number>;
   /** Licht-/LED-Puls 0..1 (fällt nach jedem Schlag ab) */
   pulse: number;
   vocal: number;

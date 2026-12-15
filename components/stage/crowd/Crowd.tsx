@@ -410,7 +410,9 @@ export function Crowd({
     u.uCheer!.value = f.playing && micPair ? neckCheerAt(choreo, f.t) : 0;
     // Tänzer an den Funkenfontänen stoßen die Faust in die Luft: die vorderste Reihe davor jubelt mit
     const fountFist = f.playing && f.fist ? Object.values(f.fist)[0] : undefined;
-    u.uFountCheer!.value = fountFist?.amount ?? 0;
+    // … und zur Verbeugung der Tänzer reißt sie die Arme noch einmal hoch (ohne zu stoßen)
+    const fountBow = f.playing && f.fountainBow ? (Object.values(f.fountainBow)[0] ?? 0) : 0;
+    u.uFountCheer!.value = Math.max(fountFist?.amount ?? 0, fountBow);
     u.uFountPump!.value = fountFist?.pump ?? 0;
     // … und klatscht ihnen danach zu
     u.uFountClap!.value = f.playing ? (f.fountainClap ?? 0) : 0;
