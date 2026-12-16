@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { layersAt, weightShiftAt } from "@/lib/dance/evaluate";
 import { lifeSeed, postureOf } from "@/lib/dance/life";
 import { lastPart, planChoreography } from "@/lib/dance/plan";
-import { reactionAt } from "@/lib/dance/reactions";
+import { CHEER_KINDS, cheerKind, reactionAt } from "@/lib/dance/reactions";
 import { fixtures } from "@/lib/song-context/fixtures";
 
 const song = fixtures.neonlicht!;
@@ -34,6 +34,25 @@ describe("Persönlichkeit und Gruppe (lib/dance)", () => {
     if (crew.length > 1) expect(new Set(crew.map((id) => at(id, 0.6).toFixed(3))).size).toBeGreaterThan(1);
     // danach wieder ruhig
     for (const id of crew) expect(at(id, 14)).toBe(0);
+  });
+
+  it("Jubeln in Fassungen: jede Figur je Moment eigen (Arme hoch, Faust, V), fest über den ganzen Jubel", () => {
+    const k = c.climaxes[0]!;
+    for (const id of crew) {
+      const seed = lifeSeed(id);
+      const kinds = new Set(
+        [1, 2, 3, 4]
+          .map((b) => reactionAt(c, id, k.atMs + b * c.beatMs, seed))
+          .flatMap((r) => (r.jubeln > 0 ? [r.jubelArt] : [])),
+      );
+      expect(kinds).toEqual(new Set([cheerKind(c, id, k.atMs)]));
+    }
+    // ohne Jubel keine Fassung
+    expect(reactionAt(c, crew[0]!, k.atMs + 14 * c.beatMs, lifeSeed(crew[0]!)).jubelArt).toBeUndefined();
+    // über Figuren und Momente kommen alle Fassungen vor, gleiche Eingabe gibt gleiche Fassung
+    const seen = new Set(["a", "b", "c", "d"].flatMap((id) => [1_000, 20_000, 40_000, 60_000].map((ms) => cheerKind(c, id, ms))));
+    expect(seen).toEqual(new Set(CHEER_KINDS));
+    expect(cheerKind(c, "a", 1_000)).toBe(cheerKind(c, "a", 1_000));
   });
 
   it("Zuwenden zum Sänger beim Vorrefrain-Einsatz", () => {
