@@ -2,12 +2,14 @@ import { easeInOut, type Vec2 } from "./formations";
 import type { DuetState } from "./duet";
 import { EXIT_BARS } from "./evaluate";
 import type { Choreography } from "./plan";
+import { rng } from "./rng";
 
 /**
  * Gesten zwischen Figuren – rein aus Songzeit und Plätzen (gleiche Zeit → gleiche Geste):
  *
  * - **Abklatschen**: am Ende eines Refrains (wenn kein weiterer folgt) laufen die Tänzer zur Mitte zusammen und
- *   klatschen Nachbar mit Nachbar ab – wer in der Mitte steht, mit beiden Händen. Die Hände treffen sich genau auf der
+ *   klatschen Nachbar mit Nachbar ab – wer in der Mitte steht, mit beiden Händen. Das erste Mal im Song hoch über dem
+ *   Kopf, danach wechselnd als Faust-Check auf Brusthöhe oder „Low five“ auf Hüfthöhe (`highFiveKinds`). Die Hände treffen sich genau auf der
  *   Phrasengrenze, danach geht es zurück auf die Plätze. Die Reihe bildet sich von links nach rechts aus den Plätzen im
  *   Moment des Abklatschens; wäre der Weg zu weit, fällt die Geste aus.
  * - **Finale**: am Ende des letzten Refrains kommen die beiden Hauptfiguren (Duett-Paar, sonst Lead und erster Tänzer)
@@ -17,8 +19,15 @@ import type { Choreography } from "./plan";
  *   verbeugt sich gemeinsam.
  * - **Zeigen** auf den Sänger beim Einsatz des Vorrefrains (siehe `zuwenden` in reactions.ts) – im Avatar gesetzt.
  */
-/** `each`: je Nachbar eine eigene Stärke (z. B. die Band schon auf dem Weg an der Hand), sonst gilt `amount` */
-export type HighFive = { partners: string[]; amount: number; each?: Record<string, number> };
+/** Fassungen des Abklatschens (KONZEPT Stufe 19): hoch über dem Kopf, Faust-Check auf Brusthöhe, „Low five“ an der Hüfte */
+export const HIGH_FIVE_KINDS = ["hoch", "faust", "tief"] as const;
+export type HighFiveKind = (typeof HIGH_FIVE_KINDS)[number];
+
+/**
+ * `each`: je Nachbar eine eigene Stärke (z. B. die Band schon auf dem Weg an der Hand), sonst gilt `amount`.
+ * `kind`: Fassung beim Abklatschen (ohne Angabe hoch); Händefassen in der Reihe hat keine.
+ */
+export type HighFive = { partners: string[]; amount: number; each?: Record<string, number>; kind?: HighFiveKind };
 
 /** Wie fest eine Hand den Nachbarn `id` hält */
 export const holdOf = (h: HighFive, id: string) => h.each?.[id] ?? h.amount;
@@ -55,6 +64,20 @@ export function highFiveMoments(c: Choreography): number[] {
 }
 
 /**
+ * Fassung je Abklatsch-Moment des Songs (in der Reihenfolge von `highFiveMoments`): der erste hoch über dem Kopf, jeder
+ * weitere anders als der davor – fest aus dem Song (gleicher Song, gleiche Folge).
+ */
+export function highFiveKinds(c: Choreography): HighFiveKind[] {
+  const r = rng(`${c.trackKey}:abklatschen`);
+  const out: HighFiveKind[] = [];
+  for (let i = 0; i < highFiveMoments(c).length; i++) {
+    const prev = out.at(-1);
+    out.push(prev ? r.pick(HIGH_FIVE_KINDS.filter((k) => k !== prev)) : "hoch");
+  }
+  return out;
+}
+
+/**
  * Reihe zum Abklatschen: Figuren nach x sortiert, eng nebeneinander um ihre Mitte (z gemittelt). Null, wenn jemand
  * weiter als HIGH_FIVE_MAX_WALK laufen müsste oder weniger als zwei mitmachen.
  */
@@ -85,8 +108,11 @@ export function highFiveAt(
   ids: (ms: number) => string[],
   positionsAt: (ms: number) => Record<string, Vec2>,
 ): HighFiveState {
-  const hit = highFiveMoments(c).find((m) => t >= m + WALK_FROM * c.beatMs && t < m + WALK_BACK[1] * c.beatMs);
-  if (hit === undefined) return EMPTY;
+  const moments = highFiveMoments(c);
+  const at = moments.findIndex((m) => t >= m + WALK_FROM * c.beatMs && t < m + WALK_BACK[1] * c.beatMs);
+  if (at < 0) return EMPTY;
+  const hit = moments[at]!;
+  const kind = highFiveKinds(c)[at]!;
   const line = highFiveLine(ids(hit), positionsAt(hit));
   if (!line) return EMPTY;
   const b = (t - hit) / c.beatMs;
@@ -108,7 +134,7 @@ export function highFiveAt(
   if (amount > 0)
     line.order.forEach((id, i) => {
       const partners = [line.order[i - 1], line.order[i + 1]].filter((x): x is string => !!x);
-      hands[id] = { partners, amount };
+      hands[id] = { partners, amount, kind };
     });
   return { hands, targets: line.targets, walk };
 }
