@@ -584,7 +584,9 @@ was sich ohne Absicht wiederholt.
 
 - **Auswahl über den Abend:** 12 simulierte Songs eines Genres, mit der bestehenden Vermeidung der Tänze der letzten
   zwei Songs. Dabei kommen 48 (Jazz/Soul) bis 101 (Dance-Pop) verschiedene Clips vor. Die zehn häufigsten Clips
-  füllen 34–46 % der Tanzzeit.
+  füllen 34–46 % der Tanzzeit. Nachmessung 2026-12-16 mit den neuen Clips (`tests/unit/variety.test.ts`, zehn
+  Genres): 95–109 verschiedene Clips, die zehn häufigsten füllen 27–36 %; der häufigste Clip je Song bis 39 %,
+  dieselbe Schleife bis 19,5-mal am Stück.
 - **Schleifen in der Phrase:** Eine Phrase dauert 8 oder 16 Takte. 48 der 192 nutzbaren Mixamo-Clips sind nur einen
   Takt lang, die eingebauten `Dance_*`-Clips sind ebenfalls kurze Schleifen. Dieselbe Bewegung läuft so 4- bis
   16-mal hintereinander.
@@ -608,7 +610,7 @@ was sich ohne Absicht wiederholt.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Abwechslung messen und erzwingen** – Kennzahlen als Unit-Test über simulierte Abende je Genre: Anteil des häufigsten Clips je Song, längste Folge derselben Schleife, wie oft jeder Show-Moment je Abend kommt, Clips je Genre und Energie. Grenzwerte schützen vor Rückschritten, wie `clip-traits.test.ts`. Der Planer hält danach eine Obergrenze je Clip und Song ein (Anteil an der Tanzzeit) | zuerst, damit jeder weitere Baustein seine Wirkung zeigt | S |
+| ◐ **Abwechslung messen und erzwingen** – Kennzahlen als Unit-Test über simulierte Abende je Genre: Anteil des häufigsten Clips je Song, längste Folge derselben Schleife, wie oft jeder Show-Moment je Abend kommt, Clips je Genre und Energie. Grenzwerte schützen vor Rückschritten, wie `clip-traits.test.ts`. Der Planer hält danach eine Obergrenze je Clip und Song ein (Anteil an der Tanzzeit) | ✅ Messen: `lib/dance/variety.ts` (Anteil des häufigsten Clips, längste Schleife, Clips je Abend, Repertoire je Genre und Energie), Grenzwerte auf dem heutigen Stand in `tests/unit/variety.test.ts` (10 Genres × 12 Songs). Offen: wie oft jeder Show-Moment je Abend kommt; Obergrenze je Clip im Planer erzwingen (danach die Grenzwerte senken) | S |
 | ○ **Schleifen brechen** – höchstens vier Wiederholungen derselben Schleife, dann ein verwandter Clip und zurück, nach dem Muster echter Choreografie in 8er-Zählung: A-A-B-A bzw. A-B-A-C. Kurze Clips (ein Takt) wechseln öfter, lange (5–8 Takte) laufen durch. Übergänge über die Pose (`lib/dance/poses.ts`) | in `planChoreography` als Unterteilung einer Phrase, nicht als neue Phrase (Formation, Kamera und Moment bleiben) | M |
 | ○ **Gespiegelte Clips** – jeder Clip auch seitenverkehrt (Knochen links/rechts tauschen, Bewegung an der Mittelebene spiegeln). Das verdoppelt das Repertoire; Tänzer wechseln bei der Wiederholung auf „die andere Seite“, Paare tanzen spiegelbildlich | einmal beim Laden rechnen (Speicher prüfen), Fußkontakt (`components/stage/feet.ts`) mitspiegeln | M |
 | ○ **Refrain als Thema mit Variation** – die Routine bleibt erkennbar, ändert sich aber je Refrain: (1) Grundform, (2) gespiegelt oder im Kanon, (3) Schlussrefrain größer (verwandter Clip mit mehr Armen/Sprung, `clipSize`). Der eine Clip sinkt so unter 20 % der Tanzzeit | baut auf Spiegeln oder auf `rampFit` | S |
@@ -794,7 +796,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Abwechslung als Unit-Test messen und im Planer erzwingen (häufigster Clip, Schleifen am Stück, Show-Momente je Abend, Clips je Genre) | Abwechslung messen und erzwingen | S |
+| Abwechslung im Planer erzwingen (Obergrenze je Clip) und Show-Momente je Abend messen – die übrigen Kennzahlen stehen in `tests/unit/variety.test.ts` | Abwechslung messen und erzwingen | S |
 | Höchstens vier Wiederholungen einer Schleife, dann verwandter Clip (A-A-B-A) | Schleifen brechen | M |
 | Show-Momente mit mehreren Fassungen und Abend-Budget (Countdown, Mitsing-Moment, Jubeln, Abgang …) | Show-Momente als Repertoire | M |
 | Neue Gruppenmuster: Paare, Frage–Antwort, Kontrast, Halftime | Neue Gruppenmuster | M |
