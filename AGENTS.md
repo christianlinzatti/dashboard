@@ -68,6 +68,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   eingeblendet war. Seit Dezember 2026 wartet der Helfer auf `aria-hidden=false` – in Tests auf Zustände warten, nicht
   auf das Ende von CSS-Animationen (`toHaveCSS("opacity", …)`). Wackelt er trotzdem: andere Läufe desselben Commits
   vergleichen, dann einmal `rerun-failed-jobs`.
+  Ebenso: Like- und Folgen-Knöpfe zeigen den neuen Stand sofort, bleiben aber bis zur Antwort gesperrt (`busy`) – vor
+  dem nächsten Klick `toBeEnabled()` abwarten (`personal.spec.ts`).
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
