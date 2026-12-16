@@ -4,7 +4,7 @@ import { contiguous } from "@/lib/song-context/sections";
 
 export { contiguous };
 import { ENERGY_CLIPS, IDLE_CLIP, WAVE_CLIP, genreBias, type Energy } from "./clips";
-import { mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle } from "./mixamo";
+import { mixamoById, mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle } from "./mixamo";
 import { briefFor, energyLevel, type CrowdMode, type ShowMoment } from "@/lib/show/brief";
 import type { EffectKind } from "@/lib/stage/themes";
 import { slots, type Formation, type Vec2 } from "./formations";
@@ -72,28 +72,42 @@ export type Move = {
   lagMs?: number;
   /** Gruppe folgt dem Lead: beim Wechsel in eine gemeinsame Bewegung steigt diese Figur so viele Schläge später ein */
   followBeats?: number;
-  /** Variation in der Phrase (Refrain als Thema mit Variation): ab `atMs` tanzt die Figur diesen Clip weiter */
-  then?: MoveStep;
+  /**
+   * Wechsel in der Phrase, nach Zeit geordnet: ab `atMs` tanzt die Figur den Clip des Schritts – Antwort in der zweiten
+   * Hälfte des Refrains (Refrain als Thema mit Variation) bzw. verwandter Clip nach vier Wiederholungen (Schleifen brechen)
+   */
+  then?: MoveStep[];
 };
 
-/** Zweiter Teil einer Bewegung in derselben Phrase (`clipStartMs` = `atMs`) */
-export type MoveStep = Omit<Move, "then"> & { atMs: number };
+/** Teil einer Bewegung in derselben Phrase (`clipStartMs` = `atMs`) */
+export type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" };
 
-/** Der Teil einer Bewegung, der am Ende ihrer Phrase läuft (mit Variation der zweite) */
+/** Der Teil einer Bewegung, der am Ende ihrer Phrase läuft (mit Wechseln der letzte) */
 export function lastPart(m: Move): Omit<Move, "then"> {
-  if (!m.then) return m;
-  const { atMs, ...step } = m.then;
+  const last = m.then?.at(-1);
+  if (!last) return m;
+  const { atMs, why, ...step } = last;
   void atMs;
+  void why;
   return step;
 }
 
-/** Alle Clips einer Bewegung (mit Variation zwei) */
+/** Alle Clips einer Bewegung (mit Wechseln mehrere) */
 export function moveClips(m: Move): string[] {
-  return m.then ? [m.clip, m.then.clip] : [m.clip];
+  return [...new Set([m.clip, ...(m.then ?? []).map((s) => s.clip)])];
+}
+
+/** Teile einer Bewegung in ihrer Phrase mit Zeitraum (Songzeit) */
+export function moveParts(m: Move, startMs: number, endMs: number): { part: Omit<Move, "then">; from: number; to: number }[] {
+  const steps = m.then ?? [];
+  return [m, ...steps].map((part, k) => ({ part, from: k ? steps[k - 1]!.atMs : startMs, to: steps[k]?.atMs ?? endMs }));
 }
 
 /** Refrain-Variation: jede Hälfte der Refrain-Phrase mindestens so viele Takte */
 export const THEME_MIN_BARS = 3;
+
+/** Schleifen brechen: so oft läuft derselbe Clip höchstens am Stück, dann kommt ein verwandter (auf ganze Takte) */
+export const LOOP_MAX_REPEATS = 4;
 
 export type Phrase = {
   startMs: number;
@@ -288,7 +302,7 @@ export function planChoreography(
       return (bigger.length ? bigger : list).map((c) => [c, weightOf(c) * rampFit(c, from, genres)] as const);
     };
     if (together) {
-      const lead = base.moves[order[0]!]!.clip;
+      const lead = lastPart(base.moves[order[0]!]!).clip;
       const common = clipsFor(energy).filter((c) => order.every((id) => available[id]!.has(c)) && !CLIP_TRAITS[c]?.tags.floor);
       const clip = common.length ? rRamp.weighted(options(common, lead)) : lead;
       order.forEach((id) => (picks[id] = clip));
@@ -296,17 +310,18 @@ export function planChoreography(
       const used = new Set<string>();
       order.forEach((id, i) => {
         // im Solo tanzt nur der Lead größer, die Crew hält weiter still
-        if (base.moment === "solo" && i > 0) return (picks[id] = base.moves[id]!.clip);
+        const current = lastPart(base.moves[id]!).clip;
+        if (base.moment === "solo" && i > 0) return (picks[id] = current);
         const all = clipsFor(energy).filter((c) => available[id]!.has(c));
         const fresh = all.filter((c) => !used.has(c));
-        const opts = options(fresh.length ? fresh : all, base.moves[id]!.clip);
-        picks[id] = opts.length ? rRamp.weighted(opts) : base.moves[id]!.clip;
+        const opts = options(fresh.length ? fresh : all, current);
+        picks[id] = opts.length ? rRamp.weighted(opts) : current;
         used.add(picks[id]!);
       });
     }
     const leftToRight = order.map((_, i) => i).sort((a, b) => base.positions[order[a]!]![0] - base.positions[order[b]!]![0]);
     const entryOf = (who: string) => {
-      const m = base.moves[who]!;
+      const m = lastPart(base.moves[who]!);
       const beatOld = Math.round(((from - m.clipStartMs) / 1000) * timeScale * 2 + m.offsetBeats);
       return bestEntry(m.clip, beatOld, picks[who]!);
     };
@@ -320,7 +335,7 @@ export function planChoreography(
       anlauf: true,
       moves: Object.fromEntries(
         order.map((id, i) => {
-          const before = base.moves[id]!;
+          const before = lastPart(base.moves[id]!);
           const clip = picks[id]!;
           if (before.clip === clip) return [id, { ...before }];
           const entry = together ? entryOf(order[0]!) : entryOf(id);
@@ -350,15 +365,122 @@ export function planChoreography(
     order.forEach((id, i) => {
       const m = p.moves[id]!;
       const followBeats = p.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
-      m.then = {
-        clip: a.clip,
-        atMs: a.atMs,
-        clipStartMs: a.atMs,
-        offsetBeats: entry + (p.moment === "kanon" ? kanonBeats(i) : 0),
-        ...(m.lagMs ? { lagMs: m.lagMs } : {}),
-        ...(followBeats ? { followBeats } : {}),
-      };
+      m.then = [
+        {
+          clip: a.clip,
+          atMs: a.atMs,
+          why: "antwort",
+          clipStartMs: a.atMs,
+          offsetBeats: entry + (p.moment === "kanon" ? kanonBeats(i) : 0),
+          ...(m.lagMs ? { lagMs: m.lagMs } : {}),
+          ...(followBeats ? { followBeats } : {}),
+        },
+      ];
     });
+  };
+
+  // Schleifen brechen (KONZEPT Stufe 19): läuft derselbe Clip LOOP_MAX_REPEATS-mal am Stück, tanzt die Figur eine Weile
+  // einen verwandten Clip und kehrt zurück – A-A-B-A, im nächsten Durchgang A-A-C-A. Kurze Clips wechseln so öfter,
+  // lange (ab zwei Takten) laufen weiter durch. Im Gleichtakt und Kanon wechseln alle zugleich (der Lead bestimmt
+  // Zeitpunkt und Einstieg), sonst jede Figur für sich. Derselbe Clip bekommt im Song immer dieselben Partner, damit der
+  // Refrain bei jeder Wiederkehr gleich aussieht; eigener Zufall, die übrige Choreografie bleibt.
+  const rLoop = rng(`${song.trackKey}:schleife${variant}`);
+  const partners = new Map<string, string | null>();
+  const loopLimitMs = (clip: string) => {
+    const beats = mixamoById.get(clip)?.beats;
+    if (!beats || clip === IDLE_CLIP || clip === WAVE_CLIP) return Infinity;
+    return Math.max(1, Math.floor((LOOP_MAX_REPEATS * beats * beatMs) / barMs + 1e-6)) * barMs;
+  };
+  const partnerFor = (a: string, p: Phrase, members: string[], n: number, together: boolean) => {
+    const key = (k: number) => `${a}|${p.energy}|${members.join(",")}|${k % 2}`;
+    if (partners.has(key(n))) return partners.get(key(n)) ?? undefined;
+    const other = partners.get(key(n + 1));
+    const from = clipSize(a);
+    const options = clipsFor(p.energy).filter(
+      (c) =>
+        c !== a &&
+        c !== other &&
+        c !== IDLE_CLIP &&
+        members.every((id) => available[id]!.has(c)) &&
+        !(together && CLIP_TRAITS[c]?.tags.floor),
+    );
+    // verwandt: ähnlich groß, passend zum Abschnitt
+    const picked = options.length
+      ? rLoop.weighted(options.map((c) => [c, weightOf(c, p.section) / (1 + 4 * Math.abs(clipSize(c) - from))] as const))
+      : undefined;
+    partners.set(key(n), picked ?? null);
+    return picked;
+  };
+  const run: Record<string, { clip: string; startMs: number }> = {};
+  const breakLoops = (p: Phrase) => {
+    const together = p.moment === "synchron" || p.moment === "kanon";
+    for (const members of together ? [order] : order.map((id) => [id])) {
+      const lead = members[0]!;
+      const base = p.moves[lead]!;
+      // Wechsel des Leads (Zeit, Clip, Grund): bestehende Antworten im Refrain plus neue Schleifen-Brüche
+      const plan: { atMs: number; clip: string; why: MoveStep["why"] }[] = [];
+      let r = run[lead];
+      for (const [k, seg] of moveParts(base, p.startMs, p.endMs).entries()) {
+        const clip = seg.part.clip;
+        if (k > 0) plan.push({ atMs: seg.from, clip, why: base.then![k - 1]!.why });
+        let startMs = r?.clip === clip ? r.startMs : seg.from;
+        let current = clip;
+        const limit = loopLimitMs(clip);
+        for (let n = 0; limit < Infinity; n++) {
+          const due = p.startMs + Math.floor((startMs + limit - p.startMs) / barMs + 1e-6) * barMs;
+          const at = Math.max(due, seg.from + barMs);
+          const pause = Math.max(barMs, Math.round(limit / 2 / barMs) * barMs);
+          // endet der Teil ohnehin bald (Antwort im Refrain, Phrasenende), lieber etwas länger als ein Partner für einen Takt
+          if (seg.to - at < Math.min(pause, 2 * barMs) - 1e-6) break;
+          const b = partnerFor(clip, p, members, n, together);
+          if (!b) break;
+          const back = at + Math.min(pause, loopLimitMs(b));
+          plan.push({ atMs: at, clip: b, why: "schleife" });
+          // reicht der Rest nicht mehr für einen Takt zurück, tanzt der Partner bis zum Ende des Teils
+          if (back + barMs > seg.to + 1e-6) {
+            [current, startMs] = [b, at];
+            break;
+          }
+          plan.push({ atMs: back, clip, why: "schleife" });
+          startMs = back;
+        }
+        r = { clip: current, startMs };
+      }
+      for (const id of members) run[id] = r!;
+      if (!plan.some((x) => x.why === "schleife")) continue;
+      // Einstieg nach der Pose des Leads; im Kanon behält jede Figur ihren Versatz zum Lead
+      const leadSteps: MoveStep[] = [];
+      for (const x of plan) {
+        if (x.why === "antwort") {
+          leadSteps.push(base.then!.find((s) => s.atMs === x.atMs)!);
+          continue;
+        }
+        const before: Omit<Move, "then"> = leadSteps.at(-1) ?? base;
+        const beatOld = Math.round(((x.atMs - before.clipStartMs) / 1000) * timeScale * 2 + before.offsetBeats);
+        leadSteps.push({
+          clip: x.clip,
+          atMs: x.atMs,
+          why: x.why,
+          clipStartMs: x.atMs,
+          offsetBeats: bestEntry(before.clip, beatOld, x.clip),
+        });
+      }
+      for (const id of members) {
+        const m = p.moves[id]!;
+        const shift = p.moment === "kanon" ? m.offsetBeats - base.offsetBeats : 0;
+        const followBeats = p.sync && id !== order[0] ? 1 + Math.round(lifeSeed(id)) : 0;
+        m.then = leadSteps.map((step) =>
+          step.why === "antwort"
+            ? m.then!.find((s) => s.atMs === step.atMs)!
+            : {
+                ...step,
+                offsetBeats: step.offsetBeats + shift,
+                ...(m.lagMs ? { lagMs: m.lagMs } : {}),
+                ...(followBeats ? { followBeats } : {}),
+              },
+        );
+      }
+    }
   };
 
   // Schlussrefrain als Höhepunkt; der Refrain hat eine feste Routine (Wiedererkennung wie bei echten Shows)
@@ -547,13 +669,17 @@ export function planChoreography(
       });
 
       if (answer) addAnswer(phrases.at(-1)!, answer, kanonBeats);
+      breakLoops(phrases.at(-1)!);
 
       order.forEach((id) => {
         const list = recent[id]!;
         for (const c of moveClips(phrases.at(-1)!.moves[id]!)) if (list.at(-1) !== c) list.push(c);
         while (list.length > 4) list.shift();
       });
-      if (rampFrom !== undefined) phrases.push(rampPhrase(phrases.at(-1)!, rampFrom, end));
+      if (rampFrom !== undefined) {
+        phrases.push(rampPhrase(phrases.at(-1)!, rampFrom, end));
+        breakLoops(phrases.at(-1)!);
+      }
       t = end;
     }
   }

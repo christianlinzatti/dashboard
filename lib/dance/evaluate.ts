@@ -41,7 +41,7 @@ function clipTime(
 type Part = Omit<Move, "then">;
 
 /**
- * Welcher Teil einer Bewegung zur Songzeit t läuft (mit Variation in der Phrase, `Move.then`, ab `atMs` der zweite),
+ * Welcher Teil einer Bewegung zur Songzeit t läuft (mit Wechseln in der Phrase, `Move.then`, der letzte vor t),
  * welcher davor lief und ab wann übergeblendet wird
  */
 export function partAt(c: Choreography, avatarId: string, t: number): { m: Part; prev?: Part; fromMs: number } | null {
@@ -49,7 +49,11 @@ export function partAt(c: Choreography, avatarId: string, t: number): { m: Part;
   const p = c.phrases[i];
   const move = p?.moves[avatarId];
   if (!p || !move) return null;
-  if (move.then && t >= move.then.atMs) return { m: move.then, prev: move, fromMs: move.then.atMs };
+  const steps = move.then ?? [];
+  for (let k = steps.length - 1; k >= 0; k--) {
+    const step = steps[k]!;
+    if (t >= step.atMs) return { m: step, prev: k ? steps[k - 1] : move, fromMs: step.atMs };
+  }
   const before = c.phrases[i - 1]?.moves[avatarId];
   return { m: move, prev: before && lastPart(before), fromMs: p.startMs };
 }

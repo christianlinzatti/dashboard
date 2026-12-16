@@ -1,6 +1,6 @@
 import { ENERGY_CLIPS, IDLE_CLIP, type Energy } from "./clips";
 import { mixamoById, mixamoForEnergy, mixamoOffStyle } from "./mixamo";
-import type { Choreography, Move } from "./plan";
+import { moveParts, type Choreography, type Move } from "./plan";
 
 /**
  * Kennzahlen der Abwechslung (KONZEPT Stufe 19, „Abwechslung messen“): wie oft sich Tänze in einem Song und über
@@ -8,14 +8,9 @@ import type { Choreography, Move } from "./plan";
  * fest, damit neue Bausteine ihre Wirkung zeigen und nichts unbemerkt zurückfällt.
  */
 
-/** Teile einer Bewegung in ihrer Phrase: Clip und Dauer (mit Variation, `Move.then`, zwei) */
+/** Teile einer Bewegung in ihrer Phrase: Clip und Dauer (mit Wechseln, `Move.then`, mehrere) */
 function parts(m: Move, startMs: number, endMs: number): { clip: string; ms: number }[] {
-  return m.then
-    ? [
-        { clip: m.clip, ms: m.then.atMs - startMs },
-        { clip: m.then.clip, ms: endMs - m.then.atMs },
-      ]
-    : [{ clip: m.clip, ms: endMs - startMs }];
+  return moveParts(m, startMs, endMs).map(({ part, from, to }) => ({ clip: part.clip, ms: to - from }));
 }
 
 /** Tanzzeit je Clip in ms, über alle Tänzer summiert (Ruhepose zählt nicht als Tanz) */

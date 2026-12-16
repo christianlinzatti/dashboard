@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { layersAt, weightShiftAt } from "@/lib/dance/evaluate";
 import { lifeSeed, postureOf } from "@/lib/dance/life";
-import { planChoreography } from "@/lib/dance/plan";
+import { lastPart, planChoreography } from "@/lib/dance/plan";
 import { reactionAt } from "@/lib/dance/reactions";
 import { fixtures } from "@/lib/song-context/fixtures";
 
@@ -47,16 +47,17 @@ describe("Persönlichkeit und Gruppe (lib/dance)", () => {
     let checked = 0;
     c.phrases.forEach((p, i) => {
       const prev = c.phrases[i - 1];
-      if (!p.sync || !prev || prev.moves[lead]!.clip === p.moves[lead]!.clip) return;
+      // mit Wechseln in der Phrase (Move.then) zählt der Teil, der am Ende der Phrase davor lief
+      if (!p.sync || !prev || lastPart(prev.moves[lead]!).clip === p.moves[lead]!.clip) return;
       for (const id of crew) {
         const m = p.moves[id]!;
-        if (!m.followBeats || prev.moves[id]!.clip === m.clip) continue;
+        if (!m.followBeats || lastPart(prev.moves[id]!).clip === m.clip) continue;
         expect([1, 2]).toContain(m.followBeats);
         // kurz nach Phrasenbeginn: Lead schon im Wechsel, die Figur noch ganz im alten Clip
         const t = p.startMs + c.beatMs * 0.5;
         const mine = layersAt(c, id, t);
         expect(mine).toHaveLength(1);
-        expect(mine[0]!.clip).toBe(prev.moves[id]!.clip);
+        expect(mine[0]!.clip).toBe(lastPart(prev.moves[id]!).clip);
         checked++;
       }
     });
@@ -64,7 +65,7 @@ describe("Persönlichkeit und Gruppe (lib/dance)", () => {
   });
 
   it("Gewichtsverlagerung nur während eines Clipwechsels", () => {
-    const i = c.phrases.findIndex((p, k) => k > 0 && c.phrases[k - 1]!.moves[lead]!.clip !== p.moves[lead]!.clip);
+    const i = c.phrases.findIndex((p, k) => k > 0 && lastPart(c.phrases[k - 1]!.moves[lead]!).clip !== p.moves[lead]!.clip);
     const p = c.phrases[i]!;
     expect(weightShiftAt(c, lead, p.startMs + c.beatMs * 0.5)).toBeGreaterThan(0.5);
     expect(weightShiftAt(c, lead, p.startMs + c.beatMs * 6)).toBe(0);

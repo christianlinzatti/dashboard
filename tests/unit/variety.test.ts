@@ -11,7 +11,8 @@ import { AVOID_SONGS } from "@/lib/stage/setlist";
  * Stand (Dezember 2026) fest: Wer die Abwechslung verbessert, zieht sie nach – zurückfallen darf sie nicht.
  * Seit „Refrain als Thema mit Variation“ (zweite Hälfte jeder Refrain-Phrase mit einem verwandten Clip) liegt der
  * häufigste Clip je Song bei höchstens 22 % statt 39 %, über den Abend 109–122 statt 95–109 verschiedene Clips (die zehn
- * häufigsten füllen 21–26 % statt 27–36 %).
+ * häufigsten füllen 21–26 % statt 27–36 %). Seit „Schleifen brechen“ läuft derselbe Clip höchstens 5,9-mal am Stück
+ * statt 18-mal, je Abend 119–133 verschiedene Clips.
  */
 
 const GENRES = ["dance pop", "hip hop", "rock", "jazz", "soul", "schlager", "folk", "techno", "latin", "ballad"];
@@ -40,7 +41,7 @@ describe("Abwechslung im Song", () => {
   });
 
   it.each(GENRES)("%s: dieselbe Schleife läuft nicht ewig am Stück", (genre) => {
-    for (const c of eveningOf(genre)) expect(longestLoop(c).repeats).toBeLessThanOrEqual(20);
+    for (const c of eveningOf(genre)) expect(longestLoop(c).repeats).toBeLessThanOrEqual(6);
   });
 
   it("Demos: kein Clip über 20 % der Tanzzeit (vor der Refrain-Variation: fast ein Drittel)", () => {
@@ -53,8 +54,8 @@ describe("Abwechslung im Song", () => {
 describe("Abwechslung über den Abend", () => {
   it.each(GENRES)("%s: viele verschiedene Tänze, die zehn häufigsten füllen nicht den Abend", (genre) => {
     const v = eveningVariety(eveningOf(genre));
-    expect(v.distinct).toBeGreaterThanOrEqual(105);
-    expect(v.top10Share).toBeLessThanOrEqual(0.3);
+    expect(v.distinct).toBeGreaterThanOrEqual(115);
+    expect(v.top10Share).toBeLessThanOrEqual(0.28);
   });
 });
 
