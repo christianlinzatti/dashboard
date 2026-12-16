@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planChoreography, type Choreography } from "@/lib/dance/plan";
+import { BOW_STYLES, planChoreography, type Choreography } from "@/lib/dance/plan";
 import {
   clipTimes,
   eveningMoments,
@@ -56,7 +56,8 @@ function evening(genre: string): Choreography[] {
     );
     const avoidEntrances = new Set(songs.slice(-AVOID_SONGS).flatMap((c) => (c.entrance ? [c.entrance] : [])));
     const avoidFarewells = new Set(songs.slice(-AVOID_SONGS).flatMap((c) => (c.farewell ? [c.farewell] : [])));
-    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase, singAlong, avoidEntrances, avoidFarewells }));
+    const avoidBows = new Set(songs.slice(-AVOID_SONGS).flatMap((c) => (c.bow ? [c.bow] : [])));
+    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase, singAlong, avoidEntrances, avoidFarewells, avoidBows }));
   });
   return songs;
 }
@@ -141,6 +142,18 @@ describe("Show-Momente über den Abend", () => {
       }
     }
     expect(planChoreography(neonlicht, neonlicht.music.bpmHint ?? 120).farewell).toBe(FAREWELL_CLIP);
+  });
+
+  it("Verbeugung in wechselnden Fassungen: Opener und Zugabe gemeinsam, sonst nie wie die zwei Songs davor", () => {
+    for (const genre of GENRES) {
+      const bows = eveningOf(genre).map((c) => c.bow);
+      expect(bows[0]).toBe("gemeinsam");
+      expect(bows.at(-1)).toBe("gemeinsam");
+      expect(new Set(bows)).toEqual(new Set(BOW_STYLES));
+      bows.forEach((b, i) => {
+        if (i > 0 && i < bows.length - 1) expect(bows.slice(Math.max(0, i - AVOID_SONGS), i)).not.toContain(b);
+      });
+    }
   });
 
   it("heutiger Stand der übrigen Rituale: in jedem Song (Ziel: Repertoire und Abend-Budget, KONZEPT Stufe 19)", () => {

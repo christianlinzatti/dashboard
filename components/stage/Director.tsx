@@ -137,6 +137,8 @@ type DirectorProps = {
 
 /** Verfolger beim Solo: warmweiß */
 const SOLO_SPOT = "#fff1dc";
+/** Platz jedes Einzelnen in der Reihe des Abgangs: 0 = links … 1 = rechts */
+const rankInRow = (order: string[]) => Object.fromEntries(order.map((id, i) => [id, i / (order.length - 1)]));
 
 /** Bekannter (a) und live gemessener Drop (b): derselbe Drop (knapp danach gemessen) zählt nur einmal, sonst der jüngere */
 const latestDrop = (a: number | null, b: number | null) =>
@@ -435,6 +437,7 @@ export function Director({
       curtain: pickUpHands(curtain, bandIds, positions),
       bandRow: bandTo,
       bandWalk: curtain.bandWalk,
+      bowRank: curtain.order.length > 1 ? rankInRow(curtain.order) : undefined,
       bandJoins,
       crowdBacking: crowdBackingAt(backing, t),
       quietMemory: quiet.memory,

@@ -20,6 +20,8 @@ export type PlayedSong = {
   entrance?: string;
   /** Fassung des Abgangs (FAREWELL_CLIPS) – der nächste Song endet anders */
   farewell?: string;
+  /** Fassung der Verbeugung (BOW_STYLES) – der nächste Song verbeugt sich anders */
+  bow?: string;
 } & EveningEntry;
 
 const KEEP = 6;
@@ -119,12 +121,10 @@ export function useEveningPhase(trackKey: string | undefined, mood: Mood | undef
   return useStore(setlistStore, (s) => eveningPhaseFor(s.played, trackKey, mood));
 }
 
-/** Auftritte bzw. Abgänge der letzten AVOID_SONGS Songs als stabiler Schlüssel (für useMemo) */
-export function recentGesturesKey(
-  played: readonly PlayedSong[],
-  trackKey: string | undefined,
-  field: "entrance" | "farewell",
-): string {
+type Gesture = "entrance" | "farewell" | "bow";
+
+/** Auftritte, Abgänge bzw. Verbeugungen der letzten Songs als stabiler Schlüssel (für useMemo) */
+export function recentGesturesKey(played: readonly PlayedSong[], trackKey: string | undefined, field: Gesture): string {
   return [
     ...new Set(
       before(played, trackKey)
@@ -136,7 +136,7 @@ export function recentGesturesKey(
     .join(",");
 }
 
-export function useRecentGesturesKey(trackKey: string | undefined, field: "entrance" | "farewell") {
+export function useRecentGesturesKey(trackKey: string | undefined, field: Gesture) {
   return useStore(setlistStore, (s) => recentGesturesKey(s.played, trackKey, field));
 }
 

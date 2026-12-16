@@ -1425,7 +1425,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         // unterwegs in Gehrichtung, am Platz (und beim Ablegen) zum Publikum (Drehbühne mitgedreht)
         const facing = move > 0 && move < 1 ? Math.sin(Math.PI * Math.min(1, move * 1.25)) : 0;
         g.rotation.y = f.stageAngle + Math.atan2(dx, dz) * facing;
-        const bow = bowAngleAt(choreo, f.t);
+        const bow = bowAngleAt(choreo, f.t, { id: member.avatarId, rank: f.bowRank?.[member.avatarId] });
         if (bow > 0.001) bendForward(root, spine, bow);
         const joined = f.curtain?.[member.avatarId];
         const raise = curtainRaiseAt(choreo, f.t);
@@ -1482,7 +1482,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       }
       // Verbeugung am Songende: die Band verbeugt sich mit – Hände bleiben am Instrument, der Schlagzeuger sitzt
       // und beugt sich nur halb (vor den Händen, damit sie danach ihre Ziele vom gebeugten Oberkörper aus finden)
-      const bandBow = f.playing ? bowAngleAt(choreo, f.t) * (band.role === "schlagzeug" ? 0.5 : 0.8) : 0;
+      const bandBow = f.playing
+        ? bowAngleAt(choreo, f.t, { id: member.avatarId, rank: f.bowRank?.[member.avatarId] }) *
+          (band.role === "schlagzeug" ? 0.5 : 0.8)
+        : 0;
       if (bandBow > 0.001) bendForward(root, spine, bandBow);
       // Rücken an Rücken: etwas zurück an den anderen gelehnt
       else if (pair > 0.001) bendForward(root, spine, -BACK_TO_BACK_LEAN * pair);
@@ -1690,7 +1693,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     // … und an den Funkenfontänen nach dem Zurückwinken eine kurze zum Publikum
     const fountainBow = f.playing && !f.pause ? (f.fountainBow?.[member.avatarId] ?? 0) : 0;
     const bow = f.playing
-      ? bowAngleAt(choreo, f.t) + nameBowAt(nameCallPlan, member.avatarId, f.t) + FOUNTAIN_BOW_ANGLE * fountainBow
+      ? bowAngleAt(choreo, f.t, { id: member.avatarId, rank: f.bowRank?.[member.avatarId] }) +
+        nameBowAt(nameCallPlan, member.avatarId, f.t) +
+        FOUNTAIN_BOW_ANGLE * fountainBow
       : 0;
     if (bow > 0.001) bendForward(root, spine, bow);
 
