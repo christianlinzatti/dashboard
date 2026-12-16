@@ -396,7 +396,7 @@ Sicherheits-Header, Workflows und Abhängigkeiten, dazu die größten Dateien de
 | Strengere CSP | `script-src` erlaubt `'unsafe-inline'`, dadurch fängt die CSP eingeschleuste Skripte nicht ab. | Nonce per `proxy.ts` (Next-Anleitung `content-security-policy.md`) – macht alle Seiten dynamisch, vorher Startzeit auf dem Pi messen; sonst `experimental.sri` für statische Seiten | M |
 | ✅ `/api/health` ohne Anmeldung | Zeigt Einrichtungsstand und den Fehlertext von Redis. | Geprüft, bleibt bewusst öffentlich: Die Einrichtungsliste muss vor der ersten Anmeldung lesbar sein (fehlt z. B. Spotify, kann man sich gar nicht anmelden). Sie nennt nur Namen fehlender Variablen, nie Werte (E2E-Test in `playwright/tests/betrieb.spec.ts`) | – |
 | ✅ Abhängigkeiten | Dependabot ist eingerichtet (npm und Actions, wöchentlich, gruppiert). Seine PRs blieben aber liegen: `next` 16.5.1 (#66) seit dem 7. 12., `codeql-action` (#154, #155). Frische Versionen kamen ohne Wartezeit. | ✅ Wartezeit von 7 Tagen für neue Versionen (`cooldown` in `.github/dependabot.yml`). ✅ `codeql-action`: #154/#155 scheiterten einzeln, weil `init` und `analyze` dieselbe Version brauchen – beide gemeinsam auf v4.39.6 gehoben (Hash gegen den Tag geprüft), Dependabot fasst sie jetzt zur Gruppe `codeql` zusammen. ✅ #66 geprüft (`npm pack` 16.4.6 gegen 16.5.1: keine Install-Skripte, neue Abhängigkeit `@next/safe-image-optimization` von Vercel mit SLSA-Herkunftsnachweis, startet nur ihren eigenen Bild-Worker). ✅ #66 gemergt. ✅ Feste Arbeitsweise (AGENTS.md): Agenten prüfen jeden Dependabot-PR so und schalten Auto-Merge ein – die liegengebliebenen #28, #61, #62, #64, #65 und #167 am 16. 12. geprüft (keine Install-Skripte, keine neuen Abhängigkeiten oder Hosts; `setup-node`-Hash gegen den Tag v7.2.0 geprüft). | S |
-| Große Dateien | `components/stage/Avatar.tsx` (2000 Zeilen), `lib/stage/musicians.ts` (1985), `lib/stage/lights.ts` (1417), `components/stage/Lights.tsx` (1105) | Vor Stufe 18 und 19 nach Thema aufteilen wie `components/stage/crowd/` (z. B. Musiker je Instrument, Lichter je Effekt) – Verhalten gleich, Referenzbilder unverändert | M |
+| Große Dateien | `components/stage/Avatar.tsx` (2000 Zeilen), `lib/stage/musicians.ts` (1985), `lib/stage/lights.ts` (1417), `components/stage/Lights.tsx` (1105) | Vor Stufe 18 und 19 nach Thema aufteilen wie `components/stage/crowd/` (z. B. Musiker je Instrument, Lichter je Effekt) – Verhalten gleich, Referenzbilder unverändert. Danach ein Test mit Zeilengrenze je Bühnen-Datei, damit sie nicht wieder wachsen | M |
 | ✅ Publikums-Shader | Viele Regeln standen nur in AGENTS.md: Reihenfolge der Funktionen, `shared` statt `peopleUniforms`. Verstöße fielen erst im Bild auf. | Umgesetzt: `tests/unit/crowd-shader.test.ts` prüft beides. Er fand gleich einen Fehler: `uGlitterLook`, `uGlitterCatch` und `uGlitterShow` fehlten im Shader der Armbänder. Wer eine Glitzer-Flocke griff, fing oder zeigte, bewegte den Arm, das Armband blieb stehen; die drei stehen jetzt in `shared` | – |
 | AGENTS.md wächst | Die Sichtprüfung der Bühne ist gut ein Drittel der Datei, Agenten lesen sie bei jeder Aufgabe | Bühnen-Prüfrezepte nach `docs/BUEHNE-PRUEFEN.md` auslagern, in AGENTS.md nur Verweis und Kernregeln | S |
 
@@ -557,12 +557,12 @@ Reihenfolge der Tabelle = empfohlene Reihenfolge: Der Stimmungspegel ist die Gru
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Stimmungspegel des Publikums über den Abend** – ein Wert, der über den Abend wächst und fällt, aus Abend-Protokoll (`lib/show/recap.ts`) und Phase (`lib/show/evening.ts`). Er steigt mit energiereichen Songs, Likes, Lieblingskünstlern und Jubel von der Fernbedienung. Er sinkt bei übersprungenen Songs (die Menge murmelt, wenige Handys) und in langen Pausen. Er wirkt auf vier Dinge: die Halle füllt sich in den ersten Songs, die Rufe werden lauter, mehr Leute springen, und das große Programm muss man sich verdienen (Feuerwerk und Konfettiregen erst ab hohem Pegel). Im Rückblick erscheint er als Stimmungskurve des Abends | Plan: reine Funktion `moodAt(evening)`, Wirkung zuerst nur auf Publikumsgröße und Rufe | M |
-| ○ **Vorspann: Warten, Licht aus, Einsatz** – beim ersten Song des Abends (Phase „auftakt“). Heute fährt das Licht nur im ersten Takt hoch (`TransitionDirector`). Neu im Intro: Saallicht an, ein Roadie prüft das Mikrofon („Check, eins, zwei“), die Menge wird ungeduldig (Klatschen, Künstlername in Sprechchören, wird lauter). Dann Saallicht aus, Kreischen, Handylichter – und mit dem ersten Einsatz die Band. Die Musik wird nicht verzögert, alles passiert im Intro | Kurzfassung bei Intros unter 8 s; ohne Lyrics-Abschnitte das Intro aus dem Song-Gedächtnis | M |
+| ○ **Stimmungspegel des Publikums über den Abend** – ein Wert, der über den Abend wächst und fällt, aus Abend-Protokoll (`lib/show/recap.ts`) und Phase (`lib/show/evening.ts`). Er steigt mit energiereichen Songs, Likes, Lieblingskünstlern, Jubel von der Fernbedienung und der Lautstärke im Raum (Mikrofon). Er sinkt bei übersprungenen Songs (die Menge murmelt, wenige Handys) und in langen Pausen. Er wirkt auf vier Dinge: die Halle füllt sich in den ersten Songs, die Rufe werden lauter, mehr Leute springen, und das große Programm muss man sich verdienen (Feuerwerk und Konfettiregen erst ab hohem Pegel). Im Rückblick erscheint er als Stimmungskurve des Abends | Plan: reine Funktion `moodAt(evening)`, Wirkung zuerst nur auf Publikumsgröße und Rufe | M |
+| ○ **Vorspann: Warten, Licht aus, Einsatz** – beim ersten Song des Abends (Phase „auftakt“). Heute fährt das Licht nur im ersten Takt hoch (`TransitionDirector`). Neu im Intro: Saallicht an, ein Roadie prüft das Mikrofon („Check, eins, zwei“), die Menge wird ungeduldig (Klatschen, Künstlername in Sprechchören, wird lauter). Dann Saallicht aus, Kreischen, Handylichter – und mit dem ersten Einsatz die Band. Die Musik wird nicht verzögert, alles passiert im Intro. Auch spätere Intros beginnen nicht mit fertigem Bühnenbild, sondern bauen es auf | Kurzfassung bei Intros unter 8 s; ohne Lyrics-Abschnitte das Intro aus dem Song-Gedächtnis | M |
 | ○ **Stromausfall** (seltener Moment) – mitten in der zweiten Strophe gehen Licht und LED-Wand aus, die Band hört auf zu tanzen. Die Menge singt im Schein der Handys weiter (Mitsing-Stimmen). Zum Refrain-Einsatz kommt alles mit einem Schlag zurück. Die Musik läuft weiter, aus ist nur die Bühne | nur bei Songs mit Gesang in der Strophe und Refrain danach | S |
 | ○ **Sänger geht ins Publikum** (seltener Moment) – in der Bridge über den Laufsteg in die Menge, ein Stück getragen (Technik der Crowdsurfer), zum letzten Refrain zurück auf der Bühne. Die Kamera folgt mit der Handkamera | Weg und Rückkehr in die Choreografie einplanen (Duett und Mitsing-Moment haben Vorrang) | M |
-| ○ **Gastauftritt** (seltener Moment) – bei Songs ohne Feature kommt im letzten Refrain eine Künstlerin oder ein Künstler aus „ähnliche Künstler“ (Last.fm) mit eigener Figur dazu. Der Name steht auf der LED-Wand, die Menge jubelt | Figur über die Besetzung (`avatarForArtist`) | S |
-| ○ **Kostümwechsel** (seltener Moment) – Blackout in der Bridge, der Sänger kommt im neuen Look zurück (Outfit-Varianten aus Stufe 12), die Menge jubelt | | S |
+| ○ **Gastauftritt** (seltener Moment) – bei Songs ohne Feature kommt im letzten Refrain eine Künstlerin oder ein Künstler aus „ähnliche Künstler“ (Last.fm) mit eigener Figur dazu. Bevorzugt jemand Passendes, den die Hörhistorie noch nicht kennt (wie „Neu für dich“). Der Name steht auf der LED-Wand, die Menge jubelt. Beide bewegen sich im Refrain synchron, statt nur nebeneinander zu stehen | Figur über die Besetzung (`avatarForArtist`) | S |
+| ○ **Kostümwechsel** (seltener Moment) – Blackout in der Bridge, der Sänger kommt im neuen Look zurück (Outfit-Varianten aus Stufe 12), die Band wechselt passend mit, die Menge jubelt | | S |
 | ○ **Akustik-Moment auf der B-Bühne** – bei einer Ballade spielen Sänger und Gitarrist auf einer kleinen Plattform mitten im Publikum. Nur ein Spot und Handylichter, die Menge rückt ringsum zusammen | Plattform als einfaches Gitter, Publikum spart dort Plätze aus | M |
 | ○ **Live-Wissen: Fan-Lieblinge, Rituale, Raritäten** – setlist.fm zeigt, wie oft und an welcher Stelle ein Song live läuft. Drei Fälle: (1) Spielt die Band ihn fast immer als letzten, bekommt er das Finale-Programm. (2) Ist er ein Fan-Liebling (unter den meistgespielten), singt die Menge ab der ersten Zeile mit. (3) Selten live gespielte Songs bekommen eine Einblendung („Rarität – zuletzt live 2014“) und ein überraschtes Publikum | Setlist-Daten liegen schon im Künstlerprofil (`lib/artist/profile.ts`) | M |
 | ○ **Call-and-Response** – der Sänger singt vor, das Publikum antwortet. Wiederholte Rufe aus den Lyrics („Oh-oh“, „Hey!“, Ad-libs in Klammern) gehen im Refrain an die Menge: Arme hoch, Chorstimmen aus dem Publikum, das Wort groß auf der LED-Wand | Erkennung aus den Lyrics als reine Funktion, Demo mit passendem Refrain prüfen | M |
@@ -570,7 +570,7 @@ Reihenfolge der Tabelle = empfohlene Reihenfolge: Der Stimmungspegel ist die Gru
 | ○ **Bühne nach Größe des Künstlers** – Newcomer spielen im Club vor 80 Leuten, Weltstars im Stadion: Die Hörerzahl (Last.fm) bestimmt Größe von Menge und Bühne innerhalb der Genre-Bühnen. Ein Song, der gerade in den Charts steigt, füllt die Halle sichtbar | Menge nie größer als heute (Leistungsbudget) | S |
 | ○ **Dein Song** – persönliche Meilensteine aus Last.fm: der meistgehörte Song oder das 100. Abspielen. Der Sänger widmet ihn („Der geht raus an …“, nur der Vorname aus dem Spotify-Profil), Schilder mit dem Namen in der Menge | Name nur lokal anzeigen, nicht an die KI-Regie und nicht in Protokolle | S |
 | ○ **Duell im Instrumentalteil** – Gitarre gegen Keyboard (oder DJ gegen Schlagzeug) im Wechsel je zwei Takte: Wer dran ist, tritt vor, das Licht wechselt die Seite, die Menge dreht die Köpfe mit. Zum Schluss spielen beide zusammen in der Mitte | Mit Mikrofon: Wechsel der Klangfarbe (Mitten/Höhen) als Takt-Signal; ohne nur Choreografie | M |
-| ○ **Der Raum jubelt mit** – das Mikrofon hört nach dem Song in die Stille: Applaus und Rufe im Raum (breites Rauschen ohne Tonhöhe) lassen die Menge lauter und länger jubeln. Ist es laut genug, ruft sie „Zugabe!“, und der nächste Song wird zur Zugabe (heute nur per Alexa oder Fernbedienung) | Risiko: Ausklang der Lautsprecher klingt ähnlich – nur in der Pause messen | M |
+| ○ **Der Raum jubelt mit** – das Mikrofon hört nach dem Song in die Stille: Applaus und Rufe im Raum (breites Rauschen ohne Tonhöhe) lassen die Menge lauter und länger jubeln. Ist es laut genug, ruft sie „Zugabe!“, und der nächste Song wird zur Zugabe (heute nur per Alexa oder Fernbedienung). Die Publikumsgeräusche (`lib/live/crowd-sound.ts`) richten sich dann nach dem gehörten Applaus | Risiko: Ausklang der Lautsprecher klingt ähnlich – nur in der Pause messen | M |
 | ○ **Gäste-Handys im Publikum** – wer über `/fernbedienung` als Gast verbunden ist, steht als eigenes Handylicht vorn in der Menge (Name auf kleinem Schild). Handy schwenken schwenkt das Licht (Bewegungssensor), „Jubeln“ lässt die Figur springen. Bei mehreren Gästen läuft eine Lichtwelle von Gast zu Gast | Gäste-Rechte (`lib/remote/permissions.ts`); der Bewegungssensor braucht auf dem iPhone eine Freigabe | M |
 | ○ **Zugabe-Abstimmung** – vor der Zugabe zeigt die LED-Wand drei Kandidaten (meistgehörte Songs des Künstlers). Gäste stimmen über die Fernbedienung ab, mit Countdown auf der Wand; der Sieger kommt in die Spotify-Warteschlange | Neuer Befehl an den Kiosk (`commandSchema`, kein Feld `id`) | M |
 
@@ -608,7 +608,7 @@ was sich ohne Absicht wiederholt.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Abwechslung messen** – Kennzahlen als Unit-Test über simulierte Abende je Genre: Anteil des häufigsten Clips je Song, längste Folge derselben Schleife, wie oft jeder Show-Moment je Abend kommt, Clips je Genre und Energie. Grenzwerte schützen vor Rückschritten, wie `clip-traits.test.ts` | zuerst, damit jeder weitere Baustein seine Wirkung zeigt | S |
+| ○ **Abwechslung messen und erzwingen** – Kennzahlen als Unit-Test über simulierte Abende je Genre: Anteil des häufigsten Clips je Song, längste Folge derselben Schleife, wie oft jeder Show-Moment je Abend kommt, Clips je Genre und Energie. Grenzwerte schützen vor Rückschritten, wie `clip-traits.test.ts`. Der Planer hält danach eine Obergrenze je Clip und Song ein (Anteil an der Tanzzeit) | zuerst, damit jeder weitere Baustein seine Wirkung zeigt | S |
 | ○ **Schleifen brechen** – höchstens vier Wiederholungen derselben Schleife, dann ein verwandter Clip und zurück, nach dem Muster echter Choreografie in 8er-Zählung: A-A-B-A bzw. A-B-A-C. Kurze Clips (ein Takt) wechseln öfter, lange (5–8 Takte) laufen durch. Übergänge über die Pose (`lib/dance/poses.ts`) | in `planChoreography` als Unterteilung einer Phrase, nicht als neue Phrase (Formation, Kamera und Moment bleiben) | M |
 | ○ **Gespiegelte Clips** – jeder Clip auch seitenverkehrt (Knochen links/rechts tauschen, Bewegung an der Mittelebene spiegeln). Das verdoppelt das Repertoire; Tänzer wechseln bei der Wiederholung auf „die andere Seite“, Paare tanzen spiegelbildlich | einmal beim Laden rechnen (Speicher prüfen), Fußkontakt (`components/stage/feet.ts`) mitspiegeln | M |
 | ○ **Refrain als Thema mit Variation** – die Routine bleibt erkennbar, ändert sich aber je Refrain: (1) Grundform, (2) gespiegelt oder im Kanon, (3) Schlussrefrain größer (verwandter Clip mit mehr Armen/Sprung, `clipSize`). Der eine Clip sinkt so unter 20 % der Tanzzeit | baut auf Spiegeln oder auf `rampFit` | S |
@@ -618,6 +618,100 @@ was sich ohne Absicht wiederholt.
 | ○ **Handschrift je Song für Kamera und Licht** – heute hängt die Kamera nur am Abschnitt (Refrain: 5 Fassungen) und wiederholt sich von Song zu Song. Neu wählt jeder Song eine Handschrift: **ruhig** (lange Einstellungen, Kran), **dokumentarisch** (Handkamera, Publikum), **wild** (Schnitte, Untersicht). Dazu ein eigenes Gobo- und Farbset. Innerhalb des Songs bleibt es stimmig, der nächste Song meidet die vorige Handschrift | Startwert und `setlistStore` wie bei der Bühne | S |
 | ◐ **Lücken im Repertoire schließen** – gezielte Einkaufsliste statt mehr vom Gleichen: Energie 3 für alle Genres, Rock (Headbang, Luftgitarre, Stage-Stomp), Schlager/Volksmusik (Schunkeln, Discofox), Folk (Stampfen, Kreis), ruhige Clips für Balladen. Messen mit `npm run clips:analyze`, Sichtprüfung wie in Stufe 17 | ✅ 15 neue CMU-Aufnahmen (Hampelmann, Sprung mit Drehung, Hüpfen, Moonwalk, Roboter, Tier-Tänze, vier Tanz-Ausschnitte aus 15_04): Energie 3 von 31 auf 35 Clips, Energie 0 von 27 auf 30. Offen: Rock, Schlager, Folk – die CMU-Datenbank hat dafür nichts, Mixamo-Downloads braucht das Konto des Nutzers (`docs/MIXAMO.md`) | S |
 | ○ **Lieblingsbewegung je Figur** – Gegengewicht zur Abwechslung: Jede Figur hat ein, zwei Markenzeichen (z. B. Drehung mit Fingerzeig), die je Song höchstens einmal als Akzent kommen. Man erkennt die Person, ohne dass es sich wiederholt | Akzent-Grammatik (`lib/dance/accents.ts`), Auswahl aus der Figur-ID | S |
+
+### Stufe 20 – Stil und Abendbogen *(Plan, Stand 2026-12-16)*
+
+Leitlinie: weniger neue Effekte, mehr erkennbarer Stil. Ein Abend soll sich wie eine Show mit Handschrift anfühlen:
+Songs gehen ineinander über, Motive kehren wieder, Figuren reagieren auf die Musik und aufeinander. Was schon in
+Stufe 18 (Spannung) oder 19 (Abwechslung) steht, ist dort ergänzt und hier nicht doppelt aufgeführt. Es gelten die
+Regeln von Stufe 18 und 19: reproduzierbar aus Startwerten, Seltenes bleibt selten, keine neuen Lichter.
+
+**Größtes Potenzial:** Leitmotiv je Song, Übergänge zwischen Songs und Show-Profile. Bei den neuen Quellen:
+fanart.tv, ListenBrainz, Discogs und Open-Meteo.
+
+**Abendbogen und Regie**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Übergänge zwischen Songs** – die Bühne setzt beim Songwechsel nicht mehr ganz zurück: Licht, Publikum und Bühnenbild führen den Abendbogen fort. Große Sprünge in Tempo oder Stimmung gestaltet die Regie bewusst (Licht dimmt über, Menge beruhigt sich oder wird ungeduldig). Pausen und ein bewusster Abgang bleiben möglich | baut auf `TransitionDirector` (`lib/stage/transition.ts`) und den Abend-Phasen (`lib/show/evening.ts`) auf | M |
+| ○ **Leitmotiv je Song** – eine Farbe, Form oder Bewegung taucht im Intro auf, entwickelt sich im Refrain und kommt im Finale verändert zurück (z. B. ein Gobo-Muster, eine Handbewegung der Crew, eine Form auf der LED-Wand) | Auswahl aus dem Startwert des Songs, Wirkung zuerst auf Licht und LED-Wand | M |
+| ○ **Erster Refrain, letzter Refrain, Zugabe auf einen Blick** – der Unterschied ist sofort sichtbar (Licht, Menge, Kamera, Effekte). Outro und Abgang haben mindestens drei Fassungen | Show-Momente als Repertoire (Stufe 19) | S |
+| ○ **Show-Profile** – Club, Festival, Wohnzimmer, Karaoke, Hochzeitsfeier: je ein Satz Regeln für Kamera, Effekte und Publikumsenergie. Dazu drei Bildmodi: „Lyrics im Vordergrund“, „Bühne im Vordergrund“, „ruhige Hintergrundshow“ | neue geteilte Einstellung (`lib/settings.ts`, `lib/settings-sync.ts`) | M |
+| ○ **Mitsing-Ansicht** – bei bekannten Refrains weniger Bilddetail und große, kontrastreiche Lyrics. Instrumentalteile bekommen eine dezente Anzeige bis zum nächsten Einsatz | „bekannt“ aus Hörhistorie und Live-Wissen (Stufe 18) | S |
+| ○ **Automatische Zurückhaltung** – ist die Beat-Erkennung unsicher, werden Licht und Tanz ruhiger, statt sichtbar danebenzuliegen. Technisches Tempo ist im Bild nur als Energie zu sehen, nie als Zahl | Sicherheit aus Tempo-Verriegelung und Beat-Phase (Abschnitt 7) | S |
+| ○ **Signature-Momente überlappen nie** – ein großer Bühnenmoment (`lib/stage/signature.ts`) fällt nie mit einem anderen großen Moment zusammen | als Regel im Planer und als Unit-Test | S |
+| ○ **Gespeicherte Lieblingsmomente** – eine persönliche Regie-Notiz je Song, z. B. „beim letzten Refrain Konfetti“ oder „Bridge dunkel“. Gilt bei jedem Abspielen | im Konto speichern, setzen über die Fernbedienung (nur Rolle „konto“) | M |
+| ○ **Highlight-Zeitlinie des Abends** – Höhepunkte, Zugaben, seltene Momente und von Hand markierte Momente landen im Rückblick. Das Gedächtnis des Abends merkt sich, welche Showmomente heute schon liefen | Abend-Protokoll (`lib/show/recap.ts`) | S |
+
+**Figuren und Kamera**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Hand-IK für Gitarre und Mikrofon** – Greifhand und Mikrofonhand sitzen sicher am Instrument, auch bei großen Bewegungen | wie der Fußkontakt (`components/stage/feet.ts`) als Zwei-Glied-IK, nur ab „mittel“, Kosten messen | M |
+| ○ **Musiker reagieren auf Songdetails** – der Gitarrist tritt beim Solo vor, der Sänger holt vor Gesangseinsätzen Luft und hebt das Mikrofon, die Band schaut zum Schlagzeuger beim Fill. Das Schlagzeug spielt mit Mikrofon schon die gehörten Schläge | Solo und Einsätze aus Lyrics-Lücken und Abschnitten | M |
+| ○ **Blicke und Reaktionen zwischen Figuren** – Kopf, Arme und Körper reagieren aufeinander: Blickkontakt beim Duett, Nicken zum Einsatz, Zuwenden beim Solo | Reaktionen (`lib/dance/reactions.ts`) erweitern | S |
+| ○ **Schnittlänge nach Energie** – bei hoher Energie kurze, harte Schnitte; bei Balladen lange, ruhige Einstellungen. Dazu mehr dokumentarische Kamera statt Standard-Einstellungen | Handschrift je Song (Stufe 19) | S |
+| ○ **Kamera aus dem Publikum** – mehr Winkel aus der Menge: über die Köpfe, aus der Handy-Perspektive, vom Rand der Halle | neue Kamerapositionen in der Kamera-Regie | S |
+| ○ **Licht nach Künstler und Album** – die Licht-Handschrift passt zu Künstler, Genre oder Album-Ära, nicht nur zur Tageszeit | Daten aus Künstlerprofil und neuen Bildquellen (unten) | M |
+
+**Bühneninhalte**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Album- und Tourmotive** – wiedererkennbare Elemente eines Künstlers oder Albums prägen Farben, Bühnenmotive und Übergänge (Album-Ära als Look) | Bilder aus Cover Art Archive und fanart.tv | M |
+| ○ **Erinnerungsobjekte** – Mikrofonständer, Gitarrengurt, Fahne oder Instrument mit Künstleridentität (Farbe, Logo) | Logo der Band ist schon da (Stufe 2) | M |
+| ○ **Stadion-Tafeln** – Sprechchöre, Countdown und Songtitel als große Einblendung auf der LED-Wand | Call-and-Response (Stufe 18) liefert die Rufe | S |
+| ○ **Saisonale Varianten** – Weihnachten, Silvester, Karneval, Sommerfestival: Deko, Farben, Konfetti-Formen | Datum wie beim Wetter (`lib/stage/weather.ts`) | S |
+| ○ **Künstlerlogik und Tour-Rituale** – wer öfter läuft, entwickelt wiederkehrende Bewegungen und eine eigene Bühnenhandschrift: Begrüßung, Instrumentensolo, Schlussgeste je Künstler | Gedächtnis über Abende (Hörhistorie), Startwert aus dem Künstler | M |
+| ○ **Werbetafeln mit Anlass** – Sponsoren- oder Vereinslogos nur in passenden Momenten (Pause, Umbau), nie dauerhaft | | S |
+
+**Mehrere Menschen und Szenen**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Rollen auf der Bühne trennen** – Roadie, Musiker, Hintergrundsänger und Publikum als eigene Rollen mit eigenen Regeln (wer darf wohin, wer tanzt, wer arbeitet) | Besetzung (`lib/avatars/casting.ts`) | M |
+| ○ **DJ-Modus** – bei Songs ohne Liedstruktur Übergänge und Loops nach Energie und Lautstärke. Statt leerer Standposen ein Karussell aus Szenen mit Kamerawechseln | Erkennung „keine Struktur“ aus Abschnitten und Genre | M |
+| ○ **Zuschauergruppen** – Bereiche im Publikum reagieren verschieden: eine Seite klatscht, die andere antwortet | Uniform je Bereich im Publikums-Shader | S |
+
+**Lyrics**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Call-and-Response (Stufe 18) | M |
+| ○ **Mehr Darstellungen für Instrumentalteile** – statt immer derselben Pause: Songinfo, Leitmotiv, Countdown zum Einsatz, Live-Wissen | LyricsDirector (Abschnitt 6.3) | S |
+| ○ **Text-Hierarchie** – Leadsänger, Crew und Publikum sind in den Lyrics klar zu unterscheiden (Größe, Farbe, Platz), Duette ordnet die Darstellung automatisch | Duett-Erkennung (`lib/dance/duet.ts`) | M |
+
+**Daten und Musikverständnis**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Stimmung aus mehreren Quellen** – Tonart, Genres, Erscheinungsjahr und Lyrics gemeinsam bewerten statt einzeln | reine Funktion, Gewichte per Test festhalten | M |
+| ○ **Songtyp** – Disco, Ballade, Metal, Latin, Hip-Hop, Schlager, Akustik, Techno als eigene Einteilung neben dem Genre | | M |
+| ○ **Instrumente erkennen** – Klavier, Gitarre, Schlagzeug, Synthesizer bestimmen Besetzung und Licht. Das Schlagzeug trennt das Mikrofon schon (Stufe 11) | zuerst aus Metadaten (Credits, Tags), später aus dem Klang | L |
+| ○ **Live-Dynamik erkennen** – Breakdown, Fill, Solo, A cappella (Drops gibt es schon) | Mikrofon-Analyse (Abschnitt 7) | M |
+| ○ **Songstruktur ohne Lyrics** – Strophe und Refrain auch ohne gute Lyrics finden (Wiederholungen im Klang) | | L |
+| ○ **Repertoire-Editor** – für DJ-Sets, Live-Aufnahmen und lokale Songs Abschnitte und Höhepunkte von Hand markieren | im Konto speichern, Song-Gedächtnis | M |
+
+**Neue Quellen** (jede mit Eintrag in `lib/setup/registry.ts` und `sourceUrl()`, Nutzungsbedingungen und Lizenz der Bilder prüfen)
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **ListenBrainz** – Hörhistorie, weltweit beliebte Aufnahmen, Empfehlungen, Tags, Ähnlichkeiten, Künstler-Statistiken. Ersatz, wenn Last.fm oder seine Kontingente ausfallen | als zweite Quelle neben `lib/personal/lastfm.ts`, kostenlos | M |
+| ○ **ReccoBeats** – Tempo, Tanzbarkeit, Energie, Stimmung, ähnliche Songs. Spotify gibt neuen Apps diese Werte nicht mehr | nur als Rückfall, nie als alleinige Quelle | S |
+| ○ **Discogs** – Produzenten, Credits, Pressungen, Remixe, Samples, Biografien, gute Bilder | passt zu Genius und MusicBrainz; braucht einen Zugangsschlüssel | M |
+| ○ **fanart.tv** – Künstlerlogos, Hintergründe, Banner, größere Bühnengrafiken, alternative Cover. Für LED-Wand und Infokarten besser als Flickr-Treffer | über die MusicBrainz-ID, braucht einen Schlüssel | S |
+| ○ **Cover Art Archive** – Cover, Rückseiten und Release-Varianten zu MusicBrainz-Releases, ohne fremde Suchtreffer | kostenlos, ohne Schlüssel | S |
+| ○ **Open-Meteo** – echtes Wetter am Heimatort für die Freiluftbühnen. Heute kommt das Wetter nur aus Song und Datum (`lib/stage/weather.ts`) | kostenlos, ohne Schlüssel; Heimatort steht schon in den Einstellungen | S |
+
+**Oberfläche und Werkzeuge**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Designsystem** – einheitliche Komponenten für Karten, Chips, Dialoge und Status, gemeinsame Animationszeiten statt eigener CSS-Zeiten, Theme-Variablen für alle Bühnenfarben | schrittweise, Seite für Seite | M |
+| ○ **Zustände für jede Seite** – leer, lädt, Fehler, offline | | M |
+| ○ **Einstellungen mit Vorschau** – Änderungen sofort sehen, ohne Neustart | | M |
+| ○ **Ein Debug-Panel für alles** – Datenquellen, Tempo, Lyrics, Cues und Licht an einer Stelle (das Panel gibt es, die Bühnendaten fehlen dort) | `components/debug/DebugPanel.tsx` | S |
+| ○ **Rollen der Fernbedienung schärfen** – Gastgeber steuert Setlist und Effekte, Gäste stimmen nur ab oder jubeln | Gäste-Rechte (`lib/remote/permissions.ts`) prüfen, Liste in `tests/unit/remote-live.test.ts` | S |
 
 Zielwerte Pi 5, 1280×800: höchstens 250 Zeichenaufrufe und 350.000 Dreiecke – gemessen liegen alle Bühnen
 darunter (max. 140 bzw. 202.000 auf „mittel“). Bildraten-Ziele (60/45/30 fps) lassen sich erst auf dem Gerät prüfen.
@@ -643,11 +737,11 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 ---
 
-## 15. Offene Punkte – Übersicht *(Stand 2026-12-15)*
+## 15. Offene Punkte – Übersicht *(Stand 2026-12-16)*
 
 Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfung von Sicherheit und Code in 12.5). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
-17, 18 und 19 und werden hier mit aufgenommen.
+17, 18, 19 und 20 und werden hier mit aufgenommen.
 
 ### Braucht das Gerät (Raspberry Pi)
 
@@ -700,7 +794,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Abwechslung als Unit-Test messen (häufigster Clip, Schleifen am Stück, Show-Momente je Abend, Clips je Genre) | Abwechslung messen | S |
+| Abwechslung als Unit-Test messen und im Planer erzwingen (häufigster Clip, Schleifen am Stück, Show-Momente je Abend, Clips je Genre) | Abwechslung messen und erzwingen | S |
 | Höchstens vier Wiederholungen einer Schleife, dann verwandter Clip (A-A-B-A) | Schleifen brechen | M |
 | Show-Momente mit mehreren Fassungen und Abend-Budget (Countdown, Mitsing-Moment, Jubeln, Abgang …) | Show-Momente als Repertoire | M |
 | Neue Gruppenmuster: Paare, Frage–Antwort, Kontrast, Halftime | Neue Gruppenmuster | M |
@@ -711,6 +805,25 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Fehlende Clips für Rock, Schlager, Folk und Balladen (Mixamo-Downloads mit dem Konto des Nutzers); CMU ist ausgeschöpft | Lücken im Repertoire | S |
 | Markenzeichen-Bewegung je Figur | Lieblingsbewegung je Figur | S |
 
+### Stil und Abendbogen: Stufe 20
+
+| Punkt | steht in der Zeile | Aufwand |
+|---|---|---|
+| Übergänge zwischen Songs statt hartem Zurücksetzen | Übergänge zwischen Songs | M |
+| Leitmotiv je Song (Intro, Refrain, Finale) | Leitmotiv je Song | M |
+| Show-Profile (Club, Festival, Wohnzimmer, Karaoke, Hochzeit) und drei Bildmodi | Show-Profile | M |
+| Erster/letzter Refrain und Zugabe sichtbar unterscheiden, drei Abgangs-Fassungen | Erster Refrain, letzter Refrain, Zugabe | S |
+| Mitsing-Ansicht, Zurückhaltung bei unsicherem Beat, Signature-Momente ohne Überlappung | Mitsing-Ansicht … Signature-Momente | S |
+| Regie-Notizen je Song und Highlight-Zeitlinie im Rückblick | Gespeicherte Lieblingsmomente, Highlight-Zeitlinie | S–M |
+| Figuren: Hand-IK, Reaktionen auf Songdetails und aufeinander | Hand-IK … Blicke und Reaktionen | S–M |
+| Kamera: Schnittlänge nach Energie, Winkel aus dem Publikum; Licht nach Künstler und Album | Schnittlänge … Licht nach Künstler | S–M |
+| Bühneninhalte: Album- und Tourmotive, Erinnerungsobjekte, Stadion-Tafeln, Saison, Künstler-Rituale, Werbetafeln | Bühneninhalte | S–M |
+| Rollen auf der Bühne, DJ-Modus mit Szenen-Karussell, Zuschauergruppen | Mehrere Menschen und Szenen | S–M |
+| Lyrics: Refrain-Rufe auf der LED-Wand, Instrumentalteile, Text-Hierarchie | Lyrics | S–M |
+| Musikverständnis: Stimmung aus mehreren Quellen, Songtyp, Instrumente, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
+| Neue Quellen: fanart.tv, ListenBrainz, Discogs, Open-Meteo (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
+| Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |
+
 ### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)
 
 | Punkt | steht in der Zeile | Aufwand |
@@ -718,7 +831,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Ein Schlüssel je Zweck (HKDF) – mit dem nächsten Wechsel von `SESSION_SECRET` | Ein Schlüssel je Zweck | S |
 | „Überall abmelden“ (Generationszähler je Konto) | Sitzung widerrufbar | M |
 | CSP mit Nonce statt `'unsafe-inline'` | Strengere CSP | M |
-| Große Bühnen-Dateien aufteilen (Avatar, Musiker, Lichter) | Große Dateien | M |
+| Große Bühnen-Dateien aufteilen (Avatar, Musiker, Lichter), danach Zeilengrenze per Test | Große Dateien | M |
 | Bühnen-Prüfrezepte aus AGENTS.md auslagern | AGENTS.md wächst | S |
 
 ### Betrieb und Pflege
