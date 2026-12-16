@@ -248,6 +248,8 @@ export function planChoreography(
      * Höhepunkt und bei der Zugabe (`countdownPhase`); ohne Angabe wie beim ersten Song
      */
     phase?: EveningPhase;
+    /** Mitsing-Moment erlaubt (Abend-Budget, `singAlongDue` in lib/show/evening.ts); ohne Angabe ja */
+    singAlong?: boolean;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -705,7 +707,7 @@ export function planChoreography(
     climaxes,
     durationMs: song.track.durationMs,
     crowdStyle,
-    singAlong: planSingAlong(phrases, climaxes, barMs, song.lyrics),
+    singAlong: opts.singAlong === false ? null : planSingAlong(phrases, climaxes, barMs, song.lyrics),
     knownDrops: trustedDrops(song.memory),
     knownPauses: trustedPauses(song.memory),
   };

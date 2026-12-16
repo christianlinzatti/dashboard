@@ -9,7 +9,7 @@ import {
   showMoments,
   topClipShare,
 } from "@/lib/dance/variety";
-import { countdownPhase, type EveningPhase } from "@/lib/show/evening";
+import { countdownPhase, singAlongDue, type EveningPhase } from "@/lib/show/evening";
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { AVOID_SONGS } from "@/lib/stage/setlist";
@@ -47,7 +47,12 @@ function evening(genre: string): Choreography[] {
   BPMS.forEach((bpm, i) => {
     const song = { ...neonlicht, trackKey: `abend-${genre}-${i}`, music: { ...neonlicht.music, genres: [genre] } };
     const avoid = new Set(songs.slice(-AVOID_SONGS).flatMap((c) => [...clipTimes(c).keys()]));
-    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase: PHASES[i] }));
+    const phase = PHASES[i]!;
+    const singAlong = singAlongDue(
+      songs.map((c) => ({ singAlong: !!c.singAlong })),
+      phase,
+    );
+    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase, singAlong }));
   });
   return songs;
 }
@@ -92,11 +97,19 @@ describe("Show-Momente über den Abend", () => {
     eveningOf("rock").forEach((c, i) => expect(showMoments(c).countdown > 0).toBe(countdownPhase(PHASES[i]!)));
   });
 
+  it("Mitsing-Moment höchstens jeden dritten Song, bei der Zugabe immer (vorher in jedem Song)", () => {
+    expect(moments.mitsingen.songs).toBe(5);
+    const sung = eveningOf("soul").map((c) => !!c.singAlong);
+    sung.forEach((s, i) => {
+      if (s && PHASES[i] !== "zugabe") expect(sung.slice(Math.max(0, i - 2), i)).not.toContain(true);
+    });
+    expect(sung.at(-1)).toBe(true);
+  });
+
   it("heutiger Stand der übrigen Rituale: in jedem Song (Ziel: Repertoire und Abend-Budget, KONZEPT Stufe 19)", () => {
     expect(moments.winken.songs).toBeLessThanOrEqual(12);
     expect(moments.abklatschen.count).toBeLessThanOrEqual(36);
     expect(moments.finale.songs).toBeLessThanOrEqual(12);
-    expect(moments.mitsingen.songs).toBeLessThanOrEqual(12);
     expect(moments.abgang.songs).toBeLessThanOrEqual(12);
     // ein Höhepunkt je Refrain bleibt gewollt (Jubeln, Einschlag) – nur der Countdown davor ist rar
     expect(moments.hoehepunkt.count).toBe(36);
