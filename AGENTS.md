@@ -57,6 +57,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **`npm audit` (kein Pflicht-Check) wird durch neue Advisories rot**, auch ohne eigene Änderung. Fix per
   `npm audit fix --omit=dev`, aber ganz frische Versionen vorher mit `npm pack` gegen die alte vergleichen (neue
   Abhängigkeiten, Install-Skripte, Netzwerkcode?) – Lieferketten-Angriffe kommen genau so.
+- **Dependabot-PRs prüfen und Auto-Merge einschalten** (vom Nutzer so gewünscht, ohne Rückfrage): npm-Pakete per
+  `npm pack` alt gegen neu vergleichen (Install-Skripte, neue Abhängigkeiten, neue Hosts, `child_process`), bei Actions
+  den Hash gegen den Tag prüfen (`git ls-remote <repo> 'refs/tags/vX.Y.Z*'`) und die Commits dazwischen ansehen. Dann
+  `…/pulls/<nr>/ccr/auto_merge` wie bei eigenen PRs. Steht ein PR schon auf `clean` (Checks auf altem Stand grün),
+  lehnt GitHub Auto-Merge ab (422) – dann dem Nutzer den Merge-Knopf überlassen, nicht selbst mergen. Nach jedem Merge
+  setzt Dependabot die übrigen PRs mit Konflikt in `package-lock.json` selbst neu auf; die CI läuft dann erneut.
 - **Erinnerungsfoto-Test (`dashboard.spec.ts`, „Knopf → Blitz → Vorschau“) wackelt gelegentlich in CI:** `tapControl`
   wartet dann vergeblich auf `controls` mit Deckkraft 1, obwohl derselbe Commit im Dispatch-Lauf grün ist. Erst die
   anderen Läufe desselben Commits vergleichen, dann einmal `rerun-failed-jobs` – nicht an der Bühne suchen.
