@@ -13,6 +13,7 @@ import { countdownPhase, singAlongDue, type EveningPhase } from "@/lib/show/even
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { AVOID_SONGS } from "@/lib/stage/setlist";
+import { WAVE_CLIP } from "@/lib/dance/clips";
 
 /**
  * Abwechslung messen (KONZEPT Stufe 19): simulierte Abende mit 12 Songs eines Genres, mit demselben Abend-Gedächtnis
@@ -52,7 +53,8 @@ function evening(genre: string): Choreography[] {
       songs.map((c) => ({ singAlong: !!c.singAlong })),
       phase,
     );
-    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase, singAlong }));
+    const avoidEntrances = new Set(songs.slice(-AVOID_SONGS).flatMap((c) => (c.entrance ? [c.entrance] : [])));
+    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase, singAlong, avoidEntrances }));
   });
   return songs;
 }
@@ -106,8 +108,20 @@ describe("Show-Momente über den Abend", () => {
     expect(sung.at(-1)).toBe(true);
   });
 
+  it("Auftritt in wechselnden Fassungen: Opener winkt, keine Fassung zweimal in drei Songs (vorher immer Winken)", () => {
+    for (const genre of GENRES) {
+      const entrances = eveningOf(genre).map((c) => c.entrance);
+      expect(entrances[0]).toBe(WAVE_CLIP);
+      expect(new Set(entrances).size).toBeGreaterThanOrEqual(4);
+      entrances.forEach((e, i) => expect(entrances.slice(Math.max(0, i - AVOID_SONGS), i)).not.toContain(e));
+      // der Lead beginnt den Song mit der Fassung
+      for (const c of eveningOf(genre)) expect(c.phrases[0]!.moves[c.order[0]!]!.clip).toBe(c.entrance);
+    }
+    expect(planChoreography(neonlicht, neonlicht.music.bpmHint ?? 120).entrance).toBe(WAVE_CLIP);
+  });
+
   it("heutiger Stand der übrigen Rituale: in jedem Song (Ziel: Repertoire und Abend-Budget, KONZEPT Stufe 19)", () => {
-    expect(moments.winken.songs).toBeLessThanOrEqual(12);
+    expect(moments.auftritt.songs).toBeLessThanOrEqual(12);
     expect(moments.abklatschen.count).toBeLessThanOrEqual(36);
     expect(moments.finale.songs).toBeLessThanOrEqual(12);
     expect(moments.abgang.songs).toBeLessThanOrEqual(12);

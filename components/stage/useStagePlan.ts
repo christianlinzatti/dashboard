@@ -17,6 +17,7 @@ import {
   useEveningPhase,
   usePreviousTheme,
   useRecentClipsKey,
+  useRecentEntrancesKey,
   useSingAlongDue,
   useTourTheme,
 } from "@/lib/stage/setlist";
@@ -73,11 +74,20 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
   const phase = forceEvening ?? tracked;
   // Mitsing-Moment höchstens jeden dritten Song (Zugabe immer)
   const singAlong = useSingAlongDue(raw?.trackKey, phase);
+  // Auftritt: eine andere Fassung als die letzten Songs
+  const entrancesKey = useRecentEntrancesKey(raw?.trackKey);
   const choreo = useMemo(
     () =>
-      raw ? planChoreography(raw, bpm, { avoidClips: new Set(recentKey ? recentKey.split(",") : []), phase, singAlong }) : null,
+      raw
+        ? planChoreography(raw, bpm, {
+            avoidClips: new Set(recentKey ? recentKey.split(",") : []),
+            phase,
+            singAlong,
+            avoidEntrances: new Set(entrancesKey ? entrancesKey.split(",") : []),
+          })
+        : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
-    [raw?.trackKey, sectionsKey, bpm, raw?.cast, followKey, showKey, recentKey, phase, singAlong],
+    [raw?.trackKey, sectionsKey, bpm, raw?.cast, followKey, showKey, recentKey, phase, singAlong, entrancesKey],
   );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
@@ -89,6 +99,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
       clips,
       artistId: raw?.artists[0]?.spotifyId,
       singAlong: !!choreo.singAlong,
+      entrance: choreo.entrance,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Künstler gehört zum Song (choreo)
   }, [choreo, theme]);

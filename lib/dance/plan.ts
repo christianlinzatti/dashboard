@@ -3,7 +3,7 @@ import type { CastMember, Section, SectionKind, SongStatic } from "@/lib/song-co
 import { contiguous } from "@/lib/song-context/sections";
 
 export { contiguous };
-import { ENERGY_CLIPS, IDLE_CLIP, WAVE_CLIP, genreBias, type Energy } from "./clips";
+import { ENERGY_CLIPS, ENTRANCE_CLIPS, IDLE_CLIP, WAVE_CLIP, genreBias, type Energy } from "./clips";
 import { mixamoById, mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle } from "./mixamo";
 import { briefFor, energyLevel, type CrowdMode, type ShowMoment } from "@/lib/show/brief";
 import type { EffectKind } from "@/lib/stage/themes";
@@ -159,6 +159,8 @@ export type Choreography = {
   knownPauses?: KnownPause[];
   /** Bühnenbau und Auftritte je Bühne und Abend (Laufsteg, Hubpodest, Aufbau, Drohnen) – lib/stage/staging.ts */
   staging?: Staging;
+  /** Fassung des Auftritts (ENTRANCE_CLIPS) – fürs Abend-Gedächtnis */
+  entrance?: string;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -250,6 +252,8 @@ export function planChoreography(
     phase?: EveningPhase;
     /** Mitsing-Moment erlaubt (Abend-Budget, `singAlongDue` in lib/show/evening.ts); ohne Angabe ja */
     singAlong?: boolean;
+    /** Auftritte der letzten Songs (ENTRANCE_CLIPS) – dieser Song beginnt mit einer anderen Fassung */
+    avoidEntrances?: ReadonlySet<string>;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -269,6 +273,12 @@ export function planChoreography(
   // eigener Zufall für die Variation der Refrain-Routine (ändert die übrige Choreografie nicht)
   const rTheme = rng(`${song.trackKey}:thema${variant}`);
   const avoid = opts.avoidClips;
+  // Auftritt: der Opener (und Demos ohne Gedächtnis) winkt, später eine Fassung, die die letzten Songs nicht hatten
+  const entranceOptions = ENTRANCE_CLIPS.filter((c) => !opts.avoidEntrances?.has(c));
+  const entrance =
+    (opts.phase ?? "auftakt") === "auftakt" && !opts.avoidEntrances?.size
+      ? WAVE_CLIP
+      : rng(`${song.trackKey}:auftritt${variant}`).pick(entranceOptions.length ? entranceOptions : ENTRANCE_CLIPS);
   const genres = songGenres(song);
   const bias = genreBias(genres);
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
@@ -608,10 +618,12 @@ export function planChoreography(
       } else {
         const used = new Set<string>();
         order.forEach((id, i) => {
-          // Beim Songstart winken der Lead und alle Artists, denen du folgst
+          // Beim Songstart grüßen der Lead und alle Artists, denen du folgst (Auftritt in einer Fassung des Abends)
           const followed = !!song.user?.artists[cast[i]?.artistId ?? ""]?.following;
-          if ((i === 0 || followed) && phrases.length === 0 && sec.kind === "intro" && available[id]!.has(WAVE_CLIP))
-            return (moves[id] = WAVE_CLIP);
+          if ((i === 0 || followed) && phrases.length === 0 && sec.kind === "intro") {
+            const greet = [entrance, WAVE_CLIP].find((c) => available[id]!.has(c));
+            if (greet) return (moves[id] = greet);
+          }
           // Nebenfiguren möglichst andere Variante als die anderen
           const opts = pool(id, [...recent[id]!, ...used]);
           const clip = opts.length ? r.weighted(opts) : IDLE_CLIP;
@@ -698,6 +710,7 @@ export function planChoreography(
   const crowdStyle = crowdStyleFor(song);
   return {
     trackKey: song.trackKey,
+    entrance,
     bpm,
     beatMs,
     barMs,

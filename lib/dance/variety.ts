@@ -1,4 +1,4 @@
-import { ENERGY_CLIPS, IDLE_CLIP, WAVE_CLIP, type Energy } from "./clips";
+import { ENERGY_CLIPS, ENTRANCE_CLIPS, IDLE_CLIP, type Energy } from "./clips";
 import { finaleMoment, highFiveMoments } from "./gestures";
 import { mixamoById, mixamoForEnergy, mixamoOffStyle } from "./mixamo";
 import { moveParts, type Choreography, type Move } from "./plan";
@@ -80,8 +80,8 @@ export function repertoire(genres: string[], energy: Energy): string[] {
 
 /** Show-Momente eines Songs: wie oft jedes Ritual vorkommt (heute reine Funktionen der Songstruktur) */
 export type ShowMomentCounts = {
-  /** Winken des Leads im Intro */
-  winken: number;
+  /** Auftritt des Leads im Intro (Winken oder eine andere Fassung, ENTRANCE_CLIPS) */
+  auftritt: number;
   /** Countdown mit Blackout vor einem Höhepunkt */
   countdown: number;
   /** Höhepunkte (Refrain-Einsätze, energiegeladene Instrumentalteile) – Jubeln, Einschlag */
@@ -99,7 +99,7 @@ export type ShowMomentCounts = {
 export function showMoments(c: Choreography): ShowMomentCounts {
   const first = c.phrases[0];
   return {
-    winken: first && Object.values(first.moves).some((m) => m.clip === WAVE_CLIP) ? 1 : 0,
+    auftritt: first && Object.values(first.moves).some((m) => (ENTRANCE_CLIPS as readonly string[]).includes(m.clip)) ? 1 : 0,
     countdown: c.climaxes.filter((k) => k.countdown).length,
     hoehepunkt: c.climaxes.length,
     abklatschen: highFiveMoments(c).length,

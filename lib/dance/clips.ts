@@ -63,3 +63,16 @@ export function genreBias(genres: string[]): Set<string> {
 
 export const IDLE_CLIP = "Idle_Breathe";
 export const WAVE_CLIP = "Gesture_Wave";
+
+/**
+ * Fassungen des Auftritts (KONZEPT Stufe 19, „Show-Momente als Repertoire“): womit der Lead – und wer gefolgt wird –
+ * den Song beginnt. Winken zuerst: der Opener und Demos ohne Abend-Gedächtnis winken wie bisher.
+ */
+export const ENTRANCE_CLIPS = [
+  WAVE_CLIP,
+  "Mixamo_Victory",
+  "Mixamo_Cheering",
+  "Mixamo_StandingGreeting_1",
+  "Mixamo_Thankful",
+  "Mixamo_WavingGesture",
+] as const;
