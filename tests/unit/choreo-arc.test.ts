@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planChoreography, sectionFit } from "@/lib/dance/plan";
+import { lastPart, planChoreography, sectionFit } from "@/lib/dance/plan";
 import { bestEntry, poseBeats, poseDistance } from "@/lib/dance/poses";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
@@ -55,7 +55,8 @@ describe("Choreografie nach Songstruktur (lib/dance/plan.ts)", () => {
         const prev = c.phrases[i - 1];
         if (!prev) return;
         for (const id of c.order) {
-          const [a, b] = [prev.moves[id]!, p.moves[id]!];
+          // mit Refrain-Variation schließt die Phrase an deren zweiten Teil an
+          const [a, b] = [lastPart(prev.moves[id]!), p.moves[id]!];
           if (a.clip === b.clip || !poseBeats(a.clip) || !poseBeats(b.clip) || p.moment === "kanon") continue;
           const beatOld = Math.round(((p.startMs - a.clipStartMs) / 1000) * c.timeScale * 2 + a.offsetBeats);
           const chosen = poseDistance(a.clip, beatOld, b.clip, b.offsetBeats);

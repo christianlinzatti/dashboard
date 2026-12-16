@@ -574,7 +574,7 @@ Reihenfolge der Tabelle = empfohlene Reihenfolge: Der Stimmungspegel ist die Gru
 | ○ **Gäste-Handys im Publikum** – wer über `/fernbedienung` als Gast verbunden ist, steht als eigenes Handylicht vorn in der Menge (Name auf kleinem Schild). Handy schwenken schwenkt das Licht (Bewegungssensor), „Jubeln“ lässt die Figur springen. Bei mehreren Gästen läuft eine Lichtwelle von Gast zu Gast | Gäste-Rechte (`lib/remote/permissions.ts`); der Bewegungssensor braucht auf dem iPhone eine Freigabe | M |
 | ○ **Zugabe-Abstimmung** – vor der Zugabe zeigt die LED-Wand drei Kandidaten (meistgehörte Songs des Künstlers). Gäste stimmen über die Fernbedienung ab, mit Countdown auf der Wand; der Sieger kommt in die Spotify-Warteschlange | Neuer Befehl an den Kiosk (`commandSchema`, kein Feld `id`) | M |
 
-### Stufe 19 – Abwechslung *(Plan, Stand 2026-12-15)*
+### Stufe 19 – Abwechslung *(Plan, Stand 2026-12-16)*
 
 Ziel: nicht immer dieselben Bewegungen. Wichtig ist die Unterscheidung von **Wiedererkennung** und **Wiederholung**.
 Gewollt bleiben die Refrain-Routine, die Signature-Momente der Bühnen und der Tanzstil einer Figur. Ungewollt ist,
@@ -591,7 +591,9 @@ was sich ohne Absicht wiederholt.
   Takt lang, die eingebauten `Dance_*`-Clips sind ebenfalls kurze Schleifen. Dieselbe Bewegung läuft so 4- bis
   16-mal hintereinander.
 - **Ein Clip beherrscht den Song:** Die Refrain-Routine plus der Gleichtakt der Gruppe ergeben in Neonlicht 30 % der
-  Tanzzeit für einen Clip (`Mixamo_Jump_alt`), in Funkenflug 32 % (`Mixamo_HipHopDancing_5_alt`).
+  Tanzzeit für einen Clip (`Mixamo_Jump_alt`), in Funkenflug 32 % (`Mixamo_HipHopDancing_5_alt`). Seit der
+  Refrain-Variation (2026-12-16): 15 % bzw. 18 %; über alle simulierten Abende höchstens 22 % statt 39 %, je Abend
+  109–122 verschiedene Clips, die zehn häufigsten füllen 21–26 %.
 - **Show-Momente als Ritual:** Winken im Intro, Countdown vor dem ersten und letzten Refrain, Jubeln zu jedem Refrain,
   Abklatschen, Finale Rücken an Rücken, Mitsing-Moment, Namensrufe und Verbeugung sind reine Funktionen der
   Songstruktur. Sie laufen in jedem Song gleich ab: An einem Abend mit 12 Songs gibt es 24 Countdowns, und
@@ -610,10 +612,10 @@ was sich ohne Absicht wiederholt.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ◐ **Abwechslung messen und erzwingen** – Kennzahlen als Unit-Test über simulierte Abende je Genre: Anteil des häufigsten Clips je Song, längste Folge derselben Schleife, wie oft jeder Show-Moment je Abend kommt, Clips je Genre und Energie. Grenzwerte schützen vor Rückschritten, wie `clip-traits.test.ts`. Der Planer hält danach eine Obergrenze je Clip und Song ein (Anteil an der Tanzzeit) | ✅ Messen: `lib/dance/variety.ts` (Anteil des häufigsten Clips, längste Schleife, Clips je Abend, Repertoire je Genre und Energie), Grenzwerte auf dem heutigen Stand in `tests/unit/variety.test.ts` (10 Genres × 12 Songs). Offen: wie oft jeder Show-Moment je Abend kommt; Obergrenze je Clip im Planer erzwingen (danach die Grenzwerte senken) | S |
+| ◐ **Abwechslung messen und erzwingen** – Kennzahlen als Unit-Test über simulierte Abende je Genre: Anteil des häufigsten Clips je Song, längste Folge derselben Schleife, wie oft jeder Show-Moment je Abend kommt, Clips je Genre und Energie. Grenzwerte schützen vor Rückschritten, wie `clip-traits.test.ts`. Der Planer hält danach eine Obergrenze je Clip und Song ein (Anteil an der Tanzzeit) | ✅ Messen: `lib/dance/variety.ts` (Anteil des häufigsten Clips, längste Schleife, Clips je Abend, Repertoire je Genre und Energie), Grenzwerte auf dem heutigen Stand in `tests/unit/variety.test.ts` (10 Genres × 12 Songs). ✅ Obergrenze: Den häufigsten Clip stellte immer die Refrain-Routine – statt einer starren Grenze (gegen die gewollte Wiedererkennung) variiert der Planer den Refrain (Zeile „Refrain als Thema mit Variation“); Grenzwerte gesenkt auf 25 % je Song, 20 % in den Demos, ≥ 105 Clips je Abend, zehn häufigste ≤ 30 %. Offen: wie oft jeder Show-Moment je Abend kommt | S |
 | ○ **Schleifen brechen** – höchstens vier Wiederholungen derselben Schleife, dann ein verwandter Clip und zurück, nach dem Muster echter Choreografie in 8er-Zählung: A-A-B-A bzw. A-B-A-C. Kurze Clips (ein Takt) wechseln öfter, lange (5–8 Takte) laufen durch. Übergänge über die Pose (`lib/dance/poses.ts`) | in `planChoreography` als Unterteilung einer Phrase, nicht als neue Phrase (Formation, Kamera und Moment bleiben) | M |
 | ○ **Gespiegelte Clips** – jeder Clip auch seitenverkehrt (Knochen links/rechts tauschen, Bewegung an der Mittelebene spiegeln). Das verdoppelt das Repertoire; Tänzer wechseln bei der Wiederholung auf „die andere Seite“, Paare tanzen spiegelbildlich | einmal beim Laden rechnen (Speicher prüfen), Fußkontakt (`components/stage/feet.ts`) mitspiegeln | M |
-| ○ **Refrain als Thema mit Variation** – die Routine bleibt erkennbar, ändert sich aber je Refrain: (1) Grundform, (2) gespiegelt oder im Kanon, (3) Schlussrefrain größer (verwandter Clip mit mehr Armen/Sprung, `clipSize`). Der eine Clip sinkt so unter 20 % der Tanzzeit | baut auf Spiegeln oder auf `rampFit` | S |
+| ◐ **Refrain als Thema mit Variation** – die Routine bleibt erkennbar, ändert sich aber je Refrain: (1) Grundform, (2) gespiegelt oder im Kanon, (3) Schlussrefrain größer (verwandter Clip mit mehr Armen/Sprung, `clipSize`). Der eine Clip sinkt so unter 20 % der Tanzzeit | ✅ (1) und (3): jede Refrain-Phrase beginnt mit der Routine und antwortet ab der Hälfte (auf einem Takt, je Teil ≥ `THEME_MIN_BARS`) mit einem verwandten Clip, fest je Song (ähnliche `clipSize`); im Schlussrefrain ein größerer als die Antwort davor (`rampFit`). Als zweiter Teil der Bewegung (`Move.then`, `partAt` in `lib/dance/evaluate.ts`), Formation, Kamera und Moment bleiben; eigener Zufall (`:thema`), Einstieg nach der Pose des Leads, die Gruppe folgt ein, zwei Schläge später; `tests/unit/chorus-theme.test.ts`. Offen: (2) gespiegelt – nach „Gespiegelte Clips“ | S |
 | ○ **Neue Gruppenmuster** – außer synchron, Kanon, Solo und frei: **Paare** (zwei und zwei spiegelbildlich), **Frage–Antwort** (links zwei Takte, rechts antwortet), **Kontrast** (Lead groß, Crew halbes Tempo), **Halftime** in Bridges (Clip auf halber Geschwindigkeit im Schlagraster). Der Gleichtakt dauert höchstens 8 Takte am Stück | `momentFor` erweitern, Gewichte je Abschnitt | M |
 | ○ **Show-Momente als Repertoire** – jedes Ritual hat mehrere Fassungen, und der Abend merkt sich, was schon lief (wie heute die Tänze, `avoidClips`): **Auftritt:** Winken, Faust, Hand aufs Herz, Pose im Gegenlicht. **Einsatz:** Countdown, stummer Blackout, Licht schlägt von hinten ein, Stille-Takt. **Jubeln:** Arme hoch, Sprung, Faust, Drehung. **Abklatschen:** High five, Faust, Schulter, Hüfte. **Finale:** Rücken an Rücken, Umarmung, Reihe Arm in Arm. **Abgang:** Verbeugung in Reihe, einzeln nacheinander, nur der Lead, Sprung. Große Momente bekommen ein Abend-Budget: der Countdown nur beim Opener, beim Höhepunkt der Setlist (`lib/show/evening.ts`) und bei der Zugabe, der Mitsing-Moment höchstens jeden dritten Song | Auswahl in `stageAt`/Plan aus Startwert und Abend-Gedächtnis; Demos ohne Gedächtnis zeigen die heutige Fassung | M |
 | ○ **Publikum mit mehr Repertoire** – je Song und Abschnitt eine Fassung derselben Handlung: **Klatschen** über dem Kopf, vor der Brust, doppelt auf 2 und 4. **Springen** als Hüpfen, Pogo, Wippen. **Hände** als Faust pumpen, Wellen, Peace, Herz. Dazu Grüppchen, die etwas anderes tun als der Rest | eine Uniform „Fassung“ je Handlung im Publikums-Shader (`components/stage/crowd/shared.ts`), keine Kosten je Bild | M |
@@ -796,12 +798,12 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Abwechslung im Planer erzwingen (Obergrenze je Clip) und Show-Momente je Abend messen – die übrigen Kennzahlen stehen in `tests/unit/variety.test.ts` | Abwechslung messen und erzwingen | S |
+| Show-Momente je Abend messen – die übrigen Kennzahlen stehen in `tests/unit/variety.test.ts` | Abwechslung messen und erzwingen | S |
 | Höchstens vier Wiederholungen einer Schleife, dann verwandter Clip (A-A-B-A) | Schleifen brechen | M |
 | Show-Momente mit mehreren Fassungen und Abend-Budget (Countdown, Mitsing-Moment, Jubeln, Abgang …) | Show-Momente als Repertoire | M |
 | Neue Gruppenmuster: Paare, Frage–Antwort, Kontrast, Halftime | Neue Gruppenmuster | M |
 | Clips gespiegelt abspielen | Gespiegelte Clips | M |
-| Refrain-Routine mit Variation je Refrain | Refrain als Thema mit Variation | S |
+| Zweiter Refrain gespiegelt (nach den gespiegelten Clips) | Refrain als Thema mit Variation | S |
 | Publikum: mehrere Fassungen von Klatschen, Springen, Händen | Publikum mit mehr Repertoire | M |
 | Kamera- und Licht-Handschrift je Song | Handschrift je Song | S |
 | Fehlende Clips für Rock, Schlager, Folk und Balladen (Mixamo-Downloads mit dem Konto des Nutzers); CMU ist ausgeschöpft | Lücken im Repertoire | S |

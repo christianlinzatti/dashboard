@@ -72,7 +72,28 @@ export type Move = {
   lagMs?: number;
   /** Gruppe folgt dem Lead: beim Wechsel in eine gemeinsame Bewegung steigt diese Figur so viele Schläge später ein */
   followBeats?: number;
+  /** Variation in der Phrase (Refrain als Thema mit Variation): ab `atMs` tanzt die Figur diesen Clip weiter */
+  then?: MoveStep;
 };
+
+/** Zweiter Teil einer Bewegung in derselben Phrase (`clipStartMs` = `atMs`) */
+export type MoveStep = Omit<Move, "then"> & { atMs: number };
+
+/** Der Teil einer Bewegung, der am Ende ihrer Phrase läuft (mit Variation der zweite) */
+export function lastPart(m: Move): Omit<Move, "then"> {
+  if (!m.then) return m;
+  const { atMs, ...step } = m.then;
+  void atMs;
+  return step;
+}
+
+/** Alle Clips einer Bewegung (mit Variation zwei) */
+export function moveClips(m: Move): string[] {
+  return m.then ? [m.clip, m.then.clip] : [m.clip];
+}
+
+/** Refrain-Variation: jede Hälfte der Refrain-Phrase mindestens so viele Takte */
+export const THEME_MIN_BARS = 3;
 
 export type Phrase = {
   startMs: number;
@@ -223,6 +244,8 @@ export function planChoreography(
   const rCam = rng(`${song.trackKey}:schnitt${variant}`);
   // eigener Zufall für den Anlauf im Vorrefrain (ändert die übrige Choreografie nicht)
   const rRamp = rng(`${song.trackKey}:anlauf${variant}`);
+  // eigener Zufall für die Variation der Refrain-Routine (ändert die übrige Choreografie nicht)
+  const rTheme = rng(`${song.trackKey}:thema${variant}`);
   const avoid = opts.avoidClips;
   const genres = songGenres(song);
   const bias = genreBias(genres);
@@ -318,9 +341,54 @@ export function planChoreography(
     };
   };
 
+  // Variation: ab `atMs` tanzen alle den Antwort-Clip; Einstieg nach der Pose des Leads, im Kanon je Platz versetzt, die
+  // Gruppe folgt dem Lead im Gleichtakt einen oder zwei Schläge später (wie beim Wechsel an einer Phrasengrenze)
+  const addAnswer = (p: Phrase, a: { clip: string; atMs: number }, kanonBeats: (i: number) => number) => {
+    const lead = p.moves[order[0]!]!;
+    const beatOld = Math.round(((a.atMs - lead.clipStartMs) / 1000) * timeScale * 2 + lead.offsetBeats);
+    const entry = bestEntry(lead.clip, beatOld, a.clip);
+    order.forEach((id, i) => {
+      const m = p.moves[id]!;
+      const followBeats = p.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
+      m.then = {
+        clip: a.clip,
+        atMs: a.atMs,
+        clipStartMs: a.atMs,
+        offsetBeats: entry + (p.moment === "kanon" ? kanonBeats(i) : 0),
+        ...(m.lagMs ? { lagMs: m.lagMs } : {}),
+        ...(followBeats ? { followBeats } : {}),
+      };
+    });
+  };
+
   // Schlussrefrain als Höhepunkt; der Refrain hat eine feste Routine (Wiedererkennung wie bei echten Shows)
   const lastChorus = sections.map((x) => x.kind).lastIndexOf("chorus");
+  const finalChorus = (i: number) => i === lastChorus && sections.filter((x) => x.kind === "chorus").length > 1;
   let chorusRoutine: string | undefined;
+  // Thema mit Variation: die zweite Hälfte jeder Refrain-Phrase antwortet mit einem verwandten Clip (fest je Song, damit
+  // der Refrain erkennbar bleibt); im Schlussrefrain mit einem größeren als die Antwort davor (die Routine ist oft schon
+  // der größte Clip)
+  let chorusAnswer: string | undefined;
+  const answerFor = (routine: string, common: string[], final: boolean) => {
+    const from = clipSize(routine);
+    const others = common.filter((c) => c !== routine);
+    if (final) {
+      const base = chorusAnswer ? clipSize(chorusAnswer) : from;
+      const fresh = others.filter((c) => c !== chorusAnswer);
+      // größer – ist die Antwort schon ganz groß, mindestens gleich groß, aber eine andere
+      const larger = fresh.filter((c) => clipSize(c) > base);
+      const bigger = larger.length ? larger : fresh.filter((c) => clipSize(c) >= base);
+      if (bigger.length) return rTheme.weighted(bigger.map((c) => [c, weightOf(c) * rampFit(c, base, genres)] as const));
+    }
+    if (chorusAnswer && others.includes(chorusAnswer)) return chorusAnswer;
+    if (!others.length) return undefined;
+    // verwandt: ähnlich groß wie die Routine, passend zum Refrain
+    const picked = rTheme.weighted(
+      others.map((c) => [c, weightOf(c, "chorus") / (1 + 4 * Math.abs(clipSize(c) - from))] as const),
+    );
+    if (!final) chorusAnswer = picked;
+    return picked;
+  };
   for (const [secIndex, sec] of sections.entries()) {
     let t = sec.startMs;
     let inSection = 0;
@@ -380,6 +448,7 @@ export function planChoreography(
       };
 
       const moves: Record<string, string> = {};
+      let answer: { clip: string; atMs: number } | undefined;
       if (moment === "synchron" || moment === "kanon") {
         // gemeinsam getanzt: keine Bodenakrobatik (die Gruppe läge sonst am Boden)
         const common = clipsFor(energy).filter((c) => order.every((id) => available[id]!.has(c)) && !CLIP_TRAITS[c]?.tags.floor);
@@ -393,6 +462,12 @@ export function planChoreography(
             : picked;
         if (sec.kind === "chorus" && !chorusRoutine) chorusRoutine = clip;
         order.forEach((id) => (moves[id] = clip));
+        const phraseBars = Math.round(((rampFrom ?? end) - t) / barMs);
+        const half = Math.floor(phraseBars / 2);
+        if (sec.kind === "chorus" && clip === chorusRoutine && half >= THEME_MIN_BARS) {
+          const b = answerFor(clip, common, finalChorus(secIndex));
+          if (b) answer = { clip: b, atMs: t + (phraseBars - half) * barMs };
+        }
       } else if (moment === "solo") {
         // Lead tanzt, die Crew hält still (atmet nur)
         order.forEach((id, i) => {
@@ -442,13 +517,15 @@ export function planChoreography(
             // Zufallsfolge wie bisher verbrauchen (früher: zufälliger Versatz 0/2/4) – sonst verschieben sich alle
             // späteren Entscheidungen (Formation, Kamera) jedes Songs
             if (!(moment === "kanon" || sync || moment === "solo" || i === 0)) r.pick([0, 2, 4]);
-            const before = prev?.moves[id];
+            const beforeMove = prev?.moves[id];
+            const before = beforeMove && lastPart(beforeMove);
             // läuft der Clip weiter, bleibt alles, wie es ist
             if (before?.clip === clip && (moment !== "kanon" || before.offsetBeats === kanonBeats(i))) return [id, { ...before }];
             // Einstieg: die Phase des neuen Clips, deren Pose an die des alten in diesem Moment anschließt; im Gleichtakt
             // und Kanon bestimmt der Lead die Phase für alle (sonst liefen sie auseinander)
             const entryOf = (who: string) => {
-              const m = prev?.moves[who];
+              const pm = prev?.moves[who];
+              const m = pm && lastPart(pm);
               if (!m) return 0;
               const beatOld = Math.round(((t - m.clipStartMs) / 1000) * timeScale * 2 + m.offsetBeats);
               return bestEntry(m.clip, beatOld, moves[who]!);
@@ -469,10 +546,12 @@ export function planChoreography(
         positions: Object.fromEntries(order.map((id, i) => [id, s[i]!])),
       });
 
+      if (answer) addAnswer(phrases.at(-1)!, answer, kanonBeats);
+
       order.forEach((id) => {
         const list = recent[id]!;
-        if (list.at(-1) !== moves[id]) list.push(moves[id]!);
-        if (list.length > 4) list.shift();
+        for (const c of moveClips(phrases.at(-1)!.moves[id]!)) if (list.at(-1) !== c) list.push(c);
+        while (list.length > 4) list.shift();
       });
       if (rampFrom !== undefined) phrases.push(rampPhrase(phrases.at(-1)!, rampFrom, end));
       t = end;
