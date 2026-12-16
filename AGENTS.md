@@ -190,6 +190,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Uniforms per `useMemo` oder als Konstante auf Modulebene anlegen.
   GLSL steht in Template-Strings (`/* glsl */`): ein Backtick in einem Shader-Kommentar beendet den String – dort Namen
   ohne Backticks schreiben.
+- **Keine WebGL-Kontexte im Rendern anlegen:** React ruft Initialisierer von `useState`/`useMemo` bei jedem
+  abgebrochenen Rendern (Suspense) neu auf. Ein Kontext je Aufruf summiert sich, Chromium erlaubt nur 16 – darüber
+  verliert die Bühne ihren („Too many active WebGL contexts“ im CI-Log, Tests finden `[data-quality]` nicht). Prüfen
+  einmal je Seite und den Kontext freigeben (`hasWebGL` in `components/stage/scene-parts.tsx`); der Test
+  „Bühne hält nur einen Grafikkontext offen“ zählt nach.
 - **Antippbare Karten unten im Bild:** Die Steuerleiste blendet bei jedem `pointerdown` am `window` ein und liegt dann
   über Knöpfen im unteren Bilddrittel, bevor der Klick ankommt (Playwright meldet nur „Wert unverändert“). Solche Karten
   fangen `onPointerDown` selbst ab (`e.stopPropagation()`, siehe `components/discover/DiscoverOverlay.tsx`).

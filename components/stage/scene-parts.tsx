@@ -10,13 +10,25 @@ import type { Quality } from "@/lib/stage/quality";
 
 /** Kleine Bausteine der 3D-Bühne (WebGL-Prüfung, Bildrate, Mixamo-Laden, Tageszeit) */
 
+let webglSupport: boolean | undefined;
+
+/**
+ * Ob der Browser WebGL kann – einmal je Seite geprüft, der Prüf-Kontext wird sofort freigegeben. Browser lassen nur
+ * wenige aktive Kontexte zu (Chromium 16), darüber verliert der älteste seinen Kontext. React ruft den Initialisierer
+ * von `useState` bei jedem abgebrochenen Rendern (Suspense) neu auf: früher blieb dabei jedes Mal ein Kontext liegen
+ * (14 beim Laden einer Demo), bis die Bühne selbst ihren verlor und neu aufbaute.
+ */
 export function hasWebGL() {
+  if (webglSupport !== undefined) return webglSupport;
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") ?? c.getContext("webgl"));
+    const gl = c.getContext("webgl2") ?? c.getContext("webgl");
+    webglSupport = !!gl;
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
   } catch {
-    return false;
+    webglSupport = false;
   }
+  return webglSupport;
 }
 
 /** Bildschirmbreite in Gerätepixeln (für die Größe des Wandfotos) */
