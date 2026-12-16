@@ -41,7 +41,7 @@ import {
   crowdGestureAt,
   EXIT_BARS,
   exitAt,
-  FAREWELL_CLIP,
+  farewellOf,
   layersAt,
   OFFSTAGE_X,
   WALK_CLIP,
@@ -892,7 +892,7 @@ function bandLayers(c: Choreography, t: number, play: Layer, walk: number, meter
   const exit = exitAt(c, t);
   const there: Layer =
     exit?.phase === "winken"
-      ? { clip: FAREWELL_CLIP, time: (t - (c.durationMs - EXIT_BARS * c.barMs)) / 1000, weight: 1 }
+      ? { clip: farewellOf(c), time: (t - (c.durationMs - EXIT_BARS * c.barMs)) / 1000, weight: 1 }
       : { clip: IDLE_CLIP, time: t / 1000, weight: 1 };
   if (walk < BAND_PUT_DOWN) {
     const put = walk / BAND_PUT_DOWN;

@@ -18,6 +18,8 @@ export type PlayedSong = {
   artistId?: string;
   /** Fassung des Auftritts (ENTRANCE_CLIPS) – der nächste Song beginnt anders */
   entrance?: string;
+  /** Fassung des Abgangs (FAREWELL_CLIPS) – der nächste Song endet anders */
+  farewell?: string;
 } & EveningEntry;
 
 const KEEP = 6;
@@ -117,21 +119,25 @@ export function useEveningPhase(trackKey: string | undefined, mood: Mood | undef
   return useStore(setlistStore, (s) => eveningPhaseFor(s.played, trackKey, mood));
 }
 
-/** Auftritte der letzten AVOID_SONGS Songs als stabiler Schlüssel (für useMemo) */
-export function recentEntrancesKey(played: readonly PlayedSong[], trackKey: string | undefined): string {
+/** Auftritte bzw. Abgänge der letzten AVOID_SONGS Songs als stabiler Schlüssel (für useMemo) */
+export function recentGesturesKey(
+  played: readonly PlayedSong[],
+  trackKey: string | undefined,
+  field: "entrance" | "farewell",
+): string {
   return [
     ...new Set(
       before(played, trackKey)
         .slice(-AVOID_SONGS)
-        .flatMap((p) => (p.entrance ? [p.entrance] : [])),
+        .flatMap((p) => (p[field] ? [p[field]] : [])),
     ),
   ]
     .sort()
     .join(",");
 }
 
-export function useRecentEntrancesKey(trackKey: string | undefined) {
-  return useStore(setlistStore, (s) => recentEntrancesKey(s.played, trackKey));
+export function useRecentGesturesKey(trackKey: string | undefined, field: "entrance" | "farewell") {
+  return useStore(setlistStore, (s) => recentGesturesKey(s.played, trackKey, field));
 }
 
 /** Darf dieser Song einen Mitsing-Moment haben (Abend-Budget, `singAlongDue`)? */

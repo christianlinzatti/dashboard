@@ -19,8 +19,8 @@ export function mixamoIdsIn(c: Choreography): string[] {
   const ids = new Set<string>();
   for (const p of c.phrases)
     for (const m of Object.values(p.moves)) for (const clip of moveClips(m)) if (mixamoById.has(clip)) ids.add(clip);
-  // Auftritt und Abgang (Gehen, Winken)
-  for (const id of STAGE_CLIPS) if (mixamoFileById.has(id)) ids.add(id);
+  // Auftritt und Abgang (Gehen, Winken bzw. die Abschiedsgeste des Songs)
+  for (const id of [...STAGE_CLIPS, c.farewell]) if (id && mixamoFileById.has(id)) ids.add(id);
   return [...ids].sort();
 }
 

@@ -4,7 +4,7 @@ import { easeInOut, lerp2, type Vec2 } from "./formations";
 import { lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
-import { IDLE_CLIP } from "./clips";
+import { FAREWELL_CLIP, IDLE_CLIP } from "./clips";
 import { poseDistance } from "./poses";
 import {
   B_STAGE_Z,
@@ -75,8 +75,10 @@ export function blendBeats(
 
 /** Gehen beim Auftritt, Winken zum Abschied (Mixamo, siehe mixamo-loader) */
 export const WALK_CLIP = "Mixamo_StandardWalk";
-export const FAREWELL_CLIP = "Mixamo_Waving";
 export const STAGE_CLIPS = [WALK_CLIP, FAREWELL_CLIP];
+export { FAREWELL_CLIP };
+/** Geste des Abgangs dieses Songs (`Choreography.farewell`, sonst Winken) */
+export const farewellOf = (c: Choreography) => c.farewell ?? FAREWELL_CLIP;
 /** Auftritt: so viele Takte vom Songstart; Abgang: Winken und Verbeugung in den letzten Takten */
 export const ENTRANCE_BARS = 3;
 export const EXIT_BARS = 2;
@@ -193,7 +195,7 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
     const into = exit.phase === "winken" ? Math.min(exit.u * 4, 1) : 1;
     const target =
       exit.phase === "winken"
-        ? { clip: FAREWELL_CLIP, time: (t - (c.durationMs - EXIT_BARS * c.barMs)) / 1000, weight: into }
+        ? { clip: farewellOf(c), time: (t - (c.durationMs - EXIT_BARS * c.barMs)) / 1000, weight: into }
         : { clip: IDLE_CLIP, time: t / 1000, weight: 1 };
     return into < 1 ? [...layers.map((l) => ({ ...l, weight: l.weight * (1 - into) })), target] : [target];
   }
