@@ -31,10 +31,13 @@ export function collectErrors(page: Page) {
 /**
  * Steuerleiste einblenden und sofort bedienen. Die Leiste blendet sich nach 6 s aus –
  * auf langsamen CI-Runnern (Software-Rendering) kann das zwischen zwei Testschritten passieren.
+ * Gewartet wird auf den Zustand „eingeblendet“ (`aria-hidden=false`), nicht auf das Ende der Einblend-Animation:
+ * In CI blieb die berechnete Deckkraft trotz `opacity-100` zeitweise 45 s lang bei 0 (der CSS-Übergang lief nicht
+ * weiter), und der Klick per `dispatchEvent` braucht die Animation nicht.
  */
 export async function tapControl(page: Page, control: Locator) {
   await page.mouse.click(640, 300);
-  await expect(page.getByTestId("controls")).toHaveCSS("opacity", "1");
+  await expect(page.getByTestId("controls")).toHaveAttribute("aria-hidden", "false");
   await control.dispatchEvent("click");
 }
 

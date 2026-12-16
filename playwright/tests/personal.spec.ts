@@ -81,6 +81,8 @@ test.describe("Persönliches", () => {
     // Steuerleiste wurde durch das Antippen nicht eingeblendet
     await expect(page.getByTestId("controls")).not.toHaveCSS("opacity", "1");
 
+    // Anzeige kommt sofort, der Knopf bleibt bis zur Antwort gesperrt (busy) – ein Klick davor verpufft
+    await expect(page.getByTestId("badge-saved")).toBeEnabled();
     fail = true;
     await page.getByTestId("badge-saved").click({ force: true });
     await expect(page.getByTestId("like-error")).toContainText("neu anmelden");
@@ -182,6 +184,8 @@ test.describe("Persönliches", () => {
     await button.click({ force: true });
     await expect(button).toContainText("Folgst du");
     await expect(page.getByTestId("badge-following")).toBeVisible();
+    // „Folgst du“ steht sofort da, der Knopf ist aber bis zur Antwort gesperrt – ein Klick davor verpufft
+    await expect(button).toBeEnabled();
     fail = true;
     await button.click({ force: true });
     await expect(page.getByTestId("like-error")).toContainText("neu anmelden");
