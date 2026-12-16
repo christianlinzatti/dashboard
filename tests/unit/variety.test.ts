@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography, type Choreography } from "@/lib/dance/plan";
-import { clipTimes, eveningVariety, longestLoop, repertoire, topClipShare } from "@/lib/dance/variety";
+import {
+  clipTimes,
+  eveningMoments,
+  eveningVariety,
+  longestLoop,
+  repertoire,
+  showMoments,
+  topClipShare,
+} from "@/lib/dance/variety";
+import { countdownPhase, type EveningPhase } from "@/lib/show/evening";
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { AVOID_SONGS } from "@/lib/stage/setlist";
@@ -17,13 +26,28 @@ import { AVOID_SONGS } from "@/lib/stage/setlist";
 
 const GENRES = ["dance pop", "hip hop", "rock", "jazz", "soul", "schlager", "folk", "techno", "latin", "ballad"];
 const BPMS = [96, 104, 112, 118, 124, 128, 132, 140, 88, 100, 120, 126];
+/** Bogen des Abends: Opener, Steigerung, zwei Songs Höhepunkt, Durchatmen, Zugabe (wie lib/show/evening.ts ihn bildet) */
+const PHASES: EveningPhase[] = [
+  "auftakt",
+  "steigerung",
+  "steigerung",
+  "steigerung",
+  "hoehepunkt",
+  "hoehepunkt",
+  "durchatmen",
+  "steigerung",
+  "steigerung",
+  "steigerung",
+  "steigerung",
+  "zugabe",
+];
 
 function evening(genre: string): Choreography[] {
   const songs: Choreography[] = [];
   BPMS.forEach((bpm, i) => {
     const song = { ...neonlicht, trackKey: `abend-${genre}-${i}`, music: { ...neonlicht.music, genres: [genre] } };
     const avoid = new Set(songs.slice(-AVOID_SONGS).flatMap((c) => [...clipTimes(c).keys()]));
-    songs.push(planChoreography(song, bpm, { avoidClips: avoid }));
+    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase: PHASES[i] }));
   });
   return songs;
 }
@@ -56,6 +80,31 @@ describe("Abwechslung über den Abend", () => {
     const v = eveningVariety(eveningOf(genre));
     expect(v.distinct).toBeGreaterThanOrEqual(115);
     expect(v.top10Share).toBeLessThanOrEqual(0.28);
+  });
+});
+
+describe("Show-Momente über den Abend", () => {
+  // Alle Simulationen teilen die Songstruktur von Neonlicht – die Zahlen gelten je Genre gleich
+  const moments = eveningMoments(eveningOf("dance pop"));
+
+  it("Countdown nur beim Opener, auf dem Höhepunkt und bei der Zugabe (vorher 24 je Abend)", () => {
+    expect(moments.countdown).toEqual({ count: 8, songs: 4 });
+    eveningOf("rock").forEach((c, i) => expect(showMoments(c).countdown > 0).toBe(countdownPhase(PHASES[i]!)));
+  });
+
+  it("heutiger Stand der übrigen Rituale: in jedem Song (Ziel: Repertoire und Abend-Budget, KONZEPT Stufe 19)", () => {
+    expect(moments.winken.songs).toBeLessThanOrEqual(12);
+    expect(moments.abklatschen.count).toBeLessThanOrEqual(36);
+    expect(moments.finale.songs).toBeLessThanOrEqual(12);
+    expect(moments.mitsingen.songs).toBeLessThanOrEqual(12);
+    expect(moments.abgang.songs).toBeLessThanOrEqual(12);
+    // ein Höhepunkt je Refrain bleibt gewollt (Jubeln, Einschlag) – nur der Countdown davor ist rar
+    expect(moments.hoehepunkt.count).toBe(36);
+  });
+
+  it("ohne Abendphase (Demos) wie beim ersten Song: Countdown vor dem ersten und dem letzten Refrain", () => {
+    expect(showMoments(planChoreography(neonlicht, neonlicht.music.bpmHint ?? 120)).countdown).toBe(2);
+    expect(showMoments(planChoreography(neonlicht, neonlicht.music.bpmHint ?? 120, { phase: "steigerung" })).countdown).toBe(0);
   });
 });
 

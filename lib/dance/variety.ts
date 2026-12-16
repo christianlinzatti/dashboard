@@ -1,4 +1,5 @@
-import { ENERGY_CLIPS, IDLE_CLIP, type Energy } from "./clips";
+import { ENERGY_CLIPS, IDLE_CLIP, WAVE_CLIP, type Energy } from "./clips";
+import { finaleMoment, highFiveMoments } from "./gestures";
 import { mixamoById, mixamoForEnergy, mixamoOffStyle } from "./mixamo";
 import { moveParts, type Choreography, type Move } from "./plan";
 
@@ -75,4 +76,49 @@ export function eveningVariety(evening: readonly Choreography[]): { distinct: nu
 export function repertoire(genres: string[], energy: Energy): string[] {
   const offStyle = mixamoOffStyle(genres);
   return [...ENERGY_CLIPS[energy], ...mixamoForEnergy(energy)].filter((c) => !offStyle.has(c));
+}
+
+/** Show-Momente eines Songs: wie oft jedes Ritual vorkommt (heute reine Funktionen der Songstruktur) */
+export type ShowMomentCounts = {
+  /** Winken des Leads im Intro */
+  winken: number;
+  /** Countdown mit Blackout vor einem Höhepunkt */
+  countdown: number;
+  /** Höhepunkte (Refrain-Einsätze, energiegeladene Instrumentalteile) – Jubeln, Einschlag */
+  hoehepunkt: number;
+  /** Abklatschen am Ende jedes Refrain-Blocks */
+  abklatschen: number;
+  /** Finale (Rücken an Rücken oder Umarmung) nach dem letzten Refrain */
+  finale: number;
+  /** Mitsing-Moment im letzten Refrain */
+  mitsingen: number;
+  /** Abgang: Winken und Verbeugung in den letzten Takten */
+  abgang: number;
+};
+
+export function showMoments(c: Choreography): ShowMomentCounts {
+  const first = c.phrases[0];
+  return {
+    winken: first && Object.values(first.moves).some((m) => m.clip === WAVE_CLIP) ? 1 : 0,
+    countdown: c.climaxes.filter((k) => k.countdown).length,
+    hoehepunkt: c.climaxes.length,
+    abklatschen: highFiveMoments(c).length,
+    finale: finaleMoment(c) === null ? 0 : 1,
+    mitsingen: c.singAlong ? 1 : 0,
+    abgang: c.durationMs > 0 ? 1 : 0,
+  };
+}
+
+/** Über einen Abend: Anzahl je Show-Moment und in wie vielen Songs er vorkommt */
+export function eveningMoments(
+  evening: readonly Choreography[],
+): Record<keyof ShowMomentCounts, { count: number; songs: number }> {
+  const out = {} as Record<keyof ShowMomentCounts, { count: number; songs: number }>;
+  for (const c of evening)
+    for (const [k, n] of Object.entries(showMoments(c)) as [keyof ShowMomentCounts, number][]) {
+      const e = (out[k] ??= { count: 0, songs: 0 });
+      e.count += n;
+      if (n) e.songs++;
+    }
+  return out;
 }

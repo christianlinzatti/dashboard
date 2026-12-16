@@ -40,5 +40,11 @@ export function eveningPhase(before: readonly EveningEntry[], mood: Mood | undef
   return "steigerung";
 }
 
+/**
+ * Abend-Budget für den Countdown mit Blackout vor dem Refrain (KONZEPT Stufe 19, „Show-Momente als Repertoire“): nur
+ * beim ersten Song, auf dem Höhepunkt und bei der Zugabe – vorher kam er in jedem Song zweimal
+ */
+export const countdownPhase = (p: EveningPhase) => p === "auftakt" || p === "hoehepunkt" || p === "zugabe";
+
 /** Großes Programm (Konfetti/Feuerwerk schon beim ersten großen Einsatz) */
 export const isBigNight = (p: EveningPhase) => p === "hoehepunkt" || p === "zugabe";

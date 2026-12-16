@@ -17,6 +17,7 @@ import { lifeSeed } from "./life";
 import type { Staging } from "@/lib/stage/staging";
 import { crowdProfile } from "@/lib/stage/crowd";
 import { planSingAlong, type SingAlong } from "@/lib/show/singalong";
+import { countdownPhase, type EveningPhase } from "@/lib/show/evening";
 import { trustedDrops, trustedPauses } from "@/lib/song-memory/memory";
 import type { KnownPause } from "./pauses";
 import { sectionsFromEnergy } from "@/lib/song-memory/energy-sections";
@@ -242,6 +243,11 @@ export function planChoreography(
   opts: {
     /** Tänze der letzten Songs des Abends – werden seltener gewählt (Abwechslung über die Setlist) */
     avoidClips?: ReadonlySet<string>;
+    /**
+     * Abendphase (lib/show/evening.ts): der Countdown vor dem Refrain ist ein Abend-Moment – nur beim Opener, auf dem
+     * Höhepunkt und bei der Zugabe (`countdownPhase`); ohne Angabe wie beim ersten Song
+     */
+    phase?: EveningPhase;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -684,7 +690,7 @@ export function planChoreography(
     }
   }
 
-  const climaxes = planClimaxes(phrases, barMs);
+  const climaxes = planClimaxes(phrases, barMs, countdownPhase(opts.phase ?? "auftakt"));
   // eigene Zufallsfolge: die Handkamera ändert nichts an den übrigen Entscheidungen
   const rFan = rng(`${song.trackKey}:fan`);
   const crowdStyle = crowdStyleFor(song);

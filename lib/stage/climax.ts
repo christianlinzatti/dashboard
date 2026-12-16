@@ -27,7 +27,7 @@ export type ClimaxState = {
   beats: number;
 } | null;
 
-export function planClimaxes(phrases: readonly Phrase[], barMs: number): Climax[] {
+export function planClimaxes(phrases: readonly Phrase[], barMs: number, countdowns = true): Climax[] {
   const starts = phrases.filter(
     (p, i) =>
       i > 0 &&
@@ -41,7 +41,7 @@ export function planClimaxes(phrases: readonly Phrase[], barMs: number): Climax[
   return starts.map((p, i) => ({
     atMs: p.startMs,
     finale: p === finale,
-    countdown: i === 0 || p === finale,
+    countdown: countdowns && (i === 0 || p === finale),
   }));
 }
 

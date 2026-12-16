@@ -60,15 +60,15 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
     .join();
   // Regie (Genres, Stimmung, KI-Brief, Tagesform) kommt kurz nach dem Songwechsel
   const showKey = `${raw?.variant}|${raw?.music.mood}|${raw?.music.genres.join()}|${raw?.show?.motto}|${raw?.memory?.drops.map((d) => d.ms).join()}|${raw?.memory?.energySeen ?? 0}`;
-  const choreo = useMemo(
-    () => (raw ? planChoreography(raw, bpm, { avoidClips: new Set(recentKey ? recentKey.split(",") : []) }) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
-    [raw?.trackKey, sectionsKey, bpm, raw?.cast, followKey, showKey, recentKey],
-  );
   // Spannungsbogen des Abends (aufgezeichnet von useEveningTracker im Dashboard – auch ohne 3D-Szene)
   const tracked = useEveningPhase(raw?.trackKey, raw?.show?.mood ?? raw?.music.mood);
   // Demos und Screenshots können die Abendphase vorgeben (?abend=zugabe)
   const phase = forceEvening ?? tracked;
+  const choreo = useMemo(
+    () => (raw ? planChoreography(raw, bpm, { avoidClips: new Set(recentKey ? recentKey.split(",") : []), phase }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
+    [raw?.trackKey, sectionsKey, bpm, raw?.cast, followKey, showKey, recentKey, phase],
+  );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme) return;
