@@ -388,6 +388,32 @@ test.describe("Robustheit der Bühne", () => {
     await expect(page.getByTestId("lyrics-current")).toHaveText("bis der Morgen uns zerbricht");
   });
 
+  test("Bühne hält nur einen Grafikkontext offen (WebGL-Prüfung gibt ihren frei)", async ({ page }) => {
+    // Browser lassen nur wenige aktive Kontexte zu (Chromium 16): früher blieb bei jedem abgebrochenen Rendern ein
+    // Prüf-Kontext liegen (14 beim Laden), in CI verlor dann die Bühne ihren Kontext und baute neu auf.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __webgl: { made: number; released: number } };
+      w.__webgl = { made: 0, released: 0 };
+      const orig = HTMLCanvasElement.prototype.getContext;
+      const seen = new WeakSet<HTMLCanvasElement>();
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+        const ctx = (orig as (...a: unknown[]) => RenderingContext | null).call(this, type, ...args);
+        if (ctx && type.startsWith("webgl") && !seen.has(this)) {
+          seen.add(this);
+          w.__webgl.made++;
+          this.addEventListener("webglcontextlost", () => w.__webgl.released++);
+        }
+        return ctx;
+      } as typeof orig;
+    });
+    await page.goto("/?demo=neonlicht");
+    await ready(page);
+    const { made, released } = await page.evaluate(
+      () => (window as unknown as { __webgl: { made: number; released: number } }).__webgl,
+    );
+    expect(made - released).toBe(1);
+  });
+
   test("ein Avatar lädt nicht: die anderen tanzen weiter", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
