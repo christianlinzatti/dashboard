@@ -32,6 +32,11 @@ describe("Mixer bei stehender Zeit", () => {
   it("ohne Nachhilfe fällt die Figur ab dem dritten Bild in die Ruhehaltung (Verhalten von three)", () => {
     expect(frames(false).ys.slice(2)).toEqual([0, 0]);
   });
+  it("findet die internen Felder von three (sonst stiller Rückfall in den Fehler nach einem Update)", () => {
+    const mixer = new AnimationMixer(new Group()) as unknown as { _bindings: unknown; _accuIndex: unknown };
+    expect(Array.isArray(mixer._bindings)).toBe(true);
+    expect(typeof mixer._accuIndex).toBe("number");
+  });
   it("forceMixerApply hält die Pose in jedem Bild", () => {
     const r = frames(true);
     for (const y of r.ys) expect(y).toBeCloseTo(1.5, 5);
