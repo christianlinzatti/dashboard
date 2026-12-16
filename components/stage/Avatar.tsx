@@ -33,6 +33,7 @@ import { applyVertexPbrTo } from "@/lib/avatars/vertex-pbr";
 import { mergeSkinnedParts } from "@/lib/avatars/merge-parts";
 import { materialRole, outfitById } from "@/lib/avatars/outfits";
 import { IDLE_CLIP } from "@/lib/dance/clips";
+import { forceMixerApply } from "@/lib/dance/mixer";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
 import {
@@ -1280,6 +1281,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       a.setEffectiveWeight(l.weight);
       a.time = l.time % d;
     }
+    forceMixerApply(mixer);
     mixer.update(0);
     const reaction = f.playing && !band ? reactionAt(choreo, member.avatarId, f.t, seed) : NO_REACTION;
     // Schlagzeuger schüttelt die Hand nach dem Festhalten des Beckens aus und verzieht dabei kurz das Gesicht

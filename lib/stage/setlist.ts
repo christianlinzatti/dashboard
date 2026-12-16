@@ -16,6 +16,8 @@ export type PlayedSong = {
   clips?: string[];
   /** Lead-Künstler (Spotify-ID) – für den Tour-Look */
   artistId?: string;
+  /** Fassung des Auftritts (ENTRANCE_CLIPS) – der nächste Song beginnt anders */
+  entrance?: string;
 } & EveningEntry;
 
 const KEEP = 6;
@@ -113,6 +115,23 @@ export function eveningPhaseFor(
 
 export function useEveningPhase(trackKey: string | undefined, mood: Mood | undefined) {
   return useStore(setlistStore, (s) => eveningPhaseFor(s.played, trackKey, mood));
+}
+
+/** Auftritte der letzten AVOID_SONGS Songs als stabiler Schlüssel (für useMemo) */
+export function recentEntrancesKey(played: readonly PlayedSong[], trackKey: string | undefined): string {
+  return [
+    ...new Set(
+      before(played, trackKey)
+        .slice(-AVOID_SONGS)
+        .flatMap((p) => (p.entrance ? [p.entrance] : [])),
+    ),
+  ]
+    .sort()
+    .join(",");
+}
+
+export function useRecentEntrancesKey(trackKey: string | undefined) {
+  return useStore(setlistStore, (s) => recentEntrancesKey(s.played, trackKey));
 }
 
 /** Darf dieser Song einen Mitsing-Moment haben (Abend-Budget, `singAlongDue`)? */

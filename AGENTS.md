@@ -183,6 +183,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –
   „um den Hals“ landet sonst im Rumpf; Lage per `console.warn` der Weltposition gegen den Kopfknochen prüfen.
+- **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild
+  ändert; `Avatar.tsx` setzt vor jedem Bild die Ruhehaltung. Bei stehender Zeit (eingefrorene Demo) hilft
+  `forceMixerApply` (`lib/dance/mixer.ts`) – nicht entfernen, und neue Mixer genauso behandeln. Beim Fehlersuchen erst
+  zwei Bilder nach dem Laden messen, nicht im ersten.
 - **Werte für Figuren aus Effekten:** Der Director ersetzt `frameRef.current` in jedem Bild durch ein neues Objekt; die
   Effekte (`components/stage/effects/index.tsx`, `useFrame` mit −0,5) laufen davor. Was die Figuren aus Effekt-Einsätzen
   brauchen (z. B. Ausweichen vor den Funken), im Director aus den `cues` berechnen, nicht von den Effekten ins Frame schreiben.
