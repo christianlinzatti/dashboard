@@ -13,7 +13,8 @@ import { countdownPhase, singAlongDue, type EveningPhase } from "@/lib/show/even
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { AVOID_SONGS } from "@/lib/stage/setlist";
-import { WAVE_CLIP } from "@/lib/dance/clips";
+import { FAREWELL_CLIP, WAVE_CLIP } from "@/lib/dance/clips";
+import { farewellOf, layersAt } from "@/lib/dance/evaluate";
 
 /**
  * Abwechslung messen (KONZEPT Stufe 19): simulierte Abende mit 12 Songs eines Genres, mit demselben Abend-Gedächtnis
@@ -54,7 +55,8 @@ function evening(genre: string): Choreography[] {
       phase,
     );
     const avoidEntrances = new Set(songs.slice(-AVOID_SONGS).flatMap((c) => (c.entrance ? [c.entrance] : [])));
-    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase, singAlong, avoidEntrances }));
+    const avoidFarewells = new Set(songs.slice(-AVOID_SONGS).flatMap((c) => (c.farewell ? [c.farewell] : [])));
+    songs.push(planChoreography(song, bpm, { avoidClips: avoid, phase, singAlong, avoidEntrances, avoidFarewells }));
   });
   return songs;
 }
@@ -118,6 +120,27 @@ describe("Show-Momente über den Abend", () => {
       for (const c of eveningOf(genre)) expect(c.phrases[0]!.moves[c.order[0]!]!.clip).toBe(c.entrance);
     }
     expect(planChoreography(neonlicht, neonlicht.music.bpmHint ?? 120).entrance).toBe(WAVE_CLIP);
+  });
+
+  it("Abgang in wechselnden Fassungen: Opener und Zugabe winken, sonst nie wie die letzten Songs oder der eigene Auftritt", () => {
+    for (const genre of GENRES) {
+      const songs = eveningOf(genre);
+      const exits = songs.map((c) => farewellOf(c));
+      expect(exits[0]).toBe(FAREWELL_CLIP);
+      expect(exits.at(-1)).toBe(FAREWELL_CLIP);
+      expect(new Set(exits).size).toBeGreaterThanOrEqual(4);
+      exits.forEach((e, i) => {
+        if (i === 0 || i === exits.length - 1) return;
+        expect(exits.slice(Math.max(0, i - AVOID_SONGS), i)).not.toContain(e);
+        expect(e).not.toBe(songs[i]!.entrance);
+      });
+      // im vorletzten Takt tanzt die Crew die Geste des Songs
+      for (const c of songs) {
+        const t = (c.durationMs ?? 0) - 1.2 * c.barMs;
+        expect(layersAt(c, c.order[0]!, t).map((l) => l.clip)).toEqual([farewellOf(c)]);
+      }
+    }
+    expect(planChoreography(neonlicht, neonlicht.music.bpmHint ?? 120).farewell).toBe(FAREWELL_CLIP);
   });
 
   it("heutiger Stand der übrigen Rituale: in jedem Song (Ziel: Repertoire und Abend-Budget, KONZEPT Stufe 19)", () => {

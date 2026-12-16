@@ -3,7 +3,16 @@ import type { CastMember, Section, SectionKind, SongStatic } from "@/lib/song-co
 import { contiguous } from "@/lib/song-context/sections";
 
 export { contiguous };
-import { ENERGY_CLIPS, ENTRANCE_CLIPS, IDLE_CLIP, WAVE_CLIP, genreBias, type Energy } from "./clips";
+import {
+  ENERGY_CLIPS,
+  ENTRANCE_CLIPS,
+  FAREWELL_CLIP,
+  FAREWELL_CLIPS,
+  IDLE_CLIP,
+  WAVE_CLIP,
+  genreBias,
+  type Energy,
+} from "./clips";
 import { mixamoById, mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle } from "./mixamo";
 import { briefFor, energyLevel, type CrowdMode, type ShowMoment } from "@/lib/show/brief";
 import type { EffectKind } from "@/lib/stage/themes";
@@ -161,6 +170,8 @@ export type Choreography = {
   staging?: Staging;
   /** Fassung des Auftritts (ENTRANCE_CLIPS) – fürs Abend-Gedächtnis */
   entrance?: string;
+  /** Fassung des Abgangs (FAREWELL_CLIPS): Geste im vorletzten Takt vor der Verbeugung */
+  farewell?: string;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -254,6 +265,8 @@ export function planChoreography(
     singAlong?: boolean;
     /** Auftritte der letzten Songs (ENTRANCE_CLIPS) – dieser Song beginnt mit einer anderen Fassung */
     avoidEntrances?: ReadonlySet<string>;
+    /** Abgänge der letzten Songs (FAREWELL_CLIPS) – dieser Song endet mit einer anderen Geste */
+    avoidFarewells?: ReadonlySet<string>;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -279,6 +292,13 @@ export function planChoreography(
     (opts.phase ?? "auftakt") === "auftakt" && !opts.avoidEntrances?.size
       ? WAVE_CLIP
       : rng(`${song.trackKey}:auftritt${variant}`).pick(entranceOptions.length ? entranceOptions : ENTRANCE_CLIPS);
+  // Abgang: Winken ohne Gedächtnis, beim Opener und bei der Zugabe (Abschied vom Abend); sonst eine andere Geste als
+  // die letzten Songs und als der eigene Auftritt
+  const exitOptions = FAREWELL_CLIPS.filter((c) => c !== entrance && !opts.avoidFarewells?.has(c));
+  const exitGesture =
+    ((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidFarewells?.size) || opts.phase === "zugabe"
+      ? FAREWELL_CLIP
+      : rng(`${song.trackKey}:abgang${variant}`).pick(exitOptions.length ? exitOptions : [FAREWELL_CLIP]);
   const genres = songGenres(song);
   const bias = genreBias(genres);
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
@@ -711,6 +731,7 @@ export function planChoreography(
   return {
     trackKey: song.trackKey,
     entrance,
+    farewell: exitGesture,
     bpm,
     beatMs,
     barMs,

@@ -76,3 +76,18 @@ export const ENTRANCE_CLIPS = [
   "Mixamo_Thankful",
   "Mixamo_WavingGesture",
 ] as const;
+
+/** Klassischer Abschied: alle winken (Demos ohne Abend-Gedächtnis, Opener und Zugabe) */
+export const FAREWELL_CLIP = "Mixamo_Waving";
+
+/**
+ * Fassungen des Abgangs (KONZEPT Stufe 19): was die Crew im vorletzten Takt vor der Verbeugung tut. Nur Gesten im Stand
+ * ohne Drehung – gleich danach fassen sich alle an den Händen.
+ */
+export const FAREWELL_CLIPS = [
+  FAREWELL_CLIP,
+  "Mixamo_Thankful",
+  "Mixamo_Cheering",
+  "Mixamo_StandingGreeting_1",
+  "Mixamo_WavingGesture",
+] as const;
