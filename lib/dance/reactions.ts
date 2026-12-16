@@ -2,16 +2,23 @@ import { phraseIndexAt } from "./evaluate";
 import { easeInOut } from "./formations";
 import { postureOf } from "./life";
 import type { Choreography } from "./plan";
+import { rng } from "./rng";
 
 /**
  * Kurze Reaktionen der Crew (nicht des Leads, nicht der Band) – rein aus Songzeit und Figur:
  *
  * - **Jubeln** zum Einsatz jedes Refrains und bei Höhepunkten: beide Arme hoch, gut einen Takt. Wer überschwänglich
  *   ist (Temperament, lib/dance/life.ts), jubelt immer und länger; Zurückhaltende nur bei Höhepunkten. Jede Figur leicht
- *   versetzt (bis ein Schlag) – nie alle im selben Bild.
+ *   versetzt (bis ein Schlag) – nie alle im selben Bild. Wie, wählt jede Figur je Moment selbst (`CHEER_KINDS`): beide
+ *   Arme hoch, die Faust im Takt pumpen oder die Arme weit zum V.
  * - **Zuwenden**: zum Einsatz des Vorrefrains (der Sänger streckt die Hand zum Publikum) drehen sich die Tänzer zu ihm.
  */
-export type Reaction = { jubeln: number; zuwenden: number };
+/** Fassungen des Jubelns (KONZEPT Stufe 19): beide Arme hoch, Faust im Takt pumpen, Arme weit zum V */
+export const CHEER_KINDS = ["arme", "faust", "weit"] as const;
+export type CheerKind = (typeof CHEER_KINDS)[number];
+
+/** `jubelArt`: wie die Figur in diesem Moment jubelt (nur gesetzt, solange sie jubelt) */
+export type Reaction = { jubeln: number; zuwenden: number; jubelArt?: CheerKind };
 
 const NONE: Reaction = { jubeln: 0, zuwenden: 0 };
 
@@ -21,6 +28,11 @@ function envelope(b: number, rise: number, hold: number, end: number) {
   if (b < rise) return easeInOut(b / rise);
   if (b < hold) return 1;
   return easeInOut(1 - (b - hold) / (end - hold));
+}
+
+/** Jubel-Fassung einer Figur für den Moment ab `atMs` – fest aus Song, Figur und Moment */
+export function cheerKind(c: Choreography, avatarId: string, atMs: number): CheerKind {
+  return rng(`${c.trackKey}:jubel:${avatarId}:${Math.round(atMs)}`).pick(CHEER_KINDS);
 }
 
 export function reactionAt(c: Choreography, avatarId: string, t: number, seed: number): Reaction {
@@ -36,11 +48,14 @@ export function reactionAt(c: Choreography, avatarId: string, t: number, seed: n
   const climax = (c.climaxes ?? []).find((k) => t >= k.atMs && t < k.atMs + 3 * c.barMs);
   if (climax) {
     const b = (t - climax.atMs) / c.beatMs - delay;
-    return { jubeln: envelope(b, 0.6, 3 + temperament * 3, 5 + temperament * 3), zuwenden: 0 };
+    const jubeln = envelope(b, 0.6, 3 + temperament * 3, 5 + temperament * 3);
+    return jubeln > 0 ? { jubeln, zuwenden: 0, jubelArt: cheerKind(c, avatarId, climax.atMs) } : NONE;
   }
   // erster Refrain-Takt nach einem anderen Abschnitt: wer Temperament hat, jubelt
-  if (p.section === "chorus" && prev?.section !== "chorus" && temperament > 0.35)
-    return { jubeln: envelope(beats, 0.6, 2 + temperament * 2, 4 + temperament * 2), zuwenden: 0 };
+  if (p.section === "chorus" && prev?.section !== "chorus" && temperament > 0.35) {
+    const jubeln = envelope(beats, 0.6, 2 + temperament * 2, 4 + temperament * 2);
+    return jubeln > 0 ? { jubeln, zuwenden: 0, jubelArt: cheerKind(c, avatarId, p.startMs) } : NONE;
+  }
   // Vorrefrain-Einsatz: zum Sänger drehen (er streckt die Hand ins Publikum)
   if (p.section === "prechorus" && prev?.section !== "prechorus") return { jubeln: 0, zuwenden: envelope(beats, 1, 4, 6) };
   return NONE;

@@ -932,6 +932,10 @@ const offstageOf = (home: Vec2): Vec2 => [(home[0] < 0 ? -1 : 1) * OFFSTAGE_X, h
 const BASS_FINGERS = { Thumb: 0.5, Index: 0.6, Middle: 0.6, Ring: 0.6, Little: 0.6 } as const;
 /** Faust-Check beim Abklatschen: alle Finger gebeugt */
 const FIST_FINGERS = { Thumb: 1, Index: 1, Middle: 1, Ring: 1, Little: 1 } as const;
+/** Jubeln: Handziel (x zur Seite in m, Höhe als Anteil der Körperhöhe, z nach vorn in m) – Arme hoch bzw. weit zum V */
+const CHEER_HANDS = { arme: [0.32, 1.18, 0.12], weit: [0.62, 1.0, 0.05] } as const;
+/** Jubeln mit der Faust: so weit (m) pumpt die Faust im Takt */
+const CHEER_PUMP = 0.1;
 /** Höhe der Hände beim Abklatschen (Anteil der Körperhöhe): über dem Kopf, Brust, Hüfte */
 const HIGH_FIVE_HEIGHT = { hoch: 1.02, faust: 0.72, tief: 0.5 } as const;
 
@@ -1896,12 +1900,22 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;
       if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);
-      // Jubeln: beide Arme hoch (Crew, leicht versetzt)
+      // Jubeln (Crew, leicht versetzt): beide Arme hoch, rechte Faust im Takt pumpen oder die Arme weit zum V
       if (reaction.jubeln > 0.001) {
         group.current.updateMatrixWorld(true);
-        const top = TARGET_HEIGHT * look.height * 1.18;
-        for (const arm of arms)
-          reachPartly(group.current, arm, HAND.set(0.32 * sideOf(group.current, arm), top, 0.12), reaction.jubeln);
+        const h = TARGET_HEIGHT * look.height;
+        const kind = reaction.jubelArt ?? "arme";
+        if (kind === "faust") {
+          const pump = CHEER_PUMP * Math.abs(Math.sin((Math.PI * f.t) / choreo.beatMs));
+          for (const arm of arms)
+            if (sideOf(group.current, arm) > 0)
+              reachPartly(group.current, arm, HAND.set(0.24, h * 1.08 + pump, 0.18), reaction.jubeln);
+          if (hands.right) curlFingers(hands.right, FIST_FINGERS, reaction.jubeln);
+        } else {
+          const [x, y, z] = CHEER_HANDS[kind];
+          for (const arm of arms)
+            reachPartly(group.current, arm, HAND.set(x * sideOf(group.current, arm), h * y, z), reaction.jubeln);
+        }
       }
       if (gesture > 0.001) {
         group.current.updateMatrixWorld(true);
