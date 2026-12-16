@@ -26,6 +26,15 @@ describe("Höhepunkte", () => {
     expect(planClimaxes([], c.barMs)).toEqual([]);
   });
 
+  it("Abend-Budget: ohne Countdown kein Blackout davor, der Einschlag beim Einsatz bleibt", () => {
+    const plain = planChoreography(neonlicht, 124, { phase: "steigerung" });
+    expect(plain.climaxes.map((k) => k.atMs)).toEqual(c.climaxes.map((k) => k.atMs));
+    expect(plain.climaxes.some((k) => k.countdown)).toBe(false);
+    expect(climaxAt(plain.climaxes, first.atMs - c.beatMs, plain.barMs)).toBeNull();
+    expect(climaxAt(plain.climaxes, first.atMs + 10, plain.barMs)?.phase).toBe("hit");
+    expect(planChoreography(neonlicht, 124, { phase: "zugabe" }).climaxes).toEqual(c.climaxes);
+  });
+
   it("Countdown 4-3-2-1 im Takt vor dem Einsatz, dann ein Takt Einschlag", () => {
     const at = (beatsBefore: number) => climaxAt(c.climaxes, first.atMs - beatsBefore * c.beatMs + 1, c.barMs);
     expect([4, 3, 2, 1].map((b) => at(b)?.countdown)).toEqual([4, 3, 2, 1]);

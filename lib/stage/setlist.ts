@@ -1,7 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import type { ThemeId } from "./themes";
-import { eveningPhase, type EveningEntry, type EveningPhase } from "@/lib/show/evening";
+import { eveningPhase, singAlongDue, type EveningEntry, type EveningPhase } from "@/lib/show/evening";
 import type { Mood } from "@/lib/show/brief";
 
 /**
@@ -113,6 +113,11 @@ export function eveningPhaseFor(
 
 export function useEveningPhase(trackKey: string | undefined, mood: Mood | undefined) {
   return useStore(setlistStore, (s) => eveningPhaseFor(s.played, trackKey, mood));
+}
+
+/** Darf dieser Song einen Mitsing-Moment haben (Abend-Budget, `singAlongDue`)? */
+export function useSingAlongDue(trackKey: string | undefined, phase: EveningPhase) {
+  return useStore(setlistStore, (s) => singAlongDue(before(s.played, trackKey), phase));
 }
 
 export function useRecentClipsKey(trackKey: string | undefined) {

@@ -12,7 +12,14 @@ import { planBand } from "@/lib/stage/band";
 import { planEffects } from "@/lib/stage/effects";
 import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { signTexts } from "@/lib/stage/fan-signs";
-import { setlistStore, useEveningPhase, usePreviousTheme, useRecentClipsKey, useTourTheme } from "@/lib/stage/setlist";
+import {
+  setlistStore,
+  useEveningPhase,
+  usePreviousTheme,
+  useRecentClipsKey,
+  useSingAlongDue,
+  useTourTheme,
+} from "@/lib/stage/setlist";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { dayPhaseHere } from "@/lib/stage/daylight";
 import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib/stage/themes";
@@ -60,20 +67,29 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
     .join();
   // Regie (Genres, Stimmung, KI-Brief, Tagesform) kommt kurz nach dem Songwechsel
   const showKey = `${raw?.variant}|${raw?.music.mood}|${raw?.music.genres.join()}|${raw?.show?.motto}|${raw?.memory?.drops.map((d) => d.ms).join()}|${raw?.memory?.energySeen ?? 0}`;
-  const choreo = useMemo(
-    () => (raw ? planChoreography(raw, bpm, { avoidClips: new Set(recentKey ? recentKey.split(",") : []) }) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
-    [raw?.trackKey, sectionsKey, bpm, raw?.cast, followKey, showKey, recentKey],
-  );
   // Spannungsbogen des Abends (aufgezeichnet von useEveningTracker im Dashboard – auch ohne 3D-Szene)
   const tracked = useEveningPhase(raw?.trackKey, raw?.show?.mood ?? raw?.music.mood);
   // Demos und Screenshots können die Abendphase vorgeben (?abend=zugabe)
   const phase = forceEvening ?? tracked;
+  // Mitsing-Moment höchstens jeden dritten Song (Zugabe immer)
+  const singAlong = useSingAlongDue(raw?.trackKey, phase);
+  const choreo = useMemo(
+    () =>
+      raw ? planChoreography(raw, bpm, { avoidClips: new Set(recentKey ? recentKey.split(",") : []), phase, singAlong }) : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
+    [raw?.trackKey, sectionsKey, bpm, raw?.cast, followKey, showKey, recentKey, phase, singAlong],
+  );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme) return;
     const clips = [...new Set(choreo.phrases.flatMap((p) => Object.values(p.moves).flatMap(moveClips)))];
-    setlistStore.getState().record({ trackKey: choreo.trackKey, theme: theme.id, clips, artistId: raw?.artists[0]?.spotifyId });
+    setlistStore.getState().record({
+      trackKey: choreo.trackKey,
+      theme: theme.id,
+      clips,
+      artistId: raw?.artists[0]?.spotifyId,
+      singAlong: !!choreo.singAlong,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Künstler gehört zum Song (choreo)
   }, [choreo, theme]);
   // Durchatmen nach mehreren wilden Songs: das Publikum holt die Feuerzeuge raus

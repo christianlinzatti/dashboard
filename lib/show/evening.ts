@@ -23,6 +23,8 @@ export type EveningEntry = {
   finished?: boolean;
   /** jemand hat nach einer Zugabe gerufen („Alexa, Zugabe!“, Fernbedienung) – der nächste Song ist sie */
   encoreAsked?: boolean;
+  /** der Song hatte einen Mitsing-Moment (lib/show/singalong.ts) */
+  singAlong?: boolean;
 };
 
 /** Wie viele energiegeladene Songs in Folge zum Höhepunkt führen (der aktuelle mitgezählt) */
@@ -38,6 +40,23 @@ export function eveningPhase(before: readonly EveningEntry[], mood: Mood | undef
   if (mood === "energetisch" && streak + 1 >= PEAK_STREAK) return "hoehepunkt";
   if (mood === "ruhig" && streak >= 2) return "durchatmen";
   return "steigerung";
+}
+
+/**
+ * Abend-Budget für den Countdown mit Blackout vor dem Refrain (KONZEPT Stufe 19, „Show-Momente als Repertoire“): nur
+ * beim ersten Song, auf dem Höhepunkt und bei der Zugabe – vorher kam er in jedem Song zweimal
+ */
+export const countdownPhase = (p: EveningPhase) => p === "auftakt" || p === "hoehepunkt" || p === "zugabe";
+
+/** Mitsing-Moment höchstens jeden dritten Song: so viele Songs davor ohne */
+export const SINGALONG_GAP = 2;
+
+/**
+ * Abend-Budget für den Mitsing-Moment (KONZEPT Stufe 19): nur wenn keiner der letzten SINGALONG_GAP Songs einen hatte –
+ * bei der Zugabe immer (gemeinsames Singen zum Schluss)
+ */
+export function singAlongDue(before: readonly EveningEntry[], phase: EveningPhase): boolean {
+  return phase === "zugabe" || !before.slice(-SINGALONG_GAP).some((e) => e.singAlong);
 }
 
 /** Großes Programm (Konfetti/Feuerwerk schon beim ersten großen Einsatz) */

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { eveningPhase, isBigNight } from "@/lib/show/evening";
+import { eveningPhase, isBigNight, singAlongDue } from "@/lib/show/evening";
 import { eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
 import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
@@ -86,5 +86,20 @@ describe("Zugabe auf Zuruf", () => {
     expect(creditsRequest.getState().at).not.toBeNull();
     creditsRequest.getState().clear();
     setlistStore.getState().reset();
+  });
+});
+
+describe("Abend-Budget für den Mitsing-Moment", () => {
+  it("höchstens jeden dritten Song, bei der Zugabe immer", () => {
+    expect(singAlongDue([], "auftakt")).toBe(true);
+    expect(singAlongDue([{ singAlong: true }], "steigerung")).toBe(false);
+    expect(singAlongDue([{ singAlong: true }, {}], "steigerung")).toBe(false);
+    expect(singAlongDue([{ singAlong: true }, {}, {}], "steigerung")).toBe(true);
+    expect(singAlongDue([{}, { singAlong: true }], "zugabe")).toBe(true);
+  });
+
+  it("ohne Budget plant der Planer keinen Mitsing-Moment, mit wie bisher", () => {
+    expect(planChoreography(neonlicht, 124).singAlong).not.toBeNull();
+    expect(planChoreography(neonlicht, 124, { singAlong: false }).singAlong).toBeNull();
   });
 });
