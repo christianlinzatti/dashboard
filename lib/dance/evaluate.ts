@@ -1,7 +1,7 @@
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
-import type { CameraPreset, Choreography, Phrase } from "./plan";
+import { lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { IDLE_CLIP } from "./clips";
@@ -36,6 +36,22 @@ function clipTime(
   const base = (anchorMs ?? m.clipStartMs) + (m.lagMs ?? 0);
   const v = ((t - base) / 1000) * c.timeScale + m.offsetBeats * 0.5;
   return anchorMs === null ? Math.max(0, v) : ((v % 96) + 96) % 96;
+}
+
+type Part = Omit<Move, "then">;
+
+/**
+ * Welcher Teil einer Bewegung zur Songzeit t läuft (mit Variation in der Phrase, `Move.then`, ab `atMs` der zweite),
+ * welcher davor lief und ab wann übergeblendet wird
+ */
+export function partAt(c: Choreography, avatarId: string, t: number): { m: Part; prev?: Part; fromMs: number } | null {
+  const i = phraseIndexAt(c, t);
+  const p = c.phrases[i];
+  const move = p?.moves[avatarId];
+  if (!p || !move) return null;
+  if (move.then && t >= move.then.atMs) return { m: move.then, prev: move, fromMs: move.then.atMs };
+  const before = c.phrases[i - 1]?.moves[avatarId];
+  return { m: move, prev: before && lastPart(before), fromMs: p.startMs };
 }
 
 /** Ab diesem Posenabstand (Hüfthöhen, Summe über Hände und Füße) wird über zwei Schläge überblendet */
@@ -121,15 +137,13 @@ export type LiveSync = {
  */
 export function layersAt(c: Choreography, avatarId: string, t: number, live: LiveSync = {}): Layer[] {
   const anchor = live.anchorMs ?? null;
-  const i = phraseIndexAt(c, t);
-  const p = c.phrases[i];
-  const m = p?.moves[avatarId];
-  if (!p || !m) return [];
-  const prev = c.phrases[i - 1]?.moves[avatarId];
+  const part = partAt(c, avatarId, t);
+  if (!part) return [];
+  const { m, prev, fromMs } = part;
   // Überblendung: ein Schlag; liegen die Posen weit auseinander (gemessen, lib/dance/poses.ts), zwei Schläge und weich
-  const blend = prev && prev.clip !== m.clip ? blendBeats(c, prev, m, p.startMs) : 1;
+  const blend = prev && prev.clip !== m.clip ? blendBeats(c, prev, m, fromMs) : 1;
   // Gruppe folgt dem Lead: der Wechsel beginnt für diese Figur erst ein, zwei Schläge später
-  const start = p.startMs + (m.followBeats ?? 0) * c.beatMs;
+  const start = fromMs + (m.followBeats ?? 0) * c.beatMs;
   const raw = Math.min(Math.max((t - start) / (c.beatMs * blend), 0), 1);
   const w = blend > 1 ? easeInOut(raw) : raw;
   // Finale: Zeitlupe – die Tanz-Zeit läuft erst langsamer und holt dann auf (Phrasenwahl bleibt bei der Songzeit)
@@ -700,13 +714,12 @@ export function crowdGestureAt(c: Choreography, t: number): number {
  * wie ein Tänzer, der das Gewicht verlagert, bevor die neue Bewegung beginnt. 0 außerhalb eines Wechsels.
  */
 export function weightShiftAt(c: Choreography, avatarId: string, t: number): number {
-  const i = phraseIndexAt(c, t);
-  const p = c.phrases[i];
-  const m = p?.moves[avatarId];
-  const prev = c.phrases[i - 1]?.moves[avatarId];
-  if (!p || !m || !prev || prev.clip === m.clip) return 0;
-  const blend = blendBeats(c, prev, m, p.startMs);
-  const start = p.startMs + (m.followBeats ?? 0) * c.beatMs;
+  const part = partAt(c, avatarId, t);
+  if (!part) return 0;
+  const { m, prev, fromMs } = part;
+  if (!prev || prev.clip === m.clip) return 0;
+  const blend = blendBeats(c, prev, m, fromMs);
+  const start = fromMs + (m.followBeats ?? 0) * c.beatMs;
   const u = (t - start) / (c.beatMs * blend);
   return u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u);
 }

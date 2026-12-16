@@ -4,7 +4,7 @@ import type { EveningPhase } from "@/lib/show/evening";
 import { useEffect, useMemo } from "react";
 import { avatars } from "@/lib/avatars/catalog";
 import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
-import { planChoreography } from "@/lib/dance/plan";
+import { moveClips, planChoreography } from "@/lib/dance/plan";
 import { useSettings } from "@/lib/settings";
 import { isBigNight } from "@/lib/show/evening";
 import { useSongContext } from "@/lib/song-context/store";
@@ -72,7 +72,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme) return;
-    const clips = [...new Set(choreo.phrases.flatMap((p) => Object.values(p.moves).map((m) => m.clip)))];
+    const clips = [...new Set(choreo.phrases.flatMap((p) => Object.values(p.moves).flatMap(moveClips)))];
     setlistStore.getState().record({ trackKey: choreo.trackKey, theme: theme.id, clips, artistId: raw?.artists[0]?.spotifyId });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Künstler gehört zum Song (choreo)
   }, [choreo, theme]);

@@ -1,6 +1,6 @@
 import { ENERGY_CLIPS, IDLE_CLIP, type Energy } from "./clips";
 import { mixamoById, mixamoForEnergy, mixamoOffStyle } from "./mixamo";
-import type { Choreography } from "./plan";
+import type { Choreography, Move } from "./plan";
 
 /**
  * Kennzahlen der Abwechslung (KONZEPT Stufe 19, „Abwechslung messen“): wie oft sich Tänze in einem Song und über
@@ -8,14 +8,25 @@ import type { Choreography } from "./plan";
  * fest, damit neue Bausteine ihre Wirkung zeigen und nichts unbemerkt zurückfällt.
  */
 
+/** Teile einer Bewegung in ihrer Phrase: Clip und Dauer (mit Variation, `Move.then`, zwei) */
+function parts(m: Move, startMs: number, endMs: number): { clip: string; ms: number }[] {
+  return m.then
+    ? [
+        { clip: m.clip, ms: m.then.atMs - startMs },
+        { clip: m.then.clip, ms: endMs - m.then.atMs },
+      ]
+    : [{ clip: m.clip, ms: endMs - startMs }];
+}
+
 /** Tanzzeit je Clip in ms, über alle Tänzer summiert (Ruhepose zählt nicht als Tanz) */
 export function clipTimes(c: Choreography): Map<string, number> {
   const times = new Map<string, number>();
   for (const p of c.phrases) {
-    const ms = p.endMs - p.startMs;
     for (const m of Object.values(p.moves)) {
-      if (m.clip === IDLE_CLIP) continue;
-      times.set(m.clip, (times.get(m.clip) ?? 0) + ms);
+      for (const { clip, ms } of parts(m, p.startMs, p.endMs)) {
+        if (clip === IDLE_CLIP) continue;
+        times.set(clip, (times.get(clip) ?? 0) + ms);
+      }
     }
   }
   return times;
@@ -42,12 +53,14 @@ export function longestLoop(c: Choreography): { clip: string; repeats: number } 
     for (const p of c.phrases) {
       const move = p.moves[id];
       if (!move) continue;
-      ms = move.clip === clip ? ms + (p.endMs - p.startMs) : p.endMs - p.startMs;
-      clip = move.clip;
-      const beats = mixamoById.get(clip)?.beats;
-      if (!beats) continue;
-      const repeats = ms / (beats * c.beatMs);
-      if (repeats > best.repeats) best = { clip, repeats };
+      for (const part of parts(move, p.startMs, p.endMs)) {
+        ms = part.clip === clip ? ms + part.ms : part.ms;
+        clip = part.clip;
+        const beats = mixamoById.get(clip)?.beats;
+        if (!beats) continue;
+        const repeats = ms / (beats * c.beatMs);
+        if (repeats > best.repeats) best = { clip, repeats };
+      }
     }
   }
   return best;

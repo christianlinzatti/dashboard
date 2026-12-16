@@ -9,6 +9,9 @@ import { AVOID_SONGS } from "@/lib/stage/setlist";
  * Abwechslung messen (KONZEPT Stufe 19): simulierte Abende mit 12 Songs eines Genres, mit demselben Abend-Gedächtnis
  * wie in der App (Tänze der letzten AVOID_SONGS Songs werden seltener gewählt). Die Grenzwerte halten den heutigen
  * Stand (Dezember 2026) fest: Wer die Abwechslung verbessert, zieht sie nach – zurückfallen darf sie nicht.
+ * Seit „Refrain als Thema mit Variation“ (zweite Hälfte jeder Refrain-Phrase mit einem verwandten Clip) liegt der
+ * häufigste Clip je Song bei höchstens 22 % statt 39 %, über den Abend 109–122 statt 95–109 verschiedene Clips (die zehn
+ * häufigsten füllen 21–26 % statt 27–36 %).
  */
 
 const GENRES = ["dance pop", "hip hop", "rock", "jazz", "soul", "schlager", "folk", "techno", "latin", "ballad"];
@@ -33,16 +36,16 @@ const eveningOf = (genre: string) => {
 
 describe("Abwechslung im Song", () => {
   it.each(GENRES)("%s: kein Clip beherrscht einen Song (Anteil an der Tanzzeit)", (genre) => {
-    for (const c of eveningOf(genre)) expect(topClipShare(c).share).toBeLessThanOrEqual(0.4);
+    for (const c of eveningOf(genre)) expect(topClipShare(c).share).toBeLessThanOrEqual(0.25);
   });
 
   it.each(GENRES)("%s: dieselbe Schleife läuft nicht ewig am Stück", (genre) => {
     for (const c of eveningOf(genre)) expect(longestLoop(c).repeats).toBeLessThanOrEqual(20);
   });
 
-  it("Demos: heutiger Stand (Neonlicht und Funkenflug haben je einen Clip mit fast einem Drittel der Tanzzeit)", () => {
+  it("Demos: kein Clip über 20 % der Tanzzeit (vor der Refrain-Variation: fast ein Drittel)", () => {
     for (const song of [neonlicht, funkenflug]) {
-      expect(topClipShare(planChoreography(song, song.music.bpmHint ?? 120)).share).toBeLessThanOrEqual(0.33);
+      expect(topClipShare(planChoreography(song, song.music.bpmHint ?? 120)).share).toBeLessThanOrEqual(0.2);
     }
   });
 });
@@ -50,8 +53,8 @@ describe("Abwechslung im Song", () => {
 describe("Abwechslung über den Abend", () => {
   it.each(GENRES)("%s: viele verschiedene Tänze, die zehn häufigsten füllen nicht den Abend", (genre) => {
     const v = eveningVariety(eveningOf(genre));
-    expect(v.distinct).toBeGreaterThanOrEqual(90);
-    expect(v.top10Share).toBeLessThanOrEqual(0.4);
+    expect(v.distinct).toBeGreaterThanOrEqual(105);
+    expect(v.top10Share).toBeLessThanOrEqual(0.3);
   });
 });
 

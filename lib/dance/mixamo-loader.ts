@@ -2,7 +2,7 @@ import type { AnimationClip } from "three";
 import { report } from "@/lib/live/telemetry";
 import { unpackClip, type PackedClip } from "./clip-pack";
 import { mixamoById, mixamoFileById } from "./mixamo";
-import type { Choreography } from "./plan";
+import { moveClips, type Choreography } from "./plan";
 import { STAGE_CLIPS } from "./evaluate";
 
 /**
@@ -17,7 +17,8 @@ export const loadedMixamo = (id: string) => loaded.get(id);
 
 export function mixamoIdsIn(c: Choreography): string[] {
   const ids = new Set<string>();
-  for (const p of c.phrases) for (const m of Object.values(p.moves)) if (mixamoById.has(m.clip)) ids.add(m.clip);
+  for (const p of c.phrases)
+    for (const m of Object.values(p.moves)) for (const clip of moveClips(m)) if (mixamoById.has(clip)) ids.add(clip);
   // Auftritt und Abgang (Gehen, Winken)
   for (const id of STAGE_CLIPS) if (mixamoFileById.has(id)) ids.add(id);
   return [...ids].sort();
