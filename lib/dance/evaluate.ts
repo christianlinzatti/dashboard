@@ -119,11 +119,25 @@ export function exitAt(c: Choreography, t: number): { phase: "winken" | "verbeug
   return bar < EXIT_BARS - 1 ? { phase: "winken", u: bar / (EXIT_BARS - 1) } : { phase: "verbeugen", u: bar - (EXIT_BARS - 1) };
 }
 
-/** Verbeugung: Vorbeugen des Oberkörpers (Rad) – hin und zurück über den letzten Takt */
-export function bowAngleAt(c: Choreography, t: number): number {
+/** Welle: jeder beugt sich über diesen Anteil des Takts, der Letzte in der Reihe um WAVE_SHIFT später */
+const BOW_WAVE_SPAN = 0.6;
+const BOW_WAVE_SHIFT = 0.35;
+/** „Nur der Lead“: so tief (Anteil) verbeugen sich die anderen */
+export const BOW_LEAD_OTHERS = 0.25;
+
+/**
+ * Verbeugung: Vorbeugen des Oberkörpers (Rad) – hin und zurück über den letzten Takt. `who`: wer sich verbeugt und wo
+ * er in der Reihe steht (`rank` 0 = links … 1 = rechts, ohne Reihe die Mitte); ohne `who` alle gemeinsam. Jede Fassung
+ * ist vor dem Hochreißen der Hände (`curtainRaiseAt`) fast wieder aufgerichtet.
+ */
+export function bowAngleAt(c: Choreography, t: number, who?: { id: string; rank?: number }): number {
   const e = exitAt(c, t);
   if (e?.phase !== "verbeugen") return 0;
-  return 0.75 * Math.sin(Math.PI * Math.min(e.u * 1.15, 1));
+  const style = who ? (c.bow ?? "gemeinsam") : "gemeinsam";
+  const u = style === "welle" ? (e.u - BOW_WAVE_SHIFT * (who?.rank ?? 0.5)) / BOW_WAVE_SPAN : e.u;
+  if (u <= 0) return 0;
+  const depth = style === "lead" && who?.id !== c.order[0] ? BOW_LEAD_OTHERS : 1;
+  return depth * 0.75 * Math.sin(Math.PI * Math.min(u * 1.15, 1));
 }
 
 /** Clips für Drop-Momente (der erste, den der Avatar hat, wird genommen) */

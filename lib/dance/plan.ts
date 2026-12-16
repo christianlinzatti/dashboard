@@ -119,6 +119,13 @@ export const THEME_MIN_BARS = 3;
 /** Schleifen brechen: so oft läuft derselbe Clip höchstens am Stück, dann kommt ein verwandter (auf ganze Takte) */
 export const LOOP_MAX_REPEATS = 4;
 
+/**
+ * Fassungen der Verbeugung (KONZEPT Stufe 19): alle gemeinsam, als Welle durch die Reihe (von links nach rechts) oder
+ * nur der Lead tief – die anderen nicken mit (`bowAngleAt` in lib/dance/evaluate.ts).
+ */
+export const BOW_STYLES = ["gemeinsam", "welle", "lead"] as const;
+export type BowStyle = (typeof BOW_STYLES)[number];
+
 export type Phrase = {
   startMs: number;
   endMs: number;
@@ -172,6 +179,8 @@ export type Choreography = {
   entrance?: string;
   /** Fassung des Abgangs (FAREWELL_CLIPS): Geste im vorletzten Takt vor der Verbeugung */
   farewell?: string;
+  /** Fassung der Verbeugung (BOW_STYLES); ohne Angabe alle gemeinsam */
+  bow?: BowStyle;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -267,6 +276,8 @@ export function planChoreography(
     avoidEntrances?: ReadonlySet<string>;
     /** Abgänge der letzten Songs (FAREWELL_CLIPS) – dieser Song endet mit einer anderen Geste */
     avoidFarewells?: ReadonlySet<string>;
+    /** Verbeugungen der letzten Songs – dieser Song verbeugt sich anders (bei drei Fassungen: reihum) */
+    avoidBows?: ReadonlySet<string>;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -299,6 +310,12 @@ export function planChoreography(
     ((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidFarewells?.size) || opts.phase === "zugabe"
       ? FAREWELL_CLIP
       : rng(`${song.trackKey}:abgang${variant}`).pick(exitOptions.length ? exitOptions : [FAREWELL_CLIP]);
+  // Verbeugung: gemeinsam ohne Gedächtnis, beim Opener und bei der Zugabe; sonst anders als die letzten Songs
+  const bowOptions = BOW_STYLES.filter((b) => !opts.avoidBows?.has(b));
+  const bow =
+    ((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidBows?.size) || opts.phase === "zugabe"
+      ? "gemeinsam"
+      : rng(`${song.trackKey}:verbeugung${variant}`).pick(bowOptions.length ? bowOptions : BOW_STYLES);
   const genres = songGenres(song);
   const bias = genreBias(genres);
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
@@ -732,6 +749,7 @@ export function planChoreography(
     trackKey: song.trackKey,
     entrance,
     farewell: exitGesture,
+    bow,
     bpm,
     beatMs,
     barMs,

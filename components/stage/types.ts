@@ -19,6 +19,8 @@ export type Frame = {
   highFive?: Record<string, HighFive>;
   /** Abgang: Hände der Nachbarn in der Reihe gefasst (lib/dance/gestures.ts, `curtainCallAt`) */
   curtain?: Record<string, HighFive>;
+  /** Abgang: Platz in der Reihe (0 = links … 1 = rechts) – für die Verbeugung als Welle (`bowAngleAt`) */
+  bowRank?: Record<string, number>;
   /** Abgang: Plätze der Band in der Reihe (Welt) und wie weit sie schon dort ist (0..1, anfangs: Instrument ablegen) */
   bandRow?: Record<string, readonly [number, number]>;
   bandWalk?: number;
