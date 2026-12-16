@@ -63,9 +63,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `…/pulls/<nr>/ccr/auto_merge` wie bei eigenen PRs. Steht ein PR schon auf `clean` (Checks auf altem Stand grün),
   lehnt GitHub Auto-Merge ab (422) – dann dem Nutzer den Merge-Knopf überlassen, nicht selbst mergen. Nach jedem Merge
   setzt Dependabot die übrigen PRs mit Konflikt in `package-lock.json` selbst neu auf; die CI läuft dann erneut.
-- **Erinnerungsfoto-Test (`dashboard.spec.ts`, „Knopf → Blitz → Vorschau“) wackelt gelegentlich in CI:** `tapControl`
-  wartet dann vergeblich auf `controls` mit Deckkraft 1, obwohl derselbe Commit im Dispatch-Lauf grün ist. Erst die
-  anderen Läufe desselben Commits vergleichen, dann einmal `rerun-failed-jobs` – nicht an der Bühne suchen.
+- **Erinnerungsfoto-Test (`dashboard.spec.ts`, „Knopf → Blitz → Vorschau“) wackelte in CI:** `tapControl` wartete auf
+  Deckkraft 1 der Steuerleiste; der CSS-Übergang blieb im Software-Rendering zeitweise bei 0 stehen, obwohl die Leiste
+  eingeblendet war. Seit Dezember 2026 wartet der Helfer auf `aria-hidden=false` – in Tests auf Zustände warten, nicht
+  auf das Ende von CSS-Animationen (`toHaveCSS("opacity", …)`). Wackelt er trotzdem: andere Läufe desselben Commits
+  vergleichen, dann einmal `rerun-failed-jobs`.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
