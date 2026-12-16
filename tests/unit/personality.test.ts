@@ -55,6 +55,21 @@ describe("Persönlichkeit und Gruppe (lib/dance)", () => {
     expect(cheerKind(c, "a", 1_000)).toBe(cheerKind(c, "a", 1_000));
   });
 
+  it("jeder Jubel im ganzen Song trägt eine Fassung (Höhepunkt und Refrain)", () => {
+    let cheers = 0;
+    for (const id of crew) {
+      const seed = lifeSeed(id);
+      for (let t = 0; t < c.durationMs; t += c.beatMs / 2) {
+        const r = reactionAt(c, id, t, seed);
+        if (r.jubeln > 0) {
+          cheers++;
+          expect(CHEER_KINDS).toContain(r.jubelArt);
+        } else expect(r.jubelArt).toBeUndefined();
+      }
+    }
+    expect(cheers).toBeGreaterThan(0);
+  });
+
   it("Zuwenden zum Sänger beim Vorrefrain-Einsatz", () => {
     const pre = c.phrases.find((p, i) => p.section === "prechorus" && c.phrases[i - 1]?.section !== "prechorus");
     if (!pre) return;
