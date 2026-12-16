@@ -930,6 +930,10 @@ const offstageOf = (home: Vec2): Vec2 => [(home[0] < 0 ? -1 : 1) * OFFSTAGE_X, h
 
 /** Bass: die Greifhand liegt mit allen Fingern gleich gebeugt auf einer Saite */
 const BASS_FINGERS = { Thumb: 0.5, Index: 0.6, Middle: 0.6, Ring: 0.6, Little: 0.6 } as const;
+/** Faust-Check beim Abklatschen: alle Finger gebeugt */
+const FIST_FINGERS = { Thumb: 1, Index: 1, Middle: 1, Ring: 1, Little: 1 } as const;
+/** Höhe der Hände beim Abklatschen (Anteil der Körperhöhe): über dem Kopf, Brust, Hüfte */
+const HIGH_FIVE_HEIGHT = { hoch: 1.02, faust: 0.72, tief: 0.5 } as const;
 
 /** Drehpunkt des Bebens: Mitte des gehaltenen Korpus (Avatar-Raum, wie `GUITAR`) */
 const SHAKE_PIVOT = new Vector3(0.02, 0.98, 0.2);
@@ -1748,14 +1752,18 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const hand = f.playing && f.duet && f.duet.from === member.avatarId ? f.duet.handover : 0;
       const next = hand > 0.001 && f.duet?.to ? f.positions[f.duet.to] : undefined;
       if (next) handOver(group.current, arms, next, hand, TARGET_HEIGHT * look.height);
-      // Abklatschen am Refrainende (lib/dance/gestures.ts): Hand zum Nachbarn hoch, Treffen auf der Phrasengrenze
+      // Abklatschen am Refrainende (lib/dance/gestures.ts): Hand zum Nachbarn, Treffen auf der Phrasengrenze – hoch über
+      // dem Kopf, als Faust-Check auf Brusthöhe oder als „Low five“ an der Hüfte
       const five = f.playing && !f.pause && reaction.jubeln < 0.1 ? f.highFive?.[member.avatarId] : undefined;
+      const fiveY = TARGET_HEIGHT * look.height * HIGH_FIVE_HEIGHT[five?.kind ?? "hoch"];
       for (const id of five?.partners ?? []) {
         const mate = f.positions[id];
         if (!mate || !p) continue;
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
-        reachToward(group.current, arms, mate, five!.amount, TARGET_HEIGHT * look.height * 1.02, Math.min(0.6, half));
+        reachToward(group.current, arms, mate, five!.amount, fiveY, Math.min(0.6, half));
       }
+      if (five?.kind === "faust" && five.partners.length)
+        for (const hand of [hands.left, hands.right]) if (hand) curlFingers(hand, FIST_FINGERS, five.amount);
       // Funkenbrunnen: wer zurückweicht, hebt den Arm auf der Seite der Kanone schützend vors Gesicht
       const shield = f.playing && !f.pause ? f.shield?.[member.avatarId] : undefined;
       if (shield && shield.amount > 0.001)

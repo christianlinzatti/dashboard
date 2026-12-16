@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   HIGH_FIVE_MAX_WALK,
   HIGH_FIVE_SPACING,
+  HIGH_FIVE_KINDS,
   highFiveAt,
   highFiveCast,
+  highFiveKinds,
   highFiveLine,
   highFiveMoments,
   highFivePositions,
@@ -29,6 +31,20 @@ describe("Gesten zwischen Figuren: Abklatschen am Refrainende", () => {
     expect(highFiveMoments(c)).toEqual([60_000, 108_000, 144_000]);
   });
 
+  it("Fassungen: das erste Mal hoch, danach wechselnd Faust oder Low five – nie zweimal gleich hintereinander", () => {
+    const kinds = highFiveKinds(c);
+    expect(kinds).toHaveLength(3);
+    expect(kinds[0]).toBe("hoch");
+    kinds.forEach((k, i) => i > 0 && expect(k).not.toBe(kinds[i - 1]));
+    // jede Geste trägt ihre Fassung; gleiche Song, gleiche Folge
+    highFiveMoments(c).forEach((m, i) => expect(at(m).hands.lead?.kind).toBe(kinds[i]));
+    expect(highFiveKinds(c)).toEqual(kinds);
+    // über viele Songs kommen alle Fassungen vor
+    const seen = new Set<string>();
+    for (let i = 0; i < 20; i++) highFiveKinds({ ...c, trackKey: `song-${i}` }).forEach((k) => seen.add(k));
+    expect(seen).toEqual(new Set(HIGH_FIVE_KINDS));
+  });
+
   it("Reihe von links nach rechts um die gemeinsame Mitte, eng nebeneinander", () => {
     const line = highFiveLine(["r", "lead", "l"], pos)!;
     expect(line.order).toEqual(["l", "lead", "r"]);
@@ -45,9 +61,9 @@ describe("Gesten zwischen Figuren: Abklatschen am Refrainende", () => {
     const hit = at(60_000);
     expect(hit.walk).toBe(1);
     expect(hit.hands).toEqual({
-      l: { partners: ["lead"], amount: 1 },
-      lead: { partners: ["l", "r"], amount: 1 },
-      r: { partners: ["lead"], amount: 1 },
+      l: { partners: ["lead"], amount: 1, kind: "hoch" },
+      lead: { partners: ["l", "r"], amount: 1, kind: "hoch" },
+      r: { partners: ["lead"], amount: 1, kind: "hoch" },
     });
     // vorher hinlaufen (Arme noch unten), danach Arme runter und zurück
     const early = at(60_000 - 2.5 * beat);
