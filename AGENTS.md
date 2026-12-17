@@ -89,6 +89,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Programmteile, 500er) – mit den Test-Variablen aus `playwright.config.ts` (`SPOTIFY_CLIENT_ID` usw.), Port 3100.
   Der Prozess heißt danach `next-server (v16…)` – `pkill -f "next start"` trifft ihn nicht (`pkill -f next-server`). Läuft
   noch ein alter, nimmt `npm run e2e:ohne-bilder` ihn mit (`reuseExistingServer`): Dutzende Timeouts sind dann kein Testfehler.
+- **Unit-Tests lesen nur eingecheckte Dateien:** `public/avatars/` (u. a.) entsteht erst beim `prebuild`, CI führt die
+  Unit-Tests davor aus – Figuren in Tests aus `avatars/` laden (lokal klappt es nach einem Build trotzdem, Fehler erst in CI).
 - **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`
   sehen beim Bearbeiten leicht gleich aus (das erste ist nur `;`), nur `String.raw` zeigt, was wirklich im String steht.
 - **Avatar-Skripte:** Neue Bau- oder Importskripte nicht nach `scripts/avatars/` legen – `build-characters.mjs` bildet die
@@ -193,6 +195,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Tanz) oder bekommen einen eigenen `rng(…)`-Strom. Ruhende Figuren (`IDLE_CLIP`) zählen nicht als Tanzzeit.
   Zum Ansehen in Neonlicht: Kontrast in der zweiten Strophe (12–27 s, Lead Mira in der Mitte), Frage–Antwort ≈ 78–86 s.
   Vorrefrain und ruhiges Instrumental hat keine Demo – Momente nur dort erscheinen in keinem Referenzbild.
+  Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein
+  Spiegel-Clip stimmt, prüft `tests/unit/mirror.test.ts` an einer echten Figur – im Bild verdecken Kamerafahrt und
+  Überlagerungen (Reaktionen, Lebendigkeit) den Vergleich.
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild
   ändert; `Avatar.tsx` setzt vor jedem Bild die Ruhehaltung. Bei stehender Zeit (eingefrorene Demo) hilft
   `forceMixerApply` (`lib/dance/mixer.ts`) – nicht entfernen, und neue Mixer genauso behandeln. Beim Fehlersuchen erst

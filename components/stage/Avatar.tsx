@@ -36,6 +36,7 @@ import { IDLE_CLIP } from "@/lib/dance/clips";
 import { forceMixerApply } from "@/lib/dance/mixer";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
+import { mirrorClip, mirrorSkeleton } from "@/lib/dance/mirror";
 import {
   bowAngleAt,
   bowJumpAt,
@@ -1253,18 +1254,28 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     };
   }, [mixer]);
 
-  const action = (name: string): AnimationAction | undefined => {
-    let a = actions.current.get(name);
+  const skeleton = useMemo(
+    () =>
+      mirrorSkeleton(
+        root,
+        rest.map((r) => ({ bone: r.bone, rest: r.q })),
+      ),
+    [root, rest],
+  );
+  const action = (name: string, mirror = false): AnimationAction | undefined => {
+    const key = mirror ? `${name}:gespiegelt` : name;
+    let a = actions.current.get(key);
     if (!a) {
       // eingebaut, sonst geladener Mixamo-Clip; fehlt er (noch), tanzt der Avatar den Ersatz-Clip
       const clip = animations.find((c) => c.name === name) ?? loadedMixamo(name);
       if (!clip) {
         const fb = fallbackFor(name);
-        return fb ? action(fb) : undefined;
+        return fb ? action(fb, mirror) : undefined;
       }
-      a = mixer.clipAction(clip);
+      // Paare: einmal je Figur und Clip aus ihrer Ruhehaltung gespiegelt (lib/dance/mirror.ts)
+      a = mixer.clipAction(mirror ? mirrorClip(clip, skeleton.bones, skeleton.base) : clip);
       a.play();
-      actions.current.set(name, a);
+      actions.current.set(key, a);
     }
     return a;
   };
@@ -1318,7 +1329,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
           });
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
     for (const l of layers) {
-      const a = action(l.clip) ?? action(IDLE_CLIP);
+      const a = action(l.clip, !!l.mirror) ?? action(IDLE_CLIP);
       if (!a) continue;
       const d = a.getClip().duration || 1;
       a.enabled = true;
