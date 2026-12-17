@@ -179,6 +179,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `tests/unit/pauses.test.ts`) – früher lief der Stern nur in den letzten ≈ 15 ms.
   Fan-Schilder sind von beiden Seiten lesbar (die Rückseite spiegelt die Schrift zurück): eine halbe oder ganze
   Drehung sieht man darum nicht – die Rückseite leer zeichnen (`vBlank` in `components/stage/crowd/FanSigns.tsx`).
+  Helligkeit im Blackout: über dem Bild liegt ein HTML-Schleier (`blackoutRef`, Deckkraft = `lf.blackout`) – mehr
+  Wandhelligkeit allein kommt dagegen nicht an (Beispiel Gegenlicht: `BACKLIGHT_VEIL` in `lib/stage/lights.ts`).
+  Fehlen auf einem Bildschirmfoto Figuren und Seitenbildschirme, war die Seite noch nicht fertig geladen – die Aufnahme
+  wiederholen, bevor man einen Fehler sucht.
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –

@@ -74,10 +74,11 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
   const phase = forceEvening ?? tracked;
   // Mitsing-Moment höchstens jeden dritten Song (Zugabe immer)
   const singAlong = useSingAlongDue(raw?.trackKey, phase);
-  // Auftritt, Abgang und Verbeugung: eine andere Fassung als die letzten Songs
+  // Auftritt, Abgang, Verbeugung und Einsatz: eine andere Fassung als die letzten Songs
   const entrancesKey = useRecentGesturesKey(raw?.trackKey, "entrance");
   const farewellsKey = useRecentGesturesKey(raw?.trackKey, "farewell");
   const bowsKey = useRecentGesturesKey(raw?.trackKey, "bow");
+  const cuesKey = useRecentGesturesKey(raw?.trackKey, "cue");
   const choreo = useMemo(
     () =>
       raw
@@ -88,6 +89,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
             avoidEntrances: new Set(entrancesKey ? entrancesKey.split(",") : []),
             avoidFarewells: new Set(farewellsKey ? farewellsKey.split(",") : []),
             avoidBows: new Set(bowsKey ? bowsKey.split(",") : []),
+            avoidCues: new Set(cuesKey ? cuesKey.split(",") : []),
           })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
@@ -104,6 +106,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
       entrancesKey,
       farewellsKey,
       bowsKey,
+      cuesKey,
     ],
   );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
@@ -119,6 +122,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
       entrance: choreo.entrance,
       farewell: choreo.farewell,
       bow: choreo.bow,
+      cue: choreo.cue,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Künstler gehört zum Song (choreo)
   }, [choreo, theme]);

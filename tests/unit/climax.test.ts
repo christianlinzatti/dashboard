@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { cameraAt, type Cam } from "@/lib/dance/evaluate";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
-import { climaxAt, danceTime, planClimaxes, SLOWMO_BARS } from "@/lib/stage/climax";
-import { lightsAt } from "@/lib/stage/lights";
+import { climaxAt, danceTime, planClimaxes, QUIET_CUES, SLOWMO_BARS, type QuietCue } from "@/lib/stage/climax";
+import { BACKLIGHT, backlightAt, lightsAt, stillAt } from "@/lib/stage/lights";
 import { planEffects } from "@/lib/stage/effects";
 import { THEMES } from "@/lib/stage/themes";
 import { lightMessage } from "@/lib/bridge/client";
@@ -26,13 +26,71 @@ describe("Höhepunkte", () => {
     expect(planClimaxes([], c.barMs)).toEqual([]);
   });
 
-  it("Abend-Budget: ohne Countdown kein Blackout davor, der Einschlag beim Einsatz bleibt", () => {
+  it("Abend-Budget: ohne Countdown eine stille Fassung davor, ohne Zahlen; der Einschlag beim Einsatz bleibt", () => {
     const plain = planChoreography(neonlicht, 124, { phase: "steigerung" });
     expect(plain.climaxes.map((k) => k.atMs)).toEqual(c.climaxes.map((k) => k.atMs));
     expect(plain.climaxes.some((k) => k.countdown)).toBe(false);
-    expect(climaxAt(plain.climaxes, first.atMs - c.beatMs, plain.barMs)).toBeNull();
+    expect(QUIET_CUES).toContain(plain.cue);
+    const before = climaxAt(plain.climaxes, first.atMs - c.beatMs, plain.barMs);
+    expect(before).toMatchObject({ phase: "blackout", cue: plain.cue, countdown: null });
     expect(climaxAt(plain.climaxes, first.atMs + 10, plain.barMs)?.phase).toBe("hit");
+    // nur der erste große Einsatz und das Finale werden vorbereitet, wie beim Countdown
+    expect(plain.climaxes.filter((k) => k.cue).map((k) => k.atMs)).toEqual(
+      c.climaxes.filter((k) => k.countdown).map((k) => k.atMs),
+    );
+    // ohne Fassung (planClimaxes ohne Angabe) kommt der Refrain ohne Vorbereitung
+    const bare = planClimaxes(plain.phrases, plain.barMs, false);
+    expect(climaxAt(bare, first.atMs - c.beatMs, plain.barMs)).toBeNull();
+    // Zugabe und Songs ohne Abendphase: der Countdown, keine stille Fassung
     expect(planChoreography(neonlicht, 124, { phase: "zugabe" }).climaxes).toEqual(c.climaxes);
+    expect(c.cue).toBeUndefined();
+  });
+
+  it("Einsatz-Fassungen reihum: nie wie in den letzten zwei Songs", () => {
+    const seen = new Set<string>();
+    for (const q of QUIET_CUES) {
+      const avoid = new Set(QUIET_CUES.filter((x) => x !== q));
+      const k = planChoreography(neonlicht, 124, { phase: "steigerung", avoidCues: avoid });
+      expect(k.cue).toBe(q);
+      seen.add(k.cue!);
+    }
+    expect(seen.size).toBe(3);
+    // alle gemieden: trotzdem eine Fassung
+    expect(QUIET_CUES).toContain(planChoreography(neonlicht, 124, { phase: "steigerung", avoidCues: new Set(QUIET_CUES) }).cue);
+  });
+
+  it("Licht der stillen Fassungen: stumm dunkel ohne Zahl, Gegenlicht schlägt im letzten Schlag hinten ein, Stille hält an", () => {
+    const withCue = (q: QuietCue) =>
+      planChoreography(neonlicht, 124, { phase: "steigerung", avoidCues: new Set(QUIET_CUES.filter((x) => x !== q)) });
+    const at = (k: ReturnType<typeof withCue>, t: number) => lightsAt(neonlicht, k, 8, { ...input, t });
+    // stumm: Blackout wie beim Countdown, aber ohne Zahl und ohne Gegenlicht
+    const stumm = withCue("stumm");
+    const s = at(stumm, first.atMs - c.beatMs / 2);
+    expect(s.blackout).toBe(1);
+    expect(s.countdown).toBeNull();
+    expect(s.wall.colorA).not.toBe(BACKLIGHT);
+    // Gegenlicht: erst dunkel, im letzten Schlag die Wand voll in warmem Weiß, vorn bleibt es dunkel
+    const gegen = withCue("gegenlicht");
+    expect(at(gegen, first.atMs - 2 * c.beatMs).wall.level).toBeLessThan(0.2);
+    const g = at(gegen, first.atMs - c.beatMs / 2);
+    expect(g.wall).toMatchObject({ colorA: BACKLIGHT, colorB: BACKLIGHT });
+    expect(g.wall.level).toBeGreaterThan(0.8);
+    expect(Math.max(...g.heads.map((h) => h.intensity))).toBe(0);
+    expect(backlightAt(gegen, first.atMs - 2 * c.beatMs)).toBe(0);
+    // die Abdunklung über dem Bild und das Licht von vorn weichen nur im Gegenlicht (Director, SceneLights)
+    expect(g.backlight).toBeGreaterThan(0.8);
+    expect(s.backlight).toBeUndefined();
+    // Stille: kein Dunkel, aber das Licht steht – zwei Zeitpunkte im Takt geben dasselbe Bild, Laser aus
+    const still = withCue("stille");
+    const a = at(still, first.atMs - 3 * c.beatMs);
+    const b = at(still, first.atMs - c.beatMs / 3);
+    expect(a.blackout).toBe(0);
+    expect(a.heads).toEqual(b.heads);
+    expect(a.wall).toEqual(b.wall);
+    expect(a.lasers.on).toBe(false);
+    expect(Math.max(...a.heads.map((h) => h.intensity))).toBeGreaterThan(0.2);
+    expect(stillAt(still, first.atMs - c.beatMs)).toBeLessThan(first.atMs - c.barMs);
+    expect(stillAt(stumm, first.atMs - c.beatMs)).toBeNull();
   });
 
   it("Countdown 4-3-2-1 im Takt vor dem Einsatz, dann ein Takt Einschlag", () => {
