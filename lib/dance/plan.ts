@@ -124,6 +124,13 @@ export function clipBeatAt(m: Pick<Move, "clipStartMs" | "offsetBeats" | "half">
 /** Halftime-Phrase: die ganze Gruppe tanzt ihre Clips auf halber Geschwindigkeit (im Kontrast nur die Crew) */
 export const isHalftime = (p: Pick<Phrase, "moves">) => Object.values(p.moves).every((m) => m.half);
 
+/** Bewegung bzw. Schritt seitenverkehrt oder normal */
+function withSide<T extends { mirror?: true }>(m: T, mirror: boolean): T {
+  const { mirror: _old, ...rest } = m;
+  void _old;
+  return (mirror ? { ...rest, mirror: true } : rest) as T;
+}
+
 /** Der Teil einer Bewegung, der am Ende ihrer Phrase läuft (mit Wechseln der letzte) */
 export function lastPart(m: Move): Omit<Move, "then"> {
   const last = m.then?.at(-1);
@@ -489,7 +496,8 @@ export function planChoreography(
   };
 
   // Schleifen brechen (KONZEPT Stufe 19): läuft derselbe Clip LOOP_MAX_REPEATS-mal am Stück, tanzt die Figur eine Weile
-  // einen verwandten Clip und kehrt zurück – A-A-B-A, im nächsten Durchgang A-A-C-A. Kurze Clips wechseln so öfter,
+  // einen verwandten Clip und kehrt zurück – A-A-B-A, im nächsten Durchgang auf der anderen Seite A-A-Ā-A (derselbe Clip
+  // seitenverkehrt, lib/dance/mirror.ts; ohne verwandten Clip immer so). Kurze Clips wechseln so öfter,
   // lange (ab zwei Takten) laufen weiter durch. Im Gleichtakt und Kanon wechseln alle zugleich (der Lead bestimmt
   // Zeitpunkt und Einstieg), sonst jede Figur für sich. Derselbe Clip bekommt im Song immer dieselben Partner, damit der
   // Refrain bei jeder Wiederkehr gleich aussieht; eigener Zufall, die übrige Choreografie bleibt.
@@ -603,7 +611,8 @@ export function planChoreography(
       const lead = members[0]!;
       const base = p.moves[lead]!;
       // Wechsel des Leads (Zeit, Clip, Grund): bestehende Antworten im Refrain plus neue Schleifen-Brüche
-      const plan: { atMs: number; clip: string; why: MoveStep["why"] }[] = [];
+      // flip: seitenverkehrt zur eigenen Bewegung (Wiederholung auf der anderen Seite)
+      const plan: { atMs: number; clip: string; why: MoveStep["why"]; flip?: true }[] = [];
       let r = run[lead];
       for (const [k, seg] of moveParts(base, p.startMs, p.endMs).entries()) {
         const clip = seg.part.clip;
@@ -617,10 +626,12 @@ export function planChoreography(
           const pause = Math.max(barMs, Math.round(limit / 2 / barMs) * barMs);
           // endet der Teil ohnehin bald (Antwort im Refrain, Phrasenende), lieber etwas länger als ein Partner für einen Takt
           if (seg.to - at < Math.min(pause, 2 * barMs) - 1e-6) break;
-          const b = partnerFor(clip, p, members, n, together);
-          if (!b) break;
+          // Zufall wie bisher verbrauchen; jeder zweite Bruch (und ohne Partner jeder) spiegelt die Figur stattdessen
+          const partner = partnerFor(clip, p, members, n, together);
+          const flip = n % 2 === 1 || !partner;
+          const b = flip ? clip : partner!;
           const back = at + Math.min(pause, loopLimitMs(b));
-          plan.push({ atMs: at, clip: b, why: "schleife" });
+          plan.push({ atMs: at, clip: b, why: "schleife", ...(flip ? { flip: true as const } : {}) });
           // reicht der Rest nicht mehr für einen Takt zurück, tanzt der Partner bis zum Ende des Teils
           if (back + barMs > seg.to + 1e-6) {
             [current, startMs] = [b, at];
@@ -646,6 +657,7 @@ export function planChoreography(
           clip: x.clip,
           atMs: x.atMs,
           why: x.why,
+          ...(x.flip ? { mirror: true as const } : {}),
           clipStartMs: x.atMs,
           offsetBeats: bestEntry(before.clip, beatOld, x.clip),
           ...(base.half ? { half: true as const } : {}),
@@ -659,9 +671,8 @@ export function planChoreography(
           step.why === "antwort"
             ? m.then!.find((s) => s.atMs === step.atMs)!
             : {
-                ...step,
+                ...withSide(step, !!m.mirror !== !!step.mirror),
                 offsetBeats: step.offsetBeats + shift,
-                ...(m.mirror ? { mirror: true as const } : {}),
                 ...(m.lagMs ? { lagMs: m.lagMs } : {}),
                 ...(followBeats ? { followBeats } : {}),
               },
@@ -939,10 +950,11 @@ export function planChoreography(
       if (moment === "paare" && !Object.values(phrases.at(-1)!.moves).some((m) => m.mirror)) phrases.at(-1)!.moment = "frei";
       breakLoops(phrases.at(-1)!);
       inUnison = sync && !limitUnison(phrases.at(-1)!, kanonBeats);
+      // die ganze Bewegung kippt: was schon gespiegelt war (Wiederholung auf der anderen Seite), läuft wieder normal
       if (mirrored)
         for (const m of Object.values(phrases.at(-1)!.moves)) {
           m.mirror = true;
-          for (const x of m.then ?? []) x.mirror = true;
+          m.then = m.then?.map((x) => withSide(x, !x.mirror));
         }
 
       order.forEach((id) => {
