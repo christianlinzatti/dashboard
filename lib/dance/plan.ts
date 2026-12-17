@@ -82,6 +82,8 @@ export type Move = {
   lagMs?: number;
   /** Gruppe folgt dem Lead: beim Wechsel in eine gemeinsame Bewegung steigt diese Figur so viele Schläge später ein */
   followBeats?: number;
+  /** Halftime (Bridge): der Clip läuft auf halber Geschwindigkeit – ein Clip-Schlag je zwei Song-Schläge, im Raster */
+  half?: true;
   /**
    * Wechsel in der Phrase, nach Zeit geordnet: ab `atMs` tanzt die Figur den Clip des Schritts – Antwort in der zweiten
    * Hälfte des Refrains (Refrain als Thema mit Variation) bzw. verwandter Clip nach vier Wiederholungen (Schleifen brechen)
@@ -91,6 +93,14 @@ export type Move = {
 
 /** Teil einer Bewegung in derselben Phrase (`clipStartMs` = `atMs`) */
 export type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" };
+
+/** Schlag im Clip (gerundet), den eine Bewegung zur Songzeit `atMs` erreicht hat – mit Halftime halb so schnell */
+export function clipBeatAt(m: Pick<Move, "clipStartMs" | "offsetBeats" | "half">, atMs: number, timeScale: number): number {
+  return Math.round(((atMs - m.clipStartMs) / 1000) * timeScale * 2 * (m.half ? 0.5 : 1) + m.offsetBeats);
+}
+
+/** Halftime-Phrase: die Gruppe tanzt ihre Clips auf halber Geschwindigkeit */
+export const isHalftime = (p: Pick<Phrase, "moves">) => Object.values(p.moves).some((m) => m.half);
 
 /** Der Teil einer Bewegung, der am Ende ihrer Phrase läuft (mit Wechseln der letzte) */
 export function lastPart(m: Move): Omit<Move, "then"> {
@@ -389,7 +399,7 @@ export function planChoreography(
     const leftToRight = order.map((_, i) => i).sort((a, b) => base.positions[order[a]!]![0] - base.positions[order[b]!]![0]);
     const entryOf = (who: string) => {
       const m = lastPart(base.moves[who]!);
-      const beatOld = Math.round(((from - m.clipStartMs) / 1000) * timeScale * 2 + m.offsetBeats);
+      const beatOld = clipBeatAt(m, from, timeScale);
       return bestEntry(m.clip, beatOld, picks[who]!);
     };
     return {
@@ -427,7 +437,7 @@ export function planChoreography(
   // Gruppe folgt dem Lead im Gleichtakt einen oder zwei Schläge später (wie beim Wechsel an einer Phrasengrenze)
   const addAnswer = (p: Phrase, a: { clip: string; atMs: number }, kanonBeats: (i: number) => number) => {
     const lead = p.moves[order[0]!]!;
-    const beatOld = Math.round(((a.atMs - lead.clipStartMs) / 1000) * timeScale * 2 + lead.offsetBeats);
+    const beatOld = clipBeatAt(lead, a.atMs, timeScale);
     const entry = bestEntry(lead.clip, beatOld, a.clip);
     order.forEach((id, i) => {
       const m = p.moves[id]!;
@@ -523,13 +533,14 @@ export function planChoreography(
           continue;
         }
         const before: Omit<Move, "then"> = leadSteps.at(-1) ?? base;
-        const beatOld = Math.round(((x.atMs - before.clipStartMs) / 1000) * timeScale * 2 + before.offsetBeats);
+        const beatOld = clipBeatAt(before, x.atMs, timeScale);
         leadSteps.push({
           clip: x.clip,
           atMs: x.atMs,
           why: x.why,
           clipStartMs: x.atMs,
           offsetBeats: bestEntry(before.clip, beatOld, x.clip),
+          ...(base.half ? { half: true as const } : {}),
         });
       }
       for (const id of members) {
@@ -606,6 +617,8 @@ export function planChoreography(
           : momentFor(sec.kind, energy, inSection, rMoment, briefFor(song.show, sec.kind)?.moment);
       inSection++;
       const sync = moment === "synchron";
+      // Halftime: in der Bridge tanzt die Gruppe ihre Clips auf halber Geschwindigkeit (nicht im Solo – die Crew hält still)
+      const halftime = sec.kind === "bridge" && moment !== "solo";
       const formationOptions = FORMATIONS[sec.kind].filter((f) => f !== prevFormation || FORMATIONS[sec.kind].length === 1);
       let formation = r.pick(formationOptions);
       let camera = r.pick(CAMERAS[sec.kind]);
@@ -711,14 +724,19 @@ export function planChoreography(
             const beforeMove = prev?.moves[id];
             const before = beforeMove && lastPart(beforeMove);
             // läuft der Clip weiter, bleibt alles, wie es ist
-            if (before?.clip === clip && (moment !== "kanon" || before.offsetBeats === kanonBeats(i))) return [id, { ...before }];
+            if (
+              before?.clip === clip &&
+              !!before.half === halftime &&
+              (moment !== "kanon" || before.offsetBeats === kanonBeats(i))
+            )
+              return [id, { ...before }];
             // Einstieg: die Phase des neuen Clips, deren Pose an die des alten in diesem Moment anschließt; im Gleichtakt
             // und Kanon bestimmt der Lead die Phase für alle (sonst liefen sie auseinander)
             const entryOf = (who: string) => {
               const pm = prev?.moves[who];
               const m = pm && lastPart(pm);
               if (!m) return 0;
-              const beatOld = Math.round(((t - m.clipStartMs) / 1000) * timeScale * 2 + m.offsetBeats);
+              const beatOld = clipBeatAt(m, t, timeScale);
               return bestEntry(m.clip, beatOld, moves[who]!);
             };
             const together = sync || moment === "kanon";
@@ -730,7 +748,14 @@ export function planChoreography(
             const followBeats = sync && i > 0 && before && before.clip !== clip ? 1 + Math.round(lifeSeed(id)) : 0;
             return [
               id,
-              { clip, offsetBeats, clipStartMs: t, ...(lagMs ? { lagMs } : {}), ...(followBeats ? { followBeats } : {}) },
+              {
+                clip,
+                offsetBeats,
+                clipStartMs: t,
+                ...(lagMs ? { lagMs } : {}),
+                ...(followBeats ? { followBeats } : {}),
+                ...(halftime ? { half: true as const } : {}),
+              },
             ];
           }),
         ),

@@ -1,4 +1,4 @@
-import type { Choreography } from "@/lib/dance/plan";
+import { isHalftime, type Choreography } from "@/lib/dance/plan";
 import { grid } from "./musicians";
 import { showArcAt } from "./show-arc";
 import type { StyleParams } from "@/lib/dance/style";
@@ -40,9 +40,11 @@ export function grooveAt(
   const arc = 0.6 + 0.5 * showArcAt(c, t).level;
   const level = Math.min(1, (LEVEL[phrase.energy] ?? 1) * (phrase.section === "chorus" ? 1.15 : 1) * arc);
   const a = GROOVE_AMOUNT[opts.chibi ? "chibi" : "normal"];
-  const since = rawSince;
-  const beats = rawBeats;
-  const u = Math.min(Math.max(since / c.beatMs, 0), 1);
+  // Halftime (Bridge, die Clips laufen halb so schnell): federn, nicken und wiegen nur auf jedem zweiten Schlag
+  const period = isHalftime(phrase) ? 2 : 1;
+  const beats = rawBeats / period;
+  const since = period === 2 ? (((rawBeats % 2) + 2) % 2) * c.beatMs : rawSince;
+  const u = Math.min(Math.max(since / (period * c.beatMs), 0), 1);
   return {
     // scharf auf dem Schlag, federt bis zum nächsten zurück
     squash: (1 - u) ** 2 * level * a.squash * (st?.squash ?? 1),
