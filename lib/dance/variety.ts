@@ -1,7 +1,7 @@
 import { ENERGY_CLIPS, ENTRANCE_CLIPS, IDLE_CLIP, type Energy } from "./clips";
 import { finaleMoment, highFiveMoments } from "./gestures";
 import { mixamoById, mixamoForEnergy, mixamoOffStyle } from "./mixamo";
-import { moveParts, type Choreography, type Move } from "./plan";
+import { moveParts, type Choreography, type Move, type Phrase } from "./plan";
 
 /**
  * Kennzahlen der Abwechslung (KONZEPT Stufe 19, „Abwechslung messen“): wie oft sich Tänze in einem Song und über
@@ -57,6 +57,29 @@ export function longestLoop(c: Choreography): { clip: string; repeats: number } 
         const repeats = ms / (beats * c.beatMs);
         if (repeats > best.repeats) best = { clip, repeats };
       }
+    }
+  }
+  return best;
+}
+
+/** Läuft zur Zeit t die ganze Crew dieselbe Bewegung auf denselben Schlag (Gleichtakt)? */
+export function unisonAt(p: Phrase, order: string[], t: number): boolean {
+  const parts = order.map((id) => moveParts(p.moves[id]!, p.startMs, p.endMs).findLast((x) => x.from <= t)!.part);
+  return parts.every((x) => x.clip === parts[0]!.clip && x.offsetBeats === parts[0]!.offsetBeats);
+}
+
+/** Längster Gleichtakt am Stück innerhalb eines Abschnitts (Takte, im Taktraster abgetastet; UNISON_MAX_BARS) */
+export function longestUnison(c: Choreography): number {
+  let best = 0;
+  let run = 0;
+  let section = "";
+  for (const p of c.phrases) {
+    if (p.section !== section) run = 0;
+    section = p.section;
+    for (let t = p.startMs; t < p.endMs - 1; t += c.barMs) {
+      const bar = Math.min(c.barMs, p.endMs - t) / c.barMs;
+      run = p.sync && unisonAt(p, c.order, t + 1) ? run + bar : 0;
+      best = Math.max(best, run);
     }
   }
   return best;

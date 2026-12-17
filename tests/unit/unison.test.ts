@@ -1,37 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  UNISON_MAX_BARS,
-  UNISON_SLACK_BARS,
-  moveParts,
-  planChoreography,
-  type Choreography,
-  type Phrase,
-} from "@/lib/dance/plan";
+import { UNISON_MAX_BARS, UNISON_SLACK_BARS, planChoreography } from "@/lib/dance/plan";
+import { longestUnison, unisonAt } from "@/lib/dance/variety";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
-
-/** Läuft zur Zeit t die ganze Crew dieselbe Bewegung auf denselben Schlag? */
-function unisonAt(p: Phrase, order: string[], t: number): boolean {
-  const parts = order.map((id) => moveParts(p.moves[id]!, p.startMs, p.endMs).findLast((x) => x.from <= t)!.part);
-  return parts.every((x) => x.clip === parts[0]!.clip && x.offsetBeats === parts[0]!.offsetBeats);
-}
-
-/** Längster Gleichtakt am Stück innerhalb eines Abschnitts (Takte, im Taktraster abgetastet) */
-function longestUnison(c: Choreography): number {
-  let best = 0;
-  let run = 0;
-  let section = "";
-  for (const p of c.phrases) {
-    if (p.section !== section) run = 0;
-    section = p.section;
-    for (let t = p.startMs; t < p.endMs - 1; t += c.barMs) {
-      const bar = Math.min(c.barMs, p.endMs - t) / c.barMs;
-      run = p.sync && unisonAt(p, c.order, t + 1) ? run + bar : 0;
-      best = Math.max(best, run);
-    }
-  }
-  return best;
-}
 
 const genres = ["dance pop", "hip hop", "rock", "ballad", "techno"];
 // Neonlicht (Refrain mit Antwort) und das Instrumental (lange Teile ohne Wechsel)
