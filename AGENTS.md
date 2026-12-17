@@ -89,6 +89,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Programmteile, 500er) – mit den Test-Variablen aus `playwright.config.ts` (`SPOTIFY_CLIENT_ID` usw.), Port 3100.
   Der Prozess heißt danach `next-server (v16…)` – `pkill -f "next start"` trifft ihn nicht (`pkill -f next-server`). Läuft
   noch ein alter, nimmt `npm run e2e:ohne-bilder` ihn mit (`reuseExistingServer`): Dutzende Timeouts sind dann kein Testfehler.
+- **Unit-Tests lesen nur eingecheckte Dateien:** `public/avatars/` (u. a.) entsteht erst beim `prebuild`, CI führt die
+  Unit-Tests davor aus – Figuren in Tests aus `avatars/` laden (lokal klappt es nach einem Build trotzdem, Fehler erst in CI).
 - **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`
   sehen beim Bearbeiten leicht gleich aus (das erste ist nur `;`), nur `String.raw` zeigt, was wirklich im String steht.
 - **Avatar-Skripte:** Neue Bau- oder Importskripte nicht nach `scripts/avatars/` legen – `build-characters.mjs` bildet die
