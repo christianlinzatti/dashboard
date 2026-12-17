@@ -69,8 +69,15 @@ export type CameraPreset =
   /** weit über die Bühne hinaus (Strand: das Meer dahinter) */
   | "panorama";
 
-/** Choreografie-Moment: synchron, Kanon (gleicher Tanz als Welle), Solo (Lead im Spot), frei */
-export type Moment = ShowMoment;
+/**
+ * Choreografie-Moment: synchron, Kanon (gleicher Tanz als Welle), Solo (Lead im Spot), frei – und Frage–Antwort: die
+ * linke Seite tanzt zwei Takte, die rechte antwortet mit einer ähnlichen Figur, die Mitte tanzt durch (nur aus den Regeln,
+ * nicht von der KI-Regie)
+ */
+export type Moment = ShowMoment | "frage";
+
+/** Frage–Antwort: so viele Takte tanzt eine Seite, bevor die andere antwortet */
+export const CALL_BARS = 2;
 
 export type Move = {
   clip: string;
@@ -92,7 +99,7 @@ export type Move = {
 };
 
 /** Teil einer Bewegung in derselben Phrase (`clipStartMs` = `atMs`) */
-export type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" };
+export type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" | "frage" };
 
 /** Schlag im Clip (gerundet), den eine Bewegung zur Songzeit `atMs` erreicht hat – mit Halftime halb so schnell */
 export function clipBeatAt(m: Pick<Move, "clipStartMs" | "offsetBeats" | "half">, atMs: number, timeScale: number): number {
@@ -488,10 +495,54 @@ export function planChoreography(
     partners.set(key(n), picked ?? null);
     return picked;
   };
+  /**
+   * Frage–Antwort: links tanzt die gemeinsame Figur zwei Takte (von vorn), rechts atmet; dann antwortet rechts mit
+   * einer eigenen Figur, während links ruht – im Wechsel bis zum Phrasenende. Wer in der Mitte steht, tanzt durch. Steht
+   * niemand auf einer Seite, teilt sich die Reihe von links nach rechts in zwei Hälften.
+   */
+  const callAndResponse = (p: Phrase) => {
+    const span = CALL_BARS * barMs;
+    const turns = Math.floor((p.endMs - p.startMs) / span + 1e-6);
+    const byX = [...order].sort((a, b) => p.positions[a]![0] - p.positions[b]![0]);
+    let left = byX.filter((id) => p.positions[id]![0] < -0.1);
+    let right = byX.filter((id) => p.positions[id]![0] > 0.1);
+    if (!left.length || !right.length) {
+      left = byX.slice(0, Math.floor(byX.length / 2));
+      right = byX.slice(left.length);
+    }
+    if (!left.length || turns < 2) return;
+    // Frage und Antwort: die Figur, die der Erste jeder Seite gewählt hat (wie im freien Tanz, darum verschieden)
+    const ask = p.moves[left[0]!]!.clip;
+    const reply = p.moves[right[0]!]!.clip;
+    for (const id of [...left, ...right]) {
+      const side = right.includes(id) ? reply : ask;
+      const dance = available[id]!.has(side) ? side : p.moves[id]!.clip;
+      const rest = available[id]!.has(IDLE_CLIP) ? IDLE_CLIP : dance;
+      const clipAt = (k: number) => ((k % 2 === 0) === left.includes(id) ? dance : rest);
+      p.moves[id] = {
+        clip: clipAt(0),
+        clipStartMs: p.startMs,
+        offsetBeats: 0,
+        then: Array.from({ length: turns - 1 }, (_, i) => {
+          const atMs = p.startMs + (i + 1) * span;
+          return { clip: clipAt(i + 1), atMs, why: "frage" as const, clipStartMs: atMs, offsetBeats: 0 };
+        }),
+      };
+    }
+  };
+
   const run: Record<string, { clip: string; startMs: number }> = {};
   const breakLoops = (p: Phrase) => {
+    // Frage–Antwort: die Seiten wechseln ohnehin alle zwei Takte – nur merken, was am Ende läuft; wer in der Mitte
+    // durchtanzt, bricht seine Schleifen wie im freien Tanz
+    const calls = order.filter((id) => p.moves[id]!.then?.some((x) => x.why === "frage"));
+    for (const id of calls) {
+      const last = moveParts(p.moves[id]!, p.startMs, p.endMs).at(-1)!;
+      run[id] = { clip: last.part.clip, startMs: last.from };
+    }
     const together = p.moment === "synchron" || p.moment === "kanon";
-    for (const members of together ? [order] : order.map((id) => [id])) {
+    const free = order.filter((id) => !calls.includes(id));
+    for (const members of together ? [order] : free.map((id) => [id])) {
       const lead = members[0]!;
       const base = p.moves[lead]!;
       // Wechsel des Leads (Zeit, Clip, Grund): bestehende Antworten im Refrain plus neue Schleifen-Brüche
@@ -763,6 +814,7 @@ export function planChoreography(
       });
 
       if (answer) addAnswer(phrases.at(-1)!, answer, kanonBeats);
+      if (moment === "frage") callAndResponse(phrases.at(-1)!);
       breakLoops(phrases.at(-1)!);
 
       order.forEach((id) => {
@@ -871,7 +923,7 @@ export function momentFor(
     case "bridge":
       return inSection === 0 ? (roll < 0.6 ? "solo" : "kanon") : "frei";
     case "verse":
-      return inSection === 0 && roll < 0.2 ? "solo" : roll > 0.85 ? "kanon" : "frei";
+      return inSection === 0 && roll < 0.2 ? "solo" : roll > 0.85 ? "kanon" : roll > 0.75 ? "frage" : "frei";
     case "prechorus":
       return roll < 0.35 ? "kanon" : "frei";
     default:
