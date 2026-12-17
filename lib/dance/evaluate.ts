@@ -1,7 +1,7 @@
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
-import { lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
+import { clipBeatAt, lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { FAREWELL_CLIP, IDLE_CLIP } from "./clips";
@@ -27,14 +27,14 @@ export function phraseIndexAt(c: Choreography, t: number) {
 
 function clipTime(
   c: Choreography,
-  m: { clipStartMs: number; offsetBeats: number; lagMs?: number },
+  m: { clipStartMs: number; offsetBeats: number; lagMs?: number; half?: true },
   t: number,
   anchorMs: number | null,
 ) {
   // Clips sind auf 120 BPM gebaut: 1 Schlag = 0,5 s Clip-Zeit.
   // Mit Mikrofon: am gemessenen Beat-Raster ausgerichtet (Clips loopen über ganze Schläge).
   const base = (anchorMs ?? m.clipStartMs) + (m.lagMs ?? 0);
-  const v = ((t - base) / 1000) * c.timeScale + m.offsetBeats * 0.5;
+  const v = ((t - base) / 1000) * c.timeScale * (m.half ? 0.5 : 1) + m.offsetBeats * 0.5;
   return anchorMs === null ? Math.max(0, v) : ((v % 96) + 96) % 96;
 }
 
@@ -64,11 +64,11 @@ export const WIDE_BLEND = 1.6;
 /** Überblendung in Schlägen beim Clipwechsel: 1, bei weit auseinanderliegenden Posen 2 */
 export function blendBeats(
   c: Pick<Choreography, "timeScale">,
-  from: { clip: string; clipStartMs: number; offsetBeats: number },
+  from: { clip: string; clipStartMs: number; offsetBeats: number; half?: true },
   to: { clip: string; offsetBeats: number },
   atMs: number,
 ): number {
-  const beatOld = Math.round(((atMs - from.clipStartMs) / 1000) * c.timeScale * 2 + from.offsetBeats);
+  const beatOld = clipBeatAt(from, atMs, c.timeScale);
   const d = poseDistance(from.clip, beatOld, to.clip, to.offsetBeats);
   return Number.isFinite(d) && d > WIDE_BLEND ? 2 : 1;
 }
