@@ -76,6 +76,11 @@ export type CameraPreset =
  */
 export type Moment = ShowMoment | "frage";
 
+/** Gleichtakt höchstens so viele Takte am Stück – danach läuft die Bewegung als Welle (Kanon) durch die Reihe */
+export const UNISON_MAX_BARS = 8;
+/** … außer der Rest der Phrase ist kürzer als das (Takte): angehängte kurze Reste lösen keinen Wechsel aus */
+export const UNISON_SLACK_BARS = 2;
+
 /** Frage–Antwort: so viele Takte tanzt eine Seite, bevor die andere antwortet */
 export const CALL_BARS = 2;
 
@@ -99,7 +104,7 @@ export type Move = {
 };
 
 /** Teil einer Bewegung in derselben Phrase (`clipStartMs` = `atMs`) */
-export type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" | "frage" };
+export type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" | "frage" | "welle" };
 
 /** Schlag im Clip (gerundet), den eine Bewegung zur Songzeit `atMs` erreicht hat – mit Halftime halb so schnell */
 export function clipBeatAt(m: Pick<Move, "clipStartMs" | "offsetBeats" | "half">, atMs: number, timeScale: number): number {
@@ -369,6 +374,8 @@ export function planChoreography(
 
   const phrases: Phrase[] = [];
   let prevFormation: Formation | undefined;
+  // endete die letzte Phrase im Gleichtakt (alle dieselbe Bewegung auf denselben Schlag)?
+  let inUnison = false;
   // Band (nach Genre): Instrumentalteile mit Schwung werden zum Solo eines Musikers
   const band = bandKind(genres);
   let solos = 0;
@@ -612,6 +619,55 @@ export function planChoreography(
     }
   };
 
+  /**
+   * Gleichtakt höchstens UNISON_MAX_BARS am Stück: ist die Phrase länger, steigt die Crew beim letzten Wechsel davor
+   * (Antwort im Refrain, Schleifen-Bruch) als Welle ein – je Platz von links nach rechts einen Schlag später. Gibt es
+   * keinen Wechsel, kommt auf dem letzten ganzen Takt davor ein verwandter Clip als Welle. true, wenn sie sich löst.
+   */
+  const limitUnison = (p: Phrase, kanonBeats: (i: number) => number): boolean => {
+    const limit = p.startMs + UNISON_MAX_BARS * barMs;
+    if (!p.sync || p.endMs < limit + UNISON_SLACK_BARS * barMs - 1e-6) return false;
+    const lead = p.moves[order[0]!]!;
+    let cut = (lead.then ?? []).filter((x) => x.atMs > p.startMs && x.atMs <= limit + 1e-6).at(-1)?.atMs;
+    if (cut === undefined) {
+      // letzter ganzer Takt bis zur Grenze, der vorn und hinten mindestens einen Takt Platz lässt
+      const changes = [p.startMs, ...(lead.then ?? []).map((x) => x.atMs), p.endMs];
+      let at = p.startMs + Math.floor((limit - p.startMs) / barMs + 1e-6) * barMs;
+      const room = (a: number) => changes.every((x) => Math.abs(x - a) >= barMs - 1e-6);
+      while (at > p.startMs && !room(at)) at -= barMs;
+      if (at <= p.startMs) return false;
+      const before = moveParts(lead, p.startMs, p.endMs).findLast((x) => x.from < at)!.part;
+      const clip = partnerFor(before.clip, p, order, 0, true);
+      if (!clip) return false;
+      const step: MoveStep = {
+        clip,
+        atMs: at,
+        why: "welle",
+        clipStartMs: at,
+        offsetBeats: bestEntry(before.clip, clipBeatAt(before, at, timeScale), clip),
+        ...(before.half ? { half: true as const } : {}),
+      };
+      for (const id of order) {
+        const m = p.moves[id]!;
+        m.then = [...(m.then ?? []).filter((x) => x.atMs < at), { ...step }, ...(m.then ?? []).filter((x) => x.atMs > at)];
+      }
+      cut = at;
+    }
+    // ab dem Wechsel: Einstieg wie beim Lead, je Platz versetzt; ohne Nachzügler und Verzögerung des Gleichtakts
+    const leadSteps = p.moves[order[0]!]!.then!.map((x) => ({ ...x }));
+    order.forEach((id, i) => {
+      const m = p.moves[id]!;
+      m.then = m.then!.map((x, k) => {
+        if (x.atMs < cut! - 1e-6) return x;
+        const { followBeats, lagMs, ...rest } = x;
+        void followBeats;
+        void lagMs;
+        return { ...rest, offsetBeats: leadSteps[k]!.offsetBeats + kanonBeats(i) };
+      });
+    });
+    return true;
+  };
+
   // Schlussrefrain als Höhepunkt; der Refrain hat eine feste Routine (Wiedererkennung wie bei echten Shows)
   const lastChorus = sections.map((x) => x.kind).lastIndexOf("chorus");
   const finalChorus = (i: number) => i === lastChorus && sections.filter((x) => x.kind === "chorus").length > 1;
@@ -662,12 +718,15 @@ export function planChoreography(
           : energyFor(sec.kind, song)
       ) as Energy;
       const isFirst = phrases.length === 0;
-      const moment =
+      const planned =
         isFirst && sec.kind === "intro"
           ? "frei"
           : momentFor(sec.kind, energy, inSection, rMoment, briefFor(song.show, sec.kind)?.moment);
+      // Gleichtakt höchstens UNISON_MAX_BARS am Stück: endete die Phrase davor im selben Abschnitt im Gleichtakt, beginnt
+      // diese als Kanon (ein neuer Abschnitt – z. B. der Refrain-Einsatz – steigt wieder gemeinsam ein)
+      const moment: Moment = planned === "synchron" && inUnison && inSection > 0 ? "kanon" : planned;
       inSection++;
-      const sync = moment === "synchron";
+      const sync: boolean = moment === "synchron";
       // Halftime: in der Bridge tanzt die Gruppe ihre Clips auf halber Geschwindigkeit (nicht im Solo – die Crew hält still)
       const halftime = sec.kind === "bridge" && moment !== "solo";
       const formationOptions = FORMATIONS[sec.kind].filter((f) => f !== prevFormation || FORMATIONS[sec.kind].length === 1);
@@ -816,6 +875,7 @@ export function planChoreography(
       if (answer) addAnswer(phrases.at(-1)!, answer, kanonBeats);
       if (moment === "frage") callAndResponse(phrases.at(-1)!);
       breakLoops(phrases.at(-1)!);
+      inUnison = sync && !limitUnison(phrases.at(-1)!, kanonBeats);
 
       order.forEach((id) => {
         const list = recent[id]!;

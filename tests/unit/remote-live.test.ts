@@ -55,7 +55,12 @@ describe("Gäste-Link", () => {
     expect(expiresAt).toBe(1000 + GUEST_TTL_MS);
     expect(readGuestToken(token, 2000)).toMatchObject({ k: "gast", uid: "uid-1", e: 3 });
     expect(readGuestToken(token, expiresAt + 1)).toBeNull();
-    expect(readGuestToken(token.slice(0, -2) + "xx", 2000)).toBeNull(); // manipuliert
+    // manipuliert: ein Byte im verschlüsselten Teil kippen. Früher „letzte zwei Zeichen durch xx ersetzen“ –
+    // das ergab bei ≈ 1 von 256 Zufalls-IVs dasselbe letzte Byte, der Test wackelte.
+    const [iv, tag, body = ""] = token.split(".");
+    const bytes = Buffer.from(body, "base64url");
+    bytes[0]! ^= 0xff;
+    expect(readGuestToken([iv, tag, bytes.toString("base64url")].join("."), 2000)).toBeNull();
     expect(readGuestToken(null)).toBeNull();
     vi.stubEnv("SESSION_SECRET", "ein-ganz-anderes-geheimnis-mit-32-zeichen");
     expect(readGuestToken(token, 2000)).toBeNull();
