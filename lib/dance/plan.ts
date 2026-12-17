@@ -101,7 +101,10 @@ export type Move = {
   followBeats?: number;
   /** Halftime (Bridge): der Clip läuft auf halber Geschwindigkeit – ein Clip-Schlag je zwei Song-Schläge, im Raster */
   half?: true;
-  /** Paare: der Clip läuft seitenverkehrt (Spiegelbild der Partnerin bzw. des Partners, lib/dance/mirror.ts) */
+  /**
+   * Seitenverkehrt (lib/dance/mirror.ts): bei Paaren das Spiegelbild der Partnerin bzw. des Partners, im zweiten Refrain
+   * die ganze Routine (MIRRORED_CHORUS)
+   */
   mirror?: true;
   /**
    * Wechsel in der Phrase, nach Zeit geordnet: ab `atMs` tanzt die Figur den Clip des Schritts – Antwort in der zweiten
@@ -141,6 +144,12 @@ export function moveParts(m: Move, startMs: number, endMs: number): { part: Omit
   const steps = m.then ?? [];
   return [m, ...steps].map((part, k) => ({ part, from: k ? steps[k - 1]!.atMs : startMs, to: steps[k]?.atMs ?? endMs }));
 }
+
+/**
+ * Thema mit Variation: der wievielte Refrain (ab 0) die Routine seitenverkehrt tanzt – nur, wenn danach noch ein
+ * Schlussrefrain kommt (der hat seine eigene Steigerung)
+ */
+export const MIRRORED_CHORUS = 1;
 
 /** Refrain-Variation: jede Hälfte der Refrain-Phrase mindestens so viele Takte */
 export const THEME_MIN_BARS = 3;
@@ -739,6 +748,7 @@ export function planChoreography(
     return picked;
   };
   for (const [secIndex, sec] of sections.entries()) {
+    const chorusNo = sections.slice(0, secIndex).filter((x) => x.kind === "chorus").length;
     let t = sec.startMs;
     let inSection = 0;
     while (t < sec.endMs - 1) {
@@ -771,6 +781,9 @@ export function planChoreography(
       const sync: boolean = moment === "synchron";
       // Halftime: in der Bridge tanzt die Gruppe ihre Clips auf halber Geschwindigkeit (nicht im Solo – die Crew hält still)
       const halftime = sec.kind === "bridge" && moment !== "solo";
+      // Thema mit Variation: im zweiten Refrain tanzt die Gruppe die Routine (samt Antwort) seitenverkehrt
+      const mirrored =
+        sec.kind === "chorus" && chorusNo === MIRRORED_CHORUS && !finalChorus(secIndex) && (sync || moment === "kanon");
       const formationOptions = FORMATIONS[sec.kind].filter((f) => f !== prevFormation || FORMATIONS[sec.kind].length === 1);
       let formation = r.pick(formationOptions);
       let camera = r.pick(CAMERAS[sec.kind]);
@@ -882,7 +895,7 @@ export function planChoreography(
             // läuft der Clip weiter, bleibt alles, wie es ist
             if (
               before?.clip === clip &&
-              !before.mirror &&
+              !!before.mirror === mirrored &&
               !!before.half === half &&
               (moment !== "kanon" || before.offsetBeats === kanonBeats(i))
             )
@@ -926,6 +939,11 @@ export function planChoreography(
       if (moment === "paare" && !Object.values(phrases.at(-1)!.moves).some((m) => m.mirror)) phrases.at(-1)!.moment = "frei";
       breakLoops(phrases.at(-1)!);
       inUnison = sync && !limitUnison(phrases.at(-1)!, kanonBeats);
+      if (mirrored)
+        for (const m of Object.values(phrases.at(-1)!.moves)) {
+          m.mirror = true;
+          for (const x of m.then ?? []) x.mirror = true;
+        }
 
       order.forEach((id) => {
         const list = recent[id]!;
