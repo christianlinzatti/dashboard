@@ -172,7 +172,7 @@ describe("Spiegel-Clips an einer echten Figur (Skelett aus der GLB, Tanz aus pub
     const joints = [...new Set((gltf.skins ?? []).flatMap((s) => s.joints))].map((i) => objs[i]!);
     return { model, joints };
   }
-  const FIGURE = "public/avatars/atlas-prism.glb";
+  const FIGURE = "avatars/atlas-prism.glb"; // eingecheckt; public/avatars/ entsteht erst beim Build
   const clip = unpackClip(JSON.parse(readFileSync("public/animations/Mixamo_HipHop.json", "utf8")) as PackedClip);
 
   function posed(c: AnimationClip, t: number) {
