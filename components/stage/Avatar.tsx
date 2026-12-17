@@ -49,7 +49,16 @@ import {
   weightShiftAt,
   type Layer,
 } from "@/lib/dance/evaluate";
-import { BAND_PUT_DOWN, bandMove, bandReturnSteps, bandSaluteAt, curtainRaiseAt, holdMax, holdOf } from "@/lib/dance/gestures";
+import {
+  BAND_PUT_DOWN,
+  bandMove,
+  bandReturnSteps,
+  bandSaluteAt,
+  curtainRaiseAt,
+  holdMax,
+  holdOf,
+  rowNeighbours,
+} from "@/lib/dance/gestures";
 import { backingClapAt, clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
@@ -524,9 +533,13 @@ function reachToward(g: Group, arms: ReturnType<typeof findArms>, target: Vec2, 
   for (const arm of arms) if (sideOf(g, arm) * x > 0) reachPartly(g, arm, HAND.set(x, y, Math.max(0.12, z)), amount);
 }
 
+/** Reihe Arm in Arm: Hand auf der fernen Schulter des Nachbarn – so weit zu ihm (Anteil des Abstands), Höhe, hinter ihm (m) */
+const ROW_ARM = { reach: 0.8, y: 0.8, behind: 0.1 };
+
 /**
  * Finale-Pose (lib/dance/gestures.ts). Rücken an Rücken: die Figur schaut schräg nach außen, die äußere Hand (weg vom
  * Partner) reckt die Faust hoch. Umarmung: die Figur schaut den Partner an, beide Hände legen sich um seinen Rücken.
+ * Reihe Arm in Arm: je Nachbar ein Arm hinter seinem Rücken um die Schulter; wer außen steht, reckt die freie Faust hoch.
  */
 function finalePose(
   g: Group,
@@ -535,8 +548,28 @@ function finalePose(
   id: string,
   amount: number,
   height: number,
+  positions: Record<string, Vec2>,
 ) {
   g.updateMatrixWorld(true);
+  if (finale.kind === "reihe") {
+    const { left, right } = rowNeighbours(finale, id);
+    const used = new Set<number>();
+    for (const mate of [left, right]) {
+      const at = mate ? positions[mate] : undefined;
+      if (!at) continue;
+      const to = g.worldToLocal(HAND.set(at[0], 0, at[1]));
+      const side = to.x >= 0 ? 1 : -1;
+      used.add(side);
+      for (const arm of arms)
+        if (sideOf(g, arm) === side)
+          reachPartly(g, arm, HAND.set(to.x * ROW_ARM.reach, height * ROW_ARM.y, to.z - ROW_ARM.behind), amount);
+    }
+    // außen: die freie Hand reckt die Faust hoch
+    if (used.size === 1)
+      for (const arm of arms)
+        if (!used.has(sideOf(g, arm))) reachPartly(g, arm, HAND.set(0.22 * sideOf(g, arm), height * 1.2, 0.1), amount);
+    return;
+  }
   if (finale.kind === "umarmen") {
     for (const arm of arms) reachPartly(g, arm, HAND.set(0.17 * sideOf(g, arm), height * 0.78, 0.3), amount);
     return;
@@ -1877,7 +1910,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
         reachToward(group.current, arms, mate, holdOf(joined!, id), rowHandY(raise, look.height), rowHandReach(raise, half));
       }
-      // Finale: Rücken an Rücken (äußere Faust hoch) oder Umarmung (beide Arme um den Partner)
+      // Finale: Rücken an Rücken (äußere Faust hoch), Umarmung (beide Arme um den Partner) oder Reihe Arm in Arm
       const finale = f.playing && !f.pause ? f.finale : null;
       const fin = finale?.ids.includes(member.avatarId) ? finale.pose : 0;
       // Zeigen: zum Einsatz des Vorrefrains wendet sich die Crew dem Sänger zu und zeigt auf ihn
@@ -1928,7 +1961,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
               gesture,
             );
       }
-      if (fin > 0.001 && finale) finalePose(group.current, arms, finale, member.avatarId, fin, TARGET_HEIGHT * look.height);
+      if (fin > 0.001 && finale)
+        finalePose(group.current, arms, finale, member.avatarId, fin, TARGET_HEIGHT * look.height, f.positions);
       // Abgang: ruft die Menge einen anderen Namen, klatscht die Crew dem Gerufenen zu (Sänger halten das Mikrofon)
       const cheer = f.playing && !sings ? cheerFor(nameCallPlan, member.avatarId, f.t) : null;
       if (cheer) {

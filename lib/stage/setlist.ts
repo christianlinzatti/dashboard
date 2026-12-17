@@ -24,6 +24,8 @@ export type PlayedSong = {
   bow?: string;
   /** Fassung des Einsatzes ohne Countdown (QUIET_CUES) – der nächste Song bereitet seinen Refrain anders vor */
   cue?: string;
+  /** Fassung des Finales (FINALE_KINDS) – der nächste Song kommt anders zusammen */
+  finale?: string;
 } & EveningEntry;
 
 const KEEP = 6;
@@ -123,9 +125,9 @@ export function useEveningPhase(trackKey: string | undefined, mood: Mood | undef
   return useStore(setlistStore, (s) => eveningPhaseFor(s.played, trackKey, mood));
 }
 
-type Gesture = "entrance" | "farewell" | "bow" | "cue";
+type Gesture = "entrance" | "farewell" | "bow" | "cue" | "finale";
 
-/** Auftritte, Abgänge, Verbeugungen bzw. Einsätze der letzten Songs als stabiler Schlüssel (für useMemo) */
+/** Auftritte, Abgänge, Verbeugungen, Einsätze bzw. Finale der letzten Songs als stabiler Schlüssel (für useMemo) */
 export function recentGesturesKey(played: readonly PlayedSong[], trackKey: string | undefined, field: Gesture): string {
   return [
     ...new Set(

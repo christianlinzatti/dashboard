@@ -15,6 +15,10 @@ import {
   CURTAIN_SPACING,
   curtainCallAt,
   FINALE_HALF_GAP,
+  FINALE_KINDS,
+  FINALE_ROW_SPACING,
+  FINALE_ROW_SWAY,
+  rowNeighbours,
   finaleAt,
   finaleHeading,
   finaleKind,
@@ -214,5 +218,47 @@ describe("Letzter Schlag: die Reihe reißt die Hände hoch", () => {
     expect(curtainRaiseAt(c, end)).toBe(0);
     // die Verbeugung ist dann schon fast wieder aufgerichtet
     expect(bowAngleAt(c, end - 0.5 * c.beatMs)).toBeLessThan(0.15);
+  });
+});
+
+describe("Finale in Fassungen (Reihe Arm in Arm)", () => {
+  const crew: Record<string, [number, number]> = { lead: [0.5, 0.5], feat: [-2, -0.5], a: [1.5, 0], b: [-0.5, 1] };
+  const row = (ch: Choreography, t: number, p = crew) => finaleAt(ch, t, ["lead", "feat"], () => p, ["lead", "feat", "a", "b"]);
+  const reihe: Choreography = { ...c, finale: "reihe" };
+
+  it("die ganze Crew Schulter an Schulter um die gemeinsame Mitte, von links nach rechts, alle zum Publikum", () => {
+    const s = row(reihe, 144_000)!;
+    expect(s.kind).toBe("reihe");
+    expect(s.ids).toEqual(["feat", "b", "lead", "a"]);
+    const xs = s.ids.map((id) => s.targets[id]![0]);
+    for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeCloseTo(FINALE_ROW_SPACING, 9);
+    expect(xs.reduce((a, x) => a + x, 0) / xs.length).toBeCloseTo(-0.125, 1);
+    expect(Object.values(s.headings)).toEqual([0, 0, 0, 0]);
+    expect(rowNeighbours(s, "b")).toEqual({ left: "feat", right: "lead" });
+    expect(rowNeighbours(s, "feat")).toEqual({ left: undefined, right: "b" });
+    expect(rowNeighbours(at(144_000), "lead")).toEqual({});
+  });
+
+  it("wiegt sich in der Pose im Takt zur Seite, sonst steht sie", () => {
+    const xAt = (b: number) => row(reihe, 144_000 + b * beat)!.targets.lead![0];
+    expect(xAt(0.5) - xAt(1.5)).toBeCloseTo(2 * FINALE_ROW_SWAY, 6);
+    expect(row(reihe, 144_000 - 3.9 * beat)!.pose).toBe(0);
+    expect(row(reihe, 144_000 - 3.5 * beat)!.targets.lead![0]).toBeCloseTo(xAt(0), 6);
+  });
+
+  it("zu weit für die Reihe: das Paar kommt zusammen; ohne Fassung nach Energie", () => {
+    const far = { ...crew, a: [6, 0] as [number, number] };
+    expect(row(reihe, 144_000, far)!.kind).toBe("ruecken");
+    expect(row(c, 144_000)!.kind).toBe("ruecken");
+    expect(row({ ...c, finale: "umarmen" }, 144_000)!.kind).toBe("umarmen");
+  });
+
+  it("Planer: Opener und Zugabe nach Energie, sonst Reihe oder die passende Fassung des Paars – reihum", () => {
+    const song = fixtures.neonlicht!;
+    expect(planChoreography(song, 124).finale).toBeUndefined();
+    expect(planChoreography(song, 124, { phase: "zugabe" }).finale).toBeUndefined();
+    expect(planChoreography(song, 124, { phase: "steigerung", avoidFinales: new Set(["reihe"]) }).finale).toBe("ruecken");
+    expect(planChoreography(song, 124, { phase: "steigerung", avoidFinales: new Set(["ruecken"]) }).finale).toBe("reihe");
+    expect(FINALE_KINDS).toContain(planChoreography(song, 124, { phase: "steigerung" }).finale);
   });
 });

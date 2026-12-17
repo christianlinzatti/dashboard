@@ -124,6 +124,9 @@ export const LOOP_MAX_REPEATS = 4;
  * nur der Lead tief – die anderen nicken mit (`bowAngleAt` in lib/dance/evaluate.ts).
  */
 export const BOW_STYLES = ["gemeinsam", "welle", "lead"] as const;
+/** Fassungen des Finales am Ende des letzten Refrains (lib/dance/gestures.ts): Rücken an Rücken, Umarmung, Reihe Arm in Arm */
+export const FINALE_KINDS = ["ruecken", "umarmen", "reihe"] as const;
+export type FinaleKind = (typeof FINALE_KINDS)[number];
 export type BowStyle = (typeof BOW_STYLES)[number];
 
 export type Phrase = {
@@ -183,6 +186,8 @@ export type Choreography = {
   bow?: BowStyle;
   /** Fassung des Einsatzes ohne Countdown (QUIET_CUES) – fürs Abend-Gedächtnis; fehlt bei Songs mit Countdown */
   cue?: QuietCue;
+  /** Fassung des Finales (FINALE_KINDS); ohne Angabe nach Energie Rücken an Rücken oder Umarmung (`finaleKind`) */
+  finale?: FinaleKind;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -282,6 +287,8 @@ export function planChoreography(
     avoidBows?: ReadonlySet<string>;
     /** Einsätze ohne Countdown der letzten Songs (QUIET_CUES) – dieser Song bereitet seinen Refrain anders vor */
     avoidCues?: ReadonlySet<string>;
+    /** Finale der letzten Songs (FINALE_KINDS) – dieser Song kommt anders zusammen */
+    avoidFinales?: ReadonlySet<string>;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -752,6 +759,16 @@ export function planChoreography(
     ? undefined
     : rng(`${song.trackKey}:einsatz${variant}`).pick(cueOptions.length ? cueOptions : QUIET_CUES);
   const climaxes = planClimaxes(phrases, barMs, countdowns, cue);
+  // Finale: ohne Gedächtnis, beim Opener und bei der Zugabe nach Energie (Rücken an Rücken oder Umarmung); sonst die
+  // Reihe Arm in Arm oder die zur Energie passende Fassung des Paars – nie wie in den letzten zwei Songs
+  const calm = (phrases.findLast((p) => p.section === "chorus")?.energy ?? 2) <= 1;
+  const finaleOptions = (["reihe", calm ? "umarmen" : "ruecken"] satisfies FinaleKind[]).filter(
+    (k) => !opts.avoidFinales?.has(k),
+  );
+  const finale =
+    ((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidFinales?.size) || opts.phase === "zugabe"
+      ? undefined
+      : rng(`${song.trackKey}:finale${variant}`).pick<FinaleKind>(finaleOptions.length ? finaleOptions : ["reihe"]);
   // eigene Zufallsfolge: die Handkamera ändert nichts an den übrigen Entscheidungen
   const rFan = rng(`${song.trackKey}:fan`);
   const crowdStyle = crowdStyleFor(song);
@@ -761,6 +778,7 @@ export function planChoreography(
     farewell: exitGesture,
     bow,
     ...(cue && { cue }),
+    ...(finale && { finale }),
     bpm,
     beatMs,
     barMs,

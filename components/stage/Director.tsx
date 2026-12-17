@@ -234,8 +234,8 @@ export function Director({
           )
         : raw;
     const backed = backingPositions(placed, backing, singers, focus, ms);
-    // Finale (lib/dance/gestures.ts): am Ende des letzten Refrains Rücken an Rücken oder Umarmung in der Mitte
-    const fin = finaleAt(choreo, ms, pair, (at) => positionsAt(choreo, at, { timeline, avatarOf }));
+    // Finale (lib/dance/gestures.ts): am Ende des letzten Refrains Rücken an Rücken, Umarmung oder die Reihe Arm in Arm
+    const fin = finaleAt(choreo, ms, pair, (at) => positionsAt(choreo, at, { timeline, avatarOf }), choreo.order);
     // Abklatschen am Refrainende: alle außer den Duett-Sängern (und im Finale dem Paar) laufen zur Mitte zusammen
     const five = highFiveAt(
       choreo,
