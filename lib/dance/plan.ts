@@ -71,10 +71,11 @@ export type CameraPreset =
 
 /**
  * Choreografie-Moment: synchron, Kanon (gleicher Tanz als Welle), Solo (Lead im Spot), frei – und Frage–Antwort: die
- * linke Seite tanzt zwei Takte, die rechte antwortet mit einer ähnlichen Figur, die Mitte tanzt durch (nur aus den Regeln,
+ * linke Seite tanzt zwei Takte, die rechte antwortet mit einer ähnlichen Figur, die Mitte tanzt durch; Kontrast: der Lead
+ * tanzt seine größte Figur in vollem Tempo, die Crew dieselbe Phrase auf halber Geschwindigkeit (beide nur aus den Regeln,
  * nicht von der KI-Regie)
  */
-export type Moment = ShowMoment | "frage";
+export type Moment = ShowMoment | "frage" | "kontrast";
 
 /** Gleichtakt höchstens so viele Takte am Stück – danach läuft die Bewegung als Welle (Kanon) durch die Reihe */
 export const UNISON_MAX_BARS = 8;
@@ -111,8 +112,8 @@ export function clipBeatAt(m: Pick<Move, "clipStartMs" | "offsetBeats" | "half">
   return Math.round(((atMs - m.clipStartMs) / 1000) * timeScale * 2 * (m.half ? 0.5 : 1) + m.offsetBeats);
 }
 
-/** Halftime-Phrase: die Gruppe tanzt ihre Clips auf halber Geschwindigkeit */
-export const isHalftime = (p: Pick<Phrase, "moves">) => Object.values(p.moves).some((m) => m.half);
+/** Halftime-Phrase: die ganze Gruppe tanzt ihre Clips auf halber Geschwindigkeit (im Kontrast nur die Crew) */
+export const isHalftime = (p: Pick<Phrase, "moves">) => Object.values(p.moves).every((m) => m.half);
 
 /** Der Teil einer Bewegung, der am Ende ihrer Phrase läuft (mit Wechseln der letzte) */
 export function lastPart(m: Move): Omit<Move, "then"> {
@@ -424,11 +425,13 @@ export function planChoreography(
       turn: false,
       cut: undefined,
       anlauf: true,
+      // nach einem Kontrast zieht im Anlauf die Crew mit: alle wieder im vollen Tempo
+      moment: base.moment === "kontrast" ? "frei" : base.moment,
       moves: Object.fromEntries(
         order.map((id, i) => {
           const before = lastPart(base.moves[id]!);
           const clip = picks[id]!;
-          if (before.clip === clip) return [id, { ...before }];
+          if (before.clip === clip && !before.half) return [id, { ...before }];
           const entry = together ? entryOf(order[0]!) : entryOf(id);
           const offsetBeats = entry + (base.moment === "kanon" ? leftToRight.indexOf(i) : 0);
           const followBeats = base.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
@@ -798,7 +801,9 @@ export function planChoreography(
           }
           // Nebenfiguren möglichst andere Variante als die anderen
           const opts = pool(id, [...recent[id]!, ...used]);
-          const clip = opts.length ? r.weighted(opts) : IDLE_CLIP;
+          const drawn = opts.length ? r.weighted(opts) : IDLE_CLIP;
+          // Kontrast: der Lead nimmt die größte Figur aus seiner Auswahl (Zufall verbraucht wie im freien Tanz)
+          const clip = moment === "kontrast" && i === 0 && opts.length ? biggest(opts.map(([c]) => c)) : drawn;
           used.add(clip);
           moves[id] = clip;
         });
@@ -833,12 +838,10 @@ export function planChoreography(
             if (!(moment === "kanon" || sync || moment === "solo" || i === 0)) r.pick([0, 2, 4]);
             const beforeMove = prev?.moves[id];
             const before = beforeMove && lastPart(beforeMove);
+            // Kontrast: die Crew tanzt auf halber Geschwindigkeit, der Lead in vollem Tempo
+            const half = halftime || (moment === "kontrast" && i > 0);
             // läuft der Clip weiter, bleibt alles, wie es ist
-            if (
-              before?.clip === clip &&
-              !!before.half === halftime &&
-              (moment !== "kanon" || before.offsetBeats === kanonBeats(i))
-            )
+            if (before?.clip === clip && !!before.half === half && (moment !== "kanon" || before.offsetBeats === kanonBeats(i)))
               return [id, { ...before }];
             // Einstieg: die Phase des neuen Clips, deren Pose an die des alten in diesem Moment anschließt; im Gleichtakt
             // und Kanon bestimmt der Lead die Phase für alle (sonst liefen sie auseinander)
@@ -864,7 +867,7 @@ export function planChoreography(
                 clipStartMs: t,
                 ...(lagMs ? { lagMs } : {}),
                 ...(followBeats ? { followBeats } : {}),
-                ...(halftime ? { half: true as const } : {}),
+                ...(half ? { half: true as const } : {}),
               },
             ];
           }),
@@ -979,13 +982,14 @@ export function momentFor(
       return inSection === 0 ? "synchron" : roll < 0.5 ? "kanon" : "synchron";
     case "instrumental":
       if (energy >= 3) return inSection === 0 ? "synchron" : roll < 0.5 ? "kanon" : "synchron";
-      return roll < 0.35 ? "kanon" : "frei";
+      return roll < 0.35 ? "kanon" : roll > 0.8 ? "kontrast" : "frei";
     case "bridge":
       return inSection === 0 ? (roll < 0.6 ? "solo" : "kanon") : "frei";
     case "verse":
-      return inSection === 0 && roll < 0.2 ? "solo" : roll > 0.85 ? "kanon" : roll > 0.75 ? "frage" : "frei";
+      if (inSection === 0 && roll < 0.2) return "solo";
+      return roll > 0.85 ? "kanon" : roll > 0.75 ? "frage" : roll > 0.65 ? "kontrast" : "frei";
     case "prechorus":
-      return roll < 0.35 ? "kanon" : "frei";
+      return roll < 0.35 ? "kanon" : roll > 0.8 ? "kontrast" : "frei";
     default:
       return "frei";
   }
@@ -994,6 +998,11 @@ export function momentFor(
 function directives(song: SongStatic, kind: SectionKind): Pick<Phrase, "crowd" | "effects"> {
   const d = briefFor(song.show, kind);
   return d ? { crowd: d.crowd, effects: d.effects } : {};
+}
+
+/** Größte Figur einer Auswahl (Weite, Arme oben, Sprünge – `clipSize`), bei Gleichstand die erste */
+function biggest(clips: readonly string[]): string {
+  return clips.reduce((a, b) => (clipSize(b) > clipSize(a) ? b : a));
 }
 
 /** Wer das Solo spielt: Rock abwechselnd Gitarre und Schlagzeug, sonst Keyboard bzw. DJ */

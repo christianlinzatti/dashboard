@@ -77,7 +77,9 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(ramp.formation).toBe(before.formation);
     expect(ramp.camera).toBe(before.camera);
     expect(ramp.positions).toEqual(before.positions);
-    expect(ramp.moment).toBe(before.moment);
+    // nach einem Kontrast (Crew auf halber Geschwindigkeit) zieht die Crew im Anlauf mit
+    expect(ramp.moment).toBe(before.moment === "kontrast" ? "frei" : before.moment);
+    for (const m of Object.values(ramp.moves)) expect(m.half).toBeUndefined();
     expect(ramp.turn).toBe(false);
     expect(ramp.energy).toBeGreaterThanOrEqual(before.energy);
   });

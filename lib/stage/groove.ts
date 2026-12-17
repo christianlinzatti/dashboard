@@ -30,7 +30,7 @@ const LEVEL = [0.25, 0.55, 0.8, 1] as const;
 export function grooveAt(
   c: Choreography,
   t: number,
-  opts: { anchorMs?: number | null; chibi?: boolean; mirror?: boolean; style?: StyleParams } = {},
+  opts: { anchorMs?: number | null; chibi?: boolean; mirror?: boolean; style?: StyleParams; id?: string } = {},
 ): Groove {
   const st = opts.style;
   // Stil: lässig etwas hinter dem Schlag, energiegeladen leicht davor
@@ -40,8 +40,10 @@ export function grooveAt(
   const arc = 0.6 + 0.5 * showArcAt(c, t).level;
   const level = Math.min(1, (LEVEL[phrase.energy] ?? 1) * (phrase.section === "chorus" ? 1.15 : 1) * arc);
   const a = GROOVE_AMOUNT[opts.chibi ? "chibi" : "normal"];
-  // Halftime (Bridge, die Clips laufen halb so schnell): federn, nicken und wiegen nur auf jedem zweiten Schlag
-  const period = isHalftime(phrase) ? 2 : 1;
+  // Halftime (Bridge, die Clips laufen halb so schnell): federn, nicken und wiegen nur auf jedem zweiten Schlag – im
+  // Kontrast nur die Crew (die Figur `id`), der Lead groovt im vollen Tempo
+  const own = opts.id !== undefined ? phrase.moves[opts.id] : undefined;
+  const period = (own ? !!own.half : isHalftime(phrase)) ? 2 : 1;
   const beats = rawBeats / period;
   const since = period === 2 ? (((rawBeats % 2) + 2) % 2) * c.beatMs : rawSince;
   const u = Math.min(Math.max(since / (period * c.beatMs), 0), 1);
