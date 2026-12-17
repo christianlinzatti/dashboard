@@ -77,6 +77,11 @@ describe("Persönlichkeit und Gruppe (lib/dance)", () => {
     expect(hop(0.5, c.beatMs / 2)).toBeCloseTo(CHEER_HOP / 2, 9);
     expect(cheerHopAt({ jubeln: 1, zuwenden: 0, jubelArt: "arme" }, c.beatMs / 2, c.beatMs)).toBe(0);
     expect(cheerHopAt({ jubeln: 0, zuwenden: 0 }, c.beatMs / 2, c.beatMs)).toBe(0);
+    // mit gehörtem Taktbeginn: gelandet auf dessen Schlägen, nicht auf denen ab Songbeginn
+    const anchor = 0.3 * c.beatMs;
+    const r = { jubeln: 1, zuwenden: 0, jubelArt: "sprung" as const };
+    expect(cheerHopAt(r, anchor + 2 * c.beatMs, c.beatMs, anchor)).toBeCloseTo(0, 9);
+    expect(cheerHopAt(r, 2 * c.beatMs, c.beatMs, anchor)).toBeGreaterThan(0.05);
   });
 
   it("Zuwenden zum Sänger beim Vorrefrain-Einsatz", () => {
