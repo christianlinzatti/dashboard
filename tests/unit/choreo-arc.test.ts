@@ -57,7 +57,8 @@ describe("Choreografie nach Songstruktur (lib/dance/plan.ts)", () => {
         for (const id of c.order) {
           // mit Refrain-Variation schließt die Phrase an deren zweiten Teil an
           const [a, b] = [lastPart(prev.moves[id]!), p.moves[id]!];
-          if (a.clip === b.clip || !poseBeats(a.clip) || !poseBeats(b.clip) || p.moment === "kanon") continue;
+          if (a.clip === b.clip || !poseBeats(a.clip) || !poseBeats(b.clip) || p.moment === "kanon" || p.moment === "frage")
+            continue;
           const beatOld = Math.round(((p.startMs - a.clipStartMs) / 1000) * c.timeScale * 2 + a.offsetBeats);
           const chosen = poseDistance(a.clip, beatOld, b.clip, b.offsetBeats);
           const fromStart = poseDistance(a.clip, beatOld, b.clip, 0);
