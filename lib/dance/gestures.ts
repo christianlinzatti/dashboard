@@ -21,8 +21,11 @@ import { rng } from "./rng";
  *   verbeugt sich gemeinsam.
  * - **Zeigen** auf den Sänger beim Einsatz des Vorrefrains (siehe `zuwenden` in reactions.ts) – im Avatar gesetzt.
  */
-/** Fassungen des Abklatschens (KONZEPT Stufe 19): hoch über dem Kopf, Faust-Check auf Brusthöhe, „Low five“ an der Hüfte */
-export const HIGH_FIVE_KINDS = ["hoch", "faust", "tief"] as const;
+/**
+ * Fassungen des Abklatschens (KONZEPT Stufe 19): hoch über dem Kopf, Faust-Check auf Brusthöhe, „Low five“ an der Hüfte
+ * oder Hüftstoß – je zwei Nachbarn stoßen die Hüften zusammen, die Paare der Reihe nacheinander im Takt.
+ */
+export const HIGH_FIVE_KINDS = ["hoch", "faust", "tief", "huefte"] as const;
 export type HighFiveKind = (typeof HIGH_FIVE_KINDS)[number];
 
 /**
@@ -46,6 +49,10 @@ export type HighFiveState = {
 
 /** Abstand der Nachbarn in der Reihe (m): Hände treffen sich auf Kopfhöhe dazwischen */
 export const HIGH_FIVE_SPACING = 0.95;
+/** Hüftstoß: Abstand der Nachbarn (m) – enger, damit sich die Hüften dazwischen treffen */
+export const HIP_BUMP_SPACING = 0.7;
+/** … so weit (m) schiebt jede Figur beim Stoß die Hüfte zum Partner */
+export const HIP_BUMP_SHIFT = 0.1;
 /** Weiter als das (m) läuft keiner zum Abklatschen */
 export const HIGH_FIVE_MAX_WALK = 2;
 /** Zeiten in Schlägen um den Treffer: hinlaufen, Arme hoch, halten, Arme runter, zurücklaufen */
@@ -86,6 +93,7 @@ export function highFiveKinds(c: Choreography): HighFiveKind[] {
 export function highFiveLine(
   ids: string[],
   pos: Record<string, Vec2>,
+  spacing = HIGH_FIVE_SPACING,
 ): { order: string[]; targets: Record<string, Vec2> } | null {
   const order = ids.filter((id) => pos[id]).sort((a, b) => pos[a]![0] - pos[b]![0]);
   if (order.length < 2) return null;
@@ -93,7 +101,7 @@ export function highFiveLine(
   const cz = order.reduce((s, id) => s + pos[id]![1], 0) / order.length;
   const targets: Record<string, Vec2> = {};
   for (const [i, id] of order.entries()) {
-    const to: Vec2 = [cx + (i - (order.length - 1) / 2) * HIGH_FIVE_SPACING, cz];
+    const to: Vec2 = [cx + (i - (order.length - 1) / 2) * spacing, cz];
     if (Math.hypot(to[0] - pos[id]![0], to[1] - pos[id]![1]) > HIGH_FIVE_MAX_WALK) return null;
     targets[id] = to;
   }
@@ -111,19 +119,37 @@ export function highFiveAt(
   positionsAt: (ms: number) => Record<string, Vec2>,
 ): HighFiveState {
   const moments = highFiveMoments(c);
-  const at = moments.findIndex((m) => t >= m + WALK_FROM * c.beatMs && t < m + WALK_BACK[1] * c.beatMs);
+  const kinds = highFiveKinds(c);
+  // beim Hüftstoß stoßen die Paare nacheinander: der zweite Stoß einen Schlag später, alles danach eins später
+  const lateOf = (i: number) => (kinds[i] === "huefte" ? 1 : 0);
+  const at = moments.findIndex((m, i) => t >= m + WALK_FROM * c.beatMs && t < m + (WALK_BACK[1] + lateOf(i)) * c.beatMs);
   if (at < 0) return EMPTY;
   const hit = moments[at]!;
-  const kind = highFiveKinds(c)[at]!;
-  const line = highFiveLine(ids(hit), positionsAt(hit));
+  const kind = kinds[at]!;
+  const late = lateOf(at);
+  const line = highFiveLine(ids(hit), positionsAt(hit), kind === "huefte" ? HIP_BUMP_SPACING : HIGH_FIVE_SPACING);
   if (!line) return EMPTY;
   const b = (t - hit) / c.beatMs;
   const walk =
     b < WALK_AT
       ? easeInOut((b - WALK_FROM) / (WALK_AT - WALK_FROM))
-      : b < WALK_BACK[0]
+      : b < WALK_BACK[0] + late
         ? 1
-        : easeInOut(1 - (b - WALK_BACK[0]) / (WALK_BACK[1] - WALK_BACK[0]));
+        : easeInOut(1 - (b - WALK_BACK[0] - late) / (WALK_BACK[1] - WALK_BACK[0]));
+  const hands: Record<string, HighFive> = {};
+  if (kind === "huefte") {
+    // Paare (0,1), (2,3) … stoßen auf der Phrasengrenze, (1,2), (3,4) … einen Schlag später
+    for (let i = 0; i + 1 < line.order.length; i++) {
+      const amount = bumpAmount(b - (i % 2));
+      if (amount <= 0) continue;
+      for (const [id, mate] of [
+        [line.order[i]!, line.order[i + 1]!],
+        [line.order[i + 1]!, line.order[i]!],
+      ] as const)
+        if (amount > (hands[id]?.amount ?? 0)) hands[id] = { partners: [mate], amount, kind };
+    }
+    return { hands, targets: line.targets, walk };
+  }
   const amount =
     b < -RISE_BEATS || b > HOLD_BEATS + FALL_BEATS
       ? 0
@@ -132,7 +158,6 @@ export function highFiveAt(
         : b < HOLD_BEATS
           ? 1
           : easeInOut(1 - (b - HOLD_BEATS) / FALL_BEATS);
-  const hands: Record<string, HighFive> = {};
   if (amount > 0)
     line.order.forEach((id, i) => {
       const partners = [line.order[i - 1], line.order[i + 1]].filter((x): x is string => !!x);
@@ -141,13 +166,30 @@ export function highFiveAt(
   return { hands, targets: line.targets, walk };
 }
 
+/** Ein Hüftstoß um b = 0 (Schläge): einen Schlag ausholen, kurz zusammen, einen halben Schlag zurück */
+function bumpAmount(b: number): number {
+  if (b < -1 || b > 0.65) return 0;
+  if (b < 0) return easeInOut(1 + b);
+  if (b < 0.15) return 1;
+  return easeInOut(1 - (b - 0.15) / 0.5);
+}
+
+/** Seitliche Verschiebung der Hüfte beim Hüftstoß (m, entlang x): zum Partner, so weit wie der Stoß steht */
+export function hipBumpShift(s: HighFiveState, id: string): number {
+  const h = s.hands[id];
+  const me = s.targets[id];
+  const mate = h?.kind === "huefte" && h.partners[0] ? s.targets[h.partners[0]] : undefined;
+  if (!h || !me || !mate) return 0;
+  return Math.sign(mate[0] - me[0]) * HIP_BUMP_SHIFT * h.amount;
+}
+
 /** Plätze beim Abklatschen: weich vom Platz in die Reihe und zurück */
 export function highFivePositions(pos: Record<string, Vec2>, s: HighFiveState): Record<string, Vec2> {
   if (s.walk <= 0) return pos;
   const out = { ...pos };
   for (const [id, to] of Object.entries(s.targets)) {
     const p = pos[id];
-    if (p) out[id] = [p[0] + (to[0] - p[0]) * s.walk, p[1] + (to[1] - p[1]) * s.walk];
+    if (p) out[id] = [p[0] + (to[0] - p[0]) * s.walk + hipBumpShift(s, id), p[1] + (to[1] - p[1]) * s.walk];
   }
   return out;
 }

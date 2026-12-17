@@ -971,7 +971,9 @@ const CHEER_HANDS = { arme: [0.32, 1.18, 0.12], weit: [0.62, 1.0, 0.05] } as con
 /** Jubeln mit der Faust: so weit (m) pumpt die Faust im Takt */
 const CHEER_PUMP = 0.1;
 /** Höhe der Hände beim Abklatschen (Anteil der Körperhöhe): über dem Kopf, Brust, Hüfte */
-const HIGH_FIVE_HEIGHT = { hoch: 1.02, faust: 0.72, tief: 0.5 } as const;
+const HIGH_FIVE_HEIGHT = { hoch: 1.02, faust: 0.72, tief: 0.5, huefte: 0 } as const; // Hüftstoß: ohne Hände
+/** Hüftstoß: so weit (Rad) neigt sich der Oberkörper vom Partner weg, während die Hüfte zu ihm stößt */
+const HIP_BUMP_LEAN = 0.36;
 
 /** Drehpunkt des Bebens: Mitte des gehaltenen Korpus (Avatar-Raum, wie `GUITAR`) */
 const SHAKE_PIVOT = new Vector3(0.02, 0.98, 0.2);
@@ -1793,14 +1795,24 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       const next = hand > 0.001 && f.duet?.to ? f.positions[f.duet.to] : undefined;
       if (next) handOver(group.current, arms, next, hand, TARGET_HEIGHT * look.height);
       // Abklatschen am Refrainende (lib/dance/gestures.ts): Hand zum Nachbarn, Treffen auf der Phrasengrenze – hoch über
-      // dem Kopf, als Faust-Check auf Brusthöhe oder als „Low five“ an der Hüfte
+      // dem Kopf, als Faust-Check auf Brusthöhe, als „Low five“ an der Hüfte oder als Hüftstoß ohne Hände
       const five = f.playing && !f.pause && reaction.jubeln < 0.1 ? f.highFive?.[member.avatarId] : undefined;
-      const fiveY = TARGET_HEIGHT * look.height * HIGH_FIVE_HEIGHT[five?.kind ?? "hoch"];
-      for (const id of five?.partners ?? []) {
+      if (five?.kind === "huefte") {
+        // Hüftstoß: die Hüfte geht zum Partner (Platz in highFivePositions), der Oberkörper neigt sich weg
+        const mate = five.partners[0] ? f.positions[five.partners[0]] : undefined;
+        if (mate) {
+          group.current.updateMatrixWorld(true);
+          const side = Math.sign(group.current.worldToLocal(HAND.set(mate[0], 0, mate[1])).x);
+          bend(root, spine, "z", side * HIP_BUMP_LEAN * five.amount);
+        }
+      }
+      const reach = five?.kind === "huefte" ? undefined : five;
+      const fiveY = TARGET_HEIGHT * look.height * HIGH_FIVE_HEIGHT[reach?.kind ?? "hoch"];
+      for (const id of reach?.partners ?? []) {
         const mate = f.positions[id];
         if (!mate || !p) continue;
         const half = Math.hypot(mate[0] - p[0], mate[1] - p[1]) / 2;
-        reachToward(group.current, arms, mate, five!.amount, fiveY, Math.min(0.6, half));
+        reachToward(group.current, arms, mate, reach!.amount, fiveY, Math.min(0.6, half));
       }
       if (five?.kind === "faust" && five.partners.length)
         for (const hand of [hands.left, hands.right]) if (hand) curlFingers(hand, FIST_FINGERS, five.amount);

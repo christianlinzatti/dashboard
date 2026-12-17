@@ -3,6 +3,8 @@ import {
   HIGH_FIVE_MAX_WALK,
   HIGH_FIVE_SPACING,
   HIGH_FIVE_KINDS,
+  HIP_BUMP_SHIFT,
+  HIP_BUMP_SPACING,
   highFiveAt,
   highFiveCast,
   highFiveKinds,
@@ -31,7 +33,7 @@ describe("Gesten zwischen Figuren: Abklatschen am Refrainende", () => {
     expect(highFiveMoments(c)).toEqual([60_000, 108_000, 144_000]);
   });
 
-  it("Fassungen: das erste Mal hoch, danach wechselnd Faust oder Low five – nie zweimal gleich hintereinander", () => {
+  it("Fassungen: das erste Mal hoch, danach wechselnd Faust, Low five oder Hüftstoß – nie zweimal gleich hintereinander", () => {
     const kinds = highFiveKinds(c);
     expect(kinds).toHaveLength(3);
     expect(kinds[0]).toBe("hoch");
@@ -43,6 +45,35 @@ describe("Gesten zwischen Figuren: Abklatschen am Refrainende", () => {
     const seen = new Set<string>();
     for (let i = 0; i < 20; i++) highFiveKinds({ ...c, trackKey: `song-${i}` }).forEach((k) => seen.add(k));
     expect(seen).toEqual(new Set(HIGH_FIVE_KINDS));
+  });
+
+  it("Hüftstoß: enger in der Reihe, die Paare nacheinander im Takt – Hüfte zum Partner", () => {
+    // Neonlicht: das zweite Abklatschen ist ein Hüftstoß
+    expect(highFiveKinds(c)[1]).toBe("huefte");
+    const hit = 108_000;
+    const s = at(hit);
+    expect(s.walk).toBe(1);
+    expect(s.targets.lead![0] - s.targets.l![0]).toBeCloseTo(HIP_BUMP_SPACING, 9);
+    // auf der Phrasengrenze stoßen links und Mitte, einen Schlag später Mitte und rechts
+    expect(s.hands).toEqual({
+      l: { partners: ["lead"], amount: 1, kind: "huefte" },
+      lead: { partners: ["l"], amount: 1, kind: "huefte" },
+    });
+    const second = at(hit + beat);
+    expect(second.hands.lead).toEqual({ partners: ["r"], amount: 1, kind: "huefte" });
+    expect(second.hands.r).toEqual({ partners: ["lead"], amount: 1, kind: "huefte" });
+    expect(second.hands.l).toBeUndefined();
+    // die Hüfte geht zum Partner: links nach rechts, die Mitte erst nach links, dann nach rechts
+    const placed = highFivePositions(pos, s);
+    expect(placed.l![0]).toBeCloseTo(s.targets.l![0] + HIP_BUMP_SHIFT, 9);
+    expect(placed.lead![0]).toBeCloseTo(-HIP_BUMP_SHIFT, 9);
+    expect(highFivePositions(pos, second).lead![0]).toBeCloseTo(HIP_BUMP_SHIFT, 9);
+    // die Hüften treffen sich: beide schieben zum Partner
+    expect(placed.lead![0] - placed.l![0]).toBeCloseTo(HIP_BUMP_SPACING - 2 * HIP_BUMP_SHIFT, 9);
+    // der zweite Stoß ist vorbei, bevor die Reihe zurückgeht
+    expect(at(hit + 1.9 * beat).hands).toEqual({});
+    expect(at(hit + 2 * beat).walk).toBe(1);
+    expect(at(hit + 5.5 * beat).walk).toBe(0);
   });
 
   it("Reihe von links nach rechts um die gemeinsame Mitte, eng nebeneinander", () => {
