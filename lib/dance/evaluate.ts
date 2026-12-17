@@ -19,7 +19,13 @@ import {
 import { signatureShotAt } from "@/lib/stage/signature";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
 
-export type Layer = { clip: string; time: number; weight: number };
+/** Clip-Ebene; `mirror`: seitenverkehrt (Paare, lib/dance/mirror.ts) */
+export type Layer = { clip: string; time: number; weight: number; mirror?: true };
+
+/** derselbe Clip auf derselben Seite (ein Wechsel nur ins Spiegelbild wird übergeblendet wie ein Clipwechsel) */
+const sameDance = (a: { clip: string; mirror?: true }, b: { clip: string; mirror?: true }) =>
+  a.clip === b.clip && !!a.mirror === !!b.mirror;
+const side = (m: { mirror?: true }) => (m.mirror ? { mirror: true as const } : {});
 
 export function phraseIndexAt(c: Choreography, t: number) {
   return Math.max(lastStartedIndex(c.phrases, t), 0);
@@ -64,10 +70,12 @@ export const WIDE_BLEND = 1.6;
 /** Überblendung in Schlägen beim Clipwechsel: 1, bei weit auseinanderliegenden Posen 2 */
 export function blendBeats(
   c: Pick<Choreography, "timeScale">,
-  from: { clip: string; clipStartMs: number; offsetBeats: number; half?: true },
-  to: { clip: string; offsetBeats: number },
+  from: { clip: string; clipStartMs: number; offsetBeats: number; half?: true; mirror?: true },
+  to: { clip: string; offsetBeats: number; mirror?: true },
   atMs: number,
 ): number {
+  // ins Spiegelbild: die Arme und Beine wechseln die Seite – weich über zwei Schläge
+  if (!!from.mirror !== !!to.mirror) return 2;
   const beatOld = clipBeatAt(from, atMs, c.timeScale);
   const d = poseDistance(from.clip, beatOld, to.clip, to.offsetBeats);
   return Number.isFinite(d) && d > WIDE_BLEND ? 2 : 1;
@@ -183,7 +191,7 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   if (!part) return [];
   const { m, prev, fromMs } = part;
   // Überblendung: ein Schlag; liegen die Posen weit auseinander (gemessen, lib/dance/poses.ts), zwei Schläge und weich
-  const blend = prev && prev.clip !== m.clip ? blendBeats(c, prev, m, fromMs) : 1;
+  const blend = prev && !sameDance(prev, m) ? blendBeats(c, prev, m, fromMs) : 1;
   // Gruppe folgt dem Lead: der Wechsel beginnt für diese Figur erst ein, zwei Schläge später
   const start = fromMs + (m.followBeats ?? 0) * c.beatMs;
   const raw = Math.min(Math.max((t - start) / (c.beatMs * blend), 0), 1);
@@ -197,14 +205,14 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
     live.pause ?? null,
   );
   let layers: Layer[] =
-    !prev || prev.clip === m.clip || w >= 1
-      ? [{ clip: m.clip, time: clipTime(c, m, tc, anchor), weight: 1 }]
+    !prev || sameDance(prev, m) || w >= 1
+      ? [{ clip: m.clip, time: clipTime(c, m, tc, anchor), weight: 1, ...side(m) }]
       : w <= 0
         ? // folgt dem Lead: noch ganz im alten Clip
-          [{ clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1 }]
+          [{ clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1, ...side(prev) }]
         : [
-            { clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1 - w },
-            { clip: m.clip, time: clipTime(c, m, tc, anchor), weight: w },
+            { clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1 - w, ...side(prev) },
+            { clip: m.clip, time: clipTime(c, m, tc, anchor), weight: w, ...side(m) },
           ];
 
   // Auftritt: gehen, kurz vor dem Ziel in den Tanz überblenden
@@ -759,7 +767,7 @@ export function weightShiftAt(c: Choreography, avatarId: string, t: number): num
   const part = partAt(c, avatarId, t);
   if (!part) return 0;
   const { m, prev, fromMs } = part;
-  if (!prev || prev.clip === m.clip) return 0;
+  if (!prev || sameDance(prev, m)) return 0;
   const blend = blendBeats(c, prev, m, fromMs);
   const start = fromMs + (m.followBeats ?? 0) * c.beatMs;
   const u = (t - start) / (c.beatMs * blend);

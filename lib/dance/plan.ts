@@ -72,15 +72,19 @@ export type CameraPreset =
 /**
  * Choreografie-Moment: synchron, Kanon (gleicher Tanz als Welle), Solo (Lead im Spot), frei – und Frage–Antwort: die
  * linke Seite tanzt zwei Takte, die rechte antwortet mit einer ähnlichen Figur, die Mitte tanzt durch; Kontrast: der Lead
- * tanzt seine größte Figur in vollem Tempo, die Crew dieselbe Phrase auf halber Geschwindigkeit (beide nur aus den Regeln,
- * nicht von der KI-Regie)
+ * tanzt seine größte Figur in vollem Tempo, die Crew dieselbe Phrase auf halber Geschwindigkeit; Paare: je zwei Figuren
+ * gleich weit links und rechts der Mitte tanzen dieselbe Figur spiegelbildlich (alle drei nur aus den Regeln, nicht von
+ * der KI-Regie)
  */
-export type Moment = ShowMoment | "frage" | "kontrast";
+export type Moment = ShowMoment | "frage" | "kontrast" | "paare";
 
 /** Gleichtakt höchstens so viele Takte am Stück – danach läuft die Bewegung als Welle (Kanon) durch die Reihe */
 export const UNISON_MAX_BARS = 8;
 /** … außer der Rest der Phrase ist kürzer als das (Takte): angehängte kurze Reste lösen keinen Wechsel aus */
 export const UNISON_SLACK_BARS = 2;
+
+/** Paare: so weit (m) dürfen zwei Figuren vom genauen Spiegelplatz abweichen */
+export const PAIR_TOLERANCE = 0.3;
 
 /** Frage–Antwort: so viele Takte tanzt eine Seite, bevor die andere antwortet */
 export const CALL_BARS = 2;
@@ -97,6 +101,8 @@ export type Move = {
   followBeats?: number;
   /** Halftime (Bridge): der Clip läuft auf halber Geschwindigkeit – ein Clip-Schlag je zwei Song-Schläge, im Raster */
   half?: true;
+  /** Paare: der Clip läuft seitenverkehrt (Spiegelbild der Partnerin bzw. des Partners, lib/dance/mirror.ts) */
+  mirror?: true;
   /**
    * Wechsel in der Phrase, nach Zeit geordnet: ab `atMs` tanzt die Figur den Clip des Schritts – Antwort in der zweiten
    * Hälfte des Refrains (Refrain als Thema mit Variation) bzw. verwandter Clip nach vier Wiederholungen (Schleifen brechen)
@@ -425,13 +431,13 @@ export function planChoreography(
       turn: false,
       cut: undefined,
       anlauf: true,
-      // nach einem Kontrast zieht im Anlauf die Crew mit: alle wieder im vollen Tempo
-      moment: base.moment === "kontrast" ? "frei" : base.moment,
+      // nach einem Kontrast zieht im Anlauf die Crew mit (alle wieder im vollen Tempo), Paare lösen sich auf
+      moment: base.moment === "kontrast" || base.moment === "paare" ? "frei" : base.moment,
       moves: Object.fromEntries(
         order.map((id, i) => {
           const before = lastPart(base.moves[id]!);
           const clip = picks[id]!;
-          if (before.clip === clip && !before.half) return [id, { ...before }];
+          if (before.clip === clip && !before.half && !before.mirror) return [id, { ...before }];
           const entry = together ? entryOf(order[0]!) : entryOf(id);
           const offsetBeats = entry + (base.moment === "kanon" ? leftToRight.indexOf(i) : 0);
           const followBeats = base.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
@@ -541,6 +547,35 @@ export function planChoreography(
     }
   };
 
+  /**
+   * Paare: je zwei Figuren, gleich weit links und rechts der Mitte (die äußersten zusammen, dann nach innen), tanzen
+   * dieselbe Figur – die linke wie im Clip, die rechte spiegelbildlich. Die Figur des Paars ist die, die die linke im
+   * freien Tanz gewählt hat (Zufall wie dort); wer allein in der Mitte steht, tanzt seine eigene. Singende Gäste nicht:
+   * sie tauschen beim Singen den Platz mit dem Lead (lib/dance/evaluate.ts, applyFocus) und halten das Mikrofon.
+   */
+  const guests = new Set(Object.values(song.lyrics?.singers ?? {}));
+  const pairsOf = (p: Phrase): [string, string][] => {
+    const byX = order
+      .filter((id, i) => i === 0 || !guests.has(cast[i]?.artistId ?? ""))
+      .sort((a, b) => p.positions[a]![0] - p.positions[b]![0]);
+    const out: [string, string][] = [];
+    for (let i = 0; i < Math.floor(byX.length / 2); i++) {
+      const [l, r] = [p.positions[byX[i]!]!, p.positions[byX[byX.length - 1 - i]!]!];
+      // nur wer wirklich spiegelbildlich steht (gleich weit von der Mitte, gleich weit vorn)
+      if (Math.abs(l[0] + r[0]) < PAIR_TOLERANCE && Math.abs(l[1] - r[1]) < PAIR_TOLERANCE && r[0] - l[0] > 0.5)
+        out.push([byX[i]!, byX[byX.length - 1 - i]!]);
+    }
+    return out;
+  };
+  const pairUp = (p: Phrase) => {
+    for (const [left, right] of pairsOf(p)) {
+      const { then, ...lead } = p.moves[left]!;
+      void then;
+      if (lead.clip === IDLE_CLIP || !available[right]!.has(lead.clip)) continue;
+      p.moves[right] = { ...lead, mirror: true };
+    }
+  };
+
   const run: Record<string, { clip: string; startMs: number }> = {};
   const breakLoops = (p: Phrase) => {
     // Frage–Antwort: die Seiten wechseln ohnehin alle zwei Takte – nur merken, was am Ende läuft; wer in der Mitte
@@ -552,7 +587,10 @@ export function planChoreography(
     }
     const together = p.moment === "synchron" || p.moment === "kanon";
     const free = order.filter((id) => !calls.includes(id));
-    for (const members of together ? [order] : free.map((id) => [id])) {
+    // Paare wechseln gemeinsam (die gespiegelte Figur folgt der anderen), wer allein in der Mitte steht, für sich
+    const pairs = p.moment === "paare" ? pairsOf(p).filter(([, r]) => p.moves[r]!.mirror) : [];
+    const groups = together ? [order] : [...pairs, ...free.filter((id) => !pairs.some((x) => x.includes(id))).map((id) => [id])];
+    for (const members of groups) {
       const lead = members[0]!;
       const base = p.moves[lead]!;
       // Wechsel des Leads (Zeit, Clip, Grund): bestehende Antworten im Refrain plus neue Schleifen-Brüche
@@ -614,6 +652,7 @@ export function planChoreography(
             : {
                 ...step,
                 offsetBeats: step.offsetBeats + shift,
+                ...(m.mirror ? { mirror: true as const } : {}),
                 ...(m.lagMs ? { lagMs: m.lagMs } : {}),
                 ...(followBeats ? { followBeats } : {}),
               },
@@ -841,7 +880,12 @@ export function planChoreography(
             // Kontrast: die Crew tanzt auf halber Geschwindigkeit, der Lead in vollem Tempo
             const half = halftime || (moment === "kontrast" && i > 0);
             // läuft der Clip weiter, bleibt alles, wie es ist
-            if (before?.clip === clip && !!before.half === half && (moment !== "kanon" || before.offsetBeats === kanonBeats(i)))
+            if (
+              before?.clip === clip &&
+              !before.mirror &&
+              !!before.half === half &&
+              (moment !== "kanon" || before.offsetBeats === kanonBeats(i))
+            )
               return [id, { ...before }];
             // Einstieg: die Phase des neuen Clips, deren Pose an die des alten in diesem Moment anschließt; im Gleichtakt
             // und Kanon bestimmt der Lead die Phase für alle (sonst liefen sie auseinander)
@@ -877,6 +921,9 @@ export function planChoreography(
 
       if (answer) addAnswer(phrases.at(-1)!, answer, kanonBeats);
       if (moment === "frage") callAndResponse(phrases.at(-1)!);
+      if (moment === "paare") pairUp(phrases.at(-1)!);
+      // ohne Paar (z. B. nur singende Gäste am Rand): die Phrase tanzt frei – so heißt sie dann auch
+      if (moment === "paare" && !Object.values(phrases.at(-1)!.moves).some((m) => m.mirror)) phrases.at(-1)!.moment = "frei";
       breakLoops(phrases.at(-1)!);
       inUnison = sync && !limitUnison(phrases.at(-1)!, kanonBeats);
 
@@ -982,14 +1029,14 @@ export function momentFor(
       return inSection === 0 ? "synchron" : roll < 0.5 ? "kanon" : "synchron";
     case "instrumental":
       if (energy >= 3) return inSection === 0 ? "synchron" : roll < 0.5 ? "kanon" : "synchron";
-      return roll < 0.35 ? "kanon" : roll > 0.8 ? "kontrast" : "frei";
+      return roll < 0.35 ? "kanon" : roll > 0.8 ? "kontrast" : roll > 0.65 ? "paare" : "frei";
     case "bridge":
       return inSection === 0 ? (roll < 0.6 ? "solo" : "kanon") : "frei";
     case "verse":
       if (inSection === 0 && roll < 0.2) return "solo";
-      return roll > 0.85 ? "kanon" : roll > 0.75 ? "frage" : roll > 0.65 ? "kontrast" : "frei";
+      return roll > 0.85 ? "kanon" : roll > 0.75 ? "frage" : roll > 0.65 ? "kontrast" : roll > 0.55 ? "paare" : "frei";
     case "prechorus":
-      return roll < 0.35 ? "kanon" : roll > 0.8 ? "kontrast" : "frei";
+      return roll < 0.35 ? "kanon" : roll > 0.8 ? "kontrast" : roll > 0.65 ? "paare" : "frei";
     default:
       return "frei";
   }
