@@ -1,7 +1,7 @@
 import { easeInOut, type Vec2 } from "./formations";
 import type { DuetState } from "./duet";
 import { EXIT_BARS } from "./evaluate";
-import type { Choreography } from "./plan";
+import { FINALE_KINDS, type Choreography, type FinaleKind } from "./plan";
 import { rng } from "./rng";
 
 /**
@@ -14,7 +14,9 @@ import { rng } from "./rng";
  *   Moment des Abklatschens; wäre der Weg zu weit, fällt die Geste aus.
  * - **Finale**: am Ende des letzten Refrains kommen die beiden Hauptfiguren (Duett-Paar, sonst Lead und erster Tänzer)
  *   in der Mitte zusammen – bei Energie Rücken an Rücken, die äußere Faust hoch, bei ruhigen Songs eine Umarmung. Die
- *   übrige Crew klatscht im selben Moment ab.
+ *   übrige Crew klatscht im selben Moment ab. Dritte Fassung (`Choreography.finale`, Abend-Gedächtnis): die ganze Crew
+ *   in einer Reihe Arm in Arm, die Arme um die Schultern der Nachbarn, sie wiegt sich im Takt; außen reckt die freie
+ *   Hand die Faust hoch.
  * - **Verbeugung als Reihe**: zum Abgang stellt sich die ganze Crew in eine Reihe, winkt, fasst sich an den Händen und
  *   verbeugt sich gemeinsam.
  * - **Zeigen** auf den Sänger beim Einsatz des Vorrefrains (siehe `zuwenden` in reactions.ts) – im Avatar gesetzt.
@@ -164,12 +166,12 @@ export function highFiveCast(
   return order.filter((id) => !busy.includes(id));
 }
 
-export type FinaleKind = "ruecken" | "umarmen";
+export { FINALE_KINDS, type FinaleKind };
 
 export type FinaleState = {
   kind: FinaleKind;
-  /** die beiden Figuren, links und rechts (nach x im Moment des Finales) */
-  ids: [string, string];
+  /** die beiden Figuren, links und rechts (nach x im Moment des Finales); in der Reihe alle von links nach rechts */
+  ids: string[];
   /** Zielplätze in der Mitte; `walk` wie beim Abklatschen */
   targets: Record<string, Vec2>;
   walk: number;
@@ -180,9 +182,13 @@ export type FinaleState = {
 };
 
 /** halber Abstand der beiden Körpermitten (m): Rücken an Rücken knapp berührend, in der Umarmung etwas weiter */
-export const FINALE_HALF_GAP: Record<FinaleKind, number> = { ruecken: 0.17, umarmen: 0.2 };
+export const FINALE_HALF_GAP: Record<Exclude<FinaleKind, "reihe">, number> = { ruecken: 0.17, umarmen: 0.2 };
 /** Rücken an Rücken schauen beide schräg nach vorn hinaus (Rad), in der Umarmung einander an */
-const FINALE_TURN: Record<FinaleKind, number> = { ruecken: 1.1, umarmen: Math.PI / 2 };
+const FINALE_TURN: Record<Exclude<FinaleKind, "reihe">, number> = { ruecken: 1.1, umarmen: Math.PI / 2 };
+/** Reihe Arm in Arm: Abstand der Körpermitten (m) – Schulter an Schulter, enger als die Reihe beim Abgang */
+export const FINALE_ROW_SPACING = 0.5;
+/** … so weit (m) wiegt sich die Reihe im Takt zur Seite (ein Hin und Her über zwei Schläge) */
+export const FINALE_ROW_SWAY = 0.07;
 /** Weiter als das (m) läuft keiner zum Finale */
 export const FINALE_MAX_WALK = 3;
 /** Zeiten in Schlägen um das Refrainende: hinlaufen, Pose einnehmen, halten, lösen, zurücklaufen */
@@ -197,8 +203,11 @@ export function finaleMoment(c: Choreography): number | null {
   return highFiveMoments(c).at(-1) ?? null;
 }
 
-/** Rücken an Rücken bei Energie, Umarmung bei ruhigen Songs (Energie des letzten Refrains) */
-export function finaleKind(c: Choreography, hit: number): FinaleKind {
+/**
+ * Fassung des Paars: Rücken an Rücken bei Energie, Umarmung bei ruhigen Songs (Energie des letzten Refrains). Die vom
+ * Planer gewählte Fassung (`c.finale`) geht in `finaleAt` vor.
+ */
+export function finaleKind(c: Choreography, hit: number): Exclude<FinaleKind, "reihe"> {
   const chorus = c.phrases.findLast((p) => p.endMs === hit);
   return (chorus?.energy ?? 2) <= 1 ? "umarmen" : "ruecken";
 }
@@ -207,13 +216,16 @@ const ramp = (b: number, [from, to]: readonly [number, number]) => easeInOut(Mat
 
 /**
  * Finale zur Songzeit t. `pair`: die beiden Hauptfiguren (Duett-Paar oder Lead und erster Tänzer), `positionsAt`: ihre
- * Plätze vor der Drehbühne – nur zum Zeitpunkt des Finales gefragt. Null außerhalb, ohne Paar oder bei zu weitem Weg.
+ * Plätze vor der Drehbühne – nur zum Zeitpunkt des Finales gefragt. `row`: wer in der Reihe Arm in Arm steht (Fassung
+ * „reihe“, ohne Angabe das Paar). Null außerhalb, ohne Paar oder bei zu weitem Weg; ist der Weg in die Reihe zu weit,
+ * kommt das Paar zusammen.
  */
 export function finaleAt(
   c: Choreography,
   t: number,
   pair: readonly [string, string] | null,
   positionsAt: (ms: number) => Record<string, Vec2>,
+  row?: readonly string[],
 ): FinaleState | null {
   const hit = finaleMoment(c);
   if (hit === null || !pair) return null;
@@ -222,11 +234,17 @@ export function finaleAt(
   // erst nach dem Zurücklaufen kommt der Abgang (Winken, Verbeugung)
   if (c.durationMs && hit + FIN_BACK[1] * c.beatMs > c.durationMs - EXIT_BARS * c.barMs) return null;
   const pos = positionsAt(hit);
+  const walk = b < FIN_BACK[0] ? ramp(b, FIN_WALK) : 1 - ramp(b, FIN_BACK);
+  const pose = b < FIN_HOLD_UNTIL ? ramp(b, FIN_POSE) : 1 - ramp(b, [FIN_HOLD_UNTIL, FIN_HOLD_UNTIL + FIN_RELEASE]);
+  if (c.finale === "reihe") {
+    const line = rowFinale(pos, row ?? pair, b, pose);
+    if (line) return { kind: "reihe", ...line, walk, pose };
+  }
   const pa = pos[pair[0]];
   const pb = pos[pair[1]];
   if (!pa || !pb) return null;
   const [l, r] = pa[0] <= pb[0] ? [pair[0], pair[1]] : [pair[1], pair[0]];
-  const kind = finaleKind(c, hit);
+  const kind = c.finale && c.finale !== "reihe" ? c.finale : finaleKind(c, hit);
   const cx = (pa[0] + pb[0]) / 2;
   const cz = (pa[1] + pb[1]) / 2;
   const half = FINALE_HALF_GAP[kind];
@@ -236,11 +254,37 @@ export function finaleAt(
     const to = targets[id]!;
     if (Math.hypot(to[0] - from[0], to[1] - from[1]) > FINALE_MAX_WALK) return null;
   }
-  const walk = b < FIN_BACK[0] ? ramp(b, FIN_WALK) : 1 - ramp(b, FIN_BACK);
-  const pose = b < FIN_HOLD_UNTIL ? ramp(b, FIN_POSE) : 1 - ramp(b, [FIN_HOLD_UNTIL, FIN_HOLD_UNTIL + FIN_RELEASE]);
   // links: Rücken an Rücken nach links hinaus (−), Umarmung nach rechts zum Partner (+); rechts gespiegelt
   const turn = FINALE_TURN[kind] * (kind === "ruecken" ? -1 : 1);
   return { kind, ids: [l, r], targets, walk, pose, headings: { [l]: turn, [r]: -turn } };
+}
+
+/**
+ * Reihe Arm in Arm: alle nach x sortiert, Schulter an Schulter um ihre gemeinsame Mitte, zum Publikum; in der Pose
+ * wiegt sich die Reihe im Takt zur Seite. Null bei weniger als zwei Figuren mit Platz oder zu weitem Weg.
+ */
+function rowFinale(pos: Record<string, Vec2>, row: readonly string[], b: number, pose: number) {
+  const ids = row.filter((id) => pos[id]).sort((a, z) => pos[a]![0] - pos[z]![0]);
+  if (ids.length < 2) return null;
+  const cx = ids.reduce((s, id) => s + pos[id]![0], 0) / ids.length;
+  const cz = ids.reduce((s, id) => s + pos[id]![1], 0) / ids.length;
+  const sway = FINALE_ROW_SWAY * Math.sin(Math.PI * b) * pose;
+  const targets: Record<string, Vec2> = {};
+  for (const [i, id] of ids.entries()) {
+    const x = cx + (i - (ids.length - 1) / 2) * FINALE_ROW_SPACING;
+    const from = pos[id]!;
+    if (Math.hypot(x - from[0], cz - from[1]) > FINALE_MAX_WALK) return null;
+    targets[id] = [x + sway, cz];
+  }
+  return { ids, targets, headings: Object.fromEntries(ids.map((id) => [id, 0])) };
+}
+
+/** Nachbarn in der Reihe Arm in Arm: links (−1) und rechts (+1), undefined am Rand oder ohne Reihe */
+export function rowNeighbours(s: Pick<FinaleState, "kind" | "ids"> | null, id: string): { left?: string; right?: string } {
+  if (s?.kind !== "reihe") return {};
+  const i = s.ids.indexOf(id);
+  if (i < 0) return {};
+  return { left: s.ids[i - 1], right: s.ids[i + 1] };
 }
 
 /** Plätze im Finale: weich vom Platz in die Mitte und zurück */
