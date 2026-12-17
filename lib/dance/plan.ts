@@ -120,10 +120,11 @@ export const THEME_MIN_BARS = 3;
 export const LOOP_MAX_REPEATS = 4;
 
 /**
- * Fassungen der Verbeugung (KONZEPT Stufe 19): alle gemeinsam, als Welle durch die Reihe (von links nach rechts) oder
- * nur der Lead tief – die anderen nicken mit (`bowAngleAt` in lib/dance/evaluate.ts).
+ * Fassungen der Verbeugung (KONZEPT Stufe 19): alle gemeinsam, als Welle durch die Reihe (von links nach rechts), nur
+ * der Lead tief – die anderen nicken mit (`bowAngleAt` in lib/dance/evaluate.ts) – oder statt der Verbeugung ein
+ * gemeinsamer Sprung, an den Händen gefasst (`bowJumpAt`).
  */
-export const BOW_STYLES = ["gemeinsam", "welle", "lead"] as const;
+export const BOW_STYLES = ["gemeinsam", "welle", "lead", "sprung"] as const;
 /** Fassungen des Finales am Ende des letzten Refrains (lib/dance/gestures.ts): Rücken an Rücken, Umarmung, Reihe Arm in Arm */
 export const FINALE_KINDS = ["ruecken", "umarmen", "reihe"] as const;
 export type FinaleKind = (typeof FINALE_KINDS)[number];

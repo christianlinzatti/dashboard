@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { layersAt, weightShiftAt } from "@/lib/dance/evaluate";
 import { lifeSeed, postureOf } from "@/lib/dance/life";
 import { lastPart, planChoreography } from "@/lib/dance/plan";
-import { CHEER_KINDS, cheerKind, reactionAt } from "@/lib/dance/reactions";
+import { CHEER_HOP, CHEER_KINDS, cheerHopAt, cheerKind, reactionAt } from "@/lib/dance/reactions";
 import { fixtures } from "@/lib/song-context/fixtures";
 
 const song = fixtures.neonlicht!;
@@ -68,6 +68,20 @@ describe("Persönlichkeit und Gruppe (lib/dance)", () => {
       }
     }
     expect(cheers).toBeGreaterThan(0);
+  });
+
+  it("Jubeln mit Springen: ein Sprung je Schlag, gelandet auf dem Schlag, Höhe mit der Stärke des Jubels", () => {
+    const hop = (jubeln: number, t: number) => cheerHopAt({ jubeln, zuwenden: 0, jubelArt: "sprung" }, t, c.beatMs);
+    expect(hop(1, c.beatMs / 2)).toBeCloseTo(CHEER_HOP, 9);
+    expect(hop(1, 3 * c.beatMs)).toBeCloseTo(0, 9);
+    expect(hop(0.5, c.beatMs / 2)).toBeCloseTo(CHEER_HOP / 2, 9);
+    expect(cheerHopAt({ jubeln: 1, zuwenden: 0, jubelArt: "arme" }, c.beatMs / 2, c.beatMs)).toBe(0);
+    expect(cheerHopAt({ jubeln: 0, zuwenden: 0 }, c.beatMs / 2, c.beatMs)).toBe(0);
+    // mit gehörtem Taktbeginn: gelandet auf dessen Schlägen, nicht auf denen ab Songbeginn
+    const anchor = 0.3 * c.beatMs;
+    const r = { jubeln: 1, zuwenden: 0, jubelArt: "sprung" as const };
+    expect(cheerHopAt(r, anchor + 2 * c.beatMs, c.beatMs, anchor)).toBeCloseTo(0, 9);
+    expect(cheerHopAt(r, 2 * c.beatMs, c.beatMs, anchor)).toBeGreaterThan(0.05);
   });
 
   it("Zuwenden zum Sänger beim Vorrefrain-Einsatz", () => {

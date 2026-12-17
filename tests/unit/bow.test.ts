@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bowAngleAt } from "@/lib/dance/evaluate";
+import { BOW_JUMP_HEIGHT, bowAngleAt, bowJumpAt } from "@/lib/dance/evaluate";
 import { BOW_STYLES, planChoreography, type BowStyle } from "@/lib/dance/plan";
 import { curtainRaiseAt } from "@/lib/dance/gestures";
 import { fixtures } from "@/lib/song-context/fixtures";
@@ -46,5 +46,21 @@ describe("Fassungen der Verbeugung", () => {
     expect(curtainRaiseAt(base, t)).toBeGreaterThan(0.4);
     for (const bow of BOW_STYLES)
       for (const rank of [0, 0.5, 1]) expect(bowAngleAt(as(bow), t, { id: other, rank })).toBeLessThan(0.15);
+  });
+
+  it("Sprung statt Verbeugung: kurz in die Knie, dann alle zugleich in die Luft – gelandet, bevor die Hände hochgehen", () => {
+    const jump = as("sprung");
+    const top = peakAt((t) => bowJumpAt(jump, t));
+    expect(bowJumpAt(jump, top)).toBeCloseTo(BOW_JUMP_HEIGHT, 2);
+    // Absprung vorbereiten: leicht vor, deutlich weniger als eine Verbeugung, und vor dem Sprung
+    const crouch = peakAt((t) => bowAngleAt(jump, t, { id: other, rank: 0 }));
+    expect(bowAngleAt(jump, crouch, { id: other, rank: 0 })).toBeLessThan(0.4);
+    expect(crouch).toBeLessThan(top);
+    // alle gleichzeitig, ohne Sprung bei den anderen Fassungen
+    expect(bowJumpAt(jump, top)).toBe(bowJumpAt({ ...jump, order: [...jump.order].reverse() }, top));
+    for (const bow of BOW_STYLES.filter((b) => b !== "sprung")) expect(bowJumpAt(as(bow), top)).toBe(0);
+    // gelandet, wenn die Reihe die Hände hochreißt; vor dem letzten Takt am Boden
+    expect(bowJumpAt(jump, end - 0.75 * base.beatMs)).toBe(0);
+    expect(bowJumpAt(jump, end - base.barMs - 10)).toBe(0);
   });
 });

@@ -149,7 +149,9 @@ describe("Show-Momente über den Abend", () => {
       const bows = eveningOf(genre).map((c) => c.bow);
       expect(bows[0]).toBe("gemeinsam");
       expect(bows.at(-1)).toBe("gemeinsam");
-      expect(new Set(bows)).toEqual(new Set(BOW_STYLES));
+      // vier Fassungen, gemieden werden die zwei Songs davor: mindestens drei verschiedene je Abend
+      expect(new Set(bows).size).toBeGreaterThanOrEqual(3);
+      for (const b of bows) expect(BOW_STYLES).toContain(b);
       bows.forEach((b, i) => {
         if (i > 0 && i < bows.length - 1) expect(bows.slice(Math.max(0, i - AVOID_SONGS), i)).not.toContain(b);
       });

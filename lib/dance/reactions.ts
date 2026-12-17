@@ -10,11 +10,11 @@ import { rng } from "./rng";
  * - **Jubeln** zum Einsatz jedes Refrains und bei Höhepunkten: beide Arme hoch, gut einen Takt. Wer überschwänglich
  *   ist (Temperament, lib/dance/life.ts), jubelt immer und länger; Zurückhaltende nur bei Höhepunkten. Jede Figur leicht
  *   versetzt (bis ein Schlag) – nie alle im selben Bild. Wie, wählt jede Figur je Moment selbst (`CHEER_KINDS`): beide
- *   Arme hoch, die Faust im Takt pumpen oder die Arme weit zum V.
+ *   Arme hoch, die Faust im Takt pumpen, die Arme weit zum V oder mit beiden Armen oben im Takt hochspringen.
  * - **Zuwenden**: zum Einsatz des Vorrefrains (der Sänger streckt die Hand zum Publikum) drehen sich die Tänzer zu ihm.
  */
-/** Fassungen des Jubelns (KONZEPT Stufe 19): beide Arme hoch, Faust im Takt pumpen, Arme weit zum V */
-export const CHEER_KINDS = ["arme", "faust", "weit"] as const;
+/** Fassungen des Jubelns (KONZEPT Stufe 19): beide Arme hoch, Faust im Takt pumpen, Arme weit zum V, Springen */
+export const CHEER_KINDS = ["arme", "faust", "weit", "sprung"] as const;
 export type CheerKind = (typeof CHEER_KINDS)[number];
 
 /** `jubelArt`: wie die Figur in diesem Moment jubelt (nur gesetzt, solange sie jubelt) */
@@ -33,6 +33,18 @@ function envelope(b: number, rise: number, hold: number, end: number) {
 /** Jubel-Fassung einer Figur für den Moment ab `atMs` – fest aus Song, Figur und Moment */
 export function cheerKind(c: Choreography, avatarId: string, atMs: number): CheerKind {
   return rng(`${c.trackKey}:jubel:${avatarId}:${Math.round(atMs)}`).pick(CHEER_KINDS);
+}
+
+/** Springen beim Jubeln: so hoch (m) auf jedem Schlag, mit der Stärke des Jubels */
+export const CHEER_HOP = 0.18;
+
+/**
+ * Höhe über dem Boden (m) beim Jubeln mit Springen: ein Sprung je Schlag (gelandet auf dem Schlag), sonst 0. `anchorMs`:
+ * gehörter Taktbeginn (ohne: Songbeginn).
+ */
+export function cheerHopAt(r: Reaction, t: number, beatMs: number, anchorMs = 0): number {
+  if (r.jubelArt !== "sprung" || r.jubeln <= 0) return 0;
+  return CHEER_HOP * r.jubeln * Math.abs(Math.sin((Math.PI * (t - anchorMs)) / beatMs));
 }
 
 export function reactionAt(c: Choreography, avatarId: string, t: number, seed: number): Reaction {

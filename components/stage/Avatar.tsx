@@ -38,6 +38,7 @@ import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
 import {
   bowAngleAt,
+  bowJumpAt,
   crowdGestureAt,
   EXIT_BARS,
   exitAt,
@@ -59,7 +60,7 @@ import {
   holdOf,
   rowNeighbours,
 } from "@/lib/dance/gestures";
-import { backingClapAt, clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
+import { backingClapAt, cheerHopAt, clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { facingEachOther } from "@/lib/dance/duet";
@@ -1459,8 +1460,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
         const [dx, dz] = minus(to, band.position);
         g.position.set(
           band.position[0] + dx * move,
-          // Stufe vom Podest: nach dem ersten Drittel des Wegs unten
-          (band.lift ?? 0) * (1 - smoothstep(move, 0.2, 0.4)),
+          // Stufe vom Podest: nach dem ersten Drittel des Wegs unten; in der Reihe springt die Band zum Schluss mit
+          (band.lift ?? 0) * (1 - smoothstep(move, 0.2, 0.4)) + (move >= 1 ? bowJumpAt(choreo, f.t) : 0),
           band.position[1] + dz * move,
         );
         // unterwegs in Gehrichtung, am Platz (und beim Ablegen) zum Publikum (Drehbühne mitgedreht)
@@ -1767,7 +1768,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const p = f.positions[member.avatarId];
     if (group.current && p) {
       // Hubpodest: der Lead fährt aus dem Boden hoch bzw. versinkt am Ende der Zugabe
-      group.current.position.set(p[0], f.lifts[member.avatarId] ?? 0, p[1]);
+      // dazu beim Jubeln mit Springen und beim Sprung zum Schluss in der Luft
+      const air = f.playing ? cheerHopAt(reaction, f.t, choreo.beatMs, f.anchorMs ?? 0) + bowJumpAt(choreo, f.t) : 0;
+      group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air, p[1]);
       // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
       group.current.rotation.y = f.stageAngle + (f.headings[member.avatarId] ?? 0);
       if (sing > 0) {
@@ -1937,7 +1940,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       if (reaction.jubeln > 0.001) {
         group.current.updateMatrixWorld(true);
         const h = TARGET_HEIGHT * look.height;
-        const kind = reaction.jubelArt ?? "arme";
+        // Springen: die Arme oben wie beim Armehochreißen, dazu die Sprünge (Höhe beim Platzieren der Figur)
+        const kind = reaction.jubelArt === "sprung" ? "arme" : (reaction.jubelArt ?? "arme");
         if (kind === "faust") {
           const pump = CHEER_PUMP * Math.abs(Math.sin((Math.PI * f.t) / choreo.beatMs));
           for (const arm of arms)

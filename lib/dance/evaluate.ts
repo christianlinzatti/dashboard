@@ -125,6 +125,23 @@ const BOW_WAVE_SHIFT = 0.35;
 /** „Nur der Lead“: so tief (Anteil) verbeugen sich die anderen */
 export const BOW_LEAD_OTHERS = 0.25;
 
+/** Sprung zum Schluss (Fassung „sprung“ statt Verbeugung): Absprung vorbereiten (Anteil des letzten Takts) … */
+const BOW_JUMP_CROUCH = [0.12, 0.38] as const;
+/** … so weit beugt sich der Oberkörper dabei vor (Rad) … */
+const BOW_JUMP_LEAN = 0.3;
+/** … in der Luft (Anteil des Takts; danach reißt die Reihe die Hände hoch, `curtainRaiseAt`) und so hoch (m) */
+export const BOW_JUMP_AIR = [0.36, 0.72] as const;
+export const BOW_JUMP_HEIGHT = 0.32;
+
+/** Sprung zum Schluss: Höhe über dem Boden (m) im letzten Takt bei der Fassung „sprung“, sonst 0 */
+export function bowJumpAt(c: Choreography, t: number): number {
+  if (c.bow !== "sprung") return 0;
+  const e = exitAt(c, t);
+  if (e?.phase !== "verbeugen") return 0;
+  const u = (e.u - BOW_JUMP_AIR[0]) / (BOW_JUMP_AIR[1] - BOW_JUMP_AIR[0]);
+  return u > 0 && u < 1 ? 4 * BOW_JUMP_HEIGHT * u * (1 - u) : 0;
+}
+
 /**
  * Verbeugung: Vorbeugen des Oberkörpers (Rad) – hin und zurück über den letzten Takt. `who`: wer sich verbeugt und wo
  * er in der Reihe steht (`rank` 0 = links … 1 = rechts, ohne Reihe die Mitte); ohne `who` alle gemeinsam. Jede Fassung
@@ -134,6 +151,11 @@ export function bowAngleAt(c: Choreography, t: number, who?: { id: string; rank?
   const e = exitAt(c, t);
   if (e?.phase !== "verbeugen") return 0;
   const style = who ? (c.bow ?? "gemeinsam") : "gemeinsam";
+  // Sprung statt Verbeugung: nur kurz in die Knie (Oberkörper leicht vor) zum Absprung
+  if (style === "sprung") {
+    const u = (e.u - BOW_JUMP_CROUCH[0]) / (BOW_JUMP_CROUCH[1] - BOW_JUMP_CROUCH[0]);
+    return u > 0 && u < 1 ? BOW_JUMP_LEAN * Math.sin(Math.PI * u) : 0;
+  }
   const u = style === "welle" ? (e.u - BOW_WAVE_SHIFT * (who?.rank ?? 0.5)) / BOW_WAVE_SPAN : e.u;
   if (u <= 0) return 0;
   const depth = style === "lead" && who?.id !== c.order[0] ? BOW_LEAD_OTHERS : 1;
