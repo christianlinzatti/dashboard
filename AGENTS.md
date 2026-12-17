@@ -187,6 +187,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –
   „um den Hals“ landet sonst im Rumpf; Lage per `console.warn` der Weltposition gegen den Kopfknochen prüfen.
+- **Neue Choreografie-Momente (`momentFor`, `lib/dance/plan.ts`):** Jede andere Zufallsfolge im Planer verschiebt alle
+  späteren Entscheidungen des Songs – die Grenzwerte in `tests/unit/variety.test.ts` und Kameratests kippen dann scheinbar
+  grundlos. Neue Momente verbrauchen den Zufall wie ein bestehender (Frage–Antwort nimmt die Figuren aus dem freien
+  Tanz) oder bekommen einen eigenen `rng(…)`-Strom. Ruhende Figuren (`IDLE_CLIP`) zählen nicht als Tanzzeit.
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild
   ändert; `Avatar.tsx` setzt vor jedem Bild die Ruhehaltung. Bei stehender Zeit (eingefrorene Demo) hilft
   `forceMixerApply` (`lib/dance/mixer.ts`) – nicht entfernen, und neue Mixer genauso behandeln. Beim Fehlersuchen erst
