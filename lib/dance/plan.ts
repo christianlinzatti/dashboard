@@ -17,7 +17,7 @@ import { mixamoById, mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffSty
 import { briefFor, energyLevel, type CrowdMode, type ShowMoment } from "@/lib/show/brief";
 import type { EffectKind } from "@/lib/stage/themes";
 import { slots, type Formation, type Vec2 } from "./formations";
-import { planClimaxes, type Climax } from "@/lib/stage/climax";
+import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
 import { CLIP_TRAITS } from "./traits";
@@ -181,6 +181,8 @@ export type Choreography = {
   farewell?: string;
   /** Fassung der Verbeugung (BOW_STYLES); ohne Angabe alle gemeinsam */
   bow?: BowStyle;
+  /** Fassung des Einsatzes ohne Countdown (QUIET_CUES) – fürs Abend-Gedächtnis; fehlt bei Songs mit Countdown */
+  cue?: QuietCue;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -278,6 +280,8 @@ export function planChoreography(
     avoidFarewells?: ReadonlySet<string>;
     /** Verbeugungen der letzten Songs – dieser Song verbeugt sich anders (bei drei Fassungen: reihum) */
     avoidBows?: ReadonlySet<string>;
+    /** Einsätze ohne Countdown der letzten Songs (QUIET_CUES) – dieser Song bereitet seinen Refrain anders vor */
+    avoidCues?: ReadonlySet<string>;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -741,7 +745,13 @@ export function planChoreography(
     }
   }
 
-  const climaxes = planClimaxes(phrases, barMs, countdownPhase(opts.phase ?? "auftakt"));
+  // Einsatz: der Countdown gehört dem Opener, dem Höhepunkt und der Zugabe; sonst eine stille Fassung, reihum
+  const countdowns = countdownPhase(opts.phase ?? "auftakt");
+  const cueOptions = QUIET_CUES.filter((q) => !opts.avoidCues?.has(q));
+  const cue = countdowns
+    ? undefined
+    : rng(`${song.trackKey}:einsatz${variant}`).pick(cueOptions.length ? cueOptions : QUIET_CUES);
+  const climaxes = planClimaxes(phrases, barMs, countdowns, cue);
   // eigene Zufallsfolge: die Handkamera ändert nichts an den übrigen Entscheidungen
   const rFan = rng(`${song.trackKey}:fan`);
   const crowdStyle = crowdStyleFor(song);
@@ -750,6 +760,7 @@ export function planChoreography(
     entrance,
     farewell: exitGesture,
     bow,
+    ...(cue && { cue }),
     bpm,
     beatMs,
     barMs,

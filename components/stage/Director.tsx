@@ -53,6 +53,7 @@ import {
   laserLeadAt,
   laserTitleAt,
   lightsAt,
+  BACKLIGHT_VEIL,
   PAUSE_REST,
   spotInPause,
   withBreakSweep,
@@ -505,7 +506,8 @@ export function Director({
     lightsRef.current = lf;
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);
-    if (blackoutRef.current) blackoutRef.current.style.opacity = String(lf.blackout);
+    // Gegenlicht: die Abdunklung über dem Bild nimmt die helle Wand nicht weg, nur der Vordergrund bleibt dunkel
+    if (blackoutRef.current) blackoutRef.current.style.opacity = String(lf.blackout * (1 - BACKLIGHT_VEIL * (lf.backlight ?? 0)));
     if (glareRef?.current) glareRef.current.style.opacity = String(lf.blinders * 0.5);
     const cd = countdownRef.current;
     if (cd) {

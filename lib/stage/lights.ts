@@ -83,6 +83,8 @@ export type LightFrame = {
   blackout: number;
   /** Countdown auf der Wand (4, 3, 2, 1) oder null */
   countdown: number | null;
+  /** Gegenlicht im letzten Schlag vor dem Einsatz (0..1): die Abdunklung über dem Bild weicht der hellen Wand */
+  backlight?: number;
   /**
    * Geräteunabhängiges Lichtsignal (z. B. für Govee). `chase` 0..1 = Lauflicht über die Lampen (Position),
    * −1 = aus.
@@ -171,8 +173,8 @@ function sceneAt(c: Choreography, input: LightInput, t: number) {
   const climax = climaxAt(c.climaxes ?? [], t, c.barMs);
   const micDrop = input.dropMs !== null && t >= input.dropMs && t < input.dropMs + 2 * c.barMs;
   const inDrop = micDrop || climax?.phase === "hit";
-  // Blackout blendet über den ersten Schlag ab
-  const blackout = climax?.phase === "blackout" ? Math.min(1, climax.beats) : 0;
+  // Blackout blendet über den ersten Schlag ab (der Stille-Takt bleibt hell, er hält nur an)
+  const blackout = climax?.phase === "blackout" && climax.cue !== "stille" ? Math.min(1, climax.beats) : 0;
   // Abgang (Winken, Verbeugung): Danke-Licht, warm über alles
   const applause = !inDrop && exitAt(c, t) !== null;
   // Aufbau: vier Takte vor einem großen Einsatz (Countdown) bzw. einem bekannten Drop
@@ -236,7 +238,41 @@ function blendHead(a: HeadState, b: HeadState, w: number): HeadState {
  */
 /** Lichtbild zur Songzeit, mit Ein- und Ausgang des Songs (TransitionDirector, lib/stage/transition.ts) */
 export function lightsAt(song: SongStatic, c: Choreography, heads: number, input: LightInput): LightFrame {
+  const still = stillAt(c, input.t);
+  if (still !== null) {
+    // Stille-Takt: das Licht bleibt stehen, wie es auf dem letzten Schlag davor aufleuchtete – ohne Puls, ohne Laser
+    const f = lightsThrough(lightsRaw(song, c, heads, { ...input, t: still }), transitionAt(c, still));
+    return { ...f, lasers: { ...f.lasers, on: false }, strobe: 0, signal: { ...f.signal, pulse: 0, chase: -1 } };
+  }
   return lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t));
+}
+
+/**
+ * Im Stille-Takt vor einem Einsatz (Fassung „stille“): die Songzeit, bei der das Licht stehen bleibt – der Höhepunkt
+ * des Pulses auf dem letzten Schlag davor –, sonst null
+ */
+export function stillAt(c: Pick<Choreography, "climaxes" | "barMs" | "beatMs">, t: number): number | null {
+  const k = climaxAt(c.climaxes ?? [], t, c.barMs);
+  if (k?.phase !== "blackout" || k.cue !== "stille") return null;
+  return t - k.beats * c.beatMs - (1 - PULSE_ATTACK) * c.beatMs;
+}
+
+/** Licht von hinten (Fassung „gegenlicht“): warmes Weiß der Wand, damit die Band als Silhouette davor steht */
+export const BACKLIGHT = "#ffe2b8";
+
+/**
+ * Helligkeit der Wand im Gegenlicht: über dem üblichen Höchstwert 1 – im ruhigen Wandmodus leuchtet sie sonst nur halb
+ * (StageSet), das Gegenlicht soll die Band aber als Silhouette vor eine helle Fläche stellen
+ */
+export const BACKLIGHT_LEVEL = 3;
+/** so viel der Abdunklung über dem Bild (Blackout-Schleier) weicht im Gegenlicht */
+export const BACKLIGHT_VEIL = 0.45;
+
+/** Gegenlicht im Takt vor dem Einsatz: im letzten Schlag schlägt die Wand voll ein und klingt leicht ab (0..1), sonst 0 */
+export function backlightAt(c: Pick<Choreography, "climaxes" | "barMs">, t: number): number {
+  const k = climaxAt(c.climaxes ?? [], t, c.barMs);
+  if (k?.phase !== "blackout" || k.cue !== "gegenlicht" || k.beats < 3) return 0;
+  return 1 - 0.25 * (k.beats - 3);
 }
 
 function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: LightInput): LightFrame {
@@ -363,6 +399,7 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   // Mit Mikrofon: die Laser blitzen auf jedem gehörten Hi-Hat-Schlag auf und fächern dabei kurz auf
   const hat = input.micActive && input.hatMs != null && t >= input.hatMs ? Math.exp(-(t - input.hatMs) / HAT_DECAY_MS) : null;
   const laserBase = (scene === "drop" ? 1 : 0.6) * (0.6 + 0.4 * pulse);
+  const back = backlightAt(c, t);
 
   return {
     scene,
@@ -379,18 +416,22 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
       intensity: (hat === null ? laserBase : laserBase * (0.35 + 0.65 * hat)) * size,
     },
     strobe,
-    wall: {
-      colorA: pal.dominant,
-      colorB: barColor,
-      level:
-        scene === "aufbau"
-          ? (0.25 + 0.75 * build) * (0.4 + 0.6 * flick)
-          : Math.min(1, energy * 0.8 + pulse * 0.3) * (1 - 0.9 * blackout) * size,
-      mode: prof.wall,
-    },
+    wall:
+      back > 0
+        ? { colorA: BACKLIGHT, colorB: BACKLIGHT, level: back * BACKLIGHT_LEVEL, mode: 0 }
+        : {
+            colorA: pal.dominant,
+            colorB: barColor,
+            level:
+              scene === "aufbau"
+                ? (0.25 + 0.75 * build) * (0.4 + 0.6 * flick)
+                : Math.min(1, energy * 0.8 + pulse * 0.3) * (1 - 0.9 * blackout) * size,
+            mode: prof.wall,
+          },
     // Lagerhalle: während die Traverse hochfährt, schneiden die Kegel durch dichten Nebel
     fog: sig?.kind === "traverse" && sig.rise < 1 ? 1 : scene === "aufbau" ? 0.6 + 0.4 * build : prof.fog,
     blackout,
+    ...(back > 0 && { backlight: back }),
     // Countdown: vor einem geplanten Höhepunkt, sonst vor dem Einsatz eines bekannten Breaks (die Menge zählt mit)
     countdown: climax?.countdown ?? countdownAt(c.knownPauses, t, c.beatMs)?.count ?? null,
     signal: roomSignal(),

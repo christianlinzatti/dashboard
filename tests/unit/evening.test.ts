@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { eveningPhase, isBigNight, singAlongDue } from "@/lib/show/evening";
-import { eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
+import { eveningPhaseFor, recentGesturesKey, setlistStore } from "@/lib/stage/setlist";
 import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { planEffects } from "@/lib/stage/effects";
@@ -101,5 +101,18 @@ describe("Abend-Budget für den Mitsing-Moment", () => {
   it("ohne Budget plant der Planer keinen Mitsing-Moment, mit wie bisher", () => {
     expect(planChoreography(neonlicht, 124).singAlong).not.toBeNull();
     expect(planChoreography(neonlicht, 124, { singAlong: false }).singAlong).toBeNull();
+  });
+});
+
+describe("Abend-Gedächtnis für Fassungen", () => {
+  it("die Einsätze der letzten zwei Songs als Schlüssel, ohne den laufenden Song", () => {
+    const played = [
+      { trackKey: "a", cue: "stumm" },
+      { trackKey: "b" },
+      { trackKey: "c", cue: "gegenlicht" },
+      { trackKey: "d", cue: "stille" },
+    ];
+    expect(recentGesturesKey(played, "d", "cue")).toBe("gegenlicht");
+    expect(recentGesturesKey(played, "e", "cue")).toBe("gegenlicht,stille");
   });
 });
