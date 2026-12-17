@@ -1749,7 +1749,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     const hold = f.playing ? Math.max(breakHoldAt(choreo, f.t), f.pause?.hold ?? 0) : 0;
     const g =
       f.playing && bow <= 0.001 && hold < 1
-        ? scaleGroove(grooveAt(choreo, f.t, { anchorMs: f.anchorMs, chibi, mirror, style: STYLES[style] }), 1 - hold)
+        ? scaleGroove(
+            grooveAt(choreo, f.t, { anchorMs: f.anchorMs, chibi, mirror, style: STYLES[style], id: member.avatarId }),
+            1 - hold,
+          )
         : null;
     const squash = g?.squash ?? 0;
     root.scale.set(body.scale * (1 + squash / 2), body.scale * (1 - squash), body.scale * (1 + squash / 2));

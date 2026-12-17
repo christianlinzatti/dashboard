@@ -191,6 +191,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   späteren Entscheidungen des Songs – die Grenzwerte in `tests/unit/variety.test.ts` und Kameratests kippen dann scheinbar
   grundlos. Neue Momente verbrauchen den Zufall wie ein bestehender (Frage–Antwort nimmt die Figuren aus dem freien
   Tanz) oder bekommen einen eigenen `rng(…)`-Strom. Ruhende Figuren (`IDLE_CLIP`) zählen nicht als Tanzzeit.
+  Zum Ansehen in Neonlicht: Kontrast in der zweiten Strophe (12–27 s, Lead Mira in der Mitte), Frage–Antwort ≈ 78–86 s.
+  Vorrefrain und ruhiges Instrumental hat keine Demo – Momente nur dort erscheinen in keinem Referenzbild.
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild
   ändert; `Avatar.tsx` setzt vor jedem Bild die Ruhehaltung. Bei stehender Zeit (eingefrorene Demo) hilft
   `forceMixerApply` (`lib/dance/mixer.ts`) – nicht entfernen, und neue Mixer genauso behandeln. Beim Fehlersuchen erst

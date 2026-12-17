@@ -17,8 +17,10 @@ describe("Halftime in der Bridge (KONZEPT Stufe 19, neue Gruppenmuster)", () => 
       for (const p of s.phrases) {
         const want = p.section === "bridge" && p.moment !== "solo";
         expect(isHalftime(p)).toBe(want);
-        for (const m of Object.values(p.moves))
-          for (const { part } of moveParts(m, p.startMs, p.endMs)) expect(!!part.half).toBe(want);
+        // im Kontrast tanzt nur die Crew halb so schnell (tests/unit/contrast.test.ts)
+        for (const [id, m] of Object.entries(p.moves))
+          for (const { part } of moveParts(m, p.startMs, p.endMs))
+            expect(!!part.half).toBe(want || (p.moment === "kontrast" && id !== s.order[0]));
       }
     expect(isHalftime(planChoreography(neonlicht, 124).phrases.find((p) => p.section === "bridge")!)).toBe(false);
   });
