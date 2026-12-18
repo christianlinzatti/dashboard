@@ -1,7 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { lastfmArtistListeners } from "@/lib/info/charts";
+import { deezerArtistByName } from "@/lib/music/deezer";
 import { infoSchema } from "@/lib/song-context/schema";
-import { CLUB_BELOW, forcedGroesse, GROESSE, groesseFor, HALLE_BELOW, squeezeSpots } from "@/lib/stage/groesse";
+import {
+  CLUB_BELOW,
+  CLUB_FANS_BELOW,
+  forcedGroesse,
+  GROESSE,
+  groesseFor,
+  HALLE_BELOW,
+  HALLE_FANS_BELOW,
+  squeezeSpots,
+} from "@/lib/stage/groesse";
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
@@ -9,10 +19,31 @@ describe("Bühne nach Größe des Künstlers", () => {
   it("Hörerzahl → Club, Halle, Stadion; ohne Zahl wie bisher", () => {
     expect(groesseFor(undefined)).toBeNull();
     expect(groesseFor(null)).toBeNull();
-    expect(groesseFor(800)).toBe("club");
-    expect(groesseFor(CLUB_BELOW)).toBe("halle");
-    expect(groesseFor(HALLE_BELOW - 1)).toBe("halle");
-    expect(groesseFor(40_000_000)).toBe("stadion");
+    expect(groesseFor({})).toBeNull();
+    expect(groesseFor({ listeners: 800 })).toBe("club");
+    expect(groesseFor({ listeners: CLUB_BELOW })).toBe("halle");
+    expect(groesseFor({ listeners: HALLE_BELOW - 1 })).toBe("halle");
+    expect(groesseFor({ listeners: 40_000_000 })).toBe("stadion");
+  });
+
+  it("ohne Last.fm zählen die Fans auf Deezer (eigene Schwellen); Last.fm geht vor", () => {
+    expect(groesseFor({ fans: 23_000 })).toBe("club");
+    expect(groesseFor({ fans: CLUB_FANS_BELOW })).toBe("halle");
+    expect(groesseFor({ fans: HALLE_FANS_BELOW })).toBe("stadion");
+    expect(groesseFor({ listeners: 800, fans: 5_000_000 })).toBe("club");
+  });
+
+  it("Deezer: Fans aus der Künstlersuche, nur bei exaktem Namen", async () => {
+    const http = async () =>
+      ok({
+        data: [
+          { id: 2, name: "Faber Drive", nb_fan: 9 },
+          { id: 1, name: "Faber", nb_fan: 23_471 },
+        ],
+      });
+    const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+    expect(await deezerArtistByName("faber", same, http)).toEqual({ id: 1, name: "Faber", fans: 23_471 });
+    expect(await deezerArtistByName("Unbekannt", same, http)).toBeNull();
   });
 
   it("nie mehr Leute als bisher; der Club steht dichter an der Bühne", () => {
@@ -54,5 +85,6 @@ describe("Bühne nach Größe des Künstlers", () => {
   it("Song-Infos tragen die Reichweite optional (ältere Stände ohne)", () => {
     expect(infoSchema.parse({ artists: {}, photos: [] }).reach).toBeUndefined();
     expect(infoSchema.parse({ artists: {}, photos: [], reach: { listeners: 12 } }).reach).toEqual({ listeners: 12 });
+    expect(infoSchema.parse({ artists: {}, photos: [], reach: { fans: 5 } }).reach).toEqual({ fans: 5 });
   });
 });

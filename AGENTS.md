@@ -74,6 +74,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
 
+- **Checks scheitern schon beim `git checkout`** (`RPC failed`, `early EOF`, `Could not connect to server`; Vercel
+  bricht nach ≈ 20 s ab): Netzstörung bei GitHub, kein Code-Fehler. Einmal `rerun-failed-jobs`; scheitert auch das,
+  einmal im PR vermerken und später mit einem echten Folge-Commit neu anstoßen (kein leerer).
+
 - **Offene Punkte in `docs/KONZEPT.md`:** Abschnitt 15 sammelt alles noch nicht Umgesetzte. Wer einen Punkt erledigt
   oder einen neuen Folgepunkt (Spalte „Stand / nächster Schritt“ in Stufe 16/17) einträgt, zieht die Übersicht im selben
   PR nach – erledigte Punkte dort streichen, neue mit der Zeile eintragen, in der sie stehen.
@@ -207,7 +211,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
   Stadion-Tafeln (`lib/stage/tafel.ts`) liegen in Neonlicht ≈ 1,9–3,9 s (Sprechchor) und ≈ 5,8–9,7 s (Titel) – neue
   Tafeln oder geänderte Zeiten dort treffen die frühen Referenzbilder. Themen ohne LED-Wand zeigen keine Tafel.
-  Bühnengröße (`lib/stage/groesse.ts`) greift nur mit Hörerzahl von Last.fm (`info.reach`) – Demos haben keine, zum
+  Bühnengröße (`lib/stage/groesse.ts`) greift nur mit Reichweite (`info.reach`: Hörer auf Last.fm, sonst Fans auf Deezer) – Demos haben keine, zum
   Ansehen `?groesse=club|halle`; die Totale im Vorspann (Neonlicht t ≈ 1000) zeigt die ganze Menge.
   Widmungen (`lib/show/widmung.ts`) hat keine Demo (Neonlicht: 37× gehört) – `?widmung=song|kuenstler`; den Vornamen
   des Hörers nie in Songdaten, Server-Protokolle oder KI-Aufrufe geben (nur `useListenerName` im Browser).

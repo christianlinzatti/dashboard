@@ -2,7 +2,8 @@
  * Bühne nach Größe des Künstlers: Newcomer spielen im Club, Weltstars im Stadion. Die Hörerzahl des Leads auf Last.fm
  * (`info.reach`) bestimmt, wie viele Leute kommen und wie tief die Menge vor der Bühne steht – innerhalb der
  * Genre-Bühne (das Thema bleibt). Nie mehr Leute als bisher (Leistungsbudget): das Stadion ist der heutige Stand.
- * Ohne Hörerzahl (kein Last.fm-Key, Demos) bleibt alles wie bisher.
+ * Ohne Last.fm-Key zählen die Fans auf Deezer (eigene Schwellen: kleine Künstler haben dort deutlich weniger Fans als
+ * Last.fm-Hörer). Ohne beides (Demos) bleibt alles wie bisher.
  */
 export const groessen = ["club", "halle", "stadion"] as const;
 export type Groesse = (typeof groessen)[number];
@@ -10,6 +11,9 @@ export type Groesse = (typeof groessen)[number];
 /** unter so vielen Hörern: Club; unter `HALLE_BELOW`: Halle; darüber Stadion */
 export const CLUB_BELOW = 150_000;
 export const HALLE_BELOW = 1_500_000;
+/** dasselbe für Fans auf Deezer (Faber ≈ 23 000: Club; AnnenMayKantereit ≈ 220 000: Halle; Radiohead ≈ 4 Mio.) */
+export const CLUB_FANS_BELOW = 50_000;
+export const HALLE_FANS_BELOW = 800_000;
 
 export const GROESSE: Record<Groesse, { share: number; depth: number }> = {
   // Anteil der Menge und Tiefe des Publikumsbereichs (1 = bis ganz hinten): im Club dicht an der Bühne
@@ -18,9 +22,11 @@ export const GROESSE: Record<Groesse, { share: number; depth: number }> = {
   stadion: { share: 1, depth: 1 },
 };
 
-export function groesseFor(listeners: number | null | undefined): Groesse | null {
-  if (listeners == null || !Number.isFinite(listeners)) return null;
-  return listeners < CLUB_BELOW ? "club" : listeners < HALLE_BELOW ? "halle" : "stadion";
+export function groesseFor(reach: { listeners?: number; fans?: number } | null | undefined): Groesse | null {
+  const step = (n: number, club: number, halle: number): Groesse => (n < club ? "club" : n < halle ? "halle" : "stadion");
+  if (reach?.listeners != null && Number.isFinite(reach.listeners)) return step(reach.listeners, CLUB_BELOW, HALLE_BELOW);
+  if (reach?.fans != null && Number.isFinite(reach.fans)) return step(reach.fans, CLUB_FANS_BELOW, HALLE_FANS_BELOW);
+  return null;
 }
 
 /** Demo und Sichtprüfung: ?groesse=club|halle|stadion */

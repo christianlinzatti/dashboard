@@ -276,7 +276,7 @@ function Scene({
   if (!song || !choreo || !theme) return null;
   // bei schlechter Stimmung lichten sich die Reihen (lib/show/stimmung.ts)
   // Größe nach Hörerzahl des Leads (lib/stage/groesse.ts): Club, Halle oder Stadion – ohne Zahl wie bisher
-  const groesse = forcedGroesse() ?? groesseFor(song.info?.reach?.listeners);
+  const groesse = forcedGroesse() ?? groesseFor(song.info?.reach);
   const venue = groesse ? GROESSE[groesse] : { share: 1, depth: 1 };
   const crowdCount = Math.round(preset.crowd * theme.crowd * crowdShare(stimmung) * venue.share);
   const runway = RUNWAY_THEMES.includes(theme.id);
