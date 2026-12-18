@@ -15,6 +15,7 @@ import { vorspannAt, vorspannLights } from "./vorspann";
 import { einrichtenAt, einrichtenLights } from "./einrichten";
 import { stromausfallBackMs, stromausfallLights } from "./stromausfall";
 import { kostuemBackMs, kostuemDarkAt, kostuemLights } from "./kostuem";
+import { leuchtBackMs, leuchtDarkAt, leuchtLights } from "./leuchtanzug";
 import { gastArrivedMs } from "./gastauftritt";
 import { badLandedMs } from "./publikumsbad";
 import { akustikAt, akustikLights } from "./akustik";
@@ -253,10 +254,18 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
   const still = stillAt(c, input.t);
   if (still !== null) {
     // Stille-Takt: das Licht bleibt stehen, wie es auf dem letzten Schlag davor aufleuchtete – ohne Puls, ohne Laser
-    const f = showLights(lightsThrough(lightsRaw(song, c, heads, { ...input, t: still }), transitionAt(c, still)), c, still);
+    const f = leuchtShow(
+      showLights(lightsThrough(lightsRaw(song, c, heads, { ...input, t: still }), transitionAt(c, still)), c, still),
+      c,
+      still,
+    );
     return { ...f, lasers: { ...f.lasers, on: false }, strobe: 0, signal: { ...f.signal, pulse: 0, chase: -1 } };
   }
-  return showLights(lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t)), c, input.t);
+  return leuchtShow(
+    showLights(lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t)), c, input.t),
+    c,
+    input.t,
+  );
 }
 
 /**
@@ -268,16 +277,23 @@ const showLights = (lf: LightFrame, c: Choreography, t: number) =>
     withSurgeFlash(
       withSurgeFlash(
         withSurgeFlash(
-          kostuemLights(
-            stromausfallLights(
-              akustikLights(
-                einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
-                akustikAt(c, t),
+          leuchtLights(
+            kostuemLights(
+              stromausfallLights(
+                akustikLights(
+                  einrichtenLights(
+                    vorspannLights(lf, vorspannAt(c, t)),
+                    einrichtenAt(c, t),
+                    (c.einrichten?.endMs ?? 0) / c.beatMs,
+                  ),
+                  akustikAt(c, t),
+                ),
+                c,
+                t,
               ),
-              c,
-              t,
+              kostuemDarkAt(c, t),
             ),
-            kostuemDarkAt(c, t),
+            leuchtDarkAt(c, t),
           ),
           stromausfallBackMs(c, t),
           c.beatMs,
@@ -293,6 +309,9 @@ const showLights = (lf: LightFrame, c: Choreography, t: number) =>
     badLandedMs(c, t),
     c.beatMs,
   );
+
+/** Leuchtanzug (lib/stage/leuchtanzug.ts): Licht aus, die Neon-Figuren tanzen; zurück mit einem Blitz */
+const leuchtShow = (lf: LightFrame, c: Choreography, t: number) => withSurgeFlash(lf, leuchtBackMs(c, t), c.beatMs);
 
 /**
  * Im Stille-Takt vor einem Einsatz (Fassung „stille“): die Songzeit, bei der das Licht stehen bleibt – der Höhepunkt

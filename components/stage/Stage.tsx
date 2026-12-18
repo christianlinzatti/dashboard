@@ -59,6 +59,7 @@ import { PostFx } from "./PostFx";
 import { pendingStamp, QualityGate } from "./QualityGate";
 import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderWarmup, useDayPhase } from "./scene-parts";
 import { Backdrop, StageOverlays } from "./StageOverlays";
+import { NeonSuits } from "./NeonSuits";
 import { useStagePlan } from "./useStagePlan";
 import { ChorusSign } from "./ChorusSign";
 import { CanvasWall, type WallCanvas } from "./CanvasWall";
@@ -244,6 +245,7 @@ function Scene({
   const lights = useRef<LightFrame | null>(null);
   const strobe = useRef<HTMLDivElement>(null);
   const blackout = useRef<HTMLDivElement>(null);
+  const neon = useRef<HTMLCanvasElement>(null);
   const countdown = useRef<HTMLDivElement>(null);
   const glare = useRef<HTMLDivElement>(null);
 
@@ -473,6 +475,7 @@ function Scene({
           daytime={daytimeLight ? clockPhase : undefined}
           cues={cues}
         />
+        {choreo.leuchtanzug && <NeonSuits choreo={choreo} frameRef={frame} canvasRef={neon} />}
         {weather && <Weather kind={weather} frameRef={frame} lightsRef={lights} scale={preset.particles} />}
         <Effects
           key={`effekte-${theme.id}`}
@@ -562,7 +565,7 @@ function Scene({
         )}
       </Canvas>
       <StageOverlays
-        refs={{ strobe, glare, blackout, countdown }}
+        refs={{ strobe, glare, blackout, countdown, ...(choreo.leuchtanzug && { neon }) }}
         accent={song.album.palette.accent}
         photoCredit={theme.wall === "led" && photoUrl && !onWall ? photoCredit : null}
         singAlong={choreo.singAlong}

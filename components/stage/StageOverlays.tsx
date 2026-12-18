@@ -26,11 +26,13 @@ export type OverlayRefs = {
   glare: RefObject<HTMLDivElement | null>;
   blackout: RefObject<HTMLDivElement | null>;
   countdown: RefObject<HTMLDivElement | null>;
+  /** Leuchtanzug: Neon-Strichfiguren über dem Schleier (NeonSuits) */
+  neon?: RefObject<HTMLCanvasElement | null>;
 };
 
 /** Ebenen, die der Director pro Bild direkt setzt (Deckkraft, Countdown-Ziffer) – ohne React-Rerender */
 export function StageOverlays({
-  refs: { strobe, glare, blackout, countdown },
+  refs: { strobe, glare, blackout, countdown, neon },
   accent,
   photoCredit,
   singAlong,
@@ -71,6 +73,7 @@ export function StageOverlays({
         style={{ background: "radial-gradient(ellipse 38% 55% at 50% 52%, rgba(0,0,0,0.25), rgba(0,0,0,0.92) 75%)" }}
         aria-hidden
       />
+      {neon && <canvas ref={neon} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />}
       <div
         ref={countdown}
         data-testid="countdown"

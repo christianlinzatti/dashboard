@@ -672,6 +672,9 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   if (carriedAt(c, t)) return "handkamera";
   // Mitsing-Moment: aus dem Publikum über die Köpfe – man sieht die Menge singen und den Sänger, der ihr das Mikro hinhält
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "ueberkopf";
+  // Leuchtanzug: von vorn auf die ganze Bühne – die Neon-Figuren tanzen im Dunkel (kein Schnitt aufs Publikum)
+  const neon = c.leuchtanzug;
+  if (neon && t >= neon.startMs && t < neon.endMs) return "totale";
   // Live-Wissen (lib/show/live-wissen.ts): beim Fan-Liebling zwei Takte über die Köpfe – die Menge singt ab der ersten
   // Zeile mit; bei einer Rarität aufs Publikum, das den Song überrascht erkennt
   const fav = c.live?.sing;

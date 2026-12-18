@@ -26,6 +26,7 @@ import {
   type SkinnedMesh,
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
+import { neonFigures } from "./neon-figures";
 import { avatarById } from "@/lib/avatars/catalog";
 import { isMissing, safeLoader } from "@/lib/avatars/safe-gltf";
 import { mergeClips } from "@/lib/avatars/merge-clips";
@@ -1254,6 +1255,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     return backingWindows(song, (a) => (a ? byArtist.get(a) : undefined)).get(member.avatarId);
   }, [song, member.avatarId]);
   useEffect(() => () => dyed.forEach((m) => m.dispose()), [dyed]);
+  // Leuchtanzug-Moment: die Knochen dieser Figur als Neon-Strichfigur (NeonSuits)
+  useEffect(() => {
+    const entry = { key: `${member.position}:${member.avatarId}`, root };
+    neonFigures.add(entry);
+    return () => void neonFigures.delete(entry);
+  }, [root, member.position, member.avatarId]);
   const clipSet = useMemo(() => new Set(animations.map((a) => a.name)), [animations]);
 
   const actions = useRef(new Map<string, AnimationAction>());

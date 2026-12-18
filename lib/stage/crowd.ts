@@ -12,6 +12,7 @@ import { akustikAt, akustikCrowd } from "./akustik";
 import { rufAt } from "./rufe";
 import { liveWindowAt } from "@/lib/show/live-wissen";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
+import { leuchtCrowd, leuchtDarkAt } from "./leuchtanzug";
 
 /**
  * Publikums-Regie: was die Menge vor der Bühne gerade tut – zustandslos aus Songzeit und Choreografie.
@@ -619,6 +620,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Kostümwechsel: gespannte Menge im Dunkel
   const kd = kostuemDarkAt(c, t);
   if (kd !== null) frame = kostuemCrowd(frame, kd);
+  // Leuchtanzug: die Menge staunt im Dunkel über die Neon-Tänzer
+  const ld = leuchtDarkAt(c, t);
+  if (ld !== null) frame = leuchtCrowd(frame, ld);
   // Akustik-Moment auf der B-Bühne: die Menge rückt zusammen, Handys und Feuerzeuge hoch, alle wiegen sich
   const ak = akustikAt(c, t);
   if (ak > 0) frame = mix(frame, akustikCrowd(frame), ak);
