@@ -6,6 +6,7 @@ import type { Choreography, CrowdStyle, Phrase } from "@/lib/dance/plan";
 import { singAlongAt } from "@/lib/show/singalong";
 import { buildAt } from "./staging";
 import { vorspannAt, type VorspannState } from "./vorspann";
+import { stromausfallRest } from "./stromausfall";
 
 /**
  * Publikums-Regie: was die Menge vor der Bühne gerade tut – zustandslos aus Songzeit und Choreografie.
@@ -267,6 +268,9 @@ const SINGALONG: CrowdFrame = {
   balls: 0,
   surf: 0,
 };
+
+/** Stromausfall (lib/stage/stromausfall.ts): alle singen weiter, Arme oben und schwenkend, fast jeder hebt das Handy */
+const POWER_OUT: CrowdFrame = { ...SINGALONG, phones: 0.9, bands: 0, hands: 0.85 };
 
 /** Applaus am Songende (Band winkt und verbeugt sich): Jubel mit erhobenen Armen, Klatschen, ein paar Handys filmen */
 export const APPLAUSE: CrowdFrame = {
@@ -604,6 +608,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   let frame = prev ? mix(crowdProfile(prev, style), crowdProfile(p, style), w) : crowdProfile(p, style);
   const sing = singAlongAt(c.singAlong, t, c.beatMs);
   if (sing > 0) frame = mix(frame, SINGALONG, sing);
+  // Stromausfall: die Menge singt im Schein der Handys weiter (Armbänder ohne Steuerung aus)
+  const dark = stromausfallRest(c, t);
+  if (dark > 0) frame = mix(frame, POWER_OUT, dark);
   const build = buildAt(c, t);
   if (build > 0) frame = mix(frame, BUILD, Math.min(1, build * 1.4));
   // Anlauf zum Refrain: das Publikum klatscht im Takt mit, immer mehr steigen ein (die Hände dafür unten)

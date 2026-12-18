@@ -39,6 +39,8 @@ type Props = {
   handschrift?: Handschrift;
   /** Stimmungspegel des Publikums vorgeben, 0..1 (Demos: ?stimmung=0.2) */
   stimmung?: number;
+  /** Stromausfall in der zweiten Strophe erzwingen (Demos: ?stromausfall=1) */
+  stromausfall?: boolean;
   t?: number;
   debug: boolean;
   loginError?: string;
@@ -108,6 +110,7 @@ export function Dashboard(props: Props) {
               evening: props.evening,
               handschrift: props.handschrift,
               stimmung: props.stimmung,
+              stromausfall: props.stromausfall,
               canvasDemo: props.canvasDemo,
               canvasDemoOnStage: props.canvasDemoOnStage,
             }}

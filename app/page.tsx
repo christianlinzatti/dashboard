@@ -35,6 +35,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       evening={eveningPhases.find((p) => p === one(sp.abend))}
       handschrift={HANDSCHRIFTEN.find((h) => h === one(sp.handschrift))}
       stimmung={stimmungParam(one(sp.stimmung))}
+      stromausfall={one(sp.stromausfall) === "1"}
       lyricsMode={lyricsModes.includes(one(sp.lyrics) as LyricsMode) ? (one(sp.lyrics) as LyricsMode) : undefined}
     />
   );
