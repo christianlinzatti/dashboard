@@ -1,3 +1,4 @@
+import { HANDSCHRIFT_GOBOS, monochrome } from "./handschrift";
 import { COUNTDOWN_MIN_BEATS, countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/plan";
 import { EXIT_BARS, exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
@@ -299,7 +300,8 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   const inBar = beats / 4 - bar;
   const fade = ease(inBar / COLOR_FADE);
   const barColor = fade >= 1 ? colorOf(bar) : mixHex(colorOf(bar - 1), colorOf(bar), fade);
-  const alt = fade >= 1 ? colorOf(bar + 1) : mixHex(colorOf(bar), colorOf(bar + 1), fade);
+  // Handschrift „ruhig“: alle Köpfe in derselben Farbe
+  const alt = monochrome(c.handschrift) ? barColor : fade >= 1 ? colorOf(bar + 1) : mixHex(colorOf(bar), colorOf(bar + 1), fade);
 
   // Aufbau: das Licht flackert immer schneller (Achtel, Sechzehntel, Zweiunddreißigstel) und wird heller
   const sub = build < 0.5 ? 2 : build < 0.8 ? 4 : 8;
@@ -355,7 +357,14 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
           y,
         };
       }
-      return { pan, tilt, color, intensity, y, ...goboAt(sc, beats, cNorm) };
+      return {
+        pan,
+        tilt,
+        color,
+        intensity,
+        y,
+        ...goboAt(sc, beats, cNorm, c.handschrift && HANDSCHRIFT_GOBOS[c.handschrift]),
+      };
     });
   };
   let out = headsFor(scene, arc, energy, beats);

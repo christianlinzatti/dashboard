@@ -107,9 +107,17 @@ const GOBO_BY_SCENE: Record<string, { gobo: Gobo; spin: number }> = {
   bridge: { gobo: 3, spin: 0.04 },
 };
 
-/** Gobo und Drehung (Rad) einer Lampe zu `beats` Schlägen; c = Lage in der Reihe (−1..1) */
-export function goboAt(scene: string, beats: number, c: number): { gobo: Gobo; goboSpin: number } {
-  const g = GOBO_BY_SCENE[scene];
+/**
+ * Gobo und Drehung (Rad) einer Lampe zu `beats` Schlägen; c = Lage in der Reihe (−1..1). Mit `set` (Handschrift des
+ * Songs, lib/stage/handschrift.ts) gelten dessen Muster, für Szenen ohne Eintrag der Standard.
+ */
+export function goboAt(
+  scene: string,
+  beats: number,
+  c: number,
+  set?: Partial<Record<string, { gobo: Gobo; spin: number }>>,
+): { gobo: Gobo; goboSpin: number } {
+  const g = set?.[scene] ?? GOBO_BY_SCENE[scene];
   if (!g) return { gobo: 0, goboSpin: 0 };
   return { gobo: g.gobo, goboSpin: beats * g.spin * (c < 0 ? -1 : 1) };
 }

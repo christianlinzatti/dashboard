@@ -13,7 +13,7 @@ import {
   PAT_TAP,
   THUMBS_ANGLE,
 } from "@/lib/stage/name-calls";
-import { CHORUS_LEAP_HEIGHT, CHORUS_LEAP_ROWS } from "@/lib/stage/crowd";
+import { CHORUS_LEAP_HEIGHT, CHORUS_LEAP_ROWS, CROWD_GROUP_SHARE } from "@/lib/stage/crowd";
 import {
   FOUNTAIN_CHEER_RADIUS,
   FOUNTAIN_CHEER_X,
@@ -53,7 +53,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap;
+  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -98,10 +98,23 @@ export const MOTION = /* glsl */ `
   float gFountCatch = 0.0;
   /** … und antworten auf das Hände-Herz der Tänzer mit einem eigenen (0..1, die anderen Leute): Herz vor dem Gesicht */
   float gFountHeart = 0.0;
+  /**
+   * Fassungen dieser Person (crowdKindsAt): Klatschen 0 über dem Kopf, 1 vor der Brust, 2 doppelt auf 2 und 4; Springen
+   * 0 Hüpfen, 1 Pogo, 2 Wippen; Hände 0 hoch, 1 Faust pumpen, 2 Wellen, 3 Herz – manche Grüppchen tanzen die nächste
+   */
+  float gClapK = 0.0;
+  float gJumpK = 0.0;
+  float gHandsK = 0.0;
+  /** 1, wenn k die Fassung n ist */
+  float isKind(float k, float n) { return 1.0 - step(0.5, abs(k - n)); }
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
     vec2 cell = floor(spot.xy / 2.2);
+    float alt = step(${(1 - CROWD_GROUP_SHARE).toFixed(2)}, hc(cell + 31.0));
+    gClapK = mod(uClapKind + alt, 3.0);
+    gJumpK = mod(uJumpKind + alt, 3.0);
+    gHandsK = mod(uHandsKind + alt, 4.0);
     float depth = mix(1.0, 0.45, smoothstep(5.5, 12.5, length(spot.xy)));
     float edge = mix(1.0, 0.6, smoothstep(1.1, 2.0, abs(atan(spot.x, spot.y))));
     gZeal = depth * edge * (0.75 + 0.5 * hc(cell));
@@ -192,8 +205,15 @@ export const MOTION = /* glsl */ `
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
     float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
+    // Faust pumpen: die rechte stößt auf jeden Schlag hoch, die linke hängt; Wellen: beide Arme ruhig oben (armRoll)
+    float punch = pow(1.0 - abs(sin(PI * (uBeats - gLag))), 3.0);
+    pump = mix(pump, side > 0.0 ? 2.05 + 0.75 * punch : 0.45, isKind(gHandsK, 1.0));
+    pump = mix(pump, 2.72, isKind(gHandsK, 2.0));
+    // Herz: beide Hände vor dem Gesicht (wie die Antwort an den Fontänen)
+    pump = mix(pump, ${FOUNTAIN_HEART_REPLY_ANGLE.toFixed(2)}, isKind(gHandsK, 3.0));
     float up = handsUp(r) * pump;
-    up = mix(up, 2.45, clapper(r));
+    // Klatschen über dem Kopf, vor der Brust oder doppelt vor dem Gesicht
+    up = mix(up, mix(mix(2.45, 1.3, isKind(gClapK, 1.0)), 1.9, isKind(gClapK, 2.0)), clapper(r));
     // „Zugabe!“: wer die Hände oben hat, stößt die rechte Faust zu jeder Silbe in die Luft
     if (side > 0.0) up = mix(up, 2.1 + 0.8 * uPunch, uFist * handsUp(r));
     if (side > 0.0) up = mix(up, 2.78 + 0.06 * sin(uTime * 1.3 + r.z * 6.0), hasPhone(r));
@@ -243,7 +263,13 @@ export const MOTION = /* glsl */ `
   float armRoll(vec4 r, float side) {
     // Klatsch-Tempo: im letzten Anlauf-Takt doppelt so schnell (clapRateAt)
     float hit = pow(1.0 - abs(sin(PI * uBeats * uClapRate)), 3.0);
+    // doppelt auf 2 und 4: zwei kurze Klatscher kurz hintereinander (nicht im schnellen Anlauf-Takt)
+    float f2 = fract((uBeats - gLag) * 0.5);
+    float twice = max(exp(-pow((f2 - 0.5) / 0.035, 2.0)), exp(-pow((f2 - 0.62) / 0.035, 2.0)));
+    hit = mix(hit, twice, isKind(gClapK, 2.0) * step(uClapRate, 1.5));
     float clap = side * clapper(r) * (1.0 - hasPhone(r)) * (0.12 + 0.5 * hit) * (1.0 - gOla);
+    // Wellen: wer die Hände oben hat, schwenkt beide Arme gemeinsam von Seite zu Seite (über zwei Schläge)
+    float waveArms = handsUp(r) * isKind(gHandsK, 2.0) * (1.0 - hasPhone(r)) * 0.38 * sin(PI * 0.5 * (uBeats - gLag));
     // Beifall für die Tänzer an den Funkenfontänen: schnelles Klatschen, unabhängig vom Takt (Songzeit, je Person versetzt)
     float fastHit = pow(1.0 - abs(sin(PI * (uTime * ${FOUNTAIN_CLAP_HZ.toFixed(2)} + r.z))), 3.0);
     clap = mix(clap, side * (0.12 + 0.5 * fastHit), gFountClap * (1.0 - gSign) * (1.0 - hasPhone(r)));
@@ -253,7 +279,8 @@ export const MOTION = /* glsl */ `
     float hold = mix(-side * mix(0.95, 0.55, uFrontUp), side * 0.16, gSign);
     // über dem Kopf: die Hände treffen sich genau, wenn das Schild am tiefsten verneigt ist
     float over = side * (0.05 + 0.32 * pow(uSignBow, 3.0));
-    float roll = mix(mix(mix(clap + swing, hold, uFrontHold * gFront), over, overheadClap()), side * 0.42, gCup * (1.0 - gSign));
+    float heart = handsUp(r) * isKind(gHandsK, 3.0) * (1.0 - hasPhone(r)) * side * ${FOUNTAIN_HEART_REPLY_ROLL.toFixed(2)};
+    float roll = mix(mix(mix(clap + swing + waveArms + heart, hold, uFrontHold * gFront), over, overheadClap()), side * 0.42, gCup * (1.0 - gSign));
     // … zum V gespreizt
     roll = mix(roll, -side * 0.32, uClapThrow * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Kusshand gefangen: beide Hände vor der Brust, zur Mitte geschwenkt
@@ -291,10 +318,13 @@ export const MOTION = /* glsl */ `
   /** Springen: versetzt je Grüppchen; wer nicht springt (vor allem hinten), wippt in den Knien */
   float hop(vec4 r) {
     float beat = abs(sin(PI * (uBeats - gLag)));
-    float jumps = step(r.w, (0.25 + 0.75 * uJump) * min(gZeal, 1.0));
-    float bob = 0.035 * beat * max(uJump, uHands * 0.5) * (1.0 - jumps);
+    // Pogo: mehr Leute, höher; Wippen: niemand hebt ab, alle federn tiefer in den Knien
+    float pogo = isKind(gJumpK, 1.0);
+    float jumps = step(r.w, (0.25 + 0.75 * uJump) * min(gZeal, 1.0) * (1.0 + 0.4 * pogo)) * (1.0 - isKind(gJumpK, 2.0));
+    float bob = mix(0.035, 0.07, isKind(gJumpK, 2.0)) * beat * max(uJump, uHands * 0.5) * (1.0 - jumps);
+    float height = mix(0.2, 0.3, pogo);
     // letztes „be!“ der Zugabe-Rufe: alle springen gemeinsam einmal hoch (statt im eigenen Takt)
-    return mix(uJump * jumps * beat * 0.2 * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap));
+    return mix(uJump * jumps * beat * height * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap));
   }
   /** letzter Namensruf: die vorderste Reihe springt einmal gemeinsam hoch */
   /** Refrain-Einsatz nach dem Anlauf: die vorderen Reihen springen mit hochgerissenen Armen (nach hinten weniger) */

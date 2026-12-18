@@ -179,6 +179,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (3,5 Schläge), die Dank-Folge der Schilderträger in `SIGN_CHAIN_BEATS` (letzter Takt). Neue Gesten darin nicht als
   Bruchteil eines Bruchteils timen, ohne die echte Dauer in ms zu prüfen (Test „im Demo lange genug zu sehen“ in
   `tests/unit/pauses.test.ts`) – früher lief der Stern nur in den letzten ≈ 15 ms.
+  Publikums-Fassungen (Klatschen, Springen, Hände; `crowdKindsAt` in `lib/stage/crowd.ts`) hängen per Hash an Song und
+  Abschnitt: jede Änderung an Hash, Liste oder Regel tauscht die Fassungen der Demos und trifft Referenzbilder mit
+  Publikum (zuerst `buehne-festival-finale`) – Screenshot-Workflow starten.
   Fan-Schilder sind von beiden Seiten lesbar (die Rückseite spiegelt die Schrift zurück): eine halbe oder ganze
   Drehung sieht man darum nicht – die Rückseite leer zeichnen (`vBlank` in `components/stage/crowd/FanSigns.tsx`).
   Helligkeit im Blackout: über dem Bild liegt ein HTML-Schleier (`blackoutRef`, Deckkraft = `lf.blackout`) – mehr
@@ -197,6 +200,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   gespiegelter zweiter Refrain 88–108 s (nur Songs mit drei Refrains – Funkenflug hat zwei). Änderungen dort treffen die
   Referenzbilder bei 98 s (`buehne-festival-schaum`, `buehne-stadion`) – Screenshot-Workflow starten.
   Vorrefrain und ruhiges Instrumental hat keine Demo – Momente nur dort erscheinen in keinem Referenzbild.
+  Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
+  `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
   Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein
   Spiegel-Clip stimmt, prüft `tests/unit/mirror.test.ts` an einer echten Figur – im Bild verdecken Kamerafahrt und
   Überlagerungen (Reaktionen, Lebendigkeit) den Vergleich.

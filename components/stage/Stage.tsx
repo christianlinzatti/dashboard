@@ -58,6 +58,7 @@ import { ChorusSign } from "./ChorusSign";
 import { CanvasWall, type WallCanvas } from "./CanvasWall";
 import { planStaging, RUNWAY_THEMES } from "@/lib/stage/staging";
 import type { EveningPhase } from "@/lib/show/evening";
+import type { Handschrift } from "@/lib/stage/handschrift";
 import { Runway } from "./Runway";
 import { Hinterland } from "./Hinterland";
 import { Smoke } from "./effects/Smoke";
@@ -92,6 +93,7 @@ export function Stage({
   forceDaylight,
   wallCanvas,
   forceEvening,
+  forceHandschrift,
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
@@ -101,6 +103,8 @@ export function Stage({
   wallCanvas?: WallCanvas | null;
   /** Abendphase vorgeben (Demos: ?abend=zugabe) */
   forceEvening?: EveningPhase;
+  /** Handschrift für Kamera und Licht vorgeben (Demos: ?handschrift=wild) */
+  forceHandschrift?: Handschrift;
 }) {
   const song = useSongContext((s) => s.song);
   const [webgl] = useState(() => (typeof document === "undefined" ? true : hasWebGL()));
@@ -118,6 +122,7 @@ export function Stage({
         forceDaylight={forceDaylight}
         wallCanvas={wallCanvas}
         forceEvening={forceEvening}
+        forceHandschrift={forceHandschrift}
         onContextLost={() => setTimeout(() => setGeneration((g) => g + 1), 1500)}
       />
     </ErrorBoundary>
@@ -131,6 +136,7 @@ function Scene({
   forceDaylight,
   wallCanvas,
   forceEvening,
+  forceHandschrift,
   onContextLost,
 }: {
   forceQuality?: Quality;
@@ -139,9 +145,10 @@ function Scene({
   forceDaylight?: DayPhase;
   wallCanvas?: WallCanvas | null;
   forceEvening?: EveningPhase;
+  forceHandschrift?: Handschrift;
   onContextLost: () => void;
 }) {
-  const plan = useStagePlan(forceTheme, forceEvening);
+  const plan = useStagePlan(forceTheme, forceEvening, forceHandschrift);
   const { raw, theme, song, phase, band, signs, mixamoIds, cues, frozen, dark } = plan;
   // Wetter auf Freiluftbühnen (Regen, Schnee) – Demos rechnen mit festem Datum
   const weather =

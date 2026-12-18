@@ -1,6 +1,7 @@
 "use client";
 
 import type { EveningPhase } from "@/lib/show/evening";
+import type { Handschrift } from "@/lib/stage/handschrift";
 import { useEffect, useMemo } from "react";
 import { avatars } from "@/lib/avatars/catalog";
 import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
@@ -29,7 +30,7 @@ import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib
  * Was auf der Bühne passiert, bevor gerendert wird: Bühne (Thema, Tour-Look), Choreografie, Abendphase, Band,
  * Fan-Schilder, Spezialeffekte – und das Gedächtnis des Abends (Setlist) sowie die Bühnen-Info für die Fernbedienung.
  */
-export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) {
+export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase, forceHandschrift?: Handschrift) {
   const raw = useSongContext((s) => s.song);
   // Bühnen-Thema: URL > Einstellung > Genre/Track; die Cover-Palette wird in Richtung Thema verschoben
   const themeChoice = useSettings((s) => s.stage);
@@ -80,6 +81,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
   const bowsKey = useRecentGesturesKey(raw?.trackKey, "bow");
   const cuesKey = useRecentGesturesKey(raw?.trackKey, "cue");
   const finalesKey = useRecentGesturesKey(raw?.trackKey, "finale");
+  const handKey = useRecentGesturesKey(raw?.trackKey, "handschrift");
   const choreo = useMemo(
     () =>
       raw
@@ -92,6 +94,8 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
             avoidBows: new Set(bowsKey ? bowsKey.split(",") : []),
             avoidCues: new Set(cuesKey ? cuesKey.split(",") : []),
             avoidFinales: new Set(finalesKey ? finalesKey.split(",") : []),
+            avoidHandschriften: new Set(handKey ? handKey.split(",") : []),
+            handschrift: forceHandschrift,
           })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
@@ -110,6 +114,8 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
       bowsKey,
       cuesKey,
       finalesKey,
+      handKey,
+      forceHandschrift,
     ],
   );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
@@ -127,6 +133,7 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase) 
       bow: choreo.bow,
       cue: choreo.cue,
       finale: choreo.finale,
+      handschrift: choreo.handschrift,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Künstler gehört zum Song (choreo)
   }, [choreo, theme]);

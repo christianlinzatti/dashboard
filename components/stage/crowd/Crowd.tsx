@@ -20,7 +20,7 @@ import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
 import { neckCheerAt } from "@/lib/stage/musicians";
 import { fountainHeartReply } from "@/lib/stage/sparks";
-import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
+import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { songContext, useSongContext } from "@/lib/song-context/store";
@@ -283,6 +283,10 @@ export function Crowd({
       uLaughReply: { value: 0 },
       uPatBackTap: { value: 0 },
       uClapRate: { value: 1 },
+      // Fassungen von Klatschen, Springen und Händen (crowdKindsAt): prep() liest sie, darum auch für Handys und Armbänder
+      uClapKind: { value: 0 },
+      uJumpKind: { value: 0 },
+      uHandsKind: { value: 0 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
@@ -364,6 +368,10 @@ export function Crowd({
     u.uSway!.value = c.sway;
     u.uMosh!.value = c.mosh;
     u.uClap!.value = c.clap;
+    const kinds = crowdKindsAt(choreo, f.t);
+    u.uClapKind!.value = kinds.clap;
+    u.uJumpKind!.value = kinds.jump;
+    u.uHandsKind!.value = kinds.hands;
     u.uWave!.value = c.wave;
     u.uCircle!.value = c.circle;
     u.uSing!.value = sing;
