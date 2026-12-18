@@ -7,6 +7,7 @@ import { singAlongAt } from "@/lib/show/singalong";
 import { buildAt } from "./staging";
 import { vorspannAt, type VorspannState } from "./vorspann";
 import { stromausfallRest } from "./stromausfall";
+import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 
 /**
  * Publikums-Regie: was die Menge vor der Bühne gerade tut – zustandslos aus Songzeit und Choreografie.
@@ -611,6 +612,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Stromausfall: die Menge singt im Schein der Handys weiter (Armbänder ohne Steuerung aus)
   const dark = stromausfallRest(c, t);
   if (dark > 0) frame = mix(frame, POWER_OUT, dark);
+  // Kostümwechsel: gespannte Menge im Dunkel
+  const kd = kostuemDarkAt(c, t);
+  if (kd !== null) frame = kostuemCrowd(frame, kd);
   const build = buildAt(c, t);
   if (build > 0) frame = mix(frame, BUILD, Math.min(1, build * 1.4));
   // Anlauf zum Refrain: das Publikum klatscht im Takt mit, immer mehr steigen ein (die Hände dafür unten)

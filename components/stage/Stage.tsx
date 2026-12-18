@@ -8,6 +8,7 @@ import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
 import { singersOf } from "@/lib/stage/name-calls";
 import { micCheckOf } from "@/lib/stage/vorspann-show";
+import { dressForKostuem } from "@/lib/stage/kostuem";
 import { crowdShare, jumpScale } from "@/lib/show/stimmung";
 import type { LightFrame } from "@/lib/stage/lights";
 import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
@@ -99,6 +100,7 @@ export function Stage({
   forceHandschrift,
   forceStimmung,
   forceStromausfall,
+  forceKostuem,
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
@@ -114,6 +116,8 @@ export function Stage({
   forceStimmung?: number;
   /** Stromausfall erzwingen (Demos: ?stromausfall=1) */
   forceStromausfall?: boolean;
+  /** Kostümwechsel erzwingen (Demos: ?kostuem=1) */
+  forceKostuem?: boolean;
 }) {
   const song = useSongContext((s) => s.song);
   const [webgl] = useState(() => (typeof document === "undefined" ? true : hasWebGL()));
@@ -134,6 +138,7 @@ export function Stage({
         forceHandschrift={forceHandschrift}
         forceStimmung={forceStimmung}
         forceStromausfall={forceStromausfall}
+        forceKostuem={forceKostuem}
         onContextLost={() => setTimeout(() => setGeneration((g) => g + 1), 1500)}
       />
     </ErrorBoundary>
@@ -150,6 +155,7 @@ function Scene({
   forceHandschrift,
   forceStimmung,
   forceStromausfall,
+  forceKostuem,
   onContextLost,
 }: {
   forceQuality?: Quality;
@@ -161,9 +167,10 @@ function Scene({
   forceHandschrift?: Handschrift;
   forceStimmung?: number;
   forceStromausfall?: boolean;
+  forceKostuem?: boolean;
   onContextLost: () => void;
 }) {
-  const plan = useStagePlan(forceTheme, forceEvening, forceHandschrift, forceStimmung, forceStromausfall);
+  const plan = useStagePlan(forceTheme, forceEvening, forceHandschrift, forceStimmung, forceStromausfall, forceKostuem);
   const { raw, theme, song, phase, stimmung, band, signs, mixamoIds, cues, frozen, dark } = plan;
   // Wetter auf Freiluftbühnen (Regen, Schnee) – Demos rechnen mit festem Datum
   const weather =
@@ -183,6 +190,14 @@ function Scene({
   const choreo = useMemo(() => (plan.choreo && staging ? { ...plan.choreo, staging } : plan.choreo), [plan.choreo, staging]);
   const shown = useMemo(() => (plan.shown && staging ? { ...plan.shown, staging } : plan.shown), [plan.shown, staging]);
   // Name des Leads: schreiben die Laser zum Schlussakkord auf die Rückwand
+  // Kostümwechsel (lib/stage/kostuem.ts): ab der Mitte des Dunkels tragen Lead, Crew und Band den neuen Look – die
+  // Figuren werden dafür einmal neu eingekleidet (im Dunkeln sieht man das nicht)
+  const kostuem = choreo?.kostuem;
+  const swapped = useSongContext((s) => !!kostuem && s.positionMs >= kostuem.swapMs);
+  const dressed = useMemo(
+    () => (song && swapped && kostuem ? { ...song, cast: dressForKostuem(song.cast, kostuem.outfit) } : song),
+    [song, swapped, kostuem],
+  );
   const leadName = useMemo(() => (song ? (singersOf(song)[0]?.name ?? "") : ""), [song]);
   const frame = useRef<Frame>(initialFrame);
   const lights = useRef<LightFrame | null>(null);
@@ -232,7 +247,7 @@ function Scene({
       data-resolution={adapt ? resolutionPercent(factor) : 100}
       data-load={load}
       data-theme={theme.id}
-      data-outfits={song.cast.map((c) => c.outfit ?? "original").join(",")}
+      data-outfits={(dressed ?? song).cast.map((c) => c.outfit ?? "original").join(",")}
       data-cast={song.cast.map((c) => c.avatarId).join(",")}
       data-weather={weather ?? "kein"}
       data-daylight={daylight ?? "gestaltet"}
@@ -448,11 +463,11 @@ function Scene({
               )}
             </WallFrame>
           )}
-          {song.cast.map((c) => (
-            <Avatar key={c.avatarId} member={c} song={song} choreo={choreo} frameRef={frame} feet={preset.footLock} />
+          {(dressed ?? song).cast.map((c) => (
+            <Avatar key={c.avatarId} member={c} song={dressed ?? song} choreo={choreo} frameRef={frame} feet={preset.footLock} />
           ))}
           {stagedBand && (
-            <Band band={stagedBand} song={song} choreo={choreo} frameRef={frame} accent={song.album.palette.accent} />
+            <Band band={stagedBand} song={dressed ?? song} choreo={choreo} frameRef={frame} accent={song.album.palette.accent} />
           )}
           <MixamoClips ids={mixamoIds} />
           {/* je Song neu: fertig erst, wenn die Figuren des neuen Songs geladen sind */}

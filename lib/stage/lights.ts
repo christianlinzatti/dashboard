@@ -14,6 +14,7 @@ import { lightsThrough, transitionAt } from "./transition";
 import { vorspannAt, vorspannLights } from "./vorspann";
 import { einrichtenAt, einrichtenLights } from "./einrichten";
 import { stromausfallBackMs, stromausfallLights } from "./stromausfall";
+import { kostuemBackMs, kostuemDarkAt, kostuemLights } from "./kostuem";
 import {
   aimAt,
   ease,
@@ -259,12 +260,19 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
  */
 const showLights = (lf: LightFrame, c: Choreography, t: number) =>
   withSurgeFlash(
-    stromausfallLights(
-      einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
-      c,
-      t,
+    withSurgeFlash(
+      kostuemLights(
+        stromausfallLights(
+          einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
+          c,
+          t,
+        ),
+        kostuemDarkAt(c, t),
+      ),
+      stromausfallBackMs(c, t),
+      c.beatMs,
     ),
-    stromausfallBackMs(c, t),
+    kostuemBackMs(c, t),
     c.beatMs,
   );
 
