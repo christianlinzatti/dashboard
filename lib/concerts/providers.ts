@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
-import type { Setlist } from "@/lib/song-context/schema";
+import type { LiveStats, Setlist } from "@/lib/song-context/schema";
+import { liveSongKey } from "@/lib/show/live-wissen";
 import type { ConcertProvider, RawEvent } from "./types";
 import { sourceUrl } from "@/lib/setup/sources";
 
@@ -154,7 +155,16 @@ const setlistSchema = z.object({
         venue: z.object({ name: z.string().optional(), city: z.object({ name: z.string() }).optional() }).optional(),
         tour: z.object({ name: z.string() }).optional(),
         sets: z
-          .object({ set: z.array(z.object({ song: z.array(z.object({ name: z.string() })).default([]) })).default([]) })
+          .object({
+            set: z
+              .array(
+                z.object({
+                  encore: z.number().optional(),
+                  song: z.array(z.object({ name: z.string() })).default([]),
+                }),
+              )
+              .default([]),
+          })
           .optional(),
       }),
     )
@@ -163,7 +173,7 @@ const setlistSchema = z.object({
 
 export type LastSetlist = Setlist;
 /** Eintrag der Setlist-Historie (auch Konzerte ohne eingetragene Songs) */
-export type SetlistEntry = Setlist & { venue?: string; url?: string };
+export type SetlistEntry = Setlist & { venue?: string; url?: string; encore?: string[] };
 
 /**
  * Setlist-Historie eines Künstlers (neueste zuerst, eine Seite = bis zu 20 Konzerte). Nur Einträge, deren Künstler
@@ -194,25 +204,55 @@ export async function setlistHistory(
         ...(sl.tour?.name ? { tour: sl.tour.name } : {}),
         ...(sl.url ? { url: sl.url } : {}),
         songs: (sl.sets?.set ?? []).flatMap((s) => s.song.map((x) => x.name)).filter(Boolean),
+        ...(sl.sets?.set.some((s) => s.encore) && {
+          encore: sl.sets.set.filter((s) => s.encore).flatMap((s) => s.song.map((x) => x.name).filter(Boolean)),
+        }),
       };
     });
 }
 
-/** Zuletzt gespielte Setlist mit Songs (für die Kiosk-Karte) */
+/** Zuletzt gespielte Setlist mit Songs (für die Kiosk-Karte) und Live-Statistik der letzten Konzerte */
 export async function lastSetlist(
   apiKey: string,
   artist: string,
   http: Http = fetch,
   signal?: AbortSignal,
 ): Promise<LastSetlist | null> {
-  const sl = (await setlistHistory(apiKey, artist, http, signal)).find((s) => s.songs.length);
+  const history = await setlistHistory(apiKey, artist, http, signal);
+  const sl = history.find((s) => s.songs.length);
   if (!sl) return null;
+  const stats = liveStatsOf(history);
   return {
     date: sl.date,
     city: sl.city,
     tour: sl.tour,
     songs: sl.songs,
+    ...(stats && { stats }),
   };
+}
+
+/**
+ * Live-Statistik aus der Setlist-Historie (nur Konzerte mit eingetragenen Songs): je Song wie oft gespielt, wie oft
+ * als letzter Song, wie oft in der Zugabe und wann zuletzt (mit Ort)
+ */
+export function liveStatsOf(history: readonly SetlistEntry[]): LiveStats | undefined {
+  const shows = history.filter((s) => s.songs.length);
+  if (!shows.length) return undefined;
+  const songs: LiveStats["songs"] = {};
+  for (const show of shows) {
+    const keys = [...new Set(show.songs.map(liveSongKey).filter(Boolean))];
+    const last = liveSongKey(show.songs.at(-1)!);
+    const encore = new Set((show.encore ?? []).map(liveSongKey));
+    for (const k of keys) {
+      const e = (songs[k] ??= { n: 0, last: 0, encore: 0 });
+      e.n++;
+      if (k === last) e.last++;
+      if (encore.has(k)) e.encore++;
+      // neueste zuerst: der erste Treffer ist der jüngste
+      if (!e.date) Object.assign(e, { date: show.date, ...(show.city ? { city: show.city } : {}) });
+    }
+  }
+  return { shows: shows.length, since: shows.at(-1)!.date, songs };
 }
 
 // --- oeticket / eventim.de: lib/concerts/eventim.ts (auch von der Pi-Bridge genutzt) ---

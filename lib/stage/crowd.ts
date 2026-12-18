@@ -10,6 +10,7 @@ import { stromausfallRest } from "./stromausfall";
 import { badHandsAt } from "./publikumsbad";
 import { akustikAt, akustikCrowd } from "./akustik";
 import { rufAt } from "./rufe";
+import { liveWindowAt } from "@/lib/show/live-wissen";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 
 /**
@@ -656,6 +657,13 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Call-and-Response: zur Antwort reißt die Menge die Arme hoch – auch wer gerade klatscht (Aufforderung, Anlauf)
   const ruf = rufAt(c.rufe, t);
   if (ruf > 0) frame = mix(frame, { ...frame, hands: 1 }, ruf);
+  // Live-Wissen (lib/show/live-wissen.ts): beim Fan-Liebling singt die Menge ab der ersten Zeile mit, Handys hoch;
+  // bei einer Rarität jubelt sie überrascht los, sobald sie den Song erkennt
+  const fav = lieblingSingAt(c, t);
+  if (fav > 0)
+    frame = mix(frame, { ...frame, phones: Math.max(frame.phones, BACKING_PHONES), sway: Math.max(frame.sway, 0.6) }, fav);
+  const rare = raritaetCheerAt(c, t);
+  if (rare > 0) frame = mix(frame, CHEER, rare);
   // Break: alle erstarren mit gereckten Händen; kehrt die Musik zurück (bekannter Break), jubeln sie einen Takt lang
   const back = (c.knownPauses ?? []).find((p) => t >= p.endMs && t < p.endMs + c.barMs);
   if (back) frame = mix(frame, DROP, Math.min(1, (t - back.endMs) / (c.beatMs / 4)) * (1 - (t - back.endMs) / c.barMs));
@@ -745,3 +753,8 @@ export function vorspannCrowd(v: VorspannState, style: CrowdStyle): CrowdFrame {
     bands: 0.15 + 0.5 * k,
   };
 }
+
+/** Fan-Liebling (Live-Wissen): wie stark die Menge gerade mitsingt (0..1, über einen Schlag ein- und ausgeblendet) */
+export const lieblingSingAt = (c: Choreography, t: number) => liveWindowAt(c.live?.sing, t, c.beatMs);
+/** Rarität (Live-Wissen): überraschter Jubel nach dem Einsatz (0..1) */
+export const raritaetCheerAt = (c: Choreography, t: number) => liveWindowAt(c.live?.cheer, t, c.beatMs / 2);

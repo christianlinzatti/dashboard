@@ -31,7 +31,9 @@ describe("Setlist-Historie (Format laut setlist.fm-Doku)", () => {
     expect(h[0]).toMatchObject({ venue: "Stadthalle", city: "Wien", tour: "Tour 2026", url: "https://www.setlist.fm/x1" });
     expect(h[1]!.songs).toEqual([]);
     const last = await lastSetlist("K", "Wanda", http as unknown as typeof fetch);
-    expect(last).toEqual({ date: "2026-11-20", city: "Wien", tour: "Tour 2026", songs: ["Bologna", "Columbo"] });
+    expect(last).toMatchObject({ date: "2026-11-20", city: "Wien", tour: "Tour 2026", songs: ["Bologna", "Columbo"] });
+    // Live-Statistik über alle Konzerte mit Songs (lib/show/live-wissen.ts)
+    expect(last?.stats).toMatchObject({ shows: 2, songs: { bologna: { n: 2 } } });
     expect(await setlistHistory("K", "x", (async () => new Response("", { status: 404 })) as unknown as typeof fetch)).toEqual(
       [],
     );

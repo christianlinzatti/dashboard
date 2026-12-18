@@ -649,6 +649,9 @@ function openingFlight(c: Choreography, t: number, cam: Cam): Cam {
   };
 }
 
+/** Live-Wissen: so viele Takte zeigt die Kamera die mitsingende Menge beim Fan-Liebling */
+export const LIVE_SHOT_BARS = 2;
+
 /** Schnitt-Raster: so viele Takte zwischen zwei Einstellungen einer Phrase */
 export const CUT_BARS = 4;
 /** Im wilden Refrain wird schneller geschnitten – alle zwei Takte, auf der Eins */
@@ -669,6 +672,12 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   if (carriedAt(c, t)) return "handkamera";
   // Mitsing-Moment: aus dem Publikum über die Köpfe – man sieht die Menge singen und den Sänger, der ihr das Mikro hinhält
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "ueberkopf";
+  // Live-Wissen (lib/show/live-wissen.ts): beim Fan-Liebling zwei Takte über die Köpfe – die Menge singt ab der ersten
+  // Zeile mit; bei einer Rarität aufs Publikum, das den Song überrascht erkennt
+  const fav = c.live?.sing;
+  if (fav && t >= fav[0] && t < Math.min(fav[1], fav[0] + LIVE_SHOT_BARS * c.barMs)) return "ueberkopf";
+  const rare = c.live?.cheer;
+  if (rare && t >= rare[0] && t < rare[1]) return "publikum";
   // Stromausfall: nach dem ersten dunklen Takt über die Köpfe – die Menge singt im Schein der Handys weiter (bis zur
   // Totale vor dem Refrain-Einsatz)
   const out = c.stromausfall;

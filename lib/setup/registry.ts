@@ -336,7 +336,7 @@ export const ENV: readonly EnvDef[] = [
     feature: "konzerte",
     kind: "optional",
     secret: true,
-    description: "setlist.fm: „Zuletzt live … dieser Song war dabei“",
+    description: "setlist.fm: „Zuletzt live … dieser Song war dabei“, Live-Wissen (Finale-Song, Fan-Liebling, Rarität)",
   },
   {
     key: "HOME_LOCATION",

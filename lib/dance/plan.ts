@@ -23,6 +23,7 @@ import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
 import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
 import { planPublikumsbad, type Publikumsbad } from "@/lib/stage/publikumsbad";
 import { planRufe, type Ruf } from "@/lib/stage/rufe";
+import { planLive, type LivePlan, type LiveWissen } from "@/lib/show/live-wissen";
 import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
@@ -267,6 +268,8 @@ export type Choreography = {
   rufe?: Ruf[];
   /** seltener Moment: Gast im letzten Refrain (lib/stage/gastauftritt.ts) */
   gast?: Gast;
+  /** Live-Wissen aus setlist.fm: Finale-Song, Fan-Liebling oder Rarität (lib/show/live-wissen.ts) */
+  live?: LivePlan;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -380,6 +383,8 @@ export function planChoreography(
     gast?: boolean;
     /** Finale der letzten Songs (FINALE_KINDS) – dieser Song kommt anders zusammen */
     avoidFinales?: ReadonlySet<string>;
+    /** Live-Wissen aus setlist.fm (lib/show/live-wissen.ts) – ohne Zufall, nur angehängt */
+    live?: LiveWissen | null;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -1099,6 +1104,12 @@ export function planChoreography(
     song.lyrics && song.lyrics.quality !== "plain"
       ? planRufe(song.lyrics.lines, (ms) => chorusSecs.some((s) => s.startMs <= ms && ms < s.endMs))
       : [];
+  const live = planLive(opts.live, {
+    lines: song.lyrics && song.lyrics.quality !== "plain" ? song.lyrics.lines : undefined,
+    firstChorusMs: chorusSecs[0]?.startMs,
+    einsatzMs: vorspann?.einsatzMs ?? 0,
+    barMs,
+  });
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1114,6 +1125,7 @@ export function planChoreography(
     ...(gast && { gast }),
     ...(publikumsbad && { publikumsbad }),
     ...(rufe.length && { rufe }),
+    ...(live && { live }),
     bpm,
     beatMs,
     barMs,
