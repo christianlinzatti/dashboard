@@ -24,6 +24,7 @@ import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
 import { planPublikumsbad, type Publikumsbad } from "@/lib/stage/publikumsbad";
 import { planRufe, type Ruf } from "@/lib/stage/rufe";
 import { planLive, type LivePlan, type LiveWissen } from "@/lib/show/live-wissen";
+import { planLeuchtanzug, type Leuchtanzug } from "@/lib/stage/leuchtanzug";
 import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
@@ -270,6 +271,8 @@ export type Choreography = {
   gast?: Gast;
   /** Live-Wissen aus setlist.fm: Finale-Song, Fan-Liebling oder Rarität (lib/show/live-wissen.ts) */
   live?: LivePlan;
+  /** seltener Moment: im zweiten Refrain tanzen die Figuren im Dunkeln als Neon-Strichfiguren (lib/stage/leuchtanzug.ts) */
+  leuchtanzug?: Leuchtanzug;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -385,6 +388,8 @@ export function planChoreography(
     avoidFinales?: ReadonlySet<string>;
     /** Live-Wissen aus setlist.fm (lib/show/live-wissen.ts) – ohne Zufall, nur angehängt */
     live?: LiveWissen | null;
+    /** Leuchtanzug erzwingen (Demos: ?leuchtanzug=1), sonst selten in Steigerung und Höhepunkt */
+    leuchtanzug?: boolean;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -1098,6 +1103,13 @@ export function planChoreography(
     busy: [singAlong, kostuem],
     force: opts.publikumsbad,
   });
+  // Leuchtanzug im zweiten Refrain: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
+  const leuchtanzug = planLeuchtanzug(phrases, barMs, {
+    phase: opts.phase,
+    roll: rng(`${song.trackKey}:leuchtanzug`).next(),
+    force: opts.leuchtanzug,
+    busy: [stromausfall, kostuem, singAlong, publikumsbad, gast && { startMs: gast.inMs, endMs: gast.outMs }],
+  });
   // Call-and-Response: aus den Lyrics (ohne Zufall)
   const chorusSecs = sections.filter((s) => s.kind === "chorus");
   const rufe =
@@ -1126,6 +1138,7 @@ export function planChoreography(
     ...(publikumsbad && { publikumsbad }),
     ...(rufe.length && { rufe }),
     ...(live && { live }),
+    ...(leuchtanzug && { leuchtanzug }),
     bpm,
     beatMs,
     barMs,

@@ -203,10 +203,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Seltene Momente (Stromausfall `lib/stage/stromausfall.ts`, Kostümwechsel `lib/stage/kostuem.ts`) gibt es nur in
   Steigerung/Höhepunkt, nie in Demos (Opener): zum Ansehen erzwingen (`?demo=neonlicht&stromausfall=1&t=80000`, Ausfall
   73,5–88 s; `?kostuem=1&t=111950`, Dunkel 108–111,9 s; `?demo=funkenflug&gast=1&t=74600`, Gast 72–92 s;
-  `?publikumsbad=1&t=117000`, in der Menge 110–122 s). Der Akustik-Moment hängt an Bühne und Abend, nicht am Zufall:
+  `?publikumsbad=1&t=117000`, in der Menge 110–122 s; `?leuchtanzug=1&t=90000`, Neon-Figuren 88–95,7 s). Der Akustik-Moment hängt an Bühne und Abend, nicht am Zufall:
   `?demo=abendrot&buehne=festival&abend=durchatmen&t=90000` (draußen ≈ 68–102 s). Den Zufall dafür aus einem eigenen `rng(…)`-Strom nehmen und
   das Ergebnis nur anhängen – Test „erzwungen ändert sich sonst nichts am Plan“. Im Blackout-Schleier (0,9) bleiben
   leuchtende Streifen der Figuren in der Nahaufnahme sichtbar – was im Dunkeln passieren soll, mit der Kamera wegschneiden.
+  Die Mitte des Schleiers ist nur zu 25 % deckend (radialer Verlauf): was wirklich schwarz sein soll, selbst abdecken
+  (`NeonSuits` füllt seine Leinwand vor den Linien schwarz).
   Call-and-Response (`lib/stage/rufe.ts`) hat nur Funkenflug (≈ 30–32 s, 76–78 s). In `crowdAt` setzen spätere Regeln
   (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
   Stadion-Tafeln (`lib/stage/tafel.ts`) liegen in Neonlicht ≈ 1,9–3,9 s (Sprechchor) und ≈ 5,8–9,7 s (Titel) – neue

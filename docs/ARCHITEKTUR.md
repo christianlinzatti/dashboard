@@ -459,6 +459,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Kostümwechsel** (`lib/stage/kostuem.ts`, `Choreography.kostuem`): seltener Moment zu Beginn der Bridge – zwei
   Takte dunkel, Kamera aufs Publikum. `Stage.tsx` kleidet ab `swapMs` Lead, Crew und Band neu ein (`dressForKostuem`,
   die Figuren bauen sich mit dem neuen Outfit neu auf), zum Ende Blitz und Jubel. Erzwingen mit `?kostuem=1`.
+- **Leuchtanzug** (`lib/stage/leuchtanzug.ts`, `Choreography.leuchtanzug`): seltener Moment am Beginn des zweiten
+  Refrains – `showLights` (Schleier, Blitz danach), `crowdAt` und `shotAt` (Totale) lesen das Fenster. Jede `Avatar`
+  meldet ihre Wurzel in `neonFigures` (`components/stage/neon-figures.ts`); `NeonSuits` projiziert in `useFrame` die
+  Knochen (`NEON_BONES`) auf eine 2D-Leinwand über dem Schleier (`OverlayRefs.neon`). Erzwingen mit `?leuchtanzug=1`.
 - **Gastauftritt** (`lib/stage/gastauftritt.ts`, `Choreography.gast`): seltener Moment im letzten Refrain. `Stage.tsx`
   wählt den Gast (`gastFor`) und setzt eine zusätzliche `Avatar` mit `guest` (Gang per `gastSpot`, Clips des Leads),
   die Laser schreiben den Namen (`gastLaserAt` im Director). Erzwingen mit `?gast=1`.

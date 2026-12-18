@@ -15,6 +15,7 @@ import { planEffects } from "@/lib/stage/effects";
 import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { forcedWidmung, widmungFor, widmungSign } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
+import { forcedLeuchtanzug } from "@/lib/stage/leuchtanzug";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
 import {
@@ -107,6 +108,7 @@ export function useStagePlan(
       raw
         ? planChoreography(raw, bpm, {
             live,
+            leuchtanzug: forcedLeuchtanzug() || undefined,
             avoidClips: new Set(recentKey ? recentKey.split(",") : []),
             phase,
             singAlong,
