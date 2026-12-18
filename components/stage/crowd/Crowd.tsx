@@ -64,6 +64,7 @@ import {
   singersOf,
 } from "@/lib/stage/name-calls";
 import { leadSignTile } from "@/lib/stage/fan-signs";
+import { FAN_SIGN, fanHolder } from "@/lib/show/fan-geschichte";
 import {
   cupSparkAt,
   starGlitterHeadsAt,
@@ -220,6 +221,19 @@ export function Crowd({
     const count = Math.min(visible, n >= 300 ? SIGN_HOLDERS_MAX : 6);
     return { spot: holders.spot, rand: holders.rand, count };
   }, [holders, n]);
+  // Geschichte im Publikum (lib/show/fan-geschichte.ts): welcher Träger der Fan ist (je Song näher an der Bühne) und
+  // welche Kachel sein Schild hat; zur Zugabe verlässt er die Menge, sobald er auf die Bühne geht
+  const fanStep = choreo.fan?.step;
+  const fanUp = !!choreo.fan?.buehne;
+  const fanTile = signs.indexOf(FAN_SIGN);
+  const fan = useMemo(() => {
+    if (fanStep == null || fanTile < 0) return undefined;
+    const dist = Array.from({ length: signHolders.count }, (_, i) =>
+      Math.hypot(signHolders.spot[i * 3]!, signHolders.spot[i * 3 + 1]!),
+    );
+    const holder = fanHolder(dist, signHolders.count, { step: fanStep, buehne: fanUp });
+    return holder >= 0 ? { holder, tile: fanTile } : undefined;
+  }, [signHolders, fanStep, fanUp, fanTile]);
   // Anzahl je Qualitätsstufe/Bühne: die Plätze sind zufällig sortiert → jeder Anfangsteil ist gleichmäßig verteilt
   const bodyMesh = useRef<Mesh>(null);
   const lightPoints = useRef<Points>(null);
@@ -336,6 +350,9 @@ export function Crowd({
       uSpotPos: { value: new Vector3(...LASER_POINT) },
       uLeadTile: { value: 0 },
       uSignCount: { value: 0 },
+      // Fan der Geschichte im Publikum: Nummer seines Trägers (ab 1, 0 = keiner) und ob er auf der Bühne ist
+      uFanSign: { value: 0 },
+      uFanGone: { value: 0 },
       uThanksLook: { value: 0 },
       uThanksNod: { value: 0 },
       // Flitter aus dem Stern landen auf den Köpfen darunter: Haare und Kappen funkeln in den Farben der Strahlen
@@ -483,6 +500,8 @@ export function Crowd({
     u.uLeadTile!.value = leadTile;
     u.uSignCount!.value = signHolders.count;
     u.uHolderCount!.value = signHolders.count;
+    u.uFanSign!.value = fan ? fan.holder + 1 : 0;
+    u.uFanGone!.value = fan && choreo.fan?.buehne && f.playing && f.t >= choreo.fan.buehne.inMs ? 1 : 0;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uEnergy!.value = f.energy;
     const l = lights.current?.uniforms;
@@ -541,7 +560,7 @@ export function Crowd({
     vertexShader: /* glsl */ `
                 attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
                 ${MOTION}
-                uniform float uSignCount, uThanksLook, uThanksNod, uLaugh, uLaughReply;
+                uniform float uSignCount, uThanksLook, uThanksNod, uLaugh, uLaughReply, uFanSign, uFanGone;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
@@ -601,6 +620,8 @@ export function Crowd({
                   // gleiche Blickrichtung wie die Position (toWorld setzt sie; im Circle-Pit in Laufrichtung)
                   vec2 f = gFace;
                   vN = vec3(nrm.x * f.y + nrm.z * f.x, nrm.y, -nrm.x * f.x + nrm.z * f.y);
+                  // Fan der Geschichte im Publikum: auf der Bühne – hier fehlt er (unter den Boden)
+                  if (uFanGone > 0.5 && uFanSign > 0.5 && abs(aSign - uFanSign) < 0.5) vW.y -= 50.0;
                   gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
                 }
               `,
@@ -750,7 +771,7 @@ export function Crowd({
         <shaderMaterial ref={people} args={shaderArgs1} />
       </mesh>
       <CrowdProps choreo={choreo} frameRef={frameRef} balls={balls} color={accent} />
-      {signs.length > 0 && <FanSigns texts={signs} accent={accent} holders={signHolders} uniforms={peopleUniforms} />}
+      {signs.length > 0 && <FanSigns texts={signs} accent={accent} holders={signHolders} uniforms={peopleUniforms} fan={fan} />}
       <points ref={lightPoints} geometry={points} frustumCulled={false}>
         <shaderMaterial
           ref={lights}

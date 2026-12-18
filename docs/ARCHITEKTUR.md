@@ -468,6 +468,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Gastauftritt** (`lib/stage/gastauftritt.ts`, `Choreography.gast`): seltener Moment im letzten Refrain. `Stage.tsx`
   wählt den Gast (`gastFor`) und setzt eine zusätzliche `Avatar` mit `guest` (Gang per `gastSpot`, Clips des Leads),
   die Laser schreiben den Namen (`gastLaserAt` im Director). Erzwingen mit `?gast=1`.
+- **Geschichte im Publikum** (`lib/show/fan-geschichte.ts`, `Choreography.fan`): `useFanStoryKey` (Abend-Gedächtnis,
+  `PlayedSong.fanOnStage`) → `planChoreography(…, { fan })`; `Crowd` wählt den Träger (`fanHolder`) und gibt `FanSigns`
+  die eigene Kachel (`signTiles`), `uFanSign`/`uFanGone` nehmen Silhouette und Schild aus der Menge, sobald er auf
+  die Bühne geht. Auf der Bühne eine `Avatar` mit `guest.fan` (`fanAt`, `gastSpot` mit `side` −1), Ansage `FAN_LINE`.
 - **Widmung** (`lib/show/widmung.ts`): Meilenstein aus `song.user` (Last.fm, Abspielen + 1), Ansage per `widmungLine`
   in `Announcement`, Schild per `signTexts(song, widmungSign(…))`; der Vorname liegt nur im Browser-Speicher
   (`lib/personal/listener-name.ts`, gesetzt in `useSpotifySync`).

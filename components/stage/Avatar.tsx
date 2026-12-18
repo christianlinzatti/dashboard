@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import {
@@ -33,7 +33,7 @@ import { mergeClips } from "@/lib/avatars/merge-clips";
 import { applyVertexPbrTo } from "@/lib/avatars/vertex-pbr";
 import { mergeSkinnedParts } from "@/lib/avatars/merge-parts";
 import { materialRole, outfitById } from "@/lib/avatars/outfits";
-import { IDLE_CLIP } from "@/lib/dance/clips";
+import { IDLE_CLIP, WAVE_CLIP } from "@/lib/dance/clips";
 import { forceMixerApply } from "@/lib/dance/mixer";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
@@ -75,6 +75,7 @@ import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
 import { gastAt, gastSpot } from "@/lib/stage/gastauftritt";
+import { fanAt } from "@/lib/show/fan-geschichte";
 import {
   crashBlowAt,
   crashTwirlAt,
@@ -247,12 +248,19 @@ type AvatarProps = {
   frameRef: React.RefObject<Frame>;
   band?: BandPart;
   /** Gastauftritt (lib/stage/gastauftritt.ts): tanzt im letzten Refrain synchron mit dem Lead an seiner Seite */
-  guest?: { leadId: string; name: string; color: string };
+  /** Gast im letzten Refrain – oder (`fan`) der Fan aus der Geschichte im Publikum, der zur Zugabe von links kommt */
+  guest?: { leadId: string; name: string; color: string; fan?: boolean };
   /** Fußkontakt halten (Bein-IK, components/stage/feet.ts) – ab mittlerer Qualität */
   feet?: boolean;
 };
 
 const GROUND = new Vector3();
+
+/** ruft `run` einmal auf, sobald es eingehängt ist */
+function OnMount({ run }: { run: () => void }) {
+  useEffect(() => run(), [run]);
+  return null;
+}
 
 /** Gast: unterwegs gehen (kurz vor dem Platz in den Tanz des Leads überblenden), am Platz synchron mit dem Lead */
 function guestLayers(spot: ReturnType<typeof gastSpot> | null, lead: Layer[]): Layer[] {
@@ -1320,44 +1328,48 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       r.bone.quaternion.copy(r.q);
       r.bone.scale.copy(r.s);
     }
-    const gs = guest && f.playing ? gastAt(choreo.gast, f.t) : null;
+    const gs = !guest || !f.playing ? null : guest.fan ? fanAt(choreo.fan?.buehne, f.t) : gastAt(choreo.gast, f.t);
     const leadAt = guest ? f.positions[guest.leadId] : undefined;
-    const spot = gs && leadAt ? gastSpot(gs, leadAt, f.stageAngle) : null;
+    const spot = gs && leadAt ? gastSpot(gs, leadAt, f.stageAngle, guest?.fan ? -1 : 1) : null;
+    // Fan: zum Abschied winkt er am Platz, bevor er abgeht
+    const waving = gs && "wave" in gs && gs.wave ? (choreo.fan?.buehne ?? null) : null;
     const layers: Layer[] = !f.playing
       ? [{ clip: IDLE_CLIP, time: performance.now() / 1000, weight: 1 }]
-      : guest
-        ? guestLayers(
-            spot,
-            layersAt(choreo, guest.leadId, f.t, {
-              anchorMs: f.anchorMs,
-              dropMs: f.dropMs,
-              pause: f.pause,
-              clipsOf: () => clipSet,
-            }),
-          )
-        : band
-          ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe, zur
-            // Zugabe zurück an die Instrumente
-            f.bandReturn != null && f.bandReturn < 1
-            ? bandReturnLayers(
-                f.t,
-                { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-                f.bandReturn,
-                Math.abs(band.position[0] - offstageOf(band.position)[0]),
-              )
-            : bandLayers(
-                choreo,
-                f.t,
-                { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-                f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
-                f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
-              )
-          : layersAt(choreo, member.avatarId, f.t, {
-              anchorMs: f.anchorMs,
-              dropMs: f.dropMs,
-              pause: f.pause,
-              clipsOf: () => clipSet,
-            });
+      : waving
+        ? [{ clip: WAVE_CLIP, time: ((f.t - waving.offMs) / 1000) * choreo.timeScale, weight: 1 }]
+        : guest
+          ? guestLayers(
+              spot,
+              layersAt(choreo, guest.leadId, f.t, {
+                anchorMs: f.anchorMs,
+                dropMs: f.dropMs,
+                pause: f.pause,
+                clipsOf: () => clipSet,
+              }),
+            )
+          : band
+            ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe, zur
+              // Zugabe zurück an die Instrumente
+              f.bandReturn != null && f.bandReturn < 1
+              ? bandReturnLayers(
+                  f.t,
+                  { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                  f.bandReturn,
+                  Math.abs(band.position[0] - offstageOf(band.position)[0]),
+                )
+              : bandLayers(
+                  choreo,
+                  f.t,
+                  { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                  f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
+                  f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
+                )
+            : layersAt(choreo, member.avatarId, f.t, {
+                anchorMs: f.anchorMs,
+                dropMs: f.dropMs,
+                pause: f.pause,
+                clipsOf: () => clipSet,
+              });
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
     for (const l of layers) {
       const a = action(l.clip, !!l.mirror) ?? action(IDLE_CLIP);
@@ -2085,6 +2097,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   }, AVATAR_PRIORITY);
 
   const guestTag = useRef<HTMLSpanElement>(null);
+  const invalidate = useThree((s) => s.invalidate);
+
   const artist = song.track.isFeature ? song.artists.find((a) => a.spotifyId === member.artistId) : undefined;
 
   return (
@@ -2146,6 +2160,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           >
             {guest.name}
           </span>
+          {/* das Schild hängt erst nach dem Rendern ein – bei angehaltener Szene käme danach kein Bild mehr, das es zeigt */}
+          <OnMount run={invalidate} />
         </Html>
       )}
       {artist && (

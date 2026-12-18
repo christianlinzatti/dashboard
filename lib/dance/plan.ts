@@ -26,6 +26,7 @@ import { planRufe, type Ruf } from "@/lib/stage/rufe";
 import { planLive, type LivePlan, type LiveWissen } from "@/lib/show/live-wissen";
 import { planLeuchtanzug, type Leuchtanzug } from "@/lib/stage/leuchtanzug";
 import { planGast, type Gast } from "@/lib/stage/gastauftritt";
+import { planFanBuehne, type FanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
@@ -273,6 +274,8 @@ export type Choreography = {
   live?: LivePlan;
   /** seltener Moment: im zweiten Refrain tanzen die Figuren im Dunkeln als Neon-Strichfiguren (lib/stage/leuchtanzug.ts) */
   leuchtanzug?: Leuchtanzug;
+  /** Geschichte im Publikum: der Fan mit Schild rückt vor, zur Zugabe tanzt er auf der Bühne (lib/show/fan-geschichte.ts) */
+  fan?: { step: number; buehne?: FanBuehne };
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -390,6 +393,8 @@ export function planChoreography(
     live?: LiveWissen | null;
     /** Leuchtanzug erzwingen (Demos: ?leuchtanzug=1), sonst selten in Steigerung und Höhepunkt */
     leuchtanzug?: boolean;
+    /** Geschichte im Publikum aus dem Abend-Gedächtnis (lib/show/fan-geschichte.ts) – ohne Zufall, nur angehängt */
+    fan?: FanStory | null;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -1110,6 +1115,9 @@ export function planChoreography(
     force: opts.leuchtanzug,
     busy: [stromausfall, kostuem, singAlong, publikumsbad, gast && { startMs: gast.inMs, endMs: gast.outMs }],
   });
+  // Fan mit Schild: zur Zugabe im letzten Refrain auf der Bühne (nicht neben einem Gast)
+  const fanBuehne = opts.fan?.buehne && !gast ? planFanBuehne(phrases, barMs, song.track.durationMs) : null;
+  const fan = opts.fan ? { step: opts.fan.step, ...(fanBuehne && { buehne: fanBuehne }) } : null;
   // Call-and-Response: aus den Lyrics (ohne Zufall)
   const chorusSecs = sections.filter((s) => s.kind === "chorus");
   const rufe =
@@ -1139,6 +1147,7 @@ export function planChoreography(
     ...(rufe.length && { rufe }),
     ...(live && { live }),
     ...(leuchtanzug && { leuchtanzug }),
+    ...(fan && { fan }),
     bpm,
     beatMs,
     barMs,

@@ -218,6 +218,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Ansehen `?groesse=club|halle`; die Totale im Vorspann (Neonlicht t ≈ 1000) zeigt die ganze Menge.
   Live-Wissen (`lib/show/live-wissen.ts`) hat keine Demo (die Setlist von Neonlicht hat keine Statistik) –
   `?live=finale|liebling|raritaet`; Mitsingen in Neonlicht ab 12,5 s (über die Köpfe bei ≈ 14,5 s), Rarität ≈ 5,8–9,7 s.
+  Geschichte im Publikum (`lib/show/fan-geschichte.ts`) hat keine Demo (nur der eigene Song im Gedächtnis) –
+  `?fan=1…5` bzw. `?fan=zugabe`. Sein Schild liest man im Publikumsschnitt (Neonlicht t ≈ 43 000) nur auf mittleren
+  Stufen (Stufe 1 steht weit hinten, Stufe 5 unter dem Bildrand); zum Finden kurz alle anderen Schilder im Shader
+  ausblenden. Auf der Bühne ≈ 122–148 s (Winken ≈ 144–146 s). Namensschilder in `Html` hängen erst nach dem Rendern
+  ein – bei angehaltener Szene ein Bild nachfordern (`OnMount` mit `invalidate` in `Avatar.tsx`), sonst bleiben sie
+  unsichtbar.
   Widmungen (`lib/show/widmung.ts`) hat keine Demo (Neonlicht: 37× gehört) – `?widmung=song|kuenstler`; den Vornamen
   des Hörers nie in Songdaten, Server-Protokolle oder KI-Aufrufe geben (nur `useListenerName` im Browser).
   Text auf der LED-Wand liest man im Refrain kaum: Leuchtschrift (`ChorusSign`) und Wandfoto liegen davor – Namen u. ä.

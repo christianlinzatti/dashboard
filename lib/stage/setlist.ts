@@ -4,6 +4,7 @@ import type { ThemeId } from "./themes";
 import { eveningPhase, singAlongDue, type EveningEntry, type EveningPhase } from "@/lib/show/evening";
 import type { Mood } from "@/lib/show/brief";
 import { stimmungNach } from "@/lib/show/stimmung";
+import { fanStoryFor, type FanStory } from "@/lib/show/fan-geschichte";
 
 /**
  * Gedächtnis des Abends: welche Songs schon liefen, auf welcher Bühne und mit welchen Tänzen.
@@ -29,6 +30,8 @@ export type PlayedSong = {
   finale?: string;
   /** Handschrift für Kamera und Licht (lib/stage/handschrift.ts) – der nächste Song filmt und leuchtet anders */
   handschrift?: string;
+  /** der Fan mit Schild war in diesem Song auf der Bühne (lib/show/fan-geschichte.ts) – danach beginnt eine neue Geschichte */
+  fanOnStage?: boolean;
 } & EveningEntry;
 
 const KEEP = 6;
@@ -162,4 +165,16 @@ export function useSingAlongDue(trackKey: string | undefined, phase: EveningPhas
 
 export function useRecentClipsKey(trackKey: string | undefined) {
   return useStore(setlistStore, (s) => recentClipsKey(s.played, trackKey));
+}
+
+/** Stand der Fan-Geschichte für diesen Song (aus den Songs davor) */
+export const fanStoryOf = (played: readonly PlayedSong[], trackKey: string | undefined, phase: EveningPhase): FanStory | null =>
+  fanStoryFor(before(played, trackKey), phase);
+
+/** … als stabiler Schlüssel („Stufe:Bühne“, leer ohne Geschichte) – ein Objekt aus dem Store hieße bei jedem Lesen neu */
+export function useFanStoryKey(trackKey: string | undefined, phase: EveningPhase): string {
+  return useStore(setlistStore, (s) => {
+    const f = fanStoryOf(s.played, trackKey, phase);
+    return f ? `${f.step}:${f.buehne ? 1 : 0}` : "";
+  });
 }

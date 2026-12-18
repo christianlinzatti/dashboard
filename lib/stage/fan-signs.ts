@@ -14,6 +14,8 @@ export function signTexts(
   song: Pick<SongStatic, "artists" | "track"> & Partial<Pick<SongStatic, "concertArea">>,
   /** Schild zur Widmung („Für Alex ♥“, lib/show/widmung.ts) – steht dann vorn */
   widmung?: string,
+  /** Schild des Fans aus der Geschichte im Publikum (lib/show/fan-geschichte.ts) – steht danach; nur er trägt es */
+  fan?: string,
 ): string[] {
   const lead = song.artists[0]?.name;
   if (!lead) return [];
@@ -22,6 +24,7 @@ export function signTexts(
   const city = song.concertArea?.name;
   const all = [
     ...(widmung ? [widmung] : []),
+    ...(fan ? [fan] : []),
     `♥ ${lead} ♥`,
     lead.toUpperCase(),
     `„${title}“`,
@@ -46,4 +49,16 @@ export function leadSignTile(texts: readonly string[], lead: string | undefined)
     0,
     texts.findIndex((t) => t.includes(lead)),
   );
+}
+
+/**
+ * Kachel je Träger: reihum über die Texte; mit Fan trägt nur er seine Kachel, die anderen reihum die übrigen
+ * (ohne Fan wie bisher)
+ */
+export function signTiles(count: number, texts: number, fan?: { holder: number; tile: number }): Float32Array {
+  const n = Math.max(texts, 1);
+  if (!fan || fan.tile < 0 || n < 2) return Float32Array.from({ length: count }, (_, i) => i % n);
+  const others = Array.from({ length: n }, (_, k) => k).filter((k) => k !== fan.tile);
+  let j = 0;
+  return Float32Array.from({ length: count }, (_, i) => (i === fan.holder ? fan.tile : others[j++ % others.length]!));
 }
