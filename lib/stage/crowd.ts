@@ -659,3 +659,43 @@ export function crowdSpots(count: number, next: () => number): Float32Array {
   }
   return out;
 }
+
+/**
+ * Publikum mit mehr Repertoire (KONZEPT Stufe 19): je Song und Abschnittsart eine Fassung derselben Handlung – fest im
+ * Song, damit jeder Refrain gleich mitgeht, aber von Song zu Song anders.
+ *
+ * - **Klatschen:** über dem Kopf, vor der Brust oder doppelt auf 2 und 4 (zwei kurze Klatscher)
+ * - **Springen:** Hüpfen im Takt, Pogo (höher, mehr Leute – Rock immer) oder Wippen in den Knien (Balladen immer;
+ *   sonst nur in ruhigen Teilen)
+ * - **Hände:** hoch im Takt, Faust pumpen (rechte Faust, links hängt), Wellen (beide Arme schwenken zusammen) oder
+ *   Herz (beide Hände vor dem Gesicht, wie die Antwort an den Fontänen)
+ *
+ * Dazu Grüppchen (CROWD_GROUP_SHARE der Zellen im Publikums-Shader), die jeweils die nächste Fassung tanzen.
+ */
+export const CLAP_KINDS = ["ueberkopf", "brust", "doppelt"] as const;
+export const JUMP_KINDS = ["huepfen", "pogo", "wippen"] as const;
+export const HANDS_KINDS = ["hoch", "faust", "wellen", "herz"] as const;
+export type CrowdKinds = { clap: 0 | 1 | 2; jump: 0 | 1 | 2; hands: 0 | 1 | 2 | 3 };
+/** Anteil der Grüppchen (Zellen von 2,2 m), die eine andere Fassung tanzen als der Rest */
+export const CROWD_GROUP_SHARE = 0.18;
+
+const kindHash = (s: string, n = 3) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return ((h >>> 0) % n) as 0 | 1 | 2;
+};
+
+/** Fassungen zur Songzeit t (aus Song und Abschnittsart der Phrase) */
+export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "crowdStyle">, t: number): CrowdKinds {
+  const p = c.phrases.findLast((x) => x.startMs <= t) ?? c.phrases[0];
+  const key = `${c.trackKey}:${p?.section ?? "intro"}`;
+  // Wippen nur in ruhigen Teilen – wo es hoch hergeht (Refrain, ab Energie 2), wird gehüpft oder gepogt
+  const jumpRoll = kindHash(`${key}:springen`);
+  const jump =
+    c.crowdStyle === "rock" ? 1 : c.crowdStyle === "ballade" ? 2 : (p?.energy ?? 0) >= 2 ? ((jumpRoll % 2) as 0 | 1) : jumpRoll;
+  return {
+    clap: kindHash(`${key}:klatschen`),
+    jump,
+    hands: kindHash(`${key}:haende`, HANDS_KINDS.length) as CrowdKinds["hands"],
+  };
+}
