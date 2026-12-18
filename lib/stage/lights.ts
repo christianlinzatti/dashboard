@@ -17,6 +17,7 @@ import { stromausfallBackMs, stromausfallLights } from "./stromausfall";
 import { kostuemBackMs, kostuemDarkAt, kostuemLights } from "./kostuem";
 import { leuchtBackMs, leuchtDarkAt, leuchtLights } from "./leuchtanzug";
 import { gastArrivedMs } from "./gastauftritt";
+import { fanArrivedMs } from "@/lib/show/fan-geschichte";
 import { badLandedMs } from "./publikumsbad";
 import { akustikAt, akustikLights } from "./akustik";
 import {
@@ -302,7 +303,8 @@ const showLights = (lf: LightFrame, c: Choreography, t: number) =>
         c.beatMs,
       ),
       // Gastauftritt: zum Einsatz blitzen die Strahler, die Menge jubelt
-      gastArrivedMs(c, t),
+      // … ebenso, wenn der Fan aus dem Publikum zur Zugabe auf der Bühne ankommt
+      gastArrivedMs(c, t) ?? fanArrivedMs(c, t),
       c.beatMs,
     ),
     // Publikumsbad: die Menge fängt den Sänger auf und jubelt

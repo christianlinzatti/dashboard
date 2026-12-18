@@ -5,7 +5,8 @@ import { announcementFor } from "@/lib/show/announce";
 import { forcedWidmung, widmungFor, widmungLine } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor, raritaetLine } from "@/lib/show/live-wissen";
 import { useListenerName } from "@/lib/personal/listener-name";
-import { useEveningPhase } from "@/lib/stage/setlist";
+import { useEveningPhase, useFanStoryKey } from "@/lib/stage/setlist";
+import { FAN_LINE, forcedFanStory } from "@/lib/show/fan-geschichte";
 import { useSongContext } from "@/lib/song-context/store";
 
 /** nach dem Motto (bis 7 s), während die Band noch ihren Platz einnimmt */
@@ -28,23 +29,28 @@ export function Announcement() {
   // Rarität laut setlist.fm (lib/show/live-wissen.ts): der Sänger kündigt sie an
   const live = useMemo(() => (song ? (forcedLiveWissen() ?? liveWissenFor(song)) : null), [song]);
   const rare = live?.kind === "raritaet" ? live : null;
+  // Geschichte im Publikum (lib/show/fan-geschichte.ts): zur Zugabe holt der Sänger den Fan mit dem Schild auf die Bühne
+  const fanKey = useFanStoryKey(song?.trackKey, phase);
+  const fanUp = useMemo(() => forcedFanStory()?.buehne ?? fanKey.endsWith(":1"), [fanKey]);
   const text = useMemo(
     () =>
       song && widmung
         ? widmungLine(widmung, song.track.title, song.artists[0]?.name ?? "", name)
         : song && rare
           ? raritaetLine(rare, song.track.title)
-          : song
-            ? announcementFor({
-                trackKey: song.trackKey,
-                title: song.track.title,
-                phase,
-                liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
-                city: song.concertArea?.name,
-                ai: song.show?.announcements,
-              })
-            : "",
-    [song, phase, widmung, name, rare],
+          : song && fanUp
+            ? FAN_LINE
+            : song
+              ? announcementFor({
+                  trackKey: song.trackKey,
+                  title: song.track.title,
+                  phase,
+                  liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
+                  city: song.concertArea?.name,
+                  ai: song.show?.announcements,
+                })
+              : "",
+    [song, phase, widmung, name, rare, fanUp],
   );
   const singer = song?.artists[0]?.name;
   if (!song || !text || !singer) return null;
@@ -57,6 +63,7 @@ export function Announcement() {
       data-phase={phase}
       data-widmung={widmung?.kind}
       data-live={live?.kind}
+      data-fan={fanUp || undefined}
       aria-live="polite"
     >
       <div

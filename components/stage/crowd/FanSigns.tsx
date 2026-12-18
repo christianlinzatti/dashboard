@@ -11,7 +11,7 @@ import {
   type IUniform,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { SIGN_TILES } from "@/lib/stage/fan-signs";
+import { SIGN_TILES, signTiles } from "@/lib/stage/fan-signs";
 import {
   SIGN_BOW,
   SIGN_RAISE_HEIGHT,
@@ -93,12 +93,15 @@ export function FanSigns({
   accent,
   holders,
   uniforms,
+  fan,
 }: {
   texts: string[];
   accent: string;
   /** Plätze der Träger: je 3 Werte Platz (x, z, Größe) und 4 Zufallswerte */
   holders: { spot: Float32Array; rand: Float32Array; count: number };
   uniforms: Record<string, IUniform>;
+  /** Geschichte im Publikum: nur dieser Träger hält das Schild des Fans (Kachel `tile`), die anderen die übrigen */
+  fan?: { holder: number; tile: number };
 }) {
   const atlas = useMemo(() => signAtlas(texts, accent), [texts, accent]);
   const geometry = useMemo(() => {
@@ -110,16 +113,18 @@ export function FanSigns({
     g.setIndex(base.getIndex());
     g.setAttribute("aSpot", new InstancedBufferAttribute(holders.spot, 3));
     g.setAttribute("aRand", new InstancedBufferAttribute(holders.rand, 4));
+    g.setAttribute("aTile", new InstancedBufferAttribute(signTiles(holders.count, texts.length, fan), 1));
+    // Nummer des Trägers ab 1 (wie aSign der Silhouetten): das Schild des Fans geht mit ihm auf die Bühne
     g.setAttribute(
-      "aTile",
+      "aHolder",
       new InstancedBufferAttribute(
-        Float32Array.from({ length: holders.count }, (_, i) => i % Math.max(texts.length, 1)),
+        Float32Array.from({ length: holders.count }, (_, i) => i + 1),
         1,
       ),
     );
     g.instanceCount = holders.count;
     return g;
-  }, [holders, texts.length]);
+  }, [holders, texts.length, fan]);
   const signUniforms = useMemo(() => ({ ...uniforms, uAtlas: { value: atlas } }), [uniforms, atlas]);
   useEffect(
     () => () => {
@@ -131,7 +136,8 @@ export function FanSigns({
   const shaderArgs1 = useShaderArgs({
     uniforms: signUniforms,
     vertexShader: /* glsl */ `
-              attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile;
+              attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aTile; attribute float aHolder;
+              uniform float uFanSign, uFanGone;
               ${MOTION}
               uniform float uEnergy, uLeadSign, uLeadTile, uSignToss, uSignRaise, uSignSpin, uSignWiggle, uThanksLook, uThanksNod, uLaugh;
               varying vec2 vUv; varying float vPart; varying float vTile; varying vec3 vW; varying float vBlank;
@@ -183,6 +189,8 @@ export function FanSigns({
                   p.y += ${(4 * SIGN_TOSS_HEIGHT).toFixed(4)} * u * (1.0 - u);
                 }
                 vW = toWorld(p, aSpot, aRand);
+                // Fan der Geschichte im Publikum: auf der Bühne – sein Schild ist mit ihm weg
+                if (uFanGone > 0.5 && abs(aHolder - uFanSign) < 0.5) vW.y -= 50.0;
                 vUv = uv; vPart = aPart; vTile = uLeadSign > 0.5 ? uLeadTile : aTile;
                 gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);
               }

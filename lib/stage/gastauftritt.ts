@@ -111,18 +111,23 @@ export function gastFor(song: SongStatic, taken: ReadonlySet<string>): { name: s
   return { name, avatarId: avatarForArtist(`gast:${name}`, song.music.genres, taken) };
 }
 
-/** Lage des Gasts aus der des Leads (Drehbühne: der Platz dreht mit) und dem Weg */
+/**
+ * Lage des Gasts aus der des Leads (Drehbühne: der Platz dreht mit) und dem Weg. `side` −1: von links an die linke Seite
+ * des Leads (der Fan aus der Geschichte im Publikum, lib/show/fan-geschichte.ts)
+ */
 export function gastSpot(
   s: GastState,
   lead: Vec2,
   stageAngle: number,
+  side: 1 | -1 = 1,
 ): { pos: Vec2; heading: number; walking: boolean; meters: number } {
   const c = Math.cos(stageAngle);
   const sn = Math.sin(stageAngle);
+  const ox = GAST_OFFSET[0] * side;
   // Drehung um die Hochachse wie rotateOnStage (x' = x cos + z sin, z' = −x sin + z cos)
-  const off: Vec2 = [GAST_OFFSET[0] * c + GAST_OFFSET[1] * sn, -GAST_OFFSET[0] * sn + GAST_OFFSET[1] * c];
+  const off: Vec2 = [ox * c + GAST_OFFSET[1] * sn, -ox * sn + GAST_OFFSET[1] * c];
   const home: Vec2 = [lead[0] + off[0], lead[1] + off[1]];
-  const from: Vec2 = [GAST_FROM_X, home[1]];
+  const from: Vec2 = [GAST_FROM_X * side, home[1]];
   const dist = Math.hypot(home[0] - from[0], home[1] - from[1]);
   if (s.phase === "da") return { pos: home, heading: 0, walking: false, meters: 0 };
   const k = s.phase === "kommt" ? s.u : 1 - s.u;

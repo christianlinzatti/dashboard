@@ -10,6 +10,7 @@ import { singersOf } from "@/lib/stage/name-calls";
 import { micCheckOf } from "@/lib/stage/vorspann-show";
 import { dressForKostuem } from "@/lib/stage/kostuem";
 import { GAST_COLOR, gastFor } from "@/lib/stage/gastauftritt";
+import { FAN_COLOR, FAN_NAME, fanFigure } from "@/lib/show/fan-geschichte";
 import { crowdShare, jumpScale } from "@/lib/show/stimmung";
 import type { LightFrame } from "@/lib/stage/lights";
 import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
@@ -240,6 +241,13 @@ function Scene({
       leadId: choreo.order[0]!,
     };
   }, [song, gastPlan, choreo, band]);
+  // Fan aus der Geschichte im Publikum (lib/show/fan-geschichte.ts): zur Zugabe auf der Bühne, als Figur in Alltagskleidung
+  const fanPlan = choreo?.fan?.buehne;
+  const fanGuest = useMemo(() => {
+    if (!song || !fanPlan || !choreo) return null;
+    const taken = new Set([...song.cast.map((c) => c.avatarId), ...(band?.members.map((m) => m.avatarId) ?? [])]);
+    return { avatarId: fanFigure(song.trackKey, taken), leadId: choreo.order[0]! };
+  }, [song, fanPlan, choreo, band]);
   const leadName = useMemo(() => (song ? (singersOf(song)[0]?.name ?? "") : ""), [song]);
   const frame = useRef<Frame>(initialFrame);
   const lights = useRef<LightFrame | null>(null);
@@ -536,6 +544,16 @@ function Scene({
               choreo={choreo}
               frameRef={frame}
               guest={{ leadId: guest.leadId, name: guest.name, color: GAST_COLOR }}
+            />
+          )}
+          {fanGuest && (
+            <Avatar
+              key={`fan-${fanGuest.avatarId}`}
+              member={{ avatarId: fanGuest.avatarId, role: "backup", position: 0, trim: FAN_COLOR }}
+              song={dressed ?? song}
+              choreo={choreo}
+              frameRef={frame}
+              guest={{ leadId: fanGuest.leadId, name: FAN_NAME, color: FAN_COLOR, fan: true }}
             />
           )}
           {stagedBand && (

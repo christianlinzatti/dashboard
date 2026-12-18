@@ -16,11 +16,13 @@ import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { forcedWidmung, widmungFor, widmungSign } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
 import { forcedLeuchtanzug } from "@/lib/stage/leuchtanzug";
+import { FAN_SIGN, forcedFanStory, type FanStory } from "@/lib/show/fan-geschichte";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
 import {
   setlistStore,
   useEveningPhase,
+  useFanStoryKey,
   useStimmung,
   usePreviousTheme,
   useRecentClipsKey,
@@ -103,12 +105,23 @@ export function useStagePlan(
   // Live-Wissen aus setlist.fm (Finale-Song, Fan-Liebling, Rarität) – die Statistik kommt mit den Konzerten nach
   const live = useMemo(() => (raw ? (forcedLiveWissen() ?? liveWissenFor(raw)) : null), [raw]);
   const liveKey = live ? `${live.kind}:${live.played}/${live.shows}` : "";
+  // Geschichte im Publikum: Fan mit Schild rückt Song für Song vor, zur Zugabe auf die Bühne (?fan=3 / ?fan=zugabe)
+  const trackedFanKey = useFanStoryKey(raw?.trackKey, phase);
+  const fan = useMemo<FanStory | null>(() => {
+    const forced = forcedFanStory();
+    if (forced) return forced;
+    if (!trackedFanKey) return null;
+    const [step, buehne] = trackedFanKey.split(":");
+    return { step: Number(step), buehne: buehne === "1" };
+  }, [trackedFanKey]);
+  const fanKey = fan ? `${fan.step}:${fan.buehne ? 1 : 0}` : "";
   const choreo = useMemo(
     () =>
       raw
         ? planChoreography(raw, bpm, {
             live,
             leuchtanzug: forcedLeuchtanzug() || undefined,
+            fan,
             avoidClips: new Set(recentKey ? recentKey.split(",") : []),
             phase,
             singAlong,
@@ -148,6 +161,7 @@ export function useStagePlan(
       forceGast,
       forcePublikumsbad,
       liveKey,
+      fanKey,
     ],
   );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
@@ -166,6 +180,7 @@ export function useStagePlan(
       cue: choreo.cue,
       finale: choreo.finale,
       handschrift: choreo.handschrift,
+      fanOnStage: choreo.fan?.buehne ? true : undefined,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Künstler gehört zum Song (choreo)
   }, [choreo, theme]);
@@ -190,10 +205,11 @@ export function useStagePlan(
   // Widmung bei einem persönlichen Meilenstein: ein Schild mit deinem Namen (nur im Browser, lib/show/widmung.ts)
   const listener = useListenerName();
   const widmung = useMemo(() => (raw ? (forcedWidmung() ?? widmungFor(raw)) : null), [raw]);
+  const fanOn = !!fan;
   const signs = useMemo(
-    () => (raw ? signTexts(raw, widmung ? widmungSign(widmung, listener) : undefined) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Song, Heimatort oder Widmung neu
-    [raw?.trackKey, raw?.concertArea?.name, widmung?.kind, widmung?.nth, listener],
+    () => (raw ? signTexts(raw, widmung ? widmungSign(widmung, listener) : undefined, fanOn ? FAN_SIGN : undefined) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Song, Heimatort, Widmung oder Fan neu
+    [raw?.trackKey, raw?.concertArea?.name, widmung?.kind, widmung?.nth, listener, fanOn],
   );
   const mixamoIds = useMemo(
     () => [
