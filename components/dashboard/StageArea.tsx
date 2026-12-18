@@ -26,6 +26,7 @@ export type StageOptions = {
   kostuem?: boolean;
   gast?: boolean;
   publikumsbad?: boolean;
+  akustik?: boolean;
   /** Demo: Canvas-Vorschau ohne Spotify, ggf. auf der LED-Wand */
   canvasDemo?: string;
   canvasDemoOnStage?: boolean;
@@ -66,6 +67,7 @@ export function StageArea({ live, options }: { live: boolean; options: StageOpti
               forceKostuem={options.kostuem}
               forceGast={options.gast}
               forcePublikumsbad={options.publikumsbad}
+              forceAkustik={options.akustik}
             />
           </div>
         )}

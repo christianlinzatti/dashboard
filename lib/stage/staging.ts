@@ -5,6 +5,7 @@ import { SLOWMO_BARS } from "./climax";
 import { showTime } from "./vorspann";
 import { OUTDOOR_SKIES, type DayPhase } from "./daylight";
 import { blocksOf } from "./show-arc";
+import { akustikFor, planAkustik } from "./akustik";
 import { planSignatures, type Signature } from "./signature";
 import type { Theme, ThemeId } from "./themes";
 
@@ -75,6 +76,8 @@ export type Staging = {
   runway: RunwayPlan | null;
   /** Laufsteg im Instrumental: der Lead geht hinaus, während die Band spielt (ohne Band-Solo) */
   instrumentalRunway?: RunwayPlan | null;
+  /** Akustik-Moment: bei Balladen singt der Lead im ersten ruhigen Teil nach dem Refrain auf der B-Bühne (akustik.ts) */
+  akustik?: RunwayPlan | null;
   lift: Lift | null;
   builds: BuildUp[];
   drones: DroneShow | null;
@@ -146,8 +149,11 @@ export function planInstrumentalRunway(c: Choreography, themeId: ThemeId): Runwa
 }
 
 /** Laufsteg-Gang, der zur Songzeit t läuft (Finale oder Instrumental) */
-export function runwayPlanAt(st: Pick<Staging, "runway" | "instrumentalRunway"> | undefined, t: number): RunwayPlan | null {
-  for (const r of [st?.runway, st?.instrumentalRunway]) if (r && t >= r.outStartMs && t < r.backEndMs) return r;
+export function runwayPlanAt(
+  st: Pick<Staging, "runway" | "instrumentalRunway" | "akustik"> | undefined,
+  t: number,
+): RunwayPlan | null {
+  for (const r of [st?.runway, st?.instrumentalRunway, st?.akustik]) if (r && t >= r.outStartMs && t < r.backEndMs) return r;
   return null;
 }
 
@@ -293,14 +299,23 @@ export function planStaging(
   theme: Pick<Theme, "id" | "sky">,
   phase: EveningPhase | null | undefined,
   daylight: DayPhase | undefined,
+  { akustik: forceAkustik }: { akustik?: boolean } = {},
 ): Staging {
   const builds = planBuilds(c);
+  const drones = dronesFor(phase) && dronesFit(theme, daylight) ? planDrones(c) : null;
+  // Akustik-Moment: Balladen auf Bühnen mit Laufsteg, nicht im Opener (erzwingen: ?akustik=1); nicht unter den Drohnen
+  const ak =
+    RUNWAY_THEMES.includes(theme.id) && (forceAkustik || (akustikFor(phase) && c.crowdStyle === "ballade"))
+      ? planAkustik(c, RUNWAY_WALK_BARS, exitStart(c))
+      : null;
+  const akustik = ak && !(drones && drones.startMs < ak.backEndMs && drones.endMs > ak.outStartMs) ? ak : null;
   return {
     runway: runwayFor(phase) ? planRunway(c, theme.id) : null,
     instrumentalRunway: instrumentalRunwayFor(phase) ? planInstrumentalRunway(c, theme.id) : null,
     lift: liftFor(phase),
     builds,
-    drones: dronesFor(phase) && dronesFit(theme, daylight) ? planDrones(c) : null,
+    drones,
+    ...(akustik && { akustik }),
     signatures: clipShots(planSignatures(c, theme.id), builds),
     encore: phase === "zugabe",
   };

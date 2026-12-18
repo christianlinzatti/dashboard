@@ -17,6 +17,7 @@ import { stromausfallBackMs, stromausfallLights } from "./stromausfall";
 import { kostuemBackMs, kostuemDarkAt, kostuemLights } from "./kostuem";
 import { gastArrivedMs } from "./gastauftritt";
 import { badLandedMs } from "./publikumsbad";
+import { akustikAt, akustikLights } from "./akustik";
 import {
   aimAt,
   ease,
@@ -105,6 +106,8 @@ export type LightFrame = {
   rig: number;
   /** Saallicht 0..1 (Vorspann beim ersten Song: warmes Licht über der Halle, die Bühne dunkel) */
   house?: number;
+  /** Akustik-Moment (lib/stage/akustik.ts): warmer Spot von oben auf die B-Bühne 0..1 */
+  akustikSpot?: number;
   /** Wiedereinsatz nach einer leisen Stelle: Blitz 0..1 (withSurgeFlash) – auch Signal für den Jubel der Menge */
   surge?: number;
 };
@@ -267,7 +270,10 @@ const showLights = (lf: LightFrame, c: Choreography, t: number) =>
         withSurgeFlash(
           kostuemLights(
             stromausfallLights(
-              einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
+              akustikLights(
+                einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
+                akustikAt(c, t),
+              ),
               c,
               t,
             ),
