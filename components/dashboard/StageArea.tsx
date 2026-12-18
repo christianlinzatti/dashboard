@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { useStore } from "zustand";
 import { settings } from "@/lib/settings";
 import type { EveningPhase } from "@/lib/show/evening";
+import type { Handschrift } from "@/lib/stage/handschrift";
 import type { DayPhase } from "@/lib/stage/daylight";
 import type { Quality } from "@/lib/stage/quality";
 import type { ThemeId } from "@/lib/stage/themes";
@@ -19,6 +20,7 @@ export type StageOptions = {
   weather?: "regen" | "schnee" | "aus";
   daylight?: DayPhase;
   evening?: EveningPhase;
+  handschrift?: Handschrift;
   /** Demo: Canvas-Vorschau ohne Spotify, ggf. auf der LED-Wand */
   canvasDemo?: string;
   canvasDemoOnStage?: boolean;
@@ -53,6 +55,7 @@ export function StageArea({ live, options }: { live: boolean; options: StageOpti
               forceDaylight={options.daylight}
               wallCanvas={wallCanvas}
               forceEvening={options.evening}
+              forceHandschrift={options.handschrift}
             />
           </div>
         )}

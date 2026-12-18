@@ -30,6 +30,14 @@ import { countdownPhase, type EveningPhase } from "@/lib/show/evening";
 import { trustedDrops, trustedPauses } from "@/lib/song-memory/memory";
 import type { KnownPause } from "./pauses";
 import { sectionsFromEnergy } from "@/lib/song-memory/energy-sections";
+import {
+  CUT_FROM_ENERGY,
+  FAN_CHANCE,
+  HANDSCHRIFT_CAMERAS,
+  UEBERKOPF_CHANCE,
+  chooseHandschrift,
+  type Handschrift,
+} from "@/lib/stage/handschrift";
 
 export type CameraPreset =
   | "totale"
@@ -234,6 +242,8 @@ export type Choreography = {
   cue?: QuietCue;
   /** Fassung des Finales (FINALE_KINDS); ohne Angabe nach Energie Rücken an Rücken oder Umarmung (`finaleKind`) */
   finale?: FinaleKind;
+  /** Handschrift des Songs für Kamera und Licht (lib/stage/handschrift.ts); ohne: wie bisher (erster Song, Demos) */
+  handschrift?: Handschrift;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -333,6 +343,10 @@ export function planChoreography(
     avoidBows?: ReadonlySet<string>;
     /** Einsätze ohne Countdown der letzten Songs (QUIET_CUES) – dieser Song bereitet seinen Refrain anders vor */
     avoidCues?: ReadonlySet<string>;
+    /** Handschriften der letzten Songs (lib/stage/handschrift.ts) – dieser Song filmt und leuchtet anders */
+    avoidHandschriften?: ReadonlySet<string>;
+    /** Handschrift vorgeben (Demos: ?handschrift=wild) */
+    handschrift?: Handschrift;
     /** Finale der letzten Songs (FINALE_KINDS) – dieser Song kommt anders zusammen */
     avoidFinales?: ReadonlySet<string>;
   } = {},
@@ -349,6 +363,15 @@ export function planChoreography(
   const rMoment = rng(`${song.trackKey}:moment${variant}`);
   // eigener Zufall für Schnitte und Publikumsperspektive (ändert sonst nichts)
   const rCam = rng(`${song.trackKey}:schnitt${variant}`);
+  // Handschrift je Song (lib/stage/handschrift.ts): eigener Zufall, ohne Handschrift bleibt alles wie bisher
+  const handschrift =
+    opts.handschrift ??
+    chooseHandschrift(
+      (opts.phase ?? "auftakt") === "auftakt",
+      opts.avoidHandschriften,
+      rng(`${song.trackKey}:handschrift${variant}`),
+    );
+  const rHand = rng(`${song.trackKey}:handschrift-kamera${variant}`);
   // eigener Zufall für den Anlauf im Vorrefrain (ändert die übrige Choreografie nicht)
   const rRamp = rng(`${song.trackKey}:anlauf${variant}`);
   // eigener Zufall für die Variation der Refrain-Routine (ändert die übrige Choreografie nicht)
@@ -798,6 +821,11 @@ export function planChoreography(
       const formationOptions = FORMATIONS[sec.kind].filter((f) => f !== prevFormation || FORMATIONS[sec.kind].length === 1);
       let formation = r.pick(formationOptions);
       let camera = r.pick(CAMERAS[sec.kind]);
+      // Handschrift: aus denselben Einstellungen des Abschnitts, aber nach dem Stil des Songs gewichtet
+      if (handschrift) {
+        const w = HANDSCHRIFT_CAMERAS[handschrift];
+        camera = rHand.weighted(CAMERAS[sec.kind].map((c) => [c, w[c] ?? 1] as const));
+      }
       if (moment === "solo") {
         // Solo: Lead vorne im Spot, Kamera bleibt nah dran
         formation = "spotlight";
@@ -807,7 +835,11 @@ export function planChoreography(
       const solo = sec.kind === "instrumental" && energy >= 2 && band ? soloRole(band, solos++) : undefined;
       if (solo) camera = "solo"; // auf den Solisten (Director richtet sie auf ihn aus)
       // Aus dem Publikum: manchmal statt der Totale über die Köpfe filmen
-      if (camera === "totale" && (sec.kind === "chorus" || sec.kind === "instrumental") && rCam.next() < 0.4)
+      if (
+        camera === "totale" &&
+        (sec.kind === "chorus" || sec.kind === "instrumental") &&
+        rCam.next() < (handschrift ? UEBERKOPF_CHANCE[handschrift] : 0.4)
+      )
         camera = "ueberkopf";
       // nicht zusammen mit Kreisfahrt (hebt sich auf) oder Nahaufnahme (Sänger dreht sich weg)
       const turn =
@@ -887,7 +919,11 @@ export function planChoreography(
         formation,
         camera,
         // Schnitte: bei hoher Energie, stehender Einstellung und ohne Drehbühne eine zweite Einstellung
-        ...(energy >= 2 && !turn && moment !== "solo" && STATIC_SHOTS.includes(camera) && end - t >= 8 * barMs
+        ...(energy >= (handschrift ? CUT_FROM_ENERGY[handschrift] : 2) &&
+        !turn &&
+        moment !== "solo" &&
+        STATIC_SHOTS.includes(camera) &&
+        end - t >= 8 * barMs
           ? { cut: rCam.pick(STATIC_SHOTS.filter((x) => x !== camera && x !== "vogel")) }
           : {}),
         turn,
@@ -997,11 +1033,14 @@ export function planChoreography(
     bow,
     ...(cue && { cue }),
     ...(finale && { finale }),
+    ...(handschrift && { handschrift }),
     bpm,
     beatMs,
     barMs,
     timeScale,
-    phrases: phrases.map((p, i) => farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan), i === phrases.length - 1)),
+    phrases: phrases.map((p, i) =>
+      farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan, handschrift), i === phrases.length - 1),
+    ),
     order,
     climaxes,
     durationMs: song.track.durationMs,
@@ -1019,7 +1058,7 @@ function farewell(p: Phrase, last: boolean): Phrase {
 }
 
 /** Handkamera: in Strophen (ohne Kamerafahrt, lang genug) jede zweite Schnittfolge aus der ersten Reihe */
-function fanShots(p: Phrase, barMs: number, r: { next(): number }): Phrase {
+function fanShots(p: Phrase, barMs: number, r: { next(): number }, h?: Handschrift): Phrase {
   const fits =
     p.section === "verse" &&
     !p.cut &&
@@ -1027,7 +1066,7 @@ function fanShots(p: Phrase, barMs: number, r: { next(): number }): Phrase {
     p.moment !== "solo" &&
     !["kreisfahrt", "zoom", "kran", "solo"].includes(p.camera) &&
     p.endMs - p.startMs >= 8 * barMs;
-  return fits && r.next() < 0.6 ? { ...p, cut: "fan" } : p;
+  return fits && r.next() < (h ? FAN_CHANCE[h] : 0.6) ? { ...p, cut: "fan" } : p;
 }
 
 /** La-Ola: im Wechsel mit der Bühnen-Einstellung eine weite Einstellung, damit man die Welle durch die Menge sieht */

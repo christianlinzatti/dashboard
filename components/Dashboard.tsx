@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import type { EveningPhase } from "@/lib/show/evening";
+import type { Handschrift } from "@/lib/stage/handschrift";
 import type { QuietHours } from "@/lib/live/quiet-hours";
 import type { LyricsEffect, LyricsMode } from "@/lib/lyrics/director";
 import type { DayPhase } from "@/lib/stage/daylight";
@@ -34,6 +35,8 @@ type Props = {
   canvasDemoOnStage?: boolean;
   /** Demo: Abendphase vorgeben (?abend=zugabe) – große Auftritte gibt es nur zu bestimmten Phasen */
   evening?: EveningPhase;
+  /** Handschrift für Kamera und Licht vorgeben (Demos: ?handschrift=wild) */
+  handschrift?: Handschrift;
   t?: number;
   debug: boolean;
   loginError?: string;
@@ -101,6 +104,7 @@ export function Dashboard(props: Props) {
               weather: props.weather,
               daylight: props.daylight,
               evening: props.evening,
+              handschrift: props.handschrift,
               canvasDemo: props.canvasDemo,
               canvasDemoOnStage: props.canvasDemoOnStage,
             }}

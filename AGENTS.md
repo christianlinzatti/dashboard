@@ -197,6 +197,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   gespiegelter zweiter Refrain 88–108 s (nur Songs mit drei Refrains – Funkenflug hat zwei). Änderungen dort treffen die
   Referenzbilder bei 98 s (`buehne-festival-schaum`, `buehne-stadion`) – Screenshot-Workflow starten.
   Vorrefrain und ruhiges Instrumental hat keine Demo – Momente nur dort erscheinen in keinem Referenzbild.
+  Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
+  `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
   Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein
   Spiegel-Clip stimmt, prüft `tests/unit/mirror.test.ts` an einer echten Figur – im Bild verdecken Kamerafahrt und
   Überlagerungen (Reaktionen, Lebendigkeit) den Vergleich.
