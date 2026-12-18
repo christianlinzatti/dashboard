@@ -188,6 +188,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Wandhelligkeit allein kommt dagegen nicht an (Beispiel Gegenlicht: `BACKLIGHT_VEIL` in `lib/stage/lights.ts`).
   Fehlen auf einem Bildschirmfoto Figuren und Seitenbildschirme, war die Seite noch nicht fertig geladen – die Aufnahme
   wiederholen, bevor man einen Fehler sucht.
+  Selbstleuchtende Teile (`meshBasicMaterial`, z. B. Stirnlampe des Roadies) erscheinen aus der fernen Drohnenkamera
+  im Vorspann schwarz: der Szenennebel deckt sie zu – dort `fog={false}` setzen. Roadie und Sprechchor sieht man in der
+  Instrumental-Demo (≈ 1–5 s), das Bühnenbild späterer Songs mit `?abend=steigerung` (Referenzbilder bleiben gleich).
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –

@@ -446,6 +446,12 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Vorspann** (`lib/stage/vorspann.ts`, `Choreography.vorspann`): beim ersten Song des Abends gehört der Anfang des
   Intros dem wartenden Publikum – Saallicht, ungeduldiges Klatschen, dann ein Takt Dunkel mit Handylichtern. Erst ab
   `einsatzMs` laufen Auftritt, Hubpodest, Drohnenflug und Licht (`showTime`); davor ruhen die Tänzer in einer eigenen Phrase.
+  Im Warten (`lib/stage/vorspann-show.ts`) prüft ab drei Takten ein Roadie das Mikrofon (`components/stage/Roadie.tsx`,
+  Grundformen, nur solange er auf der Bühne ist), danach ruft die Menge den Künstlernamen im Takt und reckt die Fäuste
+  (dieselben Uniforms wie beim „Zugabe!“). Den Ton spielt `useCrowdSound` aus `stageInfo.opening`.
+- **Bühnenbild im Intro späterer Songs** (`lib/stage/einrichten.ts`, `Choreography.einrichten`): in Steigerung,
+  Höhepunkt und Durchatmen senkt sich die Lampen-Traverse im Intro ins Bild (`LightFrame.rig`), die Moving Heads gehen
+  von der Mitte nach außen auf den Schlag an, Wand und Laser zuletzt. Zum Ansehen `?abend=steigerung`.
 - **Luftschlangen** (`effects/Streamers.tsx`): vier Takte nach dem Einsatz des letzten Refrains, aus zwei Kanonen an
   der Bühnenkante; auch auf der Fernbedienung auslösbar.
 

@@ -14,6 +14,7 @@ import {
   playEncoreClapping,
   playNameCalls,
   playSurgeCheer,
+  playVorspann,
 } from "@/lib/live/crowd-sound";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { lightBus } from "@/lib/stage/light-bus";
@@ -24,6 +25,7 @@ import { crowdStyleFor } from "@/lib/stage/band";
 import { THEMES } from "@/lib/stage/themes";
 import { before, eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
 import { songContext } from "@/lib/song-context/store";
+import { stageInfo } from "@/lib/stage/stage-info";
 
 /** Applaus setzt so kurz vor Songende ein (Band winkt und verbeugt sich) */
 export const APPLAUSE_BEFORE_END_MS = 4500;
@@ -41,6 +43,7 @@ export function useCrowdSound(enabled: boolean) {
     const encored = new Set<string>();
     const counted = new Set<string>();
     const named = new Set<string>();
+    const opened = new Set<string>();
     // Wiedereinsatz nach einer leisen Stelle (Mikrofon): die Menge jubelt auf, sobald die Strahler blitzen – je Einsatz
     // einmal (der Blitz klingt ab, erst ein neuer Einsatz zählt wieder)
     let surging = false;
@@ -101,6 +104,13 @@ export function useCrowdSound(enabled: boolean) {
           if (at < positionMs || at - positionMs > COUNTDOWN_LEAD_MS || counted.has(key)) continue;
           counted.add(key);
           playCountdown({ bpm, offsetS: (at - positionMs) / 1000, room: roomFor(song.trackKey) });
+        }
+        // Vorspann (erster Song): Mikrofon-Check des Roadies und Sprechchor mit dem Künstlernamen – einmal je Song,
+        // sobald die Bühne ihn geplant hat
+        const opening = stageInfo.getState().opening;
+        if (opening?.trackKey === song.trackKey && !opened.has(song.trackKey)) {
+          opened.add(song.trackKey);
+          playVorspann(opening.chant, opening.micCheck, positionMs, { room: roomFor(song.trackKey) });
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {
           encored.add(song.trackKey);
