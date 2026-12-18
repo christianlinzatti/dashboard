@@ -32,11 +32,13 @@ const c = planChoreography(neonlicht, 124);
 const noFocus = { timeline: [], avatarOf: () => undefined };
 
 describe("Auftritt und Abgang", () => {
+  // der Auftritt beginnt mit dem Einsatz nach dem Vorspann (Opener, lib/stage/vorspann.ts)
+  const E = c.vorspann?.einsatzMs ?? 0;
   it("Gehen ohne Rutschen: der Geh-Clip läuft genau so weit, wie die Figur tatsächlich geht", () => {
     const crew = c.order[1]!;
     const clipAt = (t: number) => layersAt(c, crew, t).find((l) => l.clip === WALK_CLIP)?.time ?? null;
     let checked = 0;
-    for (let t = 100; t < ENTRANCE_BARS * c.barMs - 100; t += 50) {
+    for (let t = E + 100; t < E + ENTRANCE_BARS * c.barMs - 100; t += 50) {
       const [a, b] = [clipAt(t), clipAt(t + 50)];
       if (a === null || b === null) continue;
       const moved = Math.abs(positionsAt(c, t + 50, noFocus)[crew]![0] - positionsAt(c, t, noFocus)[crew]![0]);
@@ -51,21 +53,22 @@ describe("Auftritt und Abgang", () => {
     const lead = c.order[0]!;
     const crew = c.order[1]!;
     expect(entranceAt(c, crew, 0)).toBe(0);
-    expect(entranceAt(c, crew, c.barMs)).toBeGreaterThan(entranceAt(c, lead, c.barMs));
-    expect(entranceAt(c, lead, ENTRANCE_BARS * c.barMs)).toBe(1);
-    const start = positionsAt(c, 1, noFocus);
+    expect(entranceAt(c, crew, E)).toBe(0);
+    expect(entranceAt(c, crew, E + c.barMs)).toBeGreaterThan(entranceAt(c, lead, E + c.barMs));
+    expect(entranceAt(c, lead, E + ENTRANCE_BARS * c.barMs)).toBe(1);
+    const start = positionsAt(c, E + 1, noFocus);
     for (const id of c.order) expect(Math.abs(start[id]![0])).toBeGreaterThan(5); // hinter der Bühne
-    const after = positionsAt(c, ENTRANCE_BARS * c.barMs + 1, noFocus);
+    const after = positionsAt(c, E + ENTRANCE_BARS * c.barMs + 1, noFocus);
     const planned = c.phrases[0]!.positions;
     for (const id of c.order) expect(after[id]![0]).toBeCloseTo(planned[id]![0], 1);
   });
 
   it("beim Gehen Gehen-Clip und Blick in Gehrichtung, am Ziel zum Publikum", () => {
     const crew = c.order[1]!;
-    expect(layersAt(c, crew, c.barMs * 0.5).map((l) => l.clip)).toEqual([WALK_CLIP]);
+    expect(layersAt(c, crew, E + c.barMs * 0.5).map((l) => l.clip)).toEqual([WALK_CLIP]);
     const x = c.phrases[0]!.positions[crew]![0];
-    expect(Math.abs(headingAt(c, crew, c.barMs * 0.5, x))).toBeCloseTo(Math.PI / 2);
-    expect(headingAt(c, crew, ENTRANCE_BARS * c.barMs + 1, x)).toBe(0);
+    expect(Math.abs(headingAt(c, crew, E + c.barMs * 0.5, x))).toBeCloseTo(Math.PI / 2);
+    expect(headingAt(c, crew, E + ENTRANCE_BARS * c.barMs + 1, x)).toBe(0);
   });
 
   it("am Ende: erst gemeinsam winken, dann verbeugen", () => {
@@ -153,14 +156,16 @@ describe("Konzertfilm: Eröffnung und Einsätze", () => {
     const { OPENING_BARS } = await import("@/lib/dance/evaluate");
     const k = all[0]!;
     const len = Math.min(OPENING_BARS * k.barMs, 8000);
-    const start = cameraAt(k, 0);
+    // beim Opener beginnt der Flug mit dem Einsatz nach dem Vorspann
+    const E = k.vorspann?.einsatzMs ?? 0;
+    const start = cameraAt(k, E);
     expect(start.pos[1]).toBeGreaterThan(6); // hoch
     expect(start.pos[2]).toBeGreaterThan(18); // hinter der Menge
-    const mid = cameraAt(k, len / 2);
+    const mid = cameraAt(k, E + len / 2);
     expect(mid.pos[2]).toBeLessThan(start.pos[2]);
     // danach ohne Sprung in der normalen Einstellung
-    const end = cameraAt(k, len + 1);
-    const before = cameraAt(k, len - 30);
+    const end = cameraAt(k, E + len + 1);
+    const before = cameraAt(k, E + len - 30);
     expect(Math.hypot(...end.pos.map((v, i) => v - before.pos[i]!))).toBeLessThan(0.3);
   });
 

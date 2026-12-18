@@ -2,6 +2,7 @@ import { easeInOut, type Vec2 } from "@/lib/dance/formations";
 import type { Choreography } from "@/lib/dance/plan";
 import type { EveningPhase } from "@/lib/show/evening";
 import { SLOWMO_BARS } from "./climax";
+import { showTime } from "./vorspann";
 import { OUTDOOR_SKIES, type DayPhase } from "./daylight";
 import { blocksOf } from "./show-arc";
 import { planSignatures, type Signature } from "./signature";
@@ -191,7 +192,7 @@ export function liftFor(phase: EveningPhase | null | undefined): Lift | null {
 /** Höhe des Leads über dem Bühnenboden (negativ = noch bzw. wieder im Podest) */
 export function liftHeightAt(c: Choreography, lift: Lift | null | undefined, t: number): number {
   if (lift === "hoch") {
-    const u = t / (LIFT_BARS * c.barMs);
+    const u = showTime(c, t) / (LIFT_BARS * c.barMs);
     return u >= 1 ? 0 : -LIFT_DEPTH * (1 - easeOutCubic(Math.max(u, 0)));
   }
   if (lift === "runter") {
@@ -327,7 +328,8 @@ export const DRONE_SIZE = 5;
 export function liftGlowAt(c: Choreography, lift: Lift | null | undefined, t: number): number {
   if (lift === "hoch") {
     const end = LIFT_BARS * c.barMs;
-    return t < 0 ? 0 : t < end ? 1 : Math.max(0, 1 - (t - end) / c.barMs);
+    const s = showTime(c, t);
+    return s < 0 ? 0 : s < end ? 1 : Math.max(0, 1 - (s - end) / c.barMs);
   }
   if (lift === "runter") {
     const start = c.durationMs - c.barMs;

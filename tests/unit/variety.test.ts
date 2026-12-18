@@ -117,8 +117,9 @@ describe("Show-Momente über den Abend", () => {
       expect(entrances[0]).toBe(WAVE_CLIP);
       expect(new Set(entrances).size).toBeGreaterThanOrEqual(4);
       entrances.forEach((e, i) => expect(entrances.slice(Math.max(0, i - AVOID_SONGS), i)).not.toContain(e));
-      // der Lead beginnt den Song mit der Fassung
-      for (const c of eveningOf(genre)) expect(c.phrases[0]!.moves[c.order[0]!]!.clip).toBe(c.entrance);
+      // der Lead beginnt den Song (beim Opener nach dem Vorspann) mit der Fassung
+      for (const c of eveningOf(genre))
+        expect(c.phrases.find((p) => p.startMs >= (c.vorspann?.einsatzMs ?? 0))!.moves[c.order[0]!]!.clip).toBe(c.entrance);
     }
     expect(planChoreography(neonlicht, neonlicht.music.bpmHint ?? 120).entrance).toBe(WAVE_CLIP);
   });

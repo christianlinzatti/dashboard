@@ -64,23 +64,26 @@ describe("Choreografie-Plan", () => {
     }
   });
 
+  // erste Phrase nach dem Vorspann (beim Opener ruhen davor alle – lib/stage/vorspann.ts)
+  const shown = (c: typeof plan) => c.phrases.filter((p) => p.startMs >= (c.vorspann?.einsatzMs ?? 0));
+
   it("Lead winkt zum Start, Formation wechselt zwischen Phrasen", () => {
-    expect(plan.phrases[0]!.moves[plan.order[0]!]!.clip).toBe("Gesture_Wave");
-    const formations = plan.phrases.map((p) => p.formation);
+    expect(shown(plan)[0]!.moves[plan.order[0]!]!.clip).toBe("Gesture_Wave");
+    const formations = shown(plan).map((p) => p.formation);
     for (let i = 1; i < formations.length; i++)
-      if (formations[i] === formations[i - 1]) expect(plan.phrases[i]!.section).toBe("outro");
+      if (formations[i] === formations[i - 1]) expect(shown(plan)[i]!.section).toBe("outro");
   });
 
   it("auch gefolgte Feature-Artists winken zum Start, nicht gefolgte tanzen", () => {
     const kai = neonlicht.cast.find((c) => c.artistId === "demo-kai")!.avatarId;
-    expect(plan.phrases[0]!.moves[kai]!.clip).not.toBe("Gesture_Wave"); // Kai wird nicht gefolgt
+    expect(shown(plan)[0]!.moves[kai]!.clip).not.toBe("Gesture_Wave"); // Kai wird nicht gefolgt
     const followed = {
       ...neonlicht,
       user: { ...neonlicht.user!, artists: { ...neonlicht.user!.artists, "demo-kai": { following: true } } },
     };
     const p2 = planChoreography(followed, 124);
-    expect(p2.phrases[0]!.moves[kai]!.clip).toBe("Gesture_Wave");
-    expect(p2.phrases[1]!.moves[kai]!.clip).not.toBe("Gesture_Wave"); // nur die erste Phrase
+    expect(shown(p2)[0]!.moves[kai]!.clip).toBe("Gesture_Wave");
+    expect(shown(p2)[1]!.moves[kai]!.clip).not.toBe("Gesture_Wave"); // nur die erste Phrase
   });
 
   it("ist pro Song deterministisch und unterscheidet sich zwischen Songs", () => {
@@ -128,7 +131,7 @@ describe("Auswertung zur Songzeit", () => {
   const lead = plan.order[0]!;
 
   it("blendet beim Phrasenwechsel über einen Schlag über", () => {
-    const i = plan.phrases.findIndex((p, k) => k > 0 && p.moves[lead]!.clip !== plan.phrases[k - 1]!.moves[lead]!.clip);
+    const i = plan.phrases.findIndex((p, k) => k > 1 && p.moves[lead]!.clip !== plan.phrases[k - 1]!.moves[lead]!.clip);
     const p = plan.phrases[i]!;
     const mid = layersAt(plan, lead, p.startMs + plan.beatMs / 2);
     expect(mid).toHaveLength(2);

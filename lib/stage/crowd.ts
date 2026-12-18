@@ -5,6 +5,7 @@ import { clapInviteAt } from "@/lib/dance/reactions";
 import type { Choreography, CrowdStyle, Phrase } from "@/lib/dance/plan";
 import { singAlongAt } from "@/lib/show/singalong";
 import { buildAt } from "./staging";
+import { vorspannAt, type VorspannState } from "./vorspann";
 
 /**
  * Publikums-Regie: was die Menge vor der Bühne gerade tut – zustandslos aus Songzeit und Choreografie.
@@ -367,6 +368,8 @@ export function anlaufClapAt(c: Choreography, t: number): { weight: number; clap
  * Spannung kurz vor dem Refrain; sonst 1. Der Shader klatscht damit (Crowd.tsx, uClapRate).
  */
 export function clapRateAt(c: Choreography, t: number): number {
+  // Vorspann: im letzten Takt des Wartens klatscht die ungeduldige Menge doppelt so schnell
+  if (vorspannAt(c, t)?.hurry) return 2;
   const p = c.phrases[phraseIndexAt(c, t)];
   return p?.anlauf && t >= p.endMs - c.barMs && t < p.endMs ? 2 : 1;
 }
@@ -590,6 +593,8 @@ export function chorusDustAt(c: Choreography, t: number): { amount: number; ageM
 
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
+  const v = vorspannAt(c, t);
+  if (v) return vorspannCrowd(v, c.crowdStyle);
   const i = phraseIndexAt(c, t);
   const p = c.phrases[i];
   if (!p) return QUIET;
@@ -697,5 +702,23 @@ export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "cro
     clap: kindHash(`${key}:klatschen`),
     jump,
     hands: kindHash(`${key}:haende`, HANDS_KINDS.length) as CrowdKinds["hands"],
+  };
+}
+
+/**
+ * Publikum im Vorspann (lib/stage/vorspann.ts): beim Warten klatschen erst wenige, dann immer mehr, die Hände unten;
+ * im dunklen Takt kreischen alle – Hände hoch, Handys (bei Balladen Feuerzeuge) leuchten auf.
+ */
+export function vorspannCrowd(v: VorspannState, style: CrowdStyle): CrowdFrame {
+  if (v.phase === "warten") return { ...QUIET, phones: 0.1, sway: 0.3, clap: v.ungeduld, hands: 0.05 };
+  const k = v.kreischen;
+  return {
+    ...QUIET,
+    sway: 0,
+    hands: 0.15 + 0.6 * k,
+    jump: 0.35 * k,
+    phones: 0.1 + 0.75 * k,
+    lighter: style === "ballade" ? 1 : 0,
+    bands: 0.15 + 0.5 * k,
   };
 }

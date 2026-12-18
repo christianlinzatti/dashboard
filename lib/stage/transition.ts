@@ -3,19 +3,21 @@ import { EXIT_BARS, exitAt } from "@/lib/dance/evaluate";
 import type { ActiveCue } from "./effects";
 import { ease } from "./head-motion";
 import type { LightFrame } from "./lights";
+import { showTime } from "./vorspann";
 
 /**
  * TransitionDirector: was beim Ein- und Ausgang eines Songs gemeinsam passiert – statt dass jede Ebene es für sich
  * regelt. Rein und deterministisch aus Choreografie und Songzeit.
  *
- * - **Einlauf** (erster Takt): das Licht fährt aus dem Dunkel hoch, statt auf voll zu springen.
+ * - **Vorspann** (erster Song des Abends, lib/stage/vorspann.ts): bis zum Einsatz bleibt die Bühne dunkel, keine Effekte.
+ * - **Einlauf** (erster Takt ab dem Einsatz): das Licht fährt aus dem Dunkel hoch, statt auf voll zu springen.
  * - **Abgang** (letzte zwei Takte: Winken, Verbeugung): kein neuer Effekt mehr; zur Verbeugung fahren die Moving Heads
  *   in der Bühnenmitte zusammen und blenden aus, Laser und Effekte verlöschen, die LED-Wand dimmt.
  * - **Publikum versetzt:** der Applaus beginnt vorne und läuft nach hinten durch (Verzögerung im Publikum-Shader aus
  *   `exitMs`), statt dass alle im selben Bild losklatschen.
  */
 export type SongTransition = {
-  phase: "einlauf" | "spiel" | "abgang";
+  phase: "vorspann" | "einlauf" | "spiel" | "abgang";
   /** 0..1 Hochfahren im ersten Takt */
   fadeIn: number;
   /** 0..1 Ausblenden in der zweiten Hälfte der Verbeugung */
@@ -32,7 +34,9 @@ export const FADE_OUT_BARS = 0.5;
 export function transitionAt(c: Choreography, t: number): SongTransition {
   const end = c.durationMs ?? 0;
   const exitStartMs = end ? end - EXIT_BARS * c.barMs : null;
-  if (t < c.barMs) return { phase: "einlauf", fadeIn: ease(Math.max(0, t) / c.barMs), fadeOut: 0, exitMs: null, exitStartMs };
+  const s = showTime(c, t);
+  if (s < 0) return { phase: "vorspann", fadeIn: 0, fadeOut: 0, exitMs: null, exitStartMs };
+  if (s < c.barMs) return { phase: "einlauf", fadeIn: ease(s / c.barMs), fadeOut: 0, exitMs: null, exitStartMs };
   if (exitStartMs !== null && exitAt(c, t)) {
     const outStart = end - FADE_OUT_BARS * c.barMs;
     return {
@@ -69,6 +73,7 @@ export function lightsThrough(lf: LightFrame, tr: SongTransition): LightFrame {
 
 /** Effekte im Abgang: keine neuen Einsätze, laufende verlöschen mit dem Licht (Konfetti am Boden bleibt liegen) */
 export function effectsThrough(active: ActiveCue[], tr: SongTransition): ActiveCue[] {
+  if (tr.phase === "vorspann") return [];
   if (tr.phase !== "abgang" || tr.exitStartMs === null) return active;
   const start = tr.exitStartMs;
   return active

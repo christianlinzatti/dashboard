@@ -206,7 +206,10 @@ describe("Kamera und Bühne gemeinsam", () => {
 
 describe("Bühnenbereiche", () => {
   it("Auftritt vor der Rückwand, sonst Vorderbühne; Finale: die ganze Bühne", () => {
-    expect(zoneAt(base, 100)).toBe("rueckwand");
+    // Vorspann beim Opener: das wartende Publikum; danach der Auftritt vor der Rückwand
+    const E = base.vorspann?.einsatzMs ?? 0;
+    if (E) expect(zoneAt(base, 100)).toBe("publikum");
+    expect(zoneAt(base, E + 100)).toBe("rueckwand");
     expect(zoneAt(base, mid(first("verse")))).toBe("vorderbuehne");
     expect(zoneAt(base, finale.startMs + 10)).toBe("alle");
     expect(zoneAt(base, base.singAlong!.startMs + 10)).toBe("publikum");

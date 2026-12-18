@@ -106,7 +106,7 @@ describe("Applaus am Songende und Raumlicht (Govee) nach Show-Moment", () => {
 
   it("Ballade mit Feuerzeugen: Lampen glimmen warm und flimmern unregelmäßig", async () => {
     const ballad = { ...plan, crowdStyle: "ballade" as const };
-    const t0 = 3000; // Intro: Handy-/Feuerzeug-Meer
+    const t0 = 8000; // Intro nach dem Vorspann: Handy-/Feuerzeug-Meer
     const sig = (t: number) => lightsAt(neonlicht, ballad, 6, { ...base, t }).signal;
     expect(sig(t0).accent).toBe("#ffa040");
     const levels = [0, 400, 900, 1700, 2600].map((d) => sig(t0 + d).pulse);
