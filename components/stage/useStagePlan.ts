@@ -37,6 +37,7 @@ export function useStagePlan(
   forceEvening?: EveningPhase,
   forceHandschrift?: Handschrift,
   forceStimmung?: number,
+  forceStromausfall?: boolean,
 ) {
   const raw = useSongContext((s) => s.song);
   // Bühnen-Thema: URL > Einstellung > Genre/Track; die Cover-Palette wird in Richtung Thema verschoben
@@ -106,6 +107,7 @@ export function useStagePlan(
             avoidFinales: new Set(finalesKey ? finalesKey.split(",") : []),
             avoidHandschriften: new Set(handKey ? handKey.split(",") : []),
             handschrift: forceHandschrift,
+            stromausfall: forceStromausfall,
           })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
@@ -126,6 +128,7 @@ export function useStagePlan(
       finalesKey,
       handKey,
       forceHandschrift,
+      forceStromausfall,
     ],
   );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen

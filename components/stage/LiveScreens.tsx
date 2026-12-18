@@ -17,6 +17,7 @@ import {
   type WebGLRenderTarget,
 } from "three";
 import type { Choreography } from "@/lib/dance/plan";
+import { stromausfallAt } from "@/lib/stage/stromausfall";
 import { liveShotAt, SCREEN_ASPECT, screenEvery, screenThrottle, type LiveShot } from "@/lib/stage/screens";
 import { perf } from "@/lib/stage/perf";
 import { songContext } from "@/lib/song-context/store";
@@ -117,7 +118,9 @@ export function LiveScreens({
     if (!g) return;
     const lf = lightsRef.current;
     const u = mat.current?.uniforms;
-    if (u) u.uLevel!.value = 1 - 0.85 * (lf?.blackout ?? 0);
+    // Stromausfall: die Schirme sind ganz aus (lib/stage/stromausfall.ts)
+    const off = stromausfallAt(choreo, f.t)?.off ?? 0;
+    if (u) u.uLevel!.value = (1 - 0.85 * (lf?.blackout ?? 0)) * (1 - off);
     // Erst filmen, wenn die Regie (Director) den Frame gefüllt hat – sonst hinge bei angehaltener Szene (es werden
     // nur wenige Bilder gerendert) ein Bild vom Songanfang auf den Schirmen, je nach Reihenfolge der Komponenten.
     if (!f.focus) return;

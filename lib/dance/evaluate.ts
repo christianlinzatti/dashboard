@@ -2,6 +2,7 @@ import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
 import { showTime } from "@/lib/stage/vorspann";
+import { stromausfallRest } from "@/lib/stage/stromausfall";
 import { clipBeatAt, lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
@@ -246,6 +247,11 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
         : { clip: IDLE_CLIP, time: t / 1000, weight: 1 };
     return into < 1 ? [...layers.map((l) => ({ ...l, weight: l.weight * (1 - into) })), target] : [target];
   }
+
+  // Stromausfall: die Tänzer hören auf zu tanzen und warten (zum Refrain-Einsatz sofort wieder im Tanz)
+  const rest = stromausfallRest(c, t);
+  if (rest > 0)
+    layers = [...layers.map((l) => ({ ...l, weight: l.weight * (1 - rest) })), { clip: IDLE_CLIP, time: t / 1000, weight: rest }];
 
   const drop = live.dropMs;
   if (drop != null && t >= drop && t < drop + 2 * c.barMs + c.beatMs) {
@@ -640,6 +646,10 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
     return Math.floor((t - walk.outEndMs) / (CUT_BARS * c.barMs)) % 2 === 0 ? "bbuehne" : "nah";
   // Mitsing-Moment: aus dem Publikum über die Köpfe – man sieht die Menge singen und den Sänger, der ihr das Mikro hinhält
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "ueberkopf";
+  // Stromausfall: nach dem ersten dunklen Takt über die Köpfe – die Menge singt im Schein der Handys weiter (bis zur
+  // Totale vor dem Refrain-Einsatz)
+  const out = c.stromausfall;
+  if (out && t >= out.startMs + c.barMs && t < out.endMs && !chorusEntryShotAt(c, t)) return "ueberkopf";
   // Signature-Moment der Bühne: die Kamera zeigt ihn (statt mit ihm zu konkurrieren)
   const sig = signatureShotAt(c.staging?.signatures, t);
   if (sig) return sig;

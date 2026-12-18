@@ -19,6 +19,7 @@ import type { EffectKind } from "@/lib/stage/themes";
 import { slots, type Formation, type Vec2 } from "./formations";
 import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
 import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
+import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
@@ -250,6 +251,8 @@ export type Choreography = {
   vorspann?: Vorspann;
   /** Bühnenbild im Intro späterer Songs: Traverse senkt sich, Lampen gehen nacheinander an (lib/stage/einrichten.ts) */
   einrichten?: Einrichten;
+  /** seltener Moment: die Bühne fällt in der zweiten Strophe aus, bis zum Refrain (lib/stage/stromausfall.ts) */
+  stromausfall?: Stromausfall;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -353,6 +356,8 @@ export function planChoreography(
     avoidHandschriften?: ReadonlySet<string>;
     /** Handschrift vorgeben (Demos: ?handschrift=wild) */
     handschrift?: Handschrift;
+    /** Stromausfall erzwingen (Demos: ?stromausfall=1), sonst selten in Steigerung und Höhepunkt */
+    stromausfall?: boolean;
     /** Finale der letzten Songs (FINALE_KINDS) – dieser Song kommt anders zusammen */
     avoidFinales?: ReadonlySet<string>;
   } = {},
@@ -1041,6 +1046,12 @@ export function planChoreography(
   );
   if (vorspann) withVorspann(shown, vorspann.einsatzMs, available);
   const einrichten = planEinrichten(opts.phase, intro?.endMs, barMs);
+  // eigene Zufallsfolge: ändert nichts an den übrigen Entscheidungen
+  const stromausfall = planStromausfall(phrases, barMs, song.lyrics, {
+    phase: opts.phase,
+    roll: rng(`${song.trackKey}:stromausfall`).next(),
+    force: opts.stromausfall,
+  });
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1051,6 +1062,7 @@ export function planChoreography(
     ...(handschrift && { handschrift }),
     ...(vorspann && { vorspann }),
     ...(einrichten && { einrichten }),
+    ...(stromausfall && { stromausfall }),
     bpm,
     beatMs,
     barMs,

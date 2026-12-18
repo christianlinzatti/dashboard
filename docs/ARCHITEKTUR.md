@@ -452,6 +452,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Bühnenbild im Intro späterer Songs** (`lib/stage/einrichten.ts`, `Choreography.einrichten`): in Steigerung,
   Höhepunkt und Durchatmen senkt sich die Lampen-Traverse im Intro ins Bild (`LightFrame.rig`), die Moving Heads gehen
   von der Mitte nach außen auf den Schlag an, Wand und Laser zuletzt. Zum Ansehen `?abend=steigerung`.
+- **Stromausfall** (`lib/stage/stromausfall.ts`, `Choreography.stromausfall`): seltener Moment in Steigerung und
+  Höhepunkt – zweite Strophe bis zum Refrain. Licht (`showLights`), Live-Schirme, Publikum (`crowdAt`), Tänzer
+  (`layersAt`, Ruhehaltung) und Kamera (`shotAt`, über die Köpfe) lesen dasselbe Fenster; die Rückkehr nutzt
+  `withSurgeFlash` und damit auch den Jubel aus `useCrowdSound`. Erzwingen mit `?stromausfall=1`.
 - **Stimmungspegel** (`lib/show/stimmung.ts`): aus den Songs vor dem aktuellen (`setlistStore`, `stimmungFor`), während
   eines Songs fest. Er bestimmt die Größe der Menge (`crowdShare`), wie hoch sie springt (`jumpScale` → `uJump`), die
   Lautstärke von Rufen und Applaus (`cheerGain` in `useCrowdSound`) und ob Höhepunkt/Zugabe ihr großes Programm bekommen

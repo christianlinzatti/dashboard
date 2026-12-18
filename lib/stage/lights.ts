@@ -13,6 +13,7 @@ import { daytimeTint, mixHex } from "./time-of-day";
 import { lightsThrough, transitionAt } from "./transition";
 import { vorspannAt, vorspannLights } from "./vorspann";
 import { einrichtenAt, einrichtenLights } from "./einrichten";
+import { stromausfallBackMs, stromausfallLights } from "./stromausfall";
 import {
   aimAt,
   ease,
@@ -252,9 +253,20 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
   return showLights(lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t)), c, input.t);
 }
 
-/** Beginn des Abends bzw. des Songs: Vorspann (erster Song) oder Aufbau des Bühnenbilds (spätere Songs) */
+/**
+ * Beginn des Abends bzw. des Songs: Vorspann (erster Song) oder Aufbau des Bühnenbilds (spätere Songs); seltener
+ * Stromausfall in der zweiten Strophe (lib/stage/stromausfall.ts)
+ */
 const showLights = (lf: LightFrame, c: Choreography, t: number) =>
-  einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs);
+  withSurgeFlash(
+    stromausfallLights(
+      einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
+      c,
+      t,
+    ),
+    stromausfallBackMs(c, t),
+    c.beatMs,
+  );
 
 /**
  * Im Stille-Takt vor einem Einsatz (Fassung „stille“): die Songzeit, bei der das Licht stehen bleibt – der Höhepunkt

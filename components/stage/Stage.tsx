@@ -98,6 +98,7 @@ export function Stage({
   forceEvening,
   forceHandschrift,
   forceStimmung,
+  forceStromausfall,
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
@@ -111,6 +112,8 @@ export function Stage({
   forceHandschrift?: Handschrift;
   /** Stimmungspegel des Publikums vorgeben (Demos: ?stimmung=0.2) */
   forceStimmung?: number;
+  /** Stromausfall erzwingen (Demos: ?stromausfall=1) */
+  forceStromausfall?: boolean;
 }) {
   const song = useSongContext((s) => s.song);
   const [webgl] = useState(() => (typeof document === "undefined" ? true : hasWebGL()));
@@ -130,6 +133,7 @@ export function Stage({
         forceEvening={forceEvening}
         forceHandschrift={forceHandschrift}
         forceStimmung={forceStimmung}
+        forceStromausfall={forceStromausfall}
         onContextLost={() => setTimeout(() => setGeneration((g) => g + 1), 1500)}
       />
     </ErrorBoundary>
@@ -145,6 +149,7 @@ function Scene({
   forceEvening,
   forceHandschrift,
   forceStimmung,
+  forceStromausfall,
   onContextLost,
 }: {
   forceQuality?: Quality;
@@ -155,9 +160,10 @@ function Scene({
   forceEvening?: EveningPhase;
   forceHandschrift?: Handschrift;
   forceStimmung?: number;
+  forceStromausfall?: boolean;
   onContextLost: () => void;
 }) {
-  const plan = useStagePlan(forceTheme, forceEvening, forceHandschrift, forceStimmung);
+  const plan = useStagePlan(forceTheme, forceEvening, forceHandschrift, forceStimmung, forceStromausfall);
   const { raw, theme, song, phase, stimmung, band, signs, mixamoIds, cues, frozen, dark } = plan;
   // Wetter auf Freiluftbühnen (Regen, Schnee) – Demos rechnen mit festem Datum
   const weather =
