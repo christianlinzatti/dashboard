@@ -4,7 +4,7 @@ import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Info, Photo } from "@/lib/song-context/schema";
 import { flickrPhotos } from "./flickr";
-import { lastfmChartFacts } from "./charts";
+import { lastfmArtistListeners, lastfmChartFacts } from "./charts";
 import { geniusTrivia, type GeniusTrivia } from "./genius";
 import type { TickerFact } from "./ticker";
 import { songArticle } from "./song-wiki";
@@ -216,6 +216,21 @@ export function createInfoService(deps: {
         }
       }
       if (hit?.value) facts.push(...hit.value);
+    }
+    // Reichweite des Leads: Hörer auf Last.fm (Größe der Bühne; ändert sich langsam)
+    if (deps.lastfmKey && lead) {
+      const key = `reach:v1:${normalizeLine(lead.name)}`;
+      let hit = await deps.cache.get<{ value: number | null }>(key);
+      if (!hit) {
+        try {
+          const value = await lastfmArtistListeners(deps.lastfmKey, lead.name, deps.http, signal);
+          hit = { value };
+          await deps.cache.set(key, hit, CACHE_TTL.infoMissing);
+        } catch (e) {
+          console.warn("Last.fm (Hörer) fehlgeschlagen:", (e as Error).message);
+        }
+      }
+      if (hit?.value != null) info.reach = { listeners: hit.value };
     }
     if (facts.length) info.song = { trivia: facts.map((f) => f.text), facts, ...(geniusUrl ? { url: geniusUrl } : {}) };
 

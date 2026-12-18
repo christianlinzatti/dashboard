@@ -37,3 +37,26 @@ export async function lastfmChartFacts(
   if (listeners < 1000) return null;
   return [{ kind: "charts", text: `${compactNumber(listeners)} Hörer und ${compactNumber(playcount)} Plays auf Last.fm` }];
 }
+
+const artistSchema = z.object({ artist: z.object({ stats: z.object({ listeners: num.optional() }).optional() }) });
+
+/**
+ * Hörerzahl eines Künstlers auf Last.fm (weltweit, alle Songs) – bestimmt die Größe der Bühne (lib/stage/groesse.ts).
+ * Null, wenn Last.fm den Künstler nicht kennt.
+ */
+export async function lastfmArtistListeners(
+  apiKey: string,
+  artist: string,
+  http: Http,
+  signal?: AbortSignal,
+): Promise<number | null> {
+  const res = await http(
+    sourceUrl("lastfm", "/", { method: "artist.getinfo", artist, api_key: apiKey, format: "json", autocorrect: 1 }),
+    signal,
+  );
+  if (!res.ok) throw new Error(`Last.fm ${res.status}`);
+  const body: unknown = await res.json();
+  if (body && typeof body === "object" && "error" in body) return null;
+  const r = artistSchema.safeParse(body);
+  return r.success ? (r.data.artist.stats?.listeners ?? null) : null;
+}

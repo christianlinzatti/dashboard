@@ -172,6 +172,8 @@ export const infoSchema = z.object({
     })
     .optional(),
   photos: z.array(photoSchema),
+  /** Reichweite des Leads: Hörer auf Last.fm (bestimmt die Größe der Bühne); fehlt ohne Last.fm-Key */
+  reach: z.object({ listeners: z.number().int().nonnegative() }).optional(),
 });
 
 export type Info = z.infer<typeof infoSchema>;

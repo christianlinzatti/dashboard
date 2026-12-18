@@ -21,6 +21,7 @@ import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
 import { neckCheerAt } from "@/lib/stage/musicians";
 import { fountainHeartReply } from "@/lib/stage/sparks";
+import { squeezeSpots } from "@/lib/stage/groesse";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
@@ -123,7 +124,10 @@ export function Crowd({
   balls = false,
   laserSpot = false,
   micPair = false,
+  depth = 1,
 }: {
+  /** Tiefe des Publikumsbereichs 0..1 (Größe der Bühne, lib/stage/groesse.ts): kleiner = näher an der Bühne */
+  depth?: number;
   /** Gitarre und Bass in der Band (gemeinsames Mikrofon): zum Hälse-Stoß jubelt das Publikum kurz auf */
   micPair?: boolean;
   /** Laser zeichnen den Lichtfleck zum letzten Ton (dann leuchten die Hände darunter mit) */
@@ -157,6 +161,7 @@ export function Crowd({
       spot.set(spots.subarray(i * 7, i * 7 + 3), i * 3);
       rand.set(spots.subarray(i * 7 + 3, i * 7 + 7), i * 4);
     }
+    squeezeSpots(spot, depth);
     const base = personGeometry({ thumb: true });
     const bodies = new InstancedBufferGeometry();
     bodies.setAttribute("position", base.getAttribute("position"));
@@ -199,7 +204,7 @@ export function Crowd({
       idx: holderIdx,
     };
     return { bodies, points, holders };
-  }, []);
+  }, [depth]);
   // nur Träger, die in dieser Qualitätsstufe auch im Publikum stehen; weniger bei kleinem Publikum
   const signHolders = useMemo(() => {
     const visible = holders.idx.filter((i) => i < n).length;
