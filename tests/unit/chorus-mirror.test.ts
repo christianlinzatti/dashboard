@@ -58,7 +58,11 @@ describe("Zweiter Refrain gespiegelt", () => {
       const nos = chorusNos(c);
       const last = Math.max(-1, ...nos.values());
       for (const p of c.phrases.filter((x) => x.moment !== "paare")) {
-        const all = c.order.flatMap((id) => moveParts(p.moves[id]!, p.startMs, p.endMs).map((x) => !!x.part.mirror));
+        // Bewegung und Antwort; Schleifen-Brüche dürfen auf die andere Seite wechseln (A-A-Ā-A)
+        const all = c.order.flatMap((id) => [
+          !!p.moves[id]!.mirror,
+          ...(p.moves[id]!.then ?? []).filter((x) => x.why !== "schleife").map((x) => !!x.mirror),
+        ]);
         const expected =
           p.section === "chorus" &&
           nos.get(p.startMs) === MIRRORED_CHORUS &&

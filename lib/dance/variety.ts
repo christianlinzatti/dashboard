@@ -10,8 +10,8 @@ import { moveParts, type Choreography, type Move, type Phrase } from "./plan";
  */
 
 /** Teile einer Bewegung in ihrer Phrase: Clip und Dauer (mit Wechseln, `Move.then`, mehrere) */
-function parts(m: Move, startMs: number, endMs: number): { clip: string; ms: number }[] {
-  return moveParts(m, startMs, endMs).map(({ part, from, to }) => ({ clip: part.clip, ms: to - from }));
+function parts(m: Move, startMs: number, endMs: number): { clip: string; ms: number; mirror: boolean }[] {
+  return moveParts(m, startMs, endMs).map(({ part, from, to }) => ({ clip: part.clip, ms: to - from, mirror: !!part.mirror }));
 }
 
 /** Tanzzeit je Clip in ms, über alle Tänzer summiert (Ruhepose zählt nicht als Tanz) */
@@ -39,19 +39,20 @@ export function topClipShare(c: Choreography): { clip: string; share: number } {
 /**
  * Längste Folge derselben Schleife: wie oft ein Tänzer dieselbe Bewegung am Stück wiederholt (Dauer der Folge geteilt
  * durch die Länge des Clips). Gezählt werden die Mixamo-Clips mit bekannter Länge; die eingebauten `Dance_*`-Clips
- * haben keine gemessene Länge.
+ * haben keine gemessene Länge. Seitenverkehrt ist eine andere Folge (Wiederholung auf der anderen Seite, A-A-Ā-A).
  */
 export function longestLoop(c: Choreography): { clip: string; repeats: number } {
   let best = { clip: "", repeats: 0 };
   for (const id of c.order) {
     let clip = "";
+    let side = false;
     let ms = 0;
     for (const p of c.phrases) {
       const move = p.moves[id];
       if (!move) continue;
       for (const part of parts(move, p.startMs, p.endMs)) {
-        ms = part.clip === clip ? ms + part.ms : part.ms;
-        clip = part.clip;
+        ms = part.clip === clip && part.mirror === side ? ms + part.ms : part.ms;
+        [clip, side] = [part.clip, part.mirror];
         const beats = mixamoById.get(clip)?.beats;
         if (!beats) continue;
         const repeats = ms / (beats * c.beatMs);
@@ -65,7 +66,9 @@ export function longestLoop(c: Choreography): { clip: string; repeats: number } 
 /** Läuft zur Zeit t die ganze Crew dieselbe Bewegung auf denselben Schlag (Gleichtakt)? */
 export function unisonAt(p: Phrase, order: string[], t: number): boolean {
   const parts = order.map((id) => moveParts(p.moves[id]!, p.startMs, p.endMs).findLast((x) => x.from <= t)!.part);
-  return parts.every((x) => x.clip === parts[0]!.clip && x.offsetBeats === parts[0]!.offsetBeats);
+  return parts.every(
+    (x) => x.clip === parts[0]!.clip && x.offsetBeats === parts[0]!.offsetBeats && !!x.mirror === !!parts[0]!.mirror,
+  );
 }
 
 /** Längster Gleichtakt am Stück innerhalb eines Abschnitts (Takte, im Taktraster abgetastet; UNISON_MAX_BARS) */

@@ -68,7 +68,11 @@ describe("Paare: zwei Figuren tanzen spiegelbildlich (KONZEPT Stufe 19, neue Gru
   it("außerhalb der Paare (und des gespiegelten zweiten Refrains) tanzt niemand gespiegelt – auch nicht danach", () => {
     for (const s of variants)
       for (const p of s.phrases.filter((x) => x.moment !== "paare" && x.section !== "chorus"))
-        for (const id of s.order) for (const x of parts(p, id)) expect(x.part.mirror).toBeUndefined();
+        for (const id of s.order) {
+          expect(p.moves[id]!.mirror).toBeUndefined();
+          // nur als Wiederholung auf der anderen Seite (Schleifen-Bruch A-A-Ā-A)
+          for (const x of p.moves[id]!.then ?? []) if (x.mirror) expect(x.why).toBe("schleife");
+        }
   });
 
   it("singende Gäste tanzen nicht im Paar (sie tauschen beim Singen den Platz mit dem Lead); ohne Paar heißt die Phrase frei", () => {

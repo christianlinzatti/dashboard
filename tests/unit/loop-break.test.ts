@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { mixamoById } from "@/lib/dance/mixamo";
 import { moveParts, planChoreography, type Choreography, type Phrase } from "@/lib/dance/plan";
+import { fixtures } from "@/lib/song-context/fixtures";
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 
 /**
  * Schleifen brechen (KONZEPT Stufe 19): nach LOOP_MAX_REPEATS Wiederholungen eines Clips tanzt die Figur eine Weile einen
- * verwandten und kehrt zurück (A-A-B-A); im Gleichtakt alle zugleich, im Refrain bei jeder Wiederkehr gleich.
+ * verwandten und kehrt zurück (A-A-B-A), beim nächsten Mal tanzt sie dieselbe Figur seitenverkehrt (A-A-Ā-A); im
+ * Gleichtakt alle zugleich, im Refrain bei jeder Wiederkehr gleich.
  */
 const plans = [neonlicht, funkenflug].map((song) => planChoreography(song, song.music.bpmHint ?? 120));
 const breaks = (p: Phrase, id: string) => (p.moves[id]!.then ?? []).filter((s) => s.why === "schleife");
@@ -61,5 +63,61 @@ describe("Schleifen brechen", () => {
         ]);
       for (const p of choruses.slice(1, -1)) expect(shape(p)).toEqual(shape(choruses[0]!));
     }
+  });
+
+  const variants = Object.values(fixtures).flatMap((song) =>
+    Array.from({ length: 8 }, (_, k) => planChoreography({ ...song, trackKey: `andere-seite-${k}` }, 124)),
+  );
+
+  it("Wiederholung auf der anderen Seite: derselbe Clip seitenverkehrt, danach wieder wie vorher (A-A-Ā-A)", () => {
+    let flips = 0;
+    let partners = 0;
+    for (const c of variants)
+      for (const p of c.phrases)
+        for (const id of c.order) {
+          const parts = moveParts(p.moves[id]!, p.startMs, p.endMs);
+          parts.forEach(({ part }, k) => {
+            if (!k || p.moves[id]!.then![k - 1]!.why !== "schleife") return;
+            const before = parts[k - 1]!.part;
+            if (part.clip !== before.clip) return void partners++;
+            flips++;
+            // dieselbe Figur, andere Seite; zurück (falls noch Platz) wieder auf der alten
+            expect(!!part.mirror).not.toBe(!!before.mirror);
+            const next = parts[k + 1]?.part;
+            if (next && p.moves[id]!.then![k]!.why === "schleife" && next.clip === before.clip)
+              expect(!!next.mirror).toBe(!!before.mirror);
+          });
+        }
+    // beides kommt vor: verwandte Clips und die andere Seite
+    expect(flips).toBeGreaterThan(10);
+    expect(partners).toBeGreaterThan(10);
+  });
+
+  it("Paare bleiben beim Seitenwechsel Spiegelbilder, im Gleichtakt wechseln alle zugleich die Seite", () => {
+    let seen = 0;
+    for (const c of variants)
+      for (const p of c.phrases) {
+        const ids = p.moment === "paare" ? c.order.filter((id) => p.moves[id]!.mirror) : [];
+        for (const right of ids) {
+          // Partner: gleicher Clip und Start, ungespiegelt
+          const left = c.order.find(
+            (id) =>
+              id !== right &&
+              !p.moves[id]!.mirror &&
+              p.moves[id]!.clip === p.moves[right]!.clip &&
+              p.moves[id]!.clipStartMs === p.moves[right]!.clipStartMs,
+          );
+          if (!left) continue;
+          const [l, r] = [moveParts(p.moves[left]!, p.startMs, p.endMs), moveParts(p.moves[right]!, p.startMs, p.endMs)];
+          expect(r.map((x) => x.part.clip)).toEqual(l.map((x) => x.part.clip));
+          r.forEach((x, k) => expect(!!x.part.mirror).not.toBe(!!l[k]!.part.mirror));
+          seen++;
+        }
+        if (p.moment === "synchron" || p.moment === "kanon") {
+          const sides = c.order.map((id) => breaks(p, id).map((x) => !!x.mirror === !!p.moves[id]!.mirror));
+          for (const s of sides) expect(s).toEqual(sides[0]);
+        }
+      }
+    expect(seen).toBeGreaterThan(0);
   });
 });
