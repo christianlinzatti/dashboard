@@ -46,6 +46,7 @@ import { ReadySignal } from "./ReadySignal";
 import { PhotoWall } from "./PhotoWall";
 import { chorusKeyword, forcedWallPattern, wallPattern } from "@/lib/stage/wall";
 import { LogoWall } from "./LogoWall";
+import { StadionTafel } from "./StadionTafel";
 import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
@@ -497,6 +498,7 @@ function Scene({
                   <LogoWall url={displayUrl(logo, 640)} accent={song.album.palette.accent} lightsRef={lights} />
                 </ErrorBoundary>
               )}
+              <StadionTafel choreo={choreo} song={song} accent={song.album.palette.accent} />
               {preset.liveScreens && (
                 <LiveScreens
                   choreo={choreo}
