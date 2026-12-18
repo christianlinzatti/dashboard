@@ -203,7 +203,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Seltene Momente (Stromausfall `lib/stage/stromausfall.ts`, Kostümwechsel `lib/stage/kostuem.ts`) gibt es nur in
   Steigerung/Höhepunkt, nie in Demos (Opener): zum Ansehen erzwingen (`?demo=neonlicht&stromausfall=1&t=80000`, Ausfall
   73,5–88 s; `?kostuem=1&t=111950`, Dunkel 108–111,9 s; `?demo=funkenflug&gast=1&t=74600`, Gast 72–92 s;
-  `?publikumsbad=1&t=117000`, in der Menge 110–122 s; `?leuchtanzug=1&t=90000`, Neon-Figuren 88–95,7 s). Der Akustik-Moment hängt an Bühne und Abend, nicht am Zufall:
+  `?publikumsbad=1&t=117000`, in der Menge 110–122 s; `?leuchtanzug=1&t=90000`, Neon-Figuren 88–95,7 s; die Band mit leuchtenden Instrumenten hat nur Funkenflug, dort
+  liegt der Mitsing-Moment im zweiten Refrain – zum Ansehen in `planLeuchtanzug` die Kollision kurz übergehen, ≈ 74–81 s). Der Akustik-Moment hängt an Bühne und Abend, nicht am Zufall:
   `?demo=abendrot&buehne=festival&abend=durchatmen&t=90000` (draußen ≈ 68–102 s). Den Zufall dafür aus einem eigenen `rng(…)`-Strom nehmen und
   das Ergebnis nur anhängen – Test „erzwungen ändert sich sonst nichts am Plan“. Im Blackout-Schleier (0,9) bleiben
   leuchtende Streifen der Figuren in der Nahaufnahme sichtbar – was im Dunkeln passieren soll, mit der Kamera wegschneiden.

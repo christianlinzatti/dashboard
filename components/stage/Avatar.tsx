@@ -1257,7 +1257,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   useEffect(() => () => dyed.forEach((m) => m.dispose()), [dyed]);
   // Leuchtanzug-Moment: die Knochen dieser Figur als Neon-Strichfigur (NeonSuits)
   useEffect(() => {
-    const entry = { key: `${member.position}:${member.avatarId}`, root };
+    const entry = { key: `${member.position}:${member.avatarId}`, id: member.avatarId, root };
     neonFigures.add(entry);
     return () => void neonFigures.delete(entry);
   }, [root, member.position, member.avatarId]);
@@ -2092,7 +2092,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       <primitive object={root} />
       {(band?.role === "gitarre" || band?.role === "bass") && (
         <group ref={heldGuitar}>
-          <Guitar bass={band.role === "bass"} knob={bassKnob} strings={strings} />
+          <Guitar
+            bass={band.role === "bass"}
+            knob={bassKnob}
+            strings={strings}
+            neon={choreo.leuchtanzug ? member.avatarId : undefined}
+          />
         </group>
       )}
       {(band?.role === "gitarre" || band?.role === "bass") && (
