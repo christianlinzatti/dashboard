@@ -205,6 +205,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   leuchtende Streifen der Figuren in der Nahaufnahme sichtbar – was im Dunkeln passieren soll, mit der Kamera wegschneiden.
   Call-and-Response (`lib/stage/rufe.ts`) hat nur Funkenflug (≈ 30–32 s, 76–78 s). In `crowdAt` setzen spätere Regeln
   (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
+  Stadion-Tafeln (`lib/stage/tafel.ts`) liegen in Neonlicht ≈ 1,9–3,9 s (Sprechchor) und ≈ 5,8–9,7 s (Titel) – neue
+  Tafeln oder geänderte Zeiten dort treffen die frühen Referenzbilder. Themen ohne LED-Wand zeigen keine Tafel.
   Text auf der LED-Wand liest man im Refrain kaum: Leuchtschrift (`ChorusSign`) und Wandfoto liegen davor – Namen u. ä.
   lieber von den Lasern schreiben lassen (`LaserWriting`, Beispiel `gastLaserAt`).
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale

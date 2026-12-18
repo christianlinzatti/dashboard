@@ -666,7 +666,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 |---|---|---|
 | ○ **Album- und Tourmotive** – wiedererkennbare Elemente eines Künstlers oder Albums prägen Farben, Bühnenmotive und Übergänge (Album-Ära als Look) | Bilder aus Cover Art Archive und fanart.tv | M |
 | ○ **Erinnerungsobjekte** – Mikrofonständer, Gitarrengurt, Fahne oder Instrument mit Künstleridentität (Farbe, Logo) | Logo der Band ist schon da (Stufe 2) | M |
-| ○ **Stadion-Tafeln** – Sprechchöre, Countdown und Songtitel als große Einblendung auf der LED-Wand | Call-and-Response (Stufe 18, `rufe` in der Choreografie) liefert die Rufe | S |
+| ✅ **Stadion-Tafeln** – Sprechchöre, Countdown und Songtitel als große Einblendung auf der LED-Wand | Umgesetzt: `lib/stage/tafel.ts` (`tafelAt`) und `components/stage/StadionTafel.tsx` vor dem Wandbild – Sprechchor im Vorspann („MI-RA!“, jede Silbe auf ihrem Schlag), Titel und Künstler zwei Takte ab dem Einsatz, Countdown „3-2-1“ vor dem Einsatz nach einem bekannten Break, Antwort beim Call-and-Response in Gold. Demo: Neonlicht ≈ 2–4 s (Sprechchor), ≈ 6–10 s (Titel) | S |
 | ○ **Saisonale Varianten** – Weihnachten, Silvester, Karneval, Sommerfestival: Deko, Farben, Konfetti-Formen | Datum wie beim Wetter (`lib/stage/weather.ts`) | S |
 | ○ **Künstlerlogik und Tour-Rituale** – wer öfter läuft, entwickelt wiederkehrende Bewegungen und eine eigene Bühnenhandschrift: Begrüßung, Instrumentensolo, Schlussgeste je Künstler | Gedächtnis über Abende (Hörhistorie), Startwert aus dem Künstler | M |
 | ○ **Werbetafeln mit Anlass** – Sponsoren- oder Vereinslogos nur in passenden Momenten (Pause, Umbau), nie dauerhaft | | S |
@@ -683,7 +683,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Rufe aus Call-and-Response (Stufe 18) liegen vor; gold in der Leuchtschrift, die Wand fehlt noch | M |
+| ○ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Rufe aus Call-and-Response (Stufe 18) stehen gold in der Leuchtschrift und als Stadion-Tafel auf der Wand; offen: Lyrics als Teil des Bühnenbilds | M |
 | ○ **Mehr Darstellungen für Instrumentalteile** – statt immer derselben Pause: Songinfo, Leitmotiv, Countdown zum Einsatz, Live-Wissen | LyricsDirector (Abschnitt 6.3) | S |
 | ○ **Text-Hierarchie** – Leadsänger, Crew und Publikum sind in den Lyrics klar zu unterscheiden (Größe, Farbe, Platz), Duette ordnet die Darstellung automatisch | Duett-Erkennung (`lib/dance/duet.ts`) | M |
 
@@ -812,7 +812,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Regie-Notizen je Song und Highlight-Zeitlinie im Rückblick | Gespeicherte Lieblingsmomente, Highlight-Zeitlinie | S–M |
 | Figuren: Hand-IK, Reaktionen auf Songdetails und aufeinander | Hand-IK … Blicke und Reaktionen | S–M |
 | Kamera: Schnittlänge nach Energie, Winkel aus dem Publikum; Licht nach Künstler und Album | Schnittlänge … Licht nach Künstler | S–M |
-| Bühneninhalte: Album- und Tourmotive, Erinnerungsobjekte, Stadion-Tafeln, Saison, Künstler-Rituale, Werbetafeln | Bühneninhalte | S–M |
+| Bühneninhalte: Album- und Tourmotive, Erinnerungsobjekte, Saison, Künstler-Rituale, Werbetafeln | Bühneninhalte | S–M |
 | Rollen auf der Bühne, DJ-Modus mit Szenen-Karussell, Zuschauergruppen | Mehrere Menschen und Szenen | S–M |
 | Lyrics: Refrain-Rufe auf der LED-Wand, Instrumentalteile, Text-Hierarchie | Lyrics | S–M |
 | Musikverständnis: Stimmung aus mehreren Quellen, Songtyp, Instrumente, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
