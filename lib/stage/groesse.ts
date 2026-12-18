@@ -1,0 +1,54 @@
+/**
+ * Bühne nach Größe des Künstlers: Newcomer spielen im Club, Weltstars im Stadion. Die Hörerzahl des Leads auf Last.fm
+ * (`info.reach`) bestimmt, wie viele Leute kommen und wie tief die Menge vor der Bühne steht – innerhalb der
+ * Genre-Bühne (das Thema bleibt). Nie mehr Leute als bisher (Leistungsbudget): das Stadion ist der heutige Stand.
+ * Ohne Hörerzahl (kein Last.fm-Key, Demos) bleibt alles wie bisher.
+ */
+export const groessen = ["club", "halle", "stadion"] as const;
+export type Groesse = (typeof groessen)[number];
+
+/** unter so vielen Hörern: Club; unter `HALLE_BELOW`: Halle; darüber Stadion */
+export const CLUB_BELOW = 150_000;
+export const HALLE_BELOW = 1_500_000;
+
+export const GROESSE: Record<Groesse, { share: number; depth: number }> = {
+  // Anteil der Menge und Tiefe des Publikumsbereichs (1 = bis ganz hinten): im Club dicht an der Bühne
+  club: { share: 0.3, depth: 0.4 },
+  halle: { share: 0.65, depth: 0.72 },
+  stadion: { share: 1, depth: 1 },
+};
+
+export function groesseFor(listeners: number | null | undefined): Groesse | null {
+  if (listeners == null || !Number.isFinite(listeners)) return null;
+  return listeners < CLUB_BELOW ? "club" : listeners < HALLE_BELOW ? "halle" : "stadion";
+}
+
+/** Demo und Sichtprüfung: ?groesse=club|halle|stadion */
+export function forcedGroesse(search: string | undefined = typeof location === "undefined" ? undefined : location.search) {
+  const v = search ? new URLSearchParams(search).get("groesse") : null;
+  return (groessen as readonly string[]).includes(v ?? "") ? (v as Groesse) : null;
+}
+
+/** vorderster und hinterster Abstand der Menge zur Bühnenmitte (wie `crowdSpots`) */
+const R1 = 4.9;
+
+/**
+ * Plätze der Menge (x, z je Person in `spot`, Schritt 3) näher an die Bühne rücken: der Abstand hinter der ersten
+ * Reihe schrumpft auf `depth`. Zufallsreihenfolge bleibt – jeder Anfangsteil ist weiter gleichmäßig verteilt.
+ */
+export function squeezeSpots(spot: Float32Array, depth: number): void {
+  if (depth >= 1) return;
+  for (let i = 0; i < spot.length; i += 3) {
+    const [x, z] = squeezePoint(spot[i]!, spot[i + 1]!, depth);
+    spot[i] = x;
+    spot[i + 1] = z;
+  }
+}
+
+/** Ein Punkt in der Menge (x, z), genauso nach vorn gerückt (Fahnen u. a., die zwischen den Leuten stehen) */
+export function squeezePoint(x: number, z: number, depth: number): [number, number] {
+  const r = Math.hypot(x, z);
+  if (depth >= 1 || r <= R1) return [x, z];
+  const k = (R1 + (r - R1) * depth) / r;
+  return [x * k, z * k];
+}

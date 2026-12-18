@@ -47,6 +47,7 @@ import { PhotoWall } from "./PhotoWall";
 import { chorusKeyword, forcedWallPattern, wallPattern } from "@/lib/stage/wall";
 import { LogoWall } from "./LogoWall";
 import { StadionTafel } from "./StadionTafel";
+import { forcedGroesse, GROESSE, groesseFor } from "@/lib/stage/groesse";
 import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
@@ -274,7 +275,10 @@ function Scene({
 
   if (!song || !choreo || !theme) return null;
   // bei schlechter Stimmung lichten sich die Reihen (lib/show/stimmung.ts)
-  const crowdCount = Math.round(preset.crowd * theme.crowd * crowdShare(stimmung));
+  // Größe nach Hörerzahl des Leads (lib/stage/groesse.ts): Club, Halle oder Stadion – ohne Zahl wie bisher
+  const groesse = forcedGroesse() ?? groesseFor(song.info?.reach?.listeners);
+  const venue = groesse ? GROESSE[groesse] : { share: 1, depth: 1 };
+  const crowdCount = Math.round(preset.crowd * theme.crowd * crowdShare(stimmung) * venue.share);
   const runway = RUNWAY_THEMES.includes(theme.id);
   const logo = song.info?.artists[song.artists[0]?.spotifyId ?? ""]?.logo;
   // Canvas nur auf Bühnen mit LED-Wand; dann ohne Wandfoto und Logo
@@ -287,6 +291,7 @@ function Scene({
       data-resolution={adapt ? resolutionPercent(factor) : 100}
       data-load={load}
       data-theme={theme.id}
+      data-groesse={groesse ?? undefined}
       data-outfits={(dressed ?? song).cast.map((c) => c.outfit ?? "original").join(",")}
       data-cast={song.cast.map((c) => c.avatarId).join(",")}
       data-weather={weather ?? "kein"}
@@ -396,6 +401,7 @@ function Scene({
           <Crowd
             key={`publikum-${theme.id}`}
             count={crowdCount}
+            depth={venue.depth}
             jumpScale={jumpScale(stimmung)}
             choreo={shown ?? choreo}
             theme={theme}
@@ -413,7 +419,12 @@ function Scene({
           />
         )}
         {crowdCount > 0 && theme.id === "festival" && (
-          <CrowdFlags colors={[song.album.palette.accent, song.album.palette.dominant]} frameRef={frame} lightsRef={lights} />
+          <CrowdFlags
+            colors={[song.album.palette.accent, song.album.palette.dominant]}
+            frameRef={frame}
+            lightsRef={lights}
+            depth={venue.depth}
+          />
         )}
         <MovingHeads
           key={`h${preset.heads}${preset.realLights}`}

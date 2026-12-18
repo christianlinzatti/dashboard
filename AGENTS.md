@@ -207,6 +207,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
   Stadion-Tafeln (`lib/stage/tafel.ts`) liegen in Neonlicht ≈ 1,9–3,9 s (Sprechchor) und ≈ 5,8–9,7 s (Titel) – neue
   Tafeln oder geänderte Zeiten dort treffen die frühen Referenzbilder. Themen ohne LED-Wand zeigen keine Tafel.
+  Bühnengröße (`lib/stage/groesse.ts`) greift nur mit Hörerzahl von Last.fm (`info.reach`) – Demos haben keine, zum
+  Ansehen `?groesse=club|halle`; die Totale im Vorspann (Neonlicht t ≈ 1000) zeigt die ganze Menge.
   Text auf der LED-Wand liest man im Refrain kaum: Leuchtschrift (`ChorusSign`) und Wandfoto liegen davor – Namen u. ä.
   lieber von den Lasern schreiben lassen (`LaserWriting`, Beispiel `gastLaserAt`).
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
@@ -272,6 +274,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `/tracks`, Feld `item` statt `track`) nur für eigene und gemeinsame Playlists heraus, sonst 403; Spotify-eigene
   (Discover Weekly …) liefern auch ohne Songs 404 – abspielen per `context_uri` geht trotzdem. Playlist-Cover kommen
   von `mosaic.scdn.co`, Deezer-Bilder von `cdn-images.dzcdn.net` (beide in der CSP in `next.config.ts`).
+  Am Künstler (`/v1/artists/{id}`) fehlen `followers` und `popularity` (laut Spotify-Änderungsliste Februar 2026 entfernt) –
+  Reichweite kommt von Last.fm (`lastfmArtistListeners`).
 - **Knöpfe auf dem Startbildschirm testen:** Der Startbildschirm driftet (Burn-in-Schutz), Playwrights `click()` wartet
   vergeblich auf „stable“ – `dispatchEvent("click")` nehmen. Was dort neu hinzukommt, auf 1024×600 ansehen: der Platz
   ist knapp (siehe `RecentList` `max`).

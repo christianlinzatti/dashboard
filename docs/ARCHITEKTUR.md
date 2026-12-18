@@ -462,6 +462,8 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Gastauftritt** (`lib/stage/gastauftritt.ts`, `Choreography.gast`): seltener Moment im letzten Refrain. `Stage.tsx`
   wählt den Gast (`gastFor`) und setzt eine zusätzliche `Avatar` mit `guest` (Gang per `gastSpot`, Clips des Leads),
   die Laser schreiben den Namen (`gastLaserAt` im Director). Erzwingen mit `?gast=1`.
+- **Bühne nach Größe** (`lib/stage/groesse.ts`, `info.reach` aus `lastfmArtistListeners`): Club, Halle oder Stadion
+  bestimmen Anteil (`share`) und Tiefe (`depth`, `squeezeSpots`) der Menge innerhalb der Genre-Bühne.
 - **Stadion-Tafeln** (`lib/stage/tafel.ts`, `components/stage/StadionTafel.tsx`): `tafelAt` wählt rein aus Plan und
   Songzeit Countdown, Antwort, Sprechchor oder Titel; die Tafel liegt in der LED-Wand vor Foto, Logo und Canvas.
 - **Call-and-Response** (`lib/stage/rufe.ts`, `Choreography.rufe`): Antwort-Wörter im Refrain aus den Lyrics

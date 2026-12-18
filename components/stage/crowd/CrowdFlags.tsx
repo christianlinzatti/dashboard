@@ -6,6 +6,7 @@ import { Color, DoubleSide, type ShaderMaterial } from "three";
 import { Instances, mat } from "../instances";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Frame } from "../types";
+import { squeezePoint } from "@/lib/stage/groesse";
 
 /** Plätze der Fahnen im Publikum (Mitte/hinten, nicht direkt vor der Kamera) */
 const FLAG_SPOTS: Array<[number, number]> = [
@@ -42,17 +43,20 @@ const flagShader = {
 };
 
 /** Festival: ein paar Fahnen ragen aus der Menge und wehen. */
-const FLAG_POLES = FLAG_SPOTS.map(([x, z]) => mat({ p: [x, 1.1, z] }));
-
 export function CrowdFlags({
   colors,
   frameRef,
   lightsRef,
+  depth = 1,
 }: {
+  /** Tiefe des Publikumsbereichs (lib/stage/groesse.ts): die Fahnen rücken mit der Menge nach vorn */
+  depth?: number;
   colors: [string, string];
   frameRef: React.RefObject<Frame>;
   lightsRef: React.RefObject<LightFrame | null>;
 }) {
+  const spots = useMemo(() => FLAG_SPOTS.map(([x, z]) => squeezePoint(x, z, depth)), [depth]);
+  const poles = useMemo(() => spots.map(([x, z]) => mat({ p: [x, 1.1, z] })), [spots]);
   const mats = useRef<Array<ShaderMaterial | null>>([]);
   const [a, b] = colors;
   const uniforms = useMemo(
@@ -80,11 +84,11 @@ export function CrowdFlags({
   return (
     <group>
       {/* alle Fahnenmasten: ein Zeichenaufruf */}
-      <Instances matrices={FLAG_POLES}>
+      <Instances matrices={poles}>
         <cylinderGeometry args={[0.015, 0.015, 2.6, 6]} />
         <meshStandardMaterial color="#888" metalness={0.6} roughness={0.4} />
       </Instances>
-      {FLAG_SPOTS.map(([x, z], i) => (
+      {spots.map(([x, z], i) => (
         <group key={i} position={[x, 0, z]} rotation-y={(i % 2 ? 1 : -1) * 0.5}>
           <mesh position={[0.45, 2.1, 0]}>
             <planeGeometry args={[0.9, 0.56, 16, 4]} />
