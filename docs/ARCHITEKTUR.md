@@ -462,6 +462,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Gastauftritt** (`lib/stage/gastauftritt.ts`, `Choreography.gast`): seltener Moment im letzten Refrain. `Stage.tsx`
   wählt den Gast (`gastFor`) und setzt eine zusätzliche `Avatar` mit `guest` (Gang per `gastSpot`, Clips des Leads),
   die Laser schreiben den Namen (`gastLaserAt` im Director). Erzwingen mit `?gast=1`.
+- **Call-and-Response** (`lib/stage/rufe.ts`, `Choreography.rufe`): Antwort-Wörter im Refrain aus den Lyrics
+  (Klammern, Wiederholung, mehrfache Ausrufe); `rufAt` steuert Mikro-Hinhalten des Leads, Arme und Gesang der Menge
+  und die goldenen Wörter in `ChorusSign`.
 - **Akustik-Moment** (`lib/stage/akustik.ts`, `Staging.akustik`): Gang auf die B-Bühne wie der Laufsteg
   (`runwayPlanAt` kennt ihn mit), dazu `akustikAt` für Licht (`akustikLights`, Spot `LightFrame.akustikSpot` in
   `Runway.tsx`), Menge (`akustikCrowd`) und die ruhende Crew (`layersAt`). Erzwingen mit `?akustik=1` (nur auf Bühnen mit

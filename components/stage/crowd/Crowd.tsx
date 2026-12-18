@@ -18,6 +18,7 @@ import {
 import type { Choreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
+import { rufAt } from "@/lib/stage/rufe";
 import { neckCheerAt } from "@/lib/stage/musicians";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
@@ -358,8 +359,9 @@ export function Crowd({
       f.playing
         ? crowdAt(choreo, f.t, { dropMs: f.dropMs, pause: f.pause, crewClap: f.crewClap, backing: f.crowdBacking })
         : CROWD_IDLE,
-      // Mitsing-Moment im letzten Refrain; Hintergrundstimmen singt die Menge etwas leiser mit
-      f.playing ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), f.crowdBacking ?? 0) : 0,
+      // Mitsing-Moment im letzten Refrain; Hintergrundstimmen singt die Menge etwas leiser mit; Antworten im
+      // Call-and-Response ruft sie voll
+      f.playing ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), f.crowdBacking ?? 0, rufAt(choreo.rufe, f.t)) : 0,
       drive,
       // Gedächtnis der leisen Stelle (Director) – für den Wiedereinsatz danach
       f.quietMemory ?? 0,

@@ -22,6 +22,7 @@ import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
 import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
 import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
 import { planPublikumsbad, type Publikumsbad } from "@/lib/stage/publikumsbad";
+import { planRufe, type Ruf } from "@/lib/stage/rufe";
 import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
@@ -262,6 +263,8 @@ export type Choreography = {
   kostuem?: Kostuem;
   /** seltener Moment: der Sänger lässt sich in der letzten Bridge ins Publikum fallen (lib/stage/publikumsbad.ts) */
   publikumsbad?: Publikumsbad;
+  /** Call-and-Response im Refrain: Antworten der Menge aus den Lyrics (lib/stage/rufe.ts) */
+  rufe?: Ruf[];
   /** seltener Moment: Gast im letzten Refrain (lib/stage/gastauftritt.ts) */
   gast?: Gast;
 };
@@ -1090,6 +1093,12 @@ export function planChoreography(
     busy: [singAlong, kostuem],
     force: opts.publikumsbad,
   });
+  // Call-and-Response: aus den Lyrics (ohne Zufall)
+  const chorusSecs = sections.filter((s) => s.kind === "chorus");
+  const rufe =
+    song.lyrics && song.lyrics.quality !== "plain"
+      ? planRufe(song.lyrics.lines, (ms) => chorusSecs.some((s) => s.startMs <= ms && ms < s.endMs))
+      : [];
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1104,6 +1113,7 @@ export function planChoreography(
     ...(kostuem && { kostuem }),
     ...(gast && { gast }),
     ...(publikumsbad && { publikumsbad }),
+    ...(rufe.length && { rufe }),
     bpm,
     beatMs,
     barMs,
