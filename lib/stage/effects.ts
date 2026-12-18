@@ -72,7 +72,9 @@ export function planEffects(
   const add = (kind: EffectKind, startMs: number, durationMs: number, intensity: number) => {
     if (allowed.has(kind)) out.push({ kind, startMs, durationMs, intensity, seed: Math.floor(r.next() * 1e6) });
   };
-  const sectionStarts = c.phrases.filter((p, i) => i === 0 || c.phrases[i - 1]!.section !== p.section);
+  // die Ruhe-Phrase des Vorspanns zählt nicht (dort gibt es keine Effekte) – gleiche Zufallsfolge wie ohne Vorspann
+  const phrases = c.vorspann ? c.phrases.filter((p) => p.endMs > c.vorspann!.einsatzMs) : c.phrases;
+  const sectionStarts = phrases.filter((p, i) => i === 0 || phrases[i - 1]!.section !== p.section);
   // Finale: letzter Refrain – ohne Refrain (z. B. Instrumental) der letzte energiereiche Abschnitt
   const lastChorus =
     sectionStarts.filter((p) => p.section === "chorus").at(-1) ??
@@ -80,8 +82,8 @@ export function planEffects(
   // Schaumparty im vorletzten Refrain – so bleiben Schaum und Konfetti-Finale getrennte Höhepunkte
   const foam = sectionStarts.filter((p) => p.section === "chorus").at(-2);
 
-  c.phrases.forEach((p, i) => {
-    const first = i === 0 || c.phrases[i - 1]!.section !== p.section;
+  phrases.forEach((p, i) => {
+    const first = i === 0 || phrases[i - 1]!.section !== p.section;
     const len = p.endMs - p.startMs;
 
     // Regieanweisung (KI): leere Liste = ausdrücklich nichts für diesen Abschnitt
