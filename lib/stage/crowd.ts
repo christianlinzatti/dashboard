@@ -7,6 +7,7 @@ import { singAlongAt } from "@/lib/show/singalong";
 import { buildAt } from "./staging";
 import { vorspannAt, type VorspannState } from "./vorspann";
 import { stromausfallRest } from "./stromausfall";
+import { badHandsAt } from "./publikumsbad";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 
 /**
@@ -615,6 +616,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Kostümwechsel: gespannte Menge im Dunkel
   const kd = kostuemDarkAt(c, t);
   if (kd !== null) frame = kostuemCrowd(frame, kd);
+  // Publikumsbad: alle Hände hoch, um den Sänger aufzufangen und zu tragen (kein Springen, kein Moshpit darunter)
+  const carry = badHandsAt(c, t);
+  if (carry > 0) frame = mix(frame, { ...frame, hands: 1, jump: 0, mosh: 0, wave: 0, circle: 0 }, carry);
   const build = buildAt(c, t);
   if (build > 0) frame = mix(frame, BUILD, Math.min(1, build * 1.4));
   // Anlauf zum Refrain: das Publikum klatscht im Takt mit, immer mehr steigen ein (die Hände dafür unten)

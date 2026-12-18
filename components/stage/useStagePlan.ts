@@ -40,6 +40,7 @@ export function useStagePlan(
   forceStromausfall?: boolean,
   forceKostuem?: boolean,
   forceGast?: boolean,
+  forcePublikumsbad?: boolean,
 ) {
   const raw = useSongContext((s) => s.song);
   // Bühnen-Thema: URL > Einstellung > Genre/Track; die Cover-Palette wird in Richtung Thema verschoben
@@ -112,6 +113,7 @@ export function useStagePlan(
             stromausfall: forceStromausfall,
             kostuem: forceKostuem,
             gast: forceGast,
+            publikumsbad: forcePublikumsbad,
           })
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
@@ -135,6 +137,7 @@ export function useStagePlan(
       forceStromausfall,
       forceKostuem,
       forceGast,
+      forcePublikumsbad,
     ],
   );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen

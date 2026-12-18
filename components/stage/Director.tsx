@@ -79,6 +79,7 @@ import {
 } from "@/lib/stage/audio-map";
 import type { DayPhase } from "@/lib/stage/daylight";
 import { clearOfFoh, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
+import { publikumsbadAt } from "@/lib/stage/publikumsbad";
 import { floatAt, signatureAt } from "@/lib/stage/signature";
 import { zoneAt } from "@/lib/stage/zones";
 import { vorspannAt } from "@/lib/stage/vorspann";
@@ -398,6 +399,13 @@ export function Director({
         return [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + turn, fin)];
       }),
     );
+    // Publikumsbad: der Lead verlässt die Bühne in die Menge (Welt – die Menge dreht sich nicht mit)
+    const lead = choreo.order[0];
+    const bad = lead && positions[lead] ? publikumsbadAt(choreo.publikumsbad, t, positions[lead]) : null;
+    if (bad && lead) {
+      positions[lead] = bad.pos;
+      headings[lead] = bad.heading - stageAngle;
+    }
     const sig = signatureAt(choreo.staging?.signatures, t, choreo.barMs);
     const mic = live.micActive;
     // Puls: kurz nach jedem Schlag hell, dann abklingend; ohne Mikro ruhig
@@ -454,7 +462,10 @@ export function Director({
       stageAngle,
       headings,
       // Weltraum-Portal: die Schwerkraft setzt kurz aus, alle schweben (leicht versetzt)
-      lifts: Object.fromEntries(choreo.order.map((id, i) => [id, heightAt(choreo, id, t) + floatAt(sig, i)])),
+      lifts: Object.fromEntries(
+        choreo.order.map((id, i) => [id, heightAt(choreo, id, t) + floatAt(sig, i) + (bad && id === lead ? bad.y : 0)]),
+      ),
+      lie: bad && bad.lie > 0 ? bad.lie : undefined,
     };
     if (back.current)
       back.current.intensity =

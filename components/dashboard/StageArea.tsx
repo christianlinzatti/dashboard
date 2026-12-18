@@ -25,6 +25,7 @@ export type StageOptions = {
   stromausfall?: boolean;
   kostuem?: boolean;
   gast?: boolean;
+  publikumsbad?: boolean;
   /** Demo: Canvas-Vorschau ohne Spotify, ggf. auf der LED-Wand */
   canvasDemo?: string;
   canvasDemoOnStage?: boolean;
@@ -64,6 +65,7 @@ export function StageArea({ live, options }: { live: boolean; options: StageOpti
               forceStromausfall={options.stromausfall}
               forceKostuem={options.kostuem}
               forceGast={options.gast}
+              forcePublikumsbad={options.publikumsbad}
             />
           </div>
         )}

@@ -69,6 +69,8 @@ export type Frame = {
   headings: Record<string, number>;
   /** Höhe je Tänzer über dem Bühnenboden (Hubpodest: der Lead kommt von unten) */
   lifts: Record<string, number>;
+  /** Publikumsbad (lib/stage/publikumsbad.ts): der Lead liegt rücklings auf den Händen der Menge 0..1 */
+  lie?: number;
   /** Kamera (Position und Einstellung) – Figuren bemerken die Nahaufnahme und schauen hinein */
   camPos?: [number, number, number];
   shot?: string;

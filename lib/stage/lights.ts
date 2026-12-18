@@ -16,6 +16,7 @@ import { einrichtenAt, einrichtenLights } from "./einrichten";
 import { stromausfallBackMs, stromausfallLights } from "./stromausfall";
 import { kostuemBackMs, kostuemDarkAt, kostuemLights } from "./kostuem";
 import { gastArrivedMs } from "./gastauftritt";
+import { badLandedMs } from "./publikumsbad";
 import {
   aimAt,
   ease,
@@ -263,22 +264,27 @@ const showLights = (lf: LightFrame, c: Choreography, t: number) =>
   withSurgeFlash(
     withSurgeFlash(
       withSurgeFlash(
-        kostuemLights(
-          stromausfallLights(
-            einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
-            c,
-            t,
+        withSurgeFlash(
+          kostuemLights(
+            stromausfallLights(
+              einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
+              c,
+              t,
+            ),
+            kostuemDarkAt(c, t),
           ),
-          kostuemDarkAt(c, t),
+          stromausfallBackMs(c, t),
+          c.beatMs,
         ),
-        stromausfallBackMs(c, t),
+        kostuemBackMs(c, t),
         c.beatMs,
       ),
-      kostuemBackMs(c, t),
+      // Gastauftritt: zum Einsatz blitzen die Strahler, die Menge jubelt
+      gastArrivedMs(c, t),
       c.beatMs,
     ),
-    // Gastauftritt: zum Einsatz blitzen die Strahler, die Menge jubelt
-    gastArrivedMs(c, t),
+    // Publikumsbad: die Menge fängt den Sänger auf und jubelt
+    badLandedMs(c, t),
     c.beatMs,
   );
 

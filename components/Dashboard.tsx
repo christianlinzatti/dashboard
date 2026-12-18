@@ -45,6 +45,8 @@ type Props = {
   kostuem?: boolean;
   /** Gastauftritt im letzten Refrain erzwingen (Demos: ?gast=1) */
   gast?: boolean;
+  /** Sänger im Publikum in der letzten Bridge erzwingen (Demos: ?publikumsbad=1) */
+  publikumsbad?: boolean;
   t?: number;
   debug: boolean;
   loginError?: string;
@@ -117,6 +119,7 @@ export function Dashboard(props: Props) {
               stromausfall: props.stromausfall,
               kostuem: props.kostuem,
               gast: props.gast,
+              publikumsbad: props.publikumsbad,
               canvasDemo: props.canvasDemo,
               canvasDemoOnStage: props.canvasDemoOnStage,
             }}
