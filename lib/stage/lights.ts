@@ -11,6 +11,7 @@ import { buildAt } from "./staging";
 import type { DayPhase } from "./daylight";
 import { daytimeTint, mixHex } from "./time-of-day";
 import { lightsThrough, transitionAt } from "./transition";
+import { vorspannAt, vorspannLights } from "./vorspann";
 import {
   aimAt,
   ease,
@@ -97,6 +98,8 @@ export type LightFrame = {
   signature: SignatureState | null;
   /** Höhe der ganzen Lampen-Traverse (m, 0 = oben; Lagerhalle: senkt sich und fährt hoch) */
   rig: number;
+  /** Saallicht 0..1 (Vorspann beim ersten Song: warmes Licht über der Halle, die Bühne dunkel) */
+  house?: number;
   /** Wiedereinsatz nach einer leisen Stelle: Blitz 0..1 (withSurgeFlash) – auch Signal für den Jubel der Menge */
   surge?: number;
 };
@@ -242,10 +245,13 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
   const still = stillAt(c, input.t);
   if (still !== null) {
     // Stille-Takt: das Licht bleibt stehen, wie es auf dem letzten Schlag davor aufleuchtete – ohne Puls, ohne Laser
-    const f = lightsThrough(lightsRaw(song, c, heads, { ...input, t: still }), transitionAt(c, still));
+    const f = vorspannLights(
+      lightsThrough(lightsRaw(song, c, heads, { ...input, t: still }), transitionAt(c, still)),
+      vorspannAt(c, still),
+    );
     return { ...f, lasers: { ...f.lasers, on: false }, strobe: 0, signal: { ...f.signal, pulse: 0, chase: -1 } };
   }
-  return lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t));
+  return vorspannLights(lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t)), vorspannAt(c, input.t));
 }
 
 /**

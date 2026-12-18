@@ -145,7 +145,8 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     // im Refrain wieder im Schlag
     expect(clapRateAt(c, ramp.endMs)).toBe(1);
     const plain = planChoreography(base, 124);
-    for (let t = 0; t < plain.durationMs; t += 500) expect(clapRateAt(plain, t)).toBe(1);
+    // (im Vorspann klatscht die ungeduldige Menge zuletzt doppelt so schnell – eigener Test)
+    for (let t = plain.vorspann?.einsatzMs ?? 0; t < plain.durationMs; t += 500) expect(clapRateAt(plain, t)).toBe(1);
   });
   it("zum Refrain-Einsatz nach dem Anlauf reißen die Klatscher die Arme hoch, kurz, dann wieder herunter", () => {
     const ramp = pre.at(-1)!;

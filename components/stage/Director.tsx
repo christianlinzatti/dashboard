@@ -80,6 +80,7 @@ import type { DayPhase } from "@/lib/stage/daylight";
 import { clearOfFoh, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
 import { floatAt, signatureAt } from "@/lib/stage/signature";
 import { zoneAt } from "@/lib/stage/zones";
+import { vorspannAt } from "@/lib/stage/vorspann";
 import { lightBus } from "@/lib/stage/light-bus";
 import type { Band } from "@/lib/stage/band";
 import { drumCymbals, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
@@ -579,6 +580,8 @@ export function Director({
     if (ds.arc !== lf.arc.step) ds.arc = lf.arc.step;
     const zone = zoneAt(choreo, t);
     if (ds.zone !== zone) ds.zone = zone;
+    const vorspann = vorspannAt(choreo, t)?.phase ?? "";
+    if (ds.vorspann !== vorspann) ds.vorspann = vorspann;
     const signature = sig?.kind ?? "";
     if (ds.signature !== signature) ds.signature = signature;
 
@@ -593,7 +596,8 @@ export function Director({
         pauseHold,
       );
       spot.current.color.set(lit.color);
-      spot.current.intensity = lit.intensity;
+      // Vorspann: die Bühne bleibt bis zum Einsatz dunkel (kein Verfolger)
+      spot.current.intensity = lf.house === undefined ? lit.intensity : 0;
     }
     if (gl.domElement.dataset.solo !== (soloist ? solo!.role : "")) gl.domElement.dataset.solo = soloist ? solo!.role : "";
   }, -1);

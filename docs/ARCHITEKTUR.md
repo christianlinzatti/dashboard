@@ -443,6 +443,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   filmt und leuchtet jeder Song „ruhig“, „dokumentarisch“ oder „wild“ (Gewichte der Einstellungen, Schnitte,
   Handkamera, Gobo-Set, einfarbiges Licht) und meidet die Handschrift der letzten zwei Songs. Der erste Song und die
   Demos zeigen die Kamera wie bisher; vorgeben lässt sie sich mit `?handschrift=wild`.
+- **Vorspann** (`lib/stage/vorspann.ts`, `Choreography.vorspann`): beim ersten Song des Abends gehört der Anfang des
+  Intros dem wartenden Publikum – Saallicht, ungeduldiges Klatschen, dann ein Takt Dunkel mit Handylichtern. Erst ab
+  `einsatzMs` laufen Auftritt, Hubpodest, Drohnenflug und Licht (`showTime`); davor ruhen die Tänzer in einer eigenen Phrase.
 - **Luftschlangen** (`effects/Streamers.tsx`): vier Takte nach dem Einsatz des letzten Refrains, aus zwei Kanonen an
   der Bühnenkante; auch auf der Fernbedienung auslösbar.
 

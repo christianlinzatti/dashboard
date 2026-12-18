@@ -1,22 +1,29 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { useRef } from "react";
-import type { DirectionalLight, HemisphereLight } from "three";
+import { useMemo, useRef } from "react";
+import { Color, type DirectionalLight, type HemisphereLight } from "three";
 import type { LightFrame } from "@/lib/stage/lights";
+import { HOUSE_COLOR } from "@/lib/stage/vorspann";
 
 /**
  * Grundlicht der Szene; dimmt im Blackout vor einem großen Einsatz fast ganz herunter. Im Gegenlicht geht das Licht von
- * vorn ganz aus: die Band steht als Silhouette vor der hellen Wand.
+ * vorn ganz aus: die Band steht als Silhouette vor der hellen Wand. Im Vorspann (Saallicht) wird das Grundlicht warm und
+ * das Licht von vorn auf die Bühne schwach.
  */
 export function SceneLights({ lightsRef, ground }: { lightsRef: React.RefObject<LightFrame | null>; ground: string }) {
   const hemi = useRef<HemisphereLight>(null);
   const dir = useRef<DirectionalLight>(null);
+  const [white, warm] = useMemo(() => [new Color("#ffffff"), new Color(HOUSE_COLOR)], []);
   useFrame(() => {
     const k = 1 - 0.8 * (lightsRef.current?.blackout ?? 0);
     const back = lightsRef.current?.backlight ?? 0;
-    if (hemi.current) hemi.current.intensity = 0.9 * k * (1 - 0.6 * back);
-    if (dir.current) dir.current.intensity = 1.5 * k * (1 - back);
+    const house = lightsRef.current?.house ?? 0;
+    if (hemi.current) {
+      hemi.current.intensity = 0.9 * k * (1 - 0.6 * back) * (1 + 0.15 * house);
+      hemi.current.color.copy(white).lerp(warm, house);
+    }
+    if (dir.current) dir.current.intensity = 1.5 * k * (1 - back) * (1 - 0.7 * house);
   });
   return (
     <>

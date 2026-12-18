@@ -17,6 +17,7 @@ import { mixamoById, mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffSty
 import { briefFor, energyLevel, type CrowdMode, type ShowMoment } from "@/lib/show/brief";
 import type { EffectKind } from "@/lib/stage/themes";
 import { slots, type Formation, type Vec2 } from "./formations";
+import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
@@ -244,6 +245,8 @@ export type Choreography = {
   finale?: FinaleKind;
   /** Handschrift des Songs für Kamera und Licht (lib/stage/handschrift.ts); ohne: wie bisher (erster Song, Demos) */
   handschrift?: Handschrift;
+  /** Vorspann beim ersten Song des Abends: Saallicht, Warten, Dunkel, dann erst der Einsatz (lib/stage/vorspann.ts) */
+  vorspann?: Vorspann;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -1026,6 +1029,14 @@ export function planChoreography(
   // eigene Zufallsfolge: die Handkamera ändert nichts an den übrigen Entscheidungen
   const rFan = rng(`${song.trackKey}:fan`);
   const crowdStyle = crowdStyleFor(song);
+  // Vorspann (erster Song des Abends): das Intro beginnt mit Saallicht und Warten – die Band ruht bis zum Einsatz
+  const intro = sections[0]?.kind === "intro" ? sections[0] : undefined;
+  const vorspann = (opts.phase ?? "auftakt") === "auftakt" && intro ? planVorspann(intro.endMs, barMs) : null;
+  // Handkamera und Abschied wie ohne Vorspann (gleiche Zufallsfolge), die Ruhe-Phrase kommt erst danach dazu
+  const shown = phrases.map((p, i) =>
+    farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan, handschrift), i === phrases.length - 1),
+  );
+  if (vorspann) withVorspann(shown, vorspann.einsatzMs, available);
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1034,13 +1045,12 @@ export function planChoreography(
     ...(cue && { cue }),
     ...(finale && { finale }),
     ...(handschrift && { handschrift }),
+    ...(vorspann && { vorspann }),
     bpm,
     beatMs,
     barMs,
     timeScale,
-    phrases: phrases.map((p, i) =>
-      farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan, handschrift), i === phrases.length - 1),
-    ),
+    phrases: shown,
     order,
     climaxes,
     durationMs: song.track.durationMs,
@@ -1049,6 +1059,33 @@ export function planChoreography(
     knownDrops: trustedDrops(song.memory),
     knownPauses: trustedPauses(song.memory),
   };
+}
+
+/**
+ * Vorspann: vor dem Einsatz eine eigene Phrase, in der alle ruhen (die Crew steht noch hinter der Bühne, der Lead im
+ * Hubpodest). Die Clips der Intro-Phrase laufen ab Songbeginn weiter (Anschlüsse an spätere Phrasen bleiben, wie sie
+ * geplant sind). Ändert keine Zufallsfolge des Planers.
+ */
+function withVorspann(phrases: Phrase[], einsatzMs: number, available: Record<string, Set<string>>) {
+  const first = phrases[0];
+  if (!first || first.endMs <= einsatzMs) return;
+  const rest = (id: string, m: Move): Move => ({
+    clip: available[id]?.has(IDLE_CLIP) ? IDLE_CLIP : m.clip,
+    clipStartMs: 0,
+    offsetBeats: 0,
+  });
+  const idle: Phrase = {
+    ...first,
+    endMs: einsatzMs,
+    moment: "frei",
+    sync: false,
+    camera: "totale",
+    cut: undefined,
+    turn: false,
+    moves: Object.fromEntries(Object.entries(first.moves).map(([id, m]) => [id, rest(id, m)])),
+  };
+  first.startMs = einsatzMs;
+  phrases.unshift(idle);
 }
 
 /** Letzte Phrase im Outro: der Kran zieht sich nach hinten oben zurück – Abschied von der Bühne */

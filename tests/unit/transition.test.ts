@@ -13,12 +13,16 @@ const base: LightInput = { t: 0, anchorMs: null, dropMs: null, energy: 0, micAct
 const at = (t: number) => lightsAt(song, plan, 6, { ...base, t });
 const total = (t: number) => at(t).heads.reduce((s, h) => s + h.intensity, 0);
 const FRAME = 1000 / 60;
+/** Einsatz nach dem Vorspann (Opener): ab hier beginnt der Einlauf */
+const E = plan.vorspann?.einsatzMs ?? 0;
 
 describe("TransitionDirector (lib/stage/transition.ts)", () => {
   it("Phasen: Einlauf im ersten Takt, Abgang in den letzten Takten, dazwischen Spiel", () => {
-    expect(transitionAt(plan, 0).phase).toBe("einlauf");
-    expect(transitionAt(plan, plan.barMs * 0.5).fadeIn).toBeGreaterThan(0);
-    expect(transitionAt(plan, plan.barMs * 0.5).fadeIn).toBeLessThan(1);
+    expect(E).toBeGreaterThan(0);
+    expect(transitionAt(plan, 0).phase).toBe("vorspann");
+    expect(transitionAt(plan, E).phase).toBe("einlauf");
+    expect(transitionAt(plan, E + plan.barMs * 0.5).fadeIn).toBeGreaterThan(0);
+    expect(transitionAt(plan, E + plan.barMs * 0.5).fadeIn).toBeLessThan(1);
     expect(transitionAt(plan, end / 2).phase).toBe("spiel");
     const exit = transitionAt(plan, end - EXIT_BARS * plan.barMs + 100);
     expect(exit.phase).toBe("abgang");
@@ -29,7 +33,8 @@ describe("TransitionDirector (lib/stage/transition.ts)", () => {
 
   it("Licht fährt am Anfang hoch und am Ende in der Mitte zusammen und aus – ohne Sprünge", () => {
     expect(total(0)).toBe(0);
-    expect(total(plan.barMs + 10)).toBeGreaterThan(total(plan.barMs * 0.3));
+    expect(total(E)).toBe(0);
+    expect(total(E + plan.barMs + 10)).toBeGreaterThan(total(E + plan.barMs * 0.3));
     const last = at(end - 1);
     expect(last.heads.every((h) => h.intensity < 0.01)).toBe(true);
     expect(last.heads.every((h) => Math.abs(h.pan) < 0.02)).toBe(true);

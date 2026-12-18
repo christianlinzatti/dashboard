@@ -23,6 +23,7 @@ import { fountainHeartReply } from "@/lib/stage/sparks";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
+import { HOUSE_ON_CROWD } from "@/lib/stage/vorspann";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import {
   encoreBandsAt,
@@ -388,7 +389,8 @@ export function Crowd({
     // Abgang: Sekunden seit Beginn (der Applaus läuft von vorn nach hinten durch), sonst −1
     const exitMs = f.playing ? transitionAt(choreo, f.t).exitMs : null;
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;
-    u.uBlind!.value = lightsRef.current?.blinders ?? 0;
+    // Saallicht im Vorspann: warmes Licht auf die Menge (wie ein schwacher Blinder)
+    u.uBlind!.value = Math.max(lightsRef.current?.blinders ?? 0, HOUSE_ON_CROWD * (lightsRef.current?.house ?? 0));
     u.uLeadSign!.value = f.playing ? leadSignAt(encore, f.t, choreo.durationMs ?? 0) : 0;
     u.uSignToss!.value = f.playing ? signTossAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignRaise!.value = f.playing ? signRaiseAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;

@@ -1,6 +1,7 @@
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
+import { showTime } from "@/lib/stage/vorspann";
 import { clipBeatAt, lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
@@ -106,7 +107,9 @@ export const OFFSTAGE_X = 6.5;
  * Auftritt eines Tänzers zur Zeit t: 0 = noch hinter der Bühne, 1 = am Platz. Die Crew kommt nacheinander
  * (je zwei Schläge versetzt), der Lead zuletzt. Außerhalb des Auftritts 1.
  */
-export function entranceAt(c: Choreography, avatarId: string, t: number): number {
+export function entranceAt(c: Choreography, avatarId: string, songT: number): number {
+  // Vorspann: der Auftritt beginnt erst mit dem Einsatz
+  const t = showTime(c, songT);
   const total = ENTRANCE_BARS * c.barMs;
   if (t >= total) return 1;
   // Hubpodest: der Lead kommt von unten, nicht von der Seite
@@ -301,7 +304,7 @@ export function positionsAt(
   for (const id of c.order) base[id] = prev ? lerp2(prev.positions[id]!, p.positions[id]!, w) : p.positions[id]!;
 
   // Auftritt: von der Seite auf den Platz gehen (Seite nach Platz; Lead von links)
-  if (t < ENTRANCE_BARS * c.barMs)
+  if (showTime(c, t) < ENTRANCE_BARS * c.barMs)
     for (const id of c.order) {
       const u = entranceAt(c, id, t);
       if (u >= 1) continue;
@@ -594,11 +597,20 @@ export const OPENING_BARS = 3;
 /** Startpunkt der Drohne: hoch und seitlich hinter dem Publikum */
 const OPENING_START: Cam = { pos: [-5.5, 7.5, 21], target: [0, 1.4, 0], fov: 34 };
 
-/** Songstart wie im Konzertfilm: Drohnenflug im Bogen über die Menge, während die Band die Bühne betritt. */
+/**
+ * Songstart wie im Konzertfilm: Drohnenflug im Bogen über die Menge, während die Band die Bühne betritt (beim Opener erst
+ * nach dem Vorspann).
+ */
 function openingFlight(c: Choreography, t: number, cam: Cam): Cam {
   const len = Math.min(OPENING_BARS * c.barMs, 8000);
-  if (t < 0 || t >= len) return cam;
-  const u = t / len;
+  // Vorspann: die Drohne schwebt über der wartenden Menge; der Flug auf die Bühne beginnt mit dem Einsatz
+  const s = showTime(c, t);
+  if (c.vorspann && t >= 0 && s < 0) {
+    const drift = Math.sin(t / 3000) * 0.6;
+    return { ...OPENING_START, pos: [OPENING_START.pos[0] + drift, OPENING_START.pos[1], OPENING_START.pos[2]] };
+  }
+  if (s < 0 || s >= len) return cam;
+  const u = s / len;
   const w = easeInOut(u);
   // Bogen: seitlich hereinschwenken, nicht geradeaus
   const arc = Math.sin(Math.PI * u) * 2.5;

@@ -127,16 +127,21 @@ describe("Hubpodest", () => {
   it("hoch: startet unter der Bühne, ist nach zwei Takten oben; der Lead kommt nicht von der Seite", () => {
     const c = staged(THEMES.club, "auftakt");
     const lead = c.order[0]!;
+    // erst mit dem Einsatz nach dem Vorspann (lib/stage/vorspann.ts) – davor wartet der Lead unten, ohne Lichtsäule
+    const E = c.vorspann?.einsatzMs ?? 0;
+    expect(E).toBeGreaterThan(0);
     expect(heightAt(c, lead, 0)).toBeCloseTo(-LIFT_DEPTH);
-    expect(heightAt(c, lead, c.barMs)).toBeGreaterThan(-LIFT_DEPTH);
-    expect(heightAt(c, lead, 2 * c.barMs)).toBe(0);
+    expect(liftGlowAt(c, "hoch", E - 100)).toBe(0);
+    expect(heightAt(c, lead, E)).toBeCloseTo(-LIFT_DEPTH);
+    expect(heightAt(c, lead, E + c.barMs)).toBeGreaterThan(-LIFT_DEPTH);
+    expect(heightAt(c, lead, E + 2 * c.barMs)).toBeCloseTo(0);
     expect(heightAt(c, c.order[1]!, 0)).toBe(0);
-    expect(entranceAt(c, lead, 100)).toBe(1);
-    expect(entranceAt(c, c.order[1]!, 100)).toBeLessThan(1);
-    expect(liftGlowAt(c, "hoch", 100)).toBe(1);
-    expect(liftGlowAt(c, "hoch", 2.5 * c.barMs)).toBeCloseTo(0.5);
-    expect(liftGlowAt(c, "hoch", 4 * c.barMs)).toBe(0);
-    expect(liftGlowAt(c, null, 100)).toBe(0);
+    expect(entranceAt(c, lead, E + 100)).toBe(1);
+    expect(entranceAt(c, c.order[1]!, E + 100)).toBeLessThan(1);
+    expect(liftGlowAt(c, "hoch", E + 100)).toBe(1);
+    expect(liftGlowAt(c, "hoch", E + 2.5 * c.barMs)).toBeCloseTo(0.5);
+    expect(liftGlowAt(c, "hoch", E + 4 * c.barMs)).toBe(0);
+    expect(liftGlowAt(c, null, E + 100)).toBe(0);
   });
 
   it("runter: im letzten Takt (Verbeugung) hinab", () => {

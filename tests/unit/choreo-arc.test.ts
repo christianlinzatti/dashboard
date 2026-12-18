@@ -53,7 +53,8 @@ describe("Choreografie nach Songstruktur (lib/dance/plan.ts)", () => {
     for (const { c } of plans)
       c.phrases.forEach((p, i) => {
         const prev = c.phrases[i - 1];
-        if (!prev) return;
+        // nach dem Vorspann kommt die Band erst auf die Bühne – kein Anschluss an die Ruhehaltung davor
+        if (!prev || prev.endMs === c.vorspann?.einsatzMs) return;
         for (const id of c.order) {
           // mit Refrain-Variation schließt die Phrase an deren zweiten Teil an
           const [a, b] = [lastPart(prev.moves[id]!), p.moves[id]!];

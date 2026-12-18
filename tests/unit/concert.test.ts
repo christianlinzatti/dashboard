@@ -55,7 +55,7 @@ describe("Publikums-Regie", () => {
   it("folgt dem Song, deterministisch, mit weichem Übergang", () => {
     const chorus = phraseOf("chorus");
     expect(crowdAt(plan, mid(chorus)).jump).toBe(1);
-    expect(crowdAt(plan, 3000).phones).toBeGreaterThan(0.5);
+    expect(crowdAt(plan, 8000).phones).toBeGreaterThan(0.5); // Intro nach dem Vorspann
     expect(crowdAt(plan, mid(chorus))).toEqual(crowdAt(plan, mid(chorus)));
     // ein Takt nach Refrainbeginn: zwischen Strophe und Refrain
     const half = crowdAt(plan, chorus.startMs + plan.barMs);
@@ -152,7 +152,8 @@ describe("Schrift-Effekte der Lyrics", () => {
 
 describe("Totale mit Tele-Optik", () => {
   it("steht hinter den ersten Reihen, erhöht, enger Bildwinkel; Zoom öffnet zum Normalwinkel", () => {
-    const totale = plan.phrases.find((p) => p.camera === "totale")!;
+    // (nach dem Vorspann – davor schwebt die Kamera über der Menge)
+    const totale = plan.phrases.find((p) => p.camera === "totale" && p.startMs >= (plan.vorspann?.einsatzMs ?? 0))!;
     const cam = cameraAt(plan, totale.endMs - 10);
     expect(cam.pos[2]).toBeGreaterThan(9);
     expect(cam.pos[1]).toBeGreaterThan(2);
