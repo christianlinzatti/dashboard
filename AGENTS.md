@@ -179,6 +179,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (3,5 Schläge), die Dank-Folge der Schilderträger in `SIGN_CHAIN_BEATS` (letzter Takt). Neue Gesten darin nicht als
   Bruchteil eines Bruchteils timen, ohne die echte Dauer in ms zu prüfen (Test „im Demo lange genug zu sehen“ in
   `tests/unit/pauses.test.ts`) – früher lief der Stern nur in den letzten ≈ 15 ms.
+  Publikums-Fassungen (Klatschen, Springen, Hände; `crowdKindsAt` in `lib/stage/crowd.ts`) hängen per Hash an Song und
+  Abschnitt: jede Änderung an Hash, Liste oder Regel tauscht die Fassungen der Demos und trifft Referenzbilder mit
+  Publikum (zuerst `buehne-festival-finale`) – Screenshot-Workflow starten.
   Fan-Schilder sind von beiden Seiten lesbar (die Rückseite spiegelt die Schrift zurück): eine halbe oder ganze
   Drehung sieht man darum nicht – die Rückseite leer zeichnen (`vBlank` in `components/stage/crowd/FanSigns.tsx`).
   Helligkeit im Blackout: über dem Bild liegt ein HTML-Schleier (`blackoutRef`, Deckkraft = `lf.blackout`) – mehr
