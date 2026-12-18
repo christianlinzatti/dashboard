@@ -9,6 +9,7 @@ import { useSongContext } from "@/lib/song-context/store";
 import { singersOf } from "@/lib/stage/name-calls";
 import { micCheckOf } from "@/lib/stage/vorspann-show";
 import { dressForKostuem } from "@/lib/stage/kostuem";
+import { GAST_COLOR, gastFor } from "@/lib/stage/gastauftritt";
 import { crowdShare, jumpScale } from "@/lib/show/stimmung";
 import type { LightFrame } from "@/lib/stage/lights";
 import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
@@ -101,6 +102,7 @@ export function Stage({
   forceStimmung,
   forceStromausfall,
   forceKostuem,
+  forceGast,
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
@@ -118,6 +120,8 @@ export function Stage({
   forceStromausfall?: boolean;
   /** Kostümwechsel erzwingen (Demos: ?kostuem=1) */
   forceKostuem?: boolean;
+  /** Gastauftritt erzwingen (Demos: ?gast=1) */
+  forceGast?: boolean;
 }) {
   const song = useSongContext((s) => s.song);
   const [webgl] = useState(() => (typeof document === "undefined" ? true : hasWebGL()));
@@ -139,6 +143,7 @@ export function Stage({
         forceStimmung={forceStimmung}
         forceStromausfall={forceStromausfall}
         forceKostuem={forceKostuem}
+        forceGast={forceGast}
         onContextLost={() => setTimeout(() => setGeneration((g) => g + 1), 1500)}
       />
     </ErrorBoundary>
@@ -156,6 +161,7 @@ function Scene({
   forceStimmung,
   forceStromausfall,
   forceKostuem,
+  forceGast,
   onContextLost,
 }: {
   forceQuality?: Quality;
@@ -168,9 +174,18 @@ function Scene({
   forceStimmung?: number;
   forceStromausfall?: boolean;
   forceKostuem?: boolean;
+  forceGast?: boolean;
   onContextLost: () => void;
 }) {
-  const plan = useStagePlan(forceTheme, forceEvening, forceHandschrift, forceStimmung, forceStromausfall, forceKostuem);
+  const plan = useStagePlan(
+    forceTheme,
+    forceEvening,
+    forceHandschrift,
+    forceStimmung,
+    forceStromausfall,
+    forceKostuem,
+    forceGast,
+  );
   const { raw, theme, song, phase, stimmung, band, signs, mixamoIds, cues, frozen, dark } = plan;
   // Wetter auf Freiluftbühnen (Regen, Schnee) – Demos rechnen mit festem Datum
   const weather =
@@ -198,6 +213,17 @@ function Scene({
     () => (song && swapped && kostuem ? { ...song, cast: dressForKostuem(song.cast, kostuem.outfit) } : song),
     [song, swapped, kostuem],
   );
+  // Gastauftritt (lib/stage/gastauftritt.ts): wer kommt (aus den ähnlichen Künstlern) und als welche Figur
+  const gastPlan = choreo?.gast;
+  const guest = useMemo(() => {
+    if (!song || !gastPlan || !choreo) return null;
+    const taken = new Set([...song.cast.map((c) => c.avatarId), ...(band?.members.map((m) => m.avatarId) ?? [])]);
+    const who = gastFor(song, taken);
+    return {
+      ...who,
+      leadId: choreo.order[0]!,
+    };
+  }, [song, gastPlan, choreo, band]);
   const leadName = useMemo(() => (song ? (singersOf(song)[0]?.name ?? "") : ""), [song]);
   const frame = useRef<Frame>(initialFrame);
   const lights = useRef<LightFrame | null>(null);
@@ -386,7 +412,14 @@ function Scene({
         />
         {hasBlinders(theme) && <Blinders lightsRef={lights} frontLight={preset.blinderLight} />}
         {theme.lasers && (
-          <Lasers key={`l${preset.lasers}`} count={preset.lasers} lightsRef={lights} title={song.track.title} lead={leadName} />
+          <Lasers
+            key={`l${preset.lasers}`}
+            count={preset.lasers}
+            lightsRef={lights}
+            title={song.track.title}
+            lead={leadName}
+            guest={guest?.name}
+          />
         )}
         {preset.fog && <Fog lightsRef={lights} color={song.album.palette.accent} />}
         {SMOKE_COUNTS[quality].ground + SMOKE_COUNTS[quality].burst > 0 && (
@@ -466,6 +499,16 @@ function Scene({
           {(dressed ?? song).cast.map((c) => (
             <Avatar key={c.avatarId} member={c} song={dressed ?? song} choreo={choreo} frameRef={frame} feet={preset.footLock} />
           ))}
+          {guest && (
+            <Avatar
+              key={`gast-${guest.avatarId}`}
+              member={{ avatarId: guest.avatarId, role: "backup", position: 0, trim: GAST_COLOR }}
+              song={dressed ?? song}
+              choreo={choreo}
+              frameRef={frame}
+              guest={{ leadId: guest.leadId, name: guest.name, color: GAST_COLOR }}
+            />
+          )}
           {stagedBand && (
             <Band band={stagedBand} song={dressed ?? song} choreo={choreo} frameRef={frame} accent={song.album.palette.accent} />
           )}

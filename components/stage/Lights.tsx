@@ -551,6 +551,7 @@ export function Lasers({
   lightsRef,
   title = "",
   lead = "",
+  guest = "",
 }: {
   count: number;
   lightsRef: React.RefObject<LightFrame | null>;
@@ -558,6 +559,8 @@ export function Lasers({
   title?: string;
   /** Name des Leads: schreiben die Laser zum Schlussakkord auf die Rückwand */
   lead?: string;
+  /** Name des Gasts (Gastauftritt): schreiben die Laser zu seinem Einsatz */
+  guest?: string;
 }) {
   const group = useRef<Group>(null);
   const titleMesh = useRef<Mesh>(null);
@@ -566,6 +569,8 @@ export function Lasers({
   useEffect(() => () => titleTex?.texture.dispose(), [titleTex]);
   const leadTex = useMemo(() => titleTexture(lead), [lead]);
   useEffect(() => () => leadTex?.texture.dispose(), [leadTex]);
+  const guestTex = useMemo(() => (guest ? titleTexture(guest) : null), [guest]);
+  useEffect(() => () => guestTex?.texture.dispose(), [guestTex]);
   const beams = useRef<InstancedMesh>(null);
   const strokes = useRef<InstancedMesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
@@ -615,7 +620,7 @@ export function Lasers({
     const b = beams.current;
     const fig = l.figure ? laserStrokes(l.figure.digit, l.figure.draw) : null;
     // Songtitel oder Name des Leads: von links nach rechts aufgedeckt, die Strahlen treffen die „Feder“ (rechte Kante)
-    const tex = l.title?.text === "lead" ? leadTex : titleTex;
+    const tex = l.title?.text === "lead" ? leadTex : l.title?.text === "gast" ? guestTex : titleTex;
     // Stern und Ausrufezeichen dürfen neben dem Namen stehen – dann teilen sich Figur und Schrift die Strahlen
     const written = (!fig?.length || besideWriting(l.figure?.digit)) && l.title && tex ? l.title : null;
     // das Ausrufezeichen steht rechts hinter dem Namen

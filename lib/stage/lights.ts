@@ -15,6 +15,7 @@ import { vorspannAt, vorspannLights } from "./vorspann";
 import { einrichtenAt, einrichtenLights } from "./einrichten";
 import { stromausfallBackMs, stromausfallLights } from "./stromausfall";
 import { kostuemBackMs, kostuemDarkAt, kostuemLights } from "./kostuem";
+import { gastArrivedMs } from "./gastauftritt";
 import {
   aimAt,
   ease,
@@ -261,18 +262,23 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
 const showLights = (lf: LightFrame, c: Choreography, t: number) =>
   withSurgeFlash(
     withSurgeFlash(
-      kostuemLights(
-        stromausfallLights(
-          einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
-          c,
-          t,
+      withSurgeFlash(
+        kostuemLights(
+          stromausfallLights(
+            einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs),
+            c,
+            t,
+          ),
+          kostuemDarkAt(c, t),
         ),
-        kostuemDarkAt(c, t),
+        stromausfallBackMs(c, t),
+        c.beatMs,
       ),
-      stromausfallBackMs(c, t),
+      kostuemBackMs(c, t),
       c.beatMs,
     ),
-    kostuemBackMs(c, t),
+    // Gastauftritt: zum Einsatz blitzen die Strahler, die Menge jubelt
+    gastArrivedMs(c, t),
     c.beatMs,
   );
 
@@ -886,7 +892,7 @@ export function laserBangAt(
 
 /** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */
 export type LaserWriting = {
-  text: "titel" | "lead";
+  text: "titel" | "lead" | "gast";
   draw: number;
   level: number;
   /** Rahmen um den Namen des Leads: wie weit gezeichnet (0..1) */

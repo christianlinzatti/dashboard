@@ -73,6 +73,7 @@ import { TARGET_HEIGHT, type Frame } from "./types";
 import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
+import { gastAt, gastSpot } from "@/lib/stage/gastauftritt";
 import {
   crashBlowAt,
   crashTwirlAt,
@@ -243,11 +244,20 @@ type AvatarProps = {
   choreo: Choreography;
   frameRef: React.RefObject<Frame>;
   band?: BandPart;
+  /** Gastauftritt (lib/stage/gastauftritt.ts): tanzt im letzten Refrain synchron mit dem Lead an seiner Seite */
+  guest?: { leadId: string; name: string; color: string };
   /** Fußkontakt halten (Bein-IK, components/stage/feet.ts) – ab mittlerer Qualität */
   feet?: boolean;
 };
 
 const GROUND = new Vector3();
+
+/** Gast: unterwegs gehen (kurz vor dem Platz in den Tanz des Leads überblenden), am Platz synchron mit dem Lead */
+function guestLayers(spot: ReturnType<typeof gastSpot> | null, lead: Layer[]): Layer[] {
+  if (!spot) return [{ clip: IDLE_CLIP, time: 0, weight: 1 }];
+  if (!spot.walking) return lead;
+  return [{ clip: WALK_CLIP, time: walkTime(spot.meters), weight: 1 }];
+}
 
 /** Mund zum Singen (in Knochen-Einheiten des Modells: Kopf ≈ 0,13 breit) */
 const MOUTH_GEOMETRY = new CircleGeometry(0.026, 24);
@@ -1063,7 +1073,7 @@ function AvatarGate(props: AvatarProps & { url: string }) {
   return <AvatarModel {...props} />;
 }
 
-function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: AvatarProps & { url: string }) {
+function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }: AvatarProps & { url: string }) {
   const { scene, animations: own } = useAvatarGltf(url);
   const tanz = tanzUrl(scene);
   const shared = useAvatarGltf(tanz ?? url);
@@ -1302,31 +1312,44 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
       r.bone.quaternion.copy(r.q);
       r.bone.scale.copy(r.s);
     }
+    const gs = guest && f.playing ? gastAt(choreo.gast, f.t) : null;
+    const leadAt = guest ? f.positions[guest.leadId] : undefined;
+    const spot = gs && leadAt ? gastSpot(gs, leadAt, f.stageAngle) : null;
     const layers: Layer[] = !f.playing
       ? [{ clip: IDLE_CLIP, time: performance.now() / 1000, weight: 1 }]
-      : band
-        ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe, zur
-          // Zugabe zurück an die Instrumente
-          f.bandReturn != null && f.bandReturn < 1
-          ? bandReturnLayers(
-              f.t,
-              { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-              f.bandReturn,
-              Math.abs(band.position[0] - offstageOf(band.position)[0]),
-            )
-          : bandLayers(
-              choreo,
-              f.t,
-              { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-              f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
-              f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
-            )
-        : layersAt(choreo, member.avatarId, f.t, {
-            anchorMs: f.anchorMs,
-            dropMs: f.dropMs,
-            pause: f.pause,
-            clipsOf: () => clipSet,
-          });
+      : guest
+        ? guestLayers(
+            spot,
+            layersAt(choreo, guest.leadId, f.t, {
+              anchorMs: f.anchorMs,
+              dropMs: f.dropMs,
+              pause: f.pause,
+              clipsOf: () => clipSet,
+            }),
+          )
+        : band
+          ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe, zur
+            // Zugabe zurück an die Instrumente
+            f.bandReturn != null && f.bandReturn < 1
+            ? bandReturnLayers(
+                f.t,
+                { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                f.bandReturn,
+                Math.abs(band.position[0] - offstageOf(band.position)[0]),
+              )
+            : bandLayers(
+                choreo,
+                f.t,
+                { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
+                f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
+              )
+          : layersAt(choreo, member.avatarId, f.t, {
+              anchorMs: f.anchorMs,
+              dropMs: f.dropMs,
+              pause: f.pause,
+              clipsOf: () => clipSet,
+            });
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
     for (const l of layers) {
       const a = action(l.clip, !!l.mirror) ?? action(IDLE_CLIP);
@@ -1338,6 +1361,20 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     }
     forceMixerApply(mixer);
     mixer.update(0);
+    if (guest) {
+      // Gast: nur zu sehen, solange er kommt, tanzt oder geht – Platz neben dem Lead, Namensschild darüber
+      const g = group.current;
+      if (g) {
+        g.visible = !!spot;
+        if (spot) {
+          g.position.set(spot.pos[0], 0, spot.pos[1]);
+          g.rotation.y = f.stageAngle + spot.heading;
+          planted(g, f.stageAngle, true);
+        }
+      }
+      if (guestTag.current) guestTag.current.style.display = spot ? "" : "none";
+      return;
+    }
     const reaction = f.playing && !band ? reactionAt(choreo, member.avatarId, f.t, seed) : NO_REACTION;
     // Schlagzeuger schüttelt die Hand nach dem Festhalten des Beckens aus und verzieht dabei kurz das Gesicht
     const grimace = f.playing && band?.role === "schlagzeug" ? crashGrimaceAt(choreo, f.t) : 0;
@@ -2030,6 +2067,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
     if (group.current) planted(group.current, f.stageAngle, true);
   }, AVATAR_PRIORITY);
 
+  const guestTag = useRef<HTMLSpanElement>(null);
   const artist = song.track.isFeature ? song.artists.find((a) => a.spotifyId === member.artistId) : undefined;
 
   return (
@@ -2076,6 +2114,18 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, feet }: Avatar
             <meshStandardMaterial color="#c9ccd2" metalness={0.6} roughness={0.35} side={DoubleSide} />
           </mesh>
         ))}
+      {guest && (
+        <Html position={[0, TARGET_HEIGHT + 0.05, 0]} center zIndexRange={[10, 0]} pointerEvents="none">
+          <span
+            ref={guestTag}
+            className="whitespace-nowrap rounded-full px-3 py-1 text-[clamp(11px,1.8vmin,18px)] font-bold text-black shadow"
+            style={{ background: guest.color, display: "none" }}
+            data-testid="guest-tag"
+          >
+            {guest.name}
+          </span>
+        </Html>
+      )}
       {artist && (
         <Html position={[0, TARGET_HEIGHT + 0.05, 0]} center zIndexRange={[10, 0]} pointerEvents="none">
           <span

@@ -1,5 +1,6 @@
 "use client";
 
+import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
   bandMove,
@@ -502,7 +503,7 @@ export function Director({
           laserBangAt(encorePlan, choreo, t) ??
           laserStarAt(nameCallPlan, (id) => positions[id]?.[0], choreo.beatMs, t),
       ),
-      laserTitleAt(choreo, t) ?? laserLeadAt(choreo, t),
+      laserTitleAt(choreo, t) ?? gastLaserAt(choreo, t) ?? laserLeadAt(choreo, t),
     );
     lightsRef.current = lf;
     lightBus.publish(lf);
