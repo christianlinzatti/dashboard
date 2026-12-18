@@ -237,12 +237,31 @@ export const concertSchema = z.object({
 });
 export type Concert = z.infer<typeof concertSchema>;
 
+/** Live-Statistik der letzten Konzerte (setlist.fm, bis zu 20): je Song (Schlüssel `liveSongKey`) gespielt, als letzter, in der Zugabe, zuletzt */
+export const liveStatsSchema = z.object({
+  shows: z.number().int().positive(),
+  /** ältestes berücksichtigtes Konzert (JJJJ-MM-TT) */
+  since: z.string(),
+  songs: z.record(
+    z.string(),
+    z.object({
+      n: z.number().int().positive(),
+      last: z.number().int().nonnegative(),
+      encore: z.number().int().nonnegative(),
+      date: z.string().optional(),
+      city: z.string().optional(),
+    }),
+  ),
+});
+export type LiveStats = z.infer<typeof liveStatsSchema>;
+
 /** Zuletzt live gespielte Songs eines Artists (setlist.fm). */
 export const setlistSchema = z.object({
   date: z.string(),
   city: z.string().optional(),
   tour: z.string().optional(),
   songs: z.array(z.string()),
+  stats: liveStatsSchema.optional(),
 });
 export type Setlist = z.infer<typeof setlistSchema>;
 

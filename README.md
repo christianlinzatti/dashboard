@@ -418,7 +418,7 @@ passenden Abschnitt dieser Anleitung. 🔒 = geheim (nie im Browser, nie in Prot
 | [Konzerte](#schnellstart) | `EVENTIM_DE` | Schalter | Eventim Deutschland über die Pi-Bridge (ohne Key); 0 = aus |
 | [Konzerte](#schnellstart) | `TICKETMASTER_API_KEY` | optional 🔒 | Ticketmaster Discovery API |
 | [Konzerte](#schnellstart) | `BANDSINTOWN_APP_ID` | optional 🔒 | Bandsintown (App-IDs nur für Künstler und Partner – sonst leer lassen) |
-| [Konzerte](#schnellstart) | `SETLISTFM_API_KEY` | optional 🔒 | setlist.fm: „Zuletzt live … dieser Song war dabei“ |
+| [Konzerte](#schnellstart) | `SETLISTFM_API_KEY` | optional 🔒 | setlist.fm: „Zuletzt live … dieser Song war dabei“, Live-Wissen (Finale-Song, Fan-Liebling, Rarität) |
 | [Konzerte](#schnellstart) | `HOME_LOCATION` | Schalter | Heimatort für „Konzerte in deiner Nähe“ (in /einstellungen je Konto änderbar) |
 | [Konzerte](#schnellstart) | `HOME_LAT` | Schalter | Breitengrad des Heimatorts |
 | [Konzerte](#schnellstart) | `HOME_LON` | Schalter | Längengrad des Heimatorts |

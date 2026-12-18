@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { announcementFor } from "@/lib/show/announce";
 import { forcedWidmung, widmungFor, widmungLine } from "@/lib/show/widmung";
+import { forcedLiveWissen, liveWissenFor, raritaetLine } from "@/lib/show/live-wissen";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { useEveningPhase } from "@/lib/stage/setlist";
 import { useSongContext } from "@/lib/song-context/store";
@@ -24,21 +25,26 @@ export function Announcement() {
   const name = useListenerName();
   // persönlicher Meilenstein (lib/show/widmung.ts): der Sänger widmet dir den Song – der Name bleibt im Browser
   const widmung = useMemo(() => (song ? (forcedWidmung() ?? widmungFor(song)) : null), [song]);
+  // Rarität laut setlist.fm (lib/show/live-wissen.ts): der Sänger kündigt sie an
+  const live = useMemo(() => (song ? (forcedLiveWissen() ?? liveWissenFor(song)) : null), [song]);
+  const rare = live?.kind === "raritaet" ? live : null;
   const text = useMemo(
     () =>
       song && widmung
         ? widmungLine(widmung, song.track.title, song.artists[0]?.name ?? "", name)
-        : song
-          ? announcementFor({
-              trackKey: song.trackKey,
-              title: song.track.title,
-              phase,
-              liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
-              city: song.concertArea?.name,
-              ai: song.show?.announcements,
-            })
-          : "",
-    [song, phase, widmung, name],
+        : song && rare
+          ? raritaetLine(rare, song.track.title)
+          : song
+            ? announcementFor({
+                trackKey: song.trackKey,
+                title: song.track.title,
+                phase,
+                liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
+                city: song.concertArea?.name,
+                ai: song.show?.announcements,
+              })
+            : "",
+    [song, phase, widmung, name, rare],
   );
   const singer = song?.artists[0]?.name;
   if (!song || !text || !singer) return null;
@@ -50,6 +56,7 @@ export function Announcement() {
       data-visible={visible}
       data-phase={phase}
       data-widmung={widmung?.kind}
+      data-live={live?.kind}
       aria-live="polite"
     >
       <div

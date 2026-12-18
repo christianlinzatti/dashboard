@@ -14,6 +14,7 @@ import { planBand } from "@/lib/stage/band";
 import { planEffects } from "@/lib/stage/effects";
 import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { forcedWidmung, widmungFor, widmungSign } from "@/lib/show/widmung";
+import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
 import {
@@ -98,10 +99,14 @@ export function useStagePlan(
   const cuesKey = useRecentGesturesKey(raw?.trackKey, "cue");
   const finalesKey = useRecentGesturesKey(raw?.trackKey, "finale");
   const handKey = useRecentGesturesKey(raw?.trackKey, "handschrift");
+  // Live-Wissen aus setlist.fm (Finale-Song, Fan-Liebling, Rarität) – die Statistik kommt mit den Konzerten nach
+  const live = useMemo(() => (raw ? (forcedLiveWissen() ?? liveWissenFor(raw)) : null), [raw]);
+  const liveKey = live ? `${live.kind}:${live.played}/${live.shows}` : "";
   const choreo = useMemo(
     () =>
       raw
         ? planChoreography(raw, bpm, {
+            live,
             avoidClips: new Set(recentKey ? recentKey.split(",") : []),
             phase,
             singAlong,
@@ -140,6 +145,7 @@ export function useStagePlan(
       forceKostuem,
       forceGast,
       forcePublikumsbad,
+      liveKey,
     ],
   );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
@@ -200,7 +206,8 @@ export function useStagePlan(
     () =>
       choreo && theme
         ? planEffects(choreo, theme, {
-            bigNight: bigNightEarned(phase, stimmung),
+            // Finale-Song laut setlist.fm: großes Programm wie auf dem Höhepunkt
+            bigNight: bigNightEarned(phase, stimmung) || choreo.live?.kind === "finale",
             encore: song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : [],
             leadColor: song ? singersOf(song)[0]?.color : undefined,
           })

@@ -181,7 +181,8 @@ export function createConcertService(deps: {
       all.push(...mergeEvents(a, lists, { today, home: area, limit: opts.limit }));
 
       if (deps.setlistKey) {
-        const sk = `setlist:v1:${normalizeLine(a.name)}`;
+        // v2: mit Live-Statistik (lib/show/live-wissen.ts)
+        const sk = `setlist:v2:${normalizeLine(a.name)}`;
         let sl = await deps.cache.get<{ v: LastSetlist | null }>(sk);
         if (!sl) {
           try {

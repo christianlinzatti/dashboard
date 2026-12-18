@@ -320,6 +320,14 @@ describe("setlist.fm", () => {
       city: "Graz",
       tour: "Tour",
       songs: ["Eins", "Zwei"],
+      stats: {
+        shows: 1,
+        since: "2026-10-18",
+        songs: {
+          eins: { n: 1, last: 0, encore: 0, date: "2026-10-18", city: "Graz" },
+          zwei: { n: 1, last: 1, encore: 0, date: "2026-10-18", city: "Graz" },
+        },
+      },
     });
     expect(new Headers(http.mock.calls[0]![1]?.headers).get("x-api-key")).toBe("K");
     expect(await lastSetlist("K", "A", async () => ok({}, 404))).toBeNull();

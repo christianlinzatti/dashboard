@@ -22,7 +22,16 @@ import { rufAt } from "@/lib/stage/rufe";
 import { neckCheerAt } from "@/lib/stage/musicians";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { squeezeSpots } from "@/lib/stage/groesse";
-import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, type CrowdFrame } from "@/lib/stage/crowd";
+import {
+  chorusLeapAt,
+  clapRateAt,
+  clapThrowAt,
+  crowdAt,
+  crowdKindsAt,
+  crowdSpots,
+  lieblingSingAt,
+  type CrowdFrame,
+} from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { HOUSE_ON_CROWD } from "@/lib/stage/vorspann";
@@ -366,7 +375,15 @@ export function Crowd({
         : CROWD_IDLE,
       // Mitsing-Moment im letzten Refrain; Hintergrundstimmen singt die Menge etwas leiser mit; Antworten im
       // Call-and-Response ruft sie voll
-      f.playing ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), f.crowdBacking ?? 0, rufAt(choreo.rufe, f.t)) : 0,
+      // Call-and-Response ruft sie voll; den Fan-Liebling singt sie ab der ersten Zeile mit (Live-Wissen)
+      f.playing
+        ? Math.max(
+            singAlongAt(choreo.singAlong, f.t, choreo.beatMs),
+            f.crowdBacking ?? 0,
+            rufAt(choreo.rufe, f.t),
+            lieblingSingAt(choreo, f.t),
+          )
+        : 0,
       drive,
       // Gedächtnis der leisen Stelle (Director) – für den Wiedereinsatz danach
       f.quietMemory ?? 0,
