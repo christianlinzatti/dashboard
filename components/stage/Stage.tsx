@@ -104,6 +104,7 @@ export function Stage({
   forceKostuem,
   forceGast,
   forcePublikumsbad,
+  forceAkustik,
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
@@ -125,6 +126,8 @@ export function Stage({
   forceGast?: boolean;
   /** Sänger im Publikum erzwingen (Demos: ?publikumsbad=1) */
   forcePublikumsbad?: boolean;
+  /** Akustik-Moment erzwingen (Demos: ?akustik=1) */
+  forceAkustik?: boolean;
 }) {
   const song = useSongContext((s) => s.song);
   const [webgl] = useState(() => (typeof document === "undefined" ? true : hasWebGL()));
@@ -148,6 +151,7 @@ export function Stage({
         forceKostuem={forceKostuem}
         forceGast={forceGast}
         forcePublikumsbad={forcePublikumsbad}
+        forceAkustik={forceAkustik}
         onContextLost={() => setTimeout(() => setGeneration((g) => g + 1), 1500)}
       />
     </ErrorBoundary>
@@ -167,6 +171,7 @@ function Scene({
   forceKostuem,
   forceGast,
   forcePublikumsbad,
+  forceAkustik,
   onContextLost,
 }: {
   forceQuality?: Quality;
@@ -181,6 +186,7 @@ function Scene({
   forceKostuem?: boolean;
   forceGast?: boolean;
   forcePublikumsbad?: boolean;
+  forceAkustik?: boolean;
   onContextLost: () => void;
 }) {
   const plan = useStagePlan(
@@ -206,8 +212,8 @@ function Scene({
   const daytimeLight = useSettings((s) => s.daytime) && !frozen && !forceDaylight;
   // Bühnenbau und große Auftritte (Laufsteg, Hubpodest, Spannungsaufbau, Drohnen) – hängen an Bühne, Abend, Tageszeit
   const staging = useMemo(
-    () => (plan.choreo && theme ? planStaging(plan.choreo, theme, phase, daylight) : undefined),
-    [plan.choreo, theme, phase, daylight],
+    () => (plan.choreo && theme ? planStaging(plan.choreo, theme, phase, daylight, { akustik: forceAkustik }) : undefined),
+    [plan.choreo, theme, phase, daylight, forceAkustik],
   );
   const choreo = useMemo(() => (plan.choreo && staging ? { ...plan.choreo, staging } : plan.choreo), [plan.choreo, staging]);
   const shown = useMemo(() => (plan.shown && staging ? { ...plan.shown, staging } : plan.shown), [plan.shown, staging]);

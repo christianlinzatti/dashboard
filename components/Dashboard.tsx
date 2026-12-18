@@ -47,6 +47,8 @@ type Props = {
   gast?: boolean;
   /** Sänger im Publikum in der letzten Bridge erzwingen (Demos: ?publikumsbad=1) */
   publikumsbad?: boolean;
+  /** Akustik-Moment auf der B-Bühne erzwingen (Demos: ?akustik=1, nur auf Bühnen mit Laufsteg) */
+  akustik?: boolean;
   t?: number;
   debug: boolean;
   loginError?: string;
@@ -120,6 +122,7 @@ export function Dashboard(props: Props) {
               kostuem: props.kostuem,
               gast: props.gast,
               publikumsbad: props.publikumsbad,
+              akustik: props.akustik,
               canvasDemo: props.canvasDemo,
               canvasDemoOnStage: props.canvasDemoOnStage,
             }}

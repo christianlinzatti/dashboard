@@ -8,6 +8,7 @@ import { buildAt } from "./staging";
 import { vorspannAt, type VorspannState } from "./vorspann";
 import { stromausfallRest } from "./stromausfall";
 import { badHandsAt } from "./publikumsbad";
+import { akustikAt, akustikCrowd } from "./akustik";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 
 /**
@@ -616,6 +617,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Kostümwechsel: gespannte Menge im Dunkel
   const kd = kostuemDarkAt(c, t);
   if (kd !== null) frame = kostuemCrowd(frame, kd);
+  // Akustik-Moment auf der B-Bühne: die Menge rückt zusammen, Handys und Feuerzeuge hoch, alle wiegen sich
+  const ak = akustikAt(c, t);
+  if (ak > 0) frame = mix(frame, akustikCrowd(frame), ak);
   // Publikumsbad: alle Hände hoch, um den Sänger aufzufangen und zu tragen (kein Springen, kein Moshpit darunter)
   const carry = badHandsAt(c, t);
   if (carry > 0) frame = mix(frame, { ...frame, hands: 1, jump: 0, mosh: 0, wave: 0, circle: 0 }, carry);

@@ -20,6 +20,7 @@ import {
 } from "@/lib/stage/staging";
 import { signatureShotAt } from "@/lib/stage/signature";
 import { carriedAt, publikumsbadAt } from "@/lib/stage/publikumsbad";
+import { akustikAt } from "@/lib/stage/akustik";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
 
 /** Clip-Ebene; `mirror`: seitenverkehrt (Paare, lib/dance/mirror.ts) */
@@ -263,7 +264,8 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   }
 
   // Stromausfall: die Tänzer hören auf zu tanzen und warten (zum Refrain-Einsatz sofort wieder im Tanz)
-  const rest = stromausfallRest(c, t);
+  // Akustik-Moment: die Crew auf der Hauptbühne hält inne und schaut dem Sänger auf der B-Bühne zu
+  const rest = Math.max(stromausfallRest(c, t), avatarId === c.order[0] ? 0 : akustikAt(c, t));
   if (rest > 0)
     layers = [...layers.map((l) => ({ ...l, weight: l.weight * (1 - rest) })), { clip: IDLE_CLIP, time: t / 1000, weight: rest }];
 
