@@ -9,6 +9,7 @@ import { infoSchema } from "@/lib/song-context/schema";
 /** Antworten im echten Format (Nov. 2026 geprüft), Inhalte gekürzt/erfunden. */
 const MBID = "167e1cd2-4a9e-4f34-bcda-2e0acf0a1797";
 const responses: Record<string, unknown> = {
+  "api.deezer.com/search/artist": { data: [{ id: 7, name: "Helene Fischer", nb_fan: 1_234_567 }] },
   "musicbrainz.org/ws/2/artist?": {
     created: "2026-11-14T19:18:21.009Z",
     count: 2,
@@ -232,6 +233,7 @@ describe("Info-Service", () => {
     expect(r.complete).toBe(true);
     expect(() => infoSchema.parse(r.info)).not.toThrow();
     expect(r.info.photos[0]!.artistId).toBe("sp1");
+    expect(r.info.reach).toEqual({ fans: 1_234_567 }); // ohne Last.fm-Key: Fans auf Deezer
     const n = ok.calls.length;
     await svc([{ id: "sp1", name: "Helene Fischer" }]);
     expect(ok.calls.length).toBe(n); // aus dem Cache
@@ -240,7 +242,7 @@ describe("Info-Service", () => {
     const svc2 = createInfoService({ cache: memoryCache(), http: busy.http });
     expect((await svc2([{ id: "a", name: "X" }])).complete).toBe(false);
     await svc2([{ id: "a", name: "X" }]);
-    expect(busy.calls.filter((c) => c.includes("/artist?")).length).toBe(2); // nicht gecacht
+    expect(busy.calls.filter((c) => c.includes("musicbrainz.org/ws/2/artist?")).length).toBe(2); // nicht gecacht
   });
 });
 

@@ -5,6 +5,7 @@ import { normalizeLine } from "@/lib/lyrics/text";
 import type { Info, Photo } from "@/lib/song-context/schema";
 import { flickrPhotos } from "./flickr";
 import { lastfmArtistListeners, lastfmChartFacts } from "./charts";
+import { deezerArtistByName } from "@/lib/music/deezer";
 import { geniusTrivia, type GeniusTrivia } from "./genius";
 import type { TickerFact } from "./ticker";
 import { songArticle } from "./song-wiki";
@@ -231,6 +232,26 @@ export function createInfoService(deps: {
         }
       }
       if (hit?.value != null) info.reach = { listeners: hit.value };
+    }
+    // ohne Last.fm (kein Key, unbekannt): Fans auf Deezer (öffentlich, ohne Key)
+    if (!info.reach && lead) {
+      const key = `reach-deezer:v1:${normalizeLine(lead.name)}`;
+      let hit = await deps.cache.get<{ value: number | null }>(key);
+      if (!hit) {
+        try {
+          const a = await deezerArtistByName(
+            lead.name,
+            (x, y) => normalizeLine(x) === normalizeLine(y),
+            (u) => deps.http(u, signal),
+            signal,
+          );
+          hit = { value: a?.fans ?? null };
+          await deps.cache.set(key, hit, CACHE_TTL.infoMissing);
+        } catch (e) {
+          console.warn("Deezer (Fans) fehlgeschlagen:", (e as Error).message);
+        }
+      }
+      if (hit?.value != null) info.reach = { fans: hit.value };
     }
     if (facts.length) info.song = { trivia: facts.map((f) => f.text), facts, ...(geniusUrl ? { url: geniusUrl } : {}) };
 

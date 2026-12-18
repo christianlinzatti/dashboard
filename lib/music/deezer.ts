@@ -99,16 +99,20 @@ export async function deezerRelated(
 
 const artistSearchSchema = z.union([
   z.object({ error: z.object({ code: z.number(), message: z.string().optional() }) }),
-  z.object({ data: z.array(z.object({ id: z.number().int().positive(), name: z.string() })) }),
+  z.object({
+    data: z.array(
+      z.object({ id: z.number().int().positive(), name: z.string(), nb_fan: z.number().int().nonnegative().optional() }),
+    ),
+  }),
 ]);
 
-/** Deezer-Künstler zum Namen (nur exakter Treffer, Groß/klein und Akzente egal) */
+/** Deezer-Künstler zum Namen (nur exakter Treffer, Groß/klein und Akzente egal); `fans` = Fans auf Deezer */
 export async function deezerArtistByName(
   name: string,
   same: (a: string, b: string) => boolean,
   http: Http = fetch,
   signal?: AbortSignal,
-): Promise<{ id: number; name: string } | null> {
+): Promise<{ id: number; name: string; fans?: number } | null> {
   const res = await http(sourceUrl("deezer", "/search/artist", { q: name, limit: 5 }), { signal });
   if (!res.ok) throw new Error(`Deezer ${res.status}`);
   const body = artistSearchSchema.parse(await res.json());
@@ -116,7 +120,8 @@ export async function deezerArtistByName(
     if (body.error.code === 800) return null;
     throw new Error(`Deezer ${body.error.code}`);
   }
-  return body.data.find((a) => same(a.name, name)) ?? null;
+  const hit = body.data.find((a) => same(a.name, name));
+  return hit ? { id: hit.id, name: hit.name, ...(hit.nb_fan !== undefined ? { fans: hit.nb_fan } : {}) } : null;
 }
 
 const deezerError = z.object({ error: z.object({ code: z.number(), message: z.string().optional() }) });
