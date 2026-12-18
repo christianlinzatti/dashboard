@@ -462,6 +462,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Gastauftritt** (`lib/stage/gastauftritt.ts`, `Choreography.gast`): seltener Moment im letzten Refrain. `Stage.tsx`
   wählt den Gast (`gastFor`) und setzt eine zusätzliche `Avatar` mit `guest` (Gang per `gastSpot`, Clips des Leads),
   die Laser schreiben den Namen (`gastLaserAt` im Director). Erzwingen mit `?gast=1`.
+- **Widmung** (`lib/show/widmung.ts`): Meilenstein aus `song.user` (Last.fm, Abspielen + 1), Ansage per `widmungLine`
+  in `Announcement`, Schild per `signTexts(song, widmungSign(…))`; der Vorname liegt nur im Browser-Speicher
+  (`lib/personal/listener-name.ts`, gesetzt in `useSpotifySync`).
 - **Bühne nach Größe** (`lib/stage/groesse.ts`, `info.reach` aus `lastfmArtistListeners`): Club, Halle oder Stadion
   bestimmen Anteil (`share`) und Tiefe (`depth`, `squeezeSpots`) der Menge innerhalb der Genre-Bühne.
 - **Stadion-Tafeln** (`lib/stage/tafel.ts`, `components/stage/StadionTafel.tsx`): `tafelAt` wählt rein aus Plan und

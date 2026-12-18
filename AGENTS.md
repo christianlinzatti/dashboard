@@ -209,6 +209,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Tafeln oder geänderte Zeiten dort treffen die frühen Referenzbilder. Themen ohne LED-Wand zeigen keine Tafel.
   Bühnengröße (`lib/stage/groesse.ts`) greift nur mit Hörerzahl von Last.fm (`info.reach`) – Demos haben keine, zum
   Ansehen `?groesse=club|halle`; die Totale im Vorspann (Neonlicht t ≈ 1000) zeigt die ganze Menge.
+  Widmungen (`lib/show/widmung.ts`) hat keine Demo (Neonlicht: 37× gehört) – `?widmung=song|kuenstler`; den Vornamen
+  des Hörers nie in Songdaten, Server-Protokolle oder KI-Aufrufe geben (nur `useListenerName` im Browser).
   Text auf der LED-Wand liest man im Refrain kaum: Leuchtschrift (`ChorusSign`) und Wandfoto liegen davor – Namen u. ä.
   lieber von den Lasern schreiben lassen (`LaserWriting`, Beispiel `gastLaserAt`).
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
