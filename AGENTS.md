@@ -203,6 +203,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Alle Demos sind Opener (Phase „auftakt“) und beginnen mit dem Vorspann (`lib/stage/vorspann.ts`): in Neonlicht bis
   ≈ 5,8 s Saallicht und Warten, im Instrumental bis ≈ 9,1 s; Abendrot hat keinen. Tests zu Auftritt, Hubpodest, Einlauf
   oder Eröffnungsflug rechnen ab `c.vorspann?.einsatzMs`, nicht ab 0 – und `phrases[0]` ist dort die Ruhe-Phrase.
+  Zusätzliche Phrasen (wie die Ruhe-Phrase) erst nach `fanShots` einfügen und in `planEffects` herausfiltern: jede
+  weitere Phrase verbraucht sonst Zufall (`rFan`, Effekt-Seeds) und verschiebt alle späteren Bilder. Prüfen: Planer,
+  Effekte, Kamera und Licht ab dem Einsatz alle paar hundert ms gegen `main` ausgeben – müssen gleich sein.
   Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
   `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
   Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein
