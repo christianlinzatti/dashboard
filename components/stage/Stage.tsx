@@ -8,6 +8,7 @@ import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
 import { singersOf } from "@/lib/stage/name-calls";
 import { micCheckOf } from "@/lib/stage/vorspann-show";
+import { crowdShare, jumpScale } from "@/lib/show/stimmung";
 import type { LightFrame } from "@/lib/stage/lights";
 import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
 import {
@@ -96,6 +97,7 @@ export function Stage({
   wallCanvas,
   forceEvening,
   forceHandschrift,
+  forceStimmung,
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
@@ -107,6 +109,8 @@ export function Stage({
   forceEvening?: EveningPhase;
   /** Handschrift für Kamera und Licht vorgeben (Demos: ?handschrift=wild) */
   forceHandschrift?: Handschrift;
+  /** Stimmungspegel des Publikums vorgeben (Demos: ?stimmung=0.2) */
+  forceStimmung?: number;
 }) {
   const song = useSongContext((s) => s.song);
   const [webgl] = useState(() => (typeof document === "undefined" ? true : hasWebGL()));
@@ -125,6 +129,7 @@ export function Stage({
         wallCanvas={wallCanvas}
         forceEvening={forceEvening}
         forceHandschrift={forceHandschrift}
+        forceStimmung={forceStimmung}
         onContextLost={() => setTimeout(() => setGeneration((g) => g + 1), 1500)}
       />
     </ErrorBoundary>
@@ -139,6 +144,7 @@ function Scene({
   wallCanvas,
   forceEvening,
   forceHandschrift,
+  forceStimmung,
   onContextLost,
 }: {
   forceQuality?: Quality;
@@ -148,10 +154,11 @@ function Scene({
   wallCanvas?: WallCanvas | null;
   forceEvening?: EveningPhase;
   forceHandschrift?: Handschrift;
+  forceStimmung?: number;
   onContextLost: () => void;
 }) {
-  const plan = useStagePlan(forceTheme, forceEvening, forceHandschrift);
-  const { raw, theme, song, phase, band, signs, mixamoIds, cues, frozen, dark } = plan;
+  const plan = useStagePlan(forceTheme, forceEvening, forceHandschrift, forceStimmung);
+  const { raw, theme, song, phase, stimmung, band, signs, mixamoIds, cues, frozen, dark } = plan;
   // Wetter auf Freiluftbühnen (Regen, Schnee) – Demos rechnen mit festem Datum
   const weather =
     forceWeather === "aus"
@@ -205,7 +212,8 @@ function Scene({
   useEffect(() => () => document.body.removeAttribute("data-stage-ready"), []);
 
   if (!song || !choreo || !theme) return null;
-  const crowdCount = Math.round(preset.crowd * theme.crowd);
+  // bei schlechter Stimmung lichten sich die Reihen (lib/show/stimmung.ts)
+  const crowdCount = Math.round(preset.crowd * theme.crowd * crowdShare(stimmung));
   const runway = RUNWAY_THEMES.includes(theme.id);
   const logo = song.info?.artists[song.artists[0]?.spotifyId ?? ""]?.logo;
   // Canvas nur auf Bühnen mit LED-Wand; dann ohne Wandfoto und Logo
@@ -327,6 +335,7 @@ function Scene({
           <Crowd
             key={`publikum-${theme.id}`}
             count={crowdCount}
+            jumpScale={jumpScale(stimmung)}
             choreo={shown ?? choreo}
             theme={theme}
             dark={dark}

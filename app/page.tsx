@@ -6,6 +6,7 @@ import { themeIds, type ThemeId } from "@/lib/stage/themes";
 import { quietHoursFromParam } from "@/lib/live/quiet-hours";
 import { eveningPhases } from "@/lib/show/evening";
 import { HANDSCHRIFTEN } from "@/lib/stage/handschrift";
+import { stimmungParam } from "@/lib/show/stimmung";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
 
@@ -33,6 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       canvasDemoOnStage={one(sp.canvasort) === "buehne"}
       evening={eveningPhases.find((p) => p === one(sp.abend))}
       handschrift={HANDSCHRIFTEN.find((h) => h === one(sp.handschrift))}
+      stimmung={stimmungParam(one(sp.stimmung))}
       lyricsMode={lyricsModes.includes(one(sp.lyrics) as LyricsMode) ? (one(sp.lyrics) as LyricsMode) : undefined}
     />
   );

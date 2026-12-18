@@ -37,6 +37,8 @@ type Props = {
   evening?: EveningPhase;
   /** Handschrift für Kamera und Licht vorgeben (Demos: ?handschrift=wild) */
   handschrift?: Handschrift;
+  /** Stimmungspegel des Publikums vorgeben, 0..1 (Demos: ?stimmung=0.2) */
+  stimmung?: number;
   t?: number;
   debug: boolean;
   loginError?: string;
@@ -105,6 +107,7 @@ export function Dashboard(props: Props) {
               daylight: props.daylight,
               evening: props.evening,
               handschrift: props.handschrift,
+              stimmung: props.stimmung,
               canvasDemo: props.canvasDemo,
               canvasDemoOnStage: props.canvasDemoOnStage,
             }}

@@ -110,6 +110,7 @@ const WHITE = new Color("#ffffff");
  */
 export function Crowd({
   count,
+  jumpScale = 1,
   choreo,
   theme,
   dark,
@@ -133,6 +134,8 @@ export function Crowd({
   /** Texte der Fan-Schilder (leer: keine) */
   signs?: string[];
   count: number;
+  /** Stimmung: so viel mehr bzw. weniger springen die Leute (1 = wie geplant, lib/show/stimmung.ts) */
+  jumpScale?: number;
   choreo: Choreography;
   theme: Theme;
   dark: string;
@@ -367,7 +370,7 @@ export function Crowd({
     u.uBeats!.value = (f.t - (f.anchorMs ?? 0)) / choreo.beatMs;
     u.uTime!.value = f.t / 1000;
     u.uHands!.value = c.hands;
-    u.uJump!.value = c.jump;
+    u.uJump!.value = Math.min(1, c.jump * jumpScale);
     u.uPhones!.value = c.phones;
     u.uSway!.value = c.sway;
     u.uMosh!.value = c.mosh;

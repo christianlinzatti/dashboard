@@ -23,6 +23,7 @@ const recap = (setlist: LogEntry[]): Recap => ({
   lastShown: [],
   recent: [...setlist].reverse(),
   setlist,
+  stimmung: [],
 });
 
 describe("Abspann", () => {
