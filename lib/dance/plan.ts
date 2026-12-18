@@ -1032,7 +1032,11 @@ export function planChoreography(
   // Vorspann (erster Song des Abends): das Intro beginnt mit Saallicht und Warten – die Band ruht bis zum Einsatz
   const intro = sections[0]?.kind === "intro" ? sections[0] : undefined;
   const vorspann = (opts.phase ?? "auftakt") === "auftakt" && intro ? planVorspann(intro.endMs, barMs) : null;
-  if (vorspann) withVorspann(phrases, vorspann.einsatzMs, available);
+  // Handkamera und Abschied wie ohne Vorspann (gleiche Zufallsfolge), die Ruhe-Phrase kommt erst danach dazu
+  const shown = phrases.map((p, i) =>
+    farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan, handschrift), i === phrases.length - 1),
+  );
+  if (vorspann) withVorspann(shown, vorspann.einsatzMs, available);
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1046,9 +1050,7 @@ export function planChoreography(
     beatMs,
     barMs,
     timeScale,
-    phrases: phrases.map((p, i) =>
-      farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan, handschrift), i === phrases.length - 1),
-    ),
+    phrases: shown,
     order,
     climaxes,
     durationMs: song.track.durationMs,
