@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { songContext, useSongContext } from "@/lib/song-context/store";
-import { eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
+import { eveningPhaseFor, setlistStore, stimmungFor } from "@/lib/stage/setlist";
 import { transitionStore } from "@/lib/show/transition";
 import { recapStore } from "@/lib/show/recap";
 
@@ -42,7 +42,7 @@ export function useEveningTracker() {
         durationMs: song.track.durationMs,
         at: Date.now(),
       });
-      recapStore.getState().update(trackKey, { phase, liked });
+      recapStore.getState().update(trackKey, { phase, liked, stimmung: Math.round(stimmungFor(played, trackKey) * 100) / 100 });
     }
   }, [trackKey, mood, liked]);
 

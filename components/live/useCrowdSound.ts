@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import {
   applauseRoom,
+  CROWD_VOLUME,
   cheerAtS,
   countdownStarts,
   eveningWarmth,
@@ -23,7 +24,8 @@ import { trustedPauses } from "@/lib/song-memory/memory";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
 import { THEMES } from "@/lib/stage/themes";
-import { before, eveningPhaseFor, setlistStore } from "@/lib/stage/setlist";
+import { before, eveningPhaseFor, setlistStore, stimmungFor } from "@/lib/stage/setlist";
+import { cheerGain } from "@/lib/show/stimmung";
 import { songContext } from "@/lib/song-context/store";
 import { stageInfo } from "@/lib/stage/stage-info";
 
@@ -51,7 +53,7 @@ export function useCrowdSound(enabled: boolean) {
       const on = (f.surge ?? 0) > 0;
       if (on && !surging && settings.getState().crowdSound) {
         const { song, playback } = songContext.getState();
-        if (song && playback.isPlaying) playSurgeCheer({ room: roomFor(song.trackKey) });
+        if (song && playback.isPlaying) playSurgeCheer({ room: roomFor(song.trackKey), volume: volumeFor(song.trackKey) });
       }
       surging = on;
     });
@@ -79,6 +81,7 @@ export function useCrowdSound(enabled: boolean) {
             style: crowdStyleFor(song),
             warmth: eveningWarmth(songsBefore),
             room: roomFor(song.trackKey),
+            volume: volumeFor(song.trackKey),
           });
         }
         // Abgang: im Winken ruft die Menge die Namen der Sänger – im Takt der Bühne (dasselbe Raster wie planChoreography)
@@ -95,7 +98,13 @@ export function useCrowdSound(enabled: boolean) {
             // … und zum Schluss den Namen des Leads ein letztes Mal, laut im Chor
             const encore = encoreCalls(calls, grid);
             const finale = finalNameCall(encore, singersOf(song)[0]?.name, grid);
-            playNameCalls(calls, positionMs, { room: roomFor(song.trackKey), cheer, encore, finale });
+            playNameCalls(calls, positionMs, {
+              room: roomFor(song.trackKey),
+              volume: volumeFor(song.trackKey),
+              cheer,
+              encore,
+              finale,
+            });
           }
         }
         // bekannter Break (Gedächtnis): die Menge zählt den Wiedereinsatz mit – „Drei, zwei, eins!“ bis zum Einsatz
@@ -103,20 +112,33 @@ export function useCrowdSound(enabled: boolean) {
           const key = `${song.trackKey}:${at}`;
           if (at < positionMs || at - positionMs > COUNTDOWN_LEAD_MS || counted.has(key)) continue;
           counted.add(key);
-          playCountdown({ bpm, offsetS: (at - positionMs) / 1000, room: roomFor(song.trackKey) });
+          playCountdown({
+            bpm,
+            offsetS: (at - positionMs) / 1000,
+            room: roomFor(song.trackKey),
+            volume: volumeFor(song.trackKey),
+          });
         }
         // Vorspann (erster Song): Mikrofon-Check des Roadies und Sprechchor mit dem Künstlernamen – einmal je Song,
         // sobald die Bühne ihn geplant hat
         const opening = stageInfo.getState().opening;
         if (opening?.trackKey === song.trackKey && !opened.has(song.trackKey)) {
           opened.add(song.trackKey);
-          playVorspann(opening.chant, opening.micCheck, positionMs, { room: roomFor(song.trackKey) });
+          playVorspann(opening.chant, opening.micCheck, positionMs, {
+            room: roomFor(song.trackKey),
+            volume: volumeFor(song.trackKey),
+          });
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {
           encored.add(song.trackKey);
           const phase = eveningPhaseFor(setlistStore.getState().played, song.trackKey, song.music.mood);
           // im Tempo der Zugabe, auf ihren Schlag (Raster vom Mikrofon, sonst ab Songbeginn)
-          if (phase === "zugabe") playEncoreClapping(6, { bpm, offsetS: nextBeatS(positionMs, bpm, live.gridAnchorMs ?? 0) });
+          if (phase === "zugabe")
+            playEncoreClapping(6, {
+              bpm,
+              offsetS: nextBeatS(positionMs, bpm, live.gridAnchorMs ?? 0),
+              volume: volumeFor(song.trackKey),
+            });
         }
       },
     );
@@ -125,6 +147,11 @@ export function useCrowdSound(enabled: boolean) {
       offSong();
     };
   }, [enabled]);
+}
+
+/** Lautstärke der Menge: je besser die Stimmung des Abends, desto lauter (lib/show/stimmung.ts) */
+function volumeFor(trackKey: string) {
+  return CROWD_VOLUME * cheerGain(stimmungFor(setlistStore.getState().played, trackKey));
 }
 
 /** Raum der Bühne dieses Songs (aus dem Gedächtnis des Abends) – je größer das Publikum, desto länger der Nachhall */

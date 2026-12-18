@@ -193,6 +193,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Instrumental-Demo (≈ 1–5 s), das Bühnenbild späterer Songs mit `?abend=steigerung`. Die Übergangs-Bilder
   (`uebergang-umbau`, `uebergang-zugabe`) zeigen spätere Songs im Intro – Änderungen am Aufbau (`lib/stage/einrichten.ts`)
   treffen sie.
+  Stimmungspegel (`lib/show/stimmung.ts`): Demos stehen immer auf `STIMMUNG_START` (nur der eigene Song im
+  Gedächtnis), Wirkungen müssen dort genau 1 bzw. „wie bisher“ ergeben, sonst ändern sich alle Referenzbilder mit
+  Publikum. Andere Pegel zum Ansehen mit `?stimmung=0.1` bzw. `=1`; das Abend-Gedächtnis hält nur 6 Songs (`KEEP`).
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –

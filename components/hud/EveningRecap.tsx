@@ -46,6 +46,7 @@ export function EveningRecap({ recap }: { recap: Recap }) {
       <p className="mt-[0.5vmin] text-[clamp(12px,2.1vmin,21px)] text-white/70" data-testid="recap-facts">
         {facts.join(" · ")}
       </p>
+      {recap.stimmung.length >= 3 && <StimmungsKurve values={recap.stimmung} />}
       {(recap.highlights.length > 0 ||
         recap.encores.length > 0 ||
         recap.topArtist ||
@@ -115,5 +116,27 @@ export function EveningRecap({ recap }: { recap: Recap }) {
         <GalleryShare />
       </div>
     </section>
+  );
+}
+
+/** Kleine Linie: Stimmungspegel des Publikums je Song (0 unten, 1 oben) */
+function StimmungsKurve({ values }: { values: number[] }) {
+  const w = 200;
+  const h = 32;
+  const pts = values.map((v, i) => `${((i / (values.length - 1)) * w).toFixed(1)},${(h - v * h).toFixed(1)}`).join(" ");
+  const peak = Math.max(...values);
+  return (
+    <div className="mt-[1vmin] flex items-center gap-[1.5vmin]" data-testid="recap-stimmung">
+      <span className="text-[clamp(11px,1.7vmin,16px)] text-white/60">Stimmung</span>
+      <svg
+        viewBox={`0 -2 ${w} ${h + 4}`}
+        preserveAspectRatio="none"
+        className="h-[clamp(20px,4vmin,36px)] w-[clamp(120px,30vmin,260px)]"
+        role="img"
+        aria-label={`Stimmungskurve über ${values.length} Songs, Spitze ${Math.round(peak * 100)} %`}
+      >
+        <polyline points={pts} fill="none" stroke="#1ed760" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+      </svg>
+    </div>
   );
 }

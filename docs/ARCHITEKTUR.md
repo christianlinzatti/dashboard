@@ -452,6 +452,11 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Bühnenbild im Intro späterer Songs** (`lib/stage/einrichten.ts`, `Choreography.einrichten`): in Steigerung,
   Höhepunkt und Durchatmen senkt sich die Lampen-Traverse im Intro ins Bild (`LightFrame.rig`), die Moving Heads gehen
   von der Mitte nach außen auf den Schlag an, Wand und Laser zuletzt. Zum Ansehen `?abend=steigerung`.
+- **Stimmungspegel** (`lib/show/stimmung.ts`): aus den Songs vor dem aktuellen (`setlistStore`, `stimmungFor`), während
+  eines Songs fest. Er bestimmt die Größe der Menge (`crowdShare`), wie hoch sie springt (`jumpScale` → `uJump`), die
+  Lautstärke von Rufen und Applaus (`cheerGain` in `useCrowdSound`) und ob Höhepunkt/Zugabe ihr großes Programm bekommen
+  (`bigNightEarned`). Der Rückblick speichert ihn je Song (`LogEntry.stimmung`) und zeigt die Kurve. Beim Startpegel
+  sieht alles aus wie zuvor; zum Ansehen `?stimmung=0.1`.
 - **Luftschlangen** (`effects/Streamers.tsx`): vier Takte nach dem Einsatz des letzten Refrains, aus zwei Kanonen an
   der Bühnenkante; auch auf der Fernbedienung auslösbar.
 

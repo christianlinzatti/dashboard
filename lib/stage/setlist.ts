@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import type { ThemeId } from "./themes";
 import { eveningPhase, singAlongDue, type EveningEntry, type EveningPhase } from "@/lib/show/evening";
 import type { Mood } from "@/lib/show/brief";
+import { stimmungNach } from "@/lib/show/stimmung";
 
 /**
  * Gedächtnis des Abends: welche Songs schon liefen, auf welcher Bühne und mit welchen Tänzen.
@@ -121,6 +122,14 @@ export function eveningPhaseFor(
   mood: Mood | undefined,
 ): EveningPhase {
   return eveningPhase(before(played, trackKey), mood);
+}
+
+/** Stimmungspegel zu Beginn dieses Songs (lib/show/stimmung.ts, aus den Songs davor) */
+export const stimmungFor = (played: readonly PlayedSong[], trackKey: string | undefined) =>
+  stimmungNach(before(played, trackKey));
+
+export function useStimmung(trackKey: string | undefined) {
+  return useStore(setlistStore, (s) => stimmungFor(s.played, trackKey));
 }
 
 export function useEveningPhase(trackKey: string | undefined, mood: Mood | undefined) {

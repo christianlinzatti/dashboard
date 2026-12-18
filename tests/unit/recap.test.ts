@@ -69,6 +69,7 @@ describe("Rückblick als Bild", () => {
       lastShown: [],
       recent: [],
       setlist: [],
+      stimmung: [],
     };
     expect(recapFacts(r)).toBe("12 Songs · 1 Std. 15 Min. · 1 Lieblingssong");
     expect(recapFacts({ ...r, minutes: 40, liked: 3 })).toBe("12 Songs · 40 Min. · 3 Lieblingssongs");

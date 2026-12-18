@@ -21,6 +21,7 @@ export type StageOptions = {
   daylight?: DayPhase;
   evening?: EveningPhase;
   handschrift?: Handschrift;
+  stimmung?: number;
   /** Demo: Canvas-Vorschau ohne Spotify, ggf. auf der LED-Wand */
   canvasDemo?: string;
   canvasDemoOnStage?: boolean;
@@ -56,6 +57,7 @@ export function StageArea({ live, options }: { live: boolean; options: StageOpti
               wallCanvas={wallCanvas}
               forceEvening={options.evening}
               forceHandschrift={options.handschrift}
+              forceStimmung={options.stimmung}
             />
           </div>
         )}

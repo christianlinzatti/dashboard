@@ -17,6 +17,8 @@ export type LogEntry = {
   phase?: EveningPhase;
   liked?: boolean;
   finished?: boolean;
+  /** Stimmungspegel des Publikums zu Songbeginn (0..1, `lib/show/stimmung.ts`) */
+  stimmung?: number;
   /** ähnliche Künstler zum Lead (Last.fm, sonst „Neu für dich“ von Deezer) – daraus Tipps für den nächsten Abend */
   similar?: string[];
   /** auf der Karte „Neu für dich“ gezeigt */
@@ -54,7 +56,7 @@ type State = {
   /** Phase, Like, ausgespielt nachtragen (letzter Eintrag dieses Songs) */
   update: (
     trackKey: string,
-    patch: Partial<Pick<LogEntry, "phase" | "liked" | "finished" | "similar" | "shown" | "discovered">>,
+    patch: Partial<Pick<LogEntry, "phase" | "liked" | "finished" | "stimmung" | "similar" | "shown" | "discovered">>,
   ) => void;
 };
 
@@ -100,6 +102,8 @@ export type Recap = {
   recent: LogEntry[];
   /** alle Songs des Abends in Reihenfolge (für den Abspann; höchstens 30) */
   setlist: LogEntry[];
+  /** Stimmungskurve über den Abend (je Song der Pegel zu Beginn, höchstens 30; leer bei älteren Protokollen) */
+  stimmung: number[];
 };
 
 /** So viele Tipps zeigt der Rückblick höchstens */
@@ -162,5 +166,6 @@ export function summarize(log: readonly LogEntry[], now: number): Recap | null {
     lastShown: evening.findLast((e) => e.shown?.length)?.shown ?? [],
     recent: evening.slice(-8).reverse(),
     setlist: evening.slice(-30),
+    stimmung: evening.slice(-30).flatMap((e) => (typeof e.stimmung === "number" ? [e.stimmung] : [])),
   };
 }

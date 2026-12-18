@@ -8,7 +8,7 @@ import { avatars } from "@/lib/avatars/catalog";
 import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
 import { moveClips, planChoreography } from "@/lib/dance/plan";
 import { useSettings } from "@/lib/settings";
-import { isBigNight } from "@/lib/show/evening";
+import { bigNightEarned } from "@/lib/show/stimmung";
 import { useSongContext } from "@/lib/song-context/store";
 import { planBand } from "@/lib/stage/band";
 import { planEffects } from "@/lib/stage/effects";
@@ -17,6 +17,7 @@ import { signTexts } from "@/lib/stage/fan-signs";
 import {
   setlistStore,
   useEveningPhase,
+  useStimmung,
   usePreviousTheme,
   useRecentClipsKey,
   useRecentGesturesKey,
@@ -31,7 +32,12 @@ import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib
  * Was auf der Bühne passiert, bevor gerendert wird: Bühne (Thema, Tour-Look), Choreografie, Abendphase, Band,
  * Fan-Schilder, Spezialeffekte – und das Gedächtnis des Abends (Setlist) sowie die Bühnen-Info für die Fernbedienung.
  */
-export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase, forceHandschrift?: Handschrift) {
+export function useStagePlan(
+  forceTheme?: ThemeId,
+  forceEvening?: EveningPhase,
+  forceHandschrift?: Handschrift,
+  forceStimmung?: number,
+) {
   const raw = useSongContext((s) => s.song);
   // Bühnen-Thema: URL > Einstellung > Genre/Track; die Cover-Palette wird in Richtung Thema verschoben
   const themeChoice = useSettings((s) => s.stage);
@@ -74,6 +80,9 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase, 
   const tracked = useEveningPhase(raw?.trackKey, raw?.show?.mood ?? raw?.music.mood);
   // Demos und Screenshots können die Abendphase vorgeben (?abend=zugabe)
   const phase = forceEvening ?? tracked;
+  // Stimmungspegel des Publikums (lib/show/stimmung.ts); Demos können ihn vorgeben (?stimmung=0.2)
+  const trackedStimmung = useStimmung(raw?.trackKey);
+  const stimmung = forceStimmung ?? trackedStimmung;
   // Mitsing-Moment höchstens jeden dritten Song (Zugabe immer)
   const singAlong = useSingAlongDue(raw?.trackKey, phase);
   // Auftritt, Abgang, Verbeugung, Einsatz und Finale: eine andere Fassung als die letzten Songs
@@ -174,12 +183,12 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase, 
     () =>
       choreo && theme
         ? planEffects(choreo, theme, {
-            bigNight: isBigNight(phase),
+            bigNight: bigNightEarned(phase, stimmung),
             encore: song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : [],
             leadColor: song ? singersOf(song)[0]?.color : undefined,
           })
         : [],
-    [choreo, theme, phase, song],
+    [choreo, theme, phase, song, stimmung],
   );
   // Fernbedienung: welche Bühne steht und welche Effekte sie hat
   useEffect(() => {
@@ -198,5 +207,5 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase, 
     },
     [],
   );
-  return { raw, theme: theme as Theme | null, song, choreo, phase, shown, band, signs, mixamoIds, cues, frozen, dark };
+  return { raw, theme: theme as Theme | null, song, choreo, phase, stimmung, shown, band, signs, mixamoIds, cues, frozen, dark };
 }
