@@ -19,6 +19,7 @@ import {
   runwayPoint,
 } from "@/lib/stage/staging";
 import { signatureShotAt } from "@/lib/stage/signature";
+import { carriedAt, publikumsbadAt } from "@/lib/stage/publikumsbad";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
 
 /** Clip-Ebene; `mirror`: seitenverkehrt (Paare, lib/dance/mirror.ts) */
@@ -235,6 +236,19 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
     // hin: Weg bis u; zurück: der ganze Hinweg plus das schon wieder Zurückgelegte
     const meters = run.phase === "hin" ? runwayDistance(from, run.u) : 2 * runwayDistance(from, 1) - runwayDistance(from, run.u);
     const walk = { clip: WALK_CLIP, time: walkTime(meters), weight: 1 - wDance };
+    return wDance > 0 ? [walk, ...layers.map((l) => ({ ...l, weight: l.weight * wDance }))] : [walk];
+  }
+  // Publikumsbad: der Lead geht an die Kante, liegt auf den Händen der Menge, geht zurück (am Platz in den Tanz)
+  const bad =
+    avatarId === c.order[0] && c.publikumsbad
+      ? publikumsbadAt(c.publikumsbad, t, c.phrases[phraseIndexAt(c, t)]?.positions[avatarId] ?? [0, 0])
+      : null;
+  if (bad) {
+    if (bad.walked === null) return [{ clip: IDLE_CLIP, time: t / 1000, weight: 1 }];
+    const b = c.publikumsbad!;
+    const back = t >= b.upMs ? (t - b.upMs) / (b.endMs - b.upMs) : 0;
+    const wDance = Math.max(0, (back - 0.85) / 0.15);
+    const walk = { clip: WALK_CLIP, time: walkTime(bad.walked), weight: 1 - wDance };
     return wDance > 0 ? [walk, ...layers.map((l) => ({ ...l, weight: l.weight * wDance }))] : [walk];
   }
   // Abgang: alle winken gemeinsam, dann Verbeugung (Grundhaltung; das Vorbeugen setzt der Avatar)
@@ -514,6 +528,11 @@ function presetAt(
       const [x, z] = focus ?? [0, 0];
       return { pos: [1.35, 0.55, 5.7], target: [x, 1.45, z], fov: 32 };
     }
+    case "handkamera": {
+      // in der Menge, schräg hinter dem Getragenen (zur Mitte hin, vor den Masten): er über den Händen, dahinter die Bühne
+      const [x, z] = publikumsbadAt(c.publikumsbad, t, [0, 0])?.pos ?? [0, 5];
+      return { pos: [x - 1.7, 2.6, z + 4.0], target: [x + 0.2, 0.9, z + 0.2], fov: 42 };
+    }
     case "himmel":
       // flach über die Bühne in den Himmel: Traverse und Dach unten im Bild, darüber die Drohnen
       return { pos: [0, 1.0, 9.5], target: [0, 9.2, -8], fov: 46 };
@@ -584,7 +603,7 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums
   // aus der ersten Reihe deutlich unruhiger (Handy über dem Kopf)
   const shake = calm
     ? 0
-    : now === "fan"
+    : now === "fan" || now === "handkamera"
       ? 0.035
       : p.energy >= 2 && now !== "vogel" && now !== "himmel"
         ? 0.012 * (p.energy - 1)
@@ -644,6 +663,8 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   const run = runwayAt(walk, t);
   if (walk && run?.phase === "draussen")
     return Math.floor((t - walk.outEndMs) / (CUT_BARS * c.barMs)) % 2 === 0 ? "bbuehne" : "nah";
+  // Publikumsbad: vom Fallen bis zum Hochhelfen folgt die Handkamera dem Sänger durch die Menge
+  if (carriedAt(c, t)) return "handkamera";
   // Mitsing-Moment: aus dem Publikum über die Köpfe – man sieht die Menge singen und den Sänger, der ihr das Mikro hinhält
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "ueberkopf";
   // Stromausfall: nach dem ersten dunklen Takt über die Köpfe – die Menge singt im Schein der Handys weiter (bis zur
@@ -702,6 +723,7 @@ function specialShotAt(c: Choreography, t: number): CameraPreset | null {
 /** Einstellungen, in die hart geschnitten wird (keine Überblendung aus der vorigen Phrase) */
 const HARD_SHOTS: CameraPreset[] = [
   "laufsteg",
+  "handkamera",
   "bbuehne",
   "himmel",
   "aufbau",

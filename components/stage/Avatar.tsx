@@ -1826,6 +1826,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air, p[1]);
       // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
       group.current.rotation.y = f.stageAngle + (f.headings[member.avatarId] ?? 0);
+      // Publikumsbad: rücklings auf den Händen der Menge (erst drehen, dann nach hinten kippen)
+      const lie = choreo.order[0] === member.avatarId ? (f.lie ?? 0) : 0;
+      group.current.rotation.order = "YXZ";
+      group.current.rotation.x = -(Math.PI / 2) * lie;
       if (sing > 0) {
         holdOutMic(group.current, arms, sing);
         // die freie Hand zeigt mit dem Zeigefinger ins Publikum („Alle zusammen!“)
@@ -2064,7 +2068,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         }
       }
     }
-    if (group.current) planted(group.current, f.stageAngle, true);
+    // in der Luft bzw. auf den Händen der Menge kein Bodenkontakt
+    const airborne = choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0;
+    if (group.current && !airborne) planted(group.current, f.stageAngle, true);
   }, AVATAR_PRIORITY);
 
   const guestTag = useRef<HTMLSpanElement>(null);

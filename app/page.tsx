@@ -38,6 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       stromausfall={one(sp.stromausfall) === "1"}
       kostuem={one(sp.kostuem) === "1"}
       gast={one(sp.gast) === "1"}
+      publikumsbad={one(sp.publikumsbad) === "1"}
       lyricsMode={lyricsModes.includes(one(sp.lyrics) as LyricsMode) ? (one(sp.lyrics) as LyricsMode) : undefined}
     />
   );

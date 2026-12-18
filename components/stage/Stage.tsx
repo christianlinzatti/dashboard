@@ -103,6 +103,7 @@ export function Stage({
   forceStromausfall,
   forceKostuem,
   forceGast,
+  forcePublikumsbad,
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
@@ -122,6 +123,8 @@ export function Stage({
   forceKostuem?: boolean;
   /** Gastauftritt erzwingen (Demos: ?gast=1) */
   forceGast?: boolean;
+  /** Sänger im Publikum erzwingen (Demos: ?publikumsbad=1) */
+  forcePublikumsbad?: boolean;
 }) {
   const song = useSongContext((s) => s.song);
   const [webgl] = useState(() => (typeof document === "undefined" ? true : hasWebGL()));
@@ -144,6 +147,7 @@ export function Stage({
         forceStromausfall={forceStromausfall}
         forceKostuem={forceKostuem}
         forceGast={forceGast}
+        forcePublikumsbad={forcePublikumsbad}
         onContextLost={() => setTimeout(() => setGeneration((g) => g + 1), 1500)}
       />
     </ErrorBoundary>
@@ -162,6 +166,7 @@ function Scene({
   forceStromausfall,
   forceKostuem,
   forceGast,
+  forcePublikumsbad,
   onContextLost,
 }: {
   forceQuality?: Quality;
@@ -175,6 +180,7 @@ function Scene({
   forceStromausfall?: boolean;
   forceKostuem?: boolean;
   forceGast?: boolean;
+  forcePublikumsbad?: boolean;
   onContextLost: () => void;
 }) {
   const plan = useStagePlan(
@@ -185,6 +191,7 @@ function Scene({
     forceStromausfall,
     forceKostuem,
     forceGast,
+    forcePublikumsbad,
   );
   const { raw, theme, song, phase, stimmung, band, signs, mixamoIds, cues, frozen, dark } = plan;
   // Wetter auf Freiluftbühnen (Regen, Schnee) – Demos rechnen mit festem Datum

@@ -462,6 +462,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Gastauftritt** (`lib/stage/gastauftritt.ts`, `Choreography.gast`): seltener Moment im letzten Refrain. `Stage.tsx`
   wählt den Gast (`gastFor`) und setzt eine zusätzliche `Avatar` mit `guest` (Gang per `gastSpot`, Clips des Leads),
   die Laser schreiben den Namen (`gastLaserAt` im Director). Erzwingen mit `?gast=1`.
+- **Publikumsbad** (`lib/stage/publikumsbad.ts`, `Choreography.publikumsbad`): seltener Moment in der letzten Bridge.
+  Der Director setzt Platz, Blick und Höhe des Leads in Weltkoordinaten (`publikumsbadAt`) und `Frame.lie`; `Avatar.tsx`
+  kippt ihn rücklings (Drehfolge YXZ) und lässt in der Luft den Fußausgleich aus. Erzwingen mit `?publikumsbad=1`.
 - **Stimmungspegel** (`lib/show/stimmung.ts`): aus den Songs vor dem aktuellen (`setlistStore`, `stimmungFor`), während
   eines Songs fest. Er bestimmt die Größe der Menge (`crowdShare`), wie hoch sie springt (`jumpScale` → `uJump`), die
   Lautstärke von Rufen und Applaus (`cheerGain` in `useCrowdSound`) und ob Höhepunkt/Zugabe ihr großes Programm bekommen

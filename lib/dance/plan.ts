@@ -21,6 +21,7 @@ import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
 import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
 import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
 import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
+import { planPublikumsbad, type Publikumsbad } from "@/lib/stage/publikumsbad";
 import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
@@ -80,7 +81,9 @@ export type CameraPreset =
   /** von unten nach oben: Traverse, Portal, Lichtstrahlen aus der Rosette */
   | "aufblick"
   /** weit über die Bühne hinaus (Strand: das Meer dahinter) */
-  | "panorama";
+  | "panorama"
+  /** Publikumsbad: Handkamera in der Menge, folgt dem getragenen Sänger (lib/stage/publikumsbad.ts) */
+  | "handkamera";
 
 /**
  * Choreografie-Moment: synchron, Kanon (gleicher Tanz als Welle), Solo (Lead im Spot), frei – und Frage–Antwort: die
@@ -257,6 +260,8 @@ export type Choreography = {
   stromausfall?: Stromausfall;
   /** seltener Moment: Kostümwechsel im Dunkel zu Beginn der Bridge (lib/stage/kostuem.ts) */
   kostuem?: Kostuem;
+  /** seltener Moment: der Sänger lässt sich in der letzten Bridge ins Publikum fallen (lib/stage/publikumsbad.ts) */
+  publikumsbad?: Publikumsbad;
   /** seltener Moment: Gast im letzten Refrain (lib/stage/gastauftritt.ts) */
   gast?: Gast;
 };
@@ -366,6 +371,8 @@ export function planChoreography(
     stromausfall?: boolean;
     /** Kostümwechsel erzwingen (Demos: ?kostuem=1), sonst selten in Steigerung und Höhepunkt */
     kostuem?: boolean;
+    /** Publikumsbad erzwingen (Demos: ?publikumsbad=1), sonst selten in Steigerung und Höhepunkt */
+    publikumsbad?: boolean;
     /** Gastauftritt erzwingen (Demos: ?gast=1), sonst selten in Steigerung und Höhepunkt */
     gast?: boolean;
     /** Finale der letzten Songs (FINALE_KINDS) – dieser Song kommt anders zusammen */
@@ -1075,6 +1082,14 @@ export function planChoreography(
     feature: song.track.isFeature || song.cast.some((c) => c.role === "feature"),
     force: opts.gast,
   });
+  const singAlong = opts.singAlong === false ? null : planSingAlong(phrases, climaxes, barMs, song.lyrics);
+  const publikumsbad = planPublikumsbad(phrases, barMs, beatMs, {
+    phase: opts.phase,
+    roll: rng(`${song.trackKey}:publikumsbad`).next(),
+    feature: song.track.isFeature || song.cast.some((c) => c.role === "feature"),
+    busy: [singAlong, kostuem],
+    force: opts.publikumsbad,
+  });
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1088,6 +1103,7 @@ export function planChoreography(
     ...(stromausfall && { stromausfall }),
     ...(kostuem && { kostuem }),
     ...(gast && { gast }),
+    ...(publikumsbad && { publikumsbad }),
     bpm,
     beatMs,
     barMs,
@@ -1097,7 +1113,7 @@ export function planChoreography(
     climaxes,
     durationMs: song.track.durationMs,
     crowdStyle,
-    singAlong: opts.singAlong === false ? null : planSingAlong(phrases, climaxes, barMs, song.lyrics),
+    singAlong,
     knownDrops: trustedDrops(song.memory),
     knownPauses: trustedPauses(song.memory),
   };
