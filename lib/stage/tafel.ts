@@ -13,6 +13,7 @@ import { countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/plan";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";
+import type { NameSyllable } from "./name-calls";
 import { chantName, vorspannChant } from "./vorspann-show";
 
 export type TafelKind = "countdown" | "ruf" | "chor" | "titel";
@@ -55,8 +56,18 @@ export function rufText(song: TafelSong, lineIdx: number, words: readonly number
   return text ? `${upper(text)}!` : null;
 }
 
+/** Silben des Sprechchors je Plan und Name – die Tafel fragt in jedem Bild, der Plan ändert sich nur mit dem Song */
+const chantCache = new WeakMap<object, { name: string | undefined; syl: NameSyllable[] }>();
+function chantOf(c: TafelPlan, name: string | undefined): NameSyllable[] {
+  const hit = chantCache.get(c);
+  if (hit && hit.name === name) return hit.syl;
+  const syl = vorspannChant(c, name);
+  chantCache.set(c, { name, syl });
+  return syl;
+}
+
 function chorAt(c: TafelPlan, song: TafelSong, t: number): Tafel | null {
-  const syl = vorspannChant(c, chantName(song));
+  const syl = chantOf(c, chantName(song));
   const end = c.vorspann?.dunkelMs ?? 0;
   if (!syl.length || t < syl[0]!.atMs - FADE_IN_MS || t >= end) return null;
   // ein Ruf je Takt: die bisher gerufenen Silben des letzten Rufs (bis zum nächsten bleibt er ganz stehen)
