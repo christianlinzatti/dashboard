@@ -456,6 +456,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Höhepunkt – zweite Strophe bis zum Refrain. Licht (`showLights`), Live-Schirme, Publikum (`crowdAt`), Tänzer
   (`layersAt`, Ruhehaltung) und Kamera (`shotAt`, über die Köpfe) lesen dasselbe Fenster; die Rückkehr nutzt
   `withSurgeFlash` und damit auch den Jubel aus `useCrowdSound`. Erzwingen mit `?stromausfall=1`.
+- **Kostümwechsel** (`lib/stage/kostuem.ts`, `Choreography.kostuem`): seltener Moment zu Beginn der Bridge – zwei
+  Takte dunkel, Kamera aufs Publikum. `Stage.tsx` kleidet ab `swapMs` Lead, Crew und Band neu ein (`dressForKostuem`,
+  die Figuren bauen sich mit dem neuen Outfit neu auf), zum Ende Blitz und Jubel. Erzwingen mit `?kostuem=1`.
 - **Stimmungspegel** (`lib/show/stimmung.ts`): aus den Songs vor dem aktuellen (`setlistStore`, `stimmungFor`), während
   eines Songs fest. Er bestimmt die Größe der Menge (`crowdShare`), wie hoch sie springt (`jumpScale` → `uJump`), die
   Lautstärke von Rufen und Applaus (`cheerGain` in `useCrowdSound`) und ob Höhepunkt/Zugabe ihr großes Programm bekommen

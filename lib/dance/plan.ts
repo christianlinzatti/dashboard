@@ -20,6 +20,7 @@ import { slots, type Formation, type Vec2 } from "./formations";
 import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
 import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
 import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
+import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
@@ -253,6 +254,8 @@ export type Choreography = {
   einrichten?: Einrichten;
   /** seltener Moment: die Bühne fällt in der zweiten Strophe aus, bis zum Refrain (lib/stage/stromausfall.ts) */
   stromausfall?: Stromausfall;
+  /** seltener Moment: Kostümwechsel im Dunkel zu Beginn der Bridge (lib/stage/kostuem.ts) */
+  kostuem?: Kostuem;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -358,6 +361,8 @@ export function planChoreography(
     handschrift?: Handschrift;
     /** Stromausfall erzwingen (Demos: ?stromausfall=1), sonst selten in Steigerung und Höhepunkt */
     stromausfall?: boolean;
+    /** Kostümwechsel erzwingen (Demos: ?kostuem=1), sonst selten in Steigerung und Höhepunkt */
+    kostuem?: boolean;
     /** Finale der letzten Songs (FINALE_KINDS) – dieser Song kommt anders zusammen */
     avoidFinales?: ReadonlySet<string>;
   } = {},
@@ -1052,6 +1057,13 @@ export function planChoreography(
     roll: rng(`${song.trackKey}:stromausfall`).next(),
     force: opts.stromausfall,
   });
+  const rKostuem = rng(`${song.trackKey}:kostuem`);
+  const kostuem = planKostuem(phrases, barMs, (song.cast.find((c) => c.role === "lead") ?? song.cast[0])?.outfit, {
+    phase: opts.phase,
+    roll: rKostuem.next(),
+    pick: rKostuem.next(),
+    force: opts.kostuem,
+  });
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1063,6 +1075,7 @@ export function planChoreography(
     ...(vorspann && { vorspann }),
     ...(einrichten && { einrichten }),
     ...(stromausfall && { stromausfall }),
+    ...(kostuem && { kostuem }),
     bpm,
     beatMs,
     barMs,

@@ -650,6 +650,8 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   // Totale vor dem Refrain-Einsatz)
   const out = c.stromausfall;
   if (out && t >= out.startMs + c.barMs && t < out.endMs && !chorusEntryShotAt(c, t)) return "ueberkopf";
+  // Kostümwechsel: im Dunkel aufs Publikum (das Umziehen bleibt verborgen), mit dem Blitz zurück auf die Bühne
+  if (c.kostuem && t >= c.kostuem.startMs + c.beatMs && t < c.kostuem.endMs) return "publikum";
   // Signature-Moment der Bühne: die Kamera zeigt ihn (statt mit ihm zu konkurrieren)
   const sig = signatureShotAt(c.staging?.signatures, t);
   if (sig) return sig;

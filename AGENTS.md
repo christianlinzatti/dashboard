@@ -196,9 +196,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Stimmungspegel (`lib/show/stimmung.ts`): Demos stehen immer auf `STIMMUNG_START` (nur der eigene Song im
   Gedächtnis), Wirkungen müssen dort genau 1 bzw. „wie bisher“ ergeben, sonst ändern sich alle Referenzbilder mit
   Publikum. Andere Pegel zum Ansehen mit `?stimmung=0.1` bzw. `=1`; das Abend-Gedächtnis hält nur 6 Songs (`KEEP`).
-  Seltene Momente (Stromausfall, `lib/stage/stromausfall.ts`) gibt es nur in Steigerung/Höhepunkt, nie in Demos (Opener):
-  zum Ansehen erzwingen (`?demo=neonlicht&stromausfall=1&t=80000`, Ausfall 73,5–88 s). Den Zufall dafür aus einem
-  eigenen `rng(…)`-Strom nehmen und das Ergebnis nur anhängen – Test „erzwungen ändert sich sonst nichts am Plan“.
+  Seltene Momente (Stromausfall `lib/stage/stromausfall.ts`, Kostümwechsel `lib/stage/kostuem.ts`) gibt es nur in
+  Steigerung/Höhepunkt, nie in Demos (Opener): zum Ansehen erzwingen (`?demo=neonlicht&stromausfall=1&t=80000`, Ausfall
+  73,5–88 s; `?kostuem=1&t=111950`, Dunkel 108–111,9 s). Den Zufall dafür aus einem eigenen `rng(…)`-Strom nehmen und
+  das Ergebnis nur anhängen – Test „erzwungen ändert sich sonst nichts am Plan“. Im Blackout-Schleier (0,9) bleiben
+  leuchtende Streifen der Figuren in der Nahaufnahme sichtbar – was im Dunkeln passieren soll, mit der Kamera wegschneiden.
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –

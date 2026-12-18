@@ -36,6 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       handschrift={HANDSCHRIFTEN.find((h) => h === one(sp.handschrift))}
       stimmung={stimmungParam(one(sp.stimmung))}
       stromausfall={one(sp.stromausfall) === "1"}
+      kostuem={one(sp.kostuem) === "1"}
       lyricsMode={lyricsModes.includes(one(sp.lyrics) as LyricsMode) ? (one(sp.lyrics) as LyricsMode) : undefined}
     />
   );
