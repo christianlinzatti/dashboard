@@ -21,6 +21,7 @@ import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
 import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
 import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
 import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
+import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
@@ -256,6 +257,8 @@ export type Choreography = {
   stromausfall?: Stromausfall;
   /** seltener Moment: Kostümwechsel im Dunkel zu Beginn der Bridge (lib/stage/kostuem.ts) */
   kostuem?: Kostuem;
+  /** seltener Moment: Gast im letzten Refrain (lib/stage/gastauftritt.ts) */
+  gast?: Gast;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -363,6 +366,8 @@ export function planChoreography(
     stromausfall?: boolean;
     /** Kostümwechsel erzwingen (Demos: ?kostuem=1), sonst selten in Steigerung und Höhepunkt */
     kostuem?: boolean;
+    /** Gastauftritt erzwingen (Demos: ?gast=1), sonst selten in Steigerung und Höhepunkt */
+    gast?: boolean;
     /** Finale der letzten Songs (FINALE_KINDS) – dieser Song kommt anders zusammen */
     avoidFinales?: ReadonlySet<string>;
   } = {},
@@ -1064,6 +1069,12 @@ export function planChoreography(
     pick: rKostuem.next(),
     force: opts.kostuem,
   });
+  const gast = planGast(phrases, barMs, song.track.durationMs, {
+    phase: opts.phase,
+    roll: rng(`${song.trackKey}:gast`).next(),
+    feature: song.track.isFeature || song.cast.some((c) => c.role === "feature"),
+    force: opts.gast,
+  });
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1076,6 +1087,7 @@ export function planChoreography(
     ...(einrichten && { einrichten }),
     ...(stromausfall && { stromausfall }),
     ...(kostuem && { kostuem }),
+    ...(gast && { gast }),
     bpm,
     beatMs,
     barMs,
