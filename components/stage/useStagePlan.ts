@@ -2,6 +2,7 @@
 
 import type { EveningPhase } from "@/lib/show/evening";
 import type { Handschrift } from "@/lib/stage/handschrift";
+import { chantName, micCheckOf, vorspannChant } from "@/lib/stage/vorspann-show";
 import { useEffect, useMemo } from "react";
 import { avatars } from "@/lib/avatars/catalog";
 import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
@@ -184,6 +185,18 @@ export function useStagePlan(forceTheme?: ThemeId, forceEvening?: EveningPhase, 
   useEffect(() => {
     stageInfo.getState().set(theme ? { id: theme.id, effects: theme.effects } : null);
   }, [theme]);
-  useEffect(() => () => stageInfo.getState().set(null), []);
+  // Ton der Menge: Sprechchor und Mikrofon-Check des Roadies im Vorspann (lib/live/crowd-sound.ts)
+  useEffect(() => {
+    const chant = choreo && song ? vorspannChant(choreo, chantName(song)) : [];
+    const micCheck = choreo ? micCheckOf(choreo) : null;
+    stageInfo.getState().setOpening(choreo && (chant.length || micCheck) ? { trackKey: choreo.trackKey, chant, micCheck } : null);
+  }, [choreo, song]);
+  useEffect(
+    () => () => {
+      stageInfo.getState().set(null);
+      stageInfo.getState().setOpening(null);
+    },
+    [],
+  );
   return { raw, theme: theme as Theme | null, song, choreo, phase, shown, band, signs, mixamoIds, cues, frozen, dark };
 }

@@ -12,6 +12,7 @@ import type { DayPhase } from "./daylight";
 import { daytimeTint, mixHex } from "./time-of-day";
 import { lightsThrough, transitionAt } from "./transition";
 import { vorspannAt, vorspannLights } from "./vorspann";
+import { einrichtenAt, einrichtenLights } from "./einrichten";
 import {
   aimAt,
   ease,
@@ -245,14 +246,15 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
   const still = stillAt(c, input.t);
   if (still !== null) {
     // Stille-Takt: das Licht bleibt stehen, wie es auf dem letzten Schlag davor aufleuchtete – ohne Puls, ohne Laser
-    const f = vorspannLights(
-      lightsThrough(lightsRaw(song, c, heads, { ...input, t: still }), transitionAt(c, still)),
-      vorspannAt(c, still),
-    );
+    const f = showLights(lightsThrough(lightsRaw(song, c, heads, { ...input, t: still }), transitionAt(c, still)), c, still);
     return { ...f, lasers: { ...f.lasers, on: false }, strobe: 0, signal: { ...f.signal, pulse: 0, chase: -1 } };
   }
-  return vorspannLights(lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t)), vorspannAt(c, input.t));
+  return showLights(lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t)), c, input.t);
 }
+
+/** Beginn des Abends bzw. des Songs: Vorspann (erster Song) oder Aufbau des Bühnenbilds (spätere Songs) */
+const showLights = (lf: LightFrame, c: Choreography, t: number) =>
+  einrichtenLights(vorspannLights(lf, vorspannAt(c, t)), einrichtenAt(c, t), (c.einrichten?.endMs ?? 0) / c.beatMs);
 
 /**
  * Im Stille-Takt vor einem Einsatz (Fassung „stille“): die Songzeit, bei der das Licht stehen bleibt – der Höhepunkt

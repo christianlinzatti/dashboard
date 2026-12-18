@@ -6,6 +6,7 @@
 
 import type { NameCall, NameSyllable } from "@/lib/stage/name-calls";
 import type { ThemeId } from "@/lib/stage/themes";
+import type { MicCheck } from "@/lib/stage/vorspann-show";
 import { OPEN_AIR } from "@/lib/stage/weather";
 
 /** Plätze der Klatscher im Stereobild (Anteil von CROWD_PAN): links, halb links, Mitte, halb rechts, rechts */
@@ -601,6 +602,79 @@ export function nameCallSyllables(
       })),
   );
   return [...names, ...chant, ...last];
+}
+
+/**
+ * Sprechchor im Vorspann (`vorspannChant`, lib/stage/vorspann-show.ts) als Silben in Sekunden ab `positionMs`: mit
+ * jedem Ruf stimmen mehr ein und es wird lauter (`chantVoices`). Was schon vorbei ist, fällt weg.
+ */
+export function vorspannChantSyllables(chant: readonly NameSyllable[], positionMs: number): Syllable[] {
+  let call = 0;
+  return chant.flatMap((s, i) => {
+    if (i > 0 && chant[i - 1]!.last) call++;
+    if (s.atMs < positionMs) return [];
+    return [
+      {
+        at: (s.atMs - positionMs) / 1000,
+        dur: s.durMs / 1000,
+        vowel: s.vowel,
+        text: s.text,
+        gain: Math.min(1, 0.55 + 0.15 * call) * (s.last ? 1 : 0.9),
+        voices: chantVoices(call + 1),
+      },
+    ];
+  });
+}
+
+/** „Check, eins, zwei“ des Roadies (`micCheckOf`) als eine Stimme über die Anlage, in Sekunden ab `positionMs` */
+export function micCheckSyllables(check: MicCheck | null, positionMs: number): Syllable[] {
+  const vowel = (text: string): Syllable["vowel"] => (text === "Check" ? "e" : "a");
+  return (check?.words ?? [])
+    .filter((w) => w.atMs >= positionMs)
+    .map((w) => ({
+      at: (w.atMs - positionMs) / 1000,
+      dur: w.durMs / 1000,
+      vowel: vowel(w.text),
+      text: w.text,
+      gain: 0.8,
+      voices: 1,
+    }));
+}
+
+/**
+ * Vorspann beim ersten Song: der Roadie klopft ans Mikrofon (dumpfe Schläge über die Anlage) und sagt „Check, eins,
+ * zwei“, danach ruft die Menge den Künstlernamen im Takt.
+ */
+export function playVorspann(
+  chant: readonly NameSyllable[],
+  check: MicCheck | null,
+  positionMs: number,
+  { volume = CROWD_VOLUME, room }: { volume?: number; room?: ApplauseRoom } = {},
+) {
+  const words = micCheckSyllables(check, positionMs);
+  const calls = vorspannChantSyllables(chant, positionMs);
+  if (!words.length && !calls.length) return;
+  const r = playClaps([], volume);
+  if (!r) return;
+  const { a, master, t0 } = r;
+  if (room) addRoom(a, master, room);
+  playChant(a, master, t0, calls);
+  playChant(a, master, t0, words, 1);
+  for (const ms of check?.taps ?? []) {
+    if (ms < positionMs || !noise) continue;
+    const at = t0 + (ms - positionMs) / 1000;
+    const src = a.createBufferSource();
+    src.buffer = noise;
+    const lp = a.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = 160;
+    const g = a.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(1.4, at + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.001, at + 0.18);
+    src.connect(lp).connect(g).connect(master);
+    src.start(at, Math.random() * 0.5, 0.2);
+  }
 }
 
 /** So viele Stimmen rufen nach den Namen „Zugabe!“ – mehr als die Namen, die ganze Menge stimmt ein */

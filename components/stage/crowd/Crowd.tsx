@@ -24,6 +24,7 @@ import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpot
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { transitionAt } from "@/lib/stage/transition";
 import { HOUSE_ON_CROWD } from "@/lib/stage/vorspann";
+import { chantName, vorspannChant } from "@/lib/stage/vorspann-show";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import {
   encoreBandsAt,
@@ -223,6 +224,8 @@ export function Crowd({
   // „Zugabe!“-Rufe nach den Namen (wie im Ton, lib/live/crowd-sound.ts)
   const song = useSongContext((st) => st.song);
   const encore = useMemo(() => (song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : []), [choreo, song]);
+  // Sprechchor mit dem Künstlernamen im Vorspann (lib/stage/vorspann-show.ts): dieselben Fäuste wie beim „Zugabe!“
+  const chant = useMemo(() => (song ? vorspannChant(choreo, chantName(song)) : []), [choreo, song]);
   // Kachel mit dem Namen des Leads (Schilder zum Schluss)
   const leadTile = leadSignTile(signs, song?.artists[0]?.name);
   // Farbe des Leads (Armbänder zum Sprung)
@@ -378,8 +381,8 @@ export function Crowd({
     u.uSing!.value = sing;
     // Feuerzeuge/Taschenlampen schwenken im Takt
     u.uSwing!.value = c.lighter;
-    // „Zugabe!“ nach den Namensrufen: Fäuste im Takt der Rufe
-    const fist = f.playing ? encoreFistAt(encore, f.t) : null;
+    // „Zugabe!“ nach den Namensrufen (bzw. der Sprechchor im Vorspann): Fäuste im Takt der Rufe
+    const fist = f.playing ? encoreFistAt(f.t < (choreo.vorspann?.einsatzMs ?? 0) ? chant : encore, f.t) : null;
     u.uFist!.value = fist?.weight ?? 0;
     u.uPunch!.value = fist?.punch ?? 0;
     // … und zum letzten „be!“ springen alle gemeinsam

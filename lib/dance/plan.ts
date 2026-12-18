@@ -18,6 +18,7 @@ import { briefFor, energyLevel, type CrowdMode, type ShowMoment } from "@/lib/sh
 import type { EffectKind } from "@/lib/stage/themes";
 import { slots, type Formation, type Vec2 } from "./formations";
 import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
+import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
@@ -247,6 +248,8 @@ export type Choreography = {
   handschrift?: Handschrift;
   /** Vorspann beim ersten Song des Abends: Saallicht, Warten, Dunkel, dann erst der Einsatz (lib/stage/vorspann.ts) */
   vorspann?: Vorspann;
+  /** Bühnenbild im Intro späterer Songs: Traverse senkt sich, Lampen gehen nacheinander an (lib/stage/einrichten.ts) */
+  einrichten?: Einrichten;
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -1037,6 +1040,7 @@ export function planChoreography(
     farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan, handschrift), i === phrases.length - 1),
   );
   if (vorspann) withVorspann(shown, vorspann.einsatzMs, available);
+  const einrichten = planEinrichten(opts.phase, intro?.endMs, barMs);
   return {
     trackKey: song.trackKey,
     entrance,
@@ -1046,6 +1050,7 @@ export function planChoreography(
     ...(finale && { finale }),
     ...(handschrift && { handschrift }),
     ...(vorspann && { vorspann }),
+    ...(einrichten && { einrichten }),
     bpm,
     beatMs,
     barMs,

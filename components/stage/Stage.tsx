@@ -7,6 +7,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
 import { singersOf } from "@/lib/stage/name-calls";
+import { micCheckOf } from "@/lib/stage/vorspann-show";
 import type { LightFrame } from "@/lib/stage/lights";
 import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
 import {
@@ -64,6 +65,7 @@ import { Hinterland } from "./Hinterland";
 import { Smoke } from "./effects/Smoke";
 import { SMOKE_COUNTS } from "@/lib/stage/smoke";
 import { LiftShaft } from "./LiftShaft";
+import { Roadie } from "./Roadie";
 import { Drones } from "./Drones";
 import { FanCamArms } from "./FanCamArms";
 
@@ -310,6 +312,7 @@ function Scene({
         {/* Mischpult-Turm und hintere Reihen; der Director führt die Kamera über den Turm (foh) */}
         {runway && quality !== "niedrig" && <Hinterland dark={dark} accent={song.album.palette.accent} lightsRef={lights} />}
         {choreo.staging?.lift && <LiftShaft choreo={choreo} frameRef={frame} color={song.album.palette.accent} />}
+        {micCheckOf(choreo) && <Roadie choreo={choreo} frameRef={frame} />}
         {choreo.staging?.drones && (
           <Drones
             choreo={choreo}
