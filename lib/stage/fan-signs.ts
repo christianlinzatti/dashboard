@@ -10,13 +10,18 @@ const MAX_LEN = 22;
  * Was die Fans auf ihre Schilder schreiben: Künstlername mit Herz, Songtitel, Heimatort ♥ Künstler, „ZUGABE!“ …
  * Je Song gleich (Reihenfolge fest), höchstens acht verschiedene.
  */
-export function signTexts(song: Pick<SongStatic, "artists" | "track"> & Partial<Pick<SongStatic, "concertArea">>): string[] {
+export function signTexts(
+  song: Pick<SongStatic, "artists" | "track"> & Partial<Pick<SongStatic, "concertArea">>,
+  /** Schild zur Widmung („Für Alex ♥“, lib/show/widmung.ts) – steht dann vorn */
+  widmung?: string,
+): string[] {
   const lead = song.artists[0]?.name;
   if (!lead) return [];
   const feature = song.artists.find((a) => a.role === "feature")?.name;
   const title = spokenTitle(song.track.title);
   const city = song.concertArea?.name;
   const all = [
+    ...(widmung ? [widmung] : []),
     `♥ ${lead} ♥`,
     lead.toUpperCase(),
     `„${title}“`,

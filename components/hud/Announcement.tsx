@@ -2,6 +2,8 @@
 
 import { useMemo } from "react";
 import { announcementFor } from "@/lib/show/announce";
+import { forcedWidmung, widmungFor, widmungLine } from "@/lib/show/widmung";
+import { useListenerName } from "@/lib/personal/listener-name";
 import { useEveningPhase } from "@/lib/stage/setlist";
 import { useSongContext } from "@/lib/song-context/store";
 
@@ -19,19 +21,24 @@ export function Announcement() {
     (s) => s.positionMs >= ANNOUNCE_FROM_MS && s.positionMs < ANNOUNCE_UNTIL_MS && !s.derived.lineActive,
   );
   const phase = useEveningPhase(song?.trackKey, song?.music.mood);
+  const name = useListenerName();
+  // persönlicher Meilenstein (lib/show/widmung.ts): der Sänger widmet dir den Song – der Name bleibt im Browser
+  const widmung = useMemo(() => (song ? (forcedWidmung() ?? widmungFor(song)) : null), [song]);
   const text = useMemo(
     () =>
-      song
-        ? announcementFor({
-            trackKey: song.trackKey,
-            title: song.track.title,
-            phase,
-            liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
-            city: song.concertArea?.name,
-            ai: song.show?.announcements,
-          })
-        : "",
-    [song, phase],
+      song && widmung
+        ? widmungLine(widmung, song.track.title, song.artists[0]?.name ?? "", name)
+        : song
+          ? announcementFor({
+              trackKey: song.trackKey,
+              title: song.track.title,
+              phase,
+              liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
+              city: song.concertArea?.name,
+              ai: song.show?.announcements,
+            })
+          : "",
+    [song, phase, widmung, name],
   );
   const singer = song?.artists[0]?.name;
   if (!song || !text || !singer) return null;
@@ -42,6 +49,7 @@ export function Announcement() {
       data-testid="announcement"
       data-visible={visible}
       data-phase={phase}
+      data-widmung={widmung?.kind}
       aria-live="polite"
     >
       <div

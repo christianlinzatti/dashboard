@@ -13,6 +13,8 @@ import { useSongContext } from "@/lib/song-context/store";
 import { planBand } from "@/lib/stage/band";
 import { planEffects } from "@/lib/stage/effects";
 import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
+import { forcedWidmung, widmungFor, widmungSign } from "@/lib/show/widmung";
+import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
 import {
   setlistStore,
@@ -177,10 +179,13 @@ export function useStagePlan(
     [raw?.trackKey, raw?.cast, showKey],
   );
   // Fan-Schilder (Künstler, Titel, Heimatort …) – nur Texte; neu bei neuem Song oder Heimatort
+  // Widmung bei einem persönlichen Meilenstein: ein Schild mit deinem Namen (nur im Browser, lib/show/widmung.ts)
+  const listener = useListenerName();
+  const widmung = useMemo(() => (raw ? (forcedWidmung() ?? widmungFor(raw)) : null), [raw]);
   const signs = useMemo(
-    () => (raw ? signTexts(raw) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Song oder Heimatort neu
-    [raw?.trackKey, raw?.concertArea?.name],
+    () => (raw ? signTexts(raw, widmung ? widmungSign(widmung, listener) : undefined) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Song, Heimatort oder Widmung neu
+    [raw?.trackKey, raw?.concertArea?.name, widmung?.kind, widmung?.nth, listener],
   );
   const mixamoIds = useMemo(
     () => [

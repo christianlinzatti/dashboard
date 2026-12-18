@@ -8,6 +8,7 @@ import { ensureArtistMeta, knownArtistMeta } from "@/lib/spotify/artist-meta-cli
 import { pollDelay } from "@/lib/spotify/clock";
 import { netHealth, validate } from "@/lib/net/validated";
 import { nowPlayingSchema } from "@/lib/net/responses";
+import { setListenerName } from "@/lib/personal/listener-name";
 
 export type SpotifyStatus =
   | { kind: "loading" }
@@ -68,6 +69,7 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
         const np = parsed.data;
         const known = "track" in np ? knownArtistMeta(np.track.artists.map((a) => a.id ?? "")) : {};
         const { newTrack } = applyNowPlaying(songContext, np, t1 - t0, t1, Date.now(), known);
+        if ("user" in np) setListenerName(np.user);
         if (np.state === "idle") setStatus({ kind: "idle", user: np.user });
         else if (np.state === "unsupported") setStatus({ kind: "unsupported", type: np.type });
         else setStatus({ kind: "active", user: np.user });
