@@ -274,6 +274,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `/tracks`, Feld `item` statt `track`) nur für eigene und gemeinsame Playlists heraus, sonst 403; Spotify-eigene
   (Discover Weekly …) liefern auch ohne Songs 404 – abspielen per `context_uri` geht trotzdem. Playlist-Cover kommen
   von `mosaic.scdn.co`, Deezer-Bilder von `cdn-images.dzcdn.net` (beide in der CSP in `next.config.ts`).
+  Am Künstler (`/v1/artists/{id}`) fehlen `followers` und `popularity` (laut Spotify-Änderungsliste Februar 2026 entfernt) –
+  Reichweite kommt von Last.fm (`lastfmArtistListeners`).
 - **Knöpfe auf dem Startbildschirm testen:** Der Startbildschirm driftet (Burn-in-Schutz), Playwrights `click()` wartet
   vergeblich auf „stable“ – `dispatchEvent("click")` nehmen. Was dort neu hinzukommt, auf 1024×600 ansehen: der Platz
   ist knapp (siehe `RecentList` `max`).
