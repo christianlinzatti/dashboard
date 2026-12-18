@@ -9,6 +9,7 @@ import { vorspannAt, type VorspannState } from "./vorspann";
 import { stromausfallRest } from "./stromausfall";
 import { badHandsAt } from "./publikumsbad";
 import { akustikAt, akustikCrowd } from "./akustik";
+import { rufAt } from "./rufe";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 
 /**
@@ -652,6 +653,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   const backing = input.backing ?? 0;
   if (backing > 0)
     frame = mix(frame, { ...frame, phones: Math.max(frame.phones, BACKING_PHONES), sway: Math.max(frame.sway, 0.6) }, backing);
+  // Call-and-Response: zur Antwort reißt die Menge die Arme hoch – auch wer gerade klatscht (Aufforderung, Anlauf)
+  const ruf = rufAt(c.rufe, t);
+  if (ruf > 0) frame = mix(frame, { ...frame, hands: 1 }, ruf);
   // Break: alle erstarren mit gereckten Händen; kehrt die Musik zurück (bekannter Break), jubeln sie einen Takt lang
   const back = (c.knownPauses ?? []).find((p) => t >= p.endMs && t < p.endMs + c.barMs);
   if (back) frame = mix(frame, DROP, Math.min(1, (t - back.endMs) / (c.beatMs / 4)) * (1 - (t - back.endMs) / c.barMs));

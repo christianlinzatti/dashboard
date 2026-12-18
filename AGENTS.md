@@ -203,6 +203,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `?demo=abendrot&buehne=festival&abend=durchatmen&t=90000` (draußen ≈ 68–102 s). Den Zufall dafür aus einem eigenen `rng(…)`-Strom nehmen und
   das Ergebnis nur anhängen – Test „erzwungen ändert sich sonst nichts am Plan“. Im Blackout-Schleier (0,9) bleiben
   leuchtende Streifen der Figuren in der Nahaufnahme sichtbar – was im Dunkeln passieren soll, mit der Kamera wegschneiden.
+  Call-and-Response (`lib/stage/rufe.ts`) hat nur Funkenflug (≈ 30–32 s, 76–78 s). In `crowdAt` setzen spätere Regeln
+  (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
   Text auf der LED-Wand liest man im Refrain kaum: Leuchtschrift (`ChorusSign`) und Wandfoto liegen davor – Namen u. ä.
   lieber von den Lasern schreiben lassen (`LaserWriting`, Beispiel `gastLaserAt`).
   Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale

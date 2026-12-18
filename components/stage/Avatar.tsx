@@ -220,6 +220,7 @@ import {
 import { curlFingers, findArms, findHand, type Hand, reach, reachPartly, sideOf } from "./pose";
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
+import { rufAt } from "@/lib/stage/rufe";
 import { blinkAt, breathAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
 import { addDjHeadphones, addMicrophone, dressUp, type DjPhones } from "./Accessories";
 import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
@@ -1396,8 +1397,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     });
 
     // Mitsing-Moment: der Lead hält das Mikrofon ins Publikum und schweigt – die Menge singt
+    // … ebenso bei jeder Antwort im Call-and-Response (lib/stage/rufe.ts)
     const sing =
-      f.playing && sings && choreo.order[0] === member.avatarId ? singAlongAt(choreo.singAlong, f.t, choreo.beatMs) : 0;
+      f.playing && sings && choreo.order[0] === member.avatarId
+        ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), rufAt(choreo.rufe, f.t))
+        : 0;
     // Lippensynchron (nach der Animation): Silben aus den Lyrics, mit Mikrofon zusätzlich nach der Lautstärke
     // Gitarrist und Bassist am gemeinsamen Mikrofon (Refrain): singen die Zeilen des Leads mit
     const atMic = band && f.playing && (band.role === "gitarre" || band.role === "bass") ? sharedMicAt(choreo, f.t) : 0;

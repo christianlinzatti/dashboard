@@ -472,7 +472,7 @@ function Scene({
           lightsRef={lights}
           scale={preset.particles}
         />
-        <ChorusSign song={song} accent={song.album.palette.accent} />
+        <ChorusSign song={song} accent={song.album.palette.accent} rufe={choreo?.rufe} />
         <Suspense fallback={null}>
           {theme.wall === "led" && (
             <WallFrame scale={wallScale(theme)}>

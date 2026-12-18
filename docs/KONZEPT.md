@@ -565,7 +565,7 @@ Reihenfolge der Tabelle = empfohlene Reihenfolge: Der Stimmungspegel ist die Gru
 | ✅ **Kostümwechsel** (seltener Moment) – Blackout in der Bridge, der Sänger kommt im neuen Look zurück (Outfit-Varianten aus Stufe 12), die Band wechselt passend mit, die Menge jubelt | Umgesetzt: `lib/stage/kostuem.ts` – nur in Steigerung und Höhepunkt (12 % der Songs, eigene Zufallsfolge), zu Beginn einer Bridge ab vier Takten. Zwei Takte dunkel (Schleier 0,9, Menge gespannt mit Handys), die Kamera zeigt das Publikum; in der Mitte bekommen Lead, Crew und Band ein anderes Outfit (Gäste behalten ihres), zum Ende ein Blitz samt Jubel. Zum Ansehen `?demo=neonlicht&kostuem=1&t=111950` | S |
 | ◐ **Akustik-Moment auf der B-Bühne** – bei einer Ballade spielen Sänger und Gitarrist auf einer kleinen Plattform mitten im Publikum. Nur ein Spot und Handylichter, die Menge rückt ringsum zusammen | Umgesetzt (Sänger): `lib/stage/akustik.ts` – bei Balladen auf Bühnen mit Laufsteg, nicht im Opener und nicht unter der Drohnen-Show. Im ersten ruhigen Teil nach dem ersten Refrain (Strophe, Bridge oder Outro, 8–16 Takte) geht der Lead über den Laufsteg auf die vorhandene B-Bühne. Strahler, Laser und Wand gehen aus, ein warmer Lichtkegel (leuchtendes Material, kein echtes Licht) fällt auf ihn; die Crew hält inne, die Menge hebt Handys und Feuerzeuge und wiegt sich. Ansehen: `?demo=abendrot&buehne=festival&abend=durchatmen&t=90000`. Nächster Schritt: der Gitarrist (falls die Band einen hat) kommt mit hinaus | M |
 | ○ **Live-Wissen: Fan-Lieblinge, Rituale, Raritäten** – setlist.fm zeigt, wie oft und an welcher Stelle ein Song live läuft. Drei Fälle: (1) Spielt die Band ihn fast immer als letzten, bekommt er das Finale-Programm. (2) Ist er ein Fan-Liebling (unter den meistgespielten), singt die Menge ab der ersten Zeile mit. (3) Selten live gespielte Songs bekommen eine Einblendung („Rarität – zuletzt live 2014“) und ein überraschtes Publikum | Setlist-Daten liegen schon im Künstlerprofil (`lib/artist/profile.ts`) | M |
-| ○ **Call-and-Response** – der Sänger singt vor, das Publikum antwortet. Wiederholte Rufe aus den Lyrics („Oh-oh“, „Hey!“, Ad-libs in Klammern) gehen im Refrain an die Menge: Arme hoch, Chorstimmen aus dem Publikum, das Wort groß auf der LED-Wand | Erkennung aus den Lyrics als reine Funktion, Demo mit passendem Refrain prüfen | M |
+| ✅ **Call-and-Response** – der Sänger singt vor, das Publikum antwortet | Umgesetzt: `lib/stage/rufe.ts` erkennt Antworten aus den Refrain-Lyrics mit Wort-Timing (Wörter in Klammern, direkt wiederholte Wörter, Ausrufe wie „Hey“/„Oh“, die im Refrain mehrfach vorkommen; ganze Ruf-Zeilen bleiben beim Sänger). Zur Antwort hält der Lead das Mikro hin, die Menge reißt die Arme hoch und singt, die Leuchtschrift zeigt die Antwort in Gold (die LED-Wand ist im Refrain verdeckt). Demo: Funkenflug ≈ 30–32 s und 76–78 s | M |
 | ○ **Eine Geschichte im Publikum** – ein Fan mit Schild arbeitet sich über den Abend Song für Song nach vorn (Schilderträger vorhanden). Zur Zugabe holt ihn der Sänger auf die Bühne, er tanzt einen Refrain mit und geht winkend ab | Platz je Song aus dem Abend-Protokoll | M |
 | ○ **Bühne nach Größe des Künstlers** – Newcomer spielen im Club vor 80 Leuten, Weltstars im Stadion: Die Hörerzahl (Last.fm) bestimmt Größe von Menge und Bühne innerhalb der Genre-Bühnen. Ein Song, der gerade in den Charts steigt, füllt die Halle sichtbar | Menge nie größer als heute (Leistungsbudget) | S |
 | ○ **Dein Song** – persönliche Meilensteine aus Last.fm: der meistgehörte Song oder das 100. Abspielen. Der Sänger widmet ihn („Der geht raus an …“, nur der Vorname aus dem Spotify-Profil), Schilder mit dem Namen in der Menge | Name nur lokal anzeigen, nicht an die KI-Regie und nicht in Protokolle | S |
@@ -666,7 +666,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 |---|---|---|
 | ○ **Album- und Tourmotive** – wiedererkennbare Elemente eines Künstlers oder Albums prägen Farben, Bühnenmotive und Übergänge (Album-Ära als Look) | Bilder aus Cover Art Archive und fanart.tv | M |
 | ○ **Erinnerungsobjekte** – Mikrofonständer, Gitarrengurt, Fahne oder Instrument mit Künstleridentität (Farbe, Logo) | Logo der Band ist schon da (Stufe 2) | M |
-| ○ **Stadion-Tafeln** – Sprechchöre, Countdown und Songtitel als große Einblendung auf der LED-Wand | Call-and-Response (Stufe 18) liefert die Rufe | S |
+| ○ **Stadion-Tafeln** – Sprechchöre, Countdown und Songtitel als große Einblendung auf der LED-Wand | Call-and-Response (Stufe 18, `rufe` in der Choreografie) liefert die Rufe | S |
 | ○ **Saisonale Varianten** – Weihnachten, Silvester, Karneval, Sommerfestival: Deko, Farben, Konfetti-Formen | Datum wie beim Wetter (`lib/stage/weather.ts`) | S |
 | ○ **Künstlerlogik und Tour-Rituale** – wer öfter läuft, entwickelt wiederkehrende Bewegungen und eine eigene Bühnenhandschrift: Begrüßung, Instrumentensolo, Schlussgeste je Künstler | Gedächtnis über Abende (Hörhistorie), Startwert aus dem Künstler | M |
 | ○ **Werbetafeln mit Anlass** – Sponsoren- oder Vereinslogos nur in passenden Momenten (Pause, Umbau), nie dauerhaft | | S |
@@ -683,7 +683,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Call-and-Response (Stufe 18) | M |
+| ○ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Rufe aus Call-and-Response (Stufe 18) liegen vor; gold in der Leuchtschrift, die Wand fehlt noch | M |
 | ○ **Mehr Darstellungen für Instrumentalteile** – statt immer derselben Pause: Songinfo, Leitmotiv, Countdown zum Einsatz, Live-Wissen | LyricsDirector (Abschnitt 6.3) | S |
 | ○ **Text-Hierarchie** – Leadsänger, Crew und Publikum sind in den Lyrics klar zu unterscheiden (Größe, Farbe, Platz), Duette ordnet die Darstellung automatisch | Duett-Erkennung (`lib/dance/duet.ts`) | M |
 
@@ -785,7 +785,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Stimmungspegel: Jubel von der Fernbedienung, Lautstärke im Raum (Mikrofon), lange Pausen und Lieblingskünstler einrechnen | Stimmungspegel des Publikums | S |
 | Akustik-Moment: der Gitarrist kommt mit auf die B-Bühne | Akustik-Moment | S |
 | Live-Wissen aus setlist.fm: Finale-Song, Fan-Liebling, Rarität | Live-Wissen | M |
-| Call-and-Response im Refrain | Call-and-Response | M |
 | Fan mit Schild arbeitet sich nach vorn und tanzt zur Zugabe auf der Bühne | Eine Geschichte im Publikum | M |
 | Bühne und Menge nach Hörerzahl des Künstlers | Bühne nach Größe | S |
 | Widmung bei persönlichen Meilensteinen | Dein Song | S |

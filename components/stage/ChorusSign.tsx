@@ -6,6 +6,7 @@ import { CanvasTexture, Color, Vector3, type Camera, type Group, type MeshBasicM
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { hudClearance, signAt, type SignState, type SignWord } from "@/lib/stage/chorus-sign";
+import { rufWordsOf, type Ruf } from "@/lib/stage/rufe";
 
 const TEX_W = 2048;
 const TEX_H = 256;
@@ -15,9 +16,11 @@ const HEIGHT = (WIDTH * TEX_H) / TEX_W;
 /** knapp über den Köpfen, vor der Wand – so in Totale und Halbnah im Bild, in Nahaufnahmen darüber */
 const SIGN_Y = 2.45;
 const SIGN_Z = -0.8;
+/** Farbe der Antwort-Wörter (Call-and-Response) */
+const ANSWER_COLOR = "#ffc94d";
 
 /** Zeile setzen (Platz für alle Wörter), aber nur die schon gesungenen zeichnen – sie leuchten an ihrem Platz auf */
-function drawSign(canvas: HTMLCanvasElement, words: readonly SignWord[], lit: number) {
+function drawSign(canvas: HTMLCanvasElement, words: readonly SignWord[], lit: number, answers: ReadonlySet<number>) {
   const g = canvas.getContext("2d");
   if (!g) return;
   g.clearRect(0, 0, TEX_W, TEX_H);
@@ -33,14 +36,16 @@ function drawSign(canvas: HTMLCanvasElement, words: readonly SignWord[], lit: nu
   g.textBaseline = "middle";
   g.fillStyle = "#fff";
   texts.forEach((t, i) => {
+    // Antworten der Menge (Call-and-Response) in Gold
+    g.fillStyle = answers.has(i) ? ANSWER_COLOR : "#fff";
     if (i < lit) g.fillText(t, x, TEX_H / 2);
     x += widths[i]! + space;
   });
 }
 
 /** Textur neu zeichnen und hochladen lassen */
-function redraw(tex: CanvasTexture, canvas: HTMLCanvasElement, s: SignState) {
-  drawSign(canvas, s.words, s.lit);
+function redraw(tex: CanvasTexture, canvas: HTMLCanvasElement, s: SignState, answers: ReadonlySet<number>) {
+  drawSign(canvas, s.words, s.lit, answers);
   tex.needsUpdate = true;
 }
 
@@ -72,7 +77,7 @@ function applySign(p: Parts, s: SignState | null, positionMs: number, bpm: numbe
  * Leuchtschrift über der Bühne im Refrain: die gesungene Zeile, Wort für Wort, mit Tiefe (versetzte dunkle Kopie in
  * der Akzentfarbe). Zwei Zeichenaufrufe; die Textur wird nur neu gezeichnet, wenn ein Wort dazukommt.
  */
-export function ChorusSign({ song, accent }: { song: SongStatic; accent: string }) {
+export function ChorusSign({ song, accent, rufe }: { song: SongStatic; accent: string; rufe?: readonly Ruf[] }) {
   const canvas = useMemo(() => {
     const c = document.createElement("canvas");
     c.width = TEX_W;
@@ -101,7 +106,7 @@ export function ChorusSign({ song, accent }: { song: SongStatic; accent: string 
     const s = lines.length ? signAt(lines, derived.lineIdx, t, inChorus) : null;
     const key = s ? `${song.trackKey}:${s.lineIdx}:${s.lit}` : "";
     if (s && key !== drawn.current) {
-      redraw(tex, canvas, s);
+      redraw(tex, canvas, s, rufWordsOf(rufe, s.lineIdx));
       drawn.current = key;
     }
     applySign({ group: group.current, front: front.current, back: back.current }, s, t, live.bpm, white, camera);
