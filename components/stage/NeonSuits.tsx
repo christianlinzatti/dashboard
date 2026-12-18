@@ -5,7 +5,7 @@ import { useMemo, useRef, type RefObject } from "react";
 import { Vector3, type Object3D, type PerspectiveCamera } from "three";
 import type { Choreography } from "@/lib/dance/plan";
 import { LEUCHT_VEIL, leuchtDarkAt, NEON_BONES, NEON_COLORS } from "@/lib/stage/leuchtanzug";
-import { neonFigures, type NeonFigure } from "./neon-figures";
+import { neonFigures, neonProps, type NeonFigure } from "./neon-figures";
 import type { Frame } from "./types";
 
 /** nach den Figuren (−0,5), damit die Knochen schon in der Pose dieses Bildes stehen */
@@ -13,6 +13,8 @@ const NEON_PRIORITY = -0.4;
 /** Linienstärke und Kopfgröße in Metern (auf Pixel umgerechnet je Abstand zur Kamera) */
 const LINE_M = 0.05;
 const HEAD_M = 0.11;
+/** Instrumente etwas feiner als die Körper */
+const PROP_LINE = 0.6;
 
 const BONE_NAMES = [...new Set(NEON_BONES.flat())];
 
@@ -73,7 +75,22 @@ export function NeonSuits({
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.globalAlpha = dark;
+    const colorOf = new Map<string, string>();
+    // Leuchten: breit und weich in der Farbe, darüber ein heller Kern
+    const glow = (path: Path2D, color: string, width: number) => {
+      ctx.shadowColor = color;
+      ctx.shadowBlur = Math.max(6, width * 2.5);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(2, width);
+      ctx.stroke(path);
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = "rgba(255,255,255,0.85)";
+      ctx.lineWidth = Math.max(1, width * 0.35);
+      ctx.stroke(path);
+    };
     figures.forEach((fig, i) => {
+      const color = NEON_COLORS[i % NEON_COLORS.length]!;
+      colorOf.set(fig.id, color);
       if (!shown(fig.root)) return;
       let map = bones.get(fig.root);
       if (!map) {
@@ -100,7 +117,6 @@ export function NeonSuits({
       }
       if (behind) return;
       const scale = pts.get("_scale")![0];
-      const color = NEON_COLORS[i % NEON_COLORS.length]!;
       const path = new Path2D();
       for (const [a, b] of NEON_BONES) {
         const p = pts.get(a);
@@ -115,17 +131,30 @@ export function NeonSuits({
         path.moveTo(head[0] + r, head[1] - r * 0.6);
         path.arc(head[0], head[1] - r * 0.6, r, 0, Math.PI * 2);
       }
-      // Leuchten: breit und weich in der Farbe, darüber ein heller Kern
-      ctx.shadowColor = color;
-      ctx.shadowBlur = Math.max(6, LINE_M * scale * 2.5);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(2, LINE_M * scale);
-      ctx.stroke(path);
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = "rgba(255,255,255,0.85)";
-      ctx.lineWidth = Math.max(1, LINE_M * scale * 0.35);
-      ctx.stroke(path);
+      glow(path, color, LINE_M * scale);
     });
+    // Instrumente der Musiker: Umrisse in der Farbe ihres Spielers
+    for (const prop of neonProps) {
+      if (!shown(prop.obj)) continue;
+      prop.obj.updateWorldMatrix(true, false);
+      prop.obj.getWorldPosition(v);
+      const scale = pxPerM(v.distanceTo(cam.position));
+      const path = new Path2D();
+      let behind = false;
+      for (const shape of prop.shapes) {
+        shape.pts.forEach(([x, y, z], k) => {
+          v.set(x, y, z).applyMatrix4(prop.obj.matrixWorld).project(cam);
+          if (v.z > 1) behind = true;
+          const px = ((v.x + 1) / 2) * w;
+          const py = ((1 - v.y) / 2) * h;
+          if (k === 0) path.moveTo(px, py);
+          else path.lineTo(px, py);
+        });
+        if (shape.closed) path.closePath();
+      }
+      if (behind) continue;
+      glow(path, colorOf.get(prop.owner) ?? NEON_COLORS[0], LINE_M * PROP_LINE * scale);
+    }
     ctx.globalAlpha = 1;
   }, NEON_PRIORITY);
   return null;

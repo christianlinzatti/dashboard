@@ -71,6 +71,11 @@ import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { Avatar } from "./Avatar";
 import { BAND_PUT_DOWN, bandReturnSteps } from "@/lib/dance/gestures";
 import type { Frame } from "./types";
+import { NeonOutline } from "./NeonOutline";
+import { NEON_DJ, NEON_KEYS, NEON_KIT, neonGuitar } from "@/lib/stage/neon-props";
+
+const NEON_GUITAR = neonGuitar(false);
+const NEON_BASS = neonGuitar(true);
 
 /**
  * Band hinter den Tänzern: Instrumente aus einfachen Formen (wie die übrige Bühne) und die Musiker als Avatare,
@@ -141,9 +146,22 @@ export function Band({
               {m.role === "dj" && <DjBooth x={x} z={z} accent={accent} choreo={choreo} frameRef={frameRef} />}
               {m.role === "schlagzeug" && <DrumKit x={x} z={z} accent={accent} choreo={choreo} frameRef={frameRef} />}
               {(m.role === "gitarre" || m.role === "bass") && (
-                <GuitarStand x={x} z={z} bass={m.role === "bass"} id={m.avatarId} frameRef={frameRef} />
+                <GuitarStand
+                  x={x}
+                  z={z}
+                  bass={m.role === "bass"}
+                  id={m.avatarId}
+                  frameRef={frameRef}
+                  neon={choreo.leuchtanzug ? m.avatarId : undefined}
+                />
               )}
               {m.role === "keyboard" && <Keyboard x={x} z={z} accent={accent} choreo={choreo} frameRef={frameRef} />}
+              {/* Leuchtanzug-Moment: Neon-Umrisse der Instrumente (Gitarre und Bass tragen ihre selbst) */}
+              {choreo.leuchtanzug && neonKit(m.role) && (
+                <group position={[x, 0, z + (m.role === "dj" ? 0.5 : m.role === "keyboard" ? KEYBOARD_AHEAD : 0)]}>
+                  <NeonOutline owner={m.avatarId} shapes={neonKit(m.role)!} />
+                </group>
+              )}
             </group>
           </group>
         );
@@ -161,6 +179,11 @@ export function Band({
 const METAL = { color: "#2a2a30", metalness: 0.7, roughness: 0.35 } as const;
 
 /** Gitarre und Bass zusammen in der Band: nur dann gibt es das gemeinsame Mikrofon (und den Hälse-Stoß davor) */
+/** Umrisse der fest stehenden Instrumente je Rolle (Gitarre und Bass: an der <Guitar>) */
+function neonKit(role: string) {
+  return role === "schlagzeug" ? NEON_KIT : role === "keyboard" ? NEON_KEYS : role === "dj" ? NEON_DJ : undefined;
+}
+
 function hasMicPair(band: NonNullable<BandPlan>): boolean {
   return band.members.some((m) => m.role === "gitarre") && band.members.some((m) => m.role === "bass");
 }
@@ -628,12 +651,15 @@ function GuitarStand({
   bass,
   id,
   frameRef,
+  neon,
 }: {
   x: number;
   z: number;
   bass: boolean;
   id: string;
   frameRef: React.RefObject<Frame>;
+  /** Leuchtanzug-Moment: Neon-Umriss in der Farbe dieses Musikers */
+  neon?: string;
 }) {
   const ref = useRef<Group>(null);
   useFrame(() => {
@@ -656,7 +682,7 @@ function GuitarStand({
       </mesh>
       {/* Instrument aufrecht im Ständer (der Korpus steht im Fuß) */}
       <group position={[0, 0.27, 0.02]} rotation-x={-0.18}>
-        <Guitar bass={bass} held={false} />
+        <Guitar bass={bass} held={false} neon={neon} />
       </group>
     </group>
   );
@@ -676,15 +702,19 @@ export function Guitar({
   held = true,
   knob,
   strings,
+  neon,
 }: {
   bass?: boolean;
   held?: boolean;
   knob?: React.Ref<Group>;
   strings?: React.Ref<Mesh>;
+  /** Leuchtanzug-Moment: Musiker, in dessen Farbe der Umriss leuchtet */
+  neon?: string;
 }) {
   const neck = bass ? 0.7 : 0.55;
   return (
     <group position={held ? [0.02, 0.98, 0.2] : [0, 0, 0]} rotation={held ? [0.1, 0, 0.95] : [0, 0, 0]}>
+      {neon && <NeonOutline owner={neon} shapes={bass ? NEON_BASS : NEON_GUITAR} />}
       {/* Korpus */}
       <mesh>
         <boxGeometry args={[bass ? 0.38 : 0.36, bass ? 0.46 : 0.42, 0.06]} />

@@ -15,6 +15,8 @@ import {
   planLeuchtanzug,
 } from "@/lib/stage/leuchtanzug";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
+import { KIT } from "@/lib/stage/musicians";
+import { NEON_DJ, NEON_KEYS, NEON_KIT, neonGuitar, neonRing } from "@/lib/stage/neon-props";
 
 const song = fixtures.neonlicht!;
 const neon = planChoreography(song, 124);
@@ -91,5 +93,23 @@ describe("Leuchtanzug (lib/stage/leuchtanzug.ts)", () => {
     expect(forcedLeuchtanzug("?demo=neonlicht&leuchtanzug=1")).toBe(true);
     expect(forcedLeuchtanzug("?demo=neonlicht")).toBe(false);
     expect(forcedLeuchtanzug(undefined)).toBe(false);
+  });
+
+  it("Instrumente: Umrisse geschlossen, wo sie Flächen sind, und am Platz der Teile", () => {
+    const ring = neonRing(1, 2, 3, 0.5);
+    expect(ring.closed).toBe(true);
+    for (const [x, y, z] of ring.pts) {
+      expect(Math.hypot(x - 1, z - 3)).toBeCloseTo(0.5);
+      expect(y).toBe(2);
+    }
+    // jede Trommel zweimal (Ober- und Unterkante), drei Becken, Bassdrum vorn und hinten
+    expect(NEON_KIT).toHaveLength(4 * 2 + 3 + 2);
+    const snareTop = NEON_KIT[0]!.pts.map((p) => p[1]);
+    expect(new Set(snareTop)).toEqual(new Set([KIT.snare.y + KIT.snare.h / 2]));
+    // Bass länger als Gitarre (Hals)
+    const top = (s: ReturnType<typeof neonGuitar>) => Math.max(...s.flatMap((x) => x.pts.map((p) => p[1])));
+    expect(top(neonGuitar(true))).toBeGreaterThan(top(neonGuitar(false)));
+    for (const shapes of [NEON_KIT, NEON_KEYS, NEON_DJ, neonGuitar(false)])
+      for (const sh of shapes) for (const p of sh.pts) for (const c of p) expect(Number.isFinite(c)).toBe(true);
   });
 });
