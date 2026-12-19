@@ -1,5 +1,6 @@
 "use client";
 
+import { DUELL_AT, duellAt } from "@/lib/stage/duell";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
@@ -541,7 +542,13 @@ export function Director({
     // Band-Solo: Kamera (Nahaufnahme) und Verfolger auf den Musiker statt auf den Sänger
     const solo = soloAt(choreo, t);
     const soloist = solo && band?.members.find((m) => m.role === solo.role);
-    const soloPos = soloist ? ([soloist.position[0], soloist.position[1] + SOLO_STEP * solo.w] as [number, number]) : undefined;
+    // Duell: im gemeinsamen Schluss auf die Mitte zwischen beiden
+    const duo = duellAt(choreo, t);
+    const soloPos = soloist
+      ? ([soloist.position[0], soloist.position[1] + SOLO_STEP * solo.w] as [number, number])
+      : duo && duo.together > 0 && band
+        ? ([DUELL_AT[0], DUELL_AT[1]] as [number, number])
+        : undefined;
     const aspect = "aspect" in camera ? (camera.aspect as number) : REF_ASPECT;
     const { cam, distance } = fitAspect(
       cameraAt(choreo, t, soloPos ?? (focus ? positions[focus] : undefined), {
@@ -611,7 +618,8 @@ export function Director({
       // Vorspann: die Bühne bleibt bis zum Einsatz dunkel (kein Verfolger)
       spot.current.intensity = lf.house === undefined ? lit.intensity : 0;
     }
-    if (gl.domElement.dataset.solo !== (soloist ? solo!.role : "")) gl.domElement.dataset.solo = soloist ? solo!.role : "";
+    const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
+    if (gl.domElement.dataset.solo !== soloLabel) gl.domElement.dataset.solo = soloLabel;
   }, -1);
 
   return (

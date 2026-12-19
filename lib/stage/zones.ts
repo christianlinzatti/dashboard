@@ -1,5 +1,6 @@
 import type { Choreography } from "@/lib/dance/plan";
 import { ENTRANCE_BARS } from "@/lib/dance/evaluate";
+import { duellAt } from "./duell";
 import { soloAt } from "./musicians";
 import { blockIndexAt, blocksOf, finaleBlock, showArcAt, type StageZone } from "./show-arc";
 import { signatureAt } from "./signature";
@@ -17,7 +18,7 @@ export function zoneAt(c: Choreography, t: number): StageZone {
   if (runwayAt(runwayPlanAt(c.staging, t), t)) return "laufsteg";
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "publikum";
   if (signatureAt(c.staging?.signatures, t, c.barMs)?.kind === "lichtwelle") return "publikum";
-  if (soloAt(c, t)) return "bandpodest";
+  if (soloAt(c, t) || duellAt(c, t)) return "bandpodest";
   if (showArcAt(c, t).step === "finale") return "alle";
   // Vorspann: die Show ist das wartende Publikum; danach der Auftritt an der Rückwand
   if (vorspannAt(c, t)) return "publikum";

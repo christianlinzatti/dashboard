@@ -1,5 +1,6 @@
 "use client";
 
+import { duellLookAt } from "@/lib/stage/duell";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -272,6 +273,11 @@ export function Crowd({
       uGlitterLook: { value: 0 },
       uGlitterCatch: { value: 0 },
       uGlitterShow: { value: 0 },
+      // Duell im Instrumentalteil (toWorld): die Menge dreht sich zu dem, der dran ist (duellLookAt) – Handys mit
+      uDuelFrom: { value: new Vector2() },
+      uDuelTo: { value: new Vector2() },
+      uDuelBeats: { value: 0 },
+      uDuelLook: { value: 0 },
       uBeats: { value: 0 },
       uTime: { value: 0 },
       uHands: { value: 0 },
@@ -448,6 +454,13 @@ export function Crowd({
     // … und die Schilderträger nicken ihnen zum Dank zu
     const thanks = f.playing ? signThanksAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;
     u.uThanksLook!.value = thanks?.look ?? 0;
+    const duel = f.playing ? duellLookAt(choreo, f.t) : null;
+    u.uDuelLook!.value = duel?.look ?? 0;
+    if (duel) {
+      (u.uDuelFrom!.value as Vector2).set(duel.from[0], duel.from[1]);
+      (u.uDuelTo!.value as Vector2).set(duel.to[0], duel.to[1]);
+      u.uDuelBeats!.value = duel.beats;
+    }
     u.uThanksNod!.value = thanks?.nod ?? 0;
     // … und der Nachbar, dem sie zunicken, klopft ihnen auf die Schulter
     const pat = f.playing ? shoulderPatAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : null;

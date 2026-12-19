@@ -57,6 +57,11 @@ const ROLES: Record<BandKind, Array<{ role: BandRole; clip: string; position: Ve
   ],
 };
 
+/** Fester Platz einer Rolle auf der Bühne (x, z) */
+export function rolePosition(kind: BandKind, role: BandRole): Vec2 | undefined {
+  return ROLES[kind].find((r) => r.role === role)?.position;
+}
+
 export function bandKind(genres: readonly string[]): BandKind | null {
   for (const [re, kind] of KIND_RULES) if (genres.some((g) => re.test(g))) return kind;
   return null;

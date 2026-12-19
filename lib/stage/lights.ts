@@ -1,3 +1,4 @@
+import { duellAt, duellLights, duellTogetherSinceMs } from "./duell";
 import { HANDSCHRIFT_GOBOS, monochrome } from "./handschrift";
 import { COUNTDOWN_MIN_BEATS, countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/plan";
@@ -274,6 +275,10 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
  * Stromausfall in der zweiten Strophe (lib/stage/stromausfall.ts)
  */
 const showLights = (lf: LightFrame, c: Choreography, t: number) =>
+  // Duell im Instrumentalteil: das Licht wechselt mit die Seite; wenn beide in der Mitte zusammenkommen, ein Blitz
+  withSurgeFlash(duellLights(momentLights(lf, c, t), duellAt(c, t)), duellTogetherSinceMs(c, t), c.beatMs);
+
+const momentLights = (lf: LightFrame, c: Choreography, t: number) =>
   withSurgeFlash(
     withSurgeFlash(
       withSurgeFlash(

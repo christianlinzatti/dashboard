@@ -3,6 +3,7 @@ import type { Choreography, Phrase } from "@/lib/dance/plan";
 import { bandSaluteWindow } from "@/lib/dance/gestures";
 import { countdownAt } from "@/lib/dance/pauses";
 import { blocksOf, finaleBlock } from "./show-arc";
+import { duellAt } from "./duell";
 
 /**
  * Was die Band gerade spielt – zustandslos aus Songzeit und Choreografie (gleiche Zeit → gleiches Bild):
@@ -134,6 +135,9 @@ export const SOLO_STEP = 0.45;
  * null außerhalb eines Solos.
  */
 export function soloAt(c: Choreography, t: number): { role: NonNullable<Phrase["solo"]>; w: number } | null {
+  // Duell (lib/stage/duell.ts): wer gerade dran ist, spielt wie im Solo; im gemeinsamen Schluss keiner allein
+  const duell = duellAt(c, t);
+  if (duell) return duell.turn ? { role: duell.turn, w: duell.w } : null;
   const p = c.phrases[phraseIndexAt(c, t)];
   if (!p?.solo) return null;
   const w = Math.min(1, (t - p.startMs) / c.beatMs, (p.endMs - t) / c.beatMs);

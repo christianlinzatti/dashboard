@@ -16,6 +16,7 @@ import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { forcedWidmung, widmungFor, widmungSign } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
 import { forcedLeuchtanzug } from "@/lib/stage/leuchtanzug";
+import { forcedDuell } from "@/lib/stage/duell";
 import { FAN_SIGN, forcedFanStory, type FanStory } from "@/lib/show/fan-geschichte";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
@@ -121,6 +122,7 @@ export function useStagePlan(
         ? planChoreography(raw, bpm, {
             live,
             leuchtanzug: forcedLeuchtanzug() || undefined,
+            duell: forcedDuell() || undefined,
             fan,
             avoidClips: new Set(recentKey ? recentKey.split(",") : []),
             phase,

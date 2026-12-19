@@ -1,5 +1,6 @@
 "use client";
 
+import { duellAt, duellSpot, duellWatchTurn } from "@/lib/stage/duell";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
@@ -1594,6 +1595,15 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           g.position.z += (at.z - g.position.z) * atMic;
           g.rotation.y = at.turn * atMic;
         }
+        // Duell im Instrumentalteil: der Wartende dreht sich zum Spielenden, zum Schluss spielen beide einander
+        // zugewandt in der Mitte
+        const duo = f.playing && pair <= 0.001 ? duellAt(choreo, f.t) : null;
+        if (duo && duo.together > 0.001) {
+          const at = duellSpot(band.role);
+          g.position.x += (at.x - g.position.x) * duo.together;
+          g.position.z += (at.z - g.position.z) * duo.together;
+          g.rotation.y = at.turn * duo.together;
+        } else if (duo) g.rotation.y += duellWatchTurn(duo, band.role);
       }
       // Verbeugung am Songende: die Band verbeugt sich mit – Hände bleiben am Instrument, der Schlagzeuger sitzt
       // und beugt sich nur halb (vor den Händen, damit sie danach ihre Ziele vom gebeugten Oberkörper aus finden)
