@@ -11,6 +11,7 @@ import { useConcertLoader } from "../concerts/useConcertLoader";
 import { useConcertReminders } from "../concerts/useConcertReminders";
 import { useLyricsTranslation } from "../lyrics/useLyricsTranslation";
 import { useCrowdSound } from "../live/useCrowdSound";
+import { useRaumJubel } from "../live/useRaumJubel";
 import { useTempoLoader } from "../audio/useTempoLoader";
 import { useDiscoverLoader } from "../discover/useDiscoverLoader";
 import { useShowLoader } from "../show/useShowLoader";
@@ -43,6 +44,8 @@ export function useLiveData(demo: string | undefined) {
   useConcertReminders(live);
   useLyricsTranslation(live);
   useCrowdSound(live);
+  // nach dem Song: Applaus im Raum (Mikrofon) – die Menge antwortet, auf Zuruf wird der nächste Song die Zugabe
+  useRaumJubel(live);
   // Tempo-Startwert (Deezer), bis das Mikrofon eingerastet ist
   useTempoLoader(live);
   // „Neu für dich“: verwandte Künstler (Deezer), die du noch nicht kennst

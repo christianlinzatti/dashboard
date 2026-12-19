@@ -2,6 +2,7 @@ import { BeatTracker, type BeatState } from "./beat-tracker";
 import { BreakDetector, DropDetector, EnergyMeter } from "./dynamics";
 import { bandPowers, clamp01, smooth, spectralFlux, toDb } from "./features";
 import { DrumDetector, type DrumOnsets } from "./drums";
+import { applauseSpectrum } from "./applause";
 
 export type MicFrame = {
   /** Audio-Zeit (s) */
@@ -18,6 +19,8 @@ export type MicFrame = {
   beatState: BeatState;
   /** Schlagzeug-Einsätze in diesem Frame (Bassdrum, Snare, Hi-Hat) */
   drums: DrumOnsets;
+  /** Pegel (dB) und Flachheit des Applaus-Bereichs (s. `ApplauseMeter`) */
+  applause: { db: number; flatness: number };
 };
 
 export type MicHandle = { stop(): void; resume(): Promise<void>; context: AudioContext };
@@ -81,7 +84,20 @@ export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandl
     const drop = drops.push(energy, longEnergy, bassRatio, t, dt);
     const pause = breaks.push(energy, longEnergy, t, dt);
 
-    onFrame({ t, dt, bands, energy, longEnergy, vocal, beat, drop, pause, beatState: tracker.state(t), drums });
+    onFrame({
+      t,
+      dt,
+      bands,
+      energy,
+      longEnergy,
+      vocal,
+      beat,
+      drop,
+      pause,
+      beatState: tracker.state(t),
+      drums,
+      applause: applauseSpectrum(db, ctx.sampleRate, FFT),
+    });
   }, FRAME_MS);
 
   return {

@@ -93,7 +93,9 @@ ein: Nachts wird der Bildschirm schwarz, solange keine Musik läuft (Antippen we
 Mit eingeschaltetem Mikrofon merkt sich das Dashboard je Song die Drops und das Tempo (**Song-Gedächtnis**): Beim
 nächsten Mal zünden die Effekte punktgenau auf dem Drop – auch ohne Mikrofon. Songs ohne Lyrics (Techno, Instrumentals)
 bekommen aus dem gemerkten Energieverlauf echte Abschnitte: Intro, Aufbau, Drop, Breakdown, Outro. Ist die Musik aus, zeigt der Startbildschirm
-den **Rückblick auf den Abend** (Songs, Dauer, Höhepunkte, Zugabe, meistgespielter Künstler). Mit Mikrofon hört das
+den **Rückblick auf den Abend** (Songs, Dauer, Höhepunkte, Zugabe, meistgespielter Künstler). Klatscht ihr nach dem
+Song (Musik pausiert oder Playlist zu Ende), hört das Mikrofon mit: Die Menge jubelt zurück, und wer laut weiterklatscht,
+bekommt die **Zugabe auf Zuruf** – der nächste Song wird zur Zugabe. Mit Mikrofon hört das
 Dashboard das Schlagzeug heraus: Die Band spielt die echten Schläge, das Licht pulsiert auf der Bassdrum, die Snare zündet
 im Refrain Flammen und die Hi-Hat lässt die Laser aufblitzen. Mit der Pi-Bridge geht der Bildschirm in der Ruhezeit
 per HDMI wirklich aus (`bridge/README.md`). Der **Lyrics-Versatz** stellt sich mit Mikrofon selbst ein: kleine

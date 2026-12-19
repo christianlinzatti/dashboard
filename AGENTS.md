@@ -235,6 +235,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   kaum ein Pixel.
   Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals –
   „um den Hals“ landet sonst im Rumpf; Lage per `console.warn` der Weltposition gegen den Kopfknochen prüfen.
+- **Eigene Publikumsgeräusche nach dem Song:** Das Mikrofon hört in der Pause auf Applaus im Raum (`lib/live/raum-jubel.ts`)
+  und hielte die eigene Menge dafür – neue Geräusche in `lib/live/crowd-sound.ts`, die über das Songende hinaus klingen,
+  per `sounding(dauer, raum)` anmelden (Beispiel `playApplause`), sonst antwortet die Menge sich selbst.
 - **Neue Choreografie-Momente (`momentFor`, `lib/dance/plan.ts`):** Jede andere Zufallsfolge im Planer verschiebt alle
   späteren Entscheidungen des Songs – die Grenzwerte in `tests/unit/variety.test.ts` und Kameratests kippen dann scheinbar
   grundlos. Neue Momente verbrauchen den Zufall wie ein bestehender (Frage–Antwort nimmt die Figuren aus dem freien

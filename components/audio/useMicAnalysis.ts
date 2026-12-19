@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { beatStride, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
 import { HAT_OPEN_CHECK_S, NO_ROLL, rollStartOf, snareRollStep, type SnareRoll } from "@/lib/audio/drums";
+import { ApplauseMeter } from "@/lib/audio/applause";
 import { startMic, type MicHandle } from "@/lib/audio/mic";
 import { LIVE_DETECT_MS } from "@/lib/dance/pauses";
 import { positionAt } from "@/lib/song-context/derive";
@@ -75,6 +76,8 @@ export function useMicAnalysis(enabled: boolean) {
     let anchor: number | null = null;
     let roll: SnareRoll = NO_ROLL;
     let frame = 0;
+    // Applaus im Raum: die Stille nur lernen, solange keine Musik läuft
+    const applause = new ApplauseMeter();
 
     // Bei Songwechsel: Tempo und Raster neu bestimmen
     const unsub = songContext.events.on("trackChanged", () => {
@@ -106,6 +109,7 @@ export function useMicAnalysis(enabled: boolean) {
           energy: f.energy,
           bands: f.bands,
           vocal: f.vocal,
+          roomApplause: applause.push(f.applause.db, f.applause.flatness, f.dt, !s.playback.isPlaying && !s.frozen),
         };
 
         // Startwert (Deezer) löst Oktavfehler auf: 85 statt 170 BPM gemessen → 170

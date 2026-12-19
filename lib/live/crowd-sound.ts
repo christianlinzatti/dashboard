@@ -72,6 +72,17 @@ export function encoreSchedule(durationS: number, seed = 7, bpm = 120, offsetS =
   return out;
 }
 
+/**
+ * Bis wann (ms, `performance.now()`) die eigene Menge noch zu hören ist: so lange hört das Mikrofon nicht auf Applaus
+ * im Raum (lib/live/raum-jubel.ts) – es hielte sie sonst für die Leute im Raum.
+ */
+let quietAt = 0;
+export const crowdQuietAt = () => quietAt;
+function sounding(durationS: number, room?: ApplauseRoom) {
+  if (typeof performance === "undefined") return;
+  quietAt = Math.max(quietAt, performance.now() + (durationS + (room?.decayS ?? 0) + 0.3) * 1000);
+}
+
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 
@@ -282,6 +293,7 @@ export function playApplause(
     depth: true,
   });
   if (!r || !noise) return;
+  sounding(durationS, room);
   const { a, master, t0 } = r;
   if (room) addRoom(a, master, room);
   // Jubel: breites Rauschen, schwillt an und ab
@@ -354,6 +366,7 @@ export function nextBeatS(positionMs: number, bpm: number, anchorMs = 0): number
 /** Rhythmisches Klatschen mit „Zu-ga-be!“-Rufen zu Beginn einer Zugabe – im Tempo des Songs, auf seinen Schlag */
 export function playEncoreClapping(durationS = 5, { volume = CROWD_VOLUME, bpm = 120, offsetS = 0 } = {}) {
   const r = playClaps(encoreSchedule(durationS, 7, bpm, offsetS), volume);
+  if (r) sounding(durationS);
   if (r) playChant(r.a, r.master, r.t0, chantSchedule(durationS, bpm, offsetS));
 }
 
@@ -377,6 +390,7 @@ export function surgeCheerEnvelope(durationS = SURGE_CHEER_S): Array<[number, nu
 export function playSurgeCheer({ volume = CROWD_VOLUME, room }: { volume?: number; room?: ApplauseRoom } = {}) {
   const r = playClaps([], volume);
   if (!r || !noise) return;
+  sounding(SURGE_CHEER_S, room);
   const { a, master, t0 } = r;
   if (room) addRoom(a, master, room);
   const roar = a.createBufferSource();
@@ -723,6 +737,7 @@ export function playNameCalls(
   if (!syllables.length) return;
   const r = playClaps([], volume);
   if (!r) return;
+  sounding(Math.max(...syllables.map((x) => x.at + x.dur)), room);
   const { a, master, t0 } = r;
   if (room) addRoom(a, master, room);
   playChant(a, master, t0, syllables);
