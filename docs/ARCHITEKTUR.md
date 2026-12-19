@@ -529,6 +529,12 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
 
 - **Zugabe auf Zuruf** („Alexa, Zugabe!“, Fernbedienung): Befehl `zugabe` markiert den zuletzt gespielten Song
   (`EveningEntry.encoreAsked`), der nächste wird zur Zugabe – mit großem Programm.
+- **Zugabe-Abstimmung** (`lib/show/zugabe-abstimmung.ts`, `components/live/useZugabeAbstimmung.ts`,
+  `components/hud/VoteCard.tsx`, `components/remote/VoteSection.tsx`): startet 45 s vor dem Ende eines Songs, nach dem die
+  Zugabe käme (`encoreFollows`), nur mit offener Fernbedienung (`d.remote` aus `/api/commands`), oder sofort auf
+  `zugabe`. Kandidaten aus den Top-Songs des Künstlers; Befehl `stimme` (Abstimmungs-ID, Wahl, Geräte-ID) – die
+  Stimmzettel bleiben im Kiosk, der Schnappschuss (`vote`) zeigt nur Zahlen. Nach 25 s: Sieger in die Warteschlange,
+  `askEncore`.
 - **Gäste-Handys im Publikum** (`lib/show/gaeste-lichter.ts`, `components/stage/GuestPhones.tsx`,
   `components/remote/HandylichtSection.tsx`): Befehle `handylicht` (an/aus, Name, Schwenk-Stufe) und `jubeln` mit der
   Geräte-ID der Fernbedienung – sparsam (Stufenwechsel, sonst jede Minute; nach 150 s ohne Meldung geht der Gast).

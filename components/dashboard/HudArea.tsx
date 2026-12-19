@@ -7,6 +7,7 @@ import { InfoOverlay } from "../info/InfoOverlay";
 import { ConcertOverlay } from "../concerts/ConcertOverlay";
 import { DiscoverOverlay } from "../discover/DiscoverOverlay";
 import { UpNextCard } from "../hud/UpNextCard";
+import { VoteCard } from "../hud/VoteCard";
 import { PhotoOverlay } from "../photo/PhotoOverlay";
 import { MottoBanner } from "../hud/MottoBanner";
 import { Announcement } from "../hud/Announcement";
@@ -54,6 +55,9 @@ export function HudArea({
       </Feature>
       <Feature name="naechster-song">
         <UpNextCard />
+      </Feature>
+      <Feature name="abstimmung">
+        <VoteCard />
       </Feature>
       <Feature name="foto">
         <PhotoOverlay />

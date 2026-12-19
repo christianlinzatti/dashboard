@@ -353,10 +353,13 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
   dein Name (freiwillig) steht auf einem Schild. Schwenkst du das Handy, schwenkt das Licht im Takt mit (Bewegungssensor;
   das iPhone fragt beim Einschalten einmal nach), „🙌 Jubeln!“ lässt deine Figur springen, und bei mehreren Gästen läuft
   eine Lichtwelle von Handy zu Handy. Höchstens vier stehen vorn; der Bildschirm deines Handys leuchtet dabei mit.
+- **Zugabe-Abstimmung:** Kurz vor dem letzten Song vor der Zugabe (oder sofort nach „Zugabe!“) zeigt der Bildschirm
+  drei Top-Songs des Künstlers mit Countdown; auf jedem Handy mit offener Fernbedienung erscheinen sie als Knöpfe. Nach
+  25 Sekunden kommt der Song mit den meisten Stimmen in die Warteschlange und wird zur Zugabe.
 - **Mehrere Geräte:** Beliebig viele Handys mit demselben Spotify-Konto steuern gemeinsam; oben steht, wie viele
   Fernbedienungen offen sind (davon Gäste).
 - **Gäste:** „Gäste einladen“ erzeugt einen Link mit QR-Code (oder zeigt ihn zwei Minuten groß auf dem Bildschirm).
-  Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe, starten gemerkte Playlists und stellen ihr Handylicht ins Publikum; ihre
+  Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe, starten gemerkte Playlists, stimmen über die Zugabe ab und stellen ihr Handylicht ins Publikum; ihre
   Befehle führt der Bildschirm mit seinem Konto aus. Bühne, Licht, Lyrics, Bildschirm, Lieblingssongs und die
   Warteschlange bleiben dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht. Der Link ist
   verschlüsselt und signiert (`SESSION_SECRET`), gilt 12 Stunden und lässt sich mit „Alle Gäste-Links ungültig

@@ -95,6 +95,16 @@ export const snapshotSchema = z.object({
     .array(z.object({ id: z.string().max(64), ok: z.boolean(), detail: z.string().max(200).optional() }))
     .max(20)
     .optional(),
+  /** laufende Zugabe-Abstimmung (lib/show/zugabe-abstimmung.ts): Kandidaten, Stimmen, Ende (ms seit 1970), Sieger */
+  vote: z
+    .object({
+      id: z.string().max(40),
+      endsAt: z.number(),
+      options: z.array(z.object({ title: z.string().max(200), artist: z.string().max(200) })).max(3),
+      counts: z.array(z.number().int().nonnegative()).max(3),
+      winner: z.number().int().min(0).max(2).optional(),
+    })
+    .optional(),
   /** aktuelle Bühne und ihre Effekte (Fernbedienung bietet nur an, was es gibt) */
   stage: z.object({ id: z.enum(themeIds), effects: z.array(z.enum(effectKinds)).max(20) }).optional(),
   /** Rückblick auf den Abend (Alexa: „Wie war der Abend?“) */
@@ -164,6 +174,13 @@ export const commandSchema = z.discriminatedUnion("type", [
     on: z.boolean(),
     name: z.string().max(40).optional(),
     swing: z.number().min(0).max(1).optional(),
+  }),
+  /** Stimme in der Zugabe-Abstimmung (lib/show/zugabe-abstimmung.ts): `wahl` = Platz 0..2, je Gerät zählt die letzte */
+  z.object({
+    type: z.literal("stimme"),
+    abstimmung: z.string().regex(/^[a-z0-9]{1,40}$/i),
+    wahl: z.number().int().min(0).max(2),
+    geraet: z.string().regex(/^[a-z0-9]{6,40}$/i),
   }),
   /** der Gast jubelt: seine Figur springt */
   z.object({ type: z.literal("jubeln"), geraet: z.string().regex(/^[a-z0-9]{6,40}$/i) }),

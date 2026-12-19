@@ -11,6 +11,7 @@ import { creditsRequest } from "@/lib/show/credits";
 import { setlistStore } from "@/lib/stage/setlist";
 import { guestQr } from "./guest-qr";
 import { guestLights } from "@/lib/show/gaeste-lichter";
+import { zugabeVote } from "@/lib/show/zugabe-abstimmung";
 
 /** Ergebnis eines Befehls – geht als Quittung an die Fernbedienung zurück */
 export type CommandResult = { ok: true; detail?: string } | { ok: false; detail: string };
@@ -67,7 +68,15 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       break;
     case "zugabe":
       setlistStore.getState().askEncore();
+      // … und die Gäste dürfen wählen, welcher Song es wird
+      zugabeVote.getState().request();
       break;
+    case "stimme":
+      return Promise.resolve(
+        zugabeVote.getState().cast(c.abstimmung, c.geraet, c.wahl)
+          ? OK
+          : ({ ok: false, detail: "Die Abstimmung ist schon vorbei" } as const),
+      );
     case "wiedergabe":
       return spotify(`/api/player/${c.action}`, undefined, fetchImpl);
     case "lautstaerke":
