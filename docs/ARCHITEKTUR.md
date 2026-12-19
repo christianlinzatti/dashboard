@@ -472,6 +472,11 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   `PlayedSong.fanOnStage`) → `planChoreography(…, { fan })`; `Crowd` wählt den Träger (`fanHolder`) und gibt `FanSigns`
   die eigene Kachel (`signTiles`), `uFanSign`/`uFanGone` nehmen Silhouette und Schild aus der Menge, sobald er auf
   die Bühne geht. Auf der Bühne eine `Avatar` mit `guest.fan` (`fanAt`, `gastSpot` mit `side` −1), Ansage `FAN_LINE`.
+- **Duell im Instrumentalteil** (`lib/stage/duell.ts`, `Choreography.duell`): `planDuell` legt es über den ersten Lauf
+  von Band-Solo-Phrasen (nur Rock-Band). `soloAt` gibt im Duell zurück, wer dran ist – Schritt nach vorn, Kamera und
+  Verfolger laufen damit wie im Solo; im gemeinsamen Schluss `null` (Director zielt auf `DUELL_AT`, `data-solo="duell"`).
+  `duellLights` dunkelt die andere Seite ab (letztes Glied in `showLights`), `duellLookAt` → `uDuel*` in `shared` dreht
+  die Menge in `toWorld` (`duelFace`), Avatar: `duellWatchTurn` und `duellSpot`.
 - **Widmung** (`lib/show/widmung.ts`): Meilenstein aus `song.user` (Last.fm, Abspielen + 1), Ansage per `widmungLine`
   in `Announcement`, Schild per `signTexts(song, widmungSign(…))`; der Vorname liegt nur im Browser-Speicher
   (`lib/personal/listener-name.ts`, gesetzt in `useSpotifySync`).

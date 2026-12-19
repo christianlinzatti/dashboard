@@ -1,6 +1,7 @@
 import { BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, IcosahedronGeometry } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
+import { DUELL_CROWD_GAIN, DUELL_CROWD_LOOK } from "@/lib/stage/duell";
 import {
   FRONT_LEAP_HEIGHT,
   FRONT_ROW_RADIUS,
@@ -57,6 +58,7 @@ export const MOTION = /* glsl */ `
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
+  uniform vec2 uDuelFrom, uDuelTo; uniform float uDuelBeats, uDuelLook;
   const float PI = 3.14159265;
   const float ARM = 0.58;
   const vec2 SHOULDER = vec2(0.26, 1.38);
@@ -382,8 +384,20 @@ export const MOTION = /* glsl */ `
     return s;
   }
   /** Personen-Koordinaten → Welt: zur Bühnenmitte gedreht, in den Graben gestellt, nahe an der Kamera eingezogen */
+  /**
+   * Duell im Instrumentalteil: Blickrichtung f zu dem gedreht, der gerade dran ist (jeder etwas später, verstärkt und
+   * begrenzt, damit man es auch von hinten sieht)
+   */
+  vec2 duelFace(vec2 f, vec2 me, vec4 r) {
+    vec2 tgt = mix(uDuelFrom, uDuelTo, smoothstep(0.0, 1.0, uDuelBeats - r.x * 0.8));
+    vec2 d = normalize(tgt - me);
+    float a = clamp(atan(dot(d, vec2(f.y, -f.x)), dot(d, f)) * ${DUELL_CROWD_GAIN.toFixed(2)}, -${DUELL_CROWD_LOOK.toFixed(2)}, ${DUELL_CROWD_LOOK.toFixed(2)}) * uDuelLook;
+    // rechts der Person liegt (f.y, -f.x)
+    return sin(a) * vec2(f.y, -f.x) + cos(a) * f;
+  }
   vec3 toWorld(vec3 p, vec3 spot, vec4 r) {
     spot = vec3(place(spot.xy), spot.z);
+    if (uDuelLook > 0.001) gFace = duelFace(gFace, spot.xy, r);
     vec2 f = gFace;
     float near = smoothstep(1.2, 2.1, distance(spot.xy, uCam.xz));
     p.x += swayX(r, spot, p.y);
