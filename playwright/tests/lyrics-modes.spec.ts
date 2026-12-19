@@ -17,6 +17,13 @@ test.describe("LyricsDirector wählt passend zum Abschnitt", () => {
 });
 
 test.describe("Darstellungsmodi", () => {
+  test("Refrain zeigt einen Mitsing-Hinweis", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&t=46000");
+    await ready(page);
+    await expect(page.getByTestId("lyrics")).toHaveAttribute("data-chorus", "true");
+    await expect(page.getByTestId("lyrics-singalong")).toHaveText("Mitsingen");
+  });
+
   for (const [mode, t] of [
     ["karaoke", 46_000],
     ["wortpop", 46_000],
