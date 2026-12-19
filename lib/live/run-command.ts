@@ -10,6 +10,7 @@ import { photoStore } from "@/lib/photo/store";
 import { creditsRequest } from "@/lib/show/credits";
 import { setlistStore } from "@/lib/stage/setlist";
 import { guestQr } from "./guest-qr";
+import { guestLights } from "@/lib/show/gaeste-lichter";
 
 /** Ergebnis eines Befehls – geht als Quittung an die Fernbedienung zurück */
 export type CommandResult = { ok: true; detail?: string } | { ok: false; detail: string };
@@ -77,6 +78,12 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       return spotify("/api/player/queue", { uri: c.uri }, fetchImpl);
     case "playlist":
       return spotify("/api/playlists/abspielen", { id: c.playlistId }, fetchImpl);
+    case "handylicht":
+      guestLights.getState().update({ id: c.geraet, on: c.on, name: c.name, swing: c.swing });
+      break;
+    case "jubeln":
+      guestLights.getState().cheer(c.geraet);
+      break;
     case "gaeste-qr":
       guestQr.getState().set(c.on);
       break;

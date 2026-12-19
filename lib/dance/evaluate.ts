@@ -391,12 +391,15 @@ export const DRUM_FOV = 27;
 export const CYMBAL_FOV = 14;
 type V3 = readonly [number, number, number];
 
+/** Publikumskamera (Bühnenkante, seitlich) – Gäste im Publikum stehen nicht direkt vor ihr (lib/show/gaeste-lichter.ts) */
+export const PUBLIKUM_CAM: Cam = { pos: [2.4, 2.3, 3.2], target: [-1.2, 0.6, 11], fov: 46 };
+
 const CAMERA: Record<
   "totale" | "halbnah" | "untersicht" | "seite" | "vogel" | "ueberkopf" | "publikum" | "tribuene" | "aufblick" | "panorama",
   Cam
 > = {
   // Bühnenkante, seitlich: über die Menge hinweg (sie steht tiefer), die Bühnenlichter im Rücken
-  publikum: { pos: [2.4, 2.3, 3.2], target: [-1.2, 0.6, 11], fov: 46 },
+  publikum: PUBLIKUM_CAM,
   // hinter der Crew, erhöht: über die Köpfe auf das Publikum und die Ränge
   tribuene: { pos: [0.8, 3.0, -1.2], target: [0, 2.2, 18], fov: 52 },
   // knapp über dem Boden, steil nach oben: Tänzer, darüber Traverse, Rückwand, Portal

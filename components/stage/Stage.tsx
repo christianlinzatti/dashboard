@@ -52,6 +52,7 @@ import { forcedGroesse, GROESSE, groesseFor } from "@/lib/stage/groesse";
 import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
+import { GuestPhones } from "./GuestPhones";
 import { Crowd, CrowdFlags } from "./crowd";
 import { Effects } from "./effects";
 import { initialFrame, type Frame } from "./types";
@@ -430,6 +431,7 @@ function Scene({
             }
           />
         )}
+        {crowdCount > 0 && <GuestPhones choreo={choreo} frameRef={frame} accent={song.album.palette.accent} />}
         {crowdCount > 0 && theme.id === "festival" && (
           <CrowdFlags
             colors={[song.album.palette.accent, song.album.palette.dominant]}

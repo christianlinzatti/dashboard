@@ -169,5 +169,8 @@ export function useRemoteLive() {
     };
   }, [qs, read]);
 
-  return { state, live, transport, headers, refresh: read };
+  /** Geräte-ID dieses Handys (für das eigene Handylicht im Publikum) */
+  const device = useCallback(() => auth.current.device, []);
+
+  return { state, live, transport, headers, refresh: read, device };
 }

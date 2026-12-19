@@ -7,6 +7,7 @@ import { pendingText } from "@/lib/remote/pending";
 import type { CommandInput } from "@/lib/song-context/snapshot";
 import { THEMES, themeIds, type EffectKind } from "@/lib/stage/themes";
 import { GuestSection } from "./GuestSection";
+import { HandylichtSection } from "./HandylichtSection";
 import { InstallButton } from "./InstallButton";
 import { QueueSection } from "./QueueSection";
 import { PlaylistSection } from "./PlaylistSection";
@@ -44,7 +45,7 @@ type SpotifyState = { isPlaying: boolean; positionMs: number; at: number; volume
  * Warteschlange, Lieblingssong, Bühne, Licht, Gäste einladen); über einen Gäste-Link Musik, Lautstärke, Effekte und gemerkte Playlists.
  */
 export function RemotePage() {
-  const { state, live, transport, headers, refresh } = useRemoteLive();
+  const { state, live, transport, headers, refresh, device: deviceId } = useRemoteLive();
   const snap = live?.snapshot ?? null;
   const host = (live?.role ?? "konto") === "konto";
   const { pending, command, spotify } = useRemoteActions(headers, snap?.acks);
@@ -449,6 +450,8 @@ export function RemotePage() {
                 </button>
               )}
             </section>
+
+            <HandylichtSection btn={btn} send={send} device={deviceId} headers={headers} accent={snap?.palette?.accent} />
 
             {host && (
               <GuestSection
