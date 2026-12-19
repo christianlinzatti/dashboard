@@ -6,7 +6,15 @@ import { fixtures } from "@/lib/song-context/fixtures";
 import { AKUSTIK_MAX_BARS, akustikAt } from "@/lib/stage/akustik";
 import { crowdAt } from "@/lib/stage/crowd";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
-import { planStaging, runwayAt, runwayPlanAt } from "@/lib/stage/staging";
+import { B_STAGE_Z, planStaging, runwayAt, runwayPlanAt, runwayPoint } from "@/lib/stage/staging";
+import {
+  AKUSTIK_GUITAR_SPOT,
+  AKUSTIK_GUITAR_TURN,
+  akustikGuitarAt,
+  akustikGuitarPoint,
+  akustikGuitarTurn,
+  akustikGuitarWalk,
+} from "@/lib/stage/akustik-gitarre";
 import { THEMES } from "@/lib/stage/themes";
 
 const plan = (key: "abendrot" | "neonlicht") => {
@@ -70,5 +78,46 @@ describe("Akustik-Moment auf der B-Bühne (lib/stage/akustik.ts)", () => {
     expect(crowd.phones).toBeGreaterThan(0.8);
     expect(crowd.jump).toBe(0);
     expect(crowd.sway).toBe(1);
+  });
+
+  it("ruhige Rock-Songs (Rock-Ballade) dürfen auch hinaus – sonst nur Balladen", () => {
+    const rock = plan("neonlicht");
+    expect(staged(rock, THEMES.festival, "durchatmen", undefined, { ruhig: true }).staging.akustik).toBeDefined();
+    expect(staged(rock, THEMES.festival, "auftakt", undefined, { ruhig: true }).staging.akustik).toBeUndefined();
+  });
+
+  it("der Gitarrist geht einen Schlag nach dem Sänger hinaus und einen vor ihm zurück, draußen links neben ihm", () => {
+    const c = staged(ballad, THEMES.festival, "durchatmen", undefined);
+    const a = c.staging.akustik!;
+    const b = c.beatMs;
+    expect(akustikGuitarAt(c, a.outStartMs + b / 2)).toBeNull();
+    expect(akustikGuitarAt(c, a.outStartMs + b + 1)?.phase).toBe("hin");
+    expect(akustikGuitarAt(c, a.outEndMs + b + 1)?.phase).toBe("draussen");
+    expect(akustikGuitarAt(c, a.backStartMs - b + 1)?.phase).toBe("zurueck");
+    expect(akustikGuitarAt(c, a.backEndMs - b / 2)).toBeNull();
+    expect(akustikGuitarAt(plan("abendrot"), a.outEndMs + b)).toBeNull();
+    // unterwegs nie auf dem Sänger (er ist auf dem Hinweg vorn, auf dem Rückweg hinten)
+    const from: [number, number] = [-1.6, -2.15];
+    const leadFrom: [number, number] = [0, 0.5];
+    for (let t = a.outStartMs; t < a.backEndMs; t += 100) {
+      const g = akustikGuitarAt(c, t);
+      const l = runwayAt(a, t);
+      if (!g || !l) continue;
+      const [gx, gz] = akustikGuitarPoint(from, g.u);
+      const [lx, lz] = runwayPoint(leadFrom, l.u);
+      if (gz > 3.4) expect(Math.hypot(gx - lx, gz - lz)).toBeGreaterThan(0.5);
+    }
+    // draußen: an seinem Platz auf der B-Bühne, halb zum Sänger gedreht, spielt (geht nicht)
+    const out = akustikGuitarPoint(from, 1);
+    expect(out[0]).toBeCloseTo(AKUSTIK_GUITAR_SPOT[0]);
+    expect(out[1]).toBeCloseTo(B_STAGE_Z + AKUSTIK_GUITAR_SPOT[1]);
+    expect(akustikGuitarTurn(from, { u: 1, phase: "draussen" })).toBeCloseTo(AKUSTIK_GUITAR_TURN);
+    expect(akustikGuitarWalk(1)).toBe(0);
+    expect(akustikGuitarWalk(0)).toBe(0);
+    expect(akustikGuitarWalk(0.5)).toBe(1);
+    // unterwegs: hin Richtung Publikum (+z), zurück Richtung Bühne
+    expect(Math.cos(akustikGuitarTurn(from, { u: 0.6, phase: "hin" }))).toBeGreaterThan(0.9);
+    expect(Math.cos(akustikGuitarTurn(from, { u: 0.6, phase: "zurueck" }))).toBeLessThan(-0.9);
+    expect(akustikGuitarTurn(from, { u: 0, phase: "hin" })).toBe(0);
   });
 });

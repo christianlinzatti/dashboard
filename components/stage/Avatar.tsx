@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  akustikGuitarAt,
+  akustikGuitarMeters,
+  akustikGuitarPoint,
+  akustikGuitarTurn,
+  akustikGuitarWalk,
+} from "@/lib/stage/akustik-gitarre";
 import { duellAt, duellSpot, duellWatchTurn } from "@/lib/stage/duell";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
@@ -964,6 +971,14 @@ function bandLayers(c: Choreography, t: number, play: Layer, walk: number, meter
   return arrive > 0 ? [step, { ...there, weight: arrive }] : [step];
 }
 
+/** Akustik-Moment: unterwegs gehen, draußen und am Platz spielen (`u` aus `akustikGuitarAt`) */
+function akustikGuitarLayers(play: Layer, u: number, meters: number): Layer[] {
+  const w = akustikGuitarWalk(u);
+  if (w <= 0.001) return [play];
+  const step: Layer = { clip: WALK_CLIP, time: walkTime(meters), weight: w };
+  return w >= 0.999 ? [step] : [step, { ...play, weight: 1 - w }];
+}
+
 /** Zugabe: von der Seite zurück an das Instrument (`u` aus `bandReturnAt`) – gehen, ankommen, Instrument aufnehmen */
 function bandReturnLayers(t: number, play: Layer, u: number, meters: number): Layer[] {
   const { move, pick } = bandReturnSteps(u);
@@ -1334,6 +1349,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     const spot = gs && leadAt ? gastSpot(gs, leadAt, f.stageAngle, guest?.fan ? -1 : 1) : null;
     // Fan: zum Abschied winkt er am Platz, bevor er abgeht
     const waving = gs && "wave" in gs && gs.wave ? (choreo.fan?.buehne ?? null) : null;
+    // Akustik-Moment: der Gitarrist geht mit auf die B-Bühne (lib/stage/akustik-gitarre.ts)
+    const guitarOut = f.playing && band?.role === "gitarre" ? akustikGuitarAt(choreo, f.t) : null;
     const layers: Layer[] = !f.playing
       ? [{ clip: IDLE_CLIP, time: performance.now() / 1000, weight: 1 }]
       : waving
@@ -1350,21 +1367,27 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
             )
           : band
             ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe, zur
-              // Zugabe zurück an die Instrumente
-              f.bandReturn != null && f.bandReturn < 1
-              ? bandReturnLayers(
-                  f.t,
+              // Zugabe zurück an die Instrumente; der Gitarrist geht im Akustik-Moment mit auf die B-Bühne
+              guitarOut
+              ? akustikGuitarLayers(
                   { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-                  f.bandReturn,
-                  Math.abs(band.position[0] - offstageOf(band.position)[0]),
+                  guitarOut.u,
+                  akustikGuitarMeters(band.position, guitarOut.u),
                 )
-              : bandLayers(
-                  choreo,
-                  f.t,
-                  { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-                  f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
-                  f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
-                )
+              : f.bandReturn != null && f.bandReturn < 1
+                ? bandReturnLayers(
+                    f.t,
+                    { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                    f.bandReturn,
+                    Math.abs(band.position[0] - offstageOf(band.position)[0]),
+                  )
+                : bandLayers(
+                    choreo,
+                    f.t,
+                    { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                    f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
+                    f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
+                  )
             : layersAt(choreo, member.avatarId, f.t, {
                 anchorMs: f.anchorMs,
                 dropMs: f.dropMs,
@@ -1518,6 +1541,14 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       // DJ zum Schluss: Kopfhörer vom Kopf heben und um den Hals legen (bleiben dort, auch auf dem Weg in die Reihe)
       const djPhones = phones && f.playing ? djPhonesAt(choreo, f.t, !!f.bandJoins) : null;
       if (phones) placePhones(phones, djPhones?.lift ?? 0);
+      if (guitarOut && g) {
+        const [x, z] = akustikGuitarPoint(band.position, guitarOut.u);
+        // vom Podest herunter, auf dem Steg auf Bühnenhöhe
+        g.position.set(x, (band.lift ?? 0) * (1 - smoothstep(guitarOut.u, 0.03, 0.12)), z);
+        g.rotation.y = akustikGuitarTurn(band.position, guitarOut);
+        planted(g, 0, false);
+        return;
+      }
       if (back && g) {
         const from = offstageOf(band.position);
         const x = from[0] + (band.position[0] - from[0]) * back.move;

@@ -206,7 +206,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `?publikumsbad=1&t=117000`, in der Menge 110–122 s; `?leuchtanzug=1&t=90000`, Neon-Figuren 88–95,7 s; `?demo=funkenflug&duell=1&t=46000`, Duell 44–74 s, beide zusammen ab ≈ 69,5 s – dass sich die Menge mitdreht, sieht
   man nur an den Schildern (Köpfe sind von hinten Kugeln), dazu kurz im Director `crowdCut` im Duell erzwingen; die Band mit leuchtenden Instrumenten hat nur Funkenflug, dort
   liegt der Mitsing-Moment im zweiten Refrain – zum Ansehen in `planLeuchtanzug` die Kollision kurz übergehen, ≈ 74–81 s). Der Akustik-Moment hängt an Bühne und Abend, nicht am Zufall:
-  `?demo=abendrot&buehne=festival&abend=durchatmen&t=90000` (draußen ≈ 68–102 s). Den Zufall dafür aus einem eigenen `rng(…)`-Strom nehmen und
+  `?demo=abendrot&buehne=festival&abend=durchatmen&t=90000` (draußen ≈ 68–102 s). Den Gitarristen dort zeigt keine Demo
+  (Funkenflug hat nach dem ersten Refrain keinen ruhigen Teil von 8 Takten): zum Ansehen in `lib/stage/akustik.ts` kurz
+  `"instrumental"` zu `CALM` nehmen, `?demo=funkenflug&buehne=festival&akustik=1&t=50500` (Kamera „bbuehne“). Den Zufall dafür aus einem eigenen `rng(…)`-Strom nehmen und
   das Ergebnis nur anhängen – Test „erzwungen ändert sich sonst nichts am Plan“. Im Blackout-Schleier (0,9) bleiben
   leuchtende Streifen der Figuren in der Nahaufnahme sichtbar – was im Dunkeln passieren soll, mit der Kamera wegschneiden.
   Die Mitte des Schleiers ist nur zu 25 % deckend (radialer Verlauf): was wirklich schwarz sein soll, selbst abdecken
@@ -225,7 +227,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   ausblenden. Auf der Bühne ≈ 122–148 s (Winken ≈ 144–146 s). Namensschilder in `Html` hängen erst nach dem Rendern
   ein – bei angehaltener Szene ein Bild nachfordern (`OnMount` mit `invalidate` in `Avatar.tsx`), sonst bleiben sie
   unsichtbar.
-  Widmungen (`lib/show/widmung.ts`) hat keine Demo (Neonlicht: 37× gehört) – `?widmung=song|kuenstler`; den Vornamen
+  Widmungen (`lib/show/widmung.ts`) hat keine Demo (Neonlicht: 37× gehört) – `?widmung=song|kuenstler|top`; den Vornamen
   des Hörers nie in Songdaten, Server-Protokolle oder KI-Aufrufe geben (nur `useListenerName` im Browser).
   Text auf der LED-Wand liest man im Refrain kaum: Leuchtschrift (`ChorusSign`) und Wandfoto liegen davor – Namen u. ä.
   lieber von den Lasern schreiben lassen (`LaserWriting`, Beispiel `gastLaserAt`).

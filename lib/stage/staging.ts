@@ -299,13 +299,14 @@ export function planStaging(
   theme: Pick<Theme, "id" | "sky">,
   phase: EveningPhase | null | undefined,
   daylight: DayPhase | undefined,
-  { akustik: forceAkustik }: { akustik?: boolean } = {},
+  { akustik: forceAkustik, ruhig }: { akustik?: boolean; ruhig?: boolean } = {},
 ): Staging {
   const builds = planBuilds(c);
   const drones = dronesFor(phase) && dronesFit(theme, daylight) ? planDrones(c) : null;
-  // Akustik-Moment: Balladen auf Bühnen mit Laufsteg, nicht im Opener (erzwingen: ?akustik=1); nicht unter den Drohnen
+  // Akustik-Moment: Balladen auf Bühnen mit Laufsteg, nicht im Opener (erzwingen: ?akustik=1); nicht unter den Drohnen.
+  // Ballade: ruhiges Publikum oder ein ruhiger Song – auch die Rock-Ballade, dann kommt der Gitarrist mit hinaus
   const ak =
-    RUNWAY_THEMES.includes(theme.id) && (forceAkustik || (akustikFor(phase) && c.crowdStyle === "ballade"))
+    RUNWAY_THEMES.includes(theme.id) && (forceAkustik || (akustikFor(phase) && (c.crowdStyle === "ballade" || !!ruhig)))
       ? planAkustik(c, RUNWAY_WALK_BARS, exitStart(c))
       : null;
   const akustik = ak && !(drones && drones.startMs < ak.backEndMs && drones.endMs > ak.outStartMs) ? ak : null;
