@@ -215,9 +215,11 @@ function Scene({
   // Lichttemperatur nach Tageszeit: nur im Live-Betrieb mit echter Uhr (Demos und Screenshots bleiben unverändert)
   const daytimeLight = useSettings((s) => s.daytime) && !frozen && !forceDaylight;
   // Bühnenbau und große Auftritte (Laufsteg, Hubpodest, Spannungsaufbau, Drohnen) – hängen an Bühne, Abend, Tageszeit
+  // ruhiger Song: auch eine Rock-Ballade darf auf die B-Bühne (der Gitarrist kommt mit)
+  const ruhig = raw?.music.mood === "ruhig";
   const staging = useMemo(
-    () => (plan.choreo && theme ? planStaging(plan.choreo, theme, phase, daylight, { akustik: forceAkustik }) : undefined),
-    [plan.choreo, theme, phase, daylight, forceAkustik],
+    () => (plan.choreo && theme ? planStaging(plan.choreo, theme, phase, daylight, { akustik: forceAkustik, ruhig }) : undefined),
+    [plan.choreo, theme, phase, daylight, forceAkustik, ruhig],
   );
   const choreo = useMemo(() => (plan.choreo && staging ? { ...plan.choreo, staging } : plan.choreo), [plan.choreo, staging]);
   const shown = useMemo(() => (plan.shown && staging ? { ...plan.shown, staging } : plan.shown), [plan.shown, staging]);

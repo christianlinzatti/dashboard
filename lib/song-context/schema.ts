@@ -180,6 +180,9 @@ export const infoSchema = z.object({
 
 export type Info = z.infer<typeof infoSchema>;
 
+/** So viele meistgehörte Songs (aller Zeiten) fragt der Server bei Last.fm ab (`topRank`) */
+export const TOP_TRACKS = 5;
+
 /** Persönliches (Stufe 5): Likes, Follows, Hörstatistik. Unbekannte Werte fehlen. */
 export const userSchema = z.object({
   /** Song in den Spotify-Lieblingssongs */
@@ -188,6 +191,8 @@ export const userSchema = z.object({
   lovedOnLastfm: z.boolean().optional(),
   /** wie oft gehört (Last.fm) */
   trackPlays: z.number().int().nonnegative().optional(),
+  /** Platz unter deinen meistgehörten Songs aller Zeiten (Last.fm, 1 = meistgehört); fehlt außerhalb der Spitze */
+  topRank: z.number().int().min(1).max(TOP_TRACKS).optional(),
   /** ähnliche Künstler zum Lead (Last.fm), beste zuerst */
   similar: z.array(z.string().max(200)).max(5).optional(),
   artists: z.record(

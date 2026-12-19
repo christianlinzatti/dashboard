@@ -20,6 +20,19 @@ describe("Widmung bei persönlichen Meilensteinen", () => {
     expect(widmungFor({ artists: [lead as never] })).toBeNull();
   });
 
+  it("ohne Meilenstein: dein meistgehörter Song (nur Platz 1)", () => {
+    const top = (topRank: number, trackPlays = 300) => ({ artists: [lead as never], user: { trackPlays, topRank, artists: {} } });
+    expect(widmungFor(top(1))).toEqual({ kind: "top", nth: 1 });
+    expect(widmungFor(top(2))).toBeNull();
+    // ein Meilenstein geht vor
+    expect(widmungFor(top(1, 499))).toEqual({ kind: "song", nth: 500 });
+    expect(widmungLine({ kind: "top", nth: 1 }, "Neonlicht", "Mira Sol", "Alex")).toBe(
+      "Der hier geht raus an Alex – dein meistgehörter Song überhaupt: „Neonlicht“!",
+    );
+    expect(widmungSign({ kind: "top", nth: 1 }, "Alex")).toBe("Für Alex ♥");
+    expect(widmungSign({ kind: "top", nth: 1 })).toBe("Deine Nr. 1 ♥");
+  });
+
   it("Demos ohne Meilenstein: Ansage und Schilder bleiben wie bisher", () => {
     for (const s of Object.values(fixtures)) expect(widmungFor(s)).toBeNull();
   });
@@ -58,6 +71,7 @@ describe("Widmung bei persönlichen Meilensteinen", () => {
   it("per Adresse erzwingbar", () => {
     expect(forcedWidmung("?widmung=song")).toEqual({ kind: "song", nth: 100 });
     expect(forcedWidmung("?widmung=kuenstler")).toEqual({ kind: "kuenstler", nth: 500 });
+    expect(forcedWidmung("?widmung=top")).toEqual({ kind: "top", nth: 1 });
     expect(forcedWidmung("?widmung=x")).toBeNull();
   });
 });

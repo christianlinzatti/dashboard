@@ -40,6 +40,15 @@ const lastfmResponses: Record<string, unknown> = {
       tags: { tag: [{ name: "rock" }, { name: "classic rock" }] },
     },
   },
+  "user.gettoptracks": {
+    toptracks: {
+      track: [
+        { name: "Bohemian Rhapsody", playcount: "512", artist: { name: "Queen", url: "u" } },
+        { name: "Atemlos - Radio Edit", playcount: "301", artist: { name: "Queen", url: "u" } },
+      ],
+      "@attr": { user: "test", page: "1", perPage: "5", totalPages: "1", total: "2" },
+    },
+  },
   "artist.getsimilar": {
     similarartists: {
       artist: [
@@ -144,6 +153,8 @@ describe("Persönliches zusammenführen", () => {
       trackSaved: true,
       trackPlays: 37,
       lovedOnLastfm: true,
+      // Platz 2 deiner meistgehörten Songs („- Radio Edit“ zählt nicht)
+      topRank: 2,
       // der Gast spielt schon mit – kein Tipp
       similar: ["Freddie Mercury", "David Bowie"],
       artists: {
@@ -156,6 +167,22 @@ describe("Persönliches zusammenführen", () => {
       { spotify: async () => new Response("", { status: 403 }), lastfm: null },
     );
     expect(ohne).toEqual({ artists: {} });
+    // nicht unter den meistgehörten bzw. Last.fm antwortet nicht: kein Platz
+    const other = await userInfoFor({ trackId: "t", title: "Anderes", artists }, { spotify, lastfm });
+    expect(other.topRank).toBeUndefined();
+    const down = createLastfm(
+      { apiKey: "k", user: "u" },
+      lastfmHttp((m) => (m === "user.gettoptracks" ? { error: 29, message: "Rate limit" } : undefined)),
+    );
+    expect((await userInfoFor({ trackId: "t", title: "Atemlos", artists }, { spotify, lastfm: down })).topRank).toBeUndefined();
+  });
+
+  it("meistgehörte Songs aller Zeiten", async () => {
+    const http = lastfmHttp();
+    const top = await createLastfm({ apiKey: "k", user: "u" }, http).topTracks();
+    expect(top[0]).toEqual({ title: "Bohemian Rhapsody", artist: "Queen", plays: 512 });
+    const q = new URL(http.mock.calls[0]![0]).searchParams;
+    expect([q.get("period"), q.get("limit"), q.get("user")]).toEqual(["overall", "5", "u"]);
   });
 
   it("Verlauf: Last.fm, bei Fehler Spotify", async () => {

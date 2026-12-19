@@ -1,7 +1,8 @@
 import "server-only";
 import { z } from "zod";
 import { validate } from "@/lib/net/validated";
-import type { UserInfo } from "@/lib/song-context/schema";
+import { cleanTitle, normalizeLine } from "@/lib/lyrics/text";
+import { TOP_TRACKS, type UserInfo } from "@/lib/song-context/schema";
 import { createLastfm, type RecentTrack } from "./lastfm";
 import { artistsFollowed, trackSaved } from "./spotify-library";
 
@@ -24,7 +25,7 @@ export async function userInfoFor(
 ): Promise<UserInfo> {
   const info: UserInfo = { artists: {} };
   const lead = q.artists[0]?.name ?? "";
-  const [saved, followed, trackStats, artistStats, similar] = await Promise.all([
+  const [saved, followed, trackStats, artistStats, similar, top] = await Promise.all([
     trackSaved(deps.spotify, q.trackId).catch(() => undefined),
     artistsFollowed(
       deps.spotify,
@@ -33,7 +34,12 @@ export async function userInfoFor(
     deps.lastfm?.trackStats(lead, q.title).catch(() => null) ?? null,
     Promise.all(q.artists.slice(0, 5).map((a) => deps.lastfm?.artistStats(a.name).catch(() => null) ?? null)),
     (lead && deps.lastfm?.similarArtists(lead).catch(() => [])) || [],
+    deps.lastfm?.topTracks("overall", TOP_TRACKS).catch(() => []) ?? [],
   ]);
+  // Platz unter deinen meistgehörten Songs (Titel ohne „Remastered“, „feat.“ u. ä.; Künstler: der erste)
+  const same = (a: string, b: string) => normalizeLine(cleanTitle(a)) === normalizeLine(cleanTitle(b));
+  const rank = top.findIndex((t) => same(t.title, q.title) && same(t.artist, lead));
+  if (rank >= 0) info.topRank = rank + 1;
   if (saved !== undefined) info.trackSaved = saved;
   if (trackStats) {
     info.trackPlays = trackStats.plays;

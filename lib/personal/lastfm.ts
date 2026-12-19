@@ -75,6 +75,12 @@ const topArtistsSchema = z.object({
   }),
 });
 
+const topTracksSchema = z.object({
+  toptracks: z.object({
+    track: z.array(z.object({ name: z.string(), playcount: num.optional(), artist: z.object({ name: z.string() }) })),
+  }),
+});
+
 const similarSchema = z.object({
   similarartists: z.object({
     artist: z.array(z.object({ name: z.string(), match: z.coerce.number().min(0).max(1).catch(0) })),
@@ -130,6 +136,14 @@ export function createLastfm(cfg: { apiKey: string; user: string }, http: Http) 
         await call({ method: "user.gettopartists", user: cfg.user, period, limit: String(limit) }, signal),
       );
       return r.topartists.artist.map((a) => ({ name: a.name, plays: a.playcount ?? 0 }));
+    },
+
+    /** Meistgehörte Songs eines Zeitraums (overall = aller Zeiten), meistgehörter zuerst */
+    async topTracks(period: "overall" | "12month" = "overall", limit = 5, signal?: AbortSignal) {
+      const r = topTracksSchema.parse(
+        await call({ method: "user.gettoptracks", user: cfg.user, period, limit: String(limit) }, signal),
+      );
+      return r.toptracks.track.map((t) => ({ title: t.name, artist: t.artist.name, plays: t.playcount ?? 0 }));
     },
 
     /** Ähnliche Künstler (beste zuerst); leer, wenn Last.fm den Künstler nicht kennt */

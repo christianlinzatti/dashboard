@@ -479,7 +479,8 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   die Menge in `toWorld` (`duelFace`), Avatar: `duellWatchTurn` und `duellSpot`.
 - **Widmung** (`lib/show/widmung.ts`): Meilenstein aus `song.user` (Last.fm, Abspielen + 1), Ansage per `widmungLine`
   in `Announcement`, Schild per `signTexts(song, widmungSign(…))`; der Vorname liegt nur im Browser-Speicher
-  (`lib/personal/listener-name.ts`, gesetzt in `useSpotifySync`).
+  (`lib/personal/listener-name.ts`, gesetzt in `useSpotifySync`). Ohne Meilenstein widmet er den meistgehörten Song:
+  `userInfoFor` fragt die Top-Songs aller Zeiten ab (`topTracks`, `TOP_TRACKS`) und setzt `user.topRank`.
 - **Live-Wissen** (`lib/show/live-wissen.ts`, Statistik `liveStatsOf` an `song.setlists[lead].stats`): `liveWissenFor` →
   `planChoreography(…, { live })` hängt `c.live` an (Mitsing- bzw. Jubel-Fenster); `crowdAt`, `shotAt`, `bigNight` in
   `useStagePlan` und die Ansage (`raritaetLine`) lesen es.
@@ -493,7 +494,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Akustik-Moment** (`lib/stage/akustik.ts`, `Staging.akustik`): Gang auf die B-Bühne wie der Laufsteg
   (`runwayPlanAt` kennt ihn mit), dazu `akustikAt` für Licht (`akustikLights`, Spot `LightFrame.akustikSpot` in
   `Runway.tsx`), Menge (`akustikCrowd`) und die ruhende Crew (`layersAt`). Erzwingen mit `?akustik=1` (nur auf Bühnen mit
-  Laufsteg).
+  Laufsteg). Ballade heißt ruhiges Publikum oder ruhiger Song (`planStaging(…, { ruhig })`, auch die Rock-Ballade); der
+  Gitarrist geht dann mit (`lib/stage/akustik-gitarre.ts`: `akustikGuitarAt` einen Schlag versetzt, Platz, Drehung und
+  Schritte in `Avatar.tsx`).
 - **Publikumsbad** (`lib/stage/publikumsbad.ts`, `Choreography.publikumsbad`): seltener Moment in der letzten Bridge.
   Der Director setzt Platz, Blick und Höhe des Leads in Weltkoordinaten (`publikumsbadAt`) und `Frame.lie`; `Avatar.tsx`
   kippt ihn rücklings (Drehfolge YXZ) und lässt in der Luft den Fußausgleich aus. Erzwingen mit `?publikumsbad=1`.
