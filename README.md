@@ -349,10 +349,14 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
 - **Playlists:** die auf `/playlists` gemerkten als Kacheln – ein Tipp startet sie auf dem Spotify-Gerät des
   Bildschirms (mit Konto: „verwalten“ führt zur Seite).
 - **Lieblingssong:** Herz neben dem Titel – der Bildschirm speichert ihn und zeigt das Herz ebenfalls.
+- **Dein Handylicht:** „🔦 Handylicht an“ stellt dich als Figur mit erhobenem Handylicht vorn in die Menge der Bühne,
+  dein Name (freiwillig) steht auf einem Schild. Schwenkst du das Handy, schwenkt das Licht im Takt mit (Bewegungssensor;
+  das iPhone fragt beim Einschalten einmal nach), „🙌 Jubeln!“ lässt deine Figur springen, und bei mehreren Gästen läuft
+  eine Lichtwelle von Handy zu Handy. Höchstens vier stehen vorn; der Bildschirm deines Handys leuchtet dabei mit.
 - **Mehrere Geräte:** Beliebig viele Handys mit demselben Spotify-Konto steuern gemeinsam; oben steht, wie viele
   Fernbedienungen offen sind (davon Gäste).
 - **Gäste:** „Gäste einladen“ erzeugt einen Link mit QR-Code (oder zeigt ihn zwei Minuten groß auf dem Bildschirm).
-  Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe und starten gemerkte Playlists; ihre
+  Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe, starten gemerkte Playlists und stellen ihr Handylicht ins Publikum; ihre
   Befehle führt der Bildschirm mit seinem Konto aus. Bühne, Licht, Lyrics, Bildschirm, Lieblingssongs und die
   Warteschlange bleiben dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht. Der Link ist
   verschlüsselt und signiert (`SESSION_SECRET`), gilt 12 Stunden und lässt sich mit „Alle Gäste-Links ungültig

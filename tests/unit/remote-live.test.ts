@@ -22,8 +22,19 @@ afterEach(() => {
 });
 
 describe("Rechte: Konto und Gast", () => {
-  it("Gäste: Musik, Lautstärke, Effekte, Foto, Zugabe, gemerkte Playlists – nicht Bühne, Licht, Bildschirm, Lyrics, Likes", () => {
-    for (const t of ["effekt", "wiedergabe", "lautstaerke", "springen", "warteschlange", "foto", "zugabe", "playlist"] as const)
+  it("Gäste: Musik, Lautstärke, Effekte, Foto, Zugabe, gemerkte Playlists, Handylicht – nicht Bühne, Licht, Bildschirm, Lyrics, Likes", () => {
+    for (const t of [
+      "effekt",
+      "wiedergabe",
+      "lautstaerke",
+      "springen",
+      "warteschlange",
+      "foto",
+      "zugabe",
+      "playlist",
+      "handylicht",
+      "jubeln",
+    ] as const)
       expect(allowed("gast", t)).toBe(true);
     for (const t of [
       "buehne",

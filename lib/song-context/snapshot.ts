@@ -154,6 +154,19 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("warteschlange"), uri: z.string().regex(/^spotify:track:[A-Za-z0-9]{10,40}$/) }),
   /** QR-Code für Gäste auf dem Bildschirm zeigen bzw. ausblenden */
   z.object({ type: z.literal("gaeste-qr"), on: z.boolean() }),
+  /**
+   * Handylicht eines Gasts im Publikum (lib/show/gaeste-lichter.ts): an/aus, Name fürs Schild, Schwenk-Stufe 0..1.
+   * `geraet`: Geräte-ID der Fernbedienung (nicht „id“, die trägt jeder Befehl selbst)
+   */
+  z.object({
+    type: z.literal("handylicht"),
+    geraet: z.string().regex(/^[a-z0-9]{6,40}$/i),
+    on: z.boolean(),
+    name: z.string().max(40).optional(),
+    swing: z.number().min(0).max(1).optional(),
+  }),
+  /** der Gast jubelt: seine Figur springt */
+  z.object({ type: z.literal("jubeln"), geraet: z.string().regex(/^[a-z0-9]{6,40}$/i) }),
   /** gemerkte Playlist abspielen (Alexa: „spiel meine Playlist …“) */
   z.object({
     type: z.literal("playlist"),

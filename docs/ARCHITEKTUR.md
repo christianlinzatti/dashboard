@@ -529,6 +529,11 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
 
 - **Zugabe auf Zuruf** („Alexa, Zugabe!“, Fernbedienung): Befehl `zugabe` markiert den zuletzt gespielten Song
   (`EveningEntry.encoreAsked`), der nächste wird zur Zugabe – mit großem Programm.
+- **Gäste-Handys im Publikum** (`lib/show/gaeste-lichter.ts`, `components/stage/GuestPhones.tsx`,
+  `components/remote/HandylichtSection.tsx`): Befehle `handylicht` (an/aus, Name, Schwenk-Stufe) und `jubeln` mit der
+  Geräte-ID der Fernbedienung – sparsam (Stufenwechsel, sonst jede Minute; nach 150 s ohne Meldung geht der Gast).
+  Der Kiosk merkt sich die Gäste nur im Browser; auf der Bühne stehen höchstens vier als eigene Figuren an festen Plätzen
+  (`GUEST_SPOTS`, nicht vor der Publikumskamera), ohne echtes Licht.
 - **Abspann auf Wunsch** („Alexa, starte den Abspann“): Befehl `abspann` setzt `creditsRequest`
   (`lib/show/credits.ts`); der Startbildschirm rollt ihn, sobald keine Musik läuft, auch wenn er heute schon lief.
 - **Ansagen von der KI-Regie:** der Brief (`lib/show/brief.ts`, Cache `show:brief:v2`) enthält je Abendphase einen Satz

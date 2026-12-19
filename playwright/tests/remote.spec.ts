@@ -202,6 +202,22 @@ test("Gast über QR-Link: ohne Konto, Live-Strom, nur erlaubte Befehle", async (
   await expect(page.getByTestId("remote")).toHaveAttribute("data-role", "gast");
 });
 
+test("Gast: Handylicht im Publikum – Name, Licht an, Jubeln", async ({ page }) => {
+  const token = guestToken("e2e-gast-konto");
+  await page.goto(`/fernbedienung?gast=${encodeURIComponent(token)}`);
+  await expect(page.getByTestId("remote")).toHaveAttribute("data-role", "gast");
+  await page.getByTestId("handylicht-name").fill("Anna");
+  const sent = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/api/remote"));
+  await page.getByTestId("handylicht-start").click();
+  const body = (await sent).postDataJSON() as { command: { type: string; on: boolean; name?: string; geraet: string } };
+  expect(body.command).toMatchObject({ type: "handylicht", on: true, name: "Anna" });
+  expect(body.command.geraet).toMatch(/^[a-z0-9]{6,40}$/);
+  await expect(page.getByTestId("handylicht-an")).toBeVisible();
+  const cheer = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/remote"));
+  await page.getByRole("button", { name: /Jubeln/ }).click();
+  expect((await cheer).status()).toBe(200);
+});
+
 test("Fernbedienung: gemerkte Playlists mit einem Tipp über den Bildschirm starten", async ({ page }) => {
   const sent: unknown[] = [];
   await page.route("**/api/remote/stream**", (r) => r.abort());
