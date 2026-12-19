@@ -229,6 +229,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   unsichtbar.
   Widmungen (`lib/show/widmung.ts`) hat keine Demo (Neonlicht: 37× gehört) – `?widmung=song|kuenstler|top`; den Vornamen
   des Hörers nie in Songdaten, Server-Protokolle oder KI-Aufrufe geben (nur `useListenerName` im Browser).
+  Die Zugabe-Abstimmung (`lib/show/zugabe-abstimmung.ts`) startet nur live mit offener Fernbedienung – die Karte zum
+  Ansehen mit `?abstimmung=1` (läuft) bzw. `?abstimmung=sieger`.
   Gäste-Handys im Publikum (`lib/show/gaeste-lichter.ts`) gibt es nur live – zum Ansehen `?gaeste=Anna,Ben` bzw.
   `?gaeste=3` (Neonlicht t ≈ 1000 Totale, t ≈ 43 000 Publikumskamera). Neue Figuren im Publikum nicht vor die
   Publikumskamera (`PUBLIKUM_CAM`, Bühnenkante rechts) stellen: dort füllt eine Figur mit Licht das halbe Bild.

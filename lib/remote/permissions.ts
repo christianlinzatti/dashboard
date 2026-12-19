@@ -20,6 +20,8 @@ export const GUEST_COMMANDS: ReadonlySet<CommandInput["type"]> = new Set([
   // als Handylicht vorn in der Menge stehen und jubeln (lib/show/gaeste-lichter.ts)
   "handylicht",
   "jubeln",
+  // in der Zugabe-Abstimmung mitstimmen (lib/show/zugabe-abstimmung.ts)
+  "stimme",
 ]);
 
 export const allowed = (role: RemoteRole, type: CommandInput["type"]) => role === "konto" || GUEST_COMMANDS.has(type);
@@ -41,6 +43,7 @@ export function forRole<T extends Record<string, unknown>>(snapshot: T | null, r
     "volume",
     "upNext",
     "acks",
+    "vote",
   ];
   return Object.fromEntries(Object.entries(snapshot).filter(([k]) => keep.includes(k))) as Partial<T>;
 }

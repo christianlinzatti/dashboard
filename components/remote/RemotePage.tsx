@@ -8,6 +8,7 @@ import type { CommandInput } from "@/lib/song-context/snapshot";
 import { THEMES, themeIds, type EffectKind } from "@/lib/stage/themes";
 import { GuestSection } from "./GuestSection";
 import { HandylichtSection } from "./HandylichtSection";
+import { VoteSection } from "./VoteSection";
 import { InstallButton } from "./InstallButton";
 import { QueueSection } from "./QueueSection";
 import { PlaylistSection } from "./PlaylistSection";
@@ -450,6 +451,8 @@ export function RemotePage() {
                 </button>
               )}
             </section>
+
+            {snap?.vote && <VoteSection vote={snap.vote} now={now} send={send} device={deviceId} />}
 
             <HandylichtSection btn={btn} send={send} device={deviceId} headers={headers} accent={snap?.palette?.accent} />
 

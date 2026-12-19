@@ -218,6 +218,37 @@ test("Gast: Handylicht im Publikum – Name, Licht an, Jubeln", async ({ page })
   expect((await cheer).status()).toBe(200);
 });
 
+test("Gast: stimmt über die Zugabe ab", async ({ page }) => {
+  const sent: { command: Record<string, unknown> }[] = [];
+  await page.route("**/api/remote/stream**", (r) => r.abort());
+  await page.route(/\/api\/remote(\?.*)?$/, async (r) => {
+    if (r.request().method() === "POST") {
+      sent.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    }
+    const vote = {
+      id: "abc123",
+      endsAt: Date.now() + 20_000,
+      options: [
+        { title: "Sternfall", artist: "Mira Sol" },
+        { title: "Glut", artist: "Mira Sol" },
+        { title: "Nordwind", artist: "Mira Sol" },
+      ],
+      counts: [2, 0, 1],
+    };
+    return r.fulfill({ json: { snapshot: { ...snapshot(Date.now()), vote }, role: "gast" } });
+  });
+  await page.goto("/fernbedienung");
+  const section = page.getByTestId("remote-vote");
+  await expect(section).toContainText("Welcher Song wird die Zugabe?");
+  await expect(page.getByTestId("remote-vote-0")).toContainText("Sternfall");
+  await page.getByTestId("remote-vote-1").click();
+  await expect(page.getByTestId("remote-vote-1")).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]?.command).toMatchObject({ type: "stimme", abstimmung: "abc123", wahl: 1 });
+  expect(sent[0]?.command.geraet).toMatch(/^[a-z0-9]{6,40}$/);
+});
+
 test("Fernbedienung: gemerkte Playlists mit einem Tipp über den Bildschirm starten", async ({ page }) => {
   const sent: unknown[] = [];
   await page.route("**/api/remote/stream**", (r) => r.abort());

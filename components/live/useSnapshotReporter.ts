@@ -9,6 +9,7 @@ import { songContext } from "@/lib/song-context/store";
 import { lightBus } from "@/lib/stage/light-bus";
 import { REPORT_INTERVAL_MS } from "@/lib/cache-policy";
 import { upNextStore } from "@/lib/show/up-next";
+import { voteSnapshot, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 
 /** Ist eine Fernbedienung offen, holt der Kiosk Befehle so oft ab */
 const FAST_POLL_MS = 1500;
@@ -38,6 +39,8 @@ export function useSnapshotReporter(enabled: boolean) {
     // Fernbedienung offen: Befehle alle 1,5 s abholen, bis der Server meldet, dass sie zu ist
     let fast: ReturnType<typeof setInterval> | undefined;
     const handle = (d: { commands?: Command[]; remote?: boolean }) => {
+      // Zugabe-Abstimmung startet von selbst nur, wenn jemand mit der Fernbedienung abstimmen kann
+      if (typeof d.remote === "boolean") zugabeVote.getState().setRemote(d.remote);
       for (const c of d.commands ?? [])
         void runCommand(c).then(
           (r) => ack({ id: c.id, ok: r.ok, ...(r.detail ? { detail: r.detail.slice(0, 200) } : {}) }),
@@ -68,6 +71,7 @@ export function useSnapshotReporter(enabled: boolean) {
       const evening = summarize(recapStore.getState().log, Date.now());
       const { playback } = songContext.getState();
       const next = upNextStore.getState().next;
+      const vote = voteSnapshot(zugabeVote.getState().vote, Date.now());
       try {
         const res = await fetch("/api/song-context", {
           method: "POST",
@@ -79,6 +83,7 @@ export function useSnapshotReporter(enabled: boolean) {
             ...(typeof playback.volume === "number" ? { volume: Math.round(playback.volume) } : {}),
             ...(next ? { upNext: { title: next.title.slice(0, 300), artist: next.artists.join(", ").slice(0, 300) } } : {}),
             ...(acks.length ? { acks } : {}),
+            ...(vote ? { vote } : {}),
             ...(evening
               ? {
                   evening: {
@@ -123,6 +128,8 @@ export function useSnapshotReporter(enabled: boolean) {
         () => soon(),
       ),
     );
+    // Zugabe-Abstimmung: Start, Stimmen und Sieger gleich an die Fernbedienungen
+    offs.push(zugabeVote.subscribe((s, prev) => s.vote !== prev.vote && soon(150)));
     // Bühne gewechselt: der Fernbedienung zeigen, welche Effekte es jetzt gibt
     offs.push(stageInfo.subscribe(() => soon()));
     return () => {
