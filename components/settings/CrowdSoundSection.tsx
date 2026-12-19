@@ -23,7 +23,8 @@ export function CrowdSoundSection() {
       </h2>
       <p className="text-white/70">
         Leiser Applaus mit Jubel und Pfiffen, wenn die Band sich am Songende verbeugt, und rhythmisches Klatschen vor einer Zugabe
-        – direkt aus dem Browser, Spotify bleibt unverändert.
+        – direkt aus dem Browser, Spotify bleibt unverändert. Mit Mikrofon hört die Menge nach dem Song auf euren Applaus:
+        Klatscht ihr, jubelt sie mit; klatscht ihr laut weiter, ruft sie „Zugabe!“, und der nächste Song wird die Zugabe.
       </p>
       <div className="flex flex-wrap gap-3">
         <button

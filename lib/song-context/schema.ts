@@ -362,6 +362,8 @@ export type Live = {
     /** Beginn des laufenden (oder letzten) Snare-Wirbels – Songzeit; gilt, solange `snare` dicht folgt */
     snareRoll?: number | null;
   };
+  /** Applaus im Raum 0..1 (Mikrofon: breites Rauschen über der Stille, s. lib/audio/applause.ts) */
+  roomApplause: number;
   micActive: boolean;
   micState: MicState;
 };
