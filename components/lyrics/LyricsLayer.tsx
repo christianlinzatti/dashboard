@@ -68,12 +68,6 @@ export function LyricsLayer({
 
   const current = lineActive ? lines[lineIdx] : undefined;
   const second = current && song.lyrics ? secondLineFor(song.lyrics, current, secondMode) : null;
-  const planned: LyricsMode = forceMode ?? modes[lineActive ? lineIdx : lineIdx + 1] ?? "karaoke";
-  // Wort-Pop/Schreibmaschine zeigen nur ein Wort bzw. tippen – mit zweiter Zeile lieber Karaoke
-  const mode: LyricsMode = second && !forceMode && (planned === "wortpop" || planned === "schreibmaschine") ? "karaoke" : planned;
-  const prev = lineActive ? lines[lineIdx - 1] : lines[lineIdx];
-  const next = lines[lineIdx + 1];
-  const color = (l?: LyricLine) => (l ? singerColor(song, l) : song.album.palette.accent);
   const chorusSections =
     song.lyrics?.sections.filter(
       (section) =>
@@ -86,6 +80,15 @@ export function LyricsLayer({
     [lines[lineIdx], lines[lineIdx + 1]].some(
       (line) => line && line.startMs >= finalChorus.startMs && line.startMs < finalChorus.endMs,
     );
+  const planned: LyricsMode = forceMode ?? modes[lineActive ? lineIdx : lineIdx + 1] ?? "karaoke";
+  // Im letzten Refrain soll die ganze Zeile mitsingbar bleiben; erzwungene Modi dienen Tests und Demos.
+  const mode: LyricsMode =
+    !forceMode && (finalChorusActive || (second && (planned === "wortpop" || planned === "schreibmaschine")))
+      ? "karaoke"
+      : planned;
+  const prev = lineActive ? lines[lineIdx - 1] : lines[lineIdx];
+  const next = lines[lineIdx + 1];
+  const color = (l?: LyricLine) => (l ? singerColor(song, l) : song.album.palette.accent);
 
   const gap = (
     <div
