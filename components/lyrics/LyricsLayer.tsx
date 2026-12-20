@@ -74,6 +74,18 @@ export function LyricsLayer({
   const prev = lineActive ? lines[lineIdx - 1] : lines[lineIdx];
   const next = lines[lineIdx + 1];
   const color = (l?: LyricLine) => (l ? singerColor(song, l) : song.album.palette.accent);
+  const chorusSections =
+    song.lyrics?.sections.filter(
+      (section) =>
+        section.kind === "chorus" && lines.some((line) => line.startMs >= section.startMs && line.startMs < section.endMs),
+    ) ?? [];
+  const finalChorus = chorusSections.at(-1);
+  const finalChorusActive =
+    isChorus &&
+    !!finalChorus &&
+    [lines[lineIdx], lines[lineIdx + 1]].some(
+      (line) => line && line.startMs >= finalChorus.startMs && line.startMs < finalChorus.endMs,
+    );
 
   const gap = (
     <div
@@ -104,14 +116,16 @@ export function LyricsLayer({
       data-mode={mode}
       data-effect={forceEffect ?? effects[lineActive ? lineIdx : lineIdx + 1] ?? "gluehen"}
       data-chorus={isChorus ? "true" : "false"}
+      data-final-chorus={finalChorusActive ? "true" : "false"}
       aria-live="off"
     >
       {isChorus && (
         <div
           className="lyric-singalong rounded-full border border-white/20 bg-black/25 px-[1.2vmin] py-[0.35vmin] text-[clamp(11px,1.8vmin,18px)] font-black uppercase tracking-[0.18em] text-white"
+          data-finale={finalChorusActive ? "true" : "false"}
           data-testid="lyrics-singalong"
         >
-          Mitsingen
+          {finalChorusActive ? "Finaler Refrain" : "Mitsingen"}
         </div>
       )}
       {mode === "duett" ? (
