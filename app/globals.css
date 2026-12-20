@@ -159,6 +159,24 @@ body {
   animation: mode-in 0.45s ease-out both;
 }
 
+.lyric-singalong {
+  box-shadow:
+    0 0 1.2em color-mix(in srgb, var(--c-accent) 35%, transparent),
+    inset 0 0 0.5em color-mix(in srgb, var(--c-accent) 18%, transparent);
+  animation: singalong-pulse 1.8s ease-in-out infinite;
+}
+@keyframes singalong-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
 @keyframes word-pop {
   0% {
     opacity: 0;

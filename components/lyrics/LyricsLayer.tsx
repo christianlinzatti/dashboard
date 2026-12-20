@@ -36,6 +36,7 @@ export function LyricsLayer({
   const wordIdx = useSongContext((s) => s.derived.wordIdx);
   const longGap = useSongContext((s) => (s.derived.secondsToNextLyric ?? 0) > 3);
   const beforeFirst = useSongContext((s) => s.derived.lineIdx < 0);
+  const isChorus = useSongContext((s) => s.derived.isChorus);
   const secondMode = useSettings((s) => s.secondLine);
 
   const sectionsKey = song?.lyrics?.sections.map((s) => s.startMs).join() ?? "";
@@ -75,8 +76,23 @@ export function LyricsLayer({
   const color = (l?: LyricLine) => (l ? singerColor(song, l) : song.album.palette.accent);
 
   const gap = (
-    <div className="flex min-h-[1.3em] items-center justify-center text-[clamp(30px,7.5vmin,96px)]" data-testid="lyrics-gap">
-      {(longGap || beforeFirst) && <Dots />}
+    <div
+      className="flex min-h-[1.3em] flex-col items-center justify-center gap-[1vmin] text-[clamp(30px,7.5vmin,96px)]"
+      data-testid="lyrics-gap"
+    >
+      {(longGap || beforeFirst) && (
+        <>
+          <Dots />
+          {next?.text && (
+            <p
+              className="mt-[1vmin] max-w-[82vw] text-[clamp(15px,3vmin,34px)] font-semibold leading-tight text-white/45"
+              data-testid="lyrics-next-preview"
+            >
+              Gleich: {next.text}
+            </p>
+          )}
+        </>
+      )}
     </div>
   );
 
@@ -87,8 +103,17 @@ export function LyricsLayer({
       data-testid="lyrics"
       data-mode={mode}
       data-effect={forceEffect ?? effects[lineActive ? lineIdx : lineIdx + 1] ?? "gluehen"}
+      data-chorus={isChorus ? "true" : "false"}
       aria-live="off"
     >
+      {isChorus && (
+        <div
+          className="lyric-singalong rounded-full border border-white/20 bg-black/25 px-[1.2vmin] py-[0.35vmin] text-[clamp(11px,1.8vmin,18px)] font-black uppercase tracking-[0.18em] text-white"
+          data-testid="lyrics-singalong"
+        >
+          Mitsingen
+        </div>
+      )}
       {mode === "duett" ? (
         <Duet song={song} lines={lines} lineIdx={lineIdx} current={current} wordIdx={wordIdx} gap={gap} second={second} />
       ) : (
