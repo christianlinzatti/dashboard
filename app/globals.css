@@ -165,6 +165,14 @@ body {
     inset 0 0 0.5em color-mix(in srgb, var(--c-accent) 18%, transparent);
   animation: singalong-pulse 1.8s ease-in-out infinite;
 }
+.lyric-singalong[data-finale="true"] {
+  border-color: color-mix(in srgb, var(--c-accent) 75%, white);
+  background: color-mix(in srgb, var(--c-accent) 28%, rgb(0 0 0 / 0.72));
+  box-shadow:
+    0 0 1.8em color-mix(in srgb, var(--c-accent) 55%, transparent),
+    inset 0 0 0.6em color-mix(in srgb, var(--c-accent) 28%, transparent);
+  animation-duration: 1.2s;
+}
 @keyframes singalong-pulse {
   0%,
   100% {

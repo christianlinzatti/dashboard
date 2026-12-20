@@ -24,6 +24,13 @@ test.describe("Darstellungsmodi", () => {
     await expect(page.getByTestId("lyrics-singalong")).toHaveText("Mitsingen");
   });
 
+  test("Letzter Refrain bekommt einen eigenen Finale-Hinweis", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&t=129000");
+    await ready(page);
+    await expect(page.getByTestId("lyrics")).toHaveAttribute("data-final-chorus", "true");
+    await expect(page.getByTestId("lyrics-singalong")).toHaveText("Finaler Refrain");
+  });
+
   for (const [mode, t] of [
     ["karaoke", 46_000],
     ["wortpop", 46_000],
