@@ -231,7 +231,7 @@ import { curlFingers, findArms, findHand, type Hand, reach, reachPartly, sideOf 
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
-import { blinkAt, breathAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
+import { blinkAt, breathAt, expressionAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
 import { addDjHeadphones, addMicrophone, dressUp, type DjPhones } from "./Accessories";
 import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
 
@@ -318,7 +318,7 @@ function bend(root: Object3D, bones: Object3D[], axis: "x" | "y" | "z", angle: n
   }
 }
 
-type Life = { eyes: Object3D[]; chest: Object3D[]; shoulders: Object3D[] };
+type Life = { eyes: Object3D[]; chest: Object3D[]; shoulders: Object3D[]; smile?: Object3D };
 
 /**
  * Lebendigkeit über dem Clip (lib/dance/life.ts): blinzeln, atmen, kleine Mikrobewegungen (ruhige Musik deutlicher) und –
@@ -347,11 +347,16 @@ function liveliness(o: {
   const t = f.playing ? f.t : performance.now();
   const energy = f.playing ? f.energy : 0;
   const closed = blinkAt(seed, t);
+  const expression = expressionAt(seed, t, energy, o.reaction.jubeln, f.pause?.hold ?? 0);
   // Comic-Augen: beim Jubeln vor Freude zusammengekniffen – und wer vor den Funken zurückweicht, kneift sie zu
   const wince = f.playing && !f.pause ? (f.shield?.[o.id]?.amount ?? 0) : 0;
-  const squint = Math.min(0.95, Math.max(0.55 * o.reaction.jubeln, SHIELD_SQUINT * wince, HAND_SHAKE_GRIMACE * (o.grimace ?? 0)));
+  const squint = Math.min(
+    0.95,
+    Math.max(0.55 * o.reaction.jubeln, expression.squint, SHIELD_SQUINT * wince, HAND_SHAKE_GRIMACE * (o.grimace ?? 0)),
+  );
   if (closed > 0 || squint > 0) for (const e of life.eyes) e.scale.y *= (1 - 0.92 * closed) * (1 - squint);
   if (o.wink) for (const e of life.eyes) if (e.name.includes("Left")) e.scale.y *= 1 - 0.92 * o.wink;
+  if (life.smile) life.smile.scale.y = 0.86 + expression.smile * 0.28;
   if (life.chest.length) bend(root, life.chest, "x", -0.03 * breathAt(seed, t, energy) + (o.band ? 0 : posture.lean));
   const m = microAt(seed, t, energy);
   if (life.shoulders.length) bend(root, life.shoulders, "z", (m.shoulder + posture.shoulders) * (o.mirror ? -1 : 1));
@@ -1212,6 +1217,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         eyes: ["FaceEyeLeft", "FaceEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
         chest: ["Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
         shoulders: ["LeftShoulder", "RightShoulder"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+        smile,
       };
       // Zubehör nach dem Look (Hut, Kopfhörer, Brille) und das Mikrofon für Sänger – in der Grundhaltung angepasst
       const outfitColors = outfit ? [outfit.suit, outfit.armor] : [];
@@ -1470,7 +1476,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       });
     }
     // LED-Gesicht: Augen leuchten im Takt (Mikrofon) und werden beim Jubeln groß
-    leds.eyes.forEach((e) => e.scale.setScalar((f.micActive ? 1 + f.pulse * 0.35 : 1) * (1 + 0.45 * reaction.jubeln)));
+    const expression = expressionAt(seed, f.t, f.energy, reaction.jubeln, f.pause?.hold ?? 0);
+    leds.eyes.forEach((e) =>
+      e.scale.setScalar((f.micActive ? 1 + f.pulse * 0.35 : 1) * (1 + 0.45 * reaction.jubeln) * (0.9 + expression.widen * 0.18)),
+    );
     // … und werden beim Ausweichen vor den Funken zu schmalen Strichen (zugekniffen)
     const wince = f.playing && !f.pause ? (f.shield?.[member.avatarId]?.amount ?? 0) : 0;
     if (wince > 0.001) leds.eyes.forEach((e) => (e.scale.y *= 1 - SHIELD_SQUINT * wince));

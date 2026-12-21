@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { layersAt, weightShiftAt } from "@/lib/dance/evaluate";
-import { lifeSeed, postureOf } from "@/lib/dance/life";
+import { expressionAt, lifeSeed, postureOf } from "@/lib/dance/life";
 import { lookSeed } from "@/lib/avatars/looks";
 import { lastPart, planChoreography } from "@/lib/dance/plan";
 import { CHEER_HOP, CHEER_KINDS, cheerHopAt, cheerKind, reactionAt } from "@/lib/dance/reactions";
@@ -37,6 +37,18 @@ describe("Persönlichkeit und Gruppe (lib/dance)", () => {
     expect(nextSongCrew).not.toBe(crew);
     expect(postureOf(nextSongCrew)).not.toEqual(postureOf(crew));
     expect(seedFor("neon-pulse", "song-2", undefined, true)).toBe(seedFor("neon-pulse", "song-1", undefined, true));
+  });
+
+  it("Mimik reagiert ohne Uhrzustand auf Freude und Spannung", () => {
+    const calm = expressionAt(lifeSeed("aurora-synth"), 12_000, 0.2, 0, 0);
+    const joy = expressionAt(lifeSeed("aurora-synth"), 12_000, 0.9, 1, 0);
+    const tension = expressionAt(lifeSeed("aurora-synth"), 12_000, 0.9, 0, 1);
+
+    expect(joy.smile).toBeGreaterThan(calm.smile);
+    expect(joy.widen).toBeGreaterThan(calm.widen);
+    expect(tension.squint).toBeGreaterThan(calm.squint);
+    expect(tension.widen).toBeGreaterThan(calm.widen);
+    expect(expressionAt(lifeSeed("aurora-synth"), 12_000, 0.9, 1, 0)).toEqual(joy);
   });
 
   it("Jubeln beim Höhepunkt: die ganze Crew, leicht versetzt – der Lead nicht", () => {
