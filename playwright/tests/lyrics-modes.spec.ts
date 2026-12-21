@@ -29,6 +29,12 @@ test.describe("Darstellungsmodi", () => {
     await ready(page);
     await expect(page.getByTestId("lyrics")).toHaveAttribute("data-final-chorus", "true");
     await expect(page.getByTestId("lyrics-singalong")).toHaveText("Finaler Refrain");
+    await expect(page.getByTestId("lyrics")).toHaveAttribute("data-mode", "karaoke");
+    await expect(page.getByTestId("lyrics-current")).toHaveText("bis der Morgen uns zerbricht");
+
+    await page.goto("/?demo=neonlicht&t=129000&lyrics=wortpop");
+    await ready(page);
+    await expect(page.getByTestId("lyrics")).toHaveAttribute("data-mode", "wortpop");
   });
 
   for (const [mode, t] of [

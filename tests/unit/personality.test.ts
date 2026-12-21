@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { layersAt, weightShiftAt } from "@/lib/dance/evaluate";
 import { lifeSeed, postureOf } from "@/lib/dance/life";
+import { lookSeed } from "@/lib/avatars/looks";
 import { lastPart, planChoreography } from "@/lib/dance/plan";
 import { CHEER_HOP, CHEER_KINDS, cheerHopAt, cheerKind, reactionAt } from "@/lib/dance/reactions";
 import { fixtures } from "@/lib/song-context/fixtures";
@@ -22,6 +23,20 @@ describe("Persönlichkeit und Gruppe (lib/dance)", () => {
       expect(p.temperament).toBeGreaterThanOrEqual(0);
       expect(p.temperament).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("Körperpersönlichkeit folgt derselben Identität wie der Look", () => {
+    const seedFor = (avatarId: string, trackKey: string, artistId?: string, band = false) =>
+      lifeSeed(lookSeed({ avatarId, artistId }, trackKey, band));
+    const artist = seedFor("neon-pulse", "song-1", "artist-1");
+    const crew = seedFor("neon-pulse", "song-1");
+    const nextSongCrew = seedFor("neon-pulse", "song-2");
+
+    expect(seedFor("luna-flow", "song-2", "artist-1")).toBe(artist);
+    expect(seedFor("neon-pulse", "song-1")).toBe(crew);
+    expect(nextSongCrew).not.toBe(crew);
+    expect(postureOf(nextSongCrew)).not.toEqual(postureOf(crew));
+    expect(seedFor("neon-pulse", "song-2", undefined, true)).toBe(seedFor("neon-pulse", "song-1", undefined, true));
   });
 
   it("Jubeln beim Höhepunkt: die ganze Crew, leicht versetzt – der Lead nicht", () => {
