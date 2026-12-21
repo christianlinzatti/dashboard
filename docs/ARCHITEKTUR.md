@@ -414,7 +414,10 @@ Alles zustandslos aus Songzeit, Choreografie und Abend-Gedächtnis (`lib/stage/s
   Schlag aufbrandet (`roarEnvelope`). Mit Mikrofon hört das Dashboard danach in die Pause (`lib/live/raum-jubel.ts`,
   Applaus = flaches Rauschen über der Stille, `lib/audio/applause.ts`): klatscht der Raum, antwortet die Menge; klatscht
   er laut weiter, ruft sie „Zugabe!“ und der nächste Song wird die Zugabe (`askEncore`). Gemessen wird nie, während die
-  eigene Menge zu hören ist (`crowdQuietAt`).
+  eigene Menge zu hören ist (`crowdQuietAt`). Die Bühne zeigt den Applaus (`lib/stage/nachspiel.ts`): nach dem Song
+  bleibt die Reihe stehen (der Director hält die Songzeit kurz vor dem Ende, die Band bleibt in der Reihe, `Frame.after`);
+  zu jeder Runde läuft der letzte Takt noch einmal (Verbeugung mit Licht, Kamera, Lasern und Publikum), zur Zugabe der
+  ganze Abgang. Runden nacheinander, nie überlappend.
 - **Raumlicht (Govee):** Blackout vor dem Einsatz, Lauflicht beim Einschlag, Applaus warm, Balladen mit Handy-/
   Feuerzeug-Meer flimmern unregelmäßig (`roomSignal` in `lib/stage/lights.ts`).
 - **Abend:** derselbe Künstler kommt auf dieselbe Bühne zurück (Tour-Look, `tourTheme`); nach dem letzten Song rollt

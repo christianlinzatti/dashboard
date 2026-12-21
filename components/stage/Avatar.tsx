@@ -1518,7 +1518,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         if (vibrato && vibrato.hold > 0.001) heldGuitar.current.matrix.multiply(shakeGuitar(vibrato.wobble));
       }
       // Abgang: Instrument ablegen, vom Podest in die Reihe der Crew, dort winken, Hände fassen, verbeugen
-      const to = f.playing ? f.bandRow?.[member.avatarId] : undefined;
+      // nach dem Song (Nachspiel) bleibt sie in der Reihe stehen
+      const to = f.playing || f.after ? f.bandRow?.[member.avatarId] : undefined;
       const put = to ? Math.min(1, (f.bandWalk ?? 0) / BAND_PUT_DOWN) : 0;
       // Zugabe: zurück von der Seite (`back`), dann das Instrument aufnehmen
       const back = f.playing && f.bandReturn != null && f.bandReturn < 1 ? bandReturnSteps(f.bandReturn) : null;
