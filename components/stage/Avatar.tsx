@@ -1324,7 +1324,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
 
   // Clip-Ebenen aus dem Plan setzen (zustandslos: gleiche Songzeit → gleiche Pose)
   const chibi = member.avatarId.startsWith("chibi-");
-  const seed = useMemo(() => lifeSeed(`${member.avatarId}${band ? ":band" : ""}`), [member.avatarId, band]);
+  // Körperpersönlichkeit nutzt dieselbe Identität wie der Look: Künstler stabil, Crew je Song, Band je Musiker.
+  const seed = useMemo(
+    () => lifeSeed(lookSeed({ avatarId: member.avatarId, artistId: member.artistId }, song.trackKey, isBand)),
+    [member.avatarId, member.artistId, song.trackKey, isBand],
+  );
   // Pose jedes Bildes (Priorität: nach der Regie, vor den Live-Bildschirmen – die filmen so die aktuelle Pose)
   const mirror = choreo.order.indexOf(member.avatarId) % 2 === 1;
   const rank = Math.max(0, choreo.order.indexOf(member.avatarId));
