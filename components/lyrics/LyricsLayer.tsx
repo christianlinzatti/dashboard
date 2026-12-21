@@ -35,6 +35,7 @@ export function LyricsLayer({
   const lineActive = useSongContext((s) => s.derived.lineActive);
   const wordIdx = useSongContext((s) => s.derived.wordIdx);
   const longGap = useSongContext((s) => (s.derived.secondsToNextLyric ?? 0) > 3);
+  const secondsToNextLyric = useSongContext((s) => s.derived.secondsToNextLyric);
   const beforeFirst = useSongContext((s) => s.derived.lineIdx < 0);
   const isChorus = useSongContext((s) => s.derived.isChorus);
   const secondMode = useSettings((s) => s.secondLine);
@@ -103,7 +104,9 @@ export function LyricsLayer({
               className="mt-[1vmin] max-w-[82vw] text-[clamp(15px,3vmin,34px)] font-semibold leading-tight text-white/45"
               data-testid="lyrics-next-preview"
             >
-              Gleich: {next.text}
+              <span>Gleich in {Math.max(1, Math.ceil(secondsToNextLyric ?? 0))} s</span>
+              <span className="mx-[0.7em] text-white/20">·</span>
+              <span>{next.text}</span>
             </p>
           )}
         </>

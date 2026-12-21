@@ -687,7 +687,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
 | ○ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Rufe aus Call-and-Response (Stufe 18) stehen gold in der Leuchtschrift und als Stadion-Tafel auf der Wand; offen: Lyrics als Teil des Bühnenbilds | M |
-| ○ **Mehr Darstellungen für Instrumentalteile** – statt immer derselben Pause: Songinfo, Leitmotiv, Countdown zum Einsatz, Live-Wissen | LyricsDirector (Abschnitt 6.3) | S |
+| ✅ **Mehr Darstellungen für Instrumentalteile** – längere Pausen bekommen einen Countdown zur nächsten Zeile statt leerer Leerraum. Songinfo, Leitmotiv und Live-Wissen bleiben als nächste Erweiterungen | Umgesetzt in `components/lyrics/LyricsLayer.tsx` (`lyrics-next-preview`); weitere Darstellungen offen | S |
 | ○ **Text-Hierarchie** – Leadsänger, Crew und Publikum sind in den Lyrics klar zu unterscheiden (Größe, Farbe, Platz), Duette ordnet die Darstellung automatisch | Duett-Erkennung (`lib/dance/duet.ts`) | M |
 
 **Daten und Musikverständnis**
