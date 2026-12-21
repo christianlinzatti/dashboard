@@ -357,7 +357,8 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
   blitzt auf, wenn die Lichtwelle bei dir ankommt.
 - **Zugabe-Abstimmung:** Kurz vor dem letzten Song vor der Zugabe (oder sofort nach „Zugabe!“) zeigt der Bildschirm
   drei Top-Songs des Künstlers mit Countdown; auf jedem Handy mit offener Fernbedienung erscheinen sie als Knöpfe. Nach
-  25 Sekunden kommt der Song mit den meisten Stimmen in die Warteschlange und wird zur Zugabe.
+  25 Sekunden kommt der Song mit den meisten Stimmen in die Warteschlange und wird zur Zugabe – die Laser schreiben
+  seinen Titel auf die Bühnenwand.
 - **Mehrere Geräte:** Beliebig viele Handys mit demselben Spotify-Konto steuern gemeinsam; oben steht, wie viele
   Fernbedienungen offen sind (davon Gäste).
 - **Gäste:** „Gäste einladen“ erzeugt einen Link mit QR-Code (oder zeigt ihn zwei Minuten groß auf dem Bildschirm).

@@ -2,6 +2,8 @@
 
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
+import { voteLaserAt } from "@/lib/stage/sieger-laser";
+import { forcedVote, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
   bandMove,
@@ -257,6 +259,9 @@ export function Director({
     const staged = highFivePositions(finalePositions(highFivePositions(backed, five), fin), curtain);
     return { dState, raw, backed, fin, five, curtain, bandRow, staged };
   };
+
+  // Zugabe-Abstimmung als Demo (?abstimmung=sieger): der Titel des Siegers steht per Laser
+  const demoVote = useMemo(() => forcedVote(), []);
 
   useFrame(({ gl, camera, scene }) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
@@ -517,7 +522,10 @@ export function Director({
           laserBangAt(encorePlan, choreo, t) ??
           laserStarAt(nameCallPlan, (id) => positions[id]?.[0], choreo.beatMs, t),
       ),
-      laserTitleAt(choreo, t) ?? gastLaserAt(choreo, t) ?? laserLeadAt(choreo, t),
+      laserTitleAt(choreo, t) ??
+        gastLaserAt(choreo, t) ??
+        voteLaserAt(demoVote ?? zugabeVote.getState().vote, choreo.trackKey, choreo, t) ??
+        laserLeadAt(choreo, t),
     );
     lightsRef.current = lf;
     lightBus.publish(lf);

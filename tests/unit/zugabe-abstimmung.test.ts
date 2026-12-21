@@ -14,8 +14,13 @@ import {
   voteDue,
   voteSnapshot,
   voteWinner,
+  winnerTitle,
   zugabeVote,
+  type Vote,
 } from "@/lib/show/zugabe-abstimmung";
+import { EXIT_BARS } from "@/lib/dance/evaluate";
+import { laserLeadAt } from "@/lib/stage/lights";
+import { VOTE_LASER_DRAW_BARS, VOTE_LASER_FADE_BEATS, VOTE_LASER_HOLD_BARS, voteLaserAt } from "@/lib/stage/sieger-laser";
 import { commandSchema, snapshotSchema } from "@/lib/song-context/snapshot";
 import { setlistStore } from "@/lib/stage/setlist";
 
@@ -127,5 +132,55 @@ describe("Zugabe-Abstimmung", () => {
     expect(forcedVote("?abstimmung=1", 0)!.winner).toBeUndefined();
     expect(forcedVote("?abstimmung=sieger", 0)!.winner).toBe(1);
     expect(forcedVote("", 0)).toBeNull();
+  });
+});
+
+describe("Laser schreiben den Titel des Siegers", () => {
+  const c = { durationMs: 200_000, barMs: 2000, beatMs: 500 };
+  const options = [
+    { title: "Lichterkette", artist: "Mira Sol" },
+    { title: "Sommer in der Stadt", artist: "Mira Sol" },
+  ];
+  const v: Vote = { id: "v1", trackKey: "t1", endsAt: 0, options, ballots: {}, winner: 1, winnerAtMs: 150_000 };
+
+  it("der Store merkt sich, wann der Sieger feststand", () => {
+    zugabeVote.getState().start("t1", options);
+    zugabeVote.getState().decide(0, 123_456);
+    expect(zugabeVote.getState().vote).toMatchObject({ winner: 0, winnerAtMs: 123_456 });
+    expect(winnerTitle(zugabeVote.getState().vote)).toBe("Lichterkette");
+    expect(winnerTitle(null)).toBe("");
+  });
+
+  it("ein Takt schreiben, zwei stehen, zwei Schläge ausblenden – nur im Song der Abstimmung", () => {
+    const at = (ms: number) => voteLaserAt(v, "t1", c, v.winnerAtMs! + ms);
+    expect(at(-1)).toBeNull();
+    expect(at(0)).toEqual({ text: "sieger", draw: 0, level: 1 });
+    expect(at(c.barMs / 2)!.draw).toBeCloseTo(0.5);
+    const hold = (VOTE_LASER_DRAW_BARS + VOTE_LASER_HOLD_BARS) * c.barMs;
+    expect(at(hold - 1)).toMatchObject({ draw: 1, level: 1 });
+    expect(at(hold + c.beatMs)!.level).toBeCloseTo(1 - 1 / VOTE_LASER_FADE_BEATS);
+    expect(at(hold + VOTE_LASER_FADE_BEATS * c.beatMs)).toBeNull();
+    // anderer Song, noch kein Sieger, keine Songzeit: nichts
+    expect(voteLaserAt(v, "t2", c, v.winnerAtMs! + 100)).toBeNull();
+    expect(voteLaserAt({ ...v, winner: undefined }, "t1", c, v.winnerAtMs! + 100)).toBeNull();
+    expect(voteLaserAt({ ...v, winnerAtMs: undefined }, "t1", c, v.winnerAtMs! + 100)).toBeNull();
+  });
+
+  it("nie in den Namen des Leads zum Schluss hinein", () => {
+    const leadAt = c.durationMs - EXIT_BARS * c.barMs;
+    // Sieger kurz vor dem Schluss: blendet bis zum Namen des Leads aus, danach schreibt nur noch der
+    const late = { ...v, winnerAtMs: leadAt - c.barMs };
+    const fadeStart = leadAt - VOTE_LASER_FADE_BEATS * c.beatMs;
+    expect(voteLaserAt(late, "t1", c, fadeStart)!.level).toBeCloseTo(1);
+    expect(voteLaserAt(late, "t1", c, leadAt - 1)!.level).toBeLessThan(0.01);
+    expect(voteLaserAt(late, "t1", c, leadAt)).toBeNull();
+    expect(laserLeadAt(c, leadAt)).not.toBeNull();
+  });
+
+  it("Demo (?abstimmung=sieger): der Titel steht", () => {
+    const demo = forcedVote("?abstimmung=sieger")!;
+    expect(winnerTitle(demo)).toBe("Sommer in der Stadt");
+    expect(voteLaserAt(demo, "egal", c, 30_000)).toEqual({ text: "sieger", draw: 1, level: 1 });
+    expect(voteLaserAt(forcedVote("?abstimmung=1"), "egal", c, 30_000)).toBeNull();
   });
 });

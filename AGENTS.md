@@ -232,7 +232,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Den Duell-Wechsel nach der Klangfarbe (`hearDuell`) zeigt keine Demo: er braucht Mikrofon und laufende Musik
   (eingefrorene Demos hören nicht zu) – Verhalten in `tests/unit/duell.test.ts` mit gespielten Klangfarben prüfen.
   Die Zugabe-Abstimmung (`lib/show/zugabe-abstimmung.ts`) startet nur live mit offener Fernbedienung – die Karte zum
-  Ansehen mit `?abstimmung=1` (läuft) bzw. `?abstimmung=sieger`.
+  Ansehen mit `?abstimmung=1` (läuft) bzw. `?abstimmung=sieger` (Laser-Schrift steht dann dauerhaft, gut zu sehen in
+  Neonlicht t ≈ 60 000 und Funkenflug t ≈ 20 000).
   Gäste-Handys im Publikum (`lib/show/gaeste-lichter.ts`) gibt es nur live – zum Ansehen `?gaeste=Anna,Ben` bzw.
   `?gaeste=3` (Neonlicht t ≈ 1000 Totale, t ≈ 43 000 Publikumskamera). Neue Figuren im Publikum nicht vor die
   Publikumskamera (`PUBLIKUM_CAM`, Bühnenkante rechts) stellen: dort füllt eine Figur mit Licht das halbe Bild.

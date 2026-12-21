@@ -538,7 +538,8 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
   Zugabe käme (`encoreFollows`), nur mit offener Fernbedienung (`d.remote` aus `/api/commands`), oder sofort auf
   `zugabe`. Kandidaten aus den Top-Songs des Künstlers; Befehl `stimme` (Abstimmungs-ID, Wahl, Geräte-ID) – die
   Stimmzettel bleiben im Kiosk, der Schnappschuss (`vote`) zeigt nur Zahlen. Nach 25 s: Sieger in die Warteschlange,
-  `askEncore`.
+  `askEncore`, Songzeit als `winnerAtMs` – ab da schreiben die Laser den Titel (`voteLaserAt` im Director zwischen
+  `gastLaserAt` und `laserLeadAt`, Text-Art „sieger“, `winner` an `Lasers`).
 - **Gäste-Handys im Publikum** (`lib/show/gaeste-lichter.ts`, `components/stage/GuestPhones.tsx`,
   `components/remote/HandylichtSection.tsx`): Befehle `handylicht` (an/aus, Name, Schwenk-Stufe) und `jubeln` mit der
   Geräte-ID der Fernbedienung – sparsam (Stufenwechsel, sonst jede Minute; nach 150 s ohne Meldung geht der Gast).

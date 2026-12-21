@@ -6,7 +6,9 @@ import { useSongContext } from "@/lib/song-context/store";
 
 /**
  * Zugabe-Abstimmung auf dem Bildschirm (lib/show/zugabe-abstimmung.ts): drei Songs mit Balken und Stimmen, Countdown,
- * danach der Sieger. Rechts am Rand – unten liegen gegen Songende schon „Neu für dich“ und die Künstler-Karte.
+ * danach der Sieger. Rechts am Rand – unten liegen gegen Songende schon „Neu für dich“ und die Künstler-Karte. Steht
+ * der Sieger fest, schreiben die Laser seinen Titel oben auf die Rückwand (lib/stage/sieger-laser.ts): dann nur noch
+ * eine schmale Zeile weiter unten, damit die Karte die Schrift nicht verdeckt.
  */
 export function VoteCard() {
   const live = zugabeVote((s) => s.vote);
@@ -28,7 +30,7 @@ export function VoteCard() {
 
   return (
     <aside
-      className="info-in absolute right-[3vmin] top-[18vh] flex w-[min(36vw,420px)] flex-col gap-[1.2vmin] rounded-2xl bg-black/70 p-[2.2vmin] shadow-2xl backdrop-blur-md"
+      className={`info-in absolute right-[3vmin] ${decided ? "top-[44vh]" : "top-[18vh]"} flex w-[min(36vw,420px)] flex-col gap-[1.2vmin] rounded-2xl bg-black/70 p-[2.2vmin] shadow-2xl backdrop-blur-md`}
       data-testid="vote-card"
       data-state={decided ? "sieger" : "laeuft"}
     >
@@ -44,35 +46,34 @@ export function VoteCard() {
         <p className="text-[clamp(13px,2.4vmin,24px)]">
           Die Zugabe: <b>„{vote.options[vote.winner!]?.title}“</b>
           <span className="block text-[clamp(11px,1.8vmin,18px)] text-white/60">
-            {vote.queued ? "kommt als Nächstes" : (vote.error ?? "wird eingereiht …")}
+            {vote.queued ? "kommt als Nächstes" : (vote.error ?? "wird eingereiht …")} · {counts[vote.winner!]} von {total}{" "}
+            {total === 1 ? "Stimme" : "Stimmen"}
           </span>
         </p>
       ) : (
         <p className="text-[clamp(11px,1.8vmin,18px)] text-white/60">Stimmt auf der Fernbedienung ab!</p>
       )}
-      <ol className="flex flex-col gap-[0.9vmin]">
-        {vote.options.map((o, i) => {
-          const share = total ? counts[i]! / total : 0;
-          const win = decided && i === vote.winner;
-          return (
-            <li
-              key={o.title}
-              className={`relative overflow-hidden rounded-xl bg-white/10 ${decided && !win ? "opacity-50" : ""}`}
-            >
-              <div
-                className="absolute inset-y-0 left-0 opacity-60 transition-[width] duration-500"
-                style={{ width: `${Math.round(share * 100)}%`, background: accent }}
-              />
-              <div className="relative flex items-center justify-between gap-3 px-[1.4vmin] py-[0.9vmin] text-[clamp(12px,2.1vmin,21px)]">
-                <span className="truncate font-semibold">
-                  {i + 1}. {o.title}
-                </span>
-                <span className="font-black tabular-nums">{counts[i]}</span>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+      {!decided && (
+        <ol className="flex flex-col gap-[0.9vmin]">
+          {vote.options.map((o, i) => {
+            const share = total ? counts[i]! / total : 0;
+            return (
+              <li key={o.title} className="relative overflow-hidden rounded-xl bg-white/10">
+                <div
+                  className="absolute inset-y-0 left-0 opacity-60 transition-[width] duration-500"
+                  style={{ width: `${Math.round(share * 100)}%`, background: accent }}
+                />
+                <div className="relative flex items-center justify-between gap-3 px-[1.4vmin] py-[0.9vmin] text-[clamp(12px,2.1vmin,21px)]">
+                  <span className="truncate font-semibold">
+                    {i + 1}. {o.title}
+                  </span>
+                  <span className="font-black tabular-nums">{counts[i]}</span>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
     </aside>
   );
 }
