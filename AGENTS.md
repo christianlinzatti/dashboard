@@ -229,6 +229,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   unsichtbar.
   Widmungen (`lib/show/widmung.ts`) hat keine Demo (Neonlicht: 37× gehört) – `?widmung=song|kuenstler|top`; den Vornamen
   des Hörers nie in Songdaten, Server-Protokolle oder KI-Aufrufe geben (nur `useListenerName` im Browser).
+  Den Duell-Wechsel nach der Klangfarbe (`hearDuell`) zeigt keine Demo: er braucht Mikrofon und laufende Musik
+  (eingefrorene Demos hören nicht zu) – Verhalten in `tests/unit/duell.test.ts` mit gespielten Klangfarben prüfen.
   Die Zugabe-Abstimmung (`lib/show/zugabe-abstimmung.ts`) startet nur live mit offener Fernbedienung – die Karte zum
   Ansehen mit `?abstimmung=1` (läuft) bzw. `?abstimmung=sieger`.
   Gäste-Handys im Publikum (`lib/show/gaeste-lichter.ts`) gibt es nur live – zum Ansehen `?gaeste=Anna,Ben` bzw.

@@ -364,6 +364,8 @@ export type Live = {
   };
   /** Applaus im Raum 0..1 (Mikrofon: breites Rauschen über der Stille, s. lib/audio/applause.ts) */
   roomApplause: number;
+  /** Klangfarbe (dB, Mitten und Höhen gegen Tiefen; Mikrofon) – im Duell: wer gerade spielt (lib/stage/duell.ts) */
+  klang: number;
   micActive: boolean;
   micState: MicState;
 };
