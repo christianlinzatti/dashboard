@@ -543,7 +543,9 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
   `components/remote/HandylichtSection.tsx`): Befehle `handylicht` (an/aus, Name, Schwenk-Stufe) und `jubeln` mit der
   Geräte-ID der Fernbedienung – sparsam (Stufenwechsel, sonst jede Minute; nach 150 s ohne Meldung geht der Gast).
   Der Kiosk merkt sich die Gäste nur im Browser; auf der Bühne stehen höchstens vier als eigene Figuren an festen Plätzen
-  (`GUEST_SPOTS`, nicht vor der Publikumskamera), ohne echtes Licht.
+  (`GUEST_SPOTS`, nicht vor der Publikumskamera), ohne echtes Licht. Ab zwei Gästen meldet der Schnappschuss die
+  Lichtwelle (`wave`: Kennungen per `guestTag` statt Geräte-IDs, Tanz-Schlag wie der Plan, Raster nur mit Mikrofon);
+  die Fernbedienung zählt die Songzeit ab `updatedAt` weiter und lässt ihren Bildschirm per `phoneWaveAt` aufblitzen.
 - **Abspann auf Wunsch** („Alexa, starte den Abspann“): Befehl `abspann` setzt `creditsRequest`
   (`lib/show/credits.ts`); der Startbildschirm rollt ihn, sobald keine Musik läuft, auch wenn er heute schon lief.
 - **Ansagen von der KI-Regie:** der Brief (`lib/show/brief.ts`, Cache `show:brief:v2`) enthält je Abendphase einen Satz

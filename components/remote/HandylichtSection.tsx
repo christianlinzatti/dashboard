@@ -1,13 +1,23 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { CommandInput } from "@/lib/song-context/snapshot";
-import { cleanGuestName, GUEST_NAME_MAX, guestUpdateDue, swingLevel, swingStep } from "@/lib/show/gaeste-lichter";
+import type { CommandInput, Snapshot } from "@/lib/song-context/snapshot";
+import {
+  cleanGuestName,
+  GUEST_NAME_MAX,
+  guestTag,
+  guestUpdateDue,
+  phoneWaveAt,
+  swingLevel,
+  swingStep,
+} from "@/lib/show/gaeste-lichter";
 
 const NAME_KEY = "ss_gast_name";
 /** so lange (ms) Drehraten sammeln, so oft (ms) auswerten */
 const WINDOW_MS = 1500;
 const TICK_MS = 500;
+/** in der Lichtwelle: so hell bleibt der Bildschirm zwischen den Blitzen (Anteil) */
+const WAVE_REST = 0.45;
 
 type Motion = "aus" | "an" | "verweigert" | "fehlt";
 type MotionPermission = { requestPermission?: () => Promise<"granted" | "denied"> };
@@ -23,7 +33,8 @@ function readName() {
 /**
  * Dein Handylicht im Publikum (lib/show/gaeste-lichter.ts): Licht an, und du stehst als Figur mit Handylicht vorn in der
  * Menge, dein Name auf dem Schild. Schwenk das Handy (Bewegungssensor; auf dem iPhone nach Freigabe), und das Licht
- * schwenkt mit; „Jubeln!“ lässt deine Figur springen. Der Bildschirm des Handys leuchtet dabei selbst.
+ * schwenkt mit; „Jubeln!“ lässt deine Figur springen. Der Bildschirm des Handys leuchtet dabei selbst – und blitzt auf,
+ * wenn die Lichtwelle (ab zwei Gästen) bei dir ankommt, im selben Takt wie dein Licht auf der Bühne.
  */
 export function HandylichtSection({
   btn,
@@ -31,6 +42,8 @@ export function HandylichtSection({
   device,
   headers,
   accent,
+  wave,
+  timing,
 }: {
   btn: string;
   /** Befehl mit Meldung (an/aus, Jubeln) */
@@ -38,6 +51,10 @@ export function HandylichtSection({
   device: () => string;
   headers: () => Record<string, string>;
   accent?: string;
+  /** Lichtwelle aus dem Schnappschuss (Reihenfolge der Gäste, Takt) */
+  wave?: Snapshot["wave"];
+  /** Songzeit aus dem Schnappschuss (zum Weiterzählen zwischen den Meldungen) */
+  timing?: Pick<Snapshot, "positionMs" | "isPlaying" | "updatedAt"> | null;
 }) {
   const [on, setOn] = useState(false);
   const [name, setName] = useState("");
@@ -45,12 +62,38 @@ export function HandylichtSection({
   const [swing, setSwing] = useState(0);
   const rates = useRef<Array<{ at: number; r: [number, number, number] }>>([]);
   const last = useRef<{ swing: number; at: number } | null>(null);
+  const glow = useRef<HTMLDivElement>(null);
+  const [tag, setTag] = useState("");
+  const slot = wave && tag ? wave.slots.indexOf(tag) : -1;
 
-  // gemerkten Namen erst nach dem Rendern lesen (kein localStorage auf dem Server)
+  // gemerkten Namen und Geräte-Kennung erst nach dem Rendern lesen (kein localStorage auf dem Server)
   useEffect(() => {
-    const t = setTimeout(() => setName(readName()), 0);
+    const t = setTimeout(() => {
+      setName(readName());
+      setTag(guestTag(device()));
+    }, 0);
     return () => clearTimeout(t);
-  }, []);
+  }, [device]);
+
+  // Lichtwelle: je Bild ausrechnen, wann sie bei diesem Handy ist (ohne React-Rendern)
+  useEffect(() => {
+    const el = glow.current;
+    if (!on || slot < 0 || !wave || !timing || !el) return;
+    let raf = 0;
+    const frame = () => {
+      const songMs = timing.positionMs + (timing.isPlaying ? Date.now() - timing.updatedAt : 0);
+      const flash = phoneWaveAt(wave, tag, songMs) ?? 1;
+      el.style.filter = `brightness(${(WAVE_REST + (1 - WAVE_REST) * flash).toFixed(3)})`;
+      el.style.transform = `scale(${(1 + 0.04 * flash).toFixed(3)})`;
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.style.filter = "";
+      el.style.transform = "";
+    };
+  }, [on, slot, wave, timing, tag]);
 
   /** leise melden (Schwenken, Lebenszeichen): ohne Meldung auf der Fernbedienung */
   const quiet = useCallback(
@@ -156,11 +199,18 @@ export function HandylichtSection({
         <>
           {/* das Handy leuchtet selbst: hell in der Farbe der Bühne, heller beim Schwenken */}
           <div
-            className="flex h-40 items-center justify-center rounded-2xl text-2xl font-black text-black transition-[box-shadow]"
+            ref={glow}
+            className="flex h-40 flex-col items-center justify-center gap-1 rounded-2xl text-2xl font-black text-black transition-[box-shadow]"
             style={{ background: "#fffdf2", boxShadow: `0 0 ${24 + 60 * swing}px ${8 + 24 * swing}px ${accent ?? "#ffffff"}` }}
             data-testid="handylicht-an"
+            data-welle={slot >= 0 ? `${slot + 1}/${wave!.slots.length}` : undefined}
           >
             {motion === "an" ? (swing > 0 ? "Schwenken! ✨" : "Schwenk dein Handy!") : "Licht an"}
+            {slot >= 0 && (
+              <span className="text-base font-semibold">
+                🌊 Lichtwelle: du bist {slot + 1} von {wave!.slots.length}
+              </span>
+            )}
           </div>
           {motion === "verweigert" && (
             <p className="text-sm text-white/60">Ohne Bewegungssensor leuchtet dein Licht, schwenkt aber nicht mit.</p>

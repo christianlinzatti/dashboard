@@ -105,6 +105,14 @@ export const snapshotSchema = z.object({
       winner: z.number().int().min(0).max(2).optional(),
     })
     .optional(),
+  /** Lichtwelle der Gäste-Handys (lib/show/gaeste-lichter.ts): Reihenfolge (Kennungen), Tanz-Schlag, Raster */
+  wave: z
+    .object({
+      slots: z.array(z.string().regex(/^[a-z0-9]{1,12}$/)).max(4),
+      beatMs: z.number().positive().max(5000),
+      anchorMs: z.number().nullable(),
+    })
+    .optional(),
   /** aktuelle Bühne und ihre Effekte (Fernbedienung bietet nur an, was es gibt) */
   stage: z.object({ id: z.enum(themeIds), effects: z.array(z.enum(effectKinds)).max(20) }).optional(),
   /** Rückblick auf den Abend (Alexa: „Wie war der Abend?“) */
