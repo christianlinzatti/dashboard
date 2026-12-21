@@ -74,7 +74,8 @@ export function useZugabeAbstimmung(enabled: boolean) {
       if (v && v.winner === undefined && now >= v.endsAt && !finishing) {
         finishing = true;
         const winner = voteWinner(tally(v));
-        store.decide(winner);
+        // die Laser schreiben den Titel ab jetzt (Songzeit im Song der Abstimmung, lib/stage/sieger-laser.ts)
+        store.decide(winner, song?.trackKey === v.trackKey ? positionMs : undefined);
         setlistStore.getState().askEncore();
         void queue(v.options[winner]!)
           .catch(() => ({ queued: false, error: "Keine Verbindung" }))

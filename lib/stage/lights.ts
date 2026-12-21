@@ -930,7 +930,7 @@ export function laserBangAt(
 
 /** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */
 export type LaserWriting = {
-  text: "titel" | "lead" | "gast";
+  text: "titel" | "lead" | "gast" | "sieger";
   draw: number;
   level: number;
   /** Rahmen um den Namen des Leads: wie weit gezeichnet (0..1) */

@@ -34,6 +34,8 @@ export type Vote = {
   /** Geräte-ID → gewählter Platz */
   ballots: Record<string, number>;
   winner?: number;
+  /** Songzeit (ms) im Song der Abstimmung, als der Sieger feststand – ab da schreiben die Laser seinen Titel */
+  winnerAtMs?: number;
   /** Sieger steht in der Warteschlange (oder es ging schief: `error`) */
   queued?: boolean;
   error?: string;
@@ -114,7 +116,7 @@ type VoteStore = {
   remoteOpen: boolean;
   start: (trackKey: string, options: VoteOption[], now?: number) => void;
   cast: (voteId: string, device: string, option: number, now?: number) => boolean;
-  decide: (winner: number) => void;
+  decide: (winner: number, songMs?: number) => void;
   settle: (r: { queued: boolean; error?: string }) => void;
   request: () => void;
   setRemote: (open: boolean) => void;
@@ -141,7 +143,8 @@ export const zugabeVote = create<VoteStore>((set, get) => ({
     set({ vote: { ...v, ballots: { ...v.ballots, [device]: option } } });
     return true;
   },
-  decide: (winner) => set((s) => (s.vote ? { vote: { ...s.vote, winner } } : s)),
+  decide: (winner, songMs) =>
+    set((s) => (s.vote ? { vote: { ...s.vote, winner, ...(songMs !== undefined ? { winnerAtMs: songMs } : {}) } } : s)),
   settle: (r) => set((s) => (s.vote ? { vote: { ...s.vote, ...r } } : s)),
   request: () => set({ requested: true }),
   setRemote: (remoteOpen) => (get().remoteOpen === remoteOpen ? undefined : set({ remoteOpen })),
@@ -149,11 +152,14 @@ export const zugabeVote = create<VoteStore>((set, get) => ({
 }));
 
 /** Zum Ansehen in Demos: `?abstimmung=1` zeigt eine laufende Abstimmung mit erfundenen Stimmen, `=sieger` das Ergebnis */
+/** Kennung der Demo-Abstimmung (`?abstimmung=`) */
+export const DEMO_ID = "demo";
+
 export function forcedVote(search?: string, now = Date.now()): Vote | null {
   const v = new URLSearchParams(search ?? (typeof location === "undefined" ? "" : location.search)).get("abstimmung");
   if (v !== "1" && v !== "sieger") return null;
   return {
-    id: "demo",
+    id: DEMO_ID,
     trackKey: "demo",
     endsAt: v === "sieger" ? now - 1000 : now + 14_000,
     options: [
@@ -164,4 +170,9 @@ export function forcedVote(search?: string, now = Date.now()): Vote | null {
     ballots: { a: 0, b: 1, c: 1, d: 2, e: 1 },
     ...(v === "sieger" ? { winner: 1, queued: true } : {}),
   };
+}
+
+/** Titel des Siegers (für die Laser-Schrift), sonst leer */
+export function winnerTitle(v: Vote | null | undefined): string {
+  return v && v.winner !== undefined ? (v.options[v.winner]?.title ?? "") : "";
 }

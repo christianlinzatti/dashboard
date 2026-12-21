@@ -28,6 +28,7 @@ import {
   stageDpr,
 } from "@/lib/stage/resolution";
 import { useStore } from "zustand";
+import { forcedVote, winnerTitle, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { SceneLights } from "./SceneLights";
 import { Band } from "./Band";
 import { hasBlinders, type ThemeId } from "@/lib/stage/themes";
@@ -266,6 +267,10 @@ function Scene({
   const photoCredit = useSongContext((s) => (s.song ? wallPhotoCredit(s.song, s.positionMs) : null));
   const chosen = useSettings((s) => s.quality);
   // Anpassung an die Bildrate (bleibt über Songwechsel erhalten): erst Auflösung, dann – bei „auto“ – die Qualität
+  // Zugabe-Abstimmung: Titel des Siegers für die Laser-Schrift (Demo: ?abstimmung=sieger)
+  const liveWinner = useStore(zugabeVote, (s) => winnerTitle(s.vote));
+  const demoWinner = useMemo(() => winnerTitle(forcedVote()), []);
+  const winner = demoWinner || liveWinner;
   const autoQuality = useStore(adaptive, (s) => s.quality);
   const factor = useStore(adaptive, (s) => s.factor);
   const quality: Quality = forceQuality ?? (frozen ? "mittel" : chosen === "auto" ? autoQuality : chosen);
@@ -458,6 +463,7 @@ function Scene({
             title={song.track.title}
             lead={leadName}
             guest={guest?.name}
+            winner={winner}
           />
         )}
         {preset.fog && <Fog lightsRef={lights} color={song.album.palette.accent} />}
