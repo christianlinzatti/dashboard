@@ -46,6 +46,7 @@ export const initialLive: Live = {
   vocal: 0,
   drums: { kick: null, snare: null, hat: null, tom: null, floor: null, ride: null, crash: null, hatOpen: null },
   roomApplause: 0,
+  klang: 0,
   micActive: false,
   micState: "aus",
 };

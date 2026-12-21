@@ -22,7 +22,17 @@ export type Duell = {
   turnMs: number;
   /** wer anfängt */
   first: DuellRole;
+  /**
+   * Mit Mikrofon gehörte Wechsel (`hearDuell`, zur Laufzeit an den Plan des Songs angehängt): ab dem ersten gilt nicht
+   * mehr das Raster der Züge, sondern wer zu hören ist
+   */
+  heard?: HeardTurn[];
+  /** Zustand des Zuhörens (`hearDuell`) */
+  ear?: DuellEar;
 };
+
+/** gehörter Wechsel: ab `atMs` spielt `role`, vorher war `from` dran */
+export type HeardTurn = { atMs: number; role: DuellRole; from: DuellRole };
 
 const PHASES: readonly EveningPhase[] = ["steigerung", "hoehepunkt", "durchatmen", "zugabe"];
 /** Anteil der passenden Songs (Rock-Band mit Instrumental-Solo) in diesen Phasen, je Song fest */
@@ -96,16 +106,47 @@ const ease = (x: number) => {
   return k * k * (3 - 2 * k);
 };
 
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+
+/** Zug nach dem Raster (ohne Mikrofon): wer dran ist und wie weit vorgetreten */
+function plannedTurn(d: Duell, beatMs: number, t: number): { turn: DuellRole; w: number } {
+  const k = Math.floor((t - d.startMs) / d.turnMs);
+  const local = t - d.startMs - k * d.turnMs;
+  return { turn: k % 2 === 0 ? d.first : other(d.first), w: clamp01(Math.min(local / beatMs, (d.turnMs - local) / beatMs)) };
+}
+
+/** letzter gehörter Wechsel bis t (Index), -1 ohne */
+function heardIndex(d: Duell, t: number): number {
+  const h = d.heard;
+  if (!h) return -1;
+  let i = -1;
+  for (let j = 0; j < h.length && h[j]!.atMs <= t; j++) i = j;
+  return i;
+}
+
+/**
+ * Zug mit gehörten Wechseln: im ersten halben Schlag tritt der bisherige zurück (von dort, wo er gerade stand), im
+ * zweiten tritt der neue vor; vor dem gemeinsamen Schluss tritt er wieder zurück.
+ */
+function turnAt(d: Duell, beatMs: number, t: number, i = heardIndex(d, t)): { turn: DuellRole; w: number } {
+  if (i < 0) return plannedTurn(d, beatMs, t);
+  const h = d.heard![i]!;
+  const half = beatMs / 2;
+  const local = t - h.atMs;
+  const out = (d.togetherMs - t) / beatMs;
+  if (local < half) {
+    const before = turnAt(d, beatMs, h.atMs - 1e-3, i - 1);
+    const w = before.turn === h.from ? before.w : 0;
+    return { turn: h.from, w: clamp01(Math.min(w * (1 - local / half), out)) };
+  }
+  return { turn: h.role, w: clamp01(Math.min((local - half) / half, out)) };
+}
+
 /** Duell zur Songzeit t; null außerhalb */
 export function duellAt(c: { duell?: Duell | null; beatMs: number }, t: number): DuellState | null {
   const d = c.duell;
   if (!d || t < d.startMs || t >= d.endMs) return null;
-  if (t < d.togetherMs) {
-    const k = Math.floor((t - d.startMs) / d.turnMs);
-    const local = t - d.startMs - k * d.turnMs;
-    const turn = k % 2 === 0 ? d.first : other(d.first);
-    return { turn, w: Math.max(0, Math.min(1, local / c.beatMs, (d.turnMs - local) / c.beatMs)), together: 0 };
-  }
+  if (t < d.togetherMs) return { ...turnAt(d, c.beatMs, t), together: 0 };
   const walk = DUELL_WALK_BEATS * c.beatMs;
   return { turn: null, w: 0, together: Math.min(ease((t - d.togetherMs) / walk), ease((d.endMs - t) / walk)) };
 }
@@ -177,10 +218,75 @@ export function duellLookAt(c: { duell?: Duell | null; beatMs: number }, t: numb
   const look = Math.min(ease((t - d.startMs) / c.beatMs), ease((d.endMs - t) / (2 * c.beatMs)));
   if (t >= d.togetherMs) {
     const turns = Math.round((d.togetherMs - d.startMs) / d.turnMs);
-    const last = turns % 2 === 1 ? d.first : other(d.first);
+    const i = heardIndex(d, d.togetherMs);
+    const last = i >= 0 ? d.heard![i]!.role : turns % 2 === 1 ? d.first : other(d.first);
     return { from: at(last), to: DUELL_AT, beats: (t - d.togetherMs) / c.beatMs, look };
+  }
+  const i = heardIndex(d, t);
+  if (i >= 0) {
+    const h = d.heard![i]!;
+    return { from: at(h.from), to: at(h.role), beats: (t - h.atMs) / c.beatMs, look };
   }
   const k = Math.floor((t - d.startMs) / d.turnMs);
   const now = k % 2 === 0 ? d.first : other(d.first);
   return { from: k === 0 ? at(now) : at(other(now)), to: at(now), beats: (t - d.startMs - k * d.turnMs) / c.beatMs, look };
+}
+
+/** Zuhören im Duell (Mikrofon): laufender Mittelwert der Klangfarbe, Kandidat für den nächsten Wechsel */
+export type DuellEar = { mean: number | null; sinceMs: number; lastMs: number | null; cand: DuellRole | null; candMs: number };
+
+/** so weit (dB) muss die Klangfarbe vom Mittel des Duells abweichen, damit ein Instrument als vorn gilt */
+export const KLANG_SCHWELLE_DB = 2;
+/** so lange (ms) muss die Abweichung anhalten, bevor gewechselt wird */
+export const KLANG_BESTAETIGT_MS = 250;
+/** so lange (Takte) bleibt einer mindestens dran */
+export const KLANG_HALTEN_BARS = 1;
+/** erst nach so vielen Takten Zuhören entscheiden (der Mittelwert braucht beide Instrumente) */
+export const KLANG_ANLAUF_BARS = 0.5;
+/** Mittelwert über so viele Züge (beide Instrumente) */
+const KLANG_MITTEL_TURNS = 2;
+/** höchstens so viele gehörte Wechsel je Duell */
+const KLANG_MAX = 64;
+
+/**
+ * Mit Mikrofon den Wechsel an der gehörten Klangfarbe ausrichten: `klang` (dB, Mitten und Höhen gegen Tiefen,
+ * lib/audio/mic.ts) gegen ihr laufendes Mittel im Duell – deutlich heller heißt Gitarre, deutlich dunkler Bass.
+ * Hält das an (`KLANG_BESTAETIGT_MS`) und war der andere mindestens einen Takt dran, kommt ein Wechsel in `d.heard`.
+ * Je Bild aufrufen (Songzeit t); Zurückspulen vergisst Gehörtes ab dort.
+ */
+export function hearDuell(d: Duell, t: number, klang: number, c: { beatMs: number; barMs: number }): void {
+  const ear = (d.ear ??= { mean: null, sinceMs: t, lastMs: null, cand: null, candMs: t });
+  if (ear.lastMs !== null && t < ear.lastMs - 500) {
+    if (d.heard) d.heard = d.heard.filter((h) => h.atMs < t);
+    Object.assign(ear, { mean: null, sinceMs: t, cand: null, candMs: t });
+  }
+  const dt = ear.lastMs === null ? 0 : Math.max(0, Math.min(100, t - ear.lastMs));
+  ear.lastMs = t;
+  if (t < d.startMs || t >= d.togetherMs || !Number.isFinite(klang)) return;
+  if (ear.mean === null) {
+    ear.mean = klang;
+    ear.sinceMs = t;
+    return;
+  }
+  ear.mean += (klang - ear.mean) * (1 - Math.exp(-dt / (KLANG_MITTEL_TURNS * d.turnMs)));
+  if (t - ear.sinceMs < KLANG_ANLAUF_BARS * c.barMs) return;
+  const dev = klang - ear.mean;
+  const cand: DuellRole | null = dev > KLANG_SCHWELLE_DB ? "gitarre" : dev < -KLANG_SCHWELLE_DB ? "bass" : null;
+  const now = turnAt(d, c.beatMs, t).turn;
+  if (!cand || cand === now) {
+    ear.cand = null;
+    return;
+  }
+  if (ear.cand !== cand) {
+    ear.cand = cand;
+    ear.candMs = t;
+    return;
+  }
+  const last = d.heard?.at(-1)?.atMs ?? d.startMs;
+  if (t - ear.candMs < KLANG_BESTAETIGT_MS || t - last < KLANG_HALTEN_BARS * c.barMs) return;
+  // vor dem gemeinsamen Schluss lohnt kein Wechsel mehr (der Neue träte nur einen halben Schlag vor)
+  if (d.togetherMs - t < c.beatMs) return;
+  if ((d.heard?.length ?? 0) >= KLANG_MAX) return;
+  (d.heard ??= []).push({ atMs: t, role: cand, from: now });
+  ear.cand = null;
 }

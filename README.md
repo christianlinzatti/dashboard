@@ -97,7 +97,8 @@ den **Rückblick auf den Abend** (Songs, Dauer, Höhepunkte, Zugabe, meistgespie
 Song (Musik pausiert oder Playlist zu Ende), hört das Mikrofon mit: Die Menge jubelt zurück, und wer laut weiterklatscht,
 bekommt die **Zugabe auf Zuruf** – der nächste Song wird zur Zugabe. Mit Mikrofon hört das
 Dashboard das Schlagzeug heraus: Die Band spielt die echten Schläge, das Licht pulsiert auf der Bassdrum, die Snare zündet
-im Refrain Flammen und die Hi-Hat lässt die Laser aufblitzen. Mit der Pi-Bridge geht der Bildschirm in der Ruhezeit
+im Refrain Flammen und die Hi-Hat lässt die Laser aufblitzen. Im Duell von Gitarre und Bass tritt vor, wer gerade zu
+hören ist. Mit der Pi-Bridge geht der Bildschirm in der Ruhezeit
 per HDMI wirklich aus (`bridge/README.md`). Der **Lyrics-Versatz** stellt sich mit Mikrofon selbst ein: kleine
 Abweichungen lernt das Gerät als Lautsprecher-Verzögerung, verschobene Songversionen merkt es sich je Song; die ± in
 der Steuerleiste kommen obendrauf. Die **Fernbedienung** fürs Handy (`/fernbedienung`, QR-Code über „Handy als

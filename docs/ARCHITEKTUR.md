@@ -480,6 +480,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Verfolger laufen damit wie im Solo; im gemeinsamen Schluss `null` (Director zielt auf `DUELL_AT`, `data-solo="duell"`).
   `duellLights` dunkelt die andere Seite ab (letztes Glied in `showLights`), `duellLookAt` → `uDuel*` in `shared` dreht
   die Menge in `toWorld` (`duelFace`), Avatar: `duellWatchTurn` und `duellSpot`.
+  Mit Mikrofon ruft der Director je Bild `hearDuell` mit `live.klang` (Mitten und Höhen gegen Tiefen in dB,
+  `timbreStep` in `lib/audio/mic.ts`): deutlich heller als das laufende Mittel = Gitarre, dunkler = Bass. Gehörte
+  Wechsel hängen als `duell.heard` am Plan des Songs (kein neuer Plan, keine neuen Bilder) – ab dem ersten gilt nicht
+  mehr das Raster der Züge; alle Leser von `duellAt`/`duellLookAt` (Musiker, Licht, Kamera, Menge) folgen von selbst.
 - **Widmung** (`lib/show/widmung.ts`): Meilenstein aus `song.user` (Last.fm, Abspielen + 1), Ansage per `widmungLine`
   in `Announcement`, Schild per `signTexts(song, widmungSign(…))`; der Vorname liegt nur im Browser-Speicher
   (`lib/personal/listener-name.ts`, gesetzt in `useSpotifySync`). Ohne Meilenstein widmet er den meistgehörten Song:

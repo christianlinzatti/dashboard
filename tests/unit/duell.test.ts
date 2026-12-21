@@ -16,8 +16,13 @@ import {
   duellTogetherSinceMs,
   duellWatchTurn,
   forcedDuell,
+  hearDuell,
+  KLANG_BESTAETIGT_MS,
+  KLANG_HALTEN_BARS,
   planDuell,
+  type Duell,
 } from "@/lib/stage/duell";
+import { timbreStep } from "@/lib/audio/mic";
 import { lightsAt, type LightFrame, type LightInput } from "@/lib/stage/lights";
 import { soloAt } from "@/lib/stage/musicians";
 import { zoneAt } from "@/lib/stage/zones";
@@ -158,5 +163,144 @@ describe("Duell im Instrumentalteil (lib/stage/duell.ts)", () => {
     expect(forcedDuell("?duell=0")).toBe(false);
     expect(forcedDuell("")).toBe(false);
     expect(forcedDuell(undefined)).toBe(false);
+  });
+});
+
+describe("Duell mit Mikrofon: Wechsel nach der gehörten Klangfarbe", () => {
+  const FRAME = 16;
+  /** frisches Duell (ohne Gehörtes) und eine Choreografie dazu */
+  const fresh = () => {
+    const duell: Duell = { ...d, heard: undefined, ear: undefined };
+    return { duell, c: { ...forced, duell } };
+  };
+  /** spielt eine Folge von [Takte, Klangfarbe dB] ab dem Duell-Beginn ab; liefert die Songzeiten der Bilder */
+  const play = (duell: Duell, parts: [number, number][], from = duell.startMs) => {
+    let t = from;
+    const times: number[] = [];
+    for (const [bars, klang] of parts) {
+      const end = t + bars * forced.barMs;
+      for (; t < end; t += FRAME) {
+        hearDuell(duell, t, klang + Math.sin(t / 37) * 0.6, forced);
+        times.push(t);
+      }
+    }
+    return times;
+  };
+
+  it("Klangfarbe: Mitten und Höhen gegen Tiefen, geglättet", () => {
+    const guitar = [0, 1, 1, 8, 6, 0];
+    const bass = [0, 8, 4, 1, 0.5, 0];
+    expect(timbreStep(null, guitar, 0.01)).toBeGreaterThan(5);
+    expect(timbreStep(null, bass, 0.01)).toBeLessThan(-5);
+    // ein kurzer Schlag (10 ms) bewegt den Wert kaum
+    const hold = timbreStep(null, guitar, 0.01);
+    expect(Math.abs(timbreStep(hold, bass, 0.01) - hold)).toBeLessThan(hold * 0.2);
+  });
+
+  it("ohne klaren Unterschied bleibt das Raster der Züge", () => {
+    const { duell, c } = fresh();
+    for (const t of play(duell, [[8, 0]])) expect(duellAt(c, t)).toEqual(duellAt(forced, t));
+    expect(duell.heard).toBeUndefined();
+  });
+
+  it("wer zu hören ist, ist dran – auch abweichend vom Raster", () => {
+    const { duell, c } = fresh();
+    // Gitarre 3 Takte (das Raster wechselte nach 2), dann Bass 1,5 Takte, dann wieder Gitarre
+    play(duell, [
+      [1, -6],
+      [3, 5],
+      [1.5, -6],
+      [1, 5],
+    ]);
+    // die Gitarre setzt im zweiten Takt ein, das Raster hat sie ohnehin vorn – gewechselt wird erst, als es zum Bass will
+    expect(duell.heard!.map((h) => [h.role, h.from])).toEqual([
+      ["gitarre", "bass"],
+      ["bass", "gitarre"],
+      ["gitarre", "bass"],
+    ]);
+    expect(duell.heard![0]!.atMs - (duell.startMs + 2 * forced.barMs)).toBeGreaterThanOrEqual(KLANG_BESTAETIGT_MS);
+    const bassAt = duell.heard!.find((h) => h.role === "bass")!.atMs;
+    const bassHeard = duell.startMs + 4 * forced.barMs;
+    // kurz nach dem Einsatz (Bestätigung), nicht erst am Rasterwechsel
+    expect(bassAt - bassHeard).toBeGreaterThanOrEqual(KLANG_BESTAETIGT_MS);
+    expect(bassAt - bassHeard).toBeLessThan(KLANG_BESTAETIGT_MS + 200);
+    // im dritten Takt spielte die Gitarre weiter, obwohl das Raster schon beim Bass war
+    const t3 = duell.startMs + 2.5 * forced.barMs;
+    expect(duellAt(forced, t3)!.turn).toBe("bass");
+    expect(duellAt(c, t3)!.turn).toBe("gitarre");
+    // ein Schlag nach dem Wechsel steht der Bass vorn – wie im Solo, mit Kamera und Licht
+    const later = bassAt + forced.beatMs;
+    expect(duellAt(c, later)).toMatchObject({ turn: "bass", w: 1 });
+    expect(soloAt(c as typeof forced, later)).toEqual({ role: "bass", w: 1 });
+    expect(duellLookAt(c, later)!.to).toEqual(rolePosition("rock", "bass"));
+    expect(duellLookAt(c, later)!.from).toEqual(rolePosition("rock", "gitarre"));
+  });
+
+  it("weiche Übergänge: erst tritt der eine zurück, dann der andere vor", () => {
+    const { duell, c } = fresh();
+    const times = play(duell, [
+      [1, -6],
+      [3, 5],
+      [1.5, -6],
+      [2, 5],
+    ]);
+    const step = (FRAME / (forced.beatMs / 2)) * 1.01;
+    let prev = duellAt(c, times[0]!)!;
+    for (const t of times.slice(1)) {
+      const s = duellAt(c, t)!;
+      if (s.turn === prev.turn) expect(Math.abs(s.w - prev.w)).toBeLessThanOrEqual(step);
+      else expect(Math.max(s.w, prev.w)).toBeLessThanOrEqual(step);
+      prev = s;
+    }
+  });
+
+  it("kurze Spitzen wechseln nicht, und jeder bleibt mindestens einen Takt", () => {
+    const { duell } = fresh();
+    // Gitarre, dann zwei kurze Bass-Spitzen (je 150 ms)
+    const spike = 150 / forced.barMs;
+    play(duell, [
+      [1, -6],
+      [1, 5],
+      [spike, -8],
+      [0.5, 5],
+      [spike, -8],
+      [1, 5],
+    ]);
+    expect((duell.heard ?? []).every((h) => h.role === "gitarre")).toBe(true);
+    // schnelles Hin und Her: Wechsel frühestens nach einem Takt
+    const fast = fresh().duell;
+    play(fast, [
+      [1, -6],
+      [2, 5],
+      [0.4, -6],
+      [0.4, 5],
+      [0.4, -6],
+      [0.4, 5],
+      [1, -6],
+    ]);
+    const at = [fast.startMs, ...fast.heard!.map((h) => h.atMs)];
+    for (let i = 1; i < at.length; i++) expect(at[i]! - at[i - 1]!).toBeGreaterThanOrEqual(KLANG_HALTEN_BARS * forced.barMs);
+  });
+
+  it("zum gemeinsamen Schluss wie geplant; Zurückspulen vergisst Gehörtes ab dort", () => {
+    const { duell, c } = fresh();
+    const bars = (duell.togetherMs - duell.startMs) / forced.barMs;
+    play(duell, [
+      [1, -6],
+      [bars - 2, 5],
+      [1, -6],
+    ]);
+    // kein Wechsel ganz kurz vor dem Schluss, der letzte tritt vorher zurück
+    expect(duell.heard!.every((h) => duell.togetherMs - h.atMs >= forced.beatMs)).toBe(true);
+    expect(duellAt(c, duell.togetherMs - 1)!.w).toBeLessThan(0.01);
+    expect(duellAt(c, (duell.togetherMs + duell.endMs) / 2)).toEqual(duellAt(forced, (duell.togetherMs + duell.endMs) / 2));
+    // nach dem Schluss hört es nicht mehr zu
+    const n = duell.heard!.length;
+    play(duell, [[1, -9]], duell.togetherMs);
+    expect(duell.heard!.length).toBe(n);
+    // zurück an den Anfang: alles Gehörte danach ist vergessen
+    hearDuell(duell, duell.startMs + 10, 0, forced);
+    expect(duell.heard).toEqual([]);
+    expect(duellAt(c, duell.startMs + forced.barMs)).toEqual(duellAt(forced, duell.startMs + forced.barMs));
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { DUELL_AT, duellAt } from "@/lib/stage/duell";
+import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
@@ -261,6 +261,8 @@ export function Director({
   useFrame(({ gl, camera, scene }) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
     const t = positionMs;
+    // Duell mit Mikrofon: wer gerade zu hören ist, ist dran (gehörte Wechsel hängen am Plan, s. hearDuell)
+    if (choreo.duell && live.micActive && playback.isPlaying && !frozen) hearDuell(choreo.duell, t, live.klang, choreo);
     // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
     const stageAngle = stageAngleAt(choreo, t);
     const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];

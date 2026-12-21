@@ -109,6 +109,7 @@ export function useMicAnalysis(enabled: boolean) {
           energy: f.energy,
           bands: f.bands,
           vocal: f.vocal,
+          klang: f.klang,
           roomApplause: applause.push(f.applause.db, f.applause.flatness, f.dt, !s.playback.isPlaying && !s.frozen),
         };
 

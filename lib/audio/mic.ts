@@ -21,7 +21,20 @@ export type MicFrame = {
   drums: DrumOnsets;
   /** Pegel (dB) und Flachheit des Applaus-Bereichs (s. `ApplauseMeter`) */
   applause: { db: number; flatness: number };
+  /** Klangfarbe (dB, geglättet): Mitten und Höhen (500–6000 Hz) gegen Tiefen (60–500 Hz) – Gitarre hell, Bass dunkel */
+  klang: number;
 };
+
+/** Glättung der Klangfarbe (s): Schlagzeug-Spitzen sollen den Wechsel im Duell nicht auslösen */
+const KLANG_TAU_S = 0.15;
+
+/** Klangfarbe (dB) aus den Bandleistungen (`bandPowers`), geglättet; null = noch kein Wert */
+export function timbreStep(prev: number | null, powers: readonly number[], dt: number): number {
+  const low = (powers[1] ?? 0) + (powers[2] ?? 0);
+  const high = (powers[3] ?? 0) + (powers[4] ?? 0);
+  const now = 10 * Math.log10(Math.max(high, 1e-14) / Math.max(low, 1e-14));
+  return prev === null ? now : smooth(prev, now, dt, KLANG_TAU_S);
+}
 
 export type MicHandle = { stop(): void; resume(): Promise<void>; context: AudioContext };
 
@@ -54,6 +67,7 @@ export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandl
   const bandMax = new Array(6).fill(1e-10) as number[];
   let fluxMean = 1;
   let vocal = 0;
+  let klang: number | null = null;
   let lastT = ctx.currentTime;
 
   const timer = setInterval(() => {
@@ -81,6 +95,7 @@ export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandl
     // Stimme: Mitten-Anteil (500–2000 Hz) bei ausreichender Energie
     const midRatio = (powers[2]! * 0.5 + powers[3]!) / Math.max(total, 1e-14);
     vocal = smooth(vocal, clamp01((midRatio - 0.05) * 6) * clamp01(energy * 1.5), dt, 0.08);
+    klang = timbreStep(klang, powers, dt);
     const drop = drops.push(energy, longEnergy, bassRatio, t, dt);
     const pause = breaks.push(energy, longEnergy, t, dt);
 
@@ -97,6 +112,7 @@ export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandl
       beatState: tracker.state(t),
       drums,
       applause: applauseSpectrum(db, ctx.sampleRate, FFT),
+      klang,
     });
   }, FRAME_MS);
 
