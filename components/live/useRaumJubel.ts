@@ -15,6 +15,7 @@ import { crowdStyleFor } from "@/lib/stage/band";
 import { before, setlistStore, stimmungFor } from "@/lib/stage/setlist";
 import { THEMES } from "@/lib/stage/themes";
 import { cheerGain } from "@/lib/show/stimmung";
+import { nachspiel } from "@/lib/stage/nachspiel";
 import { songContext } from "@/lib/song-context/store";
 
 /** so oft (ms) wird der gehörte Applaus ausgewertet */
@@ -25,7 +26,8 @@ const END_MARGIN_MS = 300;
 /**
  * Der Raum jubelt mit (lib/live/raum-jubel.ts): nach dem Song hört das Mikrofon auf Applaus im Raum. Die Menge
  * antwortet darauf (nur mit „Publikumsgeräusche“), hält er an, ruft sie „Zugabe!“ – und der nächste Song wird die
- * Zugabe (auch ohne Publikumsgeräusche). Nur live, nur mit Mikrofon.
+ * Zugabe (auch ohne Publikumsgeräusche). Die Bühne verbeugt sich zu jeder Runde noch einmal (lib/stage/nachspiel.ts).
+ * Nur live, nur mit Mikrofon.
  */
 export function useRaumJubel(enabled: boolean) {
   useEffect(() => {
@@ -44,6 +46,7 @@ export function useRaumJubel(enabled: boolean) {
         // neue Pause, neues Spiel
         stoppedAt = null;
         state = RAUM_START;
+        nachspiel.getState().reset();
         return;
       }
       stoppedAt ??= now;
@@ -54,6 +57,8 @@ export function useRaumJubel(enabled: boolean) {
       const step = raumStep(state, live.roomApplause, dt);
       state = step.state;
       if (step.encore) setlistStore.getState().askEncore();
+      // die Bühne verbeugt sich noch einmal (zur Zugabe: der ganze Abgang) – auch ohne Publikumsgeräusche
+      if (step.answer) nachspiel.getState().round(song.trackKey, !!step.encore, now);
       if (!settings.getState().crowdSound || !step.answer) return;
       const volume = CROWD_VOLUME * cheerGain(stimmungFor(played, song.trackKey));
       const room = applauseRoom(mine?.theme, mine?.theme ? THEMES[mine.theme].crowd : undefined);

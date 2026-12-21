@@ -7,6 +7,8 @@ import type { PauseState } from "@/lib/dance/pauses";
 export type Frame = {
   t: number;
   playing: boolean;
+  /** nach dem Song in Ruhe (lib/stage/nachspiel.ts): die Band bleibt in der Reihe der Crew, statt zurück an die Instrumente */
+  after?: boolean;
   positions: Record<string, Vec2>;
   focus?: string;
   anchorMs: number | null;

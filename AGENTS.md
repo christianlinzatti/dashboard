@@ -234,6 +234,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Die Zugabe-Abstimmung (`lib/show/zugabe-abstimmung.ts`) startet nur live mit offener Fernbedienung – die Karte zum
   Ansehen mit `?abstimmung=1` (läuft) bzw. `?abstimmung=sieger` (Laser-Schrift steht dann dauerhaft, gut zu sehen in
   Neonlicht t ≈ 60 000 und Funkenflug t ≈ 20 000).
+  Das Nachspiel (Applaus des Raums auf der Bühne, `lib/stage/nachspiel.ts`) braucht Mikrofon und eine Pause nach dem
+  Song – zum Ansehen `?demo=funkenflug&t=100000&nachspiel=600` (Runde: Verbeugung) bzw. `nachspiel=zugabe:600`. Ab dem
+  Songende rechnet der Director mit `durationMs − 1` (Schlusspose statt Tanzplätze); was nach dem Ende anders aussehen
+  soll, über `Frame.after` bzw. eine Runde lösen, nicht über `t ≥ durationMs`.
   Gäste-Handys im Publikum (`lib/show/gaeste-lichter.ts`) gibt es nur live – zum Ansehen `?gaeste=Anna,Ben` bzw.
   `?gaeste=3` (Neonlicht t ≈ 1000 Totale, t ≈ 43 000 Publikumskamera). Neue Figuren im Publikum nicht vor die
   Publikumskamera (`PUBLIKUM_CAM`, Bühnenkante rechts) stellen: dort füllt eine Figur mit Licht das halbe Bild.

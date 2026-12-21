@@ -4,6 +4,7 @@ import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { voteLaserAt } from "@/lib/stage/sieger-laser";
 import { forcedVote, zugabeVote } from "@/lib/show/zugabe-abstimmung";
+import { forcedNachspiel, nachspiel, replayAt, nachspielAt } from "@/lib/stage/nachspiel";
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
   bandMove,
@@ -263,9 +264,23 @@ export function Director({
   // Zugabe-Abstimmung als Demo (?abstimmung=sieger): der Titel des Siegers steht per Laser
   const demoVote = useMemo(() => forcedVote(), []);
 
+  // Nachspiel zum Ansehen (?nachspiel=<ms> bzw. zugabe:<ms>): eine Runde Applaus am Songende
+  const demoNachspiel = useMemo(() => forcedNachspiel(), []);
+
   useFrame(({ gl, camera, scene }) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
-    const t = positionMs;
+    // Nachspiel (lib/stage/nachspiel.ts): nach dem Song bleibt die Reihe stehen, zu jeder Runde Applaus im Raum läuft
+    // der Schluss noch einmal
+    const over = choreo.durationMs > 0 && positionMs >= choreo.durationMs - 1;
+    const replay = !over
+      ? null
+      : demoNachspiel
+        ? replayAt(choreo, demoNachspiel.encore, demoNachspiel.sinceMs)
+        : nachspielAt(choreo, nachspiel.getState(), performance.now());
+    const t = replay ?? (over ? choreo.durationMs - 1 : positionMs);
+    const playing = frozen || playback.isPlaying || replay !== null;
+    // nach dem Song in Ruhe: Plätze der Reihe, aber ohne gefasste Hände (die Figuren stehen im Ruhe-Clip)
+    const after = over && !playing;
     // Duell mit Mikrofon: wer gerade zu hören ist, ist dran (gehörte Wechsel hängen am Plan, s. hearDuell)
     if (choreo.duell && live.micActive && playback.isPlaying && !frozen) hearDuell(choreo.duell, t, live.klang, choreo);
     // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
@@ -432,7 +447,8 @@ export function Director({
     const pulse = mic ? pulseWithKick(Math.pow(1 - live.beatPhase, 3), drive) : 0;
     frameRef.current = {
       t,
-      playing: frozen || playback.isPlaying,
+      playing,
+      after: after || undefined,
       positions,
       focus,
       anchorMs: mic ? live.gridAnchorMs : null,
@@ -449,11 +465,11 @@ export function Director({
       fountainBow: bowT > 0 && Object.keys(fountainBow).length ? fountainBow : undefined,
       fountainKiss: Object.keys(fountainKiss).length ? fountainKiss : undefined,
       fountainHeart: Object.keys(fountainHeart).length ? fountainHeart : undefined,
-      pause: frozen || playback.isPlaying ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
+      pause: playing ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       highFive: hands,
       // die Crew fasst die Band schon auf dem Weg in die Reihe an der Hand
-      curtain: pickUpHands(curtain, bandIds, positions),
+      curtain: after ? undefined : pickUpHands(curtain, bandIds, positions),
       bandRow: bandTo,
       bandWalk: curtain.bandWalk,
       bowRank: curtain.order.length > 1 ? rankInRow(curtain.order) : undefined,
@@ -584,7 +600,7 @@ export function Director({
     // Kamerafahrten (Finale-Flug, Eröffnung, Hochkant-Abstand) gehen über den Mischpult-Turm, nicht hindurch
     camera.position.set(...(foh ? clearOfFoh(cam.pos) : cam.pos));
     // Landung nach dem Refrain-Sprung der vorderen Reihen: der Boden bebt, die Kamera wackelt kurz mit
-    const quake = playback.isPlaying || frozen ? chorusQuakeAt(choreo, t) : 0;
+    const quake = playing ? chorusQuakeAt(choreo, t) : 0;
     camera.position.y += quake;
     // Snare: kurzer Kamera-Stoß im Refrain/Drop (nur mit Mikrofon)
     const fov = fovWithSnare(cam.fov, lf.scene, drive);
