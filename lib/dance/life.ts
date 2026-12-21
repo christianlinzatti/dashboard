@@ -84,6 +84,25 @@ export function gazeAt(seed: number, tMs: number, toLead: number): number {
   return Math.max(-GAZE_MAX, Math.min(GAZE_MAX, toLead)) * w;
 }
 
+export type Expression = { smile: number; squint: number; widen: number };
+
+/**
+ * Gesichtsausdruck aus Ruheenergie und Reaktion – stumm, deterministisch und ohne zusätzlichen Zustand.
+ * Freude öffnet die Augen und hebt das Comic-Lächeln; Spannung zieht Augen zusammen und spart Bewegungsgröße.
+ */
+export function expressionAt(seed: number, tMs: number, energy = 0, joy = 0, tension = 0): Expression {
+  const stable = noise1(seed, 25);
+  const breath = 0.5 + 0.5 * Math.sin((tMs / 2600) * Math.PI + stable * 6.28);
+  const smile = clamp01(0.08 + stable * 0.12 + joy * 0.68 + Math.max(0, energy - 0.65) * 0.18);
+  const squint = clamp01(tension * 0.72 + (joy > 0.85 ? 0 : breath * 0.08));
+  const widen = clamp01(0.18 + joy * 0.58 + tension * 0.16);
+  return { smile, squint, widen };
+}
+
+function clamp01(v: number) {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
 /**
  * Persönlichkeit je Figur (fest aus dem Startwert): eigene Haltung und Temperament.
  * - `lean`: Oberkörper leicht vor (positiv) oder zurück (rad), `tilt`: Kopf leicht schief, `shoulders`: hochgezogen

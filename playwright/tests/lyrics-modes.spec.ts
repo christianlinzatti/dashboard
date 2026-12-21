@@ -37,6 +37,14 @@ test.describe("Darstellungsmodi", () => {
     await expect(page.getByTestId("lyrics")).toHaveAttribute("data-mode", "wortpop");
   });
 
+  test("Instrumental-Pause zeigt Countdown zur nächsten Zeile", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&t=106000");
+    await ready(page);
+    await expect(page.getByTestId("lyrics-gap")).toBeVisible();
+    await expect(page.getByTestId("lyrics-next-preview")).toContainText("Gleich in ");
+    await expect(page.getByTestId("lyrics-next-preview")).toContainText("Wenn alles still wird, bleibt der Klang");
+  });
+
   for (const [mode, t] of [
     ["karaoke", 46_000],
     ["wortpop", 46_000],

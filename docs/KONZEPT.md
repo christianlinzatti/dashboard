@@ -658,7 +658,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | ○ **Hand-IK für Gitarre und Mikrofon** – Greifhand und Mikrofonhand sitzen sicher am Instrument, auch bei großen Bewegungen | wie der Fußkontakt (`components/stage/feet.ts`) als Zwei-Glied-IK, nur ab „mittel“, Kosten messen | M |
 | ○ **Musiker reagieren auf Songdetails** – der Gitarrist tritt beim Solo vor, der Sänger holt vor Gesangseinsätzen Luft und hebt das Mikrofon, die Band schaut zum Schlagzeuger beim Fill. Das Schlagzeug spielt mit Mikrofon schon die gehörten Schläge | Solo und Einsätze aus Lyrics-Lücken und Abschnitten | M |
 | ○ **Blicke und Reaktionen zwischen Figuren** – Kopf, Arme und Körper reagieren aufeinander: Blickkontakt beim Duett, Nicken zum Einsatz, Zuwenden beim Solo | Reaktionen (`lib/dance/reactions.ts`) erweitern | S |
-| ○ **Mimik nach Stimmung** – LED-Augen, Visier und Comic-Gesichter zeigen Zurückhaltung, Freude oder Spannung passend zu Songabschnitt und Reaktion, nicht nur zu Lautstärke und Beat | Ausdruckssignale aus `lib/dance/life.ts` und `lib/dance/reactions.ts` | S |
+| ✅ **Mimik nach Stimmung** – LED-Augen, Visier und Comic-Gesichter zeigen Zurückhaltung, Freude oder Spannung passend zu Songabschnitt und Reaktion, nicht nur zu Lautstärke und Beat | `expressionAt` in `lib/dance/life.ts`, verdrahtet in `components/stage/Avatar.tsx` aus Jubel, Energie und Pause | S |
 | ○ **Schnittlänge nach Energie** – bei hoher Energie kurze, harte Schnitte; bei Balladen lange, ruhige Einstellungen. Dazu mehr dokumentarische Kamera statt Standard-Einstellungen | Handschrift je Song (Stufe 19) | S |
 | ○ **Kamera aus dem Publikum** – mehr Winkel aus der Menge: über die Köpfe, aus der Handy-Perspektive, vom Rand der Halle | neue Kamerapositionen in der Kamera-Regie | S |
 | ○ **Licht nach Künstler und Album** – die Licht-Handschrift passt zu Künstler, Genre oder Album-Ära, nicht nur zur Tageszeit | Daten aus Künstlerprofil und neuen Bildquellen (unten) | M |
@@ -687,7 +687,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
 | ○ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Rufe aus Call-and-Response (Stufe 18) stehen gold in der Leuchtschrift und als Stadion-Tafel auf der Wand; offen: Lyrics als Teil des Bühnenbilds | M |
-| ○ **Mehr Darstellungen für Instrumentalteile** – statt immer derselben Pause: Songinfo, Leitmotiv, Countdown zum Einsatz, Live-Wissen | LyricsDirector (Abschnitt 6.3) | S |
+| ✅ **Mehr Darstellungen für Instrumentalteile** – längere Pausen bekommen einen Countdown zur nächsten Zeile statt leerer Leerraum. Songinfo, Leitmotiv und Live-Wissen bleiben als nächste Erweiterungen | Umgesetzt in `components/lyrics/LyricsLayer.tsx` (`lyrics-next-preview`); weitere Darstellungen offen | S |
 | ○ **Text-Hierarchie** – Leadsänger, Crew und Publikum sind in den Lyrics klar zu unterscheiden (Größe, Farbe, Platz), Duette ordnet die Darstellung automatisch | Duett-Erkennung (`lib/dance/duet.ts`) | M |
 
 **Daten und Musikverständnis**
