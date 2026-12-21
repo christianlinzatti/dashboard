@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { seal } from "../../lib/server/crypto";
+import { guestTag } from "../../lib/show/gaeste-lichter";
 
 /** gleiches Geheimnis wie der Testserver (playwright.config.ts) */
 const SECRET = "e2e-session-secret-mindestens-32-zeichen-lang";
@@ -216,6 +217,30 @@ test("Gast: Handylicht im Publikum – Name, Licht an, Jubeln", async ({ page })
   const cheer = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/remote"));
   await page.getByRole("button", { name: /Jubeln/ }).click();
   expect((await cheer).status()).toBe(200);
+});
+
+test("Gast: der Handy-Bildschirm blitzt mit der Lichtwelle", async ({ page }) => {
+  const me = "e2egeraetwelle01";
+  await page.addInitScript((id) => localStorage.setItem("ss_geraet", id), me);
+  await page.route("**/api/remote/stream**", (r) => r.abort());
+  await page.route(/\/api\/remote(\?.*)?$/, async (r) => {
+    if (r.request().method() === "POST") return r.fulfill({ json: { ok: true } });
+    const wave = { slots: [guestTag("anderesgeraet1"), guestTag(me)], beatMs: 500, anchorMs: 0 };
+    return r.fulfill({ json: { snapshot: { ...snapshot(Date.now()), wave }, role: "gast" } });
+  });
+  await page.goto("/fernbedienung");
+  await page.getByTestId("handylicht-start").click();
+  const light = page.getByTestId("handylicht-an");
+  await expect(light).toHaveAttribute("data-welle", "2/2");
+  await expect(light).toContainText("du bist 2 von 2");
+  // über zwei Takte: mal hell (die Welle ist da), mal gedimmt
+  const levels: number[] = [];
+  for (let i = 0; i < 40; i++) {
+    levels.push(await light.evaluate((el) => Number(/brightness\(([\d.]+)\)/.exec(el.style.filter)?.[1] ?? 1)));
+    await page.waitForTimeout(100);
+  }
+  expect(Math.max(...levels)).toBeGreaterThan(0.85);
+  expect(Math.min(...levels)).toBeLessThan(0.5);
 });
 
 test("Gast: stimmt über die Zugabe ab", async ({ page }) => {

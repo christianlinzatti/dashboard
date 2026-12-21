@@ -10,6 +10,10 @@ import { lightBus } from "@/lib/stage/light-bus";
 import { REPORT_INTERVAL_MS } from "@/lib/cache-policy";
 import { upNextStore } from "@/lib/show/up-next";
 import { voteSnapshot, zugabeVote } from "@/lib/show/zugabe-abstimmung";
+import { guestLights, waveSnapshot, type GuestLight } from "@/lib/show/gaeste-lichter";
+
+/** Reihenfolge der Gäste (für die Lichtwelle): nur sie zählt, nicht die Schwenk-Stufen */
+const order = (guests: readonly GuestLight[]) => guests.map((g) => g.id).join(",");
 
 /** Ist eine Fernbedienung offen, holt der Kiosk Befehle so oft ab */
 const FAST_POLL_MS = 1500;
@@ -72,6 +76,8 @@ export function useSnapshotReporter(enabled: boolean) {
       const { playback } = songContext.getState();
       const next = upNextStore.getState().next;
       const vote = voteSnapshot(zugabeVote.getState().vote, Date.now());
+      const { live } = songContext.getState();
+      const wave = waveSnapshot(guestLights.getState().guests, Date.now(), live.bpm, live.micActive ? live.gridAnchorMs : null);
       try {
         const res = await fetch("/api/song-context", {
           method: "POST",
@@ -84,6 +90,7 @@ export function useSnapshotReporter(enabled: boolean) {
             ...(next ? { upNext: { title: next.title.slice(0, 300), artist: next.artists.join(", ").slice(0, 300) } } : {}),
             ...(acks.length ? { acks } : {}),
             ...(vote ? { vote } : {}),
+            ...(wave ? { wave } : {}),
             ...(evening
               ? {
                   evening: {
@@ -130,6 +137,8 @@ export function useSnapshotReporter(enabled: boolean) {
     );
     // Zugabe-Abstimmung: Start, Stimmen und Sieger gleich an die Fernbedienungen
     offs.push(zugabeVote.subscribe((s, prev) => s.vote !== prev.vote && soon(150)));
+    // Gäste-Handys: wer in der Lichtwelle steht, gleich an die Handys (Schwenk-Stufen ändern daran nichts)
+    offs.push(guestLights.subscribe((s, prev) => order(s.guests) !== order(prev.guests) && soon(150)));
     // Bühne gewechselt: der Fernbedienung zeigen, welche Effekte es jetzt gibt
     offs.push(stageInfo.subscribe(() => soon()));
     return () => {

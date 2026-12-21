@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { timeScaleFor } from "@/lib/avatars/catalog";
 
 /**
  * Gäste-Handys im Publikum (KONZEPT Stufe 18): wer über `/fernbedienung` verbunden ist und sein Handylicht einschaltet,
@@ -119,6 +120,45 @@ export function guestWaveAt(order: number, n: number, beats: number): number {
   if (n < 2 || !Number.isFinite(beats)) return 1;
   const phase = (((beats - order) % 4) + 4) % 4;
   return 1 + GUEST_WAVE_BOOST * Math.max(0, 1 - phase / 0.75);
+}
+
+/**
+ * Kennung eines Gasts in der Lichtwelle (Fernbedienung): kurzer Hash der Geräte-ID – jedes Handy findet sich darin
+ * wieder, ohne dass die anderen seine Geräte-ID erfahren (mit ihr ließe sich sein Licht ausschalten)
+ */
+export function guestTag(id: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36).padStart(7, "0");
+}
+
+/** Lichtwelle für die Fernbedienungen: wer in welcher Reihenfolge steht, Takt der Bühne (Tanz-Schlag) und Raster */
+export type GuestWave = { slots: string[]; beatMs: number; anchorMs: number | null };
+
+/** Stand der Lichtwelle für den Schnappschuss – nur ab zwei Gästen (sonst läuft keine Welle) */
+export function waveSnapshot(
+  guests: readonly GuestLight[],
+  now: number,
+  bpm: number,
+  anchorMs: number | null,
+): GuestWave | undefined {
+  const here = activeGuests(guests, now);
+  if (here.length < 2) return undefined;
+  // wie der Plan der Bühne (lib/dance/plan.ts): ein Tanz-Schlag bei gerundetem Tempo
+  const beatMs = 500 / timeScaleFor(Math.round(bpm));
+  return { slots: here.map((g) => guestTag(g.id)), beatMs, anchorMs: anchorMs === null ? null : Math.round(anchorMs) };
+}
+
+/**
+ * Wie hell das eigene Handy in der Lichtwelle gerade aufblitzt (0..1, wie `guestWaveAt` auf der Bühne); null, wenn es
+ * nicht mitmacht (kein Gast auf der Bühne, keine Welle)
+ */
+export function phoneWaveAt(wave: GuestWave | undefined | null, tag: string, songMs: number): number | null {
+  if (!wave) return null;
+  const order = wave.slots.indexOf(tag);
+  if (order < 0) return null;
+  const beats = (songMs - (wave.anchorMs ?? 0)) / wave.beatMs;
+  return (guestWaveAt(order, wave.slots.length, beats) - 1) / GUEST_WAVE_BOOST;
 }
 
 /** Gäste, die gerade da sind (gemeldet in den letzten `GUEST_TTL_MS`), höchstens `GUEST_MAX`, in Ankunftsreihenfolge */

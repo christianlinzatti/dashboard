@@ -353,7 +353,8 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
 - **Dein Handylicht:** „🔦 Handylicht an“ stellt dich als Figur mit erhobenem Handylicht vorn in die Menge der Bühne,
   dein Name (freiwillig) steht auf einem Schild. Schwenkst du das Handy, schwenkt das Licht im Takt mit (Bewegungssensor;
   das iPhone fragt beim Einschalten einmal nach), „🙌 Jubeln!“ lässt deine Figur springen, und bei mehreren Gästen läuft
-  eine Lichtwelle von Handy zu Handy. Höchstens vier stehen vorn; der Bildschirm deines Handys leuchtet dabei mit.
+  eine Lichtwelle von Handy zu Handy. Höchstens vier stehen vorn; der Bildschirm deines Handys leuchtet dabei mit und
+  blitzt auf, wenn die Lichtwelle bei dir ankommt.
 - **Zugabe-Abstimmung:** Kurz vor dem letzten Song vor der Zugabe (oder sofort nach „Zugabe!“) zeigt der Bildschirm
   drei Top-Songs des Künstlers mit Countdown; auf jedem Handy mit offener Fernbedienung erscheinen sie als Knöpfe. Nach
   25 Sekunden kommt der Song mit den meisten Stimmen in die Warteschlange und wird zur Zugabe.

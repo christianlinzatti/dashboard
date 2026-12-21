@@ -2,7 +2,7 @@
 
 import { ScrollPage } from "../ScrollPage";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingText } from "@/lib/remote/pending";
 import type { CommandInput } from "@/lib/song-context/snapshot";
 import { THEMES, themeIds, type EffectKind } from "@/lib/stage/themes";
@@ -96,6 +96,12 @@ export function RemotePage() {
       clearInterval(id);
     };
   }, [state, host, readSpotify]);
+
+  // Songzeit für die Lichtwelle des Handylichts: nur mit jeder neuen Meldung neu (die Schleife zählt selbst weiter)
+  const waveTiming = useMemo(
+    () => (snap ? { positionMs: snap.positionMs, isPlaying: snap.isPlaying, updatedAt: snap.updatedAt } : null),
+    [snap],
+  );
 
   const held = <T,>(h: { value: T; until: number } | null) => (h && h.until > now ? h.value : undefined);
   const connected = !!snap && now - snap.updatedAt < STALE_MS;
@@ -454,7 +460,15 @@ export function RemotePage() {
 
             {snap?.vote && <VoteSection vote={snap.vote} now={now} send={send} device={deviceId} />}
 
-            <HandylichtSection btn={btn} send={send} device={deviceId} headers={headers} accent={snap?.palette?.accent} />
+            <HandylichtSection
+              btn={btn}
+              send={send}
+              device={deviceId}
+              headers={headers}
+              accent={snap?.palette?.accent}
+              wave={snap?.wave}
+              timing={waveTiming}
+            />
 
             {host && (
               <GuestSection

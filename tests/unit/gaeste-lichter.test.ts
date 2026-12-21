@@ -12,17 +12,24 @@ import {
   GUEST_SPOTS,
   GUEST_SWAY_MAX,
   GUEST_TTL_MS,
+  GUEST_WAVE_BOOST,
   guestJumpAt,
   guestLights,
   guestSlot,
   guestSwayAt,
   guestUpdateDue,
+  guestTag,
   guestWaveAt,
+  phoneWaveAt,
   SWING_SEND_MS,
   swingLevel,
   swingStep,
+  waveSnapshot,
 } from "@/lib/show/gaeste-lichter";
-import { commandSchema } from "@/lib/song-context/snapshot";
+import { commandSchema, snapshotSchema } from "@/lib/song-context/snapshot";
+import { forRole } from "@/lib/remote/permissions";
+import { planChoreography } from "@/lib/dance/plan";
+import { fixtures } from "@/lib/song-context/fixtures";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
 
 beforeEach(() => guestLights.getState().reset());
@@ -129,5 +136,59 @@ describe("Gäste-Handys im Publikum", () => {
     expect(forcedGuests("?gaeste=3")).toHaveLength(3);
     expect(forcedGuests("")).toEqual([]);
     expect(activeGuests(forcedGuests("?gaeste=2"), Date.now())).toHaveLength(2);
+  });
+});
+
+describe("Lichtwelle auf dem Handy-Bildschirm", () => {
+  const ids = ["geraet0001", "geraet0002", "geraet0003"];
+  const now = 1_000_000;
+  const guests = ids.map((id, i) => ({ id, swing: 0, at: now - i * 1000 }));
+
+  it("Kennung: kurz, stabil, verrät die Geräte-ID nicht", () => {
+    const tag = guestTag("abc123def456");
+    expect(tag).toMatch(/^[a-z0-9]{1,12}$/);
+    expect(guestTag("abc123def456")).toBe(tag);
+    expect(tag).not.toContain("abc123");
+    expect(new Set(ids.map(guestTag)).size).toBe(3);
+  });
+
+  it("erst ab zwei Gästen, in der Reihenfolge der Bühne, im Takt des Plans", () => {
+    expect(waveSnapshot(guests.slice(0, 1), now, 124, null)).toBeUndefined();
+    // abgelaufene Gäste fehlen
+    expect(waveSnapshot([guests[0]!, { ...guests[1]!, at: now - GUEST_TTL_MS }], now, 124, null)).toBeUndefined();
+    const w = waveSnapshot(guests, now, 124.4, 1234.6)!;
+    expect(w.slots).toEqual(ids.map(guestTag));
+    expect(w.anchorMs).toBe(1235);
+    // derselbe Tanz-Schlag wie auf der Bühne
+    for (const bpm of [70, 124, 132, 174]) {
+      const song = fixtures.neonlicht!;
+      expect(waveSnapshot(guests, now, bpm, null)!.beatMs).toBeCloseTo(planChoreography(song, bpm).beatMs, 6);
+    }
+  });
+
+  it("das Handy blitzt genau dann, wenn die Welle sein Licht auf der Bühne erreicht", () => {
+    const w = waveSnapshot(guests, now, 120, 250)!;
+    for (let t = 0; t < 8000; t += 37) {
+      const beats = (t - 250) / w.beatMs;
+      ids.forEach((id, order) => {
+        const stage = guestWaveAt(order, ids.length, beats);
+        expect(phoneWaveAt(w, guestTag(id), t)).toBeCloseTo((stage - 1) / GUEST_WAVE_BOOST, 6);
+      });
+    }
+    // nacheinander: der erste auf Schlag 0, der zweite einen Schlag später
+    expect(phoneWaveAt(w, guestTag(ids[0]!), 250)).toBeCloseTo(1, 9);
+    expect(phoneWaveAt(w, guestTag(ids[1]!), 250)).toBeCloseTo(0, 9);
+    expect(phoneWaveAt(w, guestTag(ids[1]!), 250 + w.beatMs)).toBeCloseTo(1, 9);
+    // nicht dabei: kein Blitzen
+    expect(phoneWaveAt(w, guestTag("fremdesgeraet"), 250)).toBeNull();
+    expect(phoneWaveAt(undefined, guestTag(ids[0]!), 250)).toBeNull();
+  });
+
+  it("Schnappschuss: geprüft und auch für Gäste sichtbar", () => {
+    const w = waveSnapshot(guests, now, 120, null)!;
+    expect(snapshotSchema.shape.wave.safeParse(w).success).toBe(true);
+    expect(snapshotSchema.shape.wave.safeParse({ ...w, slots: ["<script>"] }).success).toBe(false);
+    expect(snapshotSchema.shape.wave.safeParse({ ...w, slots: [...w.slots, "a", "b"] }).success).toBe(false);
+    expect(forRole({ trackKey: "t", wave: w, user: {} }, "gast")).toEqual({ trackKey: "t", wave: w });
   });
 });
