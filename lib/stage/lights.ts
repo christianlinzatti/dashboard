@@ -23,6 +23,16 @@ import { badLandedMs } from "./publikumsbad";
 import { akustikAt, akustikLights } from "./akustik";
 import { leitmotivAt, leitmotivIndex } from "./leitmotiv";
 import {
+  AUSKLANG_GLUT,
+  AUSKLANG_SPOT,
+  ausklangOf,
+  FINALE_WHITE,
+  finaleWhite,
+  refrainArtOf,
+  ZUGABE_GOLD,
+  ZUGABE_GOLD_MIX,
+} from "./refrain-gesicht";
+import {
   aimAt,
   ease,
   goboAt,
@@ -402,7 +412,13 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
     const size = sized ? arc.level : 1;
     // im ersten Refrain noch nicht alle Lampen – das ganze Rig gehört dem Finale
     const share = sc === "refrain" && arc.step === "refrain" && arc.chorus === 0 ? Math.min(prof.share, 0.75) : prof.share;
-    const active = Math.max(1, Math.round(heads * share));
+    // Gesicht des Refrains (lib/stage/refrain-gesicht.ts): erster einfarbig, letzter mit Weißblitz, Zugabe in Gold
+    const art = sc === "refrain" || sc === "drop" || sc === "instrumental" ? refrainArtOf(arc, !!c.staging?.encore) : null;
+    const barBeats = Math.max(1, Math.round(c.barMs / c.beatMs));
+    const white = art === "letzter" ? FINALE_WHITE * finaleWhite(((beats % barBeats) + barBeats) % barBeats) : 0;
+    // Ausklang in drei Fassungen: Verglimmen (wie bisher), Spot (nur die Mitte, warmweiß), Glut (alle schwach in Orange)
+    const ausklang = sc === "outro" && arc.step === "ausklang" ? ausklangOf(c.trackKey) : null;
+    const active = ausklang === "spot" ? 2 : ausklang === "glut" ? heads * 2 : Math.max(1, Math.round(heads * share));
     const motion: Motion = sc === "refrain" || sc === "instrumental" || sc === "drop" ? "positionen" : "gleiten";
     const depth = pulseDepth(motion);
     return Array.from({ length: heads }, (_, i) => {
@@ -417,15 +433,28 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
           ? APPLAUSE_WARM
           : sc === "bridge" || sc === "intro"
             ? (input.singerColor ?? pal.accent)
-            : i % 2 === 0
+            : i % 2 === 0 || art === "erster"
               ? barColor
               : alt;
       // Danke-Licht bleibt, wie es ist; sonst Farbtemperatur nach Energie (Ballade warm, Elektronik kühl)
-      const color = sc === "applaus" ? raw : temperatureTint(raw, energy, electronic);
+      const tinted = sc === "applaus" ? raw : temperatureTint(raw, energy, electronic);
+      const color =
+        art === "zugabe"
+          ? mixHex(tinted, ZUGABE_GOLD, ZUGABE_GOLD_MIX)
+          : white > 0
+            ? mixHex(tinted, "#ffffff", white)
+            : ausklang === "spot"
+              ? AUSKLANG_SPOT
+              : ausklang === "glut"
+                ? mixHex(tinted, AUSKLANG_GLUT, 0.8)
+                : tinted;
+      // Spot und Glut halten ihr Licht, statt mit dem Ausklang herunterzugehen (sonst sähe man die Fassung kaum)
       const intensity =
-        (on ? Math.min(1, prof.base * (1 - depth + depth * pulse) * (0.7 + energy * 0.5)) * (input.headLevel ?? 1) : 0) *
-        (1 - blackout) *
-        size;
+        ausklang === "spot" || ausklang === "glut"
+          ? (on ? (input.headLevel ?? 1) : 0) * (1 - blackout) * Math.max(size, ausklang === "spot" ? 0.95 : 0.55)
+          : (on ? Math.min(1, prof.base * (1 - depth + depth * pulse) * (0.7 + energy * 0.5)) * (input.headLevel ?? 1) : 0) *
+            (1 - blackout) *
+            size;
       // kinetische Hängung: Welle über die Reihe; im Aufbau ziehen sie gemeinsam hoch
       const wave = Math.sin((beats / 8) * Math.PI * 2 + center * 0.8) * rig.wave;
       const y = sc === "aufbau" ? -1.05 * (1 - build) + 0.12 * build : rig.y + wave;
@@ -440,7 +469,8 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
         };
       }
       return {
-        pan,
+        // Spot im Ausklang: die beiden mittleren Lampen zielen zusammen auf den Lead
+        pan: ausklang === "spot" ? pan * 0.2 : pan,
         tilt,
         color,
         intensity,

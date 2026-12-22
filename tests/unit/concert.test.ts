@@ -9,6 +9,7 @@ import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { crowdAt, crowdProfile, crowdSpots } from "@/lib/stage/crowd";
 import { dropCues, planEffects } from "@/lib/stage/effects";
+import { ERSTER_JUMP } from "@/lib/stage/refrain-gesicht";
 import { PRESETS } from "@/lib/stage/quality";
 import { THEMES, themeIds } from "@/lib/stage/themes";
 
@@ -54,7 +55,10 @@ describe("Publikums-Regie", () => {
 
   it("folgt dem Song, deterministisch, mit weichem Übergang", () => {
     const chorus = phraseOf("chorus");
-    expect(crowdAt(plan, mid(chorus)).jump).toBe(1);
+    // erster Refrain: noch springen nicht alle (lib/stage/refrain-gesicht.ts), im zweiten alle
+    expect(crowdAt(plan, mid(chorus)).jump).toBe(ERSTER_JUMP);
+    const second = plan.phrases.find((p) => p.section === "chorus" && p.startMs > chorus.endMs + plan.barMs)!;
+    expect(crowdAt(plan, mid(second)).jump).toBe(1);
     expect(crowdAt(plan, 8000).phones).toBeGreaterThan(0.5); // Intro nach dem Vorspann
     expect(crowdAt(plan, mid(chorus))).toEqual(crowdAt(plan, mid(chorus)));
     // ein Takt nach Refrainbeginn: zwischen Strophe und Refrain

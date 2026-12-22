@@ -153,7 +153,8 @@ test.describe("Bühne & Licht", () => {
   // Publikum: Handylichter im ruhigen Outro, Springen mit Armbändern im Refrain
   const crowd = [
     { name: "publikum-handys", q: "demo=neonlicht&t=180000&buehne=festival", state: "handys" },
-    { name: "publikum-refrain", q: "demo=neonlicht&t=52000&lyrics=karaoke&buehne=festival", state: "springen" },
+    // zweiter Refrain: im ersten springt erst die Hälfte (lib/stage/refrain-gesicht.ts)
+    { name: "publikum-refrain", q: "demo=neonlicht&t=96000&lyrics=karaoke&buehne=festival", state: "springen" },
   ] as const;
   for (const { name, q, state } of crowd) {
     test(`Publikum ${name}`, async ({ page }) => {
