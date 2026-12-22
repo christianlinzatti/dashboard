@@ -2,6 +2,7 @@ import { z } from "zod";
 import { secondLineModes } from "@/lib/lyrics/second-line";
 import { themeIds } from "@/lib/stage/themes";
 import { tickerKinds } from "@/lib/info/ticker";
+import { bildmodi, showProfile } from "@/lib/show/profil";
 
 /**
  * Geräte-Einstellungen im Konto: Was man am Pi, Handy oder Laptop einstellt, gilt überall – bis auf die Qualitätsstufe,
@@ -18,6 +19,8 @@ export const SHARED_SETTINGS = [
   "daytime",
   "ticker",
   "discover",
+  "profil",
+  "bildmodus",
 ] as const;
 
 export const sharedSettingsSchema = z.object({
@@ -35,6 +38,8 @@ export const sharedSettingsSchema = z.object({
     .max(tickerKinds.length)
     .default([...tickerKinds]),
   discover: z.boolean().default(true),
+  profil: z.enum(showProfile).default("standard"),
+  bildmodus: z.enum(bildmodi).default("standard"),
 });
 export type SharedSettings = z.infer<typeof sharedSettingsSchema>;
 

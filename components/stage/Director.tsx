@@ -1,5 +1,7 @@
 "use client";
 
+import { PROFIL } from "@/lib/show/profil";
+import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { voteLaserAt } from "@/lib/stage/sieger-laser";
@@ -505,7 +507,8 @@ export function Director({
           energy: live.energy,
           micActive: mic,
           singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
-          strobeAllowed: settings.getState().strobe,
+          // Show-Profil: Wohnzimmer und Hochzeit ohne Stroboskop (lib/show/profil.ts)
+          strobeAllowed: settings.getState().strobe && PROFIL[currentProfil()].strobe,
           headLevel: theme.headLevel,
           lasers: theme.lasers,
           hatMs: mic ? live.drums.hat : null,

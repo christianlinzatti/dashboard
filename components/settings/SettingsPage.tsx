@@ -10,6 +10,7 @@ import { QuietHoursSection } from "./QuietHoursSection";
 import { AiSection } from "./AiSection";
 import { CanvasSection } from "./CanvasSection";
 import { StageTimeTickerSection } from "./StageTimeTickerSection";
+import { ShowProfileSection } from "./ShowProfileSection";
 import { CrowdSoundSection } from "./CrowdSoundSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { PushSection } from "./PushSection";
@@ -221,6 +222,7 @@ export function SettingsPage() {
 
         {area && <ArtistAvatars map={artistAvatars} busy={state === "speichert"} save={(p, done) => void save(p, done)} />}
 
+        <ShowProfileSection />
         <StageTimeTickerSection />
         <CanvasSection />
         <AiSection />

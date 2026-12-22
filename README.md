@@ -43,6 +43,11 @@ Materialfarben werden zu Eckpunktfarben (je 0,13–0,3 MB). Eingecheckt ist je F
 Import an. Neu importieren: `node scripts/import-fbx-figures.mjs <Ordner mit den FBX-Dateien>` (optional
 `--nur=frau-hexe,…`), danach `npm run avatars` und die Vorschaubilder.
 
+**Neu: Show-Profile** – Einstellungen → „Show-Profil“: Club (wilde Schnitte, enge Halle, Stroboskop), Festival (Handkamera,
+Stadion, großes Programm in jedem Song), Wohnzimmer (ruhig, klein, sanfte Effekte), Karaoke (Lyrics groß, kein Feuer) oder
+Hochzeit (Konfetti und Glitzer, nichts Brennendes, kein Stroboskop). Dazu der Bildmodus: Lyrics im Vordergrund, Bühne im
+Vordergrund oder ruhige Hintergrundshow. Gilt auf allen Geräten.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,

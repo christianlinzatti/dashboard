@@ -12,6 +12,8 @@ const base: SharedSettings = {
   daytime: true,
   ticker: ["trivia", "songwriting", "samples", "charts"],
   discover: true,
+  profil: "standard",
+  bildmodus: "standard",
 };
 
 describe("Geräte-Einstellungen im Konto", () => {
@@ -37,6 +39,15 @@ describe("Geräte-Einstellungen im Konto", () => {
     expect(deviceSettingsSchema.safeParse({ settings: base, at: 1 }).success).toBe(true);
     expect(deviceSettingsSchema.safeParse({ settings: { ...base, stage: "mond" }, at: 1 }).success).toBe(false);
     expect(deviceSettingsSchema.safeParse({ settings: base, at: -1 }).success).toBe(false);
+    expect(deviceSettingsSchema.safeParse({ settings: { ...base, profil: "disco" }, at: 1 }).success).toBe(false);
+    // ältere Stände im Konto ohne Show-Profil: Standard
+    const old: Partial<SharedSettings> = { ...base };
+    delete old.profil;
+    delete old.bildmodus;
+    expect(deviceSettingsSchema.parse({ settings: old, at: 1 }).settings).toMatchObject({
+      profil: "standard",
+      bildmodus: "standard",
+    });
   });
 });
 
