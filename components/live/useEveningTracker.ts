@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { eveningPhaseFor, setlistStore, stimmungFor } from "@/lib/stage/setlist";
 import { transitionStore } from "@/lib/show/transition";
 import { recapStore } from "@/lib/show/recap";
+import { isFavoriteArtist } from "@/lib/favorites";
+import { useFavorites } from "@/lib/favorites-store";
 
 /** So kurz vor Songende gilt ein Song als ausgespielt (Outro, Abgang) */
 export const FINISH_MARGIN_MS = 15_000;
 
 /**
- * Zeichnet den Abend auf: je Song Stimmung, Like und Phase, und ob er (fast) bis zum Ende lief. Läuft im Dashboard,
+ * Zeichnet den Abend auf: je Song Stimmung, Like, Lieblingskünstler und Phase, ob er (fast) bis zum Ende lief und wie
+ * lange danach Pause war. Läuft im Dashboard,
  * unabhängig von der 3D-Bühne – Zugabe und Spannungsbogen funktionieren auch ohne WebGL oder während die Szene lädt.
  */
 export function useEveningTracker() {
@@ -19,6 +22,16 @@ export function useEveningTracker() {
   const liked = useSongContext((s) => !!(s.song?.user?.trackSaved || s.song?.user?.lovedOnLastfm));
   // als Text, damit der Selektor einen einfachen Wert liefert
   // ohne Last.fm: die Deezer-Treffer („Neu für dich“) – Künstler, die zu mehreren Songs passen, werden zum Tipp
+  // Lieblingskünstler singt: die Menge ist wärmer (Favoriten des Kontos bzw. die Kopie im Browser)
+  const fav = useFavorites((f) => f.fav);
+  const artists = useSongContext((s) => s.song?.artists);
+  const favorite = useMemo(
+    () =>
+      (artists ?? []).some((a) =>
+        isFavoriteArtist(fav, { id: /^[A-Za-z0-9]{10,40}$/.test(a.spotifyId) ? a.spotifyId : undefined, name: a.name }),
+      ),
+    [artists, fav],
+  );
   const similar = useSongContext(
     (s) => (s.song?.user?.similar?.length ? s.song.user.similar : s.song?.discover?.map((a) => a.name))?.join("\n") ?? "",
   );
@@ -30,7 +43,7 @@ export function useEveningTracker() {
     if (!trackKey) return;
     const { played, record } = setlistStore.getState();
     const phase = eveningPhaseFor(played, trackKey, mood);
-    record({ trackKey, mood, liked, phase });
+    record({ trackKey, mood, liked, phase, favorite: favorite || undefined });
     const song = songContext.getState().song;
     // nur echte Wiedergabe (keine Demos, keine eingefrorenen Screenshots) kommt in den Rückblick
     if (song?.trackKey === trackKey && !songContext.getState().frozen && !trackKey.startsWith("demo-")) {
@@ -44,7 +57,7 @@ export function useEveningTracker() {
       });
       recapStore.getState().update(trackKey, { phase, liked, stimmung: Math.round(stimmungFor(played, trackKey) * 100) / 100 });
     }
-  }, [trackKey, mood, liked]);
+  }, [trackKey, mood, liked, favorite]);
 
   // ähnliche Künstler kommen mit den persönlichen Daten bzw. von Deezer etwas später nach
   useEffect(() => {
@@ -55,16 +68,25 @@ export function useEveningTracker() {
   useEffect(() => {
     // letzter Song (auch über eine Pause/Stille hinweg) – beim nächsten beginnt der Umbau bzw. die Zugabe
     let last = songContext.getState().song?.trackKey ?? null;
+    // zuletzt Musik gehört (Uhrzeit) und von welchem Song – daraus die Pause bis zum nächsten (lib/show/stimmung.ts,
+    // `pausePenalty`)
+    let heard: { trackKey: string; at: number } | null = null;
     return songContext.subscribe((s) => {
       const song = s.song;
       if (!song) return;
+      const real = !s.frozen && !song.trackKey.startsWith("demo-");
       if (song.trackKey !== last) {
+        // lange Pause zwischen zwei Songs: die Menge kühlt ab (beim vorigen Song vermerkt)
+        if (real && heard && heard.trackKey !== song.trackKey)
+          setlistStore.getState().note(heard.trackKey, { pauseAfterMs: Math.max(0, Date.now() - heard.at) });
         if (last) {
           const zugabe = eveningPhaseFor(setlistStore.getState().played, song.trackKey, undefined) === "zugabe";
           transitionStore.getState().start(song.trackKey, zugabe ? "zugabe" : "umbau");
         }
         last = song.trackKey;
       }
+      if (real && s.playback.isPlaying && s.positionMs < song.track.durationMs)
+        heard = { trackKey: song.trackKey, at: Date.now() };
       if (s.positionMs >= song.track.durationMs - FINISH_MARGIN_MS) {
         setlistStore.getState().finish(song.trackKey);
         if (!s.frozen && !song.trackKey.startsWith("demo-")) recapStore.getState().update(song.trackKey, { finished: true });

@@ -58,7 +58,11 @@ export function useRaumJubel(enabled: boolean) {
       state = step.state;
       if (step.encore) setlistStore.getState().askEncore();
       // die Bühne verbeugt sich noch einmal (zur Zugabe: der ganze Abgang) – auch ohne Publikumsgeräusche
-      if (step.answer) nachspiel.getState().round(song.trackKey, !!step.encore, now);
+      if (step.answer) {
+        nachspiel.getState().round(song.trackKey, !!step.encore, now);
+        // Applaus im Raum hebt die Stimmung für die nächsten Songs (lib/show/stimmung.ts)
+        setlistStore.getState().note(song.trackKey, { roomRounds: step.answer.round });
+      }
       if (!settings.getState().crowdSound || !step.answer) return;
       const volume = CROWD_VOLUME * cheerGain(stimmungFor(played, song.trackKey));
       const room = applauseRoom(mine?.theme, mine?.theme ? THEMES[mine.theme].crowd : undefined);
