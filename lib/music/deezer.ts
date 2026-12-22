@@ -170,6 +170,28 @@ async function deezerList(url: string, http: Http, signal?: AbortSignal): Promis
   });
 }
 
+const chartTrack = z.object({
+  title: z.string(),
+  title_short: z.string().optional(),
+  position: z.number().int().positive().optional(),
+  artist: z.object({ name: z.string() }),
+});
+export type DeezerChartTrack = { rank: number; title: string; artist: string };
+
+/** die weltweiten Song-Charts bei Deezer (`/chart/0/tracks`, öffentlich, ohne Key), Platz 1 zuerst */
+export async function deezerChartTracks(limit = 100, http: Http = fetch, signal?: AbortSignal): Promise<DeezerChartTrack[]> {
+  const res = await http(sourceUrl("deezer", "/chart/0/tracks", { limit }), { signal });
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const body = z.union([deezerError, z.object({ data: z.array(z.unknown()) })]).parse(await res.json());
+  if ("error" in body) throw new Error(`Deezer ${body.error.code}`);
+  return body.data.flatMap((raw, i) => {
+    const t = chartTrack.safeParse(raw);
+    return t.success
+      ? [{ rank: t.data.position ?? i + 1, title: t.data.title_short || t.data.title, artist: t.data.artist.name }]
+      : [];
+  });
+}
+
 /** beliebte Playlists bei Deezer (`/chart/0/playlists`, meist von der Redaktion) */
 export function deezerChartPlaylists(limit = 20, http: Http = fetch, signal?: AbortSignal) {
   return deezerList(sourceUrl("deezer", "/chart/0/playlists", { limit }), http, signal);

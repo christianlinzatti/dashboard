@@ -495,7 +495,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   `planChoreography(…, { live })` hängt `c.live` an (Mitsing- bzw. Jubel-Fenster); `crowdAt`, `shotAt`, `bigNight` in
   `useStagePlan` und die Ansage (`raritaetLine`) lesen es.
 - **Bühne nach Größe** (`lib/stage/groesse.ts`, `info.reach` aus `lastfmArtistListeners`, sonst Deezer-Fans per `deezerArtistByName`): Club, Halle oder Stadion
-  bestimmen Anteil (`share`) und Tiefe (`depth`, `squeezeSpots`) der Menge innerhalb der Genre-Bühne.
+  bestimmen Anteil (`share`) und Tiefe (`depth`, `squeezeSpots`) der Menge innerhalb der Genre-Bühne. Steht der Song in
+  den weltweiten Deezer-Charts (`deezerChartTracks`, eine gecachte Liste für alle Songs, `chartRankOf`), wird aus dem
+  Club die Halle (`info.reach.chartRank`).
 - **Stadion-Tafeln** (`lib/stage/tafel.ts`, `components/stage/StadionTafel.tsx`): `tafelAt` wählt rein aus Plan und
   Songzeit Countdown, Antwort, Sprechchor oder Titel; die Tafel liegt in der LED-Wand vor Foto, Logo und Canvas.
 - **Call-and-Response** (`lib/stage/rufe.ts`, `Choreography.rufe`): Antwort-Wörter im Refrain aus den Lyrics

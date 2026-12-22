@@ -60,3 +60,27 @@ export async function lastfmArtistListeners(
   const r = artistSchema.safeParse(body);
   return r.success ? (r.data.artist.stats?.listeners ?? null) : null;
 }
+
+/** Titel vergleichbar machen: ohne Zusätze in Klammern und „- Remastered …“, klein, ohne Satzzeichen */
+function songKey(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/\s*[([].*?[)\]]/g, "")
+    .replace(/\s+-\s+.*$/, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+/**
+ * Platz des Songs in den Charts (lib/music/deezer.ts, `deezerChartTracks`) – null, wenn er nicht drinsteht. Künstler
+ * und Titel müssen passen (Titel ohne Zusätze wie „(feat. …)“ oder „- Radio Edit“).
+ */
+export function chartRankOf(
+  chart: ReadonlyArray<{ rank: number; title: string; artist: string }>,
+  q: { artist: string; title: string },
+): number | null {
+  const title = songKey(q.title);
+  const artist = songKey(q.artist);
+  if (!title || !artist) return null;
+  return chart.find((c) => songKey(c.title) === title && songKey(c.artist) === artist)?.rank ?? null;
+}

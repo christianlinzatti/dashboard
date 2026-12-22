@@ -264,3 +264,19 @@ describe("Höflicher HTTP-Client", () => {
     expect(always).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Info-Service: Chart-Aufsteiger", () => {
+  it("Platz in den weltweiten Deezer-Charts kommt in Reichweite und Ticker; die Liste wird für alle Songs gecacht", async () => {
+    const chart = { data: [{ title: "Atemlos", position: 4, artist: { name: "Helene Fischer" } }] };
+    const ok = fakeHttp({ "api.deezer.com/chart/0/tracks": chart });
+    const svc = createInfoService({ cache: memoryCache(), http: ok.http });
+    const r = await svc([{ id: "sp1", name: "Helene Fischer" }], undefined, { title: "Atemlos (Live)" });
+    expect(r.info.reach).toEqual({ fans: 1_234_567, chartRank: 4 });
+    expect(r.info.song?.facts).toContainEqual({ kind: "charts", text: "Platz 4 der weltweiten Deezer-Charts" });
+    expect(() => infoSchema.parse(r.info)).not.toThrow();
+    // anderer Song: dieselbe Liste aus dem Cache, nicht in den Charts
+    const r2 = await svc([{ id: "sp1", name: "Helene Fischer" }], undefined, { title: "Herzbeben" });
+    expect(r2.info.reach).toEqual({ fans: 1_234_567 });
+    expect(ok.calls.filter((c) => c.includes("/chart/0/tracks"))).toHaveLength(1);
+  });
+});

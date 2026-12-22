@@ -4,8 +4,8 @@ import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Info, Photo } from "@/lib/song-context/schema";
 import { flickrPhotos } from "./flickr";
-import { lastfmArtistListeners, lastfmChartFacts } from "./charts";
-import { deezerArtistByName } from "@/lib/music/deezer";
+import { chartRankOf, lastfmArtistListeners, lastfmChartFacts } from "./charts";
+import { deezerArtistByName, deezerChartTracks, type DeezerChartTrack } from "@/lib/music/deezer";
 import { geniusTrivia, type GeniusTrivia } from "./genius";
 import type { TickerFact } from "./ticker";
 import { songArticle } from "./song-wiki";
@@ -252,6 +252,25 @@ export function createInfoService(deps: {
         }
       }
       if (hit?.value != null) info.reach = { fans: hit.value };
+    }
+    // Chart-Aufsteiger: steht der Song in den weltweiten Deezer-Charts, füllt er die Halle (lib/stage/groesse.ts) –
+    // eine Liste für alle Songs, ein paar Stunden gecacht
+    if (song && lead) {
+      const key = "deezer-chart:v1:welt";
+      let hit = await deps.cache.get<{ value: DeezerChartTrack[] }>(key);
+      if (!hit) {
+        try {
+          hit = { value: await deezerChartTracks(100, (u) => deps.http(u, signal), signal) };
+          await deps.cache.set(key, hit, CACHE_TTL.playlistsDeezer);
+        } catch (e) {
+          console.warn("Deezer (Charts) fehlgeschlagen:", (e as Error).message);
+        }
+      }
+      const rank = hit ? chartRankOf(hit.value, { artist: lead.name, title: song.title }) : null;
+      if (rank !== null) {
+        info.reach = { ...info.reach, chartRank: rank };
+        facts.push({ kind: "charts", text: `Platz ${rank} der weltweiten Deezer-Charts` });
+      }
     }
     if (facts.length) info.song = { trivia: facts.map((f) => f.text), facts, ...(geniusUrl ? { url: geniusUrl } : {}) };
 

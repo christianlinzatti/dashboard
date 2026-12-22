@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { lastfmArtistListeners } from "@/lib/info/charts";
-import { deezerArtistByName } from "@/lib/music/deezer";
+import { chartRankOf, lastfmArtistListeners } from "@/lib/info/charts";
+import { deezerArtistByName, deezerChartTracks } from "@/lib/music/deezer";
 import { infoSchema } from "@/lib/song-context/schema";
 import {
   CLUB_BELOW,
@@ -86,5 +86,48 @@ describe("Bühne nach Größe des Künstlers", () => {
     expect(infoSchema.parse({ artists: {}, photos: [] }).reach).toBeUndefined();
     expect(infoSchema.parse({ artists: {}, photos: [], reach: { listeners: 12 } }).reach).toEqual({ listeners: 12 });
     expect(infoSchema.parse({ artists: {}, photos: [], reach: { fans: 5 } }).reach).toEqual({ fans: 5 });
+  });
+
+  describe("Chart-Aufsteiger füllen die Halle", () => {
+    it("ein Song in den Charts hebt den Club zur Halle – nicht weiter, und ohne Reichweite ändert sich nichts", () => {
+      expect(groesseFor({ listeners: 800, chartRank: 42 })).toBe("halle");
+      expect(groesseFor({ fans: 23_000, chartRank: 1 })).toBe("halle");
+      expect(groesseFor({ listeners: CLUB_BELOW, chartRank: 1 })).toBe("halle");
+      expect(groesseFor({ listeners: 40_000_000, chartRank: 3 })).toBe("stadion");
+      expect(groesseFor({ chartRank: 5 })).toBeNull();
+      expect(() => infoSchema.parse({ artists: {}, photos: [], reach: { fans: 10, chartRank: 7 } })).not.toThrow();
+    });
+
+    it("liest die weltweiten Deezer-Charts (Platz aus `position`, sonst aus der Reihenfolge)", async () => {
+      const http = vi.fn<(url: string) => Promise<Response>>(async () =>
+        ok({
+          data: [
+            { id: 1, title: "Neon (Radio Edit)", title_short: "Neon", position: 1, artist: { id: 9, name: "Mira Sol" } },
+            { id: 2, title: "Kaputt", artist: { id: 8, name: "Zwei" } },
+            { id: 3, oops: true },
+          ],
+          total: 3,
+        }),
+      );
+      const list = await deezerChartTracks(100, http);
+      expect(String(http.mock.calls[0]![0])).toContain("api.deezer.com/chart/0/tracks");
+      expect(list).toEqual([
+        { rank: 1, title: "Neon", artist: "Mira Sol" },
+        { rank: 2, title: "Kaputt", artist: "Zwei" },
+      ]);
+      await expect(deezerChartTracks(100, async () => ok({ error: { code: 4 } }))).rejects.toThrow("Deezer 4");
+    });
+
+    it("findet den Song nach Künstler und Titel, Zusätze im Titel zählen nicht", () => {
+      const chart = [
+        { rank: 3, title: "Lichterkette", artist: "Mira Sol" },
+        { rank: 9, title: "Sommer in der Stadt", artist: "Die Ärzte" },
+      ];
+      expect(chartRankOf(chart, { artist: "Mira Sol", title: "Lichterkette (feat. Kai Vento)" })).toBe(3);
+      expect(chartRankOf(chart, { artist: "die ärzte", title: "Sommer in der Stadt - Remastered 2024" })).toBe(9);
+      // gleicher Titel, anderer Künstler: kein Treffer
+      expect(chartRankOf(chart, { artist: "Jemand", title: "Lichterkette" })).toBeNull();
+      expect(chartRankOf(chart, { artist: "Mira Sol", title: "" })).toBeNull();
+    });
   });
 });
