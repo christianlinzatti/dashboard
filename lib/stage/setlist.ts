@@ -3,7 +3,7 @@ import { useStore } from "zustand";
 import type { ThemeId } from "./themes";
 import { eveningPhase, singAlongDue, type EveningEntry, type EveningPhase } from "@/lib/show/evening";
 import type { Mood } from "@/lib/show/brief";
-import { stimmungNach } from "@/lib/show/stimmung";
+import { CHEER_MAX as MAX_CHEERS, stimmungNach } from "@/lib/show/stimmung";
 import { fanStoryFor, type FanStory } from "@/lib/show/fan-geschichte";
 
 /**
@@ -46,6 +46,10 @@ type State = {
   finish: (trackKey: string) => void;
   /** Zugabe gerufen: der nächste Song wird zur Zugabe (false = es gab nichts, wonach man rufen könnte) */
   askEncore: () => boolean;
+  /** Abend-Werte eines schon gespielten Songs nachtragen (Applaus im Raum, Pause danach) – nur, wenn er noch im Gedächtnis ist */
+  note: (trackKey: string, patch: Pick<EveningEntry, "roomRounds" | "pauseAfterMs">) => void;
+  /** ein Gerät jubelt per Fernbedienung (je Song und Gerät einmal gezählt) */
+  cheer: (trackKey: string, device: string) => void;
   reset: () => void;
 };
 
@@ -71,6 +75,22 @@ export const setlistStore = createStore<State>()((set) => ({
     set((s) => ({ played: [...s.played.slice(0, -1), { ...last, encoreAsked: true }] }));
     return true;
   },
+  note: (trackKey, patch) =>
+    set((s) => {
+      const i = s.played.findLastIndex((p) => p.trackKey === trackKey);
+      if (i < 0) return s;
+      const played = [...s.played];
+      played[i] = { ...played[i]!, ...patch };
+      return { played };
+    }),
+  cheer: (trackKey, device) =>
+    set((s) => {
+      const last = s.played.at(-1);
+      if (!last || last.trackKey !== trackKey || last.cheeredBy?.includes(device)) return s;
+      // mehr als CHEER_MAX Geräte zählen nicht – die Liste bleibt kurz
+      if ((last.cheeredBy?.length ?? 0) >= MAX_CHEERS) return s;
+      return { played: [...s.played.slice(0, -1), { ...last, cheeredBy: [...(last.cheeredBy ?? []), device] }] };
+    }),
   reset: () => set({ played: [] }),
 }));
 

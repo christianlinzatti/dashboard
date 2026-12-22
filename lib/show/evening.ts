@@ -25,6 +25,14 @@ export type EveningEntry = {
   encoreAsked?: boolean;
   /** der Song hatte einen Mitsing-Moment (lib/show/singalong.ts) */
   singAlong?: boolean;
+  /** ein Lieblingskünstler singt (Favoriten, lib/favorites.ts) */
+  favorite?: boolean;
+  /** Geräte, die während des Songs per Fernbedienung gejubelt haben (je Gerät einmal, nur im Speicher) */
+  cheeredBy?: string[];
+  /** Runden Applaus, die das Mikrofon nach dem Song im Raum gehört hat (lib/live/raum-jubel.ts) */
+  roomRounds?: number;
+  /** Pause nach dem Song, bis der nächste lief (ms) */
+  pauseAfterMs?: number;
 };
 
 /** Wie viele energiegeladene Songs in Folge zum Höhepunkt führen (der aktuelle mitgezählt) */

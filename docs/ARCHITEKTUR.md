@@ -514,7 +514,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   eines Songs fest. Er bestimmt die Größe der Menge (`crowdShare`), wie hoch sie springt (`jumpScale` → `uJump`), die
   Lautstärke von Rufen und Applaus (`cheerGain` in `useCrowdSound`) und ob Höhepunkt/Zugabe ihr großes Programm bekommen
   (`bigNightEarned`). Der Rückblick speichert ihn je Song (`LogEntry.stimmung`) und zeigt die Kurve. Beim Startpegel
-  sieht alles aus wie zuvor; zum Ansehen `?stimmung=0.1`.
+  sieht alles aus wie zuvor; zum Ansehen `?stimmung=0.1`. Eingänge je Song (`EveningEntry`): Like, Lieblingskünstler
+  (`favorite`, `useEveningTracker`), Jubel von der Fernbedienung (`cheeredBy`, je Gerät einmal, `run-command`), Applaus im
+  Raum nach dem Song (`roomRounds`, `useRaumJubel`) und die Pause bis zum nächsten Song (`pauseAfterMs`, ab 90 s kühlt die
+  Menge ab, `pausePenalty`).
 - **Luftschlangen** (`effects/Streamers.tsx`): vier Takte nach dem Einsatz des letzten Refrains, aus zwei Kanonen an
   der Bühnenkante; auch auf der Fernbedienung auslösbar.
 

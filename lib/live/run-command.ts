@@ -90,9 +90,13 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
     case "handylicht":
       guestLights.getState().update({ id: c.geraet, on: c.on, name: c.name, swing: c.swing });
       break;
-    case "jubeln":
+    case "jubeln": {
       guestLights.getState().cheer(c.geraet);
+      // … und die Stimmung des Abends steigt (je Song und Gerät einmal, lib/show/stimmung.ts)
+      const key = songContext.getState().song?.trackKey;
+      if (key) setlistStore.getState().cheer(key, c.geraet);
       break;
+    }
     case "gaeste-qr":
       guestQr.getState().set(c.on);
       break;
