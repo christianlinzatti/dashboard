@@ -18,6 +18,27 @@ import { SongTransition, type TransitionKind } from "../hud/SongTransition";
 import { Controls } from "../hud/Controls";
 import type { useMicAnalysis } from "../audio/useMicAnalysis";
 import { Feature } from "./Feature";
+import { useShowProfil } from "@/lib/show/use-profil";
+import type { Bildmodus } from "@/lib/show/profil";
+import type { ReactNode } from "react";
+
+/**
+ * Lyrics nach dem Bildmodus (lib/show/profil.ts): im Vordergrund größer (die Breite bleibt im Bild), bei der Bühne im
+ * Vordergrund kleiner, in der ruhigen Hintergrundshow gar nicht
+ */
+function LyricsFrame({ modus, children }: { modus: Bildmodus; children: ReactNode }) {
+  if (modus === "hintergrund") return null;
+  if (modus === "standard") return children;
+  return (
+    <div
+      className={`pointer-events-none absolute inset-y-0 origin-bottom ${modus === "lyrics" ? "inset-x-[10%] scale-125" : "inset-x-0 scale-75"}`}
+      data-testid="bildmodus-lyrics"
+      data-bildmodus={modus}
+    >
+      {children}
+    </div>
+  );
+}
 
 /**
  * Oberflächen-Container über der Bühne: Kopfzeile, Karten (Infos, Konzerte, nächster Song, Foto), Motto und Ansage,
@@ -39,20 +60,30 @@ export function HudArea({
   theme?: ThemeId;
   transition?: TransitionKind;
 }) {
+  // Bildmodus: Bühne im Vordergrund ohne Karten über der Show, Hintergrundshow auch ohne Kopfzeile und Fortschritt
+  const { bildmodus } = useShowProfil();
+  const cards = bildmodus !== "buehne" && bildmodus !== "hintergrund";
+  const quiet = bildmodus === "hintergrund";
   return (
     <>
-      <Feature name="kopfzeile">
-        <NowPlayingBar />
-      </Feature>
-      <Feature name="infokarte">
-        <InfoOverlay />
-      </Feature>
-      <Feature name="neu-fuer-dich">
-        <DiscoverOverlay />
-      </Feature>
-      <Feature name="konzerte">
-        <ConcertOverlay />
-      </Feature>
+      {!quiet && (
+        <Feature name="kopfzeile">
+          <NowPlayingBar />
+        </Feature>
+      )}
+      {cards && (
+        <>
+          <Feature name="infokarte">
+            <InfoOverlay />
+          </Feature>
+          <Feature name="neu-fuer-dich">
+            <DiscoverOverlay />
+          </Feature>
+          <Feature name="konzerte">
+            <ConcertOverlay />
+          </Feature>
+        </>
+      )}
       <Feature name="naechster-song">
         <UpNextCard />
       </Feature>
@@ -72,11 +103,15 @@ export function HudArea({
         <FavoriteMoment live={live} />
       </Feature>
       <Feature name="lyrics">
-        <LyricsLayer forceMode={lyricsMode} forceEffect={lyricsEffect} forceTheme={theme} />
+        <LyricsFrame modus={bildmodus}>
+          <LyricsLayer forceMode={lyricsMode} forceEffect={lyricsEffect} forceTheme={theme} />
+        </LyricsFrame>
       </Feature>
-      <Feature name="fortschritt">
-        <Progress />
-      </Feature>
+      {!quiet && (
+        <Feature name="fortschritt">
+          <Progress />
+        </Feature>
+      )}
       <Feature name="uebergang">
         <SongTransition force={transition} />
       </Feature>

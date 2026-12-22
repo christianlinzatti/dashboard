@@ -50,6 +50,7 @@ import { chorusKeyword, forcedWallPattern, wallPattern } from "@/lib/stage/wall"
 import { LogoWall } from "./LogoWall";
 import { StadionTafel } from "./StadionTafel";
 import { forcedGroesse, GROESSE, groesseFor } from "@/lib/stage/groesse";
+import { PROFIL } from "@/lib/show/profil";
 import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
@@ -205,7 +206,7 @@ function Scene({
     forceGast,
     forcePublikumsbad,
   );
-  const { raw, theme, song, phase, stimmung, band, signs, mixamoIds, cues, frozen, dark } = plan;
+  const { raw, theme, song, phase, stimmung, band, signs, mixamoIds, cues, frozen, dark, profil } = plan;
   // Wetter auf Freiluftbühnen (Regen, Schnee) – Demos rechnen mit festem Datum
   const weather =
     forceWeather === "aus"
@@ -294,7 +295,8 @@ function Scene({
   if (!song || !choreo || !theme) return null;
   // bei schlechter Stimmung lichten sich die Reihen (lib/show/stimmung.ts)
   // Größe nach Hörerzahl des Leads (lib/stage/groesse.ts): Club, Halle oder Stadion – ohne Zahl wie bisher
-  const groesse = forcedGroesse() ?? groesseFor(song.info?.reach);
+  // … das Show-Profil kann sie festlegen (Club, Wohnzimmer klein, Festival Stadion)
+  const groesse = forcedGroesse() ?? PROFIL[profil].groesse ?? groesseFor(song.info?.reach);
   const venue = groesse ? GROESSE[groesse] : { share: 1, depth: 1 };
   const crowdCount = Math.round(preset.crowd * theme.crowd * crowdShare(stimmung) * venue.share);
   const runway = RUNWAY_THEMES.includes(theme.id);

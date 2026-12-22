@@ -11,6 +11,7 @@ import type { ThemeId } from "@/lib/stage/themes";
 import { useCanvas } from "../canvas/useCanvas";
 import { CanvasBackground } from "../canvas/CanvasBackground";
 import { Feature } from "./Feature";
+import { useShowProfil } from "@/lib/show/use-profil";
 
 const Stage = dynamic(() => import("../stage/Stage").then((m) => m.Stage), { ssr: false });
 
@@ -47,6 +48,8 @@ export function StageArea({ live, options }: { live: boolean; options: StageOpti
   const onStage = canvasDemo ? !!canvasDemoOnStage : canvasMode === "buehne";
   const canvas = onStage ? null : anyCanvas;
   const wallCanvas = onStage ? anyCanvas : null;
+  // Bildmodus: Lyrics im Vordergrund – die Bühne tritt zurück (dunkler); die Bühne im Vordergrund mit schwächerem Verlauf
+  const { bildmodus } = useShowProfil();
   return (
     <>
       <Feature name="buehne">
@@ -74,7 +77,12 @@ export function StageArea({ live, options }: { live: boolean; options: StageOpti
       </Feature>
       {/* Verlauf für Lesbarkeit der Lyrics vor der 3D-Szene */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,rgb(0_0_0/0.55)_100%)]" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
+      {bildmodus === "lyrics" && (
+        <div className="pointer-events-none absolute inset-0 bg-black/35" data-testid="bildmodus-schleier" />
+      )}
+      <div
+        className={`pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent ${bildmodus === "buehne" || bildmodus === "hintergrund" ? "h-1/4" : "h-3/5"}`}
+      />
     </>
   );
 }

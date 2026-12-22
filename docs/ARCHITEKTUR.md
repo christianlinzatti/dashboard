@@ -454,6 +454,12 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   filmt und leuchtet jeder Song „ruhig“, „dokumentarisch“ oder „wild“ (Gewichte der Einstellungen, Schnitte,
   Handkamera, Gobo-Set, einfarbiges Licht) und meidet die Handschrift der letzten zwei Songs. Der erste Song und die
   Demos zeigen die Kamera wie bisher; vorgeben lässt sie sich mit `?handschrift=wild`.
+- **Show-Profile** (`lib/show/profil.ts`, Einstellungen `profil`/`bildmodus`, `useShowProfil` in
+  `lib/show/use-profil.ts`): Club, Festival, Wohnzimmer, Karaoke, Hochzeit geben `useStagePlan` die Handschrift,
+  eine Verschiebung der Stimmung, verbotene Effekte (gefiltert vor `planEffects`) und das große Programm vor, `Stage`
+  die Bühnengröße, der Director das Stroboskop (`currentProfil()` je Bild). Der Bildmodus wirkt nur in der Oberfläche:
+  `HudArea` skaliert die Lyrics (`LyricsFrame`) und blendet Karten, Kopfzeile und Fortschritt aus, `StageArea` dunkelt
+  die Bühne ab. „Standard“ lässt alles wie bisher; die Demo-Adresse (`?profil=`, `?bildmodus=`) geht vor.
 - **Vorspann** (`lib/stage/vorspann.ts`, `Choreography.vorspann`): beim ersten Song des Abends gehört der Anfang des
   Intros dem wartenden Publikum – Saallicht, ungeduldiges Klatschen, dann ein Takt Dunkel mit Handylichtern. Erst ab
   `einsatzMs` laufen Auftritt, Hubpodest, Drohnenflug und Licht (`showTime`); davor ruhen die Tänzer in einer eigenen Phrase.

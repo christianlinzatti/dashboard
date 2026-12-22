@@ -228,3 +228,32 @@ test("KI aus: der Kiosk fragt die Regie ohne KI (ki=0) und keine Übersetzung an
   expect(shows.every((k) => k === "0")).toBe(true);
   expect(translate).toBe(0);
 });
+
+test("Einstellungen: Show-Profil und Bildmodus (ab Werk Standard)", async ({ page }) => {
+  await page.route("**/api/prefs", (r) =>
+    r.request().method() === "GET"
+      ? r.fulfill({ json: { area: { name: "Wien", lat: 48.2, lon: 16.37, radiusKm: 200, custom: false } } })
+      : r.fulfill({ json: {} }),
+  );
+  await page.goto("/einstellungen");
+  const section = page.getByTestId("profil-settings");
+  await expect(section.getByTestId("profil-standard")).toHaveAttribute("aria-pressed", "true");
+  await expect(section.getByTestId("bildmodus-standard")).toHaveAttribute("aria-pressed", "true");
+  await section.getByTestId("profil-wohnzimmer").click();
+  await expect(section).toContainText("Ruhige Hintergrundshow (vom Profil)");
+  await section.getByTestId("bildmodus-lyrics").click();
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ss_settings") ?? "{}")))
+    .toMatchObject({ profil: "wohnzimmer", bildmodus: "lyrics" });
+});
+
+test("Bildmodus: Hintergrundshow ohne Lyrics und Kopfzeile, Lyrics im Vordergrund größer", async ({ page }) => {
+  await page.goto("/?demo=neonlicht&t=20000&bildmodus=hintergrund");
+  await expect(page.locator("canvas")).toBeVisible();
+  await expect(page.getByTestId("lyrics")).toHaveCount(0);
+  await expect(page.getByTestId("progress")).toHaveCount(0);
+  await page.goto("/?demo=neonlicht&t=20000&profil=karaoke");
+  await expect(page.getByTestId("bildmodus-lyrics")).toHaveAttribute("data-bildmodus", "lyrics");
+  await expect(page.getByTestId("bildmodus-schleier")).toBeVisible();
+  await expect(page.getByTestId("lyrics")).toBeVisible();
+});

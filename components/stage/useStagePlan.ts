@@ -9,6 +9,8 @@ import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
 import { moveClips, planChoreography } from "@/lib/dance/plan";
 import { useSettings } from "@/lib/settings";
 import { bigNightEarned } from "@/lib/show/stimmung";
+import { PROFIL, profilEffects, profilHandschrift, profilStimmung } from "@/lib/show/profil";
+import { useShowProfil } from "@/lib/show/use-profil";
 import { useSongContext } from "@/lib/song-context/store";
 import { planBand } from "@/lib/stage/band";
 import { planEffects } from "@/lib/stage/effects";
@@ -96,7 +98,10 @@ export function useStagePlan(
   const phase = forceEvening ?? tracked;
   // Stimmungspegel des Publikums (lib/show/stimmung.ts); Demos können ihn vorgeben (?stimmung=0.2)
   const trackedStimmung = useStimmung(raw?.trackKey);
-  const stimmung = forceStimmung ?? trackedStimmung;
+  // Show-Profil (lib/show/profil.ts): Kamera- und Lichtstil, Stimmung der Menge, Effekte; Standard ändert nichts
+  const { profil, bildmodus } = useShowProfil();
+  const stimmung = forceStimmung ?? profilStimmung(profil, trackedStimmung);
+  const handschrift = forceHandschrift ?? profilHandschrift(profil, bildmodus);
   // Mitsing-Moment höchstens jeden dritten Song (Zugabe immer)
   const singAlong = useSingAlongDue(raw?.trackKey, phase);
   // Auftritt, Abgang, Verbeugung, Einsatz und Finale: eine andere Fassung als die letzten Songs
@@ -140,7 +145,7 @@ export function useStagePlan(
             avoidCues: new Set(cuesKey ? cuesKey.split(",") : []),
             avoidFinales: new Set(finalesKey ? finalesKey.split(",") : []),
             avoidHandschriften: new Set(handKey ? handKey.split(",") : []),
-            handschrift: forceHandschrift,
+            handschrift,
             stromausfall: forceStromausfall,
             kostuem: forceKostuem,
             gast: forceGast,
@@ -164,7 +169,7 @@ export function useStagePlan(
       cuesKey,
       finalesKey,
       handKey,
-      forceHandschrift,
+      handschrift,
       forceStromausfall,
       forceKostuem,
       forceGast,
@@ -233,14 +238,14 @@ export function useStagePlan(
   const cues = useMemo(
     () =>
       choreo && theme
-        ? planEffects(choreo, theme, {
-            // Finale-Song laut setlist.fm: großes Programm wie auf dem Höhepunkt
-            bigNight: bigNightEarned(phase, stimmung) || choreo.live?.kind === "finale",
+        ? planEffects(choreo, profil === "standard" ? theme : { ...theme, effects: profilEffects(profil, theme.effects) }, {
+            // Finale-Song laut setlist.fm: großes Programm wie auf dem Höhepunkt; das Festival-Profil immer
+            bigNight: bigNightEarned(phase, stimmung) || choreo.live?.kind === "finale" || !!PROFIL[profil].bigNight,
             encore: song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : [],
             leadColor: song ? singersOf(song)[0]?.color : undefined,
           })
         : [],
-    [choreo, theme, phase, song, stimmung],
+    [choreo, theme, phase, song, stimmung, profil],
   );
   // Fernbedienung: welche Bühne steht und welche Effekte sie hat
   useEffect(() => {
@@ -259,5 +264,20 @@ export function useStagePlan(
     },
     [],
   );
-  return { raw, theme: theme as Theme | null, song, choreo, phase, stimmung, shown, band, signs, mixamoIds, cues, frozen, dark };
+  return {
+    raw,
+    theme: theme as Theme | null,
+    song,
+    choreo,
+    phase,
+    stimmung,
+    shown,
+    band,
+    signs,
+    mixamoIds,
+    cues,
+    frozen,
+    dark,
+    profil,
+  };
 }

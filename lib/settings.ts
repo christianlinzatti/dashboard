@@ -5,6 +5,7 @@ import { qualities, type Quality } from "@/lib/stage/quality";
 import { isThemeChoice, type ThemeChoice } from "@/lib/stage/themes";
 import { sharedDiffers, sharedOf, type SharedSettings } from "./settings-sync";
 import { tickerKindsFrom, type TickerKind } from "@/lib/info/ticker";
+import { isBildmodus, isShowProfil, type Bildmodus, type ShowProfil } from "@/lib/show/profil";
 
 export const canvasModes = ["aus", "buehne", "vollbild"] as const;
 export type CanvasMode = (typeof canvasModes)[number];
@@ -42,6 +43,10 @@ export type Settings = {
   ticker: TickerKind[];
   /** „Neu für dich“: verwandte Künstler am Songende (Deezer) */
   discover: boolean;
+  /** Show-Profil (lib/show/profil.ts): Regeln für Kamera, Effekte und Publikum – Club, Festival, Wohnzimmer … */
+  profil: ShowProfil;
+  /** Bildmodus: Lyrics oder Bühne im Vordergrund, ruhige Hintergrundshow; „standard“ folgt dem Profil */
+  bildmodus: Bildmodus;
 };
 
 const KEY = "ss_settings";
@@ -57,6 +62,8 @@ const defaults: Settings = {
   daytime: true,
   ticker: ["trivia", "songwriting", "samples", "charts"],
   discover: true,
+  profil: "standard",
+  bildmodus: "standard",
 };
 
 function load(): Settings {
@@ -79,6 +86,8 @@ function load(): Settings {
       daytime: typeof raw.daytime === "boolean" ? raw.daytime : defaults.daytime,
       ticker: raw.ticker === undefined ? defaults.ticker : tickerKindsFrom(raw.ticker),
       discover: typeof raw.discover === "boolean" ? raw.discover : defaults.discover,
+      profil: isShowProfil(raw.profil) ? raw.profil : defaults.profil,
+      bildmodus: isBildmodus(raw.bildmodus) ? raw.bildmodus : defaults.bildmodus,
     };
   } catch {
     return defaults;
@@ -106,7 +115,22 @@ function loadChangedAt(): number {
 export const settings = createStore<Store>()((set, get) => {
   const persist = () => {
     try {
-      const { quality, strobe, lamps, secondLine, stage, canvas, crowdSound, ai, daytime, ticker, discover, changedAt } = get();
+      const {
+        quality,
+        strobe,
+        lamps,
+        secondLine,
+        stage,
+        canvas,
+        crowdSound,
+        ai,
+        daytime,
+        ticker,
+        discover,
+        profil,
+        bildmodus,
+        changedAt,
+      } = get();
       localStorage.setItem(
         KEY,
         JSON.stringify({
@@ -121,6 +145,8 @@ export const settings = createStore<Store>()((set, get) => {
           daytime,
           ticker,
           discover,
+          profil,
+          bildmodus,
           changedAt,
         }),
       );
