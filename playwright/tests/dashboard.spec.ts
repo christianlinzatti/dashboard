@@ -407,6 +407,37 @@ test("Startbildschirm: Rückblick auf den Abend nach der Musik", async ({ page }
   if (process.env.RECAP_IMAGE_OUT) (await import("node:fs")).writeFileSync(process.env.RECAP_IMAGE_OUT, uploaded!);
 });
 
+test("Rückblick: Highlight-Zeitlinie mit markierten und seltenen Momenten", async ({ page }) => {
+  const now = Date.now();
+  await page.addInitScript(
+    (log) => localStorage.setItem("ss_abend", JSON.stringify(log)),
+    ["Bussi Baby", "Amore", "Columbo"].map((title, i) => {
+      const at = now - (30 - i * 4) * 60_000;
+      return {
+        trackKey: title,
+        title,
+        artist: "Wanda",
+        durationMs: 200_000,
+        at,
+        ...(i === 0 ? { momente: [{ art: "markiert", at: at + 60_000, ms: 60_000 }] } : {}),
+        ...(i === 1 ? { phase: "hoehepunkt", momente: [{ art: "gast", at: at + 90_000, ms: 90_000 }] } : {}),
+        ...(i === 2 ? { phase: "zugabe" } : {}),
+      };
+    }),
+  );
+  await page.goto("/?demo=gibtsnicht");
+  const items = page.getByTestId("recap-momente").locator("li");
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(0)).toContainText("Euer Moment");
+  await expect(items.nth(0)).toContainText("Bussi Baby");
+  await expect(items.nth(1)).toContainText("Höhepunkt");
+  await expect(items.nth(2)).toContainText("Gastauftritt");
+  await expect(items.nth(3)).toContainText("Zugabe");
+  // nicht doppelt: die Zeile „Höhepunkt: …“ entfällt mit Zeitlinie
+  await expect(page.getByTestId("evening-recap")).not.toContainText("Höhepunkt: ");
+  if (process.env.SHOT_OUT) await page.screenshot({ path: `${process.env.SHOT_OUT}-zeitlinie.png` });
+});
+
 test("Startbildschirm: alle Fotos des Abends unter einem QR-Code", async ({ page }) => {
   const now = Date.now();
   await page.addInitScript(

@@ -41,6 +41,7 @@ const recap = (over: Partial<Recap> = {}): Recap =>
     encores: ["Columbo"],
     topArtist: { name: "Wanda", songs: 5 },
     tips: ["Bilderbuch"],
+    momente: [{ at: 0, art: "gast", label: "Gastauftritt", title: "Amore" }],
     recent: [
       {
         trackKey: "a",
@@ -93,6 +94,7 @@ describe("Rückblick als Bild", () => {
         encores: [],
         topArtist: undefined,
         tips: [],
+        momente: [],
         liked: 0,
         minutes: 40,
         recent: [{ trackKey: "x", title: long, artist: "A", durationMs: 1, at: 0 }],

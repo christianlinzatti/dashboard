@@ -466,6 +466,13 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Signature-Momente ohne Überlappung**: `planStaging` gibt `planSignatures` die Fenster der anderen großen Momente
   (`bigMoments`: seltene Momente aus dem Plan, Akustik, Drohnen); kein Signature-Moment überschneidet sich damit oder
   mit einem zweiten – die Lichtwelle weicht in einen früheren Refrain aus, die übrigen entfallen.
+- **Regie-Notizen** (`lib/show/regie-notiz.ts`): die Fernbedienung speichert sie direkt am Konto
+  (`/api/regie-notizen`, `notiz:v1:<uid>:<trackKey>`) und schickt den neuen Stand als Befehl `regie` an den Kiosk;
+  beim Songwechsel lädt sie `useRegieNotizen`. `useStagePlan` hängt sie an den fertigen Plan (Effekt-Einsätze per
+  `mitNotizCues`, dunkle Strecken als `Choreography.notizDunkel`, Licht in `lightsAt`).
+- **Showmomente des Abends** (`lib/show/momente.ts`): `Stage` meldet die besonderen Momente des Songs in `stageInfo`,
+  `useEveningTracker` schreibt sie zur Songzeit ins Protokoll (`recapStore.moment`). Daraus die Highlight-Zeitlinie und
+  `gelaufen` für den Planer (kein seltener Moment zweimal am Abend).
 - **Mitsing-Ansicht für bekannte Songs** (`lib/show/bekannt.ts`): Fan-Liebling (Live-Wissen) oder mindestens
   `BEKANNT_PLAYS` Mal gehört – `LyricsLayer` zeigt den Mitsing-Hinweis dann in jeder gesungenen Zeile und bleibt bei
   Karaoke (`data-bekannt`); `?bekannt=liebling|oft` zum Ansehen.

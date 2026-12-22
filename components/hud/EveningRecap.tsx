@@ -47,18 +47,20 @@ export function EveningRecap({ recap }: { recap: Recap }) {
         {facts.join(" · ")}
       </p>
       {recap.stimmung.length >= 3 && <StimmungsKurve values={recap.stimmung} />}
+      {recap.momente.length > 0 && <Zeitlinie momente={recap.momente} />}
       {(recap.highlights.length > 0 ||
         recap.encores.length > 0 ||
         recap.topArtist ||
         recap.tips.length > 0 ||
         recap.discovered.length > 0) && (
         <ul className="mt-[1vmin] space-y-[0.4vmin] text-[clamp(12px,2vmin,20px)]">
-          {recap.highlights.length > 0 && (
+          {/* mit Zeitlinie stehen Höhepunkt und Zugabe schon dort */}
+          {recap.momente.length === 0 && recap.highlights.length > 0 && (
             <li>
               <span className="font-semibold text-amber-300">Höhepunkt:</span> {recap.highlights.join(", ")}
             </li>
           )}
-          {recap.encores.length > 0 && (
+          {recap.momente.length === 0 && recap.encores.length > 0 && (
             <li>
               <span className="font-semibold text-fuchsia-300">Zugabe:</span> {recap.encores.join(", ")}
             </li>
@@ -116,6 +118,33 @@ export function EveningRecap({ recap }: { recap: Recap }) {
         <GalleryShare />
       </div>
     </section>
+  );
+}
+
+const MOMENT_COLOR: Partial<Record<Recap["momente"][number]["art"], string>> = {
+  hoehepunkt: "text-amber-300",
+  zugabe: "text-fuchsia-300",
+  markiert: "text-emerald-300",
+};
+
+/** Highlight-Zeitlinie: was wann passierte, mit Uhrzeit (lib/show/momente.ts) */
+function Zeitlinie({ momente }: { momente: Recap["momente"] }) {
+  return (
+    <ol
+      className="mt-[1vmin] grid grid-cols-2 gap-x-[2vmin] gap-y-[0.8vmin] sm:grid-cols-3"
+      aria-label="Highlights des Abends"
+      data-testid="recap-momente"
+    >
+      {momente.map((m) => (
+        <li key={`${m.at}-${m.art}`} className="min-w-0 border-l-2 border-white/25 pl-[1vmin] leading-tight">
+          <p className="truncate text-[clamp(11px,1.8vmin,17px)]">
+            <span className="tabular-nums text-white/60">{time(m.at)}</span>{" "}
+            <span className={`font-semibold ${MOMENT_COLOR[m.art] ?? "text-cyan-300"}`}>{m.label}</span>
+          </p>
+          <p className="truncate text-[clamp(11px,1.7vmin,16px)] text-white/80">{m.title}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
 

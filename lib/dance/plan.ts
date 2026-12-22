@@ -20,6 +20,8 @@ import { slots, type Formation, type Vec2 } from "./formations";
 import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
 import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
 import type { Anschluss } from "@/lib/show/anschluss";
+import type { SeltenerMoment } from "@/lib/show/momente";
+import type { Dunkel } from "@/lib/show/regie-notiz";
 import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
 import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
 import { planPublikumsbad, type Publikumsbad } from "@/lib/stage/publikumsbad";
@@ -282,6 +284,8 @@ export type Choreography = {
   duell?: Duell;
   /** Geschichte im Publikum: der Fan mit Schild rückt vor, zur Zugabe tanzt er auf der Bühne (lib/show/fan-geschichte.ts) */
   fan?: { step: number; buehne?: FanBuehne };
+  /** Regie-Notizen „dunkel“ (lib/show/regie-notiz.ts) – setzt `useStagePlan`, nicht der Planer */
+  notizDunkel?: Dunkel[];
 };
 
 export type { CrowdStyle } from "@/lib/stage/band";
@@ -385,6 +389,8 @@ export function planChoreography(
     avoidCues?: ReadonlySet<string>;
     /** Handschriften der letzten Songs (lib/stage/handschrift.ts) – dieser Song filmt und leuchtet anders */
     avoidHandschriften?: ReadonlySet<string>;
+    /** seltene Momente, die an diesem Abend schon liefen (lib/show/momente.ts) */
+    gelaufen?: readonly SeltenerMoment[];
     /** Handschrift vorgeben (Demos: ?handschrift=wild) */
     handschrift?: Handschrift;
     /** Stromausfall erzwingen (Demos: ?stromausfall=1), sonst selten in Steigerung und Höhepunkt */
@@ -1093,28 +1099,30 @@ export function planChoreography(
   // fließender Übergang: die Traverse bleibt unten (kein Aufbau im Intro)
   const einrichten = opts.anschluss === "fliessend" ? null : planEinrichten(opts.phase, intro?.endMs, barMs);
   // eigene Zufallsfolge: ändert nichts an den übrigen Entscheidungen
+  // … und was heute schon in einem anderen Song lief, kommt an diesem Abend nicht noch einmal (Zufall auf 1 = nie)
+  const heute = (art: SeltenerMoment, roll: number) => (opts.gelaufen?.includes(art) ? 1 : roll);
   const stromausfall = planStromausfall(phrases, barMs, song.lyrics, {
     phase: opts.phase,
-    roll: rng(`${song.trackKey}:stromausfall`).next(),
+    roll: heute("stromausfall", rng(`${song.trackKey}:stromausfall`).next()),
     force: opts.stromausfall,
   });
   const rKostuem = rng(`${song.trackKey}:kostuem`);
   const kostuem = planKostuem(phrases, barMs, (song.cast.find((c) => c.role === "lead") ?? song.cast[0])?.outfit, {
     phase: opts.phase,
-    roll: rKostuem.next(),
+    roll: heute("kostuem", rKostuem.next()),
     pick: rKostuem.next(),
     force: opts.kostuem,
   });
   const gast = planGast(phrases, barMs, song.track.durationMs, {
     phase: opts.phase,
-    roll: rng(`${song.trackKey}:gast`).next(),
+    roll: heute("gast", rng(`${song.trackKey}:gast`).next()),
     feature: song.track.isFeature || song.cast.some((c) => c.role === "feature"),
     force: opts.gast,
   });
   const singAlong = opts.singAlong === false ? null : planSingAlong(phrases, climaxes, barMs, song.lyrics);
   const publikumsbad = planPublikumsbad(phrases, barMs, beatMs, {
     phase: opts.phase,
-    roll: rng(`${song.trackKey}:publikumsbad`).next(),
+    roll: heute("publikumsbad", rng(`${song.trackKey}:publikumsbad`).next()),
     feature: song.track.isFeature || song.cast.some((c) => c.role === "feature"),
     busy: [singAlong, kostuem],
     force: opts.publikumsbad,
@@ -1122,7 +1130,7 @@ export function planChoreography(
   // Leuchtanzug im zweiten Refrain: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   const leuchtanzug = planLeuchtanzug(phrases, barMs, {
     phase: opts.phase,
-    roll: rng(`${song.trackKey}:leuchtanzug`).next(),
+    roll: heute("leuchtanzug", rng(`${song.trackKey}:leuchtanzug`).next()),
     force: opts.leuchtanzug,
     busy: [stromausfall, kostuem, singAlong, publikumsbad, gast && { startMs: gast.inMs, endMs: gast.outMs }],
   });
@@ -1130,7 +1138,7 @@ export function planChoreography(
   const duell = planDuell(phrases, barMs, {
     band,
     phase: opts.phase,
-    roll: rng(`${song.trackKey}:duell`).next(),
+    roll: heute("duell", rng(`${song.trackKey}:duell`).next()),
     force: opts.duell,
     busy: [stromausfall, kostuem, publikumsbad, gast && { startMs: gast.inMs, endMs: gast.outMs }],
   });

@@ -311,3 +311,54 @@ test("Fernbedienung als App: eigenes Manifest", async ({ page, request }) => {
   const m = await (await request.get(href!)).json();
   expect(m).toMatchObject({ start_url: "/fernbedienung", display: "standalone", orientation: "portrait" });
 });
+
+test("Fernbedienung mit Konto: Regie-Notizen setzen und entfernen, Moment markieren", async ({ page }) => {
+  const sent: Array<Record<string, unknown>> = [];
+  const saved: unknown[] = [];
+  await page.route("**/api/remote/stream**", (r) => r.abort());
+  await page.route(/\/api\/remote(\?.*)?$/, async (r) => {
+    if (r.request().method() === "POST") {
+      sent.push((r.request().postDataJSON() as { command: Record<string, unknown> }).command);
+      return r.fulfill({ json: { ok: true } });
+    }
+    const s = snapshot(Date.now());
+    const stage = { ...s.stage, orte: ["erster-refrain", "bridge", "ende"] };
+    return r.fulfill({ json: { snapshot: { ...s, isPlaying: false, stage }, role: "konto" } });
+  });
+  await page.route("**/api/regie-notizen**", async (r) => {
+    if (r.request().method() === "POST") {
+      saved.push(r.request().postDataJSON());
+      return r.fulfill({ json: { notizen: [] } });
+    }
+    return r.fulfill({ json: { notizen: [{ ort: "bridge", aktion: "dunkel" }] } });
+  });
+  await page.goto("/fernbedienung");
+  const box = page.getByTestId("remote-notizen");
+  await expect(box.locator("li")).toHaveText([/Bridge: Dunkel/]);
+  // nur Stellen, die der Song hat
+  await expect(box.getByRole("group", { name: "Wo im Song?" }).getByRole("button")).toHaveText([
+    "Erster Refrain",
+    "Bridge",
+    "Zum Schluss",
+    "Genau hier",
+  ]);
+  await box.getByRole("button", { name: "Genau hier" }).click();
+  await box.getByRole("button", { name: "Konfetti", exact: true }).click();
+  await expect(box.locator("li")).toHaveText([/Bridge: Dunkel/, /Bei 1:00: Konfetti/]);
+  if (process.env.SHOT_OUT) await box.screenshot({ path: `${process.env.SHOT_OUT}-notizen.png` });
+  await box.getByRole("button", { name: "Notiz entfernen: Bridge, Dunkel" }).click();
+  await expect(box.locator("li")).toHaveText([/Bei 1:00: Konfetti/]);
+  const konfetti = { ort: "stelle", ms: 60_000, aktion: "konfetti" };
+  expect(saved).toEqual([
+    { track: "t1", notizen: [{ ort: "bridge", aktion: "dunkel" }, konfetti] },
+    { track: "t1", notizen: [konfetti] },
+  ]);
+  await page.getByTestId("remote-moment").click();
+  await expect.poll(() => sent.map((c) => c.type)).toEqual(["regie", "regie", "moment"]);
+  expect(sent[1]).toEqual({ type: "regie", trackKey: "t1", notizen: [konfetti] });
+});
+
+test("Regie-Notizen: API nur mit Anmeldung", async ({ request }) => {
+  expect((await request.get("/api/regie-notizen?track=t1")).status()).toBe(401);
+  expect((await request.post("/api/regie-notizen", { data: { track: "t1", notizen: [] } })).status()).toBe(401);
+});

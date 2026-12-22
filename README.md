@@ -355,6 +355,9 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
 - **Playlists:** die auf `/playlists` gemerkten als Kacheln – ein Tipp startet sie auf dem Spotify-Gerät des
   Bildschirms (mit Konto: „verwalten“ führt zur Seite).
 - **Lieblingssong:** Herz neben dem Titel – der Bildschirm speichert ihn und zeigt das Herz ebenfalls.
+- **Regie-Notizen** (mit Konto): eigene Anweisungen zum laufenden Song – Ort wählen (z. B. „Letzter Refrain“, „Bridge“,
+  „Genau hier“), dann einen Effekt der Bühne oder „Dunkel“. Sie gelten sofort und bei jedem Abspielen des Songs.
+- **⭐ Moment markieren** (mit Konto): hält den Augenblick in der Highlight-Zeitlinie des Rückblicks fest.
 - **Dein Handylicht:** „🔦 Handylicht an“ stellt dich als Figur mit erhobenem Handylicht vorn in die Menge der Bühne,
   dein Name (freiwillig) steht auf einem Schild. Schwenkst du das Handy, schwenkt das Licht im Takt mit (Bewegungssensor;
   das iPhone fragt beim Einschalten einmal nach), „🙌 Jubeln!“ lässt deine Figur springen, und bei mehreren Gästen läuft
@@ -368,7 +371,7 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
   Fernbedienungen offen sind (davon Gäste).
 - **Gäste:** „Gäste einladen“ erzeugt einen Link mit QR-Code (oder zeigt ihn zwei Minuten groß auf dem Bildschirm).
   Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe, starten gemerkte Playlists, stimmen über die Zugabe ab und stellen ihr Handylicht ins Publikum; ihre
-  Befehle führt der Bildschirm mit seinem Konto aus. Bühne, Licht, Lyrics, Bildschirm, Lieblingssongs und die
+  Befehle führt der Bildschirm mit seinem Konto aus. Bühne, Regie-Notizen, Licht, Lyrics, Bildschirm, Lieblingssongs und die
   Warteschlange bleiben dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht. Der Link ist
   verschlüsselt und signiert (`SESSION_SECRET`), gilt 12 Stunden und lässt sich mit „Alle Gäste-Links ungültig
   machen“ sofort widerrufen. Nach dem ersten Öffnen verschwindet er aus der Adresszeile und bleibt nur auf dem Handy.

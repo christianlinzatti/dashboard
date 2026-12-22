@@ -20,6 +20,7 @@ import { kostuemBackMs, kostuemDarkAt, kostuemLights } from "./kostuem";
 import { leuchtBackMs, leuchtDarkAt, leuchtLights } from "./leuchtanzug";
 import { gastArrivedMs } from "./gastauftritt";
 import { fanArrivedMs } from "@/lib/show/fan-geschichte";
+import { notizDunkelAt } from "@/lib/show/regie-notiz";
 import { badLandedMs } from "./publikumsbad";
 import { akustikAt, akustikLights } from "./akustik";
 import { leitmotivAt, leitmotivIndex } from "./leitmotiv";
@@ -296,7 +297,19 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
  */
 const showLights = (lf: LightFrame, c: Choreography, t: number) =>
   // Duell im Instrumentalteil: das Licht wechselt mit die Seite; wenn beide in der Mitte zusammenkommen, ein Blitz
-  withSurgeFlash(duellLights(momentLights(lf, c, t), duellAt(c, t)), duellTogetherSinceMs(c, t), c.beatMs);
+  notizLights(
+    withSurgeFlash(duellLights(momentLights(lf, c, t), duellAt(c, t)), duellTogetherSinceMs(c, t), c.beatMs),
+    notizDunkelAt(c, t),
+  );
+
+/** Schleier bei der Regie-Notiz „dunkel“ (0..1) – man soll den Lead noch sehen */
+export const NOTIZ_VEIL = 0.4;
+
+/** Regie-Notiz „dunkel“ (lib/show/regie-notiz.ts): alles fast aus wie im Break, dazu ein leichter Schleier */
+function notizLights(lf: LightFrame, dunkel: number): LightFrame {
+  if (dunkel <= 0) return lf;
+  return { ...withPause(lf, dunkel), blackout: Math.max(lf.blackout, NOTIZ_VEIL * dunkel) };
+}
 
 const momentLights = (lf: LightFrame, c: Choreography, t: number) =>
   withSurgeFlash(

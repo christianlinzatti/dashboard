@@ -65,6 +65,8 @@ import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderWarmup, useDayPhase
 import { Backdrop, StageOverlays } from "./StageOverlays";
 import { NeonSuits } from "./NeonSuits";
 import { useStagePlan } from "./useStagePlan";
+import { planMomente } from "@/lib/show/momente";
+import { stageInfo } from "@/lib/stage/stage-info";
 import { ChorusSign } from "./ChorusSign";
 import { CanvasWall, type WallCanvas } from "./CanvasWall";
 import { planStaging, RUNWAY_THEMES } from "@/lib/stage/staging";
@@ -225,6 +227,11 @@ function Scene({
     [plan.choreo, theme, phase, daylight, forceAkustik, ruhig],
   );
   const choreo = useMemo(() => (plan.choreo && staging ? { ...plan.choreo, staging } : plan.choreo), [plan.choreo, staging]);
+  // Highlight-Zeitlinie: welche besonderen Momente dieser Song hat (lib/show/momente.ts)
+  useEffect(() => {
+    stageInfo.getState().setMomente(choreo ? { trackKey: choreo.trackKey, plan: planMomente(choreo) } : null);
+    return () => stageInfo.getState().setMomente(null);
+  }, [choreo]);
   const shown = useMemo(() => (plan.shown && staging ? { ...plan.shown, staging } : plan.shown), [plan.shown, staging]);
   // Name des Leads: schreiben die Laser zum Schlussakkord auf die Rückwand
   // Kostümwechsel (lib/stage/kostuem.ts): ab der Mitte des Dunkels tragen Lead, Crew und Band den neuen Look – die

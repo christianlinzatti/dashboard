@@ -6,6 +6,8 @@ import { eveningPhaseFor, setlistStore, stimmungFor } from "@/lib/stage/setlist"
 import { transitionStore } from "@/lib/show/transition";
 import { anschlussFor } from "@/lib/show/anschluss";
 import { recapStore } from "@/lib/show/recap";
+import { momenteBei } from "@/lib/show/momente";
+import { stageInfo } from "@/lib/stage/stage-info";
 import { isFavoriteArtist } from "@/lib/favorites";
 import { useFavorites } from "@/lib/favorites-store";
 
@@ -96,6 +98,11 @@ export function useEveningTracker() {
       }
       if (real && s.playback.isPlaying && s.positionMs < song.track.durationMs)
         heard = { trackKey: song.trackKey, at: Date.now() };
+      // seltene Momente der Bühne für die Highlight-Zeitlinie (lib/show/momente.ts)
+      const momente = stageInfo.getState().momente;
+      if (real && s.playback.isPlaying && momente?.trackKey === song.trackKey)
+        for (const m of momenteBei(momente.plan, s.positionMs))
+          recapStore.getState().moment(song.trackKey, { art: m.art, ms: Math.round(m.ms), at: Date.now() });
       if (s.positionMs >= song.track.durationMs - FINISH_MARGIN_MS) {
         setlistStore.getState().finish(song.trackKey);
         if (!s.frozen && !song.trackKey.startsWith("demo-")) recapStore.getState().update(song.trackKey, { finished: true });

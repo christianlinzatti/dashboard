@@ -9,6 +9,7 @@ import { THEMES, themeIds, type EffectKind } from "@/lib/stage/themes";
 import { GuestSection } from "./GuestSection";
 import { HandylichtSection } from "./HandylichtSection";
 import { VoteSection } from "./VoteSection";
+import { NotizSection } from "./NotizSection";
 import { InstallButton } from "./InstallButton";
 import { QueueSection } from "./QueueSection";
 import { PlaylistSection } from "./PlaylistSection";
@@ -367,6 +368,19 @@ export function RemotePage() {
               )}
             </section>
 
+            {host && snap && connected && (
+              <NotizSection
+                key={snap.trackKey}
+                snap={snap}
+                position={position}
+                effectLabel={EFFECT_LABEL}
+                save={(body, label) => spotify("/api/regie-notizen", body, label, "notiz")}
+                send={send}
+                btn={btn}
+                chip={chip}
+              />
+            )}
+
             {host && (
               <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4" aria-labelledby="buehne">
                 <h2 id="buehne" className="text-lg font-bold">
@@ -447,6 +461,16 @@ export function RemotePage() {
               >
                 Zugabe!
               </button>
+              {host && (
+                <button
+                  type="button"
+                  className={btn}
+                  data-testid="remote-moment"
+                  onClick={() => send({ type: "moment" }, "Moment für den Rückblick markiert")}
+                >
+                  ⭐ Moment markieren
+                </button>
+              )}
               {host && (
                 <button
                   type="button"

@@ -5,6 +5,7 @@ import type { LightFrame } from "@/lib/stage/lights";
 import { topConcerts } from "@/lib/concerts/display";
 import type { SongStatic } from "./schema";
 import { mottoFor } from "@/lib/show/motto";
+import { notizenSchema, notizOrte } from "@/lib/show/regie-notiz";
 
 /**
  * Kompakter Stand des Song-Kontexts für den Server (Alexa, Pi-Bridge).
@@ -114,7 +115,17 @@ export const snapshotSchema = z.object({
     })
     .optional(),
   /** aktuelle Bühne und ihre Effekte (Fernbedienung bietet nur an, was es gibt) */
-  stage: z.object({ id: z.enum(themeIds), effects: z.array(z.enum(effectKinds)).max(20) }).optional(),
+  stage: z
+    .object({
+      id: z.enum(themeIds),
+      effects: z.array(z.enum(effectKinds)).max(20),
+      /** Stellen im Song für Regie-Notizen */
+      orte: z
+        .array(z.enum(notizOrte).exclude(["stelle"]))
+        .max(10)
+        .optional(),
+    })
+    .optional(),
   /** Rückblick auf den Abend (Alexa: „Wie war der Abend?“) */
   evening: z
     .object({
@@ -192,6 +203,10 @@ export const commandSchema = z.discriminatedUnion("type", [
   }),
   /** der Gast jubelt: seine Figur springt */
   z.object({ type: z.literal("jubeln"), geraet: z.string().regex(/^[a-z0-9]{6,40}$/i) }),
+  /** Regie-Notizen eines Songs geändert (gespeichert sind sie schon, /api/regie-notizen): der Kiosk zeigt sie sofort */
+  z.object({ type: z.literal("regie"), trackKey: z.string().min(1).max(200), notizen: notizenSchema }),
+  /** diesen Moment für den Rückblick markieren */
+  z.object({ type: z.literal("moment") }),
   /** gemerkte Playlist abspielen (Alexa: „spiel meine Playlist …“) */
   z.object({
     type: z.literal("playlist"),

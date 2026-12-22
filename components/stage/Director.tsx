@@ -97,6 +97,7 @@ import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
+import { notizDunkelAt } from "@/lib/show/regie-notiz";
 import { chorusQuakeAt } from "@/lib/stage/crowd";
 import {
   fountainFlinchAt,
@@ -659,7 +660,7 @@ export function Director({
       const lit = spotInPause(
         spotWithVocal((soloPos ? 70 : 45) + frameRef.current.energy * 30 + pulse * 25, drive),
         soloPos ? SOLO_SPOT : singerColor(derived.activeSingerId),
-        pauseHold,
+        Math.max(pauseHold, notizDunkelAt(choreo, t)),
       );
       spot.current.color.set(lit.color);
       // Vorspann: die Bühne bleibt bis zum Einsatz dunkel (kein Verfolger)
