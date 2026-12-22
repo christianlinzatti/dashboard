@@ -211,7 +211,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Groove mit persönlichem Tanzstil (`lib/dance/style.ts`: lässig hinkt nach und wiegt mehr, präzise sitzt auf dem
   Schlag, verspielt nimmt Offbeats mit, energiegeladen federt tiefer) und Spannungsbogen über den Song (`showArcAt`);
   Arm-Akzente aus einer kleinen Grammatik (`lib/dance/accents.ts`: Motiv × Muster × Seite je Phrase, Lead zuerst,
-  Crew antwortet versetzt bzw. gespiegelt; mit Mikrofon zündet die echte Snare); Innehalten im Blackout vor dem Drop
+  Crew antwortet versetzt bzw. gespiegelt; mit Mikrofon zündet die echte Snare); je Figur ein, zwei feste
+  Markenzeichen (`lib/dance/markenzeichen.ts`: Drehung mit Fingerzeig, Salut, Haare wischen, Kusshand), eines je Song
+  einmal im freien Tanz, mit eigenem Zufall neben dem Planer; Innehalten im Blackout vor dem Drop
   (`breakHoldAt`, die Tanzzeit friert ein); Klatsch-Aufforderung des Leads vor dem letzten Refrain, das Publikum steigt
   zwei Schläge später ein (`clapInviteAt`); in nahen Einstellungen schaut die Fokusfigur zur Kamera (`Frame.camPos`).
 - **Breaks aus der Audioanalyse.** Der `BreakDetector` (`lib/audio/dynamics.ts`) meldet, wenn die Energie mitten im

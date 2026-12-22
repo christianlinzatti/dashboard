@@ -265,6 +265,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Zusätzliche Phrasen (wie die Ruhe-Phrase) erst nach `fanShots` einfügen und in `planEffects` herausfiltern: jede
   weitere Phrase verbraucht sonst Zufall (`rFan`, Effekt-Seeds) und verschiebt alle späteren Bilder. Prüfen: Planer,
   Effekte, Kamera und Licht ab dem Einsatz alle paar hundert ms gegen `main` ausgeben – müssen gleich sein.
+  Markenzeichen je Figur (`lib/dance/markenzeichen.ts`) liegen nur im freien Tanz – die Refrains der Demos tanzen im
+  Gleichtakt; zu sehen in Neonlicht ≈ 64–72 s und im Instrumental ≈ 36,4 s (Zeiten per `planMarkenzeichen` ausgeben).
+  Die Drehung dreht die ganze Figur (`rotation.y`): währenddessen hält der Fußkontakt die Füße nicht fest.
   Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
   `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
   Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein
