@@ -18,6 +18,7 @@ import { useDiscoverLoader } from "../discover/useDiscoverLoader";
 import { useShowLoader } from "../show/useShowLoader";
 import { useArtistAvatars } from "../avatars/useArtistAvatars";
 import { useSongMemory } from "../memory/useSongMemory";
+import { useRegieNotizen } from "../live/useRegieNotizen";
 import { useAutoOffset } from "../lyrics/useAutoOffset";
 import { useWordRefinement } from "../lyrics/useWordRefinement";
 import { useUpNext } from "../show/useUpNext";
@@ -59,6 +60,8 @@ export function useLiveData(demo: string | undefined) {
   useArtistAvatars(live);
   // Song-Gedächtnis: gemessene Drops und Tempo laden, neue Messungen melden
   useSongMemory(live);
+  // Regie-Notizen: eigene Anweisungen je Song, gesetzt auf der Fernbedienung
+  useRegieNotizen(live);
   // Lyrics-Versatz: von Hand + automatisch über das Mikrofon
   useAutoOffset(live);
   useWordRefinement(live);

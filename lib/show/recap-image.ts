@@ -64,6 +64,9 @@ export function drawRecap(
   const rows: Array<[string, string, string]> = [];
   if (r.highlights.length) rows.push(["Höhepunkt", r.highlights.join(", "), "#fcd34d"]);
   if (r.encores.length) rows.push(["Zugabe", r.encores.join(", "), "#f0abfc"]);
+  // Höhepunkt und Zugabe stehen schon darüber
+  const momente = r.momente.filter((m) => m.art !== "hoehepunkt" && m.art !== "zugabe");
+  if (momente.length) rows.push(["Momente", momente.map((m) => `${m.label} (${m.title})`).join(", "), "#6ee7b7"]);
   if (r.topArtist) rows.push(["Meistgespielt", `${r.topArtist.name} (${r.topArtist.songs} Songs)`, "#67e8f9"]);
   y += 40;
   for (const [label, text, color] of rows) {

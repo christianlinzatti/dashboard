@@ -25,6 +25,12 @@ export function creditsFor(recap: Recap, opts: { date: string; lamps?: boolean }
       text: `${i + 1}. ${e.title}${e.liked ? " ♥" : ""}`,
       sub: [e.artist, e.phase ? PHASE[e.phase] : undefined].filter(Boolean).join(" · "),
     })),
+    ...(recap.momente.length
+      ? [
+          { kind: "abschnitt" as const, text: "Momente des Abends" },
+          ...recap.momente.map((m) => ({ kind: "zeile" as const, text: m.label, sub: m.title })),
+        ]
+      : []),
     { kind: "abschnitt", text: "Auf der Bühne" },
     ...[...artists].map(([name, n]) => ({ kind: "zeile" as const, text: name, sub: `${n} Song${n === 1 ? "" : "s"}` })),
     { kind: "abschnitt", text: "Hinter der Bühne" },

@@ -11,6 +11,8 @@ import { creditsRequest } from "@/lib/show/credits";
 import { setlistStore } from "@/lib/stage/setlist";
 import { guestQr } from "./guest-qr";
 import { guestLights } from "@/lib/show/gaeste-lichter";
+import { notizStore } from "@/lib/show/regie-notiz";
+import { recapStore } from "@/lib/show/recap";
 import { zugabeVote } from "@/lib/show/zugabe-abstimmung";
 
 /** Ergebnis eines Befehls – geht als Quittung an die Fernbedienung zurück */
@@ -96,6 +98,16 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       const key = songContext.getState().song?.trackKey;
       if (key) setlistStore.getState().cheer(key, c.geraet);
       break;
+    }
+    case "regie":
+      // gilt dem Song, zu dem sie gehört – läuft schon der nächste, lädt der Kiosk sie beim nächsten Mal
+      if (songContext.getState().song?.trackKey === c.trackKey) notizStore.getState().set(c.trackKey, c.notizen);
+      break;
+    case "moment": {
+      const s = songContext.getState();
+      if (!s.song) return Promise.resolve({ ok: false, detail: "Gerade läuft kein Song." });
+      const ok = recapStore.getState().moment(s.song.trackKey, { art: "markiert", at: Date.now(), ms: Math.round(s.positionMs) });
+      return Promise.resolve(ok ? OK : { ok: false, detail: "Dieser Song wird nicht aufgezeichnet." });
     }
     case "gaeste-qr":
       guestQr.getState().set(c.on);

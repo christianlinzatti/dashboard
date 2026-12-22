@@ -285,6 +285,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `?bekannt=liebling|oft` (Neonlicht t ≈ 112 000, Bridge). Die Zurückhaltung bei unsicherem Schlag
   (`lib/stage/zurueckhaltung.ts`) greift nur mit Mikrofon oder ohne bekanntes Tempo – Demos haben alle `bpmHint`; zum
   Ansehen im Director kurz eine feste Ruhe setzen.
+  Regie-Notizen (`lib/show/regie-notiz.ts`) und Showmomente hat keine Demo – `?notiz=bridge:dunkel,letzter-refrain:konfetti,
+  stelle@12000:co2` (ohne Leerzeichen; Neonlicht: Bridge t ≈ 112 000). Die Highlight-Zeitlinie steht nur im Rückblick
+  (`ss_abend` mit `momente` füllen wie in `dashboard.spec.ts`); Demos schreiben nichts ins Protokoll.
   Show-Profile und Bildmodi (`lib/show/profil.ts`) stehen in Demos auf „Standard“ – zum Ansehen `?profil=club|festival|
   wohnzimmer|karaoke|hochzeit` bzw. `?bildmodus=lyrics|buehne|hintergrund` (Neonlicht t ≈ 20 000 Strophe, 56 000
   Refrain). Ein Profil, das „Standard“ verändert, ändert alle Referenzbilder – neue Regeln nur für die anderen Profile.

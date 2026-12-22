@@ -23,6 +23,17 @@ import { forcedAnschluss } from "@/lib/show/anschluss";
 import { anschlussOf, transitionStore } from "@/lib/show/transition";
 import { useStore } from "zustand";
 import { FAN_SIGN, forcedFanStory, type FanStory } from "@/lib/show/fan-geschichte";
+import {
+  forcedNotizen,
+  mitNotizCues,
+  notizDunkel,
+  notizStore,
+  orteIn,
+  type AblaufOrt,
+  type RegieNotiz,
+} from "@/lib/show/regie-notiz";
+import { gelaufeneMomente, type SeltenerMoment } from "@/lib/show/momente";
+import { currentEvening, recapStore } from "@/lib/show/recap";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
 import {
@@ -39,6 +50,8 @@ import {
 import { stageInfo } from "@/lib/stage/stage-info";
 import { dayPhaseHere } from "@/lib/stage/daylight";
 import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib/stage/themes";
+
+const KEINE_NOTIZEN: RegieNotiz[] = [];
 
 /**
  * Was auf der Bühne passiert, bevor gerendert wird: Bühne (Thema, Tour-Look), Choreografie, Abendphase, Band,
@@ -127,7 +140,11 @@ export function useStagePlan(
   // Übergang vom vorigen Song ohne Umbau (lib/show/anschluss.ts, gesetzt vom Abend-Tracker); Demos: ?anschluss=hoch
   const trackedAnschluss = useStore(transitionStore, (t) => anschlussOf(t, raw?.trackKey));
   const anschluss = forcedAnschluss() ?? trackedAnschluss;
-  const choreo = useMemo(
+  // seltene Momente, die heute schon in einem anderen Song liefen (als Text: ändert sich nur, wenn einer dazukommt)
+  const gelaufenKey = useStore(recapStore, (r) =>
+    trackKey && !frozenNow ? gelaufeneMomente(currentEvening(r.log, Date.now()), trackKey).join() : "",
+  );
+  const geplant = useMemo(
     () =>
       raw
         ? planChoreography(raw, bpm, {
@@ -146,6 +163,7 @@ export function useStagePlan(
             avoidFinales: new Set(finalesKey ? finalesKey.split(",") : []),
             avoidHandschriften: new Set(handKey ? handKey.split(",") : []),
             handschrift,
+            gelaufen: gelaufenKey ? (gelaufenKey.split(",") as SeltenerMoment[]) : undefined,
             stromausfall: forceStromausfall,
             kostuem: forceKostuem,
             gast: forceGast,
@@ -177,8 +195,16 @@ export function useStagePlan(
       liveKey,
       fanKey,
       anschluss,
+      gelaufenKey,
     ],
   );
+  // Regie-Notizen des Kontos zu diesem Song (?notiz=bridge:dunkel): kommen nur dazu, der Plan bleibt derselbe
+  const gespeichert = useStore(notizStore, (n) => (n.trackKey === trackKey ? n.notizen : KEINE_NOTIZEN));
+  const notizen = useMemo(() => forcedNotizen() ?? gespeichert, [gespeichert]);
+  const choreo = useMemo(() => {
+    const dunkel = geplant ? notizDunkel(notizen, geplant) : [];
+    return geplant && dunkel.length ? { ...geplant, notizDunkel: dunkel } : geplant;
+  }, [geplant, notizen]);
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme) return;
@@ -235,7 +261,7 @@ export function useStagePlan(
     ],
     [choreo, band],
   );
-  const cues = useMemo(
+  const geplanteCues = useMemo(
     () =>
       choreo && theme
         ? planEffects(choreo, profil === "standard" ? theme : { ...theme, effects: profilEffects(profil, theme.effects) }, {
@@ -247,10 +273,18 @@ export function useStagePlan(
         : [],
     [choreo, theme, phase, song, stimmung, profil],
   );
-  // Fernbedienung: welche Bühne steht und welche Effekte sie hat
+  // ausdrücklich gewünscht: auch wenn das Show-Profil den Effekt sonst weglässt (wie auf Knopfdruck)
+  const cues = useMemo(
+    () => (choreo && theme ? mitNotizCues(geplanteCues, notizen, choreo, theme.effects) : geplanteCues),
+    [geplanteCues, notizen, choreo, theme],
+  );
+  // Fernbedienung: welche Bühne steht, welche Effekte sie hat und welche Stellen der Song (Regie-Notizen)
+  const orteKey = choreo ? orteIn(choreo).join() : "";
   useEffect(() => {
-    stageInfo.getState().set(theme ? { id: theme.id, effects: theme.effects } : null);
-  }, [theme]);
+    stageInfo
+      .getState()
+      .set(theme ? { id: theme.id, effects: theme.effects, orte: orteKey ? (orteKey.split(",") as AblaufOrt[]) : [] } : null);
+  }, [theme, orteKey]);
   // Ton der Menge: Sprechchor und Mikrofon-Check des Roadies im Vorspann (lib/live/crowd-sound.ts)
   useEffect(() => {
     const chant = choreo && song ? vorspannChant(choreo, chantName(song)) : [];

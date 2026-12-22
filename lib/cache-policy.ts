@@ -54,6 +54,8 @@ export const CACHE_TTL = {
   debugContext: 3600,
   /** Song-Gedächtnis (gemessene Drops und Tempo je Song, pro Konto): lange, wird bei jedem Hören verlängert */
   songMemory: 365 * DAY,
+  /** Regie-Notizen je Song und Konto: gut ein Jahr, bei jeder Änderung verlängert */
+  regieNotizen: 400 * DAY,
 } as const;
 
 /** Wie oft das Dashboard seinen Stand meldet (Songwechsel, Abschnitt, Pause zusätzlich sofort). */
