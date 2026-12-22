@@ -72,6 +72,7 @@ import {
 } from "@/lib/dance/gestures";
 import { backingClapAt, cheerHopAt, clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
+import { markAt, markSpin, planMarkenzeichen, type Markenzeichen } from "@/lib/dance/markenzeichen";
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { facingEachOther } from "@/lib/dance/duet";
 import { backingAt, backingWindows, CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
@@ -504,6 +505,52 @@ function applyAccent(
     if (!singer && side !== a.side) continue;
     if (a.motif === "faust") reachPartly(g, arm, HAND.set(0.22 * side, height * 1.15, 0.2), a.amount);
     else reachPartly(g, arm, HAND.set(0.3 * side, height * 0.8, 0.62), a.amount);
+  }
+}
+
+const ease01 = (x: number) => {
+  const u = Math.min(1, Math.max(0, x));
+  return u * u * (3 - 2 * u);
+};
+
+/**
+ * Markenzeichen der Figur (lib/dance/markenzeichen.ts) mit einer Hand – der rechten, bei Sängern der freien linken:
+ * nach der Drehung der Fingerzeig ins Publikum, Salut von der Stirn nach außen, durch die Haare wischen, Kusshand.
+ * `u` = Fortschritt 0..1, `amount` = Hüllkurve. Ziele im Avatar-Raum, nach Figurengröße.
+ */
+function applyMark(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  hands: { left: Hand | null; right: Hand | null },
+  m: { motif: Markenzeichen; u: number; amount: number },
+  singer: boolean,
+  height: number,
+) {
+  g.updateMatrixWorld(true);
+  const mix = (a: [number, number, number], b: [number, number, number], k: number) =>
+    HAND.set(a[0] + (b[0] - a[0]) * k, height * (a[1] + (b[1] - a[1]) * k), a[2] + (b[2] - a[2]) * k);
+  for (const arm of arms) {
+    if (singer ? arm.right : !arm.right) continue;
+    const side = sideOf(g, arm);
+    const hand = arm.right ? hands.right : hands.left;
+    if (m.motif === "drehung") {
+      // nach der Drehung: Fingerzeig nach vorn oben
+      const point = m.amount * ease01((m.u - 0.45) / 0.15);
+      reachPartly(g, arm, HAND.set(0.45 * side, height * 1.02, 0.45), point);
+      if (hand) curlFingers(hand, POINT_FINGERS, point);
+    } else if (m.motif === "salut") {
+      // Hand an die Stirn, nach einem Schlag zackig nach außen
+      const out = ease01((m.u - 0.5) / 0.12);
+      reachPartly(g, arm, mix([0.07 * side, 0.92, 0.16], [0.5 * side, 1.0, 0.22], out), m.amount);
+    } else if (m.motif === "wisch") {
+      // von der Stirn über den Kopf nach hinten
+      const back = ease01((m.u - 0.2) / 0.5);
+      reachPartly(g, arm, mix([0.07 * side, 0.93, 0.16], [0.08 * side, 1.0, -0.08], back), m.amount);
+    } else {
+      // Kusshand: an den Mund, dann nach vorn geworfen
+      const toss = ease01((m.u - 0.45) / 0.18);
+      reachPartly(g, arm, mix([0.04 * side, 0.86, 0.15], [0.32 * side, 0.98, 0.66], toss), m.amount);
+    }
   }
 }
 
@@ -1339,6 +1386,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   const mirror = choreo.order.indexOf(member.avatarId) % 2 === 1;
   const rank = Math.max(0, choreo.order.indexOf(member.avatarId));
   const style = useMemo(() => styleOf(seed), [seed]);
+  // Markenzeichen aller Figuren im Song (je Figur höchstens einmal)
+  const marks = useMemo(() => planMarkenzeichen(choreo), [choreo]);
   // Namensrufe im Abgang (lib/stage/name-calls.ts): wer gerufen wird, winkt zurück
   const nameCallPlan = useMemo(() => nameCalls(choreo, singersOf(song)), [choreo, song]);
   // Fußkontakt halten und Bodenausgleich (Band: ohne Ausgleich – ihr Körper wird nicht je Bild neu gesetzt)
@@ -1896,6 +1945,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       if (g.nod > 0.001) bendForward(root, neck.slice(-1), g.nod);
     }
 
+    // Markenzeichen der Figur (lib/dance/markenzeichen.ts): einmal je Song im freien Tanz
+    const mark =
+      f.playing && !f.pause && sing <= 0 && reaction.jubeln < 0.1 ? markAt(marks.get(member.avatarId), f.t, choreo.beatMs) : null;
+    const spin = mark?.motif === "drehung" ? markSpin(mark.u) : 0;
     const p = f.positions[member.avatarId];
     if (group.current && p) {
       // Hubpodest: der Lead fährt aus dem Boden hoch bzw. versinkt am Ende der Zugabe
@@ -1903,7 +1956,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       const air = f.playing ? cheerHopAt(reaction, f.t, choreo.beatMs, f.anchorMs ?? 0) + bowJumpAt(choreo, f.t) : 0;
       group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air, p[1]);
       // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
-      group.current.rotation.y = f.stageAngle + (f.headings[member.avatarId] ?? 0);
+      group.current.rotation.y = f.stageAngle + (f.headings[member.avatarId] ?? 0) + spin;
       // Publikumsbad: rücklings auf den Händen der Menge (erst drehen, dann nach hinten kippen)
       const lie = choreo.order[0] === member.avatarId ? (f.lie ?? 0) : 0;
       group.current.rotation.order = "YXZ";
@@ -2066,7 +2119,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       const at = reaction.zuwenden > 0.001 && singer && singer !== member.avatarId ? f.positions[singer] : undefined;
       if (at) reachToward(group.current, arms, at, reaction.zuwenden * 0.85, TARGET_HEIGHT * look.height * 0.8, 0.55);
       // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
-      const accent =
+      const free =
         f.playing &&
         reaction.jubeln < 0.1 &&
         invite < 0.1 &&
@@ -2077,7 +2130,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         fin < 0.1 &&
         holdMax(joined) < 0.1 &&
         back < 0.1 &&
-        reaction.zuwenden < 0.1
+        reaction.zuwenden < 0.1;
+      // … das Markenzeichen der Figur hat Vorrang vor dem Akzent
+      if (free && mark) applyMark(group.current, arms, hands, mark, sings, TARGET_HEIGHT * look.height);
+      const accent =
+        free && !mark
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;
       if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);
@@ -2147,7 +2204,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       }
     }
     // in der Luft bzw. auf den Händen der Menge kein Bodenkontakt
-    const airborne = choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0;
+    // in der Luft (Publikumsbad) oder mitten in der Drehung des Markenzeichens: Füße nicht am Boden festhalten
+    const airborne = (choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0) || (spin > 0 && spin < 2 * Math.PI);
     if (group.current && !airborne) planted(group.current, f.stageAngle, true);
   }, AVATAR_PRIORITY);
 
