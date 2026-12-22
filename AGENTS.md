@@ -96,6 +96,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Die Test-Variablen nur in einer Subshell setzen (`(export …; npx next start -p 3100 &)`): bleiben sie exportiert
   (`ALLOWED_SPOTIFY_USERS`, `SESSION_SECRET`), scheitern acht Unit-Tests zu Anmeldung und Sitzung (`photo`, `session`,
   `server`, `up-next`), obwohl nichts kaputt ist.
+  Unit-Tests nicht neben einem E2E-Lauf starten: einzelne laufen dann in das 5-s-Zeitlimit.
 - **Unit-Tests lesen nur eingecheckte Dateien:** `public/avatars/` (u. a.) entsteht erst beim `prebuild`, CI führt die
   Unit-Tests davor aus – Figuren in Tests aus `avatars/` laden (lokal klappt es nach einem Build trotzdem, Fehler erst in CI).
 - **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`
@@ -299,6 +300,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Refrain). Ein Profil, das „Standard“ verändert, ändert alle Referenzbilder – neue Regeln nur für die anderen Profile.
   Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
   `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
+  Winkel aus der Menge (`lib/dance/schnitt.ts`): „handy“ in Funkenflug mit `?handschrift=dokumentarisch` bei t = 40 000,
+  „rand“ bei 34 500. In einem ersten Standbild kann die Szene noch schwarz sein (`data-drawcalls` = 1) – länger warten.
+  Licht nach Künstler und Album (`lib/stage/licht-stil.ts`) gilt auch in Demos: `?licht=pop|rock|elektronik|hiphop|seele|
+  akustik`, `?aera=gluehlicht|neon`, `?muster=wechsel|haelften|mitte` (Neonlicht t ≈ 130 000 von vorn). Neue Genre-Regeln
+  dort treffen die Demos und ihre Referenzbilder.
   Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein
   Spiegel-Clip stimmt, prüft `tests/unit/mirror.test.ts` an einer echten Figur – im Bild verdecken Kamerafahrt und
   Überlagerungen (Reaktionen, Lebendigkeit) den Vergleich.
