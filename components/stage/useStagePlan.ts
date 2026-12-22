@@ -17,6 +17,9 @@ import { forcedWidmung, widmungFor, widmungSign } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
 import { forcedLeuchtanzug } from "@/lib/stage/leuchtanzug";
 import { forcedDuell } from "@/lib/stage/duell";
+import { forcedAnschluss } from "@/lib/show/anschluss";
+import { anschlussOf, transitionStore } from "@/lib/show/transition";
+import { useStore } from "zustand";
 import { FAN_SIGN, forcedFanStory, type FanStory } from "@/lib/show/fan-geschichte";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
@@ -116,6 +119,9 @@ export function useStagePlan(
     return { step: Number(step), buehne: buehne === "1" };
   }, [trackedFanKey]);
   const fanKey = fan ? `${fan.step}:${fan.buehne ? 1 : 0}` : "";
+  // Übergang vom vorigen Song ohne Umbau (lib/show/anschluss.ts, gesetzt vom Abend-Tracker); Demos: ?anschluss=hoch
+  const trackedAnschluss = useStore(transitionStore, (t) => anschlussOf(t, raw?.trackKey));
+  const anschluss = forcedAnschluss() ?? trackedAnschluss;
   const choreo = useMemo(
     () =>
       raw
@@ -127,6 +133,7 @@ export function useStagePlan(
             avoidClips: new Set(recentKey ? recentKey.split(",") : []),
             phase,
             singAlong,
+            anschluss,
             avoidEntrances: new Set(entrancesKey ? entrancesKey.split(",") : []),
             avoidFarewells: new Set(farewellsKey ? farewellsKey.split(",") : []),
             avoidBows: new Set(bowsKey ? bowsKey.split(",") : []),
@@ -164,6 +171,7 @@ export function useStagePlan(
       forcePublikumsbad,
       liveKey,
       fanKey,
+      anschluss,
     ],
   );
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen

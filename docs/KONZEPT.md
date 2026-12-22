@@ -641,7 +641,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Übergänge zwischen Songs** – die Bühne setzt beim Songwechsel nicht mehr ganz zurück: Licht, Publikum und Bühnenbild führen den Abendbogen fort. Große Sprünge in Tempo oder Stimmung gestaltet die Regie bewusst (Licht dimmt über, Menge beruhigt sich oder wird ungeduldig). Pausen und ein bewusster Abgang bleiben möglich | baut auf `TransitionDirector` (`lib/stage/transition.ts`) und den Abend-Phasen (`lib/show/evening.ts`) auf | M |
+| ✅ **Übergänge zwischen Songs** – die Bühne setzt beim Songwechsel nicht mehr ganz zurück: Licht, Publikum und Bühnenbild führen den Abendbogen fort. Große Sprünge in Tempo oder Stimmung gestaltet die Regie bewusst (Licht dimmt über, Menge beruhigt sich oder wird ungeduldig). Pausen und ein bewusster Abgang bleiben möglich | ✅ `lib/show/anschluss.ts`: folgt ein Song ohne lange Pause (`ANSCHLUSS_PAUSE_MS`, 20 s) auf einen ausgespielten, wählt der Abend-Tracker statt des Umbaus einen Anschluss aus Stimmung und Tempo (`bpm` im Abend-Gedächtnis): **fließend** (kurzer, lichter Schleier „Ohne Pause weiter“; die Traverse bleibt unten, kein Aufbau im Intro; das Licht steht schon zu 60 %, `FLIESSEND_LIGHT`; die Menge feiert durchs Intro weiter), **runter** (der Schleier blendet langsam über, Handys im Publikum, „Etwas ruhiger jetzt“; das Licht fährt über zwei Takte hoch; die Menge wiegt sich, niemand springt) oder **hoch** (die Menge ruft „Weiter! Weiter!“ und klatscht ungeduldig durchs Intro). Lange Pause, geskippter Song und erster Song: Umbau bzw. Vorspann wie bisher, die Zugabe behält ihre Rufe. Kein Zufall, der Planer bleibt sonst gleich; Demos zeigen es mit `?uebergang=fliessend|runter|hoch` (Einblendung) bzw. `?anschluss=…` (Bühne); `tests/unit/anschluss.test.ts`, E2E in `spotify.spec.ts` | M |
 | ○ **Leitmotiv je Song** – eine Farbe, Form oder Bewegung taucht im Intro auf, entwickelt sich im Refrain und kommt im Finale verändert zurück (z. B. ein Gobo-Muster, eine Handbewegung der Crew, eine Form auf der LED-Wand) | Auswahl aus dem Startwert des Songs, Wirkung zuerst auf Licht und LED-Wand | M |
 | ○ **Erster Refrain, letzter Refrain, Zugabe auf einen Blick** – der Unterschied ist sofort sichtbar (Licht, Menge, Kamera, Effekte). Outro und Abgang haben mindestens drei Fassungen | Show-Momente als Repertoire (Stufe 19) | S |
 | ○ **Show-Profile** – Club, Festival, Wohnzimmer, Karaoke, Hochzeitsfeier: je ein Satz Regeln für Kamera, Effekte und Publikumsenergie. Dazu drei Bildmodi: „Lyrics im Vordergrund“, „Bühne im Vordergrund“, „ruhige Hintergrundshow“ | neue geteilte Einstellung (`lib/settings.ts`, `lib/settings-sync.ts`) | M |
@@ -791,7 +791,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Übergänge zwischen Songs statt hartem Zurücksetzen | Übergänge zwischen Songs | M |
 | Leitmotiv je Song (Intro, Refrain, Finale) | Leitmotiv je Song | M |
 | Show-Profile (Club, Festival, Wohnzimmer, Karaoke, Hochzeit) und drei Bildmodi | Show-Profile | M |
 | Erster/letzter Refrain und Zugabe sichtbar unterscheiden, drei Abgangs-Fassungen | Erster Refrain, letzter Refrain, Zugabe | S |

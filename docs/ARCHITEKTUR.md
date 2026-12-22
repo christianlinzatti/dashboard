@@ -309,7 +309,10 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Höhepunkt oder Lieblingssong; nie zweimal hintereinander). Die Setlist merkt sich dazu Stimmung, Like, Phase und
   ob ein Song bis kurz vor Schluss lief – aufgezeichnet von `useEveningTracker` im Dashboard, unabhängig von der 3D-Bühne (die nur Thema und Tänze ergänzt). Beim Songwechsel startet derselbe Tracker den Übergang (`transitionStore`), `SongTransition` zeigt den Umbau (Licht aus, Nebel,
   suchende Lichtkegel, nächster Song mit Motto) bzw. Zugabe-Rufe mit Handylichtern und blendet aus, sobald die neue
-  Bühne steht. Das Motto (`mottoFor`: KI-Regie, sonst aus Stimmung und Titel) läuft zum Songstart ein und steht im
+  Bühne steht. Folgt ein Song ohne lange Pause auf einen ausgespielten, gibt es keinen Umbau, sondern einen Anschluss
+  (`lib/show/anschluss.ts`: fließend, runter, hoch – aus Stimmung und Tempo); die Bühne liest ihn aus dem
+  `transitionStore` (`anschlussOf`) als `Choreography.anschluss` – Licht im Einlauf, Menge im Intro, kein Aufbau bei
+  fließendem Anschluss. Das Motto (`mottoFor`: KI-Regie, sonst aus Stimmung und Titel) läuft zum Songstart ein und steht im
   Schnappschuss für Alexa („Wie heißt das Motto?“). Erzwingbar für Demos: `?uebergang=umbau|zugabe`.
 - **Wetter.** `weatherFor` (lib/stage/weather.ts): auf Freiluftbühnen Schnee bei Winter-/Weihnachtssongs und im
   Dezember/Januar ab und zu, Regen bei Songs über Regen/Sturm/Tränen und gelegentlich bei ruhigen Songs; nie unter

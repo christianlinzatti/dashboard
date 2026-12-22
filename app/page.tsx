@@ -1,3 +1,4 @@
+import { transitionKinds } from "@/lib/show/transition";
 import { dayPhases } from "@/lib/stage/daylight";
 import { Dashboard } from "@/components/Dashboard";
 import { lyricsEffects, lyricsModes, type LyricsEffect, type LyricsMode } from "@/lib/lyrics/director";
@@ -26,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       lyricsEffect={lyricsEffects.includes(one(sp.effekt) as LyricsEffect) ? (one(sp.effekt) as LyricsEffect) : undefined}
       weather={(["regen", "schnee", "aus"] as const).find((w) => w === one(sp.wetter))}
       daylight={dayPhases.find((d) => d === one(sp.tageszeit))}
-      transition={(["umbau", "zugabe"] as const).find((w) => w === one(sp.uebergang))}
+      transition={transitionKinds.find((w) => w === one(sp.uebergang))}
       quietHours={quietHoursFromParam(one(sp.ruhe))}
       avatars={one(sp.avatare)?.split(",").slice(0, 7)}
       avatarStyle={one(sp.stil) === "chibi" ? "chibi" : undefined}
