@@ -59,6 +59,9 @@ export function ausklangOf(trackKey: string): Ausklang {
   return forcedAusklang() ?? AUSKLANG_FASSUNGEN[hash(`${trackKey}:ausklang`) % AUSKLANG_FASSUNGEN.length]!;
 }
 
+/** Im ersten Refrain springen höchstens so viele (der Rest hört noch zu) */
+export const ERSTER_JUMP = 0.5;
+
 type Menge = { hands: number; jump: number; phones: number; sway: number };
 
 /**
@@ -77,5 +80,3 @@ export function refrainCrowd<F extends Menge>(f: F, art: RefrainArt | null): F {
       return f;
   }
 }
-/** Im ersten Refrain springen höchstens so viele (der Rest hört noch zu) */
-export const ERSTER_JUMP = 0.5;
