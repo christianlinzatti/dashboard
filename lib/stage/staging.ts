@@ -6,7 +6,7 @@ import { showTime } from "./vorspann";
 import { OUTDOOR_SKIES, type DayPhase } from "./daylight";
 import { blocksOf } from "./show-arc";
 import { akustikFor, planAkustik } from "./akustik";
-import { planSignatures, type Signature } from "./signature";
+import { planSignatures, type BusyWindow, type Signature } from "./signature";
 import type { Theme, ThemeId } from "./themes";
 
 /**
@@ -317,9 +317,28 @@ export function planStaging(
     builds,
     drones,
     ...(akustik && { akustik }),
-    signatures: clipShots(planSignatures(c, theme.id), builds),
+    signatures: clipShots(planSignatures(c, theme.id, bigMoments(c, akustik, drones)), builds),
     encore: phase === "zugabe",
   };
+}
+
+/**
+ * Große Momente, mit denen sich ein Signature-Moment nie überschneidet: die seltenen Momente aus dem Plan (Stromausfall,
+ * Kostümwechsel, Publikumsbad, Gast, Fan auf der Bühne, Leuchtanzug, Duell), der Akustik-Moment und die Drohnen-Show.
+ */
+export function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneShow | null): BusyWindow[] {
+  const visit = (g: { inMs: number; outMs: number } | null | undefined) => g && { startMs: g.inMs, endMs: g.outMs };
+  return [
+    c.stromausfall,
+    c.kostuem,
+    c.publikumsbad,
+    visit(c.gast),
+    visit(c.fan?.buehne),
+    c.leuchtanzug,
+    c.duell,
+    akustik && { startMs: akustik.outStartMs, endMs: akustik.backEndMs },
+    drones,
+  ].flatMap((w) => (w ? [{ startMs: w.startMs, endMs: w.endMs }] : []));
 }
 
 /**

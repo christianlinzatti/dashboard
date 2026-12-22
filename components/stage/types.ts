@@ -13,6 +13,8 @@ export type Frame = {
   focus?: string;
   anchorMs: number | null;
   dropMs: number | null;
+  /** Zurückhaltung bei unsicherem Schlag 0..1 (lib/stage/zurueckhaltung.ts): Tänzer gehen anteilig in die Ruhehaltung */
+  ruhe?: number;
   /** Break: die Musik ist weg, alle frieren ein (bekannt aus dem Gedächtnis oder gerade gehört) */
   pause: PauseState | null;
   /** Duett-Dialog (Avatar-IDs): wer mit wem im Dialog steht, wer gerade an wen übergibt */

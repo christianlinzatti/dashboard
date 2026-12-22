@@ -25,6 +25,7 @@ import {
 import { answerTurn, backingAt, backingPositions, backingTurn, backingWindows, crowdBackingAt } from "@/lib/dance/lipsync";
 import { crewClapAt } from "@/lib/dance/reactions";
 import { countdownAt, pauseAt } from "@/lib/dance/pauses";
+import { beatSicherheit, ruheAus, ruheNach } from "@/lib/stage/zurueckhaltung";
 import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
@@ -209,6 +210,7 @@ export function Director({
 
   const pairsRef = useRef<{ ms: number; choreo: typeof choreo; pairs: Record<string, string> } | null>(null);
   const shot = useRef("");
+  const ruheRef = useRef(0);
   const quietRef = useRef<{ memory: number; t: number; cut: boolean; surgeMs: number | null }>({
     memory: 0,
     t: 0,
@@ -269,8 +271,22 @@ export function Director({
   // Nachspiel zum Ansehen (?nachspiel=<ms> bzw. zugabe:<ms>): eine Runde Applaus am Songende
   const demoNachspiel = useMemo(() => forcedNachspiel(), []);
 
-  useFrame(({ gl, camera, scene }) => {
+  useFrame(({ gl, camera, scene }, delta) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
+    // Zurückhaltung: unsicherer Schlag → ruhigeres Licht und ruhigerer Tanz (geglättet, kein Flackern)
+    ruheRef.current = ruheNach(
+      ruheRef.current,
+      ruheAus(
+        beatSicherheit({
+          micActive: live.micActive,
+          tempoLocked: live.tempoLocked,
+          bpmConfidence: live.bpmConfidence,
+          tempoKnown: !!(songContext.getState().song?.music.bpmHint ?? song.music.bpmHint),
+        }),
+      ),
+      delta,
+    );
+    const ruhe = ruheRef.current < 0.01 ? 0 : ruheRef.current;
     // Nachspiel (lib/stage/nachspiel.ts): nach dem Song bleibt die Reihe stehen, zu jeder Runde Applaus im Raum läuft
     // der Schluss noch einmal
     const over = choreo.durationMs > 0 && positionMs >= choreo.durationMs - 1;
@@ -446,7 +462,7 @@ export function Director({
     if (crowdCut && !quiet.cut) quiet.surgeMs = t;
     if (quiet.surgeMs !== null && t < quiet.surgeMs) quiet.surgeMs = null;
     quiet.cut = crowdCut;
-    const pulse = mic ? pulseWithKick(Math.pow(1 - live.beatPhase, 3), drive) : 0;
+    const pulse = mic ? pulseWithKick(Math.pow(1 - live.beatPhase, 3), drive) * (1 - ruhe) : 0;
     frameRef.current = {
       t,
       playing,
@@ -454,6 +470,7 @@ export function Director({
       positions,
       focus,
       anchorMs: mic ? live.gridAnchorMs : null,
+      ruhe: ruhe || undefined,
       // Drop: bekannt aus dem Song-Gedächtnis (punktgenau) oder live gemessen – der jüngere zählt
       dropMs,
       shield: flinch > 0 ? shield : undefined,
@@ -512,6 +529,7 @@ export function Director({
           headLevel: theme.headLevel,
           lasers: theme.lasers,
           hatMs: mic ? live.drums.hat : null,
+          ruhe,
         }),
         daytime,
       ),

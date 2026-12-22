@@ -37,6 +37,15 @@ test.describe("Darstellungsmodi", () => {
     await expect(page.getByTestId("lyrics")).toHaveAttribute("data-mode", "wortpop");
   });
 
+  test("Bekannter Song: Mitsing-Hinweis auch außerhalb des Refrains, ganze Zeile statt Schreibmaschine", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&t=112000&bekannt=liebling");
+    await ready(page);
+    await expect(page.getByTestId("lyrics")).toHaveAttribute("data-bekannt", "liebling");
+    await expect(page.getByTestId("lyrics")).toHaveAttribute("data-chorus", "false");
+    await expect(page.getByTestId("lyrics-singalong")).toHaveText("Alle singen mit");
+    await expect(page.getByTestId("lyrics")).toHaveAttribute("data-mode", "karaoke");
+  });
+
   test("Instrumental-Pause zeigt Countdown zur nächsten Zeile", async ({ page }) => {
     await page.goto("/?demo=neonlicht&t=106000");
     await ready(page);

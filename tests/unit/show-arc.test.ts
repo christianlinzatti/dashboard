@@ -166,6 +166,32 @@ describe("Signature-Momente", () => {
     expect(signatureShotAt([s!], s!.endMs)).toBeNull();
   });
 
+  it("überschneidet sich nie mit einem anderen großen Moment oder einem zweiten Signature-Moment", () => {
+    const busy = (w: { startMs: number; endMs: number }, s: { startMs: number; endMs: number }) =>
+      w.startMs < s.endMs && w.endMs > s.startMs;
+    for (const id of themeIds) {
+      const list = planSignatures(base, id);
+      for (let i = 1; i < list.length; i++) expect(list[i]!.startMs).toBeGreaterThanOrEqual(list[i - 1]!.endMs);
+    }
+    // Gast im letzten Refrain: Lichtstrahlen und Brise entfallen, die Lichtwelle weicht in einen früheren Refrain aus
+    const gast = { startMs: finale.startMs, endMs: finale.endMs };
+    expect(planSignatures(base, "kathedrale", [gast]).map((s) => s.kind)).toEqual(["buntglas"]);
+    expect(planSignatures(base, "strand", [gast])).toEqual([]);
+    const [w] = planSignatures(base, "stadion", [gast]);
+    expect(w!.kind).toBe("lichtwelle");
+    expect(busy(gast, w!)).toBe(false);
+    expect(w!.endMs).toBeLessThanOrEqual(finale.startMs);
+    // im Plan: ein seltener Moment (hier der Gastauftritt) schließt den Moment aus
+    const g = { inMs: finale.startMs - base.barMs, onMs: finale.startMs, offMs: finale.endMs, outMs: finale.endMs + base.barMs };
+    const withGast = { ...base, gast: g } as Choreography;
+    for (const id of themeIds) {
+      const sigs = planStaging(withGast, THEMES[id], "steigerung", undefined).signatures ?? [];
+      for (const s of sigs) expect(busy({ startMs: g.inMs, endMs: g.outMs }, s)).toBe(false);
+    }
+    // ohne andere Momente bleibt alles wie bisher
+    expect(planStaging(base, THEMES.kathedrale, "steigerung", undefined).signatures!.length).toBe(2);
+  });
+
   it("ruhige Kamera während eines Moments (kein Wackeln, auch bei voller Energie)", () => {
     const c = staged("stadion");
     const s = c.staging!.signatures![0]!;
