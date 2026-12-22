@@ -93,6 +93,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Programmteile, 500er) – mit den Test-Variablen aus `playwright.config.ts` (`SPOTIFY_CLIENT_ID` usw.), Port 3100.
   Der Prozess heißt danach `next-server (v16…)` – `pkill -f "next start"` trifft ihn nicht (`pkill -f next-server`). Läuft
   noch ein alter, nimmt `npm run e2e:ohne-bilder` ihn mit (`reuseExistingServer`): Dutzende Timeouts sind dann kein Testfehler.
+  Die Test-Variablen nur in einer Subshell setzen (`(export …; npx next start -p 3100 &)`): bleiben sie exportiert
+  (`ALLOWED_SPOTIFY_USERS`, `SESSION_SECRET`), scheitern acht Unit-Tests zu Anmeldung und Sitzung (`photo`, `session`,
+  `server`, `up-next`), obwohl nichts kaputt ist.
 - **Unit-Tests lesen nur eingecheckte Dateien:** `public/avatars/` (u. a.) entsteht erst beim `prebuild`, CI führt die
   Unit-Tests davor aus – Figuren in Tests aus `avatars/` laden (lokal klappt es nach einem Build trotzdem, Fehler erst in CI).
 - **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`
@@ -268,6 +271,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Markenzeichen je Figur (`lib/dance/markenzeichen.ts`) liegen nur im freien Tanz – die Refrains der Demos tanzen im
   Gleichtakt; zu sehen in Neonlicht ≈ 64–72 s und im Instrumental ≈ 36,4 s (Zeiten per `planMarkenzeichen` ausgeben).
   Die Drehung dreht die ganze Figur (`rotation.y`): währenddessen hält der Fußkontakt die Füße nicht fest.
+  Blicke und Einsätze (`lib/dance/blicke.ts`): Mikrofon am Mund in Neonlicht bei 12 450 ms (von vorn) und 109 950 ms (Kopf
+  zum Partner gedreht), Blick zum Solisten in Funkenflug bei 45 600 ms (Gitarre) und 60 500 ms (Schlagzeug), Fill bei
+  43 400 ms. Der Korb des Mikrofons steht seitlich neben der Faust – Handziele am Mund darum etwas über die Mitte legen.
   Übergänge ohne Umbau (`lib/show/anschluss.ts`) gibt es nur zwischen zwei echten Songs – zum Ansehen die Einblendung
   mit `?uebergang=fliessend|runter|hoch`, die Bühne mit `?anschluss=…&abend=steigerung` (Demos sind sonst Opener mit
   Vorspann); im Intro von Abendrot (t ≈ 1–8 s) klatscht die Menge bei „hoch“.

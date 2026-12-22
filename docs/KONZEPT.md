@@ -656,8 +656,8 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
 | ○ **Hand-IK für Gitarre und Mikrofon** – Greifhand und Mikrofonhand sitzen sicher am Instrument, auch bei großen Bewegungen | wie der Fußkontakt (`components/stage/feet.ts`) als Zwei-Glied-IK, nur ab „mittel“, Kosten messen | M |
-| ○ **Musiker reagieren auf Songdetails** – der Gitarrist tritt beim Solo vor, der Sänger holt vor Gesangseinsätzen Luft und hebt das Mikrofon, die Band schaut zum Schlagzeuger beim Fill. Das Schlagzeug spielt mit Mikrofon schon die gehörten Schläge | Solo und Einsätze aus Lyrics-Lücken und Abschnitten | M |
-| ○ **Blicke und Reaktionen zwischen Figuren** – Kopf, Arme und Körper reagieren aufeinander: Blickkontakt beim Duett, Nicken zum Einsatz, Zuwenden beim Solo | Reaktionen (`lib/dance/reactions.ts`) erweitern | S |
+| ✅ **Musiker reagieren auf Songdetails** – der Gitarrist tritt beim Solo vor, der Sänger holt vor Gesangseinsätzen Luft und hebt das Mikrofon, die Band schaut zum Schlagzeuger beim Fill. Das Schlagzeug spielt mit Mikrofon schon die gehörten Schläge | ✅ `lib/dance/blicke.ts`: nach mindestens 1,5 s Gesangspause holt der Sänger 650 ms vor dem ersten Ton Luft (Brust auf, Kinn hoch) und führt das Mikrofon an den Mund (es folgt der Kopfdrehung), danach übernimmt wieder der Tanz. Am Ende eines Abschnitts mit Fill schaut die Band drei Schläge lang zum Schlagzeuger, er nickt auf die „Eins“. Im Solo trat der Musiker schon vor (`soloAt`), an Gitarre und Bass lehnt er sich jetzt auch zurück. `tests/unit/blicke.test.ts` | M |
+| ✅ **Blicke und Reaktionen zwischen Figuren** – Kopf, Arme und Körper reagieren aufeinander: Blickkontakt beim Duett, Nicken zum Einsatz, Zuwenden beim Solo | ✅ `lib/dance/blicke.ts`: im Duett-Dialog halten beide durchgehend Blickkontakt; im Schlag vor einem Gesangseinsatz nicken die anderen dem Sänger zu (Zurückhaltende nicht); im Solo wenden sich Crew und Band dem Solisten zu, zu Beginn sieben Schläge, danach alle acht Takte kurz, je Figur versetzt | S |
 | ✅ **Mimik nach Stimmung** – LED-Augen, Visier und Comic-Gesichter zeigen Zurückhaltung, Freude oder Spannung passend zu Songabschnitt und Reaktion, nicht nur zu Lautstärke und Beat | `expressionAt` in `lib/dance/life.ts`, verdrahtet in `components/stage/Avatar.tsx` aus Jubel, Energie und Pause | S |
 | ○ **Schnittlänge nach Energie** – bei hoher Energie kurze, harte Schnitte; bei Balladen lange, ruhige Einstellungen. Dazu mehr dokumentarische Kamera statt Standard-Einstellungen | Handschrift je Song (Stufe 19) | S |
 | ○ **Kamera aus dem Publikum** – mehr Winkel aus der Menge: über die Köpfe, aus der Handy-Perspektive, vom Rand der Halle | neue Kamerapositionen in der Kamera-Regie | S |
@@ -792,7 +792,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
-| Figuren: Hand-IK, Mimik nach Stimmung, Reaktionen auf Songdetails und aufeinander | Hand-IK … Mimik nach Stimmung | S–M |
+| Figuren: Hand-IK für Gitarre und Mikrofon | Hand-IK | M |
 | Kamera: Schnittlänge nach Energie, Winkel aus dem Publikum; Licht nach Künstler und Album | Schnittlänge … Licht nach Künstler | S–M |
 | Bühneninhalte: Album- und Tourmotive, Erinnerungsobjekte, Saison, Künstler-Rituale, Werbetafeln | Bühneninhalte | S–M |
 | Rollen auf der Bühne, DJ-Modus mit Szenen-Karussell, Zuschauergruppen | Mehrere Menschen und Szenen | S–M |

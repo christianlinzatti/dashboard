@@ -147,6 +147,13 @@ type DirectorProps = {
   cues?: readonly Cue[];
 };
 
+/** Solist, zu dem Crew und Band schauen (nicht im Duell: dort dreht der Wartende sich selbst zum Spielenden) */
+function soloBlickTo(c: Choreography, t: number, band: Band | undefined) {
+  const role = duellAt(c, t) ? undefined : soloAt(c, t)?.role;
+  const m = role && band?.members.find((x) => x.role === role);
+  return m ? { at: m.position, avatarId: m.avatarId } : undefined;
+}
+
 /** Verfolger beim Solo: warmweiß */
 const SOLO_SPOT = "#fff1dc";
 /** Platz jedes Einzelnen in der Reihe des Abgangs: 0 = links … 1 = rechts */
@@ -272,6 +279,7 @@ export function Director({
   // Nachspiel zum Ansehen (?nachspiel=<ms> bzw. zugabe:<ms>): eine Runde Applaus am Songende
   const demoNachspiel = useMemo(() => forcedNachspiel(), []);
 
+  const drummerAt = band?.members.find((m) => m.role === "schlagzeug")?.position;
   useFrame(({ gl, camera, scene }, delta) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
     // Zurückhaltung: unsicherer Schlag → ruhigeres Licht und ruhigerer Tanz (geglättet, kein Flackern)
@@ -487,6 +495,7 @@ export function Director({
       fountainHeart: Object.keys(fountainHeart).length ? fountainHeart : undefined,
       pause: playing ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
+      blick: playing ? { schlagzeug: drummerAt, solo: soloBlickTo(choreo, t, band) } : undefined,
       highFive: hands,
       // die Crew fasst die Band schon auf dem Weg in die Reihe an der Hand
       curtain: after ? undefined : pickUpHands(curtain, bandIds, positions),

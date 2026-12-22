@@ -213,7 +213,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Arm-Akzente aus einer kleinen Grammatik (`lib/dance/accents.ts`: Motiv × Muster × Seite je Phrase, Lead zuerst,
   Crew antwortet versetzt bzw. gespiegelt; mit Mikrofon zündet die echte Snare); je Figur ein, zwei feste
   Markenzeichen (`lib/dance/markenzeichen.ts`: Drehung mit Fingerzeig, Salut, Haare wischen, Kusshand), eines je Song
-  einmal im freien Tanz, mit eigenem Zufall neben dem Planer; Innehalten im Blackout vor dem Drop
+  einmal im freien Tanz, mit eigenem Zufall neben dem Planer; Blicke und Reaktionen untereinander
+  (`lib/dance/blicke.ts`: Luftholen und Mikrofon zum Einsatz, Zunicken, Blick zum Schlagzeuger beim Fill, Zuwenden zum
+  Solisten; die Ziele stehen in `Frame.blick`); Innehalten im Blackout vor dem Drop
   (`breakHoldAt`, die Tanzzeit friert ein); Klatsch-Aufforderung des Leads vor dem letzten Refrain, das Publikum steigt
   zwei Schläge später ein (`clapInviteAt`); in nahen Einstellungen schaut die Fokusfigur zur Kamera (`Frame.camPos`).
 - **Breaks aus der Audioanalyse.** Der `BreakDetector` (`lib/audio/dynamics.ts`) meldet, wenn die Energie mitten im
