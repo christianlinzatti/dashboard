@@ -22,6 +22,8 @@ import { Beach, Cathedral, Portal, Stadium, StadiumRoof, Warehouse } from "./ven
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { audioDrive, pulseWithKick } from "@/lib/stage/audio-map";
 import { chorusKeyword, forcedWallPattern, keywordAmount, wallPattern, wallPatterns } from "@/lib/stage/wall";
+import { leitmotivAt, leitmotivIndex } from "@/lib/stage/leitmotiv";
+import type { Choreography } from "@/lib/dance/plan";
 
 import { Instances, mat } from "./instances";
 import { NOT_ON_SCREENS, TRUSS_Y, TRUSS_Z } from "./layout";
@@ -39,6 +41,7 @@ export function StageSet({
   beatMs,
   lightsRef,
   daylight,
+  choreo,
   reflectorResolution = 512,
 }: {
   preset: QualityPreset;
@@ -51,6 +54,8 @@ export function StageSet({
   lightsRef: React.RefObject<LightFrame | null>;
   /** Tageszeit (Freiluftbühnen); ohne: der gestaltete Himmel */
   daylight?: DayPhase;
+  /** Plan des Songs – für das Leitmotiv auf der LED-Wand (lib/stage/leitmotiv.ts) */
+  choreo?: Choreography;
 }) {
   const floorTex = useFloorTexture(theme.floor);
   return (
@@ -108,7 +113,7 @@ export function StageSet({
       {theme.wall === "kirche" && <Cathedral accent={theme.colors.accent} lightsRef={lightsRef} />}
       {theme.wall === "led" && (
         <WallFrame scale={wallScale(theme)}>
-          <LedWall lightsRef={lightsRef} />
+          <LedWall lightsRef={lightsRef} choreo={choreo} />
         </WallFrame>
       )}
       {theme.wall === "sonne" && <RetroSun top="#ffd84a" bottom={theme.colors.accent} edge={theme.colors.dominant} />}
@@ -230,7 +235,25 @@ const wallShader = {
   fragmentShader: /* glsl */ `
     uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform float uLevel; uniform float uMode; uniform float uBands[6];
     uniform float uPattern; uniform float uBeat; uniform sampler2D uWord; uniform float uWordAmt;
+    uniform float uMotif; uniform float uMotifStage; uniform float uMotifAmt; uniform float uBeats;
     varying vec2 vUv;
+    // Leitmotiv (lib/stage/leitmotiv.ts): Abstandsfelder der Formen, Größe r – 0 Kreis, 1 Raute, 2 Dreieck, 3 Stern, 4 Blüte
+    float motifSdf(vec2 q, float r) {
+      if (uMotif < 0.5) return length(q) - r;
+      if (uMotif < 1.5) return (abs(q.x) + abs(q.y)) * 0.7071 - r * 0.85;
+      if (uMotif < 2.5) {
+        q.y += r * 0.2;
+        q.x = abs(q.x);
+        return max(q.x * 0.866 + q.y * 0.5, -q.y) - r * 0.5;
+      }
+      float a = atan(q.y, q.x);
+      if (uMotif < 3.5) {
+        float k = cos(floor(0.5 + (a - 1.5708) / 1.2566) * 1.2566 - (a - 1.5708));
+        return length(q) - r * (0.55 + 0.45 * pow(abs(k), 12.0));
+      }
+      return length(q) - r * (0.82 + 0.18 * cos(a * 6.0));
+    }
+    mat2 rot(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
     float band(float x) {
       int i = int(mod(abs(floor(x) - 5.5), 6.0));
       float h = 0.0;
@@ -285,11 +308,39 @@ const wallShader = {
         // Gegenlicht: heller Rand unten
         col = uB * (0.1 + 0.6 * pow(1.0 - vUv.y, 3.0)) * (0.4 + uLevel);
       }
+      // Leitmotiv: Keim im Intro (kleiner Umriss, atmet), Entfaltung im Refrain (pulst im Takt, Echos laufen nach außen),
+      // Verwandlung im Finale (gefüllt, größer, dreht langsam, heller Kern) – tritt zurück, solange das Schlagwort steht
+      float motif = 0.0;
+      vec3 motifCol = vec3(0.0);
+      if (uMotifAmt > 0.001) {
+        float m = 0.0;
+        if (uMotifStage < 0.5) {
+          float d = motifSdf(p, 0.17 + 0.012 * sin(uBeats * 1.5708));
+          m = smoothstep(0.014, 0.0, abs(d)) * 0.9;
+        } else if (uMotifStage < 1.5) {
+          float d = motifSdf(p, 0.26 * (1.0 + 0.08 * uBeat));
+          m = smoothstep(0.018, 0.0, abs(d));
+          for (int k = 0; k < 3; k++) {
+            float e = fract(uBeats * 0.5 + float(k) / 3.0);
+            m += smoothstep(0.012, 0.0, abs(motifSdf(p, 0.26 + 0.55 * e))) * (1.0 - e) * 0.6;
+          }
+        } else {
+          vec2 q = rot(uBeats * 0.1) * p;
+          float d = motifSdf(q, 0.38 * (1.0 + 0.05 * uBeat));
+          float fill = smoothstep(0.01, -0.01, d);
+          float core = smoothstep(0.0, -0.3, d);
+          m = fill * (0.45 + 0.55 * core) + smoothstep(0.02, 0.0, abs(d)) * 0.6;
+        }
+        motif = clamp(m, 0.0, 1.0) * uMotifAmt * (1.0 - 0.7 * uWordAmt);
+        motifCol = mix(uB, vec3(1.0), uMotifStage > 1.5 ? 0.3 : 0.15) * (0.8 + 0.5 * uLevel);
+        col *= 1.0 - 0.6 * motif;
+      }
       // Schlagwort des Refrains groß und hell darüber (Maske aus dem Schrift-Canvas)
       float word = texture2D(uWord, vUv).r * uWordAmt;
       col = mix(col, mix(uB, vec3(1.0), 0.35) * (1.05 + 0.45 * uBeat), word * 0.85);
       // Wand bleibt Hintergrund: gedämpft, damit Avatare und Lyrics vorne bleiben
-      gl_FragColor = vec4(col * (0.25 + 0.75 * led) * 0.45, 1.0);
+      // das Leitmotiv leuchtet heller als der Hintergrund der Wand (in der Songfarbe)
+      gl_FragColor = vec4((col * 0.45 + motifCol * motif * 1.2) * (0.25 + 0.75 * led), 1.0);
     }
   `,
 };
@@ -326,7 +377,7 @@ function useWallContent() {
   return { pattern: wallPatterns.indexOf(pattern), keyword };
 }
 
-function LedWall({ lightsRef }: { lightsRef: React.RefObject<LightFrame | null> }) {
+function LedWall({ lightsRef, choreo }: { lightsRef: React.RefObject<LightFrame | null>; choreo?: Choreography }) {
   const mat = useRef<ShaderMaterial>(null);
   const { pattern, keyword } = useWallContent();
   const tex = useMemo(() => wordTexture(keyword), [keyword]);
@@ -343,6 +394,10 @@ function LedWall({ lightsRef }: { lightsRef: React.RefObject<LightFrame | null> 
       uBeat: { value: 0 },
       uWord: { value: null as CanvasTexture | null },
       uWordAmt: { value: 0 },
+      uMotif: { value: 0 },
+      uMotifStage: { value: 0 },
+      uMotifAmt: { value: 0 },
+      uBeats: { value: 0 },
     }),
     [],
   );
@@ -367,6 +422,14 @@ function LedWall({ lightsRef }: { lightsRef: React.RefObject<LightFrame | null> 
     m.uniforms.uBeat!.value = drive.active ? Math.min(1, pulseWithKick(counted, drive) + 0.5 * drive.snare) : counted;
     // Schlagwort nur im Refrain, im Wechsel mit dem Muster (Blende rein aus der Songzeit)
     m.uniforms.uWordAmt!.value = keyword && f.wall.mode === 1 ? keywordAmount(positionMs, live.bpm, derived.isChorus) : 0;
+    // Leitmotiv des Songs (lib/stage/leitmotiv.ts), im Takt aus der Songzeit
+    const lm = choreo ? leitmotivAt(choreo, positionMs) : null;
+    m.uniforms.uMotifAmt!.value = lm?.amount ?? 0;
+    if (lm) {
+      m.uniforms.uMotif!.value = leitmotivIndex(lm.form);
+      m.uniforms.uMotifStage!.value = lm.stufe;
+      m.uniforms.uBeats!.value = positionMs / choreo!.beatMs;
+    }
     if (live.micActive && live.bands.length === 6) m.uniforms.uBands!.value = live.bands;
     // ohne Mikro: ruhige, deterministische Balken aus der Songzeit
     else m.uniforms.uBands!.value = [0, 1, 2, 3, 4, 5].map((i) => 0.35 + 0.25 * Math.sin(t * (1.3 + i * 0.4) + i));

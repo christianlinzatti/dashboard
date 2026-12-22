@@ -271,6 +271,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Übergänge ohne Umbau (`lib/show/anschluss.ts`) gibt es nur zwischen zwei echten Songs – zum Ansehen die Einblendung
   mit `?uebergang=fliessend|runter|hoch`, die Bühne mit `?anschluss=…&abend=steigerung` (Demos sind sonst Opener mit
   Vorspann); im Intro von Abendrot (t ≈ 1–8 s) klatscht die Menge bei „hoch“.
+  Das Leitmotiv auf der LED-Wand (`lib/stage/leitmotiv.ts`) sieht man in Neonlicht am besten bei t ≈ 11 000 (Keim),
+  56 000 (Refrain) und 150 000 (Outro, gefüllt) – in den Refrains liegen Tafel, Leuchtschrift und Laser-Herz davor.
+  Die Wand wird am Ende stark gedämpft (`* 0.45`): neue helle Inhalte erst danach addieren, sonst bleiben sie grau.
+  Die Handgeste der Crew dazu sieht man am besten in Hoshizora ≈ 55,6–57,5 s (Dreieck, frontal); in Neonlicht schneidet
+  die Kamera dann oft ins Publikum. Sie liegt im dritten Takt der Strecke: in den ersten beiden jubelt die Crew
+  (`reactionAt`, bis acht Schläge) und die Geste käme nie an. Das Gobo im Dunst zeigt am deutlichsten ein Vergleich
+  `&leitmotiv=stern` gegen `&leitmotiv=kreis` (Funkenflug t ≈ 80 000, Kegel oben).
   Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
   `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
   Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein

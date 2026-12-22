@@ -86,7 +86,13 @@ describe("Handschrift je Song", () => {
     const base: LightInput = { t: 46_000, anchorMs: null, dropMs: null, energy: 0, micActive: false, strobeAllowed: true };
     const plan = planChoreography(neonlicht, 124);
     const colors = (c: Choreography) => new Set(lightsAt(neonlicht, c, 6, base).heads.map((h) => h.color));
-    const gobos = (c: Choreography) => new Set(lightsAt(neonlicht, c, 6, base).heads.map((h) => h.gobo));
+    // jede zweite Lampe trägt im Refrain das Leitmotiv (lib/stage/leitmotiv.ts) – die übrigen zeigen das Gobo-Set
+    const gobos = (c: Choreography) =>
+      new Set(
+        lightsAt(neonlicht, c, 6, base)
+          .heads.filter((_, i) => i % 2 === 1)
+          .map((h) => h.gobo),
+      );
     expect(colors(plan).size).toBeGreaterThan(1);
     expect(colors({ ...plan, handschrift: "ruhig" }).size).toBe(1);
     expect(gobos(plan)).toEqual(new Set([1]));

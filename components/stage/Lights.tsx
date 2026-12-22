@@ -76,9 +76,19 @@ const NOISE = /* glsl */ `
 
 /**
  * Gobo-Muster im Querschnitt des Kegels (Winkel a, Abstand r = 0 Mitte … 1 Rand): 1 Speichen, 2 Punktkranz mit Mitte,
- * 3 Breakup. Rein rechnerisch – keine Textur, ein paar Rechenschritte je Pixel.
+ * 3 Breakup, 4 die Form des Leitmotivs (uGoboForm). Rein rechnerisch – keine Textur, ein paar Rechenschritte je Pixel.
  */
 const GOBO = /* glsl */ `
+  uniform float uGoboForm;
+  // Umriss des Leitmotivs in Polarkoordinaten (Außenradius 1, Spitze oben) – wie leitmotivRadius in lib/stage/leitmotiv.ts
+  float motifRadius(float form, float phi) {
+    float a = phi - 1.5707963;
+    if (form < 0.5) return 1.0;
+    if (form < 1.5) return 1.0 / (abs(cos(phi)) + abs(sin(phi)));
+    if (form < 2.5) { float n = 2.0943951; return 0.5 / cos(mod(a, n) - n * 0.5); }
+    if (form < 3.5) { float n = 1.2566371; return 0.45 + 0.55 * abs(mod(a, n) - n * 0.5) / (n * 0.5); }
+    return 0.65 + 0.35 * cos(5.0 * a);
+  }
   float gobo(float kind, float a, float r) {
     if (kind < 0.5) return 1.0;
     if (kind < 1.5) return 0.15 + 0.85 * smoothstep(-0.1, 0.45, cos(a * 6.0));
@@ -87,7 +97,12 @@ const GOBO = /* glsl */ `
       float dot8 = smoothstep(0.17, 0.09, length(vec2(da, r - 0.62)));
       return 0.1 + 0.9 * clamp(dot8 + smoothstep(0.2, 0.12, r), 0.0, 1.0);
     }
-    return 0.12 + 0.88 * smoothstep(-0.05, 0.3, sin(a * 5.0 + r * 9.0) * sin(a * 3.0 - r * 13.0 + 1.3) + 0.15);
+    if (kind < 3.5) return 0.12 + 0.88 * smoothstep(-0.05, 0.3, sin(a * 5.0 + r * 9.0) * sin(a * 3.0 - r * 13.0 + 1.3) + 0.15);
+    // Leitmotiv: die Form gefüllt, mit hellem Rand (im Dunst: Schäfte, wo die Form über den Schnitt reicht)
+    float edge = 0.78 * motifRadius(uGoboForm, a);
+    float fill = smoothstep(edge + 0.03, edge - 0.03, r);
+    float rim = smoothstep(0.08, 0.0, abs(r - edge + 0.04));
+    return 0.08 + 0.92 * clamp(0.55 * fill + 0.6 * rim, 0.0, 1.0);
   }
 `;
 
@@ -371,6 +386,7 @@ function Head({
       uLean: { value: 0 },
       uGobo: { value: 0 },
       uGoboSpin: { value: 0 },
+      uGoboForm: { value: 0 },
     }),
     [],
   );
@@ -398,6 +414,7 @@ function Head({
       u.uIntensity!.value = h.intensity;
       u.uGobo!.value = h.gobo ?? 0;
       u.uGoboSpin!.value = h.goboSpin ?? 0;
+      u.uGoboForm!.value = h.goboForm ?? 0;
       u.uTime!.value = songContext.getState().positionMs / 1000;
       u.uHaze!.value = 0.6 + 0.4 * (lightsRef.current?.fog ?? 0.6);
       const fov = "fov" in camera ? (camera.fov as number) : 36;

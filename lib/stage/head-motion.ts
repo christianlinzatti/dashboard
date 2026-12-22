@@ -93,12 +93,13 @@ export function temperatureTint(color: string, energy: number, electronic: boole
 }
 
 /**
- * Gobos (Muster vor der Linse): 0 offen, 1 Speichen, 2 Punktkranz, 3 Breakup (unregelmäßige Flecken). Im Dunst werden
+ * Gobos (Muster vor der Linse): 0 offen, 1 Speichen, 2 Punktkranz, 3 Breakup (unregelmäßige Flecken), 4 die Form des
+ * Leitmotivs (lib/stage/leitmotiv.ts, setzt lights.ts im Refrain und Finale). Im Dunst werden
  * sie zu Lichtschäften im Kegel, auf dem Boden zum projizierten Muster. Ruhige Teile offen (weiches Licht), Refrain
  * Speichen, Drop Punktkranz, Instrumental und Bridge Breakup – die Bridge dreht langsam, sonst dreht das Rad im Takt.
  * Spiegelpaare drehen gegenläufig (Set).
  */
-export type Gobo = 0 | 1 | 2 | 3;
+export type Gobo = 0 | 1 | 2 | 3 | 4;
 
 const GOBO_BY_SCENE: Record<string, { gobo: Gobo; spin: number }> = {
   refrain: { gobo: 1, spin: 0.22 },

@@ -398,6 +398,7 @@ function Scene({
           beatMs={choreo.beatMs}
           lightsRef={lights}
           daylight={daylight}
+          choreo={choreo}
         />
         <TurntableMarks frameRef={frame} color={song.album.palette.accent} />
         {runway && <Runway dark={dark} accent={song.album.palette.accent} frameRef={frame} lightsRef={lights} />}
