@@ -16,7 +16,7 @@ const ARMS: Array<[number, number, number, number]> = [
 
 /**
  * Handkamera aus der ersten Reihe: im Vordergrund ragen erhobene Arme von Fans ins Bild (dunkle Silhouetten, eine
- * Hand hält ein Handy hoch) und wippen im Takt. Nur sichtbar, solange die Einstellung „fan“ läuft.
+ * Hand hält ein Handy hoch) und wippen im Takt. Nur sichtbar, solange die Einstellung „fan“ oder „handy“ läuft.
  */
 export function FanCamArms({
   choreo,
@@ -37,7 +37,8 @@ export function FanCamArms({
     const g = group.current;
     if (!g) return;
     const f = frameRef.current;
-    g.visible = f.playing && shotAt(choreo, f.t) === "fan";
+    const shot = f.playing ? shotAt(choreo, f.t) : null;
+    g.visible = shot === "fan" || shot === "handy";
     if (!g.visible) return;
     // an die Kamera heften: gleiche Lage, Arme vor der Linse
     g.position.copy(camera.position);

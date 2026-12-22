@@ -4,6 +4,7 @@ import { easeInOut, lerp2, type Vec2 } from "./formations";
 import { showTime } from "@/lib/stage/vorspann";
 import { stromausfallRest } from "@/lib/stage/stromausfall";
 import { clipBeatAt, lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
+import { CUT_BARS, cutBarsFor, cutShotAt } from "./schnitt";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { FAREWELL_CLIP, IDLE_CLIP } from "./clips";
@@ -395,7 +396,17 @@ type V3 = readonly [number, number, number];
 export const PUBLIKUM_CAM: Cam = { pos: [2.4, 2.3, 3.2], target: [-1.2, 0.6, 11], fov: 46 };
 
 const CAMERA: Record<
-  "totale" | "halbnah" | "untersicht" | "seite" | "vogel" | "ueberkopf" | "publikum" | "tribuene" | "aufblick" | "panorama",
+  | "totale"
+  | "halbnah"
+  | "untersicht"
+  | "seite"
+  | "vogel"
+  | "ueberkopf"
+  | "publikum"
+  | "tribuene"
+  | "aufblick"
+  | "panorama"
+  | "rand",
   Cam
 > = {
   // Bühnenkante, seitlich: über die Menge hinweg (sie steht tiefer), die Bühnenlichter im Rücken
@@ -406,6 +417,8 @@ const CAMERA: Record<
   aufblick: { pos: [0, 0.35, 6.2], target: [0, 3.2, -1.5], fov: 46 },
   // schräg von vorn, weit: die Bühne vor ihrer Umgebung
   panorama: { pos: [-3.4, 2.0, 8.6], target: [0.6, 1.6, -8], fov: 40 },
+  // vom Rand der Halle: weit seitlich hinten, Tele über die Menge
+  rand: { pos: [-7.6, 2.1, 11.5], target: [0.3, 1.15, -0.4], fov: 26 },
   // aus dem Publikum: zwischen den Köpfen der Menge, Blick auf die Bühne
   ueberkopf: { pos: [0.5, 0.95, 9.2], target: [0, 1.1, 0], fov: 30 },
   // Totale vom Mischpult-Turm: weit hinten, leicht erhöht, Tele – die ersten Reihen des Publikums stehen unten im Bild
@@ -533,6 +546,11 @@ function presetAt(
       const [x, z] = focus ?? [0, 0];
       return { pos: [1.35, 0.55, 5.7], target: [x, 1.45, z], fov: 32 };
     }
+    case "handy": {
+      // Handy eines Fans links in der Menge, über die Köpfe gehalten: auf den Sänger, zoomt über die Phrase langsam heran
+      const [x, z] = focus ?? [0, 0];
+      return { pos: [-3, 1.85, 10.6], target: [x * 0.7, 1.05, z], fov: 30 - 5 * phraseProgress(p, t) };
+    }
     case "handkamera": {
       // in der Menge, schräg hinter dem Getragenen (zur Mitte hin, vor den Masten): er über den Händen, dahinter die Bühne
       const [x, z] = publikumsbadAt(c.publikumsbad, t, [0, 0])?.pos ?? [0, 5];
@@ -593,9 +611,12 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums
   // Wiedereinsatz nach der leisen Stelle (Mikrofon): harter Schnitt auf die Menge, die die Hände hochreißt
   const now = opts.crowdCut ? "publikum" : shotAt(c, t);
   // hohe Energie: harter Schnitt (wie ein Konzertmitschnitt), sonst weiche Fahrt in die neue Einstellung
-  const hard = p.energy >= 2 || HARD_SHOTS.includes(now);
-  const bars = cutBarsFor(p);
-  const cutStart = Math.max(p.startMs, p.startMs + Math.floor((t - p.startMs) / (bars * c.barMs)) * bars * c.barMs);
+  const bars = cutBarsFor(p, c);
+  const cutStart = Number.isFinite(bars)
+    ? Math.max(p.startMs, p.startMs + Math.floor((t - p.startMs) / (bars * c.barMs)) * bars * c.barMs)
+    : p.startMs;
+  // … ebenso zurück aus der Menge auf die Bühne (die weiche Fahrt gilt nur dem Beginn der Phrase)
+  const hard = p.energy >= 2 || HARD_SHOTS.includes(now) || (!!p.cut && cutStart > p.startMs);
   const before = prev ? prev.camera : p.camera;
   const a = hard ? presetAt(c, now, p, t, focus, drums) : presetAt(c, before, prev ?? p, t, focus, drums);
   const b = presetAt(c, now, p, t, focus, drums);
@@ -608,7 +629,7 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums
   // aus der ersten Reihe deutlich unruhiger (Handy über dem Kopf)
   const shake = calm
     ? 0
-    : now === "fan" || now === "handkamera"
+    : now === "fan" || now === "handkamera" || now === "handy"
       ? 0.035
       : p.energy >= 2 && now !== "vogel" && now !== "himmel"
         ? 0.012 * (p.energy - 1)
@@ -655,13 +676,6 @@ function openingFlight(c: Choreography, t: number, cam: Cam): Cam {
 /** Live-Wissen: so viele Takte zeigt die Kamera die mitsingende Menge beim Fan-Liebling */
 export const LIVE_SHOT_BARS = 2;
 
-/** Schnitt-Raster: so viele Takte zwischen zwei Einstellungen einer Phrase */
-export const CUT_BARS = 4;
-/** Im wilden Refrain wird schneller geschnitten – alle zwei Takte, auf der Eins */
-export const CUT_BARS_FAST = 2;
-export const cutBarsFor = (p: Pick<Phrase, "section" | "energy">) =>
-  p.section === "chorus" && p.energy >= 3 ? CUT_BARS_FAST : CUT_BARS;
-
 /** Einstellung zur Zeit t: mit zweiter Einstellung (`cut`) im Schnitt-Raster abwechselnd (für Tests und Debug). */
 export function shotAt(c: Choreography, t: number): CameraPreset {
   const p = c.phrases[phraseIndexAt(c, t)];
@@ -701,8 +715,7 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   if (entry) return entry;
   // Bridge als Kontrast: ruhige Nahaufnahme statt Kreisfahrt, keine Schnitte
   if (showArcAt(c, t).step === "kontrast") return p.camera === "kreisfahrt" || p.camera === "kran" ? "nah" : p.camera;
-  if (!p.cut) return p.camera;
-  return Math.floor((t - p.startMs) / (cutBarsFor(p) * c.barMs)) % 2 === 1 ? p.cut : p.camera;
+  return cutShotAt(p, t, c);
 }
 
 /**
@@ -745,6 +758,8 @@ const HARD_SHOTS: CameraPreset[] = [
   "himmel",
   "aufbau",
   "fan",
+  "handy",
+  "rand",
   "publikum",
   "tribuene",
   "aufblick",

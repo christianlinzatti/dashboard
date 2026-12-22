@@ -1,5 +1,6 @@
 import { duellAt, duellLights, duellTogetherSinceMs } from "./duell";
 import { HANDSCHRIFT_GOBOS, monochrome } from "./handschrift";
+import { ersteFarbe, FAMILIE, lichtFarben, lichtStilOf, type LichtStil } from "./licht-stil";
 import { COUNTDOWN_MIN_BEATS, countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/plan";
 import { EXIT_BARS, exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
@@ -148,6 +149,8 @@ export type LightInput = {
    * dem Schlag zu springen, kein Stroboskop
    */
   ruhe?: number;
+  /** Licht-Stil vorgeben (Demos: ?licht=rock&aera=neon), sonst nach Künstler und Album (lib/stage/licht-stil.ts) */
+  licht?: Partial<LichtStil>;
 };
 
 /** Anstieg des Lichtpulses (Anteil eines Schlags) – echte Lampen springen nicht in null Zeit auf voll */
@@ -404,7 +407,10 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
 
   const pal = song.album.palette;
   const artistColors = song.artists.map((a) => a.color);
-  const colors = [pal.accent, pal.dominant, ...artistColors];
+  // Licht nach Künstler und Album: Farben, Bewegung, Gobos und Verteilung auf die Lampen
+  const stil: LichtStil = { ...lichtStilOf(song), ...input.licht };
+  const familie = FAMILIE[stil.familie];
+  const colors = lichtFarben(stil, pal, artistColors);
   const colorOf = (b: number) => colors[((b % colors.length) + colors.length) % colors.length]!;
   // Farbwechsel auf dem Taktanfang, aber wie echte LED-Mischung in ~ 1/12 Takt herübergeblendet statt umgeschaltet
   const inBar = beats / 4 - bar;
@@ -442,7 +448,9 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
     const active = ausklang === "spot" ? 2 : ausklang === "glut" ? heads * 2 : Math.max(1, Math.round(heads * share));
     // unsicherer Schlag: gleiten statt auf jedem Schlag in eine neue Position springen, flacherer Puls
     const motion: Motion =
-      (sc === "refrain" || sc === "instrumental" || sc === "drop") && ruhe < RUHE_GLEITEN ? "positionen" : "gleiten";
+      (sc === "refrain" || sc === "instrumental" || sc === "drop") && ruhe < RUHE_GLEITEN && !familie.gleiten
+        ? "positionen"
+        : "gleiten";
     const depth = pulseDepth(motion) * (1 - ruhe);
     return Array.from({ length: heads }, (_, i) => {
       const center = i - (heads - 1) / 2;
@@ -450,13 +458,20 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
       const rank = Math.abs(center) * 2;
       const on = rank < active;
       const cNorm = heads > 1 ? center / ((heads - 1) / 2) : 0;
-      const { pan, tilt } = aimAt(motion, beats, cNorm, prof.amp * (1 - 0.5 * ruhe), prof.period, energy);
+      const { pan, tilt } = aimAt(
+        motion,
+        beats,
+        cNorm,
+        prof.amp * (1 - 0.5 * ruhe) * familie.weite,
+        prof.period * familie.tempo,
+        energy,
+      );
       const raw =
         sc === "applaus"
           ? APPLAUSE_WARM
           : sc === "bridge" || sc === "intro"
             ? (input.singerColor ?? pal.accent)
-            : i % 2 === 0 || art === "erster"
+            : ersteFarbe(stil.muster, i, heads) || art === "erster"
               ? barColor
               : alt;
       // Danke-Licht bleibt, wie es ist; sonst Farbtemperatur nach Energie (Ballade warm, Elektronik kühl)
@@ -498,7 +513,8 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
         color,
         intensity,
         y,
-        ...goboAt(sc, beats, cNorm, c.handschrift && HANDSCHRIFT_GOBOS[c.handschrift]),
+        // das Gobo-Set des Künstlers geht vor dem der Handschrift
+        ...goboAt(sc, beats, cNorm, { ...(c.handschrift && HANDSCHRIFT_GOBOS[c.handschrift]), ...familie.gobos }),
         // Leitmotiv (lib/stage/leitmotiv.ts): im Refrain wirft jede zweite Lampe die Form des Songs, im Finale alle
         ...(motif && (motif.stufe === 2 || i % 2 === 0) && motifScene(sc)
           ? {
