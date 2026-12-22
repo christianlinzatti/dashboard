@@ -1,8 +1,7 @@
+import { CUT_BARS, cutBarsFor } from "@/lib/dance/schnitt";
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import {
-  CUT_BARS,
-  cutBarsFor,
   ENTRANCE_BARS,
   EXIT_BARS,
   FAREWELL_CLIP,
@@ -95,7 +94,7 @@ describe("Kamera wie ein Konzertmitschnitt", () => {
     // (Mitsing-Moment und Nahaufnahme beim großen Einsatz ausgenommen – eigene Tests)
     const withCut = all.flatMap((k) =>
       k.phrases
-        .filter((p) => p.cut && p.cut !== "fan")
+        .filter((p) => p.cut && p.energy >= 2 && p.cut !== "fan")
         .map((p) => ({ k: { ...k, singAlong: null, climaxes: [], staging: undefined }, p })),
     );
     expect(withCut.length).toBeGreaterThan(0);
@@ -103,8 +102,8 @@ describe("Kamera wie ein Konzertmitschnitt", () => {
       expect(p.energy).toBeGreaterThanOrEqual(2);
       expect(p.turn).toBe(false);
       expect(shotAt(k, p.startMs + 10)).toBe(p.camera);
-      const bars = cutBarsFor(p);
-      expect(bars).toBe(p.section === "chorus" && p.energy >= 3 ? 2 : CUT_BARS);
+      const bars = cutBarsFor(p, k);
+      expect(bars).toBe(!p.solo && ["chorus", "instrumental"].includes(p.section) && p.energy >= 3 ? 2 : CUT_BARS);
       expect(shotAt(k, p.startMs + bars * k.barMs + 10)).toBe(p.cut);
       // harter Schnitt: direkt nach dem Wechsel schon die neue Einstellung
       const t = p.startMs + bars * k.barMs + 5;

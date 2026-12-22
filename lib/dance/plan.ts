@@ -52,6 +52,8 @@ import {
   chooseHandschrift,
   type Handschrift,
 } from "@/lib/stage/handschrift";
+import { handschriftPasst } from "@/lib/stage/licht-stil";
+import { crowdShots } from "./schnitt";
 
 export type CameraPreset =
   | "totale"
@@ -91,7 +93,11 @@ export type CameraPreset =
   /** weit über die Bühne hinaus (Strand: das Meer dahinter) */
   | "panorama"
   /** Publikumsbad: Handkamera in der Menge, folgt dem getragenen Sänger (lib/stage/publikumsbad.ts) */
-  | "handkamera";
+  | "handkamera"
+  /** Handy eines Fans: mitten in der Menge über die Köpfe gehalten, wackelt, zoomt langsam heran */
+  | "handy"
+  /** vom Rand der Halle: weit seitlich hinten, Tele über die Menge auf die Bühne */
+  | "rand";
 
 /**
  * Choreografie-Moment: synchron, Kanon (gleicher Tanz als Welle), Solo (Lead im Spot), frei – und Frage–Antwort: die
@@ -212,6 +218,8 @@ export type Phrase = {
   camera: CameraPreset;
   /** zweite Einstellung für Schnitte (bei hoher Energie alle 4 Takte hart zwischen beiden wechseln) */
   cut?: CameraPreset;
+  /** dritte Einstellung aus der Menge: jeder zweite Schnitt geht auf sie (lib/dance/schnitt.ts) */
+  third?: CameraPreset;
   /** Regieanweisung (KI): was das Publikum tut und welche Effekte beim Einsatz zünden */
   crowd?: CrowdMode;
   effects?: EffectKind[];
@@ -432,6 +440,7 @@ export function planChoreography(
       (opts.phase ?? "auftakt") === "auftakt",
       opts.avoidHandschriften,
       rng(`${song.trackKey}:handschrift${variant}`),
+      handschriftPasst(song),
     );
   const rHand = rng(`${song.trackKey}:handschrift-kamera${variant}`);
   // eigener Zufall für den Anlauf im Vorrefrain (ändert die übrige Choreografie nicht)
@@ -1092,9 +1101,13 @@ export function planChoreography(
   const intro = sections[0]?.kind === "intro" ? sections[0] : undefined;
   const vorspann = (opts.phase ?? "auftakt") === "auftakt" && intro ? planVorspann(intro.endMs, barMs) : null;
   // Handkamera und Abschied wie ohne Vorspann (gleiche Zufallsfolge), die Ruhe-Phrase kommt erst danach dazu
-  const shown = phrases.map((p, i) =>
-    farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan, handschrift), i === phrases.length - 1),
-  );
+  // Winkel aus der Menge zuletzt, mit eigener Zufallsfolge; bei der La-Ola bleibt die weite Einstellung
+  const rCrowd = rng(`${song.trackKey}:publikumswinkel`);
+  const shown = phrases.map((p, i) => {
+    const wave = waveShots(p, crowdStyle);
+    const cut = farewell(fanShots(wave, barMs, rFan, handschrift), i === phrases.length - 1);
+    return wave === p ? crowdShots(cut, rCrowd, handschrift) : cut;
+  });
   if (vorspann) withVorspann(shown, vorspann.einsatzMs, available);
   // fließender Übergang: die Traverse bleibt unten (kein Aufbau im Intro)
   const einrichten = opts.anschluss === "fliessend" ? null : planEinrichten(opts.phase, intro?.endMs, barMs);

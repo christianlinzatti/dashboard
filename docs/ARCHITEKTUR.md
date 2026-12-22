@@ -188,8 +188,10 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   getanzt, aber für die Bühne mitgeladen werden (`STAGE_CLIPS`).
 - **Publikum nach Stil.** Rock → Moshpit vor der Bühnenmitte im Refrain (Rempeln und Springen im Shader), Ballade
   oder ruhiger Song → Feuerzeuge statt Handys (warm, flackernd). Die KI kann beides als Publikumsanweisung geben.
-- **Kamera wie ein Konzertmitschnitt.** Bei hoher Energie harte Schnitte statt Fahrten und alle 4 Takte ein Wechsel
-  zwischen zwei stehenden Einstellungen (`cut`, `shotAt`), dazu leichte Handkamera; neue Einstellung „ueberkopf“
+- **Kamera wie ein Konzertmitschnitt.** Bei hoher Energie harte Schnitte statt Fahrten; wie lange eine
+  Einstellung steht, folgt der Energie (`cutBarsFor` in `lib/dance/schnitt.ts`: kein Schnitt, 8, 4 oder 2 Takte). Im
+  Wechsel laufen die Hauptkamera, `Phrase.cut` und als dritte ein Winkel aus der Menge (`Phrase.third`: „handy“,
+  „rand“; `crowdShots`, eigene Zufallsfolge), dazu leichte Handkamera; neue Einstellung „ueberkopf“
   aus dem Publikum über die Köpfe. Kreisfahrt, Zoom und Drehbühne bleiben ungeschnitten.
 - **Lippensynchron.** `lib/dance/lipsync.ts` teilt jedes Wort an den Vokalen in Silben (oder nimmt die Silben mit
   eigenem Timing, bei Umschrift deren Wörter) und gibt jeder Silbe eine Mundform (offen, rund). Jede Zeile gehört
@@ -456,6 +458,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   filmt und leuchtet jeder Song „ruhig“, „dokumentarisch“ oder „wild“ (Gewichte der Einstellungen, Schnitte,
   Handkamera, Gobo-Set, einfarbiges Licht) und meidet die Handschrift der letzten zwei Songs. Der erste Song und die
   Demos zeigen die Kamera wie bisher; vorgeben lässt sie sich mit `?handschrift=wild`.
+  Der Zufall ist nach Genre und Stimmung gewichtet (`handschriftPasst`).
+- **Licht nach Künstler und Album** (`lib/stage/licht-stil.ts`): `lichtStilOf(song)` liefert Familie (Genre des Leads),
+  Zeit (Erscheinungsjahr) und Farbmuster (fest je Künstler); `lightsAt` nimmt daraus Farben (`lichtFarben`), Tempo und
+  Weite der Bewegung und das Gobo-Set (geht vor dem der Handschrift). Gilt auch für den ersten Song und Demos.
 - **Gesicht des Refrains** (`lib/stage/refrain-gesicht.ts`): `refrainArtOf(showArcAt(…), staging.encore)` sagt erster,
   weiterer, letzter Refrain oder Zugabe; `lightsAt` färbt danach (einfarbig, Weißblitz auf der „1“, Gold), `crowdAt`
   passt das Grundprofil an, bevor die Überlagerungen (Mitsingen, Abgang …) kommen. Im Outro wählt `ausklangOf(trackKey)`

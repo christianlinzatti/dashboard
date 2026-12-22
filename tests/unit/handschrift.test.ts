@@ -31,8 +31,8 @@ const share = (plans: Choreography[], test: (p: Choreography["phrases"][number])
 describe("Handschrift je Song", () => {
   it("der erste Song ohne Gedächtnis (auch Demos und Screenshots) filmt und leuchtet wie bisher", () => {
     for (const song of Object.values(fixtures)) expect(planChoreography(song!, 124).handschrift).toBeUndefined();
-    expect(chooseHandschrift(true, new Set(), { pick: (xs) => xs[0]! })).toBeUndefined();
-    expect(chooseHandschrift(true, new Set(["wild"]), { pick: (xs) => xs[0]! })).toBe("ruhig");
+    expect(chooseHandschrift(true, new Set(), { weighted: (xs) => xs[0]![0] })).toBeUndefined();
+    expect(chooseHandschrift(true, new Set(["wild"]), { weighted: (xs) => xs[0]![0] })).toBe("ruhig");
   });
 
   it("danach hat jeder Song eine, alle drei kommen vor, und die der letzten Songs werden gemieden", () => {
@@ -70,12 +70,13 @@ describe("Handschrift je Song", () => {
     const fast = (p: { camera: string }) => ["untersicht", "kreisfahrt"].includes(p.camera);
     expect(share(ruhig!, calm)).toBeGreaterThan(share(wild!, calm) + 0.15);
     expect(share(wild!, fast)).toBeGreaterThan(share(ruhig!, fast) + 0.15);
-    // Schnitte zwischen stehenden Einstellungen (ohne Handkamera und La-Ola-Totale): ruhig keine
-    const cut = (p: { cut?: string }) => !!p.cut && p.cut !== "fan" && p.cut !== "totale" && p.cut !== "ueberkopf";
+    // Schnitte zwischen stehenden Einstellungen (ohne Winkel aus der Menge und La-Ola-Totale): ruhig keine
+    const cut = (p: { cut?: string }) => !!p.cut && !["fan", "handy", "rand", "totale", "ueberkopf"].includes(p.cut);
     expect(share(ruhig!, cut)).toBe(0);
     expect(share(wild!, cut)).toBeGreaterThan(share(doku!, cut));
     // dokumentarisch: Handkamera aus der ersten Reihe und über die Köpfe
-    const close = (p: { cut?: string; camera: string }) => p.cut === "fan" || p.camera === "ueberkopf";
+    const close = (p: { cut?: string; camera: string }) =>
+      ["fan", "handy", "rand"].includes(p.cut ?? "") || p.camera === "ueberkopf";
     expect(share(doku!, close)).toBeGreaterThan(share(ruhig!, close) * 2);
   });
 

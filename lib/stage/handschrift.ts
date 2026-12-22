@@ -59,14 +59,16 @@ export const monochrome = (h: Handschrift | undefined) => h === "ruhig";
 
 /**
  * Handschrift eines Songs: der erste Song des Abends (ohne Gedächtnis – auch Demos und Screenshots) zeigt die Kamera und
- * das Licht wie bisher; sonst eine, die keiner der letzten Songs hatte
+ * das Licht wie bisher; sonst eine, die keiner der letzten Songs hatte – gewichtet danach, wie gut sie zum Song passt
+ * (`handschriftPasst` in lib/stage/licht-stil.ts)
  */
 export function chooseHandschrift(
   first: boolean,
   avoid: ReadonlySet<string> | undefined,
-  r: { pick<T>(xs: readonly T[]): T },
+  r: { weighted<T>(xs: ReadonlyArray<readonly [T, number]>): T },
+  fit?: Record<Handschrift, number>,
 ): Handschrift | undefined {
   if (first && !avoid?.size) return undefined;
   const options = HANDSCHRIFTEN.filter((h) => !avoid?.has(h));
-  return r.pick(options.length ? options : HANDSCHRIFTEN);
+  return r.weighted((options.length ? options : HANDSCHRIFTEN).map((h) => [h, fit?.[h] ?? 1] as const));
 }

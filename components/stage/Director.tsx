@@ -6,6 +6,7 @@ import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { voteLaserAt } from "@/lib/stage/sieger-laser";
 import { forcedVote, zugabeVote } from "@/lib/show/zugabe-abstimmung";
+import { forcedLichtStil } from "@/lib/stage/licht-stil";
 import { forcedNachspiel, nachspiel, replayAt, nachspielAt } from "@/lib/stage/nachspiel";
 import { duetAt, duetPlacement, duetPlan, duetPositions, duetTurn } from "@/lib/dance/duet";
 import {
@@ -274,6 +275,7 @@ export function Director({
   };
 
   // Zugabe-Abstimmung als Demo (?abstimmung=sieger): der Titel des Siegers steht per Laser
+  const licht = useMemo(() => forcedLichtStil(), []);
   const demoVote = useMemo(() => forcedVote(), []);
 
   // Nachspiel zum Ansehen (?nachspiel=<ms> bzw. zugabe:<ms>): eine Runde Applaus am Songende
@@ -540,6 +542,7 @@ export function Director({
           lasers: theme.lasers,
           hatMs: mic ? live.drums.hat : null,
           ruhe,
+          licht,
         }),
         daytime,
       ),
