@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { rufText, tafelAt, TITEL_BARS } from "@/lib/stage/tafel";
+import { LETZTE_ZEILE_BARS, rufText, tafelAt, TITEL_BARS } from "@/lib/stage/tafel";
 import { vorspannChant, chantName } from "@/lib/stage/vorspann-show";
 
 const plan = (k: keyof typeof fixtures) => {
@@ -51,6 +51,22 @@ describe("Stadion-Tafeln", () => {
     const r = c.rufe![0]!;
     expect(rufText(s, r.lineIdx, r.words)).toBe("FUNKENFLUG!");
     expect(tafelAt(c, s, (r.startMs + r.endMs) / 2)).toMatchObject({ kind: "ruf", text: "FUNKENFLUG!", amount: 1 });
+  });
+
+  it("Bridge-Zeile leuchtet Wort für Wort auf der Wand, die letzte Zeile steht noch nach", () => {
+    const { s, c } = plan("neonlicht");
+    const bridge = s.lyrics!.lines.find((l) => l.startMs === 110_000)!;
+    const early = tafelAt(c, s, bridge.startMs + 300)!;
+    expect(early).toMatchObject({ kind: "zeile", text: "WENN ALLES STILL WIRD, BLEIBT DER KLANG", amount: 1, lit: 1 });
+    expect(tafelAt(c, s, bridge.endMs)?.lit).toBe(bridge.words!.length);
+    // verschobene Lyrics: die Wand geht mit
+    expect(tafelAt(c, s, bridge.startMs + 300, 1000)).toBeNull();
+    expect(tafelAt(c, s, bridge.startMs + 1300, 1000)).toEqual(early);
+    expect(tafelAt(c, s, bridge.endMs + 600)).toBeNull();
+    const last = s.lyrics!.lines.at(-1)!;
+    expect(tafelAt(c, s, last.endMs - 100)).toBeNull();
+    expect(tafelAt(c, s, last.endMs + 500)).toMatchObject({ kind: "zeile", text: "HEUTE NACHT SIND WIR GANZ GROSS" });
+    expect(tafelAt(c, s, last.endMs + LETZTE_ZEILE_BARS * c.barMs + 1)).toBeNull();
   });
 
   it("sonst zeigt die Wand ihr eigenes Bild", () => {

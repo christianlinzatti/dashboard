@@ -5,7 +5,7 @@ import { songContext } from "@/lib/song-context/store";
 import { BIG, type ModeProps } from "../shared";
 
 /** Schreibmaschine: Buchstabe für Buchstabe im Takt der Wörter, mit Cursor. */
-export function Typewriter({ line, wordIdx, color }: ModeProps) {
+export function Typewriter({ line, wordIdx, farben }: ModeProps) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const words = line.words ?? [];
@@ -20,7 +20,7 @@ export function Typewriter({ line, wordIdx, color }: ModeProps) {
     return songContext.subscribe((s) => s.derived.wordProgress, render);
   }, [wordIdx, line]);
   return (
-    <p className={BIG} style={{ color }} data-testid="lyrics-current" aria-label={line.text}>
+    <p className={BIG} style={{ color: farben[0] }} data-testid="lyrics-current" aria-label={line.text}>
       <span ref={ref} />
       <span className="typewriter-cursor" aria-hidden />
     </p>

@@ -1,19 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
+import type { Rolle } from "@/lib/lyrics/rollen";
+import type { LyricLine } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 
 /** Gemeinsame Bausteine der Lyrics-Darstellungen. */
 
 export const BIG = "lyric-glow text-[clamp(30px,7.5vmin,96px)] font-extrabold leading-[1.1] tracking-tight";
 
-export type ModeProps = { line: LyricLine; wordIdx: number; color: string };
+/** `farben`: eine je Sänger (zwei bei gemeinsam gesungenen Zeilen), `rollen`: je Wort Hauptstimme, Crew oder Menge */
+export type ModeProps = { line: LyricLine; wordIdx: number; farben: string[]; rollen?: Rolle[] };
 
-export function singerColor(song: SongStatic, line: LyricLine) {
-  const id = line.agent ? song.lyrics?.singers?.[line.agent] : undefined;
-  return song.artists.find((a) => a.spotifyId === id)?.color ?? song.album.palette.accent;
-}
+/** Schrift je Rolle: die Crew klein und kursiv, die Menge in Gold mit etwas Abstand */
+export const ROLLEN_KLASSE: Record<Rolle, string | undefined> = {
+  lead: undefined,
+  crew: "text-[0.6em] font-semibold italic",
+  menge: "lyric-menge",
+};
 
 export function Context({ text, dim }: { text?: string; dim?: boolean }) {
   return (
@@ -32,18 +36,4 @@ export function useFill(wordIdx: number) {
     return songContext.subscribe((s) => s.derived.wordProgress, apply);
   }, [wordIdx]);
   return ref;
-}
-
-export function Dots() {
-  return (
-    <span className="flex gap-[0.4em]" aria-label="Instrumental">
-      {[0, 1, 2].map((i) => (
-        <span
-          key={i}
-          className="block size-[0.3em] rounded-full"
-          style={{ background: "var(--c-accent)", animation: `dot 1.2s ${i * 0.2}s infinite ease-in-out` }}
-        />
-      ))}
-    </span>
-  );
 }

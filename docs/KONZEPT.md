@@ -686,9 +686,9 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Rufe aus Call-and-Response (Stufe 18) stehen gold in der Leuchtschrift und als Stadion-Tafel auf der Wand; offen: Lyrics als Teil des Bühnenbilds | M |
-| ✅ **Mehr Darstellungen für Instrumentalteile** – längere Pausen bekommen einen Countdown zur nächsten Zeile statt leerer Leerraum. Songinfo, Leitmotiv und Live-Wissen bleiben als nächste Erweiterungen | Umgesetzt in `components/lyrics/LyricsLayer.tsx` (`lyrics-next-preview`); weitere Darstellungen offen | S |
-| ○ **Text-Hierarchie** – Leadsänger, Crew und Publikum sind in den Lyrics klar zu unterscheiden (Größe, Farbe, Platz), Duette ordnet die Darstellung automatisch | Duett-Erkennung (`lib/dance/duet.ts`) | M |
+| ✅ **3D-Lyrics im Refrain** – Leuchtschrift in der Szene gibt es (Stufe 9). Neu: die Refrain-Rufe groß auf der LED-Wand und Lyrics als Teil des Bühnenbilds | Rufe aus Call-and-Response (Stufe 18) stehen gold in der Leuchtschrift und als Stadion-Tafel auf der Wand. Songzeilen im Bühnenbild (`zeileAt` in `lib/stage/tafel.ts`): in der Bridge leuchten die Wörter groß auf der LED-Wand auf, während sie gesungen werden; die letzte Zeile des Songs steht danach noch zwei Takte und verglimmt | M |
+| ✅ **Mehr Darstellungen für Instrumentalteile** – längere Pausen bekommen einen Countdown zur nächsten Zeile statt leerer Leerraum | `components/lyrics/PauseView.tsx`, `lib/lyrics/pause.ts`: die Leitmotiv-Form des Songs füllt sich bis zum nächsten Einsatz; ab 5 s Pause steht darüber eine Notiz (Live-Wissen, Hörzahlen, Fakten, Charts, Album), jede Pause bringt die nächste. Songs ohne Lyrics zeigen dieselben Notizen im Wechsel mit dem Hinweis | S |
+| ✅ **Text-Hierarchie** – Leadsänger, Crew und Publikum sind in den Lyrics klar zu unterscheiden (Größe, Farbe, Platz), Duette ordnet die Darstellung automatisch | `lib/lyrics/rollen.ts`: Hauptstimme in Sängerfarbe, Crew klein und kursiv (Hintergrundstimmen in eigener Zeile darunter), Antworten der Menge gold in Großbuchstaben mit dem Hinweis „Jetzt ihr!“. Gemeinsam gesungene Zeilen laufen von einer Sängerfarbe in die andere und stehen im Duett in der Mitte (früher fehlten sie dort); Wechselgesang wird auch in Bridge, Intro und Outro zum Duett | M |
 
 **Daten und Musikverständnis**
 
@@ -795,7 +795,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Figuren: Hand-IK für Gitarre und Mikrofon | Hand-IK | M |
 | Bühneninhalte: Album- und Tourmotive, Erinnerungsobjekte, Saison, Künstler-Rituale, Werbetafeln | Bühneninhalte | S–M |
 | Rollen auf der Bühne, DJ-Modus mit Szenen-Karussell, Zuschauergruppen | Mehrere Menschen und Szenen | S–M |
-| Lyrics: Refrain-Rufe auf der LED-Wand, Instrumentalteile, Text-Hierarchie | Lyrics | S–M |
 | Musikverständnis: Stimmung aus mehreren Quellen, Songtyp, Instrumente, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
 | Neue Quellen: fanart.tv, ListenBrainz, Discogs, Open-Meteo (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
 | Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |

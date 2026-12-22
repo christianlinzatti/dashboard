@@ -3,12 +3,13 @@
 import { useMemo } from "react";
 import { cardShownAt } from "@/lib/info/display";
 import { BEKANNT_LABEL, bekanntFor, forcedBekannt } from "@/lib/show/bekannt";
+import { rufeOf, wortRollen, zeilenFarben } from "@/lib/lyrics/rollen";
 import { planLyricsEffects, planLyricsModes, type LyricsEffect, type LyricsMode } from "@/lib/lyrics/director";
 import { usePreviousTheme, useTourTheme } from "@/lib/stage/setlist";
 import { themeFor, type ThemeId } from "@/lib/stage/themes";
 import { secondLineFor } from "@/lib/lyrics/second-line";
 import { useSettings } from "@/lib/settings";
-import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { useSongContext } from "@/lib/song-context/store";
 import { Duet } from "./modes/Duet";
 import { Karaoke } from "./modes/Karaoke";
@@ -16,7 +17,8 @@ import { SecondLineView } from "./modes/SecondLineView";
 import { Stack } from "./modes/Stack";
 import { Typewriter } from "./modes/Typewriter";
 import { WordPop } from "./modes/WordPop";
-import { Context, Dots, singerColor } from "./shared";
+import { OhneLyrics, PauseView } from "./PauseView";
+import { Context, type ModeProps } from "./shared";
 
 /**
  * Lyrics-Anzeige. Der LyricsDirector wählt pro Abschnitt eine Darstellung
@@ -36,7 +38,6 @@ export function LyricsLayer({
   const lineActive = useSongContext((s) => s.derived.lineActive);
   const wordIdx = useSongContext((s) => s.derived.wordIdx);
   const longGap = useSongContext((s) => (s.derived.secondsToNextLyric ?? 0) > 3);
-  const secondsToNextLyric = useSongContext((s) => s.derived.secondsToNextLyric);
   const beforeFirst = useSongContext((s) => s.derived.lineIdx < 0);
   const isChorus = useSongContext((s) => s.derived.isChorus);
   const secondMode = useSettings((s) => s.secondLine);
@@ -58,6 +59,9 @@ export function LyricsLayer({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei inhaltlicher Änderung neu planen
     [song?.trackKey, song?.lyrics?.provider, sectionsKey, themeId, song?.show],
   );
+
+  // Antworten der Menge (Call-and-Response) – dieselben wie in Leuchtschrift und Stadion-Tafel
+  const rufe = useMemo(() => rufeOf(song), [song]);
 
   // Während Info- oder Konzertkarte den unteren Bereich nutzt, macht die Lyrics-Anzeige Platz
   const cardShown = useSongContext((s) =>
@@ -98,28 +102,18 @@ export function LyricsLayer({
       : planned;
   const prev = lineActive ? lines[lineIdx - 1] : lines[lineIdx];
   const next = lines[lineIdx + 1];
-  const color = (l?: LyricLine) => (l ? singerColor(song, l) : song.album.palette.accent);
+  const view: ModeProps | null = current
+    ? { line: current, wordIdx, farben: zeilenFarben(song, current), rollen: wortRollen(current, lineIdx, rufe) }
+    : null;
+  // gerade ist die Menge dran (nur im Refrain)
+  const mengeDran = view?.rollen?.[wordIdx] === "menge";
 
   const gap = (
     <div
       className="flex min-h-[1.3em] flex-col items-center justify-center gap-[1vmin] text-[clamp(30px,7.5vmin,96px)]"
       data-testid="lyrics-gap"
     >
-      {(longGap || beforeFirst) && (
-        <>
-          <Dots />
-          {next?.text && (
-            <p
-              className="mt-[1vmin] max-w-[82vw] text-[clamp(15px,3vmin,34px)] font-semibold leading-tight text-white/45"
-              data-testid="lyrics-next-preview"
-            >
-              <span>Gleich in {Math.max(1, Math.ceil(secondsToNextLyric ?? 0))} s</span>
-              <span className="mx-[0.7em] text-white/20">·</span>
-              <span>{next.text}</span>
-            </p>
-          )}
-        </>
-      )}
+      {(longGap || beforeFirst) && <PauseView song={song} lines={lines} lineIdx={lineIdx} />}
     </div>
   );
 
@@ -139,13 +133,20 @@ export function LyricsLayer({
         <div
           className="lyric-singalong rounded-full border border-white/20 bg-black/25 px-[1.2vmin] py-[0.35vmin] text-[clamp(11px,1.8vmin,18px)] font-black uppercase tracking-[0.18em] text-white"
           data-finale={finalChorusActive ? "true" : "false"}
+          data-menge={mengeDran ? "true" : undefined}
           data-testid="lyrics-singalong"
         >
-          {finalChorusActive ? "Finaler Refrain" : isChorus || !bekannt ? "Mitsingen" : BEKANNT_LABEL[bekannt]}
+          {mengeDran
+            ? "Jetzt ihr!"
+            : finalChorusActive
+              ? "Finaler Refrain"
+              : isChorus || !bekannt
+                ? "Mitsingen"
+                : BEKANNT_LABEL[bekannt]}
         </div>
       )}
       {mode === "duett" ? (
-        <Duet song={song} lines={lines} lineIdx={lineIdx} current={current} wordIdx={wordIdx} gap={gap} second={second} />
+        <Duet song={song} lines={lines} lineIdx={lineIdx} view={view} gap={gap} second={second} />
       ) : (
         <>
           {mode === "karaoke" || mode === "schreibmaschine" ? (
@@ -153,22 +154,23 @@ export function LyricsLayer({
           ) : (
             <Context text={undefined} dim />
           )}
-          {!current ? (
+          {!view ? (
             gap
           ) : mode === "wortpop" ? (
-            <WordPop key={lineIdx} line={current} wordIdx={wordIdx} color={color(current)} />
+            <WordPop key={lineIdx} {...view} />
           ) : mode === "stapel" ? (
-            <Stack key={lineIdx} line={current} wordIdx={wordIdx} color={color(current)} />
+            <Stack key={lineIdx} {...view} />
           ) : mode === "schreibmaschine" ? (
-            <Typewriter key={lineIdx} line={current} wordIdx={wordIdx} color={color(current)} />
+            <Typewriter key={lineIdx} {...view} />
           ) : (
-            <Karaoke key={lineIdx} line={current} wordIdx={wordIdx} color={color(current)} />
+            <Karaoke key={lineIdx} {...view} />
           )}
           {/* Umschrift/Übersetzung ersetzt die Vorschau der nächsten Zeile (Platz auf 10 Zoll) */}
-          {current && second && (mode === "karaoke" || mode === "stapel") ? (
-            <SecondLineView key={`2-${lineIdx}`} line={current} second={second} color={color(current)} />
+          {view && second && (mode === "karaoke" || mode === "stapel") ? (
+            <SecondLineView key={`2-${lineIdx}`} line={view.line} second={second} color={view.farben[0]!} />
           ) : (
-            <Context text={next?.text} />
+            // in langen Pausen steht die nächste Zeile schon im Countdown
+            <Context text={!view && (longGap || beforeFirst) ? undefined : next?.text} />
           )}
         </>
       )}
@@ -182,13 +184,15 @@ function NoLyrics({ song }: { song: SongStatic | null }) {
   if (!song || state === "idle") return null;
   return (
     <section className="pointer-events-none absolute inset-x-0 bottom-[12vmin] text-center" data-testid="lyrics-none">
-      <p className="text-[clamp(16px,3.4vmin,36px)] font-semibold text-white/50">
-        {state === "loading"
-          ? "Lyrics werden gesucht …"
-          : state === "error"
-            ? "Lyrics-Dienst gerade nicht erreichbar"
-            : "Instrumental – keine Lyrics gefunden"}
-      </p>
+      <div className="text-[clamp(16px,3.4vmin,36px)] font-semibold text-white/50">
+        {state === "loading" ? (
+          "Lyrics werden gesucht …"
+        ) : state === "error" ? (
+          "Lyrics-Dienst gerade nicht erreichbar"
+        ) : (
+          <OhneLyrics song={song} />
+        )}
+      </div>
     </section>
   );
 }
