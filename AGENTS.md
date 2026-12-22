@@ -278,6 +278,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   die Kamera dann oft ins Publikum. Sie liegt im dritten Takt der Strecke: in den ersten beiden jubelt die Crew
   (`reactionAt`, bis acht Schläge) und die Geste käme nie an. Das Gobo im Dunst zeigt am deutlichsten ein Vergleich
   `&leitmotiv=stern` gegen `&leitmotiv=kreis` (Funkenflug t ≈ 80 000, Kegel oben).
+  Gesicht des Refrains (`lib/stage/refrain-gesicht.ts`) in Neonlicht: erster Refrain t ≈ 46 000, letzter ≈ 137 000
+  (vor ≈ 136 s singt die Menge still mit, `singAlong`), Zugabe dazu `&abend=zugabe`, Ausklang ≈ 152 000 mit
+  `&ausklang=verglimmen|spot|glut` – im Outro ist das Licht stark gedimmt, neue Fassungen brauchen eine eigene Helligkeit.
   Show-Profile und Bildmodi (`lib/show/profil.ts`) stehen in Demos auf „Standard“ – zum Ansehen `?profil=club|festival|
   wohnzimmer|karaoke|hochzeit` bzw. `?bildmodus=lyrics|buehne|hintergrund` (Neonlicht t ≈ 20 000 Strophe, 56 000
   Refrain). Ein Profil, das „Standard“ verändert, ändert alle Referenzbilder – neue Regeln nur für die anderen Profile.

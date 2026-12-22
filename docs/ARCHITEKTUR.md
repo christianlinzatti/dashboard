@@ -454,6 +454,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   filmt und leuchtet jeder Song „ruhig“, „dokumentarisch“ oder „wild“ (Gewichte der Einstellungen, Schnitte,
   Handkamera, Gobo-Set, einfarbiges Licht) und meidet die Handschrift der letzten zwei Songs. Der erste Song und die
   Demos zeigen die Kamera wie bisher; vorgeben lässt sie sich mit `?handschrift=wild`.
+- **Gesicht des Refrains** (`lib/stage/refrain-gesicht.ts`): `refrainArtOf(showArcAt(…), staging.encore)` sagt erster,
+  weiterer, letzter Refrain oder Zugabe; `lightsAt` färbt danach (einfarbig, Weißblitz auf der „1“, Gold), `crowdAt`
+  passt das Grundprofil an, bevor die Überlagerungen (Mitsingen, Abgang …) kommen. Im Outro wählt `ausklangOf(trackKey)`
+  Verglimmen, Spot oder Glut.
 - **Show-Profile** (`lib/show/profil.ts`, Einstellungen `profil`/`bildmodus`, `useShowProfil` in
   `lib/show/use-profil.ts`): Club, Festival, Wohnzimmer, Karaoke, Hochzeit geben `useStagePlan` die Handschrift,
   eine Verschiebung der Stimmung, verbotene Effekte (gefiltert vor `planEffects`) und das große Programm vor, `Stage`

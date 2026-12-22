@@ -14,6 +14,8 @@ import { rufAt } from "./rufe";
 import { liveWindowAt } from "@/lib/show/live-wissen";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 import { leuchtCrowd, leuchtDarkAt } from "./leuchtanzug";
+import { refrainArtOf, refrainCrowd } from "./refrain-gesicht";
+import { showArcAt } from "./show-arc";
 
 /**
  * Publikums-Regie: was die Menge vor der Bühne gerade tut – zustandslos aus Songzeit und Choreografie.
@@ -613,6 +615,14 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   const w = Math.min(Math.max((t - p.startMs) / (2 * c.barMs), 0), 1);
   const style = c.crowdStyle;
   let frame = prev ? mix(crowdProfile(prev, style), crowdProfile(p, style), w) : crowdProfile(p, style);
+  // Gesicht des Refrains (lib/stage/refrain-gesicht.ts): erster zögernd, letzter alle, Zugabe singt mit – über zwei Takte
+  const encore = !!c.staging?.encore;
+  const art = refrainArtOf(showArcAt(c, t), encore);
+  const prevArt = prev ? refrainArtOf(showArcAt(c, prev.startMs), encore) : null;
+  if (art || prevArt) {
+    const was = refrainCrowd(prev ? crowdProfile(prev, style) : frame, prevArt);
+    frame = mix(was, refrainCrowd(crowdProfile(p, style), art), prevArt === art ? 1 : w);
+  }
   // Übergang vom vorigen Song (lib/show/anschluss.ts): die Menge feiert weiter, beruhigt sich oder wird ungeduldig
   const an = c.anschluss ? anschlussWeight(c, t) : 0;
   if (an > 0) frame = mix(frame, anschlussCrowd(c.anschluss!, frame), an);

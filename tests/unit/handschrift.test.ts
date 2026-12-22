@@ -93,8 +93,11 @@ describe("Handschrift je Song", () => {
           .heads.filter((_, i) => i % 2 === 1)
           .map((h) => h.gobo),
       );
-    expect(colors(plan).size).toBeGreaterThan(1);
-    expect(colors({ ...plan, handschrift: "ruhig" }).size).toBe(1);
+    // im ersten Refrain (t = 46 s) leuchten alle in einer Farbe (lib/stage/refrain-gesicht.ts), im zweiten im Wechsel
+    expect(colors(plan).size).toBe(1);
+    const later = (c: Choreography) => new Set(lightsAt(neonlicht, c, 6, { ...base, t: 96_000 }).heads.map((h) => h.color));
+    expect(later(plan).size).toBeGreaterThan(1);
+    expect(later({ ...plan, handschrift: "ruhig" }).size).toBe(1);
     expect(gobos(plan)).toEqual(new Set([1]));
     expect(gobos({ ...plan, handschrift: "wild" })).toEqual(new Set([2]));
     expect(gobos({ ...plan, handschrift: "dokumentarisch" })).toEqual(new Set([3]));
