@@ -8,6 +8,7 @@ import { climaxAt } from "./climax";
 import { crowdProfile } from "./crowd";
 import { showArcAt, type ArcStep } from "./show-arc";
 import { signatureAt, trussOffsetAt, type SignatureState } from "./signature";
+import { RUHE_GLEITEN, RUHE_KEIN_STROBE } from "./zurueckhaltung";
 import { buildAt } from "./staging";
 import type { DayPhase } from "./daylight";
 import { daytimeTint, mixHex } from "./time-of-day";
@@ -141,6 +142,11 @@ export type LightInput = {
   lasers?: boolean;
   /** Songzeit des letzten gehörten Hi-Hat-Schlags (Mikrofon): die Laser flackern darauf */
   hatMs?: number | null;
+  /**
+   * Zurückhaltung bei unsicherem Schlag 0..1 (lib/stage/zurueckhaltung.ts): weniger Puls, die Köpfe gleiten statt auf
+   * dem Schlag zu springen, kein Stroboskop
+   */
+  ruhe?: number;
 };
 
 /** Anstieg des Lichtpulses (Anteil eines Schlags) – echte Lampen springen nicht in null Zeit auf voll */
@@ -379,7 +385,9 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   const beats = (t - (input.anchorMs ?? 0)) / c.beatMs;
   const beatPhase = ((beats % 1) + 1) % 1;
   const bar = Math.floor(beats / 4);
-  const pulse = pulseAt(beatPhase);
+  // Zurückhaltung: der Puls auf dem (unsicheren) Schlag wird flacher
+  const ruhe = input.ruhe ?? 0;
+  const pulse = pulseAt(beatPhase) * (1 - ruhe);
 
   const pal = song.album.palette;
   const artistColors = song.artists.map((a) => a.color);
@@ -419,15 +427,17 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
     // Ausklang in drei Fassungen: Verglimmen (wie bisher), Spot (nur die Mitte, warmweiß), Glut (alle schwach in Orange)
     const ausklang = sc === "outro" && arc.step === "ausklang" ? ausklangOf(c.trackKey) : null;
     const active = ausklang === "spot" ? 2 : ausklang === "glut" ? heads * 2 : Math.max(1, Math.round(heads * share));
-    const motion: Motion = sc === "refrain" || sc === "instrumental" || sc === "drop" ? "positionen" : "gleiten";
-    const depth = pulseDepth(motion);
+    // unsicherer Schlag: gleiten statt auf jedem Schlag in eine neue Position springen, flacherer Puls
+    const motion: Motion =
+      (sc === "refrain" || sc === "instrumental" || sc === "drop") && ruhe < RUHE_GLEITEN ? "positionen" : "gleiten";
+    const depth = pulseDepth(motion) * (1 - ruhe);
     return Array.from({ length: heads }, (_, i) => {
       const center = i - (heads - 1) / 2;
       // aktive Köpfe von der Mitte nach außen
       const rank = Math.abs(center) * 2;
       const on = rank < active;
       const cNorm = heads > 1 ? center / ((heads - 1) / 2) : 0;
-      const { pan, tilt } = aimAt(motion, beats, cNorm, prof.amp, prof.period, energy);
+      const { pan, tilt } = aimAt(motion, beats, cNorm, prof.amp * (1 - 0.5 * ruhe), prof.period, energy);
       const raw =
         sc === "applaus"
           ? APPLAUSE_WARM
@@ -514,7 +524,8 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   const flashBeat = !fast || Math.floor(beats) % 2 === 0;
   // beim geplanten Einsatz zählen die Schläge ab dem Einsatz (Blitz genau auf „1“)
   const flashPhase = climax?.phase === "hit" ? climax.beats % 1 : beatPhase;
-  const strobe = inDrop && input.strobeAllowed && flashBeat && flashPhase < 0.12 ? 1 - flashPhase / 0.12 : 0;
+  const strobe =
+    inDrop && input.strobeAllowed && ruhe < RUHE_KEIN_STROBE && flashBeat && flashPhase < 0.12 ? 1 - flashPhase / 0.12 : 0;
 
   // Blinder: beim Einsatz voll an, klingen über den Schlag ab; mit Strobe-Erlaubnis auf jedem Schlag des Einsatztakts,
   // sonst nur ein einziges Aufleuchten auf der „1“ (langsamer als ein Blitz, aber trotzdem schonend)

@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { cardShownAt } from "@/lib/info/display";
+import { BEKANNT_LABEL, bekanntFor, forcedBekannt } from "@/lib/show/bekannt";
 import { planLyricsEffects, planLyricsModes, type LyricsEffect, type LyricsMode } from "@/lib/lyrics/director";
 import { usePreviousTheme, useTourTheme } from "@/lib/stage/setlist";
 import { themeFor, type ThemeId } from "@/lib/stage/themes";
@@ -63,6 +64,10 @@ export function LyricsLayer({
     s.song ? cardShownAt(s.song, s.derived, Math.floor(s.positionMs / 1000) * 1000) : false,
   );
 
+  // bekannter Song (Fan-Liebling oder sehr oft gehört): der ganze Song ist zum Mitsingen da
+  const forced = useMemo(() => forcedBekannt(), []);
+  const bekannt = forced ?? (song ? bekanntFor(song) : null);
+
   const lines = song?.lyrics?.quality !== "plain" ? song?.lyrics?.lines : undefined;
   if (cardShown) return null;
   if (!song || !lines?.length) return <NoLyrics song={song} />;
@@ -82,9 +87,13 @@ export function LyricsLayer({
       (line) => line && line.startMs >= finalChorus.startMs && line.startMs < finalChorus.endMs,
     );
   const planned: LyricsMode = forceMode ?? modes[lineActive ? lineIdx : lineIdx + 1] ?? "karaoke";
-  // Im letzten Refrain soll die ganze Zeile mitsingbar bleiben; erzwungene Modi dienen Tests und Demos.
+  // Im letzten Refrain (und bei bekannten Songs überall) soll die ganze Zeile mitsingbar bleiben; erzwungene Modi
+  // dienen Tests und Demos.
   const mode: LyricsMode =
-    !forceMode && (finalChorusActive || (second && (planned === "wortpop" || planned === "schreibmaschine")))
+    !forceMode &&
+    (finalChorusActive ||
+      (!!bekannt && planned !== "duett") ||
+      (second && (planned === "wortpop" || planned === "schreibmaschine")))
       ? "karaoke"
       : planned;
   const prev = lineActive ? lines[lineIdx - 1] : lines[lineIdx];
@@ -123,15 +132,16 @@ export function LyricsLayer({
       data-effect={forceEffect ?? effects[lineActive ? lineIdx : lineIdx + 1] ?? "gluehen"}
       data-chorus={isChorus ? "true" : "false"}
       data-final-chorus={finalChorusActive ? "true" : "false"}
+      {...(bekannt && { "data-bekannt": bekannt })}
       aria-live="off"
     >
-      {isChorus && (
+      {(isChorus || (bekannt && current)) && (
         <div
           className="lyric-singalong rounded-full border border-white/20 bg-black/25 px-[1.2vmin] py-[0.35vmin] text-[clamp(11px,1.8vmin,18px)] font-black uppercase tracking-[0.18em] text-white"
           data-finale={finalChorusActive ? "true" : "false"}
           data-testid="lyrics-singalong"
         >
-          {finalChorusActive ? "Finaler Refrain" : "Mitsingen"}
+          {finalChorusActive ? "Finaler Refrain" : isChorus || !bekannt ? "Mitsingen" : BEKANNT_LABEL[bekannt]}
         </div>
       )}
       {mode === "duett" ? (

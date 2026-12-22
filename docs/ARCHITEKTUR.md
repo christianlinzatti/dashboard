@@ -458,6 +458,17 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   weiterer, letzter Refrain oder Zugabe; `lightsAt` färbt danach (einfarbig, Weißblitz auf der „1“, Gold), `crowdAt`
   passt das Grundprofil an, bevor die Überlagerungen (Mitsingen, Abgang …) kommen. Im Outro wählt `ausklangOf(trackKey)`
   Verglimmen, Spot oder Glut.
+- **Zurückhaltung bei unsicherem Schlag** (`lib/stage/zurueckhaltung.ts`): der Director bildet je Bild aus Mikrofon,
+  `tempoLocked`, `bpmConfidence` und bekanntem Tempo (`music.bpmHint`) eine Sicherheit, daraus die geglättete Ruhe
+  (`ruheNach`, 1,5 s). Sie geht als `ruhe` an `lightsAt` (flacherer Puls, Köpfe gleiten, kein Stroboskop) und ins
+  Frame: `Avatar` blendet die Tänzer mit `ruhigerTanz` anteilig in den Ruhe-Clip. Ohne Mikrofon mit bekanntem Tempo
+  (Demos) ist die Ruhe 0.
+- **Signature-Momente ohne Überlappung**: `planStaging` gibt `planSignatures` die Fenster der anderen großen Momente
+  (`bigMoments`: seltene Momente aus dem Plan, Akustik, Drohnen); kein Signature-Moment überschneidet sich damit oder
+  mit einem zweiten – die Lichtwelle weicht in einen früheren Refrain aus, die übrigen entfallen.
+- **Mitsing-Ansicht für bekannte Songs** (`lib/show/bekannt.ts`): Fan-Liebling (Live-Wissen) oder mindestens
+  `BEKANNT_PLAYS` Mal gehört – `LyricsLayer` zeigt den Mitsing-Hinweis dann in jeder gesungenen Zeile und bleibt bei
+  Karaoke (`data-bekannt`); `?bekannt=liebling|oft` zum Ansehen.
 - **Show-Profile** (`lib/show/profil.ts`, Einstellungen `profil`/`bildmodus`, `useShowProfil` in
   `lib/show/use-profil.ts`): Club, Festival, Wohnzimmer, Karaoke, Hochzeit geben `useStagePlan` die Handschrift,
   eine Verschiebung der Stimmung, verbotene Effekte (gefiltert vor `planEffects`) und das große Programm vor, `Stage`

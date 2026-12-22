@@ -42,6 +42,7 @@ import { applyVertexPbrTo } from "@/lib/avatars/vertex-pbr";
 import { mergeSkinnedParts } from "@/lib/avatars/merge-parts";
 import { materialRole, outfitById } from "@/lib/avatars/outfits";
 import { IDLE_CLIP, WAVE_CLIP } from "@/lib/dance/clips";
+import { ruhigerTanz } from "@/lib/stage/zurueckhaltung";
 import { forceMixerApply } from "@/lib/dance/mixer";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
@@ -1478,12 +1479,17 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                     f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
                     f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
                   )
-            : layersAt(choreo, member.avatarId, f.t, {
-                anchorMs: f.anchorMs,
-                dropMs: f.dropMs,
-                pause: f.pause,
-                clipsOf: () => clipSet,
-              });
+            : // unsicherer Schlag: anteilig in die Ruhehaltung (lib/stage/zurueckhaltung.ts)
+              ruhigerTanz(
+                layersAt(choreo, member.avatarId, f.t, {
+                  anchorMs: f.anchorMs,
+                  dropMs: f.dropMs,
+                  pause: f.pause,
+                  clipsOf: () => clipSet,
+                }),
+                f.ruhe ?? 0,
+                { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
+              );
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
     for (const l of layers) {
       const a = action(l.clip, !!l.mirror) ?? action(IDLE_CLIP);

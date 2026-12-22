@@ -16,7 +16,9 @@ import type { ThemeId } from "./themes";
  * - Weltraum – Portal: beim Drop öffnet sich hinter der Bühne ein Portal, die Schwerkraft setzt kurz aus
  *
  * Jeder Moment kennt seine Kamera-Einstellung (`shot`), die ihn zeigt statt mit ihm zu konkurrieren.
- * Reine Funktion von Choreografie und Bühne.
+ * Ein Signature-Moment fällt nie mit einem anderen großen Moment zusammen (seltene Momente, Akustik, Drohnen – `busy`)
+ * und auch nicht mit einem zweiten Signature-Moment: die Lichtwelle weicht in einen früheren Refrain aus, die anderen
+ * entfallen in diesem Song. Reine Funktion von Choreografie und Bühne.
  */
 export type SignatureKind = "lichtwelle" | "traverse" | "brise" | "buntglas" | "lichtstrahlen" | "portal";
 
@@ -34,6 +36,11 @@ export type Signature = {
   /** Traverse: oben angekommen (vor einem Countdown schon zum Blackout, sonst zur Zündung) */
   topMs?: number;
 };
+
+/** Zeitfenster eines anderen großen Moments */
+export type BusyWindow = { startMs: number; endMs: number };
+
+const overlaps = (a: BusyWindow, b: BusyWindow) => a.startMs < b.endMs && a.endMs > b.startMs;
 
 /** Welche Momente eine Bühne hat */
 export const SIGNATURES: Partial<Record<ThemeId, readonly SignatureKind[]>> = {
@@ -75,7 +82,7 @@ const blockEndAt = (c: Choreography, atMs: number) => {
 /** Ende der Show (Winken und Verbeugung gehören nicht mehr dazu) */
 const showEnd = (c: Choreography) => c.durationMs - 2 * c.barMs;
 
-function lichtwelle(c: Choreography): Signature | null {
+function lichtwelle(c: Choreography, busy: readonly BusyWindow[]): Signature | null {
   const bar = c.barMs;
   // im letzten Refrain nach dem Kameraflug – nach dem Mitsing-Moment, wenn danach noch Platz ist; sonst früher
   const finale = finaleBlock(c);
@@ -91,6 +98,8 @@ function lichtwelle(c: Choreography): Signature | null {
     if (afterSing && start < afterSing) continue;
     if (end - start < WAVE_BARS * bar) continue;
     const endMs = start + WAVE_BARS * bar;
+    // ein anderer großer Moment in diesem Refrain: die Welle sucht sich einen früheren
+    if (busy.some((w) => overlaps(w, { startMs: start, endMs }))) continue;
     return { kind: "lichtwelle", startMs: start, peakMs: start, endMs, shot: { preset: "tribuene", startMs: start, endMs } };
   }
   return null;
@@ -175,7 +184,7 @@ function portal(c: Choreography): Signature | null {
   return { kind: "portal", startMs, peakMs: at, endMs, shot: { preset: "aufblick", startMs: at, endMs } };
 }
 
-const PLANNERS: Record<SignatureKind, (c: Choreography) => Signature | null> = {
+const PLANNERS: Record<SignatureKind, (c: Choreography, busy: readonly BusyWindow[]) => Signature | null> = {
   lichtwelle,
   traverse,
   brise,
@@ -184,13 +193,19 @@ const PLANNERS: Record<SignatureKind, (c: Choreography) => Signature | null> = {
   portal,
 };
 
-/** Signature-Momente eines Songs auf einer Bühne (zeitlich sortiert, ohne leere Kamerafenster) */
-export function planSignatures(c: Choreography, themeId: ThemeId): Signature[] {
-  return (SIGNATURES[themeId] ?? [])
-    .map((k) => PLANNERS[k](c))
-    .filter((s): s is Signature => s !== null)
-    .map((s) => (s.shot.endMs > s.shot.startMs ? s : { ...s, shot: { ...s.shot, endMs: s.shot.startMs } }))
-    .sort((a, b) => a.startMs - b.startMs);
+/**
+ * Signature-Momente eines Songs auf einer Bühne (zeitlich sortiert, ohne leere Kamerafenster). `busy`: Zeitfenster
+ * anderer großer Momente – kein Signature-Moment überschneidet sich damit oder mit einem anderen Signature-Moment
+ * (der früher geplante der Bühne bleibt).
+ */
+export function planSignatures(c: Choreography, themeId: ThemeId, busy: readonly BusyWindow[] = []): Signature[] {
+  const kept: Signature[] = [];
+  for (const k of SIGNATURES[themeId] ?? []) {
+    const s = PLANNERS[k](c, [...busy, ...kept]);
+    if (!s || [...busy, ...kept].some((w) => overlaps(w, s))) continue;
+    kept.push(s.shot.endMs > s.shot.startMs ? s : { ...s, shot: { ...s.shot, endMs: s.shot.startMs } });
+  }
+  return kept.sort((a, b) => a.startMs - b.startMs);
 }
 
 export type SignatureState = {
