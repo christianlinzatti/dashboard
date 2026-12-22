@@ -3,7 +3,8 @@
  * (`info.reach`) bestimmt, wie viele Leute kommen und wie tief die Menge vor der Bühne steht – innerhalb der
  * Genre-Bühne (das Thema bleibt). Nie mehr Leute als bisher (Leistungsbudget): das Stadion ist der heutige Stand.
  * Ohne Last.fm-Key zählen die Fans auf Deezer (eigene Schwellen: kleine Künstler haben dort deutlich weniger Fans als
- * Last.fm-Hörer). Ohne beides (Demos) bleibt alles wie bisher.
+ * Last.fm-Hörer). Steht der Song gerade in den Charts, füllt er mindestens die Halle. Ohne beides (Demos) bleibt alles
+ * wie bisher.
  */
 export const groessen = ["club", "halle", "stadion"] as const;
 export type Groesse = (typeof groessen)[number];
@@ -22,11 +23,20 @@ export const GROESSE: Record<Groesse, { share: number; depth: number }> = {
   stadion: { share: 1, depth: 1 },
 };
 
-export function groesseFor(reach: { listeners?: number; fans?: number } | null | undefined): Groesse | null {
+/**
+ * Größe aus der Reichweite. Chart-Aufsteiger (`chartRank`: der Song steht gerade in den weltweiten Deezer-Charts)
+ * füllen die Halle, auch wenn der Künstler sonst im Club spielen würde; ins Stadion bringt es ihn nicht. Ohne Hörer
+ * und Fans bleibt es beim Stand ohne Reichweite (null) – die Charts allein verkleinern nichts.
+ */
+export function groesseFor(reach: { listeners?: number; fans?: number; chartRank?: number } | null | undefined): Groesse | null {
   const step = (n: number, club: number, halle: number): Groesse => (n < club ? "club" : n < halle ? "halle" : "stadion");
-  if (reach?.listeners != null && Number.isFinite(reach.listeners)) return step(reach.listeners, CLUB_BELOW, HALLE_BELOW);
-  if (reach?.fans != null && Number.isFinite(reach.fans)) return step(reach.fans, CLUB_FANS_BELOW, HALLE_FANS_BELOW);
-  return null;
+  const base =
+    reach?.listeners != null && Number.isFinite(reach.listeners)
+      ? step(reach.listeners, CLUB_BELOW, HALLE_BELOW)
+      : reach?.fans != null && Number.isFinite(reach.fans)
+        ? step(reach.fans, CLUB_FANS_BELOW, HALLE_FANS_BELOW)
+        : null;
+  return base === "club" && reach?.chartRank != null ? "halle" : base;
 }
 
 /** Demo und Sichtprüfung: ?groesse=club|halle|stadion */

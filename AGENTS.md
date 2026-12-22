@@ -218,7 +218,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Stadion-Tafeln (`lib/stage/tafel.ts`) liegen in Neonlicht ≈ 1,9–3,9 s (Sprechchor) und ≈ 5,8–9,7 s (Titel) – neue
   Tafeln oder geänderte Zeiten dort treffen die frühen Referenzbilder. Themen ohne LED-Wand zeigen keine Tafel.
   Bühnengröße (`lib/stage/groesse.ts`) greift nur mit Reichweite (`info.reach`: Hörer auf Last.fm, sonst Fans auf Deezer) – Demos haben keine, zum
-  Ansehen `?groesse=club|halle`; die Totale im Vorspann (Neonlicht t ≈ 1000) zeigt die ganze Menge.
+  Ansehen `?groesse=club|halle`; die Totale im Vorspann (Neonlicht t ≈ 1000) zeigt die ganze Menge. Chart-Aufsteiger
+  (`info.reach.chartRank`, weltweite Deezer-Charts) heben nur den Club zur Halle – im Bild wie `?groesse=halle`.
   Live-Wissen (`lib/show/live-wissen.ts`) hat keine Demo (die Setlist von Neonlicht hat keine Statistik) –
   `?live=finale|liebling|raritaet`; Mitsingen in Neonlicht ab 12,5 s (über die Köpfe bei ≈ 14,5 s), Rarität ≈ 5,8–9,7 s.
   Geschichte im Publikum (`lib/show/fan-geschichte.ts`) hat keine Demo (nur der eigene Song im Gedächtnis) –
