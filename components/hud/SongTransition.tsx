@@ -10,7 +10,20 @@ import { artistLine } from "./labels";
 export type { TransitionKind } from "@/lib/show/transition";
 
 /** Mindestdauer (die neue Bühne kann schneller bereit sein) und Höchstdauer (falls sie nie meldet) */
-const MIN_MS: Record<TransitionKind, number> = { umbau: 2400, zugabe: 4200 };
+const MIN_MS: Record<TransitionKind, number> = { umbau: 2400, zugabe: 4200, fliessend: 1200, runter: 2400, hoch: 2400 };
+/** Überblenden des Schleiers (ms): runter dimmt das Licht langsam über */
+const FADE_MS: Record<TransitionKind, number> = { umbau: 900, zugabe: 900, fliessend: 600, runter: 2000, hoch: 600 };
+/** Zeile über dem Titel (Zugabe und „hoch“ rufen stattdessen) */
+const LINE: Partial<Record<TransitionKind, string>> = {
+  umbau: "Umbau · gleich geht's weiter",
+  fliessend: "Ohne Pause weiter",
+  runter: "Etwas ruhiger jetzt",
+};
+/** Rufe der Menge: Zugabe, bzw. ungeduldig vor einem wilderen Song */
+const CHANT: Partial<Record<TransitionKind, { text: string; beatS: number }>> = {
+  zugabe: { text: "Zugabe! Zugabe!", beatS: 1.1 },
+  hoch: { text: "Weiter! Weiter!", beatS: 0.6 },
+};
 const MAX_MS = 9000;
 
 /** Handylichter: Höhe einer Rasterzeile (vmin), Zeilen je Streifen und Deckkraft der Streifen von hinten nach vorn */
@@ -24,8 +37,10 @@ const stageReady = () => document.body.getAttribute("data-stage-ready") === "tru
 /**
  * Umbau zwischen zwei Songs: Licht aus, Nebel zieht, Lichtkegel suchen die Bühne ab, dazu der nächste Song mit Motto.
  * Nach einem ausgespielten Höhepunkt oder Lieblingssong ruft das Publikum „Zugabe!“ und hält die Handys hoch.
+ * Folgt der Song ohne lange Pause (lib/show/anschluss.ts), gibt es keinen Umbau: fließend nur ein kurzer, lichter
+ * Schleier, runter dimmt das Licht langsam über (Handys im Publikum), hoch ruft die Menge ungeduldig „Weiter!“.
  * Blendet aus, sobald die neue Bühne steht (und die Mindestdauer um ist) – die Crew läuft dann gerade ein.
- * `force` zeigt den Übergang dauerhaft (Demo/Screenshots: ?uebergang=umbau|zugabe).
+ * `force` zeigt den Übergang dauerhaft (Demo/Screenshots: ?uebergang=umbau|zugabe|fliessend|runter|hoch).
  */
 export function SongTransition({ force }: { force?: TransitionKind }) {
   const song = useSongContext((s) => s.song);
@@ -61,11 +76,15 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
   if (!song || !kind) return null;
   const visible = !!force || (!!activeKey && hidden !== activeKey);
   const zugabe = kind === "zugabe";
+  const chant = CHANT[kind];
+  // ohne Umbau ist der Schleier lichter: die Bühne dahinter bleibt zu ahnen
+  const veil = kind === "fliessend" || kind === "hoch" ? "bg-black/70" : "bg-black/90";
+  const slow = kind === "runter" ? 2 : 1;
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-30 overflow-hidden bg-black/90 transition-opacity duration-[900ms]"
-      style={{ opacity: visible ? 1 : 0 }}
+      className={`pointer-events-none absolute inset-0 z-30 overflow-hidden ${veil} transition-opacity`}
+      style={{ opacity: visible ? 1 : 0, transitionDuration: `${FADE_MS[kind]}ms` }}
       data-testid="song-transition"
       data-kind={kind}
       data-visible={visible}
@@ -78,7 +97,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
           className="transition-anim absolute -inset-[20%]"
           style={{
             background: `radial-gradient(ellipse 45% 30% at ${30 + i * 40}% ${70 - i * 15}%, color-mix(in srgb, var(--c-accent, #ff4fd8) 22%, transparent), transparent 70%)`,
-            animation: `haze-drift ${9 + i * 4}s ease-in-out ${i * -3}s infinite alternate`,
+            animation: `haze-drift ${(9 + i * 4) * slow}s ease-in-out ${i * -3}s infinite alternate`,
           }}
         />
       ))}
@@ -96,7 +115,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
               // Kegel: nach unten ausblendender Verlauf, als Trapez zugeschnitten (ohne Filter – billig auch ohne GPU)
               background: `linear-gradient(to bottom, color-mix(in srgb, var(--c-light, #fff) 40%, transparent), transparent 85%)`,
               clipPath: "polygon(40% 0, 60% 0, 100% 100%, 0 100%)",
-              animation: `beam-sweep ${b.dur}s ease-in-out infinite alternate`,
+              animation: `beam-sweep ${b.dur * slow}s ease-in-out infinite alternate`,
               "--from": b.from,
               "--to": b.to,
             } as React.CSSProperties
@@ -106,7 +125,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
       {/* Zugabe: Handylichter im Publikum – nach hinten (oben) immer weniger. Streifen mit steigender Deckkraft statt
           Maske oder schwarzem Verlauf: Masken sind ohne GPU teuer, ein Verlauf deckt die Lichtkegel ab (sichtbare Kante).
           Jeder Streifen ist ein Vielfaches einer Rasterzeile hoch, damit die Punkte über die Streifen hinweg fluchten. */}
-      {zugabe && (
+      {(zugabe || kind === "runter") && (
         <div
           className="transition-anim absolute inset-x-[-5%] bottom-0"
           style={{
@@ -122,7 +141,8 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
               style={{
                 top: `${i * ROWS_PER_STRIP * CELL_H}vmin`,
                 height: `${ROWS_PER_STRIP * CELL_H}vmin`,
-                opacity,
+                // runter: nur ein Teil hebt das Handy, die Menge wiegt sich
+                opacity: zugabe ? opacity : opacity * 0.55,
                 backgroundImage: "radial-gradient(circle, rgb(240 246 255 / 0.95) 0 1.5px, transparent 3px)",
                 backgroundSize: `3.4vmin ${CELL_H}vmin`,
               }}
@@ -131,21 +151,21 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
         </div>
       )}
       <div className="absolute inset-0 flex flex-col items-center justify-center px-[6vmin] text-center">
-        {zugabe ? (
+        {chant ? (
           <div
             className="transition-anim text-[clamp(28px,9vmin,120px)] font-black uppercase leading-none tracking-wide"
             style={{
               color: "var(--c-accent, #ff4fd8)",
               textShadow: "0 0 0.4em var(--c-accent, #ff4fd8)",
-              animation: "chant 1.1s ease-out infinite",
+              animation: `chant ${chant.beatS}s ease-out infinite`,
             }}
-            data-testid="zugabe"
+            data-testid={zugabe ? "zugabe" : "ruf"}
           >
-            Zugabe! Zugabe!
+            {chant.text}
           </div>
         ) : (
           <div className="text-[clamp(11px,1.8vmin,18px)] font-semibold uppercase tracking-[0.45em] text-white/55">
-            Umbau · gleich geht&apos;s weiter
+            {LINE[kind]}
           </div>
         )}
         <div className="mt-[3vmin] text-[clamp(11px,1.8vmin,18px)] uppercase tracking-[0.3em] text-white/50">

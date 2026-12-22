@@ -33,6 +33,8 @@ export type EveningEntry = {
   roomRounds?: number;
   /** Pause nach dem Song, bis der nächste lief (ms) */
   pauseAfterMs?: number;
+  /** Tempo (Schläge je Minute, Hinweis aus den Songdaten) – für den Übergang zum nächsten (lib/show/anschluss.ts) */
+  bpm?: number;
 };
 
 /** Wie viele energiegeladene Songs in Folge zum Höhepunkt führen (der aktuelle mitgezählt) */

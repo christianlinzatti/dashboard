@@ -1,3 +1,4 @@
+import { anschlussWeight, type Anschluss } from "@/lib/show/anschluss";
 import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
 import { countdownAt, type PauseState } from "@/lib/dance/pauses";
 import { curtainRaiseAt } from "@/lib/dance/gestures";
@@ -612,6 +613,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   const w = Math.min(Math.max((t - p.startMs) / (2 * c.barMs), 0), 1);
   const style = c.crowdStyle;
   let frame = prev ? mix(crowdProfile(prev, style), crowdProfile(p, style), w) : crowdProfile(p, style);
+  // Übergang vom vorigen Song (lib/show/anschluss.ts): die Menge feiert weiter, beruhigt sich oder wird ungeduldig
+  const an = c.anschluss ? anschlussWeight(c, t) : 0;
+  if (an > 0) frame = mix(frame, anschlussCrowd(c.anschluss!, frame), an);
   const sing = singAlongAt(c.singAlong, t, c.beatMs);
   if (sing > 0) frame = mix(frame, SINGALONG, sing);
   // Stromausfall: die Menge singt im Schein der Handys weiter (Armbänder ohne Steuerung aus)
@@ -756,6 +760,24 @@ export function vorspannCrowd(v: VorspannState, style: CrowdStyle): CrowdFrame {
     lighter: style === "ballade" ? 1 : 0,
     bands: 0.15 + 0.5 * k,
   };
+}
+
+/**
+ * Menge im Intro nach einem Übergang: fließend feiert sie weiter (wiegen, klatschen, ein paar Hände oben), runter
+ * beruhigt sie sich (wiegen, Handys hoch, niemand springt), hoch wird sie ungeduldig (klatscht im Takt, federt).
+ */
+export function anschlussCrowd(a: Anschluss, f: CrowdFrame): CrowdFrame {
+  if (a === "fliessend")
+    return {
+      ...f,
+      sway: Math.max(f.sway, 0.6),
+      clap: Math.max(f.clap, 0.5),
+      hands: Math.max(f.hands, 0.4),
+      jump: Math.max(f.jump, 0.2),
+    };
+  if (a === "runter")
+    return { ...f, jump: 0, mosh: 0, clap: 0, circle: 0, sway: Math.max(f.sway, 0.75), phones: Math.max(f.phones, 0.5) };
+  return { ...f, clap: 1, hands: Math.min(f.hands, 0.3), jump: Math.max(f.jump, 0.35), sway: 0 };
 }
 
 /** Fan-Liebling (Live-Wissen): wie stark die Menge gerade mitsingt (0..1, über einen Schlag ein- und ausgeblendet) */

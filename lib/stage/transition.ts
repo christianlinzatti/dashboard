@@ -10,7 +10,8 @@ import { showTime } from "./vorspann";
  * regelt. Rein und deterministisch aus Choreografie und Songzeit.
  *
  * - **Vorspann** (erster Song des Abends, lib/stage/vorspann.ts): bis zum Einsatz bleibt die Bühne dunkel, keine Effekte.
- * - **Einlauf** (erster Takt ab dem Einsatz): das Licht fährt aus dem Dunkel hoch, statt auf voll zu springen.
+ * - **Einlauf** (erster Takt ab dem Einsatz): das Licht fährt aus dem Dunkel hoch, statt auf voll zu springen – nach einem
+ *   fließenden Übergang vom vorigen Song (lib/show/anschluss.ts) schon halb hell, nach einem ruhigeren über zwei Takte.
  * - **Abgang** (letzte zwei Takte: Winken, Verbeugung): kein neuer Effekt mehr; zur Verbeugung fahren die Moving Heads
  *   in der Bühnenmitte zusammen und blenden aus, Laser und Effekte verlöschen, die LED-Wand dimmt.
  * - **Publikum versetzt:** der Applaus beginnt vorne und läuft nach hinten durch (Verzögerung im Publikum-Shader aus
@@ -28,6 +29,11 @@ export type SongTransition = {
   exitStartMs: number | null;
 };
 
+/** Fließender Übergang: so hell steht das Licht schon zu Songbeginn (der vorige Song klingt darin nach) */
+export const FLIESSEND_LIGHT = 0.6;
+/** Übergang runter: über so viele Takte dimmt das Licht auf */
+export const RUNTER_FADE_BARS = 2;
+
 /** Anteil des letzten Takts, über den das Licht am Ende ausblendet */
 export const FADE_OUT_BARS = 0.5;
 
@@ -36,7 +42,17 @@ export function transitionAt(c: Choreography, t: number): SongTransition {
   const exitStartMs = end ? end - EXIT_BARS * c.barMs : null;
   const s = showTime(c, t);
   if (s < 0) return { phase: "vorspann", fadeIn: 0, fadeOut: 0, exitMs: null, exitStartMs };
-  if (s < c.barMs) return { phase: "einlauf", fadeIn: ease(s / c.barMs), fadeOut: 0, exitMs: null, exitStartMs };
+  // Übergang vom vorigen Song (lib/show/anschluss.ts): fließend steht das Licht schon halb, runter dimmt es langsam über
+  const inBars = c.anschluss === "runter" ? RUNTER_FADE_BARS : 1;
+  const from = c.anschluss === "fliessend" ? FLIESSEND_LIGHT : 0;
+  if (s < inBars * c.barMs)
+    return {
+      phase: "einlauf",
+      fadeIn: from + (1 - from) * ease(s / (inBars * c.barMs)),
+      fadeOut: 0,
+      exitMs: null,
+      exitStartMs,
+    };
   if (exitStartMs !== null && exitAt(c, t)) {
     const outStart = end - FADE_OUT_BARS * c.barMs;
     return {

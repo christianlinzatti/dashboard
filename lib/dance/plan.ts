@@ -19,6 +19,7 @@ import type { EffectKind } from "@/lib/stage/themes";
 import { slots, type Formation, type Vec2 } from "./formations";
 import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
 import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
+import type { Anschluss } from "@/lib/show/anschluss";
 import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
 import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
 import { planPublikumsbad, type Publikumsbad } from "@/lib/stage/publikumsbad";
@@ -261,6 +262,8 @@ export type Choreography = {
   vorspann?: Vorspann;
   /** Bühnenbild im Intro späterer Songs: Traverse senkt sich, Lampen gehen nacheinander an (lib/stage/einrichten.ts) */
   einrichten?: Einrichten;
+  /** Übergang vom vorigen Song (lib/show/anschluss.ts): fließend, runter oder hoch – ohne Angabe Umbau bzw. Vorspann */
+  anschluss?: Anschluss;
   /** seltener Moment: die Bühne fällt in der zweiten Strophe aus, bis zum Refrain (lib/stage/stromausfall.ts) */
   stromausfall?: Stromausfall;
   /** seltener Moment: Kostümwechsel im Dunkel zu Beginn der Bridge (lib/stage/kostuem.ts) */
@@ -370,6 +373,8 @@ export function planChoreography(
     phase?: EveningPhase;
     /** Mitsing-Moment erlaubt (Abend-Budget, `singAlongDue` in lib/show/evening.ts); ohne Angabe ja */
     singAlong?: boolean;
+    /** Übergang vom vorigen Song (lib/show/anschluss.ts) – nur angehängt, verbraucht keinen Zufall */
+    anschluss?: Anschluss;
     /** Auftritte der letzten Songs (ENTRANCE_CLIPS) – dieser Song beginnt mit einer anderen Fassung */
     avoidEntrances?: ReadonlySet<string>;
     /** Abgänge der letzten Songs (FAREWELL_CLIPS) – dieser Song endet mit einer anderen Geste */
@@ -1085,7 +1090,8 @@ export function planChoreography(
     farewell(fanShots(waveShots(p, crowdStyle), barMs, rFan, handschrift), i === phrases.length - 1),
   );
   if (vorspann) withVorspann(shown, vorspann.einsatzMs, available);
-  const einrichten = planEinrichten(opts.phase, intro?.endMs, barMs);
+  // fließender Übergang: die Traverse bleibt unten (kein Aufbau im Intro)
+  const einrichten = opts.anschluss === "fliessend" ? null : planEinrichten(opts.phase, intro?.endMs, barMs);
   // eigene Zufallsfolge: ändert nichts an den übrigen Entscheidungen
   const stromausfall = planStromausfall(phrases, barMs, song.lyrics, {
     phase: opts.phase,
@@ -1153,6 +1159,7 @@ export function planChoreography(
     ...(handschrift && { handschrift }),
     ...(vorspann && { vorspann }),
     ...(einrichten && { einrichten }),
+    ...(opts.anschluss && { anschluss: opts.anschluss }),
     ...(stromausfall && { stromausfall }),
     ...(kostuem && { kostuem }),
     ...(gast && { gast }),

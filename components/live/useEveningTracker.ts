@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { eveningPhaseFor, setlistStore, stimmungFor } from "@/lib/stage/setlist";
 import { transitionStore } from "@/lib/show/transition";
+import { anschlussFor } from "@/lib/show/anschluss";
 import { recapStore } from "@/lib/show/recap";
 import { isFavoriteArtist } from "@/lib/favorites";
 import { useFavorites } from "@/lib/favorites-store";
@@ -19,6 +20,7 @@ export const FINISH_MARGIN_MS = 15_000;
 export function useEveningTracker() {
   const trackKey = useSongContext((s) => s.song?.trackKey);
   const mood = useSongContext((s) => s.song?.show?.mood ?? s.song?.music.mood);
+  const bpm = useSongContext((s) => s.song?.music.bpmHint);
   const liked = useSongContext((s) => !!(s.song?.user?.trackSaved || s.song?.user?.lovedOnLastfm));
   // als Text, damit der Selektor einen einfachen Wert liefert
   // ohne Last.fm: die Deezer-Treffer („Neu für dich“) – Künstler, die zu mehreren Songs passen, werden zum Tipp
@@ -43,7 +45,7 @@ export function useEveningTracker() {
     if (!trackKey) return;
     const { played, record } = setlistStore.getState();
     const phase = eveningPhaseFor(played, trackKey, mood);
-    record({ trackKey, mood, liked, phase, favorite: favorite || undefined });
+    record({ trackKey, mood, liked, phase, favorite: favorite || undefined, bpm: bpm ? Math.round(bpm) : undefined });
     const song = songContext.getState().song;
     // nur echte Wiedergabe (keine Demos, keine eingefrorenen Screenshots) kommt in den Rückblick
     if (song?.trackKey === trackKey && !songContext.getState().frozen && !trackKey.startsWith("demo-")) {
@@ -57,7 +59,7 @@ export function useEveningTracker() {
       });
       recapStore.getState().update(trackKey, { phase, liked, stimmung: Math.round(stimmungFor(played, trackKey) * 100) / 100 });
     }
-  }, [trackKey, mood, liked, favorite]);
+  }, [trackKey, mood, liked, favorite, bpm]);
 
   // ähnliche Künstler kommen mit den persönlichen Daten bzw. von Deezer etwas später nach
   useEffect(() => {
@@ -80,8 +82,15 @@ export function useEveningTracker() {
         if (real && heard && heard.trackKey !== song.trackKey)
           setlistStore.getState().note(heard.trackKey, { pauseAfterMs: Math.max(0, Date.now() - heard.at) });
         if (last) {
-          const zugabe = eveningPhaseFor(setlistStore.getState().played, song.trackKey, undefined) === "zugabe";
-          transitionStore.getState().start(song.trackKey, zugabe ? "zugabe" : "umbau");
+          const { played } = setlistStore.getState();
+          const zugabe = eveningPhaseFor(played, song.trackKey, undefined) === "zugabe";
+          // ohne lange Pause nach einem ausgespielten Song: kein Umbau, der Abend läuft weiter (lib/show/anschluss.ts)
+          const prev = played.findLast((e) => e.trackKey === last);
+          const pause = !real ? 0 : heard?.trackKey === last ? Date.now() - heard.at : Infinity;
+          const an = zugabe
+            ? null
+            : anschlussFor(prev, { mood: song.show?.mood ?? song.music.mood, bpm: song.music.bpmHint }, pause);
+          transitionStore.getState().start(song.trackKey, zugabe ? "zugabe" : (an ?? "umbau"));
         }
         last = song.trackKey;
       }

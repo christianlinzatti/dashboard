@@ -133,6 +133,34 @@ test.describe("Spotify-Anbindung", () => {
     await expect(page.locator("[data-evening=zugabe]")).toHaveCount(1);
   });
 
+  test("Songwechsel ohne Pause nach einem ausgespielten Song: kein Umbau, der Abend läuft weiter", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    let state: "a" | "b" = "a";
+    let progressMs = 1000;
+    const names = { a: "Testlied", b: "Zweites Lied" };
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({
+        json: { state: "playing", progressMs, fetchedAt: 0, track: { ...track, id: state, name: names[state] } },
+      }),
+    );
+    // kein Lieblingssong: keine Zugabe-Rufe
+    await page.route("**/api/personal?*", (r) => r.fulfill({ json: { user: { trackSaved: false, artists: {} } } }));
+    const poll = () => page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    const transition = page.getByTestId("song-transition");
+    await page.goto("/");
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    progressMs = 195_000;
+    await poll();
+    await expect(page.getByTestId("progress")).toContainText("3:1");
+    state = "b";
+    progressMs = 1000;
+    await poll();
+    await expect(transition).toHaveAttribute("data-kind", "fliessend");
+    await expect(transition).toContainText("Ohne Pause weiter");
+    await expect(transition).toContainText("Zweites Lied");
+    await expect(transition).toHaveAttribute("data-visible", "false", { timeout: 15_000 });
+  });
+
   test("Songwechsel und Stille werden übernommen", async ({ page }) => {
     let state: "a" | "b" | "idle" = "a";
     await page.route("**/api/now-playing", (route) =>
