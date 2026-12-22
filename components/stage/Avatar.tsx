@@ -235,6 +235,7 @@ import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
 import { blinkAt, breathAt, expressionAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
+import { blickDrehung, einsatzAt, einsatzNickAt, fillBlickAt, gesangsEinsaetze, soloBlickAt } from "@/lib/dance/blicke";
 import { addDjHeadphones, addMicrophone, dressUp, type DjPhones } from "./Accessories";
 import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
 
@@ -343,6 +344,8 @@ function liveliness(o: {
   grimace?: number;
   /** Zwinkern 0..1 (Schlagzeuger zum Bassisten, `okWinkAt`): nur das linke Auge zu */
   wink?: number;
+  /** Luftholen vor dem Gesangseinsatz 0..1 (lib/dance/blicke.ts) */
+  atem?: number;
 }) {
   const { root, life, neck, seed, f } = o;
   // eigene Haltung je Figur (lib/dance/life.ts): Oberkörper vor/zurück, Kopf schief, Schultern
@@ -363,6 +366,11 @@ function liveliness(o: {
   if (life.chest.length) bend(root, life.chest, "x", -0.03 * breathAt(seed, t, energy) + (o.band ? 0 : posture.lean));
   const m = microAt(seed, t, energy);
   if (life.shoulders.length) bend(root, life.shoulders, "z", (m.shoulder + posture.shoulders) * (o.mirror ? -1 : 1));
+  // Luftholen vor dem Einsatz: Brust auf, Kinn leicht hoch
+  if (o.atem) {
+    if (life.chest.length) bend(root, life.chest, "x", -ATEM_BRUST * o.atem);
+    bend(root, neck.slice(-1), "x", -ATEM_KINN * o.atem);
+  }
   let turn = m.turn;
   // Blick zum Sänger (oder Lead): nur Tänzer, nicht der Sänger selbst und nicht die Band
   // im Duett-Dialog singen sich die beiden an: der Sänger schaut zum Partner
@@ -379,7 +387,9 @@ function liveliness(o: {
       const gaze = gazeAt(seed, t, toLead);
       // Zuwenden: zum Einsatz ganz zum Sänger drehen (statt nur ab und zu hinzuschauen)
       const full = Math.max(-GAZE_MAX, Math.min(GAZE_MAX, toLead));
-      turn += gaze + (full - gaze) * o.reaction.zuwenden;
+      // … im Duett-Dialog halten die beiden Blickkontakt, statt nur ab und zu hinzuschauen
+      const kontakt = partner && d ? facingEachOther(d) : 0;
+      turn += gaze + (full - gaze) * Math.max(o.reaction.zuwenden, kontakt);
     }
   }
   // Nahaufnahme: die Figur im Fokus bemerkt die Kamera und schaut hinein (mit Pausen, nicht starr)
@@ -413,8 +423,26 @@ function captureRest(model: Object3D): RestPose {
 }
 
 const HAND = new Vector3();
+const MIKRO = new Vector3();
+const BLICK = new Vector3();
 const MIC_OUT = new Vector3(0.18, 1.5, 0.85);
 const OTHER_UP = new Vector3(-0.3, 2.15, 0.15);
+/** Luftholen vor dem Gesangseinsatz (Rad): Brust und Kinn */
+const ATEM_BRUST = 0.16;
+const ATEM_KINN = 0.14;
+/** Nicken zum Einsatz eines anderen und des Schlagzeugers auf die „Eins“ (Rad) */
+const EINSATZ_NICK = 0.22;
+/** Solist an Gitarre oder Bass lehnt sich zurück (Rad), über vier Schläge hin und her */
+const SOLO_LEAN = 0.16;
+
+/** Kopf und Oberkörper zu einem Punkt der Bühne drehen (lib/dance/blicke.ts), `w` 0..1 */
+function schauZu(root: Object3D, neck: Object3D[], spine: Object3D[], g: Group, to: Vec2, w: number) {
+  if (w <= 0.001) return;
+  const { kopf, rumpf } = blickDrehung(g.rotation.y, [g.position.x, g.position.z], to);
+  bend(root, spine, "y", rumpf * w);
+  bend(root, neck, "y", kopf * w);
+}
+
 /** freie Hand zum Publikum: seitlich vorn, etwas über Schulterhöhe */
 const TO_CROWD = new Vector3(-0.42, 1.55, 0.6);
 
@@ -1351,6 +1379,16 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     const byArtist = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
     return lipsyncTracks(song, (a) => (a ? byArtist.get(a) : undefined)).get(member.avatarId);
   }, [song, member.avatarId]);
+  // Einsätze aller Sänger: Luft holen und Mikrofon heben (selbst), zunicken (die anderen)
+  const einsaetze = useMemo(() => {
+    if (isBand) return [];
+    const byArtist = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
+    return gesangsEinsaetze(
+      lipsyncTracks(song, (a) => (a ? byArtist.get(a) : undefined)),
+      song.cast,
+      choreo.order[0],
+    );
+  }, [song, choreo.order, isBand]);
   // … Gitarrist und Bassist singen am gemeinsamen Mikrofon die Zeilen des Leads mit
   const micTrack = useMemo(() => {
     if (!band || (band.role !== "gitarre" && band.role !== "bass") || !song.cast[0]) return undefined;
@@ -1520,7 +1558,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     const grimace = f.playing && band?.role === "schlagzeug" ? crashGrimaceAt(choreo, f.t) : 0;
     // … und zwinkert dem Bassisten zu, während der zurücknickt
     const wink = f.playing && band?.role === "schlagzeug" ? okWinkAt(choreo, f.t) : 0;
+    const einsatz = f.playing && sings && !f.pause ? einsatzAt(einsaetze, member.avatarId, f.t) : null;
     liveliness({
+      atem: einsatz?.atem,
       root,
       life,
       neck,
@@ -1743,10 +1783,22 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           (band.role === "schlagzeug" ? 0.5 : 0.8)
         : 0;
       if (bandBow > 0.001) bendForward(root, spine, bandBow);
+      // Solo an Gitarre und Bass: lehnt sich in die Töne zurück
+      else if (solo?.role === band.role && (band.role === "gitarre" || band.role === "bass"))
+        bendForward(root, spine, -SOLO_LEAN * solo.w * (0.6 + 0.4 * Math.sin((Math.PI * f.t) / (2 * choreo.beatMs))));
       // Rücken an Rücken: etwas zurück an den anderen gelehnt
       else if (pair > 0.001) bendForward(root, spine, -BACK_TO_BACK_LEAN * pair);
       // am gemeinsamen Mikrofon: in den Korb hineingebeugt
       else if (atMic > 0.001) bendForward(root, spine, SHARED_MIC_LEAN * atMic);
+      // Fill zum Abschnittswechsel: alle schauen zum Schlagzeuger, er nickt auf die „Eins“; im Solo zum Solisten
+      const fill = f.playing && !f.pause ? fillBlickAt(choreo, f.t) : null;
+      const frei = bandBow <= 0.001 && !duellAt(choreo, f.t) ? (1 - atMic) * (1 - pair) : 0;
+      if (g && fill && f.blick?.schlagzeug && band.role !== "schlagzeug")
+        schauZu(root, neck, [], g, f.blick.schlagzeug, fill.blick * frei);
+      // beginnt mit dem Abschnitt ein Solo, löst der Blick zum Solisten den zum Schlagzeuger weich ab
+      if (g && f.blick?.solo && f.blick.solo.avatarId !== member.avatarId)
+        schauZu(root, neck, [], g, f.blick.solo.at, soloBlickAt(choreo, f.t, seed) * (1 - (fill?.blick ?? 0)) * frei);
+      if (fill && band.role === "schlagzeug") bendForward(root, neck.slice(-1), EINSATZ_NICK * fill.nick);
       if (g && f.playing)
         playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
       // Keyboard zum Einsatz nach einem bekannten Break: Hände über den Kopf, auf der „Eins“ zurück in die Tasten
@@ -2001,6 +2053,15 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       const lie = choreo.order[0] === member.avatarId ? (f.lie ?? 0) : 0;
       group.current.rotation.order = "YXZ";
       group.current.rotation.x = -(Math.PI / 2) * lie;
+      // Solo: die Crew wendet sich dem Solisten zu (Kopf und Oberkörper, die Füße tanzen weiter)
+      const solist = f.playing && !f.pause && bow <= 0.001 ? f.blick?.solo : undefined;
+      if (solist) schauZu(root, neck, spine, group.current, solist.at, soloBlickAt(choreo, f.t, seed) * (1 - reaction.jubeln));
+      // … und nickt im Schlag vor dem Gesangseinsatz dem Sänger zu (der andere Sänger immer, sonst nach Temperament)
+      const nick =
+        f.playing && !f.pause && (sings || postureOf(seed).temperament > 0.35)
+          ? einsatzNickAt(einsaetze, member.avatarId, f.t, choreo.beatMs)
+          : 0;
+      if (nick > 0.001) bendForward(root, neck.slice(-1), EINSATZ_NICK * nick);
       if (sing > 0) {
         holdOutMic(group.current, arms, sing);
         // die freie Hand zeigt mit dem Zeigefinger ins Publikum („Alle zusammen!“)
@@ -2140,6 +2201,27 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                   : HAND.set(0.15 * sideOf(group.current, arm), h * 0.95, 0.02),
                 back,
               );
+      }
+      // Gesangseinsatz nach einer Pause: Mikrofon rechtzeitig an den Mund (danach führt wieder der Tanz)
+      // weich gegen die anderen Gesten der Hand überblendet, damit nichts springt
+      const mikro = (einsatz?.mikro ?? 0) * (1 - sing) * (1 - invite) * (1 - (shield?.amount ?? 0)) * (1 - back);
+      const kopf = neck.at(-1);
+      if (mikro > 0.001 && kopf) {
+        group.current.updateMatrixWorld(true);
+        // der Korb steht außen neben der Faust: die Hand geht dafür etwas über die Mitte, dicht vor das Kinn
+        const am = group.current.worldToLocal(kopf.getWorldPosition(MIKRO));
+        // … und folgt der Kopfdrehung (Blick zum Partner)
+        kopf.getWorldDirection(BLICK);
+        const dreh = Math.atan2(BLICK.x, BLICK.z) - group.current.rotation.y;
+        const [sin, cos] = [Math.sin(dreh), Math.cos(dreh)];
+        for (const arm of arms)
+          if (arm.right) {
+            const quer = -0.05 * sideOf(group.current, arm);
+            // gedreht reicht der Arm nicht so weit: näher heran und dafür höher
+            const vor = 0.32 - 0.1 * Math.abs(sin);
+            HAND.set(am.x + quer * cos + vor * sin, am.y + 0.04 + 0.12 * Math.abs(sin), am.z - quer * sin + vor * cos);
+            reachPartly(group.current, arm, HAND, mikro);
+          }
       }
       // Abgang: in der Reihe die Hände der Nachbarn fassen (Hüfthöhe), gemeinsam verbeugen
       const joined = f.playing ? f.curtain?.[member.avatarId] : undefined;
