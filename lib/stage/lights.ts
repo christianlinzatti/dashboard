@@ -21,6 +21,7 @@ import { gastArrivedMs } from "./gastauftritt";
 import { fanArrivedMs } from "@/lib/show/fan-geschichte";
 import { badLandedMs } from "./publikumsbad";
 import { akustikAt, akustikLights } from "./akustik";
+import { leitmotivAt, leitmotivIndex } from "./leitmotiv";
 import {
   aimAt,
   ease,
@@ -66,6 +67,8 @@ export type HeadState = {
   /** Gobo vor der Linse (0 offen) und seine Drehung (Rad) – siehe goboAt in head-motion.ts */
   gobo?: Gobo;
   goboSpin?: number;
+  /** mit Gobo 4 (Leitmotiv): welche Form (leitmotivIndex) */
+  goboForm?: number;
 };
 
 export type LightFrame = {
@@ -242,6 +245,7 @@ function blendHead(a: HeadState, b: HeadState, w: number): HeadState {
     // das Gobo-Rad springt zur Mitte der Überblendung auf das neue Muster
     gobo: w < 0.5 ? a.gobo : b.gobo,
     goboSpin: w < 0.5 ? a.goboSpin : b.goboSpin,
+    goboForm: w < 0.5 ? a.goboForm : b.goboForm,
   };
 }
 
@@ -348,6 +352,9 @@ export function backlightAt(c: Pick<Choreography, "climaxes" | "barMs">, t: numb
   return 1 - 0.25 * (k.beats - 3);
 }
 
+/** Szenen, in denen das Leitmotiv-Gobo die Lampen übernimmt (nicht Danke-Licht, Aufbau, ruhige Teile) */
+const motifScene = (sc: LightScene) => sc === "refrain" || sc === "drop" || sc === "instrumental" || sc === "outro";
+
 function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: LightInput): LightFrame {
   const { t } = input;
   const { phrase, climax, micDrop, inDrop, blackout, build, scene, energy, dropLeftMs } = sceneAt(c, input, t);
@@ -384,6 +391,9 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
    * Lampen für eine Szene: aktuelle Szene zur Zeit t – oder die vorige beim Überblenden, dann mit ihren eigenen Werten
    * vom Moment des Wechsels (Energie, Spannungsbogen, Schlag): die Lampe startet dort, wo sie war.
    */
+  // ab halber Einblendung (das Rad wechselt das Muster nicht stufenlos)
+  const lm = leitmotivAt(c, t);
+  const motif = lm && lm.stufe > 0 && lm.amount >= 0.5 ? lm : null;
   const headsFor = (sc: LightScene, arc: ReturnType<typeof showArcAt>, energy: number, beats: number): HeadState[] => {
     const pulse = pulseAt(((beats % 1) + 1) % 1);
     const prof = PROFILE[sc];
@@ -436,6 +446,15 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
         intensity,
         y,
         ...goboAt(sc, beats, cNorm, c.handschrift && HANDSCHRIFT_GOBOS[c.handschrift]),
+        // Leitmotiv (lib/stage/leitmotiv.ts): im Refrain wirft jede zweite Lampe die Form des Songs, im Finale alle
+        ...(motif && (motif.stufe === 2 || i % 2 === 0) && motifScene(sc)
+          ? {
+              gobo: 4 as const,
+              goboForm: leitmotivIndex(motif.form),
+              // die Form dreht langsam (gegenläufige Paare wie sonst), im Finale noch ruhiger
+              goboSpin: beats * (motif.stufe === 2 ? 0.06 : 0.12) * (cNorm < 0 ? -1 : 1),
+            }
+          : {}),
       };
     });
   };

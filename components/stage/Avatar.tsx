@@ -73,6 +73,7 @@ import {
 import { backingClapAt, cheerHopAt, clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { markAt, markSpin, planMarkenzeichen, type Markenzeichen } from "@/lib/dance/markenzeichen";
+import { leitmotivGesteAt, leitmotivGesten, leitmotivHandPunkt, type LeitmotivGeste } from "@/lib/stage/leitmotiv";
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { facingEachOther } from "@/lib/dance/duet";
 import { backingAt, backingWindows, CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
@@ -512,6 +513,35 @@ const ease01 = (x: number) => {
   const u = Math.min(1, Math.max(0, x));
   return u * u * (3 - 2 * u);
 };
+
+/**
+ * Leitmotiv der Crew (lib/stage/leitmotiv.ts): beide Hände beginnen oben an der Spitze der Form und zeichnen je eine
+ * Hälfte des Umrisses vor dem Gesicht nach, bis sie sich unten treffen; Sänger nur mit der freien Hand. Im Finale
+ * (Verwandlung) größer, zum Schluss fliegen die Hände nach außen oben auseinander.
+ */
+function applyGeste(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  hands: { left: Hand | null; right: Hand | null },
+  m: LeitmotivGeste,
+  singer: boolean,
+  height: number,
+) {
+  g.updateMatrixWorld(true);
+  const big = m.stufe === 2;
+  const size = big ? 0.3 : 0.24;
+  const [px, py] = leitmotivHandPunkt(m.form, m.u);
+  const burst = big ? ease01((m.u - 0.8) / 0.12) : 0;
+  for (const arm of arms) {
+    if (singer && arm.right) continue;
+    const side = sideOf(g, arm);
+    const x = (px * size + 0.03) * (1 - burst) + 0.55 * burst;
+    const y = height * (0.9 * (1 - burst) + 1.15 * burst) + py * size * (1 - burst);
+    reachPartly(g, arm, HAND.set(x * side, y, 0.42 - 0.12 * burst), m.amount);
+    const hand = arm.right ? hands.right : hands.left;
+    if (hand) curlFingers(hand, POINT_FINGERS, m.amount * (1 - burst));
+  }
+}
 
 /**
  * Markenzeichen der Figur (lib/dance/markenzeichen.ts) mit einer Hand – der rechten, bei Sängern der freien linken:
@@ -1388,6 +1418,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   const style = useMemo(() => styleOf(seed), [seed]);
   // Markenzeichen aller Figuren im Song (je Figur höchstens einmal)
   const marks = useMemo(() => planMarkenzeichen(choreo), [choreo]);
+  const gesten = useMemo(() => leitmotivGesten(choreo), [choreo]);
   // Namensrufe im Abgang (lib/stage/name-calls.ts): wer gerufen wird, winkt zurück
   const nameCallPlan = useMemo(() => nameCalls(choreo, singersOf(song)), [choreo, song]);
   // Fußkontakt halten und Bodenausgleich (Band: ohne Ausgleich – ihr Körper wird nicht je Bild neu gesetzt)
@@ -1948,6 +1979,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     // Markenzeichen der Figur (lib/dance/markenzeichen.ts): einmal je Song im freien Tanz
     const mark =
       f.playing && !f.pause && sing <= 0 && reaction.jubeln < 0.1 ? markAt(marks.get(member.avatarId), f.t, choreo.beatMs) : null;
+    // Leitmotiv: die Crew zeichnet die Form des Songs mit den Händen (Refrain und Finale, lib/stage/leitmotiv.ts)
+    const geste =
+      f.playing && !f.pause && !isBand && sing <= 0 && reaction.jubeln < 0.1 ? leitmotivGesteAt(choreo, gesten, f.t) : null;
     const spin = mark?.motif === "drehung" ? markSpin(mark.u) : 0;
     const p = f.positions[member.avatarId];
     if (group.current && p) {
@@ -2132,9 +2166,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         back < 0.1 &&
         reaction.zuwenden < 0.1;
       // … das Markenzeichen der Figur hat Vorrang vor dem Akzent
-      if (free && mark) applyMark(group.current, arms, hands, mark, sings, TARGET_HEIGHT * look.height);
+      // … das Leitmotiv der ganzen Crew hat Vorrang vor beidem
+      if (free && geste) applyGeste(group.current, arms, hands, geste, sings, TARGET_HEIGHT * look.height);
+      else if (free && mark) applyMark(group.current, arms, hands, mark, sings, TARGET_HEIGHT * look.height);
       const accent =
-        free && !mark
+        free && !mark && !geste
           ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
           : null;
       if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);

@@ -22,7 +22,7 @@ import { Beach, Cathedral, Portal, Stadium, StadiumRoof, Warehouse } from "./ven
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { audioDrive, pulseWithKick } from "@/lib/stage/audio-map";
 import { chorusKeyword, forcedWallPattern, keywordAmount, wallPattern, wallPatterns } from "@/lib/stage/wall";
-import { forcedLeitmotiv, leitmotivAt, leitmotivFormen } from "@/lib/stage/leitmotiv";
+import { leitmotivAt, leitmotivIndex } from "@/lib/stage/leitmotiv";
 import type { Choreography } from "@/lib/dance/plan";
 
 import { Instances, mat } from "./instances";
@@ -380,7 +380,6 @@ function useWallContent() {
 function LedWall({ lightsRef, choreo }: { lightsRef: React.RefObject<LightFrame | null>; choreo?: Choreography }) {
   const mat = useRef<ShaderMaterial>(null);
   const { pattern, keyword } = useWallContent();
-  const forcedForm = useMemo(() => forcedLeitmotiv(), []);
   const tex = useMemo(() => wordTexture(keyword), [keyword]);
   useEffect(() => () => tex.dispose(), [tex]);
   const uniforms = useMemo(
@@ -427,7 +426,7 @@ function LedWall({ lightsRef, choreo }: { lightsRef: React.RefObject<LightFrame 
     const lm = choreo ? leitmotivAt(choreo, positionMs) : null;
     m.uniforms.uMotifAmt!.value = lm?.amount ?? 0;
     if (lm) {
-      m.uniforms.uMotif!.value = leitmotivFormen.indexOf(forcedForm ?? lm.form);
+      m.uniforms.uMotif!.value = leitmotivIndex(lm.form);
       m.uniforms.uMotifStage!.value = lm.stufe;
       m.uniforms.uBeats!.value = positionMs / choreo!.beatMs;
     }

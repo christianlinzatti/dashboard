@@ -17,8 +17,9 @@ export type Leitmotiv = { form: LeitmotivForm; stufe: LeitmotivStufe; amount: nu
 /** Ein- und Ausblenden je Abschnitt (Takte) */
 export const LEITMOTIV_FADE_BARS = 1;
 
+/** Form des Songs; `?leitmotiv=stern` gibt sie zum Ansehen vor (Wand, Licht und Geste zugleich) */
 export function leitmotivForm(trackKey: string): LeitmotivForm {
-  return rng(`${trackKey}:leitmotiv`).pick(leitmotivFormen);
+  return forcedLeitmotiv() ?? rng(`${trackKey}:leitmotiv`).pick(leitmotivFormen);
 }
 
 type Strecke = { startMs: number; endMs: number; stufe: LeitmotivStufe };
@@ -69,9 +70,88 @@ export function leitmotivAt(c: Choreography, t: number): Leitmotiv | null {
   return amount > 0 ? { form: leitmotivForm(c.trackKey), stufe: s.stufe, amount } : null;
 }
 
-/** Demos: Form vorgeben (?leitmotiv=stern) */
+let forced: { form: LeitmotivForm | undefined } | undefined;
+/** Demos: Form vorgeben (?leitmotiv=stern) – einmal je Seite gelesen */
 export function forcedLeitmotiv(): LeitmotivForm | undefined {
   if (typeof window === "undefined") return undefined;
-  const v = new URLSearchParams(window.location.search).get("leitmotiv");
-  return leitmotivFormen.find((f) => f === v);
+  if (!forced) {
+    const v = new URLSearchParams(window.location.search).get("leitmotiv");
+    forced = { form: leitmotivFormen.find((f) => f === v) };
+  }
+  return forced.form;
+}
+
+/** Index der Form (für Shader: 0 Kreis, 1 Raute, 2 Dreieck, 3 Stern, 4 Blüte) */
+export function leitmotivIndex(form: LeitmotivForm): number {
+  return leitmotivFormen.indexOf(form);
+}
+
+/**
+ * Umriss der Form in Polarkoordinaten: Abstand vom Mittelpunkt (Außenradius 1) zum Winkel `phi` (0 rechts, π/2 oben).
+ * Spitzen zeigen nach oben. Dieselben Formeln stehen im Gobo-Shader (components/stage/Lights.tsx).
+ */
+export function leitmotivRadius(form: LeitmotivForm, phi: number): number {
+  const a = phi - Math.PI / 2;
+  const wrap = (x: number, p: number) => ((x % p) + p) % p;
+  switch (form) {
+    case "kreis":
+      return 1;
+    case "raute":
+      return 1 / (Math.abs(Math.cos(phi)) + Math.abs(Math.sin(phi)));
+    case "dreieck": {
+      const n = (2 * Math.PI) / 3;
+      return Math.cos(Math.PI / 3) / Math.cos(wrap(a, n) - n / 2);
+    }
+    case "stern": {
+      const n = (2 * Math.PI) / 5;
+      return 0.45 + 0.55 * (Math.abs(wrap(a, n) - n / 2) / (n / 2));
+    }
+    case "bluete":
+      return 0.65 + 0.35 * Math.cos(5 * a);
+  }
+}
+
+/** Die Crew zeichnet die Form mit den Händen nach: so viele Schläge, im dritten Takt jeder Entfaltung und Verwandlung */
+export const LEITMOTIV_GESTE_BEATS = 4;
+
+export type LeitmotivGeste = { form: LeitmotivForm; stufe: LeitmotivStufe; u: number; amount: number };
+
+/**
+ * Einsätze der Handgeste: der dritte Takt jeder Strecke ab der Entfaltung – die ersten beiden gehören dem Einsatz und
+ * dem Jubel der Crew (lib/dance/reactions.ts, bis zu acht Schläge)
+ */
+export function leitmotivGesten(c: Choreography): { atMs: number; stufe: LeitmotivStufe }[] {
+  const len = LEITMOTIV_GESTE_BEATS * c.beatMs;
+  return leitmotivStrecken(c)
+    .filter((s) => s.stufe > 0)
+    .map((s) => ({ atMs: s.startMs + 2 * c.barMs, stufe: s.stufe, endMs: s.endMs }))
+    .filter((s) => s.atMs + len <= s.endMs && showTime(c, s.atMs) >= 0)
+    .map(({ atMs, stufe }) => ({ atMs, stufe }));
+}
+
+/** Laufende Handgeste (null: keine): `u` Fortschritt 0..1, `amount` Hüllkurve */
+export function leitmotivGesteAt(
+  c: Choreography,
+  gesten: { atMs: number; stufe: LeitmotivStufe }[],
+  t: number,
+): LeitmotivGeste | null {
+  const len = LEITMOTIV_GESTE_BEATS * c.beatMs;
+  const g = gesten.find((x) => t >= x.atMs && t < x.atMs + len);
+  if (!g) return null;
+  const u = (t - g.atMs) / len;
+  // die Verwandlung hält am Ende die Hände offen (kein Ausblenden in den letzten Schlag hinein)
+  const amount = u < 0.1 ? u / 0.1 : u > 0.85 ? (1 - u) / 0.15 : 1;
+  return { form: leitmotivForm(c.trackKey), stufe: g.stufe, u, amount };
+}
+
+/**
+ * Wo die Hand bei der Geste ist (Einheitsform, x ≥ 0 = Seite der Hand, y nach oben): beide Hände beginnen oben an der
+ * Spitze und fahren je eine Hälfte des Umrisses nach, bis sie sich unten treffen.
+ */
+export function leitmotivHandPunkt(form: LeitmotivForm, u: number): [number, number] {
+  // erst zur Spitze, dann den Umriss entlang (0,1 … 0,85), dann unten halten
+  const s = Math.min(1, Math.max(0, (u - 0.1) / 0.75));
+  const phi = Math.PI / 2 - s * Math.PI;
+  const r = leitmotivRadius(form, phi);
+  return [Math.abs(r * Math.cos(phi)), r * Math.sin(phi)];
 }
