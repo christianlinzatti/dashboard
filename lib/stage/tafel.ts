@@ -6,23 +6,30 @@
  * - **Songtitel** zum Einsatz: zwei Takte Titel und Künstler, dann übernimmt wieder die Wand.
  * - **Countdown** vor dem Einsatz nach einem bekannten Break: „3“, „2“, „1“ zum Zählen der Menge (`countdownAt`).
  * - **Antwort** beim Call-and-Response: das Wort, das die Menge zurückruft (`lib/stage/rufe.ts`).
+ * - **Songzeile** in der Bridge: der Text gehört zum Bühnenbild – die Wörter leuchten auf der Wand auf, während sie
+ *   gesungen werden. Die letzte Zeile des Songs bleibt danach noch kurz stehen und verglimmt (nicht, wenn die Wand
+ *   gleich danach weiterspielt, also nur bei Zeilen ab dem letzten Refrain).
  *
- * Vorrang bei Überschneidung: Countdown, Antwort, Sprechchor, Titel.
+ * Vorrang bei Überschneidung: Countdown, Antwort, Sprechchor, Titel, Songzeile.
  */
 import { countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/plan";
-import type { SongStatic } from "@/lib/song-context/schema";
+import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
+import { MAX_SIGN_CHARS, signWords } from "./chorus-sign";
 import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";
 import type { NameSyllable } from "./name-calls";
 import { chantName, vorspannChant } from "./vorspann-show";
 
-export type TafelKind = "countdown" | "ruf" | "chor" | "titel";
+export type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile";
 export type Tafel = {
   kind: TafelKind;
   /** große Zeile */
   text: string;
   /** kleine Zeile darüber (nur beim Titel: der Künstler) */
   sub?: string;
+  /** Songzeile: alle Wörter und wie viele davon schon leuchten */
+  words?: string[];
+  lit?: number;
   /** Deckkraft 0..1 */
   amount: number;
   /** Aufblitzen auf dem Schlag 0..1 */
@@ -31,7 +38,7 @@ export type Tafel = {
 
 type TafelPlan = Pick<Choreography, "vorspann" | "barMs" | "beatMs" | "knownPauses" | "rufe">;
 type TafelSong = Pick<SongStatic, "artists"> & { track: Pick<SongStatic["track"], "title"> } & {
-  lyrics?: Pick<NonNullable<SongStatic["lyrics"]>, "lines"> | null;
+  lyrics?: Pick<NonNullable<SongStatic["lyrics"]>, "lines" | "sections" | "quality"> | null;
 };
 
 /** so lange (Takte) steht der Titel nach dem Einsatz */
@@ -108,9 +115,41 @@ function rufTafelAt(c: TafelPlan, song: TafelSong, t: number): Tafel | null {
   return null;
 }
 
-/** Was die Tafel zur Songzeit zeigt; null, wenn die Wand ihr eigenes Bild zeigt */
-export function tafelAt(c: TafelPlan, song: TafelSong, t: number): Tafel | null {
+/** so lange (Takte) steht die letzte Zeile des Songs nach */
+export const LETZTE_ZEILE_BARS = 2;
+/** Ausblenden einer Bridge-Zeile (ms) */
+const ZEILE_FADE_MS = 500;
+
+function zeileTafel(line: LyricLine, t: number, amount: number): Tafel | null {
+  const words = signWords(line);
+  const text = words.map((w) => upper(w.text)).join(" ");
+  if (!text || text.length > MAX_SIGN_CHARS || amount <= 0) return null;
+  const lit = words.filter((w) => w.startMs <= t).length;
+  return { kind: "zeile", text, words: words.map((w) => upper(w.text)), lit, amount, pulse: 0 };
+}
+
+/** Songzeile auf der Wand, `t` = Lyrics-Zeit (um die Verschiebung der Lyrics korrigiert) */
+function zeileAt(c: TafelPlan, song: TafelSong, t: number): Tafel | null {
+  const l = song.lyrics;
+  if (!l || l.quality === "plain") return null;
+  const i = l.lines.findLastIndex((x) => x.startMs <= t);
+  const line = l.lines[i];
+  if (!line) return null;
+  const next = l.lines[i + 1];
+  const inBridge = l.sections.some((s) => s.kind === "bridge" && s.startMs <= line.startMs && line.startMs < s.endMs);
+  if (inBridge) {
+    const to = Math.min(line.endMs + ZEILE_FADE_MS, next?.startMs ?? Infinity);
+    return t < to ? zeileTafel(line, t, ramp(t, line.startMs, to, ZEILE_FADE_MS)) : null;
+  }
+  const lastChorus = l.sections.findLast((s) => s.kind === "chorus");
+  if (next || !lastChorus || line.startMs < lastChorus.startMs) return null;
+  const to = line.endMs + LETZTE_ZEILE_BARS * c.barMs;
+  return t >= line.endMs && t < to ? zeileTafel(line, t, ramp(t, line.endMs, to, c.barMs)) : null;
+}
+
+/** Was die Tafel zur Songzeit zeigt (`offsetMs`: Verschiebung der Lyrics); null, wenn die Wand ihr eigenes Bild zeigt */
+export function tafelAt(c: TafelPlan, song: TafelSong, t: number, offsetMs = 0): Tafel | null {
   const count = countdownAt(c.knownPauses, t, c.beatMs);
   if (count) return { kind: "countdown", text: String(count.count), amount: 1, pulse: Math.exp(-count.phase * 4) };
-  return rufTafelAt(c, song, t) ?? chorAt(c, song, t) ?? titelAt(c, song, t);
+  return rufTafelAt(c, song, t) ?? chorAt(c, song, t) ?? titelAt(c, song, t) ?? zeileAt(c, song, t - offsetMs);
 }

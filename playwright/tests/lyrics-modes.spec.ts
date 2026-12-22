@@ -81,6 +81,35 @@ test.describe("Darstellungsmodi", () => {
   });
 });
 
+test.describe("Text-Hierarchie und Pausen", () => {
+  test("Antwort der Menge in Gold, der Hinweis ruft „Jetzt ihr!“", async ({ page }) => {
+    await page.goto("/?demo=funkenflug&t=31000&lyrics=karaoke");
+    await ready(page);
+    await expect(page.getByTestId("lyrics-current").locator("[data-rolle=menge]")).toHaveText("FUNKENFLUG");
+    await expect(page.getByTestId("lyrics-singalong")).toHaveText("Jetzt ihr!");
+  });
+
+  test("Duett: gemeinsam gesungene Zeile steht in der Mitte, beide Namen leuchten", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&t=139000&lyrics=duett");
+    await ready(page);
+    await expect(page.getByTestId("lyrics-together")).toHaveText("heute Nacht sind wir ganz groß");
+    await expect(page.getByTestId("lyrics-duet").locator("[data-active=true]")).toHaveCount(2);
+  });
+
+  test("Lange Pause: Leitmotiv und Notiz zum Song", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&t=106000");
+    await ready(page);
+    await expect(page.getByTestId("pause-motiv")).toBeVisible();
+    await expect(page.getByTestId("pause-notiz")).not.toBeEmpty();
+  });
+
+  test("Song ohne Lyrics: Notizen im Wechsel mit dem Hinweis", async ({ page }) => {
+    await page.goto("/?demo=instrumental&t=38000");
+    await ready(page);
+    await expect(page.getByTestId("lyrics-none")).toContainText("Aus dem Album „Frequenzen“");
+  });
+});
+
 test.describe("Schrift-Effekte und Songstruktur", () => {
   test("Refrain bekommt einen auffälligen Effekt, die Strophe glüht nur", async ({ page }) => {
     await page.goto("/?demo=neonlicht&t=46000&buehne=festival");

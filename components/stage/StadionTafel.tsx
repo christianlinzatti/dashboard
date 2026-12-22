@@ -12,11 +12,50 @@ import { TRUSS_Z } from "./layout";
 /** Farbe der Antwort (wie in der Leuchtschrift) */
 const ANSWER_COLOR = "#ffc94d";
 
+/**
+ * Songzeile: ohne Rahmen, die Wand schimmert durch. Ein bis zwei Zeilen; alle Wörter haben ihren festen Platz, die noch
+ * nicht gesungenen stehen nur als schwacher Schatten da.
+ */
+function drawZeile(g: CanvasRenderingContext2D, w: number, h: number, words: readonly string[], lit: number) {
+  const veil = g.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.5);
+  veil.addColorStop(0, "rgba(4,4,10,0.8)");
+  veil.addColorStop(1, "rgba(4,4,10,0)");
+  g.fillStyle = veil;
+  g.fillRect(0, 0, w, h);
+  // zweizeilig ab 16 Zeichen: Umbruch dort, wo beide Hälften am ähnlichsten lang sind
+  const len = (a: readonly string[]) => a.join(" ").length;
+  let cut = words.length;
+  if (len(words) > 16 && words.length > 1) {
+    const diff = (i: number) => Math.abs(len(words.slice(0, i)) - len(words.slice(i)));
+    cut = words.slice(1).reduce((best, _, i) => (diff(i + 1) < diff(best) ? i + 1 : best), 1);
+  }
+  const rows = [words.slice(0, cut), words.slice(cut)].filter((r) => r.length);
+  const font = (size: number) => (g.font = `900 ${size}px system-ui, sans-serif`);
+  font(130);
+  const widest = Math.max(...rows.map((r) => g.measureText(r.join(" ")).width));
+  const size = Math.min(130, Math.floor((130 * w * 0.56) / widest));
+  font(size);
+  g.textAlign = "left";
+  g.textBaseline = "middle";
+  const space = g.measureText(" ").width;
+  let k = 0;
+  rows.forEach((r, row) => {
+    let x = (w - g.measureText(r.join(" ")).width) / 2;
+    const y = h / 2 + (row - (rows.length - 1) / 2) * size * 1.15;
+    for (const word of r) {
+      g.fillStyle = k++ < lit ? "#fff" : "rgba(255,255,255,0.14)";
+      g.fillText(word, x, y);
+      x += g.measureText(word).width + space;
+    }
+  });
+}
+
 /** Zeichnet die Tafel: dunkle Fläche mit Rahmen in der Akzentfarbe, große Schrift in der Mitte (dort, wo jeder Bildschirm sie zeigt) */
 function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
   const g = canvas.getContext("2d")!;
   const { width: w, height: h } = canvas;
   g.clearRect(0, 0, w, h);
+  if (t.words) return drawZeile(g, w, h, t.words, t.lit ?? 0);
   g.fillStyle = "rgba(4,4,10,0.93)";
   g.fillRect(0, 0, w, h);
   g.strokeStyle = accent;
@@ -77,10 +116,11 @@ export function StadionTafel({
   useFrame(() => {
     const m = mat.current;
     if (!m) return;
-    const t = choreo ? tafelAt(choreo, song, songContext.getState().positionMs) : null;
+    const { positionMs, playback } = songContext.getState();
+    const t = choreo ? tafelAt(choreo, song, positionMs, playback.offsetMs) : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;
-    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${accent}`;
+    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.lit ?? ""}|${accent}`;
     if (key !== drawn.current) {
       drawn.current = key;
       drawTafel(canvas, t, accent);

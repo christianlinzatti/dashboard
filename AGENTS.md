@@ -298,6 +298,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Show-Profile und Bildmodi (`lib/show/profil.ts`) stehen in Demos auf „Standard“ – zum Ansehen `?profil=club|festival|
   wohnzimmer|karaoke|hochzeit` bzw. `?bildmodus=lyrics|buehne|hintergrund` (Neonlicht t ≈ 20 000 Strophe, 56 000
   Refrain). Ein Profil, das „Standard“ verändert, ändert alle Referenzbilder – neue Regeln nur für die anderen Profile.
+  Rollen im Songtext (`lib/lyrics/rollen.ts`): Antwort der Menge in Funkenflug `&t=31000&lyrics=karaoke`, gemeinsame Zeile in
+  Neonlicht `&t=139000&lyrics=duett`, Bridge-Zeile auf der LED-Wand t ≈ 112 500, letzte Zeile ≈ 141–145 s, Pause mit
+  Notiz 106 000. Die Rufe zählen nur Wörter mit Text (`rufWords`), `line.words` kann auch leere enthalten.
   Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
   `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
   Winkel aus der Menge (`lib/dance/schnitt.ts`): „handy“ in Funkenflug mit `?handschrift=dokumentarisch` bei t = 40 000,

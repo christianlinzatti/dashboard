@@ -60,7 +60,9 @@ test("keine Lyrics gefunden", async ({ page }) => {
     }),
   );
   await page.goto("/");
-  await expect(page.getByTestId("lyrics-none")).toHaveText("Instrumental – keine Lyrics gefunden");
+  // der Hinweis wechselt sich mit Notizen zum Song ab (je nach Songzeit), die Plakette oben bleibt
+  await expect(page.getByTestId("lyrics-none")).toHaveText(/keine Lyrics gefunden|Aus dem Album/);
+  await expect(page.getByTestId("lyrics-quality")).toHaveText("Keine Lyrics");
 });
 
 test("Lyrics-Dienst nicht erreichbar", async ({ page }) => {

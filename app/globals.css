@@ -40,15 +40,21 @@ body {
   text-shadow: 0 0 0.35em color-mix(in srgb, var(--c-singer) 55%, transparent);
 }
 
-@keyframes dot {
-  0%,
-  100% {
-    opacity: 0.25;
-    transform: scale(0.8);
-  }
+/* Antworten der Menge (Call-and-Response): Gold, breiter gesetzt */
+.lyric-menge {
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  text-shadow: 0 0 0.4em color-mix(in srgb, var(--c-singer) 65%, transparent);
+}
+
+/* Leitmotiv in Gesangspausen: atmet leicht */
+.pause-motiv {
+  filter: drop-shadow(0 0 1vmin color-mix(in srgb, var(--c-accent) 60%, transparent));
+  animation: motiv-atmen 2.4s ease-in-out infinite;
+}
+@keyframes motiv-atmen {
   50% {
-    opacity: 1;
-    transform: scale(1);
+    transform: scale(1.06);
   }
 }
 
@@ -172,6 +178,11 @@ body {
     0 0 1.8em color-mix(in srgb, var(--c-accent) 55%, transparent),
     inset 0 0 0.6em color-mix(in srgb, var(--c-accent) 28%, transparent);
   animation-duration: 1.2s;
+}
+.lyric-singalong[data-menge="true"] {
+  border-color: #ffc94d;
+  background: #ffc94d;
+  color: #1a1200;
 }
 @keyframes singalong-pulse {
   0%,

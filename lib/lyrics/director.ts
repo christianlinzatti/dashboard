@@ -13,6 +13,12 @@ function wordsPerSecond(lines: LyricLine[]) {
   return secs > 0 ? words / secs : 0;
 }
 
+/** Wie oft sich die Sänger in diesen Zeilen ablösen */
+function saengerwechsel(lines: LyricLine[], singers: Record<string, string>) {
+  const who = lines.flatMap((l) => (l.agent && singers[l.agent]) || []);
+  return who.filter((id, i) => i > 0 && id !== who[i - 1]).length;
+}
+
 /**
  * LyricsDirector: wählt pro Abschnitt eine Darstellung – Refrains auffällig und abwechselnd,
  * Strophen ruhig (Duett-Ansicht bei mehreren Sängern), Intro/Bridge als Schreibmaschine,
@@ -46,6 +52,8 @@ export function planLyricsModes(song: SongStatic): LyricsMode[] {
       mode = r.pick(options.length ? options : ["stapel"]);
       lastChorus = mode;
     } else if (fast) mode = "wortpop";
+    // Wechselgesang (die Sänger lösen sich mindestens zweimal ab) auch in Bridge, Intro und Outro als Duett
+    else if (duet && saengerwechsel(secLines, lyrics.singers ?? {}) >= 2) mode = "duett";
     else if (kind === "verse") mode = duet ? "duett" : "karaoke";
     else if (kind === "bridge" || kind === "intro" || kind === "prechorus")
       mode = prev === "schreibmaschine" ? "karaoke" : "schreibmaschine";
