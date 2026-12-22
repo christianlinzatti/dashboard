@@ -505,6 +505,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Club die Halle (`info.reach.chartRank`).
 - **Stadion-Tafeln** (`lib/stage/tafel.ts`, `components/stage/StadionTafel.tsx`): `tafelAt` wählt rein aus Plan und
   Songzeit Countdown, Antwort, Sprechchor oder Titel; die Tafel liegt in der LED-Wand vor Foto, Logo und Canvas.
+- **Leitmotiv je Song** (`lib/stage/leitmotiv.ts`): Form aus dem Startwert, `leitmotivAt` liefert aus Plan und
+  Songzeit Stufe (Keim im Intro, Entfaltung im Refrain, Verwandlung im Finale) und Deckkraft; der Shader der LED-Wand
+  (`StageSet.tsx`, `LedWall` bekommt dafür den Plan) zeichnet die Form als Abstandsfeld über dem Muster.
 - **Call-and-Response** (`lib/stage/rufe.ts`, `Choreography.rufe`): Antwort-Wörter im Refrain aus den Lyrics
   (Klammern, Wiederholung, mehrfache Ausrufe); `rufAt` steuert Mikro-Hinhalten des Leads, Arme und Gesang der Menge
   und die goldenen Wörter in `ChorusSign`.
