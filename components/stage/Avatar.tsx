@@ -233,7 +233,18 @@ import {
 } from "@/lib/stage/name-calls";
 import { gesichtOf } from "@/lib/avatars/gesicht";
 import { closeFingers, curlFingers, findArms, findHand, type Hand, reach, reachPartly, setzeGesicht, sideOf } from "./pose";
-import { greifHals, handForm, folgeBrust, gurtung, micInsPublikum, micZumMund, schlagSaiten, type HandForm } from "./griff";
+import {
+  greifHals,
+  handForm,
+  folgeBrust,
+  gurtung,
+  micImGriff,
+  micInsPublikum,
+  micZumMund,
+  schlagSaiten,
+  type HandForm,
+} from "./griff";
+import { micAusDemRumpf, rumpfVon } from "./rumpf";
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
@@ -1310,6 +1321,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     arms,
     hands,
     griffe,
+    micGriff,
     gurt,
     mund,
     neck,
@@ -1409,6 +1421,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       accent: member.trim ?? song.album.palette.accent,
       comic: !!smile,
     });
+    // … und wo der Rumpf ist: in runden Bäuchen steckte das gesenkte Mikrofon sonst fest
+    const rumpf = sings && griffe.right ? rumpfVon(model) : null;
+    const micGriff = rumpf && griffe.right ? { rumpf, griff: griffe.right, lage: micImGriff(griffe.right) } : null;
     if (sings && griffe.right) addMicrophone(griffe.right, extras, tuch ? (tuch.split(",") as [string, string]) : undefined);
     const phones: DjPhones | null = dj ? addDjHeadphones(model, member.trim ?? song.album.palette.accent, extras) : null;
     // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
@@ -1429,6 +1444,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       arms,
       hands,
       griffe,
+      micGriff,
       gurt,
       mund: mouth ?? leds.bars[Math.floor(leds.bars.length / 2)] ?? null,
       neck,
@@ -2418,6 +2434,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           reachPartly(group.current, arm, HAND.set((0.3 + swing) * side, top, 0.18), waveBack);
         }
       }
+    }
+    if (micGriff && group.current) {
+      group.current.updateMatrixWorld(true);
+      micAusDemRumpf(micGriff.rumpf, micGriff.griff, micGriff.lage);
     }
     // die Faust bleibt um das Mikrofon geschlossen, egal was der Tanz mit den Fingern macht
     if (sings && hands.right) closeFingers(hands.right, MIC_FINGERS);

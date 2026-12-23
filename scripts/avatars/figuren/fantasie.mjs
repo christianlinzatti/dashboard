@@ -26,6 +26,7 @@ const figuren = {
   "dino-rex": {
     base: "rio-carnival",
     title: "Dino Rex",
+    proportions: { arms: 0.42 },
     materials: {
       ...comicMaterials,
       "Scale stage suit": { color: "#3fae55", rough: 0.55 },
@@ -60,21 +61,23 @@ const figuren = {
       // dicker Körper, heller Bauch, Stachelreihe, langer Schwanz
       b.blob("Scale stage suit", [0, 0.15, -0.02], [0.25, 0.36, 0.22], torsoSkin, { seg: 28 });
       b.blob("Belly armor", [0, 0.1, 0.1], [0.17, 0.28, 0.13], torsoSkin);
+      // Hals und Schulteransatz: ohne sie schwebten Kopf und Ärmchen neben dem Körper
+      b.limb("Scale stage suit", [0, 0.36, -0.03], [0, 0.72, -0.02], 0.16, 0.13, "Chest", "Head");
+      b.blob("Scale stage suit", [0, 0.36, -0.015], [0.255, 0.19, 0.17], "Chest", { seg: 26 });
       for (let k = 0; k < 6; k++) {
         const y = 0.88 - k * 0.12;
         const z = k < 2 ? -0.13 : -0.2;
         b.cone("Spike luminous trim", [0, y, z], [0, y + 0.02, z - 0.08], 0.035, k < 2 ? "Head" : torsoSkin);
       }
       tail(b, "Scale stage suit", [[0, -0.05, -0.15], [0, -0.25, -0.35], [0, -0.45, -0.55], [0, -0.55, -0.72]], (t) => 0.14 * (1 - t) + 0.02);
-      // winzige Ärmchen mit Krallen
-      for (const [side, s] of [L, R]) {
-        const a = J[`${side}Arm`];
-        const mid = vec.lerp(a, J[`${side}ForeArm`], 0.45);
-        b.blob("Scale stage suit", a, [0.06, 0.06, 0.06], `${side}Arm`);
-        b.limb("Scale stage suit", a, mid, 0.045, 0.04, `${side}Arm`, null);
-        b.blob("Scale stage suit", vec.add(mid, [0.01 * s, -0.03, 0.03]), [0.035, 0.04, 0.035], `${side}ForeArm`);
-        for (const dx of [-0.015, 0.015]) b.cone("Claw", vec.add(mid, [dx, -0.06, 0.05]), vec.add(mid, [dx, -0.09, 0.07]), 0.01, `${side}ForeArm`);
-      }
+      // winzige Ärmchen mit Krallen an den echten Handknochen (proportions.arms) – das Mikrofon liegt in der Pfote
+      arms(b, J, "Scale stage suit", { upper: [0.055, 0.045], lower: [0.045, 0.036], shoulder: 0.065 });
+      hands(b, J, "Scale stage suit", { r: [0.04, 0.05, 0.038], drop: 0.045 });
+      for (const [side, s] of [L, R])
+        for (const dz of [-0.02, 0.01, 0.04]) {
+          const h = vec.add(J[`${side}Hand`], [0.008 * s, 0, dz]);
+          b.cone("Claw", vec.add(h, [0, -0.08, 0]), vec.add(h, [0, -0.12, 0.01]), 0.011, `${side}Hand`);
+        }
       legs(b, J, "Scale stage suit", { upper: [0.12, 0.1], lower: [0.085, 0.075] });
       feet(b, J, "Scale stage suit", { r: [0.09, 0.06, 0.15], forward: 0.05, exp: 0.8 });
       for (const [side] of [L, R])
