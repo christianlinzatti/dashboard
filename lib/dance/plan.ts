@@ -29,6 +29,9 @@ import { planRufe, type Ruf } from "@/lib/stage/rufe";
 import { planLive, type LivePlan, type LiveWissen } from "@/lib/show/live-wissen";
 import { planLeuchtanzug, type Leuchtanzug } from "@/lib/stage/leuchtanzug";
 import { planDuell, type Duell } from "@/lib/stage/duell";
+import { djModus, planKarussell, type Karussell } from "@/lib/stage/dj-modus";
+import { planGruppen, type Gruppen } from "@/lib/stage/gruppen";
+import { mitChor, planChor, type Chor } from "@/lib/stage/rollen";
 import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planFanBuehne, type FanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
@@ -292,6 +295,12 @@ export type Choreography = {
   duell?: Duell;
   /** Geschichte im Publikum: der Fan mit Schild rückt vor, zur Zugabe tanzt er auf der Bühne (lib/show/fan-geschichte.ts) */
   fan?: { step: number; buehne?: FanBuehne };
+  /** Zuschauergruppen: die Hälften der Menge klatschen im Wechsel (lib/stage/gruppen.ts) */
+  gruppen?: Gruppen;
+  /** DJ-Modus: Karussell aus Szenen bei elektronischen Songs ohne Liedstruktur (lib/stage/dj-modus.ts) */
+  karussell?: Karussell;
+  /** Hintergrundsänger am Rand (lib/stage/rollen.ts) */
+  chor?: Chor;
   /** Regie-Notizen „dunkel“ (lib/show/regie-notiz.ts) – setzt `useStagePlan`, nicht der Planer */
   notizDunkel?: Dunkel[];
 };
@@ -419,6 +428,10 @@ export function planChoreography(
     duell?: boolean;
     /** Geschichte im Publikum aus dem Abend-Gedächtnis (lib/show/fan-geschichte.ts) – ohne Zufall, nur angehängt */
     fan?: FanStory | null;
+    /** Zuschauergruppen erzwingen (Demos: ?gruppen=1), sonst in gut der Hälfte der Songs */
+    gruppen?: boolean;
+    /** Hintergrundsänger erzwingen (Demos: ?chor=1), sonst bei Songs mit Hintergrundstimmen */
+    chor?: boolean;
   } = {},
 ): Choreography {
   const timeScale = timeScaleFor(bpm);
@@ -1103,10 +1116,13 @@ export function planChoreography(
   // Handkamera und Abschied wie ohne Vorspann (gleiche Zufallsfolge), die Ruhe-Phrase kommt erst danach dazu
   // Winkel aus der Menge zuletzt, mit eigener Zufallsfolge; bei der La-Ola bleibt die weite Einstellung
   const rCrowd = rng(`${song.trackKey}:publikumswinkel`);
+  // Rollen: bei Songs mit Hintergrundstimmen stehen Hintergrundsänger am Rand statt zu tanzen
+  const chor = planChor(song, order, available, opts.chor);
   const shown = phrases.map((p, i) => {
     const wave = waveShots(p, crowdStyle);
     const cut = farewell(fanShots(wave, barMs, rFan, handschrift), i === phrases.length - 1);
-    return wave === p ? crowdShots(cut, rCrowd, handschrift) : cut;
+    const p2 = wave === p ? crowdShots(cut, rCrowd, handschrift) : cut;
+    return chor ? mitChor(p2, chor, order) : p2;
   });
   if (vorspann) withVorspann(shown, vorspann.einsatzMs, available);
   // fließender Übergang: die Traverse bleibt unten (kein Aufbau im Intro)
@@ -1155,6 +1171,26 @@ export function planChoreography(
     force: opts.duell,
     busy: [stromausfall, kostuem, publikumsbad, gast && { startMs: gast.inMs, endMs: gast.outMs }],
   });
+  // DJ-Modus: Karussell aus Szenen, wenn der Song keine Liedstruktur hat (eigene Zufallsfolge)
+  const karussell = djModus(song) ? planKarussell(phrases, barMs, rng(`${song.trackKey}:karussell${variant}`)) : null;
+  // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
+  // beim Durchatmen holt die Menge die Feuerzeuge raus – dort nicht
+  const gruppen = planGruppen(phrases, barMs, {
+    style: opts.phase === "durchatmen" ? "ballade" : crowdStyle,
+    ohneStruktur: !!karussell,
+    roll: rng(`${song.trackKey}:gruppen`).next(),
+    force: opts.gruppen,
+    busy: [
+      vorspann && { startMs: 0, endMs: vorspann.einsatzMs },
+      stromausfall,
+      kostuem,
+      singAlong,
+      publikumsbad,
+      leuchtanzug,
+      duell,
+      gast && { startMs: gast.inMs, endMs: gast.outMs },
+    ],
+  });
   // Fan mit Schild: zur Zugabe im letzten Refrain auf der Bühne (nicht neben einem Gast)
   const fanBuehne = opts.fan?.buehne && !gast ? planFanBuehne(phrases, barMs, song.track.durationMs) : null;
   const fan = opts.fan ? { step: opts.fan.step, ...(fanBuehne && { buehne: fanBuehne }) } : null;
@@ -1189,6 +1225,9 @@ export function planChoreography(
     ...(live && { live }),
     ...(leuchtanzug && { leuchtanzug }),
     ...(duell && { duell }),
+    ...(gruppen && { gruppen }),
+    ...(karussell && { karussell }),
+    ...(chor && { chor }),
     ...(fan && { fan }),
     bpm,
     beatMs,

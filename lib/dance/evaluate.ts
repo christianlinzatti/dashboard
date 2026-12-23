@@ -5,6 +5,9 @@ import { showTime } from "@/lib/stage/vorspann";
 import { stromausfallRest } from "@/lib/stage/stromausfall";
 import { clipBeatAt, lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
 import { CUT_BARS, cutBarsFor, cutShotAt } from "./schnitt";
+import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
+import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
+import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
 import { FAREWELL_CLIP, IDLE_CLIP } from "./clips";
@@ -325,6 +328,8 @@ export function positionsAt(
   const w = easeInOut((t - p.startMs) / moveMs);
   const base: Record<string, Vec2> = {};
   for (const id of c.order) base[id] = prev ? lerp2(prev.positions[id]!, p.positions[id]!, w) : p.positions[id]!;
+  // DJ-Modus: jede Szene hat ihre Aufstellung (Hintergrundsänger bleiben an ihrem Platz)
+  Object.assign(base, szenenPlaetze(c, t, mitGesten(c.order, c.chor), base));
 
   // Auftritt: von der Seite auf den Platz gehen (Seite nach Platz; Lead von links)
   if (showTime(c, t) < ENTRANCE_BARS * c.barMs)
@@ -616,7 +621,7 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums
     ? Math.max(p.startMs, p.startMs + Math.floor((t - p.startMs) / (bars * c.barMs)) * bars * c.barMs)
     : p.startMs;
   // … ebenso zurück aus der Menge auf die Bühne (die weiche Fahrt gilt nur dem Beginn der Phrase)
-  const hard = p.energy >= 2 || HARD_SHOTS.includes(now) || (!!p.cut && cutStart > p.startMs);
+  const hard = !!szeneAt(c, t) || p.energy >= 2 || HARD_SHOTS.includes(now) || (!!p.cut && cutStart > p.startMs);
   const before = prev ? prev.camera : p.camera;
   const a = hard ? presetAt(c, now, p, t, focus, drums) : presetAt(c, before, prev ?? p, t, focus, drums);
   const b = presetAt(c, now, p, t, focus, drums);
@@ -713,6 +718,15 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   if (special) return special;
   const entry = chorusEntryShotAt(c, t);
   if (entry) return entry;
+  // Zuschauergruppen: über die Köpfe – man sieht beide Hälften der Menge
+  const gr = c.gruppen;
+  if (gr && t >= gr.startMs && t < gr.endMs) {
+    const bars = (t - gr.startMs) / c.barMs;
+    if (bars < GRUPPEN_SHOT_BARS || bars >= GRUPPEN_BARS - GRUPPEN_ENDE_BARS) return "ueberkopf";
+  }
+  // DJ-Modus: Einstellung der Szene
+  const szene = szenenShotAt(c, t);
+  if (szene) return szene;
   // Bridge als Kontrast: ruhige Nahaufnahme statt Kreisfahrt, keine Schnitte
   if (showArcAt(c, t).step === "kontrast") return p.camera === "kreisfahrt" || p.camera === "kran" ? "nah" : p.camera;
   return cutShotAt(p, t, c);

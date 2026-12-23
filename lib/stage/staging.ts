@@ -6,6 +6,7 @@ import { showTime } from "./vorspann";
 import { OUTDOOR_SKIES, type DayPhase } from "./daylight";
 import { blocksOf } from "./show-arc";
 import { akustikFor, planAkustik } from "./akustik";
+import { anstiege } from "./dj-modus";
 import { planSignatures, type BusyWindow, type Signature } from "./signature";
 import type { Theme, ThemeId } from "./themes";
 
@@ -213,12 +214,14 @@ export function liftHeightAt(c: Choreography, lift: Lift | null | undefined, t: 
 
 const easeOutCubic = (u: number) => 1 - Math.pow(1 - Math.min(u, 1), 3);
 
-/** Vier Takte Aufbau vor jedem großen Einsatz mit Countdown (endet mit dem Blackout) und vor bekannten Drops */
+/** Vier Takte Aufbau vor jedem großen Einsatz mit Countdown (endet mit dem Blackout), vor bekannten Drops und im DJ-Modus vor jedem Anstieg */
 export function planBuilds(c: Choreography): BuildUp[] {
   const len = BUILD_BARS * c.barMs;
   const ends = [
     ...c.climaxes.filter((k) => k.countdown).map((k) => k.atMs - c.barMs),
     ...(c.knownDrops ?? []).map((ms) => ms),
+    // DJ-Modus: vor jedem Anstieg der Energie (es gibt keinen Refrain mit Countdown)
+    ...anstiege(c),
   ].sort((a, b) => a - b);
   const out: BuildUp[] = [];
   for (const endMs of ends) {
