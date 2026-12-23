@@ -19,10 +19,11 @@ export function InfoOverlay() {
 
   return (
     <>
+      {/* unter Titel und Abzeichen; mindestens 94 px, weil die Kopfzeile auf kleinen Bildschirmen feste Höhen hat */}
       {fact && (
         <div
           key={fact}
-          className="info-in pointer-events-none absolute left-[3vmin] top-[15vmin] rounded-full bg-black/55 px-[2vmin] py-[0.8vmin] text-[clamp(12px,2.1vmin,22px)] font-semibold backdrop-blur"
+          className="info-in pointer-events-none absolute left-[3vmin] top-[max(19vmin,94px)] rounded-full bg-black/55 px-[2vmin] py-[0.8vmin] text-[clamp(12px,2.1vmin,22px)] font-semibold backdrop-blur"
           data-testid="fact-ticker"
         >
           {fact}
