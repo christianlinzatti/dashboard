@@ -68,7 +68,7 @@ test.describe("Dashboard", () => {
   });
 
   test("Debug-Panel zeigt den Song-Kontext", async ({ page }) => {
-    await page.goto("/?demo=neonlicht&t=46000&debug=1");
+    await page.goto("/?demo=neonlicht&t=46000&debug=1&buehne=club");
     await ready(page);
     const panel = page.getByTestId("debug-panel");
     await expect(panel).toContainText("Song-Kontext");
