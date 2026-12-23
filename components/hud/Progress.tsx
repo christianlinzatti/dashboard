@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
+import { abschnitteOf } from "@/lib/song-context/abschnitte";
 import type { SectionKind } from "@/lib/song-context/schema";
 import { contiguous } from "@/lib/song-context/sections";
 import { songContext, useSongContext } from "@/lib/song-context/store";
@@ -19,9 +20,9 @@ const SECTION_LEVEL: Record<SectionKind, number> = {
 
 export function Progress() {
   const duration = useSongContext((s) => s.song?.track.durationMs ?? 0);
-  // Songstruktur (aus den Lyrics erkannt oder vom Anbieter): Abschnitte als Segmente über der Leiste
-  const sections = useSongContext((s) => s.song?.lyrics?.sections);
-  const structure = useMemo(() => (sections?.length && duration ? contiguous(sections, duration) : []), [sections, duration]);
+  // Songstruktur (aus den Lyrics, vom Anbieter oder aus dem Klang): Abschnitte als Segmente über der Leiste
+  const sections = useSongContext((s) => abschnitteOf(s.song));
+  const structure = useMemo(() => (sections.length && duration ? contiguous(sections, duration) : []), [sections, duration]);
   const seconds = useSongContext((s) => Math.floor(s.positionMs / 1000));
   const bar = useRef<HTMLDivElement>(null);
 

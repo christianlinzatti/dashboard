@@ -1,3 +1,4 @@
+import { abschnitteOf } from "./abschnitte";
 import type { Derived, LyricLine, Playback, SongStatic } from "./schema";
 
 export const emptyDerived: Derived = {
@@ -72,7 +73,7 @@ export function syllableProgress(syllables: Array<{ startMs: number; endMs: numb
  */
 export function derive(song: SongStatic | null, t: number): Derived {
   if (!song) return emptyDerived;
-  const sections = song.lyrics?.sections ?? [];
+  const sections = abschnitteOf(song);
   const sIdx = lastStartedIndex(sections, t);
   const sec = sIdx >= 0 && t < sections[sIdx]!.endMs ? sections[sIdx]! : null;
   const base: Derived = { ...emptyDerived, section: sec?.kind ?? null, isChorus: sec?.kind === "chorus" };

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { fixtures } from "@/lib/song-context/fixtures";
+import { forcedStruktur } from "@/lib/song-context/abschnitte";
 import { songContext } from "@/lib/song-context/store";
 import { applyAvatarStyle, castWith, type AvatarStyle } from "@/lib/avatars/overrides";
 import { avatarById } from "@/lib/avatars/catalog";
@@ -15,7 +16,7 @@ export function useDemoSong(opts: { demo?: string; t?: number; castIds?: string[
     if (!fx) return;
     const s = songContext.getState();
     const cast = castIds?.length ? castWith(fx, castIds, new Set(avatarById.keys())) : fx;
-    s.setSong({ ...cast, ...(applyAvatarStyle(cast, avatarStyle) ?? {}) });
+    s.setSong(forcedStruktur({ ...cast, ...(applyAvatarStyle(cast, avatarStyle) ?? {}) }));
     s.setFrozen(t !== undefined);
     s.setPlayback({ isPlaying: t === undefined, positionMs: t ?? 0, updatedAt: performance.now() });
     s.setLive({ bpm: fx.music.bpmHint ?? 120 });

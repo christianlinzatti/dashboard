@@ -67,6 +67,11 @@ Handys der Menge. Bei einem Solo tritt der Musiker vor, bei einem Fill schaut di
 A cappella brauchen Lyrics mit Zeitstempeln. Ansehen ohne Mikrofon:
 `?dynamik=breakdown|acappella|solo|schlagzeugsolo|fill` (Funkenflug, `&t=41000`).
 
+**Neu: Refrain auch ohne Lyrics** – Mit Mikrofon merkt sich das Dashboard, welche Teile eines Songs sich wiederholen, und
+findet so Strophe, Refrain und Bridge auch ohne (gute) Lyrics. Ab dem zweiten Abspielen sitzen Licht, Tanz und Effekte
+auf dem echten Refrain. Gemerkt werden nur die Zeiten der Abschnitte, der Ton bleibt im Browser. Ansehen:
+`?demo=neonlicht&struktur=1`.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
@@ -119,7 +124,8 @@ Unter `/einstellungen` legst du für jeden Künstler einen eigenen Avatar und ei
 ein: Nachts wird der Bildschirm schwarz, solange keine Musik läuft (Antippen weckt ihn für fünf Minuten).
 Mit eingeschaltetem Mikrofon merkt sich das Dashboard je Song die Drops und das Tempo (**Song-Gedächtnis**): Beim
 nächsten Mal zünden die Effekte punktgenau auf dem Drop – auch ohne Mikrofon. Songs ohne Lyrics (Techno, Instrumentals)
-bekommen aus dem gemerkten Energieverlauf echte Abschnitte: Intro, Aufbau, Drop, Breakdown, Outro. Ist die Musik aus, zeigt der Startbildschirm
+bekommen echte Abschnitte: aus Wiederholungen im Klang (Strophe, Refrain, Bridge) oder aus dem Energieverlauf (Intro,
+Aufbau, Drop, Breakdown, Outro). Ist die Musik aus, zeigt der Startbildschirm
 den **Rückblick auf den Abend** (Songs, Dauer, Höhepunkte, Zugabe, meistgespielter Künstler). Klatscht ihr nach dem
 Song (Musik pausiert oder Playlist zu Ende), hört das Mikrofon mit: Die Menge jubelt zurück, und wer laut weiterklatscht,
 bekommt die **Zugabe auf Zuruf** – der nächste Song wird zur Zugabe. Mit Mikrofon hört das

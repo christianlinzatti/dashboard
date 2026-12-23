@@ -71,3 +71,11 @@ test("Live: kommt die Regie erst mitten im Song, wird nichts mehr umgestellt", a
 test("Show-API nur mit Anmeldung", async ({ request }) => {
   expect((await request.get("/api/show?track=t&title=x&artists=y&durationMs=200000")).status()).toBe(401);
 });
+
+test("Songstruktur ohne Lyrics: Leiste und Abschnitt kommen aus dem Song-Gedächtnis (?struktur=1)", async ({ page }) => {
+  await page.goto("/?demo=neonlicht&t=56000&struktur=1&qualitaet=niedrig&buehne=jazz");
+  await expect(page.getByTestId("now-playing")).toBeVisible();
+  await expect(page.getByTestId("lyrics")).toHaveCount(0);
+  await expect(page.getByTestId("structure").locator('[data-kind="chorus"]')).toHaveCount(3);
+  await expect(page.getByText("Refrain", { exact: true })).toBeVisible();
+});

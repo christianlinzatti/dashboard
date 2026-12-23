@@ -5,6 +5,7 @@ import type { SongMemory } from "@/lib/song-memory/memory";
 import { songContext } from "@/lib/song-context/store";
 import { offsetStore } from "@/lib/lyrics/offset-store";
 import { ENERGY_BIN_MS, MAX_ENERGY_BINS } from "@/lib/song-memory/energy-sections";
+import { MAX_STRUKTUR_BINS, STRUKTUR_BIN_MS, strukturAus } from "@/lib/song-memory/struktur";
 
 /** Energieverlauf nur melden, wenn so viel vom Song gemessen wurde (sonst taugt er nicht für Abschnitte) */
 const MIN_ENERGY_COVERAGE = 0.6;
@@ -20,6 +21,23 @@ function energyCurve(c: { durationMs: number; sum: number[]; count: number[] }):
     if (c.count[i]) last = Math.round((c.sum[i]! / c.count[i]!) * 100);
     return Math.max(0, Math.min(100, last));
   });
+}
+
+/** Auswertung am Songende: erst, wenn der Browser Luft hat, spätestens nach dieser Zeit (ms) */
+const AUSWERTEN_MS = 5000;
+
+type KlangSumme = { werte: number[]; zahl: number };
+
+/** Klangbilder je Bin mitteln (Songzeit; Zurückspulen und doppelt Gehörtes stören so nicht) */
+function klangDazu(bins: KlangSumme[], songMs: number, werte: readonly number[]) {
+  const i = Math.floor(songMs / STRUKTUR_BIN_MS);
+  if (i < 0 || i >= MAX_STRUKTUR_BINS) return;
+  const b = bins[i];
+  if (!b) bins[i] = { werte: [...werte], zahl: 1 };
+  else {
+    werte.forEach((v, k) => (b.werte[k]! += v));
+    b.zahl++;
+  }
 }
 
 /** Kürzer als das nicht melden (kurz reingehört und weitergeskippt) */
@@ -43,8 +61,12 @@ export function useSongMemory(enabled: boolean) {
       /** Energie je ENERGY_BIN_MS: Summe und Zahl der Werte */
       sum: number[];
       count: number[];
+      /** Töne und Klangfarbe je STRUKTUR_BIN_MS */
+      klang: KlangSumme[];
     } | null = null;
     let ctrl: AbortController | undefined;
+    /** noch nicht gemeldeter voriger Song */
+    let offen: ((jetzt: boolean) => void) | null = null;
 
     const flush = (beacon = false) => {
       const c = current;
@@ -60,20 +82,43 @@ export function useSongMemory(enabled: boolean) {
       )
         return;
       const energy = energyCurve(c);
-      const body = JSON.stringify({
-        trackKey: c.trackKey,
-        drops: c.drops.map(Math.round),
-        ...(c.pauses.length ? { pauses: c.pauses } : {}),
-        ...(c.bpm ? { bpm: c.bpm } : {}),
-        ...(shift !== undefined ? { lyricsShiftMs: shift } : {}),
-        ...(energy ? { energy } : {}),
-      });
-      if (beacon && navigator.sendBeacon)
-        navigator.sendBeacon("/api/song-memory", new Blob([body], { type: "application/json" }));
-      else
-        void fetch("/api/song-memory", { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(
-          () => undefined,
+      const melden = (jetzt: boolean) => {
+        const struktur = strukturAus(
+          Array.from(c.klang, (b) => b && b.werte.map((v) => v / b.zahl)),
+          c.durationMs,
+          c.bpm ? 240_000 / c.bpm : undefined,
         );
+        const body = JSON.stringify({
+          trackKey: c.trackKey,
+          drops: c.drops.map(Math.round),
+          ...(c.pauses.length ? { pauses: c.pauses } : {}),
+          ...(c.bpm ? { bpm: c.bpm } : {}),
+          ...(shift !== undefined ? { lyricsShiftMs: shift } : {}),
+          ...(energy ? { energy } : {}),
+          ...(struktur ? { struktur } : {}),
+        });
+        if (jetzt && navigator.sendBeacon)
+          navigator.sendBeacon("/api/song-memory", new Blob([body], { type: "application/json" }));
+        else
+          void fetch("/api/song-memory", { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(
+            () => undefined,
+          );
+      };
+      // Der Vergleich rechnet kurz: nicht mitten in den Songwechsel legen. Wird die Seite vorher geschlossen, sofort
+      if (beacon) return melden(true);
+      offen?.(true);
+      const leerlauf = "requestIdleCallback" in window; // Safari kennt es nicht
+      let id = 0;
+      const los = (jetzt: boolean) => {
+        offen = null;
+        if (leerlauf) cancelIdleCallback(id);
+        else clearTimeout(id);
+        melden(jetzt);
+      };
+      offen = los;
+      id = leerlauf
+        ? requestIdleCallback(() => los(false), { timeout: AUSWERTEN_MS })
+        : window.setTimeout(() => los(false), AUSWERTEN_MS / 5);
     };
 
     const load = async (trackKey: string) => {
@@ -108,6 +153,7 @@ export function useSongMemory(enabled: boolean) {
           durationMs: songContext.getState().song?.track.durationMs ?? 0,
           sum: [],
           count: [],
+          klang: [],
         };
         void load(key);
       },
@@ -144,7 +190,14 @@ export function useSongMemory(enabled: boolean) {
         current.mic = true;
       },
     );
-    const onHide = () => flush(true);
+    const offKlang = songContext.events.on("klangbild", ({ songMs, werte }) => {
+      if (!current || songContext.getState().song?.trackKey !== current.trackKey) return;
+      klangDazu(current.klang, songMs, werte);
+    });
+    const onHide = () => {
+      offen?.(true);
+      flush(true);
+    };
     window.addEventListener("pagehide", onHide);
     return () => {
       unsubTrack();
@@ -152,6 +205,8 @@ export function useSongMemory(enabled: boolean) {
       offPause();
       offTempo();
       offEnergy();
+      offKlang();
+      offen?.(true);
       window.removeEventListener("pagehide", onHide);
       ctrl?.abort();
     };

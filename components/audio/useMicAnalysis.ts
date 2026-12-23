@@ -193,6 +193,13 @@ export function useMicAnalysis(enabled: boolean) {
           songContext.events.emit("drop", { songMs });
         }
 
+        // Songstruktur: das Klangbild gilt für die Mitte seines Fensters
+        if (f.klangbild && playing && !s.frozen)
+          songContext.events.emit("klangbild", {
+            songMs: songMs - LATENCY_MS - f.klangbild.fensterMs / 2,
+            werte: f.klangbild.werte,
+          });
+
         // Store mit ~50 Hz aktualisieren (Ereignisse sofort)
         if (
           ++frame % 2 === 0 ||

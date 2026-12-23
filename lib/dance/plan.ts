@@ -48,6 +48,7 @@ import { planSingAlong, type SingAlong } from "@/lib/show/singalong";
 import { countdownPhase, type EveningPhase } from "@/lib/show/evening";
 import { trustedDrops, trustedPauses } from "@/lib/song-memory/memory";
 import type { KnownPause } from "./pauses";
+import { abschnitteOf } from "@/lib/song-context/abschnitte";
 import { sectionsFromEnergy } from "@/lib/song-memory/energy-sections";
 import {
   CUT_FROM_ENERGY,
@@ -508,9 +509,10 @@ export function planChoreography(
   const available = Object.fromEntries(order.map((id) => [id, clipsOf(id)]));
   const recent: Record<string, string[]> = Object.fromEntries(order.map((id) => [id, []]));
 
-  const sections = song.lyrics?.sections.length
-    ? contiguous(song.lyrics.sections, song.track.durationMs)
-    : // ohne Lyrics-Abschnitte: aus dem gemessenen Energieverlauf (Song-Gedächtnis), sonst nach der Songlänge geschätzt
+  const bekannt = abschnitteOf(song);
+  const sections = bekannt.length
+    ? contiguous(bekannt, song.track.durationMs)
+    : // weder Lyrics noch Wiederholungen im Klang: aus dem Energieverlauf (Song-Gedächtnis), sonst nach der Länge geschätzt
       (song.memory?.energy && sectionsFromEnergy(song.memory.energy, song.track.durationMs, barMs)) ||
       fallbackSections(song.track.durationMs, barMs);
 

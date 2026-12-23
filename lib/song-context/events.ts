@@ -15,6 +15,8 @@ export type SongEvents = {
   drop: { songMs: number };
   /** Break gehört (Mikrofon): Songzeit von Beginn und Ende */
   pause: { startMs: number; endMs: number };
+  /** Töne und Klangfarbe um diese Songzeit (Mikrofon, `lib/audio/klangbild.ts`) – für die Songstruktur */
+  klangbild: { songMs: number; werte: number[] };
 };
 
 type Handler<T> = (payload: T) => void;

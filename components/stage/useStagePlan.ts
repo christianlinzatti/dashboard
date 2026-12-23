@@ -11,6 +11,7 @@ import { useSettings } from "@/lib/settings";
 import { bigNightEarned } from "@/lib/show/stimmung";
 import { PROFIL, profilEffects, profilHandschrift, profilStimmung } from "@/lib/show/profil";
 import { useShowProfil } from "@/lib/show/use-profil";
+import { abschnitteOf } from "@/lib/song-context/abschnitte";
 import { useSongContext } from "@/lib/song-context/store";
 import { planBand } from "@/lib/stage/band";
 import { planEffects } from "@/lib/stage/effects";
@@ -101,7 +102,9 @@ export function useStagePlan(
 
   // Neu planen nur, wenn sich Song, Abschnitte, Besetzung oder Tempo ändern
   // … und die Zahl der Hintergrundstimmen (Hintergrundsänger, lib/stage/rollen.ts)
-  const sectionsKey = `${song?.lyrics?.sections.map((s) => `${s.kind}${s.startMs}`).join() ?? ""}|${song?.lyrics?.lines.filter((l) => l.background).length ?? 0}`;
+  const sectionsKey = `${abschnitteOf(song)
+    .map((s) => `${s.kind}${s.startMs}`)
+    .join()}|${song?.lyrics?.lines.filter((l) => l.background).length ?? 0}`;
   // gefolgte Artists winken beim Songstart – die Daten kommen kurz nach dem Songwechsel
   const followKey = Object.entries(song?.user?.artists ?? {})
     .filter(([, a]) => a.following)

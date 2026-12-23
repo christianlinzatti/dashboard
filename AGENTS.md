@@ -263,6 +263,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   zwischenspeichern und nur den Erkenner neu laufen lassen (Sekunden statt Minuten). Im Browser: Chromium mit
   `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=datei.wav%noloop`, Demo ohne `t`, dazu
   `?mic=1&debug=1` (`data-dynamik` am Canvas).
+- **Songstruktur prüfen:** Songs mit bekanntem Aufbau als MIDI erzeugen und mit `fluidsynth` + `fluid-soundfont-gm` (Ubuntu)
+  rendern, dazu eine Fassung mit Nachhall, Rauschen und beschnittenen Höhen (`ffmpeg` `aecho`, `lowpass`); die Titel aus
+  `fretsonfire-songs-*` haben in `notes.mid` echte Noten zum Vergleichen. Schwellen nicht per Suche auf diese Songs
+  einstellen: das hob die Werte dort und senkte sie auf frischen Songs und echten Titeln – immer einen Satz zurückhalten.
+  Den Live-Ablauf (Song hören, Songwechsel, Meldung ans Gedächtnis) prüft ein Playwright-Skript mit falschem Mikrofon,
+  `page.route` für `/api/now-playing` und `/api/song-memory` und `ss_mic = "an"` im `localStorage`.
 - **Neue Choreografie-Momente (`momentFor`, `lib/dance/plan.ts`):** Jede andere Zufallsfolge im Planer verschiebt alle
   späteren Entscheidungen des Songs – die Grenzwerte in `tests/unit/variety.test.ts` und Kameratests kippen dann scheinbar
   grundlos. Neue Momente verbrauchen den Zufall wie ein bestehender (Frage–Antwort nimmt die Figuren aus dem freien
@@ -336,6 +342,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Live-Dynamik (`lib/stage/dynamik.ts`) braucht das Mikrofon – `?dynamik=breakdown|acappella|solo|schlagzeugsolo|fill` (Funkenflug
   t ≈ 41 000 von oben, a cappella auch Neonlicht t ≈ 64 000). Gehörtes, das wie geplant wirken soll, in `choreo.gehoert`
   eintragen (Director, `hoereDynamik`), nicht jede Leseseite einzeln anpassen.
+  Songstruktur aus dem Klang (`lib/song-memory/struktur.ts`): `?struktur=1` zeigt einen Demo-Song ohne Lyrics, sein Aufbau
+  kommt aus dem Song-Gedächtnis (Neonlicht t ≈ 56 000). Abschnitte immer über `abschnitteOf(song)` lesen, nicht über
+  `song.lyrics.sections` – außer es geht um den Text selbst.
   DJ-Modus (`lib/stage/dj-modus.ts`): im Instrumental bestimmen die Szenen Kamera und Plätze, `Phrase.camera`/`cut`/`solo`
   gelten dort nicht (`szeneAt`; `data-szene` am Canvas zeigt die Szene).
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild
