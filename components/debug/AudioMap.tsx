@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { DynamikArt } from "@/lib/audio/live-dynamik";
+import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { songContext } from "@/lib/song-context/store";
 import { AUDIO_ROUTES, audioDrive, type AudioDrive } from "@/lib/stage/audio-map";
 
@@ -38,15 +39,17 @@ export function AudioMap() {
     bpm: number;
     locked: boolean;
     dynamik: string;
+    aufbau: string;
   } | null>(null);
   useEffect(() => {
     const read = () => {
-      const { live, positionMs } = songContext.getState();
+      const { live, positionMs, song } = songContext.getState();
       setState({
         d: audioDrive(live, positionMs),
         bands: live.bands,
         bpm: live.bpm,
         locked: live.tempoLocked,
+        aufbau: song ? aufbauQuelle(song) : "–",
         dynamik: live.dynamik?.bisMs === null ? DYNAMIK_NAMEN[live.dynamik.art] : "Groove",
       });
     };
@@ -55,10 +58,11 @@ export function AudioMap() {
     return () => clearInterval(id);
   }, []);
   if (!state) return null;
-  const { d, bands, bpm, locked, dynamik } = state;
+  const { d, bands, bpm, locked, dynamik, aufbau } = state;
   return (
     <section className="mb-3 font-sans text-xs text-white" data-testid="debug-audio">
       <h2 className="mb-1 text-sm font-bold">Audio → Bühne</h2>
+      <p data-testid="debug-aufbau">Aufbau des Songs aus: {aufbau}</p>
       {!d.active ? (
         <p data-testid="debug-audio-off">Mikrofon aus – die Bühne folgt dem geplanten Ablauf (Songzeit).</p>
       ) : (

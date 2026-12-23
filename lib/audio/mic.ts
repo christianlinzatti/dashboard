@@ -3,6 +3,7 @@ import { BreakDetector, DropDetector, EnergyMeter } from "./dynamics";
 import { bandPowers, clamp01, smooth, spectralFlux, toDb } from "./features";
 import { DrumDetector, type DrumOnsets } from "./drums";
 import { applauseSpectrum } from "./applause";
+import { klangbild, KLANGBILD_FFT, KLANGBILD_MS } from "./klangbild";
 import { DynamikDetector, leadOf, type DynamikArt } from "./live-dynamik";
 
 export type MicFrame = {
@@ -26,6 +27,8 @@ export type MicFrame = {
   klang: number;
   /** Live-Dynamik: Breakdown, A cappella, Solo – null im normalen Groove; `fill`: gerade beginnt ein Fill */
   dynamik: { art: DynamikArt | null; fill: boolean };
+  /** Töne und Klangfarbe für die Songstruktur (alle `KLANGBILD_MS`), gemessen über das lange Fenster vor `t` */
+  klangbild?: { werte: number[]; fensterMs: number };
 };
 
 /** Was die Bühne über den Song weiß und der Analyse hilft */
@@ -142,6 +145,13 @@ export async function startMic(onFrame: (f: MicFrame) => void, kontext?: () => M
   analyser.fftSize = FFT;
   analyser.smoothingTimeConstant = 0;
   source.connect(analyser);
+  // langes Fenster für die Tonhöhen (Songstruktur)
+  const toene = ctx.createAnalyser();
+  toene.fftSize = KLANGBILD_FFT;
+  toene.smoothingTimeConstant = 0;
+  source.connect(toene);
+  const tonDb = new Float32Array(toene.frequencyBinCount);
+  let naechstesBild = 0;
 
   const db = new Float32Array(analyser.frequencyBinCount);
   const analyse = new MicAnalyse(ctx.sampleRate);
@@ -153,7 +163,13 @@ export async function startMic(onFrame: (f: MicFrame) => void, kontext?: () => M
     const dt = Math.max(t - lastT, 0.001);
     lastT = t;
     analyser.getFloatFrequencyData(db);
-    onFrame(analyse.push(db, t, dt, kontext?.()));
+    const f = analyse.push(db, t, dt, kontext?.());
+    if (t >= naechstesBild) {
+      naechstesBild = t + KLANGBILD_MS / 1000;
+      toene.getFloatFrequencyData(tonDb);
+      f.klangbild = { werte: klangbild(tonDb, ctx.sampleRate), fensterMs: (KLANGBILD_FFT / ctx.sampleRate) * 1000 };
+    }
+    onFrame(f);
   }, FRAME_MS);
 
   return {

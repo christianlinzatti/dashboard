@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_ENERGY_BINS, mergeEnergy } from "./energy-sections";
+import { mergeStruktur, strukturSchema } from "./struktur";
 
 /**
  * Song-Gedächtnis: Was das Mikrofon über einen Song gemessen hat – Drops (Songzeit) und das sicher eingerastete
@@ -29,6 +30,8 @@ export const memorySchema = z.object({
   /** Energieverlauf (0..100 je ENERGY_BIN_MS) – daraus Abschnitte für Songs ohne Lyrics; gemittelt über `energySeen` */
   energy: z.array(z.number().min(0).max(100)).max(MAX_ENERGY_BINS).optional(),
   energySeen: z.number().int().positive().optional(),
+  /** Aufbau aus Wiederholungen im Klang (Strophe, Refrain …) – nur, wenn ein Refrain sicher zu hören war */
+  struktur: strukturSchema.optional(),
 });
 export type SongMemory = z.infer<typeof memorySchema>;
 
@@ -58,6 +61,7 @@ export const observationSchema = z.object({
   bpm: z.number().min(40).max(250).optional(),
   lyricsShiftMs: z.number().min(-15_000).max(15_000).optional(),
   energy: z.array(z.number().min(0).max(100)).max(MAX_ENERGY_BINS).optional(),
+  struktur: strukturSchema.optional(),
 });
 export type Observation = z.infer<typeof observationSchema>;
 
@@ -68,7 +72,7 @@ const MAX_DROPS = 64;
 /** Neue Messung einrechnen: nahe Drops zusammenfassen (gewichteter Mittelwert), neue anhängen */
 export function mergeObservation(
   mem: SongMemory | null,
-  obs: Pick<Observation, "drops" | "bpm" | "lyricsShiftMs" | "energy" | "pauses">,
+  obs: Pick<Observation, "drops" | "bpm" | "lyricsShiftMs" | "energy" | "pauses" | "struktur">,
 ): SongMemory {
   const drops = (mem?.drops ?? []).map((d) => ({ ...d }));
   for (const ms of obs.drops) {
@@ -80,6 +84,7 @@ export function mergeObservation(
   }
   drops.sort((a, b) => a.ms - b.ms);
   const pauses = mergePauses(mem?.pauses ?? [], obs.pauses ?? []);
+  const struktur = mergeStruktur(mem?.struktur, obs.struktur);
   return {
     drops: drops.slice(0, MAX_DROPS).map((d) => ({ ms: Math.round(d.ms), seen: d.seen })),
     ...(pauses.length ? { pauses } : {}),
@@ -95,6 +100,7 @@ export function mergeObservation(
       : mem?.energy
         ? { energy: mem.energy, energySeen: mem.energySeen ?? 1 }
         : {}),
+    ...(struktur ? { struktur } : {}),
   };
 }
 

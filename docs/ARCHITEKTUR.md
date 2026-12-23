@@ -566,6 +566,14 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Lyrics. Der Zustand steht mit Songzeiten in `live.dynamik` und `live.fillMs`; der Director macht daraus je Bild
   Gewichte (`dynamikAt`) und trägt ein gehörtes Solo in `choreo.gehoert` ein – `soloAt`, `soloBlickAt` und `shotAt` lesen
   es wie den Plan. Eigene Momente der Show (Vorspann, Akustik-Moment, Stromausfall …) gehen vor (`dynamikErlaubt`).
+- **Songstruktur aus dem Klang** (`lib/song-memory/struktur.ts`): Ein zweiter `AnalyserNode` mit langem Fenster liefert
+  achtmal je Sekunde ein Klangbild (12 Tonklassen, 5 Pegel; Ereignis `klangbild`), `useSongMemory` mittelt es je 500 ms
+  Songzeit. Nach dem Song sucht `strukturAus` Grenzen (Wechsel im Wiederholungsmuster und Sprünge im Klang), fasst gleiche
+  Teile zusammen, wählt den Refrain (laut, wiederkehrend, spät, mit Einsatz) und benennt den Rest nach der Lage dazu;
+  `aufTakte` rückt die Grenzen gemeinsam aufs Taktraster. Das rechnet im Leerlauf des Browsers, gemeldet werden nur die
+  Abschnitte (`memory.struktur`). Gelesen wird überall `abschnitteOf` (`lib/song-context/abschnitte.ts`): Lyrics, sonst
+  Klang; Lyrics ohne brauchbaren Refrain bekommen den Aufbau schon im Store (`mitStruktur`). Der Planer fällt danach auf
+  Energieverlauf und Schätzung zurück. Die Diagnose zeigt die Quelle („Aufbau des Songs aus“).
 - **Instrumente** (`lib/song-context/instrumente.ts`): `/api/show` fragt mit dem ISRC die Credits bei MusicBrainz ab
   (`lib/music/credits-service.ts`) und wartet höchstens 4 s; ist die Quelle ausgelastet, versucht der Server es nach der Antwort
   weiter (`after`), das Ergebnis gilt beim nächsten Abspielen. `showPatch` setzt `music.instrumente`; `besetzungOf`

@@ -1,3 +1,4 @@
+import { mitStruktur } from "./abschnitte";
 import { createStore } from "zustand/vanilla";
 import { subscribeWithSelector } from "zustand/middleware";
 import { useStore } from "zustand";
@@ -75,7 +76,8 @@ export function createSongContextStore() {
       mergeSong(patch) {
         const prev = get().song;
         if (!prev) return;
-        const next = { ...prev, ...patch, status: { ...prev.status, ...patch.status } };
+        // kennt das Song-Gedächtnis den Aufbau besser als die Lyrics, gilt er überall
+        const next = mitStruktur({ ...prev, ...patch, status: { ...prev.status, ...patch.status } });
         set({ song: next });
         if (patch.lyrics && !prev.lyrics) events.emit("lyricsReady", { quality: patch.lyrics.quality });
       },
