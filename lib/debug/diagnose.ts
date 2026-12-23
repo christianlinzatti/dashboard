@@ -76,6 +76,7 @@ type Ctx = {
       lyrics?: { state?: string; provider?: string; detail?: string };
       show?: { state?: string; provider?: string; detail?: string };
       music?: { state?: string; provider?: string; detail?: string };
+      wetter?: { state?: string; provider?: string; detail?: string };
       concerts?: { state?: string; detail?: string };
       info?: { state?: string; detail?: string };
     };
@@ -135,6 +136,7 @@ const SOURCE_LABEL: Record<string, string> = {
   info: "Info-Dienst",
   show: "Regie",
   tempo: "Tempo",
+  wetter: "Wetterdienst",
   entdecken: "Neu für dich",
   persoenlich: "Persönliches",
   "spotify-bibliothek": "Spotify-Bibliothek",
@@ -329,6 +331,14 @@ export function diagnose(ctx: Ctx): Finding[] {
   if (charakter) out.push({ label: "Charakter", value: charakter, level: "info" });
   out.push({ ...infoFinding(song), hint: cacheHint("info", song.status?.info) });
   out.push({ ...concertFinding(song), hint: cacheHint("concerts", song.status?.concerts) });
+  // echtes Wetter am Heimatort (Open-Meteo); der Ort selbst steht hier nicht
+  const wetter = song.status?.wetter;
+  if (wetter)
+    out.push({
+      label: "Wetter",
+      value: wetter.detail ?? wetter.state ?? "unbekannt",
+      level: wetter.state === "error" ? "warnung" : "info",
+    });
   const mem = song.memory;
   out.push({
     label: "Song-Gedächtnis",

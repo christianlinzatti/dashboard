@@ -1,5 +1,6 @@
 "use client";
 
+import type { BuehnenWetter } from "@/lib/stage/weather";
 import dynamic from "next/dynamic";
 import { useStore } from "zustand";
 import { settings } from "@/lib/settings";
@@ -18,7 +19,7 @@ const Stage = dynamic(() => import("../stage/Stage").then((m) => m.Stage), { ssr
 export type StageOptions = {
   quality?: Quality;
   theme?: ThemeId;
-  weather?: "regen" | "schnee" | "aus";
+  weather?: BuehnenWetter | "aus";
   daylight?: DayPhase;
   evening?: EveningPhase;
   handschrift?: Handschrift;

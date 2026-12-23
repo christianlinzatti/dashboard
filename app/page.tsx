@@ -1,3 +1,4 @@
+import { wetterParam } from "@/lib/stage/weather";
 import { transitionKinds } from "@/lib/show/transition";
 import { dayPhases } from "@/lib/stage/daylight";
 import { Dashboard } from "@/components/Dashboard";
@@ -25,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       quality={qualities.includes(one(sp.qualitaet) as Quality) ? (one(sp.qualitaet) as Quality) : undefined}
       theme={themeIds.includes(one(sp.buehne) as ThemeId) ? (one(sp.buehne) as ThemeId) : undefined}
       lyricsEffect={lyricsEffects.includes(one(sp.effekt) as LyricsEffect) ? (one(sp.effekt) as LyricsEffect) : undefined}
-      weather={(["regen", "schnee", "aus"] as const).find((w) => w === one(sp.wetter))}
+      weather={wetterParam(one(sp.wetter))}
       daylight={dayPhases.find((d) => d === one(sp.tageszeit))}
       transition={transitionKinds.find((w) => w === one(sp.uebergang))}
       quietHours={quietHoursFromParam(one(sp.ruhe))}

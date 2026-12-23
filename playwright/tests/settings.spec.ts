@@ -257,3 +257,39 @@ test("Bildmodus: Hintergrundshow ohne Lyrics und Kopfzeile, Lyrics im Vordergrun
   await expect(page.getByTestId("bildmodus-schleier")).toBeVisible();
   await expect(page.getByTestId("lyrics")).toBeVisible();
 });
+
+test("Echtes Wetter: schneit es am Heimatort, schneit es auf der Freiluftbühne; abschaltbar", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("ss_settings"))
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", ai: false, stage: "festival" }));
+  });
+  const track = {
+    id: "4uLU6hMCjMI75M1A2tKUQE",
+    type: "track",
+    name: "Regellied",
+    duration_ms: 200_000,
+    explicit: false,
+    artists: [{ id: "0OdUWJ0sBjDrqHygGUXeCF", name: "Band" }],
+    album: { name: "A", images: [{ url: "/demo/pulsar.svg", width: 300, height: 300 }] },
+  };
+  await page.route("**/api/now-playing", (r) =>
+    r.fulfill({ json: { state: "playing", progressMs: 1000, fetchedAt: 0, track, user: "T" } }),
+  );
+  await page.route("**/api/prefs", (r) => r.fulfill({ json: { area: { name: "Wien", lat: 48.2082, lon: 16.3738 } } }));
+  const fragen: string[] = [];
+  await page.route("https://api.open-meteo.com/**", (r) => {
+    fragen.push(new URL(r.request().url()).search);
+    return r.fulfill({ json: { current: { weather_code: 71 } }, headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.goto("/");
+  await expect(page.locator("[data-weather=schnee]")).toHaveCount(1);
+  expect(fragen).toEqual(["?latitude=48.2&longitude=16.4&current=weather_code"]);
+
+  await page.goto("/einstellungen");
+  await expect(page.getByTestId("wetter-toggle")).toBeChecked();
+  await page.getByTestId("wetter-toggle").uncheck();
+  await page.goto("/");
+  await expect(page.locator("[data-weather]")).toHaveCount(1);
+  await expect(page.getByTestId("now-playing")).toBeVisible();
+  expect(fragen).toEqual(["?latitude=48.2&longitude=16.4&current=weather_code"]);
+});

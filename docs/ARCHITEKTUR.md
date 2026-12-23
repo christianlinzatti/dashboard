@@ -321,7 +321,9 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
 - **Wetter.** `weatherFor` (lib/stage/weather.ts): auf Freiluftbühnen Schnee bei Winter-/Weihnachtssongs und im
   Dezember/Januar ab und zu, Regen bei Songs über Regen/Sturm/Tränen und gelegentlich bei ruhigen Songs; nie unter
   Dach, am Strand kein Schnee. Deterministisch aus Song, Bühne und Datum (Demos: festes Datum), erzwingbar mit
-  `?wetter=regen|schnee|aus`. Regen als Striche, Schnee als treibende Flocken, beides im Shader aus der Songzeit.
+  `?wetter=regen|schnee|aus`, mit Stärke `regen-leicht`, `schnee-mittel`. Live gilt statt Zufall das echte Wetter am
+  Heimatort: `useWetterLoader` fragt einmal je Song Open-Meteo (`lib/weather/open-meteo.ts`, 20 Minuten gemerkt) direkt
+  aus dem Browser und legt `song.wetter` ab. Songs über Regen oder Schnee gehen vor. Regen als Striche, Schnee als treibende Flocken, beides im Shader aus der Songzeit.
 - **Ein Abend, nicht lauter Einzelsongs.** `setlistStore` merkt sich Bühne und Tänze der gespielten Songs. Der
   nächste Song meidet die Bühne des vorigen (verwandte statt gleiche: Club → Synthwave/Weltraum/Festival, Jazz
   bleibt Jazz) und wählt Tänze der letzten zwei Songs seltener. Nur im Speicher: Neuladen beginnt einen neuen

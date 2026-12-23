@@ -72,6 +72,12 @@ findet so Strophe, Refrain und Bridge auch ohne (gute) Lyrics. Ab dem zweiten Ab
 auf dem echten Refrain. Gemerkt werden nur die Zeiten der Abschnitte, der Ton bleibt im Browser. Ansehen:
 `?demo=neonlicht&struktur=1`.
 
+**Neu: Echtes Wetter** – Regnet oder schneit es an deinem Heimatort, dann auch auf den Freiluftbühnen (Festival, Stadion,
+Strand, Synthwave), leicht oder stark wie draußen. Songs über Regen oder Schnee behalten ihr eigenes Wetter. Die Daten
+kommen von [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, für private Nutzung kostenlos, ohne Schlüssel): Der Browser
+schickt nur den auf etwa 10 km gerundeten Ort. Abschaltbar unter `/einstellungen` → „Bühne & Fakten“. Ansehen:
+`?wetter=regen-leicht|regen|schnee-leicht|schnee` auf einer Freiluftbühne (`&buehne=stadion`).
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
@@ -507,6 +513,7 @@ Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 | Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
 | Last.fm | Last.fm (optional, Pro-Konto: Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
 | Deezer | Tempo-Startwert, „Neu für dich“ und Playlists (Deezer) | `https://api.deezer.com` | – |
+| Open-Meteo | Echtes Wetter auf Freiluftbühnen (Open-Meteo) | `https://api.open-meteo.com/v1` | – |
 | Ticketmaster | Konzerte | `https://app.ticketmaster.com/discovery/v2` | `TICKETMASTER_API_KEY` |
 | Bandsintown | Konzerte | `https://rest.bandsintown.com` | `BANDSINTOWN_APP_ID` |
 | setlist.fm | Konzerte | `https://api.setlist.fm/rest/1.0` | `SETLISTFM_API_KEY` |

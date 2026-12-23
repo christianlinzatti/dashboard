@@ -15,6 +15,7 @@ const HINT: Record<TickerKind, string> = {
 export function StageTimeTickerSection() {
   useEffect(() => settings.getState().hydrate(), []);
   const daytime = useSettings((s) => s.daytime);
+  const echtesWetter = useSettings((s) => s.echtesWetter);
   const ticker = useSettings((s) => s.ticker);
   const discover = useSettings((s) => s.discover);
   const set = useSettings((s) => s.set);
@@ -46,6 +47,22 @@ export function StageTimeTickerSection() {
           checked={daytime}
           onChange={(e) => set({ daytime: e.target.checked })}
           data-testid="daytime-toggle"
+        />
+      </label>
+      <label className="flex items-center justify-between gap-4 text-lg">
+        <span>
+          Echtes Wetter
+          <span className="block text-sm text-white/60">
+            Regnet oder schneit es an deinem Heimatort, dann auch auf den Freiluftbühnen. Dafür fragt dieses Gerät Open-Meteo.com
+            direkt mit dem ungefähren Ort (auf etwa 10 km), ohne Kontodaten. Wetterdaten: CC BY 4.0.
+          </span>
+        </span>
+        <input
+          type="checkbox"
+          className="size-7 shrink-0 accent-white"
+          checked={echtesWetter}
+          onChange={(e) => set({ echtesWetter: e.target.checked })}
+          data-testid="wetter-toggle"
         />
       </label>
       <h3 className="text-lg font-semibold">Fakten-Ticker</h3>

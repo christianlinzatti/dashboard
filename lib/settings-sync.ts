@@ -17,6 +17,7 @@ export const SHARED_SETTINGS = [
   "crowdSound",
   "ai",
   "daytime",
+  "echtesWetter",
   "ticker",
   "discover",
   "profil",
@@ -33,6 +34,7 @@ export const sharedSettingsSchema = z.object({
   // später dazugekommen: ältere Stände im Konto haben es nicht – dann wie bisher an
   ai: z.boolean().default(true),
   daytime: z.boolean().default(true),
+  echtesWetter: z.boolean().default(true),
   ticker: z
     .array(z.enum(tickerKinds))
     .max(tickerKinds.length)
