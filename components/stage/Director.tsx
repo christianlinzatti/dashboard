@@ -45,7 +45,7 @@ import {
 import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Object3D, type PointLight, type SpotLight } from "three";
 import {
   REF_ASPECT,
@@ -107,6 +107,7 @@ import { floatAt, signatureAt } from "@/lib/stage/signature";
 import { zoneAt } from "@/lib/stage/zones";
 import { vorspannAt } from "@/lib/stage/vorspann";
 import { lightBus } from "@/lib/stage/light-bus";
+import { buehnenBus } from "@/lib/stage/buehnendaten";
 import type { Band } from "@/lib/stage/band";
 import { drumCymbals, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
 import type { Theme } from "@/lib/stage/themes";
@@ -169,6 +170,8 @@ function soloBlickTo(c: Choreography, t: number, band: Band | undefined) {
   const m = role && band?.members.find((x) => x.role === role);
   return m ? { at: m.position, avatarId: m.avatarId } : undefined;
 }
+
+const KEINE_CUES: readonly Cue[] = [];
 
 /** Verfolger beim Solo: warmweiß */
 const SOLO_SPOT = "#fff1dc";
@@ -301,6 +304,9 @@ export function Director({
   // Live-Dynamik zum Ansehen (?dynamik=…)
   const demoDynamik = useMemo(() => forcedDynamik(), []);
   const bandRollen = useMemo(() => band?.members.map((m) => m.role) ?? [], [band]);
+
+  // Debug-Panel: nach dem Abbau der Bühne nichts Altes zeigen
+  useEffect(() => () => buehnenBus.weg(), []);
 
   const drummerAt = band?.members.find((m) => m.role === "schlagzeug")?.position;
   useFrame(({ gl, camera, scene }, delta) => {
@@ -734,6 +740,8 @@ export function Director({
     const szene = szeneAt(choreo, t)?.art ?? "";
     if (ds.szene !== szene) ds.szene = szene;
     if (gl.domElement.dataset.solo !== soloLabel) gl.domElement.dataset.solo = soloLabel;
+    // Bühnendaten fürs Debug-Panel: nur ein Verweis, gerechnet wird erst beim Anzeigen
+    buehnenBus.melde({ t, thema: theme.id, choreo, cues: cues ?? KEINE_CUES, licht: lf, ruhe, marken: ds });
   }, -1);
 
   return (

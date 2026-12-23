@@ -619,6 +619,11 @@ Bühnen weitere Reihen, Mischpult- und Delay-Türme (`Hinterland.tsx`, ab „mit
 
 Für Tests und Debug am Canvas: `data-scene`, `data-runway`, `data-drones`, `data-crowd`, `data-crowd-props`.
 
+**Bühnendaten im Debug-Panel** (`lib/stage/buehnendaten.ts`): Director und Effekte legen je Bild nur einen Verweis auf
+Choreografie, Licht und Einsätze ab (`buehnenBus`), das Panel rechnet daraus viermal je Sekunde `Buehnendaten`. Beim
+Kopieren und Senden stehen sie unter `buehne` im Song-Kontext; `/debug` prüft die Form (zod), weil ein Bildschirm mit
+älterem Stand sie nicht oder anders schickt.
+
 ### Bühnennebel (Stand 2026-11-26)
 
 `lib/stage/smoke.ts` + `effects/Smoke.tsx`, ab „mittel“ (Pi 5): Bodennebel je Lichtszene (dicht in Intro, Bridge, Outro,

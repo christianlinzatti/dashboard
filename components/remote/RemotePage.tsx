@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingText } from "@/lib/remote/pending";
 import type { CommandInput } from "@/lib/song-context/snapshot";
-import { THEMES, themeIds, type EffectKind } from "@/lib/stage/themes";
+import { THEMES, themeIds } from "@/lib/stage/themes";
 import { GuestSection } from "./GuestSection";
 import { HandylichtSection } from "./HandylichtSection";
 import { VoteSection } from "./VoteSection";
@@ -16,22 +16,9 @@ import { QueueSection } from "./QueueSection";
 import { PlaylistSection } from "./PlaylistSection";
 import { allowed } from "@/lib/remote/permissions";
 import { STUFEN } from "@/lib/remote/stufen";
+import { EFFECT_LABEL } from "@/lib/stage/effect-labels";
 import { useRemoteActions } from "./useRemoteActions";
 import { useRemoteLive } from "./useRemoteLive";
-
-const EFFECT_LABEL: Record<EffectKind, string> = {
-  konfetti: "Konfetti",
-  feuerwerk: "Feuerwerk",
-  flammen: "Flammen",
-  pyro: "Funkenfontänen",
-  funken: "Kalte Funken",
-  co2: "CO₂-Nebel",
-  schaum: "Schaum",
-  ringe: "Lichtringe",
-  glitzer: "Spiegelkugel",
-  sternschnuppen: "Sternschnuppen",
-  luftschlangen: "Luftschlangen",
-};
 
 /** Meldet der Bildschirm sich so lange nicht, gilt er als nicht verbunden */
 const STALE_MS = 75_000;

@@ -1,0 +1,187 @@
+import { z } from "zod";
+import { phraseIndexAt } from "@/lib/dance/evaluate";
+import type { Choreography } from "@/lib/dance/plan";
+import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
+import { aufbauQuelle } from "@/lib/song-context/abschnitte";
+import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
+import type { ActiveCue, Cue } from "./effects";
+import type { LightFrame } from "./lights";
+import type { ThemeId } from "./themes";
+
+/**
+ * Bühnendaten fürs Debug-Panel und /debug: Abschnitt, Kamera, Tempo, Lyrics, Licht, laufende und kommende Einsätze.
+ * Director und Effekte legen je Bild nur einen Verweis ab (`buehnenBus`); gerechnet wird erst, wenn das Panel fragt.
+ */
+export type BuehnenStand = {
+  /** Songzeit, mit der die Bühne gerade rechnet (im Nachspiel nicht die Wiedergabe) */
+  t: number;
+  thema: ThemeId;
+  choreo: Choreography;
+  cues: readonly Cue[];
+  licht: LightFrame;
+  /** Zurückhaltung bei unsicherem Schlag 0..1 */
+  ruhe: number;
+  /** Beschriftungen, die die Bühne für Tests am Canvas führt (`data-camera`, `data-zone`, …) */
+  marken: Readonly<Record<string, string | undefined>>;
+};
+
+let stand: BuehnenStand | null = null;
+let laufend: readonly ActiveCue[] = [];
+
+export const buehnenBus = {
+  melde(s: BuehnenStand) {
+    stand = s;
+  },
+  effekte(aktiv: readonly ActiveCue[]) {
+    laufend = aktiv;
+  },
+  /** Bühne abgebaut (kein Song, Lyrics-Ansicht): nichts Altes weiter anzeigen */
+  weg() {
+    stand = null;
+    laufend = [];
+  },
+};
+
+/** Form der Daten – zod, weil /debug auch zeigt, was ein Bildschirm mit älterem Stand geschickt hat */
+export const buehneSchema = z.object({
+  thema: z.string(),
+  tMs: z.number(),
+  dauerMs: z.number(),
+  abschnitt: z.object({ art: z.string(), restMs: z.number() }).nullable(),
+  /** Aufbau, nach dem die Bühne plant (gleiche Abschnitte hintereinander zusammengefasst) */
+  aufbau: z.array(z.object({ art: z.string(), vonMs: z.number(), bisMs: z.number() })),
+  kamera: z.string(),
+  moment: z.string(),
+  bereich: z.string(),
+  bogen: z.string(),
+  /** was gerade sonst noch läuft (Solo, Vorspann, DJ-Szene, gehörte Dynamik …) */
+  besonderes: z.array(z.string()),
+  publikum: z.string(),
+  tempo: z.object({ bpm: z.number(), quelle: z.string(), ruhe: z.number() }),
+  lyrics: z.object({ zeile: z.number(), zeilen: z.number(), quelle: z.string(), stufe: z.string() }).nullable(),
+  aufbauQuelle: z.string(),
+  licht: z.object({
+    szene: z.string(),
+    grund: z.string(),
+    akzent: z.string(),
+    helligkeit: z.number(),
+    nebel: z.number(),
+    strobo: z.number(),
+    blinder: z.number(),
+    blackout: z.number(),
+    laser: z.boolean(),
+  }),
+  effekte: z.object({
+    /** `nachklang`: ausgelöst wird nicht mehr, Funken oder Konfetti sind aber noch zu sehen */
+    laufend: z.array(z.object({ art: z.string(), nachklang: z.boolean() })),
+    geplant: z.array(z.object({ art: z.string(), ms: z.number() })),
+  }),
+  /** was als Nächstes kommt, nach Songzeit */
+  kommt: z.array(z.object({ was: z.enum(["abschnitt", "effekt", "stelle"]), name: z.string(), ms: z.number() })),
+});
+export type Buehnendaten = z.infer<typeof buehneSchema>;
+
+/** so viele kommende Ereignisse zeigt die Liste */
+export const KOMMT_MAX = 6;
+
+const rund = (x: number) => Math.round(x * 100) / 100;
+
+/** Woher das Tempo stammt, nach dem getanzt wird */
+export function tempoQuelle(
+  song: Pick<SongStatic, "music" | "memory" | "status">,
+  live: Pick<Live, "micActive" | "tempoLocked">,
+) {
+  if (live.micActive && live.tempoLocked) return "Mikrofon";
+  const bpm = song.music.bpmHint;
+  if (!bpm) return "geschätzt";
+  if (song.memory?.bpm === bpm) return "Song-Gedächtnis";
+  return song.status.tempo?.state === "ok" ? (song.status.tempo.provider ?? "Quelle") : "Songdaten";
+}
+
+function aufbauAus(c: Choreography): Buehnendaten["aufbau"] {
+  const out: Buehnendaten["aufbau"] = [];
+  for (const p of c.phrases) {
+    const last = out.at(-1);
+    if (last?.art === p.section) last.bisMs = p.endMs;
+    else out.push({ art: p.section, vonMs: p.startMs, bisMs: p.endMs });
+  }
+  return out;
+}
+
+export function buehneAus(
+  s: BuehnenStand,
+  aktiv: readonly ActiveCue[],
+  { song, live, derived }: { song: SongStatic; live: Live; derived: Derived },
+): Buehnendaten {
+  const { choreo: c, t, licht: l, marken: m } = s;
+  const aufbau = aufbauAus(c);
+  const phrase = c.phrases[phraseIndexAt(c, t)];
+  const jetzt = aufbau.findLast((a) => a.vonMs <= t);
+  const besonderes = (
+    [
+      ["Vorspann", m.vorspann],
+      ["DJ-Szene", m.szene],
+      ["Solo", m.solo],
+      ["Laufsteg", m.runway],
+      ["Signature", m.signature],
+      ["Drohnen", m.drones],
+      ["Gehört", m.dynamik],
+      ["Gäste", m.gaeste],
+    ] as const
+  ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));
+  // Laufende Einsätze: je Art einmal, „zündet“ schlägt „klingt nach“
+  const arten = new Map<string, boolean>();
+  for (const q of aktiv) arten.set(q.kind, (arten.get(q.kind) ?? true) && q.ageMs >= q.durationMs);
+  const kommt: Buehnendaten["kommt"] = [
+    ...aufbau.map((a) => ({ was: "abschnitt" as const, name: a.art, ms: a.vonMs })),
+    ...s.cues.map((q) => ({ was: "effekt" as const, name: q.kind as string, ms: q.startMs })),
+    ...c.climaxes.map((k) => ({ was: "stelle" as const, name: k.finale ? "Finale" : "Höhepunkt", ms: k.atMs })),
+    ...(c.knownDrops ?? []).map((ms) => ({ was: "stelle" as const, name: "Drop", ms })),
+    ...(c.knownPauses ?? []).map((p) => ({ was: "stelle" as const, name: "Break", ms: p.startMs })),
+    ...planMomente(c).map((x) => ({ was: "stelle" as const, name: MOMENT_LABEL[x.art], ms: x.ms })),
+  ]
+    .filter((x) => x.ms > t)
+    .sort((a, b) => a.ms - b.ms)
+    // je Effekt nur der nächste Einsatz (im Refrain zünden Flammen alle zwei Sekunden), sonst nur Doppeltes weg
+    .filter((x, i, all) => !all.slice(0, i).some((y) => y.name === x.name && (x.was === "effekt" || y.ms === x.ms)))
+    .slice(0, KOMMT_MAX);
+  const ly = song.lyrics;
+  return {
+    thema: s.thema,
+    tMs: Math.round(t),
+    dauerMs: c.durationMs,
+    abschnitt: jetzt ? { art: jetzt.art, restMs: Math.max(0, Math.round(jetzt.bisMs - t)) } : null,
+    aufbau,
+    kamera: m.camera ?? "",
+    moment: phrase?.moment ?? "",
+    bereich: m.zone ?? "",
+    bogen: l.arc.step,
+    besonderes,
+    publikum: m.crowd ?? "",
+    tempo: { bpm: Math.round(c.bpm), quelle: tempoQuelle(song, live), ruhe: rund(s.ruhe) },
+    lyrics: ly ? { zeile: derived.lineIdx + 1, zeilen: ly.lines.length, quelle: ly.provider, stufe: ly.quality } : null,
+    aufbauQuelle: aufbauQuelle(song),
+    licht: {
+      szene: l.scene,
+      grund: l.signal.base,
+      akzent: l.signal.accent,
+      helligkeit: rund(l.signal.brightness),
+      nebel: rund(l.fog),
+      strobo: rund(l.strobe),
+      blinder: rund(l.blinders),
+      blackout: rund(l.blackout),
+      laser: l.lasers.on,
+    },
+    effekte: {
+      laufend: [...arten].map(([art, nachklang]) => ({ art, nachklang })),
+      geplant: s.cues.map((q) => ({ art: q.kind, ms: q.startMs })),
+    },
+    kommt,
+  };
+}
+
+/** Stand von jetzt; null ohne Bühne, ohne Song oder solange noch der vorige Song auf der Bühne steht */
+export function buehneJetzt(ctx: { song: SongStatic | null; live: Live; derived: Derived }): Buehnendaten | null {
+  if (!stand || !ctx.song || stand.choreo.trackKey !== ctx.song.trackKey) return null;
+  return buehneAus(stand, laufend, { ...ctx, song: ctx.song });
+}

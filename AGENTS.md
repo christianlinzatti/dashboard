@@ -275,6 +275,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   einstellen: das hob die Werte dort und senkte sie auf frischen Songs und echten Titeln – immer einen Satz zurückhalten.
   Den Live-Ablauf (Song hören, Songwechsel, Meldung ans Gedächtnis) prüft ein Playwright-Skript mit falschem Mikrofon,
   `page.route` für `/api/now-playing` und `/api/song-memory` und `ss_mic = "an"` im `localStorage`.
+- **Neue Regeln im Debug-Panel zeigen:** Was die Bühne gerade tut und als Nächstes plant, steht unter `?debug=1` im Abschnitt
+  „Bühne“ (`lib/stage/buehnendaten.ts`) – beim Suchen der richtigen Songstelle zuerst dort nachsehen. Neue `data-*`-Marken
+  am Canvas in `besonderes` eintragen, neue seltene Momente in `planMomente` (`lib/show/momente.ts`).
 - **Neue Choreografie-Momente (`momentFor`, `lib/dance/plan.ts`):** Jede andere Zufallsfolge im Planer verschiebt alle
   späteren Entscheidungen des Songs – die Grenzwerte in `tests/unit/variety.test.ts` und Kameratests kippen dann scheinbar
   grundlos. Neue Momente verbrauchen den Zufall wie ein bestehender (Frage–Antwort nimmt die Figuren aus dem freien
