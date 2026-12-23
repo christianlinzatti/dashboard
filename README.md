@@ -54,6 +54,10 @@ eine eigene Fahne oder ein Tuch am Mikrofon und begrüßt und verabschiedet sich
 Lichterkette, zu Silvester leuchtet alles golden, im Karneval hängen Wimpel, im Sommer auf Freiluftbühnen Lampions – samt
 passendem Konfetti. Steht die Musik länger still, laufen auf der LED-Wand drei Werbetafeln erfundener Sponsoren.
 
+**Neu: Charakter des Songs** – Die Show bewertet Tags, Genres, Tempo, Text und Erscheinungsjahr gemeinsam statt einzeln und
+erkennt Ballade, Schlager, Disco, Metal, Latin, Hip-Hop, Akustik und Techno. Die Ballade einer Rockband bekommt so
+Feuerzeuge statt Moshpit, Hip-Hop einen DJ, Latin den Strand.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,

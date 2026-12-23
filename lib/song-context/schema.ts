@@ -3,6 +3,7 @@ import { tickerFactSchema } from "@/lib/info/ticker";
 import { lookOverrideSchema } from "@/lib/avatars/look-override";
 import { storedBriefSchema } from "@/lib/show/brief";
 import { memorySchema } from "@/lib/song-memory/memory";
+import { SONGTYPEN } from "./charakter";
 
 /**
  * Song-Kontext: der eine Ort mit allen Informationen zum aktuellen Song.
@@ -297,6 +298,8 @@ export const songStaticSchema = z.object({
     bpmHint: z.number().optional(),
     genres: z.array(z.string()),
     mood: z.enum(["ruhig", "mittel", "energetisch"]).optional(),
+    /** Songtyp neben dem Genre (lib/song-context/charakter.ts); fehlt, wenn keiner passt */
+    typ: z.enum(SONGTYPEN).optional(),
   }),
   /** Regieanweisung der KI für diesen Song (lib/show) */
   show: storedBriefSchema.optional(),

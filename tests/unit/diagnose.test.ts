@@ -22,6 +22,15 @@ describe("Kurzdiagnose", () => {
     expect(miss.find((f) => f.label === "Lyrics")!.value).toContain("netease: miss");
   });
 
+  it("Charakter: Stimmung und Songtyp, sobald die Regie sie gesetzt hat", () => {
+    const find = (status: object) => diagnose({ song: { ...song(), status } }).find((f) => f.label === "Charakter");
+    expect(find({})).toBeUndefined();
+    expect(find({ music: { state: "ok", detail: "Ballade · ruhig" } })).toMatchObject({
+      value: "Ballade · ruhig",
+      level: "info",
+    });
+  });
+
   it("Mikrofon: sagt, was zu tun ist; unsichere Verbindung als Fehler", () => {
     const off = diagnose({ song: song(), live: { micState: "aus" } });
     expect(off.find((f) => f.label === "Mikrofon")!.value).toContain("Mikro an");

@@ -35,7 +35,8 @@ import { mitChor, planChor, type Chor } from "@/lib/stage/rollen";
 import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planFanBuehne, type FanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
-import { bandKind, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
+import { songtypOf, TYP } from "@/lib/song-context/charakter";
+import { bandKindOf, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
 import { CLIP_TRAITS } from "./traits";
 import { bestEntry } from "./poses";
@@ -486,7 +487,9 @@ export function planChoreography(
     (((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidBows?.size) || opts.phase === "zugabe"
       ? "gemeinsam"
       : rng(`${song.trackKey}:verbeugung${variant}`).pick(bowOptions.length ? bowOptions : BOW_STYLES));
-  const genres = songGenres(song);
+  // der Songtyp zählt bei der Wahl der Tänze wie ein Genre
+  const typ = songtypOf(song);
+  const genres = [...(typ ? [TYP[typ].genre] : []), ...songGenres(song)];
   const bias = genreBias(genres);
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
   // passender Stil doppelt so oft, fremder Stil (z. B. Breakdance bei Swing) seltener
@@ -513,7 +516,7 @@ export function planChoreography(
   // endete die letzte Phrase im Gleichtakt (alle dieselbe Bewegung auf denselben Schlag)?
   let inUnison = false;
   // Band (nach Genre): Instrumentalteile mit Schwung werden zum Solo eines Musikers
-  const band = bandKind(genres);
+  const band = bandKindOf(song);
   // wer das erste Solo bekommt, gehört zum Ritual
   let solos = opts.ritual?.solo ?? 0;
 

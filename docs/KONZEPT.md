@@ -694,8 +694,8 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Stimmung aus mehreren Quellen** – Tonart, Genres, Erscheinungsjahr und Lyrics gemeinsam bewerten statt einzeln | reine Funktion, Gewichte per Test festhalten | M |
-| ○ **Songtyp** – Disco, Ballade, Metal, Latin, Hip-Hop, Schlager, Akustik, Techno als eigene Einteilung neben dem Genre | | M |
+| ✅ **Stimmung aus mehreren Quellen** – Tonart, Genres, Erscheinungsjahr und Lyrics gemeinsam bewerten statt einzeln | ✅ `stimmungVon` in `lib/song-context/charakter.ts`: Tags, KI-Regie, Genres, Tempo, Text (Wortwahl und Dichte) und Jahr stimmen mit festen Gewichten ab. Die Tonart fehlt, weil keine Quelle sie liefert (evtl. ReccoBeats, siehe Neue Quellen). `tests/unit/charakter.test.ts` | M |
+| ✅ **Songtyp** – Disco, Ballade, Metal, Latin, Hip-Hop, Schlager, Akustik, Techno als eigene Einteilung neben dem Genre | ✅ `songtypVon` in `lib/song-context/charakter.ts` (`music.typ`): bestimmt Band, Publikum, Bühne, Licht und Tänze mit; ruhige Songs mit Text werden auch bei Rockbands zur Ballade | M |
 | ○ **Instrumente erkennen** – Klavier, Gitarre, Schlagzeug, Synthesizer bestimmen Besetzung und Licht. Das Schlagzeug trennt das Mikrofon schon (Stufe 11) | zuerst aus Metadaten (Credits, Tags), später aus dem Klang | L |
 | ○ **Live-Dynamik erkennen** – Breakdown, Fill, Solo, A cappella (Drops gibt es schon) | Mikrofon-Analyse (Abschnitt 7) | M |
 | ○ **Songstruktur ohne Lyrics** – Strophe und Refrain auch ohne gute Lyrics finden (Wiederholungen im Klang) | | L |
@@ -706,7 +706,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
 | ○ **ListenBrainz** – Hörhistorie, weltweit beliebte Aufnahmen, Empfehlungen, Tags, Ähnlichkeiten, Künstler-Statistiken. Ersatz, wenn Last.fm oder seine Kontingente ausfallen | als zweite Quelle neben `lib/personal/lastfm.ts`, kostenlos | M |
-| ○ **ReccoBeats** – Tempo, Tanzbarkeit, Energie, Stimmung, ähnliche Songs. Spotify gibt neuen Apps diese Werte nicht mehr | nur als Rückfall, nie als alleinige Quelle | S |
+| ○ **ReccoBeats** – Tempo, Tonart, Tanzbarkeit, Energie, Stimmung, ähnliche Songs. Spotify gibt neuen Apps diese Werte nicht mehr | nur als Rückfall, nie als alleinige Quelle | S |
 | ○ **Discogs** – Produzenten, Credits, Pressungen, Remixe, Samples, Biografien, gute Bilder | passt zu Genius und MusicBrainz; braucht einen Zugangsschlüssel | M |
 | ○ **fanart.tv** – Künstlerlogos, Hintergründe, Banner, größere Bühnengrafiken, alternative Cover. Für LED-Wand und Infokarten besser als Flickr-Treffer | über die MusicBrainz-ID, braucht einen Schlüssel | S |
 | ○ **Cover Art Archive** – Cover, Rückseiten und Release-Varianten zu MusicBrainz-Releases, ohne fremde Suchtreffer | kostenlos, ohne Schlüssel | S |
@@ -793,7 +793,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 |---|---|---|
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Figuren: Hand-IK für Gitarre und Mikrofon | Hand-IK | M |
-| Musikverständnis: Stimmung aus mehreren Quellen, Songtyp, Instrumente, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
+| Musikverständnis: Instrumente, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
 | Neue Quellen: fanart.tv, ListenBrainz, Discogs, Open-Meteo (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
 | Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |
 

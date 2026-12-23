@@ -319,6 +319,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `?werbung=1…6`. Rechts hinten (x ≈ 4,5) stünde eine Fahne in der Totale genau vor dem Album-Banner.
   Was an der Hand hängt, dreht sich mit ihr und steht sonst steif ab – `Haengend` in `components/stage/Accessories.ts` hält es
   senkrecht (Nahaufnahme `?motive=tuch&t=12450`).
+  Songtyp (`lib/song-context/charakter.ts`) hat keine Demo – `?typ=ballade|schlager|disco|metal|latin|hiphop|akustik|techno`;
+  Genre-Entscheidungen zur Band immer über `bandKindOf(song)`, nicht über `bandKind(genres)`, sonst fehlt der Typ.
   DJ-Modus (`lib/stage/dj-modus.ts`): im Instrumental bestimmen die Szenen Kamera und Plätze, `Phrase.camera`/`cut`/`solo`
   gelten dort nicht (`szeneAt`; `data-szene` am Canvas zeigt die Szene).
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild
