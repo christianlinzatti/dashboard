@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   CylinderGeometry,
   Group,
   Mesh,
@@ -180,7 +181,12 @@ const UP = new Vector3(0, 1, 0);
 const FORWARD = new Vector3(0, 0, 1);
 
 /** Handmikrofon in der rechten Hand: Griff quer durch die Faust, Korb nach oben/vorn. */
-export function addMicrophone(model: Object3D, built: Built = { geometries: [], materials: [] }): Built {
+export function addMicrophone(
+  model: Object3D,
+  built: Built = { geometries: [], materials: [] },
+  /** Tuch am Griff in den festen Farben des Künstlers (lib/stage/identitaet.ts) */
+  tuch?: readonly [string, string],
+): Built {
   const hand = model.getObjectByName("RightHand");
   const fore = model.getObjectByName("RightForeArm");
   if (!hand || !fore) return built;
@@ -197,6 +203,19 @@ export function addMicrophone(model: Object3D, built: Built = { geometries: [], 
   const grille = material("#b9bcc6", built, { metalness: 0.7, roughness: 0.35, emissive: "#22232a" });
   mic.add(part(new CylinderGeometry(0.02, 0.014, 0.2, 12), body, built, [0, 0.0, 0]));
   mic.add(part(new SphereGeometry(0.04, 14, 10), grille, built, [0, 0.125, 0]));
+  if (tuch) {
+    // Knoten um den Griff, zwei Enden hängen schräg herunter
+    const [a, b] = tuch.map((c) => material(c, built, { roughness: 0.9 }));
+    mic.add(part(new CylinderGeometry(0.032, 0.032, 0.05, 10), a!, built, [0, -0.075, 0]));
+    for (const [m, x, tilt, len] of [
+      [a!, -0.035, -0.22, 0.34],
+      [b!, 0.03, 0.18, 0.27],
+    ] as const) {
+      const end = part(new BoxGeometry(0.06, len, 0.008), m, built, [x, -0.08 - len / 2, 0.012]);
+      end.rotation.z = tilt;
+      mic.add(end);
+    }
+  }
   mergeInto(mic, built);
   mic.position.copy(fist);
   mic.quaternion.copy(new Quaternion().setFromUnitVectors(UP, axis));

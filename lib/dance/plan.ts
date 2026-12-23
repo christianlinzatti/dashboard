@@ -56,6 +56,7 @@ import {
   type Handschrift,
 } from "@/lib/stage/handschrift";
 import { handschriftPasst } from "@/lib/stage/licht-stil";
+import type { Ritual } from "@/lib/show/ritual";
 import { crowdShots } from "./schnitt";
 
 export type CameraPreset =
@@ -430,6 +431,8 @@ export function planChoreography(
     fan?: FanStory | null;
     /** Zuschauergruppen erzwingen (Demos: ?gruppen=1), sonst in gut der Hälfte der Songs */
     gruppen?: boolean;
+    /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
+    ritual?: Ritual | null;
     /** Hintergrundsänger erzwingen (Demos: ?chor=1), sonst bei Songs mit Hintergrundstimmen */
     chor?: boolean;
   } = {},
@@ -463,23 +466,26 @@ export function planChoreography(
   const avoid = opts.avoidClips;
   // Auftritt: der Opener (und Demos ohne Gedächtnis) winkt, später eine Fassung, die die letzten Songs nicht hatten
   const entranceOptions = ENTRANCE_CLIPS.filter((c) => !opts.avoidEntrances?.has(c));
-  const entrance =
-    (opts.phase ?? "auftakt") === "auftakt" && !opts.avoidEntrances?.size
+  const entrance: string =
+    opts.ritual?.entrance ??
+    ((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidEntrances?.size
       ? WAVE_CLIP
-      : rng(`${song.trackKey}:auftritt${variant}`).pick(entranceOptions.length ? entranceOptions : ENTRANCE_CLIPS);
+      : rng(`${song.trackKey}:auftritt${variant}`).pick(entranceOptions.length ? entranceOptions : ENTRANCE_CLIPS));
   // Abgang: Winken ohne Gedächtnis, beim Opener und bei der Zugabe (Abschied vom Abend); sonst eine andere Geste als
   // die letzten Songs und als der eigene Auftritt
   const exitOptions = FAREWELL_CLIPS.filter((c) => c !== entrance && !opts.avoidFarewells?.has(c));
-  const exitGesture =
-    ((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidFarewells?.size) || opts.phase === "zugabe"
+  const exitGesture: string =
+    opts.ritual?.farewell ??
+    (((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidFarewells?.size) || opts.phase === "zugabe"
       ? FAREWELL_CLIP
-      : rng(`${song.trackKey}:abgang${variant}`).pick(exitOptions.length ? exitOptions : [FAREWELL_CLIP]);
+      : rng(`${song.trackKey}:abgang${variant}`).pick(exitOptions.length ? exitOptions : [FAREWELL_CLIP]));
   // Verbeugung: gemeinsam ohne Gedächtnis, beim Opener und bei der Zugabe; sonst anders als die letzten Songs
   const bowOptions = BOW_STYLES.filter((b) => !opts.avoidBows?.has(b));
-  const bow =
-    ((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidBows?.size) || opts.phase === "zugabe"
+  const bow: BowStyle =
+    opts.ritual?.bow ??
+    (((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidBows?.size) || opts.phase === "zugabe"
       ? "gemeinsam"
-      : rng(`${song.trackKey}:verbeugung${variant}`).pick(bowOptions.length ? bowOptions : BOW_STYLES);
+      : rng(`${song.trackKey}:verbeugung${variant}`).pick(bowOptions.length ? bowOptions : BOW_STYLES));
   const genres = songGenres(song);
   const bias = genreBias(genres);
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
@@ -508,7 +514,8 @@ export function planChoreography(
   let inUnison = false;
   // Band (nach Genre): Instrumentalteile mit Schwung werden zum Solo eines Musikers
   const band = bandKind(genres);
-  let solos = 0;
+  // wer das erste Solo bekommt, gehört zum Ritual
+  let solos = opts.ritual?.solo ?? 0;
 
   // Anlauf: gleiche Aufstellung wie die Phrase davor, größere Tänze, Energie höchstens bis zum Refrain
   const chorusEnergy = energyFor("chorus", song);

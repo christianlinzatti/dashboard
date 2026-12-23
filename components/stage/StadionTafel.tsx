@@ -7,6 +7,8 @@ import type { Choreography } from "@/lib/dance/plan";
 import { songContext } from "@/lib/song-context/store";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { tafelAt, type Tafel } from "@/lib/stage/tafel";
+import { forcedWerbung, werbungAt } from "@/lib/stage/werbung";
+import { hash } from "@/lib/avatars/casting";
 import { TRUSS_Z } from "./layout";
 
 /** Farbe der Antwort (wie in der Leuchtschrift) */
@@ -113,11 +115,23 @@ export function StadionTafel({
   useEffect(() => () => tex.dispose(), [tex]);
   const mat = useRef<MeshBasicMaterial>(null);
   const drawn = useRef("");
+  const pausedAt = useRef<number | null>(null);
+  const forcedAd = useMemo(() => forcedWerbung(), []);
   useFrame(() => {
     const m = mat.current;
     if (!m) return;
-    const { positionMs, playback } = songContext.getState();
-    const t = choreo ? tafelAt(choreo, song, positionMs, playback.offsetMs) : null;
+    const { positionMs, playback, frozen } = songContext.getState();
+    // steht die Musik länger, läuft Werbung wie in der Umbaupause (lib/stage/werbung.ts)
+    if (playback.isPlaying || frozen) pausedAt.current = null;
+    else pausedAt.current ??= performance.now();
+    const ad =
+      forcedAd ??
+      (pausedAt.current === null ? null : werbungAt(performance.now() - pausedAt.current, hash(choreo?.trackKey ?? "")));
+    const t: Tafel | null = ad
+      ? { kind: "werbung", pulse: 0, ...ad }
+      : choreo
+        ? tafelAt(choreo, song, positionMs, playback.offsetMs)
+        : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;
     const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.lit ?? ""}|${accent}`;

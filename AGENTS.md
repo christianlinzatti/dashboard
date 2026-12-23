@@ -314,6 +314,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Zuschauergruppen (`lib/stage/gruppen.ts`): Neonlicht 60–75,5 s (links ≈ 61 500, rechts ≈ 65 500), sonst `?gruppen=1`.
   Hintergrundsänger (`lib/stage/rollen.ts`) hat keine Demo – `?demo=funkenflug&chor=1&t=14000`; gemeinsame Gesten der Crew
   immer über `mitGesten(order, chor)` besetzen, nicht über `choreo.order`.
+  Bühneninhalte haben keine Demo: `?saison=weihnachten|silvester|karneval|sommerfestival` (Totale Neonlicht t ≈ 1000, Konfetti
+  t ≈ 138 500), `?motive=1|fahne|tuch` (Banner und Fahne Neonlicht t ≈ 9000, Gurt Funkenflug t ≈ 47 000), `?ritual=1`,
+  `?werbung=1…6`. Rechts hinten (x ≈ 4,5) stünde eine Fahne in der Totale genau vor dem Album-Banner.
   DJ-Modus (`lib/stage/dj-modus.ts`): im Instrumental bestimmen die Szenen Kamera und Plätze, `Phrase.camera`/`cut`/`solo`
   gelten dort nicht (`szeneAt`; `data-szene` am Canvas zeigt die Szene).
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild

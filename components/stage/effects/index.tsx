@@ -8,6 +8,7 @@ import { songContext } from "@/lib/song-context/store";
 import { manualCue, manualCues } from "@/lib/stage/manual-cues";
 import { dropCues, effectsAt, snareFlame, type ActiveCue, type Cue } from "@/lib/stage/effects";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
+import type { SaisonLook } from "@/lib/stage/saison";
 import type { EffectKind, Theme } from "@/lib/stage/themes";
 import { Confetti3D, Foam3D, FoamCannons } from "../Effects3D";
 import type { Frame } from "../types";
@@ -25,6 +26,7 @@ export function Effects({
   frameRef,
   lightsRef,
   scale,
+  konfetti,
 }: {
   cues: Cue[];
   choreo: Choreography;
@@ -33,6 +35,8 @@ export function Effects({
   frameRef: React.RefObject<Frame>;
   lightsRef?: React.RefObject<LightFrame | null>;
   scale: number;
+  /** Konfetti der Saison (lib/stage/saison.ts) */
+  konfetti?: SaisonLook["konfetti"];
 }) {
   const active = useRef<ActiveCue[]>([]);
   const lastKinds = useRef("");
@@ -75,7 +79,9 @@ export function Effects({
       {(Object.keys(EMITTERS) as Array<keyof typeof EMITTERS>).filter(has).map((k) => (
         <ParticleFx key={k} kind={k} activeRef={active} theme={theme} palette={palette} scale={scale} />
       ))}
-      {has("konfetti") && <Confetti3D activeRef={active} lightsRef={lightsRef} palette={palette} theme={theme} scale={scale} />}
+      {has("konfetti") && (
+        <Confetti3D activeRef={active} lightsRef={lightsRef} palette={palette} theme={theme} scale={scale} konfetti={konfetti} />
+      )}
       {has("schaum") && (
         <>
           <Foam3D activeRef={active} lightsRef={lightsRef} palette={palette} scale={scale} />

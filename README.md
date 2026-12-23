@@ -48,6 +48,12 @@ Stadion, großes Programm in jedem Song), Wohnzimmer (ruhig, klein, sanfte Effek
 Hochzeit (Konfetti und Glitzer, nichts Brennendes, kein Stroboskop). Dazu der Bildmodus: Lyrics im Vordergrund, Bühne im
 Vordergrund oder ruhige Hintergrundshow. Gilt auf allen Geräten.
 
+**Neu: Bühneninhalte** – Die Bühne kennt Künstler und Kalender. Links und rechts rollen Tour-Banner mit dem Album-Cover ab,
+Gitarre und Bass hängen an einem Gurt in der festen Farbe des Künstlers. Wen du oft hörst oder wem du folgst, der bekommt
+eine eigene Fahne oder ein Tuch am Mikrofon und begrüßt und verabschiedet sich immer gleich. Im Advent stehen Tannen mit
+Lichterkette, zu Silvester leuchtet alles golden, im Karneval hängen Wimpel, im Sommer auf Freiluftbühnen Lampions – samt
+passendem Konfetti. Steht die Musik länger still, laufen auf der LED-Wand drei Werbetafeln erfundener Sponsoren.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
