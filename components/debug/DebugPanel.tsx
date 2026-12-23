@@ -19,6 +19,8 @@ import type { AiTraceInfo } from "@/lib/show/trace";
 import { AiTraceView, useAiTrace } from "./AiTraceView";
 import { Findings } from "./Findings";
 import { AudioMap } from "./AudioMap";
+import { BuehnenDaten } from "./BuehnenDaten";
+import { buehneJetzt, type Buehnendaten } from "@/lib/stage/buehnendaten";
 
 /** Betriebsstatus des Servers (/api/health), alle 30 s vom Debug-Panel geholt; null = Server antwortet nicht */
 let lastHealth: Ops["health"] | undefined;
@@ -56,6 +58,8 @@ function contextObject(full: boolean, ki?: AiTraceInfo | null) {
     offset: { manual, device, song: songShift, measured },
     canvas: canvasInfo(),
     ops: opsInfo(),
+    // in der laufenden Anzeige steht die Bühne eigens (oben), hier nur zum Kopieren und Senden
+    ...(full ? { buehne: buehneJetzt({ song, live, derived }) } : {}),
     song: shown,
     ...(full && ki ? { ki } : {}),
   };
@@ -89,6 +93,7 @@ function fileName() {
 export function DebugPanel() {
   const [snap, setSnap] = useState("");
   const [findings, setFindings] = useState<Finding[]>([]);
+  const [buehne, setBuehne] = useState<Buehnendaten | null>(null);
   const [paused, setPaused] = useState(false);
   const [big, setBig] = useState(false);
   const [note, setNote] = useState("");
@@ -145,6 +150,7 @@ export function DebugPanel() {
       const ctx = contextObject(false);
       setSnap(JSON.stringify(ctx, null, 2));
       setFindings(diagnose(ctx as Parameters<typeof diagnose>[0]));
+      setBuehne(buehneJetzt(songContext.getState()));
     };
     read();
     const id = setInterval(read, 250);
@@ -269,6 +275,7 @@ export function DebugPanel() {
       <div className="mb-3">
         <Findings items={findings} />
       </div>
+      <BuehnenDaten daten={buehne} />
       <AudioMap />
       {log && (
         <section className="mb-2" data-testid="debug-log">

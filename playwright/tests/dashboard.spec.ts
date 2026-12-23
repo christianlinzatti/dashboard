@@ -74,6 +74,13 @@ test.describe("Dashboard", () => {
     await expect(panel).toContainText("Song-Kontext");
     await expect(panel).toContainText('"isChorus": true');
     await expect(panel).toContainText('"activeSingerId": "demo-mira"');
+    // Bühnendaten: Abschnitt, Tempo mit Quelle, Licht und was als Nächstes kommt
+    const buehne = page.getByTestId("debug-buehne");
+    await expect(buehne).toContainText("Bühne: Club");
+    await expect(buehne).toContainText("Refrain, noch");
+    await expect(buehne).toContainText("BPM (Songdaten)");
+    await expect(buehne).toContainText("refrain");
+    await expect(page.getByTestId("debug-buehne-kommt").getByRole("listitem").first()).toContainText(/in \d+,\d s/);
   });
 
   test("Debug-Panel: scrollen, anhalten, kopieren, als Datei speichern", async ({ page, context }) => {
@@ -178,6 +185,7 @@ test.describe("Dashboard", () => {
     await expect(phone.getByTestId("viewer-sections")).toContainText("demo-neonlicht");
     await expect(phone.getByTestId("viewer-age")).toContainText("gesendet vor");
     await expect(phone.getByTestId("viewer-ai")).toContainText('"motto": "Neonnacht"');
+    await expect(phone.getByTestId("debug-buehne")).toContainText("Refrain, noch");
     // ohne Anmeldung: Hinweis mit Anmelde-Link
     await phone.unroute("**/api/debug-context");
     await phone.unroute("**/api/lyrics-status");

@@ -7,6 +7,7 @@ import type { Palette } from "@/lib/song-context/schema";
 import { effekteInDynamik } from "@/lib/stage/dynamik";
 import { songContext } from "@/lib/song-context/store";
 import { manualCue, manualCues } from "@/lib/stage/manual-cues";
+import { buehnenBus } from "@/lib/stage/buehnendaten";
 import { dropCues, effectsAt, snareFlame, type ActiveCue, type Cue } from "@/lib/stage/effects";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 import type { SaisonLook } from "@/lib/stage/saison";
@@ -73,6 +74,7 @@ export function Effects({
           transitionAt(choreo, f.t),
         )
       : [];
+    buehnenBus.effekte(active.current);
     // für Tests und Debug: aktive Effektarten am Canvas
     const kinds = [...new Set(active.current.map((c) => c.kind))].sort().join(",");
     if (kinds !== lastKinds.current) {

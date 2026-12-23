@@ -5,6 +5,8 @@ import type { DebugEntry } from "@/lib/live/debug-upload";
 import type { LogEntry } from "@/lib/live/log-schema";
 import { diagnose } from "@/lib/debug/diagnose";
 import { Findings } from "./Findings";
+import { BuehnenDaten } from "./BuehnenDaten";
+import { buehneSchema } from "@/lib/stage/buehnendaten";
 import { AiTraceView, parseTraceInfo } from "./AiTraceView";
 import { artistsOf, ConcertDebug } from "./ConcertDebug";
 import { LyricsStatus } from "./LyricsStatus";
@@ -53,6 +55,8 @@ export function DebugViewer() {
   }, [auto, load]);
 
   const entry = state.kind === "ok" ? state.entry : null;
+  // Stand der Bühne beim Senden (ältere Bildschirme schicken ihn nicht oder in anderer Form)
+  const buehne = entry ? (buehneSchema.safeParse(entry.context.buehne).data ?? null) : null;
   const text = entry ? JSON.stringify(entry.context, null, 2) : "";
   const flash = (t: string) => {
     setNote(t);
@@ -148,6 +152,12 @@ export function DebugViewer() {
             <h2 className="mb-2 text-sm font-bold">Kurzdiagnose</h2>
             <Findings items={diagnose(entry.context as Parameters<typeof diagnose>[0])} />
           </section>
+        )}
+
+        {buehne && (
+          <div className="mt-4 rounded-lg bg-white/5 p-3">
+            <BuehnenDaten daten={buehne} />
+          </div>
         )}
 
         {entry && "ki" in entry.context && (

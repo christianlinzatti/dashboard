@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import type { DynamikArt } from "@/lib/audio/live-dynamik";
-import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { songContext } from "@/lib/song-context/store";
 import { AUDIO_ROUTES, audioDrive, type AudioDrive } from "@/lib/stage/audio-map";
+import { Bar } from "./Bar";
 
 const BAND_NAMES = ["Sub", "Bass", "Low-Mid", "Mid", "High", "Air"];
 
@@ -15,18 +15,6 @@ const DYNAMIK_NAMEN: Record<DynamikArt, string> = {
   solo: "Solo",
   schlagzeugsolo: "Schlagzeug-Solo",
 };
-
-/** Balken 0..1 (Klangfarbe −1..1 als Abweichung von der Mitte) */
-function Bar({ value, signed = false }: { value: number; signed?: boolean }) {
-  const v = Math.max(signed ? -1 : 0, Math.min(1, value));
-  const left = signed ? 50 + Math.min(0, v) * 50 : 0;
-  const width = signed ? Math.abs(v) * 50 : v * 100;
-  return (
-    <span className="relative inline-block h-2 w-24 rounded bg-white/10 align-middle">
-      <span className="absolute top-0 h-2 rounded bg-emerald-400" style={{ left: `${left}%`, width: `${width}%` }} />
-    </span>
-  );
-}
 
 /**
  * Drilldown „Audio → Bühne“: was das Mikrofon gerade hört (Bänder, Schläge, Gesang) und was es auf der Bühne steuert
@@ -39,17 +27,15 @@ export function AudioMap() {
     bpm: number;
     locked: boolean;
     dynamik: string;
-    aufbau: string;
   } | null>(null);
   useEffect(() => {
     const read = () => {
-      const { live, positionMs, song } = songContext.getState();
+      const { live, positionMs } = songContext.getState();
       setState({
         d: audioDrive(live, positionMs),
         bands: live.bands,
         bpm: live.bpm,
         locked: live.tempoLocked,
-        aufbau: song ? aufbauQuelle(song) : "–",
         dynamik: live.dynamik?.bisMs === null ? DYNAMIK_NAMEN[live.dynamik.art] : "Groove",
       });
     };
@@ -58,11 +44,10 @@ export function AudioMap() {
     return () => clearInterval(id);
   }, []);
   if (!state) return null;
-  const { d, bands, bpm, locked, dynamik, aufbau } = state;
+  const { d, bands, bpm, locked, dynamik } = state;
   return (
     <section className="mb-3 font-sans text-xs text-white" data-testid="debug-audio">
       <h2 className="mb-1 text-sm font-bold">Audio → Bühne</h2>
-      <p data-testid="debug-aufbau">Aufbau des Songs aus: {aufbau}</p>
       {!d.active ? (
         <p data-testid="debug-audio-off">Mikrofon aus – die Bühne folgt dem geplanten Ablauf (Songzeit).</p>
       ) : (

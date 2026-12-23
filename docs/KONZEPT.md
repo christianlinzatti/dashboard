@@ -718,7 +718,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | ○ **Designsystem** – einheitliche Komponenten für Karten, Chips, Dialoge und Status, gemeinsame Animationszeiten statt eigener CSS-Zeiten, Theme-Variablen für alle Bühnenfarben | schrittweise, Seite für Seite | M |
 | ○ **Zustände für jede Seite** – leer, lädt, Fehler, offline | | M |
 | ○ **Einstellungen mit Vorschau** – Änderungen sofort sehen, ohne Neustart | | M |
-| ○ **Ein Debug-Panel für alles** – Datenquellen, Tempo, Lyrics, Cues und Licht an einer Stelle (das Panel gibt es, die Bühnendaten fehlen dort) | `components/debug/DebugPanel.tsx` | S |
+| ✅ **Ein Debug-Panel für alles** – Datenquellen, Tempo, Lyrics, Cues und Licht an einer Stelle | ✅ Abschnitt „Bühne“ in `components/debug/BuehnenDaten.tsx`, Daten aus `lib/stage/buehnendaten.ts`: Verlauf des Songs mit Abschnitten und geplanten Effekten, Kamera, Tanz, Tempo mit Quelle, Lyrics-Zeile, Licht, laufende und kommende Einsätze. Gerechnet wird nur bei offenem Panel; unter `/debug` steht der zuletzt gesendete Stand | S |
 | ✅ **Rollen der Fernbedienung schärfen** – Gastgeber steuert Setlist und Effekte, Gäste stimmen nur ab oder jubeln | Umgesetzt: Jeder Gäste-Link trägt eine Stufe (`lib/remote/stufen.ts`), die der Gastgeber beim Einladen wählt – „Mitfeiern“ (Handylicht, Jubeln, Abstimmen), „Songs wünschen“ (Standard; neue Suche für Gäste über Deezer, Befehl `wunsch`) und „Show mitsteuern“ (wie bisher). Der Server prüft jeden Befehl (`lib/remote/permissions.ts`), Links ohne Stufe dürfen nur mitfeiern. Wünsche begrenzt der Bildschirm (`lib/live/wuensche.ts`): drei je Handy, 15 gesamt in zehn Minuten, denselben Song einmal pro Stunde | S |
 
 Zielwerte Pi 5, 1280×800: höchstens 250 Zeichenaufrufe und 350.000 Dreiecke – gemessen liegen alle Bühnen
@@ -793,7 +793,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Musikverständnis: Instrumente aus dem Klang | Daten und Musikverständnis | L |
 | Neue Quellen: ListenBrainz, Discogs (zuerst), dann Cover Art Archive, ReccoBeats, fanart.tv | Neue Quellen | S–M |
-| Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten | Oberfläche und Werkzeuge | S–M |
+| Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau | Oberfläche und Werkzeuge | S–M |
 
 ### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)
 
