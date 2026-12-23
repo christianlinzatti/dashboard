@@ -8,6 +8,10 @@ import { mottoFor } from "@/lib/show/motto";
 import { gastStufen } from "@/lib/remote/stufen";
 import { notizenSchema, notizOrte } from "@/lib/show/regie-notiz";
 
+/** Songwünsche der Gäste (lib/live/wuensche.ts): so viele sieht der Gastgeber, in diesen Zuständen */
+export const WUNSCH_LISTE_MAX = 20;
+export const wunschStaende = ["laeuft", "wartet", "gespielt"] as const;
+
 /**
  * Kompakter Stand des Song-Kontexts für den Server (Alexa, Pi-Bridge).
  * Bewusst klein und ohne Songtexte.
@@ -107,6 +111,19 @@ export const snapshotSchema = z.object({
       winner: z.number().int().min(0).max(2).optional(),
     })
     .optional(),
+  /** Wünsche des Abends (lib/live/wuensche.ts) – nur für den Gastgeber, Gäste bekommen sie nicht (`forRole`) */
+  wuensche: z
+    .array(
+      z.object({
+        title: z.string().max(300),
+        artist: z.string().max(300),
+        name: z.string().max(40).optional(),
+        at: z.number(),
+        stand: z.enum(wunschStaende),
+      }),
+    )
+    .max(WUNSCH_LISTE_MAX)
+    .optional(),
   /** Lichtwelle der Gäste-Handys (lib/show/gaeste-lichter.ts): Reihenfolge (Kennungen), Tanz-Schlag, Raster */
   wave: z
     .object({
@@ -193,6 +210,8 @@ export const commandSchema = z.discriminatedUnion("type", [
       .string()
       .regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/)
       .optional(),
+    /** Name für die Einblendung auf dem Bildschirm (freiwillig) */
+    name: z.string().max(40).optional(),
     geraet: z.string().regex(/^[a-z0-9]{6,40}$/i),
   }),
   /**

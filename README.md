@@ -416,13 +416,17 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
   | Songs wünschen (Standard) | dazu Songs suchen und wünschen – sie kommen hinten in die Warteschlange |
   | Show mitsteuern | dazu Wiedergabe, Lautstärke, Position, gemerkte Playlists, Effekte, Foto und Zugabe |
 
-  Wünsche sind begrenzt, weil Spotify Apps nichts aus der Warteschlange entfernen lässt: drei je Handy und 15 insgesamt
-  in zehn Minuten, denselben Song höchstens einmal pro Stunde. Gesucht wird bei Deezer, der Bildschirm findet den Song
-  über die ISRC bei Spotify. Bühne, Regie-Notizen, Licht, Lyrics, Bildschirm, Lieblingssongs und die Warteschlange
-  selbst bleiben immer dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht. Soll jemand mehr
-  dürfen, gib ihm einen Link mit höherer Stufe; soll jemand weniger dürfen, mach die alten Links ungültig. Der Link ist
-  verschlüsselt und signiert (`SESSION_SECRET`), gilt 12 Stunden und lässt sich mit „Alle Gäste-Links ungültig
-  machen“ sofort widerrufen. Nach dem ersten Öffnen verschwindet er aus der Adresszeile und bleibt nur auf dem Handy.
+  Wünsche sind begrenzt, weil Spotify Apps nichts aus der Warteschlange entfernen lässt: drei je Handy und 15
+  insgesamt in zehn Minuten, denselben Song höchstens einmal pro Stunde. Gesucht wird bei Deezer, der Bildschirm
+  findet den Song über die ISRC bei Spotify. Ein angenommener Wunsch erscheint kurz auf dem Bildschirm („Anna wünscht
+  sich …“, der Name ist freiwillig) und noch einmal, wenn der Song läuft; unter **Wünsche des Abends** siehst du mit
+  Konto, wer sich was gewünscht hat und was schon lief. Die Bildmodi „Bühne im Vordergrund“ und „Ruhige
+  Hintergrundshow“ zeigen keine Einblendung. Bühne, Regie-Notizen, Licht, Lyrics, Bildschirm, Lieblingssongs und die
+  Warteschlange selbst bleiben immer dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht.
+  Soll jemand mehr dürfen, gib ihm einen Link mit höherer Stufe; soll jemand weniger dürfen, mach die alten Links
+  ungültig. Der Link ist verschlüsselt und signiert (`SESSION_SECRET`), gilt 12 Stunden und lässt sich mit „Alle
+  Gäste-Links ungültig machen“ sofort widerrufen. Nach dem ersten Öffnen verschwindet er aus der Adresszeile und
+  bleibt nur auf dem Handy.
 - **Als App:** Die Fernbedienung hat ein eigenes Manifest (`/fernbedienung.webmanifest`, Hochformat) – auf Android
   „Fernbedienung installieren“, auf dem iPhone „Teilen → Zum Home-Bildschirm“. Auch für Gäste: Der Link bleibt in der
   App gespeichert.

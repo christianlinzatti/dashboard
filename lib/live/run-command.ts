@@ -10,7 +10,7 @@ import { photoStore } from "@/lib/photo/store";
 import { creditsRequest } from "@/lib/show/credits";
 import { setlistStore } from "@/lib/stage/setlist";
 import { guestQr } from "./guest-qr";
-import { wunschEintragen } from "./wuensche";
+import { wunschStore } from "./wuensche";
 import { guestLights } from "@/lib/show/gaeste-lichter";
 import { notizStore } from "@/lib/show/regie-notiz";
 import { recapStore } from "@/lib/show/recap";
@@ -22,13 +22,19 @@ export type CommandResult = { ok: true; detail?: string } | { ok: false; detail:
 const OK: CommandResult = { ok: true };
 
 /** Spotify-Steuerung über die eigene API (der Kiosk ist angemeldet – Gäste sind es nicht) */
-async function spotify(path: string, body?: unknown, fetchImpl: typeof fetch = fetch): Promise<CommandResult> {
+async function spotify(
+  path: string,
+  body?: unknown,
+  fetchImpl: typeof fetch = fetch,
+  onOk?: (antwort: unknown) => void,
+): Promise<CommandResult> {
   try {
     const res = await fetchImpl(path, {
       method: "POST",
       ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
     });
     if (res.ok) {
+      onOk?.(await res.json().catch(() => null));
       // gleich neu abfragen, damit Anzeige und Lautstärke stimmen
       if (typeof window !== "undefined") window.dispatchEvent(new Event("ss:poll-now"));
       return OK;
@@ -89,10 +95,11 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
     case "warteschlange":
       return spotify("/api/player/queue", { uri: c.uri }, fetchImpl);
     case "wunsch": {
-      const w = wunschEintragen(c);
+      const w = wunschStore.getState().eintragen(c);
       if ("grund" in w) return Promise.resolve({ ok: false, detail: w.grund });
       const track = { title: c.title, artist: c.artist, ...(c.isrc ? { isrc: c.isrc } : {}) };
-      return spotify("/api/playlists/abspielen", { track, queue: true }, fetchImpl).then((r) => {
+      const fertig = (d: unknown) => w.fertig((d as { uri?: string } | null)?.uri);
+      return spotify("/api/playlists/abspielen", { track, queue: true }, fetchImpl, fertig).then((r) => {
         if (!r.ok) w.zurueck();
         return r;
       });

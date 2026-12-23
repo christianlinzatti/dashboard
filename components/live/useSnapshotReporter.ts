@@ -10,6 +10,7 @@ import { lightBus } from "@/lib/stage/light-bus";
 import { REPORT_INTERVAL_MS } from "@/lib/cache-policy";
 import { upNextStore } from "@/lib/show/up-next";
 import { voteSnapshot, zugabeVote } from "@/lib/show/zugabe-abstimmung";
+import { wunschListe, wunschStore } from "@/lib/live/wuensche";
 import { guestLights, waveSnapshot, type GuestLight } from "@/lib/show/gaeste-lichter";
 
 /** Reihenfolge der Gäste (für die Lichtwelle): nur sie zählt, nicht die Schwenk-Stufen */
@@ -78,6 +79,7 @@ export function useSnapshotReporter(enabled: boolean) {
       const vote = voteSnapshot(zugabeVote.getState().vote, Date.now());
       const { live } = songContext.getState();
       const wave = waveSnapshot(guestLights.getState().guests, Date.now(), live.bpm, live.micActive ? live.gridAnchorMs : null);
+      const wuensche = wunschListe(wunschStore.getState().liste, snap.trackKey, Date.now());
       try {
         const res = await fetch("/api/song-context", {
           method: "POST",
@@ -91,6 +93,7 @@ export function useSnapshotReporter(enabled: boolean) {
             ...(acks.length ? { acks } : {}),
             ...(vote ? { vote } : {}),
             ...(wave ? { wave } : {}),
+            ...(wuensche.length ? { wuensche } : {}),
             ...(evening
               ? {
                   evening: {
@@ -139,6 +142,8 @@ export function useSnapshotReporter(enabled: boolean) {
     offs.push(zugabeVote.subscribe((s, prev) => s.vote !== prev.vote && soon(150)));
     // Gäste-Handys: wer in der Lichtwelle steht, gleich an die Handys (Schwenk-Stufen ändern daran nichts)
     offs.push(guestLights.subscribe((s, prev) => order(s.guests) !== order(prev.guests) && soon(150)));
+    // Wunschliste: neue und gestartete Wünsche gleich an den Gastgeber
+    offs.push(wunschStore.subscribe((s, prev) => s.liste !== prev.liste && soon(150)));
     // Bühne gewechselt: der Fernbedienung zeigen, welche Effekte es jetzt gibt
     offs.push(stageInfo.subscribe(() => soon()));
     return () => {

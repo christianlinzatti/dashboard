@@ -11,8 +11,8 @@ import {
   swingLevel,
   swingStep,
 } from "@/lib/show/gaeste-lichter";
+import { useGastName } from "./useGastName";
 
-const NAME_KEY = "ss_gast_name";
 /** so lange (ms) Drehraten sammeln, so oft (ms) auswerten */
 const WINDOW_MS = 1500;
 const TICK_MS = 500;
@@ -21,14 +21,6 @@ const WAVE_REST = 0.45;
 
 type Motion = "aus" | "an" | "verweigert" | "fehlt";
 type MotionPermission = { requestPermission?: () => Promise<"granted" | "denied"> };
-
-function readName() {
-  try {
-    return localStorage.getItem(NAME_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
 
 /**
  * Dein Handylicht im Publikum (lib/show/gaeste-lichter.ts): Licht an, und du stehst als Figur mit Handylicht vorn in der
@@ -57,7 +49,7 @@ export function HandylichtSection({
   timing?: Pick<Snapshot, "positionMs" | "isPlaying" | "updatedAt"> | null;
 }) {
   const [on, setOn] = useState(false);
-  const [name, setName] = useState("");
+  const [name, saveName] = useGastName();
   const [motion, setMotion] = useState<Motion>("aus");
   const [swing, setSwing] = useState(0);
   const rates = useRef<Array<{ at: number; r: [number, number, number] }>>([]);
@@ -66,10 +58,9 @@ export function HandylichtSection({
   const [tag, setTag] = useState("");
   const slot = wave && tag ? wave.slots.indexOf(tag) : -1;
 
-  // gemerkten Namen und Geräte-Kennung erst nach dem Rendern lesen (kein localStorage auf dem Server)
+  // Geräte-Kennung erst nach dem Rendern lesen (kein localStorage auf dem Server)
   useEffect(() => {
     const t = setTimeout(() => {
-      setName(readName());
       setTag(guestTag(device()));
     }, 0);
     return () => clearTimeout(t);
@@ -166,15 +157,6 @@ export function HandylichtSection({
     rates.current = [];
     last.current = null;
     send(lightCmd(false), "Handylicht aus");
-  };
-
-  const saveName = (v: string) => {
-    setName(v);
-    try {
-      localStorage.setItem(NAME_KEY, v);
-    } catch {
-      /* privater Modus */
-    }
   };
 
   return (

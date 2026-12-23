@@ -11,6 +11,7 @@ import { HandylichtSection } from "./HandylichtSection";
 import { VoteSection } from "./VoteSection";
 import { NotizSection } from "./NotizSection";
 import { WunschSection } from "./WunschSection";
+import { WunschListe } from "./WunschListe";
 import { InstallButton } from "./InstallButton";
 import { QueueSection } from "./QueueSection";
 import { PlaylistSection } from "./PlaylistSection";
@@ -346,6 +347,8 @@ export function RemotePage() {
                 </p>
               )
             )}
+
+            {host && !!snap?.wuensche?.length && <WunschListe wuensche={snap.wuensche} />}
 
             {!host && darf("wunsch") && <WunschSection headers={headers} send={send} device={deviceId} />}
 

@@ -264,15 +264,84 @@ test("Gast wünscht sich einen Song: suchen, antippen, Quittung", async ({ page 
     await page.getByTestId("wunsch-suche").fill("glut");
     await page.getByRole("button", { name: "„Glut“ von Mira Sol wünschen" }).click();
   };
+  await page.getByTestId("wunsch-name").fill("Anna");
+  // derselbe Name wie fürs Schild des Handylichts
+  await expect(page.getByTestId("handylicht-name")).toHaveValue("Anna");
   await wuenschen();
   await expect(page.getByTestId("remote-message")).toHaveText("✓ Wunsch „Glut“", { timeout: 10_000 });
-  expect(sent[0]?.command).toMatchObject({ type: "wunsch", title: "Glut", artist: "Mira Sol", isrc: "ATRA71400030" });
+  expect(sent[0]?.command).toMatchObject({
+    type: "wunsch",
+    title: "Glut",
+    artist: "Mira Sol",
+    isrc: "ATRA71400030",
+    name: "Anna",
+  });
   // die Suche ist danach wieder leer
   await expect(page.getByTestId("wunsch-suche")).toHaveValue("");
   await wuenschen();
   await expect(page.getByTestId("remote-message")).toHaveText("✕ Wunsch „Glut“: Der Song ist schon gewünscht.", {
     timeout: 10_000,
   });
+});
+
+test("Gastgeber sieht die Wünsche des Abends mit Namen und Stand", async ({ page }) => {
+  await page.route("**/api/remote/stream**", (r) => r.abort());
+  const at = Date.now();
+  const wuensche = [
+    { title: "Glut", artist: "Mira Sol", name: "Anna", at, stand: "laeuft" },
+    { title: "Sternfall", artist: "Mira Sol", at, stand: "wartet" },
+  ];
+  await page.route(/\/api\/remote(\?.*)?$/, (r) =>
+    r.fulfill({ json: { snapshot: { ...snapshot(Date.now()), wuensche }, role: "konto" } }),
+  );
+  await page.goto("/fernbedienung");
+  const zeilen = page.getByTestId("remote-wunschliste").getByRole("listitem");
+  await expect(zeilen).toHaveCount(2);
+  await expect(zeilen.nth(0)).toContainText(/Glut.*Anna.*läuft gerade/);
+  await expect(zeilen.nth(1)).toContainText(/Sternfall.*Gast.*in der Warteschlange/);
+});
+
+test("Bildschirm: Wunsch einreihen, einblenden, dem Gastgeber melden und abhaken, wenn der Song läuft", async ({ page }) => {
+  const track = (id: string, name: string) => ({
+    id,
+    type: "track",
+    name,
+    duration_ms: 200_040,
+    explicit: false,
+    artists: [{ id: "4tZwfgrHOc3mvqYlEYSvVi", name: "Mira Sol" }],
+    album: { name: "A", images: [{ url: "/demo/pulsar.svg", width: 300, height: 300 }] },
+  });
+  let laeuft = { track: track("0VjIjW4GlUZAMYd2vXMi3e", "Vorher"), progressMs: 60_000 };
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "playing", fetchedAt: 0, user: "T", ...laeuft } }));
+  await page.route("**/api/lyrics?*", (r) =>
+    r.fulfill({ json: { lyrics: null, instrumental: true, cached: false, attempts: [] } }),
+  );
+  const eingereiht: unknown[] = [];
+  await page.route("**/api/playlists/abspielen", (r) => {
+    eingereiht.push(r.request().postDataJSON());
+    return r.fulfill({ json: { ok: true, uri: "spotify:track:0VjIjW4GlUZAMYd2vXMi3f" } });
+  });
+  let wuensche: Array<{ stand: string }> | undefined;
+  let commands: unknown[] = [
+    { type: "wunsch", title: "Glut", artist: "Mira Sol", name: "Anna", geraet: "e2egeraet01", id: "w1", createdAt: 0 },
+  ];
+  await page.route("**/api/song-context", (r) => {
+    wuensche = (r.request().postDataJSON() as { wuensche?: typeof wuensche }).wuensche;
+    const offen = commands;
+    commands = [];
+    return r.fulfill({ json: { commands: offen, remote: false } });
+  });
+  await page.goto("/");
+  const karte = page.getByTestId("wunsch-karte");
+  await expect(karte).toContainText(/Anna wünscht sich.*Glut/, { timeout: 20_000 });
+  expect(eingereiht).toEqual([{ track: { title: "Glut", artist: "Mira Sol" }, queue: true }]);
+  await expect.poll(() => wuensche).toMatchObject([{ title: "Glut", name: "Anna", stand: "wartet" }]);
+  await expect(karte).toHaveCount(0, { timeout: 15_000 });
+
+  laeuft = { track: track("0VjIjW4GlUZAMYd2vXMi3f", "Glut - Remastered"), progressMs: 3000 };
+  await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+  await expect.poll(() => wuensche?.[0]?.stand, { timeout: 15_000 }).toBe("laeuft");
+  await expect(karte).toContainText(/Wunsch von Anna.*Glut/, { timeout: 15_000 });
 });
 
 test("Gast: Handylicht im Publikum – Name, Licht an, Jubeln", async ({ page }) => {

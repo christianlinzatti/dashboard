@@ -245,6 +245,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Die Zugabe-Abstimmung (`lib/show/zugabe-abstimmung.ts`) startet nur live mit offener Fernbedienung – die Karte zum
   Ansehen mit `?abstimmung=1` (läuft) bzw. `?abstimmung=sieger` (Laser-Schrift steht dann dauerhaft, gut zu sehen in
   Neonlicht t ≈ 60 000 und Funkenflug t ≈ 20 000).
+  Songwünsche der Gäste (`lib/live/wuensche.ts`) gibt es nur live – die Karte zum Ansehen mit `?wunsch=Anna` bzw.
+  `?wunsch=laeuft:Anna` (steht dann dauerhaft).
   Das Nachspiel (Applaus des Raums auf der Bühne, `lib/stage/nachspiel.ts`) braucht Mikrofon und eine Pause nach dem
   Song – zum Ansehen `?demo=funkenflug&t=100000&nachspiel=600` (Runde: Verbeugung) bzw. `nachspiel=zugabe:600`. Ab dem
   Songende rechnet der Director mit `durationMs − 1` (Schlusspose statt Tanzplätze); was nach dem Ende anders aussehen

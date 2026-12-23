@@ -12,6 +12,7 @@ import { useConcertReminders } from "../concerts/useConcertReminders";
 import { useLyricsTranslation } from "../lyrics/useLyricsTranslation";
 import { useCrowdSound } from "../live/useCrowdSound";
 import { useRaumJubel } from "../live/useRaumJubel";
+import { useWunschliste } from "../live/useWunschliste";
 import { useZugabeAbstimmung } from "../live/useZugabeAbstimmung";
 import { useTempoLoader } from "../audio/useTempoLoader";
 import { useWetterLoader } from "../weather/useWetterLoader";
@@ -51,6 +52,8 @@ export function useLiveData(demo: string | undefined) {
   useRaumJubel(live);
   // Zugabe-Abstimmung: Gäste wählen auf der Fernbedienung, der Sieger kommt in die Warteschlange
   useZugabeAbstimmung(live);
+  // Wunschliste des Abends: laden und abhaken, wenn ein gewünschter Song läuft
+  useWunschliste(live);
   // Tempo-Startwert (Deezer), bis das Mikrofon eingerastet ist
   useTempoLoader(live);
   // Echtes Wetter am Heimatort (Open-Meteo) für die Freiluftbühnen

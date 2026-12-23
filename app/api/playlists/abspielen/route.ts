@@ -22,7 +22,7 @@ export async function POST(req: Request) {
       if (!uri) return json({ error: `„${d.track.title}“ gibt es bei Spotify nicht.` }, 404);
       const err = playError(d.queue ? await queueUri(call, uri) : await playUris(call, [uri]));
       if (err) return json({ error: err.error }, err.status);
-      return respond(api.playlistPlay, { ok: true, detail: d.queue ? "Hängt an der Warteschlange." : "Läuft." });
+      return respond(api.playlistPlay, { ok: true, detail: d.queue ? "Hängt an der Warteschlange." : "Läuft.", uri });
     }
     if (isSpotifyPlaylist(d.id)) {
       const err = playError(await playContext(call, playlistKey(d.id), d.fromUri));
