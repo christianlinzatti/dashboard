@@ -26,7 +26,8 @@ describe("Stromausfall (lib/stage/stromausfall.ts)", () => {
     expect(planChoreography(fixtures.instrumental!, 132).stromausfall).toBeUndefined();
     const { stromausfall, ...rest } = forced;
     expect(stromausfall).toBeDefined();
-    expect(rest).toEqual(neon);
+    // (die Zuschauergruppen in derselben Strophe weichen ihm aus)
+    expect({ ...rest, gruppen: undefined }).toEqual({ ...neon, gruppen: undefined });
   });
 
   it("in der zweiten Strophe bis zum Refrain-Einsatz, auf dem Takt, höchstens acht Takte", () => {

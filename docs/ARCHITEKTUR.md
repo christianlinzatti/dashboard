@@ -519,6 +519,11 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   `PlayedSong.fanOnStage`) → `planChoreography(…, { fan })`; `Crowd` wählt den Träger (`fanHolder`) und gibt `FanSigns`
   die eigene Kachel (`signTiles`), `uFanSign`/`uFanGone` nehmen Silhouette und Schild aus der Menge, sobald er auf
   die Bühne geht. Auf der Bühne eine `Avatar` mit `guest.fan` (`fanAt`, `gastSpot` mit `side` −1), Ansage `FAN_LINE`.
+- **DJ-Modus** (`lib/stage/dj-modus.ts`, `Choreography.karussell`): Szenen ersetzen in `shotAt`, `positionsAt` und `soloAt`
+  Kamera, Plätze und Solo der Phrase; Tänze bleiben. Der Director ruft mit Mikrofon je Bild `hoereKarussell`.
+- **Zuschauergruppen** (`lib/stage/gruppen.ts`, `Choreography.gruppen`): `crowdAt` nimmt Hände und Handys herunter, der
+  Shader lässt über `uTeam`/`uTeamSides` nur die Hälfte klatschen, die dran ist.
+- **Rollen** (`lib/stage/rollen.ts`, `Choreography.chor`): `mitChor` setzt Hintergrundsänger nach der Planung an ihren Platz.
 - **Duell im Instrumentalteil** (`lib/stage/duell.ts`, `Choreography.duell`): `planDuell` legt es über den ersten Lauf
   von Band-Solo-Phrasen (nur Rock-Band). `soloAt` gibt im Duell zurück, wer dran ist – Schritt nach vorn, Kamera und
   Verfolger laufen damit wie im Solo; im gemeinsamen Schluss `null` (Director zielt auf `DUELL_AT`, `data-solo="duell"`).

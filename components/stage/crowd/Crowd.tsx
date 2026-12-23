@@ -1,6 +1,7 @@
 "use client";
 
 import { duellLookAt } from "@/lib/stage/duell";
+import { gruppenAt } from "@/lib/stage/gruppen";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
@@ -286,6 +287,9 @@ export function Crowd({
       uSway: { value: 0 },
       uMosh: { value: 0 },
       uClap: { value: 0 },
+      // Zuschauergruppen (gruppenAt): prep() liest sie, darum auch für Handys und Armbänder
+      uTeam: { value: 0 },
+      uTeamSides: { value: new Vector2() },
       uWave: { value: 0 },
       uSing: { value: 0 },
       uCircle: { value: 0 },
@@ -422,6 +426,9 @@ export function Crowd({
     u.uSway!.value = c.sway;
     u.uMosh!.value = c.mosh;
     u.uClap!.value = c.clap;
+    const team = f.playing ? gruppenAt(choreo, f.t) : null;
+    u.uTeam!.value = team?.amount ?? 0;
+    if (team) (u.uTeamSides!.value as Vector2).set(team.links, team.rechts);
     const kinds = crowdKindsAt(choreo, f.t);
     u.uClapKind!.value = kinds.clap;
     u.uJumpKind!.value = kinds.jump;
@@ -731,6 +738,8 @@ export function Crowd({
                     float slice = mod(floor((atan(aSpot.x, aSpot.y) / 2.0 + 0.5) * 3.0) + floor(uBeats / 4.0), 3.0);
                     level = uBands * (uBandMode < 0.5 ? sparkle : uBandMode < 1.5 ? pulse : uBandMode < 2.5 ? wave
                       : uBandMode < 3.5 ? 0.75 + 0.25 * pow(1.0 - fract(uBeats), 2.0) : rings);
+                    // Zuschauergruppen: die Armbänder leuchten auf der Seite, die dran ist
+                    level *= mix(1.0, 0.12 + 1.2 * gTeam, uTeam);
                     col = uBandMode > 3.5 ? uA : uBandMode > 2.5 ? (slice < 0.5 ? uA : slice < 1.5 ? uB : uC) : aRand.w < 0.5 ? uA : uB;
                     size = 0.06;
                     // Sprung zur Zugabe: alle Armbänder leuchten in den Farben des Leads (Farbe und hellerer Ton)

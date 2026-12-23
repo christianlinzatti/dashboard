@@ -64,6 +64,7 @@ import { pendingStamp, QualityGate } from "./QualityGate";
 import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderWarmup, useDayPhase } from "./scene-parts";
 import { Backdrop, StageOverlays } from "./StageOverlays";
 import { NeonSuits } from "./NeonSuits";
+import { ChorMikros } from "./ChorMikros";
 import { useStagePlan } from "./useStagePlan";
 import { planMomente } from "@/lib/show/momente";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -415,6 +416,7 @@ function Scene({
         {runway && quality !== "niedrig" && <Hinterland dark={dark} accent={song.album.palette.accent} lightsRef={lights} />}
         {choreo.staging?.lift && <LiftShaft choreo={choreo} frameRef={frame} color={song.album.palette.accent} />}
         {micCheckOf(choreo) && <Roadie choreo={choreo} frameRef={frame} />}
+        {choreo.chor && <ChorMikros count={choreo.chor.ids.length} frameRef={frame} />}
         {choreo.staging?.drones && (
           <Drones
             choreo={choreo}

@@ -678,9 +678,9 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Rollen auf der Bühne trennen** – Roadie, Musiker, Hintergrundsänger und Publikum als eigene Rollen mit eigenen Regeln (wer darf wohin, wer tanzt, wer arbeitet) | Besetzung (`lib/avatars/casting.ts`) | M |
-| ○ **DJ-Modus** – bei Songs ohne Liedstruktur Übergänge und Loops nach Energie und Lautstärke. Statt leerer Standposen ein Karussell aus Szenen mit Kamerawechseln | Erkennung „keine Struktur“ aus Abschnitten und Genre | M |
-| ○ **Zuschauergruppen** – Bereiche im Publikum reagieren verschieden: eine Seite klatscht, die andere antwortet | Uniform je Bereich im Publikums-Shader | S |
+| ✅ **Rollen auf der Bühne trennen** – Roadie, Musiker, Hintergrundsänger und Publikum als eigene Rollen mit eigenen Regeln (wer darf wohin, wer tanzt, wer arbeitet) | ✅ `lib/stage/rollen.ts`: Tabelle mit Bereich, „tanzt“ und „macht Gesten mit“ je Rolle; ein Test hält die Plätze von Band, Tänzern und Roadie dagegen. Neu sind Hintergrundsänger: ab drei Zeilen mit Hintergrundstimme stehen die äußersten ein bis zwei Background-Tänzer am Rand an Mikrofonständern, wiegen sich gemeinsam statt zu tanzen und bleiben bei Abklatschen und Finale dort; mindestens einer tanzt weiter. Demo: `?demo=funkenflug&chor=1` | M |
+| ✅ **DJ-Modus** – bei Songs ohne Liedstruktur Übergänge und Loops nach Energie und Lautstärke. Statt leerer Standposen ein Karussell aus Szenen mit Kamerawechseln | ✅ `lib/stage/dj-modus.ts`: elektronische Songs ohne Liedabschnitte bekommen ein Karussell aus fünf Szenen (Pult, Tanzfläche, Menge, Licht, Lead) mit eigener Aufstellung und je zwei Einstellungen – acht Takte, auf dem Höhepunkt vier. Vor jedem Anstieg der Energie baut sich Spannung auf. Mit Mikrofon entscheidet die Lautstärke, ob eine Szene ruhig oder wild gefilmt wird, ein Drop schneidet auf die Menge. Demo: Instrumental | M |
+| ✅ **Zuschauergruppen** – Bereiche im Publikum reagieren verschieden: eine Seite klatscht, die andere antwortet | ✅ `lib/stage/gruppen.ts`: in gut der Hälfte der Songs (keine Balladen) klatscht am Ende der zweiten Strophe erst die linke, dann die rechte Hälfte, dann schneller im Wechsel, zuletzt alle; die Armbänder leuchten auf der Seite, die dran ist, der Lead wendet sich ihr zu. Demo: Neonlicht 60–75 s | S |
 
 **Lyrics**
 
@@ -794,7 +794,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Figuren: Hand-IK für Gitarre und Mikrofon | Hand-IK | M |
 | Bühneninhalte: Album- und Tourmotive, Erinnerungsobjekte, Saison, Künstler-Rituale, Werbetafeln | Bühneninhalte | S–M |
-| Rollen auf der Bühne, DJ-Modus mit Szenen-Karussell, Zuschauergruppen | Mehrere Menschen und Szenen | S–M |
 | Musikverständnis: Stimmung aus mehreren Quellen, Songtyp, Instrumente, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
 | Neue Quellen: fanart.tv, ListenBrainz, Discogs, Open-Meteo (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
 | Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |

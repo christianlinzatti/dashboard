@@ -311,6 +311,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein
   Spiegel-Clip stimmt, prüft `tests/unit/mirror.test.ts` an einer echten Figur – im Bild verdecken Kamerafahrt und
   Überlagerungen (Reaktionen, Lebendigkeit) den Vergleich.
+  Zuschauergruppen (`lib/stage/gruppen.ts`): Neonlicht 60–75,5 s (links ≈ 61 500, rechts ≈ 65 500), sonst `?gruppen=1`.
+  Hintergrundsänger (`lib/stage/rollen.ts`) hat keine Demo – `?demo=funkenflug&chor=1&t=14000`; gemeinsame Gesten der Crew
+  immer über `mitGesten(order, chor)` besetzen, nicht über `choreo.order`.
+  DJ-Modus (`lib/stage/dj-modus.ts`): im Instrumental bestimmen die Szenen Kamera und Plätze, `Phrase.camera`/`cut`/`solo`
+  gelten dort nicht (`szeneAt`; `data-szene` am Canvas zeigt die Szene).
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild
   ändert; `Avatar.tsx` setzt vor jedem Bild die Ruhehaltung. Bei stehender Zeit (eingefrorene Demo) hilft
   `forceMixerApply` (`lib/dance/mixer.ts`) – nicht entfernen, und neue Mixer genauso behandeln. Beim Fehlersuchen erst

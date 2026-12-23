@@ -3,6 +3,9 @@
 import { PROFIL } from "@/lib/show/profil";
 import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
+import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
+import { gruppenTurn } from "@/lib/stage/gruppen";
+import { mitGesten } from "@/lib/stage/rollen";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { voteLaserAt } from "@/lib/stage/sieger-laser";
 import { forcedVote, zugabeVote } from "@/lib/show/zugabe-abstimmung";
@@ -193,7 +196,9 @@ export function Director({
     const map = new Map(song.cast.filter((c) => c.artistId).map((c) => [c.artistId!, c.avatarId]));
     return (artistId: string | undefined) => (artistId ? map.get(artistId) : undefined);
   }, [song.cast]);
-  const pair = useMemo(() => finalePair(choreo.order, duet?.pair, avatarOf), [choreo.order, duet, avatarOf]);
+  // Rollen (lib/stage/rollen.ts): Hintergrundsänger bleiben bei Abklatschen, Finale und Fontänen an ihrem Mikrofon
+  const mover = useMemo(() => mitGesten(choreo.order, choreo.chor), [choreo.order, choreo.chor]);
+  const pair = useMemo(() => finalePair(mover, duet?.pair, avatarOf), [mover, duet, avatarOf]);
   const finaleMs = useMemo(() => finaleMoment(choreo), [choreo]);
   // Hintergrundstimmen: Sänger mit eigener Hintergrundstimme rücken dafür zur Hauptstimme
   const backing = useMemo(() => backingWindows(song, avatarOf), [song, avatarOf]);
@@ -255,13 +260,13 @@ export function Director({
         : raw;
     const backed = backingPositions(placed, backing, singers, focus, ms);
     // Finale (lib/dance/gestures.ts): am Ende des letzten Refrains Rücken an Rücken, Umarmung oder die Reihe Arm in Arm
-    const fin = finaleAt(choreo, ms, pair, (at) => positionsAt(choreo, at, { timeline, avatarOf }), choreo.order);
+    const fin = finaleAt(choreo, ms, pair, (at) => positionsAt(choreo, at, { timeline, avatarOf }), mover);
     // Abklatschen am Refrainende: alle außer den Duett-Sängern (und im Finale dem Paar) laufen zur Mitte zusammen
     const five = highFiveAt(
       choreo,
       ms,
       (at) =>
-        highFiveCast(choreo.order, duetAt(duet, at, choreo.beatMs), avatarOf).filter(
+        highFiveCast(mover, duetAt(duet, at, choreo.beatMs), avatarOf).filter(
           (id) => !(fin && at === finaleMs && fin.ids.includes(id)),
         ),
       (at) => positionsAt(choreo, at, { timeline, avatarOf }),
@@ -312,6 +317,9 @@ export function Director({
     const after = over && !playing;
     // Duell mit Mikrofon: wer gerade zu hören ist, ist dran (gehörte Wechsel hängen am Plan, s. hearDuell)
     if (choreo.duell && live.micActive && playback.isPlaying && !frozen) hearDuell(choreo.duell, t, live.klang, choreo);
+    // DJ-Modus mit Mikrofon: die Lautstärke entscheidet, wie die nächste Szene gefilmt wird
+    if (choreo.karussell && live.micActive && playback.isPlaying && !frozen)
+      hoereKarussell(choreo.karussell, t, live.energy, live.lastDropMs);
     // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
     const stageAngle = stageAngleAt(choreo, t);
     const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
@@ -374,7 +382,7 @@ export function Director({
         const angle = stageAngleAt(choreo, peakMs);
         const then = stageAt(peakMs, focus);
         const world = Object.fromEntries(Object.entries(then.staged).map(([id, p]) => [id, rotateOnStage(p, angle)]));
-        const dancers = choreo.order.filter((id) => !then.bandRow.includes(id));
+        const dancers = mover.filter((id) => !then.bandRow.includes(id));
         pairsRef.current = { ms: chainMs, choreo, pairs: patPairs(world, dancers, sp.origins) };
       }
       chainPairs = Object.fromEntries(
@@ -447,7 +455,9 @@ export function Director({
           answerTurn(id, backed, backing, singers, focus, t, choreo.beatMs) ||
           // Abgang: ruft die Menge einen Namen, drehen sich die anderen zum Gerufenen
           cheerTurn(nameCallPlan, id, staged, t) ||
-          callerTurn(nameCallPlan, id, staged, t);
+          callerTurn(nameCallPlan, id, staged, t) ||
+          // Zuschauergruppen: der Lead wendet sich der Hälfte zu, die dran ist
+          (id === choreo.order[0] ? gruppenTurn(choreo, t) : 0);
         return [id, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + turn, fin)];
       }),
     );
@@ -679,6 +689,8 @@ export function Director({
       spot.current.intensity = lf.house === undefined ? lit.intensity : 0;
     }
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
+    const szene = szeneAt(choreo, t)?.art ?? "";
+    if (ds.szene !== szene) ds.szene = szene;
     if (gl.domElement.dataset.solo !== soloLabel) gl.domElement.dataset.solo = soloLabel;
   }, -1);
 

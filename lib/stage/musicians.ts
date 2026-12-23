@@ -4,6 +4,7 @@ import { bandSaluteWindow } from "@/lib/dance/gestures";
 import { countdownAt } from "@/lib/dance/pauses";
 import { blocksOf, finaleBlock } from "./show-arc";
 import { duellAt } from "./duell";
+import { szeneAt } from "./dj-modus";
 
 /**
  * Was die Band gerade spielt – zustandslos aus Songzeit und Choreografie (gleiche Zeit → gleiches Bild):
@@ -138,6 +139,13 @@ export function soloAt(c: Choreography, t: number): { role: NonNullable<Phrase["
   // Duell (lib/stage/duell.ts): wer gerade dran ist, spielt wie im Solo; im gemeinsamen Schluss keiner allein
   const duell = duellAt(c, t);
   if (duell) return duell.turn ? { role: duell.turn, w: duell.w } : null;
+  // DJ-Modus: der DJ tritt nur in seinen Szenen vor, nicht über ganze Phrasen
+  const szene = szeneAt(c, t);
+  if (szene) {
+    if (szene.art !== "pult") return null;
+    const w = Math.min(1, (t - szene.startMs) / c.beatMs, (szene.endMs - t) / c.beatMs);
+    return { role: "dj", w: Math.max(0, w) };
+  }
   const p = c.phrases[phraseIndexAt(c, t)];
   if (!p?.solo) return null;
   const w = Math.min(1, (t - p.startMs) / c.beatMs, (p.endMs - t) / c.beatMs);

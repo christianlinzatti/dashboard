@@ -11,6 +11,7 @@ import { stromausfallRest } from "./stromausfall";
 import { badHandsAt } from "./publikumsbad";
 import { akustikAt, akustikCrowd } from "./akustik";
 import { rufAt } from "./rufe";
+import { gruppenAt } from "./gruppen";
 import { liveWindowAt } from "@/lib/show/live-wissen";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 import { leuchtCrowd, leuchtDarkAt } from "./leuchtanzug";
@@ -672,6 +673,14 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   const backing = input.backing ?? 0;
   if (backing > 0)
     frame = mix(frame, { ...frame, phones: Math.max(frame.phones, BACKING_PHONES), sway: Math.max(frame.sway, 0.6) }, backing);
+  // Zuschauergruppen: alle Hände und Handys unten – wer klatscht, bestimmt die Seite im Shader (uTeam)
+  const team = gruppenAt(c, t);
+  if (team)
+    frame = mix(
+      frame,
+      { ...frame, hands: 0, phones: 0, clap: 0, jump: 0, wave: 0, mosh: 0, circle: 0, sway: 0.2, bands: 1, bandMode: 1 },
+      team.amount,
+    );
   // Call-and-Response: zur Antwort reißt die Menge die Arme hoch – auch wer gerade klatscht (Aufforderung, Anlauf)
   const ruf = rufAt(c.rufe, t);
   if (ruf > 0) frame = mix(frame, { ...frame, hands: 1 }, ruf);

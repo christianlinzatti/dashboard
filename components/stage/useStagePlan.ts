@@ -19,6 +19,8 @@ import { forcedWidmung, widmungFor, widmungSign } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
 import { forcedLeuchtanzug } from "@/lib/stage/leuchtanzug";
 import { forcedDuell } from "@/lib/stage/duell";
+import { forcedGruppen } from "@/lib/stage/gruppen";
+import { forcedChor } from "@/lib/stage/rollen";
 import { forcedAnschluss } from "@/lib/show/anschluss";
 import { anschlussOf, transitionStore } from "@/lib/show/transition";
 import { useStore } from "zustand";
@@ -97,7 +99,8 @@ export function useStagePlan(
   const dark = song?.album.palette.dark ?? "#0b0712";
 
   // Neu planen nur, wenn sich Song, Abschnitte, Besetzung oder Tempo ändern
-  const sectionsKey = song?.lyrics?.sections.map((s) => `${s.kind}${s.startMs}`).join() ?? "";
+  // … und die Zahl der Hintergrundstimmen (Hintergrundsänger, lib/stage/rollen.ts)
+  const sectionsKey = `${song?.lyrics?.sections.map((s) => `${s.kind}${s.startMs}`).join() ?? ""}|${song?.lyrics?.lines.filter((l) => l.background).length ?? 0}`;
   // gefolgte Artists winken beim Songstart – die Daten kommen kurz nach dem Songwechsel
   const followKey = Object.entries(song?.user?.artists ?? {})
     .filter(([, a]) => a.following)
@@ -151,6 +154,8 @@ export function useStagePlan(
             live,
             leuchtanzug: forcedLeuchtanzug() || undefined,
             duell: forcedDuell() || undefined,
+            gruppen: forcedGruppen() || undefined,
+            chor: forcedChor() || undefined,
             fan,
             avoidClips: new Set(recentKey ? recentKey.split(",") : []),
             phase,

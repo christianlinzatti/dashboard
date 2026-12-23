@@ -59,6 +59,8 @@ export const MOTION = /* glsl */ `
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
   uniform vec2 uDuelFrom, uDuelTo; uniform float uDuelBeats, uDuelLook;
+  /** Zuschauergruppen (gruppenAt): wie weit der Moment läuft; wie sehr die linke bzw. rechte Hälfte im Bild dran ist */
+  uniform float uTeam; uniform vec2 uTeamSides;
   const float PI = 3.14159265;
   const float ARM = 0.58;
   const vec2 SHOULDER = vec2(0.26, 1.38);
@@ -104,6 +106,8 @@ export const MOTION = /* glsl */ `
    * Fassungen dieser Person (crowdKindsAt): Klatschen 0 über dem Kopf, 1 vor der Brust, 2 doppelt auf 2 und 4; Springen
    * 0 Hüpfen, 1 Pogo, 2 Wippen; Hände 0 hoch, 1 Faust pumpen, 2 Wellen, 3 Herz – manche Grüppchen tanzen die nächste
    */
+  /** Zuschauergruppen: diese Person ist gerade dran (0..1, sonst wartet sie) */
+  float gTeam = 0.0;
   float gClapK = 0.0;
   float gJumpK = 0.0;
   float gHandsK = 0.0;
@@ -117,6 +121,9 @@ export const MOTION = /* glsl */ `
     gClapK = mod(uClapKind + alt, 3.0);
     gJumpK = mod(uJumpKind + alt, 3.0);
     gHandsK = mod(uHandsKind + alt, 4.0);
+    // Zuschauergruppen: die Grenze läuft durch die Mitte; geklatscht wird über dem Kopf, damit man es von hinten sieht
+    gTeam = uTeam * (spot.x < 0.0 ? uTeamSides.x : uTeamSides.y);
+    gClapK = uTeam > 0.5 ? 0.0 : gClapK;
     float depth = mix(1.0, 0.45, smoothstep(5.5, 12.5, length(spot.xy)));
     float edge = mix(1.0, 0.6, smoothstep(1.1, 2.0, abs(atan(spot.x, spot.y))));
     gZeal = depth * edge * (0.75 + 0.5 * hc(cell));
@@ -156,7 +163,9 @@ export const MOTION = /* glsl */ `
   float handsUp(vec4 r) { return step(r.x, uHands * clamp(gZeal * 1.1, 0.35, 1.15)); }
   float hasPhone(vec4 r) { return step(r.y, uPhones); }
   /** Klatscher sind andere Leute als die mit erhobenen Händen (vom anderen Ende der Zufallswerte) */
-  float clapper(vec4 r) { return step(1.0 - uClap, r.x) * (1.0 - handsUp(r)) * gStart; }
+  float clapper(vec4 r) {
+    return max(step(1.0 - uClap, r.x) * (1.0 - handsUp(r)) * gStart, gTeam * step(0.08, r.x));
+  }
   /** Klatschen über dem Kopf der Nachbarn eines Schilderträgers (0..1: wie weit die Arme oben sind) */
   /** Daumen hoch zum Schild: nur die Nachbarn der Schildhalter in der ersten Reihe (rechte Hand mit Daumen) */
   float thumbShow() { return uThumbs * gFront * gNear * (1.0 - gSign); }
@@ -325,6 +334,8 @@ export const MOTION = /* glsl */ `
     float jumps = step(r.w, (0.25 + 0.75 * uJump) * min(gZeal, 1.0) * (1.0 + 0.4 * pogo)) * (1.0 - isKind(gJumpK, 2.0));
     float bob = mix(0.035, 0.07, isKind(gJumpK, 2.0)) * beat * max(uJump, uHands * 0.5) * (1.0 - jumps);
     float height = mix(0.2, 0.3, pogo);
+    // Zuschauergruppen: die Hälfte, die dran ist, federt mit
+    bob += 0.09 * beat * gTeam;
     // letztes „be!“ der Zugabe-Rufe: alle springen gemeinsam einmal hoch (statt im eigenen Takt)
     return mix(uJump * jumps * beat * height * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap));
   }
