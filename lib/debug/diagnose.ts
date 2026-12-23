@@ -75,6 +75,7 @@ type Ctx = {
     status?: {
       lyrics?: { state?: string; provider?: string; detail?: string };
       show?: { state?: string; provider?: string; detail?: string };
+      music?: { state?: string; provider?: string; detail?: string };
       concerts?: { state?: string; detail?: string };
       info?: { state?: string; detail?: string };
     };
@@ -323,6 +324,9 @@ export function diagnose(ctx: Ctx): Finding[] {
     hint: cacheHint("lyrics", l),
   });
   out.push({ ...showFinding(song.status?.show, !!song.show), hint: cacheHint("show", song.status?.show) });
+  // Stimmung und Songtyp mit den Quellen, die abgestimmt haben (lib/song-context/charakter.ts)
+  const charakter = song.status?.music?.detail;
+  if (charakter) out.push({ label: "Charakter", value: charakter, level: "info" });
   out.push({ ...infoFinding(song), hint: cacheHint("info", song.status?.info) });
   out.push({ ...concertFinding(song), hint: cacheHint("concerts", song.status?.concerts) });
   const mem = song.memory;

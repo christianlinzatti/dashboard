@@ -556,7 +556,7 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Songzeit Countdown, Antwort, Sprechchor oder Titel; die Tafel liegt in der LED-Wand vor Foto, Logo und Canvas.
 - **Charakter des Songs** (`lib/song-context/charakter.ts`): `showPatch` setzt `music.mood` und `music.typ` aus Tags, Regie, Genres,
   Tempo, Text und Jahr. Den Typ lesen alle über `songtypOf`: `bandKindOf`, `crowdStyleFor`, `themeFor`, `lichtStilOf` und
-  `planChoreography`. Die KI-Regie geht bei Bühne und Energie weiter vor. Die Diagnose zeigt Wert und Quellen bei „music“.
+  `planChoreography`. Die KI-Regie geht bei Bühne und Energie weiter vor. Die Diagnose zeigt Wert und Quellen als „Charakter“.
 - **Leitmotiv je Song** (`lib/stage/leitmotiv.ts`): Form aus dem Startwert, `leitmotivAt` liefert aus Plan und
   Songzeit Stufe (Keim im Intro, Entfaltung im Refrain, Verwandlung im Finale) und Deckkraft; der Shader der LED-Wand
   (`StageSet.tsx`, `LedWall` bekommt dafür den Plan) zeichnet die Form als Abstandsfeld über dem Muster. `lightsAt` setzt
