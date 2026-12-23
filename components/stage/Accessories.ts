@@ -89,6 +89,14 @@ function mergeInto(acc: Group, built: Built) {
   built.materials.push(merged.material as Material);
 }
 
+/** Gruppe, die ihre Drehung bei jeder Matrix-Berechnung aufhebt: Der Inhalt hängt in der Welt senkrecht, wie die Hand auch steht */
+class Haengend extends Group {
+  override updateMatrixWorld(force?: boolean) {
+    if (this.parent) this.parent.getWorldQuaternion(this.quaternion).invert();
+    super.updateMatrixWorld(force);
+  }
+}
+
 /** Hut, Kopfhörer, Brille nach dem Look; gibt Geometrien/Materialien zum Aufräumen zurück. */
 export function dressUp(model: Object3D, look: Look, opts: { color: string; accent: string; comic: boolean }): Built {
   const built: Built = { geometries: [], materials: [] };
@@ -203,20 +211,25 @@ export function addMicrophone(
   const grille = material("#b9bcc6", built, { metalness: 0.7, roughness: 0.35, emissive: "#22232a" });
   mic.add(part(new CylinderGeometry(0.02, 0.014, 0.2, 12), body, built, [0, 0.0, 0]));
   mic.add(part(new SphereGeometry(0.04, 14, 10), grille, built, [0, 0.125, 0]));
-  if (tuch) {
-    // Knoten um den Griff, zwei Enden hängen schräg herunter
-    const [a, b] = tuch.map((c) => material(c, built, { roughness: 0.9 }));
-    mic.add(part(new CylinderGeometry(0.032, 0.032, 0.05, 10), a!, built, [0, -0.075, 0]));
-    for (const [m, x, tilt, len] of [
-      [a!, -0.035, -0.22, 0.34],
-      [b!, 0.03, 0.18, 0.27],
-    ] as const) {
-      const end = part(new BoxGeometry(0.06, len, 0.008), m, built, [x, -0.08 - len / 2, 0.012]);
-      end.rotation.z = tilt;
-      mic.add(end);
-    }
-  }
+  const farben = tuch?.map((c) => material(c, built, { roughness: 0.9 }));
+  // Tuch: Knoten um den Griff …
+  if (farben) mic.add(part(new CylinderGeometry(0.03, 0.03, 0.045, 10), farben[0]!, built, [0, -0.075, 0]));
   mergeInto(mic, built);
+  if (farben) {
+    // … und zwei Enden, die immer nach unten hängen (darum nicht mit dem Mikrofon verschmolzen)
+    const enden = new Haengend();
+    enden.position.y = -0.075;
+    for (const [m, x, tilt, len] of [
+      [farben[0]!, -0.03, -0.14, 0.3],
+      [farben[1]!, 0.028, 0.12, 0.23],
+    ] as const) {
+      const end = part(new BoxGeometry(0.055, len, 0.008), m, built, [x, -len / 2, 0.005 * Math.sign(x)]);
+      end.rotation.z = tilt;
+      enden.add(end);
+    }
+    mergeInto(enden, built);
+    mic.add(enden);
+  }
   mic.position.copy(fist);
   mic.quaternion.copy(new Quaternion().setFromUnitVectors(UP, axis));
   hand.attach(mic);

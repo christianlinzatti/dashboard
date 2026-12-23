@@ -317,6 +317,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Bühneninhalte haben keine Demo: `?saison=weihnachten|silvester|karneval|sommerfestival` (Totale Neonlicht t ≈ 1000, Konfetti
   t ≈ 138 500), `?motive=1|fahne|tuch` (Banner und Fahne Neonlicht t ≈ 9000, Gurt Funkenflug t ≈ 47 000), `?ritual=1`,
   `?werbung=1…6`. Rechts hinten (x ≈ 4,5) stünde eine Fahne in der Totale genau vor dem Album-Banner.
+  Was an der Hand hängt, dreht sich mit ihr und steht sonst steif ab – `Haengend` in `components/stage/Accessories.ts` hält es
+  senkrecht (Nahaufnahme `?motive=tuch&t=12450`).
   DJ-Modus (`lib/stage/dj-modus.ts`): im Instrumental bestimmen die Szenen Kamera und Plätze, `Phrase.camera`/`cut`/`solo`
   gelten dort nicht (`szeneAt`; `data-szene` am Canvas zeigt die Szene).
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild
