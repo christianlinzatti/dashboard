@@ -1,10 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { DynamikArt } from "@/lib/audio/live-dynamik";
 import { songContext } from "@/lib/song-context/store";
 import { AUDIO_ROUTES, audioDrive, type AudioDrive } from "@/lib/stage/audio-map";
 
 const BAND_NAMES = ["Sub", "Bass", "Low-Mid", "Mid", "High", "Air"];
+
+/** Live-Dynamik (lib/audio/live-dynamik.ts) */
+const DYNAMIK_NAMEN: Record<DynamikArt, string> = {
+  breakdown: "Breakdown",
+  acappella: "A cappella",
+  solo: "Solo",
+  schlagzeugsolo: "Schlagzeug-Solo",
+};
 
 /** Balken 0..1 (Klangfarbe −1..1 als Abweichung von der Mitte) */
 function Bar({ value, signed = false }: { value: number; signed?: boolean }) {
@@ -23,18 +32,30 @@ function Bar({ value, signed = false }: { value: number; signed?: boolean }) {
  * (lib/stage/audio-map.ts). Ohne Mikrofon läuft die Bühne nach Plan – dann steht das hier.
  */
 export function AudioMap() {
-  const [state, setState] = useState<{ d: AudioDrive; bands: number[]; bpm: number; locked: boolean } | null>(null);
+  const [state, setState] = useState<{
+    d: AudioDrive;
+    bands: number[];
+    bpm: number;
+    locked: boolean;
+    dynamik: string;
+  } | null>(null);
   useEffect(() => {
     const read = () => {
       const { live, positionMs } = songContext.getState();
-      setState({ d: audioDrive(live, positionMs), bands: live.bands, bpm: live.bpm, locked: live.tempoLocked });
+      setState({
+        d: audioDrive(live, positionMs),
+        bands: live.bands,
+        bpm: live.bpm,
+        locked: live.tempoLocked,
+        dynamik: live.dynamik?.bisMs === null ? DYNAMIK_NAMEN[live.dynamik.art] : "Groove",
+      });
     };
     read();
     const id = setInterval(read, 100);
     return () => clearInterval(id);
   }, []);
   if (!state) return null;
-  const { d, bands, bpm, locked } = state;
+  const { d, bands, bpm, locked, dynamik } = state;
   return (
     <section className="mb-3 font-sans text-xs text-white" data-testid="debug-audio">
       <h2 className="mb-1 text-sm font-bold">Audio → Bühne</h2>
@@ -43,7 +64,7 @@ export function AudioMap() {
       ) : (
         <>
           <p className="mb-1">
-            Tempo {Math.round(bpm)} BPM{locked ? " (eingerastet)" : ""}
+            Tempo {Math.round(bpm)} BPM{locked ? " (eingerastet)" : ""} · {dynamik}
           </p>
           <div className="mb-2 grid grid-cols-[4.5rem_auto] gap-x-2 gap-y-0.5">
             {BAND_NAMES.map((n, i) => (

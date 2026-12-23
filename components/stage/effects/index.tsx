@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import type { Choreography } from "@/lib/dance/plan";
 import type { Palette } from "@/lib/song-context/schema";
+import { effekteInDynamik } from "@/lib/stage/dynamik";
 import { songContext } from "@/lib/song-context/store";
 import { manualCue, manualCues } from "@/lib/stage/manual-cues";
 import { dropCues, effectsAt, snareFlame, type ActiveCue, type Cue } from "@/lib/stage/effects";
@@ -63,7 +64,14 @@ export function Effects({
         : [];
     // Abgang: keine neuen Einsätze, laufende verlöschen (TransitionDirector)
     active.current = f.playing
-      ? effectsThrough(effectsAt(cues, f.t, [...drop.current.cues, ...snare.current.cues, ...pressed]), transitionAt(choreo, f.t))
+      ? effectsThrough(
+          // Breakdown, A cappella (Mikrofon): nichts zündet neu, außer auf Knopfdruck
+          effectsAt(effekteInDynamik(cues, f.dynamik), f.t, [
+            ...effekteInDynamik([...drop.current.cues, ...snare.current.cues], f.dynamik),
+            ...pressed,
+          ]),
+          transitionAt(choreo, f.t),
+        )
       : [];
     // für Tests und Debug: aktive Effektarten am Canvas
     const kinds = [...new Set(active.current.map((c) => c.kind))].sort().join(",");

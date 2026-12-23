@@ -61,6 +61,12 @@ Feuerzeuge statt Moshpit, Hip-Hop einen DJ, Latin den Strand.
 **Neu: Band nach der Aufnahme** – Auf der Bühne stehen die Instrumente, die wirklich zu hören sind (Credits aus MusicBrainz,
 Zusätze im Titel, Tags): Popsongs mit echtem Schlagzeug bekommen eine Band, Jazz ein Trio, eine „Piano Version“ nur ein Klavier.
 
+**Neu: Die Bühne hört mit** – Das Mikrofon erkennt, was die Band gerade macht. Im Breakdown geht das Licht zurück, Schlagzeug
+und Bass ruhen, und wenn der Groove zurückkommt, leuchtet alles auf. Singt nur noch die Stimme, bleiben ein Spot und die
+Handys der Menge. Bei einem Solo tritt der Musiker vor, bei einem Fill schaut die Band zum Schlagzeuger. Solo und
+A cappella brauchen Lyrics mit Zeitstempeln. Ansehen ohne Mikrofon:
+`?dynamik=breakdown|acappella|solo|schlagzeugsolo|fill` (Funkenflug, `&t=41000`).
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,

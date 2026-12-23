@@ -255,6 +255,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Eigene Publikumsgeräusche nach dem Song:** Das Mikrofon hört in der Pause auf Applaus im Raum (`lib/live/raum-jubel.ts`)
   und hielte die eigene Menge dafür – neue Geräusche in `lib/live/crowd-sound.ts`, die über das Songende hinaus klingen,
   per `sounding(dauer, raum)` anmelden (Beispiel `playApplause`), sonst antwortet die Menge sich selbst.
+- **Mikrofon-Analyse an echter Musik prüfen:** Künstliche Signale reichen nicht – Fill und Schlagzeug-Solo waren im Test grün
+  und schlugen bei echten Songs dauernd an (`DrumDetector` zählt in dichter Musik auch Gitarren und Synthesizer als
+  Schläge; Schwellen immer relativ zum Song selbst wählen). Freie Musik gibt es in Ubuntu-Paketen (`nexuiz-music`,
+  `fretsonfire-songs-sectoid`, `-muldjord`: `.deb` von `archive.ubuntu.com` ins Scratchpad, `dpkg-deb -x`, `ffmpeg` nach
+  `f32le`), Wikimedia drosselt aus der Cloud (429). In einem Wegwerf-Test durch `MicAnalyse` schicken, die Merkmale je Bild
+  zwischenspeichern und nur den Erkenner neu laufen lassen (Sekunden statt Minuten). Im Browser: Chromium mit
+  `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=datei.wav%noloop`, Demo ohne `t`, dazu
+  `?mic=1&debug=1` (`data-dynamik` am Canvas).
 - **Neue Choreografie-Momente (`momentFor`, `lib/dance/plan.ts`):** Jede andere Zufallsfolge im Planer verschiebt alle
   späteren Entscheidungen des Songs – die Grenzwerte in `tests/unit/variety.test.ts` und Kameratests kippen dann scheinbar
   grundlos. Neue Momente verbrauchen den Zufall wie ein bestehender (Frage–Antwort nimmt die Figuren aus dem freien
@@ -325,6 +333,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   oder `?instrumente=nur:klavier` (wie „Piano Version“); wer auf der Bühne steht, immer über `besetzungOf(song)`, nicht über
   `bandKindOf`. MusicBrainz antwortet aus der Cloud oft minutenlang „busy“ (auch als 200 mit `error`): mit wachsenden Pausen
   wiederholen, nicht als „gibt es nicht“ merken; `genres` ist bei `/isrc/` nicht erlaubt.
+  Live-Dynamik (`lib/stage/dynamik.ts`) braucht das Mikrofon – `?dynamik=breakdown|acappella|solo|schlagzeugsolo|fill` (Funkenflug
+  t ≈ 41 000 von oben, a cappella auch Neonlicht t ≈ 64 000). Gehörtes, das wie geplant wirken soll, in `choreo.gehoert`
+  eintragen (Director, `hoereDynamik`), nicht jede Leseseite einzeln anpassen.
   DJ-Modus (`lib/stage/dj-modus.ts`): im Instrumental bestimmen die Szenen Kamera und Plätze, `Phrase.camera`/`cut`/`solo`
   gelten dort nicht (`szeneAt`; `data-szene` am Canvas zeigt die Szene).
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild

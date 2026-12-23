@@ -25,6 +25,7 @@ import {
 import { signatureShotAt } from "@/lib/stage/signature";
 import { carriedAt, publikumsbadAt } from "@/lib/stage/publikumsbad";
 import { akustikAt } from "@/lib/stage/akustik";
+import { gehoertShotAt } from "@/lib/stage/dynamik";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
 
 /** Clip-Ebene; `mirror`: seitenverkehrt (Paare, lib/dance/mirror.ts) */
@@ -621,7 +622,8 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums
     ? Math.max(p.startMs, p.startMs + Math.floor((t - p.startMs) / (bars * c.barMs)) * bars * c.barMs)
     : p.startMs;
   // … ebenso zurück aus der Menge auf die Bühne (die weiche Fahrt gilt nur dem Beginn der Phrase)
-  const hard = !!szeneAt(c, t) || p.energy >= 2 || HARD_SHOTS.includes(now) || (!!p.cut && cutStart > p.startMs);
+  const hard =
+    !!szeneAt(c, t) || !!gehoertShotAt(c, t) || p.energy >= 2 || HARD_SHOTS.includes(now) || (!!p.cut && cutStart > p.startMs);
   const before = prev ? prev.camera : p.camera;
   const a = hard ? presetAt(c, now, p, t, focus, drums) : presetAt(c, before, prev ?? p, t, focus, drums);
   const b = presetAt(c, now, p, t, focus, drums);
@@ -727,6 +729,9 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   // DJ-Modus: Einstellung der Szene
   const szene = szenenShotAt(c, t);
   if (szene) return szene;
+  // Gehörtes Solo oder nur noch die Stimme (Mikrofon): nah heran, danach im Wechsel mit Abstand
+  const gehoert = gehoertShotAt(c, t);
+  if (gehoert) return gehoert;
   // Bridge als Kontrast: ruhige Nahaufnahme statt Kreisfahrt, keine Schnitte
   if (showArcAt(c, t).step === "kontrast") return p.camera === "kreisfahrt" || p.camera === "kran" ? "nah" : p.camera;
   return cutShotAt(p, t, c);

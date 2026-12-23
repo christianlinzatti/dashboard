@@ -146,6 +146,9 @@ export function soloAt(c: Choreography, t: number): { role: NonNullable<Phrase["
     const w = Math.min(1, (t - szene.startMs) / c.beatMs, (szene.endMs - t) / c.beatMs);
     return { role: "dj", w: Math.max(0, w) };
   }
+  // mit Mikrofon gehörtes Solo (lib/stage/dynamik.ts): der Musiker tritt vor, auch wenn der Plan ihn nicht kannte
+  const live = c.gehoert?.solo;
+  if (live) return { role: live.role, w: live.w };
   const p = c.phrases[phraseIndexAt(c, t)];
   if (!p?.solo) return null;
   const w = Math.min(1, (t - p.startMs) / c.beatMs, (p.endMs - t) / c.beatMs);

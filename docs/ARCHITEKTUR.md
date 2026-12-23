@@ -557,6 +557,15 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Charakter des Songs** (`lib/song-context/charakter.ts`): `showPatch` setzt `music.mood` und `music.typ` aus Tags, Regie, Genres,
   Tempo, Text und Jahr. Den Typ lesen alle über `songtypOf`: `bandKindOf`, `crowdStyleFor`, `themeFor`, `lichtStilOf` und
   `planChoreography`. Die KI-Regie geht bei Bühne und Energie weiter vor. Die Diagnose zeigt Wert und Quellen als „Charakter“.
+- **Live-Dynamik** (`lib/audio/live-dynamik.ts`, `lib/stage/dynamik.ts`): `MicAnalyse` (`lib/audio/mic.ts`) ist die ganze
+  Analyse ohne Browser, Tests schicken künstliche Musik durch dieselbe Kette. Der `DynamikDetector` lernt acht Sekunden
+  Groove (Pegel von Bass, Mitten und Höhen, Dichte des Schlagzeugs, Lautstärke der Stimme) und meldet Abweichungen davon:
+  Bass und Schlagzeug fehlen (Breakdown), dazu fehlen die Höhen und zwischen den Wörtern wird es still (A cappella),
+  zwischen den Schlägen klingt nichts nach (Schlagzeug-Solo), eine bewegliche Melodie ist so laut wie sonst die Stimme
+  (Solo), auf den Trommeln ist mehr los als in den vier Takten davor (Fill). Ob gesungen wird, kommt aus den synchronen
+  Lyrics. Der Zustand steht mit Songzeiten in `live.dynamik` und `live.fillMs`; der Director macht daraus je Bild
+  Gewichte (`dynamikAt`) und trägt ein gehörtes Solo in `choreo.gehoert` ein – `soloAt`, `soloBlickAt` und `shotAt` lesen
+  es wie den Plan. Eigene Momente der Show (Vorspann, Akustik-Moment, Stromausfall …) gehen vor (`dynamikErlaubt`).
 - **Instrumente** (`lib/song-context/instrumente.ts`): `/api/show` fragt mit dem ISRC die Credits bei MusicBrainz ab
   (`lib/music/credits-service.ts`) und wartet höchstens 4 s; ist die Quelle ausgelastet, versucht der Server es nach der Antwort
   weiter (`after`), das Ergebnis gilt beim nächsten Abspielen. `showPatch` setzt `music.instrumente`; `besetzungOf`

@@ -41,6 +41,8 @@ export const initialLive: Live = {
   gridAnchorMs: null,
   lastDropMs: null,
   pauseStartMs: null,
+  dynamik: null,
+  fillMs: null,
   energy: 0,
   bands: [],
   vocal: 0,

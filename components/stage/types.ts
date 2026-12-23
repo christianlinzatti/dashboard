@@ -2,6 +2,7 @@ import type { Vec2 } from "@/lib/dance/formations";
 import type { DuetState } from "@/lib/dance/duet";
 import type { FinaleKind, HighFive } from "@/lib/dance/gestures";
 import type { PauseState } from "@/lib/dance/pauses";
+import type { Dynamik, FillState } from "@/lib/stage/dynamik";
 
 /** Pro Frame berechnete Bühnenwerte, geteilt zwischen Director und Avataren (ohne React-State). */
 export type Frame = {
@@ -15,6 +16,10 @@ export type Frame = {
   dropMs: number | null;
   /** Zurückhaltung bei unsicherem Schlag 0..1 (lib/stage/zurueckhaltung.ts): Tänzer gehen anteilig in die Ruhehaltung */
   ruhe?: number;
+  /** gehörte Live-Dynamik (lib/stage/dynamik.ts): Breakdown, A cappella, Solo – Menge und Band richten sich danach */
+  dynamik?: Dynamik;
+  /** gehörter Fill: Blick der Band zum Schlagzeuger und sein Nicken */
+  fill?: FillState;
   /** Break: die Musik ist weg, alle frieren ein (bekannt aus dem Gedächtnis oder gerade gehört) */
   pause: PauseState | null;
   /** wohin Crew und Band gerade schauen können (lib/dance/blicke.ts): Schlagzeuger und Solist (x/z), falls es sie gibt */
