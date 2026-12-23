@@ -231,12 +231,23 @@ import {
   WAVE_SWING,
   waveBackAt,
 } from "@/lib/stage/name-calls";
-import { curlFingers, findArms, findHand, type Hand, reach, reachPartly, sideOf } from "./pose";
+import { gesichtOf } from "@/lib/avatars/gesicht";
+import { closeFingers, curlFingers, findArms, findHand, type Hand, reach, reachPartly, setzeGesicht, sideOf } from "./pose";
+import { greifHals, handForm, folgeBrust, gurtung, micInsPublikum, micZumMund, schlagSaiten, type HandForm } from "./griff";
 import { findLegs, settleFeet, type FeetState, type Leg } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
 import { blinkAt, breathAt, expressionAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
-import { blickDrehung, einsatzAt, einsatzNickAt, fillBlickAt, gesangsEinsaetze, soloBlickAt } from "@/lib/dance/blicke";
+import {
+  atemAt,
+  blickDrehung,
+  einsatzNickAt,
+  fillBlickAt,
+  gesangsEinsaetze,
+  gesangsFenster,
+  mikroAt,
+  soloBlickAt,
+} from "@/lib/dance/blicke";
 import { motiveFor } from "@/lib/stage/identitaet";
 import { addDjHeadphones, addMicrophone, dressUp, type DjPhones } from "./Accessories";
 import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
@@ -427,6 +438,9 @@ function captureRest(model: Object3D): RestPose {
 const HAND = new Vector3();
 const MIKRO = new Vector3();
 const BLICK = new Vector3();
+const OBEN = new Vector3();
+/** Hände mit gemessener Form (griff.ts) – null, wenn der Figur Finger fehlen */
+type Griffe = { left: HandForm | null; right: HandForm | null };
 const MIC_OUT = new Vector3(0.18, 1.5, 0.85);
 const OTHER_UP = new Vector3(-0.3, 2.15, 0.15);
 /** Luftholen vor dem Gesangseinsatz (Rad): Brust und Kinn */
@@ -449,10 +463,21 @@ function schauZu(root: Object3D, neck: Object3D[], spine: Object3D[], g: Group, 
 const TO_CROWD = new Vector3(-0.42, 1.55, 0.6);
 
 /** Mitsing-Moment: Mikrofon-Hand weit nach vorn zum Publikum, die andere Hand hoch („Alle zusammen!“) */
-function holdOutMic(g: Group, arms: ReturnType<typeof findArms>, amount: number) {
+function holdOutMic(g: Group, arms: ReturnType<typeof findArms>, griffe: Griffe, amount: number) {
   g.updateMatrixWorld(true);
   for (const arm of arms) {
     const side = sideOf(g, arm);
+    if (arm.right && griffe.right) {
+      g.getWorldDirection(BLICK);
+      micInsPublikum(
+        griffe.right,
+        g.localToWorld(HAND.set(MIC_OUT.x * side, MIC_OUT.y + 0.1, MIC_OUT.z)),
+        BLICK,
+        OBEN.copy(g.up),
+        amount,
+      );
+      continue;
+    }
     const target = arm.right ? MIC_OUT : OTHER_UP;
     reachPartly(g, arm, HAND.set(Math.abs(target.x) * side, target.y, target.z), amount);
   }
@@ -1037,6 +1062,7 @@ const GUITAR = new Matrix4().compose(
 );
 const GRIP = new Vector3();
 const HELD = new Matrix4();
+const HAENGT = new Matrix4();
 const RAISE = new Matrix4();
 const RAISE_Q = new Quaternion();
 const RAISE_AXIS = new Vector3(0, 0, 1);
@@ -1116,6 +1142,10 @@ const offstageOf = (home: Vec2): Vec2 => [(home[0] < 0 ? -1 : 1) * OFFSTAGE_X, h
 
 /** Bass: die Greifhand liegt mit allen Fingern gleich gebeugt auf einer Saite */
 const BASS_FINGERS = { Thumb: 0.5, Index: 0.6, Middle: 0.6, Ring: 0.6, Little: 0.6 } as const;
+/** Anschlaghand der Gitarre: Plektrum zwischen Daumen und Zeigefinger, die übrigen Finger locker eingerollt */
+const PLEKTRUM_FINGERS = { Thumb: 0.5, Index: 0.55, Middle: 0.5, Ring: 0.55, Little: 0.6 } as const;
+/** Faust um den Griff des Mikrofons */
+const MIC_FINGERS = { Thumb: 0.75, Index: 0.85, Middle: 0.85, Ring: 0.85, Little: 0.85 } as const;
 /** Faust-Check beim Abklatschen: alle Finger gebeugt */
 const FIST_FINGERS = { Thumb: 1, Index: 1, Middle: 1, Ring: 1, Little: 1 } as const;
 /** Jubeln: Handziel (x zur Seite in m, Höhe als Anteil der Körperhöhe, z nach vorn in m) – Arme hoch bzw. weit zum V */
@@ -1147,11 +1177,15 @@ function holdGuitar(
   g: Group,
   arms: ReturnType<typeof findArms>,
   hands: { left: Hand | null; right: Hand | null },
+  griffe: Griffe,
   bass: boolean,
   choreo: Choreography,
   t: number,
   anchorMs: number | null,
-  raised: Matrix4 | null = null,
+  /** Lage des umgehängten Instruments (Raum der Figur) */
+  instrument: Matrix4,
+  /** hochgereckt */
+  raised: boolean,
   vibrato: { hold: number; wobble: number } | null = null,
   /** Gleichschlag mit dem Partner (0..1, `syncStrumAt`): große gemeinsame Abschläge statt des normalen Anschlags */
   sync = 0,
@@ -1161,14 +1195,10 @@ function holdGuitar(
   const beats = (t - (anchorMs ?? 0)) / choreo.beatMs;
   const lage = [0.25, 0.45, 0.35, 0.6][chordIndexAt(beats)]!;
   // hochgereckt: Hände am Instrument, wo es gerade ist; angeschlagen wird dann nicht
-  const at = raised ? HELD.multiplyMatrices(raised, GUITAR) : GUITAR;
+  const at = HELD.multiplyMatrices(instrument, GUITAR);
   // Vibrato zum Schluss: hohe Lage, die Greifhand bebt quer zur Saite
   const bend = vibrato ? vibrato.hold : 0;
-  const neck = new Vector3(
-    VIBRATO_BEND * (vibrato?.wobble ?? 0),
-    0.2 + neckLen * (lage + (0.7 - lage) * bend),
-    0.045,
-  ).applyMatrix4(at);
+  const neck = new Vector3(VIBRATO_BEND * (vibrato?.wobble ?? 0), 0.2 + neckLen * (lage + (0.7 - lage) * bend), 0.045);
   // angeschlagen wird nicht, solange die Saite im Vibrato ausklingt: die Anschlaghand ruht neben den Saiten
   const still = raised ? 1 : bend;
   const stroke = sync > 0 ? syncStrokeAt(beats) : null;
@@ -1176,16 +1206,24 @@ function holdGuitar(
     (1 - still) * (1 - sync) * Math.sin(beats * Math.PI * 2) * 0.05 + 0.06 * bend + sync * SYNC_STRUM_SWING * (stroke?.x ?? 0),
     -0.03,
     0.07 + sync * SYNC_STRUM_LIFT * (stroke?.lift ?? 0),
-  ).applyMatrix4(at);
+  );
   g.updateMatrixWorld(true);
   for (const arm of arms) {
-    const fret = Math.sign(neck.x) === sideOf(g, arm);
-    reach(g, arm, GRIP.copy(fret ? neck : strum));
-    // Greifhand: jeder Finger einzeln gebeugt, je nach Griff (Bass: alle Finger gleich auf einer Saite)
+    // der Hals zeigt zur rechten Seite der Figur: rechts greift, links schlägt an – fest je Arm, nicht nach der Lage der
+    // Schultern (gedreht standen beide auf derselben Seite, und keine Hand griff zum Hals)
+    const fret = arm.right;
     const hand = arm.right ? hands.right : hands.left;
-    if (fret && hand) curlFingers(hand, bass ? BASS_FINGERS : chordFingersAt(beats, choreo.beatMs), 1);
-    // Bass: die Anschlaghand zupft mit Zeige- und Mittelfinger im Wechsel (hochgereckt nicht)
-    if (!fret && hand && bass && !raised) curlFingers(hand, pluckFingersAt(beats), 1);
+    const griff = arm.right ? griffe.right : griffe.left;
+    if (!griff || !hand) reach(g, arm, GRIP.copy(fret ? neck : strum).applyMatrix4(at));
+    else if (fret) {
+      greifHals(griff, g, at, neck.x, neck.y, 0.24);
+      // jeder Finger einzeln gebeugt, je nach Griff (Bass: alle Finger gleich auf einer Saite)
+      closeFingers(hand, bass ? BASS_FINGERS : chordFingersAt(beats, choreo.beatMs));
+    } else {
+      schlagSaiten(griff, g, at, strum.x, strum.y, strum.z);
+      // Bass: Zeige- und Mittelfinger zupfen im Wechsel (hochgereckt nicht), Gitarre: Plektrum zwischen Daumen und Zeigefinger
+      closeFingers(hand, bass && !raised ? pluckFingersAt(beats) : PLEKTRUM_FINGERS);
+    }
   }
 }
 
@@ -1260,117 +1298,147 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   // feste Motive des Künstlers (lib/stage/identitaet.ts): Gurt an Gitarre und Bass, Tuch am Mikrofon des Leads
   const motive = useMemo(() => motiveFor(song), [song]);
   const tuch = motive?.tuch && member.role === "lead" ? `${motive.farbe},${motive.zweit}` : "";
-  const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, hands, neck, rest, body, life, legs, phones } =
-    useMemo(() => {
-      const model = cloneSkinned(scene) as Group;
-      // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
-      applyVertexPbrTo(model);
-      // Outfit: Anzug, Rüstung und Leuchtstreifen umfärben (Materialien sind zwischen Kopien geteilt → erst kopieren)
-      const outfit = member.outfit ? outfitById.get(member.outfit) : undefined;
-      const dyed: Material[] = [];
-      if (outfit || member.trim) {
-        model.traverse((o) => {
-          const mesh = o as Mesh;
-          if (!mesh.isMesh) return;
-          const recolor = (m: Material) => {
-            const role = materialRole(m.name);
-            const color = role === "trim" ? member.trim : role && outfit ? outfit[role] : undefined;
-            if (!color || !("color" in m)) return m;
-            const copy = m.clone() as MeshStandardMaterial;
-            copy.color.set(color);
-            // Leuchtstreifen leuchten in ihrer Farbe (Stärke wie im Original)
-            if (role === "trim" && copy.emissive) copy.emissive.set(color);
-            dyed.push(copy);
-            return copy;
-          };
-          mesh.material = Array.isArray(mesh.material) ? mesh.material.map(recolor) : recolor(mesh.material);
-        });
-      }
-      // Teile (Anzug, Rüstung, Leuchtstreifen, Haut …) zu einem Teil zusammenlegen – Farben stehen jetzt fest und wandern
-      // in die Eckpunkte: ein Zeichenaufruf statt vier bis fünf (lib/avatars/merge-parts.ts)
-      const merged = mergeSkinnedParts(model);
-      model.updateMatrixWorld(true); // Bone-Matrizen aktualisieren, sonst ist die Skinned-Bounding-Box falsch
-      const box = new Box3().setFromObject(model, true);
-      const size = box.getSize(new Vector3());
-      // Statur aus dem Look: etwas größer oder kleiner als die Normalgröße
-      const scale = (TARGET_HEIGHT / Math.max(size.y, 0.001)) * look.height;
-      model.scale.setScalar(scale);
-      model.position.y = -box.min.y * scale;
-      // Ruhehöhe der Fußgelenke über dem Boden (für Fußkontakt und Bodenausgleich)
-      const footRest = model.getObjectByName("LeftFoot")?.getWorldPosition(new Vector3()).y;
-      const ankle = footRest === undefined ? 0 : (footRest - box.min.y) * scale;
-      // LED-Gesicht: Balken (Stimme) und Augen (Beat)
-      const leds = {
-        // LED-Gesicht (5 Balken) oder Visier (3 Pegel) – beide zeigen den Gesang als Balken
-        bars: [
-          ...[0, 1, 2, 3, 4].map((i) => model.getObjectByName(`FaceLedBar${i}`)),
-          ...[0, 1, 2].map((i) => model.getObjectByName(`FaceMeter${i}`)),
-        ].filter((b): b is Object3D => !!b),
-        eyes: ["FaceLedEyeLeft", "FaceLedEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
-      };
-      // Comic-Gesicht: gemaltes Lächeln; zum Singen kommt ein Mund dazu (dunkle Ellipse am Lächeln-Knochen)
-      const smile = model.getObjectByName("FaceSmile") ?? undefined;
-      let mouth: Mesh | undefined;
-      if (smile?.parent) {
-        // am Kopf auf Höhe des Lächelns (nicht am Lächeln selbst – das wird beim Singen ausgeblendet)
-        mouth = new Mesh(MOUTH_GEOMETRY, MOUTH_MATERIAL);
-        mouth.position.copy(smile.position).add(new Vector3(0, -0.004, 0.006));
-        mouth.visible = false;
-        smile.parent.add(mouth);
-      }
-      // Rücken für die Verbeugung (zwei Glieder teilen sich die Beugung)
-      const spine = ["Spine", "Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
-      // Arme und Hals für Musiker ohne eigene Animation (Keyboard, DJ) und fürs Kopfnicken
-      const arms = findArms(model);
-      // Finger (DJ zählt den Countdown mit)
-      const hands = { left: findHand(model, false), right: findHand(model, true) };
-      const neck = ["Neck", "Head"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
-      // Lebendigkeit (lib/dance/life.ts): Augen zum Blinzeln (gemalte Comic-Augen), Brust zum Atmen, Schultern
-      const life = {
-        eyes: ["FaceEyeLeft", "FaceEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
-        chest: ["Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
-        shoulders: ["LeftShoulder", "RightShoulder"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
-        smile,
-      };
-      // Zubehör nach dem Look (Hut, Kopfhörer, Brille) und das Mikrofon für Sänger – in der Grundhaltung angepasst
-      const outfitColors = outfit ? [outfit.suit, outfit.armor] : [];
-      const palette = [member.trim, ...outfitColors, "#1d1d24", "#e9e3d6", song.album.palette.accent].filter(
-        (c): c is string => !!c,
-      );
-      // der DJ trägt immer Kopfhörer – als eigenes Teil, damit er sie zum Schluss absetzen kann
-      const dj = band?.role === "dj";
-      const extras = dressUp(model, dj ? { ...look, headphones: false } : look, {
-        color: palette[Math.floor(look.tint * palette.length)] ?? "#1d1d24",
-        accent: member.trim ?? song.album.palette.accent,
-        comic: !!smile,
+  const {
+    root,
+    mixer,
+    leds,
+    dyed,
+    spine,
+    smile,
+    mouth,
+    extras,
+    arms,
+    hands,
+    griffe,
+    gurt,
+    mund,
+    neck,
+    rest,
+    body,
+    life,
+    legs,
+    phones,
+  } = useMemo(() => {
+    const model = cloneSkinned(scene) as Group;
+    // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
+    applyVertexPbrTo(model);
+    // Outfit: Anzug, Rüstung und Leuchtstreifen umfärben (Materialien sind zwischen Kopien geteilt → erst kopieren)
+    const outfit = member.outfit ? outfitById.get(member.outfit) : undefined;
+    const dyed: Material[] = [];
+    if (outfit || member.trim) {
+      model.traverse((o) => {
+        const mesh = o as Mesh;
+        if (!mesh.isMesh) return;
+        const recolor = (m: Material) => {
+          const role = materialRole(m.name);
+          const color = role === "trim" ? member.trim : role && outfit ? outfit[role] : undefined;
+          if (!color || !("color" in m)) return m;
+          const copy = m.clone() as MeshStandardMaterial;
+          copy.color.set(color);
+          // Leuchtstreifen leuchten in ihrer Farbe (Stärke wie im Original)
+          if (role === "trim" && copy.emissive) copy.emissive.set(color);
+          dyed.push(copy);
+          return copy;
+        };
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(recolor) : recolor(mesh.material);
       });
-      if (sings) addMicrophone(model, extras, tuch ? (tuch.split(",") as [string, string]) : undefined);
-      const phones: DjPhones | null = dj ? addDjHeadphones(model, member.trim ?? song.album.palette.accent, extras) : null;
-      // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
-      // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
-      const rest = captureRest(model);
-      const body = { scale, minY: box.min.y, ankle };
-      extras.geometries.push(...merged.geometries);
-      extras.materials.push(...merged.materials);
-      return {
-        root: model,
-        mixer: new AnimationMixer(model),
-        leds,
-        dyed,
-        spine,
-        smile,
-        mouth,
-        extras,
-        arms,
-        hands,
-        neck,
-        rest,
-        body,
-        life,
-        legs: findLegs(model),
-        phones,
-      };
-    }, [scene, member.outfit, member.trim, look, sings, song.album.palette.accent, band?.role, tuch]);
+    }
+    // Teile (Anzug, Rüstung, Leuchtstreifen, Haut …) zu einem Teil zusammenlegen – Farben stehen jetzt fest und wandern
+    // in die Eckpunkte: ein Zeichenaufruf statt vier bis fünf (lib/avatars/merge-parts.ts)
+    const merged = mergeSkinnedParts(model);
+    model.updateMatrixWorld(true); // Bone-Matrizen aktualisieren, sonst ist die Skinned-Bounding-Box falsch
+    const box = new Box3().setFromObject(model, true);
+    const size = box.getSize(new Vector3());
+    // Statur aus dem Look: etwas größer oder kleiner als die Normalgröße
+    const scale = (TARGET_HEIGHT / Math.max(size.y, 0.001)) * look.height;
+    model.scale.setScalar(scale);
+    model.position.y = -box.min.y * scale;
+    // Ruhehöhe der Fußgelenke über dem Boden (für Fußkontakt und Bodenausgleich)
+    const footRest = model.getObjectByName("LeftFoot")?.getWorldPosition(new Vector3()).y;
+    const ankle = footRest === undefined ? 0 : (footRest - box.min.y) * scale;
+    // LED-Gesicht: Balken (Stimme) und Augen (Beat)
+    const leds = {
+      // LED-Gesicht (5 Balken) oder Visier (3 Pegel) – beide zeigen den Gesang als Balken
+      bars: [
+        ...[0, 1, 2, 3, 4].map((i) => model.getObjectByName(`FaceLedBar${i}`)),
+        ...[0, 1, 2].map((i) => model.getObjectByName(`FaceMeter${i}`)),
+      ].filter((b): b is Object3D => !!b),
+      eyes: ["FaceLedEyeLeft", "FaceLedEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+    };
+    // Comic-Gesicht: gemaltes Lächeln; zum Singen kommt ein Mund dazu (dunkle Ellipse am Lächeln-Knochen)
+    const gesicht = gesichtOf(member.avatarId);
+    if (gesicht) setzeGesicht(model, gesicht);
+    const smile = model.getObjectByName("FaceSmile") ?? undefined;
+    let mouth: Mesh | undefined;
+    if (smile?.parent) {
+      // am Kopf auf Höhe des Lächelns (nicht am Lächeln selbst – das wird beim Singen ausgeblendet)
+      mouth = new Mesh(MOUTH_GEOMETRY, MOUTH_MATERIAL);
+      mouth.position.copy(smile.position).add(new Vector3(0, -0.004, 0.006));
+      mouth.visible = false;
+      smile.parent.add(mouth);
+    }
+    // Rücken für die Verbeugung (zwei Glieder teilen sich die Beugung)
+    const spine = ["Spine", "Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
+    // Arme und Hals für Musiker ohne eigene Animation (Keyboard, DJ) und fürs Kopfnicken
+    const arms = findArms(model);
+    // Finger (DJ zählt den Countdown mit)
+    const hands = { left: findHand(model, false), right: findHand(model, true) };
+    const form = (right: boolean) => {
+      const arm = arms.find((a) => a.right === right);
+      return arm ? handForm(arm, right ? hands.right : hands.left) : null;
+    };
+    const gurt = band?.role === "gitarre" || band?.role === "bass" ? gurtung(model) : null;
+    const griffe: Griffe = { left: form(false), right: form(true) };
+    const neck = ["Neck", "Head"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b);
+    // Lebendigkeit (lib/dance/life.ts): Augen zum Blinzeln (gemalte Comic-Augen), Brust zum Atmen, Schultern
+    const life = {
+      eyes: ["FaceEyeLeft", "FaceEyeRight"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+      chest: ["Chest"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+      shoulders: ["LeftShoulder", "RightShoulder"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
+      smile,
+    };
+    // Zubehör nach dem Look (Hut, Kopfhörer, Brille) und das Mikrofon für Sänger – in der Grundhaltung angepasst
+    const outfitColors = outfit ? [outfit.suit, outfit.armor] : [];
+    const palette = [member.trim, ...outfitColors, "#1d1d24", "#e9e3d6", song.album.palette.accent].filter(
+      (c): c is string => !!c,
+    );
+    // der DJ trägt immer Kopfhörer – als eigenes Teil, damit er sie zum Schluss absetzen kann
+    const dj = band?.role === "dj";
+    const extras = dressUp(model, dj ? { ...look, headphones: false } : look, {
+      color: palette[Math.floor(look.tint * palette.length)] ?? "#1d1d24",
+      accent: member.trim ?? song.album.palette.accent,
+      comic: !!smile,
+    });
+    if (sings && griffe.right) addMicrophone(griffe.right, extras, tuch ? (tuch.split(",") as [string, string]) : undefined);
+    const phones: DjPhones | null = dj ? addDjHeadphones(model, member.trim ?? song.album.palette.accent, extras) : null;
+    // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
+    // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
+    const rest = captureRest(model);
+    const body = { scale, minY: box.min.y, ankle };
+    extras.geometries.push(...merged.geometries);
+    extras.materials.push(...merged.materials);
+    return {
+      root: model,
+      mixer: new AnimationMixer(model),
+      leds,
+      dyed,
+      spine,
+      smile,
+      mouth,
+      extras,
+      arms,
+      hands,
+      griffe,
+      gurt,
+      mund: mouth ?? leds.bars[Math.floor(leds.bars.length / 2)] ?? null,
+      neck,
+      rest,
+      body,
+      life,
+      legs: findLegs(model),
+      phones,
+    };
+  }, [scene, member.avatarId, member.outfit, member.trim, look, sings, song.album.palette.accent, band?.role, tuch]);
   useEffect(
     () => () => {
       extras.geometries.forEach((g) => g.dispose());
@@ -1396,6 +1464,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       choreo.order[0],
     );
   }, [song, choreo.order, isBand]);
+  const gesang = useMemo(() => gesangsFenster(lipTrack), [lipTrack]);
   // … Gitarrist und Bassist singen am gemeinsamen Mikrofon die Zeilen des Leads mit
   const micTrack = useMemo(() => {
     if (!band || (band.role !== "gitarre" && band.role !== "bass") || !song.cast[0]) return undefined;
@@ -1568,9 +1637,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     const grimace = f.playing && band?.role === "schlagzeug" ? crashGrimaceAt(choreo, f.t) : 0;
     // … und zwinkert dem Bassisten zu, während der zurücknickt
     const wink = f.playing && band?.role === "schlagzeug" ? okWinkAt(choreo, f.t) : 0;
-    const einsatz = f.playing && sings && !f.pause ? einsatzAt(einsaetze, member.avatarId, f.t) : null;
     liveliness({
-      atem: einsatz?.atem,
+      atem: f.playing && sings && !f.pause ? atemAt(einsaetze, member.avatarId, f.t) : 0,
       root,
       life,
       neck,
@@ -1650,8 +1718,6 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       const vibrato = band.role === "gitarre" && f.playing ? guitarVibratoAt(choreo, f.t, !!f.bandJoins) : null;
       if (heldGuitar.current) {
         heldGuitar.current.matrixAutoUpdate = false;
-        heldGuitar.current.matrix.copy(raised ?? IDENTITY);
-        if (vibrato && vibrato.hold > 0.001) heldGuitar.current.matrix.multiply(shakeGuitar(vibrato.wobble));
       }
       // Abgang: Instrument ablegen, vom Podest in die Reihe der Crew, dort winken, Hände fassen, verbeugen
       // nach dem Song (Nachspiel) bleibt sie in der Reihe stehen
@@ -1887,21 +1953,32 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
             reachPartly(g, arm, HAND.set(DJ_KNOB[0], DJ_KNOB[1] + 0.05, DJ_KNOB[2]), djEnd.reach);
         }
       }
-      // Gitarre und Bass: Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
+      // Gitarre und Bass hängen am Gurt: sie folgen Brust und Bauch (sonst steckten sie bei großen Bewegungen im Körper)
+      const instrument = heldGuitar.current?.matrix ?? HAENGT.identity();
+      if (g && heldGuitar.current) {
+        g.updateMatrixWorld(true);
+        instrument.copy(raised ?? IDENTITY);
+        if (gurt) instrument.multiply(folgeBrust(gurt, g, HAENGT));
+      }
+      // … Greifhand am Hals, Anschlaghand über den Saiten (statt nur ungefähr in der Nähe)
       if (g && f.playing && (band.role === "gitarre" || band.role === "bass"))
         holdGuitar(
           g,
           arms,
           hands,
+          griffe,
           band.role === "bass",
           choreo,
           f.t,
           f.anchorMs,
-          raised,
+          instrument,
+          raised !== null,
           vibrato,
           // nach dem Grinsen: ein Takt im Gleichschlag (beide dieselbe Bewegung)
           raised ? 0 : syncStrumAt(choreo, f.t),
         );
+      // das Vibrato bebt an der Gitarre, nicht an den Händen
+      if (heldGuitar.current && vibrato && vibrato.hold > 0.001) instrument.multiply(shakeGuitar(vibrato.wobble));
       // Bass zum Schluss: Anschlaghand an den Lautstärkeregler, langsam zudrehen – die Saiten verklingen
       const volume = band.role === "bass" && f.playing ? bassVolumeAt(choreo, f.t, !!f.bandJoins) : null;
       if (bassKnob.current) bassKnob.current.rotation.z = -BASS_KNOB_TURN * (volume?.turn ?? 0);
@@ -1927,8 +2004,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           BASS_KNOB[0] + 0.02 * Math.sin(volume.turn * BASS_KNOB_TURN),
           BASS_KNOB[1] - 0.01,
           BASS_KNOB[2] + 0.04,
-        ).applyMatrix4(GUITAR);
-        for (const arm of arms) if (sideOf(g, arm) > 0) reachPartly(g, arm, knobAt, volume.reach);
+        )
+          .applyMatrix4(GUITAR)
+          .applyMatrix4(instrument);
+        for (const arm of arms) if (!arm.right) reachPartly(g, arm, knobAt, volume.reach);
       }
       // Schlagzeug: Stöcke treffen Felle und Becken im Takt
       if (g && f.playing && band.role === "schlagzeug")
@@ -2088,7 +2167,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           : 0;
       if (nick > 0.001) bendForward(root, neck.slice(-1), EINSATZ_NICK * nick);
       if (sing > 0) {
-        holdOutMic(group.current, arms, sing);
+        holdOutMic(group.current, arms, griffe, sing);
         // die freie Hand zeigt mit dem Zeigefinger ins Publikum („Alle zusammen!“)
         if (hands.left) curlFingers(hands.left, POINT_FINGERS, sing);
       }
@@ -2217,36 +2296,24 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
             reachPartly(group.current, arm, HAND.set((0.035 + 0.13 * clap) * sideOf(group.current, arm), h * 0.62, 0.26), back);
         else
           for (const arm of arms)
-            if (arm.right === sings)
-              reachPartly(
-                group.current,
-                arm,
-                sings
-                  ? HAND.set(0.08 * sideOf(group.current, arm), h * 0.9, 0.16)
-                  : HAND.set(0.15 * sideOf(group.current, arm), h * 0.95, 0.02),
-                back,
-              );
+            if (!arm.right && !sings)
+              reachPartly(group.current, arm, HAND.set(0.15 * sideOf(group.current, arm), h * 0.95, 0.02), back);
       }
-      // Gesangseinsatz nach einer Pause: Mikrofon rechtzeitig an den Mund (danach führt wieder der Tanz)
-      // weich gegen die anderen Gesten der Hand überblendet, damit nichts springt
-      const mikro = (einsatz?.mikro ?? 0) * (1 - sing) * (1 - invite) * (1 - (shield?.amount ?? 0)) * (1 - back);
+      // Mikrofon am Mund, solange die Figur singt (rechtzeitig vor dem ersten Ton, danach führt wieder der Tanz) – es folgt
+      // dem Kopf. Weich gegen die anderen Gesten der Hand überblendet, damit nichts springt
       const kopf = neck.at(-1);
-      if (mikro > 0.001 && kopf) {
-        group.current.updateMatrixWorld(true);
-        // der Korb steht außen neben der Faust: die Hand geht dafür etwas über die Mitte, dicht vor das Kinn
-        const am = group.current.worldToLocal(kopf.getWorldPosition(MIKRO));
-        // … und folgt der Kopfdrehung (Blick zum Partner)
-        kopf.getWorldDirection(BLICK);
-        const dreh = Math.atan2(BLICK.x, BLICK.z) - group.current.rotation.y;
-        const [sin, cos] = [Math.sin(dreh), Math.cos(dreh)];
-        for (const arm of arms)
-          if (arm.right) {
-            const quer = -0.05 * sideOf(group.current, arm);
-            // gedreht reicht der Arm nicht so weit: näher heran und dafür höher
-            const vor = 0.32 - 0.1 * Math.abs(sin);
-            HAND.set(am.x + quer * cos + vor * sin, am.y + 0.04 + 0.12 * Math.abs(sin), am.z - quer * sin + vor * cos);
-            reachPartly(group.current, arm, HAND, mikro);
-          }
+      if (sings && kopf && mund && griffe.right) {
+        const singt = f.playing && !f.pause ? mikroAt(gesang, f.t) * (1 - sing) : 0;
+        // nur Gesten mit der Mikrofonhand – Weiterreichen und Kusshand macht die freie
+        const andere = Math.max(invite, shield?.amount ?? 0, five?.amount ?? 0, handHeart);
+        const mikro = Math.max(singt, back) * (1 - Math.min(andere, 1));
+        if (mikro > 0.001) {
+          group.current.updateMatrixWorld(true);
+          kopf.getWorldDirection(BLICK);
+          kopf.getWorldQuaternion(Q_ROOT);
+          OBEN.set(0, 1, 0).applyQuaternion(Q_ROOT);
+          micZumMund(griffe.right, mund.getWorldPosition(MIKRO), BLICK, OBEN, mikro);
+        }
       }
       // Abgang: in der Reihe die Hände der Nachbarn fassen (Hüfthöhe), gemeinsam verbeugen
       const joined = f.playing ? f.curtain?.[member.avatarId] : undefined;
@@ -2352,6 +2419,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         }
       }
     }
+    // die Faust bleibt um das Mikrofon geschlossen, egal was der Tanz mit den Fingern macht
+    if (sings && hands.right) closeFingers(hands.right, MIC_FINGERS);
     // in der Luft bzw. auf den Händen der Menge kein Bodenkontakt
     // in der Luft (Publikumsbad) oder mitten in der Drehung des Markenzeichens: Füße nicht am Boden festhalten
     const airborne = (choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0) || (spin > 0 && spin < 2 * Math.PI);

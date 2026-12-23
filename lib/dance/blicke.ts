@@ -7,8 +7,8 @@ import type { Choreography } from "./plan";
 /**
  * Blicke und kleine Reaktionen zwischen den Figuren (KONZEPT Stufe 20), zustandslos aus Songzeit und Plan:
  *
- * - **Einsatz**: vor einem Gesangseinsatz nach einer Pause holt der Sänger Luft und führt das Mikrofon an den Mund; die
- *   anderen nicken ihm einen Schlag vorher zu.
+ * - **Einsatz**: vor einem Gesangseinsatz nach einer Pause holt der Sänger Luft und führt das Mikrofon an den Mund (es
+ *   bleibt dort, solange er singt); die anderen nicken ihm einen Schlag vorher zu.
  * - **Fill**: am Ende eines Abschnitts schauen die Musiker zum Schlagzeuger, er gibt mit einem Nicken die „Eins“.
  * - **Solo**: Crew und Mitmusiker wenden sich dem Solisten zu – zu Beginn ganz, danach immer wieder kurz.
  */
@@ -17,8 +17,6 @@ import type { Choreography } from "./plan";
 export const EINSATZ_PAUSE_MS = 1500;
 /** So lange vor dem ersten Ton beginnt das Luftholen (ms) */
 export const ATEM_MS = 650;
-/** So lange bleibt das Mikrofon nach dem ersten Ton sicher am Mund, dann übernimmt wieder der Tanz (ms) */
-export const MIKRO_HALTEN_MS = 1200;
 const MIKRO_LOSLASSEN_MS = 600;
 
 /** Gesangseinsätze nach einer Pause (ms) aus der Mundbewegung einer Figur (nach Beginn sortiert) */
@@ -46,18 +44,43 @@ export function gesangsEinsaetze(
 
 const ease = (x: number) => easeInOut(Math.min(1, Math.max(0, x)));
 
-/** Luftholen (`atem`) und Mikrofon am Mund (`mikro`) dieser Figur, je 0..1 */
-export function einsatzAt(einsaetze: readonly Einsatz[], id: string, t: number): { atem: number; mikro: number } {
+/** Luftholen dieser Figur vor ihrem Einsatz, 0..1 */
+export function atemAt(einsaetze: readonly Einsatz[], id: string, t: number): number {
   let atem = 0;
-  let mikro = 0;
   for (const e of einsaetze) {
     const d = t - e.atMs;
-    if (e.id !== id || d < -ATEM_MS || d > MIKRO_HALTEN_MS + MIKRO_LOSLASSEN_MS) continue;
-    const hinein = ease((d + ATEM_MS) / (ATEM_MS * 0.75));
-    atem = Math.max(atem, d < 0 ? hinein : 1 - ease(d / 250));
-    mikro = Math.max(mikro, Math.min(hinein, 1 - ease((d - MIKRO_HALTEN_MS) / MIKRO_LOSLASSEN_MS)));
+    if (e.id !== id || d < -ATEM_MS || d > 250) continue;
+    atem = Math.max(atem, d < 0 ? ease((d + ATEM_MS) / (ATEM_MS * 0.75)) : 1 - ease(d / 250));
   }
-  return { atem, mikro };
+  return atem;
+}
+
+/** Gesang einer Figur in Fenstern (ms): Silben mit weniger als `EINSATZ_PAUSE_MS` Abstand gehören zusammen */
+export function gesangsFenster(track: readonly MouthSegment[] | undefined): [number, number][] {
+  const out: [number, number][] = [];
+  for (const s of track ?? []) {
+    const last = out.at(-1);
+    if (last && s.startMs - last[1] < EINSATZ_PAUSE_MS) last[1] = Math.max(last[1], s.endMs);
+    else out.push([s.startMs, s.endMs]);
+  }
+  return out;
+}
+
+/** Nach der letzten Silbe bleibt das Mikrofon noch so lange am Mund (ms) */
+const MIKRO_NACH_MS = 250;
+
+/** Solange die Figur singt, ist das Mikrofon am Mund (0..1): rechtzeitig hinauf, nach der Zeile wieder herunter */
+export function mikroAt(fenster: readonly (readonly [number, number])[], t: number): number {
+  let w = 0;
+  for (const [von, bis] of fenster) {
+    if (t < von - ATEM_MS) break;
+    if (t > bis + MIKRO_NACH_MS + MIKRO_LOSLASSEN_MS) continue;
+    w = Math.max(
+      w,
+      Math.min(ease((t - von + ATEM_MS) / (ATEM_MS * 0.75)), 1 - ease((t - bis - MIKRO_NACH_MS) / MIKRO_LOSLASSEN_MS)),
+    );
+  }
+  return w;
 }
 
 /** Nicken (0..1) zum Einsatz eines anderen Sängers: im Schlag davor, nicht wenn die Figur selbst gleichzeitig einsetzt */
