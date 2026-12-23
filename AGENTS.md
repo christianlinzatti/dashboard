@@ -38,6 +38,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Änderungen an Demo-Songs (`lib/song-context/fixtures/`) treffen viele Bilder auf einmal (Kamerafahrten, Publikum,
   Drohnen …): die E2E-Jobs vor dem Bot-Commit scheitern dann nur an `toHaveScreenshot` – Logs danach durchsuchen
   (`grep -oE 'toHaveScreenshot\([a-z0-9-]+\.png\)'`), bevor man etwas anderes vermutet.
+  Bot-Bilder ansehen, statt nur auf grün zu warten: der Bot erneuert auch kaum veränderte Bilder (oft > 100). Alt
+  (`git show <alter-commit>:<bild>`) und neu mit PIL vergleichen, nach Zahl der Pixel mit Unterschied > 24 sortieren und
+  die obersten zwölf nebeneinander ansehen – ab etwa 1000 Pixeln (1280×800) lohnt der Blick.
 - **Mehrere Punkte hintereinander:** Der Stop-Hook der Sitzung verlangt am Ende jeder Antwort, dass alle Commits gepusht
   sind – lokal vorbereitete Folge-Features landen so im noch offenen PR. Entweder auf den Merge warten, bevor man das
   nächste anfängt, oder bewusst bündeln und Titel/Beschreibung des PRs anpassen
@@ -296,6 +299,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Richtung, bis zu 11 cm daneben) und links/rechts über `arm.right`, nicht `sideOf` (gedreht stehen beide Schultern auf
   derselben Seite). Zum Ansehen im Dev-Server die Kamera kurz im Director nach `camera.lookAt` übersteuern und die
   Figuren austauschen: Chibi (kurze Arme), `figur-…` (Fäustlinge ohne Finger), `frau-`/`mann-…` (fremde Fingerachsen).
+  Bekannt: bei runden Bäuchen (Pinguin) steckt der Griff des gesenkten Mikrofons im Körper, beim Dino schwebt es neben der
+  Hand (seine Hände liegen nicht am Handknochen).
   Übergänge ohne Umbau (`lib/show/anschluss.ts`) gibt es nur zwischen zwei echten Songs – zum Ansehen die Einblendung
   mit `?uebergang=fliessend|runter|hoch`, die Bühne mit `?anschluss=…&abend=steigerung` (Demos sind sonst Opener mit
   Vorspann); im Intro von Abendrot (t ≈ 1–8 s) klatscht die Menge bei „hoch“.
