@@ -559,7 +559,10 @@ Externe Dienste fallen immer mal teilweise aus. Das Dashboard bleibt dann bedien
   Bildschirm erscheint oben ein Hinweis mit dem nächsten Versuch. **Benachrichtigungen** lassen sich unter
   `/einstellungen` erlauben: Hält ein Problem länger als 30 s an, während das Dashboard im Hintergrund läuft, meldet
   sich das Gerät einmal – und noch einmal, wenn die Verbindung wieder da ist.
-- **Offline-Speicher (Service Worker, `public/sw.js`)**: Startseite, Einstellungen und Fernbedienung kommen ohne Netz
+- **Störungen auf den Handy-Seiten**: Lässt sich etwas nicht laden, steht dort der Grund mit „Erneut versuchen“; ist das
+  Netz wieder da, lädt es von selbst nach. Stürzt eine Seite ab, lädt sie nach 30 s neu (bei jedem weiteren Absturz
+  doppelt so lange, höchstens 10 min) – der Bildschirm braucht dafür niemanden.
+- **Offline-Speicher (Service Worker, `public/sw.js`)**: Startseite, Einstellungen, Fernbedienung, Konzerte und Playlists kommen ohne Netz
   aus der zuletzt geladenen Fassung (sonst eine kleine Offline-Seite, die von selbst neu lädt), Programmteile aus dem
   Cache. Die zuletzt geladenen Songdaten (Lyrics, Infos, Regie, Tempo, Persönliches, zuletzt gehört, Einstellungen,
   Song-Gedächtnis; höchstens 80 Antworten) springen ein, wenn das Netz nicht in 8 s antwortet oder ein Dienst mit 5xx

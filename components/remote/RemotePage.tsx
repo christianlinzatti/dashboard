@@ -1,6 +1,7 @@
 "use client";
 
 import { ScrollPage } from "../ScrollPage";
+import { Fehler, Laedt } from "../Zustaende";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingText } from "@/lib/remote/pending";
@@ -39,7 +40,7 @@ type SpotifyState = { isPlaying: boolean; positionMs: number; at: number; volume
  * (lib/remote/stufen.ts) – der Server prüft jeden Befehl noch einmal.
  */
 export function RemotePage() {
-  const { state, live, transport, headers, refresh, device: deviceId } = useRemoteLive();
+  const { state, fehler, live, transport, headers, refresh, device: deviceId } = useRemoteLive();
   const snap = live?.snapshot ?? null;
   const host = (live?.role ?? "konto") === "konto";
   const stufe = live?.stufe ?? "mitfeiern";
@@ -179,13 +180,15 @@ export function RemotePage() {
             )}
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span
-              className={`rounded-full px-3 py-1 ${connected ? "bg-emerald-600/40" : "bg-white/10 text-white/60"}`}
-              data-testid="remote-connected"
-              data-connected={connected}
-            >
-              {connected ? "Bildschirm verbunden" : "Bildschirm nicht aktiv"}
-            </span>
+            {state === "bereit" && (
+              <span
+                className={`rounded-full px-3 py-1 ${connected ? "bg-emerald-600/40" : "bg-white/10 text-white/60"}`}
+                data-testid="remote-connected"
+                data-connected={connected}
+              >
+                {connected ? "Bildschirm verbunden" : "Bildschirm nicht aktiv"}
+              </span>
+            )}
             {state === "bereit" && (
               <span
                 className={`rounded-full px-3 py-1 ${transport === "live" ? "bg-white/10" : "bg-amber-500/30"}`}
@@ -223,6 +226,10 @@ export function RemotePage() {
           </ul>
         )}
 
+        {state === "laden" && <Laedt text="Verbindet mit dem Bildschirm …" zeilen={3} />}
+        {state === "fehler" && (
+          <Fehler text={`Keine Verbindung zum Bildschirm. ${fehler} Neuer Versuch läuft …`} erneut={() => void refresh()} />
+        )}
         {state === "login" && (
           <p className="rounded-xl bg-white/10 p-4">
             Bitte zuerst{" "}

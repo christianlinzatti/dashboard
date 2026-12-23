@@ -1,5 +1,6 @@
 "use client";
 
+import { fehlerText } from "@/lib/net/fehlertext";
 import { useEffect, useState } from "react";
 
 type Server = { enabled: boolean; publicKey: string | null; devices: number };
@@ -67,7 +68,7 @@ export function PushSection() {
       setServer((s) => (s ? { ...s, devices: b.devices ?? s.devices } : s));
       setState("an");
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage(fehlerText(e));
       setState("aus");
     }
   };
@@ -87,7 +88,7 @@ export function PushSection() {
       }
       setState("aus");
     } catch (e) {
-      setMessage((e as Error).message);
+      setMessage(fehlerText(e));
       setState("an");
     }
   };

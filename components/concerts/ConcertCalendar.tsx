@@ -7,9 +7,11 @@ import { fetchCalendar, type CalendarArtistView } from "@/lib/concerts/client";
 import { countdown, formatConcertDate, todayLocal } from "@/lib/concerts/display";
 import { genreSchema, isFavoriteEvent, matchesGenres } from "@/lib/favorites";
 import { favoritesStore, useFavorites } from "@/lib/favorites-store";
+import { fehlerText } from "@/lib/net/fehlertext";
 import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ScrollPage } from "../ScrollPage";
+import { Fehler, Laedt, Leer } from "../Zustaende";
 import { CalendarExport } from "./CalendarExport";
 import { DiscoverSection } from "./DiscoverSection";
 import { SimilarSection } from "./SimilarSection";
@@ -35,6 +37,7 @@ export function ConcertCalendar() {
   const [artists, setArtists] = useState<CalendarArtistView[]>([]);
   const [followedCount, setFollowedCount] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [versuch, setVersuch] = useState(0);
   const [withFollowed, setWithFollowed] = useState(true);
   const [concerts, setConcerts] = useState<Concert[]>([]);
   const [progress, setProgress] = useState<{ done: number; total: number; failed: number } | null>(null);
@@ -74,7 +77,7 @@ export function ConcertCalendar() {
         setProgress({ done: r.done, total: r.total, failed: r.failed });
         if (!r.complete && ++round < 10) return load();
       } catch (e) {
-        if (!ctrl.signal.aborted) setLoadError((e as Error).message);
+        if (!ctrl.signal.aborted) setLoadError(fehlerText(e));
       }
     };
     const t = setTimeout(() => {
@@ -85,7 +88,7 @@ export function ConcertCalendar() {
       clearTimeout(t);
       ctrl.abort();
     };
-  }, [status, favKey, withFollowed]);
+  }, [status, favKey, withFollowed, versuch]);
 
   const genresByArtist = useMemo(() => new Map(artists.map((a) => [a.name, a.genres])), [artists]);
   const shown = useMemo(
@@ -144,7 +147,7 @@ export function ConcertCalendar() {
             .
           </p>
         )}
-        {favError && (
+        {favError && status !== "fehler" && (
           <p className="rounded-xl bg-red-700/90 p-3" role="alert">
             {favError}
           </p>
@@ -288,11 +291,8 @@ export function ConcertCalendar() {
               )}
             </div>
 
-            {loadError && (
-              <p className="text-red-300" role="alert">
-                Kalender: {loadError}
-              </p>
-            )}
+            {loadError && <Fehler text={`Termine: ${loadError}`} erneut={() => setVersuch((v) => v + 1)} />}
+            {!progress && !loadError && <Laedt text="Termine werden geladen …" zeilen={3} />}
             {progress && progress.done < progress.total && (
               <p className="text-white/60" role="status">
                 Termine werden gesucht … {progress.done}/{progress.total}
@@ -329,12 +329,12 @@ export function ConcertCalendar() {
             <SimilarSection today={today} />
 
             <section className="flex flex-col gap-5" aria-label="Termine" data-testid="calendar-list">
-              {!months.length && (!progress || progress.done === progress.total) && (
-                <p className="rounded-xl bg-white/5 p-4 text-white/70">
+              {!months.length && progress && progress.done === progress.total && (
+                <Leer>
                   {artists.length
                     ? "Keine Termine für diese Auswahl."
                     : "Füge Lieblingskünstler hinzu, um ihre Konzerte zu sehen."}
-                </p>
+                </Leer>
               )}
               {months.map((m) => (
                 <div key={m.month} className="flex flex-col gap-2">
@@ -397,8 +397,13 @@ export function ConcertCalendar() {
             </section>
           </>
         )}
-        {(status === "laedt" || status === "neu") && <p className="text-white/60">Lädt …</p>}
-        {status === "fehler" && <p className="text-red-300">Favoriten konnten nicht geladen werden.</p>}
+        {(status === "laedt" || status === "neu") && <Laedt zeilen={3} />}
+        {status === "fehler" && (
+          <Fehler
+            text={`Die Favoriten lassen sich nicht laden. ${favError ?? ""}`}
+            erneut={() => void favoritesStore.getState().load()}
+          />
+        )}
       </main>
     </ScrollPage>
   );

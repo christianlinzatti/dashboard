@@ -77,3 +77,9 @@ export function installTelemetry(): () => void {
 export function report(level: LogEntry["level"], source: string, message: string) {
   shared?.report(level, source, message);
 }
+
+/** Absturz einer ganzen Seite: sofort senden – der Sammelversand ist mit der Seite schon abgeräumt */
+export function meldeAbsturz(message: string) {
+  shared?.report("fehler", "Seite", message);
+  void shared?.flush();
+}

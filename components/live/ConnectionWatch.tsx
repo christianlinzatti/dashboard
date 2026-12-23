@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { useBridgeState } from "@/components/bridge/useBridge";
+import { useOnline } from "@/components/useOnline";
 import type { SpotifyStatus } from "@/components/spotify/useSpotifySync";
 import {
   connectionIssues,
@@ -14,22 +15,6 @@ import {
 } from "@/lib/live/connection";
 import { netHealth } from "@/lib/net/validated";
 import { useSongContext } from "@/lib/song-context/store";
-
-/** navigator.onLine als Zustand (reagiert auf online/offline) */
-function useOnline() {
-  const [online, setOnline] = useState(true);
-  useEffect(() => {
-    const read = () => setOnline(navigator.onLine);
-    read();
-    window.addEventListener("online", read);
-    window.addEventListener("offline", read);
-    return () => {
-      window.removeEventListener("online", read);
-      window.removeEventListener("offline", read);
-    };
-  }, []);
-  return online;
-}
 
 /** Tab-Symbol setzen (eigenes <link>, damit Next.js' Metadaten unberührt bleiben) */
 function setFavicon(href: string) {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { statusText } from "@/lib/net/fehlertext";
 import { concertSchema, type Concert } from "@/lib/song-context/schema";
 
 /** Antwort von /api/concerts, soweit Kalender und Profil sie brauchen */
@@ -23,7 +24,7 @@ export async function fetchConcerts(
     limit: String(limit),
   });
   const res = await fetch(`/api/concerts?${q}`, { signal, cache: "no-store" });
-  if (!res.ok) throw new Error(res.status === 401 ? "Nicht angemeldet." : `Konzerte: Server ${res.status}`);
+  if (!res.ok) throw new Error(statusText(res.status));
   return answerSchema.parse(await res.json()).concerts;
 }
 
@@ -47,6 +48,6 @@ const calendarSchema = z.object({
 /** Konzertkalender vom Server (/api/calendar); `complete: false` → noch einmal fragen */
 export async function fetchCalendar(withFollowed: boolean, signal?: AbortSignal) {
   const res = await fetch(`/api/calendar?folgen=${withFollowed ? 1 : 0}`, { signal, cache: "no-store" });
-  if (!res.ok) throw new Error(res.status === 401 ? "Nicht angemeldet." : `Server ${res.status}`);
+  if (!res.ok) throw new Error(statusText(res.status));
   return calendarSchema.parse(await res.json());
 }

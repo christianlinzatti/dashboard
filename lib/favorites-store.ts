@@ -1,6 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
 import { z } from "zod";
+import { fehlerText, statusText } from "./net/fehlertext";
 import { applyFavorite, emptyFavorites, favoritesSchema, type FavoriteChange, type Favorites } from "./favorites";
 
 /**
@@ -66,13 +67,13 @@ export const favoritesStore = createStore<State>()((set, get) => ({
     try {
       const res = await fetch("/api/prefs", { cache: "no-store" });
       if (res.status === 401) return set({ status: "abgemeldet" });
-      if (!res.ok) throw new Error(`Server ${res.status}`);
+      if (!res.ok) throw new Error(statusText(res.status));
       const v = prefsView.parse(await res.json());
       const fav = v.favorites ?? emptyFavorites();
       writeLocal(fav);
       set({ fav, area: v.area ?? null, calendarToken: v.calendarToken ?? null, status: "ok", error: null });
     } catch (e) {
-      set({ status: "fehler", error: (e as Error).message });
+      set({ status: "fehler", error: fehlerText(e) });
     }
   },
   loadLocal: () => {
@@ -86,10 +87,10 @@ export const favoritesStore = createStore<State>()((set, get) => ({
         body: JSON.stringify({ calendarFeed: mode }),
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(body.error ?? `Server ${res.status}`);
+      if (!res.ok) throw new Error(body.error ?? statusText(res.status));
       set({ calendarToken: prefsView.parse(body).calendarToken ?? null, error: null });
     } catch (e) {
-      set({ error: `Kalender-Abo: ${(e as Error).message}` });
+      set({ error: `Kalender-Abo: ${fehlerText(e)}` });
     }
   },
   change: async (c) => {
@@ -97,7 +98,7 @@ export const favoritesStore = createStore<State>()((set, get) => ({
     try {
       set({ fav: applyFavorite(before, c, today()), error: null });
     } catch (e) {
-      set({ error: (e as Error).message });
+      set({ error: fehlerText(e) });
       return false;
     }
     try {
@@ -107,14 +108,14 @@ export const favoritesStore = createStore<State>()((set, get) => ({
         body: JSON.stringify({ favorite: c }),
       });
       const body = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) throw new Error(body.error ?? `Server ${res.status}`);
+      if (!res.ok) throw new Error(body.error ?? statusText(res.status));
       const v = prefsView.parse(body);
       const fav = v.favorites ?? emptyFavorites();
       writeLocal(fav);
       set({ fav });
       return true;
     } catch (e) {
-      set({ fav: before, error: `Nicht gespeichert: ${(e as Error).message}` });
+      set({ fav: before, error: `Nicht gespeichert: ${fehlerText(e)}` });
       return false;
     }
   },
