@@ -4,6 +4,7 @@ import { lookOverrideSchema } from "@/lib/avatars/look-override";
 import { storedBriefSchema } from "@/lib/show/brief";
 import { memorySchema } from "@/lib/song-memory/memory";
 import { SONGTYPEN } from "./charakter";
+import { INSTRUMENT_QUELLEN, INSTRUMENTE } from "./instrumente";
 
 /**
  * Song-Kontext: der eine Ort mit allen Informationen zum aktuellen Song.
@@ -300,6 +301,8 @@ export const songStaticSchema = z.object({
     mood: z.enum(["ruhig", "mittel", "energetisch"]).optional(),
     /** Songtyp neben dem Genre (lib/song-context/charakter.ts); fehlt, wenn keiner passt */
     typ: z.enum(SONGTYPEN).optional(),
+    /** wer auf der Aufnahme spielt und woher wir das wissen (lib/song-context/instrumente.ts) */
+    instrumente: z.object({ liste: z.array(z.enum(INSTRUMENTE)), quelle: z.enum(INSTRUMENT_QUELLEN) }).optional(),
   }),
   /** Regieanweisung der KI für diesen Song (lib/show) */
   show: storedBriefSchema.optional(),

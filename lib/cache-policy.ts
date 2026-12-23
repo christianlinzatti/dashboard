@@ -28,6 +28,9 @@ export const CACHE_TTL = {
   /** Tempo-Startwert (Deezer): gefunden / unbekannt */
   tempoFound: 180 * DAY,
   tempoMissing: 30 * DAY,
+  /** Mitwirkende einer Aufnahme (MusicBrainz): gefunden / keine eingetragen – Freiwillige tragen sie nach */
+  creditsFound: 180 * DAY,
+  creditsMissing: 30 * DAY,
   /** Verwandte Künstler (Deezer) zum Song: gefunden / Song bzw. Künstler unbekannt */
   discoverRelated: 30 * DAY,
   discoverMissing: 3 * DAY,

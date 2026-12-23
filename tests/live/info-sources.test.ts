@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { memoryCache } from "@/lib/lyrics/cache";
+import { createCreditsService } from "@/lib/music/credits-service";
 import { createPoliteFetch } from "@/lib/info/http";
 import { lookupArtist } from "@/lib/info/service";
 
@@ -30,4 +32,14 @@ describe("Deezer-Tempo (live)", () => {
     expect(bpm).toBeGreaterThan(160);
     expect(bpm).toBeLessThan(180);
   });
+});
+
+describe("Credits von MusicBrainz (live)", () => {
+  it("Someone Like You: Klavier", async () => {
+    const http = createPoliteFetch({ minIntervalMs: { "musicbrainz.org": 1100 } });
+    const creditsFor = createCreditsService({ cache: memoryCache(), http });
+    const liste = await creditsFor("GBBKS1000351");
+    if (!liste) return; // ausgelastet
+    expect(liste).toEqual(["klavier"]);
+  }, 60_000);
 });

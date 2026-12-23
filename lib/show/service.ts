@@ -3,6 +3,9 @@ import Anthropic from "@anthropic-ai/sdk";
 import { CACHE_TTL } from "@/lib/cache-policy";
 import { AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
+import { creditsFor } from "@/lib/music/credits-service";
+import type { Instrument } from "@/lib/song-context/instrumente";
+import { after } from "next/server";
 import { takeAiBudget } from "./ai-budget";
 import { foundKey } from "@/lib/lyrics/service";
 import type { Lyrics } from "@/lib/song-context/schema";
@@ -23,8 +26,12 @@ export type ShowQuery = {
   durationMs: number;
   /** false: KI in den Einstellungen ausgeschaltet – nur Genres/Stimmung, keine KI-Anfrage (auch nicht aus dem Cache) */
   ai?: boolean;
+  /** Aufnahme-Code: Instrumente aus den Credits */
+  isrc?: string;
 };
 export type ShowResponse = MusicTags & {
+  /** Instrumente laut Credits; fehlt, wenn unbekannt oder die Quelle noch nicht geantwortet hat */
+  instrumente?: Instrument[];
   brief: ShowBrief | null;
   /** woher die Regie kommt: KI-Modell oder nur die eingebauten Regeln */
   source: {
@@ -45,7 +52,14 @@ type Deps = {
   /** fehlt ohne ANTHROPIC_API_KEY – dann nur Genres/Stimmung */
   direct?: (facts: SongFacts) => Promise<DirectorResult>;
   model?: string;
+  /** Instrumente der Aufnahme (lib/music/credits-service.ts) */
+  credits?: (isrc: string) => Promise<Instrument[] | null>;
+  /** Arbeit nach der Antwort zu Ende bringen (Vercel friert die Funktion sonst ein) */
+  later?: (work: Promise<unknown>) => void;
 };
+
+/** so lange wartet die Regie auf die Credits; später kommen sie in den Cache und gelten beim nächsten Abspielen */
+const CREDITS_WAIT_MS = 4000;
 
 const LYRICS_EXCERPT = 2400;
 
@@ -67,6 +81,20 @@ const lines = (lyrics: Lyrics) => lyrics.lines.map((l) => l.text.trim()).filter(
 
 export function createShowService(deps: Deps) {
   return async function showFor(q: ShowQuery): Promise<ShowResponse> {
+    if (!q.isrc || !deps.credits) return regie(q);
+    const credits = deps.credits(q.isrc);
+    deps.later?.(credits);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const rechtzeitig = Promise.race([credits, new Promise<null>((r) => (timer = setTimeout(() => r(null), CREDITS_WAIT_MS)))]);
+    try {
+      const [r, instrumente] = await Promise.all([regie(q), rechtzeitig]);
+      return { ...r, ...(instrumente?.length ? { instrumente } : {}) };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  async function regie(q: ShowQuery): Promise<ShowResponse> {
     // 1. Genres und Stimmung (auch ohne KI nützlich)
     const tagsKey = `show:tags:v1:${q.trackKey}`;
     let tags = await deps.cache.get<MusicTags>(tagsKey);
@@ -119,7 +147,7 @@ export function createShowService(deps: Deps) {
       brief: r.brief,
       source: { ...source, brief: r.brief ? model : null, ...(r.reason ? { reason: r.reason } : {}) },
     };
-  };
+  }
 }
 
 const traceKey = (model: string, trackKey: string) => `show:trace:v1:${model}:${trackKey}`;
@@ -170,6 +198,8 @@ export function showFor(q: ShowQuery) {
       lastfmKey: env.LASTFM_API_KEY || undefined,
       direct,
       model: ai?.model,
+      credits: creditsFor,
+      later: (work) => after(() => work),
     });
   }
   return shared(q);

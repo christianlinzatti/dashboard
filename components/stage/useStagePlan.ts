@@ -108,7 +108,7 @@ export function useStagePlan(
     .map(([id]) => id)
     .join();
   // Regie (Genres, Stimmung, KI-Brief, Tagesform) kommt kurz nach dem Songwechsel
-  const showKey = `${raw?.variant}|${raw?.music.mood}|${raw?.music.typ}|${raw?.music.genres.join()}|${raw?.show?.motto}|${raw?.memory?.drops.map((d) => d.ms).join()}|${raw?.memory?.energySeen ?? 0}`;
+  const showKey = `${raw?.variant}|${raw?.music.mood}|${raw?.music.typ}|${raw?.music.instrumente?.liste.join()}|${raw?.music.instrumente?.quelle}|${raw?.music.genres.join()}|${raw?.show?.motto}|${raw?.memory?.drops.map((d) => d.ms).join()}|${raw?.memory?.energySeen ?? 0}`;
   // Spannungsbogen des Abends (aufgezeichnet von useEveningTracker im Dashboard – auch ohne 3D-Szene)
   const tracked = useEveningPhase(raw?.trackKey, raw?.show?.mood ?? raw?.music.mood);
   // Demos und Screenshots können die Abendphase vorgeben (?abend=zugabe)

@@ -4,9 +4,10 @@ import { useEffect } from "react";
 import type { ShowBrief, Mood } from "@/lib/show/brief";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { charakterText, songtypVon, stimmungVon } from "@/lib/song-context/charakter";
+import { ausTitel, instrumenteText, instrumenteVon, type Instrument } from "@/lib/song-context/instrumente";
 import { settings } from "@/lib/settings";
 import { songContext } from "@/lib/song-context/store";
-import { api, LIST_SEP as SEP, type QueryOf } from "@/lib/api/contracts";
+import { api, ISRC, LIST_SEP as SEP, type QueryOf } from "@/lib/api/contracts";
 import { apiUrl, callApi } from "@/lib/api/client";
 import { startSourceLoader, type SourceDef } from "@/lib/song-context/source-loader";
 /** Auf die Lyrics warten (die Regie liest Aufbau und Text aus dem Cache) – aber nicht ewig */
@@ -17,6 +18,8 @@ export const APPLY_UNTIL_MS = 25_000;
 export type ShowPayload = {
   genres: string[];
   mood?: Mood;
+  /** Instrumente der Aufnahme laut Credits */
+  instrumente?: Instrument[];
   brief: ShowBrief | null;
   source: { tags: string; brief: string | null; cached?: boolean; reason?: string };
 };
@@ -40,6 +43,7 @@ function showDetail(r: ShowPayload, late: boolean): string | undefined {
 }
 
 function showQuery(song: SongStatic, ai = true): QueryOf<typeof api.show> {
+  const isrc = song.track.isrc?.toUpperCase();
   const year = Number(song.track.releaseDate?.slice(0, 4));
   return {
     track: song.trackKey,
@@ -47,6 +51,7 @@ function showQuery(song: SongStatic, ai = true): QueryOf<typeof api.show> {
     artists: song.artists.map((a) => a.name).join(SEP),
     album: song.album.name,
     durationMs: Math.round(song.track.durationMs),
+    ...(isrc && ISRC.test(isrc) ? { isrc } : {}),
     ...(ai ? {} : { ki: "0" as const }),
     ...(Number.isInteger(year) && year >= 1800 ? { year } : {}),
   };
@@ -74,16 +79,25 @@ export function showPatch(song: SongStatic, r: ShowPayload, early: boolean): Par
     lyrics: song.lyrics,
   };
   const stimmung = stimmungVon(merkmale);
-  const typ = songtypVon(merkmale, stimmung);
+  // „(Piano Version)“ ist eine Ballade, „(Acoustic)“ ein Akustik-Song – auch bei einer Metal-Band
+  const fassung = ausTitel(song.track.title);
+  const typ = fassung ? (fassung === "klavier" ? "ballade" : "akustik") : songtypVon(merkmale, stimmung);
+  const instrumente = instrumenteVon({ title: song.track.title, genres: merkmale.genres, credits: r.instrumente });
   return {
-    music: { ...song.music, genres, mood: song.music.mood ?? stimmung?.mood ?? r.mood, ...(typ ? { typ } : {}) },
+    music: {
+      ...song.music,
+      genres,
+      mood: song.music.mood ?? stimmung?.mood ?? r.mood,
+      ...(typ ? { typ } : {}),
+      ...(instrumente ? { instrumente } : {}),
+    },
     ...(r.brief ? { show: r.brief } : {}),
     status: {
       ...song.status,
       music: {
         state: genres.length ? "ok" : "missing",
         provider: song.music.genres.length ? "spotify" : "theaudiodb/last.fm",
-        detail: charakterText(stimmung, typ),
+        detail: [charakterText(stimmung, typ), instrumenteText(instrumente)].filter(Boolean).join(" · ") || undefined,
       },
       show: { state: r.brief ? "ok" : "missing", provider: r.source.brief ?? "regeln", detail: showDetail(r, false) },
     },

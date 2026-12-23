@@ -696,7 +696,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 |---|---|---|
 | ✅ **Stimmung aus mehreren Quellen** – Tonart, Genres, Erscheinungsjahr und Lyrics gemeinsam bewerten statt einzeln | ✅ `stimmungVon` in `lib/song-context/charakter.ts`: Tags, KI-Regie, Genres, Tempo, Text (Wortwahl und Dichte) und Jahr stimmen mit festen Gewichten ab. Die Tonart fehlt, weil keine Quelle sie liefert (evtl. ReccoBeats, siehe Neue Quellen). `tests/unit/charakter.test.ts` | M |
 | ✅ **Songtyp** – Disco, Ballade, Metal, Latin, Hip-Hop, Schlager, Akustik, Techno als eigene Einteilung neben dem Genre | ✅ `songtypVon` in `lib/song-context/charakter.ts` (`music.typ`): bestimmt Band, Publikum, Bühne, Licht und Tänze mit; ruhige Songs mit Text werden auch bei Rockbands zur Ballade | M |
-| ○ **Instrumente erkennen** – Klavier, Gitarre, Schlagzeug, Synthesizer bestimmen Besetzung und Licht. Das Schlagzeug trennt das Mikrofon schon (Stufe 11) | zuerst aus Metadaten (Credits, Tags), später aus dem Klang | L |
+| ◐ **Instrumente erkennen** – Klavier, Gitarre, Schlagzeug, Synthesizer bestimmen Besetzung und Licht. Das Schlagzeug trennt das Mikrofon schon (Stufe 11) | ✅ aus Metadaten (`lib/song-context/instrumente.ts`, `besetzung` in `lib/stage/band.ts`): Zusätze im Titel („Piano Version“) vor Credits der Aufnahme (MusicBrainz über den ISRC) vor Tags. Credits ergänzen die Band des Genres; Pop mit echtem Schlagzeug bekommt eine Band, Jazz ein Trio, das Klavier ein Gehäuse. ○ aus dem Klang (Mikrofon) – viele Schlager- und Hip-Hop-Titel haben keine Credits | L |
 | ○ **Live-Dynamik erkennen** – Breakdown, Fill, Solo, A cappella (Drops gibt es schon) | Mikrofon-Analyse (Abschnitt 7) | M |
 | ○ **Songstruktur ohne Lyrics** – Strophe und Refrain auch ohne gute Lyrics finden (Wiederholungen im Klang) | | L |
 | ○ **Repertoire-Editor** – für DJ-Sets, Live-Aufnahmen und lokale Songs Abschnitte und Höhepunkte von Hand markieren | im Konto speichern, Song-Gedächtnis | M |
@@ -793,7 +793,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 |---|---|---|
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Figuren: Hand-IK für Gitarre und Mikrofon | Hand-IK | M |
-| Musikverständnis: Instrumente, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
+| Musikverständnis: Instrumente aus dem Klang, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
 | Neue Quellen: fanart.tv, ListenBrainz, Discogs, Open-Meteo (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
 | Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |
 

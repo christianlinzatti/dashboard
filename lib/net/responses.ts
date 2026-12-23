@@ -1,3 +1,4 @@
+import { INSTRUMENTE } from "@/lib/song-context/instrumente";
 import { z } from "zod";
 import { discoverArtistSchema, similarArtistSchema, infoSchema, lyricsSchema, userSchema } from "@/lib/song-context/schema";
 import { moods, storedBriefSchema } from "@/lib/show/brief";
@@ -33,6 +34,8 @@ export const infoResponseSchema = z.object({
 export const showResponseSchema = z.object({
   genres: z.array(z.string()).default([]),
   mood: z.enum(moods).optional(),
+  /** Instrumente der Aufnahme laut Credits (MusicBrainz); fehlt, wenn noch unbekannt */
+  instrumente: z.array(z.enum(INSTRUMENTE)).optional(),
   brief: storedBriefSchema.nullable().default(null),
   source: z.object({
     tags: z.string(),

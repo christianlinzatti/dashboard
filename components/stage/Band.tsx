@@ -157,7 +157,9 @@ export function Band({
                   neon={choreo.leuchtanzug ? m.avatarId : undefined}
                 />
               )}
-              {m.role === "keyboard" && <Keyboard x={x} z={z} accent={accent} choreo={choreo} frameRef={frameRef} />}
+              {m.role === "keyboard" && (
+                <Keyboard x={x} z={z} klavier={m.klavier} accent={accent} choreo={choreo} frameRef={frameRef} />
+              )}
               {/* Leuchtanzug-Moment: Neon-Umrisse der Instrumente (Gitarre und Bass tragen ihre selbst) */}
               {choreo.leuchtanzug && neonKit(m.role) && (
                 <group position={[x, 0, z + (m.role === "dj" ? 0.5 : m.role === "keyboard" ? KEYBOARD_AHEAD : 0)]}>
@@ -557,8 +559,15 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
 
 const WHITE = new Color("#ffffff");
 
-/** Keyboard auf X-Ständer mit leuchtender Tastatur-Kante; gedrückte Tastengruppen leuchten im Anschlag */
-function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; accent: string } & Live) {
+/** Keyboard auf X-Ständer (oder im Klaviergehäuse) mit leuchtender Tastatur-Kante; gedrückte Tastengruppen leuchten im Anschlag */
+function Keyboard({
+  x,
+  z,
+  klavier,
+  accent,
+  choreo,
+  frameRef,
+}: { x: number; z: number; klavier?: boolean; accent: string } & Live) {
   const zones = useRef<(MeshBasicMaterial | null)[]>([]);
   const lid = useRef<Group>(null);
   const lidEdgeMesh = useRef<Mesh>(null);
@@ -591,7 +600,8 @@ function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; ac
   });
   return (
     <group position={[x, 0, z + KEYBOARD_AHEAD]}>
-      {[-0.45, 0.45].map((dx) =>
+      {klavier && <Klaviergehaeuse accent={accent} />}
+      {(klavier ? [] : [-0.45, 0.45]).map((dx) =>
         [0.5, -0.5].map((tilt) => (
           <mesh key={`${dx}${tilt}`} position={[dx, 0.43, 0]} rotation-x={tilt}>
             <boxGeometry args={[0.03, 0.95, 0.03]} />
@@ -636,6 +646,35 @@ function Keyboard({ x, z, accent, choreo, frameRef }: { x: number; z: number; ac
             opacity={0}
             depthWrite={false}
           />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/**
+ * Klavier: schwarz glänzendes Gehäuse zum Publikum, Wangen neben den Tasten. Es endet knapp über den Tasten, damit die
+ * Hände zu sehen bleiben.
+ */
+function Klaviergehaeuse({ accent }: { accent: string }) {
+  const lack = <meshStandardMaterial color="#0d0d11" metalness={0.35} roughness={0.12} />;
+  return (
+    <group>
+      <mesh position={[0, 0.49, 0.29]}>
+        <boxGeometry args={[1.46, 0.98, 0.2]} />
+        {lack}
+      </mesh>
+      {[-0.68, 0.68].map((dx) => (
+        <mesh key={dx} position={[dx, 0.49, 0]}>
+          <boxGeometry args={[0.1, 0.98, 0.4]} />
+          {lack}
+        </mesh>
+      ))}
+      {/* Leuchtkante oben, zwei Zierleisten auf der Front */}
+      {[0.955, 0.8, 0.12].map((y, i) => (
+        <mesh key={y} position={[0, y, 0.392]}>
+          <planeGeometry args={[i ? 1.2 : 1.42, i ? 0.01 : 0.025]} />
+          <Glow color={accent} opacity={i ? 0.45 : 1} />
         </mesh>
       ))}
     </group>

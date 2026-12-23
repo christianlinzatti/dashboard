@@ -115,3 +115,33 @@ export async function findArtist(
     imageFile: image ? decodeURIComponent(image) : undefined,
   };
 }
+
+const creditsSchema = z.object({
+  recordings: z
+    .array(
+      z.object({
+        relations: z.array(z.object({ type: z.string(), attributes: z.array(z.string()).default([]) })).default([]),
+      }),
+    )
+    .default([]),
+});
+
+/**
+ * Instrumente einer Aufnahme über den ISRC (Namen wie in MusicBrainz: „piano“, „drums (drum set)“ …). Teilen sich mehrere
+ * Aufnahmen den Code, zählt die mit den meisten Angaben. Unbekannter Code oder keine Credits: leere Liste.
+ */
+export async function recordingCredits(
+  isrc: string,
+  http: (u: string, s?: AbortSignal) => Promise<Response>,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const res = await http(sourceUrl("musicbrainz", `/isrc/${isrc}`, { inc: "artist-rels", fmt: "json" }), signal);
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`MusicBrainz ${res.status}`);
+  const body = await res.json();
+  if (body && typeof body === "object" && "error" in body) throw new SourceBusyError(String((body as { error: unknown }).error));
+  const listen = creditsSchema
+    .parse(body)
+    .recordings.map((r) => r.relations.filter((x) => x.type === "instrument").flatMap((x) => x.attributes));
+  return listen.reduce((a, b) => (b.length > a.length ? b : a), []);
+}
