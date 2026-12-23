@@ -1,3 +1,4 @@
+import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
 import { hash } from "@/lib/avatars/casting";
 import type { Palette, SongStatic } from "@/lib/song-context/schema";
 import type { DayPhase } from "./daylight";
@@ -224,6 +225,17 @@ const GENRE_THEME: Array<[RegExp, ThemeId]> = [
   [/rock|metal|punk|indie|grunge|pop|hip ?hop|rap|ska|festival/i, "festival"],
 ];
 
+/** Bühne je Songtyp, wo die Genre-Regeln danebengreifen (Disco landete über „soul“ im Jazzkeller) */
+const TYP_THEME: Partial<Record<Songtyp, ThemeId>> = {
+  disco: "club",
+  latin: "strand",
+  schlager: "stadion",
+  metal: "lagerhalle",
+  akustik: "jazz",
+};
+/** Bühnen, auf denen eine Ballade fehl am Platz ist */
+const LAUTE_BUEHNEN = new Set<ThemeId>(["festival", "club", "lagerhalle", "strand"]);
+
 /** Verwandte Bühnen: Ausweichziel, wenn der vorige Song schon auf dieser Bühne lief (Jazz bleibt Jazz). */
 const RELATED: Record<ThemeId, ThemeId[]> = {
   club: ["synthwave", "weltraum", "festival"],
@@ -266,7 +278,13 @@ function baseTheme(
   // die Regie (KI) kennt den Song
   if (song.show) return song.show.stage;
   const genres = [...song.music.genres, ...song.artists.flatMap((a) => a.genres ?? [])];
-  for (const [re, id] of GENRE_THEME) if (genres.some((g) => re.test(g))) return id;
+  const byGenre = GENRE_THEME.find(([re]) => genres.some((g) => re.test(g)))?.[1];
+  // der Songtyp kennt den Song, das Genre nur den Künstler: eine Ballade gehört nicht aufs Festival oder in die Fabrik
+  const typ = songtypOf(song);
+  if (typ === "ballade") return byGenre && !LAUTE_BUEHNEN.has(byGenre) ? byGenre : "weltraum";
+  const byTyp = typ && TYP_THEME[typ];
+  if (byTyp) return byTyp;
+  if (byGenre) return byGenre;
   const pool: ThemeId[] = ["club", "festival", "synthwave", "weltraum", "stadion", "strand", "lagerhalle"];
   // ohne Genre: wechselnd je Song – und mit der Tagesform jeden Tag anders
   return pool[hash(`${song.trackKey}${song.variant ?? ""}`) % pool.length]!;

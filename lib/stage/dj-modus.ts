@@ -1,7 +1,7 @@
 import type { CameraPreset } from "@/lib/dance/plan";
 import { easeInOut, lerp2, slots, type Formation, type Vec2 } from "@/lib/dance/formations";
 import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
-import { bandKind, songGenres } from "./band";
+import { bandKindOf } from "./band";
 import type { Handschrift } from "./handschrift";
 
 /**
@@ -55,7 +55,7 @@ export const DROP_SHOT_BARS = 2;
 
 /** Song ohne Liedstruktur, der vom DJ-Pult lebt */
 export function djModus(song: Pick<SongStatic, "music" | "artists" | "lyrics">): boolean {
-  return !song.lyrics?.sections.length && bandKind(songGenres(song)) === "dj";
+  return !song.lyrics?.sections.length && bandKindOf(song) === "dj";
 }
 
 type PhraseLike = { section: SectionKind; energy: number; startMs: number; endMs: number };

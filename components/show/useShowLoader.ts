@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import type { ShowBrief, Mood } from "@/lib/show/brief";
 import type { SongStatic } from "@/lib/song-context/schema";
+import { charakterText, songtypVon, stimmungVon } from "@/lib/song-context/charakter";
 import { settings } from "@/lib/settings";
 import { songContext } from "@/lib/song-context/store";
 import { api, LIST_SEP as SEP, type QueryOf } from "@/lib/api/contracts";
@@ -63,12 +64,27 @@ export function showPatch(song: SongStatic, r: ShowPayload, early: boolean): Par
       },
     };
   const genres = song.music.genres.length ? song.music.genres : r.genres;
+  // Stimmung und Songtyp aus allen Quellen gemeinsam (lib/song-context/charakter.ts)
+  const merkmale = {
+    genres: [...new Set([...genres, ...(r.brief?.genres ?? [])])],
+    tags: r.mood,
+    regie: r.brief?.mood,
+    bpm: song.music.bpmHint,
+    releaseDate: song.track.releaseDate,
+    lyrics: song.lyrics,
+  };
+  const stimmung = stimmungVon(merkmale);
+  const typ = songtypVon(merkmale, stimmung);
   return {
-    music: { ...song.music, genres, mood: song.music.mood ?? r.mood },
+    music: { ...song.music, genres, mood: song.music.mood ?? stimmung?.mood ?? r.mood, ...(typ ? { typ } : {}) },
     ...(r.brief ? { show: r.brief } : {}),
     status: {
       ...song.status,
-      music: { state: genres.length ? "ok" : "missing", provider: song.music.genres.length ? "spotify" : "theaudiodb/last.fm" },
+      music: {
+        state: genres.length ? "ok" : "missing",
+        provider: song.music.genres.length ? "spotify" : "theaudiodb/last.fm",
+        detail: charakterText(stimmung, typ),
+      },
       show: { state: r.brief ? "ok" : "missing", provider: r.source.brief ?? "regeln", detail: showDetail(r, false) },
     },
   };

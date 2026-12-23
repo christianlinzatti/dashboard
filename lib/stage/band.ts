@@ -1,4 +1,5 @@
 import { hash } from "@/lib/avatars/casting";
+import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { Vec2 } from "@/lib/dance/formations";
 
@@ -67,6 +68,24 @@ export function bandKind(genres: readonly string[]): BandKind | null {
   return null;
 }
 
+/** Band je Songtyp; die Rockballade behält ihre Band (mit Besen am Schlagzeug), Latin und Schlager gehen nach Genre */
+const TYP_BAND: Partial<Record<Songtyp, BandKind>> = {
+  ballade: "keys",
+  akustik: "keys",
+  metal: "rock",
+  techno: "dj",
+  disco: "dj",
+  hiphop: "dj",
+};
+
+/** Band für den Song: Songtyp zuerst, sonst Genres (`genres`: Regie-Genres zuerst, wo es sie gibt) */
+export function bandKindOf(song: Pick<SongStatic, "music" | "artists">, genres: readonly string[] = songGenres(song)) {
+  const kind = bandKind(genres);
+  const typ = songtypOf(song);
+  if (typ === "ballade" && kind === "rock") return kind;
+  return (typ && TYP_BAND[typ]) ?? kind;
+}
+
 /** Publikum nach Song: Rock (Rock-Band), Ballade (Keyboard-Band oder ruhiger Song), sonst neutral */
 export type CrowdStyle = "rock" | "ballade" | null;
 
@@ -76,7 +95,9 @@ export function songGenres(song: Pick<SongStatic, "music" | "artists">): string[
 }
 
 export function crowdStyleFor(song: Pick<SongStatic, "music" | "artists">): CrowdStyle {
-  const kind = bandKind(songGenres(song));
+  const kind = bandKindOf(song);
+  // die Ballade einer Rockband bekommt Feuerzeuge statt Moshpit
+  if (songtypOf(song) === "ballade") return "ballade";
   return kind === "rock" ? "rock" : kind === "keys" || song.music.mood === "ruhig" ? "ballade" : null;
 }
 
@@ -89,7 +110,7 @@ export function planBand(
   allAvatars: readonly string[],
 ): Band {
   const genres = [...(song.show?.genres ?? []), ...song.music.genres, ...song.artists.flatMap((a) => a.genres ?? [])];
-  const kind = bandKind(genres);
+  const kind = bandKindOf(song, genres);
   if (!kind) return null;
   const taken = new Set(song.cast.map((c) => c.avatarId));
   const members: BandMember[] = [];
