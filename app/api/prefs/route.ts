@@ -7,6 +7,7 @@ import { artistAvatarSchema, artistKey, avatarStyles, MAX_ARTIST_AVATARS } from 
 import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema, mergeDeviceSettings } from "@/lib/settings-sync";
 import { readSession } from "@/lib/server/session";
+import { liveStore } from "@/lib/server/live-store";
 import {
   applyFavorite,
   emptyFavorites,
@@ -21,9 +22,18 @@ import { json } from "@/lib/server/spotify-route";
 export const dynamic = "force-dynamic";
 const geoHttp = createPoliteFetch({ minIntervalMs: { "nominatim.openstreetmap.org": 1100 } });
 
-export async function GET() {
+/** Aufruf von /einstellungen: dem Bildschirm Bescheid geben (scheitert das, holt er den Stand wie bisher alle zwei Minuten) */
+const bescheid = async (req: Request, uid: string, geaendert: boolean) => {
+  if (req.headers.get("x-ss-seite") !== "einstellungen") return;
+  await liveStore()
+    .markEinstellungen(uid, geaendert)
+    .catch(() => undefined);
+};
+
+export async function GET(req: Request) {
   const session = await readSession();
   if (!session) return json({ error: "Nicht angemeldet." }, 401);
+  await bescheid(req, session.uid, false);
   return json(view(await prefsStore().get(session.uid)));
 }
 
@@ -120,5 +130,6 @@ export async function PUT(req: Request) {
     prefs.artistAvatars = map;
   }
   await prefsStore().set(session.uid, prefs);
+  await bescheid(req, session.uid, true);
   return json(view(prefs));
 }

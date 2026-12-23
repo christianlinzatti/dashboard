@@ -70,7 +70,7 @@ export function QuietHoursSection({ value, busy, save }: { value: QuietHours | n
       </form>
       <p className="text-sm text-white/50">
         In der Ruhezeit wird der Bildschirm schwarz, solange keine Musik läuft – läuft ein Song, gibt es die Show wie immer.
-        Antippen weckt ihn für fünf Minuten. Gilt auf allen Bildschirmen mit diesem Spotify-Konto (spätestens nach 15 Minuten).
+        Antippen weckt ihn für fünf Minuten. Gilt auf allen Bildschirmen mit diesem Spotify-Konto.
       </p>
     </section>
   );

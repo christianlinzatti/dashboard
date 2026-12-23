@@ -293,3 +293,76 @@ test("Echtes Wetter: schneit es am Heimatort, schneit es auf der Freiluftbühne;
   await expect(page.getByTestId("now-playing")).toBeVisible();
   expect(fragen).toEqual(["?latitude=48.2&longitude=16.4&current=weather_code"]);
 });
+
+test("Vorschau: Änderungen sind sofort in der Bühne im Rahmen zu sehen", async ({ page }) => {
+  const area = { name: "Wien", lat: 48.2082, lon: 16.3738, radiusKm: 200, custom: false };
+  await page.route("**/api/prefs", (r) => r.fulfill({ json: { area } }));
+  await page.goto("/einstellungen");
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByTestId("vorschau-start").click();
+  const buehne = page.frameLocator("iframe");
+  await expect(buehne.getByTestId("dashboard")).toBeVisible({ timeout: 20_000 });
+
+  // Geräte-Einstellung über den gemeinsamen Speicher
+  await expect(buehne.getByTestId("bildmodus-schleier")).toHaveCount(0);
+  await page.getByTestId("bildmodus-lyrics").click();
+  await expect(buehne.getByTestId("bildmodus-schleier")).toHaveCount(1);
+  await page.getByTestId("canvas-vollbild").click();
+  await expect(buehne.getByTestId("canvas-background")).toBeVisible();
+
+  // „Neu für dich“ springt zum Songende, die Fakten zur Einblendung der eingeschalteten Kategorie
+  await page.getByTestId("discover-toggle").uncheck();
+  await expect(page.getByTestId("vorschau-ende")).toHaveAttribute("aria-pressed", "true");
+  await expect(buehne.getByTestId("discover-card")).toHaveCount(0);
+  await page.getByTestId("discover-toggle").check();
+  await expect(buehne.getByTestId("discover-card")).toBeVisible({ timeout: 10_000 });
+  await page.getByTestId("ticker-charts").click();
+  await page.getByTestId("ticker-charts").click();
+  await expect(buehne.getByTestId("fact-ticker")).toContainText("Aufrufe", { timeout: 10_000 });
+
+  await page.getByTestId("vorschau-zu").click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+});
+
+test("Nur die Vorschau darf in einem Rahmen stehen, und nur in dem der eigenen Adresse", async ({ request }) => {
+  const kopf = async (pfad: string) => (await request.get(pfad)).headers();
+  const vorschau = await kopf("/vorschau");
+  expect(vorschau["content-security-policy"]).toContain("frame-ancestors 'self'");
+  expect(vorschau["x-frame-options"]).toBe("SAMEORIGIN");
+  for (const pfad of ["/", "/einstellungen", "/fernbedienung"]) {
+    expect((await kopf(pfad))["content-security-policy"]).toContain("frame-ancestors 'none'");
+    expect((await kopf(pfad))["x-frame-options"]).toBe("DENY");
+  }
+});
+
+test("Bildschirm holt den Stand neu, sobald auf der Einstellungsseite etwas geändert wurde", async ({ page }) => {
+  const shared = {
+    strobe: true,
+    lamps: true,
+    secondLine: "auto",
+    stage: "auto",
+    canvas: "aus",
+    crowdSound: false,
+  };
+  let bildmodus = "standard";
+  await page.route("**/api/prefs", (r) =>
+    r.fulfill({
+      json: { device: { settings: { ...shared, bildmodus }, at: bildmodus === "standard" ? 1 : Date.now() } },
+    }),
+  );
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "T" } }));
+  let commands: unknown[] = [];
+  let schnell = false;
+  await page.route("**/api/commands", (r) => {
+    const offen = commands;
+    commands = [];
+    return r.fulfill({ json: { commands: offen, remote: false, schnell } });
+  });
+  schnell = true;
+  await page.goto("/");
+  const gespeichert = () => page.evaluate(() => JSON.parse(localStorage.getItem("ss_settings") ?? "{}").bildmodus as string);
+  await expect.poll(gespeichert, { timeout: 15_000 }).toBe("standard");
+  bildmodus = "buehne";
+  commands = [{ type: "einstellungen", id: "e1", createdAt: 0 }];
+  await expect.poll(gespeichert, { timeout: 15_000 }).toBe("buehne");
+});

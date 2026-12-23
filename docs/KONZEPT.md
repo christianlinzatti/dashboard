@@ -717,7 +717,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 |---|---|---|
 | ○ **Designsystem** – einheitliche Komponenten für Karten, Chips, Dialoge und Status, gemeinsame Animationszeiten statt eigener CSS-Zeiten, Theme-Variablen für alle Bühnenfarben | schrittweise, Seite für Seite | M |
 | ○ **Zustände für jede Seite** – leer, lädt, Fehler, offline | | M |
-| ○ **Einstellungen mit Vorschau** – Änderungen sofort sehen, ohne Neustart | | M |
+| ✅ **Einstellungen mit Vorschau** – Änderungen sofort sehen, ohne Neustart | Umgesetzt: „Vorschau der Bühne zeigen“ auf `/einstellungen` – eine kleine Bühne mit der Demo bleibt beim Scrollen oben stehen und zeigt Show-Profil, Bildmodus, Tageszeit, Fakten, „Neu für dich“, Canvas und Avatar-Stil sofort (`lib/vorschau.ts`). Der echte Bildschirm übernimmt Änderungen in Sekunden statt nach bis zu zwei Minuten (Befehl `einstellungen`) | M |
 | ✅ **Ein Debug-Panel für alles** – Datenquellen, Tempo, Lyrics, Cues und Licht an einer Stelle | ✅ Abschnitt „Bühne“ in `components/debug/BuehnenDaten.tsx`, Daten aus `lib/stage/buehnendaten.ts`: Verlauf des Songs mit Abschnitten und geplanten Effekten, Kamera, Tanz, Tempo mit Quelle, Lyrics-Zeile, Licht, laufende und kommende Einsätze. Gerechnet wird nur bei offenem Panel; unter `/debug` steht der zuletzt gesendete Stand | S |
 | ✅ **Rollen der Fernbedienung schärfen** – Gastgeber steuert Setlist und Effekte, Gäste stimmen nur ab oder jubeln | Umgesetzt: Jeder Gäste-Link trägt eine Stufe (`lib/remote/stufen.ts`), die der Gastgeber beim Einladen wählt – „Mitfeiern“ (Handylicht, Jubeln, Abstimmen), „Songs wünschen“ (Standard; neue Suche für Gäste über Deezer, Befehl `wunsch`) und „Show mitsteuern“ (wie bisher). Der Server prüft jeden Befehl (`lib/remote/permissions.ts`), Links ohne Stufe dürfen nur mitfeiern. Wünsche begrenzt der Bildschirm (`lib/live/wuensche.ts`): drei je Handy, 15 gesamt in zehn Minuten, denselben Song einmal pro Stunde | S |
 | ✅ **Wunschliste auf dem Bildschirm** – ein Songwunsch erscheint auf der Bühne, der Gastgeber sieht alle Wünsche des Abends | Umgesetzt: „Anna wünscht sich …“ für sieben Sekunden, sobald der Song an der Warteschlange hängt (mehrere nacheinander), und „Wunsch von Anna“, wenn er läuft (`components/hud/WunschKarte.tsx`). Der Name ist freiwillig und derselbe wie auf dem Schild des Handylichts. „Wünsche des Abends“ in der Fernbedienung nur mit Konto (`components/remote/WunschListe.tsx`): läuft gerade, in der Warteschlange, gespielt. Die Liste liegt 12 h im Browser des Bildschirms (`lib/live/wuensche.ts`) | S |
@@ -794,7 +794,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Musikverständnis: Instrumente aus dem Klang | Daten und Musikverständnis | L |
 | Neue Quellen: ListenBrainz, Discogs (zuerst), dann Cover Art Archive, ReccoBeats, fanart.tv | Neue Quellen | S–M |
-| Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau | Oberfläche und Werkzeuge | S–M |
+| Oberfläche: Designsystem, Zustände je Seite | Oberfläche und Werkzeuge | S–M |
 
 ### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)
 

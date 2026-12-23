@@ -671,6 +671,14 @@ datiert (`changedAt`), es gewinnt der jüngere Stand; Zeitstempel aus der Zukunf
 `useSettingsSync` holt den Stand beim Start, alle zwei Minuten und beim Sichtbarwerden und lädt eigene Änderungen
 nach 1,5 s hoch. Demos gleichen nicht ab.
 
+- **Sofort auf dem Bildschirm:** `/einstellungen` schickt seine Anfragen mit `x-ss-seite: einstellungen`. Der Server hält
+  damit den schnellen Befehlsabruf des Kiosks an (`seiteUntil` im Live-Store, zählt nicht als Fernbedienung) und reiht bei
+  Änderungen den Befehl `einstellungen` ein; der Kiosk holt Geräte-Einstellungen und Ruhezeit dann gleich neu
+  (`ss:einstellungen`). Heimatort, Avatare und KI gelten weiter ab dem nächsten Song.
+- **Vorschau** (`lib/vorschau.ts`, `components/settings/VorschauPanel.tsx`, `/vorschau`): ein Rahmen mit der Demo „Neonlicht“
+  und den Einstellungen dieses Geräts. Sie kommen über das `storage`-Ereignis des gemeinsamen Browser-Speichers, Avatar-Stil
+  und Stelle im Song per `postMessage` (nur eigene Adresse). Nur `/vorschau` darf in einem Rahmen stehen (`next.config.ts`).
+
 ### Bildrate auf schwacher Grafik (Stand 2026-11-26)
 
 Gemessen wurde, wo die Arbeit pro Bild liegt: JavaScript braucht unter 16 ms, gebremst wird von der Pixelmenge (Bloom,

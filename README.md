@@ -92,8 +92,10 @@ wählbar – gilt auf allen Geräten.
 
 **Neu: Einstellungen** (`/einstellungen`, auch am Handy) – Heimatort und Umkreis für „Konzerte in deiner Nähe“.
 Gilt pro Spotify-Konto auf allen Geräten und für Alexa; der Ort wird über OpenStreetMap gesucht. Ohne Einstellung gilt
-`HOME_LOCATION`/`CONCERT_RADIUS_KM` (Standard Wien, 200 km). Neue Konzertquelle: **Eventim Deutschland**. Alexa kennt
-Song-Hintergründe: „Erzähl mir was über den Song“, „Was ist das für ein Sample?“.
+`HOME_LOCATION`/`CONCERT_RADIUS_KM` (Standard Wien, 200 km). „Vorschau der Bühne zeigen“ blendet dort eine kleine Bühne
+ein, die Show-Profil, Bildmodus, Fakten, Canvas und Avatar-Stil sofort zeigt; der Bildschirm übernimmt Änderungen in
+wenigen Sekunden (Heimatort, Avatare und KI ab dem nächsten Song). Neue Konzertquelle: **Eventim Deutschland**. Alexa
+kennt Song-Hintergründe: „Erzähl mir was über den Song“, „Was ist das für ein Sample?“.
 
 **Neu: Fernbedienung 2.0** (`/fernbedienung`) – live über Server-Sent Events statt Abfragen alle 4 s, jede Aktion
 sofort sichtbar und mit echter Quittung (✓ erst, wenn Spotify bzw. der Bildschirm sie ausgeführt hat), Lautstärke- und

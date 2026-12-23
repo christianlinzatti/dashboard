@@ -9,13 +9,20 @@ import { deviceSettingsSchema, sharedOf } from "@/lib/settings-sync";
 export const SYNC_POLL_MS = 120_000;
 /** eigene Änderungen gesammelt hochladen (mehrere Klicks hintereinander = ein Aufruf) */
 const UPLOAD_DELAY_MS = 1500;
+/** … von der Einstellungsseite schneller: dort schaut man auf den Bildschirm */
+const UPLOAD_SEITE_MS = 400;
+/** Anfragen der Einstellungsseite: der Server gibt dem Bildschirm Bescheid (Befehl „einstellungen“) */
+export const SEITE_HEADER = { "x-ss-seite": "einstellungen" };
+/** Der Bildschirm soll den Stand gleich neu holen (Befehl „einstellungen“) */
+export const EINSTELLUNGEN_EVENT = "ss:einstellungen";
 
 /**
  * Geräte-Einstellungen mit dem Konto abgleichen: beim Start und alle zwei Minuten (und wenn die Seite wieder sichtbar
  * wird) den Stand holen und übernehmen, wenn er jünger ist; eigene Änderungen kurz danach hochladen. Ohne Anmeldung
- * (401) oder ohne Netz bleibt alles lokal wie bisher.
+ * (401) oder ohne Netz bleibt alles lokal wie bisher. `seite`: Aufruf von der Einstellungsseite – der Bildschirm
+ * übernimmt die Änderung dann in ein, zwei Sekunden.
  */
-export function useSettingsSync(enabled: boolean) {
+export function useSettingsSync(enabled: boolean, seite = false) {
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
@@ -46,7 +53,7 @@ export function useSettingsSync(enabled: boolean) {
       try {
         const r = await fetch("/api/prefs", {
           method: "PUT",
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", ...(seite ? SEITE_HEADER : {}) },
           body: JSON.stringify({ device: { settings: sharedOf(s), at } }),
         });
         if (r.ok) known = Math.max(known, at);
@@ -60,19 +67,22 @@ export function useSettingsSync(enabled: boolean) {
     const unsub = settings.subscribe((s, prev) => {
       if (s.changedAt === prev.changedAt || s.changedAt <= known) return;
       clearTimeout(upload);
-      upload = setTimeout(() => void push(), UPLOAD_DELAY_MS);
+      upload = setTimeout(() => void push(), seite ? UPLOAD_SEITE_MS : UPLOAD_DELAY_MS);
     });
     const poll = setInterval(() => void pull().then(push), SYNC_POLL_MS);
     const onVisible = () => {
       if (document.visibilityState === "visible") void pull();
     };
     document.addEventListener("visibilitychange", onVisible);
+    const onBescheid = () => void pull();
+    window.addEventListener(EINSTELLUNGEN_EVENT, onBescheid);
     return () => {
       alive = false;
       unsub();
       clearInterval(poll);
       clearTimeout(upload);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener(EINSTELLUNGEN_EVENT, onBescheid);
     };
-  }, [enabled]);
+  }, [enabled, seite]);
 }

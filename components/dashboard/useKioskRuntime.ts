@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { songContext } from "@/lib/song-context/store";
-import { settings } from "@/lib/settings";
+import { settings, SETTINGS_KEY } from "@/lib/settings";
 import { installTelemetry, report } from "@/lib/live/telemetry";
 import { perf } from "@/lib/stage/perf";
 import { perfMessage } from "@/lib/live/perf-samples";
@@ -53,7 +53,15 @@ export function useKioskRuntime(live: boolean) {
 
   // Geräte-Einstellungen (Qualität, Strobe) einmalig aus dem Browser laden, danach mit dem Konto abgleichen
   // (nicht in Demos: Screenshots und Tests bleiben reproduzierbar)
-  useEffect(() => settings.getState().hydrate(), []);
+  // … und wenn ein anderes Fenster dieses Browsers sie ändert (Vorschau in den Einstellungen)
+  useEffect(() => {
+    settings.getState().hydrate();
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === SETTINGS_KEY) settings.getState().hydrate();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   useSettingsSync(live);
 
   // Frame-Schleife: Songzeit und abgeleitete Werte aktualisieren
