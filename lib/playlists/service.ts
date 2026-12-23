@@ -6,6 +6,7 @@ import {
   deezerPlaylistInfo,
   deezerPlaylistTracks,
   deezerSearchPlaylists,
+  deezerSearchTracks,
   type DeezerPlaylist,
   type DeezerTrack,
 } from "@/lib/music/deezer";
@@ -73,6 +74,13 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
     );
   }
 
+  /** Titelsuche bei Deezer (Songwünsche der Gäste) */
+  function deezerSongs(q: string): Promise<PlaylistTrack[]> {
+    return cached(`wunsch-suche:v1:${q.toLowerCase().replace(/\s+/g, " ")}`, CACHE_TTL.playlistsDeezer, async () =>
+      (await deezerSearchTracks(q, 8, deps.fetch, AbortSignal.timeout(4000))).map(toTrack),
+    );
+  }
+
   async function deezerInfo(id: number): Promise<PlaylistRef | null> {
     const p = await deezerPlaylistInfo(id, deps.fetch, AbortSignal.timeout(4000));
     return p ? deezerRef(p) : null;
@@ -103,7 +111,7 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
 
   const find = (call: Call, t: Pick<PlaylistTrack, "title" | "artist" | "isrc">) => findOnSpotify(call, t, deps.cache);
 
-  return { deezerChoices, deezerInfo, tracksOf, spotifyUrisFor, find };
+  return { deezerChoices, deezerSongs, deezerInfo, tracksOf, spotifyUrisFor, find };
 }
 
 let shared: ReturnType<typeof createPlaylistService> | undefined;

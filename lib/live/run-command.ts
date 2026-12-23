@@ -10,6 +10,7 @@ import { photoStore } from "@/lib/photo/store";
 import { creditsRequest } from "@/lib/show/credits";
 import { setlistStore } from "@/lib/stage/setlist";
 import { guestQr } from "./guest-qr";
+import { wunschEintragen } from "./wuensche";
 import { guestLights } from "@/lib/show/gaeste-lichter";
 import { notizStore } from "@/lib/show/regie-notiz";
 import { recapStore } from "@/lib/show/recap";
@@ -87,6 +88,15 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       return spotify("/api/player/seek", { positionMs: c.positionMs }, fetchImpl);
     case "warteschlange":
       return spotify("/api/player/queue", { uri: c.uri }, fetchImpl);
+    case "wunsch": {
+      const w = wunschEintragen(c);
+      if ("grund" in w) return Promise.resolve({ ok: false, detail: w.grund });
+      const track = { title: c.title, artist: c.artist, ...(c.isrc ? { isrc: c.isrc } : {}) };
+      return spotify("/api/playlists/abspielen", { track, queue: true }, fetchImpl).then((r) => {
+        if (!r.ok) w.zurueck();
+        return r;
+      });
+    }
     case "playlist":
       return spotify("/api/playlists/abspielen", { id: c.playlistId }, fetchImpl);
     case "handylicht":
@@ -110,7 +120,7 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       return Promise.resolve(ok ? OK : { ok: false, detail: "Dieser Song wird nicht aufgezeichnet." });
     }
     case "gaeste-qr":
-      guestQr.getState().set(c.on);
+      guestQr.getState().set(c.on, c.stufe);
       break;
   }
   return Promise.resolve(OK);

@@ -401,7 +401,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
 - **Neuer Befehl an den Kiosk** (`commandSchema` in `lib/song-context/snapshot.ts`): kein Feld `id` – jeder Befehl
   bekommt beim Einreihen seine eigene `id` (Quittung), die überschreibt es still (Beispiel: `playlistId`). Gäste-Rechte in
-  `lib/remote/permissions.ts` bewusst entscheiden und die Liste in `tests/unit/remote-live.test.ts` nachziehen.
+  `lib/remote/permissions.ts` bewusst entscheiden (je Stufe des Gäste-Links, `lib/remote/stufen.ts`; ohne Eintrag ist der
+  Befehl für Gäste zu) und die Listen in `tests/unit/remote-live.test.ts` nachziehen. Was Gäste ohne Grenze auslösen
+  könnten (Warteschlange), im Kiosk begrenzen wie `lib/live/wuensche.ts`.
 - **Spotify-Playlists (Entwicklungsmodus, seit Februar 2026):** Songs gibt `/playlists/{id}/items` (nicht mehr
   `/tracks`, Feld `item` statt `track`) nur für eigene und gemeinsame Playlists heraus, sonst 403; Spotify-eigene
   (Discover Weekly …) liefern auch ohne Songs 404 – abspielen per `context_uri` geht trotzdem. Playlist-Cover kommen

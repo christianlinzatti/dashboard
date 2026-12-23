@@ -10,9 +10,12 @@ import { GuestSection } from "./GuestSection";
 import { HandylichtSection } from "./HandylichtSection";
 import { VoteSection } from "./VoteSection";
 import { NotizSection } from "./NotizSection";
+import { WunschSection } from "./WunschSection";
 import { InstallButton } from "./InstallButton";
 import { QueueSection } from "./QueueSection";
 import { PlaylistSection } from "./PlaylistSection";
+import { allowed } from "@/lib/remote/permissions";
+import { STUFEN } from "@/lib/remote/stufen";
 import { useRemoteActions } from "./useRemoteActions";
 import { useRemoteLive } from "./useRemoteLive";
 
@@ -44,12 +47,16 @@ type SpotifyState = { isPlaying: boolean; positionMs: number; at: number; volume
 /**
  * Fernbedienung fürs Handy. Live über Server-Sent Events; jede Aktion zeigt sofort eine Meldung und bestätigt sie,
  * sobald Spotify bzw. der Bildschirm sie ausgeführt hat. Mit Spotify-Konto alles (Wiedergabe direkt bei Spotify,
- * Warteschlange, Lieblingssong, Bühne, Licht, Gäste einladen); über einen Gäste-Link Musik, Lautstärke, Effekte und gemerkte Playlists.
+ * Warteschlange, Lieblingssong, Bühne, Licht, Gäste einladen); über einen Gäste-Link das, was seine Stufe erlaubt
+ * (lib/remote/stufen.ts) – der Server prüft jeden Befehl noch einmal.
  */
 export function RemotePage() {
   const { state, live, transport, headers, refresh, device: deviceId } = useRemoteLive();
   const snap = live?.snapshot ?? null;
   const host = (live?.role ?? "konto") === "konto";
+  const stufe = live?.stufe ?? "mitfeiern";
+  const darf = (type: CommandInput["type"]) => allowed(host ? "konto" : "gast", type, stufe);
+  const steuert = darf("wiedergabe");
   const { pending, command, spotify } = useRemoteActions(headers, snap?.acks);
   const [now, setNow] = useState(() => Date.now());
   const [sp, setSp] = useState<SpotifyState | null>(null);
@@ -177,7 +184,11 @@ export function RemotePage() {
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-bold">
             Fernbedienung{" "}
-            {!host && <span className="ml-1 rounded-full bg-sky-500/30 px-2 py-0.5 align-middle text-sm">Gast</span>}
+            {!host && (
+              <span className="ml-1 inline-block whitespace-nowrap rounded-full bg-sky-500/30 px-2 py-0.5 align-middle text-sm">
+                Gast · {STUFEN[stufe].label}
+              </span>
+            )}
           </h1>
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <span
@@ -276,6 +287,7 @@ export function RemotePage() {
                   <label className="mt-3 block">
                     <span className="sr-only">Position im Song</span>
                     <input
+                      disabled={!steuert}
                       type="range"
                       min={0}
                       max={snap.durationMs}
@@ -296,42 +308,46 @@ export function RemotePage() {
               ) : (
                 <p className="text-white/70">Gerade läuft nichts.</p>
               )}
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                <button type="button" className={btn} onClick={() => void player("previous")} aria-label="Vorheriger Song">
-                  ⏮
-                </button>
-                <button
-                  type="button"
-                  className={btn}
-                  onClick={() => void player(isPlaying ? "pause" : "play")}
-                  aria-label={isPlaying ? "Pause" : "Abspielen"}
-                >
-                  {isPlaying ? "⏸" : "▶"}
-                </button>
-                <button type="button" className={btn} onClick={() => void player("next")} aria-label="Nächster Song">
-                  ⏭
-                </button>
-              </div>
-              <label className="mt-4 flex items-center gap-3" title={device ? `Gerät: ${device}` : undefined}>
-                <span aria-hidden>🔈</span>
-                <span className="sr-only">Lautstärke</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={1}
-                  value={volume ?? 50}
-                  onChange={(e) => changeVolume(Number(e.target.value))}
-                  className={`flex-1 accent-white ${volume === undefined ? "opacity-50" : ""}`}
-                  aria-valuetext={volume === undefined ? "unbekannt" : `${volume} %`}
-                  data-testid="remote-volume"
-                />
-                <span aria-hidden>🔊</span>
-                <span className="w-12 text-right text-sm tabular-nums text-white/60">
-                  {volume === undefined ? "–" : `${volume} %`}
-                </span>
-              </label>
-              {device && <p className="mt-1 text-xs text-white/40">Spotify-Gerät: {device}</p>}
+              {steuert && (
+                <>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    <button type="button" className={btn} onClick={() => void player("previous")} aria-label="Vorheriger Song">
+                      ⏮
+                    </button>
+                    <button
+                      type="button"
+                      className={btn}
+                      onClick={() => void player(isPlaying ? "pause" : "play")}
+                      aria-label={isPlaying ? "Pause" : "Abspielen"}
+                    >
+                      {isPlaying ? "⏸" : "▶"}
+                    </button>
+                    <button type="button" className={btn} onClick={() => void player("next")} aria-label="Nächster Song">
+                      ⏭
+                    </button>
+                  </div>
+                  <label className="mt-4 flex items-center gap-3" title={device ? `Gerät: ${device}` : undefined}>
+                    <span aria-hidden>🔈</span>
+                    <span className="sr-only">Lautstärke</span>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={volume ?? 50}
+                      onChange={(e) => changeVolume(Number(e.target.value))}
+                      className={`flex-1 accent-white ${volume === undefined ? "opacity-50" : ""}`}
+                      aria-valuetext={volume === undefined ? "unbekannt" : `${volume} %`}
+                      data-testid="remote-volume"
+                    />
+                    <span aria-hidden>🔊</span>
+                    <span className="w-12 text-right text-sm tabular-nums text-white/60">
+                      {volume === undefined ? "–" : `${volume} %`}
+                    </span>
+                  </label>
+                  {device && <p className="mt-1 text-xs text-white/40">Spotify-Gerät: {device}</p>}
+                </>
+              )}
             </section>
 
             {host ? (
@@ -344,29 +360,33 @@ export function RemotePage() {
               )
             )}
 
-            <PlaylistSection host={host} headers={headers} send={send} />
+            {!host && darf("wunsch") && <WunschSection headers={headers} send={send} device={deviceId} />}
 
-            <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4" aria-labelledby="effekte">
-              <h2 id="effekte" className="text-lg font-bold">
-                Effekt jetzt
-              </h2>
-              {snap?.stage && connected ? (
-                <div className="grid grid-cols-2 gap-2" data-testid="remote-effects">
-                  {snap.stage.effects.map((k) => (
-                    <button
-                      key={k}
-                      type="button"
-                      className={btn}
-                      onClick={() => send({ type: "effekt", kind: k }, `${EFFECT_LABEL[k]}!`)}
-                    >
-                      {EFFECT_LABEL[k]}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-white/60">Erscheint, sobald auf dem Bildschirm ein Song läuft.</p>
-              )}
-            </section>
+            {darf("playlist") && <PlaylistSection host={host} headers={headers} send={send} />}
+
+            {darf("effekt") && (
+              <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4" aria-labelledby="effekte">
+                <h2 id="effekte" className="text-lg font-bold">
+                  Effekt jetzt
+                </h2>
+                {snap?.stage && connected ? (
+                  <div className="grid grid-cols-2 gap-2" data-testid="remote-effects">
+                    {snap.stage.effects.map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        className={btn}
+                        onClick={() => send({ type: "effekt", kind: k }, `${EFFECT_LABEL[k]}!`)}
+                      >
+                        {EFFECT_LABEL[k]}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-white/60">Erscheint, sobald auf dem Bildschirm ein Song läuft.</p>
+                )}
+              </section>
+            )}
 
             {host && snap && connected && (
               <NotizSection
@@ -408,79 +428,89 @@ export function RemotePage() {
               </section>
             )}
 
-            <section className="grid grid-cols-2 gap-3 rounded-2xl bg-white/5 p-4" aria-label="Licht, Lyrics und Bildschirm">
-              <h2 className="col-span-2 text-lg font-bold">{host ? "Licht · Lyrics · Bildschirm" : "Show"}</h2>
-              {host && (
-                <>
-                  <button type="button" className={btn} onClick={() => send({ type: "lampen", on: true }, "Lampen an")}>
-                    Lampen an
-                  </button>
-                  <button type="button" className={btn} onClick={() => send({ type: "lampen", on: false }, "Lampen aus")}>
-                    Lampen aus
-                  </button>
-                  <button type="button" className={btn} onClick={() => send({ type: "strobo", on: true }, "Stroboskop erlaubt")}>
-                    Strobo an
-                  </button>
-                  <button type="button" className={btn} onClick={() => send({ type: "strobo", on: false }, "Stroboskop aus")}>
-                    Strobo aus
-                  </button>
-                  <button
-                    type="button"
-                    className={btn}
-                    onClick={() => send({ type: "versatz", deltaMs: -100 }, "Lyrics 0,1 s früher")}
-                  >
-                    Lyrics früher
-                  </button>
-                  <button
-                    type="button"
-                    className={btn}
-                    onClick={() => send({ type: "versatz", deltaMs: 100 }, "Lyrics 0,1 s später")}
-                  >
-                    Lyrics später
-                  </button>
-                  <button type="button" className={btn} onClick={() => send({ type: "bildschirm", on: false }, "Bildschirm aus")}>
-                    Bildschirm aus
-                  </button>
-                  <button type="button" className={btn} onClick={() => send({ type: "bildschirm", on: true }, "Bildschirm an")}>
-                    Bildschirm an
-                  </button>
-                </>
-              )}
-              <button
-                type="button"
-                className={btn}
-                onClick={() => send({ type: "foto" }, "Foto! QR-Code erscheint auf dem Bildschirm")}
-              >
-                📸 Foto
-              </button>
-              <button
-                type="button"
-                className={btn}
-                data-testid="remote-zugabe"
-                onClick={() => send({ type: "zugabe" }, "Zugabe! Der nächste Song wird die Zugabe")}
-              >
-                Zugabe!
-              </button>
-              {host && (
+            {darf("foto") && (
+              <section className="grid grid-cols-2 gap-3 rounded-2xl bg-white/5 p-4" aria-label="Licht, Lyrics und Bildschirm">
+                <h2 className="col-span-2 text-lg font-bold">{host ? "Licht · Lyrics · Bildschirm" : "Show"}</h2>
+                {host && (
+                  <>
+                    <button type="button" className={btn} onClick={() => send({ type: "lampen", on: true }, "Lampen an")}>
+                      Lampen an
+                    </button>
+                    <button type="button" className={btn} onClick={() => send({ type: "lampen", on: false }, "Lampen aus")}>
+                      Lampen aus
+                    </button>
+                    <button
+                      type="button"
+                      className={btn}
+                      onClick={() => send({ type: "strobo", on: true }, "Stroboskop erlaubt")}
+                    >
+                      Strobo an
+                    </button>
+                    <button type="button" className={btn} onClick={() => send({ type: "strobo", on: false }, "Stroboskop aus")}>
+                      Strobo aus
+                    </button>
+                    <button
+                      type="button"
+                      className={btn}
+                      onClick={() => send({ type: "versatz", deltaMs: -100 }, "Lyrics 0,1 s früher")}
+                    >
+                      Lyrics früher
+                    </button>
+                    <button
+                      type="button"
+                      className={btn}
+                      onClick={() => send({ type: "versatz", deltaMs: 100 }, "Lyrics 0,1 s später")}
+                    >
+                      Lyrics später
+                    </button>
+                    <button
+                      type="button"
+                      className={btn}
+                      onClick={() => send({ type: "bildschirm", on: false }, "Bildschirm aus")}
+                    >
+                      Bildschirm aus
+                    </button>
+                    <button type="button" className={btn} onClick={() => send({ type: "bildschirm", on: true }, "Bildschirm an")}>
+                      Bildschirm an
+                    </button>
+                  </>
+                )}
                 <button
                   type="button"
                   className={btn}
-                  data-testid="remote-moment"
-                  onClick={() => send({ type: "moment" }, "Moment für den Rückblick markiert")}
+                  onClick={() => send({ type: "foto" }, "Foto! QR-Code erscheint auf dem Bildschirm")}
                 >
-                  ⭐ Moment markieren
+                  📸 Foto
                 </button>
-              )}
-              {host && (
                 <button
                   type="button"
                   className={btn}
-                  onClick={() => send({ type: "abspann" }, "Der Abspann läuft, sobald die Musik aufhört")}
+                  data-testid="remote-zugabe"
+                  onClick={() => send({ type: "zugabe" }, "Zugabe! Der nächste Song wird die Zugabe")}
                 >
-                  Abspann
+                  Zugabe!
                 </button>
-              )}
-            </section>
+                {host && (
+                  <button
+                    type="button"
+                    className={btn}
+                    data-testid="remote-moment"
+                    onClick={() => send({ type: "moment" }, "Moment für den Rückblick markiert")}
+                  >
+                    ⭐ Moment markieren
+                  </button>
+                )}
+                {host && (
+                  <button
+                    type="button"
+                    className={btn}
+                    onClick={() => send({ type: "abspann" }, "Der Abspann läuft, sobald die Musik aufhört")}
+                  >
+                    Abspann
+                  </button>
+                )}
+              </section>
+            )}
 
             {snap?.vote && <VoteSection vote={snap.vote} now={now} send={send} device={deviceId} />}
 
@@ -497,9 +527,8 @@ export function RemotePage() {
             {host && (
               <GuestSection
                 btn={btn}
-                onShowOnScreen={(on) =>
-                  send({ type: "gaeste-qr", on }, on ? "Gäste-QR auf dem Bildschirm" : "Gäste-QR ausgeblendet")
-                }
+                chip={chip}
+                onShowOnScreen={(s) => send({ type: "gaeste-qr", on: true, stufe: s }, "Gäste-QR auf dem Bildschirm")}
               />
             )}
 
@@ -508,7 +537,7 @@ export function RemotePage() {
             <p className="text-sm text-white/50">
               {host
                 ? "Wiedergabe, Lautstärke und Warteschlange gehen direkt an Spotify. Alles andere erreicht den Bildschirm in ein bis zwei Sekunden, solange diese Seite offen ist – ✓ heißt: der Bildschirm hat es ausgeführt."
-                : "Als Gast steuerst du Musik, Lautstärke und Effekte über den Bildschirm – ✓ heißt: er hat es ausgeführt. Der Link gilt heute Abend."}{" "}
+                : `${STUFEN[stufe].gast} Der Link gilt heute Abend.`}{" "}
               {host && (
                 <>
                   <Link href="/einstellungen" className="underline">

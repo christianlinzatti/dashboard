@@ -638,6 +638,11 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
   Stimmzettel bleiben im Kiosk, der Schnappschuss (`vote`) zeigt nur Zahlen. Nach 25 s: Sieger in die Warteschlange,
   `askEncore`, Songzeit als `winnerAtMs` – ab da schreiben die Laser den Titel (`voteLaserAt` im Director zwischen
   `gastLaserAt` und `laserLeadAt`, Text-Art „sieger“, `winner` an `Lasers`).
+- **Gäste-Stufen und Songwünsche** (`lib/remote/stufen.ts`, `lib/remote/permissions.ts`, `lib/live/wuensche.ts`): die
+  Stufe steckt versiegelt im Gäste-Link; `/api/remote`, `/api/remote/suche` und `/api/remote/playlists` prüfen sie, die
+  Seite blendet nur aus. Gäste haben kein Spotify – sie suchen bei Deezer, `wunsch` trägt Titel, Künstler und ISRC, und
+  der Kiosk hängt den Song über `/api/playlists/abspielen` an. Er zählt auch die Grenzen (nur er kennt das Ergebnis; ein
+  gescheiterter Wunsch zählt nicht), der Grund kommt als Quittung aufs Handy.
 - **Gäste-Handys im Publikum** (`lib/show/gaeste-lichter.ts`, `components/stage/GuestPhones.tsx`,
   `components/remote/HandylichtSection.tsx`): Befehle `handylicht` (an/aus, Name, Schwenk-Stufe) und `jubeln` mit der
   Geräte-ID der Fernbedienung – sparsam (Stufenwechsel, sonst jede Minute; nach 150 s ohne Meldung geht der Gast).

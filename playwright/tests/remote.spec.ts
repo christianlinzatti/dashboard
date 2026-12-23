@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { seal } from "../../lib/server/crypto";
+import type { GastStufe } from "../../lib/remote/stufen";
 import { guestTag } from "../../lib/show/gaeste-lichter";
 
 /** gleiches Geheimnis wie der Testserver (playwright.config.ts) */
 const SECRET = "e2e-session-secret-mindestens-32-zeichen-lang";
-const guestToken = (uid: string, e = 0) => seal({ k: "gast", uid, e, exp: Date.now() + 3600_000 }, SECRET);
+const guestToken = (uid: string, s: GastStufe = "mitsteuern") =>
+  seal({ k: "gast", uid, e: 0, exp: Date.now() + 3600_000, s }, SECRET);
 
 const snapshot = (now: number) => ({
   trackKey: "t1",
@@ -150,10 +152,15 @@ test("Fernbedienung mit Konto: Lautstärke, Springen, Lieblingssong, Warteschlan
   await expect.poll(() => players).toContainEqual(["queue", { uri: "spotify:track:cccccccccc" }]);
 
   // Gäste einladen: QR-Code, auf dem Bildschirm zeigen
+  await expect(page.getByTestId("guest-stufe-wuenschen")).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("guest-stufe-mitfeiern").click();
+  await expect(page.getByTestId("guest-darf")).toContainText("Musik und Show bleiben bei dir");
+  const erzeugt = page.waitForRequest("**/api/remote/guest");
   await page.getByTestId("guest-create").click();
+  expect((await erzeugt).postDataJSON()).toEqual({ stufe: "mitfeiern" });
   await expect(page.getByTestId("guest-link").getByRole("img", { name: /Gäste/ })).toBeVisible();
   await page.getByTestId("guest-on-screen").click();
-  await expect.poll(() => sent).toContainEqual({ command: { type: "gaeste-qr", on: true } });
+  await expect.poll(() => sent).toContainEqual({ command: { type: "gaeste-qr", on: true, stufe: "mitfeiern" } });
   await expect(page.getByTestId("remote-message")).toHaveText("✓ Gäste-QR auf dem Bildschirm");
 });
 
@@ -201,6 +208,71 @@ test("Gast über QR-Link: ohne Konto, Live-Strom, nur erlaubte Befehle", async (
   // nach einem Neuladen ohne Link: weiterhin Gast
   await page.reload();
   await expect(page.getByTestId("remote")).toHaveAttribute("data-role", "gast");
+});
+
+test("Gäste-Stufen: mitfeiern zeigt nur Licht und Jubel, der Server lehnt den Rest ab", async ({ page, request }) => {
+  const token = guestToken("e2e-gast-stufen", "mitfeiern");
+  const h = { "x-ss-gast": token };
+  const post = async (command: Record<string, unknown>) =>
+    (await request.post("/api/remote", { headers: h, data: { command } })).status();
+  expect(await post({ type: "jubeln", geraet: "e2egeraet01" })).toBe(200);
+  expect(await post({ type: "wiedergabe", action: "next" })).toBe(403);
+  expect(await post({ type: "wunsch", title: "Glut", artist: "Mira Sol", geraet: "e2egeraet01" })).toBe(403);
+  expect((await request.get("/api/remote/suche?q=glut", { headers: h })).status()).toBe(403);
+  expect((await request.get("/api/remote/playlists", { headers: h })).status()).toBe(403);
+  expect((await request.get("/api/remote/suche?q=glut")).status()).toBe(401);
+
+  await page.goto(`/fernbedienung?gast=${encodeURIComponent(token)}`);
+  await expect(page.getByTestId("remote")).toHaveAttribute("data-role", "gast");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Gast · Mitfeiern");
+  await expect(page.getByTestId("handylicht-start")).toBeVisible();
+  await expect(page.getByTestId("remote-wunsch")).toHaveCount(0);
+  await expect(page.getByTestId("remote-volume")).toHaveCount(0);
+  await expect(page.getByTestId("remote-zugabe")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Effekt jetzt" })).toHaveCount(0);
+});
+
+test("Gast wünscht sich einen Song: suchen, antippen, Quittung", async ({ page }) => {
+  const sent: { command: Record<string, unknown> }[] = [];
+  let acks: Array<{ id: string; ok: boolean; detail?: string }> = [];
+  await page.route("**/api/remote/stream**", (r) => r.abort());
+  await page.route("**/api/remote/suche**", (r) =>
+    r.fulfill({
+      json: {
+        tracks: [
+          { title: "Glut", artist: "Mira Sol", isrc: "ATRA71400030" },
+          { title: "Glutnest", artist: "Kai Vento" },
+        ],
+      },
+    }),
+  );
+  await page.route(/\/api\/remote(\?.*)?$/, async (r) => {
+    if (r.request().method() === "POST") {
+      sent.push(r.request().postDataJSON());
+      const id = `w${sent.length}`;
+      acks = [...acks, sent.length === 1 ? { id, ok: true } : { id, ok: false, detail: "Der Song ist schon gewünscht." }];
+      return r.fulfill({ json: { ok: true, id } });
+    }
+    return r.fulfill({ json: { snapshot: { ...snapshot(Date.now()), acks }, role: "gast", stufe: "wuenschen" } });
+  });
+  await page.goto("/fernbedienung");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Gast · Songs wünschen");
+  // Musik steuern darf diese Stufe nicht
+  await expect(page.getByTestId("remote-seek")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Nächster Song" })).toHaveCount(0);
+  const wuenschen = async () => {
+    await page.getByTestId("wunsch-suche").fill("glut");
+    await page.getByRole("button", { name: "„Glut“ von Mira Sol wünschen" }).click();
+  };
+  await wuenschen();
+  await expect(page.getByTestId("remote-message")).toHaveText("✓ Wunsch „Glut“", { timeout: 10_000 });
+  expect(sent[0]?.command).toMatchObject({ type: "wunsch", title: "Glut", artist: "Mira Sol", isrc: "ATRA71400030" });
+  // die Suche ist danach wieder leer
+  await expect(page.getByTestId("wunsch-suche")).toHaveValue("");
+  await wuenschen();
+  await expect(page.getByTestId("remote-message")).toHaveText("✕ Wunsch „Glut“: Der Song ist schon gewünscht.", {
+    timeout: 10_000,
+  });
 });
 
 test("Gast: Handylicht im Publikum – Name, Licht an, Jubeln", async ({ page }) => {
@@ -292,7 +364,7 @@ test("Fernbedienung: gemerkte Playlists mit einem Tipp über den Bildschirm star
       sent.push(r.request().postDataJSON());
       return r.fulfill({ json: { ok: true } });
     }
-    return r.fulfill({ json: { snapshot: snapshot(Date.now()), role: "gast" } });
+    return r.fulfill({ json: { snapshot: snapshot(Date.now()), role: "gast", stufe: "mitsteuern" } });
   });
   await page.goto("/fernbedienung");
   const section = page.getByTestId("remote-playlists");

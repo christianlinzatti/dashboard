@@ -22,7 +22,7 @@ export async function GET(req: Request) {
   const frames = streamFrames({
     read: async () => {
       const [snapshot, remotes] = await Promise.all([store.getSnapshot(access.uid), store.remotes(access.uid)]);
-      return { snapshot: forRole(snapshot, access.role), role: access.role, remotes };
+      return { snapshot: forRole(snapshot, access.role), role: access.role, stufe: access.stufe, remotes };
     },
     alive: () => store.markRemote(access.uid, id ? { id, role: access.role } : undefined),
     signal: req.signal,

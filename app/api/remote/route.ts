@@ -21,7 +21,7 @@ export async function GET(req: Request) {
     await store.markRemote(access.uid, isDeviceId(id) ? { id, role: access.role } : undefined);
   }
   const [snapshot, remotes] = await Promise.all([store.getSnapshot(access.uid), store.remotes(access.uid)]);
-  return json({ snapshot: forRole(snapshot, access.role), role: access.role, remotes });
+  return json({ snapshot: forRole(snapshot, access.role), role: access.role, stufe: access.stufe, remotes });
 }
 
 /** … und Befehle an den Bildschirm schicken. Antwort: die ID, deren Quittung später im Stand erscheint. */
@@ -30,7 +30,8 @@ export async function POST(req: Request) {
   if (!access) return json({ error: "Nicht angemeldet." }, 401);
   const b = await readBody(api.remoteCommand, req);
   if (!b.ok) return b.response;
-  if (!allowed(access.role, b.data.command.type)) return json({ error: "Als Gast nicht erlaubt." }, 403);
+  if (!allowed(access.role, b.data.command.type, access.stufe))
+    return json({ error: "Dafür reicht dein Gäste-Link nicht." }, 403);
   const cmd = await liveStore().pushCommand(access.uid, b.data.command, { remote: true, from: access.role });
   return respond(api.remoteCommand, { ok: true, id: cmd.id });
 }
