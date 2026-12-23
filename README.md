@@ -90,7 +90,10 @@ z. B. `/?demo=neonlicht&buehne=lagerhalle&t=120500`.
 **Neu: Bühne** – Das Band-Logo (TheAudioDB) leuchtet in Intro, Outro und Instrumentalteilen über der LED-Wand;
 Avatare von Künstlern, denen du folgst, winken zum Songstart. Die LED-Wand spielt in lauten Teilen ein Muster passend
 zum Genre (Tunnel, Plasma, Wellen, Equalizer; `?wand=` legt es fest), im Refrain blinkt das Schlagwort des Refrains im
-Takt auf. In Instrumentalteilen läuft eine La-Ola-Welle durch das Publikum. Im letzten Refrain hält der Sänger das
+Takt auf. In Instrumentalteilen läuft eine La-Ola-Welle durch das Publikum. In der zweiten Strophe klatschen
+manchmal linke und rechte Publikumshälfte im Wechsel. Techno und andere elektronische Songs ohne Gesang wechseln im
+**DJ-Modus** durch Szenen (Pult, Tanzfläche, Menge, Licht, Lead), Songs mit vielen Hintergrundstimmen bekommen
+Hintergrundsänger am Mikrofonständer. Im letzten Refrain hält der Sänger das
 Mikrofon ins Publikum – „Alle zusammen!“, die Menge schwenkt gemeinsam die Arme. Die Band spielt sichtbar: Keyboarder
 greifen in die Tasten, der DJ scratcht, Felle und Becken leuchten bei Treffern, Rock-Bands haben einen Bassisten.
 Unter `/einstellungen` legst du für jeden Künstler einen eigenen Avatar und ein Outfit fest und stellst eine Ruhezeit
