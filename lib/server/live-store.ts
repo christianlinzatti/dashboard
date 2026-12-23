@@ -12,10 +12,11 @@ const GUEST_EPOCH_TTL = 365 * 24 * 3600;
 
 /**
  * Warteschlange je Nutzer; `remoteUntil`: so lange ist eine Fernbedienung offen – der Kiosk fragt dann schnell.
+ * `seiteUntil`: dasselbe für die Einstellungsseite (sie zählt nicht als Fernbedienung, startet also keine Abstimmung).
  * `remotes`: offene Fernbedienungen je Gerät (zuletzt gesehen, Konto oder Gast) – für „3 Geräte verbunden“.
  */
 type RemoteDevice = { id: string; at: number; role: "konto" | "gast" };
-type Queue = { list: Command[]; remoteUntil?: number; remotes?: RemoteDevice[] };
+type Queue = { list: Command[]; remoteUntil?: number; remotes?: RemoteDevice[]; seiteUntil?: number };
 /** höchstens so viele Fernbedienungen merken (Gäste-Links können viele Handys öffnen) */
 const MAX_REMOTES = 50;
 /** Geräte-IDs: kurze Zufallskennung des Handys; gespeichert als Liste (nie als Objektschlüssel) */
@@ -42,8 +43,19 @@ export function createLiveStore(cache: Cache = getCache()) {
       const q = await read(uid);
       const cmd: Command = { ...c, id: randomUUID(), createdAt: Date.now(), ...(opts.from ? { from: opts.from } : {}) };
       const remoteUntil = opts.remote ? Date.now() + REMOTE_ALIVE_MS : q.remoteUntil;
-      await cache.set(cmdKey(uid), { list: [...q.list, cmd].slice(-MAX_COMMANDS), remoteUntil }, COMMAND_TTL);
+      await cache.set(cmdKey(uid), { ...q, list: [...q.list, cmd].slice(-MAX_COMMANDS), remoteUntil }, COMMAND_TTL);
       return cmd;
+    },
+    /** Einstellungsseite offen (der Kiosk fragt schnell) bzw. dort etwas geändert (er holt den Stand neu) */
+    async markEinstellungen(uid: string, geaendert: boolean) {
+      const q = await read(uid);
+      const neu = geaendert && !q.list.some((c) => c.type === "einstellungen");
+      const list: Command[] = neu ? [...q.list, { type: "einstellungen", id: randomUUID(), createdAt: Date.now() }] : q.list;
+      await cache.set(
+        cmdKey(uid),
+        { ...q, list: list.slice(-MAX_COMMANDS), seiteUntil: Date.now() + REMOTE_ALIVE_MS },
+        COMMAND_TTL,
+      );
     },
     /** Lebenszeichen der Fernbedienung (Seite offen); `device`: welches Gerät (für die Anzeige verbundener Geräte) */
     async markRemote(uid: string, device?: { id: string; role: "konto" | "gast" }) {
@@ -69,13 +81,15 @@ export function createLiveStore(cache: Cache = getCache()) {
       await cache.set(guestKey(uid), next, GUEST_EPOCH_TTL);
       return next;
     },
-    /** Holt alle offenen Befehle ab (und leert die Warteschlange); `remote`: Fernbedienung offen → schnell weiterfragen */
-    async takeCommands(uid: string): Promise<{ commands: Command[]; remote: boolean }> {
+    /** Holt alle offenen Befehle ab (und leert die Warteschlange); `remote`: Fernbedienung offen; `schnell`: weiterfragen */
+    async takeCommands(uid: string): Promise<{ commands: Command[]; remote: boolean; schnell: boolean }> {
       const q = await read(uid);
       if (q.list.length) await cache.set(cmdKey(uid), { ...q, list: [] }, COMMAND_TTL);
+      const remote = (q.remoteUntil ?? 0) > Date.now();
       return {
         commands: q.list.filter((c) => Date.now() - c.createdAt < COMMAND_TTL * 1000),
-        remote: (q.remoteUntil ?? 0) > Date.now(),
+        remote,
+        schnell: remote || (q.seiteUntil ?? 0) > Date.now(),
       };
     },
   };

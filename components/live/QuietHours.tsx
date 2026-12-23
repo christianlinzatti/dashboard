@@ -5,9 +5,10 @@ import { screenOff, type QuietHours } from "@/lib/live/quiet-hours";
 import { useSongContext } from "@/lib/song-context/store";
 import { displayPower } from "@/lib/live/display-power";
 import { screenStore } from "@/lib/live/screen";
+import { EINSTELLUNGEN_EVENT } from "../settings/useSettingsSync";
 import { useStore } from "zustand";
 
-/** Wie oft die Ruhezeit-Einstellung neu geholt wird (am Handy geändert → gilt spätestens dann) */
+/** So oft wird die Ruhezeit neu geholt, falls der Bescheid von der Einstellungsseite nicht ankam */
 const RELOAD_MS = 15 * 60_000;
 
 /** Ruhezeit aus den Einstellungen (pro Spotify-Konto); in Demos nur über die Adresse */
@@ -23,8 +24,10 @@ function useQuietHours(enabled: boolean, forced: QuietHours | undefined) {
         .catch(() => undefined);
     void load();
     const id = setInterval(load, RELOAD_MS);
+    window.addEventListener(EINSTELLUNGEN_EVENT, load);
     return () => {
       alive = false;
+      window.removeEventListener(EINSTELLUNGEN_EVENT, load);
       clearInterval(id);
     };
   }, [enabled, forced]);

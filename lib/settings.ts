@@ -51,7 +51,7 @@ export type Settings = {
   bildmodus: Bildmodus;
 };
 
-const KEY = "ss_settings";
+export const SETTINGS_KEY = "ss_settings";
 const defaults: Settings = {
   quality: "auto",
   strobe: true,
@@ -71,7 +71,7 @@ const defaults: Settings = {
 
 function load(): Settings {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Settings>;
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as Partial<Settings>;
     return {
       quality:
         raw.quality === "auto" || qualities.includes(raw.quality as Quality)
@@ -109,7 +109,7 @@ type Store = Settings & {
 
 function loadChangedAt(): number {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") as { changedAt?: unknown };
+    const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as { changedAt?: unknown };
     return typeof raw.changedAt === "number" ? raw.changedAt : 0;
   } catch {
     return 0;
@@ -137,7 +137,7 @@ export const settings = createStore<Store>()((set, get) => {
         changedAt,
       } = get();
       localStorage.setItem(
-        KEY,
+        SETTINGS_KEY,
         JSON.stringify({
           quality,
           strobe,

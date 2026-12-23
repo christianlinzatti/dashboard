@@ -14,7 +14,8 @@ import { ShowProfileSection } from "./ShowProfileSection";
 import { CrowdSoundSection } from "./CrowdSoundSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { PushSection } from "./PushSection";
-import { useSettingsSync } from "./useSettingsSync";
+import { VorschauPanel } from "./VorschauPanel";
+import { SEITE_HEADER, useSettingsSync } from "./useSettingsSync";
 import type { QuietHours } from "@/lib/live/quiet-hours";
 
 type Area = { name: string; lat: number; lon: number; radiusKm: number; custom: boolean };
@@ -39,11 +40,12 @@ export function SettingsPage() {
   const [quietHours, setQuietHours] = useState<QuietHours | null>(null);
   const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>("gemischt");
   // Geräte-Einstellungen dieses Browsers mit dem Konto abgleichen (z. B. Publikumsgeräusche vom Handy aus)
-  useSettingsSync(true);
+  // … und dem Bildschirm Bescheid geben, damit er Änderungen gleich übernimmt
+  useSettingsSync(true, true);
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/prefs")
+    fetch("/api/prefs", { headers: SEITE_HEADER })
       .then(async (r) => {
         if (!alive) return;
         if (r.status === 401) return setState("login");
@@ -78,7 +80,7 @@ export function SettingsPage() {
     try {
       const r = await fetch("/api/prefs", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...SEITE_HEADER },
         body: JSON.stringify(patch),
       });
       const d = (await r.json()) as {
@@ -107,7 +109,7 @@ export function SettingsPage() {
   return (
     <ScrollPage>
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-6 px-4 py-8 text-white" data-testid="settings">
-        <header className="flex items-center justify-between gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <h1 className="text-3xl font-bold">Einstellungen</h1>
           <nav className="flex shrink-0 gap-2">
             <Link
@@ -123,15 +125,18 @@ export function SettingsPage() {
           </nav>
         </header>
 
-        {message && (
-          <p
-            role="status"
-            className={`sticky top-2 z-10 rounded-xl p-3 ${message.error ? "bg-red-700/95" : "bg-emerald-700/95"}`}
-            data-testid="settings-message"
-          >
-            {message.text}
-          </p>
-        )}
+        <div className="sticky top-2 z-10 flex flex-col gap-2">
+          <VorschauPanel stil={avatarStyle} />
+          {message && (
+            <p
+              role="status"
+              className={`rounded-xl p-3 ${message.error ? "bg-red-700/95" : "bg-emerald-700/95"}`}
+              data-testid="settings-message"
+            >
+              {message.text}
+            </p>
+          )}
+        </div>
 
         {state === "login" && (
           <p className="rounded-xl bg-white/10 p-4">

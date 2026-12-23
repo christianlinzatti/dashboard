@@ -59,7 +59,7 @@ describe("Live-Store", () => {
     expect(cmds.map((c) => c.type)).toEqual(["lampen", "strobo"]);
     expect(cmds[0]!.id).toMatch(/[0-9a-f-]{36}/);
     expect(remote).toBe(false);
-    expect(await live.takeCommands("u1")).toEqual({ commands: [], remote: false });
+    expect(await live.takeCommands("u1")).toEqual({ commands: [], remote: false, schnell: false });
   });
 
   it("Fernbedienung offen: Kiosk fragt schnell; ohne Lebenszeichen wieder normal", async () => {
@@ -73,6 +73,28 @@ describe("Live-Store", () => {
     // Lebenszeichen bleibt beim Abholen erhalten
     expect((await live.takeCommands("u1")).remote).toBe(true);
     expect((await live.takeCommands("u2")).remote).toBe(false);
+  });
+});
+
+describe("Einstellungsseite", () => {
+  it("offen: der Kiosk fragt schnell, zählt sie aber nicht als Fernbedienung; Änderungen melden sich einmal", async () => {
+    const live = createLiveStore(memoryCache());
+    await live.markEinstellungen("u1", false);
+    expect(await live.takeCommands("u1")).toEqual({ commands: [], remote: false, schnell: true });
+    await live.pushCommand("u1", { type: "strobo", on: false });
+    await live.markEinstellungen("u1", true);
+    await live.markEinstellungen("u1", true);
+    const t = await live.takeCommands("u1");
+    expect(t.commands.map((c) => c.type)).toEqual(["strobo", "einstellungen"]);
+    expect(t).toMatchObject({ remote: false, schnell: true });
+    expect((await live.takeCommands("u2")).schnell).toBe(false);
+  });
+
+  it("ein Befehl lässt die Liste der offenen Fernbedienungen stehen", async () => {
+    const live = createLiveStore(memoryCache());
+    await live.markRemote("u1", { id: "handyaaa", role: "gast" });
+    await live.pushCommand("u1", { type: "zugabe" }, { remote: true });
+    expect(await live.remotes("u1")).toEqual({ konto: 0, gast: 1 });
   });
 });
 

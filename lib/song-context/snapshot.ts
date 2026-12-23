@@ -236,6 +236,8 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("jubeln"), geraet: z.string().regex(/^[a-z0-9]{6,40}$/i) }),
   /** Regie-Notizen eines Songs geändert (gespeichert sind sie schon, /api/regie-notizen): der Kiosk zeigt sie sofort */
   z.object({ type: z.literal("regie"), trackKey: z.string().min(1).max(200), notizen: notizenSchema }),
+  /** auf /einstellungen geändert: der Kiosk holt den Stand aus dem Konto neu (schickt der Server, /api/prefs) */
+  z.object({ type: z.literal("einstellungen") }),
   /** diesen Moment für den Rückblick markieren */
   z.object({ type: z.literal("moment") }),
   /** gemerkte Playlist abspielen (Alexa: „spiel meine Playlist …“) */

@@ -51,6 +51,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Vorschau in den Einstellungen: nur diese Seite, nur im Rahmen der eigenen Adresse (überschreibt die Zeilen oben)
+        source: "/vorschau",
+        headers: [
+          { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        ],
+      },
+      {
         // Service Worker: immer frisch prüfen, sonst kommt eine neue Fassung erst nach Tagen an
         source: "/sw.js",
         headers: [

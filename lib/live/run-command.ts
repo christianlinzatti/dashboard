@@ -126,6 +126,9 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       const ok = recapStore.getState().moment(s.song.trackKey, { art: "markiert", at: Date.now(), ms: Math.round(s.positionMs) });
       return Promise.resolve(ok ? OK : { ok: false, detail: "Dieser Song wird nicht aufgezeichnet." });
     }
+    case "einstellungen":
+      if (typeof window !== "undefined") window.dispatchEvent(new Event("ss:einstellungen"));
+      break;
     case "gaeste-qr":
       guestQr.getState().set(c.on, c.stufe);
       break;

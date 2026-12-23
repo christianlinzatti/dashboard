@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { TICKER_LABEL, tickerKinds, type TickerKind } from "@/lib/info/ticker";
 import { settings, useSettings } from "@/lib/settings";
+import { vorschauStore } from "@/lib/vorschau";
 
 const HINT: Record<TickerKind, string> = {
   trivia: "Hintergrund zum Song und zum Künstler",
@@ -21,10 +22,13 @@ export function StageTimeTickerSection() {
   const set = useSettings((s) => s.set);
   const chip = (active: boolean) =>
     `min-h-12 rounded-full px-5 text-lg font-semibold ${active ? "bg-white text-black" : "bg-white/10 text-white"}`;
-  const toggle = (k: TickerKind) =>
+  const toggle = (k: TickerKind) => {
     set({
       ticker: ticker.includes(k) ? ticker.filter((x) => x !== k) : tickerKinds.filter((x) => x === k || ticker.includes(x)),
     });
+    // Vorschau: zur Einblendung springen, mit der gerade eingeschalteten Kategorie
+    vorschauStore.getState().zeige("fakten", ticker.includes(k) ? undefined : k);
+  };
   return (
     <section
       className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5"
@@ -101,7 +105,10 @@ export function StageTimeTickerSection() {
           type="checkbox"
           className="size-7 shrink-0 accent-white"
           checked={discover}
-          onChange={(e) => set({ discover: e.target.checked })}
+          onChange={(e) => {
+            set({ discover: e.target.checked });
+            vorschauStore.getState().zeige("ende");
+          }}
           data-testid="discover-toggle"
         />
       </label>

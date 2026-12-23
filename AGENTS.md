@@ -393,6 +393,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Neue geteilte Einstellung:** in `lib/settings.ts` (Typ, `defaults`, `load`, `persist`) und `lib/settings-sync.ts`
   (`SHARED_SETTINGS`, Schema mit `.default(…)` für ältere Stände im Konto) eintragen; die festen Erwartungen in
   `tests/unit/settings-sync.test.ts` und `tests/unit/server.test.ts` („Geräte-Einstellungen“) nachziehen.
+  Was man auf `/einstellungen` ändert, soll in der Vorschau zu sehen sein: liegt die Wirkung nur an einer Stelle im Song, dort
+  hinspringen (`vorschauStore.zeige`), fehlen der Demo die Daten, sie in `vorschauSong` (`lib/vorschau.ts`) ergänzen.
 - **Siegel mit `SESSION_SECRET`:** Sitzung, Gäste-Links und OAuth-Zustand nutzen denselben Schlüssel (`seal`/`unseal`
   in `lib/server/crypto.ts`). Wer ein neues Siegel einführt oder eines liest, prüft die Form (zod-Schema bzw. Feld `k`)
   – sonst gilt ein Siegel für einen anderen Zweck (früher: Gäste-Link als Sitzungs-Cookie = volle Konto-Rechte).

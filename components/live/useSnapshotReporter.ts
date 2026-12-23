@@ -16,7 +16,7 @@ import { guestLights, waveSnapshot, type GuestLight } from "@/lib/show/gaeste-li
 /** Reihenfolge der Gäste (für die Lichtwelle): nur sie zählt, nicht die Schwenk-Stufen */
 const order = (guests: readonly GuestLight[]) => guests.map((g) => g.id).join(",");
 
-/** Ist eine Fernbedienung offen, holt der Kiosk Befehle so oft ab */
+/** Ist eine Fernbedienung (oder die Einstellungsseite) offen, holt der Kiosk Befehle so oft ab */
 const FAST_POLL_MS = 1500;
 /** so viele Quittungen gehen mit jeder Meldung mit (die Fernbedienung wartet höchstens ein paar Sekunden darauf) */
 const MAX_ACKS = 20;
@@ -43,7 +43,7 @@ export function useSnapshotReporter(enabled: boolean) {
 
     // Fernbedienung offen: Befehle alle 1,5 s abholen, bis der Server meldet, dass sie zu ist
     let fast: ReturnType<typeof setInterval> | undefined;
-    const handle = (d: { commands?: Command[]; remote?: boolean }) => {
+    const handle = (d: { commands?: Command[]; remote?: boolean; schnell?: boolean }) => {
       // Zugabe-Abstimmung startet von selbst nur, wenn jemand mit der Fernbedienung abstimmen kann
       if (typeof d.remote === "boolean") zugabeVote.getState().setRemote(d.remote);
       for (const c of d.commands ?? [])
@@ -51,8 +51,9 @@ export function useSnapshotReporter(enabled: boolean) {
           (r) => ack({ id: c.id, ok: r.ok, ...(r.detail ? { detail: r.detail.slice(0, 200) } : {}) }),
           () => ack({ id: c.id, ok: false, detail: "Fehler beim Ausführen" }),
         );
-      if (d.remote && !fast && !stopped) fast = setInterval(() => void poll(), FAST_POLL_MS);
-      if (!d.remote && fast) {
+      const schnell = d.schnell ?? d.remote;
+      if (schnell && !fast && !stopped) fast = setInterval(() => void poll(), FAST_POLL_MS);
+      if (!schnell && fast) {
         clearInterval(fast);
         fast = undefined;
       }
