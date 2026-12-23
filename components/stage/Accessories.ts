@@ -1,4 +1,5 @@
 import {
+  BoxGeometry,
   CylinderGeometry,
   Group,
   Mesh,
@@ -86,6 +87,14 @@ function mergeInto(acc: Group, built: Built) {
   if (!merged) return;
   built.geometries.push(merged.geometry);
   built.materials.push(merged.material as Material);
+}
+
+/** Gruppe, die ihre Drehung bei jeder Matrix-Berechnung aufhebt: Der Inhalt hängt in der Welt senkrecht, wie die Hand auch steht */
+class Haengend extends Group {
+  override updateMatrixWorld(force?: boolean) {
+    if (this.parent) this.parent.getWorldQuaternion(this.quaternion).invert();
+    super.updateMatrixWorld(force);
+  }
 }
 
 /** Hut, Kopfhörer, Brille nach dem Look; gibt Geometrien/Materialien zum Aufräumen zurück. */
@@ -180,7 +189,12 @@ const UP = new Vector3(0, 1, 0);
 const FORWARD = new Vector3(0, 0, 1);
 
 /** Handmikrofon in der rechten Hand: Griff quer durch die Faust, Korb nach oben/vorn. */
-export function addMicrophone(model: Object3D, built: Built = { geometries: [], materials: [] }): Built {
+export function addMicrophone(
+  model: Object3D,
+  built: Built = { geometries: [], materials: [] },
+  /** Tuch am Griff in den festen Farben des Künstlers (lib/stage/identitaet.ts) */
+  tuch?: readonly [string, string],
+): Built {
   const hand = model.getObjectByName("RightHand");
   const fore = model.getObjectByName("RightForeArm");
   if (!hand || !fore) return built;
@@ -197,7 +211,25 @@ export function addMicrophone(model: Object3D, built: Built = { geometries: [], 
   const grille = material("#b9bcc6", built, { metalness: 0.7, roughness: 0.35, emissive: "#22232a" });
   mic.add(part(new CylinderGeometry(0.02, 0.014, 0.2, 12), body, built, [0, 0.0, 0]));
   mic.add(part(new SphereGeometry(0.04, 14, 10), grille, built, [0, 0.125, 0]));
+  const farben = tuch?.map((c) => material(c, built, { roughness: 0.9 }));
+  // Tuch: Knoten um den Griff …
+  if (farben) mic.add(part(new CylinderGeometry(0.03, 0.03, 0.045, 10), farben[0]!, built, [0, -0.075, 0]));
   mergeInto(mic, built);
+  if (farben) {
+    // … und zwei Enden, die immer nach unten hängen (darum nicht mit dem Mikrofon verschmolzen)
+    const enden = new Haengend();
+    enden.position.y = -0.075;
+    for (const [m, x, tilt, len] of [
+      [farben[0]!, -0.03, -0.14, 0.3],
+      [farben[1]!, 0.028, 0.12, 0.23],
+    ] as const) {
+      const end = part(new BoxGeometry(0.055, len, 0.008), m, built, [x, -len / 2, 0.005 * Math.sign(x)]);
+      end.rotation.z = tilt;
+      enden.add(end);
+    }
+    mergeInto(enden, built);
+    mic.add(enden);
+  }
   mic.position.copy(fist);
   mic.quaternion.copy(new Quaternion().setFromUnitVectors(UP, axis));
   hand.attach(mic);

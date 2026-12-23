@@ -65,6 +65,10 @@ import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderWarmup, useDayPhase
 import { Backdrop, StageOverlays } from "./StageOverlays";
 import { NeonSuits } from "./NeonSuits";
 import { ChorMikros } from "./ChorMikros";
+import { SaisonDeko } from "./SaisonDeko";
+import { AlbumBanner, KuenstlerFahne } from "./KuenstlerDeko";
+import { SAISON_LOOK, saisonFor } from "@/lib/stage/saison";
+import { motiveFor } from "@/lib/stage/identitaet";
 import { useStagePlan } from "./useStagePlan";
 import { planMomente } from "@/lib/show/momente";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -215,6 +219,9 @@ function Scene({
     forceWeather === "aus"
       ? null
       : (forceWeather ?? (raw && theme ? weatherFor(raw, theme.id, frozen ? DEMO_TODAY : todayLocal()) : null));
+  // Saison (Weihnachten, Silvester, Karneval, Sommer) und feste Motive des Künstlers – Demos nur mit ?saison= / ?motive=
+  const saison = raw && theme ? saisonFor(raw, theme.id, todayLocal()) : null;
+  const motive = useMemo(() => (raw ? motiveFor(raw) : null), [raw]);
   // Tageszeit der Freiluftbühnen: URL > echte Uhrzeit (minütlich); Demos/Screenshots: gestalteter Himmel
   const clockPhase = useDayPhase(!frozen && !forceDaylight);
   const daylight = forceDaylight ?? (frozen ? undefined : clockPhase);
@@ -323,6 +330,7 @@ function Scene({
       data-outfits={(dressed ?? song).cast.map((c) => c.outfit ?? "original").join(",")}
       data-cast={song.cast.map((c) => c.avatarId).join(",")}
       data-weather={weather ?? "kein"}
+      data-saison={saison ?? undefined}
       data-daylight={daylight ?? "gestaltet"}
       data-evening={phase}
       data-wall-logo={logo && theme.wall === "led" ? displayUrl(logo, 640) : undefined}
@@ -506,6 +514,8 @@ function Scene({
           cues={cues}
         />
         {choreo.leuchtanzug && <NeonSuits choreo={choreo} frameRef={frame} canvasRef={neon} />}
+        {saison && quality !== "niedrig" && <SaisonDeko saison={saison} theme={theme} frameRef={frame} lightsRef={lights} />}
+        {motive?.fahne && quality !== "niedrig" && <KuenstlerFahne motive={motive} frameRef={frame} lightsRef={lights} />}
         {weather && <Weather kind={weather} frameRef={frame} lightsRef={lights} scale={preset.particles} />}
         <Effects
           key={`effekte-${theme.id}`}
@@ -516,6 +526,7 @@ function Scene({
           frameRef={frame}
           lightsRef={lights}
           scale={preset.particles}
+          konfetti={saison ? SAISON_LOOK[saison].konfetti : undefined}
         />
         <ChorusSign song={song} accent={song.album.palette.accent} rufe={choreo?.rufe} />
         <Suspense fallback={null}>
@@ -555,6 +566,24 @@ function Scene({
               )}
             </WallFrame>
           )}
+          {motive && quality !== "niedrig" && song.album.coverUrl && (
+            <ErrorBoundary key={`banner-${song.album.coverUrl}`} fallback={null} label="Album-Banner">
+              {/* eigene Grenze: ein langsames Cover hält die Figuren nicht auf */}
+              <Suspense fallback={null}>
+                <AlbumBanner
+                  coverUrl={song.album.coverUrl}
+                  name={song.artists[0]?.name ?? ""}
+                  album={song.album.name}
+                  dark={song.album.palette.dark}
+                  accent={song.album.palette.accent}
+                  trackKey={song.trackKey}
+                  theme={theme}
+                  frameRef={frame}
+                  lightsRef={lights}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          )}
           {(dressed ?? song).cast.map((c) => (
             <Avatar key={c.avatarId} member={c} song={dressed ?? song} choreo={choreo} frameRef={frame} feet={preset.footLock} />
           ))}
@@ -588,7 +617,7 @@ function Scene({
           {/* alle Shader vorab übersetzen – auch die der noch unsichtbaren Effekte (sonst ruckelt es beim ersten Einsatz) */}
           {!frozen && (
             <ShaderWarmup
-              token={`${song.trackKey}|${theme.id}|${quality}|${weather ?? ""}`}
+              token={`${song.trackKey}|${theme.id}|${quality}|${weather ?? ""}|${saison ?? ""}|${motive ? 1 : 0}`}
               // ohne Bloom aufs Bild; mit Bloom (und für die Live-Bildschirme) in einen Zwischenpuffer
               screen={!preset.bloom}
               buffer={preset.bloom || !!preset.liveScreens}

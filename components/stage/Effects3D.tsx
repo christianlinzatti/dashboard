@@ -23,6 +23,7 @@ import { rng } from "@/lib/dance/rng";
 import type { Palette } from "@/lib/song-context/schema";
 import type { ActiveCue } from "@/lib/stage/effects";
 import type { LightFrame } from "@/lib/stage/lights";
+import { KONFETTI_FORMEN, type SaisonLook } from "@/lib/stage/saison";
 import type { Theme } from "@/lib/stage/themes";
 import { Instances, mat } from "./instances";
 import { TRUSS_Y, TRUSS_Z } from "./layout";
@@ -146,7 +147,7 @@ const confettiVertex = /* glsl */ `
   ${COMMON}
   uniform float uSpeed, uSpread, uDrag, uSize, uOriginCount;
   uniform vec3 uO0, uO1, uO2;
-  varying float vPick; varying float vFoil;
+  varying float vPick; varying float vFoil; varying vec2 vQ;
   #include <fog_pars_vertex>
   void main() {
     vec4 r = fract(aRand + uSeed * vec4(0.1371, 0.2719, 0.7193, 0.3331));
@@ -206,6 +207,7 @@ const confettiVertex = /* glsl */ `
     vec3 wp = p + local;
     vN = nrm; vW = wp;
     vPick = h(r.z * 7.1 + r.w);
+    vQ = position.xy / 0.3;
     vFoil = foil;
     vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -214,11 +216,19 @@ const confettiVertex = /* glsl */ `
 `;
 
 const confettiFragment = /* glsl */ `
-  varying vec3 vN; varying vec3 vW; varying float vPick; varying float vFoil;
+  varying vec3 vN; varying vec3 vW; varying float vPick; varying float vFoil; varying vec2 vQ;
+  uniform float uShape;
   uniform vec3 uP0, uP1, uP2, uP3;
   ${LIGHT}
   #include <fog_pars_fragment>
   void main() {
+    // Saison-Formen (lib/stage/saison.ts): 0 Schnipsel, 1 Stern, 2 Kreis, 3 Blüte
+    if (uShape > 0.5) {
+      float d = length(vQ);
+      float a = atan(vQ.y, vQ.x);
+      float r = uShape < 1.5 ? 0.62 + 0.38 * cos(a * 5.0 - 1.5708) : uShape < 2.5 ? 0.95 : 0.7 + 0.28 * abs(cos(a * 2.5));
+      if (d > r) discard;
+    }
     vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
     vec3 v = normalize(cameraPosition - vW);
     vec3 c;
@@ -350,12 +360,15 @@ export function Confetti3D({
   palette,
   theme,
   scale,
+  konfetti,
 }: {
   activeRef: React.RefObject<ActiveCue[]>;
   lightsRef?: React.RefObject<LightFrame | null>;
   palette: Palette;
   theme: Theme;
   scale: number;
+  /** Form und Farben der Saison (lib/stage/saison.ts), sonst Schnipsel in den Songfarben */
+  konfetti?: SaisonLook["konfetti"];
 }) {
   const COUNT = 1100;
   const mesh = useRef<Mesh>(null);
@@ -373,7 +386,9 @@ export function Confetti3D({
         uSpeed: { value: 9 },
         uSpread: { value: 0.6 },
         uDrag: { value: 2.8 },
-        uSize: { value: 0.07 },
+        // ausgestanzte Formen verlieren Fläche: etwas größer
+        uSize: { value: konfetti && konfetti.form !== "schnipsel" ? 0.12 : 0.07 },
+        uShape: { value: konfetti ? KONFETTI_FORMEN.indexOf(konfetti.form) : 0 },
         uOriginCount: { value: CONFETTI_ORIGINS.length },
         uO0: { value: v(CONFETTI_ORIGINS[0]!) },
         uO1: { value: v(CONFETTI_ORIGINS[1]!) },
@@ -385,7 +400,7 @@ export function Confetti3D({
         ...lightUniforms(palette.dark),
       },
     ]);
-  }, [palette, theme.colors.accent]);
+  }, [palette, theme.colors.accent, konfetti]);
   useEffect(() => setInstances(geometry, Math.round(COUNT * scale)), [geometry, scale]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   // Konfetti wird in einer halben Sekunde verschossen
@@ -398,7 +413,7 @@ export function Confetti3D({
     const colors = cue?.colors ?? null;
     if (colors !== shown.current?.colors || uniforms !== shown.current.uniforms) {
       shown.current = { colors, uniforms };
-      const base = [palette.accent, palette.dominant, palette.light, theme.colors.accent];
+      const base = konfetti?.farben ?? [palette.accent, palette.dominant, palette.light, theme.colors.accent];
       ["uP0", "uP1", "uP2", "uP3"].forEach((k, i) => (uniforms[k]!.value as Color).set(colors?.[i] ?? base[i]!));
     }
   });

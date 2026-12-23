@@ -544,6 +544,14 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   bestimmen Anteil (`share`) und Tiefe (`depth`, `squeezeSpots`) der Menge innerhalb der Genre-Bühne. Steht der Song in
   den weltweiten Deezer-Charts (`deezerChartTracks`, eine gecachte Liste für alle Songs, `chartRankOf`), wird aus dem
   Club die Halle (`info.reach.chartRank`).
+- **Saison** (`lib/stage/saison.ts`, `components/stage/SaisonDeko.tsx`): `saisonFor` aus Datum und Bühne, `SAISON_LOOK` mit
+  Farben, Deko und Konfetti (Form als `uShape` im Konfetti-Shader). Demos ohne Saison; Deko nicht auf „niedrig“.
+- **Künstler-Motive** (`lib/stage/identitaet.ts`, `components/stage/KuenstlerDeko.tsx`): `identitaetOf` leitet Farben, Muster
+  und Objekt aus der Künstler-ID ab; `vertraut` (gefolgt oder oft gehört) schaltet Fahne bzw. Tuch frei. Die Album-Banner
+  hängen am Schlüssel des Covers und bleiben darum zwischen Songs desselben Albums stehen.
+- **Tour-Rituale** (`lib/show/ritual.ts`): als `ritual` an `planChoreography`; ersetzt Begrüßung, Schlussgeste und Verbeugung nach
+  der Auswahl – kein Zufall wird anders verbraucht.
+- **Werbetafeln** (`lib/stage/werbung.ts`): `StadionTafel` misst die Pause und zeichnet `werbungAt` statt `tafelAt`.
 - **Stadion-Tafeln** (`lib/stage/tafel.ts`, `components/stage/StadionTafel.tsx`): `tafelAt` wählt rein aus Plan und
   Songzeit Countdown, Antwort, Sprechchor oder Titel; die Tafel liegt in der LED-Wand vor Foto, Logo und Canvas.
 - **Leitmotiv je Song** (`lib/stage/leitmotiv.ts`): Form aus dem Startwert, `leitmotivAt` liefert aus Plan und

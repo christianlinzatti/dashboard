@@ -236,6 +236,7 @@ import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
 import { blinkAt, breathAt, expressionAt, GAZE_MAX, gazeAt, lifeSeed, microAt, postureOf } from "@/lib/dance/life";
 import { blickDrehung, einsatzAt, einsatzNickAt, fillBlickAt, gesangsEinsaetze, soloBlickAt } from "@/lib/dance/blicke";
+import { motiveFor } from "@/lib/stage/identitaet";
 import { addDjHeadphones, addMicrophone, dressUp, type DjPhones } from "./Accessories";
 import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
 
@@ -1253,6 +1254,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     [member.avatarId, member.artistId, song.trackKey, isBand, member.look, song.music.genres, song.music.mood],
   );
   const sings = !isBand && !!member.artistId;
+  // feste Motive des Künstlers (lib/stage/identitaet.ts): Gurt an Gitarre und Bass, Tuch am Mikrofon des Leads
+  const motive = useMemo(() => motiveFor(song), [song]);
+  const tuch = motive?.tuch && member.role === "lead" ? `${motive.farbe},${motive.zweit}` : "";
   const { root, mixer, leds, dyed, spine, smile, mouth, extras, arms, hands, neck, rest, body, life, legs, phones } =
     useMemo(() => {
       const model = cloneSkinned(scene) as Group;
@@ -1337,7 +1341,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         accent: member.trim ?? song.album.palette.accent,
         comic: !!smile,
       });
-      if (sings) addMicrophone(model, extras);
+      if (sings) addMicrophone(model, extras, tuch ? (tuch.split(",") as [string, string]) : undefined);
       const phones: DjPhones | null = dj ? addDjHeadphones(model, member.trim ?? song.album.palette.accent, extras) : null;
       // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
       // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
@@ -1363,7 +1367,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         legs: findLegs(model),
         phones,
       };
-    }, [scene, member.outfit, member.trim, look, sings, song.album.palette.accent, band?.role]);
+    }, [scene, member.outfit, member.trim, look, sings, song.album.palette.accent, band?.role, tuch]);
   useEffect(
     () => () => {
       extras.geometries.forEach((g) => g.dispose());
@@ -2347,6 +2351,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
             bass={band.role === "bass"}
             knob={bassKnob}
             strings={strings}
+            gurt={motive?.farbe}
             neon={choreo.leuchtanzug ? member.avatarId : undefined}
           />
         </group>

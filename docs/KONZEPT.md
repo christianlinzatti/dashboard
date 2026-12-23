@@ -667,12 +667,12 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Album- und Tourmotive** – wiedererkennbare Elemente eines Künstlers oder Albums prägen Farben, Bühnenmotive und Übergänge (Album-Ära als Look) | Bilder aus Cover Art Archive und fanart.tv | M |
-| ○ **Erinnerungsobjekte** – Mikrofonständer, Gitarrengurt, Fahne oder Instrument mit Künstleridentität (Farbe, Logo) | Logo der Band ist schon da (Stufe 2) | M |
+| ✅ **Album- und Tourmotive** – wiedererkennbare Elemente eines Künstlers oder Albums prägen Farben, Bühnenmotive und Übergänge (Album-Ära als Look) | ✅ `components/stage/KuenstlerDeko.tsx` (`AlbumBanner`): zwei Tour-Banner mit Cover, Künstler und Album neben der Bühne; sie rollen im Intro ab und bleiben hängen, solange Songs vom selben Album laufen. Farben und Ära des Lichts: `lib/stage/licht-stil.ts` | M |
+| ✅ **Erinnerungsobjekte** – Mikrofonständer, Gitarrengurt, Fahne oder Instrument mit Künstleridentität (Farbe, Logo) | ✅ `lib/stage/identitaet.ts`: feste Farben und Muster je Künstler – Gurt an Gitarre und Bass immer, bei vertrauten Künstlern (gefolgt oder ab 25× gehört) dazu Fahne mit Initialen oder Tuch am Mikrofon | M |
 | ✅ **Stadion-Tafeln** – Sprechchöre, Countdown und Songtitel als große Einblendung auf der LED-Wand | Umgesetzt: `lib/stage/tafel.ts` (`tafelAt`) und `components/stage/StadionTafel.tsx` vor dem Wandbild – Sprechchor im Vorspann („MI-RA!“, jede Silbe auf ihrem Schlag), Titel und Künstler zwei Takte ab dem Einsatz, Countdown „3-2-1“ vor dem Einsatz nach einem bekannten Break, Antwort beim Call-and-Response in Gold. Demo: Neonlicht ≈ 2–4 s (Sprechchor), ≈ 6–10 s (Titel) | S |
-| ○ **Saisonale Varianten** – Weihnachten, Silvester, Karneval, Sommerfestival: Deko, Farben, Konfetti-Formen | Datum wie beim Wetter (`lib/stage/weather.ts`) | S |
-| ○ **Künstlerlogik und Tour-Rituale** – wer öfter läuft, entwickelt wiederkehrende Bewegungen und eine eigene Bühnenhandschrift: Begrüßung, Instrumentensolo, Schlussgeste je Künstler | Gedächtnis über Abende (Hörhistorie), Startwert aus dem Künstler | M |
-| ○ **Werbetafeln mit Anlass** – Sponsoren- oder Vereinslogos nur in passenden Momenten (Pause, Umbau), nie dauerhaft | | S |
+| ✅ **Saisonale Varianten** – Weihnachten, Silvester, Karneval, Sommerfestival: Deko, Farben, Konfetti-Formen | ✅ `lib/stage/saison.ts` und `components/stage/SaisonDeko.tsx`: Lichterkette, Tannen, Ballons, Wimpel oder Lampions, dazu Sterne, Kreise oder Blüten als Konfetti (Karneval nach dem Osterdatum) | S |
+| ✅ **Künstlerlogik und Tour-Rituale** – wer öfter läuft, entwickelt wiederkehrende Bewegungen und eine eigene Bühnenhandschrift: Begrüßung, Instrumentensolo, Schlussgeste je Künstler | ✅ `lib/show/ritual.ts`: vertraute Künstler haben feste Begrüßung, Schlussgeste und Verbeugung und einen festen ersten Solisten (Rock) – vor der Abwechslung über den Abend | M |
+| ✅ **Werbetafeln mit Anlass** – Sponsoren- oder Vereinslogos nur in passenden Momenten (Pause, Umbau), nie dauerhaft | ✅ `lib/stage/werbung.ts`: nach 25 s Pause drei Tafeln erfundener Sponsoren auf der LED-Wand, nie während eines Songs | S |
 
 **Mehrere Menschen und Szenen**
 
@@ -793,7 +793,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 |---|---|---|
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Figuren: Hand-IK für Gitarre und Mikrofon | Hand-IK | M |
-| Bühneninhalte: Album- und Tourmotive, Erinnerungsobjekte, Saison, Künstler-Rituale, Werbetafeln | Bühneninhalte | S–M |
 | Musikverständnis: Stimmung aus mehreren Quellen, Songtyp, Instrumente, Live-Dynamik, Struktur ohne Lyrics, Repertoire-Editor | Daten und Musikverständnis | M–L |
 | Neue Quellen: fanart.tv, ListenBrainz, Discogs, Open-Meteo (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
 | Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |

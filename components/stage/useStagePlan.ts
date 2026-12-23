@@ -20,6 +20,7 @@ import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
 import { forcedLeuchtanzug } from "@/lib/stage/leuchtanzug";
 import { forcedDuell } from "@/lib/stage/duell";
 import { forcedGruppen } from "@/lib/stage/gruppen";
+import { ritualFor } from "@/lib/show/ritual";
 import { forcedChor } from "@/lib/stage/rollen";
 import { forcedAnschluss } from "@/lib/show/anschluss";
 import { anschlussOf, transitionStore } from "@/lib/show/transition";
@@ -147,6 +148,9 @@ export function useStagePlan(
   const gelaufenKey = useStore(recapStore, (r) =>
     trackKey && !frozenNow ? gelaufeneMomente(currentEvening(r.log, Date.now()), trackKey).join() : "",
   );
+  // Tour-Ritual: vertraute Künstler begrüßen und verabschieden sich immer gleich (die Hörzahlen kommen nach)
+  const ritual = raw ? ritualFor(raw) : null;
+  const ritualKey = ritual ? Object.values(ritual).join() : "";
   const geplant = useMemo(
     () =>
       raw
@@ -156,6 +160,7 @@ export function useStagePlan(
             duell: forcedDuell() || undefined,
             gruppen: forcedGruppen() || undefined,
             chor: forcedChor() || undefined,
+            ritual,
             fan,
             avoidClips: new Set(recentKey ? recentKey.split(",") : []),
             phase,
@@ -201,6 +206,7 @@ export function useStagePlan(
       fanKey,
       anschluss,
       gelaufenKey,
+      ritualKey,
     ],
   );
   // Regie-Notizen des Kontos zu diesem Song (?notiz=bridge:dunkel): kommen nur dazu, der Plan bleibt derselbe
