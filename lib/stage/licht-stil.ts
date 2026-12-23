@@ -1,6 +1,7 @@
 import { hash } from "@/lib/avatars/casting";
 import { rgbToHsl } from "@/lib/palette/extract";
 import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
+import { instrumenteOf, type Instrumente } from "@/lib/song-context/instrumente";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { GoboSet, Handschrift } from "./handschrift";
 import { COOL_WHITE, isElectronic, WARM_WHITE } from "./head-motion";
@@ -92,6 +93,16 @@ const TYP_LICHT: Partial<Record<Songtyp, LichtFamilie>> = {
   schlager: "pop",
 };
 
+/**
+ * Pop nach seinen Instrumenten: Klavier oder Gitarre allein leuchten wie Akustisches, reiner Synthesizer-Pop wie
+ * Elektronik. Andere Genres haben schon ihr eigenes Licht.
+ */
+export function lichtNachInstrumenten(familie: LichtFamilie, inst: Instrumente | undefined): LichtFamilie {
+  if (familie !== "pop" || !inst?.liste.length) return familie;
+  if (inst.liste.every((i) => i === "klavier" || i === "gitarre")) return "akustik";
+  return inst.liste.includes("synth") && inst.liste.every((i) => i === "synth" || i === "schlagzeug") ? "elektronik" : familie;
+}
+
 const cache = new WeakMap<SongStatic, LichtStil>();
 
 /** Licht-Stil eines Songs: zuerst die Genres des Leads (der Künstler prägt), dann die des Songs */
@@ -102,7 +113,11 @@ export function lichtStilOf(song: SongStatic): LichtStil {
   const typ = songtypOf(song);
   const stil: LichtStil = {
     familie:
-      (typ && TYP_LICHT[typ]) ?? lichtFamilie([...(lead?.genres ?? []), ...song.music.genres, ...(song.show?.genres ?? [])]),
+      (typ && TYP_LICHT[typ]) ??
+      lichtNachInstrumenten(
+        lichtFamilie([...(lead?.genres ?? []), ...song.music.genres, ...(song.show?.genres ?? [])]),
+        instrumenteOf(song),
+      ),
     aera: lichtAera(song.track.releaseDate),
     muster: LICHT_MUSTER[hash(`licht:${lead?.spotifyId ?? song.trackKey}`) % LICHT_MUSTER.length]!,
   };

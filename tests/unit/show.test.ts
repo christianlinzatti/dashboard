@@ -414,7 +414,11 @@ describe("Regie im Dashboard", () => {
   it("zu Songbeginn: Genres, Stimmung und Brief übernehmen; später nichts mehr umstellen", () => {
     const early = showPatch(live, payload, true);
     // Tags „energetisch“, Regie „ruhig“: die Quellen stimmen gemeinsam ab (lib/song-context/charakter.ts)
-    expect(early.music).toEqual({ genres: ["dance pop"], mood: "mittel" });
+    expect(early.music).toEqual({
+      genres: ["dance pop"],
+      mood: "mittel",
+      instrumente: { liste: ["synth"], quelle: "tags" }, // die Regie nennt Synthpop
+    });
     expect(showPatch(live, { ...payload, brief: null }, true).music).toEqual({ genres: ["dance pop"], mood: "energetisch" });
     expect(early.show).toEqual(brief);
     expect(early.status!.show).toMatchObject({ state: "ok", provider: "claude-opus-5-5" });

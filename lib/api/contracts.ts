@@ -13,6 +13,10 @@ import { remoteQueueSchema } from "@/lib/remote/tracks";
 import { commandSchema } from "@/lib/song-context/snapshot";
 import { playlistIdSchema, playlistRefSchema, playlistTrackSchema, MAX_PLAYLISTS } from "@/lib/playlists/schema";
 
+/** ISRC einer Aufnahme (Großbuchstaben, ohne Bindestriche) */
+export const ISRC = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
+const isrc = z.string().regex(ISRC);
+
 const savedPlaylists = z.object({ saved: z.array(playlistRefSchema).max(MAX_PLAYLISTS) });
 
 /**
@@ -83,6 +87,8 @@ export const api = {
       album: z.string().max(300).optional(),
       year: z.coerce.number().int().min(1800).max(2200).optional(),
       durationMs: durationMs(1000, 4 * 3600_000),
+      /** für die Mitwirkenden der Aufnahme (Instrumente) */
+      isrc: isrc.optional(),
       /** 0 = KI in den Einstellungen ausgeschaltet */
       ki: z.enum(["0", "1"]).optional(),
     }),
@@ -103,7 +109,7 @@ export const api = {
     method: "GET",
     path: "/api/tempo",
     query: z.object({
-      isrc: z.string().regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/),
+      isrc,
       durationMs: z.coerce.number().int().positive().optional(),
     }),
     response: tempoResponseSchema,
@@ -112,7 +118,7 @@ export const api = {
     method: "GET",
     path: "/api/neu-fuer-dich",
     query: z.object({
-      isrc: z.string().regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/),
+      isrc,
       /** Künstler des Songs (die kennst du schon), getrennt mit LIST_SEP */
       names: z.string().min(1).max(1500),
     }),

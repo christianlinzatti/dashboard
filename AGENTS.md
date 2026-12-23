@@ -321,6 +321,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   senkrecht (Nahaufnahme `?motive=tuch&t=12450`).
   Songtyp (`lib/song-context/charakter.ts`) hat keine Demo – `?typ=ballade|schlager|disco|metal|latin|hiphop|akustik|techno`;
   Genre-Entscheidungen zur Band immer über `bandKindOf(song)`, nicht über `bandKind(genres)`, sonst fehlt der Typ.
+  Instrumente (`lib/song-context/instrumente.ts`) hat keine Demo – `?instrumente=klavier,gitarre,bass,schlagzeug,synth` (wie Credits)
+  oder `?instrumente=nur:klavier` (wie „Piano Version“); wer auf der Bühne steht, immer über `besetzungOf(song)`, nicht über
+  `bandKindOf`. MusicBrainz antwortet aus der Cloud oft minutenlang „busy“ (auch als 200 mit `error`): mit wachsenden Pausen
+  wiederholen, nicht als „gibt es nicht“ merken; `genres` ist bei `/isrc/` nicht erlaubt.
   DJ-Modus (`lib/stage/dj-modus.ts`): im Instrumental bestimmen die Szenen Kamera und Plätze, `Phrase.camera`/`cut`/`solo`
   gelten dort nicht (`szeneAt`; `data-szene` am Canvas zeigt die Szene).
 - **Pose sichtbar nur im ersten Bild?** three schreibt Knochen nur, wenn sich das Mixer-Ergebnis zum letzten Bild

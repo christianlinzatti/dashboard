@@ -58,6 +58,9 @@ passendem Konfetti. Steht die Musik länger still, laufen auf der LED-Wand drei 
 erkennt Ballade, Schlager, Disco, Metal, Latin, Hip-Hop, Akustik und Techno. Die Ballade einer Rockband bekommt so
 Feuerzeuge statt Moshpit, Hip-Hop einen DJ, Latin den Strand.
 
+**Neu: Band nach der Aufnahme** – Auf der Bühne stehen die Instrumente, die wirklich zu hören sind (Credits aus MusicBrainz,
+Zusätze im Titel, Tags): Popsongs mit echtem Schlagzeug bekommen eine Band, Jazz ein Trio, eine „Piano Version“ nur ein Klavier.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,

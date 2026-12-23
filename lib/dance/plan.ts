@@ -36,7 +36,7 @@ import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planFanBuehne, type FanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { songtypOf, TYP } from "@/lib/song-context/charakter";
-import { bandKindOf, crowdStyleFor, songGenres, type BandKind, type BandRole, type CrowdStyle } from "@/lib/stage/band";
+import { bandKindOf, besetzungOf, crowdStyleFor, solistenOf, songGenres, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
 import { CLIP_TRAITS } from "./traits";
 import { bestEntry } from "./poses";
@@ -515,8 +515,9 @@ export function planChoreography(
   let prevFormation: Formation | undefined;
   // endete die letzte Phrase im Gleichtakt (alle dieselbe Bewegung auf denselben Schlag)?
   let inUnison = false;
-  // Band (nach Genre): Instrumentalteile mit Schwung werden zum Solo eines Musikers
-  const band = bandKindOf(song);
+  // Band (nach Genre und Credits): Instrumentalteile mit Schwung werden zum Solo eines Musikers
+  const rollen = besetzungOf(song);
+  const solisten = solistenOf(rollen, bandKindOf(song));
   // wer das erste Solo bekommt, gehört zum Ritual
   let solos = opts.ritual?.solo ?? 0;
 
@@ -926,7 +927,8 @@ export function planChoreography(
         if (!["nah", "halbnah", "zoom"].includes(camera)) camera = rMoment.pick(["nah", "halbnah"] as const);
       }
       prevFormation = formation;
-      const solo = sec.kind === "instrumental" && energy >= 2 && band ? soloRole(band, solos++) : undefined;
+      const solo =
+        sec.kind === "instrumental" && energy >= 2 && solisten.length ? solisten[solos++ % solisten.length] : undefined;
       if (solo) camera = "solo"; // auf den Solisten (Director richtet sie auf ihn aus)
       // Aus dem Publikum: manchmal statt der Totale über die Köpfe filmen
       if (
@@ -1175,7 +1177,7 @@ export function planChoreography(
   });
   // Duell im ersten Band-Solo: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   const duell = planDuell(phrases, barMs, {
-    band,
+    band: rollen.includes("gitarre") && rollen.includes("bass") ? "rock" : null,
     phase: opts.phase,
     roll: heute("duell", rng(`${song.trackKey}:duell`).next()),
     force: opts.duell,
@@ -1349,12 +1351,6 @@ function directives(song: SongStatic, kind: SectionKind): Pick<Phrase, "crowd" |
 /** Größte Figur einer Auswahl (Weite, Arme oben, Sprünge – `clipSize`), bei Gleichstand die erste */
 function biggest(clips: readonly string[]): string {
   return clips.reduce((a, b) => (clipSize(b) > clipSize(a) ? b : a));
-}
-
-/** Wer das Solo spielt: Rock abwechselnd Gitarre und Schlagzeug, sonst Keyboard bzw. DJ */
-function soloRole(kind: BandKind, n: number): BandRole {
-  if (kind === "rock") return n % 2 === 0 ? "gitarre" : "schlagzeug";
-  return kind === "keys" ? "keyboard" : "dj";
 }
 
 function rankOf(c: CastMember) {
