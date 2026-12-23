@@ -42,6 +42,7 @@ import { applyVertexPbrTo } from "@/lib/avatars/vertex-pbr";
 import { mergeSkinnedParts } from "@/lib/avatars/merge-parts";
 import { materialRole, outfitById } from "@/lib/avatars/outfits";
 import { IDLE_CLIP, WAVE_CLIP } from "@/lib/dance/clips";
+import { bandRuht, haltZeit } from "@/lib/stage/dynamik";
 import { ruhigerTanz } from "@/lib/stage/zurueckhaltung";
 import { forceMixerApply } from "@/lib/dance/mixer";
 import { fallbackFor } from "@/lib/dance/mixamo";
@@ -471,6 +472,8 @@ function playInstrument(
   choreo: Choreography,
   t: number,
   anchorMs: number | null,
+  /** 0..1: der Musiker ruht (Breakdown, A cappella) – Hände bleiben liegen, kein Nicken */
+  ruht = 0,
 ) {
   if ((band.role === "keyboard" || band.role === "dj") && arms.length === 2) {
     g.updateMatrixWorld(true);
@@ -480,16 +483,16 @@ function playInstrument(
         const { zones, press } = keysAt(choreo, t, anchorMs);
         // linke Hand: tiefe Tasten, rechte: hohe; gedrückte Zone bestimmt die Lage
         const zone = side < 0 ? (zones[0] ? 0 : 1) : zones[2] ? 2 : 3;
-        HAND.set(-0.42 + zone * 0.28, 0.98 - press * 0.03, 0.42);
+        HAND.set(-0.42 + zone * 0.28, 0.98 - press * 0.03 * (1 - ruht), 0.42);
       } else if (side > 0) {
-        HAND.set(0.5 + scratchAt(choreo, t, anchorMs) * 0.07, 1.12, 0.48);
+        HAND.set(0.5 + scratchAt(choreo, t, anchorMs) * 0.07 * (1 - ruht), 1.12, 0.48);
       } else {
         HAND.set(-0.05, 1.14 + 0.02 * Math.sin(t / 700), 0.5);
       }
       reach(g, arm, HAND);
     }
   }
-  const nod = headNodAt(choreo, t, anchorMs, band.rock);
+  const nod = headNodAt(choreo, t, anchorMs, band.rock) * (1 - ruht);
   if (nod > 0.001) {
     if (band.rock && nod > 0.2) bendForward(root, neck, nod);
     else bendForward(root, neck.slice(0, 1), nod);
@@ -1533,13 +1536,16 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                 { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
               );
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
+    const halt = band && f.playing ? bandRuht(f.dynamik, band.role) : 0;
+    const haltS = Math.max(0, ((f.dynamik?.seitMs ?? 0) / 1000) * choreo.timeScale + (band?.offset ?? 0));
     for (const l of layers) {
       const a = action(l.clip, !!l.mirror) ?? action(IDLE_CLIP);
       if (!a) continue;
       const d = a.getClip().duration || 1;
       a.enabled = true;
       a.setEffectiveWeight(l.weight);
-      a.time = l.time % d;
+      // Breakdown, A cappella: wer nicht spielt, hält in der Bewegung inne
+      a.time = (halt > 0 && l.clip === band?.clip ? haltZeit(l.time, haltS, d, halt) : l.time) % d;
     }
     forceMixerApply(mixer);
     mixer.update(0);
@@ -1795,7 +1801,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       // am gemeinsamen Mikrofon: in den Korb hineingebeugt
       else if (atMic > 0.001) bendForward(root, spine, SHARED_MIC_LEAN * atMic);
       // Fill zum Abschnittswechsel: alle schauen zum Schlagzeuger, er nickt auf die „Eins“; im Solo zum Solisten
-      const fill = f.playing && !f.pause ? fillBlickAt(choreo, f.t) : null;
+      // (geplant am Abschnittsende oder mit Mikrofon gehört, lib/stage/dynamik.ts)
+      const geplant = f.playing && !f.pause ? fillBlickAt(choreo, f.t) : null;
+      const fill =
+        f.fill && !f.pause
+          ? { blick: Math.max(f.fill.blick, geplant?.blick ?? 0), nick: Math.max(f.fill.nick, geplant?.nick ?? 0) }
+          : geplant;
       const frei = bandBow <= 0.001 && !duellAt(choreo, f.t) ? (1 - atMic) * (1 - pair) : 0;
       if (g && fill && f.blick?.schlagzeug && band.role !== "schlagzeug")
         schauZu(root, neck, [], g, f.blick.schlagzeug, fill.blick * frei);
@@ -1804,7 +1815,17 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         schauZu(root, neck, [], g, f.blick.solo.at, soloBlickAt(choreo, f.t, seed) * (1 - (fill?.blick ?? 0)) * frei);
       if (fill && band.role === "schlagzeug") bendForward(root, neck.slice(-1), EINSATZ_NICK * fill.nick);
       if (g && f.playing)
-        playInstrument(g, step > 0.5 ? { ...band, rock: true } : band, arms, neck, root, choreo, f.t, f.anchorMs);
+        playInstrument(
+          g,
+          step > 0.5 ? { ...band, rock: true } : band,
+          arms,
+          neck,
+          root,
+          choreo,
+          f.t,
+          f.anchorMs,
+          bandRuht(f.dynamik, band.role),
+        );
       // Keyboard zum Einsatz nach einem bekannten Break: Hände über den Kopf, auf der „Eins“ zurück in die Tasten
       const handsUp = g && f.playing ? entryHandsUpAt(choreo, f.t, band.role) : 0;
       if (g && handsUp > 0.001) {

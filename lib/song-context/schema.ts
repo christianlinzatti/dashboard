@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DynamikArt } from "@/lib/audio/live-dynamik";
 import { tickerFactSchema } from "@/lib/info/ticker";
 import { lookOverrideSchema } from "@/lib/avatars/look-override";
 import { storedBriefSchema } from "@/lib/show/brief";
@@ -356,6 +357,13 @@ export type Live = {
   lastDropMs: number | null;
   /** Songzeit (ms), seit der gerade ein Break läuft (Energie bricht weg) – null außerhalb */
   pauseStartMs: number | null;
+  /**
+   * Live-Dynamik (lib/audio/live-dynamik.ts): Breakdown, A cappella, Solo – von wann bis wann (Songzeit, null = läuft);
+   * `aus`: ging direkt aus dieser Art hervor (`vonMs`: Beginn der ganzen Stelle). null = noch nichts davon gehört
+   */
+  dynamik: { art: DynamikArt; seitMs: number; bisMs: number | null; aus?: DynamikArt; vonMs?: number } | null;
+  /** Songzeit (ms) des letzten gehörten Fills */
+  fillMs: number | null;
   energy: number;
   /** Sub-Bass, Bass, Low-Mid, Mid, High, Air – jeweils 0..1 relativ */
   bands: number[];

@@ -101,6 +101,13 @@ const SOLO_KURZ = 5;
 
 /** Wie weit sich eine Figur dem Solisten zuwendet (0..1); `seed` 0..1 versetzt die Figuren gegeneinander */
 export function soloBlickAt(c: Choreography, t: number, seed: number): number {
+  const fenster = (x: number, len: number) => Math.min(ease(x), ease(len - x));
+  // mit Mikrofon gehörtes Solo: ab da, wo es zu hören war (das Ende ist nicht vorher bekannt)
+  const live = c.gehoert?.solo;
+  if (live) {
+    const b = (t - live.seitMs) / c.beatMs - seed;
+    return live.w * (b < SOLO_WIEDER ? fenster(b, SOLO_ANFANG) : fenster(b % SOLO_WIEDER, SOLO_KURZ));
+  }
   const p = c.phrases.find((x) => t >= x.startMs && t < x.endMs);
   if (!p?.solo) return 0;
   // mehrere Phrasen desselben Solisten sind ein Solo
@@ -108,7 +115,6 @@ export function soloBlickAt(c: Choreography, t: number, seed: number): number {
   for (let i = c.phrases.indexOf(p) - 1; i >= 0 && c.phrases[i]!.solo === p.solo; i--) start = c.phrases[i]!;
   const b = (t - start.startMs) / c.beatMs - seed;
   const bis = (p.endMs - t) / c.beatMs;
-  const fenster = (x: number, len: number) => Math.min(ease(x), ease(len - x));
   const w = b < SOLO_WIEDER ? fenster(b, SOLO_ANFANG) : fenster(b % SOLO_WIEDER, SOLO_KURZ);
   return Math.min(w, ease(bis));
 }

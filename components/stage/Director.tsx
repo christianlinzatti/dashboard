@@ -30,6 +30,18 @@ import { answerTurn, backingAt, backingPositions, backingTurn, backingWindows, c
 import { crewClapAt } from "@/lib/dance/reactions";
 import { countdownAt, pauseAt } from "@/lib/dance/pauses";
 import { beatSicherheit, ruheAus, ruheNach } from "@/lib/stage/zurueckhaltung";
+import {
+  dynamikAt,
+  dynamikErlaubt,
+  dynamikRuhe,
+  fillAt,
+  forcedDynamik,
+  hoereDynamik,
+  rueckkehrMs,
+  volleDynamik,
+  withDynamik,
+  withFill,
+} from "@/lib/stage/dynamik";
 import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
 import { useFrame } from "@react-three/fiber";
@@ -286,6 +298,10 @@ export function Director({
   // Nachspiel zum Ansehen (?nachspiel=<ms> bzw. zugabe:<ms>): eine Runde Applaus am Songende
   const demoNachspiel = useMemo(() => forcedNachspiel(), []);
 
+  // Live-Dynamik zum Ansehen (?dynamik=…)
+  const demoDynamik = useMemo(() => forcedDynamik(), []);
+  const bandRollen = useMemo(() => band?.members.map((m) => m.role) ?? [], [band]);
+
   const drummerAt = band?.members.find((m) => m.role === "schlagzeug")?.position;
   useFrame(({ gl, camera, scene }, delta) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
@@ -302,7 +318,6 @@ export function Director({
       ),
       delta,
     );
-    const ruhe = ruheRef.current < 0.01 ? 0 : ruheRef.current;
     // Nachspiel (lib/stage/nachspiel.ts): nach dem Song bleibt die Reihe stehen, zu jeder Runde Applaus im Raum läuft
     // der Schluss noch einmal
     const over = choreo.durationMs > 0 && positionMs >= choreo.durationMs - 1;
@@ -315,6 +330,21 @@ export function Director({
     const playing = frozen || playback.isPlaying || replay !== null;
     // nach dem Song in Ruhe: Plätze der Reihe, aber ohne gefasste Hände (die Figuren stehen im Ruhe-Clip)
     const after = over && !playing;
+    // Live-Dynamik (lib/stage/dynamik.ts): Breakdown, A cappella, Solo und Fill, wie das Mikrofon sie gerade hört
+    const hoert = live.micActive && !frozen;
+    const dynamik =
+      (demoDynamik || hoert) && playing && replay === null && dynamikErlaubt(choreo, t)
+        ? (volleDynamik(demoDynamik) ?? (hoert ? dynamikAt(live.dynamik, t, choreo.beatMs) : null))
+        : null;
+    hoereDynamik(choreo, dynamik, bandRollen, band?.kind === "keys", t);
+    const fill =
+      demoDynamik === "fill"
+        ? { blick: 1, nick: 1, schlag: 1 }
+        : hoert && playing
+          ? fillAt(live.fillMs, live.drums.crash, t, choreo.beatMs)
+          : null;
+    const unsicher = ruheRef.current < 0.01 ? 0 : ruheRef.current;
+    const ruhe = Math.max(unsicher, dynamikRuhe(dynamik));
     // Duell mit Mikrofon: wer gerade zu hören ist, ist dran (gehörte Wechsel hängen am Plan, s. hearDuell)
     if (choreo.duell && live.micActive && playback.isPlaying && !frozen) hearDuell(choreo.duell, t, live.klang, choreo);
     // DJ-Modus mit Mikrofon: die Lautstärke entscheidet, wie die nächste Szene gefilmt wird
@@ -492,6 +522,8 @@ export function Director({
       focus,
       anchorMs: mic ? live.gridAnchorMs : null,
       ruhe: ruhe || undefined,
+      dynamik: dynamik ?? undefined,
+      fill: fill ?? undefined,
       // Drop: bekannt aus dem Song-Gedächtnis (punktgenau) oder live gemessen – der jüngere zählt
       dropMs,
       shield: flinch > 0 ? shield : undefined,
@@ -536,6 +568,9 @@ export function Director({
       back.current.intensity =
         (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - PAUSE_REST) * (frameRef.current.pause?.hold ?? 0));
 
+    // Der Groove kommt nach Breakdown oder A cappella zurück: Aufleuchten wie beim Wiedereinsatz (ein Drop zündet selbst)
+    const zurueck = hoert ? rueckkehrMs(live.dynamik, dropMs, choreo.barMs) : null;
+    const einsatzMs = zurueck !== null && zurueck <= t ? Math.max(quiet.surgeMs ?? zurueck, zurueck) : quiet.surgeMs;
     // Lichtszene (LightDirector) – auch Grundlage für externe Lampen (Govee)
     const lfPlanned = applyAudio(
       withDaytime(
@@ -569,7 +604,11 @@ export function Director({
           withPause(
             // bekannter Break: Strahler fahren zur Mitte zusammen und reißen zum Einsatz auseinander
             withBreakSweep(
-              withSurgeFlash(lfPlanned, quiet.surgeMs === null ? null : t - quiet.surgeMs, choreo.beatMs),
+              withSurgeFlash(
+                withFill(withDynamik(lfPlanned, dynamik), fill),
+                einsatzMs === null ? null : t - einsatzMs,
+                choreo.beatMs,
+              ),
               breakSweepAt(choreo, t),
             ),
             pauseHold,
@@ -673,6 +712,8 @@ export function Director({
     if (ds.vorspann !== vorspann) ds.vorspann = vorspann;
     const signature = sig?.kind ?? "";
     if (ds.signature !== signature) ds.signature = signature;
+    const gehoert = demoDynamik ?? (dynamik && live.dynamik ? live.dynamik.art : "");
+    if ((ds.dynamik ?? "") !== gehoert) ds.dynamik = gehoert;
 
     // Spotlight folgt dem aktiven Sänger (sonst dem Lead), beim Band-Solo dem Musiker (warmweiß, heller)
     const p = soloPos ?? (focus ? positions[focus] : undefined);
@@ -682,7 +723,8 @@ export function Director({
       const lit = spotInPause(
         spotWithVocal((soloPos ? 70 : 45) + frameRef.current.energy * 30 + pulse * 25, drive),
         soloPos ? SOLO_SPOT : singerColor(derived.activeSingerId),
-        Math.max(pauseHold, notizDunkelAt(choreo, t)),
+        // a cappella: nur noch der Spot auf dem Sänger
+        Math.max(pauseHold, notizDunkelAt(choreo, t), dynamik?.acappella ?? 0),
       );
       spot.current.color.set(lit.color);
       // Vorspann: die Bühne bleibt bis zum Einsatz dunkel (kein Verfolger)

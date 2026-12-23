@@ -5,15 +5,18 @@ import { timeScaleFor } from "@/lib/avatars/catalog";
 import { beatStride, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
 import { HAT_OPEN_CHECK_S, NO_ROLL, rollStartOf, snareRollStep, type SnareRoll } from "@/lib/audio/drums";
 import { ApplauseMeter } from "@/lib/audio/applause";
-import { startMic, type MicHandle } from "@/lib/audio/mic";
+import { startMic, type MicHandle, type MicKontext } from "@/lib/audio/mic";
 import { LIVE_DETECT_MS } from "@/lib/dance/pauses";
 import { positionAt } from "@/lib/song-context/derive";
 import type { Live, MicState } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
+import { dynamikSchritt } from "@/lib/stage/dynamik";
 
 const PREF_KEY = "ss_mic";
 /** Verzögerung Lautsprecher → Mikro → Analyse (ms), wird von der Beat-Zeit abgezogen */
 const LATENCY_MS = 40;
+/** so lange nach einer Zeile gilt noch als gesungen (ms): kurze Pausen zwischen den Zeilen sind kein Instrumentalteil */
+const GESANG_NACH_MS = 1500;
 /** so lange auf den Start der Tonverarbeitung warten, bevor das Mikro trotzdem als an gilt */
 const RESUME_WAIT_MS = 1500;
 
@@ -45,7 +48,7 @@ function writePref(on: boolean) {
 
 /**
  * Mikrofon-Analyse → Song-Kontext (live): Tempo (eingerastet), Beat-Raster in Songzeit,
- * Energie, Bänder, Stimme, Drops. Startet automatisch, wenn es zuletzt an war
+ * Energie, Bänder, Stimme, Drops, Live-Dynamik. Startet automatisch, wenn es zuletzt an war
  * oder die Berechtigung schon erteilt ist.
  */
 export function useMicAnalysis(enabled: boolean) {
@@ -76,6 +79,8 @@ export function useMicAnalysis(enabled: boolean) {
     let anchor: number | null = null;
     let roll: SnareRoll = NO_ROLL;
     let frame = 0;
+    // letzte Songzeit mit Gesang (aus den synchronen Lyrics)
+    let gesungenMs: number | null = null;
     // Applaus im Raum: die Stille nur lernen, solange keine Musik läuft
     const applause = new ApplauseMeter();
 
@@ -84,6 +89,8 @@ export function useMicAnalysis(enabled: boolean) {
       lock.reset();
       anchor = null;
       roll = NO_ROLL;
+      gesungenMs = null;
+      handle.current?.neuerSong();
       const hint = songContext.getState().song?.music.bpmHint;
       songContext.getState().setLive({
         bpm: hint ?? 120,
@@ -91,9 +98,21 @@ export function useMicAnalysis(enabled: boolean) {
         gridAnchorMs: null,
         lastDropMs: null,
         pauseStartMs: null,
+        dynamik: null,
+        fillMs: null,
         drums: { kick: null, snare: null, hat: null, tom: null, floor: null, ride: null, crash: null, hatOpen: null },
       });
     });
+
+    // Was die Lyrics über den Gesang wissen, hilft beim Erkennen von Solo und A cappella (nur mit Zeitstempeln)
+    const kontext = (): MicKontext => {
+      const { song, derived, live, playback, positionMs, frozen } = songContext.getState();
+      const t = frozen ? positionMs : positionAt(playback, performance.now(), song?.track.durationMs);
+      const synchron = !!song?.lyrics?.lines.length && song.lyrics.quality !== "plain";
+      if (derived.lineActive) gesungenMs = t;
+      const nach = gesungenMs !== null && t >= gesungenMs && t - gesungenMs < GESANG_NACH_MS;
+      return { gesang: synchron ? derived.lineActive || nach : null, beatS: 60 / live.bpm };
+    };
 
     try {
       const h = await startMic((f) => {
@@ -165,6 +184,10 @@ export function useMicAnalysis(enabled: boolean) {
           if (f.pause.end && from !== null && playing)
             songContext.events.emit("pause", { startMs: from, endMs: songMs - LATENCY_MS });
         }
+        // Live-Dynamik: Breakdown, A cappella und Solo mit Beginn und Ende, Fills als Zeitpunkt
+        const dynamik = playing ? dynamikSchritt(s.live.dynamik, f.dynamik.art, songMs) : null;
+        if (dynamik !== s.live.dynamik) patch.dynamik = dynamik;
+        if (f.dynamik.fill && playing) patch.fillMs = songMs - LATENCY_MS;
         if (f.drop && playing) {
           patch.lastDropMs = songMs;
           songContext.events.emit("drop", { songMs });
@@ -179,10 +202,12 @@ export function useMicAnalysis(enabled: boolean) {
           f.pause.end ||
           f.pause.cancel ||
           patch.drums ||
+          patch.dynamik !== undefined ||
+          patch.fillMs !== undefined ||
           locked !== null
         )
           s.setLive(patch);
-      });
+      }, kontext);
       handle.current = h;
       const origStop = h.stop;
       h.stop = () => {

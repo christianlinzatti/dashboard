@@ -3,6 +3,7 @@ import { BreakDetector, DropDetector, EnergyMeter } from "./dynamics";
 import { bandPowers, clamp01, smooth, spectralFlux, toDb } from "./features";
 import { DrumDetector, type DrumOnsets } from "./drums";
 import { applauseSpectrum } from "./applause";
+import { DynamikDetector, leadOf, type DynamikArt } from "./live-dynamik";
 
 export type MicFrame = {
   /** Audio-Zeit (s) */
@@ -23,7 +24,18 @@ export type MicFrame = {
   applause: { db: number; flatness: number };
   /** Klangfarbe (dB, geglättet): Mitten und Höhen (500–6000 Hz) gegen Tiefen (60–500 Hz) – Gitarre hell, Bass dunkel */
   klang: number;
+  /** Live-Dynamik: Breakdown, A cappella, Solo – null im normalen Groove; `fill`: gerade beginnt ein Fill */
+  dynamik: { art: DynamikArt | null; fill: boolean };
 };
+
+/** Was die Bühne über den Song weiß und der Analyse hilft */
+export type MicKontext = {
+  /** wird gerade gesungen (aus den synchronen Lyrics)? null = unbekannt */
+  gesang: boolean | null;
+  /** Länge eines Schlags (s) */
+  beatS: number;
+};
+const OHNE_KONTEXT: MicKontext = { gesang: null, beatS: 0.5 };
 
 /** Glättung der Klangfarbe (s): Schlagzeug-Spitzen sollen den Wechsel im Duell nicht auslösen */
 const KLANG_TAU_S = 0.15;
@@ -36,16 +48,90 @@ export function timbreStep(prev: number | null, powers: readonly number[], dt: n
   return prev === null ? now : smooth(prev, now, dt, KLANG_TAU_S);
 }
 
-export type MicHandle = { stop(): void; resume(): Promise<void>; context: AudioContext };
+export type MicHandle = { stop(): void; resume(): Promise<void>; neuerSong(): void; context: AudioContext };
 
-const FFT = 2048;
-const FRAME_MS = 10; // 100 Analysen pro Sekunde
+export const FFT = 2048;
+export const FRAME_MS = 10; // 100 Analysen pro Sekunde
+
+/**
+ * Die ganze Analyse eines dB-Spektrums (`AnalyserNode.getFloatFrequencyData`, `FFT` Punkte) – ohne Browser, damit Tests
+ * und Messungen dieselbe Kette durchlaufen wie das Mikrofon.
+ */
+export class MicAnalyse {
+  private readonly prev = new Float32Array(FFT / 2).fill(-100);
+  private readonly tracker = new BeatTracker(1000 / FRAME_MS);
+  private readonly meter = new EnergyMeter();
+  private readonly drops = new DropDetector();
+  private readonly breaks = new BreakDetector();
+  private readonly kit = new DrumDetector();
+  private readonly dynamik = new DynamikDetector();
+  private readonly bandMax = new Array(6).fill(1e-10) as number[];
+  private fluxMean = 1;
+  private vocal = 0;
+  private klang: number | null = null;
+
+  constructor(private readonly sampleRate: number) {}
+
+  /** Songwechsel: was der neue Song im Groove tut, ist noch unbekannt */
+  neuerSong() {
+    this.dynamik.reset();
+  }
+
+  push(db: Float32Array, t: number, dt: number, kontext: MicKontext = OHNE_KONTEXT): MicFrame {
+    const rate = this.sampleRate;
+    // Schlagzeug vor dem Flux: beide vergleichen mit dem vorigen Frame, der Flux überschreibt `prev`
+    const drums = this.kit.push(db, rate, FFT, t, dt);
+
+    const flux = spectralFlux(db, this.prev, rate, FFT);
+    this.fluxMean = smooth(this.fluxMean, flux, dt, 3);
+    const beat = this.tracker.push(flux / Math.max(this.fluxMean, 1e-6), t);
+
+    const powers = bandPowers(db, rate, FFT);
+    const total = powers.reduce((a, b) => a + b, 0);
+    const { energy, longEnergy } = this.meter.push(toDb(total), dt);
+    // Bänder relativ zu ihrem eigenen (langsam fallenden) Maximum
+    const bands = powers.map((p, i) => {
+      this.bandMax[i] = Math.max(p, this.bandMax[i]! * Math.exp(-dt / 10));
+      return clamp01(Math.sqrt(p / this.bandMax[i]!));
+    });
+    const bassRatio = (powers[0]! + powers[1]!) / Math.max(total, 1e-14);
+    // Stimme: Mitten-Anteil (500–2000 Hz) bei ausreichender Energie
+    const midRatio = (powers[2]! * 0.5 + powers[3]!) / Math.max(total, 1e-14);
+    this.vocal = smooth(this.vocal, clamp01((midRatio - 0.05) * 6) * clamp01(energy * 1.5), dt, 0.08);
+    this.klang = timbreStep(this.klang, powers, dt);
+    return {
+      t,
+      dt,
+      bands,
+      energy,
+      longEnergy,
+      vocal: this.vocal,
+      beat,
+      drop: this.drops.push(energy, longEnergy, bassRatio, t, dt),
+      pause: this.breaks.push(energy, longEnergy, t, dt),
+      beatState: this.tracker.state(t),
+      drums,
+      applause: applauseSpectrum(db, rate, FFT),
+      klang: this.klang,
+      dynamik: this.dynamik.push({
+        t,
+        dt,
+        powers,
+        energy,
+        drums,
+        trommeln: this.kit.trommeln,
+        lead: leadOf(db, rate, FFT),
+        ...kontext,
+      }),
+    };
+  }
+}
 
 /**
  * Startet die Mikrofon-Analyse (nur im Browser). Audio wird ausschließlich lokal ausgewertet,
  * nichts wird aufgezeichnet oder übertragen.
  */
-export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandle> {
+export async function startMic(onFrame: (f: MicFrame) => void, kontext?: () => MicKontext): Promise<MicHandle> {
   const stream = await navigator.mediaDevices.getUserMedia({
     // Browser-Filter würden Musik verfälschen
     audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
@@ -58,16 +144,7 @@ export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandl
   source.connect(analyser);
 
   const db = new Float32Array(analyser.frequencyBinCount);
-  const prev = new Float32Array(analyser.frequencyBinCount).fill(-100);
-  const tracker = new BeatTracker(1000 / FRAME_MS);
-  const meter = new EnergyMeter();
-  const drops = new DropDetector();
-  const breaks = new BreakDetector();
-  const kit = new DrumDetector();
-  const bandMax = new Array(6).fill(1e-10) as number[];
-  let fluxMean = 1;
-  let vocal = 0;
-  let klang: number | null = null;
+  const analyse = new MicAnalyse(ctx.sampleRate);
   let lastT = ctx.currentTime;
 
   const timer = setInterval(() => {
@@ -76,49 +153,13 @@ export async function startMic(onFrame: (f: MicFrame) => void): Promise<MicHandl
     const dt = Math.max(t - lastT, 0.001);
     lastT = t;
     analyser.getFloatFrequencyData(db);
-    // Schlagzeug vor dem Flux: beide vergleichen mit dem vorigen Frame, der Flux überschreibt `prev`
-    const drums = kit.push(db, ctx.sampleRate, FFT, t, dt);
-
-    const flux = spectralFlux(db, prev, ctx.sampleRate, FFT);
-    fluxMean = smooth(fluxMean, flux, dt, 3);
-    const beat = tracker.push(flux / Math.max(fluxMean, 1e-6), t);
-
-    const powers = bandPowers(db, ctx.sampleRate, FFT);
-    const total = powers.reduce((a, b) => a + b, 0);
-    const { energy, longEnergy } = meter.push(toDb(total), dt);
-    // Bänder relativ zu ihrem eigenen (langsam fallenden) Maximum
-    const bands = powers.map((p, i) => {
-      bandMax[i] = Math.max(p, bandMax[i]! * Math.exp(-dt / 10));
-      return clamp01(Math.sqrt(p / bandMax[i]!));
-    });
-    const bassRatio = (powers[0]! + powers[1]!) / Math.max(total, 1e-14);
-    // Stimme: Mitten-Anteil (500–2000 Hz) bei ausreichender Energie
-    const midRatio = (powers[2]! * 0.5 + powers[3]!) / Math.max(total, 1e-14);
-    vocal = smooth(vocal, clamp01((midRatio - 0.05) * 6) * clamp01(energy * 1.5), dt, 0.08);
-    klang = timbreStep(klang, powers, dt);
-    const drop = drops.push(energy, longEnergy, bassRatio, t, dt);
-    const pause = breaks.push(energy, longEnergy, t, dt);
-
-    onFrame({
-      t,
-      dt,
-      bands,
-      energy,
-      longEnergy,
-      vocal,
-      beat,
-      drop,
-      pause,
-      beatState: tracker.state(t),
-      drums,
-      applause: applauseSpectrum(db, ctx.sampleRate, FFT),
-      klang,
-    });
+    onFrame(analyse.push(db, t, dt, kontext?.()));
   }, FRAME_MS);
 
   return {
     context: ctx,
     resume: () => ctx.resume(),
+    neuerSong: () => analyse.neuerSong(),
     stop() {
       clearInterval(timer);
       stream.getTracks().forEach((tr) => tr.stop());

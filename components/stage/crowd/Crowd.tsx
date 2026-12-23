@@ -35,6 +35,7 @@ import {
   type CrowdFrame,
 } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
+import { crowdWithDynamik } from "@/lib/stage/dynamik";
 import { transitionAt } from "@/lib/stage/transition";
 import { HOUSE_ON_CROWD } from "@/lib/stage/vorspann";
 import { chantName, vorspannChant } from "@/lib/stage/vorspann-show";
@@ -396,7 +397,7 @@ export function Crowd({
     const f = frameRef.current;
     // Audio-Mapping: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder (nur mit Mikrofon)
     const drive = audioDrive(songContext.getState().live, f.t);
-    const { crowd: c, sing } = crowdWithAudio(
+    const { crowd, sing } = crowdWithAudio(
       f.playing
         ? crowdAt(choreo, f.t, { dropMs: f.dropMs, pause: f.pause, crewClap: f.crewClap, backing: f.crowdBacking })
         : CROWD_IDLE,
@@ -415,6 +416,8 @@ export function Crowd({
       // Gedächtnis der leisen Stelle (Director) – für den Wiedereinsatz danach
       f.quietMemory ?? 0,
     );
+    // Breakdown und A cappella (lib/stage/dynamik.ts): die Menge wartet bzw. leuchtet nur noch mit den Handys
+    const c = crowdWithDynamik(crowd, f.dynamik);
     // gemeinsame Uniforms (beide Materialien teilen dieselben Objekte) über das Material setzen
     const u = people.current?.uniforms;
     if (!u) return;

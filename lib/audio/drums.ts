@@ -110,6 +110,8 @@ class Onset {
 }
 
 export class DrumDetector {
+  /** Anstieg in den tiefen Mitten in diesem Frame (dB) – für Fills (lib/audio/live-dynamik.ts) */
+  trommeln = 0;
   private prev: Float32Array | null = null;
   /** letzter Hi-Hat-Schlag: Zeitpunkt und lautester Pegel kurz danach – bis zur Entscheidung offen/geschlossen */
   private hatHit: { t: number; peak: number } | null = null;
@@ -140,6 +142,7 @@ export class DrumDetector {
     };
     const low = flux(RANGES.kick);
     const mid = flux(RANGES.tom);
+    this.trommeln = mid;
     // tiefe Mitten stärker als der Bass und kein Snare-Rauschen: ein Tom (die Bänder überlappen, sonst zählte er als Bassdrum)
     const quiet = flux([SNARE_NOISE]) < MIN_RISE_DB;
     // Standtom: sein Grundton überwiegt den Tiefbass (Bassdrum) und die Grundtöne der hängenden Toms

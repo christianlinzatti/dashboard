@@ -29,6 +29,7 @@ import { planRufe, type Ruf } from "@/lib/stage/rufe";
 import { planLive, type LivePlan, type LiveWissen } from "@/lib/show/live-wissen";
 import { planLeuchtanzug, type Leuchtanzug } from "@/lib/stage/leuchtanzug";
 import { planDuell, type Duell } from "@/lib/stage/duell";
+import type { Gehoert } from "@/lib/stage/dynamik";
 import { djModus, planKarussell, type Karussell } from "@/lib/stage/dj-modus";
 import { planGruppen, type Gruppen } from "@/lib/stage/gruppen";
 import { mitChor, planChor, type Chor } from "@/lib/stage/rollen";
@@ -303,6 +304,8 @@ export type Choreography = {
   karussell?: Karussell;
   /** Hintergrundsänger am Rand (lib/stage/rollen.ts) */
   chor?: Chor;
+  /** gerade Gehörtes, das der Plan nicht kannte (lib/stage/dynamik.ts) – setzt der Director je Bild, nur mit Mikrofon */
+  gehoert?: Gehoert;
   /** Regie-Notizen „dunkel“ (lib/show/regie-notiz.ts) – setzt `useStagePlan`, nicht der Planer */
   notizDunkel?: Dunkel[];
 };
