@@ -561,3 +561,13 @@ test("Mauszeiger: auf dem Kiosk nur bei Bewegung, auf /debug und den Einstellung
   await page.goto("/einstellungen");
   await expect(page.getByTestId("scroll-page")).toHaveCSS("cursor", "auto");
 });
+
+test("Songwunsch eines Gasts: Karte mit Name, Titel und Künstler", async ({ page }) => {
+  await page.goto("/?demo=neonlicht&t=20000&wunsch=Anna");
+  const karte = page.getByTestId("wunsch-karte");
+  await expect(karte).toContainText("Anna wünscht sich");
+  await expect(karte).toContainText("Sternfall");
+  await page.goto("/?demo=neonlicht&t=20000&wunsch=laeuft:Anna");
+  await expect(karte).toContainText("Wunsch von Anna");
+  await expect(karte).toContainText("Neonlicht");
+});

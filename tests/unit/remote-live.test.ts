@@ -1,7 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allowed, forRole, guestCommands } from "@/lib/remote/permissions";
 import { gastStufen, STUFEN } from "@/lib/remote/stufen";
-import { WUNSCH_FENSTER_MS, WUNSCH_GESAMT, WUNSCH_GLEICH_MS, WUNSCH_JE_HANDY, wunschGrund } from "@/lib/live/wuensche";
+import {
+  forcedWunsch,
+  karteBei,
+  WUNSCH_ABEND_MS,
+  WUNSCH_FENSTER_MS,
+  WUNSCH_GESAMT,
+  WUNSCH_GLEICH_MS,
+  WUNSCH_JE_HANDY,
+  WUNSCH_KARTE_MS,
+  wunschGrund,
+  wunschListe,
+  wunschPasst,
+  wunschStore,
+} from "@/lib/live/wuensche";
 import { createGuestToken, GUEST_TTL_MS, readGuestToken } from "@/lib/remote/access";
 import { streamFrames } from "@/lib/remote/stream";
 import { ACK_TIMEOUT_MS, DONE_VISIBLE_MS, pendingText, settle, type Pending } from "@/lib/remote/pending";
@@ -51,7 +64,16 @@ describe("Rechte: Konto und Gast", () => {
   });
 
   it("Gäste sehen nichts Persönliches", () => {
-    const snap = { trackKey: "t", title: "Song", user: { trackSaved: true }, concerts: [], evening: {}, volume: 40, acks: [] };
+    const snap = {
+      trackKey: "t",
+      title: "Song",
+      user: { trackSaved: true },
+      concerts: [],
+      evening: {},
+      wuensche: [],
+      volume: 40,
+      acks: [],
+    };
     expect(forRole(snap, "gast")).toEqual({ trackKey: "t", title: "Song", volume: 40, acks: [] });
     expect(forRole(snap, "konto")).toBe(snap);
     expect(forRole(null, "gast")).toBeNull();
@@ -367,10 +389,86 @@ describe("Songwünsche der Gäste", () => {
     expect(calls).toHaveLength(2);
   });
 
+  describe("Wunschliste des Abends", () => {
+    const T = 1_800_000_000_000;
+    const song = (title: string, spotifyId = "id", name = "Mira Sol") => ({
+      trackKey: `k-${title}`,
+      track: { title, spotifyId },
+      artists: [{ name }],
+    });
+    const wuensche = (title: string, at: number, name?: string, geraet = "handyaaa") => {
+      const w = wunschStore.getState().eintragen({ ...wunsch(title, geraet), name }, at);
+      if ("grund" in w) throw new Error(w.grund);
+      return w;
+    };
+    beforeEach(() => wunschStore.setState({ liste: [] }));
+
+    it("erscheint erst, wenn der Song an der Warteschlange hängt – mehrere nacheinander", () => {
+      const a = wuensche("Glut", T, "  Anna <b> ");
+      const b = wuensche("Sternfall", T + 10, undefined, "handybbb");
+      const liste = () => wunschStore.getState().liste;
+      expect(karteBei(liste(), T + 20)).toBeUndefined();
+      expect(wunschListe(liste(), undefined, T + 20)).toEqual([]);
+      a.fertig("spotify:track:glut", T + 100);
+      b.fertig(undefined, T + 200);
+      expect(karteBei(liste(), T + 200)).toMatchObject({ title: "Glut", name: "Anna b" });
+      expect(karteBei(liste(), T + 100 + WUNSCH_KARTE_MS)).toMatchObject({ title: "Sternfall" });
+      expect(karteBei(liste(), T + 100 + 2 * WUNSCH_KARTE_MS)).toBeUndefined();
+    });
+
+    it("bei sehr vielen Wünschen auf einmal kommen die letzten nur in die Liste", () => {
+      for (let i = 0; i < 8; i++) wuensche(`Lied ${i}`, T, undefined, `handy${i}xx`).fertig(undefined, T);
+      const { liste } = wunschStore.getState();
+      expect(liste.filter((e) => e.karteAt !== undefined)).toHaveLength(4);
+      expect(wunschListe(liste, undefined, T)).toHaveLength(8);
+    });
+
+    it("läuft → oben, dann die wartenden, dann die gespielten; ohne Geräte-IDs; gescheiterte und alte fehlen", () => {
+      for (const [i, t] of ["Eins", "Zwei", "Drei"].entries())
+        wuensche(t, T + i, `Gast ${i}`).fertig(`spotify:track:${t}`, T + i);
+      wuensche("Weg", T + 5, undefined, "handybbb").zurueck();
+      const s = wunschStore.getState();
+      s.gestartet(song("Eins", "Eins"), T + 1000);
+      s.gestartet(song("Etwas anderes"), T + 2000);
+      s.gestartet(song("Zwei", "Zwei"), T + 3000);
+      const zeilen = wunschListe(wunschStore.getState().liste, "k-Zwei", T + 3000);
+      expect(zeilen.map((z) => [z.title, z.stand])).toEqual([
+        ["Zwei", "laeuft"],
+        ["Drei", "wartet"],
+        ["Eins", "gespielt"],
+      ]);
+      expect(JSON.stringify(zeilen)).not.toContain("handy");
+      expect(snapshotSchema.shape.wuensche.safeParse(zeilen).success).toBe(true);
+      expect(wunschListe(wunschStore.getState().liste, "k-Zwei", T + WUNSCH_ABEND_MS + 10)).toEqual([]);
+    });
+
+    it("erkennt den Song an der Kennung oder, bei einer anderen Ausgabe, an Titel und Künstler", () => {
+      const e = { uri: "spotify:track:abc", title: "Glut (Remastered)", artist: "Mira Sol, Kai Vento" };
+      expect(wunschPasst(e, song("Ganz anders", "abc", "X"))).toBe(true);
+      expect(wunschPasst(e, song("Glut - Remastered 2011", "neu"))).toBe(true);
+      expect(wunschPasst(e, song("Glut", "neu", "Kai Vento"))).toBe(false);
+      expect(wunschPasst(e, song("Glutnest", "neu"))).toBe(false);
+    });
+
+    it("Demo-Schalter", () => {
+      expect(forcedWunsch("?wunsch=Anna")).toEqual({ name: "Anna", laeuft: false });
+      expect(forcedWunsch("?wunsch=laeuft:Anna")).toEqual({ name: "Anna", laeuft: true });
+      expect(forcedWunsch("?wunsch=")).toEqual({ name: undefined, laeuft: false });
+      expect(forcedWunsch("?demo=x")).toBeNull();
+    });
+  });
+
   it("nur saubere Wünsche: Titel, Künstler und Geräte-ID nötig", () => {
     const w = { type: "wunsch", title: "Glut", artist: "Mira Sol", geraet: "handyaaa" };
     expect(commandSchema.safeParse(w).success).toBe(true);
-    for (const bad of [{ title: " " }, { artist: "" }, { isrc: "x" }, { geraet: "__proto__" }, { title: "x".repeat(301) }])
+    for (const bad of [
+      { title: " " },
+      { artist: "" },
+      { isrc: "x" },
+      { geraet: "__proto__" },
+      { title: "x".repeat(301) },
+      { name: "x".repeat(41) },
+    ])
       expect(commandSchema.safeParse({ ...w, ...bad }).success).toBe(false);
   });
 

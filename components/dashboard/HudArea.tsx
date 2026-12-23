@@ -8,6 +8,7 @@ import { ConcertOverlay } from "../concerts/ConcertOverlay";
 import { DiscoverOverlay } from "../discover/DiscoverOverlay";
 import { UpNextCard } from "../hud/UpNextCard";
 import { VoteCard } from "../hud/VoteCard";
+import { WunschKarte } from "../hud/WunschKarte";
 import { PhotoOverlay } from "../photo/PhotoOverlay";
 import { MottoBanner } from "../hud/MottoBanner";
 import { Announcement } from "../hud/Announcement";
@@ -81,6 +82,9 @@ export function HudArea({
           </Feature>
           <Feature name="konzerte">
             <ConcertOverlay />
+          </Feature>
+          <Feature name="wunsch">
+            <WunschKarte />
           </Feature>
         </>
       )}

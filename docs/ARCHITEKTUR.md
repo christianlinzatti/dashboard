@@ -647,7 +647,10 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
   Stufe steckt versiegelt im Gäste-Link; `/api/remote`, `/api/remote/suche` und `/api/remote/playlists` prüfen sie, die
   Seite blendet nur aus. Gäste haben kein Spotify – sie suchen bei Deezer, `wunsch` trägt Titel, Künstler und ISRC, und
   der Kiosk hängt den Song über `/api/playlists/abspielen` an. Er zählt auch die Grenzen (nur er kennt das Ergebnis; ein
-  gescheiterter Wunsch zählt nicht), der Grund kommt als Quittung aufs Handy.
+  gescheiterter Wunsch zählt nicht), der Grund kommt als Quittung aufs Handy. `wunschStore` hält die Wünsche des Abends
+  (localStorage `ss_wuensche`, 12 h): `karteAt` plant die Einblendungen nacheinander (`components/hud/WunschKarte.tsx`),
+  `gestartet` hakt beim Songwechsel ab (Spotify-Kennung, sonst Titel und Künstler – Spotify tauscht Ausgaben). Der
+  Schnappschuss trägt sie als `wuensche` ohne Geräte-IDs; `forRole` lässt sie bei Gästen weg.
 - **Gäste-Handys im Publikum** (`lib/show/gaeste-lichter.ts`, `components/stage/GuestPhones.tsx`,
   `components/remote/HandylichtSection.tsx`): Befehle `handylicht` (an/aus, Name, Schwenk-Stufe) und `jubeln` mit der
   Geräte-ID der Fernbedienung – sparsam (Stufenwechsel, sonst jede Minute; nach 150 s ohne Meldung geht der Gast).

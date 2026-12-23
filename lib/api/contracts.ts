@@ -197,7 +197,8 @@ export const api = {
       /** einen Song (z. B. aus einer Deezer-Playlist) bei Spotify suchen und spielen bzw. anhängen */
       z.object({ track: playlistTrackSchema.pick({ title: true, artist: true, isrc: true, uri: true }), queue: z.boolean() }),
     ]),
-    response: z.object({ ok: z.literal(true), detail: z.string().max(300).optional() }),
+    /** `uri`: der bei Spotify gefundene Song */
+    response: z.object({ ok: z.literal(true), detail: z.string().max(300).optional(), uri: z.string().max(100).optional() }),
   },
   health: {
     method: "GET",
