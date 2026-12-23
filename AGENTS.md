@@ -106,6 +106,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   an Figuren prüfen, dass sich in `lib/avatars/catalog.json` nur die gewollten Versionen ändern.
 - **Fremde 3D-Pakete laden:** Google-Drive-Ordner (z. B. Quaternius) liefern aus der Cloud oft „Quota exceeded“; die
   kostenlosen Pakete gibt es auch auf itch.io. Lizenz (CC0) prüfen und in `avatars/LICENSE.txt` eintragen.
+- **Importierte Figuren haben die Gesichtsknochen des Spenders** (`FaceSmile`, `FaceEye…` an falscher Stelle, ohne Gewichte im
+  Gitter): eine neue Familie in `lib/avatars/gesicht.ts` eintragen, sonst schweben Singmund, Brille und Mikrofon neben
+  dem Kopf (`tests/unit/griff.test.ts` prüft, dass jede importierte Figur einen Eintrag hat).
 - **FBX-Figuren (Blender-Export):** Der FBXLoader von three rechnet Materialfarben von sRGB nach linear, Blender hat
   sie aber schon linear geschrieben – ohne Rückrechnung (`convertLinearToSRGB()`) wird alles fast schwarz. Er verschachtelt
   außerdem je gewichtetem Teil eine Kopie desselben Knochens ineinander; Eltern nur über andere Namen suchen
@@ -288,7 +291,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Die Drehung dreht die ganze Figur (`rotation.y`): währenddessen hält der Fußkontakt die Füße nicht fest.
   Blicke und Einsätze (`lib/dance/blicke.ts`): Mikrofon am Mund in Neonlicht bei 12 450 ms (von vorn) und 109 950 ms (Kopf
   zum Partner gedreht), Blick zum Solisten in Funkenflug bei 45 600 ms (Gitarre) und 60 500 ms (Schlagzeug), Fill bei
-  43 400 ms. Der Korb des Mikrofons steht seitlich neben der Faust – Handziele am Mund darum etwas über die Mitte legen.
+  43 400 ms.
+  Hände an Dingen (Mikrofon, Gitarre) über `components/stage/griff.ts` führen, nicht über `reach` (zeigt nur in die
+  Richtung, bis zu 11 cm daneben) und links/rechts über `arm.right`, nicht `sideOf` (gedreht stehen beide Schultern auf
+  derselben Seite). Zum Ansehen im Dev-Server die Kamera kurz im Director nach `camera.lookAt` übersteuern und die
+  Figuren austauschen: Chibi (kurze Arme), `figur-…` (Fäustlinge ohne Finger), `frau-`/`mann-…` (fremde Fingerachsen).
   Übergänge ohne Umbau (`lib/show/anschluss.ts`) gibt es nur zwischen zwei echten Songs – zum Ansehen die Einblendung
   mit `?uebergang=fliessend|runter|hoch`, die Bühne mit `?anschluss=…&abend=steigerung` (Demos sind sonst Opener mit
   Vorspann); im Intro von Abendrot (t ≈ 1–8 s) klatscht die Menge bei „hoch“.

@@ -15,6 +15,7 @@ import {
 } from "three";
 import type { Look } from "@/lib/avatars/looks";
 import { mergeRigidChildren } from "@/lib/avatars/merge-parts";
+import { micImGriff, type HandForm } from "./griff";
 
 /**
  * Zubehör für die Avatare: Hüte, Kopfhörer, Sonnenbrille, Mikrofon. Die Teile werden in der Grundhaltung an der
@@ -186,30 +187,20 @@ export function dressUp(model: Object3D, look: Look, opts: { color: string; acce
 }
 
 const UP = new Vector3(0, 1, 0);
-const FORWARD = new Vector3(0, 0, 1);
 
-/** Handmikrofon in der rechten Hand: Griff quer durch die Faust, Korb nach oben/vorn. */
+/** Handmikrofon in der rechten Hand: Griff quer durch die Faust, Korb auf der Daumenseite (Lage: `micImGriff`) */
 export function addMicrophone(
-  model: Object3D,
+  griff: HandForm,
   built: Built = { geometries: [], materials: [] },
   /** Tuch am Griff in den festen Farben des Künstlers (lib/stage/identitaet.ts) */
   tuch?: readonly [string, string],
 ): Built {
-  const hand = model.getObjectByName("RightHand");
-  const fore = model.getObjectByName("RightForeArm");
-  if (!hand || !fore) return built;
-  model.updateMatrixWorld(true);
-  const h = hand.getWorldPosition(new Vector3());
-  const f = fore.getWorldPosition(new Vector3());
-  const along = h.clone().sub(f).normalize();
-  // Faust ein Stück hinter dem Handgelenk; Griff senkrecht zur Fingerrichtung, möglichst nach oben und leicht nach vorn
-  const fist = h.clone().addScaledVector(along, 0.055);
-  const axis = UP.clone().addScaledVector(FORWARD, 0.6);
-  axis.addScaledVector(along, -axis.dot(along)).normalize();
+  const hand = griff.arm.hand;
+  const { at, achse } = micImGriff(griff);
   const mic = new Group();
   const body = material("#1c1c22", built, { metalness: 0.6, roughness: 0.35 });
   const grille = material("#b9bcc6", built, { metalness: 0.7, roughness: 0.35, emissive: "#22232a" });
-  mic.add(part(new CylinderGeometry(0.02, 0.014, 0.2, 12), body, built, [0, 0.0, 0]));
+  mic.add(part(new CylinderGeometry(0.018, 0.013, 0.2, 12), body, built, [0, 0.0, 0]));
   mic.add(part(new SphereGeometry(0.04, 14, 10), grille, built, [0, 0.125, 0]));
   const farben = tuch?.map((c) => material(c, built, { roughness: 0.9 }));
   // Tuch: Knoten um den Griff …
@@ -230,9 +221,11 @@ export function addMicrophone(
     mergeInto(enden, built);
     mic.add(enden);
   }
-  mic.position.copy(fist);
-  mic.quaternion.copy(new Quaternion().setFromUnitVectors(UP, axis));
-  hand.attach(mic);
+  mic.position.copy(at);
+  mic.quaternion.setFromUnitVectors(UP, achse);
+  // Maße sind Meter, die Hand steckt in der skalierten Figur
+  mic.scale.setScalar(1 / (hand.getWorldScale(new Vector3()).x || 1));
+  hand.add(mic);
   return built;
 }
 

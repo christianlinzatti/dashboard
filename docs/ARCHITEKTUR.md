@@ -205,9 +205,10 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   `lib/dance/life.ts`). Kurze Reaktionen (`lib/dance/reactions.ts`): Die Crew jubelt zum Refrain-Einsatz und bei
   Höhepunkten, leicht versetzt, und wendet sich beim Vorrefrain dem Sänger zu. Beim Wechsel in eine gemeinsame Bewegung
   beginnt der Lead, die Gruppe folgt ein, zwei Schläge später (`followBeats`). Beim Clipwechsel verlagert die Figur
-  das Gewicht (`weightShiftAt`). Die Füße bleiben beim Aufsetzen stehen (`components/stage/feet.ts`). Gitarre und Bass
-  führt eine Hand-IK an Hals und Saiten. Die Crew trägt Kostüme nach Genre (`lookStyle`), Künstler und Band behalten
-  über alle Songs denselben Look.
+  das Gewicht (`weightShiftAt`). Die Füße bleiben beim Aufsetzen stehen (`components/stage/feet.ts`). Gitarre,
+  Bass und Mikrofon halten die Hände wirklich fest (`components/stage/griff.ts`): Arm mit echten Längen gelöst, Hand
+  und Finger um den Griff; das Instrument hängt an der Brust, das Mikrofon ist beim Singen am Mund. Die Crew trägt
+  Kostüme nach Genre (`lookStyle`), Künstler und Band behalten über alle Songs denselben Look.
 - **Bewegungsebenen über dem Clip.** Der Clip ist nur die Grundlage; darüber legt `Avatar.tsx` unabhängige Ebenen,
   alle rein aus Songzeit, Phrase und Platz berechnet (reproduzierbar, in `tests/unit/movement-layers.test.ts` geprüft):
   Groove mit persönlichem Tanzstil (`lib/dance/style.ts`: lässig hinkt nach und wiegt mehr, präzise sitzt auf dem

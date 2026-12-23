@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
+  atemAt,
   ATEM_MS,
   BLICK_KOPF,
   BLICK_RUMPF,
   blickDrehung,
   einsaetzeOf,
-  einsatzAt,
   einsatzNickAt,
   fillBlickAt,
   gesangsEinsaetze,
-  MIKRO_HALTEN_MS,
+  gesangsFenster,
+  mikroAt,
   soloBlickAt,
 } from "@/lib/dance/blicke";
 import { lipsyncTracks } from "@/lib/dance/lipsync";
@@ -26,15 +27,27 @@ describe("Gesangseinsatz", () => {
     expect(einsaetzeOf(undefined)).toEqual([]);
   });
 
-  it("vorher Luft holen, Mikrofon an den Mund, danach wieder frei", () => {
+  it("vorher Luft holen, beim Singen ausgeatmet", () => {
     const e = [{ id: "a", atMs: 10_000 }];
-    expect(einsatzAt(e, "a", 10_000 - ATEM_MS - 1)).toEqual({ atem: 0, mikro: 0 });
-    expect(einsatzAt(e, "a", 9_950).atem).toBeCloseTo(1);
-    expect(einsatzAt(e, "a", 9_950).mikro).toBeCloseTo(1);
-    // ausgeatmet, sobald gesungen wird; das Mikrofon bleibt noch
-    expect(einsatzAt(e, "a", 10_300)).toEqual({ atem: 0, mikro: 1 });
-    expect(einsatzAt(e, "a", 10_000 + MIKRO_HALTEN_MS + 700).mikro).toBe(0);
-    expect(einsatzAt(e, "b", 9_950)).toEqual({ atem: 0, mikro: 0 });
+    expect(atemAt(e, "a", 10_000 - ATEM_MS - 1)).toBe(0);
+    expect(atemAt(e, "a", 9_950)).toBeCloseTo(1);
+    expect(atemAt(e, "a", 10_300)).toBe(0);
+    expect(atemAt(e, "b", 9_950)).toBe(0);
+  });
+
+  it("Mikrofon am Mund, solange gesungen wird – kurze Lücken zählen nicht als Pause", () => {
+    const f = gesangsFenster([seg(5000, 5500), seg(6000, 7000), seg(9000, 9400)]);
+    expect(f).toEqual([
+      [5000, 7000],
+      [9000, 9400],
+    ]);
+    expect(gesangsFenster(undefined)).toEqual([]);
+    expect(mikroAt(f, 5000 - ATEM_MS)).toBe(0);
+    for (const t of [5000, 5750, 7000]) expect(mikroAt(f, t)).toBe(1);
+    expect(mikroAt(f, 8000)).toBe(0);
+    expect(mikroAt(f, 20_000)).toBe(0);
+    // ohne Sprung hinauf und herunter
+    for (let t = 4000; t < 10_500; t += 16) expect(Math.abs(mikroAt(f, t + 16) - mikroAt(f, t))).toBeLessThan(0.07);
   });
 
   it("die anderen nicken im Schlag davor – nicht, wer selbst einsetzt", () => {
