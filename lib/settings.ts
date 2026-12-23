@@ -39,6 +39,8 @@ export type Settings = {
   ai: boolean;
   /** Lichttemperatur und – bei automatischer Bühne – Bühnenstil folgen der Tageszeit */
   daytime: boolean;
+  /** Regen und Schnee auf Freiluftbühnen nach dem echten Wetter am Heimatort (Open-Meteo) */
+  echtesWetter: boolean;
   /** welche Kategorien der Fakten-Ticker zeigt */
   ticker: TickerKind[];
   /** „Neu für dich“: verwandte Künstler am Songende (Deezer) */
@@ -60,6 +62,7 @@ const defaults: Settings = {
   crowdSound: false,
   ai: true,
   daytime: true,
+  echtesWetter: true,
   ticker: ["trivia", "songwriting", "samples", "charts"],
   discover: true,
   profil: "standard",
@@ -84,6 +87,7 @@ function load(): Settings {
       crowdSound: typeof raw.crowdSound === "boolean" ? raw.crowdSound : defaults.crowdSound,
       ai: typeof raw.ai === "boolean" ? raw.ai : defaults.ai,
       daytime: typeof raw.daytime === "boolean" ? raw.daytime : defaults.daytime,
+      echtesWetter: typeof raw.echtesWetter === "boolean" ? raw.echtesWetter : defaults.echtesWetter,
       ticker: raw.ticker === undefined ? defaults.ticker : tickerKindsFrom(raw.ticker),
       discover: typeof raw.discover === "boolean" ? raw.discover : defaults.discover,
       profil: isShowProfil(raw.profil) ? raw.profil : defaults.profil,
@@ -125,6 +129,7 @@ export const settings = createStore<Store>()((set, get) => {
         crowdSound,
         ai,
         daytime,
+        echtesWetter,
         ticker,
         discover,
         profil,
@@ -143,6 +148,7 @@ export const settings = createStore<Store>()((set, get) => {
           crowdSound,
           ai,
           daytime,
+          echtesWetter,
           ticker,
           discover,
           profil,

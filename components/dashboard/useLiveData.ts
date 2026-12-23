@@ -14,6 +14,7 @@ import { useCrowdSound } from "../live/useCrowdSound";
 import { useRaumJubel } from "../live/useRaumJubel";
 import { useZugabeAbstimmung } from "../live/useZugabeAbstimmung";
 import { useTempoLoader } from "../audio/useTempoLoader";
+import { useWetterLoader } from "../weather/useWetterLoader";
 import { useDiscoverLoader } from "../discover/useDiscoverLoader";
 import { useShowLoader } from "../show/useShowLoader";
 import { useArtistAvatars } from "../avatars/useArtistAvatars";
@@ -52,6 +53,8 @@ export function useLiveData(demo: string | undefined) {
   useZugabeAbstimmung(live);
   // Tempo-Startwert (Deezer), bis das Mikrofon eingerastet ist
   useTempoLoader(live);
+  // Echtes Wetter am Heimatort (Open-Meteo) für die Freiluftbühnen
+  useWetterLoader(live);
   // „Neu für dich“: verwandte Künstler (Deezer), die du noch nicht kennst
   useDiscoverLoader(live);
   // Regie: Genres/Stimmung und – wenn eingerichtet – die Regieanweisung der KI

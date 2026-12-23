@@ -4,6 +4,7 @@ import { tickerFactSchema } from "@/lib/info/ticker";
 import { lookOverrideSchema } from "@/lib/avatars/look-override";
 import { storedBriefSchema } from "@/lib/show/brief";
 import { memorySchema } from "@/lib/song-memory/memory";
+import { echtesWetterSchema } from "@/lib/weather/schema";
 import { SONGTYPEN } from "./charakter";
 import { INSTRUMENT_QUELLEN, INSTRUMENTE } from "./instrumente";
 
@@ -25,6 +26,7 @@ export const sourceNames = [
   "concerts",
   "show",
   "tempo",
+  "wetter",
   "discover",
 ] as const;
 export type SourceName = (typeof sourceNames)[number];
@@ -309,6 +311,8 @@ export const songStaticSchema = z.object({
   show: storedBriefSchema.optional(),
   /** Song-Gedächtnis: früher per Mikrofon gemessene Drops und Tempo (lib/song-memory) */
   memory: memorySchema.optional(),
+  /** echtes Wetter am Heimatort zu Songbeginn (nur Live-Betrieb, lib/weather) */
+  wetter: echtesWetterSchema.optional(),
   /** Tagesform: gleiche Regeln, anderer Zufall – derselbe Song sieht jeden Tag etwas anders aus (nur Live-Betrieb) */
   variant: z.string().optional(),
   info: infoSchema.optional(),

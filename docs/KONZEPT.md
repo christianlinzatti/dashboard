@@ -699,7 +699,6 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | ◐ **Instrumente erkennen** – Klavier, Gitarre, Schlagzeug, Synthesizer bestimmen Besetzung und Licht. Das Schlagzeug trennt das Mikrofon schon (Stufe 11) | ✅ aus Metadaten (`lib/song-context/instrumente.ts`, `besetzung` in `lib/stage/band.ts`): Zusätze im Titel („Piano Version“) vor Credits der Aufnahme (MusicBrainz über den ISRC) vor Tags. Credits ergänzen die Band des Genres; Pop mit echtem Schlagzeug bekommt eine Band, Jazz ein Trio, das Klavier ein Gehäuse. ○ aus dem Klang (Mikrofon) – viele Schlager- und Hip-Hop-Titel haben keine Credits | L |
 | ✅ **Live-Dynamik erkennen** – Breakdown, Fill, Solo, A cappella (Drops gibt es schon) | ✅ `DynamikDetector` in `lib/audio/live-dynamik.ts`, Wirkung in `lib/stage/dynamik.ts`: verglichen wird mit dem Groove des Songs selbst, ob gesungen wird, sagen die Lyrics. Breakdown: Licht zurück, Crew wippt, Schlagzeug und Bass ruhen, Aufleuchten zur Rückkehr. A cappella: nur Spot und Handys. Solo: der Musiker tritt vor, auch ohne Plan. Fill: Blick zum Schlagzeuger. An 21 echten Titeln abgestimmt. Welches Instrument das Solo spielt, hört das Mikrofon nicht (außer Schlagzeug); Solo und A cappella brauchen Lyrics mit Zeitstempeln | M |
 | ✅ **Songstruktur ohne Lyrics** – Strophe und Refrain auch ohne gute Lyrics finden (Wiederholungen im Klang) | ✅ `strukturAus` in `lib/song-memory/struktur.ts`: das Mikrofon misst Töne und Klangfarbe (`lib/audio/klangbild.ts`), nach dem Song findet der Vergleich Intro, Strophe, Vorrefrain, Refrain, Bridge und Outro und legt sie ins Song-Gedächtnis – ab dem zweiten Abspielen kennt sie die Bühne, auch ohne Mikrofon. Hilft auch, wenn synchrone Lyrics keinen Refrain erkennen lassen (`lib/song-context/abschnitte.ts`). Nur ein sicherer Refrain zählt, sonst bleibt es beim Energieverlauf. Gemessen an 48 künstlich eingespielten Songs mit bekanntem Aufbau: wo ein Refrain gemeldet wird, stimmt er zu rund 94 % der Zeit. Grenze: Songs, deren Refrain kaum lauter ist als die Strophe | L |
-| ○ **Repertoire-Editor** – für DJ-Sets, Live-Aufnahmen und lokale Songs Abschnitte und Höhepunkte von Hand markieren | im Konto speichern, Song-Gedächtnis | M |
 
 **Neue Quellen** (jede mit Eintrag in `lib/setup/registry.ts` und `sourceUrl()`, Nutzungsbedingungen und Lizenz der Bilder prüfen)
 
@@ -710,7 +709,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | ○ **Discogs** – Produzenten, Credits, Pressungen, Remixe, Samples, Biografien, gute Bilder | passt zu Genius und MusicBrainz; braucht einen Zugangsschlüssel | M |
 | ○ **fanart.tv** – Künstlerlogos, Hintergründe, Banner, größere Bühnengrafiken, alternative Cover. Für LED-Wand und Infokarten besser als Flickr-Treffer | über die MusicBrainz-ID, braucht einen Schlüssel | S |
 | ○ **Cover Art Archive** – Cover, Rückseiten und Release-Varianten zu MusicBrainz-Releases, ohne fremde Suchtreffer | kostenlos, ohne Schlüssel | S |
-| ○ **Open-Meteo** – echtes Wetter am Heimatort für die Freiluftbühnen. Heute kommt das Wetter nur aus Song und Datum (`lib/stage/weather.ts`) | kostenlos, ohne Schlüssel; Heimatort steht schon in den Einstellungen | S |
+| ✅ **Open-Meteo** – echtes Wetter am Heimatort für die Freiluftbühnen | ✅ `lib/weather/open-meteo.ts`, Wirkung in `weatherFor` (`lib/stage/weather.ts`): Regen und Schnee in drei Stärken, einmal je Song abgefragt. Songs über Regen oder Schnee behalten ihr Wetter; ist das echte Wetter unbekannt, entscheiden wie bisher Song und Datum. Der Browser fragt selbst (gerundeter Ort, abschaltbar), weil Cloud-Adressen ihr Kontingent oft schon verbraucht haben | S |
 
 **Oberfläche und Werkzeuge**
 
@@ -793,8 +792,8 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 |---|---|---|
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Figuren: Hand-IK für Gitarre und Mikrofon | Hand-IK | M |
-| Musikverständnis: Instrumente aus dem Klang, Repertoire-Editor | Daten und Musikverständnis | M–L |
-| Neue Quellen: fanart.tv, ListenBrainz, Discogs, Open-Meteo (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
+| Musikverständnis: Instrumente aus dem Klang | Daten und Musikverständnis | L |
+| Neue Quellen: fanart.tv, ListenBrainz, Discogs (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
 | Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |
 
 ### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)

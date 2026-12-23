@@ -1,5 +1,6 @@
 "use client";
 
+import type { BuehnenWetter } from "@/lib/stage/weather";
 import type { CSSProperties } from "react";
 import type { EveningPhase } from "@/lib/show/evening";
 import type { Handschrift } from "@/lib/stage/handschrift";
@@ -60,7 +61,7 @@ type Props = {
   /** Bühnen-Thema fest vorgeben (URL ?buehne=…, z. B. für Screenshots) */
   theme?: ThemeId;
   /** Wetter erzwingen (URL `?wetter=`): Demos und Tests */
-  weather?: "regen" | "schnee" | "aus";
+  weather?: BuehnenWetter | "aus";
   /** Tageszeit der Freiluftbühnen erzwingen (URL `?tageszeit=`): Demos und Tests */
   daylight?: DayPhase;
   /** Übergang zwischen Songs dauerhaft zeigen (URL `?uebergang=`): Demos und Tests */

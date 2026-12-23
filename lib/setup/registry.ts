@@ -20,6 +20,7 @@ export const features = [
   "konzerte",
   "regie",
   "tempo",
+  "wetter",
   "alexa",
   "bridge",
   "push",
@@ -143,6 +144,14 @@ export const FEATURES: Record<FeatureId, FeatureDef> = {
     needs: [],
     essential: false,
     without: "läuft ohne Schlüssel",
+  },
+  wetter: {
+    id: "wetter",
+    label: "Echtes Wetter auf Freiluftbühnen (Open-Meteo)",
+    docs: "#schnellstart",
+    needs: [],
+    essential: false,
+    without: "läuft ohne Schlüssel; Ort aus /einstellungen bzw. HOME_LAT und HOME_LON",
   },
   alexa: {
     id: "alexa",
@@ -560,6 +569,13 @@ export const SOURCES = {
     key: "LASTFM_API_KEY",
   },
   deezer: { id: "deezer", label: "Deezer", feature: "tempo", base: "https://api.deezer.com", timeoutMs: 5000 },
+  openMeteo: {
+    id: "openMeteo",
+    label: "Open-Meteo",
+    feature: "wetter",
+    base: "https://api.open-meteo.com/v1",
+    timeoutMs: 5000,
+  },
   ticketmaster: {
     id: "ticketmaster",
     label: "Ticketmaster",

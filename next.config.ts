@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
 
+// Verbindungen: eigene API, Pi-Bridge und das Wetter (Open-Meteo zählt je IP-Adresse, lib/weather/open-meteo.ts).
 // Content-Security-Policy: Bilder von Spotify (Cover/Artists, Playlist-Mosaike), Deezer (Playlists) und Wikimedia (Stufe 4).
 const csp = [
   "default-src 'self'",
@@ -9,7 +10,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com https://cdn-images.dzcdn.net https://upload.wikimedia.org https://thumb.wikimedia.org",
   "font-src 'self' data:",
-  "connect-src 'self' ws://127.0.0.1:8787",
+  "connect-src 'self' ws://127.0.0.1:8787 https://api.open-meteo.com",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",

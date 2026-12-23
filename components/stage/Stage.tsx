@@ -41,7 +41,7 @@ import { type DayPhase } from "@/lib/stage/daylight";
 import { LiveScreens } from "./LiveScreens";
 import { PhotoCapture } from "./PhotoCapture";
 import { Weather } from "./Weather";
-import { weatherFor } from "@/lib/stage/weather";
+import { weatherFor, type BuehnenWetter } from "@/lib/stage/weather";
 import { DEMO_TODAY } from "@/lib/song-context/fixtures";
 import { todayLocal } from "@/lib/concerts/display";
 import { ReadySignal } from "./ReadySignal";
@@ -122,7 +122,7 @@ export function Stage({
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
-  forceWeather?: "regen" | "schnee" | "aus";
+  forceWeather?: BuehnenWetter | "aus";
   forceDaylight?: DayPhase;
   /** Spotify Canvas auf der LED-Wand (statt Wandfoto und Logo) */
   wallCanvas?: WallCanvas | null;
@@ -190,7 +190,7 @@ function Scene({
 }: {
   forceQuality?: Quality;
   forceTheme?: ThemeId;
-  forceWeather?: "regen" | "schnee" | "aus";
+  forceWeather?: BuehnenWetter | "aus";
   forceDaylight?: DayPhase;
   wallCanvas?: WallCanvas | null;
   forceEvening?: EveningPhase;
@@ -215,10 +215,15 @@ function Scene({
   );
   const { raw, theme, song, phase, stimmung, band, signs, mixamoIds, cues, frozen, dark, profil } = plan;
   // Wetter auf Freiluftbühnen (Regen, Schnee) – Demos rechnen mit festem Datum
-  const weather =
+  const wetterAn = useSettings((s) => s.echtesWetter);
+  // echtes Wetter am Heimatort (live); solange es lädt, bleibt es trocken
+  const echt =
+    !raw || frozen || !wetterAn ? undefined : (raw.wetter ?? (raw.status?.wetter?.state === "loading" ? null : undefined));
+  const wetter =
     forceWeather === "aus"
       ? null
-      : (forceWeather ?? (raw && theme ? weatherFor(raw, theme.id, frozen ? DEMO_TODAY : todayLocal()) : null));
+      : (forceWeather ?? (raw && theme ? weatherFor(raw, theme.id, frozen ? DEMO_TODAY : todayLocal(), echt) : null));
+  const weather = wetter?.art ?? null;
   // Saison (Weihnachten, Silvester, Karneval, Sommer) und feste Motive des Künstlers – Demos nur mit ?saison= / ?motive=
   const saison = raw && theme ? saisonFor(raw, theme.id, todayLocal()) : null;
   const motive = useMemo(() => (raw ? motiveFor(raw) : null), [raw]);
@@ -516,7 +521,7 @@ function Scene({
         {choreo.leuchtanzug && <NeonSuits choreo={choreo} frameRef={frame} canvasRef={neon} />}
         {saison && quality !== "niedrig" && <SaisonDeko saison={saison} theme={theme} frameRef={frame} lightsRef={lights} />}
         {motive?.fahne && quality !== "niedrig" && <KuenstlerFahne motive={motive} frameRef={frame} lightsRef={lights} />}
-        {weather && <Weather kind={weather} frameRef={frame} lightsRef={lights} scale={preset.particles} />}
+        {wetter && <Weather kind={wetter.art} frameRef={frame} lightsRef={lights} scale={preset.particles * wetter.menge} />}
         <Effects
           key={`effekte-${theme.id}`}
           cues={cues}

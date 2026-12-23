@@ -378,6 +378,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   – sonst gilt ein Siegel für einen anderen Zweck (früher: Gäste-Link als Sitzungs-Cookie = volle Konto-Rechte).
   Manipulierte Siegel im Test durch ein gekipptes Byte erzeugen, nicht durch ersetzte Zeichen am Ende – die letzten
   Base64-Zeichen tragen teils keine Bits, der Test wackelte (≈ 1 von 256 Läufen, `remote-live.test.ts`).
+- **Dienste mit Kontingent je IP-Adresse (z. B. Open-Meteo) aus dem Browser abfragen, nicht über den Server:** aus der
+  Cloud (hier und wohl auch auf Vercel, geteilte Adressen) kommt oft HTTP 429, obwohl wir selbst kaum fragen. Dafür
+  braucht es CORS beim Dienst und die Adresse in `connect-src` (`next.config.ts`); keine Kontodaten, kein Referer
+  mitschicken (Beispiel `lib/weather/open-meteo.ts`). In E2E-Tests `page.route` auf den Dienst legen.
 - **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite. Dasselbe gilt für Cache-Schlüssel: `discover:v1:` nutzt die Genre-Suche, „Neu für dich“ hat
   darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
 - **Neuer Befehl an den Kiosk** (`commandSchema` in `lib/song-context/snapshot.ts`): kein Feld `id` – jeder Befehl

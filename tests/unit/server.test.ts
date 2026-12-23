@@ -281,6 +281,7 @@ describe("Geräte-Einstellungen", () => {
       crowdSound: false,
       ai: true,
       daytime: true,
+      echtesWetter: true,
       ticker: ["trivia", "songwriting", "samples", "charts"],
       discover: true,
       profil: "standard",
