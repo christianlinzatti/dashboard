@@ -78,6 +78,10 @@ kommen von [Open-Meteo](https://open-meteo.com/) (CC BY 4.0, für private Nutzun
 schickt nur den auf etwa 10 km gerundeten Ort. Abschaltbar unter `/einstellungen` → „Bühne & Fakten“. Ansehen:
 `?wetter=regen-leicht|regen|schnee-leicht|schnee` auf einer Freiluftbühne (`&buehne=stadion`).
 
+**Neu: Künstlerlogo auf der LED-Wand** – In Intro, Outro und Instrumentalteilen steht das Logo der Band jetzt gut lesbar über
+der Crew. Fehlt ein Logo, erscheint der Name als Schriftzug in einer von drei Macharten, je Künstler immer derselben.
+Ansehen: `?demo=neonlicht&t=11000&buehne=club&logo=1` bzw. `logo=block|kontur|schwung`.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,

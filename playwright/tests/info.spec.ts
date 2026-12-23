@@ -117,6 +117,21 @@ test("Live: Band-Logo erscheint auf der Bühne und in der Infokarte", async ({ p
   await page.goto("/");
   await expect(page.locator("[data-wall-logo]")).toHaveAttribute("data-wall-logo", "/demo/test-logo.svg");
   await expect(page.getByTestId("artist-logo")).toHaveAttribute("src", "/demo/test-logo.svg");
+  // kein Logo gefunden: der Künstlername steht als gezeichneter Schriftzug auf der Wand
+  await page.unroute("**/api/info?*");
+  await page.route("**/api/info?*", (r) =>
+    r.fulfill({
+      json: {
+        complete: true,
+        info: { artists: { a1: { name: "Testband", summary: "Eine Band.", wikiUrl: "u", lang: "de", facts: [] } }, photos: [] },
+      },
+    }),
+  );
+  await page.reload();
+  await expect(page.locator("[data-wall-logo]")).toHaveAttribute(
+    "data-wall-logo",
+    /^schriftzug:(block|kontur|schwung):Testband$/,
+  );
 });
 
 test("Bildoptimierer liefert genau die Breiten, die das Dashboard anfragt", async ({ request }) => {

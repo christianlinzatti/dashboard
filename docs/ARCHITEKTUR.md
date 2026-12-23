@@ -556,6 +556,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Werbetafeln** (`lib/stage/werbung.ts`): `StadionTafel` misst die Pause und zeichnet `werbungAt` statt `tafelAt`.
 - **Stadion-Tafeln** (`lib/stage/tafel.ts`, `components/stage/StadionTafel.tsx`): `tafelAt` wählt rein aus Plan und
   Songzeit Countdown, Antwort, Sprechchor oder Titel; die Tafel liegt in der LED-Wand vor Foto, Logo und Canvas.
+- **Künstlerlogo** (`lib/stage/logo.ts`, `components/stage/LogoWall.tsx`): `wandLogo` nimmt das Logo aus den Band-Infos, sonst den
+  Namen als Schriftzug (drei Macharten, fest je Künstler) – erst wenn die Infos da sind. `wandFrei` blendet es aus, solange
+  Laser oder Stadion-Tafel an derselben Stelle schreiben. Ein dunkler Hof trennt es von Foto und Wandmuster.
 - **Charakter des Songs** (`lib/song-context/charakter.ts`): `showPatch` setzt `music.mood` und `music.typ` aus Tags, Regie, Genres,
   Tempo, Text und Jahr. Den Typ lesen alle über `songtypOf`: `bandKindOf`, `crowdStyleFor`, `themeFor`, `lichtStilOf` und
   `planChoreography`. Die KI-Regie geht bei Bühne und Energie weiter vor. Die Diagnose zeigt Wert und Quellen als „Charakter“.

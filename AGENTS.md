@@ -315,6 +315,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Rollen im Songtext (`lib/lyrics/rollen.ts`): Antwort der Menge in Funkenflug `&t=31000&lyrics=karaoke`, gemeinsame Zeile in
   Neonlicht `&t=139000&lyrics=duett`, Bridge-Zeile auf der LED-Wand t ≈ 112 500, letzte Zeile ≈ 141–145 s, Pause mit
   Notiz 106 000. Die Rufe zählen nur Wörter mit Text (`rufWords`), `line.words` kann auch leere enthalten.
+  Künstlerlogo (`lib/stage/logo.ts`) hat keine Demo – `?logo=1` (Bild) bzw. `?logo=block|kontur|schwung` (Schriftzug), Club, Neonlicht
+  t ≈ 11 000 und 155 000. Werte, die im `useFrame` langsam nachlaufen (`+= … * 0.06`), bleiben in eingefrorenen Demos fast
+  bei 0 stehen (zu wenige Bilder) – dort sofort setzen (`frozen`), sonst sucht man den Fehler in der Farbe.
   Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
   `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
   Winkel aus der Menge (`lib/dance/schnitt.ts`): „handy“ in Funkenflug mit `?handschrift=dokumentarisch` bei t = 40 000,

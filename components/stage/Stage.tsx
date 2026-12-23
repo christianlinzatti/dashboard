@@ -48,6 +48,7 @@ import { ReadySignal } from "./ReadySignal";
 import { PhotoWall } from "./PhotoWall";
 import { chorusKeyword, forcedWallPattern, wallPattern } from "@/lib/stage/wall";
 import { LogoWall } from "./LogoWall";
+import { forcedLogo, wandLogo } from "@/lib/stage/logo";
 import { StadionTafel } from "./StadionTafel";
 import { forcedGroesse, GROESSE, groesseFor } from "@/lib/stage/groesse";
 import { PROFIL } from "@/lib/show/profil";
@@ -320,7 +321,8 @@ function Scene({
   const venue = groesse ? GROESSE[groesse] : { share: 1, depth: 1 };
   const crowdCount = Math.round(preset.crowd * theme.crowd * crowdShare(stimmung) * venue.share);
   const runway = RUNWAY_THEMES.includes(theme.id);
-  const logo = song.info?.artists[song.artists[0]?.spotifyId ?? ""]?.logo;
+  const logo = wandLogo(song, forcedLogo());
+  const logoId = !logo ? undefined : "url" in logo ? displayUrl(logo.url, 640) : `schriftzug:${logo.stil}:${logo.name}`;
   // Canvas nur auf Bühnen mit LED-Wand; dann ohne Wandfoto und Logo
   const onWall = theme.wall === "led" && wallCanvas ? wallCanvas : null;
 
@@ -338,7 +340,7 @@ function Scene({
       data-saison={saison ?? undefined}
       data-daylight={daylight ?? "gestaltet"}
       data-evening={phase}
-      data-wall-logo={logo && theme.wall === "led" ? displayUrl(logo, 640) : undefined}
+      data-wall-logo={theme.wall === "led" ? logoId : undefined}
       data-wall={theme.wall === "led" ? (forcedWallPattern() ?? wallPattern(song)) : undefined}
       data-wall-word={theme.wall === "led" ? (chorusKeyword(song.lyrics) ?? undefined) : undefined}
       data-wall-canvas={onWall ? onWall.kind : undefined}
@@ -554,8 +556,8 @@ function Scene({
                 </ErrorBoundary>
               )}
               {logo && !onWall && (
-                <ErrorBoundary key={logo} fallback={null} label="Logo">
-                  <LogoWall url={displayUrl(logo, 640)} accent={song.album.palette.accent} lightsRef={lights} />
+                <ErrorBoundary key={logoId} fallback={null} label="Logo">
+                  <LogoWall logo={logo} choreo={choreo} song={song} accent={song.album.palette.accent} lightsRef={lights} />
                 </ErrorBoundary>
               )}
               <StadionTafel choreo={choreo} song={song} accent={song.album.palette.accent} />

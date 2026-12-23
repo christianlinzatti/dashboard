@@ -306,7 +306,7 @@ Vercel: `main` → Production, Branches → Preview. Bilder von TheAudioDB/Flick
 
 ### Stufe 2 – Bühne & Licht
 ✅ Bühne, LED-Wand, Moving Heads, Laser, Nebel, Bloom, Qualitätsstufen, geräteunabhängiges Lichtsignal ·
-✅ Logo der Band über der LED-Wand (ruhige Teile) · ○ 3D-Lyrics in der Szene für Refrain-Momente
+✅ Logo der Band auf der LED-Wand (ruhige Teile), ohne Logo der Name als Schriftzug · ○ 3D-Lyrics in der Szene für Refrain-Momente
 
 ### Stufe 3 – Govee & Alexa
 ✅ Pi-Bridge (`bridge/`, systemd, nur lokal, Origin-Prüfung), Govee LAN mit Discovery und Rollen
@@ -707,7 +707,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | ○ **ListenBrainz** – Hörhistorie, weltweit beliebte Aufnahmen, Empfehlungen, Tags, Ähnlichkeiten, Künstler-Statistiken. Ersatz, wenn Last.fm oder seine Kontingente ausfallen | als zweite Quelle neben `lib/personal/lastfm.ts`, kostenlos | M |
 | ○ **ReccoBeats** – Tempo, Tonart, Tanzbarkeit, Energie, Stimmung, ähnliche Songs. Spotify gibt neuen Apps diese Werte nicht mehr | nur als Rückfall, nie als alleinige Quelle | S |
 | ○ **Discogs** – Produzenten, Credits, Pressungen, Remixe, Samples, Biografien, gute Bilder | passt zu Genius und MusicBrainz; braucht einen Zugangsschlüssel | M |
-| ○ **fanart.tv** – Künstlerlogos, Hintergründe, Banner, größere Bühnengrafiken, alternative Cover. Für LED-Wand und Infokarten besser als Flickr-Treffer | über die MusicBrainz-ID, braucht einen Schlüssel | S |
+| ○ **fanart.tv** – Künstlerlogos, Hintergründe, Banner, größere Bühnengrafiken, alternative Cover. Für LED-Wand und Infokarten besser als Flickr-Treffer | zurückgestellt: TheAudioDB liefert für 21 von 24 Stichproben-Künstlern ein Logo und für 23 Bühnenbilder; wo das Logo fehlt, zeichnet die Wand den Namen als Schriftzug (`lib/stage/logo.ts`). Bringt noch größere Bilder, über die MusicBrainz-ID, braucht einen Schlüssel | S |
 | ○ **Cover Art Archive** – Cover, Rückseiten und Release-Varianten zu MusicBrainz-Releases, ohne fremde Suchtreffer | kostenlos, ohne Schlüssel | S |
 | ✅ **Open-Meteo** – echtes Wetter am Heimatort für die Freiluftbühnen | ✅ `lib/weather/open-meteo.ts`, Wirkung in `weatherFor` (`lib/stage/weather.ts`): Regen und Schnee in drei Stärken, einmal je Song abgefragt. Songs über Regen oder Schnee behalten ihr Wetter; ist das echte Wetter unbekannt, entscheiden wie bisher Song und Datum. Der Browser fragt selbst (gerundeter Ort, abschaltbar), weil Cloud-Adressen ihr Kontingent oft schon verbraucht haben | S |
 
@@ -793,7 +793,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Figuren: Hand-IK für Gitarre und Mikrofon | Hand-IK | M |
 | Musikverständnis: Instrumente aus dem Klang | Daten und Musikverständnis | L |
-| Neue Quellen: fanart.tv, ListenBrainz, Discogs (zuerst), dann Cover Art Archive, ReccoBeats | Neue Quellen | S–M |
+| Neue Quellen: ListenBrainz, Discogs (zuerst), dann Cover Art Archive, ReccoBeats, fanart.tv | Neue Quellen | S–M |
 | Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |
 
 ### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)
