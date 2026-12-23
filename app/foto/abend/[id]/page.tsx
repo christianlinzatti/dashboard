@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { GalleryPhoto } from "@/components/photo/GalleryPhoto";
+import { Galerie } from "@/components/photo/Galerie";
 import { PHOTO_ID, photoStore } from "@/lib/server/photo-store";
 
 export const dynamic = "force-dynamic";
@@ -14,13 +14,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   if (!ids) notFound();
   return (
     <main className="flex min-h-dvh flex-col items-center gap-4 bg-[#05030a] p-4 text-white">
-      <h1 className="text-lg font-bold">Fotos des Abends ({ids.length})</h1>
-      <ul className="grid w-full max-w-3xl gap-4" data-testid="gallery">
-        {ids.map((p, i) => (
-          <GalleryPhoto key={p} id={p} n={i + 1} />
-        ))}
-      </ul>
-      <p className="text-sm text-white/60">Bleibt 24 Stunden ab dem jeweiligen Foto abrufbar.</p>
+      <Galerie ids={ids} />
     </main>
   );
 }

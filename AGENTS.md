@@ -30,6 +30,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (Freigabe nötig, weil `github-actions[bot]` der Autor ist) – prüfen mit
   `gh api "repos/{owner}/{repo}/actions/runs?head_sha=<sha>" --jq '.workflow_runs[]|.event+" "+.conclusion'`.
   Abhilfe: der Nutzer gibt die Läufe im PR frei, oder ein echter Folge-Commit des Agenten (kein leerer) setzt sich drauf.
+  Am einfachsten: Branch pushen, Workflow starten, auf den Bot warten und den PR erst danach anlegen – dann laufen die
+  Checks auf dem Bot-Commit normal (kein `action_required`).
   Auto-Merge kann zuschlagen, bevor der Bot fertig ist (Bildvergleich lag in der Toleranz) – dann liegt sein Commit nur
   auf dem Arbeits-Branch. Vor der nächsten Arbeit `git fetch origin <branch> && git merge --no-edit FETCH_HEAD`, nicht
   force-pushen; die Bilder kommen mit dem nächsten PR nach `main` (oder per eigenem kleinen PR, dann mit echtem
@@ -404,6 +406,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Cloud (hier und wohl auch auf Vercel, geteilte Adressen) kommt oft HTTP 429, obwohl wir selbst kaum fragen. Dafür
   braucht es CORS beim Dienst und die Adresse in `connect-src` (`next.config.ts`); keine Kontodaten, kein Referer
   mitschicken (Beispiel `lib/weather/open-meteo.ts`). In E2E-Tests `page.route` auf den Dienst legen.
+- **Neue Seite oder Liste mit Daten vom Server:** `Laedt`, `Leer` und `Fehler` aus `components/Zustaende.tsx` nehmen (Fehler immer
+  mit `erneut`), Texte über `fehlerText`/`statusText` (`lib/net/fehlertext.ts`) – sonst steht „Failed to fetch“ auf dem
+  Bildschirm. „Leer“ erst zeigen, wenn wirklich eine Antwort da ist. Neue Seiten, die offline gebraucht werden, in `PAGES`
+  (`public/sw.js`) eintragen. Tests: `playwright/tests/zustaende.spec.ts`.
 - **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite. Dasselbe gilt für Cache-Schlüssel: `discover:v1:` nutzt die Genre-Suche, „Neu für dich“ hat
   darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
 - **Neuer Befehl an den Kiosk** (`commandSchema` in `lib/song-context/snapshot.ts`): kein Feld `id` – jeder Befehl

@@ -10,12 +10,16 @@ import { countdown, formatConcertDate, todayLocal } from "@/lib/concerts/display
 import { isFavoriteArtist, isFavoriteEvent } from "@/lib/favorites";
 import { favoritesStore, useFavorites } from "@/lib/favorites-store";
 import { normalizeLine } from "@/lib/lyrics/text";
+import { fehlerText, statusText } from "@/lib/net/fehlertext";
 import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { ScrollPage } from "../ScrollPage";
+import { Fehler, Laedt } from "../Zustaende";
 
 type Profile = ArtistProfile & { following?: boolean };
 type Load<T> = { state: "laedt" } | { state: "ok"; data: T } | { state: "fehler"; error: string };
+
+const ABGEMELDET = "Nicht angemeldet.";
 
 const KIND: Record<ArtistProfile["releases"][number]["kind"], string> = {
   album: "Album",
@@ -33,6 +37,7 @@ const releaseDate = (d: string) =>
 export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
   const [profile, setProfile] = useState<Load<Profile>>({ state: "laedt" });
   const [concerts, setConcerts] = useState<Load<Concert[]>>({ state: "laedt" });
+  const [versuch, setVersuch] = useState(0);
   const [today, setToday] = useState("");
   const fav = useFavorites((s) => s.fav);
   const favError = useFavorites((s) => s.error);
@@ -50,15 +55,22 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
     fetch(`/api/artist?${q}`, { signal: ctrl.signal, cache: "no-store" })
       .then(async (r) => {
         const body = (await r.json().catch(() => ({}))) as Profile & { error?: string };
-        if (!r.ok) throw new Error(body.error ?? `Server ${r.status}`);
+        if (!r.ok) throw new Error(r.status === 401 ? ABGEMELDET : (body.error ?? statusText(r.status)));
         setProfile({ state: "ok", data: body });
       })
-      .catch((e: Error) => !ctrl.signal.aborted && setProfile({ state: "fehler", error: e.message }));
+      .catch((e: Error) => !ctrl.signal.aborted && setProfile({ state: "fehler", error: fehlerText(e) }));
     fetchConcerts([{ id, name }], 20, ctrl.signal)
       .then((data) => setConcerts({ state: "ok", data }))
-      .catch((e: Error) => !ctrl.signal.aborted && setConcerts({ state: "fehler", error: e.message }));
+      .catch((e: Error) => !ctrl.signal.aborted && setConcerts({ state: "fehler", error: fehlerText(e) }));
     return () => ctrl.abort();
-  }, [name, id]);
+  }, [name, id, versuch]);
+
+  const erneut = () => {
+    if (profile.state === "fehler") setProfile({ state: "laedt" });
+    if (concerts.state === "fehler") setConcerts({ state: "laedt" });
+    setVersuch((v) => v + 1);
+  };
+  const abgemeldet = profile.state === "fehler" && profile.error === ABGEMELDET;
 
   const p = profile.state === "ok" ? profile.data : null;
   const artist = { ...((p?.artist.id ?? id) ? { id: p?.artist.id ?? id } : {}), name: p?.artist.name ?? name };
@@ -165,8 +177,8 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
       )}
 
       <Section title="Nächste Konzerte" id="konzerte" testId="artist-concerts">
-        {concerts.state === "laedt" && <p className="text-white/60">Termine werden gesucht …</p>}
-        {concerts.state === "fehler" && <p className="text-red-300">{concerts.error}</p>}
+        {concerts.state === "laedt" && <Laedt text="Termine werden gesucht …" />}
+        {concerts.state === "fehler" && !abgemeldet && <Fehler text={concerts.error} erneut={erneut} />}
         {concerts.state === "ok" && !concerts.data.length && <p className="text-white/60">Keine angekündigten Termine.</p>}
         {concerts.state === "ok" && (
           <ul className="flex flex-col gap-2">
@@ -204,8 +216,17 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
         )}
       </Section>
 
-      {profile.state === "laedt" && <p className="text-white/60">Profil wird geladen …</p>}
-      {profile.state === "fehler" && <p className="rounded-xl bg-red-700/90 p-3">{profile.error}</p>}
+      {profile.state === "laedt" && <Laedt text="Profil wird geladen …" zeilen={3} />}
+      {abgemeldet && (
+        <p className="rounded-xl bg-white/10 p-4" data-testid="artist-login">
+          Für das Künstlerprofil mit Spotify{" "}
+          <a href="/api/auth/login" className="font-bold text-[#1ed760] underline">
+            anmelden
+          </a>
+          .
+        </p>
+      )}
+      {profile.state === "fehler" && !abgemeldet && <Fehler text={`Profil: ${profile.error}`} erneut={erneut} />}
 
       {p && (
         <>

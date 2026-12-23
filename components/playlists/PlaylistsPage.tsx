@@ -6,10 +6,16 @@ import { api, type ResponseOf } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
 import { playPlaylist, playTrack, send } from "@/lib/playlists/client";
 import { isSpotifyPlaylist, type PlaylistRef, type PlaylistTrack } from "@/lib/playlists/schema";
+import type { FetchFailure } from "@/lib/net/validated";
+import { statusText } from "@/lib/net/fehlertext";
 import { ScrollPage } from "../ScrollPage";
+import { Fehler, Laedt, Leer } from "../Zustaende";
 
 type Choices = ResponseOf<typeof api.playlistChoices>;
 type Status = "laedt" | "ok" | "abgemeldet" | "fehler";
+const UNGUELTIG = "Unerwartete Antwort vom Server.";
+/** Grund aus einer gescheiterten Anfrage (`callApi`) */
+const grund = (r: FetchFailure) => (r.kind === "ungueltig" ? UNGUELTIG : statusText(r.kind === "http" ? r.status : undefined));
 /** so viele stehen auf dem Startbildschirm */
 export const ON_IDLE = 4;
 
@@ -46,16 +52,26 @@ function meta(p: PlaylistRef) {
 
 /** Songs einer Playlist zum Aufklappen: einzeln spielen oder anhängen */
 function Tracks({ p, say }: { p: PlaylistRef; say: (t: string) => void }) {
-  const [answer, setAnswer] = useState<ResponseOf<typeof api.playlistTracks> | "fehler" | null>(null);
+  const [answer, setAnswer] = useState<ResponseOf<typeof api.playlistTracks> | { fehler: string } | null>(null);
+  const [versuch, setVersuch] = useState(0);
   useEffect(() => {
     const ctrl = new AbortController();
     void callApi(api.playlistTracks, { source: "playlists", query: { id: p.id }, init: { signal: ctrl.signal } }).then(
-      (r) => !ctrl.signal.aborted && setAnswer(r.ok ? r.data : "fehler"),
+      (r) => !ctrl.signal.aborted && setAnswer(r.ok ? r.data : { fehler: grund(r) }),
     );
     return () => ctrl.abort();
-  }, [p.id]);
-  if (!answer) return <p className="text-sm text-white/60">Lädt …</p>;
-  if (answer === "fehler") return <p className="text-sm text-red-300">Die Songs lassen sich gerade nicht laden.</p>;
+  }, [p.id, versuch]);
+  if (!answer) return <Laedt text="Songs laden …" />;
+  if ("fehler" in answer)
+    return (
+      <Fehler
+        text={`Die Songs lassen sich nicht laden. ${answer.fehler}`}
+        erneut={() => {
+          setAnswer(null);
+          setVersuch((v) => v + 1);
+        }}
+      />
+    );
   if (!answer.readable)
     return (
       <p className="text-sm text-white/60" data-testid="playlist-unreadable">
@@ -102,7 +118,12 @@ export function PlaylistsPage() {
   const [status, setStatus] = useState<Status>("laedt");
   const [saved, setSaved] = useState<PlaylistRef[]>([]);
   const [open, setOpen] = useState<string | null>(null);
-  const [choices, setChoices] = useState<Choices | null>(null);
+  const [fehler, setFehler] = useState("");
+  const [versuch, setVersuch] = useState(0);
+  const [bibliothek, setBibliothek] = useState<Pick<Choices, "library" | "needsLogin"> | null>(null);
+  const [deezer, setDeezer] = useState<Choices["deezer"]>([]);
+  /** zu welcher Frage (Versuch und Suche) die letzte Antwort gehört */
+  const [antwort, setAntwort] = useState<{ frage: string; fehler?: string } | null>(null);
   const [query, setQuery] = useState("");
   const [asked, setAsked] = useState("");
   const [link, setLink] = useState("");
@@ -110,14 +131,22 @@ export function PlaylistsPage() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    void callApi(api.playlists, { source: "playlists" }).then((r) => {
-      if (r.ok) {
-        setSaved(r.data.saved);
-        setStatus("ok");
-      } else setStatus(r.status === 401 ? "abgemeldet" : "fehler");
-    });
+  const laden = useCallback(async () => {
+    const r = await callApi(api.playlists, { source: "playlists" });
+    if (r.ok) {
+      setSaved(r.data.saved);
+      setStatus("ok");
+    } else {
+      setFehler(grund(r));
+      setStatus(r.status === 401 ? "abgemeldet" : "fehler");
+    }
   }, []);
+  useEffect(() => {
+    const t = setTimeout(() => void laden(), 0);
+    return () => clearTimeout(t);
+  }, [laden]);
+
+  const frage = `${versuch}|${asked}`;
 
   useEffect(() => {
     if (status !== "ok") return;
@@ -127,11 +156,18 @@ export function PlaylistsPage() {
       query: asked ? { q: asked } : {},
       init: { signal: ctrl.signal },
     }).then((r) => {
-      if (!ctrl.signal.aborted && r.ok)
-        setChoices((c) => (asked && c ? { ...r.data, library: c.library, needsLogin: c.needsLogin } : r.data));
+      if (ctrl.signal.aborted) return;
+      setAntwort({ frage, ...(r.ok ? {} : { fehler: grund(r) }) });
+      if (!r.ok) return;
+      setDeezer(r.data.deezer);
+      // die Suche gilt nur Deezer – ihre Antwort sagt nichts über die Bibliothek
+      if (!asked) setBibliothek(r.data);
     });
     return () => ctrl.abort();
-  }, [status, asked]);
+  }, [status, asked, frage]);
+  const sucht = antwort?.frage !== frage;
+  const suchFehler = !sucht && antwort?.fehler;
+  const nochmal = () => setVersuch((v) => v + 1);
 
   const change = useCallback(async (body: Parameters<typeof send<typeof api.playlistsChange>>[1], done?: string) => {
     setBusy(true);
@@ -185,8 +221,16 @@ export function PlaylistsPage() {
           {message}
         </p>
 
-        {status === "laedt" && <p className="text-white/60">Lädt …</p>}
-        {status === "fehler" && <p className="text-red-300">Die Playlists lassen sich gerade nicht laden.</p>}
+        {status === "laedt" && <Laedt zeilen={4} />}
+        {status === "fehler" && (
+          <Fehler
+            text={`Die Playlists lassen sich nicht laden. ${fehler}`}
+            erneut={() => {
+              setStatus("laedt");
+              void laden();
+            }}
+          />
+        )}
         {status === "abgemeldet" && (
           <p className="rounded-xl bg-white/10 p-4">
             Für Playlists mit Spotify{" "}
@@ -328,8 +372,17 @@ export function PlaylistsPage() {
               <h2 id="bibliothek" className="text-xl font-bold">
                 Aus deiner Spotify-Bibliothek
               </h2>
-              {!choices && <p className="text-white/60">Lädt …</p>}
-              {choices?.needsLogin && (
+              {!bibliothek && sucht && <Laedt zeilen={2} />}
+              {!bibliothek && !sucht && (
+                <Fehler
+                  text={`Deine Bibliothek lässt sich nicht laden. ${suchFehler || ""}`}
+                  erneut={() => {
+                    setAsked("");
+                    nochmal();
+                  }}
+                />
+              )}
+              {bibliothek?.needsLogin && (
                 <p className="text-white/70" data-testid="playlists-relogin">
                   Dafür braucht das Dashboard eine neue Spotify-Berechtigung: einmal abmelden und neu anmelden.{" "}
                   <button
@@ -346,10 +399,10 @@ export function PlaylistsPage() {
                   </button>
                 </p>
               )}
-              {choices && !choices.needsLogin && choices.library.length === 0 && (
-                <p className="text-white/60">Keine Playlists in deiner Bibliothek.</p>
+              {bibliothek && !bibliothek.needsLogin && bibliothek.library.length === 0 && (
+                <Leer>Keine Playlists in deiner Bibliothek.</Leer>
               )}
-              {choices && choiceList(choices.library, "playlist-library")}
+              {bibliothek && choiceList(bibliothek.library, "playlist-library")}
             </section>
 
             <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5" aria-labelledby="deezer">
@@ -378,8 +431,22 @@ export function PlaylistsPage() {
                   Suchen
                 </button>
               </form>
-              {asked && <p className="text-sm text-white/60">Treffer für „{asked}“</p>}
-              {choices && choiceList(choices.deezer, "playlist-deezer")}
+              {sucht && <Laedt text={asked ? `Suche nach „${asked}“ …` : undefined} />}
+              {suchFehler && <Fehler text={`Deezer antwortet nicht. ${suchFehler}`} erneut={nochmal} />}
+              {!sucht && !suchFehler && (
+                <>
+                  {deezer.length === 0 ? (
+                    <Leer>
+                      {asked
+                        ? `Nichts gefunden für „${asked}“ – probier ein anderes Wort, z. B. ein Genre.`
+                        : "Gerade keine Vorschläge."}
+                    </Leer>
+                  ) : (
+                    asked && <p className="text-sm text-white/60">Treffer für „{asked}“</p>
+                  )}
+                  {choiceList(deezer, "playlist-deezer")}
+                </>
+              )}
             </section>
           </>
         )}

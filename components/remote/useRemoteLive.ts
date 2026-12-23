@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Snapshot } from "@/lib/song-context/snapshot";
 import type { RemoteRole } from "@/lib/remote/permissions";
 import type { GastStufe } from "@/lib/remote/stufen";
+import { fehlerText, statusText } from "@/lib/net/fehlertext";
 
 /** Teilansicht des Stands (Gäste bekommen nur Song und Bühne) */
 export type RemoteSnapshot = Partial<Snapshot> &
@@ -66,7 +67,8 @@ function deviceId() {
  * Strom ersatzweise Abfragen alle 4 s. Liefert außerdem Gäste-Token und Geräte-ID für Befehle.
  */
 export function useRemoteLive() {
-  const [state, setState] = useState<"laden" | "login" | "bereit">("laden");
+  const [state, setState] = useState<"laden" | "login" | "bereit" | "fehler">("laden");
+  const [fehler, setFehler] = useState("");
   const [live, setLive] = useState<Live | null>(null);
   const [transport, setTransport] = useState<"live" | "abfrage" | "getrennt">("getrennt");
   const auth = useRef<{ gast: string | null; device: string }>({ gast: null, device: "" });
@@ -81,6 +83,11 @@ export function useRemoteLive() {
 
   const read = useCallback(
     async (alive = false) => {
+      // nur vor dem ersten Stand: danach bleibt der letzte stehen (Anzeige „○ alle 4 s“ bzw. offline)
+      const gescheitert = (text: string) => {
+        setFehler(text);
+        setState((s) => (s === "laden" ? "fehler" : s));
+      };
       try {
         const r = await fetch(`/api/remote?${qs(alive ? { alive: "1" } : {})}`, { cache: "no-store" });
         if (r.status === 401) {
@@ -89,11 +96,11 @@ export function useRemoteLive() {
           auth.current.gast = null;
           return setState("login");
         }
-        if (!r.ok) return;
+        if (!r.ok) return gescheitert(statusText(r.status));
         setLive((await r.json()) as Live);
         setState("bereit");
-      } catch {
-        /* nächster Versuch */
+      } catch (e) {
+        gescheitert(fehlerText(e)); // die Abfrage alle 4 s versucht es weiter
       }
     },
     [qs],
@@ -173,5 +180,5 @@ export function useRemoteLive() {
   /** Geräte-ID dieses Handys (für das eigene Handylicht im Publikum) */
   const device = useCallback(() => auth.current.device, []);
 
-  return { state, live, transport, headers, refresh: read, device };
+  return { state, fehler, live, transport, headers, refresh: read, device };
 }

@@ -6,6 +6,7 @@
  * - Programmteile (/_next/static, mit Prüfsumme im Namen): aus dem Cache, sonst Netz
  * - Songdaten (Lyrics, Infos, Regie, Tempo, Persönliches, zuletzt gehört, Einstellungen, Song-Gedächtnis): zuerst das
  *   Netz; antwortet es nicht rechtzeitig oder gar nicht, die zuletzt geladene Antwort (Kopfzeile x-ss-offline: 1)
+ * - alle übrigen Seiten (Künstler, Fotos, Debug): Netz, ohne Netz die kleine Offline-Seite
  * - alles andere (Spotify-Wiedergabe, Anmeldung, Steuerung, Fotos, Videos) geht unverändert ans Netz
  *
  * Beim Abmelden werden die gespeicherten Songdaten gelöscht.
@@ -19,7 +20,7 @@ const STATIC_CACHE = `ss-programm-${VERSION}`;
 const DATA_CACHE = `ss-daten-${VERSION}`;
 const CACHES = [PAGES_CACHE, STATIC_CACHE, DATA_CACHE];
 
-const PAGES = ["/", "/einstellungen", "/fernbedienung", "/konzerte"];
+const PAGES = ["/", "/einstellungen", "/fernbedienung", "/konzerte", "/playlists"];
 const DATA_APIS = [
   "/api/lyrics",
   "/api/info",
@@ -98,6 +99,11 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   if (req.mode === "navigate" && PAGES.includes(url.pathname)) {
     event.respondWith(page(event, url.pathname));
+    return;
+  }
+  // /api/ ausgenommen: Anmeldung und Foto-Downloads sind auch Navigationen, brauchen aber die echte Antwort
+  if (req.mode === "navigate" && !url.pathname.startsWith("/api/")) {
+    event.respondWith(fetch(req).catch(() => offlinePage()));
     return;
   }
   if (url.pathname.startsWith("/_next/static/")) {

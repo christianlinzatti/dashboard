@@ -1,6 +1,8 @@
 "use client";
 
 import { ScrollPage } from "../ScrollPage";
+import { Fehler, Laedt } from "../Zustaende";
+import { fehlerText, statusText } from "@/lib/net/fehlertext";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ArtistAvatars as AvatarMap, AvatarStyle } from "@/lib/avatars/overrides";
@@ -33,7 +35,9 @@ const RADII: Array<[number, string]> = [
  */
 export function SettingsPage() {
   const [area, setArea] = useState<Area | null>(null);
-  const [state, setState] = useState<"laden" | "bereit" | "login" | "speichert">("laden");
+  const [state, setState] = useState<"laden" | "bereit" | "login" | "speichert" | "fehler">("laden");
+  const [ladeFehler, setLadeFehler] = useState("");
+  const [versuch, setVersuch] = useState(0);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
   const [place, setPlace] = useState("");
   const [artistAvatars, setArtistAvatars] = useState<AvatarMap>({});
@@ -49,23 +53,29 @@ export function SettingsPage() {
       .then(async (r) => {
         if (!alive) return;
         if (r.status === 401) return setState("login");
+        if (!r.ok) throw new Error(statusText(r.status));
         const d = (await r.json()) as {
-          area: Area;
+          area?: Area;
           artistAvatars?: AvatarMap;
           quietHours?: QuietHours | null;
           avatarStyle?: AvatarStyle;
         };
+        if (!d.area) throw new Error("Unerwartete Antwort vom Server.");
         setArea(d.area);
         setAvatarStyle(d.avatarStyle ?? "gemischt");
         setArtistAvatars(d.artistAvatars ?? {});
         setQuietHours(d.quietHours ?? null);
         setState("bereit");
       })
-      .catch(() => alive && setMessage({ text: "Einstellungen konnten nicht geladen werden.", error: true }));
+      .catch((e) => {
+        if (!alive) return;
+        setLadeFehler(fehlerText(e));
+        setState("fehler");
+      });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [versuch]);
 
   type Patch = {
     home?: string | null;
@@ -90,7 +100,12 @@ export function SettingsPage() {
         avatarStyle?: AvatarStyle;
         error?: string;
       };
-      if (!r.ok || !d.area) throw new Error(d.error ?? "Speichern fehlgeschlagen.");
+      if (d.error) {
+        // Meldung des Servers („… wurde nicht gefunden.“) steht für sich
+        setMessage({ text: d.error, error: true });
+        return setState("bereit");
+      }
+      if (!r.ok || !d.area) throw new Error(statusText(r.status));
       setAvatarStyle(d.avatarStyle ?? "gemischt");
       setArea(d.area);
       setArtistAvatars(d.artistAvatars ?? {});
@@ -98,7 +113,7 @@ export function SettingsPage() {
       setMessage({ text: done });
       setPlace("");
     } catch (e) {
-      setMessage({ text: (e as Error).message, error: true });
+      setMessage({ text: `Nicht gespeichert: ${fehlerText(e)}`, error: true });
     }
     setState("bereit");
   };
@@ -138,6 +153,16 @@ export function SettingsPage() {
           )}
         </div>
 
+        {state === "laden" && <Laedt zeilen={3} />}
+        {state === "fehler" && (
+          <Fehler
+            text={`Die Einstellungen aus deinem Konto lassen sich nicht laden. ${ladeFehler}`}
+            erneut={() => {
+              setState("laden");
+              setVersuch((v) => v + 1);
+            }}
+          />
+        )}
         {state === "login" && (
           <p className="rounded-xl bg-white/10 p-4">
             Bitte zuerst{" "}
