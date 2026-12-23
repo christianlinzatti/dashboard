@@ -28,6 +28,18 @@ test.describe("Band-Infos", () => {
     await expect(page.getByTestId("fact-ticker")).toHaveText("Neonlicht · Produziert von Lumen Labs");
   });
 
+  for (const size of [null, { width: 390, height: 844 }])
+    test(`Fakten-Ticker verdeckt Titel und Abzeichen nicht (${size ? "Handy" : "Bildschirm"})`, async ({ page }) => {
+      if (size) await page.setViewportSize(size);
+      await page.goto("/?demo=neonlicht&t=25000");
+      const ticker = page.getByTestId("fact-ticker");
+      await expect(ticker).toBeVisible();
+      await expect(page.getByTestId("badge-plays")).toBeVisible();
+      const unten = (await page.getByTestId("like-badges").boundingBox())!;
+      const oben = (await ticker.boundingBox())!;
+      expect(oben.y).toBeGreaterThanOrEqual(unten.y + unten.height);
+    });
+
   test("Live: Infos werden nach Songwechsel geladen", async ({ page }) => {
     const track = {
       id: "e2e-info",
