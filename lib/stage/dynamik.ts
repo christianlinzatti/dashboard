@@ -222,14 +222,25 @@ export function withFill(lf: LightFrame, f: FillState | null): LightFrame {
   return { ...lf, heads: lf.heads.map((h) => ({ ...h, intensity: Math.max(h.intensity, f.schlag) })) };
 }
 
+const ERZWINGBAR = ["breakdown", "acappella", "solo", "schlagzeugsolo", "fill"] as const;
+
 /** Demo und Sichtprüfung: ?dynamik=breakdown|acappella|solo|schlagzeugsolo|fill (gilt, solange die Seite offen ist) */
 export function forcedDynamik(
   search: string | undefined = typeof location === "undefined" ? undefined : location.search,
 ): DynamikArt | "fill" | null {
   const v = search ? new URLSearchParams(search).get("dynamik") : null;
-  return v === "fill" || (v !== null && v in NICHTS) ? (v as DynamikArt | "fill") : null;
+  return ERZWINGBAR.find((art) => art === v) ?? null;
 }
 
 /** Voller Zustand für die erzwungene Art */
 export const volleDynamik = (art: DynamikArt | "fill" | null): Dynamik | null =>
-  art && art !== "fill" ? { ...NICHTS, [art]: 1, seitMs: 0, vonMs: 0 } : null;
+  art && art !== "fill"
+    ? {
+        breakdown: art === "breakdown" ? 1 : 0,
+        acappella: art === "acappella" ? 1 : 0,
+        solo: art === "solo" ? 1 : 0,
+        schlagzeugsolo: art === "schlagzeugsolo" ? 1 : 0,
+        seitMs: 0,
+        vonMs: 0,
+      }
+    : null;

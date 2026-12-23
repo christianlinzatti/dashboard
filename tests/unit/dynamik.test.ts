@@ -174,6 +174,8 @@ describe("Live-Dynamik auf der Bühne (lib/stage/dynamik.ts)", () => {
     expect(forcedDynamik("?dynamik=acappella")).toBe("acappella");
     expect(forcedDynamik("?dynamik=fill")).toBe("fill");
     expect(forcedDynamik("?dynamik=seitMs")).toBeNull();
+    // geerbte Namen von Object.prototype sind keine Arten
+    for (const v of ["toString", "constructor", "__proto__"]) expect(forcedDynamik(`?dynamik=${v}`)).toBeNull();
     expect(forcedDynamik("")).toBeNull();
     expect(volleDynamik("fill")).toBeNull();
   });
