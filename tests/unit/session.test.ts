@@ -77,7 +77,7 @@ describe("Sitzung (verschlüsseltes Cookie)", () => {
   it("Gäste-Link oder Anmelde-Zustand ins Sitzungs-Cookie kopiert: keine Anmeldung (gleicher Schlüssel, andere Form)", async () => {
     const { readSession, SESSION_COOKIE } = await import("@/lib/server/session");
     const { createGuestToken } = await import("@/lib/remote/access");
-    jar.set(SESSION_COOKIE, { value: createGuestToken("nutzer-1", 0).token });
+    jar.set(SESSION_COOKIE, { value: createGuestToken("nutzer-1", 0, "mitsteuern").token });
     expect(await readSession()).toBeNull();
     const oauth: OAuthState = { state: "st", verifier: "v", redirectUri: "https://x/cb", createdAt: Date.now() };
     jar.set(SESSION_COOKIE, { value: seal(oauth, SECRET) });

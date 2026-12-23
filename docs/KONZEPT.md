@@ -719,7 +719,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | ○ **Zustände für jede Seite** – leer, lädt, Fehler, offline | | M |
 | ○ **Einstellungen mit Vorschau** – Änderungen sofort sehen, ohne Neustart | | M |
 | ○ **Ein Debug-Panel für alles** – Datenquellen, Tempo, Lyrics, Cues und Licht an einer Stelle (das Panel gibt es, die Bühnendaten fehlen dort) | `components/debug/DebugPanel.tsx` | S |
-| ○ **Rollen der Fernbedienung schärfen** – Gastgeber steuert Setlist und Effekte, Gäste stimmen nur ab oder jubeln | Gäste-Rechte (`lib/remote/permissions.ts`) prüfen, Liste in `tests/unit/remote-live.test.ts` | S |
+| ✅ **Rollen der Fernbedienung schärfen** – Gastgeber steuert Setlist und Effekte, Gäste stimmen nur ab oder jubeln | Umgesetzt: Jeder Gäste-Link trägt eine Stufe (`lib/remote/stufen.ts`), die der Gastgeber beim Einladen wählt – „Mitfeiern“ (Handylicht, Jubeln, Abstimmen), „Songs wünschen“ (Standard; neue Suche für Gäste über Deezer, Befehl `wunsch`) und „Show mitsteuern“ (wie bisher). Der Server prüft jeden Befehl (`lib/remote/permissions.ts`), Links ohne Stufe dürfen nur mitfeiern. Wünsche begrenzt der Bildschirm (`lib/live/wuensche.ts`): drei je Handy, 15 gesamt in zehn Minuten, denselben Song einmal pro Stunde | S |
 
 Zielwerte Pi 5, 1280×800: höchstens 250 Zeichenaufrufe und 350.000 Dreiecke – gemessen liegen alle Bühnen
 darunter (max. 140 bzw. 202.000 auf „mittel“). Bildraten-Ziele (60/45/30 fps) lassen sich erst auf dem Gerät prüfen.
@@ -793,7 +793,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | BPM-Anzeige oben rechts als Energie statt als Zahl | Automatische Zurückhaltung | S |
 | Musikverständnis: Instrumente aus dem Klang | Daten und Musikverständnis | L |
 | Neue Quellen: ListenBrainz, Discogs (zuerst), dann Cover Art Archive, ReccoBeats, fanart.tv | Neue Quellen | S–M |
-| Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten, Fernbedienungs-Rollen | Oberfläche und Werkzeuge | S–M |
+| Oberfläche: Designsystem, Zustände je Seite, Einstellungs-Vorschau, Debug-Panel für Bühnendaten | Oberfläche und Werkzeuge | S–M |
 
 ### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)
 

@@ -5,6 +5,7 @@ import type { LightFrame } from "@/lib/stage/lights";
 import { topConcerts } from "@/lib/concerts/display";
 import type { SongStatic } from "./schema";
 import { mottoFor } from "@/lib/show/motto";
+import { gastStufen } from "@/lib/remote/stufen";
 import { notizenSchema, notizOrte } from "@/lib/show/regie-notiz";
 
 /**
@@ -182,7 +183,18 @@ export const commandSchema = z.discriminatedUnion("type", [
   /** Titel hinten an die Spotify-Warteschlange hängen */
   z.object({ type: z.literal("warteschlange"), uri: z.string().regex(/^spotify:track:[A-Za-z0-9]{10,40}$/) }),
   /** QR-Code für Gäste auf dem Bildschirm zeigen bzw. ausblenden */
-  z.object({ type: z.literal("gaeste-qr"), on: z.boolean() }),
+  z.object({ type: z.literal("gaeste-qr"), on: z.boolean(), stufe: z.enum(gastStufen).optional() }),
+  /** Songwunsch eines Gasts: der Bildschirm sucht den Song bei Spotify und hängt ihn an (lib/live/wuensche.ts) */
+  z.object({
+    type: z.literal("wunsch"),
+    title: z.string().trim().min(1).max(300),
+    artist: z.string().trim().min(1).max(300),
+    isrc: z
+      .string()
+      .regex(/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/)
+      .optional(),
+    geraet: z.string().regex(/^[a-z0-9]{6,40}$/i),
+  }),
   /**
    * Handylicht eines Gasts im Publikum (lib/show/gaeste-lichter.ts): an/aus, Name fürs Schild, Schwenk-Stufe 0..1.
    * `geraet`: Geräte-ID der Fernbedienung (nicht „id“, die trägt jeder Befehl selbst)

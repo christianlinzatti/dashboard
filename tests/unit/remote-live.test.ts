@@ -1,11 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { allowed, forRole, GUEST_COMMANDS } from "@/lib/remote/permissions";
+import { allowed, forRole, guestCommands } from "@/lib/remote/permissions";
+import { gastStufen, STUFEN } from "@/lib/remote/stufen";
+import { WUNSCH_FENSTER_MS, WUNSCH_GESAMT, WUNSCH_GLEICH_MS, WUNSCH_JE_HANDY, wunschGrund } from "@/lib/live/wuensche";
 import { createGuestToken, GUEST_TTL_MS, readGuestToken } from "@/lib/remote/access";
 import { streamFrames } from "@/lib/remote/stream";
 import { ACK_TIMEOUT_MS, DONE_VISIBLE_MS, pendingText, settle, type Pending } from "@/lib/remote/pending";
 import { toRemoteTrack, tracksOf } from "@/lib/remote/tracks";
 import { createLiveStore, isDeviceId, REMOTE_ALIVE_MS } from "@/lib/server/live-store";
+import { deezerSearchTracks } from "@/lib/music/deezer";
 import { memoryCache } from "@/lib/lyrics/cache";
+import { seal } from "@/lib/server/crypto";
 import { runCommand } from "@/lib/live/run-command";
 import { guestQr } from "@/lib/live/guest-qr";
 import { commandSchema, snapshotSchema, type Command, type CommandInput } from "@/lib/song-context/snapshot";
@@ -22,36 +26,28 @@ afterEach(() => {
 });
 
 describe("Rechte: Konto und Gast", () => {
-  it("Gäste: Musik, Lautstärke, Effekte, Foto, Zugabe, gemerkte Playlists, Handylicht – nicht Bühne, Licht, Bildschirm, Lyrics, Likes", () => {
-    for (const t of [
-      "effekt",
-      "wiedergabe",
-      "lautstaerke",
-      "springen",
-      "warteschlange",
-      "foto",
-      "zugabe",
-      "playlist",
-      "handylicht",
-      "jubeln",
-    ] as const)
-      expect(allowed("gast", t)).toBe(true);
-    for (const t of [
-      "buehne",
-      "lampen",
-      "strobo",
-      "bildschirm",
-      "versatz",
-      "merken",
-      "abspann",
-      "gaeste-qr",
-      "qualitaet",
-      "regie",
-      "moment",
-    ] as const)
-      expect(allowed("gast", t)).toBe(false);
-    expect([...GUEST_COMMANDS].every((t) => allowed("konto", t))).toBe(true);
-    expect(allowed("konto", "buehne")).toBe(true);
+  const MITFEIERN = ["handylicht", "jubeln", "stimme"];
+  const WUENSCHEN = [...MITFEIERN, "wunsch"];
+  const MITSTEUERN = [...WUENSCHEN, "effekt", "zugabe", "foto", "wiedergabe", "lautstaerke", "springen", "playlist"];
+
+  it("Gäste-Stufen: mitfeiern ⊂ Songs wünschen ⊂ mitsteuern", () => {
+    expect(guestCommands("mitfeiern")).toEqual(MITFEIERN);
+    expect(guestCommands("wuenschen")).toEqual(WUENSCHEN);
+    expect(guestCommands("mitsteuern")).toEqual(MITSTEUERN);
+    expect(Object.keys(STUFEN)).toEqual([...gastStufen]);
+  });
+
+  it("jeder Befehl: Konto darf alles, Gäste nur, was ihre Stufe nennt – neue Befehle sind für Gäste erst einmal zu", () => {
+    const alle = commandSchema.options.map((o) => o.shape.type.value);
+    expect(alle).toEqual(expect.arrayContaining(["buehne", "warteschlange", "gaeste-qr", "merken"]));
+    for (const t of alle) {
+      expect(allowed("konto", t)).toBe(true);
+      expect(allowed("gast", t, "mitfeiern")).toBe(MITFEIERN.includes(t));
+      expect(allowed("gast", t, "wuenschen")).toBe(WUENSCHEN.includes(t));
+      expect(allowed("gast", t, "mitsteuern")).toBe(MITSTEUERN.includes(t));
+      // ohne Stufe: die kleinste
+      expect(allowed("gast", t)).toBe(MITFEIERN.includes(t));
+    }
   });
 
   it("Gäste sehen nichts Persönliches", () => {
@@ -64,9 +60,9 @@ describe("Rechte: Konto und Gast", () => {
 
 describe("Gäste-Link", () => {
   it("signiert, an Konto und Generation gebunden, läuft nach 12 h ab", () => {
-    const { token, expiresAt } = createGuestToken("uid-1", 3, 1000);
+    const { token, expiresAt } = createGuestToken("uid-1", 3, "wuenschen", 1000);
     expect(expiresAt).toBe(1000 + GUEST_TTL_MS);
-    expect(readGuestToken(token, 2000)).toMatchObject({ k: "gast", uid: "uid-1", e: 3 });
+    expect(readGuestToken(token, 2000)).toMatchObject({ k: "gast", uid: "uid-1", e: 3, s: "wuenschen" });
     expect(readGuestToken(token, expiresAt + 1)).toBeNull();
     // manipuliert: ein Byte im verschlüsselten Teil kippen. Früher „letzte zwei Zeichen durch xx ersetzen“ –
     // das ergab bei ≈ 1 von 256 Zufalls-IVs dasselbe letzte Byte, der Test wackelte.
@@ -77,6 +73,12 @@ describe("Gäste-Link", () => {
     expect(readGuestToken(null)).toBeNull();
     vi.stubEnv("SESSION_SECRET", "ein-ganz-anderes-geheimnis-mit-32-zeichen");
     expect(readGuestToken(token, 2000)).toBeNull();
+  });
+
+  it("ohne oder mit unbekannter Stufe (alte Links) nur mitfeiern", () => {
+    const claim = { k: "gast", uid: "u", e: 0, exp: 5000 };
+    expect(readGuestToken(seal(claim, SECRET), 1000)?.s).toBe("mitfeiern");
+    expect(readGuestToken(seal({ ...claim, s: "alles" }, SECRET), 1000)?.s).toBe("mitfeiern");
   });
 
   it("Zurücksetzen erhöht die Generation (alte Links ungültig)", async () => {
@@ -246,6 +248,9 @@ describe("Kiosk führt Befehle aus und quittiert", () => {
     expect(await runCommand(cmd({ type: "effekt", kind: "konfetti" }))).toMatchObject({ ok: false });
     await runCommand(cmd({ type: "gaeste-qr", on: true }));
     expect(guestQr.getState().until).toBeGreaterThan(Date.now());
+    expect(guestQr.getState().stufe).toBe("wuenschen");
+    await runCommand(cmd({ type: "gaeste-qr", on: true, stufe: "mitfeiern" }));
+    expect(guestQr.getState().stufe).toBe("mitfeiern");
     await runCommand(cmd({ type: "gaeste-qr", on: false }));
     expect(guestQr.getState().until).toBe(0);
   });
@@ -314,5 +319,74 @@ describe("Titel für Warteschlange, zuletzt gehört, Suche", () => {
       "spotify:track:a1",
       "spotify:track:a2",
     ]);
+  });
+});
+
+describe("Songwünsche der Gäste", () => {
+  const wunsch = (title: string, geraet = "handyaaa") => ({ title, artist: "Mira Sol", geraet });
+  const eintrag = (song: string, at: number, geraet = "handyaaa") => ({ song: `${song}|mira sol`, at, geraet });
+
+  it("höchstens drei je Handy im Zeitfenster, danach wieder frei", () => {
+    const l = Array.from({ length: WUNSCH_JE_HANDY }, (_, i) => eintrag(`song ${i}`, i * 60_000));
+    expect(wunschGrund(l.slice(1), wunsch("Neu"), 180_000)).toBeNull();
+    expect(wunschGrund(l, wunsch("Neu"), 180_000)).toBe("Der nächste Wunsch geht in 7 Minuten.");
+    expect(wunschGrund(l, wunsch("Neu"), WUNSCH_FENSTER_MS - 1000)).toBe("Der nächste Wunsch geht in einer Minute.");
+    expect(wunschGrund(l, wunsch("Neu", "handybbb"), 180_000)).toBeNull();
+    expect(wunschGrund(l, wunsch("Neu"), WUNSCH_FENSTER_MS)).toBeNull();
+  });
+
+  it("alle Handys zusammen begrenzt (Geräte-IDs lassen sich neu würfeln)", () => {
+    const l = Array.from({ length: WUNSCH_GESAMT }, (_, i) => eintrag(`song ${i}`, 0, `handy${i}xx`));
+    expect(wunschGrund(l, wunsch("Neu", "handyneu"), 1000)).toMatch(/sehr viele Wünsche/);
+  });
+
+  it("denselben Song nicht gleich noch mal, auch anders geschrieben und von anderen", () => {
+    const l = [eintrag("sternfall", 0)];
+    expect(wunschGrund(l, wunsch("STERNFALL!", "handybbb"), 1000)).toBe("Der Song ist schon gewünscht.");
+    expect(wunschGrund(l, wunsch("Sternfall"), WUNSCH_GLEICH_MS)).toBeNull();
+  });
+
+  it("der Bildschirm hängt den Song an; ein gescheiterter Wunsch zählt nicht", async () => {
+    const c = cmd({ type: "wunsch", title: "Glut", artist: "Mira Sol", isrc: "ATRA71400030", geraet: "handywunsch" });
+    const calls: unknown[] = [];
+    const antwort = (status: number, body: unknown) =>
+      (async (url: string, init?: RequestInit) => {
+        calls.push([url, JSON.parse(String(init?.body))]);
+        return new Response(JSON.stringify(body), { status });
+      }) as unknown as typeof fetch;
+    expect(await runCommand(c, antwort(404, { error: "Kein aktives Spotify-Gerät." }))).toEqual({
+      ok: false,
+      detail: "Kein aktives Spotify-Gerät.",
+    });
+    expect(await runCommand(c, antwort(200, { ok: true }))).toEqual({ ok: true });
+    expect(calls[1]).toEqual([
+      "/api/playlists/abspielen",
+      { track: { title: "Glut", artist: "Mira Sol", isrc: "ATRA71400030" }, queue: true },
+    ]);
+    expect(await runCommand(c, antwort(200, { ok: true }))).toEqual({ ok: false, detail: "Der Song ist schon gewünscht." });
+    expect(calls).toHaveLength(2);
+  });
+
+  it("nur saubere Wünsche: Titel, Künstler und Geräte-ID nötig", () => {
+    const w = { type: "wunsch", title: "Glut", artist: "Mira Sol", geraet: "handyaaa" };
+    expect(commandSchema.safeParse(w).success).toBe(true);
+    for (const bad of [{ title: " " }, { artist: "" }, { isrc: "x" }, { geraet: "__proto__" }, { title: "x".repeat(301) }])
+      expect(commandSchema.safeParse({ ...w, ...bad }).success).toBe(false);
+  });
+
+  it("Suche bei Deezer: dieselbe Aufnahme nur einmal, höchstens acht", async () => {
+    const t = (title: string, isrc?: string) => ({ title, isrc, duration: 200, artist: { name: "Mira Sol" } });
+    const data = [t("Glut", "atra71400030"), t("GLUT", "ATRA71400031"), ...Array.from({ length: 12 }, (_, i) => t(`Lied ${i}`))];
+    const urls: string[] = [];
+    const http = async (u: string) => {
+      urls.push(u);
+      return new Response(JSON.stringify({ data }));
+    };
+    const hits = await deezerSearchTracks("glut & asche", 8, http);
+    expect(hits).toHaveLength(8);
+    expect(hits[0]).toEqual({ title: "Glut", artist: "Mira Sol", isrc: "ATRA71400030", durationMs: 200_000 });
+    expect(hits[1]?.title).toBe("Lied 0");
+    expect(new URL(urls[0]!).searchParams.get("q")).toBe("glut & asche");
+    await expect(deezerSearchTracks("x", 8, async () => new Response("", { status: 500 }))).rejects.toThrow();
   });
 });

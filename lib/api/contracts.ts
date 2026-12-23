@@ -169,6 +169,13 @@ export const api = {
       playlists: z.array(playlistRefSchema.pick({ id: true, name: true, imageUrl: true })).max(MAX_PLAYLISTS),
     }),
   },
+  /** Titelsuche für Songwünsche (Gäste ab Stufe „Songs wünschen“) */
+  remoteSearch: {
+    method: "GET",
+    path: "/api/remote/suche",
+    query: z.object({ q: z.string().trim().min(2).max(100) }),
+    response: z.object({ tracks: z.array(playlistTrackSchema).max(8) }),
+  },
   playlistTracks: {
     method: "GET",
     path: "/api/playlists/titel",

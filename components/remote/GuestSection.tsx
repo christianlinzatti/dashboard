@@ -2,17 +2,32 @@
 
 import { useState } from "react";
 import { QrCode } from "@/components/concerts/QrCode";
+import { gastStufen, STANDARD_STUFE, STUFEN, type GastStufe } from "@/lib/remote/stufen";
 
 /**
- * Gäste einladen (nur mit Konto): Link mit QR-Code erzeugen, teilen, auf dem Bildschirm zeigen – und alle Gäste-Links
- * wieder ungültig machen. Gäste brauchen kein Spotify-Konto; ihre Befehle führt der Bildschirm aus.
+ * Gäste einladen (nur mit Konto): wählen, was der Link erlaubt, ihn mit QR-Code erzeugen, teilen, auf dem Bildschirm
+ * zeigen – und alle Gäste-Links wieder ungültig machen. Die Stufe steckt im Link: wer mehr darf, bekommt einen
+ * anderen. Gäste brauchen kein Spotify-Konto; ihre Befehle führt der Bildschirm aus.
  */
-export function GuestSection({ btn, onShowOnScreen }: { btn: string; onShowOnScreen: (on: boolean) => void }) {
+export function GuestSection({
+  btn,
+  chip,
+  onShowOnScreen,
+}: {
+  btn: string;
+  chip: (active: boolean) => string;
+  onShowOnScreen: (stufe: GastStufe) => void;
+}) {
+  const [stufe, setStufe] = useState<GastStufe>(STANDARD_STUFE);
   const [link, setLink] = useState<{ url: string; expiresAt: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
 
   const create = async () => {
-    const r = await fetch("/api/remote/guest", { method: "POST" }).catch(() => null);
+    const r = await fetch("/api/remote/guest", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stufe }),
+    }).catch(() => null);
     if (!r?.ok) return setNote("Gäste-Link konnte nicht erzeugt werden.");
     setLink((await r.json()) as { url: string; expiresAt: number });
     setNote(null);
@@ -43,15 +58,33 @@ export function GuestSection({ btn, onShowOnScreen }: { btn: string; onShowOnScr
       <h2 id="gaeste" className="text-lg font-bold">
         Gäste einladen
       </h2>
-      <p className="text-white/70">
-        Gäste steuern ohne Spotify-Konto mit: Wiedergabe, Lautstärke, Effekte, Foto und Zugabe – nicht Bühne, Licht oder
-        Bildschirm. Der Link gilt 12 Stunden.
+      <p className="text-white/70">Gäste machen ohne Spotify-Konto mit. Was darf, wer diesen Link öffnet? Er gilt 12 Stunden.</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Was Gäste dürfen">
+        {gastStufen.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={chip(s === stufe)}
+            aria-pressed={s === stufe}
+            onClick={() => {
+              setStufe(s);
+              // der gezeigte Link trägt noch die alte Stufe
+              setLink(null);
+            }}
+            data-testid={`guest-stufe-${s}`}
+          >
+            {STUFEN[s].label}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-white/60" aria-live="polite" data-testid="guest-darf">
+        {STUFEN[stufe].darf}
       </p>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className={btn} onClick={() => void create()} data-testid="guest-create">
           Link + QR-Code
         </button>
-        <button type="button" className={btn} onClick={() => onShowOnScreen(true)} data-testid="guest-on-screen">
+        <button type="button" className={btn} onClick={() => onShowOnScreen(stufe)} data-testid="guest-on-screen">
           QR auf dem Bildschirm
         </button>
       </div>
@@ -59,7 +92,8 @@ export function GuestSection({ btn, onShowOnScreen }: { btn: string; onShowOnScr
         <div className="flex flex-col items-center gap-3 rounded-xl bg-white/5 p-3" data-testid="guest-link">
           <QrCode text={link.url} size="min(70vw, 260px)" label="QR-Code: Fernbedienung für Gäste" />
           <p className="text-sm text-white/60">
-            gültig bis {new Date(link.expiresAt).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })} Uhr
+            {STUFEN[stufe].label} · gültig bis{" "}
+            {new Date(link.expiresAt).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })} Uhr
           </p>
           <button type="button" className={btn} onClick={() => void share()}>
             Link teilen

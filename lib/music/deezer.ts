@@ -232,6 +232,38 @@ const deezerTrack = z.object({
 /** Song einer Deezer-Playlist: Titel, Künstler, ISRC (zum Finden bei Spotify), Cover */
 export type DeezerTrack = { title: string; artist: string; isrc?: string; imageUrl?: string; durationMs?: number };
 
+const toDeezerTrack = (raw: unknown): DeezerTrack[] => {
+  const t = deezerTrack.safeParse(raw);
+  if (!t.success || !t.data.title.trim()) return [];
+  const isrc = t.data.isrc?.toUpperCase();
+  const cover = t.data.album?.cover_medium;
+  return [
+    {
+      title: t.data.title.trim(),
+      artist: t.data.artist.name.trim(),
+      ...(isrc && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc) ? { isrc } : {}),
+      ...(cover?.startsWith("https://") ? { imageUrl: cover } : {}),
+      ...(t.data.duration ? { durationMs: Math.round(t.data.duration * 1000) } : {}),
+    },
+  ];
+};
+
+/** Titelsuche (`/search`, öffentlich, ohne Key); dieselbe Aufnahme auf mehreren Alben nur einmal */
+export async function deezerSearchTracks(q: string, limit = 8, http: Http = fetch, signal?: AbortSignal): Promise<DeezerTrack[]> {
+  const res = await http(sourceUrl("deezer", "/search", { q, limit: limit * 2 }), { signal });
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const body = z.union([deezerError, z.object({ data: z.array(z.unknown()) })]).parse(await res.json());
+  if ("error" in body) throw new Error(`Deezer ${body.error.code}`);
+  const seen = new Set<string>();
+  return body.data
+    .flatMap(toDeezerTrack)
+    .filter((t) => {
+      const key = `${t.title}|${t.artist}`.toLowerCase();
+      return t.artist && !seen.has(key) && seen.add(key);
+    })
+    .slice(0, limit);
+}
+
 /** Songs einer Playlist (die ersten `limit`); unbekannte Playlist → null */
 export async function deezerPlaylistTracks(
   id: number,
@@ -246,21 +278,5 @@ export async function deezerPlaylistTracks(
     if (body.error.code === 800) return null;
     throw new Error(`Deezer ${body.error.code}`);
   }
-  return body.data
-    .flatMap((raw) => {
-      const t = deezerTrack.safeParse(raw);
-      if (!t.success || !t.data.title.trim()) return [];
-      const isrc = t.data.isrc?.toUpperCase();
-      const cover = t.data.album?.cover_medium;
-      return [
-        {
-          title: t.data.title.trim(),
-          artist: t.data.artist.name.trim(),
-          ...(isrc && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc) ? { isrc } : {}),
-          ...(cover?.startsWith("https://") ? { imageUrl: cover } : {}),
-          ...(t.data.duration ? { durationMs: Math.round(t.data.duration * 1000) } : {}),
-        },
-      ];
-    })
-    .slice(0, limit);
+  return body.data.flatMap(toDeezerTrack).slice(0, limit);
 }

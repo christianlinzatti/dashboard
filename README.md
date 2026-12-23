@@ -98,7 +98,7 @@ Song-Hintergründe: „Erzähl mir was über den Song“, „Was ist das für ei
 **Neu: Fernbedienung 2.0** (`/fernbedienung`) – live über Server-Sent Events statt Abfragen alle 4 s, jede Aktion
 sofort sichtbar und mit echter Quittung (✓ erst, wenn Spotify bzw. der Bildschirm sie ausgeführt hat), Lautstärke- und
 Positionsregler, Warteschlange mit Suche, „bis hierher springen“ und „noch mal“, Lieblingssong per Herz, Anzeige
-verbundener Geräte, **Gäste-Links** mit QR-Code (ohne Spotify-Konto, 12 h gültig, eingeschränkte Rechte, auf dem
+verbundener Geräte, **Gäste-Links** mit QR-Code (ohne Spotify-Konto, 12 h gültig, drei Stufen von „Mitfeiern“ bis „Show mitsteuern“, auf dem
 Bildschirm einblendbar, jederzeit widerrufbar) und Installation als App aufs Handy – siehe [Fernbedienung](#fernbedienung).
 
 **Neu: Robuster Betrieb** – Kurzdiagnose mit Fehlern zuerst und Block „Betrieb“ (Server-Cache, Bridge, kaputte
@@ -407,10 +407,20 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
   seinen Titel auf die Bühnenwand.
 - **Mehrere Geräte:** Beliebig viele Handys mit demselben Spotify-Konto steuern gemeinsam; oben steht, wie viele
   Fernbedienungen offen sind (davon Gäste).
-- **Gäste:** „Gäste einladen“ erzeugt einen Link mit QR-Code (oder zeigt ihn zwei Minuten groß auf dem Bildschirm).
-  Gäste brauchen kein Spotify-Konto: Sie steuern Wiedergabe, Lautstärke, Position, Effekte, Foto und Zugabe, starten gemerkte Playlists, stimmen über die Zugabe ab und stellen ihr Handylicht ins Publikum; ihre
-  Befehle führt der Bildschirm mit seinem Konto aus. Bühne, Regie-Notizen, Licht, Lyrics, Bildschirm, Lieblingssongs und die
-  Warteschlange bleiben dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht. Der Link ist
+- **Gäste:** „Gäste einladen“ erzeugt einen Link mit QR-Code (oder zeigt ihn zwei Minuten groß auf dem Bildschirm) –
+  ohne Spotify-Konto für den Gast. Vorher wählst du, was der Link erlaubt; er behält diese Stufe:
+
+  | Stufe | Gäste dürfen |
+  |---|---|
+  | Mitfeiern | Handylicht im Publikum, jubeln, über die Zugabe abstimmen |
+  | Songs wünschen (Standard) | dazu Songs suchen und wünschen – sie kommen hinten in die Warteschlange |
+  | Show mitsteuern | dazu Wiedergabe, Lautstärke, Position, gemerkte Playlists, Effekte, Foto und Zugabe |
+
+  Wünsche sind begrenzt, weil Spotify Apps nichts aus der Warteschlange entfernen lässt: drei je Handy und 15 insgesamt
+  in zehn Minuten, denselben Song höchstens einmal pro Stunde. Gesucht wird bei Deezer, der Bildschirm findet den Song
+  über die ISRC bei Spotify. Bühne, Regie-Notizen, Licht, Lyrics, Bildschirm, Lieblingssongs und die Warteschlange
+  selbst bleiben immer dem Konto vorbehalten, Persönliches (Likes, Konzerte, Abend) sehen Gäste nicht. Soll jemand mehr
+  dürfen, gib ihm einen Link mit höherer Stufe; soll jemand weniger dürfen, mach die alten Links ungültig. Der Link ist
   verschlüsselt und signiert (`SESSION_SECRET`), gilt 12 Stunden und lässt sich mit „Alle Gäste-Links ungültig
   machen“ sofort widerrufen. Nach dem ersten Öffnen verschwindet er aus der Adresszeile und bleibt nur auf dem Handy.
 - **Als App:** Die Fernbedienung hat ein eigenes Manifest (`/fernbedienung.webmanifest`, Hochformat) – auf Android
