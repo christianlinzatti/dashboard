@@ -16,7 +16,7 @@ export type PlayedSong = {
   trackKey: string;
   theme?: ThemeId;
   clips?: string[];
-  /** Lead-Künstler (Spotify-ID) – für den Tour-Look */
+  /** Lead-Künstler (Spotify-ID) – für den Tour-Look; fehlt bei Remixen */
   artistId?: string;
   /** Fassung des Auftritts (ENTRANCE_CLIPS) – der nächste Song beginnt anders */
   entrance?: string;

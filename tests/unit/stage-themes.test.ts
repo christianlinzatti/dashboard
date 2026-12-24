@@ -9,6 +9,7 @@ import { BREAK_KONFETTI_MS, dropCues, effectsAt, leadConfetti, LINGER_MS, planEf
 import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
+import { handschriftPasst, lichtStilOf } from "@/lib/stage/licht-stil";
 import { isThemeChoice, mixHex, THEMES, themedPalette, themeFor, themeIds } from "@/lib/stage/themes";
 
 const song = (genres: string[], trackKey = "t1") => ({ ...neonlicht, trackKey, music: { ...neonlicht.music, genres } });
@@ -250,5 +251,49 @@ describe("Thema im Licht und als Befehl", () => {
     expect(settingsPatchFor({ type: "buehne", value: "disco" })).toBeNull();
     expect(commandSchema.safeParse({ type: "buehne", value: "jazz" }).success).toBe(true);
     expect(commandSchema.safeParse({ type: "buehne", value: "disco" }).success).toBe(false);
+  });
+});
+
+describe("Remix: Bühne und Licht ziehen mit dem DJ um", () => {
+  const song = (genres: string[], title: string, over: Partial<typeof neonlicht> = {}) => ({
+    ...neonlicht,
+    show: undefined,
+    track: { ...neonlicht.track, title },
+    artists: [{ ...neonlicht.artists[0]!, genres }],
+    music: { ...neonlicht.music, genres: [] },
+    ...over,
+  });
+  const REMIX = "X (Fedde Le Grand Remix)";
+
+  it("Club statt Festival, Stadion oder Jazzkeller; Bühnen für DJs bleiben", () => {
+    for (const g of ["hard rock", "pop rock", "soul", "classical", "irgendwas"])
+      expect(themeFor(song([g], REMIX)), g).toBe("club");
+    expect(themeFor(song(["hard rock"], "X"))).toBe("festival");
+    expect(themeFor(song(["industrial"], REMIX))).toBe("lagerhalle");
+    expect(themeFor(song(["tropical house"], REMIX))).toBe("strand");
+    const ballade = { music: { ...neonlicht.music, genres: [], typ: "ballade" as const } };
+    expect(themeFor(song(["soul"], REMIX, ballade))).toBe("club");
+  });
+
+  it("feste Wahl gilt, die Tour des Künstlers nicht; Regie nur, wenn ein DJ dorthin passt", () => {
+    const remix = song(["hard rock"], REMIX);
+    expect(themeFor(remix, "jazz")).toBe("jazz");
+    expect(themeFor(remix, "auto", undefined, "stadion")).toBe("club");
+    expect(themeFor(song(["hard rock"], "X"), "auto", undefined, "stadion")).toBe("stadion");
+    const regie = (stage: "festival" | "jazz") => ({
+      show: { stage, mood: "mittel" as const, genres: [], motto: "x", sections: [] },
+    });
+    expect(themeFor(song(["soul"], REMIX, regie("festival")))).toBe("festival");
+    expect(themeFor(song(["soul"], REMIX, regie("jazz")))).toBe("club");
+    // zwei Remixe hintereinander: verwandte Bühne wie bei jedem Song
+    expect(themeFor(remix, "auto", "club")).not.toBe("club");
+  });
+
+  it("elektronisches Licht statt dem des Originals, Schnitt eher wild", () => {
+    const ballade = { music: { ...neonlicht.music, genres: [], typ: "ballade" as const } };
+    expect(lichtStilOf(song(["hard rock"], "X")).familie).toBe("rock");
+    expect(lichtStilOf(song(["hard rock"], REMIX)).familie).toBe("elektronik");
+    expect(lichtStilOf(song(["soul"], REMIX, ballade)).familie).toBe("elektronik");
+    expect(handschriftPasst(song(["hard rock"], REMIX)).wild).toBeGreaterThan(1);
   });
 });

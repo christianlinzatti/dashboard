@@ -1,4 +1,5 @@
 import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
+import { djRemix } from "@/lib/song-context/remix";
 import { hash } from "@/lib/avatars/casting";
 import type { Palette, SongStatic } from "@/lib/song-context/schema";
 import type { DayPhase } from "./daylight";
@@ -235,6 +236,11 @@ const TYP_THEME: Partial<Record<Songtyp, ThemeId>> = {
 };
 /** Bühnen, auf denen eine Ballade fehl am Platz ist */
 const LAUTE_BUEHNEN = new Set<ThemeId>(["festival", "club", "lagerhalle", "strand"]);
+/** Bühnen, auf die ein DJ passt; der Remix eines Songs von woanders läuft im Club */
+const DJ_BUEHNEN = new Set<ThemeId>(["club", "synthwave", "weltraum", "strand", "lagerhalle"]);
+
+type ThemeSong = Pick<SongStatic, "trackKey" | "music" | "artists"> & Partial<Pick<SongStatic, "show" | "variant" | "track">>;
+const istRemix = ({ track }: ThemeSong) => !!track && djRemix({ track });
 
 /** Verwandte Bühnen: Ausweichziel, wenn der vorige Song schon auf dieser Bühne lief (Jazz bleibt Jazz). */
 const RELATED: Record<ThemeId, ThemeId[]> = {
@@ -255,7 +261,7 @@ const RELATED: Record<ThemeId, ThemeId[]> = {
  * so wird ein Techno-Set nicht zu einer einzigen langen Club-Nacht.
  */
 export function themeFor(
-  song: Pick<SongStatic, "trackKey" | "music" | "artists"> & Partial<Pick<SongStatic, "show" | "variant">>,
+  song: ThemeSong,
   choice: ThemeChoice = "auto",
   previous?: ThemeId,
   /** Tour-Look: Bühne, auf der derselbe Künstler heute schon stand – er kommt wieder dorthin */
@@ -264,7 +270,8 @@ export function themeFor(
   phase?: DayPhase,
 ): ThemeId {
   if (choice !== "auto") return choice;
-  if (tour) return tour;
+  // der Remix kommt vom DJ, nicht von der Tour des Künstlers
+  if (tour && !istRemix(song)) return tour;
   const genre = baseTheme(song);
   // die KI-Regie hat sich bewusst entschieden – die Tageszeit ändert daran nichts
   const id = phase && !song.show ? themeForPhase(genre, RELATED[genre], phase) : genre;
@@ -272,13 +279,13 @@ export function themeFor(
   return id === previous && alt.length ? alt[hash(`${song.trackKey}:setlist`) % alt.length]! : id;
 }
 
-function baseTheme(
-  song: Pick<SongStatic, "trackKey" | "music" | "artists"> & Partial<Pick<SongStatic, "show" | "variant">>,
-): ThemeId {
-  // die Regie (KI) kennt den Song
-  if (song.show) return song.show.stage;
+function baseTheme(song: ThemeSong): ThemeId {
+  const remix = istRemix(song);
+  // die Regie (KI) kennt den Song; ein Festival mit DJ ist dann Absicht, ein Jazzkeller meint das Original
+  if (song.show && (!remix || DJ_BUEHNEN.has(song.show.stage) || song.show.stage === "festival")) return song.show.stage;
   const genres = [...song.music.genres, ...song.artists.flatMap((a) => a.genres ?? [])];
   const byGenre = GENRE_THEME.find(([re]) => genres.some((g) => re.test(g)))?.[1];
+  if (remix) return byGenre && DJ_BUEHNEN.has(byGenre) ? byGenre : "club";
   // der Songtyp kennt den Song, das Genre nur den Künstler: eine Ballade gehört nicht aufs Festival oder in die Fabrik
   const typ = songtypOf(song);
   if (typ === "ballade") return byGenre && !LAUTE_BUEHNEN.has(byGenre) ? byGenre : "weltraum";
