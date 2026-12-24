@@ -33,6 +33,7 @@ const SCHULTER = [
   [0.88, 0.82, 0.58],
   [0.95, 0.3, 0.5],
   [1, -0.6, 0.38],
+  [1.04, null, 0], // Deckel: von oben sähe man sonst neben dem Hals in den Körper
 ];
 
 /**
@@ -55,7 +56,7 @@ export function schultern(b, J, mat, { hals, r = 0.06, breit = 0.21, tief = 0.16
     SCHULTER.map(([h]) => [0, unten + h * hoehe, -0.005]),
     (t) => {
       const [, w, d] = SCHULTER[Math.round(t * (SCHULTER.length - 1))];
-      return [innen + (x - innen) * w, tief * d];
+      return w === null ? [0.001, 0.001] : [innen + (x - innen) * w, tief * d];
     },
     skin,
     { seg: 24, up: [0, 0, 1], caps: false },

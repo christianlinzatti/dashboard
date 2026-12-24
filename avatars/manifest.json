@@ -1337,9 +1337,9 @@
     "file": "disco-baer.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "808b6fe2d8d627ee",
+    "version": "2b0ffe540e3e1d69",
     "motionVersion": 3,
-    "triangles": 19276,
+    "triangles": 19324,
     "joints": 45,
     "clips": [
       {
@@ -1476,7 +1476,7 @@
     "file": "retro-bot.glb",
     "generated": true,
     "base": "atlas-prism",
-    "version": "53d62b5897eb2aa4",
+    "version": "53e01671ed7d93a7",
     "motionVersion": 3,
     "triangles": 20412,
     "joints": 47,
@@ -1615,9 +1615,9 @@
     "file": "astro-nova.glb",
     "generated": true,
     "base": "atlas-prism",
-    "version": "4ce20bfe66a4b5a3",
+    "version": "9dc9f4460c0fb55d",
     "motionVersion": 3,
-    "triangles": 15672,
+    "triangles": 15720,
     "joints": 47,
     "clips": [
       {
@@ -1754,7 +1754,7 @@
     "file": "kosmo-alien.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "3cb27e84e6d434a5",
+    "version": "ca52e5b193c91e64",
     "motionVersion": 3,
     "triangles": 17336,
     "joints": 45,
@@ -1893,9 +1893,9 @@
     "file": "punk-rocker.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "836f3ea38d4b8ab0",
+    "version": "f9a663cf35f5d5ee",
     "motionVersion": 3,
-    "triangles": 23096,
+    "triangles": 23144,
     "joints": 45,
     "clips": [
       {
@@ -2032,9 +2032,9 @@
     "file": "glitzer-diva.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "825af99502e6d8cc",
+    "version": "a03d8dea85a3fcb0",
     "motionVersion": 3,
-    "triangles": 18224,
+    "triangles": 18272,
     "joints": 45,
     "clips": [
       {
@@ -2171,9 +2171,9 @@
     "file": "cowboy-joe.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "84a52782e1946a60",
+    "version": "c82a8dc989fdb069",
     "motionVersion": 3,
-    "triangles": 23860,
+    "triangles": 23908,
     "joints": 45,
     "clips": [
       {
@@ -2310,7 +2310,7 @@
     "file": "knochen-kalle.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "2f91f80678c134a5",
+    "version": "eea6493ca1f66eec",
     "motionVersion": 3,
     "triangles": 22664,
     "joints": 45,
@@ -2449,9 +2449,9 @@
     "file": "mietz-katze.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "1a594cb70c8cba9c",
+    "version": "580cf6ecd1fe081a",
     "motionVersion": 3,
-    "triangles": 16972,
+    "triangles": 17020,
     "joints": 45,
     "clips": [
       {
@@ -2588,9 +2588,9 @@
     "file": "eisen-ritter.glb",
     "generated": true,
     "base": "ember-rock",
-    "version": "1b8c1c939440c13c",
+    "version": "ba70b20890e64679",
     "motionVersion": 3,
-    "triangles": 19128,
+    "triangles": 19176,
     "joints": 44,
     "clips": [
       {
@@ -2711,9 +2711,9 @@
     "file": "frack-pinguin.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "b87ae4338516bebc",
+    "version": "62b278a64a08b6e3",
     "motionVersion": 3,
-    "triangles": 14448,
+    "triangles": 14496,
     "joints": 45,
     "clips": [
       {
@@ -2850,9 +2850,9 @@
     "file": "mc-flow.glb",
     "generated": true,
     "base": "luna-flow",
-    "version": "aa772c2f6030b0dc",
+    "version": "6bd087b1e0c3d68c",
     "motionVersion": 3,
-    "triangles": 25104,
+    "triangles": 25152,
     "joints": 45,
     "clips": [
       {
@@ -2973,9 +2973,9 @@
     "file": "dirndl-vroni.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "bf6cd61556e24f0c",
+    "version": "f5a35cb1acdbd0ed",
     "motionVersion": 3,
-    "triangles": 21604,
+    "triangles": 21652,
     "joints": 45,
     "clips": [
       {
@@ -3112,9 +3112,9 @@
     "file": "lederhosn-sepp.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "eb99016cec42b57f",
+    "version": "58bd22190f1acfa3",
     "motionVersion": 3,
-    "triangles": 22604,
+    "triangles": 22652,
     "joints": 45,
     "clips": [
       {
@@ -3251,9 +3251,9 @@
     "file": "tolle-teddy.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "85df2ec21283f8b4",
+    "version": "e2f2eb13fba3514b",
     "motionVersion": 3,
-    "triangles": 20476,
+    "triangles": 20524,
     "joints": 45,
     "clips": [
       {
@@ -3390,9 +3390,9 @@
     "file": "disco-king.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "5e48c110014378aa",
+    "version": "266c6875100dbd12",
     "motionVersion": 3,
-    "triangles": 19088,
+    "triangles": 19136,
     "joints": 45,
     "clips": [
       {
@@ -3529,9 +3529,9 @@
     "file": "mariachi-miguel.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "3b462953f6210669",
+    "version": "74984688139c851b",
     "motionVersion": 3,
-    "triangles": 31516,
+    "triangles": 31564,
     "joints": 45,
     "clips": [
       {
@@ -3668,9 +3668,9 @@
     "file": "weihnachtsmann.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "7943cf3703584d07",
+    "version": "cd7af18e010fefc0",
     "motionVersion": 3,
-    "triangles": 20748,
+    "triangles": 20796,
     "joints": 45,
     "clips": [
       {
@@ -3807,9 +3807,9 @@
     "file": "rentier.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "06f7222490362efb",
+    "version": "bf0f2e1136bacd1c",
     "motionVersion": 3,
-    "triangles": 18900,
+    "triangles": 18948,
     "joints": 45,
     "clips": [
       {
@@ -3946,7 +3946,7 @@
     "file": "schneemann.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "976065d5a809991e",
+    "version": "e62e9326a00e148b",
     "motionVersion": 3,
     "triangles": 12880,
     "joints": 45,
@@ -4085,9 +4085,9 @@
     "file": "kuerbis-kopf.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "4660062a53e012f2",
+    "version": "e2a73248687952f8",
     "motionVersion": 3,
-    "triangles": 18624,
+    "triangles": 18672,
     "joints": 45,
     "clips": [
       {
@@ -4224,9 +4224,9 @@
     "file": "vampir-vlad.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "57f0d6eaa642f996",
+    "version": "9e32b9b691e00501",
     "motionVersion": 3,
-    "triangles": 18912,
+    "triangles": 18960,
     "joints": 45,
     "clips": [
       {
@@ -4363,7 +4363,7 @@
     "file": "dino-rex.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "2365888541fefed1",
+    "version": "fa7759a790c9b76f",
     "motionVersion": 3,
     "triangles": 23300,
     "joints": 45,
@@ -4502,9 +4502,9 @@
     "file": "einhorn.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "c4c29052bd55746e",
+    "version": "56386b4b65ea8d50",
     "motionVersion": 3,
-    "triangles": 19748,
+    "triangles": 19796,
     "joints": 45,
     "clips": [
       {
@@ -4641,9 +4641,9 @@
     "file": "fuchs-fritzi.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "c2d6bef6f2bb83d9",
+    "version": "1fc6dadff2a30642",
     "motionVersion": 3,
-    "triangles": 19192,
+    "triangles": 19240,
     "joints": 45,
     "clips": [
       {
@@ -4780,9 +4780,9 @@
     "file": "hai-kostuem.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "5e85b0dd21914934",
+    "version": "3254262cae539e1b",
     "motionVersion": 3,
-    "triangles": 24132,
+    "triangles": 24180,
     "joints": 45,
     "clips": [
       {
@@ -4919,9 +4919,9 @@
     "file": "zauberer-zarko.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "ac7b1b6717504eb9",
+    "version": "ba8fb00203c2b574",
     "motionVersion": 3,
-    "triangles": 25320,
+    "triangles": 25368,
     "joints": 45,
     "clips": [
       {
@@ -5058,9 +5058,9 @@
     "file": "pirat-paula.glb",
     "generated": true,
     "base": "luna-flow",
-    "version": "f51193efc6119777",
+    "version": "2b4e6f96ad14d351",
     "motionVersion": 3,
-    "triangles": 26320,
+    "triangles": 26368,
     "joints": 45,
     "clips": [
       {
@@ -5181,9 +5181,9 @@
     "file": "ninja-nori.glb",
     "generated": true,
     "base": "rio-carnival",
-    "version": "844526dfbe34ed57",
+    "version": "08b1f683e88c0ee1",
     "motionVersion": 3,
-    "triangles": 18160,
+    "triangles": 18208,
     "joints": 45,
     "clips": [
       {
@@ -5320,9 +5320,9 @@
     "file": "chibi-mika.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "e3d2a0408a58c98b",
+    "version": "f36e68b79c7e611a",
     "motionVersion": 3,
-    "triangles": 24128,
+    "triangles": 24176,
     "joints": 45,
     "clips": [
       {
@@ -5459,9 +5459,9 @@
     "file": "chibi-fuchsi.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "e2b67afa9a826150",
+    "version": "9e4951ecd0b20143",
     "motionVersion": 3,
-    "triangles": 23304,
+    "triangles": 23352,
     "joints": 45,
     "clips": [
       {
@@ -5598,9 +5598,9 @@
     "file": "chibi-hana.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "fcaee319ff081d3d",
+    "version": "83625a4887aac128",
     "motionVersion": 3,
-    "triangles": 26896,
+    "triangles": 26944,
     "joints": 45,
     "clips": [
       {
@@ -5737,9 +5737,9 @@
     "file": "chibi-momo.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "39cb2e418fc603f2",
+    "version": "1d824c9d69b4306d",
     "motionVersion": 3,
-    "triangles": 23360,
+    "triangles": 23408,
     "joints": 45,
     "clips": [
       {
@@ -5876,9 +5876,9 @@
     "file": "chibi-rin.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "b0d0024c1d96a394",
+    "version": "56276c107d2cbebc",
     "motionVersion": 3,
-    "triangles": 26496,
+    "triangles": 26544,
     "joints": 45,
     "clips": [
       {
@@ -6015,9 +6015,9 @@
     "file": "chibi-sora.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "298192ce2ca27e6b",
+    "version": "617b660087a23358",
     "motionVersion": 3,
-    "triangles": 22472,
+    "triangles": 22520,
     "joints": 45,
     "clips": [
       {
@@ -6154,9 +6154,9 @@
     "file": "chibi-tora.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "a3d833ddf9cdce55",
+    "version": "706dda1b4236cc56",
     "motionVersion": 3,
-    "triangles": 29064,
+    "triangles": 29112,
     "joints": 45,
     "clips": [
       {
@@ -6293,9 +6293,9 @@
     "file": "chibi-kai.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "2105e9f584107dc6",
+    "version": "4b156d1db12ec5f0",
     "motionVersion": 3,
-    "triangles": 22512,
+    "triangles": 22560,
     "joints": 45,
     "clips": [
       {
@@ -6432,9 +6432,9 @@
     "file": "chibi-leo.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "0996566f14ec61aa",
+    "version": "ba4c161a275d5115",
     "motionVersion": 3,
-    "triangles": 21872,
+    "triangles": 21920,
     "joints": 45,
     "clips": [
       {
@@ -6571,9 +6571,9 @@
     "file": "chibi-pixel.glb",
     "generated": true,
     "base": "aurora-synth",
-    "version": "f7cca3e1d8332473",
+    "version": "2adc633ad66f8008",
     "motionVersion": 3,
-    "triangles": 26112,
+    "triangles": 26160,
     "joints": 45,
     "clips": [
       {

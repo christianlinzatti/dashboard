@@ -13,6 +13,9 @@ type Figur = {
 
 const ORDNER = "../../scripts/avatars";
 const { Builder } = (await import(`${ORDNER}/geometry.mjs`)) as { Builder: new () => { parts: Map<string, Teil> } };
+const { schultern } = (await import(`${ORDNER}/parts.mjs`)) as {
+  schultern: (b: { parts: Map<string, Teil> }, J: Record<string, Punkt>, mat: string) => void;
+};
 const figuren: [string, Figur][] = [];
 for (const datei of readdirSync("scripts/avatars/figuren"))
   if (datei !== "chibi.mjs") {
@@ -59,5 +62,21 @@ describe("selbst gebaute Figuren hängen zusammen", () => {
       });
       expect(da, `Lücke am Hals bei y = ${y.toFixed(2)}`).toBe(true);
     }
+  });
+
+  it("die Schulterpartie ist oben geschlossen – die Kamera schaut oft von schräg oben", () => {
+    const b = new Builder();
+    schultern(b, { LeftArm: [0.26, 0.44, 0], Head: [0, 0.57, 0] }, "Stoff");
+    const { positions, indices } = b.parts.get("Stoff")!;
+    const kanten = new Map<string, number>();
+    for (let i = 0; i < indices.length; i += 3)
+      for (let k = 0; k < 3; k++) {
+        const kante = [indices[i + k]!, indices[i + ((k + 1) % 3)]!].sort((a, c) => a - c).join("-");
+        kanten.set(kante, (kanten.get(kante) ?? 0) + 1);
+      }
+    // Randkanten (nur ein Dreieck) sind nur unten erlaubt, dort steckt sie im Rumpf – oder am winzigen Loch im Deckel
+    const offen = [...kanten].filter(([, n]) => n === 1).map(([k]) => k.split("-").map(Number));
+    const oben = offen.filter(([a]) => positions[a! * 3 + 1]! > 0.3 && Math.abs(positions[a! * 3]!) > 0.002);
+    expect(oben).toEqual([]);
   });
 });
