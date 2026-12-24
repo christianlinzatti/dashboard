@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "www.theaudiodb.com", pathname: "/images/**" },
       { protocol: "https", hostname: "live.staticflickr.com" },
       { protocol: "https", hostname: "lastfm.freetls.fastly.net", pathname: "/i/u/**" },
+      // leitet zweimal weiter auf wechselnde Server von archive.org (der Optimierer folgt bis zu dreimal)
+      { protocol: "https", hostname: "coverartarchive.org", pathname: "/release/**" },
     ],
     // genau die Breiten, die displayUrl() anfragt (lib/info/photos.ts) – andere lehnt der Optimierer ab
     deviceSizes: [640, 1280],

@@ -4,6 +4,7 @@ import type { Choreography } from "@/lib/dance/plan";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
 import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
+import { bookletAt } from "./booklet";
 import type { ActiveCue, Cue } from "./effects";
 import type { LightFrame } from "./lights";
 import type { ThemeId } from "./themes";
@@ -127,6 +128,7 @@ export function buehneAus(
       ["Drohnen", m.drones],
       ["Gehört", m.dynamik],
       ["Gäste", m.gaeste],
+      ["Booklet", bookletAt(song, t) ? "Foto" : ""],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));
   // Laufende Einsätze: je Art einmal, „zündet“ schlägt „klingt nach“

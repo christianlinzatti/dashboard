@@ -560,6 +560,11 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Künstlerlogo** (`lib/stage/logo.ts`, `components/stage/LogoWall.tsx`): `wandLogo` nimmt das Logo aus den Band-Infos, sonst den
   Namen als Schriftzug (drei Macharten, fest je Künstler) – erst wenn die Infos da sind. `wandFrei` blendet es aus, solange
   Laser oder Stadion-Tafel an derselben Stelle schreiben. Ein dunkler Hof trennt es von Foto und Wandmuster.
+- **Booklet-Fotos** (`lib/info/cover-art.ts`, `lib/info/ausschnitt.ts`, `lib/stage/booklet.ts`): `/api/booklet` sucht über
+  MusicBrainz die Ausgabe des Albums mit den meisten Bildern und misst ihre Booklet-Seiten (sharp, 32 Spalten breit: Text
+  wird dort gleichmäßig grau, ein Foto nicht). Zurück kommen Adresse und Ausschnitt, je Album 30 Tage gemerkt. Der Browser fragt
+  erst nach den Band-Infos (beide brauchen MusicBrainz). `bookletAt` verteilt Fotos und Logo auf Plätze von 10 s in
+  ruhigen Teilen; die Bilder laufen über `/_next/image`. Kommt eines nicht an, stehen Künstlerfoto und Logo da.
 - **Charakter des Songs** (`lib/song-context/charakter.ts`): `showPatch` setzt `music.mood` und `music.typ` aus Tags, Regie, Klang
   (`music.klang` von ReccoBeats, mit dem Tempo geladen), Genres, Tempo, Text und Jahr. Den Typ lesen alle über `songtypOf`: `bandKindOf`, `crowdStyleFor`, `themeFor`, `lichtStilOf` und
   `planChoreography`. Die KI-Regie geht bei Bühne und Energie weiter vor. Die Diagnose zeigt Wert und Quellen als „Charakter“.

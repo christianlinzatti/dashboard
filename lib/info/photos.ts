@@ -6,6 +6,7 @@ export const PROXIED_IMAGE_HOSTS = [
   "www.theaudiodb.com",
   "live.staticflickr.com",
   "lastfm.freetls.fastly.net",
+  "coverartarchive.org",
 ];
 /** Breiten, die der Bildoptimierer ausliefert – müssen in next.config.ts (deviceSizes/imageSizes) stehen */
 export const PROXY_WIDTHS = [128, 640, 1280] as const;

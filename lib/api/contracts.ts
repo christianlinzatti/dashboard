@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  bookletResponseSchema,
   infoResponseSchema,
   lyricsResponseSchema,
   nowPlayingSchema,
@@ -105,6 +106,12 @@ export const api = {
       names: z.string().min(1).max(1500),
     }),
     response: userResponseSchema,
+  },
+  booklet: {
+    method: "GET",
+    path: "/api/booklet",
+    query: z.object({ artist: z.string().min(1).max(200), album: z.string().min(1).max(300) }),
+    response: bookletResponseSchema,
   },
   tempo: {
     method: "GET",

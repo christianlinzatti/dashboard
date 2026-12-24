@@ -49,6 +49,7 @@ import { PhotoWall } from "./PhotoWall";
 import { chorusKeyword, forcedWallPattern, wallPattern } from "@/lib/stage/wall";
 import { LogoWall } from "./LogoWall";
 import { forcedLogo, wandLogo } from "@/lib/stage/logo";
+import { bookletAt, bookletCredit } from "@/lib/stage/booklet";
 import { StadionTafel } from "./StadionTafel";
 import { forcedGroesse, GROESSE, groesseFor } from "@/lib/stage/groesse";
 import { PROFIL } from "@/lib/show/profil";
@@ -285,8 +286,16 @@ function Scene({
 
   // Qualität: fest (Einstellung/URL) oder automatisch nach Bildrate; Demos fest „mittel“ (reproduzierbar)
   // Wandfoto wechselt mit jedem Abschnitt (Selektor liefert nur die URL → kein Rerender pro Frame)
-  const photoUrl = useSongContext((s) => (s.song ? (wallPhotoAt(s.song, s.positionMs)?.url ?? null) : null));
-  const photoCredit = useSongContext((s) => (s.song ? wallPhotoCredit(s.song, s.positionMs) : null));
+  const artistPhoto = useSongContext((s) => (s.song ? (wallPhotoAt(s.song, s.positionMs)?.url ?? null) : null));
+  const artistCredit = useSongContext((s) => (s.song ? wallPhotoCredit(s.song, s.positionMs) : null));
+  // in ruhigen Teilen im Wechsel mit dem Logo: Fotos aus dem Booklet (lib/stage/booklet.ts)
+  const bookletJetzt = useSongContext((s) => (s.song ? (bookletAt(s.song, s.positionMs)?.bild ?? null) : null));
+  // kommt ein Bild nicht an (das Archiv ist manchmal langsam), stehen dort wie sonst Künstlerfoto und Logo
+  const [ausgefallen, setAusgefallen] = useState<ReadonlySet<string>>(() => new Set());
+  const booklet = bookletJetzt && !ausgefallen.has(bookletJetzt.url) ? bookletJetzt : null;
+  const bookletNext = useSongContext((s) => (s.song ? (bookletAt(s.song, s.positionMs)?.danach.url ?? null) : null));
+  const photoUrl = booklet?.url ?? artistPhoto;
+  const photoCredit = booklet ? bookletCredit(booklet, song?.album.name) : artistCredit;
   const chosen = useSettings((s) => s.quality);
   // Anpassung an die Bildrate (bleibt über Songwechsel erhalten): erst Auflösung, dann – bei „auto“ – die Qualität
   // Zugabe-Abstimmung: Titel des Siegers für die Laser-Schrift (Demo: ?abstimmung=sieger)
@@ -313,6 +322,13 @@ function Scene({
 
   useEffect(() => () => document.body.removeAttribute("data-stage-ready"), []);
 
+  const photoSrc = (url: string) => displayUrl(url, wallPhotoWidth(quality, screenWidth()));
+  // das nächste Booklet-Foto schon in den Browser-Speicher holen: das Archiv antwortet erst nach ein, zwei Sekunden
+  const bookletNextSrc = bookletNext && photoSrc(bookletNext);
+  useEffect(() => {
+    if (bookletNextSrc) new Image().src = bookletNextSrc;
+  }, [bookletNextSrc]);
+
   if (!song || !choreo || !theme) return null;
   // bei schlechter Stimmung lichten sich die Reihen (lib/show/stimmung.ts)
   // Größe nach Hörerzahl des Leads (lib/stage/groesse.ts): Club, Halle oder Stadion – ohne Zahl wie bisher
@@ -323,6 +339,7 @@ function Scene({
   const runway = RUNWAY_THEMES.includes(theme.id);
   const logo = wandLogo(song, forcedLogo());
   const logoId = !logo ? undefined : "url" in logo ? displayUrl(logo.url, 640) : `schriftzug:${logo.stil}:${logo.name}`;
+  const wallProps = { dark: song.album.palette.dark, accent: song.album.palette.accent, lightsRef: lights };
   // Canvas nur auf Bühnen mit LED-Wand; dann ohne Wandfoto und Logo
   const onWall = theme.wall === "led" && wallCanvas ? wallCanvas : null;
 
@@ -545,19 +562,32 @@ function Scene({
                 </ErrorBoundary>
               )}
               {photoUrl && !onWall && (
-                <ErrorBoundary key={photoUrl} fallback={null} label="Wandfoto">
-                  <PhotoWall
-                    key={photoUrl}
-                    url={displayUrl(photoUrl, wallPhotoWidth(quality, screenWidth()))}
-                    dark={song.album.palette.dark}
-                    accent={song.album.palette.accent}
-                    lightsRef={lights}
-                  />
+                <ErrorBoundary
+                  key={photoUrl}
+                  fallback={null}
+                  label="Wandfoto"
+                  onError={booklet ? () => setAusgefallen((a) => new Set(a).add(booklet.url)) : undefined}
+                >
+                  {booklet ? (
+                    // eigene Grenze: ein Bild, das noch lädt, blendet Live-Bildschirme und Logo nicht aus
+                    <Suspense fallback={null}>
+                      <PhotoWall url={photoSrc(photoUrl)} ausschnitt={booklet.ausschnitt} {...wallProps} />
+                    </Suspense>
+                  ) : (
+                    <PhotoWall key={photoUrl} url={photoSrc(photoUrl)} {...wallProps} />
+                  )}
                 </ErrorBoundary>
               )}
               {logo && !onWall && (
                 <ErrorBoundary key={logoId} fallback={null} label="Logo">
-                  <LogoWall logo={logo} choreo={choreo} song={song} accent={song.album.palette.accent} lightsRef={lights} />
+                  <LogoWall
+                    logo={logo}
+                    choreo={choreo}
+                    song={song}
+                    accent={song.album.palette.accent}
+                    lightsRef={lights}
+                    belegt={!!booklet}
+                  />
                 </ErrorBoundary>
               )}
               <StadionTafel choreo={choreo} song={song} accent={song.album.palette.accent} />

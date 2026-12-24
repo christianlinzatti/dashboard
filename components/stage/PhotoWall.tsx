@@ -5,6 +5,8 @@ import { useTexture } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import { Color, SRGBColorSpace, type ShaderMaterial } from "three";
 import type { LightFrame, LightScene } from "@/lib/stage/lights";
+import type { Ausschnitt } from "@/lib/song-context/schema";
+import { songContext } from "@/lib/song-context/store";
 import { TRUSS_Z } from "./layout";
 import { useShaderArgs } from "./shader-args";
 import { useReleaseTexture } from "./release-texture";
@@ -21,20 +23,35 @@ const VISIBILITY: Record<LightScene, number> = {
   aufbau: 0.3,
 };
 
+/** Booklet-Fotos stehen für sich (kein Logo davor): deutlich kräftiger, die Szenen ohne sie gleiten nur aus */
+const BOOKLET: Record<LightScene, number> = {
+  ...VISIBILITY,
+  intro: 0.9,
+  outro: 0.9,
+  bridge: 0.85,
+  instrumental: 0.8,
+};
+/** so viel von den eigenen Farben behalten sie neben den Cover-Farben */
+const EIGENE_FARBE = 0.55;
+
+const GANZ: Ausschnitt = { x: 0, y: 0, b: 1, h: 1 };
+
 /**
  * Band-Foto auf der LED-Wand, als Duoton in den Cover-Farben (passt zur Bühne, lenkt nicht ab).
- * Lädt per Suspense mit – Screenshots warten auf das Bild.
+ * Lädt per Suspense mit – Screenshots warten auf das Bild. Mit `ausschnitt` (Booklet-Seiten) nur dieser Teil des Bilds.
  */
 export function PhotoWall({
   url,
   dark,
   accent,
   lightsRef,
+  ausschnitt,
 }: {
   url: string;
   dark: string;
   accent: string;
   lightsRef: React.RefObject<LightFrame | null>;
+  ausschnitt?: Ausschnitt;
 }) {
   const tex = useTexture(url, (t) => {
     t.colorSpace = SRGBColorSpace;
@@ -47,27 +64,35 @@ export function PhotoWall({
       uDark: { value: new Color(dark) },
       uLight: { value: new Color(accent) },
       uOpacity: { value: 0 },
+      uEigen: { value: ausschnitt ? EIGENE_FARBE : 0 },
     }),
-    [tex, dark, accent],
+    [tex, dark, accent, ausschnitt],
   );
   // Seitenverhältnis des Fotos „cover“-artig auf die Wandfläche (10 × 4,4) bringen
   const img = tex.image as { width?: number; height?: number } | undefined;
-  const aspect = img?.width && img?.height ? img.width / img.height : 16 / 10;
+  const { x, y, b, h } = ausschnitt ?? GANZ;
+  const aspect = (img?.width && img?.height ? img.width / img.height : 16 / 10) * (b / h);
   const wall = 10 / 4.4;
-  const repeat: [number, number] = aspect > wall ? [wall / aspect, 1] : [1, aspect / wall];
+  const [rx, ry] = aspect > wall ? [(wall / aspect) * b, h] : [b, (aspect / wall) * h];
+  // Mitte des gewünschten Teils; Texturen zählen von unten
+  const ox = x + (b - rx) / 2;
+  const oy = 1 - y - h + (h - ry) / 2;
 
   useFrame(() => {
     const f = lightsRef.current;
     const u = mat.current?.uniforms;
     if (!u || !f) return;
-    const target = VISIBILITY[f.scene] * (0.7 + 0.3 * f.signal.pulse);
-    u.uOpacity!.value += (target - (u.uOpacity!.value as number)) * 0.08;
+    const target = ausschnitt
+      ? BOOKLET[f.scene] * (0.88 + 0.12 * f.signal.pulse)
+      : VISIBILITY[f.scene] * (0.7 + 0.3 * f.signal.pulse);
+    // steht die Zeit (Demo mit ?t=), gleich ganz: zum Einblenden liefen dort zu wenige Bilder
+    const schritt = ausschnitt && songContext.getState().frozen ? 1 : 0.08;
+    u.uOpacity!.value += (target - (u.uOpacity!.value as number)) * schritt;
   });
 
-  const [rx, ry] = repeat;
   const photoUniforms = useMemo(
-    () => ({ ...uniforms, uRepeat: { value: [rx, ry] }, uOffset: { value: [(1 - rx) / 2, (1 - ry) / 2] } }),
-    [uniforms, rx, ry],
+    () => ({ ...uniforms, uRepeat: { value: [rx, ry] }, uOffset: { value: [ox, oy] } }),
+    [uniforms, rx, ry, ox, oy],
   );
   const shaderArgs1 = useShaderArgs({
     uniforms: photoUniforms,
@@ -76,7 +101,7 @@ export function PhotoWall({
               void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
             `,
     fragmentShader: /* glsl */ `
-              uniform sampler2D uTex; uniform vec3 uDark; uniform vec3 uLight; uniform float uOpacity;
+              uniform sampler2D uTex; uniform vec3 uDark; uniform vec3 uLight; uniform float uOpacity; uniform float uEigen;
               uniform vec2 uRepeat; uniform vec2 uOffset;
               varying vec2 vUv;
               void main() {
@@ -84,7 +109,7 @@ export function PhotoWall({
                 float l = dot(c, vec3(0.299, 0.587, 0.114));
                 // Ränder weich ausblenden
                 float edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x) * smoothstep(0.0, 0.15, vUv.y) * smoothstep(1.0, 0.85, vUv.y);
-                gl_FragColor = vec4(mix(uDark, uLight, l) * 0.9, uOpacity * edge);
+                gl_FragColor = vec4(mix(mix(uDark, uLight, l), c, uEigen) * 0.9, uOpacity * edge);
               }
             `,
   });

@@ -82,6 +82,12 @@ schickt nur den auf etwa 10 km gerundeten Ort. Abschaltbar unter `/einstellungen
 der Crew. Fehlt ein Logo, erscheint der Name als Schriftzug in einer von drei Macharten, je Künstler immer derselben.
 Ansehen: `?demo=neonlicht&t=11000&buehne=club&logo=1` bzw. `logo=block|kontur|schwung`.
 
+**Neu: Booklet-Fotos auf der LED-Wand** – In ruhigen Teilen (Intro, Instrumental, Bridge, Outro) zeigt die Wand im Wechsel mit
+dem Logo Fotos aus dem Booklet des Albums, gescannt von Freiwilligen im [Cover Art Archive](https://coverartarchive.org/)
+(kostenlos, ohne Schlüssel). Textseiten werden aussortiert, von gemischten Seiten bleibt der Ausschnitt mit dem Foto. Nicht
+jedes Album hat ein gescanntes Booklet – dann bleibt alles wie bisher. Die Bilder gehören ihren Rechteinhabern; das passt für ein
+privates Dashboard, nicht für eine öffentliche Seite. Ansehen (mit Beispielbildern): `?demo=neonlicht&booklet=1&t=157000`.
+
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
@@ -539,6 +545,7 @@ Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 | TheAudioDB | Band-Infos und Fotos | `https://www.theaudiodb.com/api/v1/json` | – |
 | Genius | Band-Infos und Fotos | `https://api.genius.com` | `GENIUS_ACCESS_TOKEN` |
 | Discogs | Band-Infos und Fotos | `https://api.discogs.com` | `DISCOGS_TOKEN` |
+| Cover Art Archive | Band-Infos und Fotos | `https://coverartarchive.org` | – |
 | Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
 | Last.fm | Last.fm (optional, Pro-Konto: Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
 | ListenBrainz | Band-Infos und Fotos | `https://api.listenbrainz.org/1` | – |
