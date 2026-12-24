@@ -4,7 +4,10 @@ import { planChoreography } from "@/lib/dance/plan";
 import { bandKind, bandKindOf, besetzungOf, crowdStyleFor, planBand } from "@/lib/stage/band";
 import { djModus } from "@/lib/stage/dj-modus";
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
-import { djRemix } from "@/lib/song-context/remix";
+import { djRemix, REMIX_GENRES } from "@/lib/song-context/remix";
+import { genreBias } from "@/lib/dance/clips";
+import { mixamoGenreBias } from "@/lib/dance/mixamo";
+import { clipTimes } from "@/lib/dance/variety";
 import { abendrot } from "@/lib/song-context/fixtures/abendrot";
 import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
@@ -68,6 +71,30 @@ describe("Band nach Genre", () => {
     const soli = new Set(planChoreography(remix, 124).phrases.flatMap((p) => p.solo ?? []));
     expect([...soli].every((s) => s === "dj")).toBe(true);
     expect([djModus({ ...original, lyrics: undefined }), djModus({ ...remix, lyrics: undefined })]).toEqual([false, true]);
+  });
+
+  it("Remix: die Crew tanzt House statt des Genres des Originals", () => {
+    const genres = ["rock", "ballad", "latin"];
+    // Anteil der Tanzzeit mit Clips aus Techno und House, über mehrere Songs gemittelt
+    const elektronisch = new Set([...genreBias(REMIX_GENRES), ...mixamoGenreBias(REMIX_GENRES)]);
+    const anteil = (title: string, genre: string) => {
+      let [house, alle] = [0, 0];
+      for (let i = 0; i < 6; i++) {
+        const track = { ...neonlicht.track, title };
+        const song = { ...neonlicht, trackKey: `remix-${i}`, track, music: { ...neonlicht.music, genres: [genre] } };
+        for (const [clip, ms] of clipTimes(planChoreography(song, 124))) {
+          alle += ms;
+          if (elektronisch.has(clip)) house += ms;
+        }
+      }
+      return house / alle;
+    };
+    for (const g of genres) {
+      const [original, remix] = [anteil("X", g), anteil("X (PNAU Remix)", g)];
+      expect(remix, `${g}: ${original.toFixed(2)} → ${remix.toFixed(2)}`).toBeGreaterThan(original * 1.8);
+    }
+    // gleiche Tänze, egal woher das Original kommt
+    expect(anteil("X (PNAU Remix)", "rock")).toBe(anteil("X (PNAU Remix)", "latin"));
   });
 
   it("Remix vom Pult: nur mit Namen oder tanzbar, nicht neu abgemischt oder akustisch", () => {

@@ -183,7 +183,8 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   die nicht tanzen (passende Typen bevorzugt, Look der Crew), und spielen ihre Animation im Songtakt; Instrumente
   sind einfache Formen mit Leuchtakzenten (`components/stage/Band.tsx`). Bei einem Remix laut Titel (`djRemix`,
   `lib/song-context/remix.ts`) steht der DJ allein da, egal was Genre, Songtyp und Credits sagen; `themeFor` wählt eine
-  Bühne für DJs (sonst den Club, ohne Tour-Look), `lichtStilOf` das elektronische Licht. Nicht auf Qualitätsstufe „niedrig“.
+  Bühne für DJs (sonst den Club, ohne Tour-Look), `lichtStilOf` das elektronische Licht, `wallPattern` den Tunnel,
+  und die Tänze richten sich nach `REMIX_GENRES`. Nicht auf Qualitätsstufe „niedrig“.
 - **Auftritt und Abgang.** In den ersten drei Takten kommt die Crew nacheinander von der Seite (Gehen, Blick in
   Gehrichtung, am Platz zum Publikum drehen; Lead zuletzt), in den letzten zwei Takten winken alle und verbeugen
   sich (Vorbeugen des Oberkörpers im Avatar, Winkel aus `bowAngleAt`). Gehen und Winken sind Mixamo-Clips, die nicht

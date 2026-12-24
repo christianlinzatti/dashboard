@@ -13,6 +13,8 @@ describe("LED-Wand", () => {
     expect(wallPattern(song(["thrash metal"]))).toBe("wellen");
     // KI-Regie-Genres zählen zuerst
     expect(wallPattern({ ...song(["rock"]), show: { genres: ["deep house"] } } as never)).toBe("tunnel");
+    // der Remix eines Rocksongs bekommt den Tunnel der Clubmusik
+    expect(wallPattern({ ...song(["rock"]), track: { title: "X (PNAU Remix)" } } as never)).toBe("tunnel");
     const many = new Set(Array.from({ length: 24 }, (_, i) => wallPattern(song([], `song-${i}`))));
     expect(many.size).toBeGreaterThan(2);
     expect(wallPattern({ ...song([]), variant: "2026-11-19" })).toBe(wallPattern({ ...song([]), variant: "2026-11-19" }));

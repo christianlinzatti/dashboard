@@ -32,6 +32,9 @@ export function remixImTitel(title: string): RemixTitel | null {
   return { zusatz, ...(name ? { name } : {}) };
 }
 
+/** Genres, nach denen die Crew zu einem Remix tanzt – die des Songs beschreiben das Original */
+export const REMIX_GENRES = ["house", "techno", "edm"];
+
 /** Remixe, bei denen kein DJ am Pult steht */
 const OHNE_DJ = /\b(acoustic|akustik\w*|unplugged|piano|klavier\w*|orchest\w*|symphon\w*)\b/i;
 const TANZBAR = /\b(club|dance|extended|house|techno)\b/i;
