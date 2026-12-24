@@ -207,7 +207,8 @@ oder aus. Demo: `/?demo=hoshizora`.
   vorbehalten“). Das passt für ein privates Dashboard, für eine öffentliche Seite bitte wieder auf freie Lizenzen beschränken.
 - **Show-Regie** (`ANTHROPIC_API_KEY` oder `OPENAI_API_KEY`, optional): Claude bzw. ein OpenAI-Modell schreibt je Song eine Regieanweisung – Bühne, Stimmung und
   je Abschnitt Energie, Schrift-Effekt, Publikum und Effekte. Ein Aufruf je Song, 30 Tage gecacht. Ohne Key läuft
-  die Show mit den eingebauten Regeln; Genres und Stimmung kommen dann aus TheAudioDB und Last.fm.
+  die Show mit den eingebauten Regeln; Genres und Stimmung kommen dann aus TheAudioDB und
+  Last.fm; ohne Last.fm liefert ListenBrainz die Genres (offen, ohne Schlüssel).
 - **Genius** (`GENIUS_ACCESS_TOKEN`): Song-Trivia im Fakten-Ticker – Hintergrund („About“), Produzenten, Songwriter,
   Samples und Aufrufe, je mit Kategorie für den Ticker-Filter. Mit `LASTFM_API_KEY` kommen weltweite Hörerzahlen dazu.
   Songtexte liefert die Genius-API nicht.
@@ -533,6 +534,7 @@ Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 | Genius | Band-Infos und Fotos | `https://api.genius.com` | `GENIUS_ACCESS_TOKEN` |
 | Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
 | Last.fm | Last.fm (optional, Pro-Konto: Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
+| ListenBrainz | Band-Infos und Fotos | `https://api.listenbrainz.org/1` | – |
 | Deezer | Tempo-Startwert, „Neu für dich“ und Playlists (Deezer) | `https://api.deezer.com` | – |
 | Open-Meteo | Echtes Wetter auf Freiluftbühnen (Open-Meteo) | `https://api.open-meteo.com/v1` | – |
 | Ticketmaster | Konzerte | `https://app.ticketmaster.com/discovery/v2` | `TICKETMASTER_API_KEY` |

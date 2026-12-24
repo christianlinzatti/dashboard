@@ -81,24 +81,31 @@ async function bySpotifyId(
 }
 
 /**
- * Künstler eindeutig finden: zuerst über die Spotify-ID, sonst Namenssuche mit hohem Suchscore und gleichem Namen
+ * MusicBrainz-ID eines Künstlers: zuerst über die Spotify-ID, sonst Namenssuche mit hohem Suchscore und gleichem Namen
  * (oder Alias).
  */
+export async function artistMbid(
+  name: string,
+  http: (u: string, s?: AbortSignal) => Promise<Response>,
+  signal?: AbortSignal,
+  spotifyId?: string,
+): Promise<string | null> {
+  const id = spotifyId && SPOTIFY_ID.test(spotifyId) ? await bySpotifyId(spotifyId, name, http, signal) : null;
+  if (id) return id;
+  const q = new URLSearchParams({ query: `artist:"${name.replace(/"/g, "")}"`, fmt: "json", limit: "5" });
+  const s = searchSchema.parse(await getJson(http, sourceUrl("musicbrainz", "/artist", q), signal));
+  return s.artists.find((a) => a.score >= 90 && (same(a.name, name) || a.aliases?.some((al) => same(al.name, name))))?.id ?? null;
+}
+
+/** Künstler eindeutig finden (`artistMbid`) und seine Stammdaten laden */
 export async function findArtist(
   name: string,
   http: (u: string, s?: AbortSignal) => Promise<Response>,
   signal?: AbortSignal,
   spotifyId?: string,
 ): Promise<MbArtist | null> {
-  let id = spotifyId && SPOTIFY_ID.test(spotifyId) ? await bySpotifyId(spotifyId, name, http, signal) : null;
-  if (!id) {
-    const q = new URLSearchParams({ query: `artist:"${name.replace(/"/g, "")}"`, fmt: "json", limit: "5" });
-    const s = searchSchema.parse(await getJson(http, sourceUrl("musicbrainz", "/artist", q), signal));
-    const hit = s.artists.find((a) => a.score >= 90 && (same(a.name, name) || a.aliases?.some((al) => same(al.name, name))));
-    if (!hit) return null;
-    id = hit.id;
-  }
-
+  const id = await artistMbid(name, http, signal, spotifyId);
+  if (!id) return null;
   const a = lookupSchema.parse(
     await getJson(http, sourceUrl("musicbrainz", `/artist/${id}`, { inc: "url-rels", fmt: "json" }), signal),
   );

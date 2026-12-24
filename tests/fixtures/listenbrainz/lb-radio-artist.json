@@ -1,0 +1,74 @@
+{
+  "00a9f935-ba93-4fc8-a33a-993abe9c936b": [
+    {
+      "recording_mbid": "66eb50bf-bf2c-454c-a530-3d43a198bd0f",
+      "similar_artist_mbid": "00a9f935-ba93-4fc8-a33a-993abe9c936b",
+      "similar_artist_name": "Nightwish",
+      "total_listen_count": 1
+    }
+  ],
+  "084308bd-1654-436f-ba03-df6697104e19": [
+    {
+      "recording_mbid": "37ddedf2-1a1e-4ee6-b6e6-9bdcf7070b99",
+      "similar_artist_mbid": "084308bd-1654-436f-ba03-df6697104e19",
+      "similar_artist_name": "Green Day",
+      "total_listen_count": 91386
+    }
+  ],
+  "23a03e33-a603-404e-bcbf-2c00159d7067": [
+    {
+      "recording_mbid": "2cec32d1-f7c2-4263-81b1-715136b006f5",
+      "similar_artist_mbid": "23a03e33-a603-404e-bcbf-2c00159d7067",
+      "similar_artist_name": "The Offspring",
+      "total_listen_count": 168
+    }
+  ],
+  "4bb4e4e4-5f66-4509-98af-62dbb90c45c5": [
+    {
+      "recording_mbid": "829d7e3f-da97-4619-99de-bce1f2b9327d",
+      "similar_artist_mbid": "4bb4e4e4-5f66-4509-98af-62dbb90c45c5",
+      "similar_artist_name": "Disturbed",
+      "total_listen_count": 190
+    }
+  ],
+  "5182c1d9-c7d2-4dad-afa0-ccfeada921a8": [
+    {
+      "recording_mbid": "f0eeb97b-91a7-48bf-af86-3f49061e929c",
+      "similar_artist_mbid": "5182c1d9-c7d2-4dad-afa0-ccfeada921a8",
+      "similar_artist_name": "Black Sabbath",
+      "total_listen_count": 2
+    }
+  ],
+  "a466c2a2-6517-42fb-a160-1087c3bafd9f": [
+    {
+      "recording_mbid": "837ed5d2-ee01-490d-92e1-29ccd25355b9",
+      "similar_artist_mbid": "a466c2a2-6517-42fb-a160-1087c3bafd9f",
+      "similar_artist_name": "Slipknot",
+      "total_listen_count": 211
+    }
+  ],
+  "ac865b2e-bba8-4f5a-8756-dd40d5e39f46": [
+    {
+      "recording_mbid": "5c505717-85fd-4cd2-b9f9-54133da52db8",
+      "similar_artist_mbid": "ac865b2e-bba8-4f5a-8756-dd40d5e39f46",
+      "similar_artist_name": "Korn",
+      "total_listen_count": 3608
+    }
+  ],
+  "b2d122f9-eadb-4930-a196-8f221eeb0c66": [
+    {
+      "recording_mbid": "ffd0041a-fbe4-4696-8ead-16e18752e051",
+      "similar_artist_mbid": "b2d122f9-eadb-4930-a196-8f221eeb0c66",
+      "similar_artist_name": "Rammstein",
+      "total_listen_count": 160
+    }
+  ],
+  "c995a379-60b9-404b-bd97-a7e2de0751d3": [
+    {
+      "recording_mbid": "a66f143a-cbfc-4827-a651-382d666b0334",
+      "similar_artist_mbid": "c995a379-60b9-404b-bd97-a7e2de0751d3",
+      "similar_artist_name": "Rob Zombie",
+      "total_listen_count": 1
+    }
+  ]
+}

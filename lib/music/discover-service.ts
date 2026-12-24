@@ -5,10 +5,11 @@ import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { DiscoverArtist } from "@/lib/song-context/schema";
 import { artistsFollowed } from "@/lib/personal/spotify-library";
+import { hoechstens, listenbrainz } from "./listenbrainz";
 import { deezerArtistByIsrc, deezerArtistByName, deezerRelated, type DeezerRelated } from "./deezer";
 
 /**
- * „Neu für dich“: verwandte Künstler zum Song (Deezer, ohne Key), gefiltert gegen das, was du schon kennst –
+ * „Neu für dich“: verwandte Künstler zum Song (Deezer, sonst ListenBrainz, beide ohne Key), gefiltert gegen das, was du schon kennst –
  * die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und die, denen du folgst. Spotify liefert dazu
  * ID und Bild (Suche, nur bei exaktem Namen). Ohne Last.fm: das braucht inzwischen ein Pro-Konto.
  */
@@ -24,6 +25,9 @@ export const DISCOVER_SEND = 6;
 export const RECENT_TTL_S = 180;
 
 type SpArtist = { id: string; imageUrl?: string; genres?: string[] };
+
+/** Verwandter Künstler: von Deezer mit Nummer, Fans und Link, von ListenBrainz nur der Name */
+type Related = Omit<DeezerRelated, "id"> & { id?: number };
 
 const same = (a: string) => normalizeLine(a);
 
@@ -103,7 +107,22 @@ async function spotifyArtist(call: Call, name: string): Promise<SpArtist | null 
   }
 }
 
-export function createDiscoverService(deps: { cache: Cache; fetch?: typeof fetch }) {
+export function createDiscoverService(deps: {
+  cache: Cache;
+  fetch?: typeof fetch;
+  /** Ähnliche Künstler von ListenBrainz (selbst gecacht), wenn Deezer ausfällt oder nichts weiß */
+  listenbrainz?: (artist: string) => Promise<string[]>;
+}) {
+  /** Deezer, sonst ListenBrainz; ein Ausfall von Deezer bleibt nur dann ein Fehler, wenn auch das nichts bringt */
+  async function mitErsatz(name: string | undefined, deezer: Promise<Related[]>): Promise<Related[]> {
+    const r = await deezer.catch((e: Error) => e);
+    if (Array.isArray(r) && r.length) return r;
+    const names = name && deps.listenbrainz ? await deps.listenbrainz(name).catch(() => []) : [];
+    if (names.length) return names.map((n) => ({ name: n }));
+    if (r instanceof Error) throw r;
+    return r;
+  }
+
   /** Verwandte Künstler zum Song (Deezer, gecacht – unabhängig vom Konto) */
   async function relatedFor(isrc: string): Promise<DeezerRelated[]> {
     const key = `neu-fuer-dich:v1:${isrc}`;
@@ -150,7 +169,7 @@ export function createDiscoverService(deps: { cache: Cache; fetch?: typeof fetch
   }
 
   /** Kandidaten mit Spotify abgleichen und Gefolgte entfernen */
-  async function resolve<T extends DeezerRelated>(candidates: readonly T[], call: Call, max: number) {
+  async function resolve<T extends Related>(candidates: readonly T[], call: Call, max: number) {
     const matched = await Promise.all(candidates.map(async (a) => ({ a, sp: await spotifyFor(a.name, call) })));
     const ids = matched.flatMap((m) => (m.sp ? [m.sp.id] : []));
     const followed = ids.length ? await artistsFollowed(call, ids).catch(() => ({}) as Record<string, boolean>) : {};
@@ -177,10 +196,10 @@ export function createDiscoverService(deps: { cache: Cache; fetch?: typeof fetch
   async function similarFor(q: SimilarQuery, call: Call): Promise<{ artists: SimilarArtist[] }> {
     const seeds = q.seeds.slice(0, SIMILAR_SEEDS);
     if (!seeds.length) return { artists: [] };
-    const lists = await Promise.all(seeds.map((s) => relatedBySeed(s).catch(() => [] as DeezerRelated[])));
+    const lists = await Promise.all(seeds.map((s) => mitErsatz(s, relatedBySeed(s)).catch(() => [] as Related[])));
     const known = new Set(await knownFor(q.uid, call));
     for (const n of [...seeds, ...q.exclude, ...(q.hidden ?? [])]) known.add(same(n));
-    const score = new Map<string, DeezerRelated & { score: number; rank: number; because: string[] }>();
+    const score = new Map<string, Related & { score: number; rank: number; because: string[] }>();
     lists.forEach((list, i) =>
       list.forEach((a, j) => {
         const k = same(a.name);
@@ -200,7 +219,7 @@ export function createDiscoverService(deps: { cache: Cache; fetch?: typeof fetch
   }
 
   async function discoverFor(q: DiscoverQuery, call: Call): Promise<{ artists: DiscoverArtist[] }> {
-    const related = await relatedFor(q.isrc);
+    const related = await mitErsatz(q.names[0], relatedFor(q.isrc));
     if (!related.length) return { artists: [] };
     const known = new Set(await knownFor(q.uid, call));
     for (const n of q.names) known.add(same(n));
@@ -252,10 +271,16 @@ export async function topTrackOf(
 
 let shared: ReturnType<typeof createDiscoverService> | undefined;
 export function discoverFor(q: DiscoverQuery, call: Call) {
-  shared ??= createDiscoverService({ cache: getCache() });
+  shared ??= createDiscoverService({
+    cache: getCache(),
+    listenbrainz: (name) => hoechstens(listenbrainz().similar({ name }), 5000),
+  });
   return shared(q, call);
 }
 export function similarFor(q: SimilarQuery, call: Call) {
-  shared ??= createDiscoverService({ cache: getCache() });
+  shared ??= createDiscoverService({
+    cache: getCache(),
+    listenbrainz: (name) => hoechstens(listenbrainz().similar({ name }), 5000),
+  });
   return shared.similar(q, call);
 }

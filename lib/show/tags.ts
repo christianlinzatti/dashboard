@@ -8,7 +8,7 @@ type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 /**
  * Genres und Stimmung aus offenen Quellen – Spotify liefert für neue Apps keine Genres mehr, ohne sie
  * wählt die Show Bühne und Tänze nur zufällig. Quellen: TheAudioDB (Genre, Stil, Stimmung des Künstlers)
- * und Last.fm (Top-Tags zum Titel, sonst zum Künstler).
+ * und Last.fm (Top-Tags zum Titel, sonst zum Künstler) – ohne Last.fm springt ListenBrainz ein.
  */
 export type MusicTags = { genres: string[]; mood?: Mood };
 
@@ -100,25 +100,41 @@ export async function lastfmTags(
   return list.filter((t) => t.count >= top / 5).map((t) => t.name);
 }
 
+const settle = async <T>(p: Promise<T>): Promise<PromiseSettledResult<T>> => (await Promise.allSettled([p]))[0]!;
+
 /** Alle Quellen zusammen; einzelne Ausfälle sind egal. `complete` = keine Quelle ist ausgefallen. */
 export async function collectTags(
   q: { title: string; artists: string[] },
-  deps: { http: Http; audioDbKey: string; lastfmKey?: string; signal?: AbortSignal },
+  deps: {
+    http: Http;
+    audioDbKey: string;
+    lastfmKey?: string;
+    /** Genres des Künstlers von ListenBrainz – gefragt nur, wenn Last.fm fehlt, ausfällt oder nichts weiß */
+    listenbrainz?: (artist: string) => Promise<string[]>;
+    signal?: AbortSignal;
+  },
 ): Promise<MusicTags & { complete: boolean }> {
   const lead = q.artists[0];
   if (!lead) return { genres: [], complete: true };
-  const [db, track, artist] = await Promise.allSettled([
-    audioDbTags(lead, deps.http, deps.audioDbKey, deps.signal),
+  const lastfm = Promise.allSettled([
     deps.lastfmKey ? lastfmTags({ artist: lead, title: q.title }, deps.http, deps.lastfmKey, deps.signal) : Promise.resolve([]),
     deps.lastfmKey ? lastfmTags({ artist: lead }, deps.http, deps.lastfmKey, deps.signal) : Promise.resolve([]),
+  ]);
+  const ersatz = lastfm.then((r) =>
+    deps.listenbrainz && !r.some((x) => x.status === "fulfilled" && x.value.length) ? deps.listenbrainz(lead) : [],
+  );
+  const [[track, artist], db, lb] = await Promise.all([
+    lastfm,
+    settle(audioDbTags(lead, deps.http, deps.audioDbKey, deps.signal)),
+    settle(ersatz),
   ]);
   const val = <T>(r: PromiseSettledResult<T>, fallback: T) => (r.status === "fulfilled" ? r.value : fallback);
   const d = val(db, { genres: [], moods: [] });
   const trackTags = val(track, []);
-  const raw = [...trackTags, ...d.genres, ...val(artist, [])];
+  const raw = [...trackTags, ...d.genres, ...val(artist, []), ...val(lb, [])];
   return {
     genres: cleanTags(raw, q.artists),
     mood: moodFrom([...d.moods, ...trackTags]),
-    complete: [db, track, artist].every((r) => r.status === "fulfilled"),
+    complete: [db, track, artist, lb].every((r) => r.status === "fulfilled"),
   };
 }

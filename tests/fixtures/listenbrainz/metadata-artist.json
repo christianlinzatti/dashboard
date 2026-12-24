@@ -1,0 +1,94 @@
+[
+  {
+    "area": "United Kingdom",
+    "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+    "begin_year": 1996,
+    "mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+    "name": "Coldplay",
+    "rels": {
+      "free streaming": "https://www.deezer.com/artist/892",
+      "lyrics": "https://www.musixmatch.com/artist/Coldplay",
+      "official homepage": "http://www.coldplay.com/",
+      "purchase for download": "https://www.qobuz.com/gb-en/interpreter/coldplay/40226",
+      "social network": "https://www.weibo.com/7502254158",
+      "streaming": "https://www.qobuz.com/gb-en/interpreter/coldplay/40226",
+      "wikidata": "https://www.wikidata.org/wiki/Q45188",
+      "youtube": "https://www.youtube.com/channel/UCfJOsk44wjzby9H64jDd4Nw"
+    },
+    "tag": {
+      "artist": [
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 1,
+          "genre_mbid": "ccd19ebf-052c-4afe-8ad9-fbb0a73f94a7",
+          "tag": "indie rock"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 5,
+          "genre_mbid": "0e3fc579-2d24-4f20-9dae-736e1ec78798",
+          "tag": "rock"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 15,
+          "genre_mbid": "911c7bbb-172d-4df8-9478-dbff4296e791",
+          "tag": "pop"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 36,
+          "genre_mbid": "ceeaa283-5d7b-4202-8d1d-e25d116b2a18",
+          "tag": "alternative rock"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 10,
+          "tag": "british"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 2,
+          "tag": "uk"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 2,
+          "genre_mbid": "f1c9b874-7ef2-4e79-9419-c0bcb5f33a30",
+          "tag": "britpop"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 13,
+          "genre_mbid": "797e2e85-5ffd-495c-a757-8b4079052f0e",
+          "tag": "pop rock"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 1,
+          "genre_mbid": "6242615b-5620-465b-b6fb-2e593e90cbad",
+          "tag": "dream pop"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 2,
+          "genre_mbid": "34cd43be-4711-4e77-a25c-c6d6a4bf3cb4",
+          "tag": "piano rock"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 1,
+          "genre_mbid": "930ef127-3653-4677-9b95-ecc90c7c1a14",
+          "tag": "art pop"
+        },
+        {
+          "artist_mbid": "cc197bad-dc9c-440d-a5b5-d52ba2e14234",
+          "count": 3,
+          "genre_mbid": "a493b79c-4072-4371-a14c-446b1027982a",
+          "tag": "post-britpop"
+        }
+      ]
+    },
+    "type": "Group"
+  }
+]

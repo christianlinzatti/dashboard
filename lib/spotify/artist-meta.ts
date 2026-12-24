@@ -25,11 +25,19 @@ export const validArtistId = (id: string) => /^[A-Za-z0-9]{10,40}$/.test(id);
 /**
  * Genres und Bilder eines Künstlers: zuerst Spotify (GET /v1/artists/{id}); liefert Spotify keine Genres (manche
  * Apps im Entwicklungsmodus bekommen nicht mehr alle Felder), dann die offenen Quellen, die auch die Show-Regie nutzt
- * (Last.fm, TheAudioDB). Bilder nur von Spotify. Ausfälle einzelner Quellen sind egal.
+ * (Last.fm, TheAudioDB, ohne Last.fm-Treffer ListenBrainz). Bilder nur von Spotify. Ausfälle einzelner Quellen sind egal.
  */
 export async function loadArtistMeta(
   artist: { id: string; name: string },
-  deps: { call?: Call; http: Http; audioDbKey: string; lastfmKey?: string; signal?: AbortSignal },
+  deps: {
+    call?: Call;
+    http: Http;
+    audioDbKey: string;
+    lastfmKey?: string;
+    /** Genres von ListenBrainz – gefragt nur, wenn Last.fm keine liefert */
+    listenbrainz?: (artist: { id: string; name: string }) => Promise<string[]>;
+    signal?: AbortSignal;
+  },
 ): Promise<ArtistMeta> {
   let genres: string[] = [];
   let images: ArtistImage[] = [];
@@ -44,11 +52,14 @@ export async function loadArtistMeta(
     }
   }
   if (genres.length) return { genres, images, source: "spotify" };
-  const [db, fm] = await Promise.allSettled([
-    audioDbTags(artist.name, deps.http, deps.audioDbKey, deps.signal),
-    deps.lastfmKey ? lastfmTags({ artist: artist.name }, deps.http, deps.lastfmKey, deps.signal) : Promise.resolve([]),
-  ]);
-  const raw = [...(fm.status === "fulfilled" ? fm.value : []), ...(db.status === "fulfilled" ? db.value.genres : [])];
+  const eigene = async () => {
+    const fm = deps.lastfmKey
+      ? await lastfmTags({ artist: artist.name }, deps.http, deps.lastfmKey, deps.signal).catch(() => [])
+      : [];
+    return fm.length || !deps.listenbrainz ? fm : deps.listenbrainz(artist);
+  };
+  const [db, tags] = await Promise.allSettled([audioDbTags(artist.name, deps.http, deps.audioDbKey, deps.signal), eigene()]);
+  const raw = [...(tags.status === "fulfilled" ? tags.value : []), ...(db.status === "fulfilled" ? db.value.genres : [])];
   genres = cleanTags(raw, [artist.name]).slice(0, 8);
   return { genres, images, source: genres.length ? "quellen" : "keine" };
 }

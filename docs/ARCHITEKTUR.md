@@ -139,7 +139,7 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
 
 ```
 1 FAKTEN        Song-Kontext: Titel, Künstler, Lyrics, Abschnitte, Tempo, Mikrofon-Analyse
-                + Genres/Stimmung aus offenen Quellen (TheAudioDB, Last.fm)        lib/show/tags.ts
+                + Genres/Stimmung aus offenen Quellen (TheAudioDB, Last.fm, sonst ListenBrainz) lib/show/tags.ts
 2 REGIE         Regeln (Genre → Bühne, Abschnitt → Energie …)                      lib/stage/themes.ts u. a.
                 + Tagesform (anderer Zufall je Tag, nur live)                      song.variant
                 + Gedächtnis des Abends (vorige Bühne, letzte Tänze; nur Speicher) lib/stage/setlist.ts
@@ -341,7 +341,7 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
 **Server**
 
 ```
-/api/show   Session → Tags (TheAudioDB, Last.fm; Cache 30 d) → KI-Brief (Claude oder OpenAI, strukturierte Ausgabe;
+/api/show   Session → Tags (TheAudioDB, Last.fm, sonst ListenBrainz; Cache 30 d) → KI-Brief (Claude oder OpenAI, strukturierte Ausgabe;
             liest Aufbau und Textauszug aus dem Lyrics-Cache; Cache 30 d) → { genres, mood, brief, source }
             Mitschrift je Song und Modell (komplette Frage, rohe Antwort, Dauer, Token, Fehler) im selben Cache
 /api/show/trace   Session → { ai, trace } für Debug-Panel und /debug
@@ -543,7 +543,7 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Live-Wissen** (`lib/show/live-wissen.ts`, Statistik `liveStatsOf` an `song.setlists[lead].stats`): `liveWissenFor` →
   `planChoreography(…, { live })` hängt `c.live` an (Mitsing- bzw. Jubel-Fenster); `crowdAt`, `shotAt`, `bigNight` in
   `useStagePlan` und die Ansage (`raritaetLine`) lesen es.
-- **Bühne nach Größe** (`lib/stage/groesse.ts`, `info.reach` aus `lastfmArtistListeners`, sonst Deezer-Fans per `deezerArtistByName`): Club, Halle oder Stadion
+- **Bühne nach Größe** (`lib/stage/groesse.ts`, `info.reach` aus `lastfmArtistListeners`, sonst Deezer-Fans per `deezerArtistByName`, sonst ListenBrainz-Hörer): Club, Halle oder Stadion
   bestimmen Anteil (`share`) und Tiefe (`depth`, `squeezeSpots`) der Menge innerhalb der Genre-Bühne. Steht der Song in
   den weltweiten Deezer-Charts (`deezerChartTracks`, eine gecachte Liste für alle Songs, `chartRankOf`), wird aus dem
   Club die Halle (`info.reach.chartRank`).

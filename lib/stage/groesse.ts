@@ -3,7 +3,7 @@
  * (`info.reach`) bestimmt, wie viele Leute kommen und wie tief die Menge vor der Bühne steht – innerhalb der
  * Genre-Bühne (das Thema bleibt). Nie mehr Leute als bisher (Leistungsbudget): das Stadion ist der heutige Stand.
  * Ohne Last.fm-Key zählen die Fans auf Deezer (eigene Schwellen: kleine Künstler haben dort deutlich weniger Fans als
- * Last.fm-Hörer). Steht der Song gerade in den Charts, füllt er mindestens die Halle. Ohne beides (Demos) bleibt alles
+ * Last.fm-Hörer); kennt Deezer ihn nicht oder antwortet nicht, die Hörer auf ListenBrainz. Steht der Song gerade in den Charts, füllt er mindestens die Halle. Ohne alles (Demos) bleibt alles
  * wie bisher.
  */
 export const groessen = ["club", "halle", "stadion"] as const;
@@ -15,6 +15,12 @@ export const HALLE_BELOW = 1_500_000;
 /** dasselbe für Fans auf Deezer (Faber ≈ 23 000: Club; AnnenMayKantereit ≈ 220 000: Halle; Radiohead ≈ 4 Mio.) */
 export const CLUB_FANS_BELOW = 50_000;
 export const HALLE_FANS_BELOW = 800_000;
+/**
+ * dasselbe für Hörer auf ListenBrainz: viel kleinere Gemeinde, deutschsprachige Künstler kommen dort besonders schlecht weg
+ * (gemessen: Bilderbuch ≈ 3300, AnnenMayKantereit ≈ 4900, Rammstein ≈ 234 000, Coldplay ≈ 452 000)
+ */
+export const CLUB_LB_BELOW = 4000;
+export const HALLE_LB_BELOW = 100_000;
 
 export const GROESSE: Record<Groesse, { share: number; depth: number }> = {
   // Anteil der Menge und Tiefe des Publikumsbereichs (1 = bis ganz hinten): im Club dicht an der Bühne
@@ -28,14 +34,18 @@ export const GROESSE: Record<Groesse, { share: number; depth: number }> = {
  * füllen die Halle, auch wenn der Künstler sonst im Club spielen würde; ins Stadion bringt es ihn nicht. Ohne Hörer
  * und Fans bleibt es beim Stand ohne Reichweite (null) – die Charts allein verkleinern nichts.
  */
-export function groesseFor(reach: { listeners?: number; fans?: number; chartRank?: number } | null | undefined): Groesse | null {
+export function groesseFor(
+  reach: { listeners?: number; fans?: number; listenbrainz?: number; chartRank?: number } | null | undefined,
+): Groesse | null {
   const step = (n: number, club: number, halle: number): Groesse => (n < club ? "club" : n < halle ? "halle" : "stadion");
   const base =
     reach?.listeners != null && Number.isFinite(reach.listeners)
       ? step(reach.listeners, CLUB_BELOW, HALLE_BELOW)
       : reach?.fans != null && Number.isFinite(reach.fans)
         ? step(reach.fans, CLUB_FANS_BELOW, HALLE_FANS_BELOW)
-        : null;
+        : reach?.listenbrainz != null && Number.isFinite(reach.listenbrainz)
+          ? step(reach.listenbrainz, CLUB_LB_BELOW, HALLE_LB_BELOW)
+          : null;
   return base === "club" && reach?.chartRank != null ? "halle" : base;
 }
 

@@ -7,7 +7,7 @@ export type WeekStats = {
   source: "lastfm" | "spotify";
   /** meistgehörte Künstler der letzten 7 Tage (Spotify: aus den letzten 50 Songs) */
   top: Array<{ name: string; plays: number }>;
-  /** ähnlich wie der Spitzenreiter (Last.fm, sonst Deezer), ohne Künstler aus der Top-Liste */
+  /** ähnlich wie der Spitzenreiter (Last.fm, sonst Deezer oder ListenBrainz), ohne Künstler aus der Top-Liste */
   similar: string[];
   /** „Neu für dich“: in den letzten 7 Tagen entdeckt (gefolgt oder angehört), neueste zuerst */
   discovered?: string[];
@@ -52,7 +52,7 @@ function withoutTop(names: readonly string[], top: WeekStats["top"]) {
 
 /**
  * Deine Woche: Last.fm (echte 7-Tage-Statistik), sonst Spotify (letzte 50 Songs). Last.fm ist optional (braucht
- * inzwischen ein Pro-Konto) – ohne Schlüssel kommen die ähnlichen Künstler von `related` (Deezer).
+ * inzwischen ein Pro-Konto) – ohne Schlüssel kommen die ähnlichen Künstler von `related` (Deezer, sonst ListenBrainz).
  */
 export async function weekStats(deps: {
   spotify: Call;
