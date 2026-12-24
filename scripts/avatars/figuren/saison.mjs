@@ -1,6 +1,6 @@
 // Vierte Runde: Saison-Figuren – Weihnachtsmann, Rentier, Schneemann (Dezember), Kürbiskopf, Vampir (Halloween)
 import { vec } from "../geometry.mjs";
-import { arms, comicFace, feet, hands, L, legs, R, ring, skirt, skirtSkin, torsoSkin } from "../parts.mjs";
+import { arms, comicFace, feet, hands, L, legs, R, ring, skirt, skirtSkin, schultern, torsoSkin } from "../parts.mjs";
 
 const comicMaterials = {
   Ink: { color: "#120c0a", rough: 0.3 },
@@ -49,6 +49,7 @@ const figuren = {
       b.blob("Buckle luminous trim", [0, 0.06, 0.25], [0.05, 0.04, 0.012], "Spine", { exp: 0.4 });
       b.blob("Santa stage suit", [0, -0.1, 0], [0.22, 0.12, 0.18], "Hips");
       ring(b, "Fur", [0, -0.17, 0], 0.22, 0.18, 0.03, "Hips", 28);
+      schultern(b, J, "Santa stage suit", { hals: "Skin", r: 0.07, breit: 0.27, tief: 0.22 });
       arms(b, J, "Santa stage suit", { upper: [0.072, 0.066], lower: [0.064, 0.06], shoulder: 0.08 });
       for (const [side] of [L, R]) b.limb("Fur", vec.lerp(J[`${side}ForeArm`], J[`${side}Hand`], 0.82), J[`${side}Hand`], 0.068, 0.066, `${side}ForeArm`, null, { caps: false, steps: 1 });
       hands(b, J, "Fur", { r: [0.05, 0.06, 0.045], drop: 0.045 });
@@ -98,6 +99,7 @@ const figuren = {
       b.blob("Deer stage suit", [0, 0.2, 0], [0.22, 0.3, 0.17], torsoSkin, { seg: 26 });
       b.blob("Belly armor", [0, 0.17, 0.1], [0.14, 0.22, 0.09], torsoSkin);
       b.blob("Belly armor", [0, -0.02, -0.17], [0.05, 0.06, 0.04], "Hips");
+      schultern(b, J, "Deer stage suit", { hals: "Deer stage suit", r: 0.085, breit: 0.22, tief: 0.17 });
       arms(b, J, "Deer stage suit", { upper: [0.06, 0.054], lower: [0.05, 0.045], shoulder: 0.068 });
       hands(b, J, "Hoof", { r: [0.045, 0.05, 0.042], drop: 0.035 });
       legs(b, J, "Deer stage suit", { upper: [0.08, 0.066], lower: [0.06, 0.052] });
@@ -143,7 +145,9 @@ const figuren = {
       for (const [side, s] of [L, R]) {
         const sh = J[`${side}Arm`];
         const h = J[`${side}Hand`];
-        b.tube("Stick", [vec.add(sh, [0.04 * s, 0, 0]), J[`${side}ForeArm`], h], 0.016, (p) => (p[1] > J[`${side}ForeArm`][1] ? [[`${side}Arm`, 1]] : [[`${side}ForeArm`, 1]]), { seg: 8 });
+        // steckt im Schnee – der Zweig begann früher neben dem Körper
+        b.tube("Stick", [[0.16 * s, 0.38, 0], sh], 0.018, (p) => (Math.abs(p[0]) < 0.21 ? [["Chest", 1]] : [[`${side}Arm`, 0.5], ["Chest", 0.5]]), { seg: 8 });
+        b.tube("Stick", [sh, J[`${side}ForeArm`], h], 0.016, (p) => (p[1] > J[`${side}ForeArm`][1] ? [[`${side}Arm`, 1]] : [[`${side}ForeArm`, 1]]), { seg: 8 });
         b.tube("Stick", [h, vec.add(h, [0.03 * s, -0.08, 0.01])], 0.009, `${side}Hand`, { seg: 6 });
         b.tube("Stick", [h, vec.add(h, [-0.025 * s, -0.08, 0.01])], 0.009, `${side}Hand`, { seg: 6 });
       }
@@ -190,6 +194,7 @@ const figuren = {
         const a = (2 * Math.PI * k) / 14;
         b.cone("Rags", [0.26 * Math.sin(a), -0.34, 0.2 * Math.cos(a)], [0.28 * Math.sin(a), -0.45 - 0.03 * (k % 2), 0.22 * Math.cos(a)], 0.035, cloak);
       }
+      schultern(b, J, "Cloak stage suit", { hals: "Cloak stage suit", r: 0.06, breit: 0.22 });
       arms(b, J, "Cloak stage suit", { upper: [0.06, 0.054], lower: [0.052, 0.048], shoulder: 0.07 });
       for (const [side] of [L, R]) b.cone("Rags", vec.lerp(J[`${side}ForeArm`], J[`${side}Hand`], 0.85), vec.lerp(J[`${side}ForeArm`], J[`${side}Hand`], 1.08), 0.06, `${side}ForeArm`);
       hands(b, J, "Gloves", { r: [0.045, 0.055, 0.04], drop: 0.045 });
@@ -236,6 +241,7 @@ const figuren = {
       // außen schwarz, innen rot (etwas kleiner) – offen nach vorn
       b.tube("Cape", capePath, (t) => [0.27 + 0.11 * t, 0.2 + 0.07 * t], capeSkin, { seg: 22, caps: false, arc: [-0.25, Math.PI + 0.25] });
       b.tube("Lining luminous trim", capePath, (t) => [0.262 + 0.11 * t, 0.192 + 0.07 * t], capeSkin, { seg: 22, caps: false, arc: [-0.25, Math.PI + 0.25] });
+      schultern(b, J, "Cape stage suit", { hals: "Skin", r: 0.055, breit: 0.2, tief: 0.15 });
       arms(b, J, "Cape stage suit", { upper: [0.058, 0.052], lower: [0.05, 0.045], shoulder: 0.066 });
       hands(b, J, "Skin", { r: [0.038, 0.06, 0.032], drop: 0.05 });
       legs(b, J, "Cape stage suit", { upper: [0.068, 0.06], lower: [0.056, 0.05] });

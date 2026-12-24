@@ -56,7 +56,7 @@ const figuren = {
       hairCap(b, "Hair", head);
       twinTails(b, "Hair", head, { length: 0.5, size: 0.1 });
       animalEars(b, "Jacket stage suit", "EarInner", head, { kind: "spitz" });
-      chibiBody(b, J, { top: "Top", sleeves: "Jacket stage suit", legsMat: "Denim armor" });
+      chibiBody(b, J, { top: "Top", sleeves: "Jacket stage suit", schulter: "Jacket stage suit", legsMat: "Denim armor" });
       // offene Jacke über dem weißen Top
       for (const s of [1, -1]) b.blob("Jacket stage suit", vec.add(vec.lerp(J.Hips, J.Neck, 0.5), [0.09 * s, 0, 0.0]), [0.11, 0.2, 0.145], "Spine");
       b.blob("Denim armor", vec.add(J.Hips, [0, -0.02, 0]), [0.16, 0.08, 0.13], "Hips");
@@ -257,7 +257,7 @@ const figuren = {
         const base = vec.add(head.c, [head.r[0] * 0.8 * Math.sin(a), head.r[1] * 0.75 * Math.cos(a) * 0.9 + 0.04, -0.08]);
         b.cone("Hair", base, vec.add(base, [0.17 * Math.sin(a), 0.13 * Math.cos(a) + 0.04, -0.06]), 0.07, "Head");
       }
-      chibiBody(b, J, { top: "Shirt", sleeves: "Coat stage suit", legsMat: "Pants" });
+      chibiBody(b, J, { top: "Shirt", sleeves: "Coat stage suit", schulter: "Coat stage suit", legsMat: "Pants" });
       // langer, offener Mantel mit hohem Kragen
       for (const s of [1, -1]) b.blob("Coat stage suit", vec.add(vec.lerp(J.Hips, J.Neck, 0.4), [0.1 * s, 0, 0]), [0.11, 0.3, 0.15], torsoSkinOf(J), { seg: 20 });
       b.blob("Collar luminous trim", vec.add(J.Neck, [0, 0.01, -0.03]), [0.15, 0.06, 0.13], "Chest", { exp: [1, 0.6] });

@@ -1,6 +1,6 @@
 // Dritte Runde: Trachten-Paar (Dirndl, Lederhose), Rock'n'Roll-Tolle, Disco-King, Mariachi
 import { vec } from "../geometry.mjs";
-import { arms, brimHat, comicFace, feet, hands, L, legs, R, ring, skirt, torsoSkin } from "../parts.mjs";
+import { arms, brimHat, comicFace, feet, hands, L, legs, R, ring, skirt, schultern, torsoSkin } from "../parts.mjs";
 
 /** Gesicht ein Stück nach vorn auf den Menschenkopf (Radius ~0,165) */
 const humanFace = {
@@ -62,6 +62,7 @@ const figuren = {
       for (const s of [1, -1]) b.blob("Bow luminous trim", [0.1 + 0.035 * s, 0.04, 0.15], [0.035, 0.022, 0.015], "Hips", { rot: [0, 0, 0.3 * s] });
       ring(b, "Bow luminous trim", [0, 0.045, 0], 0.175, 0.145, 0.012, "Hips");
       for (const [side] of [L, R]) b.blob("Blouse", J[`${side}Arm`], [0.07, 0.065, 0.07], `${side}Arm`);
+      schultern(b, J, "Blouse", { hals: "Skin", r: 0.05, breit: 0.18, tief: 0.13, von: 0.12 });
       arms(b, J, "Skin", { upper: [0.045, 0.04], lower: [0.04, 0.035], shoulder: 0.001 });
       hands(b, J, "Skin", { r: [0.032, 0.05, 0.03], drop: 0.045 });
       legs(b, J, "Blouse", { upper: [0.055, 0.05], lower: [0.045, 0.04] });
@@ -98,6 +99,7 @@ const figuren = {
       b.blob("Leather armor", [0, 0.25, 0.172], [0.11, 0.035, 0.012], "Chest", { exp: 0.5 });
       b.blob("Edelweiss luminous trim", [0, 0.25, 0.186], [0.022, 0.022, 0.008], "Chest");
       b.blob("Leather armor", [0, -0.06, 0], [0.2, 0.1, 0.15], "Hips");
+      schultern(b, J, "Checked stage suit", { hals: "Skin", r: 0.06, breit: 0.22 });
       arms(b, J, "Checked stage suit", { upper: [0.06, 0.054], lower: [0.052, 0.046], shoulder: 0.068 });
       hands(b, J, "Skin", { r: [0.04, 0.055, 0.035], drop: 0.045 });
       for (const [side] of [L, R]) {
@@ -143,6 +145,7 @@ const figuren = {
         b.tube("Piping luminous trim", [[0.08 * s, 0.42, 0.14], [0.085 * s, 0.25, 0.16], [0.08 * s, 0.03, 0.15]], 0.008, torsoSkin, { seg: 6 });
       }
       b.blob("Denim armor", [0, -0.06, 0], [0.19, 0.09, 0.14], "Hips");
+      schultern(b, J, "Leather stage suit", { hals: "Skin", r: 0.06, breit: 0.23 });
       arms(b, J, "Leather stage suit", { upper: [0.062, 0.056], lower: [0.054, 0.048], shoulder: 0.072 });
       hands(b, J, "Skin", { r: [0.04, 0.055, 0.035], drop: 0.045 });
       legs(b, J, "Denim armor", { upper: [0.074, 0.064], lower: [0.06, 0.056] });
@@ -182,6 +185,7 @@ const figuren = {
       b.blob("Gold", [0, 0.3, 0.17], [0.03, 0.03, 0.01], "Chest");
       b.blob("White stage suit", [0, -0.06, 0], [0.19, 0.09, 0.14], "Hips");
       ring(b, "Gold", [0, 0.0, 0], 0.19, 0.145, 0.012, "Hips");
+      schultern(b, J, "White stage suit", { hals: "Skin", r: 0.06, breit: 0.225 });
       arms(b, J, "White stage suit", { upper: [0.062, 0.056], lower: [0.054, 0.05], shoulder: 0.072 });
       hands(b, J, "Skin", { r: [0.04, 0.055, 0.035], drop: 0.045 });
       for (const [side] of [L, R]) {
@@ -227,6 +231,7 @@ const figuren = {
       }
       b.blob("Bow luminous trim", [0, 0.44, 0.16], [0.022, 0.022, 0.02], "Chest");
       b.blob("Charro stage suit", [0, -0.06, 0], [0.19, 0.1, 0.14], "Hips");
+      schultern(b, J, "Charro stage suit", { hals: "Skin", r: 0.06, breit: 0.22 });
       arms(b, J, "Charro stage suit", { upper: [0.06, 0.054], lower: [0.052, 0.048], shoulder: 0.07 });
       hands(b, J, "Skin", { r: [0.04, 0.055, 0.035], drop: 0.045 });
       legs(b, J, "Charro stage suit", { upper: [0.074, 0.064], lower: [0.06, 0.056] });

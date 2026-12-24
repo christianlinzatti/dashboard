@@ -1,7 +1,7 @@
 // Bausteine für Chibi-Figuren: kurze Glieder, großer Kopf, große Anime-Augen mit Glanzlichtern, Wangenröte.
 // Die Proportionen ändert die Pipeline am Skelett (spec.proportions), die Tänze bleiben stimmig.
 import { byHeight, vec } from "./geometry.mjs";
-import { arms, hands, L, legs, R } from "./parts.mjs";
+import { arms, hands, L, legs, R, schultern } from "./parts.mjs";
 
 /** Rumpf-Gewichte nach den (verkürzten) Gelenkhöhen */
 export const torsoSkinFor = (J) =>
@@ -155,10 +155,11 @@ export function hood(b, mat, head, { size = 1.14 } = {}) {
 }
 
 /** Kleiner Körper: Rumpf, kurze Arme mit Händchen, kurze Beine */
-export function chibiBody(b, J, { top, sleeves = top, legsMat = "Skin", skin = "Skin", chest = [0.17, 0.2, 0.14] } = {}) {
+export function chibiBody(b, J, { top, sleeves = top, schulter = top, legsMat = "Skin", skin = "Skin", chest = [0.17, 0.2, 0.14] } = {}) {
   const mid = vec.lerp(J.Hips, J.Neck, 0.5);
   b.blob(top, mid, chest, torsoSkinFor(J), { seg: 26 });
   b.limb(skin, J.Neck, vec.add(J.Neck, [0, 0.08, 0]), 0.05, 0.05, "Neck", "Head", { caps: false });
+  schultern(b, J, schulter, { breit: chest[0], tief: chest[2], von: 0.13 });
   arms(b, J, sleeves, { upper: [0.052, 0.048], lower: [0.048, 0.045], shoulder: 0.06 });
   hands(b, J, skin, { r: [0.038, 0.04, 0.034], drop: 0.025 });
   legs(b, J, legsMat, { upper: [0.068, 0.06], lower: [0.058, 0.054] });

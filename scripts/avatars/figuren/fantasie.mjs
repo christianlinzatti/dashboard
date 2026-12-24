@@ -1,6 +1,6 @@
 // Fünfte Runde: Tiere und Fantasy – Dino, Einhorn, Fuchs, Hai-Kostüm, Zauberer, Pirat, Ninja
 import { vec } from "../geometry.mjs";
-import { arms, comicFace, feet, hands, L, legs, R, ring, skirt, torsoSkin } from "../parts.mjs";
+import { arms, comicFace, feet, hands, L, legs, R, ring, skirt, schultern, torsoSkin } from "../parts.mjs";
 
 const comicMaterials = {
   Ink: { color: "#120c0a", rough: 0.25 },
@@ -129,6 +129,7 @@ const figuren = {
       });
       // Körper, goldene Hufe, Regenbogenschweif
       b.blob("Unicorn stage suit", [0, 0.2, 0], [0.21, 0.3, 0.17], torsoSkin, { seg: 26 });
+      schultern(b, J, "Unicorn stage suit", { hals: "Unicorn stage suit", r: 0.085 });
       arms(b, J, "Unicorn stage suit", { upper: [0.055, 0.05], lower: [0.048, 0.044], shoulder: 0.064 });
       hands(b, J, "Hoof armor", { r: [0.045, 0.045, 0.045], drop: 0.035 });
       legs(b, J, "Unicorn stage suit", { upper: [0.075, 0.062], lower: [0.058, 0.05] });
@@ -175,6 +176,7 @@ const figuren = {
       b.blob("White armor", [0, 0.28, 0.1], [0.11, 0.17, 0.08], "Chest");
       tail(b, "Fox stage suit", [[0, -0.05, -0.15], [0.05, -0.2, -0.32], [0.12, -0.32, -0.42]], (t) => 0.06 + 0.07 * Math.sin(t * Math.PI));
       b.blob("White armor", [0.14, -0.36, -0.45], [0.06, 0.06, 0.06], "Hips");
+      schultern(b, J, "Fox stage suit", { hals: "Fox stage suit", r: 0.085, breit: 0.2 });
       arms(b, J, "Fox stage suit", { upper: [0.052, 0.046], lower: [0.046, 0.042], shoulder: 0.062 });
       for (const [side] of [L, R]) b.limb("Dark", vec.lerp(J[`${side}ForeArm`], J[`${side}Hand`], 0.4), J[`${side}Hand`], 0.045, 0.043, `${side}ForeArm`, null, { caps: false });
       hands(b, J, "Dark", { r: [0.042, 0.048, 0.04], drop: 0.035 });
@@ -229,6 +231,7 @@ const figuren = {
       tail(b, "Shark stage suit", [[0, -0.05, -0.15], [0, -0.18, -0.3], [0, -0.28, -0.42]], (t) => 0.09 * (1 - t) + 0.03);
       b.cone("Shark stage suit", [0, -0.28, -0.42], [0, -0.05, -0.55], 0.05, "Hips");
       b.cone("Shark stage suit", [0, -0.28, -0.42], [0, -0.45, -0.55], 0.04, "Hips");
+      schultern(b, J, "Shark stage suit", { hals: "Shark stage suit", r: 0.1, breit: 0.23, tief: 0.17 });
       arms(b, J, "Shark stage suit", { upper: [0.06, 0.054], lower: [0.052, 0.048], shoulder: 0.07 });
       hands(b, J, "Belly armor", { r: [0.045, 0.055, 0.04], drop: 0.045 });
       legs(b, J, "Shark stage suit", { upper: [0.078, 0.066], lower: [0.062, 0.056] });
@@ -268,6 +271,7 @@ const figuren = {
         const t = (0.06 - y) / 1.01;
         b.blob("Star luminous trim", [(0.2 + 0.16 * t) * Math.sin(a) * 1.01, y, (0.16 + 0.14 * t) * Math.cos(a) * 1.02], [0.016, 0.016, 0.008], robe);
       }
+      schultern(b, J, "Robe stage suit", { hals: "Skin", r: 0.06 });
       arms(b, J, "Robe stage suit", { upper: [0.058, 0.055], lower: [0.055, 0.05], shoulder: 0.068 });
       for (const [side] of [L, R]) b.cone("Robe stage suit", J[`${side}Hand`], vec.lerp(J[`${side}Hand`], J[`${side}ForeArm`], 0.6), 0.1, `${side}ForeArm`);
       hands(b, J, "Skin", { r: [0.036, 0.05, 0.032], drop: 0.045 });
@@ -315,6 +319,7 @@ const figuren = {
       skirt(b, "Coat stage suit", { top: 0.0, bottom: -0.42, r0: [0.21, 0.17], r1: [0.27, 0.22] });
       ring(b, "Hat", [0, 0.02, 0], 0.215, 0.175, 0.025, "Hips");
       b.blob("Gold armor", [0, 0.02, 0.18], [0.04, 0.03, 0.01], "Hips", { exp: 0.4 });
+      schultern(b, J, "Coat stage suit", { hals: "Skin", r: 0.055, breit: 0.22 });
       arms(b, J, "Coat stage suit", { upper: [0.06, 0.054], lower: [0.052, 0.05], shoulder: 0.07 });
       for (const [side] of [L, R]) b.cone("Shirt", vec.lerp(J[`${side}ForeArm`], J[`${side}Hand`], 0.85), vec.lerp(J[`${side}ForeArm`], J[`${side}Hand`], 1.05), 0.06, `${side}ForeArm`);
       hands(b, J, "Skin", { r: [0.04, 0.055, 0.035], drop: 0.045 });
@@ -356,6 +361,7 @@ const figuren = {
       b.tube("Blade", [[-0.16, 0.05, -0.2], [0.14, 0.52, -0.2]], [0.02, 0.006], "Chest", { seg: 8 });
       b.tube("Handle", [[0.14, 0.52, -0.2], [0.22, 0.64, -0.2]], 0.02, "Chest", { seg: 8 });
       b.blob("Gold", [0.14, 0.52, -0.2], [0.04, 0.012, 0.04], "Chest", { rot: [0, 0, -0.98] });
+      schultern(b, J, "Ninja stage suit", { hals: "Ninja stage suit", r: 0.065 });
       arms(b, J, "Ninja stage suit", { upper: [0.056, 0.05], lower: [0.048, 0.044], shoulder: 0.064 });
       for (const [side] of [L, R]) b.limb("Wrap", vec.lerp(J[`${side}ForeArm`], J[`${side}Hand`], 0.35), J[`${side}Hand`], 0.05, 0.047, `${side}ForeArm`, null, { caps: false });
       hands(b, J, "Ninja stage suit", { r: [0.04, 0.055, 0.035], drop: 0.045 });
