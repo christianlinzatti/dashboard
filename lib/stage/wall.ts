@@ -1,4 +1,5 @@
 import { hash } from "@/lib/avatars/casting";
+import { djRemix } from "@/lib/song-context/remix";
 import type { Lyrics, SongStatic } from "@/lib/song-context/schema";
 
 /**
@@ -15,9 +16,10 @@ const GENRE_PATTERN: Array<[RegExp, WallPattern]> = [
   [/rock|metal|punk|grunge|indie|alternative|emo|hardcore/i, "wellen"],
 ];
 
-type WallSong = Pick<SongStatic, "trackKey" | "music"> & Partial<Pick<SongStatic, "variant" | "show">>;
+type WallSong = Pick<SongStatic, "trackKey" | "music"> & Partial<Pick<SongStatic, "variant" | "show" | "track">>;
 
 export function wallPattern(song: WallSong): WallPattern {
+  if (song.track && djRemix({ track: song.track })) return "tunnel";
   const genres = [...(song.show?.genres ?? []), ...song.music.genres];
   for (const [re, p] of GENRE_PATTERN) if (genres.some((g) => re.test(g))) return p;
   return wallPatterns[hash(`${song.trackKey}:wand:${song.variant ?? ""}`) % wallPatterns.length]!;

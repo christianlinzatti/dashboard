@@ -38,6 +38,7 @@ import { planGast, type Gast } from "@/lib/stage/gastauftritt";
 import { planFanBuehne, type FanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
 import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
 import { songtypOf, TYP } from "@/lib/song-context/charakter";
+import { djRemix, REMIX_GENRES } from "@/lib/song-context/remix";
 import { bandKindOf, besetzungOf, crowdStyleFor, solistenOf, songGenres, type BandRole, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
 import { CLIP_TRAITS } from "./traits";
@@ -472,9 +473,9 @@ export function planChoreography(
     (((opts.phase ?? "auftakt") === "auftakt" && !opts.avoidBows?.size) || opts.phase === "zugabe"
       ? "gemeinsam"
       : rng(`${song.trackKey}:verbeugung${variant}`).pick(bowOptions.length ? bowOptions : BOW_STYLES));
-  // der Songtyp zählt bei der Wahl der Tänze wie ein Genre
+  // der Songtyp zählt bei der Wahl der Tänze wie ein Genre; zum Remix tanzt die Crew House statt des Originals
   const typ = songtypOf(song);
-  const genres = [...(typ ? [TYP[typ].genre] : []), ...songGenres(song)];
+  const genres = djRemix(song) ? REMIX_GENRES : [...(typ ? [TYP[typ].genre] : []), ...songGenres(song)];
   const bias = genreBias(genres);
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
   // passender Stil doppelt so oft, fremder Stil (z. B. Breakdance bei Swing) seltener

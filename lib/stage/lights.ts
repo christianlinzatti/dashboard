@@ -1,3 +1,4 @@
+import { djRemix } from "@/lib/song-context/remix";
 import { duellAt, duellLights, duellTogetherSinceMs } from "./duell";
 import { HANDSCHRIFT_GOBOS, monochrome } from "./handschrift";
 import { ersteFarbe, FAMILIE, lichtFarben, lichtStilOf, type LichtStil } from "./licht-stil";
@@ -422,7 +423,7 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   // Aufbau: das Licht flackert immer schneller (Achtel, Sechzehntel, Zweiunddreißigstel) und wird heller
   const sub = build < 0.5 ? 2 : build < 0.8 ? 4 : 8;
   const flick = build > 0 ? Math.pow(1 - ((((beats * sub) % 1) + 1) % 1), 2) : 0;
-  const electronic = isElectronic([...(song.show?.genres ?? []), ...song.music.genres]);
+  const electronic = isElectronic([...(song.show?.genres ?? []), ...song.music.genres]) || djRemix(song);
   /** Lampen für eine Szene zur Zeit t (aktuelle Szene und – beim Überblenden – die vorige) */
   /**
    * Lampen für eine Szene: aktuelle Szene zur Zeit t – oder die vorige beim Überblenden, dann mit ihren eigenen Werten

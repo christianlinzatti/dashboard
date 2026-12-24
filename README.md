@@ -61,7 +61,7 @@ Feuerzeuge statt Moshpit, Hip-Hop einen DJ, Latin den Strand.
 **Neu: Band nach der Aufnahme** – Auf der Bühne stehen die Instrumente, die wirklich zu hören sind (Credits aus MusicBrainz
 und Discogs, Zusätze im Titel, Tags): Popsongs mit echtem Schlagzeug bekommen eine Band, Jazz ein Trio, eine „Piano Version“ nur ein Klavier.
 Läuft ein Remix („PNAU Remix“), steht statt der Band des Originals ein DJ am Pult, dazu Clubbühne und elektronisches
-Licht.
+Licht, und die Crew tanzt vor allem House und Shuffle.
 
 **Neu: Die Bühne hört mit** – Das Mikrofon erkennt, was die Band gerade macht. Im Breakdown geht das Licht zurück, Schlagzeug
 und Bass ruhen, und wenn der Groove zurückkommt, leuchtet alles auf. Singt nur noch die Stimme, bleiben ein Spot und die
