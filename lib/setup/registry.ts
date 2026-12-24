@@ -304,7 +304,8 @@ export const ENV: readonly EnvDef[] = [
     feature: "info",
     kind: "optional",
     secret: true,
-    description: "Discogs-Zugangstoken (discogs.com → Settings → Developers) – Mitwirkende, Musiker und Studios im Fakten-Ticker",
+    description:
+      "Discogs-Zugangstoken (discogs.com → Settings → Developers) – Mitwirkende, Musiker, Studios und Remixe im Fakten-Ticker",
   },
   {
     key: "FLICKR_API_KEY",

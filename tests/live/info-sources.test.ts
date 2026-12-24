@@ -79,6 +79,11 @@ describe("Discogs (live)", () => {
     expect(d!.facts.map((x) => x.text).join("\n")).toMatch(/Produziert von .*Dan Wilson/);
     expect(d!.instrumente).toEqual(["klavier"]);
   });
+  it.skipIf(!process.env.DISCOGS_TOKEN)("Remixer von „Cold Heart“ über die Singles", async () => {
+    const { discogsRemixe } = await import("@/lib/info/discogs");
+    const r = await discogsRemixe({ title: "Cold Heart - PNAU Remix", artist: "Elton John" }, process.env.DISCOGS_TOKEN!);
+    expect(r.map((x) => x.name)).toEqual(expect.arrayContaining(["PNAU", "Claptone"]));
+  });
 });
 
 describe("Cover Art Archive (live)", () => {

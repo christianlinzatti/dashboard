@@ -9,7 +9,8 @@ import { deezerArtistByName, deezerChartTracks, type DeezerChartTrack } from "@/
 import { hoechstens, listenbrainz } from "@/lib/music/listenbrainz";
 import { geniusTrivia, type GeniusTrivia } from "./genius";
 import type { TickerFact } from "./ticker";
-import { discogsDienst, type DiscogsDienst } from "./discogs-service";
+import { discogsDienst, remixDienst, type DiscogsDienst, type RemixDienst } from "./discogs-service";
+import { remixFakten, type RemixCredit } from "./remix";
 import { songArticle } from "./song-wiki";
 import type { WikiSummary } from "./wikimedia";
 import { createPoliteFetch, SourceBusyError } from "./http";
@@ -130,6 +131,8 @@ export function createInfoService(deps: {
   genius?: { token: string; fetch?: typeof fetch };
   /** selbst gecacht; fehlt ohne DISCOGS_TOKEN */
   discogs?: DiscogsDienst;
+  /** Remixe des Songs von Discogs (selbst gecacht); fehlt ohne DISCOGS_TOKEN */
+  remixe?: RemixDienst;
   /** Last.fm-API-Key für weltweite Hörerzahlen („Charts“ im Fakten-Ticker) */
   lastfmKey?: string;
   /** Hörer des Leads auf ListenBrainz (selbst gecacht), wenn weder Last.fm noch Deezer ihn kennen */
@@ -207,6 +210,18 @@ export function createInfoService(deps: {
         facts.push(...(hit.value.facts ?? hit.value.trivia.map((text) => ({ kind: "trivia" as const, text }))));
         geniusUrl = hit.value.url;
       }
+    }
+
+    // Remix: von wem er ist (steht oft schon im Titel oder bei den Künstlern) und welche es noch gibt (Discogs, optional)
+    if (song && lead) {
+      let credits: RemixCredit[] = [];
+      try {
+        credits = (await deps.remixe?.({ title: song.title, artist: lead.name })) ?? [];
+      } catch (e) {
+        complete = false;
+        console.warn("Remixe (Discogs) fehlgeschlagen:", (e as Error).message);
+      }
+      facts.unshift(...remixFakten({ title: song.title, artists: artists.map((x) => x.name) }, credits));
     }
 
     // Mitwirkende, Musiker, Studio von Discogs (optional, über das Album); was Genius schon nennt, nicht doppelt
@@ -340,6 +355,7 @@ export function infoFor(
     },
     ...(env.GENIUS_ACCESS_TOKEN ? { genius: { token: env.GENIUS_ACCESS_TOKEN } } : {}),
     discogs: discogsDienst(),
+    remixe: remixDienst(),
     ...(env.LASTFM_API_KEY ? { lastfmKey: env.LASTFM_API_KEY } : {}),
     listenbrainz: (a) => hoechstens(listenbrainz().listeners(a), 5000),
     // MusicBrainz erlaubt 1 Anfrage/s; Wikimedia großzügiger, drosselt Cloud-IPs aber schnell

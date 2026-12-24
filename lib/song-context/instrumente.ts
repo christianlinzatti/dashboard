@@ -56,7 +56,7 @@ export function ausCredits(namen: readonly string[]): Instrument[] {
 }
 
 /** Zusätze eines Titels: in Klammern oder hinter „ - “ („Piano Man“ ist keine Klavierfassung) */
-const zusaetze = (title: string) => [
+export const zusaetze = (title: string) => [
   ...[...title.matchAll(/[([]([^)\]]+)[)\]]/g)].map((m) => m[1]!),
   ...title.split(/\s[-–—]\s/).slice(1),
 ];
