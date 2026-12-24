@@ -1,6 +1,7 @@
 import { hash } from "@/lib/avatars/casting";
 import { rgbToHsl } from "@/lib/palette/extract";
 import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
+import { djRemix } from "@/lib/song-context/remix";
 import { instrumenteOf, type Instrumente } from "@/lib/song-context/instrumente";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { GoboSet, Handschrift } from "./handschrift";
@@ -105,7 +106,7 @@ export function lichtNachInstrumenten(familie: LichtFamilie, inst: Instrumente |
 
 const cache = new WeakMap<SongStatic, LichtStil>();
 
-/** Licht-Stil eines Songs: zuerst die Genres des Leads (der Künstler prägt), dann die des Songs */
+/** Licht-Stil eines Songs: Remixe wie Elektronik, sonst zuerst die Genres des Leads (der Künstler prägt), dann die des Songs */
 export function lichtStilOf(song: SongStatic): LichtStil {
   const known = cache.get(song);
   if (known) return known;
@@ -113,7 +114,7 @@ export function lichtStilOf(song: SongStatic): LichtStil {
   const typ = songtypOf(song);
   const stil: LichtStil = {
     familie:
-      (typ && TYP_LICHT[typ]) ??
+      (djRemix(song) ? "elektronik" : typ && TYP_LICHT[typ]) ??
       lichtNachInstrumenten(
         lichtFamilie([...(lead?.genres ?? []), ...song.music.genres, ...(song.show?.genres ?? [])]),
         instrumenteOf(song),

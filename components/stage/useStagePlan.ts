@@ -53,6 +53,7 @@ import {
 } from "@/lib/stage/setlist";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { dayPhaseHere } from "@/lib/stage/daylight";
+import { djRemix } from "@/lib/song-context/remix";
 import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib/stage/themes";
 
 const KEINE_NOTIZEN: RegieNotiz[] = [];
@@ -227,7 +228,8 @@ export function useStagePlan(
       trackKey: choreo.trackKey,
       theme: theme.id,
       clips,
-      artistId: raw?.artists[0]?.spotifyId,
+      // ein Remix im Club legt die Tour des Künstlers nicht fest
+      artistId: raw && !djRemix(raw) ? raw.artists[0]?.spotifyId : undefined,
       singAlong: !!choreo.singAlong,
       entrance: choreo.entrance,
       farewell: choreo.farewell,

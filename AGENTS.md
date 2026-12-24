@@ -364,7 +364,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Songtyp (`lib/song-context/charakter.ts`) hat keine Demo – `?typ=ballade|schlager|disco|metal|latin|hiphop|akustik|techno`;
   Genre-Entscheidungen zur Band immer über `bandKindOf(song)`, nicht über `bandKind(genres)`, sonst fehlt der Typ.
   Instrumente (`lib/song-context/instrumente.ts`) hat keine Demo – `?instrumente=klavier,gitarre,bass,schlagzeug,synth` (wie Credits)
-  oder `?instrumente=nur:klavier` (wie „Piano Version“), Remix (DJ statt Band, `djRemix`) mit `?remix=1`; wer auf der Bühne steht, immer über `besetzungOf(song)`, nicht über
+  oder `?instrumente=nur:klavier` (wie „Piano Version“), Remix (DJ statt Band, Club, elektronisches Licht, `djRemix`) mit `?remix=1`; wer auf der Bühne steht, immer über `besetzungOf(song)`, nicht über
   `bandKindOf`. MusicBrainz antwortet aus der Cloud oft minutenlang „busy“ (auch als 200 mit `error`): mit wachsenden Pausen
   wiederholen, nicht als „gibt es nicht“ merken; `genres` ist bei `/isrc/` nicht erlaubt.
   Live-Dynamik (`lib/stage/dynamik.ts`) braucht das Mikrofon – `?dynamik=breakdown|acappella|solo|schlagzeugsolo|fill` (Funkenflug
