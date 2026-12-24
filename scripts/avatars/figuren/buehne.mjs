@@ -1,6 +1,6 @@
 // Erste Runde: Disco-Bär, Retro-Bot, Astronautin, Alien, Punk, Glitzer-Diva
 import { smoothstep, vec } from "../geometry.mjs";
-import { arms, comicFace, feet, hands, L, ledFace, legs, R, torsoSkin } from "../parts.mjs";
+import { arms, comicFace, feet, hands, L, ledFace, legs, R, schultern, torsoSkin } from "../parts.mjs";
 
 const figuren = {
   "disco-baer": {
@@ -37,6 +37,7 @@ const figuren = {
       // Fliege
       for (const s of [1, -1]) b.blob("Bow luminous trim", [0.045 * s, 0.47, 0.17], [0.045, 0.03, 0.02], "Chest", { rot: [0, 0, 0.25 * s] });
       b.blob("Bow luminous trim", [0, 0.47, 0.18], [0.018, 0.018, 0.018], "Chest");
+      schultern(b, J, "Plush stage suit", { hals: "Plush stage suit", r: 0.12, breit: 0.27, tief: 0.23 });
       arms(b, J, "Plush stage suit", { upper: [0.085, 0.075], lower: [0.075, 0.068], shoulder: 0.09 });
       hands(b, J, "Honey armor", { r: [0.065, 0.075, 0.055], drop: 0.04 });
       legs(b, J, "Plush stage suit", { upper: [0.115, 0.1], lower: [0.1, 0.09] });
@@ -75,6 +76,7 @@ const figuren = {
       b.blob("Copper armor", [0, 0.27, 0.15], [0.15, 0.13, 0.02], "Chest", { exp: 0.3 });
       for (const [x, y] of [[-0.07, 0.3], [0, 0.3], [0.07, 0.3], [-0.04, 0.22], [0.04, 0.22]])
         b.blob("Dial luminous trim", [x, y, 0.172], [0.018, 0.018, 0.01], "Chest");
+      b.limb("Dark joint", [0, 0.44, 0], [0, 0.62, 0], 0.05, 0.05, "Neck", "Head", { caps: false });
       b.tube("Dark joint", [[0, -0.02, 0], [0, 0.06, 0]], [0.12, 0.09], torsoSkin, { seg: 18, caps: false, up: [0, 0, 1] });
       b.blob("Tin stage suit", [0, -0.06, 0], [0.18, 0.08, 0.13], "Hips", { exp: 0.3 });
       // Arme: Rohre mit Gelenkkugeln, Zangenhände
@@ -123,6 +125,7 @@ const figuren = {
         b.blob(c, [x, 0.29, 0.2], [0.014, 0.014, 0.008], "Chest");
       b.blob("Helmet armor", [0, 0.24, -0.2], [0.18, 0.21, 0.09], "Chest", { exp: 0.3 });
       // dicke Ärmel und Hosen mit orangen Streifen, Handschuhe, Stiefel
+      schultern(b, J, "Astro stage suit", { hals: "Astro stage suit", r: 0.11, breit: 0.26, tief: 0.19 });
       arms(b, J, "Astro stage suit", { upper: [0.085, 0.075], lower: [0.072, 0.066], shoulder: 0.09 });
       for (const [side] of [L, R]) {
         const fa = J[`${side}ForeArm`];
@@ -233,6 +236,7 @@ const figuren = {
       }
       b.blob("Studs", [0, -0.03, 0.15], [0.03, 0.025, 0.012], "Hips", { exp: 0.4 });
       b.blob("Denim armor", [0, -0.05, 0], [0.19, 0.1, 0.14], "Hips");
+      schultern(b, J, "Leather stage suit", { breit: 0.235, tief: 0.17 });
       arms(b, J, "Leather stage suit", { upper: [0.06, 0.055], lower: [0.052, 0.046], shoulder: 0.07 });
       hands(b, J, "Skin", { r: [0.04, 0.055, 0.035], drop: 0.045 });
       legs(b, J, "Denim armor", { upper: [0.075, 0.065], lower: [0.062, 0.058] });
@@ -288,6 +292,7 @@ const figuren = {
         const a = (2 * Math.PI * i) / 28;
         return [0.33 * Math.sin(a), -0.54, 0.26 * Math.cos(a)];
       }), 0.012, dressSkin, { seg: 6, caps: false });
+      schultern(b, J, "Skin", { breit: 0.17, tief: 0.13, von: 0.1 });
       arms(b, J, "Skin", { upper: [0.045, 0.04], lower: [0.04, 0.035], shoulder: 0.052 });
       for (const [side] of [L, R]) {
         const h = J[`${side}Hand`];

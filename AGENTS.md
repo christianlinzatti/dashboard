@@ -109,6 +109,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Avatar-Skripte:** Neue Bau- oder Importskripte nicht nach `scripts/avatars/` legen – `build-characters.mjs` bildet die
   Versionen aller erzeugten Figuren aus diesem Ordner, jede neue Datei dort ändert alle Cache-Adressen. Nach Änderungen
   an Figuren prüfen, dass sich in `lib/avatars/catalog.json` nur die gewollten Versionen ändern.
+  Neue Figuren aus Formen brauchen `schultern()` (`parts.mjs`: Schulterpartie und Hals) – sonst schweben Arme und Kopf neben
+  dem Ei-Rumpf (`tests/unit/figuren.test.ts` misst die Lücken). Immer in zwei Tanzposen ansehen
+  (`render-previews.mjs --pose Dance_Disco --time 0.8 --out <ordner> <id>`), in der Ruhehaltung fällt es kaum auf.
 - **Fremde 3D-Pakete laden:** Google-Drive-Ordner (z. B. Quaternius) liefern aus der Cloud oft „Quota exceeded“; die
   kostenlosen Pakete gibt es auch auf itch.io. Lizenz (CC0) prüfen und in `avatars/LICENSE.txt` eintragen.
 - **Importierte Figuren haben die Gesichtsknochen des Spenders** (`FaceSmile`, `FaceEye…` an falscher Stelle, ohne Gewichte im

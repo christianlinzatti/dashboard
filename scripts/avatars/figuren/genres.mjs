@@ -1,6 +1,6 @@
 // Zweite Runde: Cowboy, Skelett, Katze, Ritter, Frack-Pinguin, Rapperin
 import { byHeight, smoothstep, vec } from "../geometry.mjs";
-import { arms, comicFace, feet, hands, L, legs, R, torsoSkin } from "../parts.mjs";
+import { arms, comicFace, feet, hands, L, legs, R, schultern, torsoSkin } from "../parts.mjs";
 
 const figuren = {
   "cowboy-joe": {
@@ -47,6 +47,7 @@ const figuren = {
       b.blob("Leather armor", [0, -0.01, 0], [0.2, 0.035, 0.15], "Hips");
       b.blob("Buckle", [0, -0.01, 0.15], [0.045, 0.03, 0.012], "Hips", { exp: 0.5 });
       b.blob("Denim", [0, -0.07, 0], [0.19, 0.08, 0.14], "Hips");
+      schultern(b, J, "Leather armor", { hals: "Skin", r: 0.06, breit: 0.225 });
       arms(b, J, "Plaid stage suit", { upper: [0.06, 0.054], lower: [0.052, 0.046], shoulder: 0.068 });
       hands(b, J, "Skin", { r: [0.04, 0.055, 0.035], drop: 0.045 });
       legs(b, J, "Denim", { upper: [0.078, 0.066], lower: [0.064, 0.06] });
@@ -102,7 +103,8 @@ const figuren = {
       }
       b.blob("Bone armor", [0, 0.26, 0.11], [0.025, 0.12, 0.02], "Chest");
       b.blob("Bone armor", [0, -0.04, 0], [0.17, 0.07, 0.11], "Hips", { exp: [0.6, 0.9] });
-      for (const s of [1, -1]) b.tube("Bone armor", [[0.02 * s, 0.44, 0.06], [0.2 * s, 0.45, 0.02]], 0.014, "Chest", { seg: 8 });
+      for (const s of [1, -1]) b.tube("Bone armor", [[0.02 * s, 0.44, 0.06], [0.2 * s, 0.45, 0.02], [0.26 * s, 0.44, 0]], 0.014, "Chest", { seg: 8 });
+      b.limb("Bone armor", [0, 0.42, -0.02], [0, 0.64, -0.01], 0.032, 0.03, "Neck", "Head", { caps: false });
       // Knochen-Glieder mit Knubbeln an den Gelenken
       for (const [side] of [L, R]) {
         b.blob("Bone armor", J[`${side}ForeArm`], [0.032, 0.032, 0.032], () => [[`${side}Arm`, 0.5], [`${side}ForeArm`, 0.5]]);
@@ -165,6 +167,7 @@ const figuren = {
       });
       b.tube("Fur stage suit", tail, (t) => 0.035 - 0.012 * t, byHeight([[0.0, "Hips"], [0.25, "Spine"]]), { seg: 10 });
       b.blob("Pink armor", tail.at(-1), [0.03, 0.03, 0.03], "Spine");
+      schultern(b, J, "Fur stage suit", { hals: "Fur stage suit", r: 0.085, breit: 0.19, tief: 0.15 });
       arms(b, J, "Fur stage suit", { upper: [0.05, 0.045], lower: [0.045, 0.04], shoulder: 0.06 });
       hands(b, J, "Fur stage suit", { r: [0.045, 0.05, 0.042], drop: 0.04 });
       legs(b, J, "Fur stage suit", { upper: [0.07, 0.058], lower: [0.055, 0.05] });
@@ -212,6 +215,7 @@ const figuren = {
       b.blob("Gold", [0, -0.01, 0], [0.2, 0.03, 0.15], "Hips");
       b.blob("Chainmail stage suit", [0, -0.1, 0], [0.2, 0.12, 0.15], "Hips");
       for (const [side, s] of [L, R]) b.blob("Steel armor", vec.add(J[`${side}Arm`], [0.02 * s, 0.03, 0]), [0.1, 0.06, 0.1], () => [[`${side}Arm`, 0.6], [`${side}Shoulder`, 0.4]], { exp: [0.8, 0.6] });
+      schultern(b, J, "Chainmail stage suit", { hals: "Chainmail stage suit", r: 0.08, breit: 0.22, tief: 0.15 });
       arms(b, J, "Chainmail stage suit", { upper: [0.055, 0.05], lower: [0.05, 0.046], shoulder: 0.06 });
       for (const [side] of [L, R]) {
         const fa = J[`${side}ForeArm`];
@@ -264,6 +268,7 @@ const figuren = {
       for (const s of [1, -1]) b.blob("Bow luminous trim", [0.04 * s, 0.47, 0.17], [0.042, 0.026, 0.018], "Chest", { rot: [0, 0, 0.25 * s] });
       b.blob("Bow luminous trim", [0, 0.47, 0.18], [0.015, 0.015, 0.015], "Chest");
       for (const s of [1, -1]) b.blob("Tux stage suit", [0.08 * s, -0.45, -0.17], [0.07, 0.17, 0.04], "Hips", { rot: [0.25, 0, 0.12 * s] });
+      schultern(b, J, "Tux stage suit", { breit: 0.25, tief: 0.2 });
       // Flossen statt Arme, kurze Beine, große orange Füße
       for (const [side] of [L, R]) {
         b.limb("Tux stage suit", J[`${side}Arm`], J[`${side}ForeArm`], 0.06, 0.055, `${side}Arm`, `${side}ForeArm`);
@@ -329,6 +334,7 @@ const figuren = {
           const p = vec.lerp(J[`${side}Arm`], J[`${side}ForeArm`], 0.2 + k * 0.3);
           b.blob("Puffer stage suit", p, [0.075, 0.075, 0.075], `${side}Arm`);
         }
+      schultern(b, J, "Puffer stage suit", { hals: "Skin", r: 0.055, breit: 0.24, tief: 0.17 });
       arms(b, J, "Puffer stage suit", { upper: [0.068, 0.064], lower: [0.06, 0.055], shoulder: 0.08 });
       hands(b, J, "Skin", { r: [0.04, 0.055, 0.035], drop: 0.045 });
       legs(b, J, "Cargo armor", { upper: [0.085, 0.078], lower: [0.075, 0.07] });

@@ -24,6 +24,45 @@ export function arms(b, J, mat, { upper = [0.07, 0.06], lower = [0.058, 0.05], s
   }
 }
 
+/** Umriss der Schulterpartie: Anteil der Höhe, Breite (0 = Rumpf, 1 = Schulter), Tiefe (Anteil der Rumpftiefe) */
+const SCHULTER = [
+  [0, 0, 0.6],
+  [0.3, 0.35, 0.72],
+  [0.6, 0.85, 0.72],
+  [0.78, 1, 0.66],
+  [0.88, 0.82, 0.58],
+  [0.95, 0.3, 0.5],
+  [1, -0.6, 0.38],
+];
+
+/**
+ * Schulterpartie und Hals: Der Rumpf ist ein Ei und oben schmal, die Arme setzen weit außen an – ohne diese Brücke
+ * schweben Schultern und Kopf neben dem Körper. Sie läuft vom Rumpf (`breit`, `tief`) zu den Schultern hin aus und bleibt
+ * vorn hinter ihm, damit Fliegen, Knöpfe und Bäuche sichtbar bleiben. `von`: Abstand der Unterkante von der Schulter (m).
+ * `hals`: Material des Halses (weglassen, wenn die Figur schon einen hat).
+ */
+export function schultern(b, J, mat, { hals, r = 0.06, breit = 0.21, tief = 0.16, von = 0.24 } = {}) {
+  const [x, y] = J.LeftArm;
+  const skin = (p) => {
+    const w = 0.5 * smoothstep(0.45 * x, x, Math.abs(p[0]));
+    return w > 0.001 ? [["Chest", 1 - w], [p[0] > 0 ? "LeftShoulder" : "RightShoulder", w]] : [["Chest", 1]];
+  };
+  const unten = y - von;
+  const hoehe = von / 0.78;
+  const innen = breit * 0.88;
+  b.tube(
+    mat,
+    SCHULTER.map(([h]) => [0, unten + h * hoehe, -0.005]),
+    (t) => {
+      const [, w, d] = SCHULTER[Math.round(t * (SCHULTER.length - 1))];
+      return [innen + (x - innen) * w, tief * d];
+    },
+    skin,
+    { seg: 24, up: [0, 0, 1], caps: false },
+  );
+  if (hals) b.limb(hals, [0, y, -0.01], [0, J.Head[1] + 0.06, -0.005], r * 1.1, r, "Neck", "Head", { caps: false });
+}
+
 /** Fäustlinge/Pfoten an den Händen (Finger bewegen sich mit der Hand) */
 export function hands(b, J, mat, { r = [0.055, 0.07, 0.045], drop = 0.05, rot } = {}) {
   for (const [side, s] of [L, R]) {
