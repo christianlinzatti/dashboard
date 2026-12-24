@@ -3,7 +3,8 @@
  *
  * Drei Quellen, die beste gewinnt:
  * - **Titel:** „(Piano Version)“, „(Acoustic)“, „Unplugged“ – dann spielt nur dieses Instrument
- * - **Credits:** Mitwirkende der Aufnahme aus MusicBrainz (über den ISRC, `lib/music/credits-service.ts`). Oft
+ * - **Credits:** Mitwirkende der Aufnahme aus MusicBrainz (über den ISRC, `lib/music/credits-service.ts`) und Discogs
+ *   (über das Album, `lib/info/discogs.ts`), zusammengelegt. Oft
  *   unvollständig („Get Lucky“ nennt nur die Gitarre) – sie ergänzen die Band des Genres, statt sie zu ersetzen
  * - **Tags:** Genres wie „piano“ oder „synthpop“
  *
@@ -26,6 +27,8 @@ const QUELLE: Record<InstrumentQuelle, string> = { titel: "Titel", credits: "Cre
 
 /** Reihenfolge zählt: „bass guitar“ und „bass drum“ vor Gitarre und Bass, „toy piano“ und „steel drums“ sind keine Band */
 const CREDIT_REGELN: ReadonlyArray<readonly [RegExp, Instrument | null]> = [
+  // „Drum Programming“, „Bass Vocals“, „Guitar Technician“ (Discogs): niemand spielt das Instrument
+  [/programm|vocal|technician/i, null],
   [
     /toy piano|steel ?drum|steelpan|finger drum|bass (clarinet|saxophone|flute|trombone|trumpet|harmonica|recorder)|slide whistle/i,
     null,
@@ -39,7 +42,10 @@ const CREDIT_REGELN: ReadonlyArray<readonly [RegExp, Instrument | null]> = [
 
 const geordnet = (set: ReadonlySet<Instrument>) => INSTRUMENTE.filter((i) => set.has(i));
 
-/** Instrumente aus den Namen der Credits (MusicBrainz, englisch); Unbekanntes wie „strings“ zählt nicht */
+/** Mehrere Listen zu einer: jede Quelle kennt oft nur einen Teil der Band */
+export const zusammen = (...listen: ReadonlyArray<readonly Instrument[]>): Instrument[] => geordnet(new Set(listen.flat()));
+
+/** Instrumente aus den Namen der Credits (MusicBrainz und Discogs, englisch); Unbekanntes wie „strings“ zählt nicht */
 export function ausCredits(namen: readonly string[]): Instrument[] {
   const out = new Set<Instrument>();
   for (const n of namen) {

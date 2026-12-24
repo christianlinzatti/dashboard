@@ -74,8 +74,9 @@ describe("ReccoBeats (live)", () => {
 
 describe("Discogs (live)", () => {
   it.skipIf(!process.env.DISCOGS_TOKEN)("Mitwirkende für „Someone Like You“ über das Album", async () => {
-    const { discogsFacts } = await import("@/lib/info/discogs");
-    const f = await discogsFacts({ title: "Someone Like You", artist: "Adele", album: "21" }, process.env.DISCOGS_TOKEN!);
-    expect(f!.map((x) => x.text).join("\n")).toMatch(/Produziert von .*Dan Wilson/);
+    const { discogsSong } = await import("@/lib/info/discogs");
+    const d = await discogsSong({ title: "Someone Like You", artist: "Adele", album: "21" }, process.env.DISCOGS_TOKEN!);
+    expect(d!.facts.map((x) => x.text).join("\n")).toMatch(/Produziert von .*Dan Wilson/);
+    expect(d!.instrumente).toEqual(["klavier"]);
   });
 });

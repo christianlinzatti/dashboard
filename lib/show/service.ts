@@ -5,7 +5,8 @@ import { AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { hoechstens, listenbrainz } from "@/lib/music/listenbrainz";
 import { creditsFor } from "@/lib/music/credits-service";
-import type { Instrument } from "@/lib/song-context/instrumente";
+import { discogsDienst, type DiscogsDienst } from "@/lib/info/discogs-service";
+import { zusammen, type Instrument } from "@/lib/song-context/instrumente";
 import { after } from "next/server";
 import { takeAiBudget } from "./ai-budget";
 import { foundKey } from "@/lib/lyrics/service";
@@ -57,6 +58,8 @@ type Deps = {
   model?: string;
   /** Instrumente der Aufnahme (lib/music/credits-service.ts) */
   credits?: (isrc: string) => Promise<Instrument[] | null>;
+  /** dasselbe über das Album – ergänzt MusicBrainz und springt ein, wenn es ausgelastet ist */
+  discogs?: DiscogsDienst;
   /** Arbeit nach der Antwort zu Ende bringen (Vercel friert die Funktion sonst ein) */
   later?: (work: Promise<unknown>) => void;
 };
@@ -87,18 +90,35 @@ const lines = (lyrics: Lyrics) => lyrics.lines.map((l) => l.text.trim()).filter(
 
 export function createShowService(deps: Deps) {
   return async function showFor(q: ShowQuery): Promise<ShowResponse> {
-    if (!q.isrc || !deps.credits) return regie(q);
-    const credits = deps.credits(q.isrc);
-    deps.later?.(credits);
+    const quellen = mitwirkende(q);
+    if (!quellen.length) return regie(q);
+    for (const p of quellen) deps.later?.(p);
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const rechtzeitig = Promise.race([credits, new Promise<null>((r) => (timer = setTimeout(() => r(null), CREDITS_WAIT_MS)))]);
+    const zuSpaet = new Promise<null>((r) => (timer = setTimeout(() => r(null), CREDITS_WAIT_MS)));
     try {
-      const [r, instrumente] = await Promise.all([regie(q), rechtzeitig]);
-      return { ...r, ...(instrumente?.length ? { instrumente } : {}) };
+      const [r, ...listen] = await Promise.all([regie(q), ...quellen.map((p) => Promise.race([p, zuSpaet]))]);
+      const instrumente = zusammen(...listen.map((l) => l ?? []));
+      return { ...r, ...(instrumente.length ? { instrumente } : {}) };
     } finally {
       clearTimeout(timer);
     }
   };
+
+  /** Alle Quellen für die Mitwirkenden, gleichzeitig gefragt; null = keine Antwort. Wirft nie. */
+  function mitwirkende(q: ShowQuery): Array<Promise<Instrument[] | null>> {
+    const [artist] = q.artists;
+    const discogs =
+      artist && q.album
+        ? deps.discogs?.({ title: q.title, album: q.album, artist, artists: q.artists }).then(
+            (d) => d?.instrumente ?? [],
+            (e: Error) => {
+              console.warn("Credits (Discogs) fehlgeschlagen:", e.message);
+              return null;
+            },
+          )
+        : undefined;
+    return [q.isrc ? deps.credits?.(q.isrc) : undefined, discogs].filter((p) => p !== undefined);
+  }
 
   async function regie(q: ShowQuery): Promise<ShowResponse> {
     // 1. Genres und Stimmung (auch ohne KI nützlich)
@@ -216,6 +236,7 @@ export function showFor(q: ShowQuery) {
       direct,
       model: ai?.model,
       credits: creditsFor,
+      discogs: discogsDienst(),
       later: (work) => after(() => work),
     });
   }
