@@ -560,8 +560,8 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Künstlerlogo** (`lib/stage/logo.ts`, `components/stage/LogoWall.tsx`): `wandLogo` nimmt das Logo aus den Band-Infos, sonst den
   Namen als Schriftzug (drei Macharten, fest je Künstler) – erst wenn die Infos da sind. `wandFrei` blendet es aus, solange
   Laser oder Stadion-Tafel an derselben Stelle schreiben. Ein dunkler Hof trennt es von Foto und Wandmuster.
-- **Charakter des Songs** (`lib/song-context/charakter.ts`): `showPatch` setzt `music.mood` und `music.typ` aus Tags, Regie, Genres,
-  Tempo, Text und Jahr. Den Typ lesen alle über `songtypOf`: `bandKindOf`, `crowdStyleFor`, `themeFor`, `lichtStilOf` und
+- **Charakter des Songs** (`lib/song-context/charakter.ts`): `showPatch` setzt `music.mood` und `music.typ` aus Tags, Regie, Klang
+  (`music.klang` von ReccoBeats, mit dem Tempo geladen), Genres, Tempo, Text und Jahr. Den Typ lesen alle über `songtypOf`: `bandKindOf`, `crowdStyleFor`, `themeFor`, `lichtStilOf` und
   `planChoreography`. Die KI-Regie geht bei Bühne und Energie weiter vor. Die Diagnose zeigt Wert und Quellen als „Charakter“.
 - **Live-Dynamik** (`lib/audio/live-dynamik.ts`, `lib/stage/dynamik.ts`): `MicAnalyse` (`lib/audio/mic.ts`) ist die ganze
   Analyse ohne Browser, Tests schicken künstliche Musik durch dieselbe Kette. Der `DynamikDetector` lernt acht Sekunden

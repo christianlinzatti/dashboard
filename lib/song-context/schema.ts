@@ -5,7 +5,7 @@ import { lookOverrideSchema } from "@/lib/avatars/look-override";
 import { storedBriefSchema } from "@/lib/show/brief";
 import { memorySchema } from "@/lib/song-memory/memory";
 import { echtesWetterSchema } from "@/lib/weather/schema";
-import { SONGTYPEN } from "./charakter";
+import { klangSchema, SONGTYPEN } from "./charakter";
 import { INSTRUMENT_QUELLEN, INSTRUMENTE } from "./instrumente";
 
 /**
@@ -301,6 +301,8 @@ export const songStaticSchema = z.object({
   lyrics: lyricsSchema.optional(),
   music: z.object({
     bpmHint: z.number().optional(),
+    /** gemessener Klang der Aufnahme (lib/music/reccobeats.ts) */
+    klang: klangSchema.optional(),
     genres: z.array(z.string()),
     mood: z.enum(["ruhig", "mittel", "energetisch"]).optional(),
     /** Songtyp neben dem Genre (lib/song-context/charakter.ts); fehlt, wenn keiner passt */

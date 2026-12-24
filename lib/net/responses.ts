@@ -1,4 +1,5 @@
 import { INSTRUMENTE } from "@/lib/song-context/instrumente";
+import { klangSchema } from "@/lib/song-context/charakter";
 import { z } from "zod";
 import { discoverArtistSchema, similarArtistSchema, infoSchema, lyricsSchema, userSchema } from "@/lib/song-context/schema";
 import { moods, storedBriefSchema } from "@/lib/show/brief";
@@ -55,7 +56,11 @@ export const similarArtistsResponseSchema = z.object({
 });
 export const freshArtistsResponseSchema = z.object({ artists: z.array(discoverArtistSchema).max(6) });
 
-export const tempoResponseSchema = z.object({ bpm: z.number().nonnegative().nullable() });
+export const tempoResponseSchema = z.object({
+  bpm: z.number().nonnegative().nullable(),
+  source: z.enum(["deezer", "reccobeats"]).optional(),
+  klang: klangSchema.optional(),
+});
 
 /** /api/now-playing (zusätzlich `user`, der angemeldete Spotify-Name) */
 export const nowPlayingSchema = z.discriminatedUnion("state", [

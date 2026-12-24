@@ -139,7 +139,7 @@ export const FEATURES: Record<FeatureId, FeatureDef> = {
   },
   tempo: {
     id: "tempo",
-    label: "Tempo-Startwert, „Neu für dich“ und Playlists (Deezer)",
+    label: "Tempo-Startwert (Deezer, ReccoBeats), „Neu für dich“ und Playlists (Deezer)",
     docs: "#schnellstart",
     needs: [],
     essential: false,
@@ -576,6 +576,13 @@ export const SOURCES = {
     timeoutMs: 8000,
   },
   deezer: { id: "deezer", label: "Deezer", feature: "tempo", base: "https://api.deezer.com", timeoutMs: 5000 },
+  reccobeats: {
+    id: "reccobeats",
+    label: "ReccoBeats",
+    feature: "tempo",
+    base: "https://api.reccobeats.com/v1",
+    timeoutMs: 4000,
+  },
   openMeteo: {
     id: "openMeteo",
     label: "Open-Meteo",
