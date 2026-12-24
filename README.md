@@ -157,7 +157,8 @@ ab. Avatar-Dateien tragen eine Version, damit Updates trotz Jahres-Cache ankomme
 
 **Neu: Tempo-Startwert** – Zu jedem Song mit ISRC holt das Dashboard das Tempo von Deezer (öffentliche API, ohne Key,
 180 Tage gecacht). Avatare und Licht tanzen damit vom ersten Takt an im richtigen Tempo, auch ohne Mikrofon. Mit Mikrofon
-korrigiert der Startwert Oktavfehler (halbes/doppeltes Tempo).
+korrigiert der Startwert Oktavfehler (halbes/doppeltes Tempo). Oben rechts steht statt einer
+BPM-Zahl die Energie des Songs als kleine Schallwelle; das Tempo als Zahl zeigt das Debug-Panel (`?debug=1`).
 
 **Neu: Neu für dich** – Gegen Songende zeigt eine Karte bis zu drei Künstler, die ähnlich klingen und die du noch nicht
 kennst: verwandte Künstler von Deezer (öffentliche API, ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten

@@ -14,7 +14,8 @@ import {
   type Energy,
 } from "./clips";
 import { mixamoById, mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle } from "./mixamo";
-import { briefFor, energyLevel, type CrowdMode, type ShowMoment } from "@/lib/show/brief";
+import { briefFor, type CrowdMode, type ShowMoment } from "@/lib/show/brief";
+import { energyFor, sectionEnergy } from "@/lib/show/energie";
 import type { EffectKind } from "@/lib/stage/themes";
 import { slots, type Formation, type Vec2 } from "./formations";
 import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
@@ -316,16 +317,6 @@ export type { CrowdStyle } from "@/lib/stage/band";
 /** Einstellungen, die stehen (kein Fahrt) – nur zwischen diesen wird geschnitten */
 export const STATIC_SHOTS: CameraPreset[] = ["totale", "halbnah", "untersicht", "seite", "vogel", "ueberkopf"];
 
-const BASE_ENERGY: Record<SectionKind, Energy> = {
-  intro: 0,
-  verse: 1,
-  prechorus: 2,
-  chorus: 2,
-  bridge: 1,
-  instrumental: 2,
-  outro: 0,
-};
-
 const FORMATIONS: Record<SectionKind, Formation[]> = {
   intro: ["halbkreis", "linie"],
   verse: ["v", "spotlight", "v"],
@@ -370,16 +361,6 @@ export function fallbackSections(durationMs: number, barMs: number): Section[] {
   }
   if (outro < durationMs) out.push({ kind: "outro", startMs: outro, endMs: durationMs });
   return out;
-}
-
-function energyFor(kind: SectionKind, song: SongStatic): Energy {
-  // die Regie (KI) kennt den Song: ihre Energie je Abschnitt geht vor
-  const directed = briefFor(song.show, kind);
-  if (directed) return energyLevel(directed.energy);
-  let e = BASE_ENERGY[kind] as number;
-  if (song.music.mood === "energetisch" && kind !== "intro" && kind !== "outro") e++;
-  if (song.music.mood === "ruhig") e--;
-  return Math.min(Math.max(e, 0), 3) as Energy;
 }
 
 /**
@@ -897,12 +878,7 @@ export function planChoreography(
         sec.kind === "prechorus" && end === sec.endMs && end - t >= 2 * ANLAUF_BARS * barMs
           ? end - ANLAUF_BARS * barMs
           : undefined;
-      // Schlussrefrain eine Stufe höher – außer die Regie (KI) gibt die Energie vor
-      const energy = (
-        secIndex === lastChorus && sections.filter((x) => x.kind === "chorus").length > 1 && !briefFor(song.show, sec.kind)
-          ? Math.min(3, energyFor(sec.kind, song) + 1)
-          : energyFor(sec.kind, song)
-      ) as Energy;
+      const energy = sectionEnergy(sections, secIndex, song);
       const isFirst = phrases.length === 0;
       const planned =
         isFirst && sec.kind === "intro"

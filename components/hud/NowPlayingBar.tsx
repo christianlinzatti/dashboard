@@ -1,14 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import { energieAt, energieWort } from "@/lib/show/energie";
 import { useSongContext } from "@/lib/song-context/store";
 import { artistLine, lyricsLabel, sectionLabel } from "./labels";
 import { LikeBadges } from "../personal/LikeBadges";
 
 export function NowPlayingBar() {
   const song = useSongContext((s) => s.song);
-  const bpm = useSongContext((s) => Math.round(s.live.bpm));
-  const locked = useSongContext((s) => s.live.tempoLocked);
+  const energie = useSongContext((s) => (s.song ? energieAt(s.song, s.live, s.positionMs - s.playback.offsetMs) : 0));
   const micActive = useSongContext((s) => s.live.micActive);
   const section = useSongContext((s) => s.derived.section);
   if (!song) return null;
@@ -46,12 +46,11 @@ export function NowPlayingBar() {
       </div>
       <div className="flex shrink-0 flex-col items-end gap-[0.8vmin] text-[clamp(11px,1.9vmin,20px)] font-medium">
         <span
-          className="flex items-center gap-[0.8vmin] rounded-full bg-white/10 px-[1.4vmin] py-[0.4vmin] backdrop-blur"
-          data-testid="bpm"
+          className="flex h-[1.95em] items-center gap-[0.8vmin] rounded-full bg-white/10 px-[1.4vmin] backdrop-blur"
+          data-testid="energie"
         >
           {micActive && <MicDot />}
-          {micActive && !locked ? "~" : ""}
-          {bpm} BPM
+          <Pegel wert={energie} />
         </span>
         <span className="rounded-full bg-white/10 px-[1.4vmin] py-[0.4vmin] backdrop-blur" data-testid="lyrics-quality">
           {lyricsLabel(song)}
@@ -67,6 +66,25 @@ export function NowPlayingBar() {
         )}
       </div>
     </header>
+  );
+}
+
+/** Umriss der Schallwelle (Anteil der Höhe je Balken); aufsteigende Balken läsen sich wie Handy-Empfang */
+const WELLE = [0.5, 0.8, 1, 0.7, 0.45];
+
+/** Energie des Songs als Schallwelle – statt einer BPM-Zahl (die steht im Debug-Panel) */
+function Pegel({ wert }: { wert: number }) {
+  const text = `Energie: ${energieWort(wert)}`;
+  return (
+    <span className="flex h-[1.4em] items-center gap-[0.2em]" role="img" aria-label={text} title={text} data-energie={wert}>
+      {WELLE.map((anteil, i) => (
+        <span
+          key={i}
+          className="min-h-[0.24em] w-[0.24em] rounded-full transition-[height] duration-300 ease-out"
+          style={{ height: `${Math.round(100 * anteil * wert)}%`, background: "var(--c-accent)" }}
+        />
+      ))}
+    </span>
   );
 }
 
