@@ -416,7 +416,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Browser-Prüfung (Status 200, aber HTML) – nicht umgehen, für Hörhistorie nicht darauf bauen; Künstlerdaten kommen
   zuverlässig. Live-Tests in dieser Umgebung mit `NODE_USE_ENV_PROXY=1` starten, sonst erreicht Node neue Hosts nicht
   (`ENOTFOUND`, obwohl `curl` geht).
-- **Discogs:** nicht nach dem Songtitel suchen (Mitschnitte, Sampler), sondern über das Album; die „Hauptausgabe“ (`main_release`)
+- **Discogs:** Mitwirkende nicht über den Songtitel suchen (`track`: Mitschnitte, Sampler), sondern über das Album; Remixe über
+  `release_title` = Songtitel und ohne „Unofficial Release“; die „Hauptausgabe“ (`main_release`)
   ist oft eine Promo ohne den Song – `lib/info/discogs.ts` nimmt die meistgesammelten. 60 Anfragen/min mit Token, je Song
   fünf. Nur CC0-Angaben (Mitwirkende, Titel, Ausgaben) anzeigen und cachen, keine Bilder und Sammlerzahlen.
 - **Cover Art Archive:** ältere Einträge nennen ihre Bilder mit `http://` – auf `https://` umschreiben, sonst scheitert die Weiterleitung.

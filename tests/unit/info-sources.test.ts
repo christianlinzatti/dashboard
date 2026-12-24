@@ -2,8 +2,17 @@ import { describe, expect, it, vi } from "vitest";
 import { flickrPhotos, FLICKR_LICENSES } from "@/lib/info/flickr";
 import { lastfmChartFacts } from "@/lib/info/charts";
 import { aboutSentence, geniusTrivia } from "@/lib/info/genius";
-import { discogsSong, giltFuer, instrumenteAus, mitwirkende, type DiscogsFrage } from "@/lib/info/discogs";
-import { createDiscogs } from "@/lib/info/discogs-service";
+import {
+  discogsRemixe,
+  discogsSong,
+  giltFuer,
+  instrumenteAus,
+  mitwirkende,
+  remixerAuf,
+  type DiscogsFrage,
+} from "@/lib/info/discogs";
+import { createDiscogs, createRemixe } from "@/lib/info/discogs-service";
+import { gleicheFassung, remixFakten, remixImTitel } from "@/lib/info/remix";
 import { displayUrl, rankPhotos } from "@/lib/info/photos";
 import { createInfoService, lookupArtist } from "@/lib/info/service";
 import { audioDbArtist, AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";
@@ -15,6 +24,7 @@ import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { infoSchema, type Photo, type SongStatic } from "@/lib/song-context/schema";
 import adbColdplay from "../fixtures/theaudiodb/coldplay-mb.json";
 import adele from "../fixtures/discogs/adele-21.json";
+import coldHeart from "../fixtures/discogs/cold-heart.json";
 import adbNotFound from "../fixtures/theaudiodb/not-found.json";
 
 const COLDPLAY_MBID = "cc197bad-dc9c-440d-a5b5-d52ba2e14234";
@@ -465,6 +475,115 @@ describe("Discogs (echte Antworten, gekürzt)", () => {
     expect(http).toHaveBeenCalledTimes(5);
     await svc(wer, undefined, { title: Q.title });
     expect(http).toHaveBeenCalledTimes(5);
+  });
+});
+
+describe("Remixe", () => {
+  const server = () =>
+    vi.fn<Http>(async (url) =>
+      url.includes("/database/search")
+        ? ok(coldHeart.search)
+        : ok(coldHeart.releases[url.split("/").at(-1) as keyof typeof coldHeart.releases]),
+    );
+  const texte = (title: string, artists: string[], credits: Parameters<typeof remixFakten>[1] = []) =>
+    remixFakten({ title, artists }, credits).map((f) => f.text);
+
+  it("Titel: wer remixt hat, ohne Beiwerk; reine Fassungen sind keine Remixe", () => {
+    const name = (t: string) => remixImTitel(t)?.name;
+    expect(name("Cold Heart - PNAU Remix")).toBe("PNAU");
+    expect(name("Levitating (The Blessed Madonna Remix) [feat. Madonna]")).toBe("The Blessed Madonna");
+    expect(name("Du Hast (Remix By Clawfinger)")).toBe("Clawfinger");
+    expect(name("X (Chew Fu Extended Remix)")).toBe("Chew Fu");
+    expect(name("Paradise (Mark Sherry's Coldburst Remix)")).toBe("Mark Sherry");
+    for (const t of ["X - Remix", "X (Official Remix)", "X (2023 Remix)", "X (The Remixes)", "X (Extended Club Remix)"])
+      expect(remixImTitel(t), t).not.toHaveProperty("name");
+    for (const t of ["Savage Remix", "X - Radio Mix", "X (2023 Mix)", "Ignition (Remastered)", "X (Radio Edit)"])
+      expect(remixImTitel(t), t).toBeNull();
+    expect(gleicheFassung("Cold Heart - PNAU Remix", "Cold Heart (Pnau Extended Remix)")).toBe(true);
+    expect(gleicheFassung("Cold Heart - PNAU Remix", "Cold Heart")).toBe(false);
+  });
+
+  it("nur belegte Namen: aus Discogs oder der Künstlerliste, sonst die Fassung", () => {
+    expect(texte("Cold Heart - PNAU Remix", ["Elton John", "Dua Lipa", "Pnau"])).toEqual(["Remix von Pnau"]);
+    expect(texte("X (Summer Remix)", ["Y"])).toEqual(["Zu hören ist ein Remix: „Summer Remix“"]);
+    expect(texte("X - Remix", ["Y"])).toEqual([]);
+    expect(texte("X", ["Y"])).toEqual([]);
+    // Discogs kennt den bürgerlichen Mitstreiter zum Remix im Titel; eigene Remixe zählen nicht
+    const c = [{ name: "Santos", zusatz: "Timo Maas Remix" }, { name: "Timo Maas", zusatz: "Timo Maas Remix" }, { name: "Y" }];
+    expect(texte("X (Timo Maas Remix)", ["Y"], c)).toEqual(["Remix von Santos und Timo Maas"]);
+    expect(texte("X", ["Y"], c)).toEqual(["Remixe von Santos und Timo Maas"]);
+  });
+
+  it("Discogs (echte Antwort, gekürzt): Singles ohne Bootlegs, jeder Remix einmal, der laufende zuerst", async () => {
+    const http = server();
+    const r = await discogsRemixe({ title: "Cold Heart - PNAU Remix", artist: "Elton John" }, "T", http);
+    expect(texte("Cold Heart - PNAU Remix", ["Elton John", "Dua Lipa", "PNAU"], r)).toEqual([
+      "Remix von PNAU",
+      "Weitere Remixe von Claptone, PS1 und The Blessed Madonna",
+    ]);
+    expect(new URL(http.mock.calls[0]![0]).searchParams.get("release_title")).toBe("Cold Heart");
+    expect(http).toHaveBeenCalledTimes(5); // Suche und vier Singles
+    const boot = coldHeart.search.results.filter((x) => x.format.includes("Unofficial Release")).map((x) => `/${x.id}`);
+    expect(boot.length).toBeGreaterThan(0);
+    expect(http.mock.calls.some(([u]) => boot.some((b) => u.endsWith(b)))).toBe(false);
+    expect(await discogsRemixe({ title: "Cold Heart", artist: "Coldplay" }, "T", server())).toEqual([]);
+    await expect(discogsRemixe({ title: "X", artist: "Y" }, "T", async () => ok({}, 429))).rejects.toThrow("Discogs 429");
+  });
+
+  it("Remixer der B-Seite und Hilfsarbeiten zählen nicht", () => {
+    const t = (position: string, title: string, ...namen: string[]) => ({
+      position,
+      title,
+      sub_tracks: [],
+      extraartists: namen.map((name) => ({ name, role: "Remix", tracks: "" })),
+    });
+    const release = {
+      tracklist: [
+        t("1", "Haus Am See"),
+        t("2", "Haus Am See (Santos Remix)"),
+        t("3", "Kopf Verloren (Timo Maas Remix)", "Timo Maas"),
+      ],
+      extraartists: [
+        { name: "Santos (2)", role: "Remix, Producer [Additional]", tracks: "" },
+        { name: "Hilfe", role: "Remix [Assistant]", tracks: "" },
+        { name: "Ziggy", role: "Remix", tracks: "3" },
+      ],
+      companies: [],
+    };
+    expect(remixerAuf(release, "Haus am See")).toEqual([{ name: "Santos", zusatz: "Santos Remix" }]);
+    expect(remixerAuf(release, "Stadtaffe")).toEqual([]);
+  });
+
+  it("läuft ein Remix, gelten vom Original auf dem Album nur die Autoren", () => {
+    const c = (name: string, role: string) => ({ name, role, tracks: "" });
+    const credits = [c("Anna", "Written-By"), c("Ben", "Piano"), c("Cara", "Producer")];
+    const song = (title: string) => ({ position: "1", title, extraartists: credits, sub_tracks: [] });
+    const wer = (tracks: string[], title: string) =>
+      mitwirkende({ tracklist: tracks.map(song), extraartists: [c("Dora", "Drums")], companies: [] }, title);
+    expect(wer(["Eins"], "Eins - Z Remix")).toEqual({ song: [{ name: "Anna", role: "Written-By" }], album: [] });
+    expect(wer(["Eins"], "Eins")!.song).toHaveLength(3);
+    expect(wer(["Eins (Z Remix)"], "Eins - Z Remix")!.song).toHaveLength(3); // der Remix selbst ist auf dem Album
+  });
+
+  it("im Info-Dienst: gecacht, je Fassung eigener Eintrag, Störung nennt trotzdem den Künstler aus dem Titel", async () => {
+    const wer = ["Elton John", "Dua Lipa", "PNAU"].map((name) => ({ id: name, name }));
+    const dienst = (http: Http) =>
+      createInfoService({
+        cache: memoryCache(),
+        http: async () => ok({}, 404),
+        remixe: createRemixe({ cache: memoryCache(), token: "T", fetch: http as typeof fetch }),
+      });
+    const http = server();
+    const svc = dienst(http);
+    const facts = async (title: string) => (await svc(wer, undefined, { title })).info.song!.facts;
+    expect((await facts("Cold Heart - PNAU Remix"))![0]).toEqual({ kind: "songwriting", text: "Remix von PNAU" });
+    await facts("Cold Heart - PNAU Remix");
+    expect(http).toHaveBeenCalledTimes(5);
+    expect((await facts("Cold Heart (Claptone Remix)"))![0]!.text).toBe("Remix von Claptone");
+    expect(http).toHaveBeenCalledTimes(10);
+    const gestoert = await dienst(async () => ok({}, 503))(wer, undefined, { title: "Cold Heart - PNAU Remix" });
+    expect(gestoert.complete).toBe(false);
+    expect(gestoert.info.song!.facts).toEqual([{ kind: "songwriting", text: "Remix von PNAU" }]);
   });
 });
 

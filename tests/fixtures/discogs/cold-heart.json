@@ -1,0 +1,357 @@
+{
+  "search": {
+    "results": [
+      {
+        "id": 21508843,
+        "title": "Elton John, Dua Lipa - Cold Heart Remixes",
+        "format": ["CDr", "Maxi-Single", "Unofficial Release"],
+        "community": {
+          "have": 15
+        }
+      },
+      {
+        "id": 21099280,
+        "title": "Elton John, Dua Lipa - Cold Heart Remixes",
+        "format": ["CDr", "Unofficial Release"],
+        "community": {
+          "have": 6
+        }
+      },
+      {
+        "id": 21221767,
+        "title": "Elton John, Dua Lipa - Cold Heart (Pnau Remix)",
+        "format": ["File", "AAC", "Single"],
+        "community": {
+          "have": 2
+        }
+      },
+      {
+        "id": 19920121,
+        "title": "Elton John & Dua Lipa - Cold Heart (PNAU Remix)",
+        "format": ["File", "MP3", "Single"],
+        "community": {
+          "have": 18
+        }
+      },
+      {
+        "id": 20331610,
+        "title": "Elton John, Dua Lipa - Cold Heart (Pnau Remix)",
+        "format": ["CDr", "Unofficial Release"],
+        "community": {
+          "have": 17
+        }
+      },
+      {
+        "id": 20828455,
+        "title": "Elton John, Dua Lipa - Cold Heart (Pnau Remix)",
+        "format": ["CDr", "Maxi-Single", "Unofficial Release"],
+        "community": {
+          "have": 14
+        }
+      },
+      {
+        "id": 19896295,
+        "title": "Elton John, Dua Lipa - Cold Heart (Pnau Remix)",
+        "format": ["File", "FLAC", "Single"],
+        "community": {
+          "have": 52
+        }
+      },
+      {
+        "id": 20532091,
+        "title": "Elton John, Dua Lipa - Cold Heart (PNAU Remix)",
+        "format": ["CD", "Single", "Limited Edition", "Stereo"],
+        "community": {
+          "have": 315
+        }
+      },
+      {
+        "id": 20532682,
+        "title": "Elton John, Dua Lipa - Cold Heart (Claptone Remix)",
+        "format": ["File", "FLAC", "Single"],
+        "community": {
+          "have": 23
+        }
+      },
+      {
+        "id": 20445325,
+        "title": "Elton John, Dua Lipa - Cold Heart (PS1 Remix)",
+        "format": ["File", "FLAC", "Single"],
+        "community": {
+          "have": 14
+        }
+      },
+      {
+        "id": 37208298,
+        "title": "Elton John, Dua Lipa - Cold Heart (Claptone Extended Mix)",
+        "format": ["File", "MP3", "Single"],
+        "community": {
+          "have": 1
+        }
+      },
+      {
+        "id": 20943481,
+        "title": "Elton John, Dua Lipa - Cold Heart (The Blessed Madonna Remix)",
+        "format": ["File", "FLAC"],
+        "community": {
+          "have": 12
+        }
+      },
+      {
+        "id": 31502273,
+        "title": "Elton John, Dua Lipa, Britney Spears - Cold Heart (Remixes) B/W Hold Me Closer (The Remixes)",
+        "format": ["Vinyl", "12\"", "45 RPM", "Single", "Unofficial Release", "Stereo"],
+        "community": {
+          "have": 3
+        }
+      }
+    ]
+  },
+  "releases": {
+    "21221767": {
+      "tracklist": [
+        {
+          "position": "1",
+          "title": "Cold Heart (Pnau Remix)",
+          "extraartists": []
+        }
+      ],
+      "extraartists": []
+    },
+    "19920121": {
+      "tracklist": [
+        {
+          "position": "1",
+          "title": "Cold Heart (PNAU Remix)",
+          "extraartists": [
+            {
+              "name": "Pnau",
+              "role": "Remix",
+              "tracks": ""
+            }
+          ]
+        }
+      ],
+      "extraartists": [
+        {
+          "name": "Mark Schick",
+          "role": "Producer, Producer [Vocals]",
+          "tracks": ""
+        },
+        {
+          "name": "Nick Littlemore",
+          "role": "Programmed By [Synthesizer Programming], Producer, Drums, Drum Programming",
+          "tracks": ""
+        },
+        {
+          "name": "Peter Mayes",
+          "role": "Programmed By [Synthesizer Programming], Producer, Drums, Drum Programming",
+          "tracks": ""
+        },
+        {
+          "name": "Sam Littlemore",
+          "role": "Programmed By [Synthesizer Programming], Producer, Drums, Drum Programming",
+          "tracks": ""
+        }
+      ]
+    },
+    "19896295": {
+      "tracklist": [
+        {
+          "position": "1",
+          "title": "Cold Heart (Pnau Remix)",
+          "extraartists": []
+        }
+      ],
+      "extraartists": [
+        {
+          "name": "Mark Schick",
+          "role": "Producer [Vocal]",
+          "tracks": ""
+        },
+        {
+          "name": "Nick Littlemore",
+          "role": "Producer, Drums, Drum Programming, Programmed By [Synthesizer Programming]",
+          "tracks": ""
+        },
+        {
+          "name": "Peter Mayes",
+          "role": "Producer, Drums, Drum Programming, Programmed By [Synthesizer Programming]",
+          "tracks": ""
+        },
+        {
+          "name": "Sam Littlemore",
+          "role": "Producer, Drums, Drum Programming, Programmed By [Synthesizer Programming]",
+          "tracks": ""
+        },
+        {
+          "name": "Pnau",
+          "role": "Remix",
+          "tracks": ""
+        }
+      ]
+    },
+    "20532091": {
+      "tracklist": [
+        {
+          "position": "1",
+          "title": "Cold Heart (PNAU Remix)",
+          "extraartists": [
+            {
+              "name": "PNAU",
+              "role": "Remix",
+              "tracks": ""
+            }
+          ]
+        },
+        {
+          "position": "2",
+          "title": "Cold Heart (The Blessed Madonna Remix)",
+          "extraartists": [
+            {
+              "name": "The Blessed Madonna",
+              "role": "Remix, Producer [Additional Production]",
+              "tracks": ""
+            }
+          ]
+        }
+      ],
+      "extraartists": [
+        {
+          "name": "Nick Littlemore",
+          "role": "Producer",
+          "tracks": ""
+        },
+        {
+          "name": "Peter Mayes",
+          "role": "Producer",
+          "tracks": ""
+        },
+        {
+          "name": "Sam Littlemore",
+          "role": "Producer",
+          "tracks": ""
+        },
+        {
+          "name": "Mark Schick",
+          "role": "Producer [Dua Lipa Vocal Production]",
+          "tracks": ""
+        }
+      ]
+    },
+    "20532682": {
+      "tracklist": [
+        {
+          "position": "1",
+          "title": "Cold Heart (Claptone Remix)",
+          "extraartists": []
+        }
+      ],
+      "extraartists": [
+        {
+          "name": "Nick Littlemore",
+          "role": "Producer",
+          "tracks": ""
+        },
+        {
+          "name": "Peter Mayes",
+          "role": "Producer",
+          "tracks": ""
+        },
+        {
+          "name": "Pnau",
+          "role": "Producer",
+          "tracks": ""
+        },
+        {
+          "name": "Sam Littlemore",
+          "role": "Producer",
+          "tracks": ""
+        },
+        {
+          "name": "Mark Schick",
+          "role": "Producer [Vocal]",
+          "tracks": ""
+        },
+        {
+          "name": "Claptone",
+          "role": "Remix",
+          "tracks": ""
+        }
+      ]
+    },
+    "20445325": {
+      "tracklist": [
+        {
+          "position": "1",
+          "title": "Cold Heart (PS1 Remix)",
+          "extraartists": []
+        }
+      ],
+      "extraartists": [
+        {
+          "name": "Mark Schick",
+          "role": "Producer [Vocal]",
+          "tracks": ""
+        },
+        {
+          "name": "Nick Littlemore",
+          "role": "Producer, Drums, Drum Programming, Programmed By [Synthesizer Programming]",
+          "tracks": ""
+        },
+        {
+          "name": "Peter Mayes",
+          "role": "Producer, Drums, Drum Programming, Programmed By [Synthesizer Programming]",
+          "tracks": ""
+        },
+        {
+          "name": "Sam Littlemore",
+          "role": "Producer, Drums, Drum Programming, Programmed By [Synthesizer Programming]",
+          "tracks": ""
+        },
+        {
+          "name": "PS1",
+          "role": "Remix",
+          "tracks": ""
+        }
+      ]
+    },
+    "37208298": {
+      "tracklist": [
+        {
+          "position": "1",
+          "title": "Cold Heart (Claptone Extended Mix)",
+          "extraartists": []
+        }
+      ],
+      "extraartists": [
+        {
+          "name": "Claptone",
+          "role": "Remix",
+          "tracks": ""
+        }
+      ]
+    },
+    "20943481": {
+      "tracklist": [
+        {
+          "position": "1",
+          "title": "Cold Heart (The Blessed Madonna Remix)",
+          "extraartists": []
+        },
+        {
+          "position": "2",
+          "title": "Cold Heart (The Blessed Madonna Extended Mix)",
+          "extraartists": []
+        }
+      ],
+      "extraartists": [
+        {
+          "name": "The Blessed Madonna",
+          "role": "Remix",
+          "tracks": ""
+        }
+      ]
+    }
+  }
+}

@@ -3,6 +3,7 @@ import { normalizeLine } from "@/lib/lyrics/text";
 import { sourceSignal, sourceUrl } from "@/lib/setup/sources";
 import { ausCredits, zusammen, type Instrument } from "@/lib/song-context/instrumente";
 import { baseTitle, names } from "./genius";
+import { gleicheFassung, gleicherRemix, remixImTitel, type RemixCredit } from "./remix";
 import type { TickerFact } from "./ticker";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
@@ -19,6 +20,7 @@ const searchSchema = z.object({
       id: z.number(),
       title: z.string(),
       master_id: z.number().nullish(),
+      format: z.array(z.string()).default([]),
       community: z.object({ have: z.number().default(0) }).nullish(),
     }),
   ),
@@ -40,6 +42,7 @@ const VIELE_AUSGABEN = 20;
 
 /** „Adele (3)“ → „Adele“: Discogs nummeriert gleichnamige Künstler */
 const ohneNummer = (name: string) => name.replace(/\s+\(\d+\)$/, "").replace(/\*$/, "");
+const AUTOR = /^(written-by|music by|lyrics by|composed by|songwriter|words by)$/i;
 
 /** Steht die Position („B2“) in einer Angabe wie „A1 to B2, B4“? Die Reihenfolge kommt aus der Titelliste. */
 export function giltFuer(angabe: string, position: string, alle: readonly string[]): boolean {
@@ -60,16 +63,24 @@ const rollen = (c: { name: string; role: string }): Credit[] =>
     .filter((r) => !/additional|assist|sampl/i.test(r))
     .map((r) => ({ name: ohneNummer(c.name), role: r.replace(/\[.*?\]/g, "").trim() }));
 
-/** Mitwirkende eines Songs auf einer Ausgabe: beim Song genannt oder für das ganze Album; null = Song nicht drauf */
+/**
+ * Mitwirkende eines Songs auf einer Ausgabe: beim Song genannt oder für das ganze Album; null = Song nicht drauf.
+ * Läuft ein Remix und steht nur das Original auf dem Album, gelten bloß dessen Autoren – gespielt und produziert haben andere.
+ */
 export function mitwirkende(r: Release, title: string): { song: Credit[]; album: Credit[] } | null {
   const tracks = r.tracklist.flatMap((t) => [t, ...t.sub_tracks]);
-  const t = tracks.find((x) => baseTitle(x.title) === baseTitle(title));
+  const genau = tracks.find((x) => gleicheFassung(x.title, title));
+  const t = genau ?? tracks.find((x) => baseTitle(x.title) === baseTitle(title));
   if (!t) return null;
+  const gilt = (c: Credit) => !!genau || !remixImTitel(title) || AUTOR.test(c.role);
   const alle = tracks.map((x) => x.position).filter(Boolean);
   const teil = r.extraartists.filter((c) => c.tracks && giltFuer(c.tracks, t.position, alle));
   return {
-    song: [...t.extraartists, ...teil].flatMap(rollen),
-    album: r.extraartists.filter((c) => !c.tracks).flatMap(rollen),
+    song: [...t.extraartists, ...teil].flatMap(rollen).filter(gilt),
+    album: r.extraartists
+      .filter((c) => !c.tracks)
+      .flatMap(rollen)
+      .filter(gilt),
   };
 }
 
@@ -130,10 +141,21 @@ const einmal = (credits: Credit[], role: RegExp) => [
   ...new Map(credits.filter((c) => role.test(c.role)).map((c) => [normalizeLine(c.name), { name: c.name }])).values(),
 ];
 const PRODUZENT = /^(co-)?producer$/i;
-const AUTOR = /^(written-by|music by|lyrics by|composed by|songwriter|words by)$/i;
 
 export type DiscogsFrage = { title: string; artist: string; artists?: string[]; album: string };
 export type DiscogsSong = { facts: TickerFact[]; instrumente: Instrument[] };
+
+/** Abfragen an Discogs mit Zugangstoken; wirft bei Störungen */
+const abfrage =
+  (token: string, http: Http) =>
+  async <T>(schema: z.ZodType<T>, path: string, query: Record<string, string> = {}): Promise<T> => {
+    const res = await http(sourceUrl("discogs", path, query), {
+      headers: { Authorization: `Discogs token=${token}`, "User-Agent": "music-dashboard/1.0" },
+      signal: sourceSignal("discogs"),
+    });
+    if (!res.ok) throw new Error(`Discogs ${res.status}`);
+    return schema.parse(await res.json());
+  };
 
 /**
  * Fakten und Instrumente von Discogs: wer den Song produziert, geschrieben und eingespielt hat, wo das Album entstand, wie viele Ausgaben
@@ -142,14 +164,7 @@ export type DiscogsSong = { facts: TickerFact[]; instrumente: Instrument[] };
  * verwendbare Angaben (CC0) – keine Bilder, keine Marktpreise, keine Sammlerzahlen in der Anzeige.
  */
 export async function discogsSong(q: DiscogsFrage, token: string, http: Http = fetch): Promise<DiscogsSong | null> {
-  const get = async <T>(schema: z.ZodType<T>, path: string, query: Record<string, string> = {}): Promise<T> => {
-    const res = await http(sourceUrl("discogs", path, query), {
-      headers: { Authorization: `Discogs token=${token}`, "User-Agent": "music-dashboard/1.0" },
-      signal: sourceSignal("discogs"),
-    });
-    if (!res.ok) throw new Error(`Discogs ${res.status}`);
-    return schema.parse(await res.json());
-  };
+  const get = abfrage(token, http);
   const album = q.album.replace(/\s*[([].*?[)\]]/g, "").replace(/\s+-\s+.*$/, "") || q.album;
   const { results } = await get(searchSchema, "/database/search", {
     type: "release",
@@ -200,4 +215,76 @@ export async function discogsSong(q: DiscogsFrage, token: string, http: Http = f
   if (ausgaben >= VIELE_AUSGABEN)
     facts.push({ kind: "trivia", text: `Album in ${ausgaben.toLocaleString("de-AT")} Ausgaben erschienen` });
   return { facts: facts.map((f) => ({ ...f, text: f.text.slice(0, 300) })), instrumente: instrumenteAus(passend) };
+}
+
+/** so viele Singles werden nach Remixen durchsucht */
+const SINGLES = 4;
+const wort = (text: string) => ` ${normalizeLine(text.replace(/\(\d+\)/g, ""))} `;
+
+/** Remixer eines Songs auf einer Single: beim Titel genannt oder für die ganze Ausgabe */
+export function remixerAuf(r: Release, title: string): RemixCredit[] {
+  const tracks = r.tracklist.flatMap((t) => [t, ...t.sub_tracks]);
+  const alle = tracks.map((t) => t.position).filter(Boolean);
+  const remixe = tracks.flatMap((t) => {
+    const zusatz = baseTitle(t.title) === baseTitle(title) ? remixImTitel(t.title)?.zusatz : undefined;
+    return baseTitle(t.title) === baseTitle(title) ? [{ ...t, zusatz }] : [];
+  });
+  // „Remix [Assistant]“ und „Remix [Credited To …]“ zählen nicht
+  const istRemix = (c: { role: string }) => c.role.split(/,(?![^[]*\])/).some((x) => /^remix$/i.test(x.trim()));
+  const credit = (name: string, zusatz?: string): RemixCredit => ({ name: ohneNummer(name), ...(zusatz ? { zusatz } : {}) });
+  return [
+    ...remixe.flatMap((t) =>
+      [...t.extraartists, ...r.extraartists.filter((c) => c.tracks && giltFuer(c.tracks, t.position, alle))]
+        .filter(istRemix)
+        .map((c) => credit(c.name, t.zusatz)),
+    ),
+    ...(remixe.length ? r.extraartists : [])
+      .filter((c) => !c.tracks && istRemix(c))
+      .map((c) => {
+        const genannt = remixe.find((t) => t.zusatz && wort(t.zusatz).includes(wort(ohneNummer(c.name))));
+        return credit(c.name, (genannt ?? (remixe.length === 1 ? remixe[0] : undefined))?.zusatz);
+      }),
+  ];
+}
+
+/**
+ * Remixe eines Songs von Discogs: Gesucht wird nach Singles mit dem Songtitel. Inoffizielle Ausgaben (Bootlegs) und Alben
+ * bleiben außen vor. Zuerst zählen Singles, die den laufenden Remix im Titel tragen, dann andere mit Remix im Titel
+ * (jeder Remix einmal), dann die meistgesammelten – alte Maxis nennen Remixer oft nur in der Titelliste.
+ */
+export async function discogsRemixe(
+  q: { title: string; artist: string },
+  token: string,
+  http: Http = fetch,
+): Promise<RemixCredit[]> {
+  const get = abfrage(token, http);
+  const titel = q.title.replace(/\s*[([].*?[)\]]/g, "").replace(/\s+-\s+.*$/, "") || q.title;
+  const { results } = await get(searchSchema, "/database/search", {
+    type: "release",
+    artist: q.artist,
+    release_title: titel,
+    per_page: "100",
+  });
+  const laeuft = remixImTitel(q.title);
+  const gesehen = new Set<string>();
+  const singles = results
+    .flatMap((r) => {
+      const [wer = "", ...was] = r.title.split(" - ");
+      const name = was.join(" - ");
+      if (!wort(wer).includes(wort(q.artist)) || baseTitle(name) !== baseTitle(titel)) return [];
+      if (r.format.some((f) => /^(unofficial release|album|compilation)$/i.test(f))) return [];
+      const remix = remixImTitel(name);
+      const rang = remix && laeuft && gleicherRemix(remix, laeuft) ? 2 : remix ? 1 : 0;
+      return [{ id: r.id, remix, rang, have: r.community?.have ?? 0 }];
+    })
+    .sort((a, b) => b.rang - a.rang || b.have - a.have)
+    .filter(({ remix }) => {
+      const k = remix && normalizeLine(remix.name ?? remix.zusatz);
+      if (k && gesehen.has(k)) return false;
+      if (k) gesehen.add(k);
+      return true;
+    })
+    .slice(0, SINGLES);
+  const releases = await Promise.all(singles.map((r) => get(releaseSchema, `/releases/${r.id}`)));
+  return releases.flatMap((r) => remixerAuf(r, q.title));
 }
