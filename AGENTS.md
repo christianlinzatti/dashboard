@@ -306,8 +306,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Richtung, bis zu 11 cm daneben) und links/rechts über `arm.right`, nicht `sideOf` (gedreht stehen beide Schultern auf
   derselben Seite). Zum Ansehen im Dev-Server die Kamera kurz im Director nach `camera.lookAt` übersteuern und die
   Figuren austauschen: Chibi (kurze Arme), `figur-…` (Fäustlinge ohne Finger), `frau-`/`mann-…` (fremde Fingerachsen).
-  Bekannt: bei runden Bäuchen (Pinguin) steckt der Griff des gesenkten Mikrofons im Körper, beim Dino schwebt es neben der
-  Hand (seine Hände liegen nicht am Handknochen).
+  Aus runden Bäuchen (Pinguin, Schneemann) hält `components/stage/rumpf.ts` das Mikrofon heraus (gemessenes Rumpfprofil; zum
+  Ansehen Neonlicht t = 35 039 und 40 013 mit dieser Figur als Lead). Hände neuer Figuren immer an die Handknochen
+  bauen und kurze Arme über `proportions.arms` lösen (Beispiel `dino-rex`) – sonst löst sich die Hand beim Beugen vom Arm.
   Übergänge ohne Umbau (`lib/show/anschluss.ts`) gibt es nur zwischen zwei echten Songs – zum Ansehen die Einblendung
   mit `?uebergang=fliessend|runter|hoch`, die Bühne mit `?anschluss=…&abend=steigerung` (Demos sind sonst Opener mit
   Vorspann); im Intro von Abendrot (t ≈ 1–8 s) klatscht die Menge bei „hoch“.
