@@ -9,6 +9,7 @@ import { deezerArtistByName, deezerChartTracks, type DeezerChartTrack } from "@/
 import { hoechstens, listenbrainz } from "@/lib/music/listenbrainz";
 import { geniusTrivia, type GeniusTrivia } from "./genius";
 import type { TickerFact } from "./ticker";
+import { discogsFacts } from "./discogs";
 import { songArticle } from "./song-wiki";
 import type { WikiSummary } from "./wikimedia";
 import { createPoliteFetch, SourceBusyError } from "./http";
@@ -127,6 +128,7 @@ export function createInfoService(deps: {
   http: Http;
   keys?: SourceKeys;
   genius?: { token: string; fetch?: typeof fetch };
+  discogs?: { token: string; fetch?: typeof fetch };
   /** Last.fm-API-Key für weltweite Hörerzahlen („Charts“ im Fakten-Ticker) */
   lastfmKey?: string;
   /** Hörer des Leads auf ListenBrainz (selbst gecacht), wenn weder Last.fm noch Deezer ihn kennen */
@@ -136,7 +138,7 @@ export function createInfoService(deps: {
   return async function infoFor(
     artists: Array<{ id: string; name: string }>,
     signal?: AbortSignal,
-    song?: { title: string },
+    song?: { title: string; album?: string },
   ): Promise<{ info: Info; complete: boolean; issues: string[] }> {
     const info: Info = { artists: {}, photos: [] };
     let complete = true;
@@ -204,6 +206,29 @@ export function createInfoService(deps: {
         facts.push(...(hit.value.facts ?? hit.value.trivia.map((text) => ({ kind: "trivia" as const, text }))));
         geniusUrl = hit.value.url;
       }
+    }
+
+    // Mitwirkende, Musiker, Studio von Discogs (optional, über das Album); was Genius schon nennt, nicht doppelt
+    if (deps.discogs && song?.album && lead) {
+      const key = `discogs:v1:${[lead.name, song.album, song.title].map(normalizeLine).join("|")}`;
+      let hit = await deps.cache.get<{ value: TickerFact[] | null }>(key);
+      if (!hit) {
+        try {
+          const value = await discogsFacts(
+            { title: song.title, album: song.album, artist: lead.name, artists: artists.map((x) => x.name) },
+            deps.discogs.token,
+            deps.discogs.fetch,
+          );
+          hit = { value };
+          await deps.cache.set(key, hit, value ? CACHE_TTL.infoFound : CACHE_TTL.infoMissing);
+        } catch (e) {
+          complete = false;
+          console.warn("Discogs fehlgeschlagen:", (e as Error).message);
+        }
+      }
+      const schon = (re: RegExp) => facts.some((f) => re.test(f.text));
+      const doppelt = [/^Produziert von/, /^(Mitg|G)eschrieben von/].filter(schon);
+      facts.push(...(hit?.value ?? []).filter((f) => !doppelt.some((re) => re.test(f.text))));
     }
 
     // Charts: weltweite Hörer auf Last.fm (optional, ändert sich langsam – einen Tag gecacht)
@@ -308,7 +333,11 @@ export function createInfoService(deps: {
 
 let shared: ReturnType<typeof createInfoService> | undefined;
 
-export function infoFor(artists: Array<{ id: string; name: string }>, signal?: AbortSignal, song?: { title: string }) {
+export function infoFor(
+  artists: Array<{ id: string; name: string }>,
+  signal?: AbortSignal,
+  song?: { title: string; album?: string },
+) {
   const env = process.env;
   shared ??= createInfoService({
     cache: getCache(),
@@ -317,6 +346,7 @@ export function infoFor(artists: Array<{ id: string; name: string }>, signal?: A
       flickr: env.FLICKR_API_KEY || undefined,
     },
     ...(env.GENIUS_ACCESS_TOKEN ? { genius: { token: env.GENIUS_ACCESS_TOKEN } } : {}),
+    ...(env.DISCOGS_TOKEN ? { discogs: { token: env.DISCOGS_TOKEN } } : {}),
     ...(env.LASTFM_API_KEY ? { lastfmKey: env.LASTFM_API_KEY } : {}),
     listenbrainz: (a) => hoechstens(listenbrainz().listeners(a), 5000),
     // MusicBrainz erlaubt 1 Anfrage/s; Wikimedia großzügiger, drosselt Cloud-IPs aber schnell

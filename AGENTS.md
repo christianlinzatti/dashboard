@@ -416,6 +416,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Browser-Prüfung (Status 200, aber HTML) – nicht umgehen, für Hörhistorie nicht darauf bauen; Künstlerdaten kommen
   zuverlässig. Live-Tests in dieser Umgebung mit `NODE_USE_ENV_PROXY=1` starten, sonst erreicht Node neue Hosts nicht
   (`ENOTFOUND`, obwohl `curl` geht).
+- **Discogs:** nicht nach dem Songtitel suchen (Mitschnitte, Sampler), sondern über das Album; die „Hauptausgabe“ (`main_release`)
+  ist oft eine Promo ohne den Song – `lib/info/discogs.ts` nimmt die meistgesammelten. 60 Anfragen/min mit Token, je Song
+  fünf. Nur CC0-Angaben (Mitwirkende, Titel, Ausgaben) anzeigen und cachen, keine Bilder und Sammlerzahlen.
 - **Neue Seite oder Liste mit Daten vom Server:** `Laedt`, `Leer` und `Fehler` aus `components/Zustaende.tsx` nehmen (Fehler immer
   mit `erneut`), Texte über `fehlerText`/`statusText` (`lib/net/fehlertext.ts`) – sonst steht „Failed to fetch“ auf dem
   Bildschirm. „Leer“ erst zeigen, wenn wirklich eine Antwort da ist. Neue Seiten, die offline gebraucht werden, in `PAGES`

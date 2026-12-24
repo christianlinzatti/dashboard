@@ -71,3 +71,11 @@ describe("ReccoBeats (live)", () => {
     expect(r.klang!.akustisch).toBeGreaterThan(0.7);
   });
 });
+
+describe("Discogs (live)", () => {
+  it.skipIf(!process.env.DISCOGS_TOKEN)("Mitwirkende für „Someone Like You“ über das Album", async () => {
+    const { discogsFacts } = await import("@/lib/info/discogs");
+    const f = await discogsFacts({ title: "Someone Like You", artist: "Adele", album: "21" }, process.env.DISCOGS_TOKEN!);
+    expect(f!.map((x) => x.text).join("\n")).toMatch(/Produziert von .*Dan Wilson/);
+  });
+});

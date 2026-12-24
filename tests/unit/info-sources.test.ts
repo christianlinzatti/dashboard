@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { flickrPhotos, FLICKR_LICENSES } from "@/lib/info/flickr";
 import { lastfmChartFacts } from "@/lib/info/charts";
 import { aboutSentence, geniusTrivia } from "@/lib/info/genius";
+import { discogsFacts, giltFuer, mitwirkende } from "@/lib/info/discogs";
 import { displayUrl, rankPhotos } from "@/lib/info/photos";
 import { createInfoService, lookupArtist } from "@/lib/info/service";
 import { audioDbArtist, AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";
@@ -12,6 +13,7 @@ import { derive } from "@/lib/song-context/derive";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { infoSchema, type Photo, type SongStatic } from "@/lib/song-context/schema";
 import adbColdplay from "../fixtures/theaudiodb/coldplay-mb.json";
+import adele from "../fixtures/discogs/adele-21.json";
 import adbNotFound from "../fixtures/theaudiodb/not-found.json";
 
 const COLDPLAY_MBID = "cc197bad-dc9c-440d-a5b5-d52ba2e14234";
@@ -364,6 +366,92 @@ describe("Info-Service mit allen Quellen", () => {
       genius: { token: "T", fetch: (async () => ok({}, 500)) as typeof fetch },
     });
     expect((await broken([{ id: "sp", name: "Coldplay" }], undefined, { title: "Yellow" })).complete).toBe(false);
+  });
+});
+
+describe("Discogs (echte Antworten, gekürzt)", () => {
+  const Q = { title: "Someone Like You", artist: "Adele", album: "21" };
+  const server = (over: Partial<typeof adele> = {}) =>
+    vi.fn<Http>(async (url) => {
+      const a = { ...adele, ...over };
+      if (url.includes("/database/search")) return ok(a.search);
+      if (url.includes("/versions")) return ok(a.versions);
+      return ok(a.releases[url.split("/").at(-1) as keyof typeof a.releases]);
+    });
+
+  it("Produzenten, Autoren, Musiker, Studio und Ausgaben über das Album", async () => {
+    const http = server();
+    expect(await discogsFacts({ ...Q, album: "21 (Deluxe Edition)" }, "T", http)).toEqual([
+      { kind: "songwriting", text: "Produziert von Adele und Dan Wilson" },
+      { kind: "songwriting", text: "Mitgeschrieben von Dan Wilson" },
+      { kind: "songwriting", text: "Es spielt Dan Wilson (Klavier)" },
+      { kind: "trivia", text: "Album aufgenommen in: Harmony Studios, Serenity Sound u. a." },
+      { kind: "trivia", text: "Album in 115 Ausgaben erschienen" },
+    ]);
+    const [url, init] = http.mock.calls[0]!;
+    expect(new URL(url).searchParams.get("release_title")).toBe("21");
+    expect(url).not.toContain("T&"); // der Schlüssel steht nur im Header
+    expect(new Headers(init!.headers).get("Authorization")).toBe("Discogs token=T");
+    expect(http).toHaveBeenCalledTimes(5); // Suche, drei Ausgaben, Zahl der Ausgaben
+  });
+
+  it("fremdes Album, fremder Künstler oder Song nicht drauf → null, Störung wirft", async () => {
+    expect(await discogsFacts({ ...Q, title: "Hello" }, "T", server())).toBeNull();
+    expect(await discogsFacts({ ...Q, artist: "Adele Tribute" }, "T", server())).toBeNull();
+    expect(await discogsFacts({ ...Q, album: "25" }, "T", server())).toBeNull();
+    await expect(discogsFacts(Q, "T", async () => ok({}, 429))).rejects.toThrow("Discogs 429");
+  });
+
+  it("Angaben für einzelne Titel: Bereiche nach der Titelliste, Hilfsarbeiten fallen weg", () => {
+    const alle = ["A1", "A2", "A3", "B1", "B2", "B3"];
+    expect(alle.filter((p) => giltFuer("A2 to B1, B3", p, alle))).toEqual(["A2", "A3", "B1", "B3"]);
+    expect(giltFuer("1, 5, 11 to 13", "12", ["1", "5", "11", "12", "13"])).toBe(true);
+    expect(giltFuer("X1 to X9", "A1", alle)).toBe(false);
+    const c = (name: string, role: string, tracks = "") => ({ name, role, tracks });
+    const release = {
+      tracklist: ["Eins", "Zwei (Live)"].map((title, i) => ({ position: `A${i + 1}`, title, extraartists: [], sub_tracks: [] })),
+      extraartists: [
+        c("Anna (2)", "Drums, Percussion [Shaker, Bells]", "A2"),
+        c("Ben", "Bass", "A1"),
+        c("Cara", "Producer [Additional], Mixed By"),
+      ],
+      companies: [],
+    };
+    expect(mitwirkende(release, "Zwei")).toEqual({
+      song: [
+        { name: "Anna", role: "Drums" },
+        { name: "Anna", role: "Percussion" },
+      ],
+      album: [{ name: "Cara", role: "Mixed By" }],
+    });
+  });
+
+  it("im Info-Dienst: gecacht, ergänzt Genius ohne Doppeltes, ohne Album keine Abfrage", async () => {
+    const http = server();
+    const genius = async (url: string) =>
+      ok(
+        url.includes("/search")
+          ? {
+              response: {
+                hits: [{ type: "song", result: { id: 1, title: Q.title, url: "u", primary_artist: { name: "Adele" } } }],
+              },
+            }
+          : { response: { song: { url: "https://genius.com/x", producer_artists: [{ name: "Dan Wilson" }] } } },
+      );
+    const svc = createInfoService({
+      cache: memoryCache(),
+      http: async () => ok({}, 404),
+      genius: { token: "T", fetch: genius as typeof fetch },
+      discogs: { token: "T", fetch: http as typeof fetch },
+    });
+    const wer = [{ id: "sp", name: "Adele" }];
+    const texte = (await svc(wer, undefined, Q)).info.song!.facts!.map((f) => f.text);
+    expect(texte.filter((t) => t.startsWith("Produziert"))).toEqual(["Produziert von Dan Wilson"]);
+    expect(texte).toContain("Es spielt Dan Wilson (Klavier)");
+    await svc(wer, undefined, Q);
+    expect(http).toHaveBeenCalledTimes(5);
+    await svc(wer, undefined, { title: Q.title });
+    expect(http).toHaveBeenCalledTimes(5);
   });
 });
 

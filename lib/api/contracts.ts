@@ -74,6 +74,7 @@ export const api = {
       ids: z.string().min(1).max(1000),
       names: z.string().min(1).max(1500),
       title: z.string().max(300).optional(),
+      album: z.string().max(300).optional(),
     }),
     response: infoResponseSchema,
   },

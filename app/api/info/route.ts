@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const ids = q.data.ids.split(SEP);
   const names = q.data.names.split(SEP);
   if (ids.length !== names.length) return json({ error: "Ungültige Anfrage." }, 400);
-  const song = q.data.title ? { title: q.data.title } : undefined;
+  const song = q.data.title ? { title: q.data.title, album: q.data.album } : undefined;
   return respond(
     api.info,
     await infoFor(
