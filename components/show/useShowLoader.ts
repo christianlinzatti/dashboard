@@ -75,6 +75,7 @@ export function showPatch(song: SongStatic, r: ShowPayload, early: boolean): Par
     tags: r.mood,
     regie: r.brief?.mood,
     bpm: song.music.bpmHint,
+    klang: song.music.klang,
     releaseDate: song.track.releaseDate,
     lyrics: song.lyrics,
   };

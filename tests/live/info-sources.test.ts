@@ -61,3 +61,13 @@ describe("ListenBrainz (live)", () => {
     }
   }, 60_000);
 });
+
+describe("ReccoBeats (live)", () => {
+  it("Tempo und Klang für „Someone Like You“ über die ISRC", async () => {
+    const { reccoBeats } = await import("@/lib/music/reccobeats");
+    const r = await reccoBeats("GBBKS1000351", fetch, AbortSignal.timeout(10_000));
+    expect(r.bpm).toBeGreaterThan(130);
+    expect(r.klang!.energie).toBeLessThan(0.5);
+    expect(r.klang!.akustisch).toBeGreaterThan(0.7);
+  });
+});

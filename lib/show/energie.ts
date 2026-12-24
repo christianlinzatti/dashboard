@@ -55,7 +55,7 @@ function gemerkt(energy: readonly number[], t: number): number {
 
 /**
  * Energie 0..1 zur Songzeit `t`, das Genaueste zuerst: gehört (Mikrofon), beim letzten Mal gemessen (Song-Gedächtnis),
- * geplant (Abschnitt), sonst nur die Stimmung des Songs. Gerundet auf Zehntel.
+ * geplant (Abschnitt), sonst der gemessene Klang (ReccoBeats) oder nur die Stimmung des Songs. Gerundet auf Zehntel.
  */
 export function energieAt(
   song: Pick<SongStatic, "music" | "show" | "lyrics" | "memory">,
@@ -71,6 +71,7 @@ function roh(...[song, live, t]: Parameters<typeof energieAt>): number {
   const sections = abschnitteOf(song);
   const i = sections.findLastIndex((s) => s.startMs <= t);
   if (i >= 0) return PEGEL[sectionEnergy(sections, i, song)];
+  if (!sections.length && song.music.klang) return song.music.klang.energie;
   // vor dem ersten Abschnitt läuft das Intro; ohne bekannten Aufbau lieber gleichmäßig als geraten
   return PEGEL[energyFor(sections.length ? "intro" : "verse", song)];
 }

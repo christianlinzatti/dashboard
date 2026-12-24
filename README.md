@@ -54,7 +54,7 @@ eine eigene Fahne oder ein Tuch am Mikrofon und begrüßt und verabschiedet sich
 Lichterkette, zu Silvester leuchtet alles golden, im Karneval hängen Wimpel, im Sommer auf Freiluftbühnen Lampions – samt
 passendem Konfetti. Steht die Musik länger still, laufen auf der LED-Wand drei Werbetafeln erfundener Sponsoren.
 
-**Neu: Charakter des Songs** – Die Show bewertet Tags, Genres, Tempo, Text und Erscheinungsjahr gemeinsam statt einzeln und
+**Neu: Charakter des Songs** – Die Show bewertet Klang, Tags, Genres, Tempo, Text und Erscheinungsjahr gemeinsam statt einzeln und
 erkennt Ballade, Schlager, Disco, Metal, Latin, Hip-Hop, Akustik und Techno. Die Ballade einer Rockband bekommt so
 Feuerzeuge statt Moshpit, Hip-Hop einen DJ, Latin den Strand.
 
@@ -155,8 +155,9 @@ Bildschirm.
 (`bridge/README.md`). Burn-in-Schutz: Kopfzeile und Fortschritt wandern unmerklich, der Startbildschirm dunkelt nach 10 min
 ab. Avatar-Dateien tragen eine Version, damit Updates trotz Jahres-Cache ankommen.
 
-**Neu: Tempo-Startwert** – Zu jedem Song mit ISRC holt das Dashboard das Tempo von Deezer (öffentliche API, ohne Key,
-180 Tage gecacht). Avatare und Licht tanzen damit vom ersten Takt an im richtigen Tempo, auch ohne Mikrofon. Mit Mikrofon
+**Neu: Tempo-Startwert** – Zu jedem Song mit ISRC holt das Dashboard das Tempo von Deezer, sonst von ReccoBeats
+(beide öffentlich, ohne Key, 180 Tage gecacht). ReccoBeats misst außerdem, wie energisch, akustisch und heiter die
+Aufnahme klingt; das fließt in die Stimmung des Songs ein. Avatare und Licht tanzen damit vom ersten Takt an im richtigen Tempo, auch ohne Mikrofon. Mit Mikrofon
 korrigiert der Startwert Oktavfehler (halbes/doppeltes Tempo). Oben rechts steht statt einer
 BPM-Zahl die Energie des Songs als kleine Schallwelle; das Tempo als Zahl zeigt das Debug-Panel (`?debug=1`).
 
@@ -535,7 +536,8 @@ Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 | Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
 | Last.fm | Last.fm (optional, Pro-Konto: Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
 | ListenBrainz | Band-Infos und Fotos | `https://api.listenbrainz.org/1` | – |
-| Deezer | Tempo-Startwert, „Neu für dich“ und Playlists (Deezer) | `https://api.deezer.com` | – |
+| Deezer | Tempo-Startwert (Deezer, ReccoBeats), „Neu für dich“ und Playlists (Deezer) | `https://api.deezer.com` | – |
+| ReccoBeats | Tempo-Startwert (Deezer, ReccoBeats), „Neu für dich“ und Playlists (Deezer) | `https://api.reccobeats.com/v1` | – |
 | Open-Meteo | Echtes Wetter auf Freiluftbühnen (Open-Meteo) | `https://api.open-meteo.com/v1` | – |
 | Ticketmaster | Konzerte | `https://app.ticketmaster.com/discovery/v2` | `TICKETMASTER_API_KEY` |
 | Bandsintown | Konzerte | `https://rest.bandsintown.com` | `BANDSINTOWN_APP_ID` |

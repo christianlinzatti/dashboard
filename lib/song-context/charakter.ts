@@ -1,15 +1,28 @@
+import { z } from "zod";
 import type { Lyrics, SongStatic } from "./schema";
 
 /**
  * Charakter eines Songs (KONZEPT Stufe 20): Stimmung und Songtyp aus allem, was die Quellen verraten – rein, ohne Netz.
  *
- * - **Stimmung:** Tags, KI-Regie, Genres, Tempo, Text und Erscheinungsjahr stimmen gemeinsam ab (`GEWICHT`). Einzelne
+ * - **Stimmung:** Tags, KI-Regie, gemessener Klang, Genres, Tempo, Text und Erscheinungsjahr stimmen gemeinsam ab (`GEWICHT`). Einzelne
  *   Quellen irren oft: „pop“ sagt nichts über eine Ballade, „love“ nichts über einen Partysong.
  * - **Songtyp:** eigene Einteilung neben dem Genre. Ein Genre beschreibt den Künstler, der Typ den Song – die Ballade
  *   einer Rockband braucht Feuerzeuge statt Moshpit.
  *
- * Gesetzt wird beides mit der Regie (`showPatch`). Die Tonart fehlt: keine der Quellen liefert sie.
+ * Gesetzt wird beides mit der Regie (`showPatch`).
  */
+
+/**
+ * Gemessener Klang der Aufnahme (0..1, von ReccoBeats): wie energisch, wie akustisch, wie heiter. „Heiter“ steht hier
+ * für die Tonart – es misst direkt, was Dur und Moll nur andeuten.
+ */
+export const klangSchema = z.object({
+  energie: z.number().min(0).max(1),
+  akustisch: z.number().min(0).max(1),
+  heiter: z.number().min(0).max(1),
+});
+export type Klang = z.infer<typeof klangSchema>;
+
 export const SONGTYPEN = ["ballade", "schlager", "disco", "metal", "latin", "hiphop", "akustik", "techno"] as const;
 export type Songtyp = (typeof SONGTYPEN)[number];
 type Mood = NonNullable<SongStatic["music"]["mood"]>;
@@ -84,11 +97,12 @@ export type Merkmale = {
   /** Stimmung laut KI-Regie */
   regie?: Mood;
   bpm?: number;
+  klang?: Klang;
   releaseDate?: string;
   lyrics?: Lyrics;
 };
 
-export const GEWICHT = { regie: 2.5, tags: 1, genre: 1, tempo: 0.8, text: 0.8, jahr: 0.2 } as const;
+export const GEWICHT = { regie: 2.5, klang: 2, tags: 1, genre: 1, tempo: 0.8, text: 0.8, jahr: 0.2 } as const;
 export type Stimme = keyof typeof GEWICHT;
 const MOOD_WERT: Record<Mood, number> = { ruhig: -1, mittel: 0, energetisch: 1 };
 /** ab diesem Betrag ist ein Song ruhig bzw. energetisch */
@@ -107,6 +121,11 @@ function genreWert(genres: readonly string[]): number | null {
   return weight ? sum / weight : null;
 }
 
+/** Wie ruhig (−1) oder energisch (1) die Aufnahme klingt; Akustisches und Trauriges wirkt ruhiger, als es laut ist */
+export function klangWert(k: Klang): number {
+  return clamp((k.energie - 0.55) / 0.3 - 0.3 * k.akustisch + 0.4 * (k.heiter - 0.5));
+}
+
 /** Halbe-doppelte Zählung: bei Hip-Hop und Drum and Bass sagt das gemessene Tempo wenig */
 const TEMPO_UNKLAR = /hip.?hop|\brap\b|\btrap\b|drill|drum.{0,3}bass|dubstep/i;
 
@@ -117,6 +136,7 @@ export function stimmungVon(m: Merkmale): Stimmung | null {
   const year = Number(/^\d{4}/.exec(m.releaseDate ?? "")?.[0]);
   const roh: Record<Stimme, number | null> = {
     regie: m.regie ? MOOD_WERT[m.regie] : null,
+    klang: m.klang ? klangWert(m.klang) : null,
     tags: m.tags ? MOOD_WERT[m.tags] : null,
     genre: genreWert(m.genres),
     tempo: m.bpm && !m.genres.some((g) => TEMPO_UNKLAR.test(g)) ? clamp((m.bpm - 105) / 35) : null,
@@ -153,6 +173,7 @@ export function songtypVon(m: Pick<Merkmale, "genres" | "lyrics">, stimmung: Sti
 export function charakterText(stimmung: Stimmung | null, typ: Songtyp | undefined): string | undefined {
   const NAME: Record<Stimme, string> = {
     regie: "Regie",
+    klang: "Klang",
     tags: "Tags",
     genre: "Genre",
     tempo: "Tempo",
@@ -169,6 +190,12 @@ export function charakterText(stimmung: Stimmung | null, typ: Songtyp | undefine
         .join(", ")})`,
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : undefined;
+}
+
+/** Klang für die Diagnose: „Energie 32 %, akustisch 89 %, heiter 29 %“ */
+export function klangText(k: Klang): string {
+  const p = (v: number) => `${Math.round(v * 100)} %`;
+  return `Energie ${p(k.energie)}, akustisch ${p(k.akustisch)}, heiter ${p(k.heiter)}`;
 }
 
 /** Songtyp eines Songs. Demos haben keinen – zum Ansehen ?typ=ballade|schlager|disco|metal|latin|hiphop|akustik|techno */

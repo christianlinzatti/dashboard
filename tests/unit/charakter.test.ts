@@ -42,7 +42,7 @@ const beide = (m: Merkmale) => {
 
 describe("Stimmung aus mehreren Quellen", () => {
   it("Gewichte: die Regie wiegt am meisten, das Jahr am wenigsten", () => {
-    expect(GEWICHT).toEqual({ regie: 2.5, tags: 1, genre: 1, tempo: 0.8, text: 0.8, jahr: 0.2 });
+    expect(GEWICHT).toEqual({ regie: 2.5, klang: 2, tags: 1, genre: 1, tempo: 0.8, text: 0.8, jahr: 0.2 });
   });
 
   it("überstimmt eine einzelne Quelle, die danebenliegt", () => {
@@ -63,6 +63,21 @@ describe("Stimmung aus mehreren Quellen", () => {
   it("Tempo zählt bei Hip-Hop nicht (halbe und doppelte Zählung)", () => {
     expect(stimmungVon({ genres: ["trap"], bpm: 70 })!.stimmen.tempo).toBeUndefined();
     expect(stimmungVon({ genres: ["pop"], bpm: 70 })!.stimmen.tempo).toBe(-1);
+  });
+
+  it("gemessener Klang (echte Werte von ReccoBeats)", () => {
+    const mood = (energie: number, akustisch: number, heiter: number) =>
+      stimmungVon({ genres: [], klang: { energie, akustisch, heiter } })!.mood;
+    expect(mood(0.32, 0.89, 0.29)).toBe("ruhig"); // Adele – Someone Like You
+    expect(mood(0.2, 0.88, 0.63)).toBe("ruhig"); // Norah Jones – Don't Know Why
+    expect(mood(0.45, 0.16, 0.17)).toBe("ruhig"); // Ed Sheeran – Perfect
+    expect(mood(0.6, 0.32, 0.59)).toBe("mittel"); // Peter Fox – Haus am See
+    expect(mood(0.9, 0, 0.73)).toBe("energetisch"); // Rammstein – Du hast
+    expect(mood(0.74, 0.04, 0.83)).toBe("energetisch"); // Helene Fischer – Atemlos
+    // überstimmt ein irreführendes Genre, die ruhige Popnummer mit Text wird zur Ballade
+    const m = { genres: ["pop", "dance pop"], klang: { energie: 0.32, akustisch: 0.89, heiter: 0.29 }, lyrics: TRAURIG };
+    expect(beide(m)).toEqual(["ruhig", "ballade"]);
+    expect(charakterText(stimmungVon(m), "ballade")).toContain("aus Klang, Genre, Text");
   });
 
   it("Text: Wortwahl und Dichte, kurze Texte sagen nichts", () => {
