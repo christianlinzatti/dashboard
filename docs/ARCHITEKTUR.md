@@ -582,7 +582,8 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Energieverlauf und Schätzung zurück. Die Diagnose zeigt die Quelle („Aufbau des Songs aus“).
 - **Instrumente** (`lib/song-context/instrumente.ts`): `/api/show` fragt mit dem ISRC die Credits bei MusicBrainz ab
   (`lib/music/credits-service.ts`) und wartet höchstens 4 s; ist die Quelle ausgelastet, versucht der Server es nach der Antwort
-  weiter (`after`), das Ergebnis gilt beim nächsten Abspielen. `showPatch` setzt `music.instrumente`; `besetzungOf`
+  weiter (`after`), das Ergebnis gilt beim nächsten Abspielen. Gleichzeitig nennt Discogs die Musiker über das Album
+  (`lib/info/discogs-service.ts`, derselbe Cache wie der Fakten-Ticker), beide Listen werden zusammengelegt. `showPatch` setzt `music.instrumente`; `besetzungOf`
   (`lib/stage/band.ts`) macht daraus die Band, Soli und Duell folgen der Besetzung, `lichtStilOf` das Licht bei Pop.
 - **Leitmotiv je Song** (`lib/stage/leitmotiv.ts`): Form aus dem Startwert, `leitmotivAt` liefert aus Plan und
   Songzeit Stufe (Keim im Intro, Entfaltung im Refrain, Verwandlung im Finale) und Deckkraft; der Shader der LED-Wand

@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { flickrPhotos, FLICKR_LICENSES } from "@/lib/info/flickr";
 import { lastfmChartFacts } from "@/lib/info/charts";
 import { aboutSentence, geniusTrivia } from "@/lib/info/genius";
-import { discogsFacts, giltFuer, mitwirkende } from "@/lib/info/discogs";
+import { discogsSong, giltFuer, instrumenteAus, mitwirkende, type DiscogsFrage } from "@/lib/info/discogs";
+import { createDiscogs } from "@/lib/info/discogs-service";
 import { displayUrl, rankPhotos } from "@/lib/info/photos";
 import { createInfoService, lookupArtist } from "@/lib/info/service";
 import { audioDbArtist, AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";
@@ -379,6 +380,8 @@ describe("Discogs (echte Antworten, gekürzt)", () => {
       return ok(a.releases[url.split("/").at(-1) as keyof typeof a.releases]);
     });
 
+  const discogsFacts = async (q: DiscogsFrage, token: string, http: Http) => (await discogsSong(q, token, http))?.facts ?? null;
+
   it("Produzenten, Autoren, Musiker, Studio und Ausgaben über das Album", async () => {
     const http = server();
     expect(await discogsFacts({ ...Q, album: "21 (Deluxe Edition)" }, "T", http)).toEqual([
@@ -426,6 +429,16 @@ describe("Discogs (echte Antworten, gekürzt)", () => {
     });
   });
 
+  it("Band: Musiker beim Song gehen vor, sonst die Band des Albums", async () => {
+    expect((await discogsSong(Q, "T", server()))!.instrumente).toEqual(["klavier"]);
+    const c = (...rollen: string[]) => rollen.map((role) => ({ name: "x", role }));
+    // Norah Jones: eine Ausgabe nennt nur die Band des Albums, die nächste die Musiker des Songs
+    const album = { song: [], album: c("Accordion", "Drums", "Electric Guitar") };
+    expect(instrumenteAus([album, { song: c("Bass"), album: c("Piano", "Mixed By") }])).toEqual(["klavier", "bass"]);
+    expect(instrumenteAus([{ song: c("Written-By"), album: [] }, album])).toEqual(["gitarre", "schlagzeug"]); // Peter Fox
+    expect(instrumenteAus([{ song: c("Drum Programming", "Bass Vocals", "Guitar Technician"), album: [] }])).toEqual([]);
+  });
+
   it("im Info-Dienst: gecacht, ergänzt Genius ohne Doppeltes, ohne Album keine Abfrage", async () => {
     const http = server();
     const genius = async (url: string) =>
@@ -442,7 +455,7 @@ describe("Discogs (echte Antworten, gekürzt)", () => {
       cache: memoryCache(),
       http: async () => ok({}, 404),
       genius: { token: "T", fetch: genius as typeof fetch },
-      discogs: { token: "T", fetch: http as typeof fetch },
+      discogs: createDiscogs({ cache: memoryCache(), token: "T", fetch: http as typeof fetch }),
     });
     const wer = [{ id: "sp", name: "Adele" }];
     const texte = (await svc(wer, undefined, Q)).info.song!.facts!.map((f) => f.text);

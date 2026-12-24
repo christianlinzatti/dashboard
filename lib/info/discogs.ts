@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import { sourceSignal, sourceUrl } from "@/lib/setup/sources";
+import { ausCredits, zusammen, type Instrument } from "@/lib/song-context/instrumente";
 import { baseTitle, names } from "./genius";
 import type { TickerFact } from "./ticker";
 
@@ -96,6 +97,17 @@ const INSTRUMENTE: ReadonlyArray<readonly [RegExp, string]> = [
   [/^(percussion|congas|bongos)$/i, "Percussion"],
 ];
 
+/**
+ * Instrumente für die Band auf der Bühne. Nennt eine Ausgabe Musiker beim Song, zählen sie und wer dort ohne
+ * Einschränkung für alle Titel steht. Sonst die Band der ersten Ausgabe, die überhaupt eine nennt.
+ */
+export function instrumenteAus(ausgaben: ReadonlyArray<{ song: Credit[]; album: Credit[] }>): Instrument[] {
+  const von = (l: Credit[]) => ausCredits(l.map((c) => c.role));
+  const genau = ausgaben.filter((a) => von(a.song).length);
+  if (genau.length) return zusammen(...genau.map((a) => von([...a.song, ...a.album])));
+  return ausgaben.map((a) => von(a.album)).find((l) => l.length) ?? [];
+}
+
 /** „Es spielen Dan Wilson (Klavier) und Jesse Harris (Gitarre)“ – je Instrument und je Person einmal */
 function musiker(credits: Credit[], own: string[]): string | null {
   const wer: string[] = [];
@@ -120,17 +132,16 @@ const einmal = (credits: Credit[], role: RegExp) => [
 const PRODUZENT = /^(co-)?producer$/i;
 const AUTOR = /^(written-by|music by|lyrics by|composed by|songwriter|words by)$/i;
 
+export type DiscogsFrage = { title: string; artist: string; artists?: string[]; album: string };
+export type DiscogsSong = { facts: TickerFact[]; instrumente: Instrument[] };
+
 /**
- * Fakten von Discogs: wer den Song produziert, geschrieben und eingespielt hat, wo das Album entstand, wie viele Ausgaben
+ * Fakten und Instrumente von Discogs: wer den Song produziert, geschrieben und eingespielt hat, wo das Album entstand, wie viele Ausgaben
  * es gibt. Gesucht wird über das Album (die Suche nach dem Titel findet vor allem Mitschnitte und Sampler). Verglichen
  * werden die Ausgaben, die am häufigsten gesammelt werden: sie sind am besten gepflegt. Genutzt werden nur frei
  * verwendbare Angaben (CC0) – keine Bilder, keine Marktpreise, keine Sammlerzahlen in der Anzeige.
  */
-export async function discogsFacts(
-  q: { title: string; artist: string; artists?: string[]; album: string },
-  token: string,
-  http: Http = fetch,
-): Promise<TickerFact[] | null> {
+export async function discogsSong(q: DiscogsFrage, token: string, http: Http = fetch): Promise<DiscogsSong | null> {
   const get = async <T>(schema: z.ZodType<T>, path: string, query: Record<string, string> = {}): Promise<T> => {
     const res = await http(sourceUrl("discogs", path, query), {
       headers: { Authorization: `Discogs token=${token}`, "User-Agent": "music-dashboard/1.0" },
@@ -188,5 +199,5 @@ export async function discogsFacts(
   if (wo) facts.push({ kind: "trivia", text: `Album aufgenommen in: ${wo}` });
   if (ausgaben >= VIELE_AUSGABEN)
     facts.push({ kind: "trivia", text: `Album in ${ausgaben.toLocaleString("de-AT")} Ausgaben erschienen` });
-  return facts.map((f) => ({ ...f, text: f.text.slice(0, 300) }));
+  return { facts: facts.map((f) => ({ ...f, text: f.text.slice(0, 300) })), instrumente: instrumenteAus(passend) };
 }

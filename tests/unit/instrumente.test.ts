@@ -204,6 +204,19 @@ describe("Credits abrufen", () => {
     expect((await schnell(q)).instrumente).toEqual(["klavier"]);
     expect("instrumente" in (await schnell({ ...q, isrc: undefined }))).toBe(false);
 
+    // Discogs ergänzt MusicBrainz und reicht allein, wenn es ausgelastet ist; eine Störung dort schadet nicht
+    const mitDiscogs = (credits: Instrument[] | null, discogs: () => Promise<Instrument[]>) =>
+      createShowService({
+        ...deps,
+        credits: async () => credits,
+        discogs: async () => ({ facts: [], instrumente: await discogs() }),
+      })({ ...q, album: "Z" });
+    expect((await mitDiscogs(["klavier"], async () => ["bass", "klavier"])).instrumente).toEqual(["klavier", "bass"]);
+    expect((await mitDiscogs(null, async () => ["gitarre"])).instrumente).toEqual(["gitarre"]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect((await mitDiscogs(["klavier"], () => Promise.reject(new Error("Discogs 429")))).instrumente).toEqual(["klavier"]);
+    warn.mockRestore();
+
     vi.useFakeTimers();
     const later = vi.fn();
     const haengt = createShowService({ ...deps, credits: () => new Promise(() => undefined), later });
