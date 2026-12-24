@@ -2,8 +2,9 @@ import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import { sourceSignal, sourceUrl } from "@/lib/setup/sources";
 import { ausCredits, zusammen, type Instrument } from "@/lib/song-context/instrumente";
+import { remixImTitel } from "@/lib/song-context/remix";
 import { baseTitle, names } from "./genius";
-import { gleicheFassung, gleicherRemix, remixImTitel, type RemixCredit } from "./remix";
+import { gleicheFassung, gleicherRemix, type RemixCredit } from "./remix";
 import type { TickerFact } from "./ticker";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;

@@ -12,7 +12,8 @@ import {
   type DiscogsFrage,
 } from "@/lib/info/discogs";
 import { createDiscogs, createRemixe } from "@/lib/info/discogs-service";
-import { gleicheFassung, remixFakten, remixImTitel } from "@/lib/info/remix";
+import { gleicheFassung, remixFakten } from "@/lib/info/remix";
+import { remixImTitel } from "@/lib/song-context/remix";
 import { displayUrl, rankPhotos } from "@/lib/info/photos";
 import { createInfoService, lookupArtist } from "@/lib/info/service";
 import { audioDbArtist, AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";

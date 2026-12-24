@@ -177,6 +177,7 @@ describe("Publikumsgeräusche", () => {
     expect(Math.max(...env.map(([, v]) => v))).toBeCloseTo(ROAR_CHEER * rock.roar);
     // Stil wie in der Choreografie
     const song = (genres: string[], mood?: "ruhig" | "mittel" | "energetisch") => ({
+      track: { title: "X" },
       music: { genres, mood },
       artists: [{ genres: ["pop"] }],
     });

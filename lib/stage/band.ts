@@ -1,6 +1,7 @@
 import { hash } from "@/lib/avatars/casting";
 import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
 import { instrumenteOf, type Instrument, type Instrumente } from "@/lib/song-context/instrumente";
+import { djRemix } from "@/lib/song-context/remix";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { Vec2 } from "@/lib/dance/formations";
 
@@ -73,8 +74,12 @@ const TYP_BAND: Partial<Record<Songtyp, BandKind>> = {
   hiphop: "dj",
 };
 
-/** Band für den Song: Songtyp zuerst, sonst Genres (`genres`: Regie-Genres zuerst, wo es sie gibt) */
-export function bandKindOf(song: Pick<SongStatic, "music" | "artists">, genres: readonly string[] = songGenres(song)) {
+/** Was die Band bestimmt */
+type BandSong = Pick<SongStatic, "music" | "artists" | "track">;
+
+/** Band für den Song: ein Remix kommt vom DJ, sonst Songtyp vor Genres (`genres`: Regie-Genres zuerst, wo es sie gibt) */
+export function bandKindOf(song: BandSong, genres: readonly string[] = songGenres(song)): BandKind | null {
+  if (djRemix(song)) return "dj";
   const kind = bandKind(genres);
   const typ = songtypOf(song);
   if (typ === "ballade" && kind === "rock") return kind;
@@ -120,9 +125,9 @@ export function besetzung(kind: BandKind | null, inst: Instrumente | undefined, 
   return live || tasten || genannt.has("gitarre") ? nur(genannt) : [...grund];
 }
 
-/** Besetzung für den Song (leer: keine Band) */
-export const besetzungOf = (song: Pick<SongStatic, "music" | "artists">, genres: readonly string[] = songGenres(song)) =>
-  besetzung(bandKindOf(song, genres), instrumenteOf(song), songtypOf(song));
+/** Besetzung für den Song (leer: keine Band); beim Remix steht der DJ allein – die Credits nennen oft noch die alte Band */
+export const besetzungOf = (song: BandSong, genres: readonly string[] = songGenres(song)): BandRole[] =>
+  djRemix(song) ? ["dj"] : besetzung(bandKindOf(song, genres), instrumenteOf(song), songtypOf(song));
 
 /** Wer die Soli spielt, reihum: Gitarre und Schlagzeug vor Keyboard und DJ; bei Jazz und Soul zuerst das Klavier */
 export function solistenOf(rollen: readonly BandRole[], kind: BandKind | null): BandRole[] {
@@ -139,10 +144,10 @@ export function songGenres(song: Pick<SongStatic, "music" | "artists">): string[
   return song.music.genres.length ? song.music.genres : song.artists.flatMap((a) => a.genres);
 }
 
-export function crowdStyleFor(song: Pick<SongStatic, "music" | "artists">): CrowdStyle {
+export function crowdStyleFor(song: BandSong): CrowdStyle {
   const kind = bandKindOf(song);
   // die Ballade einer Rockband bekommt Feuerzeuge statt Moshpit
-  if (songtypOf(song) === "ballade") return "ballade";
+  if (songtypOf(song) === "ballade" && !djRemix(song)) return "ballade";
   return kind === "rock" ? "rock" : kind === "keys" || song.music.mood === "ruhig" ? "ballade" : null;
 }
 
@@ -151,7 +156,7 @@ export function crowdStyleFor(song: Pick<SongStatic, "music" | "artists">): Crow
  * Ohne passendes Genre oder ohne freie Avatare: keine Band.
  */
 export function planBand(
-  song: Pick<SongStatic, "trackKey" | "music" | "artists" | "cast"> & Partial<Pick<SongStatic, "show">>,
+  song: BandSong & Pick<SongStatic, "trackKey" | "cast"> & Partial<Pick<SongStatic, "show">>,
   allAvatars: readonly string[],
 ): Band {
   const genres = [...(song.show?.genres ?? []), ...song.music.genres, ...song.artists.flatMap((a) => a.genres ?? [])];
