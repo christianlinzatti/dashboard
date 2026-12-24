@@ -39,6 +39,8 @@ type Props = {
   lightsRef: React.RefObject<LightFrame | null>;
   choreo: Choreography | null;
   song: SongStatic;
+  /** die Wand zeigt gerade ein Booklet-Foto: das Logo tritt zurück */
+  belegt: boolean;
 };
 
 /** Künstlerlogo vor der LED-Wand: echtes Logo (transparentes PNG, TheAudioDB) oder Schriftzug aus dem Namen */
@@ -114,7 +116,7 @@ function drawSchriftzug(name: string, stil: SchriftStil): HTMLCanvasElement {
   return c;
 }
 
-function LogoFlaeche({ tex, accent, lightsRef, choreo, song }: Props & { tex: Texture }) {
+function LogoFlaeche({ tex, accent, lightsRef, choreo, song, belegt }: Props & { tex: Texture }) {
   // Logo „contain“ in einen Bereich von 4,6 × 1 einpassen (über den Köpfen, unter der Kopfzeile)
   const img = tex.image as { width?: number; height?: number } | undefined;
   const aspect = img?.width && img?.height ? img.width / img.height : 3;
@@ -136,7 +138,7 @@ function LogoFlaeche({ tex, accent, lightsRef, choreo, song }: Props & { tex: Te
     if (!u || !f) return;
     const { positionMs, playback, frozen } = songContext.getState();
     const tafel = choreo ? tafelAt(choreo, song, positionMs, playback.offsetMs) : null;
-    const target = wandFrei(f.lasers, tafel) ? VISIBILITY[f.scene] * (0.75 + 0.25 * f.signal.pulse) : 0;
+    const target = !belegt && wandFrei(f.lasers, tafel) ? VISIBILITY[f.scene] * (0.75 + 0.25 * f.signal.pulse) : 0;
     // steht die Zeit (Demo mit ?t=), gleich ganz: zum Einblenden liefen dort zu wenige Bilder
     const schritt = frozen ? 1 : 0.06;
     u.uOpacity!.value += (target - (u.uOpacity!.value as number)) * schritt;

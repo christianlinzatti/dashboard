@@ -24,6 +24,7 @@ const PAGES = ["/", "/einstellungen", "/fernbedienung", "/konzerte", "/playlists
 const DATA_APIS = [
   "/api/lyrics",
   "/api/info",
+  "/api/booklet",
   "/api/show",
   "/api/tempo",
   "/api/personal",

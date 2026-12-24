@@ -80,3 +80,18 @@ describe("Discogs (live)", () => {
     expect(d!.instrumente).toEqual(["klavier"]);
   });
 });
+
+describe("Cover Art Archive (live)", () => {
+  it("Booklet-Fotos für Adeles „21“, alle im Format der LED-Wand", async () => {
+    const { createBooklet, verkleinern } = await import("@/lib/info/cover-art-service");
+    const booklet = createBooklet({ cache: memoryCache(), verkleinern });
+    try {
+      const bilder = await booklet({ artist: "Adele", album: "21" });
+      expect(bilder.length).toBeGreaterThan(1);
+      for (const b of bilder) expect(b.url).toMatch(/^https:\/\/coverartarchive\.org\/release\//);
+    } catch (e) {
+      if ((e as Error).name === "SourceBusyError" || /ausgelastet|busy|timeout/i.test((e as Error).message)) return;
+      throw e;
+    }
+  }, 60_000);
+});

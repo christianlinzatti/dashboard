@@ -1,7 +1,14 @@
 import { INSTRUMENTE } from "@/lib/song-context/instrumente";
 import { klangSchema } from "@/lib/song-context/charakter";
 import { z } from "zod";
-import { discoverArtistSchema, similarArtistSchema, infoSchema, lyricsSchema, userSchema } from "@/lib/song-context/schema";
+import {
+  bookletBildSchema,
+  discoverArtistSchema,
+  similarArtistSchema,
+  infoSchema,
+  lyricsSchema,
+  userSchema,
+} from "@/lib/song-context/schema";
 import { moods, storedBriefSchema } from "@/lib/show/brief";
 import { spotifyTrackSchema } from "@/lib/spotify/types";
 
@@ -61,6 +68,9 @@ export const tempoResponseSchema = z.object({
   source: z.enum(["deezer", "reccobeats"]).optional(),
   klang: klangSchema.optional(),
 });
+
+/** /api/booklet: Fotos aus dem Booklet (leer: keine gefunden) */
+export const bookletResponseSchema = z.object({ bilder: z.array(bookletBildSchema) });
 
 /** /api/now-playing (zusätzlich `user`, der angemeldete Spotify-Name) */
 export const nowPlayingSchema = z.discriminatedUnion("state", [

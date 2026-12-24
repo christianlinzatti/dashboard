@@ -28,6 +28,7 @@ export const sourceNames = [
   "tempo",
   "wetter",
   "discover",
+  "booklet",
 ] as const;
 export type SourceName = (typeof sourceNames)[number];
 
@@ -150,6 +151,19 @@ export const photoSchema = imageSchema.extend({
 });
 
 export type Photo = z.infer<typeof photoSchema>;
+
+/** Teil eines Bilds, gemessen in Bildbreiten und -höhen (0–1) ab oben links */
+export const ausschnittSchema = z.object({
+  x: z.number().min(0).max(1),
+  y: z.number().min(0).max(1),
+  b: z.number().positive().max(1),
+  h: z.number().positive().max(1),
+});
+export type Ausschnitt = z.infer<typeof ausschnittSchema>;
+
+/** Foto aus dem Booklet des Albums (Cover Art Archive) und der Ausschnitt für die LED-Wand */
+export const bookletBildSchema = z.object({ url: z.string(), ausschnitt: ausschnittSchema });
+export type BookletBild = z.infer<typeof bookletBildSchema>;
 
 export const infoSchema = z.object({
   artists: z.record(
@@ -319,6 +333,8 @@ export const songStaticSchema = z.object({
   /** Tagesform: gleiche Regeln, anderer Zufall – derselbe Song sieht jeden Tag etwas anders aus (nur Live-Betrieb) */
   variant: z.string().optional(),
   info: infoSchema.optional(),
+  /** Fotos aus dem Booklet des Albums (Cover Art Archive), in der Reihenfolge des Hefts */
+  booklet: z.array(bookletBildSchema).max(12).optional(),
   user: userSchema.optional(),
   /** verwandte Künstler, die du noch nicht kennst (leer: keine gefunden) */
   discover: z.array(discoverArtistSchema).max(3).optional(),

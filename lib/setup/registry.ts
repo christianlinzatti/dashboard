@@ -567,6 +567,13 @@ export const SOURCES = {
     timeoutMs: 6000,
     key: "DISCOGS_TOKEN",
   },
+  coverArtArchive: {
+    id: "coverArtArchive",
+    label: "Cover Art Archive",
+    feature: "info",
+    base: "https://coverartarchive.org",
+    timeoutMs: 12_000,
+  },
   flickr: {
     id: "flickr",
     label: "Flickr",

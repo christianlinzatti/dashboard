@@ -419,6 +419,14 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Discogs:** nicht nach dem Songtitel suchen (Mitschnitte, Sampler), sondern über das Album; die „Hauptausgabe“ (`main_release`)
   ist oft eine Promo ohne den Song – `lib/info/discogs.ts` nimmt die meistgesammelten. 60 Anfragen/min mit Token, je Song
   fünf. Nur CC0-Angaben (Mitwirkende, Titel, Ausgaben) anzeigen und cachen, keine Bilder und Sammlerzahlen.
+- **Cover Art Archive:** ältere Einträge nennen ihre Bilder mit `http://` – auf `https://` umschreiben, sonst scheitert die Weiterleitung.
+  Die Dateien liegen auf wechselnden Servern (`dn….ca.archive.org`, `ia….us.archive.org`): In der Cloud-Umgebung braucht das
+  `*.archive.org`; `/_next/image` geht hier trotzdem nicht (der Optimierer nutzt den Proxy nicht, `ENOTFOUND`) – das an der
+  veröffentlichten Seite prüfen. Ansehen mit echten Bildern: `?booklet=1` und im Playwright-Skript `page.route` auf
+  `/demo/mira-sol.svg` und `kai-vento.svg` (Neonlicht t ≈ 157 000). Neue Messregeln an einer Übersicht vieler Seiten prüfen.
+- **`next dev` schreibt einen Block „Next.js upgrade reminders“** ans Ende dieser Datei – vor dem Commit wieder herausnehmen.
+- **npm hier entfernt beim Installieren die `libc`-Zeilen aus `package-lock.json`:** den Diff ansehen und nur die eigenen
+  Zeilen behalten (danach `npm ci --dry-run`).
 - **Neue Seite oder Liste mit Daten vom Server:** `Laedt`, `Leer` und `Fehler` aus `components/Zustaende.tsx` nehmen (Fehler immer
   mit `erneut`), Texte über `fehlerText`/`statusText` (`lib/net/fehlertext.ts`) – sonst steht „Failed to fetch“ auf dem
   Bildschirm. „Leer“ erst zeigen, wenn wirklich eine Antwort da ist. Neue Seiten, die offline gebraucht werden, in `PAGES`

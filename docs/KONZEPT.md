@@ -708,7 +708,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 | ✅ **ReccoBeats** – Tempo, wo Deezer keins kennt, dazu Energie, „akustisch“ und „heiter“ je Aufnahme. Spotify gibt neuen Apps diese Werte nicht mehr | ✅ `lib/music/reccobeats.ts` über die ISRC, offen und ohne Schlüssel. In einer Stichprobe kannte Deezer bei 14 von 26 Songs kein Tempo (Falco, Helene Fischer, Adele, Dua Lipa …), ReccoBeats bei 25 von 26. Leise, akustische Songs zählen beide Dienste oft doppelt („Someone Like You“: 135 statt 67) – das wird korrigiert. Der Klang stimmt bei der Stimmung mit (`klangWert`) und zeigt ohne bekannten Aufbau die Energie in der Kopfzeile. Nicht genutzt: Tonart, Tanzbarkeit, ähnliche Songs | S |
 | ✅ **Discogs** – Produzenten, Autoren, Musiker, Studio und Zahl der Ausgaben | ✅ `lib/info/discogs.ts` mit `DISCOGS_TOKEN`: Suche über das Album, dann die drei meistgesammelten Ausgaben (jede nennt andere Mitwirkende), Angaben wie „A1 to B2“ dem Song zugeordnet. Ergänzt Genius im Fakten-Ticker. Nur CC0-Angaben, Bilder sind bei Discogs eingeschränkt. Die Musiker bestimmen auch die Besetzung der Band, wenn MusicBrainz ausgelastet ist oder nur einen Teil kennt (`instrumenteAus`). Folgepunkt: Remixe | M |
 | ○ **fanart.tv** – Künstlerlogos, Hintergründe, Banner, größere Bühnengrafiken, alternative Cover. Für LED-Wand und Infokarten besser als Flickr-Treffer | zurückgestellt: TheAudioDB liefert für 21 von 24 Stichproben-Künstlern ein Logo und für 23 Bühnenbilder; wo das Logo fehlt, zeichnet die Wand den Namen als Schriftzug (`lib/stage/logo.ts`). Bringt noch größere Bilder, über die MusicBrainz-ID, braucht einen Schlüssel | S |
-| ○ **Cover Art Archive** – Cover, Rückseiten und Release-Varianten zu MusicBrainz-Releases, ohne fremde Suchtreffer | kostenlos, ohne Schlüssel | S |
+| ✅ **Cover Art Archive** – Fotos aus dem Booklet des Albums für die LED-Wand | ✅ `lib/info/cover-art.ts`, kostenlos und ohne Schlüssel: MusicBrainz nennt die Ausgaben, das Archiv die gescannten Seiten. `besterAusschnitt` misst, wo auf einer Seite Fotos sind (an 111 Seiten von 15 Alben geprüft), Textseiten, CDs und Rückseiten mit Barcode fallen weg. Zu sehen in ruhigen Teilen im Wechsel mit dem Logo (`lib/stage/booklet.ts`). In der Stichprobe hatten 8 von 15 Alben ein gescanntes Booklet; dichte Schrift auf dunklem Grund rutscht vereinzelt durch | S |
 | ✅ **Open-Meteo** – echtes Wetter am Heimatort für die Freiluftbühnen | ✅ `lib/weather/open-meteo.ts`, Wirkung in `weatherFor` (`lib/stage/weather.ts`): Regen und Schnee in drei Stärken, einmal je Song abgefragt. Songs über Regen oder Schnee behalten ihr Wetter; ist das echte Wetter unbekannt, entscheiden wie bisher Song und Datum. Der Browser fragt selbst (gerundeter Ort, abschaltbar), weil Cloud-Adressen ihr Kontingent oft schon verbraucht haben | S |
 
 **Oberfläche und Werkzeuge**
@@ -792,7 +792,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | Musikverständnis: Instrumente aus dem Klang | Daten und Musikverständnis | L |
-| Neue Quellen: Cover Art Archive, dann fanart.tv; Remixe aus Discogs | Neue Quellen | S–M |
+| Neue Quellen: Remixe aus Discogs, fanart.tv (zurückgestellt) | Neue Quellen | S–M |
 | Oberfläche: Designsystem | Oberfläche und Werkzeuge | S–M |
 
 ### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)

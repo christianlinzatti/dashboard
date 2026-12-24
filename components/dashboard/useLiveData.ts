@@ -6,6 +6,7 @@ import { useLyricsLoader } from "../lyrics/useLyricsLoader";
 import { useSnapshotReporter } from "../live/useSnapshotReporter";
 import { useBridge } from "../bridge/useBridge";
 import { useInfoLoader } from "../info/useInfoLoader";
+import { useBookletLoader } from "../info/useBookletLoader";
 import { useUserLoader } from "../personal/useUserLoader";
 import { useConcertLoader } from "../concerts/useConcertLoader";
 import { useConcertReminders } from "../concerts/useConcertReminders";
@@ -41,6 +42,8 @@ export function useLiveData(demo: string | undefined) {
   useBridge(live);
   // Band-Infos und Fotos (MusicBrainz, Wikipedia, Commons)
   useInfoLoader(live);
+  // Fotos aus dem Booklet des Albums (Cover Art Archive) für die LED-Wand
+  useBookletLoader(live);
   // Likes, Follows, Hörstatistik (Spotify, Last.fm)
   useUserLoader(live);
   // Konzerte und letzte Setlist
