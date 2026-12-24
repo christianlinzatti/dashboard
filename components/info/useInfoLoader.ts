@@ -14,6 +14,7 @@ const infoQuery = (song: SongStatic) => ({
   ids: song.artists.map((a) => a.spotifyId).join(LIST_SEP),
   names: song.artists.map((a) => a.name).join(LIST_SEP),
   title: song.track.title,
+  ...(song.album.name ? { album: song.album.name } : {}),
 });
 
 export const infoUrl = (song: SongStatic) => apiUrl(api.info, infoQuery(song));

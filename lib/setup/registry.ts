@@ -300,6 +300,13 @@ export const ENV: readonly EnvDef[] = [
     description: "Genius Client Access Token – Trivia: Produzenten, Songwriter, Samples",
   },
   {
+    key: "DISCOGS_TOKEN",
+    feature: "info",
+    kind: "optional",
+    secret: true,
+    description: "Discogs-Zugangstoken (discogs.com → Settings → Developers) – Mitwirkende, Musiker und Studios im Fakten-Ticker",
+  },
+  {
     key: "FLICKR_API_KEY",
     feature: "info",
     kind: "optional",
@@ -551,6 +558,14 @@ export const SOURCES = {
     base: "https://api.genius.com",
     timeoutMs: 6000,
     key: "GENIUS_ACCESS_TOKEN",
+  },
+  discogs: {
+    id: "discogs",
+    label: "Discogs",
+    feature: "info",
+    base: "https://api.discogs.com",
+    timeoutMs: 6000,
+    key: "DISCOGS_TOKEN",
   },
   flickr: {
     id: "flickr",

@@ -6,7 +6,7 @@ import { compactNumber, type TickerFact } from "./ticker";
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 const same = (a: string, b: string) => normalizeLine(a) === normalizeLine(b);
 /** Titel ohne Zusätze wie „(feat. …)“, „- Remastered 2011“ */
-const baseTitle = (t: string) => normalizeLine(t.replace(/\s*[([].*?[)\]]/g, "").replace(/\s+-\s+.*$/, ""));
+export const baseTitle = (t: string) => normalizeLine(t.replace(/\s*[([].*?[)\]]/g, "").replace(/\s+-\s+.*$/, ""));
 
 const person = z.object({ name: z.string() });
 const searchSchema = z.object({
@@ -49,7 +49,8 @@ export function aboutSentence(text: string | undefined): string | null {
   return s.length < 20 ? null : s.length === 200 && !m ? `${s.slice(0, 197)}…` : s;
 }
 
-const names = (list: Array<{ name: string }>, max: number, exclude: string[]) => {
+/** „A, B und C“, darüber hinaus „u. a.“ */
+export const names = (list: Array<{ name: string }>, max: number, exclude: string[]) => {
   const ex = exclude.map(normalizeLine);
   const own = list.map((p) => p.name).filter((n) => !ex.includes(normalizeLine(n)));
   if (!own.length) return null;

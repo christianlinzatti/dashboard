@@ -213,6 +213,10 @@ oder aus. Demo: `/?demo=hoshizora`.
 - **Genius** (`GENIUS_ACCESS_TOKEN`): Song-Trivia im Fakten-Ticker – Hintergrund („About“), Produzenten, Songwriter,
   Samples und Aufrufe, je mit Kategorie für den Ticker-Filter. Mit `LASTFM_API_KEY` kommen weltweite Hörerzahlen dazu.
   Songtexte liefert die Genius-API nicht.
+- **Discogs** (`DISCOGS_TOKEN`): wer den Song produziert, geschrieben und eingespielt hat („Es spielt Dan Wilson (Klavier)“), in
+  welchem Studio das Album entstand und in wie vielen Ausgaben es erschienen ist. Den Token erzeugst du kostenlos auf
+  discogs.com unter Settings → Developers. Was Genius schon nennt, kommt nicht doppelt. Verwendet werden nur die frei
+  nutzbaren Angaben (CC0), keine Bilder. Die App nutzt die API von Discogs, gehört aber nicht zu Discogs.
 - **Fotoauswahl:** Die Wand bekommt Querformat und Bühnenbilder und wechselt das Foto mit jedem Abschnitt. Die Karte
   bekommt Porträts. Bilder von TheAudioDB und Flickr laufen über den Next.js-Bildoptimierer (eigene Domain, kleiner
   für den Pi).
@@ -488,6 +492,7 @@ passenden Abschnitt dieser Anleitung. 🔒 = geheim (nie im Browser, nie in Prot
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `INFO_CONTACT` | empfohlen | Kontakt (z. B. E-Mail) im User-Agent für MusicBrainz/Wikimedia – weniger Drosselung |
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `THEAUDIODB_API_KEY` | optional 🔒 | TheAudioDB: leer = öffentlicher Test-Key; eigener Key für mehr Anfragen; 0 = aus |
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `GENIUS_ACCESS_TOKEN` | optional 🔒 | Genius Client Access Token – Trivia: Produzenten, Songwriter, Samples |
+| [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `DISCOGS_TOKEN` | optional 🔒 | Discogs-Zugangstoken (discogs.com → Settings → Developers) – Mitwirkende, Musiker und Studios im Fakten-Ticker |
 | [Band-Infos und Fotos](#betrieb-und-ausfallsicherheit) | `FLICKR_API_KEY` | optional 🔒 | Flickr: Konzertfotos (neue Keys nur für Pro-Konten) |
 | [Last.fm (optional, Pro-Konto: Hörzahlen)](#schnellstart) | `LASTFM_API_KEY` | optional 🔒 | Last.fm API-Key (zuletzt gehört, Hörzahlen, ähnliche Künstler, Charts im Fakten-Ticker) |
 | [Last.fm (optional, Pro-Konto: Hörzahlen)](#schnellstart) | `LASTFM_USER` | optional | Last.fm-Benutzername |
@@ -533,6 +538,7 @@ Externe Dienste (Adressen zentral in `SOURCES`, aufgerufen über `sourceUrl()`):
 | Wikimedia Commons | Band-Infos und Fotos | `https://commons.wikimedia.org` | – |
 | TheAudioDB | Band-Infos und Fotos | `https://www.theaudiodb.com/api/v1/json` | – |
 | Genius | Band-Infos und Fotos | `https://api.genius.com` | `GENIUS_ACCESS_TOKEN` |
+| Discogs | Band-Infos und Fotos | `https://api.discogs.com` | `DISCOGS_TOKEN` |
 | Flickr | Band-Infos und Fotos | `https://api.flickr.com/services/rest` | `FLICKR_API_KEY` |
 | Last.fm | Last.fm (optional, Pro-Konto: Hörzahlen) | `https://ws.audioscrobbler.com/2.0` | `LASTFM_API_KEY` |
 | ListenBrainz | Band-Infos und Fotos | `https://api.listenbrainz.org/1` | – |

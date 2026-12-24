@@ -1,0 +1,804 @@
+{
+  "search": {
+    "results": [
+      { "id": 2664589, "title": "Adele (3) - 21", "master_id": 303567, "community": { "have": 28798 } },
+      { "id": 3050226, "title": "Adele (3) - 21", "master_id": 303567, "community": { "have": 12717 } },
+      { "id": 17121801, "title": "Adele (3) - 21", "master_id": 303567, "community": { "have": 10546 } }
+    ]
+  },
+  "releases": {
+    "2664589": {
+      "id": 2664589,
+      "title": "21",
+      "master_id": 303567,
+      "tracklist": [
+        {
+          "position": "A1",
+          "title": "Rolling In The Deep",
+          "extraartists": [
+            {
+              "name": "Paul Epworth",
+              "role": "Bass, Acoustic Guitar, Electric Guitar, Percussion, Backing Vocals",
+              "tracks": ""
+            },
+            { "name": "Leo Taylor", "role": "Drums", "tracks": "" },
+            { "name": "Mark Rankin", "role": "Engineer", "tracks": "" },
+            { "name": "Tom Elmhirst", "role": "Mixed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Neil Cowley", "role": "Piano", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Producer", "tracks": "" },
+            { "name": "Ray Carless", "role": "Tenor Saxophone", "tracks": "" },
+            { "name": "Noel Langley", "role": "Trumpet", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A2",
+          "title": "Rumour Has It",
+          "extraartists": [
+            {
+              "name": "Ryan Tedder",
+              "role": "Acoustic Guitar, Bass, Piano, Organ [B3], Drums, Strings [Arrangement]",
+              "tracks": ""
+            },
+            { "name": "Ryan Tedder", "role": "Arranged By", "tracks": "" },
+            { "name": "Jerrod Bettis", "role": "Drums, Acoustic Guitar", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Engineer", "tracks": "" },
+            { "name": "Tom Elmhirst", "role": "Mixed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Producer", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Programmed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Recorded By [Additional Vocals]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A3",
+          "title": "Turning Tables",
+          "extraartists": [
+            { "name": "Chris Elliott", "role": "Arranged By [Strings]", "tracks": "" },
+            { "name": "Ian Dowling", "role": "Mixed By", "tracks": "" },
+            { "name": "Jim Abbiss", "role": "Mixed By", "tracks": "" },
+            { "name": "Neil Cowley", "role": "Piano", "tracks": "" },
+            { "name": "Jim Abbiss", "role": "Producer", "tracks": "" },
+            { "name": "Boguslaw Kostecki", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Bruce White", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Caroline Dale", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Cathy Thompson", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Chris Laurence", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Chris Worsey", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "David Daniels", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Emlyn Singleton", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Jackie Shave", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Julian Leaper", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Patrick Kiernan", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Peter Lale", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Rachel Bolt", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Rita Manning", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Steve Morris", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Tom Pigott-Smith", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Warren Zielinski", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A4",
+          "title": "Don't You Remember",
+          "extraartists": [
+            { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "" },
+            { "name": "Pino Palladino", "role": "Bass", "tracks": "" },
+            { "name": "Carmen Carter", "role": "Choir", "tracks": "" },
+            { "name": "Carmen Twillie", "role": "Choir", "tracks": "" },
+            { "name": "Jim Gilstrap", "role": "Choir", "tracks": "" },
+            { "name": "Josef Powell", "role": "Choir", "tracks": "" },
+            { "name": "Julia Tillman Waters", "role": "Choir", "tracks": "" },
+            { "name": "Maxine Waters", "role": "Choir", "tracks": "" },
+            { "name": "Terry Young", "role": "Choir", "tracks": "" },
+            { "name": "Oren Waters", "role": "Choir [Directed By]", "tracks": "" },
+            { "name": "Lindsay Chase", "role": "Coordinator [Production]", "tracks": "" },
+            { "name": "Chris Dave", "role": "Drums", "tracks": "" },
+            { "name": "Matt Sweeney", "role": "Guitar", "tracks": "" },
+            { "name": "Smokey Hormel", "role": "Guitar", "tracks": "" },
+            { "name": "Stephanie Bennett", "role": "Harp", "tracks": "" },
+            { "name": "Andrew Scheps", "role": "Mixed By", "tracks": "" },
+            { "name": "Phillip Broussard", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Lenny Castro", "role": "Percussion", "tracks": "" },
+            { "name": "James Poyser", "role": "Piano", "tracks": "" },
+            { "name": "Rick Rubin", "role": "Producer", "tracks": "" },
+            { "name": "Greg Fidelman", "role": "Recorded By", "tracks": "" },
+            { "name": "Sara Killion", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "David Campbell", "role": "Strings [Arranged By]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A5",
+          "title": "Set Fire To The Rain",
+          "extraartists": [
+            { "name": "Rosie Danvers", "role": "Arranged By [String Arrangement Written-by]", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Bass, Guitar, Piano", "tracks": "" },
+            { "name": "Ash Soan", "role": "Drums", "tracks": "" },
+            { "name": "Isabel Seeliger-Morley", "role": "Engineer [For My Audiotonic Productions - Assistant]", "tracks": "" },
+            { "name": "Beatriz Artola", "role": "Engineer [For My Audiotonic Productions]", "tracks": "" },
+            { "name": "Steve Price (6)", "role": "Engineer [Strings Session]", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Mixed By", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Producer", "tracks": "" },
+            { "name": "Eleanor Mathieson", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Hayley Pomfrett", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Jenny Sacha", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Jo Allen", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Kotono Sato", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Natalia Bonner", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Ruston Pomeroy", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Stephanie Cavey", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Amy Stanford", "role": "Violin", "tracks": "" },
+            { "name": "Emma Owens", "role": "Violin", "tracks": "" },
+            { "name": "Jane Oliver", "role": "Violin", "tracks": "" },
+            { "name": "Lucy Shaw", "role": "Violin", "tracks": "" },
+            { "name": "Rosie Danvers", "role": "Violin", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A6",
+          "title": "He Won't Go",
+          "extraartists": [
+            { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "" },
+            { "name": "Pino Palladino", "role": "Bass", "tracks": "" },
+            { "name": "Carmen Carter", "role": "Choir", "tracks": "" },
+            { "name": "Carmen Twillie", "role": "Choir", "tracks": "" },
+            { "name": "Jim Gilstrap", "role": "Choir", "tracks": "" },
+            { "name": "Josef Powell", "role": "Choir", "tracks": "" },
+            { "name": "Julia Tillman Waters", "role": "Choir", "tracks": "" },
+            { "name": "Maxine Waters", "role": "Choir", "tracks": "" },
+            { "name": "Terry Young", "role": "Choir", "tracks": "" },
+            { "name": "Oren Waters", "role": "Choir [Directed By]", "tracks": "" },
+            { "name": "Lindsay Chase", "role": "Coordinator [Production]", "tracks": "" },
+            { "name": "Chris Dave", "role": "Drums", "tracks": "" },
+            { "name": "Matt Sweeney", "role": "Guitar", "tracks": "" },
+            { "name": "Smokey Hormel", "role": "Guitar", "tracks": "" },
+            { "name": "Stephanie Bennett", "role": "Harp", "tracks": "" },
+            { "name": "Andrew Scheps", "role": "Mixed By", "tracks": "" },
+            { "name": "Phillip Broussard", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Lenny Castro", "role": "Percussion", "tracks": "" },
+            { "name": "James Poyser", "role": "Piano", "tracks": "" },
+            { "name": "Rick Rubin", "role": "Producer", "tracks": "" },
+            { "name": "Greg Fidelman", "role": "Recorded By", "tracks": "" },
+            { "name": "Sara Killion", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "David Campbell", "role": "Strings [Arranged By]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B1",
+          "title": "Take It All",
+          "extraartists": [
+            { "name": "Ian Dowling", "role": "Mixed By", "tracks": "" },
+            { "name": "Jim Abbiss", "role": "Mixed By", "tracks": "" },
+            { "name": "Neil Cowley", "role": "Piano", "tracks": "" },
+            { "name": "Jim Abbiss", "role": "Producer", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Francis White", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B2",
+          "title": "I'll Be Waiting",
+          "extraartists": [
+            { "name": "Ben Thomas (9)", "role": "Acoustic Guitar, Electric Guitar", "tracks": "" },
+            { "name": "Harry Brown", "role": "Arranged By [Trombone And Horn]", "tracks": "" },
+            {
+              "name": "Paul Epworth",
+              "role": "Bass, Acoustic Guitar, Electric Guitar, Percussion, Backing Vocals",
+              "tracks": ""
+            },
+            { "name": "Leo Taylor", "role": "Drums", "tracks": "" },
+            { "name": "Mark Rankin", "role": "Engineer", "tracks": "" },
+            { "name": "Tom Elmhirst", "role": "Mixed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Neil Cowley", "role": "Piano", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Producer", "tracks": "" },
+            { "name": "Ray Carless", "role": "Tenor Saxophone [Tenor Sax]", "tracks": "" },
+            { "name": "Noel Langley", "role": "Trumpet", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B3",
+          "title": "One And Only",
+          "extraartists": [
+            { "name": "David Campbell", "role": "Arranged By [Strings]", "tracks": "" },
+            { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "" },
+            { "name": "Pino Palladino", "role": "Bass", "tracks": "" },
+            { "name": "Carmen Carter", "role": "Choir", "tracks": "" },
+            { "name": "Carmen Twillie", "role": "Choir", "tracks": "" },
+            { "name": "Jim Gilstrap", "role": "Choir", "tracks": "" },
+            { "name": "Josef Powell", "role": "Choir", "tracks": "" },
+            { "name": "Julia Tillman Waters", "role": "Choir", "tracks": "" },
+            { "name": "Maxine Waters", "role": "Choir", "tracks": "" },
+            { "name": "Terry Young", "role": "Choir", "tracks": "" },
+            { "name": "Lindsay Chase", "role": "Coordinator [Production]", "tracks": "" },
+            { "name": "Oren Waters", "role": "Directed By [Choir]", "tracks": "" },
+            { "name": "Chris Dave", "role": "Drums", "tracks": "" },
+            { "name": "Matt Sweeney", "role": "Guitar", "tracks": "" },
+            { "name": "Smokey Hormel", "role": "Guitar", "tracks": "" },
+            { "name": "Stephanie Bennett", "role": "Harp", "tracks": "" },
+            { "name": "Andrew Scheps", "role": "Mixed By", "tracks": "" },
+            { "name": "Lenny Castro", "role": "Percussion", "tracks": "" },
+            { "name": "James Poyser", "role": "Piano", "tracks": "" },
+            { "name": "Rick Rubin", "role": "Producer", "tracks": "" },
+            { "name": "Greg Fidelman", "role": "Recorded By", "tracks": "" },
+            { "name": "Phillip Broussard", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "Sara Killion", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By", "tracks": "" },
+            { "name": "Greg Wells", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B4",
+          "title": "Lovesong",
+          "extraartists": [
+            { "name": "David Campbell", "role": "Arranged By [Strings]", "tracks": "" },
+            { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "" },
+            { "name": "Pino Palladino", "role": "Bass", "tracks": "" },
+            { "name": "Carmen Carter", "role": "Choir", "tracks": "" },
+            { "name": "Carmen Twillie", "role": "Choir", "tracks": "" },
+            { "name": "Jim Gilstrap", "role": "Choir", "tracks": "" },
+            { "name": "Josef Powell", "role": "Choir", "tracks": "" },
+            { "name": "Julia Tillman Waters", "role": "Choir", "tracks": "" },
+            { "name": "Maxine Waters", "role": "Choir", "tracks": "" },
+            { "name": "Terry Young", "role": "Choir", "tracks": "" },
+            { "name": "Lindsay Chase", "role": "Coordinator [Production]", "tracks": "" },
+            { "name": "Oren Waters", "role": "Directed By [Choir]", "tracks": "" },
+            { "name": "Chris Dave", "role": "Drums", "tracks": "" },
+            { "name": "Matt Sweeney", "role": "Guitar", "tracks": "" },
+            { "name": "Smokey Hormel", "role": "Guitar", "tracks": "" },
+            { "name": "Stephanie Bennett", "role": "Harp", "tracks": "" },
+            { "name": "Andrew Scheps", "role": "Mixed By", "tracks": "" },
+            { "name": "Lenny Castro", "role": "Percussion", "tracks": "" },
+            { "name": "James Poyser", "role": "Piano", "tracks": "" },
+            { "name": "Rick Rubin", "role": "Producer", "tracks": "" },
+            { "name": "Greg Fidelman", "role": "Recorded By", "tracks": "" },
+            { "name": "Phillip Broussard", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "Sara Killion", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "Boris Williams", "role": "Written-By", "tracks": "" },
+            { "name": "Laurence Tolhurst", "role": "Written-By", "tracks": "" },
+            { "name": "Porl Thompson", "role": "Written-By", "tracks": "" },
+            { "name": "Robert Smith", "role": "Written-By", "tracks": "" },
+            { "name": "Roger O'Donnell", "role": "Written-By", "tracks": "" },
+            { "name": "Simon Gallup", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B5",
+          "title": "Someone Like You",
+          "extraartists": [
+            { "name": "Philip Allen", "role": "Engineer", "tracks": "" },
+            { "name": "Tom Elmhirst", "role": "Mixed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Piano", "tracks": "" },
+            { "name": "Adele (3)", "role": "Producer", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Producer", "tracks": "" },
+            { "name": "Adele (3)", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By", "tracks": "" }
+          ]
+        }
+      ],
+      "extraartists": [
+        { "name": "Tom Coyne", "role": "Mastered By", "tracks": "" },
+        { "name": "Ray Janos", "role": "Mastered By [Vinyl Cut]", "tracks": "" },
+        { "name": "Adele (3)", "role": "Vocals", "tracks": "" }
+      ],
+      "companies": [
+        { "name": "Harmony Studios", "entity_type_name": "Recorded At" },
+        { "name": "Serenity Sound", "entity_type_name": "Recorded At" },
+        { "name": "Metropolis Studios", "entity_type_name": "Recorded At" },
+        { "name": "Wendyhouse Productions", "entity_type_name": "Recorded At" },
+        { "name": "Air Studios", "entity_type_name": "Recorded At" },
+        { "name": "Patriot Studios", "entity_type_name": "Recorded At" },
+        { "name": "Sphere Studios", "entity_type_name": "Recorded At" },
+        { "name": "Shangri-La, Malibu, CA", "entity_type_name": "Recorded At" },
+        { "name": "Punkerpad West", "entity_type_name": "Mixed At" },
+        { "name": "MyAudiotonic Studios", "entity_type_name": "Recorded At" },
+        { "name": "Angel Studios", "entity_type_name": "Recorded At" },
+        { "name": "Eastcote Studios", "entity_type_name": "Recorded At" }
+      ]
+    },
+    "3050226": {
+      "id": 3050226,
+      "title": "21",
+      "master_id": 303567,
+      "tracklist": [
+        {
+          "position": "A1",
+          "title": "Rolling In The Deep",
+          "extraartists": [
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A2",
+          "title": "Rumour Has It",
+          "extraartists": [
+            { "name": "Jerrod Bettis", "role": "Drums, Acoustic Guitar", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            {
+              "name": "Ryan Tedder",
+              "role": "Written-By, Programmed By, Arranged By, Electric Guitar, Bass, Piano, Drums, Synthesizer, Arranged By [Strings]",
+              "tracks": ""
+            }
+          ]
+        },
+        {
+          "position": "A3",
+          "title": "Turning Tables",
+          "extraartists": [
+            { "name": "Chris Elliott", "role": "Arranged By [Strings]", "tracks": "" },
+            { "name": "Boguslaw Kostecki", "role": "Strings", "tracks": "" },
+            { "name": "Bruce White", "role": "Strings", "tracks": "" },
+            { "name": "Caroline Dale", "role": "Strings", "tracks": "" },
+            { "name": "Cathy Thompson", "role": "Strings", "tracks": "" },
+            { "name": "Chris Laurence", "role": "Strings", "tracks": "" },
+            { "name": "Chris Worsey", "role": "Strings", "tracks": "" },
+            { "name": "David Daniels", "role": "Strings", "tracks": "" },
+            { "name": "Emlyn Singleton", "role": "Strings", "tracks": "" },
+            { "name": "Jackie Shave", "role": "Strings", "tracks": "" },
+            { "name": "Julian Leaper", "role": "Strings", "tracks": "" },
+            { "name": "Patrick Kiernan", "role": "Strings", "tracks": "" },
+            { "name": "Peter Lale", "role": "Strings", "tracks": "" },
+            { "name": "Rachel Bolt", "role": "Strings", "tracks": "" },
+            { "name": "Rita Manning", "role": "Strings", "tracks": "" },
+            { "name": "Stephen Morris (4)", "role": "Strings", "tracks": "" },
+            { "name": "Tom PIgott-Smith", "role": "Strings", "tracks": "" },
+            { "name": "Warren Zielinski", "role": "Strings", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A4",
+          "title": "Don't You Remember",
+          "extraartists": [
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A5",
+          "title": "Set Fire To The Rain",
+          "extraartists": [
+            { "name": "Rosie Danvers", "role": "Arranged By [Strings], Written-By", "tracks": "" },
+            { "name": "Ash Soan", "role": "Drums", "tracks": "" },
+            { "name": "Eleanor Mathieson", "role": "Strings", "tracks": "" },
+            { "name": "Hayley Pomfrett", "role": "Strings", "tracks": "" },
+            { "name": "Jenny Sacha", "role": "Strings", "tracks": "" },
+            { "name": "Jo Allen", "role": "Strings", "tracks": "" },
+            { "name": "Kotono Sato", "role": "Strings", "tracks": "" },
+            { "name": "Natalia Bonner", "role": "Strings", "tracks": "" },
+            { "name": "Ruston Pomeroy", "role": "Strings", "tracks": "" },
+            { "name": "Stephanie Cavey", "role": "Strings", "tracks": "" },
+            { "name": "Wired Strings", "role": "Strings", "tracks": "" },
+            { "name": "Amy Stanford", "role": "Violin", "tracks": "" },
+            { "name": "Emma Owens", "role": "Violin", "tracks": "" },
+            { "name": "Jane Oliver", "role": "Violin", "tracks": "" },
+            { "name": "Lucy Shaw", "role": "Violin", "tracks": "" },
+            { "name": "Rosie Danvers", "role": "Violin", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Written-By, Bass Guitar, Piano", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A6",
+          "title": "He Won't Go",
+          "extraartists": [
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B1",
+          "title": "Take It All",
+          "extraartists": [
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Francis White", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B2",
+          "title": "I'll Be Waiting",
+          "extraartists": [
+            { "name": "Ben Thomas (9)", "role": "Acoustic Guitar, Electric Guitar", "tracks": "" },
+            { "name": "Ray Carless", "role": "Tenor Saxophone", "tracks": "" },
+            { "name": "Harry Brown", "role": "Trombone, Arranged By [Horns]", "tracks": "" },
+            { "name": "Noel Langley", "role": "Trumpet", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B3",
+          "title": "One And Only",
+          "extraartists": [
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By", "tracks": "" },
+            { "name": "Greg Wells", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B4",
+          "title": "Lovesong",
+          "extraartists": [
+            { "name": "Boris Williams", "role": "Written-By", "tracks": "" },
+            { "name": "Laurence Tolhurst", "role": "Written-By", "tracks": "" },
+            { "name": "Porl Thompson", "role": "Written-By", "tracks": "" },
+            { "name": "Robert Smith", "role": "Written-By", "tracks": "" },
+            { "name": "Roger O'Donnell", "role": "Written-By", "tracks": "" },
+            { "name": "Simon Gallup", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B5",
+          "title": "Someone Like You",
+          "extraartists": [
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By, Piano", "tracks": "" }
+          ]
+        }
+      ],
+      "extraartists": [
+        { "name": "David Campbell", "role": "Arranged By [Strings]", "tracks": "A4, A6, B3, B4" },
+        { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "A4, A6, B3, B4" },
+        { "name": "Pino Palladino", "role": "Bass", "tracks": "A4, A6, B3, B4" },
+        {
+          "name": "Paul Epworth",
+          "role": "Bass, Acoustic Guitar, Electric Guitar, Percussion, Backing Vocals",
+          "tracks": "A1, B2"
+        },
+        { "name": "Oren Waters", "role": "Directed By [Choir]", "tracks": "A4, A6, B3, B4" },
+        { "name": "Chris Dave", "role": "Drums", "tracks": "A4, A6, B3, B4" },
+        { "name": "Leo Taylor", "role": "Drums", "tracks": "A1, B2" },
+        { "name": "Matt Sweeney", "role": "Guitar", "tracks": "A4, A6, B3, B4" },
+        { "name": "Smokey Hormel", "role": "Guitar", "tracks": "A4, A6, B3, B4" },
+        { "name": "Stephanie Bennett", "role": "Harp", "tracks": "A4, A6, B3, B4" },
+        { "name": "Ray Janos", "role": "Lacquer Cut By", "tracks": "" },
+        { "name": "Tom Coyne", "role": "Mastered By", "tracks": "" },
+        { "name": "Lenny Castro", "role": "Percussion", "tracks": "A4, A6, B3, B4" },
+        { "name": "James Poyser", "role": "Piano", "tracks": "A4, A6, B3, B4" },
+        { "name": "Neil Cowley", "role": "Piano", "tracks": "A1, A3 B1, B2" },
+        { "name": "Adele (3)", "role": "Vocals", "tracks": "" },
+        { "name": "Carmen Carter", "role": "Vocals [Choir]", "tracks": "A4, A6, B3, B4" },
+        { "name": "Carmen Twillie", "role": "Vocals [Choir]", "tracks": "A4, A6, B3, B4" },
+        { "name": "Jim Gilstrap", "role": "Vocals [Choir]", "tracks": "A4, A6, B3, B4" },
+        { "name": "Josef Powell", "role": "Vocals [Choir]", "tracks": "A4, A6, B3, B4" },
+        { "name": "Julia Tillman Waters", "role": "Vocals [Choir]", "tracks": "A4, A6, B3, B4" },
+        { "name": "Maxine Waters", "role": "Vocals [Choir]", "tracks": "A4, A6, B3, B4" },
+        { "name": "Terry Young", "role": "Vocals [Choir]", "tracks": "A4, A6, B3, B4" }
+      ],
+      "companies": [
+        { "name": "Shangri-La, Malibu, CA", "entity_type_name": "Recorded At" },
+        { "name": "Eastcote Studios", "entity_type_name": "Recorded At" },
+        { "name": "Sphere Studios", "entity_type_name": "Recorded At" },
+        { "name": "MyAudiotonic Studios", "entity_type_name": "Recorded At" },
+        { "name": "Angel Studios", "entity_type_name": "Recorded At" },
+        { "name": "Serenity Sound", "entity_type_name": "Recorded At" },
+        { "name": "Air Studios", "entity_type_name": "Recorded At" },
+        { "name": "Metropolis Studios", "entity_type_name": "Recorded At" },
+        { "name": "Harmony Studios", "entity_type_name": "Recorded At" },
+        { "name": "Punkerpad West", "entity_type_name": "Mixed At" }
+      ]
+    },
+    "17121801": {
+      "id": 17121801,
+      "title": "21",
+      "master_id": 303567,
+      "tracklist": [
+        {
+          "position": "A1",
+          "title": "Rolling In The Deep",
+          "extraartists": [
+            {
+              "name": "Paul Epworth",
+              "role": "Bass, Acoustic Guitar, Electric Guitar, Percussion, Backing Vocals",
+              "tracks": ""
+            },
+            { "name": "Leo Taylor", "role": "Drums", "tracks": "" },
+            { "name": "Mark Rankin", "role": "Engineer", "tracks": "" },
+            { "name": "Tom Elmhirst", "role": "Mixed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Neil Cowley", "role": "Piano", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Producer", "tracks": "" },
+            { "name": "Ray Carless", "role": "Tenor Saxophone", "tracks": "" },
+            { "name": "Noel Langley", "role": "Trumpet", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A2",
+          "title": "Rumour Has It",
+          "extraartists": [
+            {
+              "name": "Ryan Tedder",
+              "role": "Acoustic Guitar, Bass, Piano, Organ [B3], Drums, Strings [Arrangement]",
+              "tracks": ""
+            },
+            { "name": "Ryan Tedder", "role": "Arranged By", "tracks": "" },
+            { "name": "Jerrod Bettis", "role": "Drums, Acoustic Guitar", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Engineer", "tracks": "" },
+            { "name": "Tom Elmhirst", "role": "Mixed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Producer", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Programmed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Recorded By [Additional Vocals]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A3",
+          "title": "Turning Tables",
+          "extraartists": [
+            { "name": "Chris Elliott", "role": "Arranged By [Strings]", "tracks": "" },
+            { "name": "Ian Dowling", "role": "Mixed By", "tracks": "" },
+            { "name": "Jim Abbiss", "role": "Mixed By", "tracks": "" },
+            { "name": "Neil Cowley", "role": "Piano", "tracks": "" },
+            { "name": "Jim Abbiss", "role": "Producer", "tracks": "" },
+            { "name": "Boguslaw Kostecki", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Bruce White", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Caroline Dale", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Cathy Thompson", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Chris Laurence", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Chris Worsey", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "David Daniels", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Emlyn Singleton", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Jackie Shave", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Julian Leaper", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Patrick Kiernan", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Peter Lale", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Rachel Bolt", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Rita Manning", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Steve Morris", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Tom Pigott-Smith", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Warren Zielinski", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Ryan Tedder", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A4",
+          "title": "Don't You Remember",
+          "extraartists": [
+            { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "" },
+            { "name": "Pino Palladino", "role": "Bass", "tracks": "" },
+            { "name": "Carmen Carter", "role": "Choir", "tracks": "" },
+            { "name": "Carmen Twillie", "role": "Choir", "tracks": "" },
+            { "name": "Jim Gilstrap", "role": "Choir", "tracks": "" },
+            { "name": "Josef Powell", "role": "Choir", "tracks": "" },
+            { "name": "Julia Tillman Waters", "role": "Choir", "tracks": "" },
+            { "name": "Maxine Waters", "role": "Choir", "tracks": "" },
+            { "name": "Terry Young", "role": "Choir", "tracks": "" },
+            { "name": "Oren Waters", "role": "Choir [Directed By]", "tracks": "" },
+            { "name": "Lindsay Chase", "role": "Coordinator [Production]", "tracks": "" },
+            { "name": "Chris Dave", "role": "Drums", "tracks": "" },
+            { "name": "Matt Sweeney", "role": "Guitar", "tracks": "" },
+            { "name": "Smokey Hormel", "role": "Guitar", "tracks": "" },
+            { "name": "Stephanie Bennett", "role": "Harp", "tracks": "" },
+            { "name": "Andrew Scheps", "role": "Mixed By", "tracks": "" },
+            { "name": "Phillip Broussard", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Lenny Castro", "role": "Percussion", "tracks": "" },
+            { "name": "James Poyser", "role": "Piano", "tracks": "" },
+            { "name": "Rick Rubin", "role": "Producer", "tracks": "" },
+            { "name": "Greg Fidelman", "role": "Recorded By", "tracks": "" },
+            { "name": "Sara Killion", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "David Campbell", "role": "Strings [Arranged By]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A5",
+          "title": "Set Fire To The Rain",
+          "extraartists": [
+            { "name": "Rosie Danvers", "role": "Arranged By [String Arrangement Written-by]", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Bass, Guitar, Piano", "tracks": "" },
+            { "name": "Ash Soan", "role": "Drums", "tracks": "" },
+            { "name": "Isabel Seeliger-Morley", "role": "Engineer [For My Audiotonic Productions - Assistant]", "tracks": "" },
+            { "name": "Beatriz Artola", "role": "Engineer [For My Audiotonic Productions]", "tracks": "" },
+            { "name": "Steve Price (6)", "role": "Engineer [Strings Session]", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Mixed By", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Producer", "tracks": "" },
+            { "name": "Eleanor Mathieson", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Hayley Pomfrett", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Jenny Sacha", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Jo Allen", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Kotono Sato", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Natalia Bonner", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Ruston Pomeroy", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Stephanie Cavey", "role": "Strings [Performed By]", "tracks": "" },
+            { "name": "Amy Stanford", "role": "Violin", "tracks": "" },
+            { "name": "Emma Owens", "role": "Violin", "tracks": "" },
+            { "name": "Jane Oliver", "role": "Violin", "tracks": "" },
+            { "name": "Lucy Shaw", "role": "Violin", "tracks": "" },
+            { "name": "Rosie Danvers", "role": "Violin", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Fraser T Smith", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "A6",
+          "title": "He Won't Go",
+          "extraartists": [
+            { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "" },
+            { "name": "Pino Palladino", "role": "Bass", "tracks": "" },
+            { "name": "Carmen Carter", "role": "Choir", "tracks": "" },
+            { "name": "Carmen Twillie", "role": "Choir", "tracks": "" },
+            { "name": "Jim Gilstrap", "role": "Choir", "tracks": "" },
+            { "name": "Josef Powell", "role": "Choir", "tracks": "" },
+            { "name": "Julia Tillman Waters", "role": "Choir", "tracks": "" },
+            { "name": "Maxine Waters", "role": "Choir", "tracks": "" },
+            { "name": "Terry Young", "role": "Choir", "tracks": "" },
+            { "name": "Oren Waters", "role": "Choir [Directed By]", "tracks": "" },
+            { "name": "Lindsay Chase", "role": "Coordinator [Production]", "tracks": "" },
+            { "name": "Chris Dave", "role": "Drums", "tracks": "" },
+            { "name": "Matt Sweeney", "role": "Guitar", "tracks": "" },
+            { "name": "Smokey Hormel", "role": "Guitar", "tracks": "" },
+            { "name": "Stephanie Bennett", "role": "Harp", "tracks": "" },
+            { "name": "Andrew Scheps", "role": "Mixed By", "tracks": "" },
+            { "name": "Phillip Broussard", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Lenny Castro", "role": "Percussion", "tracks": "" },
+            { "name": "James Poyser", "role": "Piano", "tracks": "" },
+            { "name": "Rick Rubin", "role": "Producer", "tracks": "" },
+            { "name": "Greg Fidelman", "role": "Recorded By", "tracks": "" },
+            { "name": "Sara Killion", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "David Campbell", "role": "Strings [Arranged By]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B1",
+          "title": "Take It All",
+          "extraartists": [
+            { "name": "Ian Dowling", "role": "Mixed By", "tracks": "" },
+            { "name": "Jim Abbiss", "role": "Mixed By", "tracks": "" },
+            { "name": "Neil Cowley", "role": "Piano", "tracks": "" },
+            { "name": "Jim Abbiss", "role": "Producer", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Francis White", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B2",
+          "title": "I'll Be Waiting",
+          "extraartists": [
+            { "name": "Ben Thomas (9)", "role": "Acoustic Guitar, Electric Guitar", "tracks": "" },
+            { "name": "Harry Brown", "role": "Arranged By [Trombone And Horn]", "tracks": "" },
+            {
+              "name": "Paul Epworth",
+              "role": "Bass, Acoustic Guitar, Electric Guitar, Percussion, Backing Vocals",
+              "tracks": ""
+            },
+            { "name": "Leo Taylor", "role": "Drums", "tracks": "" },
+            { "name": "Mark Rankin", "role": "Engineer", "tracks": "" },
+            { "name": "Tom Elmhirst", "role": "Mixed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Neil Cowley", "role": "Piano", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Producer", "tracks": "" },
+            { "name": "Ray Carless", "role": "Tenor Saxophone [Tenor Sax]", "tracks": "" },
+            { "name": "Noel Langley", "role": "Trumpet", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Paul Epworth", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B3",
+          "title": "One And Only",
+          "extraartists": [
+            { "name": "David Campbell", "role": "Arranged By [Strings]", "tracks": "" },
+            { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "" },
+            { "name": "Pino Palladino", "role": "Bass", "tracks": "" },
+            { "name": "Carmen Carter", "role": "Choir", "tracks": "" },
+            { "name": "Carmen Twillie", "role": "Choir", "tracks": "" },
+            { "name": "Jim Gilstrap", "role": "Choir", "tracks": "" },
+            { "name": "Josef Powell", "role": "Choir", "tracks": "" },
+            { "name": "Julia Tillman Waters", "role": "Choir", "tracks": "" },
+            { "name": "Maxine Waters", "role": "Choir", "tracks": "" },
+            { "name": "Terry Young", "role": "Choir", "tracks": "" },
+            { "name": "Lindsay Chase", "role": "Coordinator [Production]", "tracks": "" },
+            { "name": "Oren Waters", "role": "Directed By [Choir]", "tracks": "" },
+            { "name": "Chris Dave", "role": "Drums", "tracks": "" },
+            { "name": "Matt Sweeney", "role": "Guitar", "tracks": "" },
+            { "name": "Smokey Hormel", "role": "Guitar", "tracks": "" },
+            { "name": "Stephanie Bennett", "role": "Harp", "tracks": "" },
+            { "name": "Andrew Scheps", "role": "Mixed By", "tracks": "" },
+            { "name": "Lenny Castro", "role": "Percussion", "tracks": "" },
+            { "name": "James Poyser", "role": "Piano", "tracks": "" },
+            { "name": "Rick Rubin", "role": "Producer", "tracks": "" },
+            { "name": "Greg Fidelman", "role": "Recorded By", "tracks": "" },
+            { "name": "Phillip Broussard", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "Sara Killion", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "Adele Adkins", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By", "tracks": "" },
+            { "name": "Greg Wells", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B4",
+          "title": "Lovesong",
+          "extraartists": [
+            { "name": "David Campbell", "role": "Arranged By [Strings]", "tracks": "" },
+            { "name": "David Hidalgo", "role": "Banjo, Accordion", "tracks": "" },
+            { "name": "Pino Palladino", "role": "Bass", "tracks": "" },
+            { "name": "Carmen Carter", "role": "Choir", "tracks": "" },
+            { "name": "Carmen Twillie", "role": "Choir", "tracks": "" },
+            { "name": "Jim Gilstrap", "role": "Choir", "tracks": "" },
+            { "name": "Josef Powell", "role": "Choir", "tracks": "" },
+            { "name": "Julia Tillman Waters", "role": "Choir", "tracks": "" },
+            { "name": "Maxine Waters", "role": "Choir", "tracks": "" },
+            { "name": "Terry Young", "role": "Choir", "tracks": "" },
+            { "name": "Lindsay Chase", "role": "Coordinator [Production]", "tracks": "" },
+            { "name": "Oren Waters", "role": "Directed By [Choir]", "tracks": "" },
+            { "name": "Chris Dave", "role": "Drums", "tracks": "" },
+            { "name": "Matt Sweeney", "role": "Guitar", "tracks": "" },
+            { "name": "Smokey Hormel", "role": "Guitar", "tracks": "" },
+            { "name": "Stephanie Bennett", "role": "Harp", "tracks": "" },
+            { "name": "Andrew Scheps", "role": "Mixed By", "tracks": "" },
+            { "name": "Lenny Castro", "role": "Percussion", "tracks": "" },
+            { "name": "James Poyser", "role": "Piano", "tracks": "" },
+            { "name": "Rick Rubin", "role": "Producer", "tracks": "" },
+            { "name": "Greg Fidelman", "role": "Recorded By", "tracks": "" },
+            { "name": "Phillip Broussard", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "Sara Killion", "role": "Recorded By [Assisted By]", "tracks": "" },
+            { "name": "Boris Williams", "role": "Written-By", "tracks": "" },
+            { "name": "Laurence Tolhurst", "role": "Written-By", "tracks": "" },
+            { "name": "Porl Thompson", "role": "Written-By", "tracks": "" },
+            { "name": "Robert Smith", "role": "Written-By", "tracks": "" },
+            { "name": "Roger O'Donnell", "role": "Written-By", "tracks": "" },
+            { "name": "Simon Gallup", "role": "Written-By", "tracks": "" }
+          ]
+        },
+        {
+          "position": "B5",
+          "title": "Someone Like You",
+          "extraartists": [
+            { "name": "Philip Allen", "role": "Engineer", "tracks": "" },
+            { "name": "Tom Elmhirst", "role": "Mixed By", "tracks": "" },
+            { "name": "Daniel Parry", "role": "Mixed By [Assisted By]", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Piano", "tracks": "" },
+            { "name": "Adele (3)", "role": "Producer", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Producer", "tracks": "" },
+            { "name": "Adele (3)", "role": "Written-By", "tracks": "" },
+            { "name": "Dan Wilson", "role": "Written-By", "tracks": "" }
+          ]
+        }
+      ],
+      "extraartists": [
+        { "name": "Martin Krafft (2)", "role": "Lacquer Cut By", "tracks": "" },
+        { "name": "Tom Coyne", "role": "Mastered By", "tracks": "" },
+        { "name": "Adele (3)", "role": "Vocals", "tracks": "" }
+      ],
+      "companies": [
+        { "name": "Shangri-La, Malibu, CA", "entity_type_name": "Recorded At" },
+        { "name": "Eastcote Studios", "entity_type_name": "Recorded At" },
+        { "name": "Sphere Studios", "entity_type_name": "Recorded At" },
+        { "name": "MyAudiotonic Studios", "entity_type_name": "Recorded At" },
+        { "name": "Angel Studios", "entity_type_name": "Recorded At" },
+        { "name": "Serenity Sound", "entity_type_name": "Recorded At" },
+        { "name": "Air Studios", "entity_type_name": "Recorded At" },
+        { "name": "Metropolis Studios", "entity_type_name": "Recorded At" },
+        { "name": "Harmony Studios", "entity_type_name": "Recorded At" },
+        { "name": "Punkerpad West", "entity_type_name": "Mixed At" }
+      ]
+    }
+  },
+  "versions": { "pagination": { "items": 115 } }
+}

@@ -7,7 +7,7 @@ import { vorschauStore } from "@/lib/vorschau";
 
 const HINT: Record<TickerKind, string> = {
   trivia: "Hintergrund zum Song und zum Künstler",
-  songwriting: "Wer produziert und mitgeschrieben hat",
+  songwriting: "Wer produziert, mitgeschrieben und mitgespielt hat",
   samples: "Gesampelte, zitierte und gecoverte Songs",
   charts: "Aufrufe und weltweite Hörerzahlen",
 };
