@@ -6,6 +6,7 @@ import type { Info, Photo } from "@/lib/song-context/schema";
 import { flickrPhotos } from "./flickr";
 import { chartRankOf, lastfmArtistListeners, lastfmChartFacts } from "./charts";
 import { deezerArtistByName, deezerChartTracks, type DeezerChartTrack } from "@/lib/music/deezer";
+import { hoechstens, listenbrainz } from "@/lib/music/listenbrainz";
 import { geniusTrivia, type GeniusTrivia } from "./genius";
 import type { TickerFact } from "./ticker";
 import { songArticle } from "./song-wiki";
@@ -128,6 +129,8 @@ export function createInfoService(deps: {
   genius?: { token: string; fetch?: typeof fetch };
   /** Last.fm-API-Key für weltweite Hörerzahlen („Charts“ im Fakten-Ticker) */
   lastfmKey?: string;
+  /** Hörer des Leads auf ListenBrainz (selbst gecacht), wenn weder Last.fm noch Deezer ihn kennen */
+  listenbrainz?: (artist: { id: string; name: string }) => Promise<number | null>;
 }) {
   /** Infos für alle Artists eines Songs (je Artist gecacht, nacheinander wegen der Ratenbegrenzung) und Song-Trivia. */
   return async function infoFor(
@@ -253,6 +256,15 @@ export function createInfoService(deps: {
       }
       if (hit?.value != null) info.reach = { fans: hit.value };
     }
+    // weder Last.fm noch Deezer: Hörer auf ListenBrainz (offen, ohne Key)
+    if (!info.reach && lead && deps.listenbrainz) {
+      try {
+        const value = await deps.listenbrainz(lead);
+        if (value != null) info.reach = { listenbrainz: value };
+      } catch (e) {
+        console.warn("ListenBrainz (Hörer) fehlgeschlagen:", (e as Error).message);
+      }
+    }
     // Chart-Aufsteiger: steht der Song in den weltweiten Deezer-Charts, füllt er die Halle (lib/stage/groesse.ts) –
     // eine Liste für alle Songs, ein paar Stunden gecacht
     if (song && lead) {
@@ -306,6 +318,7 @@ export function infoFor(artists: Array<{ id: string; name: string }>, signal?: A
     },
     ...(env.GENIUS_ACCESS_TOKEN ? { genius: { token: env.GENIUS_ACCESS_TOKEN } } : {}),
     ...(env.LASTFM_API_KEY ? { lastfmKey: env.LASTFM_API_KEY } : {}),
+    listenbrainz: (a) => hoechstens(listenbrainz().listeners(a), 5000),
     // MusicBrainz erlaubt 1 Anfrage/s; Wikimedia großzügiger, drosselt Cloud-IPs aber schnell
     http: createPoliteFetch({
       minIntervalMs: {

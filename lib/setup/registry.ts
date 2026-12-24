@@ -111,7 +111,7 @@ export const FEATURES: Record<FeatureId, FeatureDef> = {
     docs: "#betrieb-und-ausfallsicherheit",
     needs: [],
     essential: false,
-    without: "MusicBrainz, Wikipedia, Commons und TheAudioDB laufen ohne Schlüssel",
+    without: "MusicBrainz, ListenBrainz, Wikipedia, Commons und TheAudioDB laufen ohne Schlüssel",
   },
   persoenlich: {
     id: "persoenlich",
@@ -567,6 +567,13 @@ export const SOURCES = {
     base: "https://ws.audioscrobbler.com/2.0",
     timeoutMs: 6000,
     key: "LASTFM_API_KEY",
+  },
+  listenbrainz: {
+    id: "listenbrainz",
+    label: "ListenBrainz",
+    feature: "info",
+    base: "https://api.listenbrainz.org/1",
+    timeoutMs: 8000,
   },
   deezer: { id: "deezer", label: "Deezer", feature: "tempo", base: "https://api.deezer.com", timeoutMs: 5000 },
   openMeteo: {

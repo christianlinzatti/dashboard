@@ -178,13 +178,14 @@ export const infoSchema = z.object({
     .optional(),
   photos: z.array(photoSchema),
   /**
-   * Reichweite des Leads (bestimmt die Größe der Bühne): Hörer auf Last.fm, sonst Fans auf Deezer; `chartRank` = Platz
+   * Reichweite des Leads (bestimmt die Größe der Bühne): Hörer auf Last.fm, sonst Fans auf Deezer, sonst Hörer auf ListenBrainz; `chartRank` = Platz
    * des Songs in den weltweiten Deezer-Charts (Chart-Aufsteiger füllen die Halle)
    */
   reach: z
     .object({
       listeners: z.number().int().nonnegative().optional(),
       fans: z.number().int().nonnegative().optional(),
+      listenbrainz: z.number().int().nonnegative().optional(),
       chartRank: z.number().int().min(1).max(500).optional(),
     })
     .optional(),

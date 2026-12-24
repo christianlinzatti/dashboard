@@ -412,6 +412,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Cloud (hier und wohl auch auf Vercel, geteilte Adressen) kommt oft HTTP 429, obwohl wir selbst kaum fragen. Dafür
   braucht es CORS beim Dienst und die Adresse in `connect-src` (`next.config.ts`); keine Kontodaten, kein Referer
   mitschicken (Beispiel `lib/weather/open-meteo.ts`). In E2E-Tests `page.route` auf den Dienst legen.
+- **ListenBrainz:** `/user/…/listens` und teils `/stats/user/…` antworten aus der Cloud etwa jedes zweite Mal mit einer
+  Browser-Prüfung (Status 200, aber HTML) – nicht umgehen, für Hörhistorie nicht darauf bauen; Künstlerdaten kommen
+  zuverlässig. Live-Tests in dieser Umgebung mit `NODE_USE_ENV_PROXY=1` starten, sonst erreicht Node neue Hosts nicht
+  (`ENOTFOUND`, obwohl `curl` geht).
 - **Neue Seite oder Liste mit Daten vom Server:** `Laedt`, `Leer` und `Fehler` aus `components/Zustaende.tsx` nehmen (Fehler immer
   mit `erneut`), Texte über `fehlerText`/`statusText` (`lib/net/fehlertext.ts`) – sonst steht „Failed to fetch“ auf dem
   Bildschirm. „Leer“ erst zeigen, wenn wirklich eine Antwort da ist. Neue Seiten, die offline gebraucht werden, in `PAGES`

@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { CACHE_TTL } from "@/lib/cache-policy";
 import { AUDIODB_TEST_KEY } from "@/lib/info/theaudiodb";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
+import { hoechstens, listenbrainz } from "@/lib/music/listenbrainz";
 import { creditsFor } from "@/lib/music/credits-service";
 import type { Instrument } from "@/lib/song-context/instrumente";
 import { after } from "next/server";
@@ -49,6 +50,8 @@ type Deps = {
   http: (url: string, signal?: AbortSignal) => Promise<Response>;
   audioDbKey: string;
   lastfmKey?: string;
+  /** Genres des Künstlers, wenn Last.fm keine liefert (lib/music/listenbrainz.ts) */
+  listenbrainz?: (artist: string) => Promise<string[]>;
   /** fehlt ohne ANTHROPIC_API_KEY – dann nur Genres/Stimmung */
   direct?: (facts: SongFacts) => Promise<DirectorResult>;
   model?: string;
@@ -60,6 +63,9 @@ type Deps = {
 
 /** so lange wartet die Regie auf die Credits; später kommen sie in den Cache und gelten beim nächsten Abspielen */
 const CREDITS_WAIT_MS = 4000;
+
+/** ebenso auf ListenBrainz (das Nachschlagen bei MusicBrainz dauert); später gilt es beim nächsten Abspielen */
+const LISTENBRAINZ_WAIT_MS = 3500;
 
 const LYRICS_EXCERPT = 2400;
 
@@ -99,10 +105,20 @@ export function createShowService(deps: Deps) {
     const tagsKey = `show:tags:v1:${q.trackKey}`;
     let tags = await deps.cache.get<MusicTags>(tagsKey);
     if (!tags) {
+      const lb = deps.listenbrainz;
       const fresh = await collectTags(q, {
         http: deps.http,
         audioDbKey: deps.audioDbKey,
         lastfmKey: deps.lastfmKey,
+        ...(lb
+          ? {
+              listenbrainz: (artist: string) => {
+                const genres = lb(artist);
+                deps.later?.(genres.catch(() => undefined));
+                return hoechstens(genres, LISTENBRAINZ_WAIT_MS);
+              },
+            }
+          : {}),
         signal: AbortSignal.timeout(5000),
       });
       tags = { genres: fresh.genres, mood: fresh.mood };
@@ -196,6 +212,7 @@ export function showFor(q: ShowQuery) {
       http: (url, signal) => fetch(url, { signal, headers: { "User-Agent": "sonic-stage/1.0" } }),
       audioDbKey: env.THEAUDIODB_API_KEY || AUDIODB_TEST_KEY,
       lastfmKey: env.LASTFM_API_KEY || undefined,
+      listenbrainz: (name) => listenbrainz().genres({ name }),
       direct,
       model: ai?.model,
       credits: creditsFor,

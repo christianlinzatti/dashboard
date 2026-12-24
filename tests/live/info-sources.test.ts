@@ -3,6 +3,7 @@ import { memoryCache } from "@/lib/lyrics/cache";
 import { createCreditsService } from "@/lib/music/credits-service";
 import { createPoliteFetch } from "@/lib/info/http";
 import { lookupArtist } from "@/lib/info/service";
+import { createListenbrainz } from "@/lib/music/listenbrainz";
 
 /**
  * Echte Abfrage MusicBrainz → Wikidata → Wikipedia/Commons für einen bekannten Artist.
@@ -41,5 +42,22 @@ describe("Credits von MusicBrainz (live)", () => {
     const liste = await creditsFor("GBBKS1000351");
     if (!liste) return; // ausgelastet
     expect(liste).toEqual(["klavier"]);
+  }, 60_000);
+});
+
+describe("ListenBrainz (live)", () => {
+  it("Genres, ähnliche Künstler und Hörer für Rammstein", async () => {
+    const http = createPoliteFetch({ minIntervalMs: { "musicbrainz.org": 1100, "api.listenbrainz.org": 350 } });
+    const lb = createListenbrainz({ cache: memoryCache(), http });
+    const a = { name: "Rammstein", id: "6wWVKhxIU2cEi0K81v7HvP" };
+    try {
+      expect(await lb.genres(a)).toContain("industrial metal");
+      expect((await lb.similar(a)).length).toBeGreaterThan(3);
+      expect(await lb.listeners(a)).toBeGreaterThan(100_000);
+    } catch (e) {
+      if ((e as Error).name === "SourceBusyError" || /ausgelastet|busy|Browser-Prüfung|timeout/i.test((e as Error).message))
+        return;
+      throw e;
+    }
   }, 60_000);
 });

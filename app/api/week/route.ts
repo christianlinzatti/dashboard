@@ -1,6 +1,7 @@
 import { getCache } from "@/lib/lyrics/cache";
 import { normalizeLine } from "@/lib/lyrics/text";
 import { deezerArtistByName, deezerRelated } from "@/lib/music/deezer";
+import { hoechstens, listenbrainz } from "@/lib/music/listenbrainz";
 import { lastfmFromEnv } from "@/lib/personal/service";
 import { weekDiscoveries, weekStats, type WeekStats } from "@/lib/personal/week";
 import { prefsStore } from "@/lib/server/prefs-store";
@@ -9,7 +10,12 @@ import { json, withSpotify } from "@/lib/server/spotify-route";
 export const dynamic = "force-dynamic";
 const TTL = 3 * 3600;
 
-/** Ähnliche Künstler von Deezer (ohne Schlüssel) – für alle ohne Last.fm */
+/** Ähnliche Künstler von Deezer (ohne Schlüssel) – für alle ohne Last.fm; weiß Deezer nichts, ListenBrainz */
+async function similar(name: string): Promise<string[]> {
+  const names = await deezerSimilar(name).catch(() => []);
+  return names.length ? names : hoechstens(listenbrainz().similar({ name }), 5000);
+}
+
 async function deezerSimilar(name: string): Promise<string[]> {
   const signal = AbortSignal.timeout(4000);
   const artist = await deezerArtistByName(name, (a, b) => normalizeLine(a) === normalizeLine(b), fetch, signal);
@@ -25,7 +31,7 @@ export async function GET() {
     const discovered = weekDiscoveries((await prefsStore().get(session.uid)).discoveries, Date.now());
     const hit = await cache.get<WeekStats>(key);
     if (hit) return json({ ...hit, discovered });
-    const stats = await weekStats({ spotify: (p) => call(p), lastfm: lastfmFromEnv(), related: deezerSimilar });
+    const stats = await weekStats({ spotify: (p) => call(p), lastfm: lastfmFromEnv(), related: similar });
     if (stats.top.length) await cache.set(key, stats, TTL);
     return json({ ...stats, discovered });
   });
