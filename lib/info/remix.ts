@@ -1,37 +1,10 @@
 import { normalizeLine } from "@/lib/lyrics/text";
-import { zusaetze } from "@/lib/song-context/instrumente";
+import { remixImTitel, type RemixTitel } from "@/lib/song-context/remix";
 import { baseTitle, names } from "./genius";
 import type { TickerFact } from "./ticker";
 
-/** Remix laut Titel: der ganze Zusatz („PNAU Remix“) und, falls genannt, wer dahintersteckt („PNAU“) */
-export type RemixTitel = { zusatz: string; name?: string };
 /** Remix auf einer Single; `zusatz` fehlt, wenn die Angabe für die ganze Ausgabe gilt */
 export type RemixCredit = { name: string; zusatz?: string };
-
-const REMIX = /\bre-?mix(ed|es)?\b/i;
-/** Beschreibt die Fassung, nicht die Person: „Chew Fu Extended Remix“, „Official Remix“, „2023 Remix“ */
-const VORNE = /^(?:official|original|extended|new|\d{4})(?:\s+|$)/i;
-const HINTEN =
-  /(?:^|\s+)(?:official|original|extended|radio|club|dance|edit|short|long|full|main|vip|bonus|new|instrumental|\d{4})$/i;
-
-/** Ist der Song laut Titel ein Remix? „Mix“ allein zählt nicht („Radio Mix“, „2023 Mix“ sind Fassungen des Originals). */
-export function remixImTitel(title: string): RemixTitel | null {
-  const roh = zusaetze(title).find((z) => REMIX.test(z));
-  if (!roh) return null;
-  const zusatz = roh.replace(/\s*[([].*$/, "").trim() || roh.trim();
-  const von = /\bre-?mix(?:ed)?\s+by\s+(.+)$/i.exec(zusatz)?.[1];
-  // „Mark Sherry's Coldburst Remix“ → Mark Sherry
-  let name = (von ?? zusatz.slice(0, zusatz.search(REMIX)))
-    .replace(/['’]s\b.*$/, "")
-    .replace(/["“”„]/g, "")
-    .trim();
-  for (let vorher = ""; vorher !== name;) {
-    vorher = name;
-    name = name.replace(HINTEN, "").replace(VORNE, "").trim();
-  }
-  if (/^the$/i.test(name)) name = "";
-  return { zusatz, ...(name ? { name } : {}) };
-}
 
 /** Fassungen desselben Remixes gelten als gleich: „PNAU Extended Remix“ und „Pnau Remix“ */
 const kern = (r: RemixTitel) => normalizeLine(r.name ?? r.zusatz);

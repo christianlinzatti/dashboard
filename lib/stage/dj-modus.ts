@@ -54,7 +54,7 @@ export const SZENE_BARS_WILD = 4;
 export const DROP_SHOT_BARS = 2;
 
 /** Song ohne Liedstruktur, der vom DJ-Pult lebt */
-export function djModus(song: Pick<SongStatic, "music" | "artists" | "lyrics">): boolean {
+export function djModus(song: Pick<SongStatic, "music" | "artists" | "lyrics" | "track">): boolean {
   return !song.lyrics?.sections.length && bandKindOf(song) === "dj";
 }
 

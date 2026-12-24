@@ -2,8 +2,9 @@ import "server-only";
 import { CACHE_TTL } from "@/lib/cache-policy";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { normalizeLine } from "@/lib/lyrics/text";
+import { remixImTitel } from "@/lib/song-context/remix";
 import { discogsRemixe, discogsSong, type DiscogsFrage, type DiscogsSong } from "./discogs";
-import { remixImTitel, type RemixCredit } from "./remix";
+import type { RemixCredit } from "./remix";
 
 export type DiscogsDienst = (q: DiscogsFrage) => Promise<DiscogsSong | null>;
 export type RemixDienst = (q: { title: string; artist: string }) => Promise<RemixCredit[]>;

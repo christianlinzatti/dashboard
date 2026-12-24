@@ -3,6 +3,7 @@ import { phraseIndexAt } from "@/lib/dance/evaluate";
 import type { Choreography } from "@/lib/dance/plan";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
 import { aufbauQuelle } from "@/lib/song-context/abschnitte";
+import { djRemix } from "@/lib/song-context/remix";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
 import type { ActiveCue, Cue } from "./effects";
@@ -122,6 +123,7 @@ export function buehneAus(
     [
       ["Vorspann", m.vorspann],
       ["DJ-Szene", m.szene],
+      ["Band", djRemix(song) ? "DJ (Remix)" : ""],
       ["Solo", m.solo],
       ["Laufsteg", m.runway],
       ["Signature", m.signature],
