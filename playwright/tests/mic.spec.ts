@@ -19,7 +19,10 @@ test("Mikrofon lässt sich einschalten und liefert Messwerte", async ({ page }) 
   await expect.poll(async () => (await context(page)).live.micState, { timeout: 20_000 }).toBe("aktiv");
   await expect(indicator).toBeVisible();
   await expect.poll(async () => (await context(page)).live.bands.length, { timeout: 10_000 }).toBe(6);
-  await expect(page.getByTestId("bpm")).toContainText("BPM");
+  // Energie statt BPM-Zahl: das Test-Mikrofon piept, der Pegel schlägt aus
+  const pegel = page.getByTestId("energie").getByRole("img");
+  await expect.poll(async () => Number(await pegel.getAttribute("data-energie")), { timeout: 10_000 }).toBeGreaterThan(0);
+  await expect(page.getByTestId("now-playing")).not.toContainText("BPM");
 
   // Ausschalten über die Steuerleiste
   await page.mouse.click(640, 300);
