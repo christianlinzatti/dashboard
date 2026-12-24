@@ -278,6 +278,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   zwischenspeichern und nur den Erkenner neu laufen lassen (Sekunden statt Minuten). Im Browser: Chromium mit
   `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=datei.wav%noloop`, Demo ohne `t`, dazu
   `?mic=1&debug=1` (`data-dynamik` am Canvas).
+- **Instrumente aus dem Klang sind geprüft und verworfen** (Zahlen in `docs/KONZEPT.md`, „Instrumente erkennen“). Wer Klang-Erkenner
+  misst: kurze beschriftete Ausschnitte (OpenMIC-2018, Zenodo) täuschen – Gitarre kam dort auf AUC 0,98, in ganzen Songs auf 0,60.
+  Darum immer auch ganze Songs aus Einzelspuren prüfen und das gesuchte Instrument weglassen (BabySlakh, Zenodo). Zenodo in vier
+  Teilen laden (`curl -r`, `md5sum`), eine Verbindung allein bringt nur ≈ 1 MB/s.
 - **Songstruktur prüfen:** Songs mit bekanntem Aufbau als MIDI erzeugen und mit `fluidsynth` + `fluid-soundfont-gm` (Ubuntu)
   rendern, dazu eine Fassung mit Nachhall, Rauschen und beschnittenen Höhen (`ffmpeg` `aecho`, `lowpass`); die Titel aus
   `fretsonfire-songs-*` haben in `notes.mid` echte Noten zum Vergleichen. Schwellen nicht per Suche auf diese Songs
