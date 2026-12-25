@@ -70,6 +70,19 @@ der Bewegung und überschreibt den bisherigen Tanz nicht. Es sichert ihn als eig
 Solche Einträge tragen `"auto": true`, und ihre Energie wird bei jeder Umwandlung neu gemessen. Willst du
 Energie oder Genres selbst festlegen, ändere den Eintrag und entferne `auto`.
 
+### Noch gewünscht
+
+Für diese Musikrichtungen fehlt etwas im Katalog. In Klammern steht die Beschreibung bei Mixamo, wenn es mehrere
+Fassungen gibt:
+
+- **Rock und Metal:** Fist Pump (alle stehenden), Rallying, Taunt (nur „Throwing Arms Back“), Yelling While Standing
+  (beide), Guitar Playing („Playing A Guitar“), Cross Jumps, Cross Jumps Rotation
+- **Folk und Country:** Stomp („Hard Floor Stomp“), Stomping („Stomping Foot On Ground“), Can Can, Quick Steps
+  („Sideways Jumps“)
+- **Balladen:** Praying (nur „Standing Praying While Swaying“), Listening To Music, Hand Raising
+
+Headbangen, Schunkeln und Discofox gibt es dort nicht – die sind selbst gebaut (siehe „Selbst gebaute Tänze“).
+
 ## 2. Umwandeln
 
 ```bash
@@ -121,7 +134,9 @@ git add public/animations lib/dance/mixamo-clips.json
 | Feld | Bedeutung |
 |---|---|
 | `energy` | 0 ruhig · 1 mittel · 2 hoch · 3 Höhepunkt: in welchen Songteilen der Tanz vorkommt |
+| `energien` | mehrere Stufen statt nur `energy`, z. B. `[1, 2, 3]` |
 | `genres` | Stichwörter. Passt ein Song-Genre dazu, wird der Tanz doppelt so oft gewählt. |
+| `nurStil` | `true`: der Tanz kommt nur bei passendem Genre vor, dort noch einmal doppelt so oft |
 | `fallback` | eingebauter Clip, solange der Mixamo-Clip lädt oder fehlt |
 | `bpm` | Tempo der Aufnahme, falls die Schätzung danebenliegt (Ausgabe des Skripts prüfen) |
 | `start`, `end` | Ausschnitt in Sekunden, z. B. um einen Anlauf am Anfang wegzulassen |
@@ -210,6 +225,20 @@ ist das in Ordnung. Wird das Projekt kommerziell genutzt, müssen die `BN_*`-Cli
 Quelle: *Bandai Namco Research Motiondataset © Bandai Namco Research Inc., lizenziert unter
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Änderungen: in Ausschnitte zerlegt, auf die
 Avatar-Skelette übertragen, zur Kamera gedreht, auf 120 BPM normiert.*
+
+## Selbst gebaute Tänze
+
+Für manche Musik gibt es keine freien Aufnahmen. Diese Tänze (`Eigen_…`) entstehen aus Code:
+
+```bash
+npm run taenze && npm run clips:analyze
+```
+
+- `scripts/eigene-taenze/taenze.ts` beschreibt jede Bewegung als Funktion: Zeit in Schlägen → Hüfte, Neigung von Rumpf
+  und Kopf, Orte der Füße und Hände. Füße, die stehen sollen, bleiben dadurch genau stehen.
+- `scripts/eigene-taenze/figur.ts` rechnet daraus Knie, Ellbogen und alle Knochendrehungen aus.
+- Ein neuer Tanz braucht einen Eintrag in `EIGENE_TAENZE` und einen im Katalog (`id`, `energien`, `genres`,
+  `nurStil`, `fallback`). `npm run mixamo` lässt diese Einträge in Ruhe.
 
 ## Wie es zur Laufzeit funktioniert
 

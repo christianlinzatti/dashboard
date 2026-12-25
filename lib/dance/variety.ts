@@ -101,7 +101,7 @@ export function eveningVariety(evening: readonly Choreography[]): { distinct: nu
 /** Clips, die der Planer für ein Genre auf dieser Energie nehmen kann (ohne stilfremde) */
 export function repertoire(genres: string[], energy: Energy): string[] {
   const offStyle = mixamoOffStyle(genres);
-  return [...ENERGY_CLIPS[energy], ...mixamoForEnergy(energy)].filter((c) => !offStyle.has(c));
+  return [...ENERGY_CLIPS[energy], ...mixamoForEnergy(energy, genres)].filter((c) => !offStyle.has(c));
 }
 
 /** Show-Momente eines Songs: wie oft jedes Ritual vorkommt (heute reine Funktionen der Songstruktur) */

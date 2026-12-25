@@ -1215,6 +1215,26 @@
       "issues": [],
       "slide": 0.15,
       "tags": { "armsUp": 0, "jump": 0, "turn": 1.84, "travel": 0.4, "bounce": 0.02, "reach": 1.06, "floor": false }
+    },
+    "Eigen_Headbangen": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.47, "jump": 0, "turn": 0.03, "travel": 0.08, "bounce": 0.02, "reach": 0.6, "floor": false }
+    },
+    "Eigen_Stampfen": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.08, "jump": 0, "turn": 0, "travel": 0.18, "bounce": 0.02, "reach": 1.54, "floor": false }
+    },
+    "Eigen_Schunkeln": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.57, "jump": 0, "turn": 0, "travel": 0.24, "bounce": 0.01, "reach": 0.66, "floor": false }
+    },
+    "Eigen_Discofox": {
+      "issues": [],
+      "slide": 0.21,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.13, "travel": 0.55, "bounce": 0.01, "reach": 0.45, "floor": false }
     }
   }
 }

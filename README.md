@@ -334,6 +334,7 @@ Die Demo-Songs haben frei erfundene Texte.
 | `npm run e2e:docker` | Playwright-Tests im selben Container wie in CI (Docker nötig), Screenshots pixelgenau vergleichbar |
 | `npm run test:live` | echte Lyrics-Provider prüfen (Netzwerk) |
 | `npm run mixamo` | heruntergeladene Mixamo-Tänze (`mixamo/*.fbx`), Mesh2Motion-Tänze (`mesh2motion/*.glb`), CMU-Aufnahmen (`cmu/*.bvh`) und Bandai-Namco-Tänze (`bandai/*.bvh`) für die Avatare umwandeln – siehe [docs/MIXAMO.md](docs/MIXAMO.md) |
+| `npm run taenze` | selbst gebaute Tänze (Headbangen, Stampfen, Schunkeln, Discofox) aus `scripts/eigene-taenze/` schreiben – siehe [docs/MIXAMO.md](docs/MIXAMO.md#selbst-gebaute-tänze) |
 | `npm run mesh2motion` | Tanz-Animationen von Mesh2Motion (CC0) nach `mesh2motion/` laden |
 | `npm run cmu` | Tanz-Aufnahmen aus der CMU-Motion-Capture-Datenbank (BVH) nach `cmu/` laden |
 | `npm run bandai` | Tanzaufnahmen aus dem Bandai Namco Research Motiondataset (CC BY-NC 4.0) nach `bandai/` laden und zerlegen |

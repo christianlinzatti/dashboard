@@ -58,8 +58,12 @@ const norm = (s: string) =>
     .replace(/\.(fbx|glb|bvh)$/, "")
     .replace(/[^a-z0-9]/g, "");
 
+/** selbst gebaut (scripts/eigene-taenze), keine Aufnahme */
+const eigenerTanz = (entry: MixamoEntry) => entry.id.startsWith("Eigen_");
+
 export function findSource(entry: MixamoEntry, files: string[]): string | undefined {
   if (entry.preserved) return undefined; // gesicherter früherer Tanz – gehört zu keiner FBX mehr
+  if (eigenerTanz(entry)) return undefined; // „Discofox.fbx“ ist ein neuer Tanz, kein Ersatz für den gebauten
   // nur Dateien derselben Quelle (Endung): sonst greift sich z. B. der CMU-Eintrag „Chicken Dance“ über den
   // Suchnamen die Mixamo-Datei „Chicken Dance.fbx“
   const ext = (f: string) => f.match(/\.(fbx|glb|bvh)$/i)?.[1]?.toLowerCase();
@@ -99,7 +103,7 @@ async function main() {
   for (const entry of [...catalog.clips]) {
     if (!catalog.clips.includes(entry)) continue;
     if (only && entry.id !== only) continue;
-    if (entry.preserved) continue;
+    if (entry.preserved || eigenerTanz(entry)) continue;
     const file = findSource(entry, files);
     if (!file) {
       console.log(`– ${entry.id}: „${entry.source}“ nicht gefunden`);

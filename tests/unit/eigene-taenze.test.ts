@@ -1,0 +1,77 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { unpackClip, packClip, type PackedClip } from "@/lib/dance/clip-pack";
+import { mixamoById, mixamoForEnergy, nurStilClips } from "@/lib/dance/mixamo";
+import { moveClips, planChoreography } from "@/lib/dance/plan";
+import { restFromGltf } from "@/lib/dance/retarget";
+import { CLIP_TRAITS } from "@/lib/dance/traits";
+import { fixtures } from "@/lib/song-context/fixtures";
+import type { SongStatic } from "@/lib/song-context/schema";
+import { berechne, BILDER_JE_SCHLAG } from "../../scripts/eigene-taenze/figur";
+import { DISCOFOX, EIGENE_TAENZE } from "../../scripts/eigene-taenze/taenze";
+import { findSource } from "../../scripts/mixamo/convert";
+
+const grundpose = () => {
+  const b = readFileSync(`avatars/${readdirSync("avatars").find((f) => f.endsWith(".glb"))!}`);
+  return restFromGltf(JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString("utf8")));
+};
+const eigene = (song: SongStatic) =>
+  new Set(
+    planChoreography(song, song.music.bpmHint ?? 120)
+      .phrases.flatMap((p) => Object.values(p.moves).flatMap(moveClips))
+      .filter((c) => c.startsWith("Eigen_")),
+  );
+
+describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
+  it.each(EIGENE_TAENZE)("$id: eingecheckte Datei entspricht dem Bauplan (sonst: npm run taenze)", (t) => {
+    const neu = unpackClip(packClip(t.id, berechne(grundpose(), t.schlaege, t.pose)));
+    const alt = unpackClip(JSON.parse(readFileSync(`public/animations/${t.id}.json`, "utf8")) as PackedClip);
+    expect(mixamoById.get(t.id)?.beats).toBe(t.schlaege);
+    expect(alt.tracks.map((x) => x.name)).toEqual(neu.tracks.map((x) => x.name));
+    alt.tracks.forEach((x, i) => {
+      const groesste = x.values.reduce((m, v, k) => Math.max(m, Math.abs(v - neu.tracks[i]!.values[k]!)), 0);
+      expect(groesste, x.name).toBeLessThan(0.005);
+    });
+  });
+
+  it.each(EIGENE_TAENZE)("$id: springt nirgends und besteht die Messung", (t) => {
+    expect(CLIP_TRAITS[t.id]?.issues).toEqual([]);
+    const { rotations, frames } = berechne(grundpose(), t.schlaege, t.pose);
+    expect(frames).toBe(t.schlaege * BILDER_JE_SCHLAG);
+    // größte Drehung eines Knochens von Bild zu Bild, auch über die Naht der Schleife
+    for (const [name, q] of rotations)
+      for (let f = 0; f < frames; f++) {
+        const g = (f + 1) % frames;
+        const dot = [0, 1, 2, 3].reduce((s, c) => s + q[f * 4 + c]! * q[g * 4 + c]!, 0);
+        expect(2 * Math.acos(Math.min(1, Math.abs(dot))), `${name} Bild ${f}`).toBeLessThan(0.75);
+      }
+  });
+
+  it("Discofox: auf jedem Schlag genau ein Schritt, nie zweimal derselbe Fuß ohne Tipp davor", () => {
+    expect(DISCOFOX.map((s) => s.at)).toEqual([...Array(12).keys()]);
+    DISCOFOX.forEach((s, i) => {
+      const davor = DISCOFOX.at(i - 1)!;
+      expect(s.fuss === davor.fuss, `Schritt ${i}`).toBe(!!davor.tipp);
+    });
+  });
+
+  it("gibt es nur zur passenden Musik", () => {
+    const im = (genre: string) => [...nurStilClips([genre])].sort();
+    expect(im("schlager")).toEqual(["Eigen_Discofox", "Eigen_Schunkeln"]);
+    expect(im("indie rock")).toEqual(["Eigen_Headbangen"]);
+    expect(im("volksmusik")).toEqual(["Eigen_Schunkeln", "Eigen_Stampfen"]);
+    for (const e of [0, 1, 2, 3] as const)
+      expect(mixamoForEnergy(e, ["techno", "dance pop"]).filter((c) => c.startsWith("Eigen_"))).toEqual([]);
+    expect(mixamoForEnergy(3, ["schlager"])).toContain("Eigen_Discofox");
+  });
+
+  it("Demos: nur der Rocksong kennt sie; mit Songtyp Schlager wird geschunkelt oder gefoxt", () => {
+    for (const [name, song] of Object.entries(fixtures)) if (name !== "funkenflug") expect([...eigene(song)], name).toEqual([]);
+    const schlager = Object.values(fixtures).map((s) => eigene({ ...s, music: { ...s.music, typ: "schlager" } }));
+    expect(schlager.filter((s) => s.size).length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("eine heruntergeladene Datei gleichen Namens überschreibt sie nicht", () => {
+    expect(findSource(mixamoById.get("Eigen_Discofox")!, ["Discofox.fbx"])).toBeUndefined();
+  });
+});
