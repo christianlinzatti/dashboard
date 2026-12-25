@@ -44,7 +44,7 @@ import {
 } from "@/lib/stage/dynamik";
 import type { Vec2 } from "@/lib/dance/formations";
 import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Object3D, type PointLight, type SpotLight } from "three";
 import {
@@ -110,7 +110,7 @@ import { lightBus } from "@/lib/stage/light-bus";
 import { buehnenBus } from "@/lib/stage/buehnendaten";
 import type { Band } from "@/lib/stage/band";
 import { drumCymbals, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
-import type { Theme } from "@/lib/stage/themes";
+import { themedPalette, type Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
 import { forcedPause, pauseStore } from "@/lib/show/pause";
 import {
@@ -125,6 +125,8 @@ import {
   type Aufgabe,
   type Umbau,
 } from "@/lib/stage/umbaupause";
+import { upNextStore } from "@/lib/show/up-next";
+import { vorgriffAt, vorgriffOf, withVorgriff } from "@/lib/stage/vorgriff";
 import { ruheMarke } from "@/lib/stage/ruhelicht";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
@@ -257,6 +259,19 @@ export function Director({
   const crew = useMemo(() => choreo.order.filter((id) => !singers.has(id)), [choreo.order, singers]);
   const singerColor = (artistId: string | undefined) =>
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
+
+  // Vorgriff auf den nächsten Song: dessen Farben wie die des laufenden zum Bühnen-Thema hin getönt
+  const vorgriffRef = useRef<ReturnType<typeof vorgriffOf>>(null);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const lies = () => {
+      const v = vorgriffOf(upNextStore.getState(), choreo.trackKey);
+      vorgriffRef.current = v && { ...v, palette: themedPalette(v.palette, theme) };
+      invalidate();
+    };
+    lies();
+    return upNextStore.subscribe(lies);
+  }, [choreo.trackKey, theme, invalidate]);
 
   const pairsRef = useRef<{ ms: number; choreo: typeof choreo; pairs: Record<string, string> } | null>(null);
   const shot = useRef("");
@@ -582,6 +597,7 @@ export function Director({
       pause: playing ? pauseAt(choreo.knownPauses, mic ? live.pauseStartMs : null, t, choreo.beatMs) : null,
       duet: dState,
       blick: playing ? { schlagzeug: drummerAt, solo: soloBlickTo(choreo, t, band) } : undefined,
+      vorgriff: (playing && vorgriffRef.current !== null) || undefined,
       highFive: hands,
       // die Crew fasst die Band schon auf dem Weg in die Reihe an der Hand
       curtain: after ? undefined : pickUpHands(curtain, bandIds, positions),
@@ -616,21 +632,26 @@ export function Director({
     // Lichtszene (LightDirector) – auch Grundlage für externe Lampen (Govee)
     const lfPlanned = applyAudio(
       withDaytime(
-        lightsAt(song, choreo, heads, {
+        withVorgriff(
+          lightsAt(song, choreo, heads, {
+            t,
+            anchorMs: frameRef.current.anchorMs,
+            dropMs: frameRef.current.dropMs,
+            energy: live.energy,
+            micActive: mic,
+            singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
+            // Show-Profil: Wohnzimmer und Hochzeit ohne Stroboskop (lib/show/profil.ts)
+            strobeAllowed: settings.getState().strobe && PROFIL[currentProfil()].strobe,
+            headLevel: theme.headLevel,
+            lasers: theme.lasers,
+            hatMs: mic ? live.drums.hat : null,
+            ruhe,
+            licht,
+          }),
+          vorgriffRef.current,
+          choreo,
           t,
-          anchorMs: frameRef.current.anchorMs,
-          dropMs: frameRef.current.dropMs,
-          energy: live.energy,
-          micActive: mic,
-          singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
-          // Show-Profil: Wohnzimmer und Hochzeit ohne Stroboskop (lib/show/profil.ts)
-          strobeAllowed: settings.getState().strobe && PROFIL[currentProfil()].strobe,
-          headLevel: theme.headLevel,
-          lasers: theme.lasers,
-          hatMs: mic ? live.drums.hat : null,
-          ruhe,
-          licht,
-        }),
+        ),
         daytime,
       ),
       drive,
@@ -788,6 +809,8 @@ export function Director({
     if ((ds.umbau ?? "") !== pauseLabel) ds.umbau = pauseLabel;
     const ruheLabel = playing ? ruheMarke(choreo, t) : "";
     if ((ds.ruhelicht ?? "") !== ruheLabel) ds.ruhelicht = ruheLabel;
+    const vorgriff = vorgriffRef.current && vorgriffAt(choreo, t) > 0 ? "1" : "";
+    if ((ds.vorgriff ?? "") !== vorgriff) ds.vorgriff = vorgriff;
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
     const szene = szeneAt(choreo, t)?.art ?? "";
     if (ds.szene !== szene) ds.szene = szene;

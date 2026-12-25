@@ -27,6 +27,8 @@ export type Frame = {
   pause: PauseState | null;
   /** wohin Crew und Band gerade schauen können (lib/dance/blicke.ts): Schlagzeuger und Solist (x/z), falls es sie gibt */
   blick?: { schlagzeug?: Vec2; solo?: { at: Vec2; avatarId: string } };
+  /** im Outro kündigt sich der nächste Song an (lib/stage/vorgriff.ts): die Band schaut auf die Setliste */
+  vorgriff?: boolean;
   /** Duett-Dialog (Avatar-IDs): wer mit wem im Dialog steht, wer gerade an wen übergibt */
   duet?: DuetState;
   /** Abklatschen am Refrainende (lib/dance/gestures.ts): je Tänzer Partner und Stärke */

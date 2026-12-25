@@ -13,6 +13,7 @@ import { showUrl } from "@/components/show/useShowLoader";
 import { settings } from "@/lib/settings";
 import { ensureArtistMeta } from "@/lib/spotify/artist-meta-client";
 import { holen } from "@/lib/net/holen";
+import { extractPalette } from "@/lib/palette/extract";
 
 const summary = (s: SongStatic): UpNext => ({
   trackKey: s.trackKey,
@@ -80,7 +81,7 @@ export function useUpNext(opts: { live: boolean; demo?: string }) {
       if (demo) {
         const keys = Object.keys(fixtures);
         const next = fixtures[keys[(keys.indexOf(demo) + 1) % keys.length]!];
-        upNextStore.getState().set(current, next ? summary(next) : null);
+        upNextStore.getState().set(current, next ? { ...summary(next), palette: next.album.palette } : null);
         return;
       }
       holen("/api/up-next", { cache: "no-store" })
@@ -91,6 +92,10 @@ export function useUpNext(opts: { live: boolean; demo?: string }) {
           const next = songFromTrack(parsed.data);
           upNextStore.getState().set(current, summary(next));
           void preload(next);
+          void extractPalette(next.album.coverUrl).then((palette) => {
+            const s = upNextStore.getState();
+            if (palette && s.forTrack === current && s.next?.trackKey === next.trackKey) s.set(current, { ...s.next, palette });
+          });
           // Genres der Künstler schon jetzt holen: beim Songstart werden die Figuren dann gleich nach Genre gewählt
           void ensureArtistMeta(next.artists);
         })

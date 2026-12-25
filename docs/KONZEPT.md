@@ -837,7 +837,7 @@ Ganzes besser machen – keine weiteren Einzeleffekte. Grundlage ist die Neubewe
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Vorgriff auf den nächsten Song** – im Outro kündigt sich an, was kommt: Das Licht wandert in die Farben des nächsten Covers, sein Leitmotiv steht schon als Gobo im Dunst, die Band schaut auf die Setliste | Alles Nötige liegt 45 s vor Songende bereit (`upNextStore`, Regie jetzt auch). Nur Outro und Abgang ändern sich | S–M |
+| ✅ **Vorgriff auf den nächsten Song** – im Outro kündigt sich an, was kommt: Das Licht wandert Lampe für Lampe in die Farben des nächsten Covers (auch Wand und Lampen im Raum), jede zweite Lampe wirft schon sein Leitmotiv, die Band schaut kurz auf die Setliste | ✅ `lib/stage/vorgriff.ts`: ab dem Outro, höchstens acht Takte vor Schluss; ohne Outro erst im Abgang. Im Applaus bleibt jede zweite Lampe im Danke-Licht. Die Farben liest `useUpNext` beim Vorladen aus dem Cover. Demos nur mit `?vorgriff=1` | S–M |
 | ✅ **Album am Stück** – läuft ein Album der Reihe nach, wird daraus ein Albumabend: ein Bühnenbild für alle Songs, Übergänge ohne Umbau, die Titelliste auf der LED-Wand hakt sich ab, das letzte Lied bekommt das große Finale | ✅ `albumAbend` in `lib/playlists/programm.ts` (ab dem zweiten Song in Reihenfolge; Wünsche, „zurück“ und einzelne übersprungene Titel beenden ihn nicht, Zufallswiedergabe schon), Liste in `lib/stage/albumabend.ts`: rund sechs bis zehn Takte vor dem Ende, bis der Laser den Künstlernamen schreibt. Eine fest eingestellte Bühne geht vor; Bühnen ohne LED-Wand zeigen keine Liste. Ansehen: `?programm=album` bzw. `albumende` | S–M |
 | ○ **Soundcheck im Leerlauf** – statt nur Uhr und Wochenrückblick lebt die leere Halle: Arbeitslicht, Roadies, der Schlagzeuger stimmt die Felle, jemand testet das Mikrofon. Startet Musik, geht das Saallicht aus und der Vorspann beginnt | Einfache Fassung ohne 3D ist da (Stufe 22, `LeereHalle.tsx`). Offen: die echte Bühne – die Tätigkeiten der Umbaupause lassen sich übernehmen. Nur kurz nach Musik oder Berührung (Strom, Burn-in), Qualität „niedrig“ | M |
 | ○ **Regie lernt deinen Geschmack** – was du per Fernbedienung auslöst, likst oder überspringst, verschiebt langsam die Gewichte von Bühnen, Effekten und Kamera | Zähler je Konto, sichtbar und löschbar in den Einstellungen; Demos bleiben unberührt | M |
@@ -911,7 +911,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Im Outro kündigen Licht und Leitmotiv den nächsten Song an | Vorgriff auf den nächsten Song | S–M |
 | Startbildschirm: echte Bühne mit Roadies und Stimmen der Instrumente (einfache Fassung ohne 3D ist da) | Soundcheck im Leerlauf | M |
 | Regie lernt aus Fernbedienung, Likes und Überspringen | Regie lernt deinen Geschmack | M |
 | Gesprächsbühne für Podcasts und Hörbücher | Podcasts und Hörbücher | M |

@@ -308,6 +308,27 @@ test.describe("Spotify-Anbindung", () => {
     }
   });
 
+  test("Vorgriff: im Outro kündigt das Licht den nächsten Song der Warteschlange an", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, stage: "club" })),
+    );
+    let progressMs = 60_000;
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({ json: { state: "playing", progressMs, fetchedAt: 0, track, user: "Test" } }),
+    );
+    await page.route("**/api/up-next", (route) =>
+      route.fulfill({ json: { track: { ...track, id: "danach", name: "Danach", artists: [{ id: "b1", name: "Andere" }] } } }),
+    );
+    await page.goto("/");
+    const buehne = page.locator("canvas[data-camera]");
+    await expect(buehne).toBeAttached({ timeout: 30_000 });
+    await expect(buehne).not.toHaveAttribute("data-vorgriff", "1");
+    // kurz vor Schluss: der nächste Titel kommt samt Farben aus dem Cover, das Licht wandert
+    progressMs = track.duration_ms - 6000;
+    await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await expect(buehne).toHaveAttribute("data-vorgriff", "1", { timeout: 15_000 });
+  });
+
   test("Umbaupause: der Saal plaudert leise (Publikumsgeräusche) und verstummt mit der Musik", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, crowdSound: true }));

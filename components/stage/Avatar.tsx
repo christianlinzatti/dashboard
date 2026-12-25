@@ -77,6 +77,7 @@ import {
 import { backingClapAt, cheerHopAt, clapInviteAt, reactionAt, type Reaction } from "@/lib/dance/reactions";
 import { accentAt, breakHoldAt, type Accent } from "@/lib/dance/accents";
 import { markAt, markSpin, planMarkenzeichen, type Markenzeichen } from "@/lib/dance/markenzeichen";
+import { setlistBlickAt } from "@/lib/stage/vorgriff";
 import { leitmotivGesteAt, leitmotivGesten, leitmotivHandPunkt, type LeitmotivGeste } from "@/lib/stage/leitmotiv";
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { facingEachOther } from "@/lib/dance/duet";
@@ -462,6 +463,8 @@ const ATEM_BRUST = 0.16;
 const ATEM_KINN = 0.14;
 /** Nicken zum Einsatz eines anderen und des Schlagzeugers auf die „Eins“ (Rad) */
 const EINSATZ_NICK = 0.22;
+/** Blick auf die Setliste vor den Füßen (Rad) */
+const SETLIST_NICK = 0.5;
 /** Solist an Gitarre oder Bass lehnt sich zurück (Rad), über vier Schläge hin und her */
 const SOLO_LEAN = 0.16;
 
@@ -1950,6 +1953,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       // beginnt mit dem Abschnitt ein Solo, löst der Blick zum Solisten den zum Schlagzeuger weich ab
       if (g && f.blick?.solo && f.blick.solo.avatarId !== member.avatarId)
         schauZu(root, neck, [], g, f.blick.solo.at, soloBlickAt(choreo, f.t, seed) * (1 - (fill?.blick ?? 0)) * frei);
+      if (f.vorgriff && !f.pause) bendForward(root, neck, SETLIST_NICK * setlistBlickAt(choreo, f.t, seed) * frei);
       if (fill && band.role === "schlagzeug") bendForward(root, neck.slice(-1), EINSATZ_NICK * fill.nick);
       if (g && f.playing)
         playInstrument(

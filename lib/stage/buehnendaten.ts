@@ -140,6 +140,7 @@ export function buehneAus(
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
       ["Ruhelicht", m.ruhelicht],
+      ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
       // ohne Motto: /debug speichert diese Daten, und dort können Namen stehen
       ["Playlist", stilText(stilAus(programmStore.getState()), { motto: false })],
       ["Albumabend", albumBesonderes()],
