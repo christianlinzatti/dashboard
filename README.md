@@ -211,6 +211,10 @@ LED-Wand und die Lampen im Raum wandern in die Farben seines Covers, und die Ban
 Umbau mehr. Am Ende jedes Songs zeigt die LED-Wand die Titelliste und hakt ihn ab; das letzte Lied bekommt das große Finale.
 Dafür muss das Album selbst laufen, nicht einzelne Songs daraus.
 
+**Neu: Soundcheck im Leerlauf** – Hört die Musik auf oder tippst du auf den Startbildschirm, lebt die leere Halle dahinter
+drei Minuten lang in 3D: Ein Roadie prüft das Mikrofon, einer schiebt eine Kiste herein, der Schlagzeuger stimmt die Felle.
+Startet ein Song, geht das Saallicht aus und die Show beginnt. Danach übernimmt wieder die sparsame Halle ohne 3D.
+
 **Neu: Konzert aus mehreren Playlists** – Auf `/playlists` tippst du unter „🎤 Konzert aus mehreren Playlists“ zwei bis fünf
 gemerkte Playlists an. Daraus entsteht eine gemeinsame Setlist mit Spannungsbogen: aus jeder etwa gleich viele Songs,
 doppelte nur einmal, auch Spotify und Deezer gemischt.

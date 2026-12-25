@@ -215,6 +215,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   13 s ab 4000: 9000 weit (Lead trinkt), 23000 Gespräch, 36000 Lead, 49000 Menge, 62000 Seite; La-Ola ≈ 26000,
   ungeduldiges Klatschen ≈ 70000. Den Ablauf (Pause drücken, weiter) zeigt nur der Live-Betrieb: Playwright mit
   `page.route` auf `/api/now-playing` (`state: "playing"` → `"paused"`). Marke am Canvas: `data-umbau`.
+- **Soundcheck im Leerlauf** (`lib/stage/soundcheck.ts`): `/?soundcheck=<ms>` (ohne `demo`, auch ohne Anmeldung) friert ihn
+  ein. Runde 48 s: 9500 Mikrofon mit Pegel, 15800 Daumen hoch, 30500 Kiste kommt, 79500 Kiste wird abgeholt; Schlagzeuger
+  je Fell 7 s (900 schlägt, 5000 dreht nach). Mit gefülltem Startbildschirm ansehen (`page.route` auf `/api/recent`).
 - **Gemurmel** (`lib/live/gemurmel.ts`): nur live mit `crowdSound: true` in `ss_settings`; anhören unter Einstellungen →
   Publikumsgeräusche → „▶ Pause im Saal“. Messen: `AudioNode.prototype.connect` per `addInitScript` umhängen und einen
   `AnalyserNode` neben `destination` legen, Chromium mit `--autoplay-policy=no-user-gesture-required`.

@@ -4,11 +4,12 @@ import { idleBrightness } from "@/lib/live/idle-dim";
 import type { SpotifyStatus } from "../spotify/useSpotifySync";
 import { RecentList } from "../personal/RecentList";
 import { ConcertReminder } from "@/components/concerts/ConcertReminder";
-import { LeereHalle } from "./LeereHalle";
+import { SoundcheckHalle } from "./SoundcheckHalle";
 import { EveningRecap, useEveningRecap } from "./EveningRecap";
 import { WeekStats } from "../personal/WeekStats";
 import { Credits } from "./Credits";
 import { PlaylistTiles } from "../playlists/PlaylistTiles";
+import { soundcheckStore } from "@/lib/show/soundcheck";
 import { creditsRequest, shouldRollCredits } from "@/lib/show/credits";
 import { useStore } from "zustand";
 import { useSettings } from "@/lib/settings";
@@ -73,6 +74,8 @@ function useIdleBrightness() {
   const wake = () => {
     setSince(Date.now());
     setLevel(1);
+    // eine Berührung belebt auch die leere Halle für ein paar Minuten
+    soundcheckStore.getState().beginne(performance.now());
   };
   return { level, wake };
 }
@@ -106,6 +109,8 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
       }
     setRollFor(null);
     creditsRequest.getState().clear();
+    // nach dem Abspann räumt die Crew auf und richtet für den nächsten Abend ein
+    soundcheckStore.getState().beginne(performance.now());
   };
   return (
     <div
@@ -116,7 +121,7 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
       data-status={status.kind}
       data-dim={level}
     >
-      <LeereHalle ruhig={level < 1} />
+      <SoundcheckHalle erlaubt={idle && !rollCredits} ruhig={level < 1} />
       <h1 className="text-[clamp(24px,6vmin,64px)] font-bold">{title}</h1>
       {text && <p className="max-w-[60ch] text-[clamp(14px,2.6vmin,28px)] text-white/70">{text}</p>}
       {loginError && status.kind === "login" && (
