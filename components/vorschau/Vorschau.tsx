@@ -34,6 +34,9 @@ export function Vorschau() {
 
   // läuft nach dem Laden der Demo (useDemoSong im Dashboard), auch wenn der Avatar-Stil den Song neu setzt
   const { moment, fakt, nr, stil } = stand;
+  // Nachricht und Einstellung kommen auf zwei Wegen (postMessage, storage) in beliebiger Reihenfolge: ist die gewünschte
+  // Kategorie hier noch aus, beginnt die Stelle von vorn, sobald sie an ist
+  const faktAn = useSettings((s) => !fakt || s.ticker.includes(fakt));
   useEffect(() => {
     const { von, bis } = VORSCHAU_MOMENTE[moment];
     let runde = 0;
@@ -50,7 +53,7 @@ export function Vorschau() {
       if (positionMs >= bis || positionMs < von) start();
     }, 250);
     return () => clearInterval(id);
-  }, [moment, fakt, nr, stil]);
+  }, [moment, fakt, faktAn, nr, stil]);
 
   return (
     <Dashboard
