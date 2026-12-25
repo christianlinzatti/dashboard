@@ -1,0 +1,223 @@
+import type { Fuss, Hand, Neigung, Pose, Seite } from "./figur";
+
+/**
+ * Selbst gebaute Tänze für Musikrichtungen, zu denen es keine freien Aufnahmen gibt (KONZEPT Stufe 19, „Lücken im
+ * Repertoire“). Zeit in Schlägen; jede Bewegung wiederholt sich nach `schlaege` ohne Naht.
+ */
+
+const klemm = (v: number) => Math.max(0, Math.min(1, v));
+const weich = (v: number) => klemm(v) ** 2 * (3 - 2 * klemm(v));
+const misch = (a: number, b: number, w: number) => a + (b - a) * w;
+const mischOrt = (a: readonly number[], b: readonly number[], w: number) =>
+  [misch(a[0]!, b[0]!, w), misch(a[1]!, b[1]!, w), misch(a[2]!, b[2]!, w)] as [number, number, number];
+const mischHand = (a: Hand, b: Hand, w: number): Hand => ({
+  raum: a.raum,
+  ort: mischOrt(a.ort, b.ort, w),
+  ellbogen: mischOrt(a.ellbogen, b.ellbogen, w),
+});
+/** 1 genau auf jedem Schlag, 0 dazwischen; größeres `scharf` = kürzerer Ausschlag */
+const aufSchlag = (b: number, scharf = 1) => ((1 + Math.cos(2 * Math.PI * b)) / 2) ** scharf;
+/** Abstand zum Schlag `at` im Kreis der Länge n, vorzeichenbehaftet (negativ = davor) */
+const abstand = (b: number, at: number, n: number) => ((((b - at + n / 2) % n) + n) % n) - n / 2;
+/** Ausschlag um einen Schlag: steigt über `vor` Schläge an, fällt über `nach` ab */
+const stoss = (d: number, vor: number, nach: number) => (d < 0 ? weich(1 + d / vor) : weich(1 - d / nach));
+const spiegel = (h: Hand): Hand => ({
+  raum: h.raum,
+  ort: [-h.ort[0], h.ort[1], h.ort[2]],
+  ellbogen: [-h.ellbogen[0], h.ellbogen[1], h.ellbogen[2]],
+});
+
+/**
+ * Headbangen: breiter Stand, der Kopf schlägt auf jeden Schlag nach unten. Vier Schläge stützen sich beide Hände auf die
+ * Oberschenkel, vier Schläge reckt sich eine Faust nach oben.
+ */
+function headbangen(b: number): Pose {
+  const n = 8;
+  const tief = aufSchlag(b, 1.3);
+  // Faust oben von Schlag 4 bis 8, weich gewechselt
+  const faust = weich((b - 3.4) / 0.8) * (1 - weich((b - 7.3) / 0.7));
+  const seite = Math.sin((2 * Math.PI * b) / n);
+  const beuge = misch(1, 0.72, faust);
+  const schenkel: Hand = { raum: "welt", ort: [0.29, 0.77 - 0.03 * tief, 0.2], ellbogen: [0.8, 0.25, -0.5] };
+  // die Faust geht zwischen den Schlägen hoch und stößt auf den Schlag nach vorn oben
+  const oben: Hand = { raum: "welt", ort: [-0.36, 1.86 - 0.12 * tief, 0.3 + 0.12 * tief], ellbogen: [-0.8, -0.3, 0.1] };
+  return {
+    huefte: { x: 0.02 * seite, y: 0.87 - 0.05 * tief, z: -0.1 - 0.05 * tief, neigung: [0.14 + 0.1 * tief, 0.05 * seite, 0] },
+    rumpf: [(0.16 + 0.16 * tief) * beuge, 0, 0],
+    brust: [(0.14 + 0.16 * tief) * beuge, 0.12 * faust, 0],
+    hals: [-0.22 + 0.62 * tief, 0, 0.06 * seite],
+    kopf: [-0.2 + 0.6 * tief, 0, 0.06 * seite],
+    fuesse: { Left: { x: 0.3, z: 0.1, aus: 0.3 }, Right: { x: -0.3, z: -0.06, aus: 0.35 } },
+    haende: { Left: schenkel, Right: mischHand(spiegel(schenkel), oben, faust) },
+  };
+}
+
+/** Stampfen und Klatschen: rechts, klatsch, links, klatsch, rechts-links-rechts, klatsch über dem Kopf */
+const STAMPFER: ReadonlyArray<readonly [number, Seite]> = [
+  [0, "Right"],
+  [2, "Left"],
+  [4, "Right"],
+  [5, "Left"],
+  [6, "Right"],
+];
+const KLATSCHER: ReadonlyArray<readonly [number, "vorn" | "oben"]> = [
+  [1, "vorn"],
+  [3, "vorn"],
+  [7, "oben"],
+];
+function stampfen(b: number): Pose {
+  const n = 8;
+  // Knie hoch vor dem Schlag, der Fuß landet genau darauf
+  const hoch = { Left: 0, Right: 0 };
+  let wucht = 0;
+  for (const [at, s] of STAMPFER) {
+    const d = abstand(b, at, n);
+    if (d > -0.85 && d <= 0) hoch[s] = Math.max(hoch[s], Math.sin(Math.PI * klemm((d + 0.85) / 0.85) ** 1.5));
+    if (d > -0.06) wucht = Math.max(wucht, stoss(d, 0.06, 0.55));
+  }
+  let klatsch = 0;
+  let ueber = 0;
+  for (const [at, wo] of KLATSCHER) {
+    const d = abstand(b, at, n);
+    klatsch = Math.max(klatsch, stoss(d, 0.45, 0.5));
+    if (wo === "oben") ueber = Math.max(ueber, stoss(d, 0.8, 0.8));
+  }
+  // Gewicht auf dem Standbein, solange das andere in der Luft ist
+  const last = hoch.Right - hoch.Left;
+  const fuss = (s: Seite): Fuss => ({
+    x: (s === "Left" ? 1 : -1) * 0.17,
+    z: 0.02 + 0.15 * hoch[s],
+    y: 0.24 * hoch[s],
+    spitze: 0.35 * hoch[s],
+    aus: 0.22,
+  });
+  const vorn: Hand = {
+    raum: "brust",
+    ort: [misch(0.36, 0.05, klatsch), misch(-0.16, 0.02, klatsch), misch(0.26, 0.4, klatsch)],
+    ellbogen: [0.7, -0.7, -0.3],
+  };
+  const oben: Hand = {
+    raum: "brust",
+    ort: [misch(0.42, 0.05, klatsch), misch(0.42, 0.68, klatsch), 0.2],
+    ellbogen: [1, 0, -0.1],
+  };
+  const hand = mischHand(vorn, oben, ueber);
+  return {
+    huefte: {
+      x: 0.075 * last,
+      y: 0.925 - 0.05 * wucht + 0.01 * klatsch,
+      z: -0.02 * wucht,
+      neigung: [0.04 + 0.06 * wucht, 0, -0.05 * last],
+    },
+    rumpf: [0.04 + 0.08 * wucht - 0.06 * ueber, 0.08 * last, 0.03 * last],
+    brust: [0.03 + 0.05 * wucht - 0.06 * ueber, 0.08 * last, 0.03 * last],
+    hals: [0.08 * wucht - 0.08 * ueber, -0.06 * last, 0],
+    kopf: [0.1 * wucht - 0.1 * ueber, -0.06 * last, 0.04 * last],
+    fuesse: { Left: fuss("Left"), Right: fuss("Right") },
+    haende: { Left: hand, Right: spiegel(hand) },
+  };
+}
+
+/** Schunkeln: Arme wie um die Schultern der Nachbarn gelegt, zwei Schläge nach links, zwei nach rechts */
+function schunkeln(b: number): Pose {
+  // an den Enden etwas verweilen: das Wiegen bekommt Gewicht
+  const roh = Math.sin((Math.PI * b) / 2);
+  const wiege = Math.sign(roh) * Math.abs(roh) ** 0.75;
+  const wippe = aufSchlag(b);
+  const fuss = (v: 1 | -1): Fuss => {
+    // wer das Gewicht abgibt, hebt die Ferse
+    const frei = weich((-v * wiege - 0.25) / 0.75);
+    return { x: v * 0.17, z: 0, y: 0.06 * frei, spitze: 0.4 * frei, aus: 0.2 };
+  };
+  const arm = (v: 1 | -1): Hand => ({ raum: "brust", ort: [v * 0.8, 0.12, 0.16], ellbogen: [0, -0.8, -0.5] });
+  const neige = (w: number): Neigung => [0, 0, -w * wiege];
+  return {
+    huefte: { x: 0.1 * wiege, y: 0.925 + 0.012 * wippe - 0.015 * wiege * wiege, z: 0, neigung: [0.02, 0, -0.04 * wiege] },
+    rumpf: neige(0.12),
+    brust: neige(0.12),
+    hals: [0.02, 0, -0.03 * wiege],
+    kopf: [-0.04 + 0.04 * wippe, 0.08 * wiege, -0.1 * wiege],
+    fuesse: { Left: fuss(1), Right: fuss(-1) },
+    haende: { Left: arm(1), Right: arm(-1) },
+  };
+}
+
+/** Schritte des Discofox: Schritt, Schritt, Tipp – vor, zurück, zur Seite, zurück. Der Fuß landet auf dem Schlag. */
+type Schritt = { at: number; fuss: Seite; x: number; z: number; tipp?: true };
+export const DISCOFOX: readonly Schritt[] = [
+  { at: 0, fuss: "Left", x: 0.13, z: 0.2 },
+  { at: 1, fuss: "Right", x: -0.13, z: 0.24 },
+  { at: 2, fuss: "Left", x: 0.15, z: 0.27, tipp: true },
+  { at: 3, fuss: "Left", x: 0.13, z: 0.02 },
+  { at: 4, fuss: "Right", x: -0.13, z: -0.02 },
+  { at: 5, fuss: "Left", x: 0.13, z: 0.03, tipp: true },
+  { at: 6, fuss: "Left", x: 0.42, z: 0 },
+  { at: 7, fuss: "Right", x: 0.15, z: 0 },
+  { at: 8, fuss: "Left", x: 0.38, z: 0.05, tipp: true },
+  { at: 9, fuss: "Left", x: 0.32, z: 0 },
+  { at: 10, fuss: "Right", x: -0.13, z: 0 },
+  { at: 11, fuss: "Left", x: 0.13, z: 0.03, tipp: true },
+];
+const DAUER = 0.6;
+function discofox(b: number): Pose {
+  const n = 12;
+  const ort = (s: Seite, t: number) => {
+    const eigene = DISCOFOX.filter((k) => k.fuss === s);
+    const i = eigene.findIndex((k) => abstand(t, k.at, n) > -DAUER && abstand(t, k.at, n) <= 0);
+    if (i >= 0) {
+      const [von, nach] = [eigene.at(i - 1)!, eigene[i]!];
+      const w = weich(1 + abstand(t, nach.at, n) / DAUER);
+      return {
+        x: misch(von.x, nach.x, w),
+        z: misch(von.z, nach.z, w),
+        luft: Math.sin(Math.PI * w),
+        tipp: misch(von.tipp ? 1 : 0, nach.tipp ? 1 : 0, w),
+      };
+    }
+    const steht = eigene.reduce((a, k) => ((t - k.at + n) % n < (t - a.at + n) % n ? k : a));
+    return { x: steht.x, z: steht.z, luft: 0, tipp: steht.tipp ? 1 : 0 };
+  };
+  const [links, rechts] = [ort("Left", b), ort("Right", b)];
+  // Gewicht: auf dem Fuß, der steht – beim Tipp ganz auf dem anderen
+  const lastBei = (t: number) => {
+    const [l, r] = [ort("Left", t), ort("Right", t)];
+    const gl = (1 - 0.85 * l.luft) * (1 - 0.8 * l.tipp);
+    const gr = (1 - 0.85 * r.luft) * (1 - 0.8 * r.tipp);
+    return { x: (l.x * gl + r.x * gr) / (gl + gr), z: (l.z * gl + r.z * gr) / (gl + gr), w: (gl - gr) / (gl + gr) };
+  };
+  // über gut einen halben Schlag gemittelt, damit die Hüfte gleitet
+  const proben = [-0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45].map((d) => lastBei((b + d + n) % n));
+  const mittel = (k: "x" | "z" | "w") => proben.reduce((s, p) => s + p[k], 0) / proben.length;
+  const w = mittel("w");
+  const wippe = aufSchlag(b);
+  const fuss = (o: ReturnType<typeof ort>): Fuss => ({
+    x: o.x,
+    z: o.z,
+    y: 0.05 * o.luft + 0.05 * o.tipp,
+    spitze: 0.35 * o.tipp + 0.1 * o.luft,
+    aus: 0.18,
+  });
+  // Unterarme angewinkelt, schwingen gegen die Schritte
+  const arm = (v: 1 | -1): Hand => ({
+    raum: "brust",
+    ort: [v * (0.3 - 0.03 * wippe), -0.13 + 0.03 * wippe + 0.05 * v * w, 0.3 - 0.1 * v * w],
+    ellbogen: [v * 0.5, -0.7, -0.6],
+  });
+  return {
+    huefte: { x: mittel("x"), y: 0.915 - 0.018 * wippe, z: mittel("z") - 0.01, neigung: [0.03, -0.12 * w, 0.07 * w] },
+    rumpf: [0.03, 0.12 * w, -0.05 * w],
+    brust: [0.02, 0.14 * w, -0.05 * w],
+    hals: [0, -0.07 * w, 0],
+    kopf: [0.05 * wippe - 0.02, -0.07 * w, -0.04 * w],
+    fuesse: { Left: fuss(links), Right: fuss(rechts) },
+    haende: { Left: arm(1), Right: arm(-1) },
+  };
+}
+
+export type EigenerTanz = { id: string; name: string; schlaege: number; pose: (schlag: number) => Pose };
+export const EIGENE_TAENZE: readonly EigenerTanz[] = [
+  { id: "Eigen_Headbangen", name: "Headbangen", schlaege: 8, pose: headbangen },
+  { id: "Eigen_Stampfen", name: "Stampfen und Klatschen", schlaege: 8, pose: stampfen },
+  { id: "Eigen_Schunkeln", name: "Schunkeln", schlaege: 8, pose: schunkeln },
+  { id: "Eigen_Discofox", name: "Discofox", schlaege: 12, pose: discofox },
+];

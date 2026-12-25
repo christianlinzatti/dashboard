@@ -13,6 +13,10 @@ export type MixamoEntry = {
   /** Mixamo-Suchbegriff, unter dem der Tanz zu finden ist */
   search: string;
   energy: Energy;
+  /** in mehreren Energiestufen einsetzbar (selbst gebaute Tänze); ohne Angabe nur in `energy` */
+  energien?: Energy[];
+  /** nur bei passendem Genre tanzen (Schunkeln im Techno-Set wäre fehl am Platz) – dort dafür deutlich öfter */
+  nurStil?: boolean;
   /** Genre-Stichwörter (Teilwort, ohne Groß-/Kleinschreibung), bei denen der Tanz bevorzugt wird */
   genres: string[];
   /** eingebauter Clip, solange der Mixamo-Clip lädt oder fehlt */
@@ -72,15 +76,31 @@ export const mixamoById = new Map(mixamoClips.map((c) => [c.id, c]));
  */
 export const mixamoFileById = new Map(MIXAMO.filter((c): c is MixamoEntry & { file: string } => !!c.file).map((c) => [c.id, c]));
 
-/** Tänze einer Energiestufe – ohne die, bei denen die Messung Probleme fand (lib/dance/traits.ts) */
-export function mixamoForEnergy(e: Energy): string[] {
-  return mixamoClips.filter((c) => c.energy === e && clipOk(c.id)).map((c) => c.id);
+const passt = (c: MixamoEntry, genres: string[]) =>
+  c.genres.some((w) => genres.some((x) => x.toLowerCase().includes(w.toLowerCase())));
+
+/**
+ * Tänze einer Energiestufe für diese Genres – ohne die, bei denen die Messung Probleme fand (lib/dance/traits.ts), und
+ * ohne Tänze, die nur zu einem anderen Stil gehören (`nurStil`)
+ */
+export function mixamoForEnergy(e: Energy, genres: string[]): string[] {
+  return mixamoClips
+    .filter((c) => (c.energien ?? [c.energy]).includes(e) && clipOk(c.id) && (!c.nurStil || passt(c, genres)))
+    .map((c) => c.id);
 }
 
 export function mixamoGenreBias(genres: string[]): string[] {
-  const g = genres.map((x) => x.toLowerCase());
-  return mixamoClips.filter((c) => c.genres.some((w) => g.some((x) => x.includes(w.toLowerCase())))).map((c) => c.id);
+  return mixamoClips.filter((c) => passt(c, genres)).map((c) => c.id);
 }
+
+/**
+ * Gewicht der Tänze, die es nur für einen Stil gibt (statt 2 für passende). Gemessen an Abenden mit 12 Songs: ab 6 füllen
+ * die zehn häufigsten Tänze zu viel vom Abend (tests/unit/variety.test.ts), mit 4 schunkelt oder foxt jeder Schlager.
+ */
+export const NUR_STIL_GEWICHT = 4;
+/** Tänze nur für diese Genres (Schunkeln, Discofox, Headbangen, Stampfen – `npm run taenze`) */
+export const nurStilClips = (genres: string[]) =>
+  new Set(mixamoClips.filter((c) => c.nurStil && passt(c, genres)).map((c) => c.id));
 
 /** Eingebauter Ersatz für einen Clip-Namen (Mixamo-Clip noch nicht geladen). */
 export function fallbackFor(clip: string): string | undefined {

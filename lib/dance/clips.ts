@@ -44,7 +44,7 @@ export const ENERGY_CLIPS: Record<Energy, string[]> = {
 
 /** Genre-Stichwort → Clips, die doppelt so oft gewählt werden. */
 const GENRE_BIAS: Array<[RegExp, string[]]> = [
-  [/rock|metal|punk|grunge/i, ["Dance_FrontmanDrive", "Dance_RockDrive", "Dance_Stomp", "Dance_PowerHit"]],
+  [/rock|metal|punk|grunge/i, ["Dance_FrontmanDrive", "Dance_RockDrive", "Dance_Stomp", "Dance_PowerHit", "Mixamo_Cheering"]],
   [/latin|reggaeton|salsa|samba|bachata|afro/i, ["Dance_LatinSway", "Dance_AfroPulse", "Dance_HeelToe"]],
   [/jazz|soul|blues|swing|funk/i, ["Dance_JazzRebound", "Dance_JazzSwing", "Dance_Disco", "Dance_Waltz"]],
   [

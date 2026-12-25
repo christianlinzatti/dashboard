@@ -131,6 +131,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Sichtprüfung: `DUMP=datei.json npm run clips:analyze -- --only <id>` schreibt die Gelenkpositionen, daraus
   Strichfiguren zeichnen. Neue Maße greifen auch bei Clips, die der Planer schon nimmt – vorher/nachher
   `planChoreography` der Demos vergleichen; ändert sich dort etwas, ändern sich die Referenzbilder.
+  Selbst gebaute Tänze (`Eigen_…`): `scripts/eigene-taenze/`, danach `npm run taenze && npm run clips:analyze`. Clips für nur
+  einen Stil mit `nurStil` eintragen – jeder andere neue Clip verschiebt die Auswahl in allen Songs dieser Energie. Zum Ansehen
+  `NUR_STIL_GEWICHT` kurz auf 12 setzen, `?demo=hoshizora&typ=metal&bildmodus=buehne&t=43000` (alle drei Tänzer, Headbangen); andere Tänze dort per
+  `page.route` auf `/animations/Eigen_*.json` unterschieben (Folk hat keinen Songtyp, in Funkenflug steht die Kamera beim Solo).
   Lange CMU-Aufnahmen mit gemischten Tätigkeiten (z. B. 15_04, 188 s): den Eintrag kurz auf die ganze Länge setzen
   (`start`/`end`, `bpm: 120`, dann ist Clip-Zeit gleich Aufnahmezeit), umwandeln, mit `DUMP` als Zeitleiste von
   Strichfiguren zeichnen und danach Ausschnitte als eigene Einträge mit `start`/`end` anlegen. Vorher die alte JSON und
