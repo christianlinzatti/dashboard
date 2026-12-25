@@ -13,6 +13,8 @@ import { photoStore } from "@/lib/photo/store";
 import { hasSecondLine, secondLineLabel, secondLineModes } from "@/lib/lyrics/second-line";
 import { useBridgeState } from "../bridge/useBridge";
 import type { Quality } from "@/lib/stage/quality";
+import { programmStore } from "@/lib/playlists/programm";
+import { useBuehnenWahl } from "@/lib/playlists/stil";
 import { THEMES, themeIds, type ThemeChoice } from "@/lib/stage/themes";
 import { holen } from "@/lib/net/holen";
 
@@ -46,7 +48,8 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const quality = useSettings((s) => s.quality);
   const strobe = useSettings((s) => s.strobe);
-  const stage = useSettings((s) => s.stage);
+  // läuft eine Playlist mit eigener Bühne, steht hier ihre – ein Tipp gilt dann bis zur nächsten Playlist
+  const stage = useBuehnenWahl();
   const secondLine = useSettings((s) => s.secondLine);
   const secondAvailable = useSongContext((s) => hasSecondLine(s.song?.lyrics));
   const lamps = useSettings((s) => s.lamps);
@@ -166,7 +169,10 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
         <button
           className={btn}
           data-testid="stage-toggle"
-          onClick={() => setSettings({ stage: STAGE_CYCLE[(STAGE_CYCLE.indexOf(stage) + 1) % STAGE_CYCLE.length]! })}
+          onClick={() => {
+            programmStore.getState().umgestellt("buehne");
+            setSettings({ stage: STAGE_CYCLE[(STAGE_CYCLE.indexOf(stage) + 1) % STAGE_CYCLE.length]! });
+          }}
         >
           Bühne: {stage === "auto" ? "Auto" : THEMES[stage].label}
         </button>

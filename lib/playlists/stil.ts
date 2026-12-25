@@ -1,0 +1,42 @@
+import { useStore } from "zustand";
+import { PROFIL, type ShowProfil } from "@/lib/show/profil";
+import { useSettings } from "@/lib/settings";
+import { THEMES, type ThemeChoice } from "@/lib/stage/themes";
+import { programmStore, type ProgrammSicht } from "./programm";
+import type { PlaylistStil } from "./schema";
+
+/**
+ * Eigene Handschrift einer gemerkten Playlist: feste Bühne, Show-Profil und Motto (Seite /playlists, im Konto neben der
+ * Playlist). Sie gilt, solange die Playlist oder ein Konzert daraus läuft, und geht dann vor die allgemeinen
+ * Einstellungen – außer jemand stellt währenddessen von Hand um. Das Motto kann Namen enthalten („Omas 80.“): nur auf
+ * dem Bildschirm zeigen, nie an KI, Alexa oder in Protokolle geben.
+ */
+
+/** So viele fremde Songs hintereinander (Wünsche der Gäste) unterbrechen ein Konzert aus einzelnen Songs nicht */
+export const FREMD_MAX = 3;
+
+/** Was gerade gilt; null: nichts Eigenes */
+export function stilAus(s: Pick<ProgrammSicht, "programm" | "stil" | "vonHand" | "fremd">): PlaylistStil | null {
+  if (!s.programm || !s.stil || s.fremd > FREMD_MAX) return null;
+  const { buehne, profil, motto } = s.stil;
+  return {
+    ...(buehne && !s.vonHand.buehne ? { buehne } : {}),
+    ...(profil && !s.vonHand.profil ? { profil } : {}),
+    ...(motto ? { motto } : {}),
+  };
+}
+
+/** „Festival · Karaoke · „Omas 80. Geburtstag““ für die Karte der Playlist */
+export const stilText = (s: PlaylistStil | null | undefined, { motto = true } = {}) =>
+  [s?.buehne && THEMES[s.buehne].label, s?.profil && `Profil ${PROFIL[s.profil].label}`, motto && s?.motto && `„${s.motto}“`]
+    .filter(Boolean)
+    .join(" · ");
+
+/** Bühnenwahl: Handschrift der Playlist vor der Einstellung */
+export function useBuehnenWahl(): ThemeChoice {
+  const eingestellt = useSettings((s) => s.stage);
+  return useStore(programmStore, (s) => stilAus(s)?.buehne) ?? eingestellt;
+}
+
+export const usePlaylistProfil = (): ShowProfil | undefined => useStore(programmStore, (s) => stilAus(s)?.profil);
+export const usePlaylistMotto = (): string | undefined => useStore(programmStore, (s) => stilAus(s)?.motto);

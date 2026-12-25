@@ -220,6 +220,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   `AnalyserNode` neben `destination` legen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
 - **Programm** (Playlist, Album, Konzert; `lib/playlists/programm.ts`): Demos kennen keins, zum Ansehen `?programm=1`
   (Song 2 von 5) oder `?programm=letzter`, am besten zusammen mit `pause=20000` (Setlist) oder am Songende (Übergang).
+- **Handschrift einer Playlist** (`lib/playlists/stil.ts`): `?programm=1&stil=<bühne>,<profil>,<motto>`, Teile dürfen leer
+  bleiben (`stil=,,Omas 80.`). Motto groß nur beim ersten Song (`programm=erster`), sonst in der Zeile darunter und in der Pause.
 - **Kein Bild steht zu lange** (`ohneStillstand`): Abendrot t ≈ 62 000–142 000 (Ausklang: Totale, Seite, über die Köpfe,
   halbnah im Wechsel), Neonlicht ab 144 000. Bei eingefrorener Zeit direkt nach einem Wechsel ist die Fahrt erst am Anfang.
 - **Licht in ruhigen Teilen und stille Momente** (`lib/stage/ruhelicht.ts`, Marke `data-ruhelicht` am Canvas): Abendrot

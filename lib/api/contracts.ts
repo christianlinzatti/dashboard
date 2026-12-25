@@ -18,6 +18,7 @@ import {
   PROGRAMM_MAX,
   playlistIdSchema,
   playlistRefSchema,
+  playlistStilSchema,
   playlistTrackSchema,
   programmSchema,
   programmSongSchema,
@@ -164,6 +165,8 @@ export const api = {
       z.object({ action: z.literal("entfernen"), id: playlistIdSchema }),
       /** eine Stelle nach vorn (-1) oder hinten (1) – die ersten stehen auf dem Startbildschirm */
       z.object({ action: z.literal("verschieben"), id: playlistIdSchema, dir: z.union([z.literal(-1), z.literal(1)]) }),
+      /** eigene Handschrift: Bühne, Show-Profil, Motto (leer: wieder wie eingestellt) */
+      z.object({ action: z.literal("stil"), id: playlistIdSchema, stil: playlistStilSchema }),
     ]),
     response: savedPlaylists,
   },
@@ -237,6 +240,8 @@ export const api = {
     query: z.object({ kontext: z.string().max(200).optional() }),
     response: z.object({
       programm: programmSchema.nullable(),
+      /** Handschrift der gemerkten Playlist, zu der das Programm gehört */
+      stil: playlistStilSchema.nullish(),
       gemischt: z.boolean().nullable(),
       naechste: z
         .array(playlistTrackSchema.pick({ title: true, artist: true, uri: true, imageUrl: true, durationMs: true }))

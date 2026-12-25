@@ -869,7 +869,7 @@ nicht wie 24 einzelne Songs. Grundlage ist die Prüfung in 12.7.
 | ✅ **Playlist als Konzert** | ✅ `lib/playlists/konzert.ts`: Energie und Tempo je Song (ReccoBeats, auch über die ISRC) ergeben eine Setlist mit Auftakt, Steigerung, Höhepunkt, Verschnaufpause, Finale und Zugabe, ohne denselben Künstler zweimal hintereinander. Länge 45 oder 90 Minuten oder alle Songs (bis 100), „Andere Reihenfolge“ mischt neu. Der Abendbogen der Show folgt dann dem Plan. Fehlen Messwerte (oft bei ganz neuen Songs), sagt die Seite, dass der Bogen geschätzt ist. `tests/unit/konzert.test.ts` | M |
 | ✅ **Playlist-Seite neu** | ✅ Oben läuft der aktuelle Song mit Platz und den nächsten drei. Playlists als Karten mit Bild, die laufende markiert; Songs mit Cover und Dauer, durchsuchbar, bis 200 statt 50; „Mischen“, „Als Konzert“ mit Vorschau des Bogens. Fernbedienung: 🎤 startet eine Playlist als Konzert | M |
 | ✅ **Alexa: „Spiel … als Konzert“** und „Wie viele Songs kommen noch?“ | ✅ `PlaylistKonzertIntent` und `ProgrammIntent` (`lib/alexa/handler.ts`, `programmAnswer`); gibt Spotify die Songs nicht heraus, läuft die Playlist normal und Alexa sagt das dazu. Sprachmodell in der Alexa-Konsole neu einfügen | S |
-| ○ **Eigene Handschrift je Playlist** – feste Bühne, Show-Profil und Motto je gemerkter Playlist | im Konto neben der Playlist speichern, gilt solange sie läuft | S–M |
+| ✅ **Eigene Handschrift je Playlist** – feste Bühne, Show-Profil und Motto je gemerkter Playlist | ✅ `lib/playlists/stil.ts`, Knopf „Handschrift“ auf `/playlists`: im Konto neben der Playlist gespeichert, gilt, solange sie (oder ein Konzert daraus) läuft, und geht vor die Einstellungen – außer jemand stellt währenddessen von Hand um. Das Motto steht beim ersten Song groß, danach und in der Pause statt des Playlist-Namens; es kann Namen enthalten und geht darum nie an KI, Alexa oder `/debug`. Zum Ansehen `?programm=1&stil=festival,karaoke,Omas 80.` | S–M |
 | ○ **Wünsche passend einreihen** – Songwünsche der Gäste landen im laufenden Konzert dort, wo ihre Energie passt | Spotify kann nur hinten anhängen: das Konzert müsste ab der nächsten Stelle neu gestartet werden | M |
 | ○ **Konzert aus mehreren Playlists** oder nur aus gemerkten Songs | der Planer nimmt schon jede Songliste, es fehlt die Auswahl | S |
 
@@ -922,7 +922,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Bühne, Show-Profil und Motto je Playlist festlegen | Eigene Handschrift je Playlist | S–M |
 | Konzert aus mehreren Playlists | Konzert aus mehreren Playlists | S |
 | Songwünsche an der passenden Stelle des Konzerts | Wünsche passend einreihen | M |
 

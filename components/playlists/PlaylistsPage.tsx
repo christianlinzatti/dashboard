@@ -12,13 +12,15 @@ import { holen } from "@/lib/net/holen";
 import { JetztLaeuft } from "./JetztLaeuft";
 import { KonzertPlaner } from "./KonzertPlaner";
 import { Songs } from "./Songs";
+import { StilWahl } from "./StilWahl";
+import { stilText } from "@/lib/playlists/stil";
 import { Cover, grund, meta } from "./teile";
 import { useLaeuft } from "./useLaeuft";
 
 type Choices = ResponseOf<typeof api.playlistChoices>;
 type Status = "laedt" | "ok" | "abgemeldet" | "fehler";
 /** was unter einer Playlist aufgeklappt ist */
-type Offen = { id: string; was: "songs" | "konzert" } | null;
+type Offen = { id: string; was: "songs" | "konzert" | "stil" } | null;
 /** so viele stehen auf dem Startbildschirm */
 export const ON_IDLE = 4;
 
@@ -214,6 +216,11 @@ export function PlaylistsPage() {
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <h3 className="line-clamp-2 text-lg font-bold leading-snug">{p.name}</h3>
                         <p className="truncate text-sm text-white/60">{meta(p)}</p>
+                        {stilText(p.stil) && (
+                          <p className="line-clamp-2 text-sm text-white/80" data-testid="playlist-stil">
+                            🎨 {stilText(p.stil)}
+                          </p>
+                        )}
                         {laeuftHier && <p className="text-sm font-semibold text-spotify">♪ Läuft gerade</p>}
                       </div>
                     </div>
@@ -254,6 +261,15 @@ export function PlaylistsPage() {
                       >
                         {auf === "songs" ? "Songs ausblenden" : "Songs"}
                       </button>
+                      <button
+                        type="button"
+                        className={btn}
+                        aria-expanded={auf === "stil"}
+                        onClick={() => klappe(p.id, "stil")}
+                        data-testid="playlist-handschrift"
+                      >
+                        🎨 Handschrift
+                      </button>
                     </div>
                     {ordnen && (
                       <div className="flex gap-2 border-t border-white/10 pt-3">
@@ -288,6 +304,9 @@ export function PlaylistsPage() {
                       </div>
                     )}
                     {auf === "songs" && <Songs p={p} laufend={laufend} say={say} />}
+                    {auf === "stil" && (
+                      <StilWahl p={p} gesperrt={busy} speichere={(stil) => change({ action: "stil", id: p.id, stil })} />
+                    )}
                     {auf === "konzert" && <KonzertPlaner p={p} say={(r) => say(r, `„${p.name}“ als Konzert`)} />}
                   </li>
                 );

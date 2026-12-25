@@ -13,6 +13,7 @@ import { useSettings } from "@/lib/settings";
 import { bigNightEarned } from "@/lib/show/stimmung";
 import { PROFIL, profilEffects, profilHandschrift, profilStimmung } from "@/lib/show/profil";
 import { useShowProfil } from "@/lib/show/use-profil";
+import { useBuehnenWahl } from "@/lib/playlists/stil";
 import { abschnitteOf } from "@/lib/song-context/abschnitte";
 import { useSongContext } from "@/lib/song-context/store";
 import { planBand } from "@/lib/stage/band";
@@ -76,7 +77,7 @@ export function useStagePlan(
 ) {
   const raw = useSongContext((s) => s.song);
   // Bühnen-Thema: URL > Einstellung > Genre/Track; die Cover-Palette wird in Richtung Thema verschoben
-  const themeChoice = useSettings((s) => s.stage);
+  const themeChoice = useBuehnenWahl();
   // Gedächtnis des Abends: Bühne des vorigen Songs meiden, Tänze der letzten Songs seltener
   const prevTheme = usePreviousTheme(raw?.trackKey);
   const recentKey = useRecentClipsKey(raw?.trackKey);

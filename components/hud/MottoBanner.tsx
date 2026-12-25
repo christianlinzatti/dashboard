@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { tourLine } from "@/lib/show/announce";
 import { mottoFor } from "@/lib/show/motto";
 import { useSongContext } from "@/lib/song-context/store";
-import { useProgrammZeile } from "../show/programm-anzeige";
+import { useEroeffnungsMotto, useProgrammZeile } from "../show/programm-anzeige";
 
 /** Sichtbar in den ersten Sekunden eines Songs (während die Crew auf die Bühne kommt) */
 const SHOW_FROM_MS = 400;
@@ -14,7 +14,8 @@ const SHOW_UNTIL_MS = 7000;
 export function MottoBanner() {
   const song = useSongContext((s) => s.song);
   const visible = useSongContext((s) => s.positionMs >= SHOW_FROM_MS && s.positionMs < SHOW_UNTIL_MS);
-  const motto = useMemo(() => (song ? mottoFor(song) : ""), [song]);
+  const zumSong = useMemo(() => (song ? mottoFor(song) : ""), [song]);
+  const motto = useEroeffnungsMotto() ?? zumSong;
   const tour = useMemo(() => (song ? tourLine(song) : ""), [song]);
   const programm = useProgrammZeile();
   if (!song || !motto) return null;

@@ -196,6 +196,10 @@ Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und 
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
 Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.
 
+**Neu: Eigene Handschrift je Playlist** – Auf `/playlists` legst du mit „🎨 Handschrift“ für jede gemerkte Playlist eine
+feste Bühne, ein Show-Profil und ein Motto fest, z. B. „Omas 80. Geburtstag“. Das gilt, solange die Playlist läuft, auch als
+Konzert. Stellst du dabei die Bühne von Hand um, gilt deine Wahl. Das Motto erscheint nur auf dem Bildschirm.
+
 **Neu: Playlists** – Auf der Seite `/playlists` (Link auf dem Startbildschirm) merkst du dir Playlists: aus deiner
 Spotify-Bibliothek, per Link (Spotify oder Deezer, „Teilen → Link kopieren“) oder von Deezer – dort gibt es beliebte
 Redaktions-Playlists und eine Suche (z. B. „Neuheiten“, „Indie“), zum Neues-Entdecken mit voller Songliste. „▶ Abspielen“

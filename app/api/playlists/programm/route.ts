@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     const kontext = roh && (/^spotify:album:[A-Za-z0-9]{10,40}$/.test(roh) ? roh : parsePlaylistLink(roh));
     const svc = playlistService();
     const still = <T>(p: Promise<T>, ersatz: T) => p.catch(() => ersatz);
-    const [gefunden, gemischt, naechste] = await Promise.all([
+    const [gefunden, gemischt, naechste, prefs] = await Promise.all([
       // ein anderer Kontext (Künstler, Lieblingssongs) hat keine Liste; ohne Kontext spielen einzelne Songs
       kontext
         ? still(svc.programmOf(kontext, session.uid, call), null)
@@ -34,17 +34,17 @@ export async function GET(req: NextRequest) {
           : still(svc.gemerktesProgramm(session.uid), null),
       kontext ? still(mischenAn(call), null) : null,
       still(warteschlange(call, NAECHSTE), []),
+      still(prefsStore().get(session.uid), null),
     ]);
     // Spotify-eigene Playlists (Discover Weekly …) gibt Spotify nicht heraus – gemerkt ist wenigstens der Name bekannt
-    const gemerkt =
-      !gefunden && kontext
-        ? (await still(prefsStore().get(session.uid), null))?.playlists?.find((p) => p.id === kontext)
-        : undefined;
+    const eintrag = (id: string) => prefs?.playlists?.find((p) => p.id === id);
+    const gemerkt = !gefunden && kontext ? eintrag(kontext) : undefined;
     const programm: Programm | null = gemerkt
       ? { id: gemerkt.id, art: "playlist", name: gemerkt.name, imageUrl: gemerkt.imageUrl, total: gemerkt.tracks, songs: [] }
       : gefunden;
     return respond(api.playlistProgramm, {
       programm,
+      stil: (programm && eintrag(programm.id)?.stil) ?? null,
       gemischt,
       naechste: naechste.map(({ title, artist, uri, imageUrl, durationMs }) => ({ title, artist, uri, imageUrl, durationMs })),
     });
