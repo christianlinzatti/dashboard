@@ -868,7 +868,7 @@ nicht wie 24 einzelne Songs. Grundlage ist die Prüfung in 12.7.
 | ✅ **Die Bühne kennt das Programm** | ✅ `lib/playlists/programm.ts`: läuft eine Playlist, ein Album oder ein geplantes Konzert, weiß die Bühne den Platz darin. „Song 5 von 24“ im Übergang, im Motto-Banner und an der Fernbedienung, eigene Ansage beim ersten und letzten Song, der letzte wird zum großen Finale. Gemischt wird keine Nummer erfunden. Zum Ansehen `?programm=1` und `?programm=letzter` | M |
 | ✅ **Playlist als Konzert** | ✅ `lib/playlists/konzert.ts`: Energie und Tempo je Song (ReccoBeats, auch über die ISRC) ergeben eine Setlist mit Auftakt, Steigerung, Höhepunkt, Verschnaufpause, Finale und Zugabe, ohne denselben Künstler zweimal hintereinander. Länge 45 oder 90 Minuten oder alle Songs (bis 100), „Andere Reihenfolge“ mischt neu. Der Abendbogen der Show folgt dann dem Plan. Fehlen Messwerte (oft bei ganz neuen Songs), sagt die Seite, dass der Bogen geschätzt ist. `tests/unit/konzert.test.ts` | M |
 | ✅ **Playlist-Seite neu** | ✅ Oben läuft der aktuelle Song mit Platz und den nächsten drei. Playlists als Karten mit Bild, die laufende markiert; Songs mit Cover und Dauer, durchsuchbar, bis 200 statt 50; „Mischen“, „Als Konzert“ mit Vorschau des Bogens. Fernbedienung: 🎤 startet eine Playlist als Konzert | M |
-| ○ **Alexa: „Spiel … als Konzert“** und „Wie viele Songs noch?“ | Platz steht schon im Schnappschuss (`programm`), es fehlen die Sätze im Sprachmodell | S |
+| ✅ **Alexa: „Spiel … als Konzert“** und „Wie viele Songs kommen noch?“ | ✅ `PlaylistKonzertIntent` und `ProgrammIntent` (`lib/alexa/handler.ts`, `programmAnswer`); gibt Spotify die Songs nicht heraus, läuft die Playlist normal und Alexa sagt das dazu. Sprachmodell in der Alexa-Konsole neu einfügen | S |
 | ○ **Eigene Handschrift je Playlist** – feste Bühne, Show-Profil und Motto je gemerkter Playlist | im Konto neben der Playlist speichern, gilt solange sie läuft | S–M |
 | ○ **Wünsche passend einreihen** – Songwünsche der Gäste landen im laufenden Konzert dort, wo ihre Energie passt | Spotify kann nur hinten anhängen: das Konzert müsste ab der nächsten Stelle neu gestartet werden | M |
 | ○ **Konzert aus mehreren Playlists** oder nur aus gemerkten Songs | der Planer nimmt schon jede Songliste, es fehlt die Auswahl | S |
@@ -922,7 +922,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Alexa spielt eine Playlist als Konzert und sagt, wie viele Songs noch kommen | Alexa: „Spiel … als Konzert“ | S |
 | Leises Stimmengewirr in der Umbaupause | Gemurmel in der Pause | S |
 | Lichtszene wechselt in langen ruhigen Teilen die Stimmung | Licht in ruhigen Teilen | S |
 | Glut, Glühwürmchen, wandernde Lampe in langen Ausklängen | Stille Momente im Ausklang | S |

@@ -302,6 +302,39 @@
           ]
         },
         {
+          "name": "PlaylistKonzertIntent",
+          "slots": [
+            {
+              "name": "name",
+              "type": "AMAZON.SearchQuery"
+            }
+          ],
+          "samples": [
+            "spiel meine playlist {name} als konzert",
+            "spiel die playlist {name} als konzert",
+            "spiele die playlist {name} als konzert",
+            "starte die playlist {name} als konzert",
+            "mach aus der playlist {name} ein konzert",
+            "mach aus meiner playlist {name} ein konzert",
+            "mach ein konzert aus der playlist {name}",
+            "gib ein konzert mit der playlist {name}"
+          ]
+        },
+        {
+          "name": "ProgrammIntent",
+          "samples": [
+            "wie viele songs kommen noch",
+            "wie viele songs noch",
+            "wie viele lieder kommen noch",
+            "wie viele lieder noch",
+            "der wievielte song ist das",
+            "welche playlist läuft",
+            "welche playlist läuft gerade",
+            "was kommt als nächstes",
+            "welcher song kommt als nächstes"
+          ]
+        },
+        {
           "name": "PlaylistsIntent",
           "samples": [
             "welche playlists habe ich",

@@ -201,8 +201,8 @@ Spannungsbogen** zusammen – Auftakt, Steigerung, Höhepunkt, Verschnaufpause, 
 mit allen Songs; du siehst den Bogen vorher und kannst neu mischen, die Show auf der Bühne folgt ihm. Energie und Tempo
 kommen von ReccoBeats; bei ganz neuen Songs fehlen sie oft, dann ist der Bogen geschätzt (steht dabei). Auf der Bühne
 heißt es „Song 5 von 24“, und der letzte Song wird als solcher angesagt. Deezer-Songs sucht das Dashboard über die ISRC bei Spotify (bis zu 25 je Playlist). Die ersten
-vier gemerkten stehen als Kacheln auf dem Startbildschirm, ein Tipp spielt sie; Alexa: „spiel meine Playlist …“ und
-„welche Playlists habe ich?“. Spotify gibt Apps seit Februar 2026 die Songs nur noch von eigenen und gemeinsamen
+vier gemerkten stehen als Kacheln auf dem Startbildschirm, ein Tipp spielt sie; Alexa: „spiel meine Playlist …“,
+„spiel die Playlist … als Konzert“, „wie viele Songs kommen noch?“ und „welche Playlists habe ich?“. Spotify gibt Apps seit Februar 2026 die Songs nur noch von eigenen und gemeinsamen
 Playlists heraus – Spotify-eigene wie „Discover Weekly“ oder „Release Radar“ lassen sich per Link merken und abspielen,
 aber nicht aufklappen. Für die Bibliothek braucht das Dashboard die Berechtigung `playlist-read-private`: **nach dem
 Update einmal abmelden und neu anmelden** (die Seite bietet das an). Für Alexa das Sprachmodell neu hochladen.
