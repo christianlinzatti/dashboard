@@ -309,6 +309,10 @@ describe("Alexa: „spiel meine Playlist …“", () => {
     await handleAlexa(intent("PlaylistIntent", "radar weekly als Konzert"), deps);
     expect(pushCommand).toHaveBeenLastCalledWith(radar);
     expect(commandSchema.safeParse(radar).success).toBe(true);
+    // sehr viele Leerzeichen bremsen nicht (CodeQL: Laufzeit wuchs quadratisch)
+    const start = performance.now();
+    await handleAlexa(intent("PlaylistIntent", `radar${"\t".repeat(100_000)}weekly`), deps);
+    expect(performance.now() - start).toBeLessThan(1000);
 
     const gesperrt = { ...deps, getPlaylists: async () => playlists.map((p) => ({ ...p, readable: false })) };
     expect(text(await handleAlexa(intent("PlaylistKonzertIntent", "discover weekly"), gesperrt))).toContain("ganz normal");

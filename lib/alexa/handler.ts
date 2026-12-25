@@ -214,9 +214,11 @@ export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
       const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}` : names[0]!;
       const gesagt = intent === "PlaylistsIntent" ? undefined : slotRaw(req, "name");
       // Alexa legt „Sommer als Konzert“ manchmal ganz in den Namen
-      const spoken = gesagt?.replace(/\s+als\s+konzert$/i, "");
+      const worte = gesagt?.split(/\s+/) ?? [];
+      const imNamen = worte.length > 2 && worte.slice(-2).join(" ").toLowerCase() === "als konzert";
+      const spoken = imNamen ? worte.slice(0, -2).join(" ") : gesagt;
       if (!spoken) return speak(`Deine Playlists: ${listed}. Welche soll ich spielen?`, false);
-      const alsKonzert = intent === "PlaylistKonzertIntent" || spoken !== gesagt;
+      const alsKonzert = intent === "PlaylistKonzertIntent" || imNamen;
       const hit = findPlaylistByName(list, spoken);
       const id = hit ? playlistIdSchema.safeParse(hit.id) : null;
       if (!hit || !id?.success) return speak(`Die Playlist ${spoken} kenne ich nicht. Gemerkt sind: ${listed}.`, false);
