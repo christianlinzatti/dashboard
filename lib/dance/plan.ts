@@ -64,6 +64,7 @@ import {
   CUT_FROM_ENERGY,
   FAN_CHANCE,
   HANDSCHRIFT_CAMERAS,
+  HANDSCHRIFTEN,
   UEBERKOPF_CHANCE,
   chooseHandschrift,
   type Handschrift,
@@ -406,6 +407,8 @@ export function planChoreography(
     avoidHandschriften?: ReadonlySet<string>;
     /** seltene Momente, die an diesem Abend schon liefen (lib/show/momente.ts) */
     gelaufen?: readonly SeltenerMoment[];
+    /** Faktor je Handschrift nach dem gelernten Geschmack */
+    handschriftGewicht?: Record<Handschrift, number>;
     /** Handschrift vorgeben (Demos: ?handschrift=wild) */
     handschrift?: Handschrift;
     /** Stromausfall erzwingen (Demos: ?stromausfall=1), sonst selten in Steigerung und Höhepunkt */
@@ -447,13 +450,16 @@ export function planChoreography(
   // eigener Zufall für Schnitte und Publikumsperspektive (ändert sonst nichts)
   const rCam = rng(`${song.trackKey}:schnitt${variant}`);
   // Handschrift je Song (lib/stage/handschrift.ts): eigener Zufall, ohne Handschrift bleibt alles wie bisher
+  const fit = handschriftPasst(song);
+  // gelernter Geschmack (lib/show/geschmack.ts): was gefiel, kommt öfter
+  if (opts.handschriftGewicht) for (const h of HANDSCHRIFTEN) fit[h] *= opts.handschriftGewicht[h];
   const handschrift =
     opts.handschrift ??
     chooseHandschrift(
       (opts.phase ?? "auftakt") === "auftakt",
       opts.avoidHandschriften,
       rng(`${song.trackKey}:handschrift${variant}`),
-      handschriftPasst(song),
+      fit,
     );
   const rHand = rng(`${song.trackKey}:handschrift-kamera${variant}`);
   // eigener Zufall für den Anlauf im Vorrefrain (ändert die übrige Choreografie nicht)

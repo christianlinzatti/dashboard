@@ -255,6 +255,28 @@ const RELATED: Record<ThemeId, ThemeId[]> = {
   kathedrale: [],
 };
 
+/** Höchstens so oft weicht die Bühne dem Geschmack aus – das Genre bleibt zu erkennen */
+const GESCHMACK_MAX = 0.7;
+/** … und je Punkt Abstand der Neigungen (−1..1) so oft */
+const GESCHMACK_STAERKE = 0.8;
+
+/**
+ * Bühne nach dem gelernten Geschmack: Gefällt eine verwandte besser, steht sie öfter da – je deutlicher, desto öfter.
+ * Verwandt gilt hier in beide Richtungen; Jazzkeller und Kathedrale haben keine Verwandten und bleiben.
+ */
+export function themeNachGeschmack(id: ThemeId, trackKey: string, neigung: Partial<Record<ThemeId, number>>): ThemeId {
+  const verwandt = themeIds.filter((k) => RELATED[id].includes(k) || RELATED[k].includes(id));
+  const chancen = verwandt.map((k) => Math.max(0, (neigung[k] ?? 0) - (neigung[id] ?? 0)));
+  const abstand = Math.max(0, ...chancen);
+  if (!abstand) return id;
+  // hoch drei: die deutlich liebste Bühne bekommt den Großteil, nicht jede gleichgültige ein Stück
+  const gewicht = chancen.map((c) => c ** 3);
+  const faktor = Math.min(GESCHMACK_MAX, abstand * GESCHMACK_STAERKE) / gewicht.reduce((a, b) => a + b, 0);
+  const wurf = (hash(`${trackKey}:geschmack`) % 1000) / 1000;
+  let bis = 0;
+  return verwandt.find((_, i) => wurf < (bis += gewicht[i]! * faktor)) ?? id;
+}
+
 /**
  * Bühne für einen Song: feste Wahl, sonst Regie (KI), Genre oder wechselnd nach Track.
  * Lief der vorige Song des Abends schon auf derselben Bühne, wird auf eine verwandte gewechselt –
@@ -268,13 +290,16 @@ export function themeFor(
   tour?: ThemeId,
   /** Tageszeit (Einstellung „Bühne nach Tageszeit“): unter verwandten Bühnen die passende wählen */
   phase?: DayPhase,
+  /** gelernter Geschmack (lib/show/geschmack.ts): −1..1 je Bühne */
+  neigung?: Partial<Record<ThemeId, number>>,
 ): ThemeId {
   if (choice !== "auto") return choice;
   // der Remix kommt vom DJ, nicht von der Tour des Künstlers
   if (tour && !istRemix(song)) return tour;
   const genre = baseTheme(song);
   // die KI-Regie hat sich bewusst entschieden – die Tageszeit ändert daran nichts
-  const id = phase && !song.show ? themeForPhase(genre, RELATED[genre], phase) : genre;
+  const nachZeit = phase && !song.show ? themeForPhase(genre, RELATED[genre], phase) : genre;
+  const id = neigung && songtypOf(song) !== "ballade" ? themeNachGeschmack(nachZeit, song.trackKey, neigung) : nachZeit;
   const alt = RELATED[id];
   return id === previous && alt.length ? alt[hash(`${song.trackKey}:setlist`) % alt.length]! : id;
 }

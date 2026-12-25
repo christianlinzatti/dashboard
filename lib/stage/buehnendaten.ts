@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/evaluate";
 import type { Choreography } from "@/lib/dance/plan";
+import { geschmackFuer, neigungText } from "@/lib/show/geschmack";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
 import { albumAbend, programmStore, standAus, standText } from "@/lib/playlists/programm";
 import { stilAus, stilText } from "@/lib/playlists/stil";
@@ -143,6 +144,7 @@ export function buehneAus(
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
       // ohne Motto: /debug speichert diese Daten, und dort können Namen stehen
       ["Playlist", stilText(stilAus(programmStore.getState()), { motto: false })],
+      ["Geschmack", neigungText(geschmackFuer(song.trackKey))],
       ["Albumabend", albumBesonderes()],
       ["Booklet", bookletAt(song, t) ? "Foto" : ""],
     ] as const

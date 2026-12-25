@@ -286,6 +286,7 @@ describe("Geräte-Einstellungen", () => {
       discover: true,
       profil: "standard",
       bildmodus: "standard",
+      lernen: true,
       // Strobo ist eine geteilte Einstellung (Konto): Zeitpunkt der Änderung wird mitgespeichert
       changedAt: expect.any(Number),
     });

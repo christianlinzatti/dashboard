@@ -1,3 +1,4 @@
+import { geschmackStore } from "@/lib/show/geschmack";
 import { songContext } from "@/lib/song-context/store";
 
 export type LikeResult = { ok: true } | { ok: false; error: string; reauth?: boolean };
@@ -28,7 +29,14 @@ export async function setLiked(saved: boolean, fetchImpl: typeof fetch = fetch, 
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ trackId: song.track.spotifyId, saved }),
     });
-    if (res.ok) return { ok: true };
+    if (res.ok) {
+      // zurückgenommen, bevor der Song zu Ende ist: zählt für die Regie wie nie gemocht
+      if (!!before?.trackSaved !== saved)
+        geschmackStore
+          .getState()
+          .notiere(key, (s) => (saved ? { gemocht: true, entliked: false } : { gemocht: false, entliked: !s.gemocht }));
+      return { ok: true };
+    }
     const b = (await res.json().catch(() => ({}))) as { error?: string; reauth?: boolean };
     throw Object.assign(new Error(b.error ?? `Fehler ${res.status}`), { reauth: b.reauth });
   } catch (e) {

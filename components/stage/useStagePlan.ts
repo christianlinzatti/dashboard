@@ -1,7 +1,8 @@
 "use client";
 
 import type { EveningPhase } from "@/lib/show/evening";
-import type { Handschrift } from "@/lib/stage/handschrift";
+import { HANDSCHRIFTEN, type Handschrift } from "@/lib/stage/handschrift";
+import { geschmackFuer, handschriftFaktor, mitLieblingen, notiereBuehne, type Neigung } from "@/lib/show/geschmack";
 import { chantName, micCheckOf, vorspannChant } from "@/lib/stage/vorspann-show";
 import { useEffect, useMemo } from "react";
 import { avatars } from "@/lib/avatars/catalog";
@@ -61,6 +62,9 @@ import { dayPhaseHere } from "@/lib/stage/daylight";
 import { djRemix } from "@/lib/song-context/remix";
 import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib/stage/themes";
 
+const gewichte = (n: Neigung) =>
+  Object.fromEntries(HANDSCHRIFTEN.map((h) => [h, handschriftFaktor(n, h)])) as Record<Handschrift, number>;
+
 const KEINE_NOTIZEN: RegieNotiz[] = [];
 
 /**
@@ -93,7 +97,11 @@ export function useStagePlan(
     () => (daytime && !frozenNow && trackKey ? dayPhaseHere() : undefined),
     [daytime, frozenNow, trackKey],
   );
-  const theme: Theme | null = raw ? THEMES[forceTheme ?? themeFor(raw, themeChoice, prevTheme, tour, dayPhase)] : null;
+  // gelernter Geschmack, für diesen Song festgehalten; Demos nur mit ?geschmack=…
+  const neigung = useMemo(() => geschmackFuer(trackKey), [trackKey]);
+  const theme: Theme | null = raw
+    ? THEMES[forceTheme ?? themeFor(raw, themeChoice, prevTheme, tour, dayPhase, neigung?.buehnen)]
+    : null;
   // Palette nur neu berechnen, wenn sich Cover-Palette oder Bühne ändern – nicht bei jeder Ergänzung des Songs (Infos,
   // Konzerte …): Effekte und Publikum bauen ihre Materialien an der Palette, ein neues Objekt hieße neue Shader
   const basePalette = raw?.album.palette;
@@ -182,6 +190,7 @@ export function useStagePlan(
             avoidFinales: new Set(finalesKey ? finalesKey.split(",") : []),
             avoidHandschriften: new Set(handKey ? handKey.split(",") : []),
             handschrift,
+            handschriftGewicht: neigung ? gewichte(neigung) : undefined,
             gelaufen: gelaufenKey ? (gelaufenKey.split(",") as SeltenerMoment[]) : undefined,
             stromausfall: forceStromausfall,
             kostuem: forceKostuem,
@@ -207,6 +216,7 @@ export function useStagePlan(
       finalesKey,
       handKey,
       handschrift,
+      neigung,
       forceStromausfall,
       forceKostuem,
       forceGast,
@@ -229,6 +239,7 @@ export function useStagePlan(
   useEffect(() => {
     if (!choreo || !theme) return;
     programmStore.getState().steht(choreo.trackKey, theme.id);
+    notiereBuehne(choreo.trackKey, theme.id, !forceTheme && themeChoice === "auto", choreo.handschrift);
     const clips = [...new Set(choreo.phrases.flatMap((p) => Object.values(p.moves).flatMap(moveClips)))];
     setlistStore.getState().record({
       trackKey: choreo.trackKey,
@@ -301,10 +312,11 @@ export function useStagePlan(
     [choreo, theme, phase, song, stimmung, profil, finaleDesAlbums],
   );
   // ausdrücklich gewünscht: auch wenn das Show-Profil den Effekt sonst weglässt (wie auf Knopfdruck)
-  const cues = useMemo(
-    () => (choreo && theme ? mitNotizCues(geplanteCues, notizen, choreo, theme.effects) : geplanteCues),
-    [geplanteCues, notizen, choreo, theme],
-  );
+  const cues = useMemo(() => {
+    if (!choreo || !theme) return geplanteCues;
+    const erlaubt = profil === "standard" ? theme.effects : profilEffects(profil, theme.effects);
+    return mitNotizCues(mitLieblingen(geplanteCues, neigung, choreo, erlaubt), notizen, choreo, theme.effects);
+  }, [geplanteCues, notizen, choreo, theme, neigung, profil]);
   // Fernbedienung: welche Bühne steht, welche Effekte sie hat und welche Stellen der Song (Regie-Notizen)
   const orteKey = choreo ? orteIn(choreo).join() : "";
   useEffect(() => {

@@ -22,6 +22,7 @@ export const SHARED_SETTINGS = [
   "discover",
   "profil",
   "bildmodus",
+  "lernen",
 ] as const;
 
 export const sharedSettingsSchema = z.object({
@@ -42,6 +43,7 @@ export const sharedSettingsSchema = z.object({
   discover: z.boolean().default(true),
   profil: z.enum(showProfile).default("standard"),
   bildmodus: z.enum(bildmodi).default("standard"),
+  lernen: z.boolean().default(true),
 });
 export type SharedSettings = z.infer<typeof sharedSettingsSchema>;
 

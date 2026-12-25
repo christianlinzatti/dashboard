@@ -196,6 +196,10 @@ Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und 
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
 Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.
 
+**Neu: Regie lernt deinen Geschmack** – Was du likst, überspringst, von Hand umstellst oder auf der Fernbedienung zündest,
+verschiebt langsam, welche Bühnen, Kamerafahrten und Effekte du siehst. Gäste zählen nicht mit. Unter `/einstellungen` steht,
+was gelernt ist; dort kannst du alles vergessen lassen oder das Lernen ausschalten.
+
 **Neu: Vorgriff auf den nächsten Song** – Steht der nächste Titel fest, kündigt ihn das Licht schon im Outro an: Scheinwerfer,
 LED-Wand und die Lampen im Raum wandern in die Farben seines Covers, und die Band schaut kurz auf die Setliste.
 

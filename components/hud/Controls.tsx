@@ -5,7 +5,8 @@ import { offsetStore } from "@/lib/lyrics/offset-store";
 import Link from "next/link";
 import { QrCode } from "../concerts/QrCode";
 import { useEffect, useRef, useState } from "react";
-import { useSongContext } from "@/lib/song-context/store";
+import { geschmackStore } from "@/lib/show/geschmack";
+import { songContext, useSongContext } from "@/lib/song-context/store";
 import { POLL_NOW_EVENT } from "../spotify/useSpotifySync";
 import type { MicState } from "@/lib/song-context/schema";
 import { canvasModes, useSettings, type CanvasMode } from "@/lib/settings";
@@ -78,6 +79,9 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
   const auto = useStore(offsetStore, (s) => s.device + s.song);
 
   const player = async (action: "play" | "pause" | "next" | "previous") => {
+    // zurück heißt nicht, dass die Show nicht gefiel
+    if (action === "previous")
+      geschmackStore.getState().notiere(songContext.getState().song?.trackKey, () => ({ ohneSkip: true }));
     const res = await holen(`/api/player/${action}`, { method: "POST" }).catch(() => null);
     if (!res?.ok) {
       const body = await res?.json().catch(() => ({}));
