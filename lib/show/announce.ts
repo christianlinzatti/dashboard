@@ -40,6 +40,24 @@ const LINES: Record<EveningPhase | "lieblingssong", Lines> = {
   },
 };
 
+/** Playlist, Album oder Konzert: der erste Song eröffnet sie, der letzte ist wirklich der letzte. `{p}` = Name */
+const PROGRAMM: Record<"erster" | "letzter", Lines> = {
+  erster: {
+    mitStadt: [
+      "Guten Abend, {s}! Heute spielen wir „{p}“ – los geht's mit „{t}“!",
+      "Servus {s}! „{p}“, von Anfang bis Ende. Hier kommt „{t}“!",
+    ],
+    ohne: [
+      "Guten Abend! Heute spielen wir „{p}“ – los geht's mit „{t}“!",
+      "Servus! „{p}“, von Anfang bis Ende. Hier kommt „{t}“!",
+    ],
+  },
+  letzter: {
+    mitStadt: ["{s}, das ist unser letzter Song – gebt noch einmal alles! „{t}“!", "Einer geht noch, {s}! Zum Schluss: „{t}“!"],
+    ohne: ["Das ist unser letzter Song – gebt noch einmal alles! „{t}“!", "Einer geht noch! Zum Schluss: „{t}“!"],
+  },
+};
+
 export type AnnounceInput = {
   trackKey: string;
   title: string;
@@ -48,6 +66,8 @@ export type AnnounceInput = {
   liked?: boolean;
   /** Heimatort aus den Einstellungen */
   city?: string;
+  /** laufende Playlist, Album oder Konzert, wenn dieser Song sie eröffnet oder beendet (lib/playlists/programm.ts) */
+  programm?: { name: string; stelle: "erster" | "letzter" };
   /** Ansagen der KI-Regie für diesen Song (je Abendphase) – haben Vorrang vor den Vorlagen */
   ai?: Partial<Record<EveningPhase, string>>;
 };
@@ -72,7 +92,17 @@ export function spokenTitle(title: string): string {
   );
 }
 
+/** längere Namen sprengen die Sprechblase (und klingen angesagt seltsam) */
+const PROGRAMM_NAME_MAX = 40;
+
 export function announcementFor(i: AnnounceInput): string {
+  // Anfang und Ende des Programms gehen vor: das weiß nur die Bühne, nicht die KI-Regie zum einzelnen Song
+  if (i.programm && (i.programm.stelle === "letzter" || i.programm.name.length <= PROGRAMM_NAME_MAX)) {
+    const lines = PROGRAMM[i.programm.stelle];
+    const pool = i.city ? lines.mitStadt : lines.ohne;
+    const line = pool[hash(`${i.trackKey}:programm`) % pool.length]!;
+    return fillCity(line.replaceAll("{t}", spokenTitle(i.title)).replaceAll("{p}", i.programm.name), i.city);
+  }
   const ai = i.ai?.[i.phase];
   if (ai) return fillCity(ai, i.city);
   // Lieblingssong (außer bei Auftakt/Zugabe, die haben ihre eigenen Worte): jeder zweite bekommt den Mitsing-Aufruf

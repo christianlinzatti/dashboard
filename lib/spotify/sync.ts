@@ -32,7 +32,7 @@ export function applyNowPlaying(
 
   const isPlaying = np.state === "playing";
   const measured = isPlaying ? measuredPosition(np.progressMs, rttMs) : np.progressMs;
-  const device = { device: np.device, volume: np.volume };
+  const device = { device: np.device, volume: np.volume, kontext: np.kontext };
 
   if (s.song?.trackKey !== trackKeyOf(np.track)) {
     // Tagesform: derselbe Song bekommt jeden Tag eine etwas andere Show. `now` ist die Messuhr (performance.now(),

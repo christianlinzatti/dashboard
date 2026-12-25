@@ -9,6 +9,7 @@ export function Seite({
   wege = [],
   kopf,
   schmal,
+  breit,
   testId,
   children,
   ...rest
@@ -19,12 +20,14 @@ export function Seite({
   /** rechts im Kopf, z. B. Etiketten zum Verbindungsstand */
   kopf?: ReactNode;
   schmal?: boolean;
+  /** Seiten mit Kacheln nebeneinander (Playlists) */
+  breit?: boolean;
   testId: string;
 } & Omit<ComponentProps<"main">, "className">) {
   return (
     <ScrollPage>
       <main
-        className={`mx-auto flex min-h-dvh flex-col gap-6 px-4 py-8 text-white ${schmal ? "max-w-xl" : "max-w-2xl"}`}
+        className={`mx-auto flex min-h-dvh flex-col gap-6 px-4 py-8 text-white ${schmal ? "max-w-xl" : breit ? "max-w-5xl" : "max-w-2xl"}`}
         data-testid={testId}
         {...rest}
       >

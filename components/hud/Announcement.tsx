@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
+import { useStore } from "zustand";
+import { programmStore, standAus } from "@/lib/playlists/programm";
 import { announcementFor } from "@/lib/show/announce";
 import { forcedWidmung, widmungFor, widmungLine } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor, raritaetLine } from "@/lib/show/live-wissen";
@@ -32,6 +34,12 @@ export function Announcement() {
   // Geschichte im Publikum (lib/show/fan-geschichte.ts): zur Zugabe holt der Sänger den Fan mit dem Schild auf die Bühne
   const fanKey = useFanStoryKey(song?.trackKey, phase);
   const fanUp = useMemo(() => forcedFanStory()?.buehne ?? fanKey.endsWith(":1"), [fanKey]);
+  // Playlist, Album oder Konzert: der Sänger eröffnet das Programm und sagt den letzten Song an
+  const programmName = useStore(programmStore, (s) => (s.trackKey === song?.trackKey ? s.programm?.name : undefined));
+  const stelle = useStore(programmStore, (s) => {
+    const stand = standAus(s);
+    return stand?.letzter ? "letzter" : stand?.erster ? "erster" : undefined;
+  });
   const text = useMemo(
     () =>
       song && widmung
@@ -48,9 +56,10 @@ export function Announcement() {
                   liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
                   city: song.concertArea?.name,
                   ai: song.show?.announcements,
+                  ...(programmName && stelle ? { programm: { name: programmName, stelle } } : {}),
                 })
               : "",
-    [song, phase, widmung, name, rare, fanUp],
+    [song, phase, widmung, name, rare, fanUp, programmName, stelle],
   );
   const singer = song?.artists[0]?.name;
   if (!song || !text || !singer) return null;

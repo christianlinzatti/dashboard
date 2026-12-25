@@ -4,7 +4,7 @@ import { easeInOut, lerp2, type Vec2 } from "./formations";
 import { showTime } from "@/lib/stage/vorspann";
 import { stromausfallRest } from "@/lib/stage/stromausfall";
 import { clipBeatAt, lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
-import { CUT_BARS, cutBarsFor, cutShotAt } from "./schnitt";
+import { CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ruhigeFahrtAt } from "./schnitt";
 import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
 import { mitGesten } from "@/lib/stage/rollen";
@@ -624,10 +624,16 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums
   // … ebenso zurück aus der Menge auf die Bühne (die weiche Fahrt gilt nur dem Beginn der Phrase)
   const hard =
     !!szeneAt(c, t) || !!gehoertShotAt(c, t) || p.energy >= 2 || HARD_SHOTS.includes(now) || (!!p.cut && cutStart > p.startMs);
-  const before = prev ? prev.camera : p.camera;
+  // ruhige Teile: langsame Fahrt von Einstellung zu Einstellung (`ohneStillstand`)
+  const fahrt = ruhigeFahrtAt(p, prev, t, c.barMs);
+  const before = fahrt ? fahrt.von : prev ? letzteEinstellung(prev) : p.camera;
   const a = hard ? presetAt(c, now, p, t, focus, drums) : presetAt(c, before, prev ?? p, t, focus, drums);
   const b = presetAt(c, now, p, t, focus, drums);
-  const w = hard ? 1 : easeInOut((t - Math.max(p.startMs, cutStart)) / Math.min(c.barMs * 1.5, 3000));
+  const w = hard
+    ? 1
+    : fahrt
+      ? easeInOut((t - fahrt.atMs) / fahrt.dauerMs)
+      : easeInOut((t - Math.max(p.startMs, cutStart)) / Math.min(c.barMs * 1.5, 3000));
   // Signature-Moment und Bridge-Kontrast: ruhige Kamera – der Moment soll wirken, nicht die Kamera
   const calm = signatureShotAt(c.staging?.signatures, t) !== null || showArcAt(c, t).step === "kontrast";
   const sway = Math.sin(t / 4000) * (now === "nah" || calm ? 0.08 : 0.25);

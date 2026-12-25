@@ -378,3 +378,106 @@ body {
     animation-duration: 0.01s !important;
   }
 }
+
+/* Startbildschirm: die Halle vor dem Konzert (components/hud/LeereHalle.tsx) – nur transform und opacity, kein Neuzeichnen */
+.halle-lampe {
+  position: absolute;
+  top: 4vmin;
+  width: 34vmin;
+  height: 88vmin;
+  margin-left: -17vmin;
+  clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+  mix-blend-mode: screen;
+  opacity: 0.55;
+  animation:
+    halle-schwenk 20s ease-in-out infinite alternate,
+    halle-probe 8s ease-in-out infinite alternate;
+}
+@keyframes halle-schwenk {
+  from {
+    transform: rotate(-26deg);
+  }
+  to {
+    transform: rotate(26deg);
+  }
+}
+@keyframes halle-probe {
+  0%,
+  30% {
+    opacity: 0.12;
+  }
+  100% {
+    opacity: 0.6;
+  }
+}
+.halle-gast {
+  animation: halle-wiegen 7s ease-in-out infinite alternate;
+}
+@keyframes halle-wiegen {
+  from {
+    transform: translateX(-4px);
+  }
+  to {
+    transform: translate(4px, -3px);
+  }
+}
+.halle-lampchen {
+  animation: halle-blinken 2.6s steps(1) infinite;
+}
+@keyframes halle-blinken {
+  50% {
+    opacity: 0.15;
+  }
+}
+/* alle anderthalb Minuten läuft der Roadie einmal quer über die Bühne, dann zurück (sonst wartet er hinter der Bühne) */
+.halle-roadie {
+  transform: translateX(-60px);
+  animation: halle-roadie 90s linear infinite;
+}
+@keyframes halle-roadie {
+  0%,
+  4% {
+    transform: translateX(-60px);
+  }
+  18%,
+  26% {
+    transform: translateX(372px);
+  }
+  46%,
+  60% {
+    transform: translateX(1260px);
+  }
+  60.01% {
+    transform: translateX(1260px) scaleX(-1);
+  }
+  92%,
+  100% {
+    transform: translateX(-60px) scaleX(-1);
+  }
+}
+.halle-bein {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: halle-schritt 0.55s ease-in-out infinite alternate;
+}
+.halle-bein-2 {
+  animation-direction: alternate-reverse;
+}
+@keyframes halle-schritt {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+/* nachts (abgedunkelt) steht alles still – spart Strom */
+.leere-halle[data-ruhig] * {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .leere-halle * {
+    animation: none !important;
+  }
+}

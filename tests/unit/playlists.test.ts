@@ -162,9 +162,9 @@ describe("Spotify-Playlists", () => {
         ],
       }),
     );
-    const tracks = await spotifyPlaylistTracks(call, "aaaaaaaaaaaaaaaaaaaaa1");
+    const liste = await spotifyPlaylistTracks(call, "aaaaaaaaaaaaaaaaaaaaa1");
     expect(call.mock.calls[0]![0]).toBe("/playlists/aaaaaaaaaaaaaaaaaaaaa1/items?limit=50");
-    expect(tracks?.map((t) => [t.title, t.uri])).toEqual([
+    expect(liste?.tracks.map((t) => [t.title, t.uri])).toEqual([
       ["Song bbbbbbbbbbbbbbbbbbbbb1", "spotify:track:bbbbbbbbbbbbbbbbbbbbb1"],
       ["Song bbbbbbbbbbbbbbbbbbbbb2", "spotify:track:bbbbbbbbbbbbbbbbbbbbb2"],
     ]);
@@ -218,11 +218,11 @@ describe("Dienst: Deezer-Playlist auf Spotify abspielen", () => {
         },
       });
     });
-    const r = await svc.spotifyUrisFor(1282495565, call);
-    expect(r.uris).toHaveLength(DEEZER_PLAY_MAX - 5);
+    const r = await svc.spotifySongsFor(1282495565, call);
+    expect(r.songs).toHaveLength(DEEZER_PLAY_MAX - 5);
     expect(r.missing).toBe(5);
-    expect(r.uris[0]).toBe(`spotify:track:${"d".repeat(18)}0000`);
-    await svc.tracksOf("deezer:playlist:1282495565", call);
+    expect(r.songs[0]).toMatchObject({ title: "Song 0", uri: `spotify:track:${"d".repeat(18)}0000` });
+    await svc.tracksOf("deezer:playlist:1282495565", UID, call);
     expect(http).toHaveBeenCalledTimes(1);
   });
 });

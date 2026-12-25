@@ -84,6 +84,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
 
+- **`Secret-Scan (Gitleaks)` `cancelled`:** holt die ganze Historie (mehrere GB); bei langsamem GitHub reichte das Zeitlimit
+  nicht, und der PR blieb trotz grüner Tests „blocked“ (jetzt 30 min). Einmal `rerun-failed-jobs` genügt.
 - **Checks scheitern schon beim `git checkout`** (`RPC failed`, `early EOF`, `Could not connect to server`; Vercel
   bricht nach ≈ 20 s ab): Netzstörung bei GitHub, kein Code-Fehler. Einmal `rerun-failed-jobs`; scheitert auch das,
   einmal im PR vermerken und später mit einem echten Folge-Commit neu anstoßen (kein leerer).
@@ -270,6 +272,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `lib/remote/permissions.ts` bewusst entscheiden (je Stufe des Gäste-Links, `lib/remote/stufen.ts`; ohne Eintrag ist der
   Befehl für Gäste zu) und die Listen in `tests/unit/remote-live.test.ts` nachziehen. Was Gäste ohne Grenze auslösen
   könnten (Warteschlange), im Kiosk begrenzen wie `lib/live/wuensche.ts`.
+- **Playlist als Konzert:** `context` ist bei Spotify leer, sobald man Songs als `uris`-Liste startet – das laufende Konzert
+  steht darum im Server-Cache (`gemerktesProgramm` in `lib/playlists/service.ts`). ReccoBeats nimmt höchstens 40 IDs je Anfrage
+  (Spotify-ID oder ISRC) und kennt ganz neue Songs oft nicht: ohne Messwert ehrlich „geschätzt“ anzeigen.
 - **Spotify-Playlists (Entwicklungsmodus, seit Februar 2026):** Songs gibt `/playlists/{id}/items` (nicht mehr
   `/tracks`, Feld `item` statt `track`) nur für eigene und gemeinsame Playlists heraus, sonst 403; Spotify-eigene
   (Discover Weekly …) liefern auch ohne Songs 404 – abspielen per `context_uri` geht trotzdem. Playlist-Cover kommen

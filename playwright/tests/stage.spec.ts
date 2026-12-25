@@ -193,6 +193,22 @@ test.describe("Bühne & Licht", () => {
     });
   }
 
+  // Umbaupause (Musik angehalten): plaudernde Crew mit Setlist, wartende Menge
+  for (const [art, ms] of [
+    ["gespraech", 23_000],
+    ["menge", 49_000],
+  ] as const) {
+    test(`Umbaupause ${art}`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto(`/?demo=neonlicht&t=60000&pause=${ms}&programm=1&qualitaet=hoch`);
+      await ready(page);
+      await expect(page.locator("[data-umbau]")).toHaveAttribute("data-umbau", art);
+      await expect(page.getByTestId("pausen-setlist")).toBeVisible();
+      await expect(page).toHaveScreenshot(`umbaupause-${art}.png`);
+      expect(errors).toEqual([]);
+    });
+  }
+
   test("Freiluftbühnen nach Tageszeit: erzwungen per URL, Demos sonst mit gestaltetem Himmel", async ({ page }) => {
     await page.goto("/?demo=abendrot&t=50000&buehne=strand&tageszeit=nacht&qualitaet=niedrig");
     await ready(page);

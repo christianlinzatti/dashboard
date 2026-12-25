@@ -12,7 +12,17 @@ import {
 } from "@/lib/net/responses";
 import { remoteQueueSchema } from "@/lib/remote/tracks";
 import { commandSchema } from "@/lib/song-context/snapshot";
-import { playlistIdSchema, playlistRefSchema, playlistTrackSchema, MAX_PLAYLISTS } from "@/lib/playlists/schema";
+import {
+  KONZERT_MAX,
+  MAX_PLAYLISTS,
+  PROGRAMM_MAX,
+  playlistIdSchema,
+  playlistRefSchema,
+  playlistTrackSchema,
+  programmSchema,
+  programmSongSchema,
+  spotifyTrackUri,
+} from "@/lib/playlists/schema";
 
 /** ISRC einer Aufnahme (Großbuchstaben, ohne Bindestriche) */
 export const ISRC = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
@@ -174,7 +184,7 @@ export const api = {
     method: "GET",
     path: "/api/remote/playlists",
     response: z.object({
-      playlists: z.array(playlistRefSchema.pick({ id: true, name: true, imageUrl: true })).max(MAX_PLAYLISTS),
+      playlists: z.array(playlistRefSchema.pick({ id: true, name: true, imageUrl: true, readable: true })).max(MAX_PLAYLISTS),
     }),
   },
   /** Titelsuche für Songwünsche (Gäste ab Stufe „Songs wünschen“) */
@@ -187,8 +197,51 @@ export const api = {
   playlistTracks: {
     method: "GET",
     path: "/api/playlists/titel",
-    query: z.object({ id: playlistIdSchema }),
-    response: z.object({ tracks: z.array(playlistTrackSchema).max(50), readable: z.boolean() }),
+    /** `ab`: weiterblättern (je 50) */
+    query: z.object({ id: playlistIdSchema, ab: z.coerce.number().int().min(0).max(PROGRAMM_MAX).optional() }),
+    response: z.object({
+      tracks: z.array(playlistTrackSchema).max(50),
+      readable: z.boolean(),
+      /** Anzahl und Spielzeit der ganzen Liste (soweit das Dashboard sie kennt) */
+      total: z.number().int().nonnegative(),
+      dauerMs: z.number().nonnegative(),
+    }),
+  },
+  /** Playlist als Konzert planen: Setlist mit Spannungsbogen (lib/playlists/konzert.ts) – spielt noch nichts */
+  playlistKonzert: {
+    method: "GET",
+    path: "/api/playlists/konzert",
+    query: z.object({
+      id: playlistIdSchema,
+      /** gewünschte Länge in Minuten, 0 = alle Songs */
+      minuten: z.coerce.number().int().min(0).max(600).default(0),
+      /** gleicher Wert, gleiche Reihenfolge – „neu mischen“ schickt einen anderen */
+      seed: z.string().regex(/^[a-z0-9-]{1,40}$/i),
+    }),
+    response: z.object({
+      /** Name und Bild der Playlist – so heißt das Konzert auf der Bühne */
+      name: programmSchema.shape.name,
+      imageUrl: programmSchema.shape.imageUrl,
+      songs: z.array(programmSongSchema.extend({ energie: z.number().min(0).max(1), gemessen: z.boolean() })).max(KONZERT_MAX),
+      dauerMs: z.number().nonnegative(),
+      gemessen: z.number().min(0).max(1),
+    }),
+  },
+  /**
+   * Programm zum laufenden Song: die Playlist oder das Album aus `kontext` (Spotify), sonst das zuletzt gestartete
+   * Konzert; dazu, was laut Warteschlange als Nächstes kommt
+   */
+  playlistProgramm: {
+    method: "GET",
+    path: "/api/playlists/programm",
+    query: z.object({ kontext: z.string().max(200).optional() }),
+    response: z.object({
+      programm: programmSchema.nullable(),
+      gemischt: z.boolean().nullable(),
+      naechste: z
+        .array(playlistTrackSchema.pick({ title: true, artist: true, uri: true, imageUrl: true, durationMs: true }))
+        .max(5),
+    }),
   },
   playlistPlay: {
     method: "POST",
@@ -197,10 +250,15 @@ export const api = {
       /** ganze Playlist, auf Wunsch ab einem Song (Spotify) */
       z.object({
         id: playlistIdSchema,
-        fromUri: z
-          .string()
-          .regex(/^spotify:track:[A-Za-z0-9]{10,40}$/)
-          .optional(),
+        fromUri: spotifyTrackUri.optional(),
+        /** Zufallswiedergabe an- bzw. ausschalten (fehlt: wie am Gerät eingestellt) */
+        gemischt: z.boolean().optional(),
+      }),
+      /** geplantes Konzert: genau diese Songs in dieser Reihenfolge */
+      z.object({
+        konzert: programmSchema
+          .pick({ id: true, name: true, imageUrl: true })
+          .extend({ songs: z.array(programmSongSchema).min(1).max(KONZERT_MAX) }),
       }),
       /** einen Song (z. B. aus einer Deezer-Playlist) bei Spotify suchen und spielen bzw. anhängen */
       z.object({ track: playlistTrackSchema.pick({ title: true, artist: true, isrc: true, uri: true }), queue: z.boolean() }),

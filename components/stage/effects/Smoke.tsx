@@ -47,7 +47,7 @@ import {
   dustEmber,
   dustEmberFrom,
 } from "@/lib/stage/crowd";
-import type { Frame } from "../types";
+import { umgebungMs, type Frame } from "../types";
 import { NOT_ON_SCREENS, TRUSS_Y } from "../layout";
 import { useShaderArgs } from "../shader-args";
 
@@ -163,7 +163,7 @@ export function Smoke({
     if (!u || !lf) return;
     const f = frameRef.current;
     const t = f.t;
-    u.uTime!.value = t / 1000;
+    u.uTime!.value = umgebungMs(f) / 1000;
     const level = f.playing ? groundFogLevel(lf.scene, ballad) : 0.5;
     u.uGround!.value = level;
     const active = f.playing ? activeBursts(bursts, t) : [];

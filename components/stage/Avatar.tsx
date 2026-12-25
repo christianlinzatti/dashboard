@@ -8,6 +8,7 @@ import {
   akustikGuitarWalk,
 } from "@/lib/stage/akustik-gitarre";
 import { duellAt, duellSpot, duellWatchTurn } from "@/lib/stage/duell";
+import { tanzUndPause, umbauFigur } from "@/lib/stage/umbaupause";
 import { useFrame, useThree } from "@react-three/fiber";
 import { Html, useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
@@ -19,6 +20,7 @@ import {
   BufferGeometry,
   Color,
   CircleGeometry,
+  CylinderGeometry,
   DoubleSide,
   Euler,
   Matrix4,
@@ -468,6 +470,43 @@ function schauZu(root: Object3D, neck: Object3D[], spine: Object3D[], g: Group, 
   const { kopf, rumpf } = blickDrehung(g.rotation.y, [g.position.x, g.position.z], to);
   bend(root, spine, "y", rumpf * w);
   bend(root, neck, "y", kopf * w);
+}
+
+/** Wasserflasche: Ursprung in der Hand (Griff an der unteren Hälfte), Öffnung nach oben (+y) */
+const FLASCHE = new CylinderGeometry(0.034, 0.036, 0.2, 12).translate(0, 0.05, 0);
+const DECKEL = new CylinderGeometry(0.014, 0.018, 0.045, 10).translate(0, 0.17, 0);
+const FLASCHE_OBEN = new Vector3();
+const FLASCHE_ZIEL = new Vector3();
+const AUFRECHT = new Vector3(0, 1, 0);
+
+/** Trinken: die linke Hand hält die Flasche vor dem Bauch und führt sie an den Mund, dabei kippt sie */
+function trink(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  kopf: Object3D,
+  mund: Object3D | null,
+  flasche: Group,
+  s: { hand: number; mund: number },
+  height: number,
+) {
+  g.updateMatrixWorld(true);
+  const arm = arms.find((a) => !a.right);
+  if (!arm) return;
+  const side = sideOf(g, arm);
+  const lippen = g.worldToLocal((mund ?? kopf).getWorldPosition(FLASCHE_ZIEL));
+  // Hand neben und vor dem Mund, die Öffnung zeigt schräg nach oben zu den Lippen
+  const x = 0.17 * side + (lippen.x + 0.05 * side - 0.17 * side) * s.mund;
+  const y = height * 0.58 + (lippen.y - 0.05 - height * 0.58) * s.mund;
+  const z = 0.24 + (lippen.z + 0.17 - 0.24) * s.mund;
+  reachPartly(g, arm, HAND.set(x, y, z), s.hand);
+  g.updateMatrixWorld(true);
+  const hand = g.worldToLocal(arm.hand.getWorldPosition(MIKRO));
+  flasche.position.copy(hand);
+  FLASCHE_OBEN.set(0, 1, 0.12)
+    .lerp(FLASCHE_ZIEL.set(-0.1 * side, 0.45, -1), s.mund)
+    .normalize();
+  flasche.quaternion.setFromUnitVectors(AUFRECHT, FLASCHE_OBEN);
+  flasche.scale.setScalar(Math.min(1, s.hand * 1.6));
 }
 
 /** freie Hand zum Publikum: seitlich vorn, etwas über Schulterhöhe */
@@ -1543,6 +1582,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     () => lifeSeed(lookSeed({ avatarId: member.avatarId, artistId: member.artistId }, song.trackKey, isBand)),
     [member.avatarId, member.artistId, song.trackKey, isBand],
   );
+  // Umbaupause: Wasserflasche in der linken Hand; ihre Clips laden erst, wenn jemand auf Pause drückt
+  const flasche = useRef<Group>(null);
   // Pose jedes Bildes (Priorität: nach der Regie, vor den Live-Bildschirmen – die filmen so die aktuelle Pose)
   const mirror = choreo.order.indexOf(member.avatarId) % 2 === 1;
   const rank = Math.max(0, choreo.order.indexOf(member.avatarId));
@@ -1572,54 +1613,67 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     const waving = gs && "wave" in gs && gs.wave ? (choreo.fan?.buehne ?? null) : null;
     // Akustik-Moment: der Gitarrist geht mit auf die B-Bühne (lib/stage/akustik-gitarre.ts)
     const guitarOut = f.playing && band?.role === "gitarre" ? akustikGuitarAt(choreo, f.t) : null;
-    const layers: Layer[] = !f.playing
-      ? [{ clip: IDLE_CLIP, time: performance.now() / 1000, weight: 1 }]
-      : waving
-        ? [{ clip: WAVE_CLIP, time: ((f.t - waving.offMs) / 1000) * choreo.timeScale, weight: 1 }]
-        : guest
-          ? guestLayers(
-              spot,
-              layersAt(choreo, guest.leadId, f.t, {
-                anchorMs: f.anchorMs,
-                dropMs: f.dropMs,
-                pause: f.pause,
-                clipsOf: () => clipSet,
-              }),
-            )
-          : band
-            ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe, zur
-              // Zugabe zurück an die Instrumente; der Gitarrist geht im Akustik-Moment mit auf die B-Bühne
-              guitarOut
-              ? akustikGuitarLayers(
-                  { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-                  guitarOut.u,
-                  akustikGuitarMeters(band.position, guitarOut.u),
-                )
-              : f.bandReturn != null && f.bandReturn < 1
-                ? bandReturnLayers(
-                    f.t,
-                    { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-                    f.bandReturn,
-                    Math.abs(band.position[0] - offstageOf(band.position)[0]),
-                  )
-                : bandLayers(
-                    choreo,
-                    f.t,
-                    { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
-                    f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
-                    f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
-                  )
-            : // unsicherer Schlag: anteilig in die Ruhehaltung (lib/stage/zurueckhaltung.ts)
-              ruhigerTanz(
-                layersAt(choreo, member.avatarId, f.t, {
+    // Umbaupause (lib/stage/umbaupause.ts): absetzen, trinken, plaudern, winken – aus dem Tanz heraus und wieder hinein
+    const um = f.umbau && !guest ? f.umbau : null;
+    const pausiert = um
+      ? umbauFigur(
+          um.ms,
+          um.aufgaben[member.avatarId] ?? { tat: "ruhen" },
+          f.positions[member.avatarId],
+          (id) => f.positions[id],
+          (clip) => !!loadedMixamo(clip),
+        )
+      : null;
+    const tanz: Layer[] =
+      !f.playing && (guest || !um || um.ruhe >= 1)
+        ? [{ clip: IDLE_CLIP, time: performance.now() / 1000, weight: 1 }]
+        : waving
+          ? [{ clip: WAVE_CLIP, time: ((f.t - waving.offMs) / 1000) * choreo.timeScale, weight: 1 }]
+          : guest
+            ? guestLayers(
+                spot,
+                layersAt(choreo, guest.leadId, f.t, {
                   anchorMs: f.anchorMs,
                   dropMs: f.dropMs,
                   pause: f.pause,
                   clipsOf: () => clipSet,
                 }),
-                f.ruhe ?? 0,
-                { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
-              );
+              )
+            : band
+              ? // Band: spielt durchgehend im Songtakt (Clips sind auf 120 BPM normiert) – zum Abgang in die Reihe, zur
+                // Zugabe zurück an die Instrumente; der Gitarrist geht im Akustik-Moment mit auf die B-Bühne
+                guitarOut
+                ? akustikGuitarLayers(
+                    { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                    guitarOut.u,
+                    akustikGuitarMeters(band.position, guitarOut.u),
+                  )
+                : f.bandReturn != null && f.bandReturn < 1
+                  ? bandReturnLayers(
+                      f.t,
+                      { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                      f.bandReturn,
+                      Math.abs(band.position[0] - offstageOf(band.position)[0]),
+                    )
+                  : bandLayers(
+                      choreo,
+                      f.t,
+                      { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                      f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
+                      f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
+                    )
+              : // unsicherer Schlag: anteilig in die Ruhehaltung (lib/stage/zurueckhaltung.ts)
+                ruhigerTanz(
+                  layersAt(choreo, member.avatarId, f.t, {
+                    anchorMs: f.anchorMs,
+                    dropMs: f.dropMs,
+                    pause: f.pause,
+                    clipsOf: () => clipSet,
+                  }),
+                  f.ruhe ?? 0,
+                  { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
+                );
+    const layers = um && pausiert ? tanzUndPause(tanz, pausiert.layers, um.ruhe) : tanz;
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
     const halt = band && f.playing ? bandRuht(f.dynamik, band.role) : 0;
     const haltS = Math.max(0, ((f.dynamik?.seitMs ?? 0) / 1000) * choreo.timeScale + (band?.offset ?? 0));
@@ -2168,7 +2222,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       const air = f.playing ? cheerHopAt(reaction, f.t, choreo.beatMs, f.anchorMs ?? 0) + bowJumpAt(choreo, f.t) : 0;
       group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air, p[1]);
       // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
-      group.current.rotation.y = f.stageAngle + (f.headings[member.avatarId] ?? 0) + spin;
+      group.current.rotation.y =
+        f.stageAngle + (f.headings[member.avatarId] ?? 0) + spin + (pausiert ? pausiert.dreh * um!.ruhe : 0);
       // Publikumsbad: rücklings auf den Händen der Menge (erst drehen, dann nach hinten kippen)
       const lie = choreo.order[0] === member.avatarId ? (f.lie ?? 0) : 0;
       group.current.rotation.order = "YXZ";
@@ -2331,6 +2386,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           micZumMund(griffe.right, mund.getWorldPosition(MIKRO), BLICK, OBEN, mikro);
         }
       }
+      // Umbaupause: ein Schluck aus der Flasche (freie linke Hand)
+      const schluck = pausiert && um!.ruhe >= 1 ? pausiert.schluck : null;
+      if (flasche.current) flasche.current.visible = !!schluck && schluck.hand > 0.05;
+      if (schluck && schluck.hand > 0.001 && flasche.current && kopf)
+        trink(group.current, arms, kopf, mund, flasche.current, schluck, TARGET_HEIGHT * look.height);
       // Abgang: in der Reihe die Hände der Nachbarn fassen (Hüfthöhe), gemeinsam verbeugen
       const joined = f.playing ? f.curtain?.[member.avatarId] : undefined;
       // letzter Schlag: die gefassten Hände gemeinsam hoch
@@ -2455,6 +2515,17 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   return (
     <group ref={group}>
       <primitive object={root} />
+      {/* Wasserflasche: nur in der Umbaupause zu sehen */}
+      {!guest && (
+        <group ref={flasche} visible={false}>
+          <mesh geometry={FLASCHE}>
+            <meshStandardMaterial color="#bfe6ff" roughness={0.15} metalness={0.05} emissive="#4f9fd0" emissiveIntensity={0.25} />
+          </mesh>
+          <mesh geometry={DECKEL}>
+            <meshStandardMaterial color="#2f7de1" roughness={0.5} />
+          </mesh>
+        </group>
+      )}
       {(band?.role === "gitarre" || band?.role === "bass") && (
         <group ref={heldGuitar}>
           <Guitar

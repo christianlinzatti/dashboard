@@ -36,6 +36,12 @@ export const CACHE_TTL = {
   discoverMissing: 3 * DAY,
   /** Playlists von Deezer (beliebt, Suche, Songs) – Redaktionslisten wechseln wöchentlich */
   playlistsDeezer: 6 * 3600,
+  /** Songs einer Spotify-Playlist oder eines Albums für das Programm auf der Bühne (je Song nachgesehen) */
+  programmListe: 10 * 60,
+  /** zuletzt gestartetes Programm aus einzelnen Songs (Konzert, Deezer-Playlist) – so lange kann ein Abend dauern */
+  programmLaufend: 12 * 3600,
+  /** gemessener Klang der Songs einer Playlist („als Konzert“), unbekannte werden danach neu gefragt */
+  playlistKlang: 30 * DAY,
   /** Genres/Stimmung (TheAudioDB, Last.fm) und KI-Regieanweisung je Song */
   showTags: 30 * DAY,
   /** Genres und Bilder eines Künstlers (Spotify, sonst Last.fm/TheAudioDB) – ändern sich selten */

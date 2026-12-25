@@ -11,14 +11,29 @@ import {
   type DeezerTrack,
 } from "@/lib/music/deezer";
 import { normalizeLine } from "@/lib/lyrics/text";
-import { findOnSpotify, spotifyPlaylistTracks } from "./spotify";
-import { isSpotifyPlaylist, playlistKey, type PlaylistId, type PlaylistRef, type PlaylistTrack } from "./schema";
+import { reccoBeatsViele } from "@/lib/music/reccobeats";
+import { findOnSpotify, spotifyAlbum, spotifyPlaylistInfo, spotifyPlaylistTracks } from "./spotify";
+import { planeKonzert, type KlangWerte, type KonzertPlan } from "./konzert";
+import {
+  isSpotifyPlaylist,
+  playlistKey,
+  PROGRAMM_MAX,
+  programmSchema,
+  type PlaylistId,
+  type PlaylistRef,
+  type PlaylistTrack,
+  type Programm,
+} from "./schema";
 
 type Call = (path: string, init?: RequestInit) => Promise<Response>;
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** so viele Songs einer Deezer-Playlist sucht „Abspielen“ bei Spotify (je eine Suche, gecacht über die ISRC) */
 export const DEEZER_PLAY_MAX = 25;
+/** … und so viele Songs einer Deezer-Playlist kennt das Dashboard überhaupt */
+export const DEEZER_MAX = 100;
+/** so viele Songs zeigt die Seite je Abruf („mehr laden“) */
+export const SEITE = 50;
 const SEARCH_PARALLEL = 5;
 
 export const deezerRef = (p: DeezerPlaylist): PlaylistRef => ({
@@ -87,31 +102,153 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
   }
 
   function deezerTracks(id: number): Promise<PlaylistTrack[] | null> {
-    return cached(`playlists:deezer-titel:v1:${id}`, CACHE_TTL.playlistsDeezer, async () => {
-      const list = await deezerPlaylistTracks(id, 50, deps.fetch, AbortSignal.timeout(4000));
+    return cached(`playlists:deezer-titel:v2:${id}`, CACHE_TTL.playlistsDeezer, async () => {
+      const list = await deezerPlaylistTracks(id, DEEZER_MAX, deps.fetch, AbortSignal.timeout(4000));
       return list ? list.map(toTrack) : null;
     });
   }
 
-  /** Songs einer Playlist; `readable: false` = Spotify gibt sie nicht heraus (nur abspielen) */
-  async function tracksOf(id: PlaylistId, call: Call): Promise<{ tracks: PlaylistTrack[]; readable: boolean }> {
-    const tracks = isSpotifyPlaylist(id)
-      ? await spotifyPlaylistTracks(call, playlistKey(id))
-      : await deezerTracks(Number(playlistKey(id)));
-    return tracks ? { tracks, readable: true } : { tracks: [], readable: false };
+  type Liste = { tracks: PlaylistTrack[]; total: number };
+  /** alle Songs einer Playlist (Spotify bis 200, Deezer bis 100); null = Spotify gibt sie nicht heraus (nur abspielen) */
+  function alleTitel(id: PlaylistId, uid: string, call: Call): Promise<Liste | null> {
+    // je Konto: ob Spotify die Songs herausgibt, hängt davon ab, wem die Playlist gehört
+    if (isSpotifyPlaylist(id))
+      return cached(`playlists:titel:v1:${uid}:${playlistKey(id)}`, CACHE_TTL.programmListe, () =>
+        spotifyPlaylistTracks(call, playlistKey(id), PROGRAMM_MAX),
+      );
+    return deezerTracks(Number(playlistKey(id))).then((tracks) => tracks && { tracks, total: tracks.length });
   }
 
+  /** Songs einer Playlist ab einer Stelle; `readable: false` = Spotify gibt sie nicht heraus (nur abspielen) */
+  async function tracksOf(id: PlaylistId, uid: string, call: Call, ab = 0) {
+    const liste = await alleTitel(id, uid, call);
+    if (!liste) return { tracks: [], readable: false, total: 0, dauerMs: 0 };
+    return {
+      tracks: liste.tracks.slice(ab, ab + SEITE),
+      readable: true,
+      total: liste.tracks.length,
+      dauerMs: liste.tracks.reduce((s, t) => s + (t.durationMs ?? 0), 0),
+    };
+  }
+
+  /**
+   * Klang der Songs einer Playlist (Energie, Tempo …) – ein Eintrag je Playlist statt einem je Song (Upstash zählt jeden
+   * Befehl). Neue Songs werden nachgefragt; ein Ausfall heißt nur: ohne Messung, beim nächsten Mal neu.
+   */
+  async function klangOf(id: PlaylistId, tracks: readonly PlaylistTrack[]): Promise<KlangWerte[]> {
+    const key = `playlists:klang:v1:${id}`;
+    const kennung = (t: PlaylistTrack) => t.uri?.slice("spotify:track:".length) ?? t.isrc;
+    const bekannt = (await deps.cache.get<Record<string, KlangWerte>>(key)) ?? {};
+    const frage = async (kennungen: (string | undefined)[]) => {
+      const fehlend = [...new Set(kennungen.filter((k): k is string => !!k && !(k in bekannt)))];
+      if (!fehlend.length) return;
+      const neu = await reccoBeatsViele(fehlend, deps.fetch, AbortSignal.timeout(8000)).catch(() => null);
+      // eine Störung nicht als „unbekannt“ merken
+      if (neu) for (const k of fehlend) bekannt[k] = neu.get(k) ?? { klang: null, bpm: null };
+    };
+    const vorher = Object.keys(bekannt).length;
+    await frage(tracks.map(kennung));
+    // die Aufnahme bei Spotify kennt ReccoBeats nicht: dieselbe über die ISRC (andere Ausgabe)
+    const klang = (k: string | undefined) => (k ? bekannt[k] : undefined);
+    await frage(tracks.filter((t) => !klang(kennung(t))?.klang).map((t) => t.isrc));
+    if (Object.keys(bekannt).length > vorher) await deps.cache.set(key, bekannt, CACHE_TTL.playlistKlang);
+    return tracks.map((t) => {
+      const direkt = klang(kennung(t));
+      return (direkt?.klang ? direkt : klang(t.isrc)) ?? direkt ?? { klang: null, bpm: null };
+    });
+  }
+
+  /**
+   * Playlist als Konzert planen (lib/playlists/konzert.ts). Deezer-Songs werden danach bei Spotify gesucht; was es dort
+   * nicht gibt, fällt weg, und der Bogen wird mit den übrigen neu geplant. null: Songs nicht lesbar.
+   */
+  async function konzertOf(
+    id: PlaylistId,
+    uid: string,
+    call: Call,
+    { minuten, seed }: { minuten: number; seed: string },
+  ): Promise<KonzertPlan | null> {
+    const liste = await alleTitel(id, uid, call);
+    if (!liste) return null;
+    const werte = await klangOf(id, liste.tracks);
+    const songs = liste.tracks.map((t, i) => ({ ...t, ...werte[i] }));
+    if (isSpotifyPlaylist(id)) return planeKonzert(songs, { minuten, seed });
+    const wahl = planeKonzert(songs, { minuten, seed }).songs.slice(0, DEEZER_PLAY_MAX * 2);
+    const uris = await mapLimited(wahl, SEARCH_PARALLEL, (t) => findOnSpotify(call, t, deps.cache).catch(() => null));
+    const gefunden = new Map(wahl.flatMap((t, i) => (uris[i] ? [[`${t.title}|${t.artist}`, uris[i]] as const] : [])));
+    return planeKonzert(
+      songs.flatMap((s) => {
+        const uri = gefunden.get(`${s.title}|${s.artist}`);
+        return uri ? [{ ...s, uri }] : [];
+      }),
+      { minuten: 0, seed },
+    );
+  }
+
+  /** Programm zur laufenden Playlist bzw. zum Album; unlesbar: nur Name und Anzahl, unbekannt: null */
+  function programmOf(kontext: string, uid: string, call: Call): Promise<Programm | null> {
+    const album = /^spotify:album:([A-Za-z0-9]{10,40})$/.exec(kontext)?.[1];
+    return cached(`playlists:programm:v1:${uid}:${kontext}`, CACHE_TTL.programmListe, async () => {
+      if (album) return spotifyAlbum(call, album);
+      const id = kontext as PlaylistId;
+      const [info, liste] = await Promise.all([
+        spotifyPlaylistInfo(call, playlistKey(id), uid),
+        alleTitel(id, uid, call).catch(() => null),
+      ]);
+      if (!info) return null;
+      // ganz gelesen zählt, was wirklich Songs sind (ohne Podcasts und lokale Dateien) – sonst käme der letzte Song nie
+      const total = !liste ? info.tracks : liste.total > PROGRAMM_MAX ? liste.total : liste.tracks.length;
+      return programmSchema.parse({
+        id,
+        art: "playlist",
+        name: info.name,
+        ...(info.imageUrl ? { imageUrl: info.imageUrl } : {}),
+        ...(total ? { total } : {}),
+        songs: (liste?.tracks ?? []).flatMap(({ uri, title, artist, imageUrl, durationMs }) =>
+          uri
+            ? [{ uri, title, artist, ...(imageUrl ? { imageUrl } : {}), ...(durationMs !== undefined ? { durationMs } : {}) }]
+            : [],
+        ),
+      });
+    });
+  }
+
+  /** irgendein Song der Playlist: Spotify beginnt sonst auch gemischt mit dem ersten; nicht lesbar → keiner */
+  async function zufallsSong(id: PlaylistId, uid: string, call: Call): Promise<string | undefined> {
+    const tracks = (await alleTitel(id, uid, call).catch(() => null))?.tracks ?? [];
+    return tracks[Math.floor(Math.random() * tracks.length)]?.uri;
+  }
+
+  /** Programm aus einzelnen Songs (Konzert, Deezer): Spotify nennt dazu keinen Kontext – der Server merkt es sich */
+  const merkeProgramm = (uid: string, p: Programm) => deps.cache.set(`playlists:laufend:v1:${uid}`, p, CACHE_TTL.programmLaufend);
+  const gemerktesProgramm = (uid: string) => deps.cache.get<Programm>(`playlists:laufend:v1:${uid}`);
+
   /** Deezer-Playlist für Spotify: die ersten Songs suchen (über die ISRC gecacht), nicht gefundene fallen weg */
-  async function spotifyUrisFor(id: number, call: Call): Promise<{ uris: string[]; missing: number }> {
+  async function spotifySongsFor(
+    id: number,
+    call: Call,
+  ): Promise<{ songs: (PlaylistTrack & { uri: string })[]; missing: number }> {
     const tracks = ((await deezerTracks(id)) ?? []).slice(0, DEEZER_PLAY_MAX);
     const uris = await mapLimited(tracks, SEARCH_PARALLEL, (t) => findOnSpotify(call, t, deps.cache).catch(() => null));
-    const found = uris.filter((u): u is string => !!u);
-    return { uris: found, missing: tracks.length - found.length };
+    const songs = tracks.flatMap((t, i) => (uris[i] ? [{ ...t, uri: uris[i] }] : []));
+    return { songs, missing: tracks.length - songs.length };
   }
 
   const find = (call: Call, t: Pick<PlaylistTrack, "title" | "artist" | "isrc">) => findOnSpotify(call, t, deps.cache);
 
-  return { deezerChoices, deezerSongs, deezerInfo, tracksOf, spotifyUrisFor, find };
+  return {
+    deezerChoices,
+    deezerSongs,
+    deezerInfo,
+    tracksOf,
+    konzertOf,
+    programmOf,
+    zufallsSong,
+    merkeProgramm,
+    gemerktesProgramm,
+    spotifySongsFor,
+    find,
+  };
 }
 
 let shared: ReturnType<typeof createPlaylistService> | undefined;

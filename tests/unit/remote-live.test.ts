@@ -75,6 +75,9 @@ describe("Rechte: Konto und Gast", () => {
       acks: [],
     };
     expect(forRole(snap, "gast")).toEqual({ trackKey: "t", title: "Song", volume: 40, acks: [] });
+    // die laufende Playlist steht auch auf der Bühne – die Fernbedienung zeigt sie allen
+    const programm = { id: "deezer:playlist:1", art: "playlist", name: "Sommer", nr: 5, von: 24 };
+    expect(forRole({ ...snap, programm }, "gast")).toMatchObject({ programm });
     expect(forRole(snap, "konto")).toBe(snap);
     expect(forRole(null, "gast")).toBeNull();
   });

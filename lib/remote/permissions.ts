@@ -56,6 +56,7 @@ export function forRole<T extends Record<string, unknown>>(snapshot: T | null, r
     "updatedAt",
     "volume",
     "upNext",
+    "programm",
     "acks",
     "vote",
     "wave",

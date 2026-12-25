@@ -5,7 +5,7 @@ import { useMemo, useRef } from "react";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, type Mesh, type Points } from "three";
 import { rng } from "@/lib/dance/rng";
 import { type ActiveCue } from "@/lib/stage/effects";
-import type { Frame } from "../types";
+import { umgebungMs, type Frame } from "../types";
 
 export function MirrorBall({
   activeRef,
@@ -36,7 +36,7 @@ export function MirrorBall({
   }, []);
   useFrame(() => {
     const cue = activeRef.current.find((c) => c.kind === "glitzer");
-    const t = frameRef.current.t / 1000;
+    const t = umgebungMs(frameRef.current) / 1000;
     if (ball.current) ball.current.rotation.y = t * 0.4;
     if (dots.current) {
       dots.current.visible = !!cue;

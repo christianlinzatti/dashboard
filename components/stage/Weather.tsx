@@ -6,7 +6,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlendin
 import { rng } from "@/lib/dance/rng";
 import type { LightFrame } from "@/lib/stage/lights";
 import type { Weather as WeatherKind } from "@/lib/stage/weather";
-import type { Frame } from "./types";
+import { umgebungMs, type Frame } from "./types";
 import { useShaderArgs } from "./shader-args";
 
 /** Wetterzone: über Bühne und Publikum (x, z), Fallhöhe */
@@ -132,7 +132,7 @@ export function Weather({
   useFrame(({ camera }) => {
     const u = mat.current?.uniforms;
     if (!u) return;
-    u.uTime!.value = frameRef.current.t / 1000;
+    u.uTime!.value = umgebungMs(frameRef.current) / 1000;
     (u.uCam!.value as Vector3).copy(camera.position);
     const l = lightsRef.current;
     u.uLevel!.value = (kind === "regen" ? 0.55 : 1) * (1 - 0.6 * (l?.blackout ?? 0));

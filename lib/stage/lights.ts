@@ -126,6 +126,8 @@ export type LightFrame = {
   rig: number;
   /** Saallicht 0..1 (Vorspann beim ersten Song: warmes Licht über der Halle, die Bühne dunkel) */
   house?: number;
+  /** Umbaupause (lib/stage/umbaupause.ts): Licht von vorn und oben an, damit man das Treiben auf der Bühne sieht 0..1 */
+  arbeitslicht?: number;
   /** Akustik-Moment (lib/stage/akustik.ts): warmer Spot von oben auf die B-Bühne 0..1 */
   akustikSpot?: number;
   /** Wiedereinsatz nach einer leisen Stelle: Blitz 0..1 (withSurgeFlash) – auch Signal für den Jubel der Menge */

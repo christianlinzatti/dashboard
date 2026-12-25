@@ -4,6 +4,16 @@ import { cleanAnnouncement, sanitizeBrief } from "@/lib/show/brief";
 import { eveningPhases } from "@/lib/show/evening";
 
 describe("Ansage des Sängers", () => {
+  it("nennt beim ersten und letzten Song die Playlist – sehr lange Namen spricht niemand aus", () => {
+    const base = { trackKey: "t1", title: "Bussi Baby", city: "Wien", phase: "steigerung" as const };
+    const letzter = announcementFor({ ...base, programm: { name: "Sommer 2026", stelle: "letzter" } });
+    expect(letzter).toMatch(/letzter Song|Zum Schluss/);
+    expect(letzter).not.toMatch(/\{[a-z]\}/);
+    expect(announcementFor({ ...base, programm: { name: "Sommer 2026", stelle: "erster" } })).toContain("Sommer 2026");
+    const lang = { name: "Meine allerliebsten Lieder für lange Autofahrten in den Süden", stelle: "erster" as const };
+    expect(announcementFor({ ...base, programm: lang })).toBe(announcementFor(base));
+  });
+
   it("passt zur Phase des Abends, mit Stadt und Titel; gleich für denselben Song", () => {
     const base = { trackKey: "t1", title: "Bussi Baby", city: "Wien" };
     for (const phase of eveningPhases) {

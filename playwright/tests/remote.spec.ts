@@ -423,7 +423,7 @@ test("Fernbedienung: gemerkte Playlists mit einem Tipp über den Bildschirm star
       json: {
         playlists: [
           { id: "deezer:playlist:1282495565", name: "Radar Weekly" },
-          { id: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7", name: "Discover Weekly" },
+          { id: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7", name: "Discover Weekly", readable: false },
         ],
       },
     }),
@@ -433,16 +433,25 @@ test("Fernbedienung: gemerkte Playlists mit einem Tipp über den Bildschirm star
       sent.push(r.request().postDataJSON());
       return r.fulfill({ json: { ok: true } });
     }
-    return r.fulfill({ json: { snapshot: snapshot(Date.now()), role: "gast", stufe: "mitsteuern" } });
+    const programm = { id: "deezer:playlist:1282495565", art: "playlist", name: "Radar Weekly", nr: 5, von: 24 };
+    return r.fulfill({ json: { snapshot: { ...snapshot(Date.now()), programm }, role: "gast", stufe: "mitsteuern" } });
   });
   await page.goto("/fernbedienung");
+  await expect(page.getByTestId("remote-programm")).toHaveText("Playlist „Radar Weekly“ · Song 5 von 24");
   const section = page.getByTestId("remote-playlists");
-  await expect(section.getByRole("button")).toHaveText(["▶Radar Weekly", "▶Discover Weekly"]);
+  // als Konzert nur, wenn Spotify die Songs herausgibt; die laufende Playlist ist markiert
+  await expect(section.getByRole("button")).toHaveText(["▶Radar Weekly", "🎤", "▶Discover Weekly"]);
+  await expect(section.getByRole("button", { name: "Radar Weekly abspielen" })).toHaveAttribute("aria-current", "true");
   // Gäste: kein „verwalten“
   await expect(section.getByRole("link")).toHaveCount(0);
   await section.getByRole("button", { name: "Discover Weekly abspielen" }).click();
   await expect(page.getByTestId("remote-message")).toHaveText("✓ ▶ Discover Weekly");
-  expect(sent).toEqual([{ command: { type: "playlist", playlistId: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7" } }]);
+  await section.getByRole("button", { name: "Radar Weekly als Konzert spielen" }).click();
+  await expect(page.getByTestId("remote-message")).toHaveText("✓ 🎤 Radar Weekly als Konzert");
+  expect(sent).toEqual([
+    { command: { type: "playlist", playlistId: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7" } },
+    { command: { type: "playlist", playlistId: "deezer:playlist:1282495565", konzert: true } },
+  ]);
 });
 
 test("Fernbedienung als App: eigenes Manifest", async ({ page, request }) => {

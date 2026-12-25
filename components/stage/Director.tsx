@@ -112,6 +112,19 @@ import type { Band } from "@/lib/stage/band";
 import { drumCymbals, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
+import { forcedPause, pauseStore } from "@/lib/show/pause";
+import {
+  abschnittNr,
+  aufgabenAt,
+  bandAufgabe,
+  kameraMix,
+  nebenSetlist,
+  umbauKamera,
+  umbauLicht,
+  umbauNach,
+  type Aufgabe,
+  type Umbau,
+} from "@/lib/stage/umbaupause";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
 import { notizDunkelAt } from "@/lib/show/regie-notiz";
@@ -178,6 +191,9 @@ const SOLO_SPOT = "#fff1dc";
 /** Platz jedes Einzelnen in der Reihe des Abgangs: 0 = links … 1 = rechts */
 const rankInRow = (order: string[]) => Object.fromEntries(order.map((id, i) => [id, i / (order.length - 1)]));
 
+/** Platzhalter, solange keine Umbaupause ist (Gewicht 0) */
+const OHNE_FAHRT = { pos: [0, 0, 0], target: [0, 0, 0], fov: 36 } as const;
+
 /** Bekannter (a) und live gemessener Drop (b): derselbe Drop (knapp danach gemessen) zählt nur einmal, sonst der jüngere */
 const latestDrop = (a: number | null, b: number | null) =>
   a === null ? b : b === null ? a : Math.abs(a - b) <= DROP_TOLERANCE_MS ? a : Math.max(a, b);
@@ -199,6 +215,10 @@ export function Director({
   cues,
 }: DirectorProps) {
   const spot = useRef<SpotLight>(null);
+  // Umbaupause: Stand und die Aufgaben des laufenden Abschnitts
+  const demoPause = useMemo(() => forcedPause(), []);
+  const umbauRef = useRef<Umbau | null>(null);
+  const aufgabenRef = useRef<{ key: string; by: Record<string, Aufgabe> }>({ key: "", by: {} });
   const back = useRef<PointLight>(null);
   const target = useMemo(() => new Object3D(), []);
   const timeline = useMemo(() => focusTimeline(song), [song]);
@@ -333,7 +353,11 @@ export function Director({
         ? replayAt(choreo, demoNachspiel.encore, demoNachspiel.sinceMs)
         : nachspielAt(choreo, nachspiel.getState(), performance.now());
     const t = replay ?? (over ? choreo.durationMs - 1 : positionMs);
-    const playing = frozen || playback.isPlaying || replay !== null;
+    const playing = demoPause === null && (frozen || playback.isPlaying || replay !== null);
+    // Umbaupause: seit wann steht die Musik (lib/show/pause.ts)
+    const pausiertSeit = pauseStore.getState().seit;
+    const pauseMs = demoPause ?? (playing || pausiertSeit === null ? null : performance.now() - pausiertSeit);
+    const umbau = (umbauRef.current = umbauNach(umbauRef.current, pauseMs, delta, demoPause !== null));
     // nach dem Song in Ruhe: Plätze der Reihe, aber ohne gefasste Hände (die Figuren stehen im Ruhe-Clip)
     const after = over && !playing;
     // Live-Dynamik (lib/stage/dynamik.ts): Breakdown, A cappella, Solo und Fill, wie das Mikrofon sie gerade hört
@@ -520,9 +544,20 @@ export function Director({
     if (quiet.surgeMs !== null && t < quiet.surgeMs) quiet.surgeMs = null;
     quiet.cut = crowdCut;
     const pulse = mic ? pulseWithKick(Math.pow(1 - live.beatPhase, 3), drive) * (1 - ruhe) : 0;
+    // Pause: wer trinkt, redet, winkt … (je Abschnitt einmal bestimmt)
+    if (umbau) {
+      const key = `${choreo.trackKey}:${abschnittNr(umbau.ms)}`;
+      if (aufgabenRef.current.key !== key) {
+        const nr = Math.max(0, abschnittNr(umbau.ms));
+        const by = aufgabenAt(choreo.trackKey, nr, choreo.order, (id) => positions[id]?.[0] ?? 0);
+        band?.members.forEach((m, i) => (by[m.avatarId] = bandAufgabe(i, nr)));
+        aufgabenRef.current = { key, by };
+      }
+    }
     frameRef.current = {
       t,
       playing,
+      umbau: umbau ? { ...umbau, aufgaben: aufgabenRef.current.by } : undefined,
       after: after || undefined,
       positions,
       focus,
@@ -604,7 +639,7 @@ export function Director({
     // Countdown im bekannten Break: die Laser zeichnen die Ziffer auf die Rückwand, zum Finale-Refrain ein Herz, zum Drop einen Blitz
     // Einsatz danach: die Laser schreiben den Songtitel; zum Schlussakkord den Namen des Leads, beim Namensruf einen Stern
     // über den Gerufenen, zum letzten „Zugabe!“ ein Ausrufezeichen hinter den Namen
-    const lf = withLaserTitle(
+    const lfShow = withLaserTitle(
       withLaserCountdown(
         withCountdownFlash(
           withPause(
@@ -632,6 +667,7 @@ export function Director({
         voteLaserAt(demoVote ?? zugabeVote.getState().vote, choreo.trackKey, choreo, t) ??
         laserLeadAt(choreo, t),
     );
+    const lf = umbauLicht(lfShow, umbau);
     lightsRef.current = lf;
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);
@@ -665,21 +701,31 @@ export function Director({
         ? ([DUELL_AT[0], DUELL_AT[1]] as [number, number])
         : undefined;
     const aspect = "aspect" in camera ? (camera.aspect as number) : REF_ASPECT;
+    // Umbaupause: die Kamera wandert langsam um die Bühne (Gespräch, Lead, Menge)
+    const redner = umbau ? choreo.order.find((id) => aufgabenRef.current.by[id]?.tat === "reden") : undefined;
+    const zuhoerer = redner ? aufgabenRef.current.by[redner]?.mit : undefined;
+    const paar =
+      redner && zuhoerer && positions[redner] && positions[zuhoerer] ? ([positions[redner], positions[zuhoerer]] as const) : null;
+    const wandern = umbau && umbau.w > 0 ? umbauKamera(umbau.ms, lead ? positions[lead] : undefined, paar) : null;
     const { cam, distance } = fitAspect(
-      cameraAt(choreo, t, soloPos ?? (focus ? positions[focus] : undefined), {
-        drums:
-          soloist?.role === "schlagzeug"
-            ? {
-                ...drumCymbals(soloist.position),
-                // mit Mikrofon: auf den gehörten Crash schneiden
-                crashHeardMs: mic ? live.drums.crash : null,
-                // … und im Snare-Wirbel auf die Snare
-                snareHeardMs: mic ? live.drums.snare : null,
-                snareRollMs: mic ? (live.drums.snareRoll ?? null) : null,
-              }
-            : undefined,
-        crowdCut,
-      }),
+      kameraMix(
+        cameraAt(choreo, t, soloPos ?? (focus ? positions[focus] : undefined), {
+          drums:
+            soloist?.role === "schlagzeug"
+              ? {
+                  ...drumCymbals(soloist.position),
+                  // mit Mikrofon: auf den gehörten Crash schneiden
+                  crashHeardMs: mic ? live.drums.crash : null,
+                  // … und im Snare-Wirbel auf die Snare
+                  snareHeardMs: mic ? live.drums.snare : null,
+                  snareRollMs: mic ? (live.drums.snareRoll ?? null) : null,
+                }
+              : undefined,
+          crowdCut,
+        }),
+        wandern ? nebenSetlist(wandern.cam, aspect) : OHNE_FAHRT,
+        wandern ? umbau!.w : 0,
+      ),
       aspect,
     );
     if (scene.fog && "near" in scene.fog) {
@@ -734,8 +780,11 @@ export function Director({
       );
       spot.current.color.set(lit.color);
       // Vorspann: die Bühne bleibt bis zum Einsatz dunkel (kein Verfolger)
-      spot.current.intensity = lf.house === undefined ? lit.intensity : 0;
+      // Umbaupause: der Verfolger geht mit dem Saallicht aus
+      spot.current.intensity = lfShow.house === undefined ? lit.intensity * (1 - (umbau?.w ?? 0)) : 0;
     }
+    const pauseLabel = wandern && umbau!.w >= 1 ? wandern.art : "";
+    if ((ds.umbau ?? "") !== pauseLabel) ds.umbau = pauseLabel;
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
     const szene = szeneAt(choreo, t)?.art ?? "";
     if (ds.szene !== szene) ds.szene = szene;

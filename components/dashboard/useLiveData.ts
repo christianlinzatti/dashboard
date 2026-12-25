@@ -25,6 +25,8 @@ import { useRegieNotizen } from "../live/useRegieNotizen";
 import { useAutoOffset } from "../lyrics/useAutoOffset";
 import { useWordRefinement } from "../lyrics/useWordRefinement";
 import { useUpNext } from "../show/useUpNext";
+import { useProgramm } from "../show/useProgramm";
+import { usePause } from "../show/usePause";
 import { usePhoto } from "../photo/usePhoto";
 
 /**
@@ -50,6 +52,8 @@ export function useLiveData(demo: string | undefined) {
   useConcertLoader(live);
   useConcertReminders(live);
   useLyricsTranslation(live);
+  // Musik angehalten: Umbaupause auf der Bühne (Saallicht, Setlist, die Crew plaudert)
+  usePause(live);
   useCrowdSound(live);
   // nach dem Song: Applaus im Raum (Mikrofon) – die Menge antwortet, auf Zuruf wird der nächste Song die Zugabe
   useRaumJubel(live);
@@ -76,6 +80,8 @@ export function useLiveData(demo: string | undefined) {
   useWordRefinement(live);
   // „Gleich kommt …“ und Vorladen des nächsten Songs (Demos: nächste Demo der Liste)
   useUpNext({ live, demo: demo && fixtures[demo] ? demo : undefined });
+  // Programm: laufende Playlist, Album oder Konzert – Platz, letzter Song, was danach kommt
+  useProgramm({ live, demo });
   // Erinnerungsfoto: zusammensetzen und hochladen (Demos: nur Vorschau)
   usePhoto(live);
   return status;

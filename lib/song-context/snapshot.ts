@@ -96,6 +96,17 @@ export const snapshotSchema = z.object({
   volume: z.number().int().min(0).max(100).optional(),
   /** nächster Titel der Spotify-Warteschlange (falls der Kiosk ihn schon kennt) */
   upNext: z.object({ title: z.string().max(300), artist: z.string().max(300) }).optional(),
+  /** laufende Playlist, Album oder Konzert (lib/playlists/programm.ts): „Song 5 von 24“, danach */
+  programm: z
+    .object({
+      id: z.string().max(100),
+      art: z.enum(["playlist", "album", "konzert"]),
+      name: z.string().max(200),
+      nr: z.number().int().positive().nullable(),
+      von: z.number().int().positive().nullable(),
+      letzter: z.boolean().optional(),
+    })
+    .optional(),
   /** Quittungen für ausgeführte Befehle (Fernbedienung zeigt „angekommen“ bzw. den Fehler) */
   acks: z
     .array(z.object({ id: z.string().max(64), ok: z.boolean(), detail: z.string().max(200).optional() }))
@@ -245,6 +256,8 @@ export const commandSchema = z.discriminatedUnion("type", [
     type: z.literal("playlist"),
     /** nicht „id“: die trägt jeder Befehl selbst (Quittung) */
     playlistId: z.string().regex(/^(spotify:playlist:[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/),
+    /** als Konzert: Reihenfolge mit Spannungsbogen (lib/playlists/konzert.ts) statt wie in der Liste */
+    konzert: z.boolean().optional(),
   }),
 ]);
 export type CommandInput = z.infer<typeof commandSchema>;

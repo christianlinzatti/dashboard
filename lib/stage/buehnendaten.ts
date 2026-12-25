@@ -130,6 +130,7 @@ export function buehneAus(
       ["Drohnen", m.drones],
       ["Gehört", m.dynamik],
       ["Gäste", m.gaeste],
+      ["Umbaupause", m.umbau],
       ["Booklet", bookletAt(song, t) ? "Foto" : ""],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));

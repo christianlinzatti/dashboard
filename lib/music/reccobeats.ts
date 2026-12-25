@@ -8,6 +8,9 @@ const anteil = z.number().min(0).max(1);
 const schema = z.object({
   content: z.array(
     z.object({
+      isrc: z.string().nullish(),
+      /** Adresse der Aufnahme bei Spotify (…/track/<id>) */
+      href: z.string().nullish(),
       tempo: z.number().nullish(),
       energy: anteil.nullish(),
       acousticness: anteil.nullish(),
@@ -27,10 +30,50 @@ const rund = (v: number) => Math.round(v * 100) / 100;
  * 144 BPM): es zählt die mittlere. Unbekannter Song: beides null.
  */
 export async function reccoBeats(isrc: string, http: Http = fetch, signal?: AbortSignal): Promise<ReccoWerte> {
-  if (!/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc)) return { bpm: null, klang: null };
-  const res = await http(sourceUrl("reccobeats", "/audio-features", { ids: isrc }), { signal });
+  if (!ISRC_FORM.test(isrc)) return { bpm: null, klang: null };
+  return werteAus(await abfragen([isrc], http, signal));
+}
+
+const ISRC_FORM = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
+const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
+/** so viele Songs beantwortet ReccoBeats höchstens je Anfrage (41 → Fehler 400) */
+export const RECCO_JE_ANFRAGE = 40;
+
+/**
+ * Tempo und Klang für viele Songs (Playlist „als Konzert“), je 40 in einer Anfrage. Kennungen sind Spotify-IDs (genau
+ * eine Aufnahme) oder ISRCs; unbekannte fehlen in der Antwort. Fällt eine Anfrage aus, fehlen nur ihre Songs.
+ */
+export async function reccoBeatsViele(
+  ids: readonly string[],
+  http: Http = fetch,
+  signal?: AbortSignal,
+): Promise<Map<string, ReccoWerte>> {
+  const gueltig = [...new Set(ids)].filter((id) => ISRC_FORM.test(id) || SPOTIFY_ID.test(id));
+  const teile = Array.from({ length: Math.ceil(gueltig.length / RECCO_JE_ANFRAGE) }, (_, i) =>
+    gueltig.slice(i * RECCO_JE_ANFRAGE, (i + 1) * RECCO_JE_ANFRAGE),
+  );
+  const out = new Map<string, ReccoWerte>();
+  const antworten = await Promise.allSettled(teile.map((t) => abfragen(t, http, signal)));
+  if (teile.length && antworten.every((a) => a.status === "rejected")) throw (antworten[0] as PromiseRejectedResult).reason;
+  antworten.forEach((a, i) => {
+    if (a.status === "rejected") return;
+    for (const id of teile[i]!) {
+      const passend = a.value.filter((c) => c.isrc === id || c.href?.endsWith(`/${id}`));
+      if (passend.length) out.set(id, werteAus(passend));
+    }
+  });
+  return out;
+}
+
+type Aufnahme = z.infer<typeof schema>["content"][number];
+
+async function abfragen(ids: readonly string[], http: Http, signal?: AbortSignal): Promise<Aufnahme[]> {
+  const res = await http(sourceUrl("reccobeats", "/audio-features", { ids: ids.join(",") }), { signal });
   if (!res.ok) throw new Error(`ReccoBeats ${res.status}`);
-  const { content } = schema.parse(await res.json());
+  return schema.parse(await res.json()).content;
+}
+
+function werteAus(content: readonly Aufnahme[]): ReccoWerte {
   const tempi = content.flatMap((c) => (c.tempo && c.tempo >= 50 && c.tempo <= 220 ? [c.tempo] : []));
   const klaenge = content.flatMap(({ energy, acousticness, valence }) =>
     energy != null && acousticness != null && valence != null ? [{ energy, acousticness, valence }] : [],

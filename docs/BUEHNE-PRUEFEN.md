@@ -211,6 +211,14 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 
 ## Abendbogen und Songende
 
+- **Umbaupause** (`lib/stage/umbaupause.ts`): `?demo=neonlicht&t=60000&pause=<ms>` friert die Pause ein. Einstellungen je
+  13 s ab 4000: 9000 weit (Lead trinkt), 23000 Gespräch, 36000 Lead, 49000 Menge, 62000 Seite; La-Ola ≈ 26000,
+  ungeduldiges Klatschen ≈ 70000. Den Ablauf (Pause drücken, weiter) zeigt nur der Live-Betrieb: Playwright mit
+  `page.route` auf `/api/now-playing` (`state: "playing"` → `"paused"`). Marke am Canvas: `data-umbau`.
+- **Programm** (Playlist, Album, Konzert; `lib/playlists/programm.ts`): Demos kennen keins, zum Ansehen `?programm=1`
+  (Song 2 von 5) oder `?programm=letzter`, am besten zusammen mit `pause=20000` (Setlist) oder am Songende (Übergang).
+- **Kein Bild steht zu lange** (`ohneStillstand`): Abendrot t ≈ 62 000–142 000 (Ausklang: Totale, Seite, über die Köpfe,
+  halbnah im Wechsel), Neonlicht ab 144 000. Bei eingefrorener Zeit direkt nach einem Wechsel ist die Fahrt erst am Anfang.
 - Das Finale endet hart mit dem Song (danach rendert nichts mehr): Laser-Herz und Stern laufen in `COLLAPSE_BEATS`
   (3,5 Schläge), die Dank-Folge der Schilderträger in `SIGN_CHAIN_BEATS` (letzter Takt). Neue Gesten darin nicht als
   Bruchteil eines Bruchteils timen, ohne die echte Dauer in ms zu prüfen (Test „im Demo lange genug zu sehen“ in

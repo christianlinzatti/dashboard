@@ -5,7 +5,7 @@ import { useMemo, useRef } from "react";
 import { Color, DoubleSide, type ShaderMaterial } from "three";
 import { Instances, mat } from "../instances";
 import type { LightFrame } from "@/lib/stage/lights";
-import type { Frame } from "../types";
+import { umgebungMs, type Frame } from "../types";
 import { squeezePoint } from "@/lib/stage/groesse";
 
 /** Plätze der Fahnen im Publikum (Mitte/hinten, nicht direkt vor der Kamera) */
@@ -71,7 +71,7 @@ export function CrowdFlags({
     [a, b],
   );
   useFrame(() => {
-    const t = frameRef.current.t / 1000;
+    const t = umgebungMs(frameRef.current) / 1000;
     const light = 0.35 + 0.4 * (1 - (lightsRef.current?.blackout ?? 0));
     mats.current.forEach((m) => {
       if (!m) return;

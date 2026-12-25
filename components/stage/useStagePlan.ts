@@ -6,6 +6,8 @@ import { chantName, micCheckOf, vorspannChant } from "@/lib/stage/vorspann-show"
 import { useEffect, useMemo } from "react";
 import { avatars } from "@/lib/avatars/catalog";
 import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
+import { forcedPause } from "@/lib/show/pause";
+import { UMBAU_CLIPS } from "@/lib/stage/umbaupause";
 import { moveClips, planChoreography } from "@/lib/dance/plan";
 import { useSettings } from "@/lib/settings";
 import { bigNightEarned } from "@/lib/show/stimmung";
@@ -273,6 +275,8 @@ export function useStagePlan(
       ...new Set([
         ...(choreo ? mixamoIdsIn(choreo) : []),
         ...(band?.members.map((m) => m.clip).filter((c) => c.startsWith("Mixamo_")) ?? []),
+        // zum Ansehen eingefrorene Pause: ihre Clips gehören zum Bild (live laden sie erst, wenn jemand pausiert)
+        ...(choreo && forcedPause() !== null ? UMBAU_CLIPS : []),
       ]),
     ],
     [choreo, band],

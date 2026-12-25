@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { tourLine } from "@/lib/show/announce";
 import { mottoFor } from "@/lib/show/motto";
 import { useSongContext } from "@/lib/song-context/store";
+import { useProgrammZeile } from "../show/programm-anzeige";
 
 /** Sichtbar in den ersten Sekunden eines Songs (während die Crew auf die Bühne kommt) */
 const SHOW_FROM_MS = 400;
@@ -15,6 +16,7 @@ export function MottoBanner() {
   const visible = useSongContext((s) => s.positionMs >= SHOW_FROM_MS && s.positionMs < SHOW_UNTIL_MS);
   const motto = useMemo(() => (song ? mottoFor(song) : ""), [song]);
   const tour = useMemo(() => (song ? tourLine(song) : ""), [song]);
+  const programm = useProgrammZeile();
   if (!song || !motto) return null;
   return (
     <div
@@ -38,6 +40,15 @@ export function MottoBanner() {
         >
           {motto}
         </div>
+        {/* Playlist, Album oder Konzert: „Sommer 2026 · Song 5 von 24“ */}
+        {programm && (
+          <div
+            className="mt-[0.8vmin] truncate text-[clamp(11px,1.9vmin,20px)] font-semibold text-white/75 [text-shadow:0_2px_10px_rgb(0_0_0/0.8)]"
+            data-testid="programm-zeile"
+          >
+            {programm}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { mottoFor } from "@/lib/show/motto";
 import { useSongContext } from "@/lib/song-context/store";
 import { transitionStore, type TransitionKind } from "@/lib/show/transition";
 import { artistLine } from "./labels";
+import { useProgrammPlatz } from "../show/programm-anzeige";
 
 export type { TransitionKind } from "@/lib/show/transition";
 
@@ -71,6 +72,8 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
       mo.disconnect();
     };
   }, [activeKey, activeKind, force]);
+
+  const platz = useProgrammPlatz();
 
   const kind = force ?? activeKind;
   if (!song || !kind) return null;
@@ -169,7 +172,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
           </div>
         )}
         <div className="mt-[3vmin] text-[clamp(11px,1.8vmin,18px)] uppercase tracking-[0.3em] text-white/50">
-          {zugabe ? "Als Zugabe" : "Als Nächstes"}
+          {zugabe ? "Als Zugabe" : platz || "Als Nächstes"}
         </div>
         <div className="mt-[1vmin] max-w-[85%] text-balance text-[clamp(24px,6vmin,72px)] font-black leading-tight text-white">
           {song.track.title}
