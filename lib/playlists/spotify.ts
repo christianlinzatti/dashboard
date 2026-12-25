@@ -168,7 +168,7 @@ export async function spotifyAlbum(call: Call, key: string): Promise<Programm | 
 }
 
 const playerSchema = z.object({ shuffle_state: z.boolean().optional() });
-const queueSchema = z.object({ queue: z.array(z.unknown()).default([]) });
+const queueSchema = z.object({ currently_playing: z.unknown().optional(), queue: z.array(z.unknown()).default([]) });
 
 /** Zufallswiedergabe an? Unbekannt (kein Gerät, Störung) → null */
 export async function mischenAn(call: Call): Promise<boolean | null> {
@@ -177,12 +177,23 @@ export async function mischenAn(call: Call): Promise<boolean | null> {
   return playerSchema.safeParse(await res.json()).data?.shuffle_state ?? null;
 }
 
-/** was laut Spotify als Nächstes kommt; ohne Warteschlange leer */
+/**
+ * Was laut Spotify als Nächstes kommt; ohne Warteschlange leer. Kommt nichts mehr, steht dort teils nur der
+ * laufende Song, immer wieder; eine kurze Playlist auf Wiederholung läuft darin im Kreis – ab der ersten Wiederholung ist Schluss.
+ */
 export async function warteschlange(call: Call, max: number): Promise<PlaylistTrack[]> {
   const res = await call("/me/player/queue");
   if (!res.ok || res.status === 204) return [];
   const q = queueSchema.safeParse(await res.json());
-  return q.success ? q.data.queue.flatMap(toPlaylistTrack).slice(0, max) : [];
+  if (!q.success) return [];
+  const gesehen = new Set(toPlaylistTrack(q.data.currently_playing).map((t) => t.uri));
+  const out: PlaylistTrack[] = [];
+  for (const t of q.data.queue.flatMap(toPlaylistTrack)) {
+    if (gesehen.has(t.uri) || out.length >= max) break;
+    gesehen.add(t.uri);
+    out.push(t);
+  }
+  return out;
 }
 
 const searchSchema = z.object({

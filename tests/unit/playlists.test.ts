@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { deezerChartPlaylists, deezerPlaylistTracks, deezerSearchPlaylists } from "@/lib/music/deezer";
 import { findPlaylistByName, parsePlaylistLink, playlistRefSchema } from "@/lib/playlists/schema";
-import { findOnSpotify, libraryPlaylists, playError, spotifyPlaylistInfo, spotifyPlaylistTracks } from "@/lib/playlists/spotify";
+import {
+  findOnSpotify,
+  libraryPlaylists,
+  playError,
+  spotifyPlaylistInfo,
+  spotifyPlaylistTracks,
+  warteschlange,
+} from "@/lib/playlists/spotify";
 import { createPlaylistService, DEEZER_PLAY_MAX } from "@/lib/playlists/service";
 import { memoryCache } from "@/lib/lyrics/cache";
 import { handleAlexa, type AlexaRequest } from "@/lib/alexa/handler";
@@ -190,6 +197,40 @@ describe("Spotify-Playlists", () => {
     expect(playError(new Response(null, { status: 204 }))).toBeNull();
     expect(playError(new Response(null, { status: 404 }))?.error).toMatch(/Kein aktives Spotify-Gerät/);
     expect(playError(new Response(null, { status: 403 }))?.status).toBe(403);
+  });
+});
+
+describe("Was als Nächstes kommt (Spotify-Warteschlange)", () => {
+  const song = (n: number) => ({
+    id: `${n}`.padStart(22, "x"),
+    type: "track",
+    name: `Lied ${n}`,
+    duration_ms: 200_000,
+    artists: [{ id: "a", name: "Band" }],
+    album: { name: "Album", images: [] },
+  });
+  const titel = async (jetzt: unknown, queue: unknown[], max = 5) =>
+    (await warteschlange(async () => ok({ currently_playing: jetzt, queue }), max)).map((t) => t.title);
+
+  it("höchstens so viele wie gewünscht, Podcasts fallen weg", async () => {
+    expect(await titel(song(1), [song(2), { type: "episode", name: "Folge 7" }, song(3), song(4)], 2)).toEqual([
+      "Lied 2",
+      "Lied 3",
+    ]);
+  });
+
+  it("nach dem letzten Song kommt nichts, auch wenn Spotify ihn wiederholt aufzählt", async () => {
+    expect(await titel(song(9), [song(9), song(9), song(9)])).toEqual([]);
+  });
+
+  it("kurze Playlist auf Wiederholung: jeder Song einmal", async () => {
+    expect(await titel(song(1), [song(2), song(3), song(1), song(2)])).toEqual(["Lied 2", "Lied 3"]);
+    expect(await titel(null, [song(2), song(2)])).toEqual(["Lied 2"]);
+  });
+
+  it("ohne Gerät (204) oder bei Störung leer", async () => {
+    expect(await warteschlange(async () => new Response(null, { status: 204 }), 5)).toEqual([]);
+    expect(await warteschlange(async () => ok({}, 500), 5)).toEqual([]);
   });
 });
 
