@@ -13,7 +13,9 @@ import { useSettings } from "@/lib/settings";
 import { bigNightEarned } from "@/lib/show/stimmung";
 import { PROFIL, profilEffects, profilHandschrift, profilStimmung } from "@/lib/show/profil";
 import { useShowProfil } from "@/lib/show/use-profil";
+import { programmStore } from "@/lib/playlists/programm";
 import { useBuehnenWahl } from "@/lib/playlists/stil";
+import { albumFinale } from "@/lib/stage/albumabend";
 import { abschnitteOf } from "@/lib/song-context/abschnitte";
 import { useSongContext } from "@/lib/song-context/store";
 import { planBand } from "@/lib/stage/band";
@@ -226,6 +228,7 @@ export function useStagePlan(
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme) return;
+    programmStore.getState().steht(choreo.trackKey, theme.id);
     const clips = [...new Set(choreo.phrases.flatMap((p) => Object.values(p.moves).flatMap(moveClips)))];
     setlistStore.getState().record({
       trackKey: choreo.trackKey,
@@ -282,17 +285,20 @@ export function useStagePlan(
     ],
     [choreo, band],
   );
+  // letzter Song eines Albumabends: großes Programm
+  const finaleDesAlbums = useStore(programmStore, (s) => albumFinale(s, trackKey));
   const geplanteCues = useMemo(
     () =>
       choreo && theme
         ? planEffects(choreo, profil === "standard" ? theme : { ...theme, effects: profilEffects(profil, theme.effects) }, {
             // Finale-Song laut setlist.fm: großes Programm wie auf dem Höhepunkt; das Festival-Profil immer
-            bigNight: bigNightEarned(phase, stimmung) || choreo.live?.kind === "finale" || !!PROFIL[profil].bigNight,
+            bigNight:
+              bigNightEarned(phase, stimmung) || finaleDesAlbums || choreo.live?.kind === "finale" || !!PROFIL[profil].bigNight,
             encore: song ? encoreCalls(nameCalls(choreo, singersOf(song)), choreo) : [],
             leadColor: song ? singersOf(song)[0]?.color : undefined,
           })
         : [],
-    [choreo, theme, phase, song, stimmung, profil],
+    [choreo, theme, phase, song, stimmung, profil, finaleDesAlbums],
   );
   // ausdrücklich gewünscht: auch wenn das Show-Profil den Effekt sonst weglässt (wie auf Knopfdruck)
   const cues = useMemo(

@@ -4,9 +4,9 @@ import { useEffect, useMemo } from "react";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { phaseJetzt, setlistStore, stimmungFor, useEveningPhase } from "@/lib/stage/setlist";
 import { transitionStore } from "@/lib/show/transition";
-import { anschlussFor } from "@/lib/show/anschluss";
+import { ANSCHLUSS_PAUSE_MS, anschlussFor } from "@/lib/show/anschluss";
 import { recapStore } from "@/lib/show/recap";
-import { programmStore } from "@/lib/playlists/programm";
+import { albumAbend, programmStore } from "@/lib/playlists/programm";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { momenteBei } from "@/lib/show/momente";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -104,7 +104,9 @@ export function useEveningTracker() {
           const pause = !real ? 0 : heard?.trackKey === last ? Date.now() - heard.at : Infinity;
           const an = zugabe
             ? null
-            : anschlussFor(prev, { mood: song.show?.mood ?? song.music.mood, bpm: song.music.bpmHint }, pause);
+            : (anschlussFor(prev, { mood: song.show?.mood ?? song.music.mood, bpm: song.music.bpmHint }, pause) ??
+              // Albumabend: das Bühnenbild bleibt, also auch nach einem übersprungenen Song kein Umbau
+              (pause <= ANSCHLUSS_PAUSE_MS && albumAbend(programmStore.getState()) ? "fliessend" : null));
           transitionStore.getState().start(song.trackKey, zugabe ? "zugabe" : (an ?? "umbau"));
         }
         last = song.trackKey;

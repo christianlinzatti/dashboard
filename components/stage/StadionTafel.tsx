@@ -1,12 +1,14 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, type Color, type MeshBasicMaterial, SRGBColorSpace } from "three";
 import type { Choreography } from "@/lib/dance/plan";
+import { programmStore } from "@/lib/playlists/programm";
 import { songContext } from "@/lib/song-context/store";
 import type { SongStatic } from "@/lib/song-context/schema";
-import { tafelAt, type Tafel } from "@/lib/stage/tafel";
+import { wandTafelAt } from "@/lib/stage/albumabend";
+import type { Tafel } from "@/lib/stage/tafel";
 import { forcedWerbung, werbungAt } from "@/lib/stage/werbung";
 import { hash } from "@/lib/avatars/casting";
 import { TRUSS_Z } from "./layout";
@@ -52,6 +54,45 @@ function drawZeile(g: CanvasRenderingContext2D, w: number, h: number, words: rea
   });
 }
 
+/** Titelliste des Albums: gespielte Titel mit Haken und gedämpft, der laufende hell, danach die kommenden */
+function drawAlbum(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  name: string,
+  liste: NonNullable<Tafel["liste"]>,
+  accent: string,
+) {
+  const [x, breite] = [w * 0.225, w * 0.55];
+  const kuerzen = (text: string, max: number) => {
+    if (g.measureText(text).width <= max) return text;
+    let n = text.length;
+    while (n > 1 && g.measureText(`${text.slice(0, n).trimEnd()}…`).width > max) n--;
+    return `${text.slice(0, n).trimEnd()}…`;
+  };
+  g.textAlign = "left";
+  g.font = "900 34px system-ui, sans-serif";
+  g.fillStyle = accent;
+  g.fillText(kuerzen(name.toLocaleUpperCase("de-DE"), breite), x, h * 0.19);
+  const hoehe = (h * 0.62) / Math.max(liste.length, 1);
+  liste.forEach((z, i) => {
+    const y = h * 0.27 + (i + 0.5) * hoehe;
+    g.fillStyle = z.stand === "jetzt" ? "#fff" : z.stand === "fertig" ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.8)";
+    g.font = `${z.stand === "jetzt" ? 900 : 700} 42px system-ui, sans-serif`;
+    if (z.stand !== "fertig") g.fillText(String(z.nr), x, y);
+    g.fillText(kuerzen(z.titel, breite - 66), x + 66, y);
+    if (z.stand !== "fertig") return;
+    g.strokeStyle = accent;
+    g.lineWidth = 8;
+    g.lineCap = g.lineJoin = "round";
+    g.beginPath();
+    g.moveTo(x + 2, y);
+    g.lineTo(x + 14, y + 13);
+    g.lineTo(x + 38, y - 15);
+    g.stroke();
+  });
+}
+
 /** Zeichnet die Tafel: dunkle Fläche mit Rahmen in der Akzentfarbe, große Schrift in der Mitte (dort, wo jeder Bildschirm sie zeigt) */
 function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
   const g = canvas.getContext("2d")!;
@@ -63,8 +104,9 @@ function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
   g.strokeStyle = accent;
   g.lineWidth = 10;
   g.strokeRect(w * 0.2, h * 0.1, w * 0.6, h * 0.8);
-  g.textAlign = "center";
   g.textBaseline = "middle";
+  if (t.liste) return drawAlbum(g, w, h, t.text, t.liste, accent);
+  g.textAlign = "center";
   const fit = (text: string, start: number, maxW: number) => {
     let size = start;
     g.font = `900 ${size}px system-ui, sans-serif`;
@@ -113,6 +155,9 @@ export function StadionTafel({
     return t;
   }, [canvas]);
   useEffect(() => () => tex.dispose(), [tex]);
+  // eingefrorene Demo: das Programm (Titelliste des Albums) kommt erst nach dem ersten Bild
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => programmStore.subscribe(() => invalidate()), [invalidate]);
   const mat = useRef<MeshBasicMaterial>(null);
   const drawn = useRef("");
   const pausedAt = useRef<number | null>(null);
@@ -130,11 +175,11 @@ export function StadionTafel({
     const t: Tafel | null = ad
       ? { kind: "werbung", pulse: 0, ...ad }
       : choreo
-        ? tafelAt(choreo, song, positionMs, playback.offsetMs)
+        ? wandTafelAt(choreo, song, positionMs, playback.offsetMs)
         : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;
-    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.lit ?? ""}|${accent}`;
+    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.lit ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
     if (key !== drawn.current) {
       drawn.current = key;
       drawTafel(canvas, t, accent);

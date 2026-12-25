@@ -289,6 +289,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   von `mosaic.scdn.co`, Deezer-Bilder von `cdn-images.dzcdn.net` (beide in der CSP in `next.config.ts`).
   Am Künstler (`/v1/artists/{id}`) fehlen `followers` und `popularity` (laut Spotify-Änderungsliste Februar 2026 entfernt) –
   Reichweite kommt von Last.fm (`lastfmArtistListeners`).
+- **Bühnenwahl über mehrere Songs testen:** Songs desselben Künstlers bekommen durch den Tour-Look (`useTourTheme`) ohnehin dieselbe
+  Bühne – im Test je Song eine eigene Künstler-ID nehmen, sonst ist er auch ohne die neue Regel grün. Neue Tests immer
+  einmal mit abgeschalteter Regel laufen lassen (sie müssen dann rot werden).
 - **Knöpfe auf dem Startbildschirm testen:** Der Startbildschirm driftet (Burn-in-Schutz), Playwrights `click()` wartet
   vergeblich auf „stable“ – `dispatchEvent("click")` nehmen. Was dort neu hinzukommt, auf 1024×600 ansehen: der Platz
   ist knapp (siehe `RecentList` `max`).

@@ -9,7 +9,7 @@ import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { displayUrl } from "@/lib/info/photos";
 import type { LightFrame, LightScene } from "@/lib/stage/lights";
-import { tafelAt } from "@/lib/stage/tafel";
+import { wandTafelAt } from "@/lib/stage/albumabend";
 import { wandFrei, zeilen, type SchriftStil, type WandLogo } from "@/lib/stage/logo";
 import { TRUSS_Z } from "./layout";
 import { useShaderArgs } from "./shader-args";
@@ -137,7 +137,7 @@ function LogoFlaeche({ tex, accent, lightsRef, choreo, song, belegt }: Props & {
     const u = mat.current?.uniforms;
     if (!u || !f) return;
     const { positionMs, playback, frozen } = songContext.getState();
-    const tafel = choreo ? tafelAt(choreo, song, positionMs, playback.offsetMs) : null;
+    const tafel = choreo ? wandTafelAt(choreo, song, positionMs, playback.offsetMs) : null;
     const target = !belegt && wandFrei(f.lasers, tafel) ? VISIBILITY[f.scene] * (0.75 + 0.25 * f.signal.pulse) : 0;
     // steht die Zeit (Demo mit ?t=), gleich ganz: zum Einblenden liefen dort zu wenige Bilder
     const schritt = frozen ? 1 : 0.06;

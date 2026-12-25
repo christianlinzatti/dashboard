@@ -254,6 +254,60 @@ test.describe("Spotify-Anbindung", () => {
     await expect(buehne).toHaveAttribute("data-theme", "lagerhalle");
   });
 
+  test("Albumabend: das Bühnenbild bleibt, und zwischen den Songs gibt es keinen Umbau", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, stage: "auto" })),
+    );
+    const kontext = "spotify:album:aaaaaaaaaaaaaaaaaaaaa1";
+    const songs = [1, 2, 3, 4].map((n) => ({
+      title: `Albumsong ${n}`,
+      artist: `Künstler ${n}`,
+      uri: `spotify:track:${`al${n}`.padStart(22, "x")}`,
+    }));
+    let nr = 0;
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({
+        json: {
+          state: "playing",
+          progressMs: 1000,
+          fetchedAt: 0,
+          kontext,
+          track: {
+            ...track,
+            id: songs[nr]!.uri.slice(14),
+            name: songs[nr]!.title,
+            artists: [{ id: `k${nr}`, name: songs[nr]!.artist }],
+          },
+          user: "Test",
+        },
+      }),
+    );
+    await page.route("**/api/playlists/programm*", (r) =>
+      r.fulfill({
+        json: {
+          programm: { id: kontext, art: "album", name: "Amore", total: 4, songs },
+          stil: null,
+          gemischt: false,
+          naechste: [],
+        },
+      }),
+    );
+    await page.goto("/");
+    const buehne = page.locator("[data-theme]");
+    await expect(page.getByTestId("programm-zeile")).toContainText("Amore · Song 1 von 4", { timeout: 30_000 });
+    const erste = await buehne.getAttribute("data-theme");
+    // Sampler: jeder Song von einem anderen Künstler, sonst hielte schon der Tour-Look (`useTourTheme`) die Bühne fest;
+    // so wechselte sie ohne Albumabend bei jedem Song, und nach einem nicht ausgespielten Song käme der Umbau
+    for (nr = 1; nr < 4; nr++) {
+      await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+      await expect(page.getByTestId("programm-zeile")).toContainText(nr === 3 ? "Letzter Song" : `Song ${nr + 1} von 4`, {
+        timeout: 30_000,
+      });
+      await expect(page.getByTestId("song-transition")).toHaveAttribute("data-kind", "fliessend");
+      await expect(buehne).toHaveAttribute("data-theme", erste!);
+    }
+  });
+
   test("Umbaupause: der Saal plaudert leise (Publikumsgeräusche) und verstummt mit der Musik", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, crowdSound: true }));

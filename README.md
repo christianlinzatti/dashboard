@@ -196,6 +196,10 @@ Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und 
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
 Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.
 
+**Neu: Albumabend** – Hörst du ein Album der Reihe nach, bleibt ab dem zweiten Song das Bühnenbild stehen, und es gibt keinen
+Umbau mehr. Am Ende jedes Songs zeigt die LED-Wand die Titelliste und hakt ihn ab; das letzte Lied bekommt das große Finale.
+Dafür muss das Album selbst laufen, nicht einzelne Songs daraus.
+
 **Neu: Konzert aus mehreren Playlists** – Auf `/playlists` tippst du unter „🎤 Konzert aus mehreren Playlists“ zwei bis fünf
 gemerkte Playlists an. Daraus entsteht eine gemeinsame Setlist mit Spannungsbogen: aus jeder etwa gleich viele Songs,
 doppelte nur einmal, auch Spotify und Deezer gemischt.

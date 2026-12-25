@@ -2,7 +2,7 @@ import { useStore } from "zustand";
 import { PROFIL, type ShowProfil } from "@/lib/show/profil";
 import { useSettings } from "@/lib/settings";
 import { THEMES, type ThemeChoice } from "@/lib/stage/themes";
-import { programmStore, type ProgrammSicht } from "./programm";
+import { albumAbend, programmStore, type ProgrammSicht } from "./programm";
 import type { PlaylistStil } from "./schema";
 
 /**
@@ -32,10 +32,11 @@ export const stilText = (s: PlaylistStil | null | undefined, { motto = true } = 
     .filter(Boolean)
     .join(" · ");
 
-/** Bühnenwahl: Handschrift der Playlist vor der Einstellung */
+/** Bühnenwahl: Handschrift der Playlist vor der Einstellung; steht sie auf „Auto“, behält ein Albumabend sein Bühnenbild */
 export function useBuehnenWahl(): ThemeChoice {
   const eingestellt = useSettings((s) => s.stage);
-  return useStore(programmStore, (s) => stilAus(s)?.buehne) ?? eingestellt;
+  const album = useStore(programmStore, (s) => (albumAbend(s) && !s.vonHand.buehne ? s.albumBuehne : null));
+  return useStore(programmStore, (s) => stilAus(s)?.buehne) ?? (eingestellt === "auto" && album ? album : eingestellt);
 }
 
 export const usePlaylistProfil = (): ShowProfil | undefined => useStore(programmStore, (s) => stilAus(s)?.profil);

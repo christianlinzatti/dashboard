@@ -20,7 +20,7 @@ import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";
 import type { NameSyllable } from "./name-calls";
 import { chantName, vorspannChant } from "./vorspann-show";
 
-export type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung";
+export type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung" | "album";
 export type Tafel = {
   kind: TafelKind;
   /** große Zeile */
@@ -30,6 +30,8 @@ export type Tafel = {
   /** Songzeile: alle Wörter und wie viele davon schon leuchten */
   words?: string[];
   lit?: number;
+  /** Titelliste des Albums (lib/stage/albumabend.ts) */
+  liste?: readonly { nr: number; titel: string; stand: "fertig" | "jetzt" | "kommt" }[];
   /** Deckkraft 0..1 */
   amount: number;
   /** Aufblitzen auf dem Schlag 0..1 */
