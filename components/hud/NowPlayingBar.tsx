@@ -80,7 +80,7 @@ function Pegel({ wert }: { wert: number }) {
       {WELLE.map((anteil, i) => (
         <span
           key={i}
-          className="min-h-[0.24em] w-[0.24em] rounded-full transition-[height] duration-300 ease-out"
+          className="min-h-[0.24em] w-[0.24em] rounded-full transition-[height] duration-(--dauer-mittel) ease-out"
           style={{ height: `${Math.round(100 * anteil * wert)}%`, background: "var(--c-accent)" }}
         />
       ))}

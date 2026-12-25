@@ -8,6 +8,8 @@ import { isFavoriteArtist, isFavoriteEvent, sameArtist } from "@/lib/favorites";
 import { favoritesStore, useFavorites } from "@/lib/favorites-store";
 import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
+import { Karte } from "../ui/bausteine";
+import { knopf, zeile } from "../ui/stil";
 
 type Answer = { available: boolean; groups: Array<{ genre: string; concerts: Concert[] }>; failed: string[] };
 
@@ -34,10 +36,7 @@ export function DiscoverSection({ known, today }: { known: ReadonlyArray<{ id?: 
     .map((g) => ({ ...g, concerts: g.concerts.filter((c) => !known.some((k) => sameArtist(k, { name: c.artistName }))) }))
     .filter((g) => g.concerts.length);
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5" aria-labelledby="entdecken" data-testid="discover">
-      <h2 id="entdecken" className="text-xl font-bold">
-        Entdecken in der Nähe
-      </h2>
+    <Karte id="entdecken" titel="Entdecken in der Nähe" testId="discover">
       <p className="text-white/70">
         Konzerte zu deinen Lieblings-Genres – auch von Künstlern, die du noch nicht im Kalender hast.
       </p>
@@ -51,11 +50,7 @@ export function DiscoverSection({ known, today }: { known: ReadonlyArray<{ id?: 
               const favArtist = isFavoriteArtist(fav, artist);
               const favEvent = isFavoriteEvent(fav, c);
               return (
-                <li
-                  key={`${c.artistName}|${c.date}|${c.city}`}
-                  className="flex items-center gap-3 rounded-xl bg-white/5 p-3"
-                  data-testid="discover-item"
-                >
+                <li key={`${c.artistName}|${c.date}|${c.city}`} className={zeile} data-testid="discover-item">
                   <div className="min-w-0 flex-1">
                     <Link
                       href={`/kuenstler?${new URLSearchParams({ name: c.artistName })}`}
@@ -77,7 +72,7 @@ export function DiscoverSection({ known, today }: { known: ReadonlyArray<{ id?: 
                   )}
                   <button
                     type="button"
-                    className={`min-h-10 shrink-0 rounded-full px-3 text-sm font-semibold ${favArtist ? "bg-amber-300 text-black" : "bg-white/10"}`}
+                    className={`${knopf(favArtist ? "favorit" : "neben", "klein")} shrink-0`}
                     aria-pressed={favArtist}
                     onClick={() => void change({ kind: "artist", item: artist, on: !favArtist })}
                     data-testid="discover-follow"
@@ -96,6 +91,6 @@ export function DiscoverSection({ known, today }: { known: ReadonlyArray<{ id?: 
           </ul>
         </div>
       ))}
-    </section>
+    </Karte>
   );
 }

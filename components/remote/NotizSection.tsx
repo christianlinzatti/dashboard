@@ -13,6 +13,8 @@ import {
   type NotizOrt,
   type RegieNotiz,
 } from "@/lib/show/regie-notiz";
+import { Karte } from "../ui/bausteine";
+import { knopf, wahl, zeile } from "../ui/stil";
 
 /**
  * Regie-Notizen zum laufenden Song (lib/show/regie-notiz.ts), nur mit Konto: Ort und Aktion wählen, „Merken“. Gespeichert
@@ -24,8 +26,6 @@ export function NotizSection({
   effectLabel,
   save,
   send,
-  btn,
-  chip,
 }: {
   snap: Pick<Snapshot, "trackKey" | "title" | "stage">;
   /** Songzeit jetzt (für „hier“) */
@@ -34,8 +34,6 @@ export function NotizSection({
   /** direkt am Konto speichern; false, wenn es nicht geklappt hat */
   save: (body: { track: string; notizen: RegieNotiz[] }, label: string) => Promise<boolean>;
   send: (c: CommandInput, label: string) => void;
-  btn: string;
-  chip: (active: boolean) => string;
 }) {
   const { trackKey } = snap;
   // erst nach dem Laden bedienbar – sonst überschriebe die erste Notiz die gespeicherten
@@ -79,18 +77,12 @@ export function NotizSection({
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4" aria-labelledby="notizen" data-testid="remote-notizen">
-      <h2 id="notizen" className="text-lg font-bold">
-        Regie-Notizen
-      </h2>
+    <Karte id="notizen" titel="Regie-Notizen" dicht testId="remote-notizen">
       <p className="text-sm text-white/60">Gelten bei jedem Abspielen von „{snap.title}“.</p>
       {notizen.length > 0 && (
         <ul className="flex flex-col gap-2">
           {notizen.map((n) => (
-            <li
-              key={`${n.ort}-${n.ms ?? ""}-${n.aktion}`}
-              className="flex items-center justify-between gap-3 rounded-xl bg-white/10 py-1 pl-4 pr-1"
-            >
+            <li key={`${n.ort}-${n.ms ?? ""}-${n.aktion}`} className={`${zeile} justify-between`}>
               <span>
                 {ortLabel(n)}: <b>{label(n.aktion)}</b>
                 {n.aktion !== "dunkel" && !snap.stage!.effects.includes(n.aktion) && (
@@ -99,7 +91,7 @@ export function NotizSection({
               </span>
               <button
                 type="button"
-                className="min-h-12 min-w-12 rounded-full text-xl disabled:opacity-40"
+                className={knopf("neben", "rund")}
                 disabled={busy}
                 aria-label={`Notiz entfernen: ${ortLabel(n)}, ${label(n.aktion)}`}
                 onClick={() =>
@@ -122,7 +114,7 @@ export function NotizSection({
               <button
                 key={o}
                 type="button"
-                className={chip(ort === o)}
+                className={wahl(ort === o, "s")}
                 aria-pressed={ort === o}
                 disabled={busy}
                 onClick={() => {
@@ -137,7 +129,7 @@ export function NotizSection({
           {ort && (
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Was soll passieren?">
               {(["dunkel", ...snap.stage.effects] as NotizAktion[]).map((a) => (
-                <button key={a} type="button" className={btn} disabled={busy} onClick={() => add(a)}>
+                <button key={a} type="button" className={knopf("neben", "gross")} disabled={busy} onClick={() => add(a)}>
                   {label(a)}
                 </button>
               ))}
@@ -145,6 +137,6 @@ export function NotizSection({
           )}
         </>
       )}
-    </section>
+    </Karte>
   );
 }

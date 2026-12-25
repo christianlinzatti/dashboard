@@ -33,7 +33,7 @@ export function FavoriteMoment({ live }: { live: boolean }) {
   if (!moment) return null;
   return (
     <div
-      className="pointer-events-none absolute right-[3vmin] top-[19vmin] max-w-[min(46vw,560px)] rounded-2xl bg-amber-300/90 px-[2vmin] py-[1vmin] text-black shadow-lg transition-all duration-500"
+      className="pointer-events-none absolute right-[3vmin] top-[19vmin] max-w-[min(46vw,560px)] rounded-2xl bg-amber-300/90 px-[2vmin] py-[1vmin] text-black shadow-lg transition-all duration-(--dauer-lang)"
       style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(-1vmin)" }}
       aria-hidden={!visible}
       data-testid="favorite-moment"

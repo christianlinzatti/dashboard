@@ -60,7 +60,7 @@ export function VoteCard() {
             return (
               <li key={o.title} className="relative overflow-hidden rounded-xl bg-white/10">
                 <div
-                  className="absolute inset-y-0 left-0 opacity-60 transition-[width] duration-500"
+                  className="absolute inset-y-0 left-0 opacity-60 transition-[width] duration-(--dauer-lang)"
                   style={{ width: `${Math.round(share * 100)}%`, background: accent }}
                 />
                 <div className="relative flex items-center justify-between gap-3 px-[1.4vmin] py-[0.9vmin] text-[clamp(12px,2.1vmin,21px)]">

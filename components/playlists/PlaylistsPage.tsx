@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api, type ResponseOf } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
@@ -8,8 +7,9 @@ import { playPlaylist, playTrack, send } from "@/lib/playlists/client";
 import { isSpotifyPlaylist, type PlaylistRef, type PlaylistTrack } from "@/lib/playlists/schema";
 import type { FetchFailure } from "@/lib/net/validated";
 import { statusText } from "@/lib/net/fehlertext";
-import { ScrollPage } from "../ScrollPage";
 import { Fehler, Laedt, Leer } from "../Zustaende";
+import { Seite, Karte, Anmelden } from "../ui/bausteine";
+import { knopf, feld, spotifyLink } from "../ui/stil";
 
 type Choices = ResponseOf<typeof api.playlistChoices>;
 type Status = "laedt" | "ok" | "abgemeldet" | "fehler";
@@ -19,9 +19,8 @@ const grund = (r: FetchFailure) => (r.kind === "ungueltig" ? UNGUELTIG : statusT
 /** so viele stehen auf dem Startbildschirm */
 export const ON_IDLE = 4;
 
-const shape = "rounded-full px-3 py-1.5 text-sm font-semibold disabled:opacity-40";
-const btn = `${shape} bg-white/10 hover:bg-white/20`;
-const playBtn = `${shape} bg-[#1ed760] text-black hover:bg-[#1ed760]/80`;
+const btn = knopf("neben", "klein");
+const playBtn = knopf("spotify", "klein");
 
 function Cover({ p, size = "size-14" }: { p: Pick<PlaylistRef, "imageUrl" | "name">; size?: string }) {
   return p.imageUrl ? (
@@ -204,93 +203,74 @@ export function PlaylistsPage() {
   );
 
   return (
-    <ScrollPage>
-      <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-8 text-white" data-testid="playlists-page">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold">Playlists</h1>
-          <nav className="flex gap-2">
-            <Link href="/konzerte" className="rounded-full bg-white/10 px-4 py-2 font-semibold">
-              Konzerte
-            </Link>
-            <Link href="/" className="rounded-full bg-white/10 px-4 py-2 font-semibold">
-              Bühne
-            </Link>
-          </nav>
-        </header>
-        <p role="status" aria-live="polite" className="min-h-6 text-[#1ed760]" data-testid="playlists-message">
-          {message}
-        </p>
+    <Seite
+      titel="Playlists"
+      testId="playlists-page"
+      wege={[
+        { href: "/konzerte", text: "Konzerte" },
+        { href: "/", text: "Bühne" },
+      ]}
+    >
+      <p role="status" aria-live="polite" className="min-h-6 text-spotify" data-testid="playlists-message">
+        {message}
+      </p>
 
-        {status === "laedt" && <Laedt zeilen={4} />}
-        {status === "fehler" && (
-          <Fehler
-            text={`Die Playlists lassen sich nicht laden. ${fehler}`}
-            erneut={() => {
-              setStatus("laedt");
-              void laden();
-            }}
-          />
-        )}
-        {status === "abgemeldet" && (
-          <p className="rounded-xl bg-white/10 p-4">
-            Für Playlists mit Spotify{" "}
-            <a href="/api/auth/login" className="font-bold text-[#1ed760] underline">
-              anmelden
-            </a>
-            .
-          </p>
-        )}
+      {status === "laedt" && <Laedt zeilen={4} />}
+      {status === "fehler" && (
+        <Fehler
+          text={`Die Playlists lassen sich nicht laden. ${fehler}`}
+          erneut={() => {
+            setStatus("laedt");
+            void laden();
+          }}
+        />
+      )}
+      {status === "abgemeldet" && <Anmelden zweck="Für Playlists" />}
 
-        {status === "ok" && (
-          <>
-            <section
-              className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5"
-              aria-labelledby="gemerkt"
-              data-testid="playlists-saved"
-            >
-              <h2 id="gemerkt" className="text-xl font-bold">
-                Deine Auswahl
-              </h2>
-              {saved.length === 0 ? (
-                <p className="text-white/70">
-                  Noch keine Playlist gemerkt – unten aus deiner Bibliothek, per Link oder von Deezer dazunehmen.
-                </p>
-              ) : (
-                <p className="text-white/70">
-                  Die ersten {ON_IDLE} stehen auf dem Startbildschirm. Alexa: „Spiel meine Playlist {saved[0]!.name}“.
-                </p>
-              )}
-              <ul className="flex flex-col gap-3">
-                {saved.map((p, i) => (
-                  <li key={p.id} className="flex flex-col gap-3 rounded-xl bg-white/5 p-3" data-testid="playlist-item">
-                    <div className="flex items-center gap-3">
-                      <Cover p={p} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{p.name}</span>
-                        <span className="block truncate text-sm text-white/60">{meta(p)}</span>
-                      </span>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
+      {status === "ok" && (
+        <>
+          <Karte id="gemerkt" titel="Deine Auswahl" testId="playlists-saved">
+            {saved.length === 0 ? (
+              <p className="text-white/70">
+                Noch keine Playlist gemerkt – unten aus deiner Bibliothek, per Link oder von Deezer dazunehmen.
+              </p>
+            ) : (
+              <p className="text-white/70">
+                Die ersten {ON_IDLE} stehen auf dem Startbildschirm. Alexa: „Spiel meine Playlist {saved[0]!.name}“.
+              </p>
+            )}
+            <ul className="flex flex-col gap-3">
+              {saved.map((p, i) => (
+                <li key={p.id} className="flex flex-col gap-3 rounded-xl bg-white/5 p-3" data-testid="playlist-item">
+                  <div className="flex items-center gap-3">
+                    <Cover p={p} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{p.name}</span>
+                      <span className="block truncate text-sm text-white/60">{meta(p)}</span>
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className={playBtn}
+                      onClick={() => void playPlaylist(p.id).then((r) => setMessage(r.ok ? `„${p.name}“: ${r.text}` : r.text))}
+                      data-testid="playlist-play"
+                    >
+                      ▶ Abspielen
+                    </button>
+                    <button
+                      type="button"
+                      className={btn}
+                      aria-expanded={open === p.id}
+                      onClick={() => setOpen(open === p.id ? null : p.id)}
+                      data-testid="playlist-open"
+                    >
+                      {open === p.id ? "Songs ausblenden" : "Songs"}
+                    </button>
+                    <span className="ml-auto flex gap-2">
                       <button
                         type="button"
-                        className={playBtn}
-                        onClick={() => void playPlaylist(p.id).then((r) => setMessage(r.ok ? `„${p.name}“: ${r.text}` : r.text))}
-                        data-testid="playlist-play"
-                      >
-                        ▶ Abspielen
-                      </button>
-                      <button
-                        type="button"
-                        className={btn}
-                        aria-expanded={open === p.id}
-                        onClick={() => setOpen(open === p.id ? null : p.id)}
-                        data-testid="playlist-open"
-                      >
-                        {open === p.id ? "Songs ausblenden" : "Songs"}
-                      </button>
-                      <button
-                        type="button"
-                        className={btn}
+                        className={knopf("neben", "rund")}
                         disabled={busy || i === 0}
                         onClick={() => void change({ action: "verschieben", id: p.id, dir: -1 })}
                         aria-label={`${p.name} nach vorn`}
@@ -299,7 +279,7 @@ export function PlaylistsPage() {
                       </button>
                       <button
                         type="button"
-                        className={btn}
+                        className={knopf("neben", "rund")}
                         disabled={busy || i === saved.length - 1}
                         onClick={() => void change({ action: "verschieben", id: p.id, dir: 1 })}
                         aria-label={`${p.name} nach hinten`}
@@ -308,7 +288,7 @@ export function PlaylistsPage() {
                       </button>
                       <button
                         type="button"
-                        className={btn}
+                        className={knopf("neben", "rund")}
                         disabled={busy}
                         onClick={() => void change({ action: "entfernen", id: p.id }, `„${p.name}“ entfernt.`)}
                         aria-label={`${p.name} entfernen`}
@@ -316,141 +296,132 @@ export function PlaylistsPage() {
                       >
                         ✕
                       </button>
-                    </div>
-                    {open === p.id && <Tracks p={p} say={setMessage} />}
-                  </li>
-                ))}
-              </ul>
-            </section>
+                    </span>
+                  </div>
+                  {open === p.id && <Tracks p={p} say={setMessage} />}
+                </li>
+              ))}
+            </ul>
+          </Karte>
 
-            <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5" aria-labelledby="link">
-              <h2 id="link" className="text-xl font-bold">
-                Per Link
-              </h2>
-              <p className="text-white/70">
-                Link aus Spotify („Teilen → Link kopieren“) oder Deezer einfügen. Spotify-eigene Playlists wie „Discover Weekly“
-                gibt Spotify an Apps nicht heraus – gib ihnen hier einen Namen, abspielen klappt trotzdem.
-              </p>
-              <form
-                className="flex flex-col gap-2 sm:flex-row"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void change(
-                    { action: "link", url: link, ...(linkName.trim() ? { name: linkName.trim() } : {}) },
-                    "Playlist gemerkt.",
-                  ).then((ok) => {
-                    if (ok) {
-                      setLink("");
-                      setLinkName("");
-                    }
-                  });
+          <Karte id="link" titel="Per Link">
+            <p className="text-white/70">
+              Link aus Spotify („Teilen → Link kopieren“) oder Deezer einfügen. Spotify-eigene Playlists wie „Discover Weekly“
+              gibt Spotify an Apps nicht heraus – gib ihnen hier einen Namen, abspielen klappt trotzdem.
+            </p>
+            <form
+              className="flex flex-col gap-2 sm:flex-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void change(
+                  { action: "link", url: link, ...(linkName.trim() ? { name: linkName.trim() } : {}) },
+                  "Playlist gemerkt.",
+                ).then((ok) => {
+                  if (ok) {
+                    setLink("");
+                    setLinkName("");
+                  }
+                });
+              }}
+            >
+              <input
+                value={link}
+                onChange={(e) => setLink(e.target.value)}
+                placeholder="https://open.spotify.com/playlist/…"
+                aria-label="Playlist-Link"
+                className={`${feld} min-w-0 sm:flex-[2]`}
+                data-testid="playlist-link"
+              />
+              <input
+                value={linkName}
+                onChange={(e) => setLinkName(e.target.value)}
+                placeholder="Name (optional)"
+                aria-label="Name der Playlist"
+                className={`${feld} min-w-0 sm:flex-1`}
+                data-testid="playlist-link-name"
+              />
+              <button type="submit" className={btn} disabled={busy || !link.trim()} data-testid="playlist-link-add">
+                Hinzufügen
+              </button>
+            </form>
+          </Karte>
+
+          <Karte id="bibliothek" titel="Aus deiner Spotify-Bibliothek">
+            {!bibliothek && sucht && <Laedt zeilen={2} />}
+            {!bibliothek && !sucht && (
+              <Fehler
+                text={`Deine Bibliothek lässt sich nicht laden. ${suchFehler || ""}`}
+                erneut={() => {
+                  setAsked("");
+                  nochmal();
                 }}
-              >
-                <input
-                  value={link}
-                  onChange={(e) => setLink(e.target.value)}
-                  placeholder="https://open.spotify.com/playlist/…"
-                  aria-label="Playlist-Link"
-                  className="min-w-0 flex-[2] rounded-lg bg-white/10 px-3 py-2"
-                  data-testid="playlist-link"
-                />
-                <input
-                  value={linkName}
-                  onChange={(e) => setLinkName(e.target.value)}
-                  placeholder="Name (optional)"
-                  aria-label="Name der Playlist"
-                  className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-2"
-                  data-testid="playlist-link-name"
-                />
-                <button type="submit" className={btn} disabled={busy || !link.trim()} data-testid="playlist-link-add">
-                  Hinzufügen
+              />
+            )}
+            {bibliothek?.needsLogin && (
+              <p className="text-white/70" data-testid="playlists-relogin">
+                Dafür braucht das Dashboard eine neue Spotify-Berechtigung: einmal abmelden und neu anmelden.{" "}
+                <button
+                  type="button"
+                  className={spotifyLink}
+                  onClick={() =>
+                    void fetch("/api/auth/logout", { method: "POST" }).finally(() =>
+                      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- API-Route leitet zu Spotify weiter, keine Seite
+                      location.assign("/api/auth/login"),
+                    )
+                  }
+                >
+                  Jetzt neu anmelden
                 </button>
-              </form>
-            </section>
-
-            <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5" aria-labelledby="bibliothek">
-              <h2 id="bibliothek" className="text-xl font-bold">
-                Aus deiner Spotify-Bibliothek
-              </h2>
-              {!bibliothek && sucht && <Laedt zeilen={2} />}
-              {!bibliothek && !sucht && (
-                <Fehler
-                  text={`Deine Bibliothek lässt sich nicht laden. ${suchFehler || ""}`}
-                  erneut={() => {
-                    setAsked("");
-                    nochmal();
-                  }}
-                />
-              )}
-              {bibliothek?.needsLogin && (
-                <p className="text-white/70" data-testid="playlists-relogin">
-                  Dafür braucht das Dashboard eine neue Spotify-Berechtigung: einmal abmelden und neu anmelden.{" "}
-                  <button
-                    type="button"
-                    className="font-bold text-[#1ed760] underline"
-                    onClick={() =>
-                      void fetch("/api/auth/logout", { method: "POST" }).finally(() =>
-                        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- API-Route leitet zu Spotify weiter, keine Seite
-                        location.assign("/api/auth/login"),
-                      )
-                    }
-                  >
-                    Jetzt neu anmelden
-                  </button>
-                </p>
-              )}
-              {bibliothek && !bibliothek.needsLogin && bibliothek.library.length === 0 && (
-                <Leer>Keine Playlists in deiner Bibliothek.</Leer>
-              )}
-              {bibliothek && choiceList(bibliothek.library, "playlist-library")}
-            </section>
-
-            <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5" aria-labelledby="deezer">
-              <h2 id="deezer" className="text-xl font-bold">
-                Neues entdecken: Playlists von Deezer
-              </h2>
-              <p className="text-white/70">
-                Redaktions-Playlists von Deezer, mit voller Songliste. Abspielen sucht die Songs bei Spotify.
               </p>
-              <form
-                className="flex gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setAsked(query.trim());
-                }}
-              >
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="z. B. Neuheiten, Indie, Austropop"
-                  aria-label="Deezer-Playlists suchen"
-                  className="min-w-0 flex-1 rounded-lg bg-white/10 px-3 py-2"
-                  data-testid="playlist-search"
-                />
-                <button type="submit" className={btn}>
-                  Suchen
-                </button>
-              </form>
-              {sucht && <Laedt text={asked ? `Suche nach „${asked}“ …` : undefined} />}
-              {suchFehler && <Fehler text={`Deezer antwortet nicht. ${suchFehler}`} erneut={nochmal} />}
-              {!sucht && !suchFehler && (
-                <>
-                  {deezer.length === 0 ? (
-                    <Leer>
-                      {asked
-                        ? `Nichts gefunden für „${asked}“ – probier ein anderes Wort, z. B. ein Genre.`
-                        : "Gerade keine Vorschläge."}
-                    </Leer>
-                  ) : (
-                    asked && <p className="text-sm text-white/60">Treffer für „{asked}“</p>
-                  )}
-                  {choiceList(deezer, "playlist-deezer")}
-                </>
-              )}
-            </section>
-          </>
-        )}
-      </main>
-    </ScrollPage>
+            )}
+            {bibliothek && !bibliothek.needsLogin && bibliothek.library.length === 0 && (
+              <Leer>Keine Playlists in deiner Bibliothek.</Leer>
+            )}
+            {bibliothek && choiceList(bibliothek.library, "playlist-library")}
+          </Karte>
+
+          <Karte id="deezer" titel="Neues entdecken: Playlists von Deezer">
+            <p className="text-white/70">
+              Redaktions-Playlists von Deezer, mit voller Songliste. Abspielen sucht die Songs bei Spotify.
+            </p>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setAsked(query.trim());
+              }}
+            >
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="z. B. Neuheiten, Indie, Austropop"
+                aria-label="Deezer-Playlists suchen"
+                className={`${feld} min-w-0 flex-1`}
+                data-testid="playlist-search"
+              />
+              <button type="submit" className={btn}>
+                Suchen
+              </button>
+            </form>
+            {sucht && <Laedt text={asked ? `Suche nach „${asked}“ …` : undefined} />}
+            {suchFehler && <Fehler text={`Deezer antwortet nicht. ${suchFehler}`} erneut={nochmal} />}
+            {!sucht && !suchFehler && (
+              <>
+                {deezer.length === 0 ? (
+                  <Leer>
+                    {asked
+                      ? `Nichts gefunden für „${asked}“ – probier ein anderes Wort, z. B. ein Genre.`
+                      : "Gerade keine Vorschläge."}
+                  </Leer>
+                ) : (
+                  asked && <p className="text-sm text-white/60">Treffer für „{asked}“</p>
+                )}
+                {choiceList(deezer, "playlist-deezer")}
+              </>
+            )}
+          </Karte>
+        </>
+      )}
+    </Seite>
   );
 }

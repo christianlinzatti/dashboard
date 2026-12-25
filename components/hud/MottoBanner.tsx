@@ -18,7 +18,7 @@ export function MottoBanner() {
   if (!song || !motto) return null;
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-[17%] flex justify-center px-[6vmin] transition-opacity duration-700"
+      className="pointer-events-none absolute inset-x-0 top-[17%] flex justify-center px-[6vmin] transition-opacity duration-(--dauer-lang)"
       style={{ opacity: visible ? 1 : 0 }}
       data-testid="motto"
       data-visible={visible}

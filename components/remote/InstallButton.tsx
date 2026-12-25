@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { Karte } from "../ui/bausteine";
+import { knopf } from "../ui/stil";
 
 type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -10,7 +12,7 @@ const noSubscribe = () => () => undefined;
  * Fernbedienung als App auf den Startbildschirm: Android/Chrome über die Installationsabfrage des Browsers, auf dem
  * iPhone mit Anleitung (Safari bietet keine Abfrage). Als App geöffnet verschwindet der Hinweis.
  */
-export function InstallButton({ btn }: { btn: string }) {
+export function InstallButton() {
   const [prompt, setPrompt] = useState<InstallPrompt | null>(null);
   const [done, setDone] = useState(false);
   const standalone = useSyncExternalStore(
@@ -40,12 +42,11 @@ export function InstallButton({ btn }: { btn: string }) {
 
   if (standalone || done || (!prompt && !ios)) return null;
   return (
-    <section className="flex flex-col gap-2 rounded-2xl bg-white/5 p-4" data-testid="remote-install">
-      <h2 className="text-lg font-bold">Als App aufs Handy</h2>
+    <Karte id="installieren" titel="Als App aufs Handy" dicht testId="remote-install">
       {prompt ? (
         <button
           type="button"
-          className={btn}
+          className={knopf("neben", "gross")}
           onClick={async () => {
             await prompt.prompt();
             if ((await prompt.userChoice).outcome === "accepted") setDone(true);
@@ -59,6 +60,6 @@ export function InstallButton({ btn }: { btn: string }) {
           In Safari unten auf „Teilen“ tippen, dann „Zum Home-Bildschirm“ – die Fernbedienung startet dann wie eine App.
         </p>
       )}
-    </section>
+    </Karte>
   );
 }

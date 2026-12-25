@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { buildIcs } from "@/lib/concerts/ics";
 import { favoritesStore, useFavorites } from "@/lib/favorites-store";
+import { Karte } from "../ui/bausteine";
+import { knopf, linkKnopf } from "../ui/stil";
 
 /**
  * Gemerkte Konzerte im eigenen Kalender: als Abo (geheimer Link, aktualisiert sich selbst – Google, Apple, Outlook)
@@ -28,32 +30,20 @@ export function CalendarExport() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const btn = "min-h-11 rounded-full px-4 font-semibold disabled:opacity-50";
   return (
-    <section
-      className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5"
-      aria-labelledby="kalender-abo"
-      data-testid="calendar-export"
-    >
-      <h2 id="kalender-abo" className="text-xl font-bold">
-        Im eigenen Kalender
-      </h2>
+    <Karte id="kalender-abo" titel="Im eigenen Kalender" testId="calendar-export">
       <p className="text-white/70">
         Gemerkte Konzerte ({events.length}) mit Ort, Ticket-Link und Erinnerung am Vortag und 3 Stunden vorher.
       </p>
       {url ? (
         <>
           <div className="flex flex-wrap gap-2">
-            <a
-              href={url.replace(/^https?:/, "webcal:")}
-              className={`${btn} flex items-center bg-white text-black`}
-              data-testid="feed-subscribe"
-            >
+            <a href={url.replace(/^https?:/, "webcal:")} className={linkKnopf("haupt")} data-testid="feed-subscribe">
               Im Kalender abonnieren
             </a>
             <button
               type="button"
-              className={`${btn} bg-white/10`}
+              className={knopf("neben", "s")}
               onClick={() =>
                 void navigator.clipboard
                   ?.writeText(url)
@@ -82,7 +72,7 @@ export function CalendarExport() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className={`${btn} bg-white text-black`}
+            className={knopf("haupt", "s")}
             disabled={busy}
             onClick={() => void run("an")}
             data-testid="feed-on"
@@ -91,7 +81,7 @@ export function CalendarExport() {
           </button>
           <button
             type="button"
-            className={`${btn} bg-white/10`}
+            className={knopf("neben", "s")}
             disabled={!events.length}
             onClick={download}
             data-testid="ics-download"
@@ -100,6 +90,6 @@ export function CalendarExport() {
           </button>
         </div>
       )}
-    </section>
+    </Karte>
   );
 }

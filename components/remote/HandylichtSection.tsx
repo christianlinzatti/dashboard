@@ -12,6 +12,8 @@ import {
   swingStep,
 } from "@/lib/show/gaeste-lichter";
 import { useGastName } from "./useGastName";
+import { Karte } from "../ui/bausteine";
+import { knopf, feld } from "../ui/stil";
 
 /** so lange (ms) Drehraten sammeln, so oft (ms) auswerten */
 const WINDOW_MS = 1500;
@@ -29,7 +31,6 @@ type MotionPermission = { requestPermission?: () => Promise<"granted" | "denied"
  * wenn die Lichtwelle (ab zwei Gästen) bei dir ankommt, im selben Takt wie dein Licht auf der Bühne.
  */
 export function HandylichtSection({
-  btn,
   send,
   device,
   headers,
@@ -37,7 +38,6 @@ export function HandylichtSection({
   wave,
   timing,
 }: {
-  btn: string;
   /** Befehl mit Meldung (an/aus, Jubeln) */
   send: (c: CommandInput, label: string) => void;
   device: () => string;
@@ -160,8 +160,7 @@ export function HandylichtSection({
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4" aria-label="Dein Handylicht" data-testid="handylicht">
-      <h2 className="text-lg font-bold">Dein Handylicht</h2>
+    <Karte id="handylicht" titel="Dein Handylicht" dicht testId="handylicht">
       <p className="text-sm text-white/60">
         Stell dich mit deinem Handylicht vorn in die Menge – dein Name steht auf dem Schild. Schwenk das Handy, und das Licht
         schwenkt mit.
@@ -169,7 +168,7 @@ export function HandylichtSection({
       <label className="flex flex-col gap-1 text-sm text-white/70">
         Name fürs Schild (freiwillig)
         <input
-          className="min-h-12 rounded-xl bg-white/10 px-4 text-lg text-white"
+          className={feld}
           value={name}
           maxLength={GUEST_NAME_MAX}
           onChange={(e) => saveName(e.target.value)}
@@ -198,19 +197,23 @@ export function HandylichtSection({
             <p className="text-sm text-white/60">Ohne Bewegungssensor leuchtet dein Licht, schwenkt aber nicht mit.</p>
           )}
           <div className="grid grid-cols-2 gap-3">
-            <button type="button" className={btn} onClick={() => send({ type: "jubeln", geraet: device() }, "Du jubelst!")}>
+            <button
+              type="button"
+              className={knopf("neben", "gross")}
+              onClick={() => send({ type: "jubeln", geraet: device() }, "Du jubelst!")}
+            >
               🙌 Jubeln!
             </button>
-            <button type="button" className={btn} onClick={stop}>
+            <button type="button" className={knopf("neben", "gross")} onClick={stop}>
               Licht aus
             </button>
           </div>
         </>
       ) : (
-        <button type="button" className={btn} onClick={() => void start()} data-testid="handylicht-start">
+        <button type="button" className={knopf("neben", "gross")} onClick={() => void start()} data-testid="handylicht-start">
           🔦 Handylicht an
         </button>
       )}
-    </section>
+    </Karte>
   );
 }

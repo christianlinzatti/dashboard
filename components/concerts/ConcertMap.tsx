@@ -66,8 +66,8 @@ export function ConcertMap({
         <text x={0} y={-1.06} fontSize={0.07} fill="white" textAnchor="middle" fontWeight="bold">
           N
         </text>
-        <circle cx={0} cy={0} r={0.03} fill="#1ed760" />
-        <text x={0} y={0.1} fontSize={0.06} fill="#1ed760" textAnchor="middle">
+        <circle cx={0} cy={0} r={0.03} fill="var(--color-spotify)" />
+        <text x={0} y={0.1} fontSize={0.06} fill="var(--color-spotify)" textAnchor="middle">
           {area.name}
         </text>
         {pts.map((p) => {
@@ -88,7 +88,7 @@ export function ConcertMap({
                 cx={p.x}
                 cy={p.y}
                 r={on ? 0.045 : 0.03}
-                fill={p.outside ? "rgba(255,157,230,0.35)" : "#ff9de6"}
+                fill={p.outside ? "rgba(255,157,230,0.35)" : "var(--color-neu)"}
                 stroke={on ? "white" : "none"}
                 strokeWidth={0.012}
               />

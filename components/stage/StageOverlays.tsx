@@ -96,7 +96,7 @@ function SingAlongBadge({ window, accent }: { window: SingAlong | null | undefin
   if (!window) return null;
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-[20%] z-20 flex justify-center transition-opacity duration-500"
+      className="pointer-events-none absolute inset-x-0 top-[20%] z-20 flex justify-center transition-opacity duration-(--dauer-lang)"
       style={{ opacity: on ? 1 : 0 }}
       data-testid="singalong"
       data-visible={on}

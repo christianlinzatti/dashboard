@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
+import { Karte } from "../ui/bausteine";
+import { knopf } from "../ui/stil";
 
 type Perm = NotificationPermission | "nicht-verfuegbar";
 const noSubscribe = () => () => undefined;
@@ -25,14 +27,7 @@ export function NotificationsSection() {
     "nicht-verfuegbar": "Dieser Browser kann keine Benachrichtigungen anzeigen (oder die Seite läuft ohne https).",
   };
   return (
-    <section
-      className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5"
-      aria-labelledby="benachrichtigungen"
-      data-testid="notify-settings"
-    >
-      <h2 id="benachrichtigungen" className="text-xl font-bold">
-        Benachrichtigungen bei Verbindungsproblemen
-      </h2>
+    <Karte id="benachrichtigungen" titel="Benachrichtigungen bei Verbindungsproblemen" testId="notify-settings">
       <p className="text-lg" data-testid="notify-state" data-permission={perm}>
         {text[perm]}
       </p>
@@ -43,13 +38,13 @@ export function NotificationsSection() {
       {perm === "default" && (
         <button
           type="button"
-          className="min-h-12 self-start rounded-full bg-white px-5 text-lg font-semibold text-black"
+          className={`${knopf("haupt")} self-start`}
           onClick={() => void Notification.requestPermission().then(setPerm)}
           data-testid="notify-allow"
         >
           Erlauben
         </button>
       )}
-    </section>
+    </Karte>
   );
 }

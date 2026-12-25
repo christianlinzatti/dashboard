@@ -12,7 +12,7 @@ export function UpNextCard() {
   if (!next || forTrack !== trackKey) return null;
   return (
     <div
-      className="pointer-events-none absolute right-[3vmin] top-[17vmin] flex max-w-[min(42vw,420px)] items-center gap-[1.4vmin] rounded-xl bg-black/60 p-[1.2vmin] pr-[2vmin] shadow-xl backdrop-blur-md transition-all duration-700"
+      className="pointer-events-none absolute right-[3vmin] top-[17vmin] flex max-w-[min(42vw,420px)] items-center gap-[1.4vmin] rounded-xl bg-black/60 p-[1.2vmin] pr-[2vmin] shadow-xl backdrop-blur-md transition-all duration-(--dauer-lang)"
       style={{ opacity: visible ? 1 : 0, transform: visible ? "none" : "translateX(1.5em)" }}
       data-testid="up-next"
       data-visible={visible}

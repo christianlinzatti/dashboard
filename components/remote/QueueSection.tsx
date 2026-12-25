@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchValidated } from "@/lib/net/validated";
 import { remoteQueueSchema, type RemoteTrack } from "@/lib/remote/tracks";
 import { z } from "zod";
+import { Meldung } from "../ui/bausteine";
+import { knopf, feld, karte } from "../ui/stil";
 
 const searchSchema = z.object({ tracks: remoteQueueSchema.shape.queue });
 
@@ -11,7 +13,7 @@ const searchSchema = z.object({ tracks: remoteQueueSchema.shape.queue });
  * Warteschlange (nur mit Konto): die nächsten Titel mit „bis hierher springen“, zuletzt gehört mit „noch mal“ und eine
  * Suche zum Anhängen. Entfernen oder umsortieren erlaubt die Spotify-API nicht – das sagt die Seite auch.
  */
-export function QueueSection({ onChanged, btn }: { onChanged: () => void; btn: string }) {
+export function QueueSection({ onChanged }: { onChanged: () => void }) {
   const [queue, setQueue] = useState<RemoteTrack[] | null>(null);
   const [recent, setRecent] = useState<RemoteTrack[]>([]);
   const [open, setOpen] = useState(false);
@@ -89,17 +91,13 @@ export function QueueSection({ onChanged, btn }: { onChanged: () => void; btn: s
       {action}
     </li>
   );
-  const small = "min-h-10 shrink-0 rounded-full bg-white/10 px-3 text-sm font-semibold active:scale-95 active:bg-white/25";
+  const small = `${knopf("neben", "klein")} shrink-0`;
 
   return (
-    <section
-      className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4"
-      aria-labelledby="warteschlange"
-      data-testid="remote-queue"
-    >
+    <section className={karte(true)} aria-labelledby="warteschlange" data-testid="remote-queue">
       <button
         type="button"
-        className="flex items-center justify-between text-left"
+        className="-my-2 flex min-h-11 items-center justify-between text-left"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
       >
@@ -111,13 +109,9 @@ export function QueueSection({ onChanged, btn }: { onChanged: () => void; btn: s
       {open && (
         <>
           {note && (
-            <p
-              role="status"
-              className={`rounded-lg p-2 text-sm ${note.error ? "bg-red-700/80" : "bg-white/10"}`}
-              data-testid="queue-note"
-            >
+            <Meldung art={note.error ? "fehler" : "info"} testId="queue-note">
               {note.text}
-            </p>
+            </Meldung>
           )}
           <label className="flex flex-col gap-1">
             <span className="text-sm text-white/60">Titel suchen und anhängen</span>
@@ -126,7 +120,7 @@ export function QueueSection({ onChanged, btn }: { onChanged: () => void; btn: s
               value={q}
               onChange={(e) => search(e.target.value)}
               placeholder="z. B. Bohemian Rhapsody"
-              className="min-h-12 rounded-xl bg-white/10 px-3 text-lg"
+              className={feld}
               data-testid="queue-search"
             />
           </label>
@@ -200,7 +194,7 @@ export function QueueSection({ onChanged, btn }: { onChanged: () => void; btn: s
             Spotify erlaubt Apps nur das Anhängen – Titel aus der Warteschlange entfernen oder umsortieren geht in der
             Spotify-App.
           </p>
-          <button type="button" className={btn} onClick={() => void load()}>
+          <button type="button" className={knopf("neben", "gross")} onClick={() => void load()}>
             Aktualisieren
           </button>
         </>

@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { api, type ResponseOf } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
 import type { CommandInput } from "@/lib/song-context/snapshot";
+import { Karte } from "../ui/bausteine";
+import { kachel } from "../ui/stil";
 
 type Playlist = ResponseOf<typeof api.remotePlaylists>["playlists"][number];
 
@@ -34,26 +36,26 @@ export function PlaylistSection({
   if (!list || (!list.length && !host)) return null;
 
   return (
-    <section
-      className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4"
-      aria-labelledby="playlists"
-      data-testid="remote-playlists"
-    >
-      <h2 id="playlists" className="flex items-baseline justify-between text-lg font-bold">
-        Playlists
-        {host && (
-          <Link href="/playlists" className="text-sm font-normal text-white/60 underline">
+    <Karte
+      id="playlists"
+      titel="Playlists"
+      dicht
+      testId="remote-playlists"
+      rechts={
+        host && (
+          <Link href="/playlists" className="text-sm text-white/60 underline">
             verwalten
           </Link>
-        )}
-      </h2>
+        )
+      }
+    >
       {!list.length && <p className="text-white/60">Noch keine Playlist gemerkt.</p>}
       <ul className="grid grid-cols-2 gap-2">
         {list.map((p) => (
           <li key={p.id}>
             <button
               type="button"
-              className="flex w-full items-center gap-2 rounded-xl bg-white/10 p-2 text-left active:scale-95"
+              className={`flex w-full items-center gap-2 p-2 text-left ${kachel()}`}
               onClick={() => send({ type: "playlist", playlistId: p.id }, `▶ ${p.name}`)}
               aria-label={`${p.name} abspielen`}
             >
@@ -76,6 +78,6 @@ export function PlaylistSection({
           </li>
         ))}
       </ul>
-    </section>
+    </Karte>
   );
 }
