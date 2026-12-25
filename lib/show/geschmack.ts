@@ -212,15 +212,16 @@ export function forcedGeschmack(
 ): Neigung | null {
   const raw = search && new URLSearchParams(search).get("geschmack");
   if (!raw) return null;
-  const n: Neigung = { buehnen: {}, handschriften: {}, effekte: {} };
-  for (const x of raw.split(",")) {
-    const [k = "", w] = x.split(":");
-    const v = klemme(Number(w ?? 1) || 0);
-    if (themeIds.includes(k as ThemeId)) n.buehnen[k as ThemeId] = v;
-    else if (HANDSCHRIFTEN.includes(k as Handschrift)) n.handschriften[k as Handschrift] = v;
-    else if (effectKinds.includes(k as EffectKind)) n.effekte[k as EffectKind] = v;
-  }
-  return n;
+  const werte = new Map(
+    raw.split(",").map((x) => {
+      const [k = "", w] = x.split(":");
+      return [k, klemme(Number(w ?? 1) || 0)] as const;
+    }),
+  );
+  // die Schlüssel kommen aus den eigenen Listen, nie aus der Adresse
+  const aus = <K extends string>(keys: readonly K[]) =>
+    Object.fromEntries(keys.flatMap((k) => (werte.has(k) ? [[k, werte.get(k)!]] : []))) as Partial<Record<K, number>>;
+  return { buehnen: aus(themeIds), handschriften: aus(HANDSCHRIFTEN), effekte: aus(effectKinds) };
 }
 
 /** Laufender Song im Kiosk: was für seinen Bericht gesammelt ist */
