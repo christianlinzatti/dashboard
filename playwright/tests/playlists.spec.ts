@@ -23,6 +23,8 @@ async function mockPlaylists(page: Page, start: unknown[]) {
   let saved = [...start] as { id: string; name?: string }[];
   const posts: unknown[] = [];
   const plays: unknown[] = [];
+  // angemeldet, aber gerade läuft nichts (Tests zum laufenden Song legen ihre eigene Antwort darüber)
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "Test" } }));
   await page.route("**/api/playlists", async (r: Route) => {
     if (r.request().method() === "GET") return r.fulfill({ json: { saved } });
     const b = r.request().postDataJSON() as { action: string; playlist?: { id: string }; id?: string; url?: string };
@@ -42,12 +44,14 @@ async function mockPlaylists(page: Page, start: unknown[]) {
         id === RADAR.id
           ? {
               readable: true,
+              total: 2,
+              dauerMs: 494_000,
               tracks: [
                 { title: "The Night's Coming (feat. Djo)", artist: "Justice", isrc: "FR6P12602520", durationMs: 258000 },
                 { title: "On Me", artist: "USHER", isrc: "QZQAY2668071", durationMs: 236000 },
               ],
             }
-          : { readable: false, tracks: [] },
+          : { readable: false, tracks: [], total: 0, dauerMs: 0 },
     });
   });
   await page.route("**/api/playlists/abspielen", (r) => {
@@ -114,11 +118,125 @@ test("Playlists: abspielen, Songs anhängen, aus Bibliothek und per Link merken"
   });
   await expect(page.getByTestId("playlist-link")).toHaveValue("");
 
-  // entfernen
+  // entfernen: die Knöpfe dafür erst nach „Ordnen“
+  await expect(page.getByTestId("playlist-remove")).toHaveCount(0);
+  await page.getByTestId("playlists-ordnen").click();
   await items.first().getByTestId("playlist-remove").click();
   await expect(page.getByTestId("playlists-message")).toHaveText("„Radar Weekly“ entfernt.");
   // erwartete Fehlerantwort (404 ohne Gerät) zählt nicht
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
+});
+
+const SONG = (n: number) => ({
+  title: `Lied ${n}`,
+  artist: `Band ${n}`,
+  uri: `spotify:track:aaaaaaaaaaaaaaaaaaaa${n + 10}`,
+  durationMs: 200_000,
+});
+
+test("Playlists: läuft gerade, suchen, mischen, weitere Songs", async ({ page }) => {
+  const errors = collectErrors(page);
+  const { plays } = await mockPlaylists(page, [MINE, RADAR]);
+  await page.route("**/api/now-playing", (r) =>
+    r.fulfill({
+      json: {
+        state: "playing",
+        progressMs: 60_000,
+        fetchedAt: Date.now(),
+        kontext: MINE.id,
+        user: "Test",
+        track: {
+          id: "aaaaaaaaaaaaaaaaaaaa12",
+          type: "track",
+          name: "Lied 2",
+          duration_ms: 200_000,
+          artists: [{ id: "x", name: "Band 2" }],
+          album: { name: "Album", images: [] },
+        },
+      },
+    }),
+  );
+  await page.route("**/api/playlists/programm*", (r) =>
+    r.fulfill({
+      json: {
+        programm: { id: MINE.id, art: "playlist", name: MINE.name, total: 62, songs: [1, 2, 3].map(SONG) },
+        gemischt: false,
+        naechste: [3, 4].map(SONG),
+      },
+    }),
+  );
+  await page.route("**/api/playlists/titel*", (r) => {
+    const ab = Number(new URL(r.request().url()).searchParams.get("ab") ?? 0);
+    const tracks = Array.from({ length: ab ? 12 : 50 }, (_, i) => SONG(ab + i + 1));
+    return r.fulfill({ json: { readable: true, total: 62, dauerMs: 62 * 200_000, tracks } });
+  });
+  await page.goto("/playlists");
+  const kopf = page.getByTestId("playlists-laeuft");
+  await expect(kopf).toContainText("Lied 2");
+  await expect(page.getByTestId("playlists-laeuft-programm")).toHaveText("Playlist „Sommer 2026“ · Song 2 von 62");
+  await expect(kopf.getByRole("listitem")).toHaveCount(2);
+  const items = page.getByTestId("playlist-item");
+  await expect(items.first()).toHaveAttribute("data-laeuft", "true");
+  await expect(items.nth(1)).not.toHaveAttribute("data-laeuft", "true");
+
+  await items.first().getByTestId("playlist-open").click();
+  await expect(page.getByTestId("playlist-umfang")).toHaveText("62 Songs · 3 Std. 27 Min.");
+  const songs = page.getByTestId("playlist-track");
+  await expect(songs).toHaveCount(50);
+  await expect(songs.nth(1)).toHaveAttribute("aria-current", "true");
+  await page.getByTestId("playlist-mehr").click();
+  await expect(songs).toHaveCount(62);
+  await expect(page.getByTestId("playlist-mehr")).toHaveCount(0);
+  // suchen, dann ab diesem Song weiter in der Playlist
+  await page.getByTestId("playlist-filter").fill("band 61");
+  await expect(songs).toHaveCount(1);
+  await songs.getByTestId("playlist-track-play").click();
+  await expect.poll(() => plays.length).toBe(1);
+  expect(plays[0]).toEqual({ id: MINE.id, fromUri: SONG(61).uri });
+  await page.getByTestId("playlist-filter").fill("gibt es nicht");
+  await expect(items.first()).toContainText("Kein Song passt zu „gibt es nicht“.");
+
+  await items.first().getByTestId("playlist-mischen").click();
+  await expect.poll(() => plays.length).toBe(2);
+  expect(plays[1]).toEqual({ id: MINE.id, gemischt: true });
+  expect(errors).toEqual([]);
+});
+
+test("Playlists: als Konzert planen, Länge und Reihenfolge ändern, starten", async ({ page }) => {
+  const errors = collectErrors(page);
+  const { plays } = await mockPlaylists(page, [MINE, DISCOVER]);
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "Test" } }));
+  const fragen: { minuten: string | null; seed: string | null }[] = [];
+  const phasen = ["auftakt", "steigerung", "steigerung", "durchatmen", "hoehepunkt", "zugabe"];
+  await page.route("**/api/playlists/konzert*", (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    fragen.push({ minuten: q.get("minuten"), seed: q.get("seed") });
+    const songs = phasen.map((phase, i) => ({ ...SONG(i + 1), phase, energie: 0.3 + i / 10, gemessen: i > 3 }));
+    return r.fulfill({ json: { name: MINE.name, songs, dauerMs: 1_200_000, gemessen: 1 / 3 } });
+  });
+  await page.goto("/playlists");
+  const items = page.getByTestId("playlist-item");
+  // Spotify-eigene Playlist: die Songs sind nicht lesbar, also auch kein Konzert
+  await expect(items.nth(1).getByTestId("playlist-konzert")).toHaveCount(0);
+  await items.first().getByTestId("playlist-konzert").click();
+  await expect(page.getByTestId("konzert-umfang")).toHaveText("6 Songs · 20 Min.");
+  await expect(page.getByTestId("konzert-bogen")).toHaveAttribute(
+    "aria-label",
+    "Spannungsbogen: Auftakt, 1 Song; Steigerung, 2 Songs; Durchatmen, 1 Song; Höhepunkt, 1 Song; Zugabe, 1 Song",
+  );
+  await expect(page.getByTestId("konzert-song")).toHaveCount(6);
+  await expect(page.getByTestId("konzert-geschaetzt")).toContainText("nur geschätzt");
+  await page.getByRole("radio", { name: "45 Min." }).click();
+  await expect.poll(() => fragen.at(-1)?.minuten).toBe("45");
+  const vorher = fragen.at(-1)!.seed;
+  await page.getByTestId("konzert-neu").click();
+  await expect.poll(() => fragen.at(-1)?.seed).not.toBe(vorher);
+  await page.getByTestId("konzert-start").click();
+  await expect(page.getByTestId("playlists-message")).toContainText("„Sommer 2026“ als Konzert");
+  const konzert = (plays[0] as { konzert: { id: string; songs: { uri: string; phase: string }[] } }).konzert;
+  expect(konzert.id).toBe(MINE.id);
+  expect(konzert.songs.map((s) => s.phase)).toEqual(phasen);
+  expect(errors).toEqual([]);
 });
 
 test("Startbildschirm: gemerkte Playlists als Kacheln, ein Tipp spielt", async ({ page }) => {
@@ -131,6 +249,9 @@ test("Startbildschirm: gemerkte Playlists als Kacheln, ein Tipp spielt", async (
     { ...MINE, id: "spotify:playlist:aaaaaaaaaaaaaaaaaaaaa3", name: "Sechste" },
   ]);
   await page.goto("/");
+  // die Halle vor dem Konzert statt einer schwarzen Seite; sie fängt keine Tipps ab
+  await expect(page.getByTestId("leere-halle")).toBeVisible();
+  await expect(page.getByTestId("leere-halle")).toHaveCSS("pointer-events", "none");
   const tiles = page.getByTestId("playlist-tile");
   await expect(tiles).toHaveCount(4);
   await expect(tiles.first()).toContainText("Radar Weekly");
@@ -144,6 +265,8 @@ test("Playlist-APIs nur mit Anmeldung", async ({ request }) => {
   expect((await request.get("/api/playlists")).status()).toBe(401);
   expect((await request.get("/api/playlists/auswahl")).status()).toBe(401);
   expect((await request.get("/api/playlists/titel?id=deezer:playlist:1")).status()).toBe(401);
+  expect((await request.get("/api/playlists/konzert?id=deezer:playlist:1&seed=a")).status()).toBe(401);
+  expect((await request.get("/api/playlists/programm")).status()).toBe(401);
   expect((await request.post("/api/playlists/abspielen", { data: { id: "deezer:playlist:1" } })).status()).toBe(401);
   expect((await request.post("/api/playlists", { data: { action: "entfernen", id: "deezer:playlist:1" } })).status()).toBe(401);
   // kaputte Eingaben scheitern schon vor der Anmeldung

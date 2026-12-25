@@ -15,11 +15,18 @@ import { guestLights } from "@/lib/show/gaeste-lichter";
 import { notizStore } from "@/lib/show/regie-notiz";
 import { recapStore } from "@/lib/show/recap";
 import { zugabeVote } from "@/lib/show/zugabe-abstimmung";
+import { konzertStarten } from "@/lib/playlists/client";
 
 /** Ergebnis eines Befehls – geht als Quittung an die Fernbedienung zurück */
 export type CommandResult = { ok: true; detail?: string } | { ok: false; detail: string };
 
 const OK: CommandResult = { ok: true };
+
+/** gleich neu abfragen, damit Anzeige und Lautstärke stimmen */
+function gestartet(): CommandResult {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("ss:poll-now"));
+  return OK;
+}
 
 /** Spotify-Steuerung über die eigene API (der Kiosk ist angemeldet – Gäste sind es nicht) */
 async function spotify(
@@ -35,9 +42,7 @@ async function spotify(
     });
     if (res.ok) {
       onOk?.(await res.json().catch(() => null));
-      // gleich neu abfragen, damit Anzeige und Lautstärke stimmen
-      if (typeof window !== "undefined") window.dispatchEvent(new Event("ss:poll-now"));
-      return OK;
+      return gestartet();
     }
     const b = (await res.json().catch(() => ({}))) as { error?: string };
     return { ok: false, detail: b.error ?? `Spotify-Fehler ${res.status}` };
@@ -105,7 +110,9 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       });
     }
     case "playlist":
-      return spotify("/api/playlists/abspielen", { id: c.playlistId }, fetchImpl);
+      return c.konzert
+        ? konzertStarten(c.playlistId, 0, fetchImpl).then((r) => (r.ok ? gestartet() : { ok: false, detail: r.text }))
+        : spotify("/api/playlists/abspielen", { id: c.playlistId }, fetchImpl);
     case "handylicht":
       guestLights.getState().update({ id: c.geraet, on: c.on, name: c.name, swing: c.swing });
       break;

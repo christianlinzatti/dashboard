@@ -15,6 +15,7 @@ import { WunschListe } from "./WunschListe";
 import { InstallButton } from "./InstallButton";
 import { QueueSection } from "./QueueSection";
 import { PlaylistSection } from "./PlaylistSection";
+import { artText } from "@/lib/playlists/programm";
 import { allowed } from "@/lib/remote/permissions";
 import { STUFEN } from "@/lib/remote/stufen";
 import { EFFECT_LABEL } from "@/lib/stage/effect-labels";
@@ -333,6 +334,19 @@ export function RemotePage() {
             )}
           </section>
 
+          {snap?.programm && (
+            <p className={`${karte(true)} text-white/80`} data-testid="remote-programm">
+              <span>
+                {artText(snap.programm.art)} <b>„{snap.programm.name}“</b>
+                {snap.programm.nr && snap.programm.von
+                  ? snap.programm.letzter
+                    ? " · letzter Song"
+                    : ` · Song ${snap.programm.nr} von ${snap.programm.von}`
+                  : ""}
+              </span>
+            </p>
+          )}
+
           {host ? (
             <QueueSection onChanged={() => setTimeout(() => void refresh(), 1500)} />
           ) : (
@@ -347,7 +361,7 @@ export function RemotePage() {
 
           {!host && darf("wunsch") && <WunschSection headers={headers} send={send} device={deviceId} />}
 
-          {darf("playlist") && <PlaylistSection host={host} headers={headers} send={send} />}
+          {darf("playlist") && <PlaylistSection host={host} laufend={snap?.programm?.id} headers={headers} send={send} />}
 
           {darf("effekt") && (
             <Karte id="effekte" titel="Effekt jetzt" dicht>

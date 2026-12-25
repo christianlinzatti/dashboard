@@ -9,6 +9,7 @@ import { songContext } from "@/lib/song-context/store";
 import { lightBus } from "@/lib/stage/light-bus";
 import { REPORT_INTERVAL_MS } from "@/lib/cache-policy";
 import { upNextStore } from "@/lib/show/up-next";
+import { danachAus, programmStore, standAus } from "@/lib/playlists/programm";
 import { voteSnapshot, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { wunschListe, wunschStore } from "@/lib/live/wuensche";
 import { guestLights, waveSnapshot, type GuestLight } from "@/lib/show/gaeste-lichter";
@@ -83,7 +84,11 @@ export function useSnapshotReporter(enabled: boolean) {
       const stage = stageInfo.getState().current;
       const evening = summarize(recapStore.getState().log, Date.now());
       const { playback } = songContext.getState();
-      const next = upNextStore.getState().next;
+      const pr = programmStore.getState();
+      const stand = standAus(pr);
+      const danach = danachAus(pr, 1)[0];
+      const next = upNextStore.getState().forTrack === snap.trackKey ? upNextStore.getState().next : null;
+      const upNext = next ? { title: next.title, artist: next.artists.join(", ") } : danach;
       const vote = voteSnapshot(zugabeVote.getState().vote, Date.now());
       const { live } = songContext.getState();
       const wave = waveSnapshot(guestLights.getState().guests, Date.now(), live.bpm, live.micActive ? live.gridAnchorMs : null);
@@ -98,7 +103,19 @@ export function useSnapshotReporter(enabled: boolean) {
             ...(stage ? { stage } : {}),
             ...(playback.device ? { device: playback.device.slice(0, 200) } : {}),
             ...(typeof playback.volume === "number" ? { volume: Math.round(playback.volume) } : {}),
-            ...(next ? { upNext: { title: next.title.slice(0, 300), artist: next.artists.join(", ").slice(0, 300) } } : {}),
+            ...(upNext ? { upNext: { title: upNext.title.slice(0, 300), artist: upNext.artist.slice(0, 300) } } : {}),
+            ...(pr.programm && stand
+              ? {
+                  programm: {
+                    id: pr.programm.id,
+                    art: pr.programm.art,
+                    name: pr.programm.name,
+                    nr: stand.nr,
+                    von: stand.von,
+                    ...(stand.letzter ? { letzter: true } : {}),
+                  },
+                }
+              : {}),
             ...(acks.length ? { acks } : {}),
             ...(vote ? { vote } : {}),
             ...(wave ? { wave } : {}),
@@ -153,6 +170,8 @@ export function useSnapshotReporter(enabled: boolean) {
     offs.push(guestLights.subscribe((s, prev) => order(s.guests) !== order(prev.guests) && soon(150)));
     // Wunschliste: neue und gestartete Wünsche gleich an den Gastgeber
     offs.push(wunschStore.subscribe((s, prev) => s.liste !== prev.liste && soon(150)));
+    // Programm geladen oder gewechselt: „Song 5 von 24“ gleich zeigen
+    offs.push(programmStore.subscribe((s, prev) => (s.programm !== prev.programm || s.naechste !== prev.naechste) && soon()));
     // Bühne gewechselt: der Fernbedienung zeigen, welche Effekte es jetzt gibt
     offs.push(stageInfo.subscribe(() => soon()));
     return () => {

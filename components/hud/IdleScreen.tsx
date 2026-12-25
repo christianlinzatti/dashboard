@@ -4,6 +4,7 @@ import { idleBrightness } from "@/lib/live/idle-dim";
 import type { SpotifyStatus } from "../spotify/useSpotifySync";
 import { RecentList } from "../personal/RecentList";
 import { ConcertReminder } from "@/components/concerts/ConcertReminder";
+import { LeereHalle } from "./LeereHalle";
 import { EveningRecap, useEveningRecap } from "./EveningRecap";
 import { WeekStats } from "../personal/WeekStats";
 import { Credits } from "./Credits";
@@ -52,7 +53,7 @@ function texts(status: SpotifyStatus, unknownDemo?: string): { title: string; te
       return { title: "Verbinde …", text: "" };
     default:
       return {
-        title: "Kein Song aktiv",
+        title: "Die Bühne ist bereit",
         text:
           status.kind === "idle" && status.user
             ? `Hallo ${status.user}, starte einen Song auf Spotify.`
@@ -108,14 +109,14 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
   };
   return (
     <div
-      className="burnin-drift flex h-full flex-col items-center justify-center gap-[3vmin] px-6 text-center transition-opacity duration-[3000ms]"
+      className="burnin-drift relative isolate flex h-full flex-col items-center justify-center gap-[3vmin] px-6 text-center transition-opacity duration-[3000ms]"
       style={{ opacity: level }}
       onPointerDown={wake}
       data-testid="idle"
       data-status={status.kind}
       data-dim={level}
     >
-      <div className="size-[14vmin] animate-pulse rounded-full bg-gradient-to-br from-fuchsia-500 to-cyan-400 opacity-80 blur-[1px]" />
+      <LeereHalle ruhig={level < 1} />
       <h1 className="text-[clamp(24px,6vmin,64px)] font-bold">{title}</h1>
       {text && <p className="max-w-[60ch] text-[clamp(14px,2.6vmin,28px)] text-white/70">{text}</p>}
       {loginError && status.kind === "login" && (

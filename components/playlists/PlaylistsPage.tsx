@@ -3,121 +3,37 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type ResponseOf } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
-import { playPlaylist, playTrack, send } from "@/lib/playlists/client";
-import { isSpotifyPlaylist, type PlaylistRef, type PlaylistTrack } from "@/lib/playlists/schema";
-import type { FetchFailure } from "@/lib/net/validated";
-import { statusText } from "@/lib/net/fehlertext";
+import { playPlaylist, send } from "@/lib/playlists/client";
+import type { PlaylistRef } from "@/lib/playlists/schema";
 import { Fehler, Laedt, Leer } from "../Zustaende";
 import { Seite, Karte, Anmelden } from "../ui/bausteine";
-import { knopf, feld, spotifyLink } from "../ui/stil";
+import { feld, karte, knopf, spotifyLink, textKnopf, zeile } from "../ui/stil";
 import { holen } from "@/lib/net/holen";
+import { JetztLaeuft } from "./JetztLaeuft";
+import { KonzertPlaner } from "./KonzertPlaner";
+import { Songs } from "./Songs";
+import { Cover, grund, meta } from "./teile";
+import { useLaeuft } from "./useLaeuft";
 
 type Choices = ResponseOf<typeof api.playlistChoices>;
 type Status = "laedt" | "ok" | "abgemeldet" | "fehler";
-const UNGUELTIG = "Unerwartete Antwort vom Server.";
-/** Grund aus einer gescheiterten Anfrage (`callApi`) */
-const grund = (r: FetchFailure) => (r.kind === "ungueltig" ? UNGUELTIG : statusText(r.kind === "http" ? r.status : undefined));
+/** was unter einer Playlist aufgeklappt ist */
+type Offen = { id: string; was: "songs" | "konzert" } | null;
 /** so viele stehen auf dem Startbildschirm */
 export const ON_IDLE = 4;
 
 const btn = knopf("neben", "klein");
-const playBtn = knopf("spotify", "klein");
-
-function Cover({ p, size = "size-14" }: { p: Pick<PlaylistRef, "imageUrl" | "name">; size?: string }) {
-  return p.imageUrl ? (
-    // eslint-disable-next-line @next/next/no-img-element -- Cover von Spotify/Deezer, klein
-    <img
-      src={p.imageUrl}
-      alt=""
-      className={`${size} shrink-0 rounded-lg object-cover`}
-      loading="lazy"
-      onError={(e) => (e.currentTarget.style.visibility = "hidden")}
-    />
-  ) : (
-    <span className={`${size} grid shrink-0 place-items-center rounded-lg bg-white/10 text-xl font-bold`} aria-hidden>
-      {p.name.slice(0, 1).toUpperCase()}
-    </span>
-  );
-}
-
-function meta(p: PlaylistRef) {
-  return [
-    isSpotifyPlaylist(p.id) ? "Spotify" : p.editorial ? "Deezer-Redaktion" : "Deezer",
-    p.owner && !p.editorial ? `von ${p.owner}` : null,
-    p.tracks !== undefined ? `${p.tracks} Songs` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-}
-
-/** Songs einer Playlist zum Aufklappen: einzeln spielen oder anhängen */
-function Tracks({ p, say }: { p: PlaylistRef; say: (t: string) => void }) {
-  const [answer, setAnswer] = useState<ResponseOf<typeof api.playlistTracks> | { fehler: string } | null>(null);
-  const [versuch, setVersuch] = useState(0);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    void callApi(api.playlistTracks, { source: "playlists", query: { id: p.id }, init: { signal: ctrl.signal } }).then(
-      (r) => !ctrl.signal.aborted && setAnswer(r.ok ? r.data : { fehler: grund(r) }),
-    );
-    return () => ctrl.abort();
-  }, [p.id, versuch]);
-  if (!answer) return <Laedt text="Songs laden …" />;
-  if ("fehler" in answer)
-    return (
-      <Fehler
-        text={`Die Songs lassen sich nicht laden. ${answer.fehler}`}
-        erneut={() => {
-          setAnswer(null);
-          setVersuch((v) => v + 1);
-        }}
-      />
-    );
-  if (!answer.readable)
-    return (
-      <p className="text-sm text-white/60" data-testid="playlist-unreadable">
-        Spotify gibt die Songs dieser Playlist an Apps nicht heraus (nur bei eigenen und gemeinsamen) – abspielen geht trotzdem.
-      </p>
-    );
-  const play = async (t: PlaylistTrack, queue: boolean) => {
-    // Spotify-Playlist: ab diesem Song weiter in der Playlist; Deezer: der Song allein bzw. in die Warteschlange
-    const r = !queue && t.uri && isSpotifyPlaylist(p.id) ? await playPlaylist(p.id, t.uri) : await playTrack(t, queue);
-    say(r.ok ? `${t.title}: ${r.text}` : r.text);
-  };
-  return (
-    <ol className="flex flex-col gap-1">
-      {answer.tracks.map((t, i) => (
-        <li key={`${i}-${t.title}`} className="flex items-center gap-2 text-sm" data-testid="playlist-track">
-          <span className="w-6 shrink-0 text-right text-white/40">{i + 1}</span>
-          <span className="min-w-0 flex-1 truncate">
-            {t.title} <span className="text-white/50">– {t.artist}</span>
-          </span>
-          <button type="button" className={btn} onClick={() => void play(t, false)} aria-label={`${t.title} abspielen`}>
-            ▶
-          </button>
-          <button
-            type="button"
-            className={btn}
-            onClick={() => void play(t, true)}
-            aria-label={`${t.title} an die Warteschlange`}
-            data-testid="playlist-track-queue"
-          >
-            +<span className="hidden sm:inline"> Warteschlange</span>
-          </button>
-        </li>
-      ))}
-    </ol>
-  );
-}
 
 /**
- * Playlists: gemerkte Playlists abspielen und durchstöbern (Songs einzeln spielen oder anhängen); neue aus der eigenen
- * Spotify-Bibliothek, per Link oder von Deezer dazunehmen. Die ersten vier stehen auf dem Startbildschirm, Alexa spielt
- * jede per Name.
+ * Playlists: oben, was gerade läuft; darunter die gemerkten Playlists – abspielen, mischen, als Konzert planen oder
+ * durchstöbern (Songs einzeln spielen oder anhängen). Neue kommen aus der eigenen Spotify-Bibliothek, per Link oder von
+ * Deezer dazu. Die ersten vier stehen auf dem Startbildschirm, Alexa spielt jede per Name.
  */
 export function PlaylistsPage() {
   const [status, setStatus] = useState<Status>("laedt");
   const [saved, setSaved] = useState<PlaylistRef[]>([]);
-  const [open, setOpen] = useState<string | null>(null);
+  const [offen, setOffen] = useState<Offen>(null);
+  const [ordnen, setOrdnen] = useState(false);
   const [fehler, setFehler] = useState("");
   const [versuch, setVersuch] = useState(0);
   const [bibliothek, setBibliothek] = useState<Pick<Choices, "library" | "needsLogin"> | null>(null);
@@ -130,6 +46,7 @@ export function PlaylistsPage() {
   const [linkName, setLinkName] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const { laeuft, gleich } = useLaeuft(status === "ok");
 
   const laden = useCallback(async () => {
     const r = await callApi(api.playlists, { source: "playlists" });
@@ -186,11 +103,27 @@ export function PlaylistsPage() {
       ? change({ action: "entfernen", id: p.id }, `„${p.name}“ entfernt.`)
       : change({ action: "merken", playlist: p }, `„${p.name}“ gemerkt.`);
 
+  /** Ergebnis einer Wiedergabe melden und gleich nachsehen, was jetzt läuft */
+  const say = (r: { ok: boolean; text: string }, titel: string) => {
+    setMessage(r.ok ? `${titel}: ${r.text}` : r.text);
+    if (r.ok) gleich();
+  };
+  const klappe = (id: string, was: NonNullable<Offen>["was"]) =>
+    setOffen((o) => (o?.id === id && o.was === was ? null : { id, was }));
+  const laufend = laeuft
+    ? {
+        trackKey: laeuft.jetzt.track.id ?? "",
+        title: laeuft.jetzt.track.name,
+        artist: laeuft.jetzt.track.artists[0]?.name ?? "",
+      }
+    : undefined;
+  const laufendeListe = laeuft?.programm?.programm?.id;
+
   const choiceList = (list: readonly PlaylistRef[], testId: string) => (
-    <ul className="flex flex-col gap-2">
+    <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
       {list.map((p) => (
-        <li key={p.id} className="flex items-center gap-3 rounded-xl bg-white/5 p-2" data-testid={testId}>
-          <Cover p={p} size="size-12" />
+        <li key={p.id} className={zeile} data-testid={testId}>
+          <Cover {...p} />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{p.name}</span>
             <span className="block truncate text-sm text-white/60">{meta(p)}</span>
@@ -207,12 +140,18 @@ export function PlaylistsPage() {
     <Seite
       titel="Playlists"
       testId="playlists-page"
+      breit
       wege={[
         { href: "/konzerte", text: "Konzerte" },
         { href: "/", text: "Bühne" },
       ]}
     >
-      <p role="status" aria-live="polite" className="min-h-6 text-spotify" data-testid="playlists-message">
+      <p
+        role="status"
+        aria-live="polite"
+        className={message ? "sticky top-3 z-10 rounded-xl bg-flaeche/95 px-4 py-2 text-spotify shadow-lg" : "sr-only"}
+        data-testid="playlists-message"
+      >
         {message}
       </p>
 
@@ -230,7 +169,26 @@ export function PlaylistsPage() {
 
       {status === "ok" && (
         <>
-          <Karte id="gemerkt" titel="Deine Auswahl" testId="playlists-saved">
+          {laeuft && <JetztLaeuft laeuft={laeuft} />}
+
+          <Karte
+            id="gemerkt"
+            titel="Deine Auswahl"
+            testId="playlists-saved"
+            rechts={
+              saved.length > 0 && (
+                <button
+                  type="button"
+                  className={textKnopf}
+                  aria-pressed={ordnen}
+                  onClick={() => setOrdnen((o) => !o)}
+                  data-testid="playlists-ordnen"
+                >
+                  {ordnen ? "Fertig" : "Ordnen"}
+                </button>
+              )
+            }
+          >
             {saved.length === 0 ? (
               <p className="text-white/70">
                 Noch keine Playlist gemerkt – unten aus deiner Bibliothek, per Link oder von Deezer dazunehmen.
@@ -240,68 +198,100 @@ export function PlaylistsPage() {
                 Die ersten {ON_IDLE} stehen auf dem Startbildschirm. Alexa: „Spiel meine Playlist {saved[0]!.name}“.
               </p>
             )}
-            <ul className="flex flex-col gap-3">
-              {saved.map((p, i) => (
-                <li key={p.id} className="flex flex-col gap-3 rounded-xl bg-white/5 p-3" data-testid="playlist-item">
-                  <div className="flex items-center gap-3">
-                    <Cover p={p} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate font-semibold">{p.name}</span>
-                      <span className="block truncate text-sm text-white/60">{meta(p)}</span>
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      className={playBtn}
-                      onClick={() => void playPlaylist(p.id).then((r) => setMessage(r.ok ? `„${p.name}“: ${r.text}` : r.text))}
-                      data-testid="playlist-play"
-                    >
-                      ▶ Abspielen
-                    </button>
-                    <button
-                      type="button"
-                      className={btn}
-                      aria-expanded={open === p.id}
-                      onClick={() => setOpen(open === p.id ? null : p.id)}
-                      data-testid="playlist-open"
-                    >
-                      {open === p.id ? "Songs ausblenden" : "Songs"}
-                    </button>
-                    <span className="ml-auto flex gap-2">
+            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {saved.map((p, i) => {
+                const auf = offen?.id === p.id ? offen.was : null;
+                const laeuftHier = laufendeListe === p.id;
+                return (
+                  <li
+                    key={p.id}
+                    className={`${karte(true)} ${auf ? "md:col-span-2" : ""} ${laeuftHier ? "ring-2 ring-spotify" : ""}`}
+                    data-testid="playlist-item"
+                    data-laeuft={laeuftHier || undefined}
+                  >
+                    <div className="flex items-center gap-4">
+                      <Cover {...p} size="size-24 text-3xl shadow-lg" />
+                      <div className="flex min-w-0 flex-1 flex-col gap-1">
+                        <h3 className="line-clamp-2 text-lg font-bold leading-snug">{p.name}</h3>
+                        <p className="truncate text-sm text-white/60">{meta(p)}</p>
+                        {laeuftHier && <p className="text-sm font-semibold text-spotify">♪ Läuft gerade</p>}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        className={knopf("neben", "rund")}
-                        disabled={busy || i === 0}
-                        onClick={() => void change({ action: "verschieben", id: p.id, dir: -1 })}
-                        aria-label={`${p.name} nach vorn`}
+                        className={knopf("spotify", "klein")}
+                        onClick={() => void playPlaylist(p.id).then((r) => say(r, `„${p.name}“`))}
+                        data-testid="playlist-play"
                       >
-                        ↑
+                        ▶ Abspielen
                       </button>
                       <button
                         type="button"
-                        className={knopf("neben", "rund")}
-                        disabled={busy || i === saved.length - 1}
-                        onClick={() => void change({ action: "verschieben", id: p.id, dir: 1 })}
-                        aria-label={`${p.name} nach hinten`}
+                        className={btn}
+                        onClick={() => void playPlaylist(p.id, { gemischt: true }).then((r) => say(r, `„${p.name}“ gemischt`))}
+                        data-testid="playlist-mischen"
                       >
-                        ↓
+                        🔀 Mischen
                       </button>
+                      {p.readable !== false && (
+                        <button
+                          type="button"
+                          className={btn}
+                          aria-expanded={auf === "konzert"}
+                          onClick={() => klappe(p.id, "konzert")}
+                          data-testid="playlist-konzert"
+                        >
+                          🎤 Als Konzert
+                        </button>
+                      )}
                       <button
                         type="button"
-                        className={knopf("neben", "rund")}
-                        disabled={busy}
-                        onClick={() => void change({ action: "entfernen", id: p.id }, `„${p.name}“ entfernt.`)}
-                        aria-label={`${p.name} entfernen`}
-                        data-testid="playlist-remove"
+                        className={btn}
+                        aria-expanded={auf === "songs"}
+                        onClick={() => klappe(p.id, "songs")}
+                        data-testid="playlist-open"
                       >
-                        ✕
+                        {auf === "songs" ? "Songs ausblenden" : "Songs"}
                       </button>
-                    </span>
-                  </div>
-                  {open === p.id && <Tracks p={p} say={setMessage} />}
-                </li>
-              ))}
+                    </div>
+                    {ordnen && (
+                      <div className="flex gap-2 border-t border-white/10 pt-3">
+                        <button
+                          type="button"
+                          className={knopf("neben", "rund")}
+                          disabled={busy || i === 0}
+                          onClick={() => void change({ action: "verschieben", id: p.id, dir: -1 })}
+                          aria-label={`${p.name} nach vorn`}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className={knopf("neben", "rund")}
+                          disabled={busy || i === saved.length - 1}
+                          onClick={() => void change({ action: "verschieben", id: p.id, dir: 1 })}
+                          aria-label={`${p.name} nach hinten`}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          className={`ml-auto ${btn}`}
+                          disabled={busy}
+                          onClick={() => void change({ action: "entfernen", id: p.id }, `„${p.name}“ entfernt.`)}
+                          aria-label={`${p.name} entfernen`}
+                          data-testid="playlist-remove"
+                        >
+                          ✕ Entfernen
+                        </button>
+                      </div>
+                    )}
+                    {auf === "songs" && <Songs p={p} laufend={laufend} say={say} />}
+                    {auf === "konzert" && <KonzertPlaner p={p} say={(r) => say(r, `„${p.name}“ als Konzert`)} />}
+                  </li>
+                );
+              })}
             </ul>
           </Karte>
 

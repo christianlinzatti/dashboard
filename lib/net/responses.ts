@@ -82,6 +82,7 @@ export const nowPlayingSchema = z.discriminatedUnion("state", [
     fetchedAt: z.number(),
     device: z.string().optional(),
     volume: z.number().optional(),
+    kontext: z.string().max(200).optional(),
     track: spotifyTrackSchema,
     user: z.string().optional(),
   }),

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { toRemoteTrack } from "@/lib/remote/tracks";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Cache } from "@/lib/lyrics/cache";
-import type { PlaylistRef, PlaylistTrack } from "./schema";
+import type { PlaylistRef, PlaylistTrack, Programm } from "./schema";
 
 type Call = (path: string, init?: RequestInit) => Promise<Response>;
 
@@ -74,28 +74,126 @@ export async function spotifyPlaylistInfo(call: Call, key: string, uid: string):
   return p.success ? toRef(p.data, uid) : null;
 }
 
-/** die ersten 50 Songs; gesperrt (fremde Playlist im Entwicklungsmodus) oder unbekannt → null */
-export async function spotifyPlaylistTracks(call: Call, key: string): Promise<PlaylistTrack[] | null> {
-  const res = await call(`/playlists/${encodeURIComponent(key)}/items?limit=50`);
+/** so viele Songs liefert Spotify je Anfrage */
+const SEITE = 50;
+const itemsSchema = z.object({
+  items: z.array(z.object({ item: z.unknown().optional(), track: z.unknown().optional() })).default([]),
+  total: z.number().int().nonnegative().optional(),
+});
+
+const toPlaylistTrack = (raw: unknown): PlaylistTrack[] => {
+  const t = toRemoteTrack(raw);
+  if (!t) return [];
+  const isrc = isrcSchema.safeParse(raw).data?.external_ids?.isrc?.toUpperCase();
+  return [
+    {
+      title: t.title,
+      artist: t.artist,
+      uri: t.uri,
+      ...(isrc && /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/.test(isrc) ? { isrc } : {}),
+      ...(t.imageUrl ? { imageUrl: t.imageUrl } : {}),
+      durationMs: t.durationMs,
+    },
+  ];
+};
+const isrcSchema = z.object({ external_ids: z.object({ isrc: z.string().optional() }).optional() });
+
+/**
+ * Songs einer Playlist, seitenweise bis `max` (die weiteren Seiten gleichzeitig); gesperrt (fremde Playlist im
+ * Entwicklungsmodus) oder unbekannt → null. `total` zählt auch, was darüber hinausgeht.
+ */
+export async function spotifyPlaylistTracks(
+  call: Call,
+  key: string,
+  max = SEITE,
+): Promise<{ tracks: PlaylistTrack[]; total: number } | null> {
+  const seite = async (offset: number) => {
+    const res = await call(`/playlists/${encodeURIComponent(key)}/items?limit=${SEITE}${offset ? `&offset=${offset}` : ""}`);
+    if (res.status === 403 || res.status === 404) return null;
+    if (!res.ok) throw new Error(`Spotify ${res.status}`);
+    return itemsSchema.parse(await res.json());
+  };
+  const erste = await seite(0);
+  if (!erste) return null;
+  const total = erste.total ?? erste.items.length;
+  const offsets: number[] = [];
+  for (let o = SEITE; o < Math.min(max, total); o += SEITE) offsets.push(o);
+  const weitere = await Promise.all(offsets.map(seite));
+  const tracks = [erste, ...weitere].flatMap((s) => (s?.items ?? []).flatMap((i) => toPlaylistTrack(i.item ?? i.track)));
+  return { tracks: tracks.slice(0, max), total };
+}
+
+const albumSchema = z.object({
+  name: z.string(),
+  images: imagesSchema,
+  artists: z.array(z.object({ name: z.string() })).default([]),
+  total_tracks: z.number().int().nonnegative().optional(),
+  tracks: z.object({
+    items: z.array(
+      z.object({
+        id: z.string().regex(/^[A-Za-z0-9]{10,40}$/),
+        name: z.string(),
+        duration_ms: z.number().optional(),
+        artists: z.array(z.object({ name: z.string() })).default([]),
+      }),
+    ),
+  }),
+});
+
+/** Album als Programm (die ersten 50 Songs); gesperrt oder unbekannt → null */
+export async function spotifyAlbum(call: Call, key: string): Promise<Programm | null> {
+  const res = await call(`/albums/${encodeURIComponent(key)}`);
   if (res.status === 403 || res.status === 404) return null;
   if (!res.ok) throw new Error(`Spotify ${res.status}`);
-  const body = z
-    .object({ items: z.array(z.object({ item: z.unknown().optional(), track: z.unknown().optional() })).default([]) })
-    .parse(await res.json());
-  return body.items.flatMap((i) => {
-    const t = toRemoteTrack(i.item ?? i.track);
-    return t
-      ? [
-          {
-            title: t.title,
-            artist: t.artist,
-            uri: t.uri,
-            ...(t.imageUrl ? { imageUrl: t.imageUrl } : {}),
-            durationMs: t.durationMs,
-          },
-        ]
-      : [];
-  });
+  const p = albumSchema.safeParse(await res.json());
+  if (!p.success) return null;
+  const a = p.data;
+  const imageUrl = tileImage(a.images);
+  return {
+    id: `spotify:album:${key}`,
+    art: "album",
+    name: a.name.trim().slice(0, 200) || "Album",
+    ...(imageUrl ? { imageUrl } : {}),
+    ...(a.total_tracks !== undefined ? { total: a.total_tracks } : {}),
+    songs: a.tracks.items.map((t) => ({
+      uri: `spotify:track:${t.id}`,
+      title: t.name.slice(0, 300),
+      artist: (t.artists.length ? t.artists : a.artists)
+        .map((x) => x.name)
+        .join(", ")
+        .slice(0, 300),
+      ...(t.duration_ms ? { durationMs: Math.round(t.duration_ms) } : {}),
+    })),
+  };
+}
+
+const playerSchema = z.object({ shuffle_state: z.boolean().optional() });
+const queueSchema = z.object({ currently_playing: z.unknown().optional(), queue: z.array(z.unknown()).default([]) });
+
+/** Zufallswiedergabe an? Unbekannt (kein Gerät, Störung) → null */
+export async function mischenAn(call: Call): Promise<boolean | null> {
+  const res = await call("/me/player");
+  if (!res.ok || res.status === 204) return null;
+  return playerSchema.safeParse(await res.json()).data?.shuffle_state ?? null;
+}
+
+/**
+ * Was laut Spotify als Nächstes kommt; ohne Warteschlange leer. Kommt nichts mehr, steht dort teils nur der
+ * laufende Song, immer wieder; eine kurze Playlist auf Wiederholung läuft darin im Kreis – ab der ersten Wiederholung ist Schluss.
+ */
+export async function warteschlange(call: Call, max: number): Promise<PlaylistTrack[]> {
+  const res = await call("/me/player/queue");
+  if (!res.ok || res.status === 204) return [];
+  const q = queueSchema.safeParse(await res.json());
+  if (!q.success) return [];
+  const gesehen = new Set(toPlaylistTrack(q.data.currently_playing).map((t) => t.uri));
+  const out: PlaylistTrack[] = [];
+  for (const t of q.data.queue.flatMap(toPlaylistTrack)) {
+    if (gesehen.has(t.uri) || out.length >= max) break;
+    gesehen.add(t.uri);
+    out.push(t);
+  }
+  return out;
 }
 
 const searchSchema = z.object({
@@ -152,6 +250,11 @@ const playInit = (body: unknown): RequestInit => ({
 /** Spotify-Playlist abspielen, auf Wunsch ab einem Song */
 export const playContext = (call: Call, key: string, fromUri?: string) =>
   call("/me/player/play", playInit({ context_uri: `spotify:playlist:${key}`, ...(fromUri ? { offset: { uri: fromUri } } : {}) }));
+
+/** Zufallswiedergabe und Wiederholung einstellen; klappt es nicht (Gerät kann es nicht), spielt die Musik trotzdem */
+export const mischen = (call: Call, an: boolean) =>
+  call(`/me/player/shuffle?state=${an}`, { method: "PUT" }).catch(() => undefined);
+export const nichtWiederholen = (call: Call) => call("/me/player/repeat?state=off", { method: "PUT" }).catch(() => undefined);
 
 /** einzelne Songs abspielen (Deezer-Playlist: die gefundenen der Reihe nach) */
 export const playUris = (call: Call, uris: readonly string[]) => call("/me/player/play", playInit({ uris }));

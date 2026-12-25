@@ -35,6 +35,7 @@ const aktuell = () =>
       fetchedAt: Date.now(),
       device: parsed.data.device?.name,
       volume: parsed.data.device?.volume_percent ?? undefined,
+      kontext: parsed.data.context?.uri,
       track: track.data,
       user: session.name,
     };

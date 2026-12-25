@@ -9,7 +9,7 @@ import { HOUSE_COLOR } from "@/lib/stage/vorspann";
 /**
  * Grundlicht der Szene; dimmt im Blackout vor einem großen Einsatz fast ganz herunter. Im Gegenlicht geht das Licht von
  * vorn ganz aus: die Band steht als Silhouette vor der hellen Wand. Im Vorspann (Saallicht) wird das Grundlicht warm und
- * das Licht von vorn auf die Bühne schwach.
+ * das Licht von vorn auf die Bühne schwach; in der Umbaupause (Arbeitslicht) bleibt es an und alles ist gut zu sehen.
  */
 export function SceneLights({ lightsRef, ground }: { lightsRef: React.RefObject<LightFrame | null>; ground: string }) {
   const hemi = useRef<HemisphereLight>(null);
@@ -19,11 +19,12 @@ export function SceneLights({ lightsRef, ground }: { lightsRef: React.RefObject<
     const k = 1 - 0.8 * (lightsRef.current?.blackout ?? 0);
     const back = lightsRef.current?.backlight ?? 0;
     const house = lightsRef.current?.house ?? 0;
+    const arbeit = lightsRef.current?.arbeitslicht ?? 0;
     if (hemi.current) {
-      hemi.current.intensity = 0.9 * k * (1 - 0.6 * back) * (1 + 0.15 * house);
+      hemi.current.intensity = 0.9 * k * (1 - 0.6 * back) * (1 + 0.15 * house + 0.9 * arbeit);
       hemi.current.color.copy(white).lerp(warm, house);
     }
-    if (dir.current) dir.current.intensity = 1.5 * k * (1 - back) * (1 - 0.7 * house);
+    if (dir.current) dir.current.intensity = 1.5 * k * (1 - back) * (1 - 0.7 * house * (1 - arbeit)) * (1 + 0.25 * arbeit);
   });
   return (
     <>

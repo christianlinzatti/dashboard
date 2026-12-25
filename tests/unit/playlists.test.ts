@@ -1,12 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
 import { deezerChartPlaylists, deezerPlaylistTracks, deezerSearchPlaylists } from "@/lib/music/deezer";
 import { findPlaylistByName, parsePlaylistLink, playlistRefSchema } from "@/lib/playlists/schema";
-import { findOnSpotify, libraryPlaylists, playError, spotifyPlaylistInfo, spotifyPlaylistTracks } from "@/lib/playlists/spotify";
+import {
+  findOnSpotify,
+  libraryPlaylists,
+  playError,
+  spotifyPlaylistInfo,
+  spotifyPlaylistTracks,
+  warteschlange,
+} from "@/lib/playlists/spotify";
 import { createPlaylistService, DEEZER_PLAY_MAX } from "@/lib/playlists/service";
 import { memoryCache } from "@/lib/lyrics/cache";
 import { handleAlexa, type AlexaRequest } from "@/lib/alexa/handler";
+import { programmAnswer } from "@/lib/alexa/answers";
 import { runCommand } from "@/lib/live/run-command";
-import { commandSchema, type Command, type CommandInput } from "@/lib/song-context/snapshot";
+import { commandSchema, type Command, type CommandInput, type Snapshot } from "@/lib/song-context/snapshot";
+import sprachmodell from "../../alexa/de-DE.json";
 import chart from "../fixtures/deezer/chart-playlists.json";
 import radar from "../fixtures/deezer/playlist-tracks-radar-weekly.json";
 import notFound from "../fixtures/deezer/not-found.json";
@@ -162,9 +171,9 @@ describe("Spotify-Playlists", () => {
         ],
       }),
     );
-    const tracks = await spotifyPlaylistTracks(call, "aaaaaaaaaaaaaaaaaaaaa1");
+    const liste = await spotifyPlaylistTracks(call, "aaaaaaaaaaaaaaaaaaaaa1");
     expect(call.mock.calls[0]![0]).toBe("/playlists/aaaaaaaaaaaaaaaaaaaaa1/items?limit=50");
-    expect(tracks?.map((t) => [t.title, t.uri])).toEqual([
+    expect(liste?.tracks.map((t) => [t.title, t.uri])).toEqual([
       ["Song bbbbbbbbbbbbbbbbbbbbb1", "spotify:track:bbbbbbbbbbbbbbbbbbbbb1"],
       ["Song bbbbbbbbbbbbbbbbbbbbb2", "spotify:track:bbbbbbbbbbbbbbbbbbbbb2"],
     ]);
@@ -193,6 +202,40 @@ describe("Spotify-Playlists", () => {
   });
 });
 
+describe("Was als Nächstes kommt (Spotify-Warteschlange)", () => {
+  const song = (n: number) => ({
+    id: `${n}`.padStart(22, "x"),
+    type: "track",
+    name: `Lied ${n}`,
+    duration_ms: 200_000,
+    artists: [{ id: "a", name: "Band" }],
+    album: { name: "Album", images: [] },
+  });
+  const titel = async (jetzt: unknown, queue: unknown[], max = 5) =>
+    (await warteschlange(async () => ok({ currently_playing: jetzt, queue }), max)).map((t) => t.title);
+
+  it("höchstens so viele wie gewünscht, Podcasts fallen weg", async () => {
+    expect(await titel(song(1), [song(2), { type: "episode", name: "Folge 7" }, song(3), song(4)], 2)).toEqual([
+      "Lied 2",
+      "Lied 3",
+    ]);
+  });
+
+  it("nach dem letzten Song kommt nichts, auch wenn Spotify ihn wiederholt aufzählt", async () => {
+    expect(await titel(song(9), [song(9), song(9), song(9)])).toEqual([]);
+  });
+
+  it("kurze Playlist auf Wiederholung: jeder Song einmal", async () => {
+    expect(await titel(song(1), [song(2), song(3), song(1), song(2)])).toEqual(["Lied 2", "Lied 3"]);
+    expect(await titel(null, [song(2), song(2)])).toEqual(["Lied 2"]);
+  });
+
+  it("ohne Gerät (204) oder bei Störung leer", async () => {
+    expect(await warteschlange(async () => new Response(null, { status: 204 }), 5)).toEqual([]);
+    expect(await warteschlange(async () => ok({}, 500), 5)).toEqual([]);
+  });
+});
+
 describe("Dienst: Deezer-Playlist auf Spotify abspielen", () => {
   it("sucht höchstens die ersten Songs, zählt nicht gefundene, Songs gecacht", async () => {
     const many = {
@@ -218,11 +261,11 @@ describe("Dienst: Deezer-Playlist auf Spotify abspielen", () => {
         },
       });
     });
-    const r = await svc.spotifyUrisFor(1282495565, call);
-    expect(r.uris).toHaveLength(DEEZER_PLAY_MAX - 5);
+    const r = await svc.spotifySongsFor(1282495565, call);
+    expect(r.songs).toHaveLength(DEEZER_PLAY_MAX - 5);
     expect(r.missing).toBe(5);
-    expect(r.uris[0]).toBe(`spotify:track:${"d".repeat(18)}0000`);
-    await svc.tracksOf("deezer:playlist:1282495565", call);
+    expect(r.songs[0]).toMatchObject({ title: "Song 0", uri: `spotify:track:${"d".repeat(18)}0000` });
+    await svc.tracksOf("deezer:playlist:1282495565", UID, call);
     expect(http).toHaveBeenCalledTimes(1);
   });
 });
@@ -253,6 +296,61 @@ describe("Alexa: „spiel meine Playlist …“", () => {
     });
     expect(pushCommand).toHaveBeenCalledWith({ type: "playlist", playlistId: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7" });
     expect(text(r)).toContain("Das Dashboard startet gleich Discover Weekly.");
+  });
+
+  it("als Konzert: eigener Satz oder im Namen mitgehört; ohne lesbare Songs ganz normal", async () => {
+    const pushCommand = vi.fn(async (c: CommandInput) => c);
+    const deps = { getSnapshot: async () => null, pushCommand, getPlaylists: async () => playlists };
+    const radar = { type: "playlist", playlistId: "deezer:playlist:1282495565", konzert: true };
+    expect(text(await handleAlexa(intent("PlaylistKonzertIntent", "radar weekly"), deps))).toContain(
+      "aus Radar Weekly gleich ein Konzert",
+    );
+    expect(pushCommand).toHaveBeenLastCalledWith(radar);
+    await handleAlexa(intent("PlaylistIntent", "radar weekly als Konzert"), deps);
+    expect(pushCommand).toHaveBeenLastCalledWith(radar);
+    expect(commandSchema.safeParse(radar).success).toBe(true);
+    // sehr viele Leerzeichen bremsen nicht (CodeQL: Laufzeit wuchs quadratisch)
+    const start = performance.now();
+    await handleAlexa(intent("PlaylistIntent", `radar${"\t".repeat(100_000)}weekly`), deps);
+    expect(performance.now() - start).toBeLessThan(1000);
+
+    const gesperrt = { ...deps, getPlaylists: async () => playlists.map((p) => ({ ...p, readable: false })) };
+    expect(text(await handleAlexa(intent("PlaylistKonzertIntent", "discover weekly"), gesperrt))).toContain("ganz normal");
+    expect(pushCommand).toHaveBeenLastCalledWith({ type: "playlist", playlistId: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7" });
+  });
+
+  it("„Wie viele Songs kommen noch?“: Platz, Rest und nächster Song – nie eine geratene Nummer", () => {
+    const programm = {
+      id: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7",
+      art: "playlist",
+      name: "Sommer 2026",
+      nr: 5,
+      von: 24,
+    } as const;
+    const upNext = { title: "Funkenflug", artist: "Die Laternen" };
+    const antwort = (s: Partial<Snapshot>) => programmAnswer(s as Snapshot);
+    expect(antwort({ programm, upNext })).toBe(
+      "Das ist Song 5 von 24 aus der Playlist Sommer 2026. Danach kommen noch 19. Als Nächstes kommt Funkenflug von Die Laternen.",
+    );
+    expect(antwort({ programm: { ...programm, nr: 23, art: "konzert" } })).toBe(
+      "Das ist Song 23 von 24 aus dem Konzert Sommer 2026. Danach kommt noch einer.",
+    );
+    expect(antwort({ programm: { ...programm, nr: 24, letzter: true }, upNext })).toBe(
+      "Das ist der letzte Song aus der Playlist Sommer 2026.",
+    );
+    expect(antwort({ programm: { ...programm, nr: null } })).toContain("an welcher Stelle wir sind, weiß ich nicht");
+    expect(antwort({ upNext })).toBe("Als Nächstes kommt Funkenflug von Die Laternen.");
+    expect(antwort({})).toContain("keine Playlist");
+  });
+
+  it("jeder Satz im Sprachmodell hat eine Antwort, kein Satz steht zweimal", async () => {
+    const { intents } = sprachmodell.interactionModel.languageModel;
+    const deps = { getSnapshot: async () => null, pushCommand: async () => undefined, getPlaylists: async () => playlists };
+    // „Fallback“ ist genau für Unverstandenes da
+    for (const { name } of intents.filter((i) => i.name !== "AMAZON.FallbackIntent"))
+      expect(text(await handleAlexa(intent(name), deps)), name).not.toContain("Das kann ich noch nicht");
+    const saetze = intents.flatMap((i) => ("samples" in i ? (i.samples as string[]) : []).map((x) => x.toLowerCase()));
+    expect(saetze.filter((x, i) => saetze.indexOf(x) !== i)).toEqual([]);
   });
 
   it("unbekannt oder ohne Namen: zählt die gemerkten auf und fragt nach; keine gemerkt: sagt, wo das geht", async () => {

@@ -5,6 +5,7 @@ import { eveningPhase, singAlongDue, type EveningEntry, type EveningPhase } from
 import type { Mood } from "@/lib/show/brief";
 import { CHEER_MAX as MAX_CHEERS, stimmungNach } from "@/lib/show/stimmung";
 import { fanStoryFor, type FanStory } from "@/lib/show/fan-geschichte";
+import { phaseAus, programmStore, type Vorgabe } from "@/lib/playlists/programm";
 
 /**
  * Gedächtnis des Abends: welche Songs schon liefen, auf welcher Bühne und mit welchen Tänzen.
@@ -138,14 +139,25 @@ export function usePreviousTheme(trackKey: string | undefined) {
   return useStore(setlistStore, (s) => previousTheme(s.played, trackKey));
 }
 
-/** Phase des Abends für diesen Song (aus den Songs davor) */
+/**
+ * Phase des Abends für diesen Song: aus den Songs davor – oder aus dem Programm (geplantes Konzert, letzter Song der
+ * Playlist). Eine gerufene Zugabe geht immer vor, eine von selbst entstandene nur vor dem Finale der Playlist.
+ */
 export function eveningPhaseFor(
   played: readonly PlayedSong[],
   trackKey: string | undefined,
   mood: Mood | undefined,
+  vorgabe?: Vorgabe | null,
 ): EveningPhase {
-  return eveningPhase(before(played, trackKey), mood);
+  const davor = before(played, trackKey);
+  const phase = eveningPhase(davor, mood);
+  if (!vorgabe || (phase === "zugabe" && (davor.at(-1)?.encoreAsked || !vorgabe.fest))) return phase;
+  return vorgabe.phase;
 }
+
+/** … mit dem, was gerade im Gedächtnis und im Programm steht (außerhalb von React) */
+export const phaseJetzt = (trackKey: string, mood: Mood | undefined) =>
+  eveningPhaseFor(setlistStore.getState().played, trackKey, mood, phaseAus(programmStore.getState(), trackKey));
 
 /** Stimmungspegel zu Beginn dieses Songs (lib/show/stimmung.ts, aus den Songs davor) */
 export const stimmungFor = (played: readonly PlayedSong[], trackKey: string | undefined) =>
@@ -156,7 +168,10 @@ export function useStimmung(trackKey: string | undefined) {
 }
 
 export function useEveningPhase(trackKey: string | undefined, mood: Mood | undefined) {
-  return useStore(setlistStore, (s) => eveningPhaseFor(s.played, trackKey, mood));
+  // einfache Werte auswählen (ein neues Objekt je Lesen hieße Endlos-Rendern)
+  const phase = useStore(programmStore, (s) => phaseAus(s, trackKey)?.phase);
+  const fest = useStore(programmStore, (s) => !!phaseAus(s, trackKey)?.fest);
+  return useStore(setlistStore, (s) => eveningPhaseFor(s.played, trackKey, mood, phase ? { phase, fest } : null));
 }
 
 type Gesture = "entrance" | "farewell" | "bow" | "cue" | "finale" | "handschrift";

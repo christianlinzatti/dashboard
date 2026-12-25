@@ -1,9 +1,9 @@
 # Konzept: „Sonic Stage“ – Lyric-Dashboard (10 Zoll)
 
-Stand: 2026-12-25 · Status: **v4 – Stufen 1 bis 20 umgesetzt, Neubewertung und Stufe 21**
+Stand: 2026-12-25 · Status: **v4 – Stufen 1 bis 20 umgesetzt, Neubewertung, Stufe 21 und 22**
 
 v1/v2 waren der Plan vor der Umsetzung, v3 der Stand nach Stufe 5. v4 enthält eine frische Bewertung des ganzen
-Projekts (Abschnitt 12.6) und die nächste Ausbaustufe (Stufe 21 in Abschnitt 13). Wer nur wissen will, was offen ist,
+Projekts (Abschnitt 12.6, Lebendigkeit in 12.7) und die nächsten Ausbaustufen (Stufe 21 und 22 in Abschnitt 13). Wer nur wissen will, was offen ist,
 liest Abschnitt 15. Die technische Bewertung der Codebasis steht in [`ARCHITEKTUR.md`](ARCHITEKTUR.md), Rezepte zum
 Prüfen der Bühne in [`BUEHNE-PRUEFEN.md`](BUEHNE-PRUEFEN.md).
 
@@ -40,6 +40,7 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | 19 | Abwechslung: Repertoire nach Genre, Handschrift je Song, Markenzeichen je Figur | ✅ (offen: 14 Mixamo-Downloads) |
 | 20 | Stil und Abendbogen: Übergänge, Leitmotiv, Songtyp, Besetzung nach Instrumenten, Designsystem | ✅ |
 | **21** | **Dauerbetrieb und neue Ideen** (Neubewertung vom 25. 12. 2026) | ◐ – verlässlicher Dauerbetrieb und schnellere Builds ✅, Show-Ideen offen |
+| **22** | **Lebendigkeit und Playlists als Konzert** (Bewertung vom 25. 12. 2026, Abschnitt 12.7) | ◐ – Umbaupause, Kamera, Startbildschirm und Playlist-Konzert ✅, Folgeideen offen |
 
 **Festgelegt:** Raspberry Pi (noch nicht gekauft) mit Chromium im Kiosk-Modus · Spotify-Developer-App und Premium ·
 kein Apple-Developer-Zugang · inoffizielle Quellen erwünscht · Oberfläche **ausschließlich Deutsch** ·
@@ -175,7 +176,9 @@ Konzerte 12 h (Teilergebnis 30 min), Setlist 3 Tage, Schnappschuss 2 h, Befehle 
 (Play/Pause/Skip). Spotify sperrt *Audio Features/Analysis* für neue Apps: Tempo und Energie kommen aus dem Mikrofon;
 den Startwert liefert Deezer über die ISRC (ohne Treffer 120 BPM). Seit Februar 2026 gibt Spotify Apps im
 Entwicklungsmodus die Songs nur von eigenen und gemeinsamen Playlists heraus (`/playlists/{id}/items`); Spotify-eigene
-Playlists lassen sich nur abspielen.
+Playlists lassen sich nur abspielen. Welche Playlist oder welches Album läuft, steht im Feld `context` der Wiedergabe;
+für einzeln gestartete Lieder (`uris`, so spielt auch ein geplantes Konzert) bleibt es leer – das Konzert merkt sich
+darum der Server selbst.
 
 ---
 
@@ -336,7 +339,7 @@ Fakten-Ticker in Strophen, Feature-Artists abwechselnd · ✅ Wikipedia-Artikel 
 ### Stufe 5 – Persönliches, Konzerte, weitere Quellen
 ✅ Zuletzt gehört (Last.fm, sonst Spotify), Lieblingssong, Herz, Hörzahlen, ★ bei gefolgten Künstlern ·
 ✅ Last.fm optional (Pro-Konto): ohne Schlüssel „Zuletzt gehört“ und „Deine Woche“ von Spotify, ähnliche Künstler von Deezer, keine Texte, die Last.fm voraussetzen · ✅ Song per Touch liken · ✅ Begrüßung bei gefolgten Künstlern (Avatar winkt) · ○ Tags (Last.fm) ·
-✅ Playlists (`/playlists`): aus der Spotify-Bibliothek, per Link oder von Deezer (Redaktion, Suche) merken, abspielen, Songs einzeln spielen oder anhängen (Deezer-Songs über die ISRC bei Spotify), Kacheln auf dem Startbildschirm und an der Fernbedienung (auch für Gäste, nur abspielen), Alexa „spiel meine Playlist …“ · ✅ „Neu für dich“ filtert auch deine meistgehörten Künstler aus (Spotify `user-top-read`, einmal neu anmelden; ohne die Berechtigung läuft es wie vorher) · ✅ Konzertseite: „Ähnlich wie deine Lieblingskünstler“ – Deezer-Verwandte deiner gemerkten und gefolgten Künstler, wer zu mehreren passt zuerst, mit nächstem Konzert und „+ Kalender“ · ✅ „Neu für dich“: verwandte Künstler von Deezer (ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und gefolgten – Karte am Songende mit Folgen-Knopf und Link zum Künstlerprofil, Tipp im Fakten-Ticker, Alexa „Was klingt ähnlich?“. Last.fm braucht für die API inzwischen ein Pro-Konto, darum hängt das nicht mehr daran ·
+✅ Playlists (`/playlists`): aus der Spotify-Bibliothek, per Link oder von Deezer (Redaktion, Suche) merken, abspielen, Songs einzeln spielen oder anhängen (Deezer-Songs über die ISRC bei Spotify), Kacheln auf dem Startbildschirm und an der Fernbedienung (auch für Gäste, nur abspielen), Alexa „spiel meine Playlist …“ · ✅ Playlist als Konzert mit Spannungsbogen, die Bühne kennt das Programm („Song 5 von 24“, letzter Song), siehe Stufe 22 · ✅ „Neu für dich“ filtert auch deine meistgehörten Künstler aus (Spotify `user-top-read`, einmal neu anmelden; ohne die Berechtigung läuft es wie vorher) · ✅ Konzertseite: „Ähnlich wie deine Lieblingskünstler“ – Deezer-Verwandte deiner gemerkten und gefolgten Künstler, wer zu mehreren passt zuerst, mit nächstem Konzert und „+ Kalender“ · ✅ „Neu für dich“: verwandte Künstler von Deezer (ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten (Spotify, 50 Songs) und gefolgten – Karte am Songende mit Folgen-Knopf und Link zum Künstlerprofil, Tipp im Fakten-Ticker, Alexa „Was klingt ähnlich?“. Last.fm braucht für die API inzwischen ein Pro-Konto, darum hängt das nicht mehr daran ·
 ✅ „▶ Anhören“ legt den bekanntesten Song in die Spotify-Warteschlange · ✅ „✕ kein Interesse“ (im Konto, nie wieder vorgeschlagen) · ✅ Abwechslung: wer gezeigt wurde, rutscht drei Stunden nach hinten; wer bei mehreren Songs verwandt ist, nach vorn · ✅ Genres (Spotify) auf der Karte · ✅ „Entdeckt heute Abend“ im Rückblick, „Neu entdeckt“ auf dem Startbildschirm (Woche), Alexa „Wer war der Tipp vorhin?“ · ✅ Schalter in den Einstellungen · ✅ großer „Zurück zur Bühne“-Knopf auf dem Künstlerprofil
 ✅ Konzerte aus vier Quellen, zusammengeführt, Umkreis Wien, Countdown, QR-Code, letzte Setlist ·
 ✅ Geocoding für Orte ohne Koordinaten (OpenStreetMap) · ✅ Heimatort/Umkreis in den Einstellungen (pro Konto, `/einstellungen`) · ✅ Eventim DE · ○ Reservix (keine öffentliche Schnittstelle: API nur für Partner auf Anfrage, Event-Feed nur über ein Awin-Affiliate-Konto; die Eventim-Suche kennt keinen Reservix-Shop)
@@ -451,6 +454,27 @@ großteils behoben.
 | Jeder CI-Teil und jeder Vercel-Build komprimierte alle 84 Figuren neu; der Teil 1024×600 lief allein bis zu 22 min | lange Wartezeit bis zum Merge | ✅ Stufe 21 |
 | Bühnen-Kern verflochten: 33 der 53 Importkreise laufen über `lib/stage/lights.ts` und `lib/dance/evaluate.ts` (28 Dateien) | Änderungen an der Bühne sind riskanter als nötig | ○ Stufe 21 |
 | 162 exportierte, aber nur in der eigenen Datei oder in Tests genutzte Namen; zwei Dateien ohne Unit-Test (`lib/favorites-store.ts`, `lib/discover/actions.ts`) | gering | ○ Stufe 21 |
+
+### 12.7 Lebendigkeit *(Prüfung 2026-12-25)*
+
+Zweiter Blick mit einer einzigen Frage: **Wo steht das Bild still, obwohl es leben sollte?** Gemessen an allen fünf
+Demos (Kamera, Phrase, Tanz, Licht und Effekte alle 100 ms) und mit Bildschirmfotos im Abstand von Sekunden – mit
+Musik, in der Pause und ohne Musik.
+
+**Gesamturteil:** Solange laut gespielt wird, lebt die Bühne (alle paar Sekunden etwas Neues). Sie erstarrte aber genau
+in den Momenten dazwischen: wenn jemand auf Pause drückt, in langen ruhigen Teilen und ohne Musik. Und sie wusste nicht,
+dass sie ein **Programm** spielt – jeder Song einer Playlist stand für sich.
+
+| Befund (gemessen) | Folge | Stand |
+|---|---|---|
+| **Pause:** Zwei Bilder nach 5 und nach 20 Sekunden waren praktisch gleich – Band, Menge und Kamera standen still | Der Bildschirm wirkt abgestürzt, sobald jemand die Musik anhält | ✅ Umbaupause |
+| **Ruhige Teile:** Dieselbe Kameraeinstellung bis zu 80 s (Abendrot, Ausklang ab 1:02), Hoshizora 64 s, Neonlicht 48 s. Ursache: jeder Ausklang bestand nur aus der Totale, und Phrasen ohne Energie haben keine Schnitte | Lange Ausklänge sahen aus wie ein Standbild | ✅ jetzt höchstens 20 s, geprüft bei vier Tempi |
+| **Ohne Musik:** schwarze Seite mit einem pulsierenden Kreis | Der häufigste Zustand des Geräts war der langweiligste | ✅ Halle vor dem Konzert |
+| **Playlist:** Die Bühne kannte nur den laufenden und den nächsten Song. Der letzte Song einer Playlist endete wie jeder andere | Kein Anfang, kein Ende, keine Vorfreude | ✅ Programm auf der Bühne |
+| **Reihenfolge:** Eine Playlist spielt in der Reihenfolge, in der sie jemand gesammelt hat – der Abendbogen der Show passte nur zufällig | Höhepunkt der Show auf der Ballade | ✅ Playlist als Konzert |
+| **Playlist-Seite:** eine Verwaltungsliste ohne Bilder der Songs, ohne Suche, nur die ersten 50 Songs, ohne Hinweis, was gerade läuft | Zum Stöbern ungeeignet | ✅ neu gebaut |
+| Lichtszene bleibt in ruhigen Songs bis zu 114 s dieselbe (Farben und Lampen bewegen sich weiter) | fällt neben der Kamera wenig auf | ○ Stufe 22 |
+| In langen Ausklängen zündet bis zu 114 s lang kein Effekt | bewusst ruhig; ein stiller Moment (Glut, Glühwürmchen) täte gut | ○ Stufe 22 |
 
 ---
 
@@ -814,12 +838,40 @@ Ganzes besser machen – keine weiteren Einzeleffekte. Grundlage ist die Neubewe
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
 | ○ **Vorgriff auf den nächsten Song** – im Outro kündigt sich an, was kommt: Das Licht wandert in die Farben des nächsten Covers, sein Leitmotiv steht schon als Gobo im Dunst, die Band schaut auf die Setliste | Alles Nötige liegt 45 s vor Songende bereit (`upNextStore`, Regie jetzt auch). Nur Outro und Abgang ändern sich | S–M |
-| ○ **Album am Stück** – laufen drei Songs eines Albums in Reihenfolge, wird daraus ein Albumabend: ein Bühnenbild für alle Songs, Übergänge ohne Umbau, die Titelliste auf der LED-Wand hakt sich ab, das letzte Lied bekommt das große Finale | Erkennung aus dem Abend-Gedächtnis, Titelnummern kommen von Spotify mit | M |
-| ○ **Soundcheck im Leerlauf** – statt nur Uhr und Wochenrückblick lebt die leere Halle: Arbeitslicht, Roadies, der Schlagzeuger stimmt die Felle, jemand testet das Mikrofon. Startet Musik, geht das Saallicht aus und der Vorspann beginnt | Nur kurz nach Musik oder Berührung, dann zurück zum ruhigen Bild (Strom, Burn-in); Qualität „niedrig“ | M |
+| ○ **Album am Stück** – laufen drei Songs eines Albums in Reihenfolge, wird daraus ein Albumabend: ein Bühnenbild für alle Songs, Übergänge ohne Umbau, die Titelliste auf der LED-Wand hakt sich ab, das letzte Lied bekommt das große Finale | Platz und Titelliste des Albums kennt die Bühne seit Stufe 22 (`programm.ts`), der letzte Song ist erkannt. Offen: gemeinsames Bühnenbild und die Liste auf der LED-Wand | S–M |
+| ○ **Soundcheck im Leerlauf** – statt nur Uhr und Wochenrückblick lebt die leere Halle: Arbeitslicht, Roadies, der Schlagzeuger stimmt die Felle, jemand testet das Mikrofon. Startet Musik, geht das Saallicht aus und der Vorspann beginnt | Einfache Fassung ohne 3D ist da (Stufe 22, `LeereHalle.tsx`). Offen: die echte Bühne – die Tätigkeiten der Umbaupause lassen sich übernehmen. Nur kurz nach Musik oder Berührung (Strom, Burn-in), Qualität „niedrig“ | M |
 | ○ **Regie lernt deinen Geschmack** – was du per Fernbedienung auslöst, likst oder überspringst, verschiebt langsam die Gewichte von Bühnen, Effekten und Kamera | Zähler je Konto, sichtbar und löschbar in den Einstellungen; Demos bleiben unberührt | M |
 | ○ **Podcasts und Hörbücher** – heute sagt der Bildschirm nur, dass er damit nichts anfangen kann. Stattdessen eine ruhige Gesprächsbühne: zwei Sessel, Stehlampe, Cover auf der Wand, Kapitel statt Lyrics | Titel und Bild liefert Spotify, Kapitel nur teilweise | M |
 | ○ **Coverversion erkannt** – „Im Original von …“ als Tafel, die Band spielt mit einem Augenzwinkern im Stil des Originals | MusicBrainz kennt Werk und Aufnahmen; die Abfrage je Aufnahme gibt es schon (`lib/music/credits-service.ts`) | S–M |
 | ○ **Höhepunkt als Kurzvideo** – die 15 besten Sekunden des Abends als Video in der Galerie, ohne Ton (Rechte) | Die Bühne ist je Songzeit reproduzierbar: das Video kann in der Pause in Ruhe gerendert werden, statt live mitzuschneiden | L |
+
+### Stufe 22 – Lebendigkeit und Playlists als Konzert *(Stand 2026-12-25)*
+
+Leitlinie: Kein Zustand des Geräts ist ein Standbild, und ein Abend mit einer Playlist fühlt sich an wie **ein** Konzert,
+nicht wie 24 einzelne Songs. Grundlage ist die Prüfung in 12.7.
+
+**Lebendiger**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Umbaupause** – auf Pause geht das Leben auf der Bühne weiter | ✅ `lib/stage/umbaupause.ts`, `lib/show/pause.ts`: Nach vier Sekunden geht das Saallicht an, die Crew setzt ab, trinkt aus der Wasserflasche, plaudert zu zweit (Blickkontakt, der Zuhörer lacht), winkt und dehnt sich. Die Lampen werden paarweise geprobt, die Menge wiegt sich, macht nach einer Weile eine La-Ola und klatscht nach einer Minute ungeduldig. Die Kamera wandert in fünf Einstellungen zu je 13 s. Rechts hängt die Setlist auf Papier (`components/hud/PausenSetlist.tsx`). Mit der Musik ist in einer Sekunde alles zurück. Demos unverändert, zum Ansehen `?pause=<ms>`; `tests/unit/umbaupause.test.ts` | M |
+| ✅ **Kein Bild steht zu lange** | ✅ `ohneStillstand` (`lib/dance/schnitt.ts`): Bliebe eine stehende Einstellung länger als 20 s (Handschrift „ruhig“: 36 s), fährt die Kamera langsam auf die nächste ruhige – ohne Schnitt, auf der Eins. Letzter Schritt des Planers ohne Zufall: Tänze, Aufstellung und Effekte bleiben gleich | S |
+| ✅ **Halle vor dem Konzert** statt schwarzem Startbildschirm | ✅ `components/hud/LeereHalle.tsx`: Lampen schwenken zur Probe, ein Roadie läuft mit der Kabelrolle über die Bühne und richtet das Mikrofon, die ersten Gäste warten. Nur CSS (kein 3D, kein Neuzeichnen), damit es auch stundenlang auf dem Pi läuft; abgedunkelt steht alles still | S |
+| ○ **Gemurmel in der Pause** – leises Stimmengewirr des Saals, das mit der Musik verstummt | Muss als eigenes Geräusch angemeldet werden, sonst hält das Mikrofon es für Applaus (`sounding` in `lib/live/crowd-sound.ts`) | S |
+| ○ **Licht in ruhigen Teilen** – die Lichtszene wechselt in langen ruhigen Teilen sanft die Stimmung (warm → kühl, Lampen einzeln) | bis zu 114 s dieselbe Szene; an den Kamerafahrten ausrichten | S |
+| ○ **Stille Momente im Ausklang** – Glut, Glühwürmchen, eine einzelne Lampe wandert über die Menge | nur ohne Energie, Leistungsbudget beachten | S |
+
+**Playlists**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Die Bühne kennt das Programm** | ✅ `lib/playlists/programm.ts`: läuft eine Playlist, ein Album oder ein geplantes Konzert, weiß die Bühne den Platz darin. „Song 5 von 24“ im Übergang, im Motto-Banner und an der Fernbedienung, eigene Ansage beim ersten und letzten Song, der letzte wird zum großen Finale. Gemischt wird keine Nummer erfunden. Zum Ansehen `?programm=1` und `?programm=letzter` | M |
+| ✅ **Playlist als Konzert** | ✅ `lib/playlists/konzert.ts`: Energie und Tempo je Song (ReccoBeats, auch über die ISRC) ergeben eine Setlist mit Auftakt, Steigerung, Höhepunkt, Verschnaufpause, Finale und Zugabe, ohne denselben Künstler zweimal hintereinander. Länge 45 oder 90 Minuten oder alle Songs (bis 100), „Andere Reihenfolge“ mischt neu. Der Abendbogen der Show folgt dann dem Plan. Fehlen Messwerte (oft bei ganz neuen Songs), sagt die Seite, dass der Bogen geschätzt ist. `tests/unit/konzert.test.ts` | M |
+| ✅ **Playlist-Seite neu** | ✅ Oben läuft der aktuelle Song mit Platz und den nächsten drei. Playlists als Karten mit Bild, die laufende markiert; Songs mit Cover und Dauer, durchsuchbar, bis 200 statt 50; „Mischen“, „Als Konzert“ mit Vorschau des Bogens. Fernbedienung: 🎤 startet eine Playlist als Konzert | M |
+| ✅ **Alexa: „Spiel … als Konzert“** und „Wie viele Songs kommen noch?“ | ✅ `PlaylistKonzertIntent` und `ProgrammIntent` (`lib/alexa/handler.ts`, `programmAnswer`); gibt Spotify die Songs nicht heraus, läuft die Playlist normal und Alexa sagt das dazu. Sprachmodell in der Alexa-Konsole neu einfügen | S |
+| ○ **Eigene Handschrift je Playlist** – feste Bühne, Show-Profil und Motto je gemerkter Playlist | im Konto neben der Playlist speichern, gilt solange sie läuft | S–M |
+| ○ **Wünsche passend einreihen** – Songwünsche der Gäste landen im laufenden Konzert dort, wo ihre Energie passt | Spotify kann nur hinten anhängen: das Konzert müsste ab der nächsten Stelle neu gestartet werden | M |
+| ○ **Konzert aus mehreren Playlists** oder nur aus gemerkten Songs | der Planer nimmt schon jede Songliste, es fehlt die Auswahl | S |
 
 ---
 
@@ -842,9 +894,9 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 ## 15. Offene Punkte – Übersicht *(Stand 2026-12-25)*
 
-Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 und 12.6). Wird ein Punkt erledigt, hier streichen
+Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 bis 12.7). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
-17, 18, 19, 20 und 21 und werden hier mit aufgenommen.
+17, 18, 19, 20, 21 und 22 und werden hier mit aufgenommen.
 
 ### Braucht das Gerät (Raspberry Pi)
 
@@ -859,12 +911,23 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | Im Outro kündigen Licht und Leitmotiv den nächsten Song an | Vorgriff auf den nächsten Song | S–M |
-| Albumabend, wenn drei Songs eines Albums in Reihenfolge laufen | Album am Stück | M |
-| Leere Halle mit Roadies und Stimmen der Instrumente statt stillem Startbildschirm | Soundcheck im Leerlauf | M |
+| Albumabend: ein Bühnenbild für alle Songs, Titelliste auf der LED-Wand | Album am Stück | S–M |
+| Startbildschirm: echte Bühne mit Roadies und Stimmen der Instrumente (einfache Fassung ohne 3D ist da) | Soundcheck im Leerlauf | M |
 | Regie lernt aus Fernbedienung, Likes und Überspringen | Regie lernt deinen Geschmack | M |
 | Gesprächsbühne für Podcasts und Hörbücher | Podcasts und Hörbücher | M |
 | Tafel „Im Original von …“ | Coverversion erkannt | S–M |
 | Stummes Kurzvideo der besten 15 Sekunden | Höhepunkt als Kurzvideo | L |
+
+### Lebendigkeit und Playlists: Stufe 22 (Reihenfolge = Empfehlung)
+
+| Punkt | steht in der Zeile | Aufwand |
+|---|---|---|
+| Leises Stimmengewirr in der Umbaupause | Gemurmel in der Pause | S |
+| Lichtszene wechselt in langen ruhigen Teilen die Stimmung | Licht in ruhigen Teilen | S |
+| Glut, Glühwürmchen, wandernde Lampe in langen Ausklängen | Stille Momente im Ausklang | S |
+| Bühne, Show-Profil und Motto je Playlist festlegen | Eigene Handschrift je Playlist | S–M |
+| Konzert aus mehreren Playlists | Konzert aus mehreren Playlists | S |
+| Songwünsche an der passenden Stelle des Konzerts | Wünsche passend einreihen | M |
 
 ### Größere Bausteine
 

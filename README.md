@@ -187,13 +187,22 @@ und das Modell bauen.
 die, die du dir gemerkt hast oder denen du folgst (Deezer, wer zu mehreren passt zuerst) – ohne die, die du schon kennst.
 Dazu das nächste Konzert in deiner Nähe und „+ Kalender“, das den Künstler im Konzertkalender merkt.
 
+**Neu: Umbaupause** – Hältst du die Musik an, bleibt die Bühne nicht stehen: Nach ein paar Sekunden geht das Saallicht
+an, die Crew trinkt einen Schluck, plaudert und winkt, die Menge wartet (und wird mit der Zeit ungeduldig), und rechts
+hängt die Setlist mit den nächsten Songs. Läuft die Musik weiter, stehen alle sofort wieder auf ihren Plätzen.
+
 **Neu: Playlists** – Auf der Seite `/playlists` (Link auf dem Startbildschirm) merkst du dir Playlists: aus deiner
 Spotify-Bibliothek, per Link (Spotify oder Deezer, „Teilen → Link kopieren“) oder von Deezer – dort gibt es beliebte
 Redaktions-Playlists und eine Suche (z. B. „Neuheiten“, „Indie“), zum Neues-Entdecken mit voller Songliste. „▶ Abspielen“
-startet eine Playlist auf dem aktiven Spotify-Gerät, „Songs“ klappt die Liste auf: einzelne Songs spielen oder an die
-Warteschlange hängen. Deezer-Songs sucht das Dashboard über die ISRC bei Spotify (bis zu 25 je Playlist). Die ersten
-vier gemerkten stehen als Kacheln auf dem Startbildschirm, ein Tipp spielt sie; Alexa: „spiel meine Playlist …“ und
-„welche Playlists habe ich?“. Spotify gibt Apps seit Februar 2026 die Songs nur noch von eigenen und gemeinsamen
+startet eine Playlist auf dem aktiven Spotify-Gerät, „Mischen“ in zufälliger Reihenfolge, „Songs“ klappt die Liste auf
+(mit Suche, bis zu 200 Songs): einzelne Songs spielen oder an die Warteschlange hängen. Oben steht, was gerade läuft, an
+welcher Stelle der Playlist und was als Nächstes kommt. „🎤 Als Konzert“ stellt aus den Songs eine **Setlist mit
+Spannungsbogen** zusammen – Auftakt, Steigerung, Höhepunkt, Verschnaufpause, Finale, Zugabe – für 45 oder 90 Minuten oder
+mit allen Songs; du siehst den Bogen vorher und kannst neu mischen, die Show auf der Bühne folgt ihm. Energie und Tempo
+kommen von ReccoBeats; bei ganz neuen Songs fehlen sie oft, dann ist der Bogen geschätzt (steht dabei). Auf der Bühne
+heißt es „Song 5 von 24“, und der letzte Song wird als solcher angesagt. Deezer-Songs sucht das Dashboard über die ISRC bei Spotify (bis zu 25 je Playlist). Die ersten
+vier gemerkten stehen als Kacheln auf dem Startbildschirm, ein Tipp spielt sie; Alexa: „spiel meine Playlist …“,
+„spiel die Playlist … als Konzert“, „wie viele Songs kommen noch?“ und „welche Playlists habe ich?“. Spotify gibt Apps seit Februar 2026 die Songs nur noch von eigenen und gemeinsamen
 Playlists heraus – Spotify-eigene wie „Discover Weekly“ oder „Release Radar“ lassen sich per Link merken und abspielen,
 aber nicht aufklappen. Für die Bibliothek braucht das Dashboard die Berechtigung `playlist-read-private`: **nach dem
 Update einmal abmelden und neu anmelden** (die Seite bietet das an). Für Alexa das Sprachmodell neu hochladen.
@@ -410,7 +419,8 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
 - **Warteschlange** (mit Konto): die nächsten 10 Titel mit „⏭ hierher“ (springt so oft weiter), zuletzt gelaufene mit
   „↻ noch mal“ und eine Suche zum Anhängen. Entfernen und Umsortieren erlaubt die Spotify-API Apps nicht.
 - **Playlists:** die auf `/playlists` gemerkten als Kacheln – ein Tipp startet sie auf dem Spotify-Gerät des
-  Bildschirms (mit Konto: „verwalten“ führt zur Seite).
+  Bildschirms, 🎤 daneben als Konzert mit Spannungsbogen (mit Konto: „verwalten“ führt zur Seite). Läuft eine, steht
+  darüber „Song 5 von 24“.
 - **Lieblingssong:** Herz neben dem Titel – der Bildschirm speichert ihn und zeigt das Herz ebenfalls.
 - **Regie-Notizen** (mit Konto): eigene Anweisungen zum laufenden Song – Ort wählen (z. B. „Letzter Refrain“, „Bridge“,
   „Genau hier“), dann einen Effekt der Bühne oder „Dunkel“. Sie gelten sofort und bei jedem Abspielen des Songs.

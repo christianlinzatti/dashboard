@@ -52,8 +52,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`gh api -X PATCH repos/{owner}/{repo}/pulls/<nr> -f title=… -F body=@datei`). Wer bündelt, während der
   Screenshot-Bot noch läuft: der Bot rendert den Stand beim Start und setzt seinen Commit nur obendrauf – nach seinem
   Ende den Workflow für den neuen Stand noch einmal starten.
+- **Dunkle Änderungen übersieht der Bildvergleich:** Die Standard-Schwelle (0,2 je Pixel) lässt dunkle Flächen auf dunklem Grund
+  als gleich durchgehen – der Bot erneuert das Bild dann nicht, und ein Fehlen fällt nicht auf. Dort `threshold` am Test
+  senken (`anmeldung.png`: 0,03).
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
+  Neue Tests vor dem Screenshot-Workflow in allen drei Größen laufen lassen (`npm run e2e:ohne-bilder -- -g "<Titel>"` ohne
+  `--project`): kleine Bildschirme (1024×600) blenden vieles aus, und ein einziger roter Test bricht alle Teile des Bots ab.
 - **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,
   `E2E gesamt`, `CodeQL (JavaScript/TypeScript)` und `Secret-Scan (Gitleaks)` grün sind. Ein neuer Workflow, der bei
   jedem PR laufen soll und Pflicht werden muss, wird im Regelwerk „main“ (Settings → Rules) von Hand nachgetragen –
@@ -84,6 +89,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
 
+- **`Secret-Scan (Gitleaks)` `cancelled`:** holt die ganze Historie (mehrere GB); bei langsamem GitHub reichte das Zeitlimit
+  nicht, und der PR blieb trotz grüner Tests „blocked“ (jetzt 30 min). Einmal `rerun-failed-jobs` genügt.
 - **Checks scheitern schon beim `git checkout`** (`RPC failed`, `early EOF`, `Could not connect to server`; Vercel
   bricht nach ≈ 20 s ab): Netzstörung bei GitHub, kein Code-Fehler. Einmal `rerun-failed-jobs`; scheitert auch das,
   einmal im PR vermerken und später mit einem echten Folge-Commit neu anstoßen (kein leerer).
@@ -255,6 +262,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `tests/unit/holen.test.ts` prüft beides.
 - **KI-Antworten können kaputt sein, obwohl der Status 200 ist:** `parse()` wirft dann einen einfachen `AnthropicError` bzw.
   `SyntaxError`, keinen `APIError` – als „ungültig“ behandeln und merken (sonst 500 und jede Anfrage kostet erneut).
+- **`-z-10` hinter Inhalten braucht `isolate` am Elternteil:** Eine laufende Animation (`transform`) bildet zufällig auch eine
+  eigene Ebene – im Browser sieht es richtig aus, ohne Animation (Referenzbild, „Bewegung reduzieren“) verschwindet das Element
+  hinter dem Seitenhintergrund. Schmuck mit Endlos-Animation auch ohne sie ansehen (`reducedMotion: "reduce"`).
 - **Neue Seite oder Liste mit Daten vom Server:** `Laedt`, `Leer` und `Fehler` aus `components/Zustaende.tsx` nehmen (Fehler immer
   mit `erneut`), Texte über `fehlerText`/`statusText` (`lib/net/fehlertext.ts`) – sonst steht „Failed to fetch“ auf dem
   Bildschirm. „Leer“ erst zeigen, wenn wirklich eine Antwort da ist. Neue Seiten, die offline gebraucht werden, in `PAGES`
@@ -270,6 +280,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `lib/remote/permissions.ts` bewusst entscheiden (je Stufe des Gäste-Links, `lib/remote/stufen.ts`; ohne Eintrag ist der
   Befehl für Gäste zu) und die Listen in `tests/unit/remote-live.test.ts` nachziehen. Was Gäste ohne Grenze auslösen
   könnten (Warteschlange), im Kiosk begrenzen wie `lib/live/wuensche.ts`.
+- **Playlist als Konzert:** `context` ist bei Spotify leer, sobald man Songs als `uris`-Liste startet – das laufende Konzert
+  steht darum im Server-Cache (`gemerktesProgramm` in `lib/playlists/service.ts`). ReccoBeats nimmt höchstens 40 IDs je Anfrage
+  (Spotify-ID oder ISRC) und kennt ganz neue Songs oft nicht: ohne Messwert ehrlich „geschätzt“ anzeigen.
 - **Spotify-Playlists (Entwicklungsmodus, seit Februar 2026):** Songs gibt `/playlists/{id}/items` (nicht mehr
   `/tracks`, Feld `item` statt `track`) nur für eigene und gemeinsame Playlists heraus, sonst 403; Spotify-eigene
   (Discover Weekly …) liefern auch ohne Songs 404 – abspielen per `context_uri` geht trotzdem. Playlist-Cover kommen

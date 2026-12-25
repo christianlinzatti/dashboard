@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { eveningPhases } from "@/lib/show/evening";
 
 /** gemerkte Playlists je Konto (Startbildschirm, Seite /playlists, Alexa) */
 export const MAX_PLAYLISTS = 24;
@@ -43,6 +44,39 @@ export const playlistTrackSchema = z.object({
   durationMs: z.number().int().nonnegative().optional(),
 });
 export type PlaylistTrack = z.infer<typeof playlistTrackSchema>;
+
+/** so viele Songs einer Playlist kennt das Dashboard höchstens (Programm auf der Bühne, „als Konzert“) */
+export const PROGRAMM_MAX = 200;
+
+/** so viele Songs hat ein Konzert höchstens (Spotify nimmt eine Liste einzelner Songs entgegen) … und mindestens */
+export const KONZERT_MAX = 100;
+export const KONZERT_MIN = 3;
+/** wählbare Längen in Minuten; 0 = alle Songs */
+export const KONZERT_LAENGEN = [45, 90, 0] as const;
+
+export const spotifyTrackUri = z.string().regex(/^spotify:track:[A-Za-z0-9]{10,40}$/);
+
+/** Song im Programm: bei „als Konzert“ mit seiner Rolle im Abend */
+export const programmSongSchema = playlistTrackSchema
+  .pick({ title: true, artist: true, imageUrl: true, durationMs: true })
+  .extend({ uri: spotifyTrackUri, phase: z.enum(eveningPhases).optional() });
+export type ProgrammSong = z.infer<typeof programmSongSchema>;
+
+/**
+ * Was gerade am Stück läuft: eine Playlist, ein Album oder ein geplantes Konzert – daraus kennt die Bühne den Abend
+ * („Song 5 von 24“, letzter Song, was danach kommt).
+ */
+export const programmSchema = z.object({
+  /** Playlist- oder Album-Adresse; beim Konzert die der Playlist, aus der es entstand */
+  id: z.string().regex(/^(spotify:(playlist|album):[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/),
+  art: z.enum(["playlist", "album", "konzert"]),
+  name: z.string().min(1).max(200),
+  imageUrl: z.string().url().startsWith("https://").max(500).optional(),
+  /** Anzahl laut Spotify – mehr als `songs`, wenn die Liste länger oder nicht lesbar ist */
+  total: z.number().int().nonnegative().optional(),
+  songs: z.array(programmSongSchema).max(PROGRAMM_MAX),
+});
+export type Programm = z.infer<typeof programmSchema>;
 
 export const isSpotifyPlaylist = (id: string) => id.startsWith("spotify:playlist:");
 export const playlistKey = (id: string) => id.slice(id.lastIndexOf(":") + 1);

@@ -24,6 +24,7 @@ import { rufAt } from "@/lib/stage/rufe";
 import { neckCheerAt } from "@/lib/stage/musicians";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { squeezeSpots } from "@/lib/stage/groesse";
+import { umbauMenge } from "@/lib/stage/umbaupause";
 import {
   chorusLeapAt,
   clapRateAt,
@@ -93,7 +94,7 @@ import {
   SPOT_HAND_RADIUS,
 } from "@/lib/stage/lights";
 import type { Theme } from "@/lib/stage/themes";
-import type { Frame } from "../types";
+import { umgebungMs, type Frame } from "../types";
 import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX, THUMB_AT } from "./shared";
 import { FanSigns } from "./FanSigns";
 import { CrowdProps } from "./CrowdProps";
@@ -400,7 +401,9 @@ export function Crowd({
     const { crowd, sing } = crowdWithAudio(
       f.playing
         ? crowdAt(choreo, f.t, { dropMs: f.dropMs, pause: f.pause, crewClap: f.crewClap, backing: f.crowdBacking })
-        : CROWD_IDLE,
+        : f.umbau && f.umbau.w > 0
+          ? umbauMenge(f.umbau.ms, CROWD_IDLE)
+          : CROWD_IDLE,
       // Mitsing-Moment im letzten Refrain; Hintergrundstimmen singt die Menge etwas leiser mit; Antworten im
       // Call-and-Response ruft sie voll
       // Call-and-Response ruft sie voll; den Fan-Liebling singt sie ab der ersten Zeile mit (Live-Wissen)
@@ -421,8 +424,8 @@ export function Crowd({
     // gemeinsame Uniforms (beide Materialien teilen dieselben Objekte) über das Material setzen
     const u = people.current?.uniforms;
     if (!u) return;
-    u.uBeats!.value = (f.t - (f.anchorMs ?? 0)) / choreo.beatMs;
-    u.uTime!.value = f.t / 1000;
+    u.uBeats!.value = (umgebungMs(f) - (f.anchorMs ?? 0)) / choreo.beatMs;
+    u.uTime!.value = umgebungMs(f) / 1000;
     u.uHands!.value = c.hands;
     u.uJump!.value = Math.min(1, c.jump * jumpScale);
     u.uPhones!.value = c.phones;

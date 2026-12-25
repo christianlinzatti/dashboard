@@ -70,7 +70,7 @@ import {
 } from "@/lib/stage/handschrift";
 import { handschriftPasst } from "@/lib/stage/licht-stil";
 import type { Ritual } from "@/lib/show/ritual";
-import { crowdShots } from "./schnitt";
+import { crowdShots, ohneStillstand } from "./schnitt";
 
 export type CameraPreset =
   | "totale"
@@ -237,6 +237,8 @@ export type Phrase = {
   cut?: CameraPreset;
   /** dritte Einstellung aus der Menge: jeder zweite Schnitt geht auf sie (lib/dance/schnitt.ts) */
   third?: CameraPreset;
+  /** ruhige Teile: weiche Wechsel der Einstellung in dieser Phrase, damit kein Bild zu lange steht (`ohneStillstand`) */
+  wechsel?: { atMs: number; shot: CameraPreset }[];
   /** Regieanweisung (KI): was das Publikum tut und welche Effekte beim Einsatz zünden */
   crowd?: CrowdMode;
   effects?: EffectKind[];
@@ -1238,7 +1240,7 @@ export function planChoreography(
     beatMs,
     barMs,
     timeScale,
-    phrases: shown,
+    phrases: ohneStillstand(shown, barMs, handschrift),
     order,
     climaxes,
     durationMs: song.track.durationMs,

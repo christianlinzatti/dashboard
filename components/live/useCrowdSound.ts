@@ -24,7 +24,7 @@ import { trustedPauses } from "@/lib/song-memory/memory";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
 import { THEMES } from "@/lib/stage/themes";
-import { before, eveningPhaseFor, setlistStore, stimmungFor } from "@/lib/stage/setlist";
+import { before, phaseJetzt, setlistStore, stimmungFor } from "@/lib/stage/setlist";
 import { cheerGain } from "@/lib/show/stimmung";
 import { songContext } from "@/lib/song-context/store";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -131,7 +131,7 @@ export function useCrowdSound(enabled: boolean) {
         }
         if (positionMs < 3000 && !encored.has(song.trackKey)) {
           encored.add(song.trackKey);
-          const phase = eveningPhaseFor(setlistStore.getState().played, song.trackKey, song.music.mood);
+          const phase = phaseJetzt(song.trackKey, song.music.mood);
           // im Tempo der Zugabe, auf ihren Schlag (Raster vom Mikrofon, sonst ab Songbeginn)
           if (phase === "zugabe")
             playEncoreClapping(6, {

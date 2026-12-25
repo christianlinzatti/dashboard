@@ -11,15 +11,18 @@ import { kachel } from "../ui/stil";
 type Playlist = ResponseOf<typeof api.remotePlaylists>["playlists"][number];
 
 /**
- * Gemerkte Playlists an der Fernbedienung: ein Tipp startet sie über den Bildschirm (dessen Spotify-Gerät) – auch für
- * Gäste. Merken und Ändern nur mit Konto auf /playlists.
+ * Gemerkte Playlists an der Fernbedienung: ein Tipp startet sie über den Bildschirm (dessen Spotify-Gerät), das
+ * Mikrofon daneben spielt sie als Konzert mit Spannungsbogen (lib/playlists/konzert.ts) – auch für Gäste. Merken und Ändern nur mit Konto auf /playlists.
  */
 export function PlaylistSection({
   host,
+  laufend,
   headers,
   send,
 }: {
   host: boolean;
+  /** Playlist, die gerade läuft (laut Bildschirm) */
+  laufend?: string;
   headers: () => Record<string, string>;
   send: (c: CommandInput, label: string) => void;
 }) {
@@ -50,12 +53,13 @@ export function PlaylistSection({
       }
     >
       {!list.length && <p className="text-white/60">Noch keine Playlist gemerkt.</p>}
-      <ul className="grid grid-cols-2 gap-2">
+      <ul className="grid gap-2 sm:grid-cols-2">
         {list.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className="flex items-stretch gap-1">
             <button
               type="button"
-              className={`flex w-full items-center gap-2 p-2 text-left ${kachel()}`}
+              className={`flex min-w-0 flex-1 items-center gap-2 p-2 text-left ${kachel()} ${p.id === laufend ? "ring-2 ring-spotify" : ""}`}
+              aria-current={p.id === laufend || undefined}
               onClick={() => send({ type: "playlist", playlistId: p.id }, `▶ ${p.name}`)}
               aria-label={`${p.name} abspielen`}
             >
@@ -75,6 +79,17 @@ export function PlaylistSection({
               )}
               <span className="line-clamp-2 min-w-0 text-sm font-semibold">{p.name}</span>
             </button>
+            {p.readable !== false && (
+              <button
+                type="button"
+                className={`w-11 shrink-0 ${kachel()}`}
+                onClick={() => send({ type: "playlist", playlistId: p.id, konzert: true }, `🎤 ${p.name} als Konzert`)}
+                aria-label={`${p.name} als Konzert spielen`}
+                data-testid="remote-playlist-konzert"
+              >
+                🎤
+              </button>
+            )}
           </li>
         ))}
       </ul>

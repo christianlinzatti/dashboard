@@ -8,6 +8,7 @@ import { ConcertOverlay } from "../concerts/ConcertOverlay";
 import { DiscoverOverlay } from "../discover/DiscoverOverlay";
 import { UpNextCard } from "../hud/UpNextCard";
 import { VoteCard } from "../hud/VoteCard";
+import { PausenSetlist } from "../hud/PausenSetlist";
 import { WunschKarte } from "../hud/WunschKarte";
 import { PhotoOverlay } from "../photo/PhotoOverlay";
 import { MottoBanner } from "../hud/MottoBanner";
@@ -22,13 +23,17 @@ import { Feature } from "./Feature";
 import { useShowProfil } from "@/lib/show/use-profil";
 import type { Bildmodus } from "@/lib/show/profil";
 import type { ReactNode } from "react";
+import { useStore } from "zustand";
+import { pauseStore } from "@/lib/show/pause";
 
 /**
  * Lyrics nach dem Bildmodus (lib/show/profil.ts): im Vordergrund größer (die Breite bleibt im Bild), bei der Bühne im
  * Vordergrund kleiner, in der ruhigen Hintergrundshow gar nicht
  */
 function LyricsFrame({ modus, children }: { modus: Bildmodus; children: ReactNode }) {
-  if (modus === "hintergrund") return null;
+  // Umbaupause: die Zeile, bei der angehalten wurde, bleibt nicht minutenlang stehen
+  const pause = useStore(pauseStore, (s) => s.aktiv);
+  if (modus === "hintergrund" || pause) return null;
   if (modus === "standard") return children;
   return (
     <div
@@ -93,6 +98,9 @@ export function HudArea({
       </Feature>
       <Feature name="abstimmung">
         <VoteCard />
+      </Feature>
+      <Feature name="pausen-setlist">
+        <PausenSetlist />
       </Feature>
       <Feature name="foto">
         <PhotoOverlay />

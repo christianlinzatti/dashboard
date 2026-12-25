@@ -357,6 +357,8 @@ export type Playback = {
   offsetMs: number;
   device?: string;
   volume?: number;
+  /** Playlist oder Album, aus dem gespielt wird (Spotify-URI) – daraus lädt das Programm (lib/playlists/programm.ts) */
+  kontext?: string;
 };
 
 /** Zustand der Mikrofon-Analyse. */

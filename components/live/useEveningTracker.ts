@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo } from "react";
 import { songContext, useSongContext } from "@/lib/song-context/store";
-import { eveningPhaseFor, setlistStore, stimmungFor } from "@/lib/stage/setlist";
+import { phaseJetzt, setlistStore, stimmungFor, useEveningPhase } from "@/lib/stage/setlist";
 import { transitionStore } from "@/lib/show/transition";
 import { anschlussFor } from "@/lib/show/anschluss";
 import { recapStore } from "@/lib/show/recap";
+import { programmStore } from "@/lib/playlists/programm";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { momenteBei } from "@/lib/show/momente";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { isFavoriteArtist } from "@/lib/favorites";
@@ -13,6 +15,14 @@ import { useFavorites } from "@/lib/favorites-store";
 
 /** So kurz vor Songende gilt ein Song als ausgespielt (Outro, Abgang) */
 export const FINISH_MARGIN_MS = 15_000;
+
+/** Song im Programm (Playlist, Album, Konzert) nachschlagen – vor allem anderen, denn das Programm kann die Phase vorgeben */
+const imProgramm = (song: SongStatic) =>
+  programmStore.getState().spiele({
+    trackKey: song.trackKey,
+    title: song.track.title,
+    artist: song.artists[0]?.name ?? "",
+  });
 
 /**
  * Zeichnet den Abend auf: je Song Stimmung, Like, Lieblingskünstler und Phase, ob er (fast) bis zum Ende lief und wie
@@ -29,6 +39,7 @@ export function useEveningTracker() {
   // Lieblingskünstler singt: die Menge ist wärmer (Favoriten des Kontos bzw. die Kopie im Browser)
   const fav = useFavorites((f) => f.fav);
   const artists = useSongContext((s) => s.song?.artists);
+  const phase = useEveningPhase(trackKey, mood);
   const favorite = useMemo(
     () =>
       (artists ?? []).some((a) =>
@@ -46,7 +57,6 @@ export function useEveningTracker() {
   useEffect(() => {
     if (!trackKey) return;
     const { played, record } = setlistStore.getState();
-    const phase = eveningPhaseFor(played, trackKey, mood);
     record({ trackKey, mood, liked, phase, favorite: favorite || undefined, bpm: bpm ? Math.round(bpm) : undefined });
     const song = songContext.getState().song;
     // nur echte Wiedergabe (keine Demos, keine eingefrorenen Screenshots) kommt in den Rückblick
@@ -61,7 +71,7 @@ export function useEveningTracker() {
       });
       recapStore.getState().update(trackKey, { phase, liked, stimmung: Math.round(stimmungFor(played, trackKey) * 100) / 100 });
     }
-  }, [trackKey, mood, liked, favorite, bpm]);
+  }, [trackKey, mood, liked, favorite, bpm, phase]);
 
   // ähnliche Künstler kommen mit den persönlichen Daten bzw. von Deezer etwas später nach
   useEffect(() => {
@@ -71,7 +81,9 @@ export function useEveningTracker() {
 
   useEffect(() => {
     // letzter Song (auch über eine Pause/Stille hinweg) – beim nächsten beginnt der Umbau bzw. die Zugabe
-    let last = songContext.getState().song?.trackKey ?? null;
+    const jetzt = songContext.getState().song;
+    let last = jetzt?.trackKey ?? null;
+    if (jetzt) imProgramm(jetzt);
     // zuletzt Musik gehört (Uhrzeit) und von welchem Song – daraus die Pause bis zum nächsten (lib/show/stimmung.ts,
     // `pausePenalty`)
     let heard: { trackKey: string; at: number } | null = null;
@@ -80,12 +92,13 @@ export function useEveningTracker() {
       if (!song) return;
       const real = !s.frozen && !song.trackKey.startsWith("demo-");
       if (song.trackKey !== last) {
+        imProgramm(song);
         // lange Pause zwischen zwei Songs: die Menge kühlt ab (beim vorigen Song vermerkt)
         if (real && heard && heard.trackKey !== song.trackKey)
           setlistStore.getState().note(heard.trackKey, { pauseAfterMs: Math.max(0, Date.now() - heard.at) });
         if (last) {
           const { played } = setlistStore.getState();
-          const zugabe = eveningPhaseFor(played, song.trackKey, undefined) === "zugabe";
+          const zugabe = phaseJetzt(song.trackKey, undefined) === "zugabe";
           // ohne lange Pause nach einem ausgespielten Song: kein Umbau, der Abend läuft weiter (lib/show/anschluss.ts)
           const prev = played.findLast((e) => e.trackKey === last);
           const pause = !real ? 0 : heard?.trackKey === last ? Date.now() - heard.at : Infinity;

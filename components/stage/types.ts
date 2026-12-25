@@ -1,3 +1,4 @@
+import type { Aufgabe, Umbau } from "@/lib/stage/umbaupause";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { DuetState } from "@/lib/dance/duet";
 import type { FinaleKind, HighFive } from "@/lib/dance/gestures";
@@ -8,6 +9,8 @@ import type { Dynamik, FillState } from "@/lib/stage/dynamik";
 export type Frame = {
   t: number;
   playing: boolean;
+  /** Umbaupause (lib/stage/umbaupause.ts): Dauer, wie weit die Figuren und die Bühne darin sind, und wer was tut */
+  umbau?: Umbau & { aufgaben: Record<string, Aufgabe> };
   /** nach dem Song in Ruhe (lib/stage/nachspiel.ts): die Band bleibt in der Reihe der Crew, statt zurück an die Instrumente */
   after?: boolean;
   positions: Record<string, Vec2>;
@@ -86,6 +89,9 @@ export type Frame = {
   camPos?: [number, number, number];
   shot?: string;
 };
+
+/** Uhr der Umgebung (Menge, Fahnen, Rauch): läuft in der Pause weiter, während die Songzeit steht */
+export const umgebungMs = (f: Pick<Frame, "t" | "umbau">) => f.t + (f.umbau?.ms ?? 0);
 
 export const initialFrame: Frame = {
   t: 0,

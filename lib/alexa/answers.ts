@@ -56,6 +56,22 @@ function pickArtists<T extends { name: string }>(list: T[], spoken: string | und
   return hit.length ? hit : list;
 }
 
+/** „Wie viele Songs kommen noch?“ – Platz in der laufenden Playlist, im Album oder Konzert und der nächste Song */
+export function programmAnswer(s: Snapshot): string {
+  const danach = s.upNext ? ` Als Nächstes kommt ${s.upNext.title} von ${s.upNext.artist}.` : "";
+  const p = s.programm;
+  if (!p) return danach.trim() || "Gerade läuft keine Playlist, die ich kenne.";
+  const was =
+    p.art === "playlist" ? `der Playlist ${p.name}` : p.art === "album" ? `dem Album ${p.name}` : `dem Konzert ${p.name}`;
+  if (p.letzter) return `Das ist der letzte Song aus ${was}.`;
+  if (p.nr && p.von) {
+    const rest = p.von - p.nr;
+    return `Das ist Song ${p.nr} von ${p.von} aus ${was}. Danach ${rest === 1 ? "kommt noch einer" : `kommen noch ${rest}`}.${danach}`;
+  }
+  // gemischt oder nicht lesbar: eine Nummer wäre geraten
+  return `Gerade läuft Musik aus ${was}${p.von ? ` mit ${p.von} Songs` : ""} – an welcher Stelle wir sind, weiß ich nicht.${danach}`;
+}
+
 export function concertAnswer(s: Snapshot, spoken: string | undefined, today: string): string {
   const names = pickArtists(s.artists, spoken).map((a) => normalizeLine(a.name));
   const list = (s.concerts ?? []).filter((c) => names.includes(normalizeLine(c.artistName)) && c.date >= today);

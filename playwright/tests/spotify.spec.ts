@@ -21,7 +21,8 @@ test.describe("Spotify-Anbindung", () => {
     await expect(idle).toHaveAttribute("data-status", "login");
     await expect(page.getByTestId("login")).toHaveAttribute("href", "/api/auth/login");
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot("anmeldung.png");
+    // schärfer als sonst: die Halle dahinter ist so dunkel, dass ihr Fehlen sonst nicht auffiele
+    await expect(page).toHaveScreenshot("anmeldung.png", { threshold: 0.03 });
   });
 
   test("Fehlermeldung nach abgebrochener Anmeldung", async ({ page }) => {
@@ -159,6 +160,57 @@ test.describe("Spotify-Anbindung", () => {
     await expect(transition).toContainText("Ohne Pause weiter");
     await expect(transition).toContainText("Zweites Lied");
     await expect(transition).toHaveAttribute("data-visible", "false", { timeout: 15_000 });
+  });
+
+  test("Umbaupause: angehalten lebt die Bühne weiter, die Setlist hängt aus – mit der Musik ist sie weg", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    const id = "spotify:playlist:aaaaaaaaaaaaaaaaaaaaa1";
+    /** Spotify-Kennungen haben 22 Zeichen */
+    const nr = (s: string) => s.padStart(22, "x");
+    let state = "playing";
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({ json: { state, progressMs: 60_000, fetchedAt: 0, kontext: id, track: { ...track, id: nr("b2") } } }),
+    );
+    const song = (title: string, uri: string) => ({
+      title,
+      artist: "Hauptkünstler",
+      uri: `spotify:track:${nr(uri)}`,
+      durationMs: 200_000,
+    });
+    await page.route("**/api/playlists/programm*", (r) =>
+      r.fulfill({
+        json: {
+          programm: {
+            id,
+            art: "playlist",
+            name: "Sommer 2026",
+            total: 3,
+            songs: [song("Eröffnung", "a1"), song(track.name, "b2")],
+          },
+          gemischt: false,
+          naechste: [song("Schlusslied", "c3")],
+        },
+      }),
+    );
+    const poll = () => page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await page.goto("/");
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    const setlist = page.getByTestId("pausen-setlist");
+    await expect(setlist).toHaveCount(0);
+    state = "paused";
+    await poll();
+    await expect(setlist).toBeVisible({ timeout: 15_000 });
+    await expect(setlist).toContainText("Sommer 2026");
+    await expect(page.getByTestId("pausen-stand")).toHaveText("Kurze Pause · Song 2 von 3");
+    // auf niedrigen Bildschirmen (1024×600) fehlen die schon gespielten Songs auf dem Zettel
+    const klein = (page.viewportSize()?.height ?? 0) <= 620;
+    await expect(setlist.getByRole("listitem")).toHaveText([...(klein ? [] : [/Eröffnung/]), /Testlied/, /Schlusslied/]);
+    // die Kamera wandert, sobald das Saallicht an ist
+    await expect(page.locator('[data-umbau]:not([data-umbau=""])')).toHaveCount(1, { timeout: 30_000 });
+    state = "playing";
+    await poll();
+    await expect(setlist).toHaveCount(0);
+    await expect(page.locator('[data-umbau]:not([data-umbau=""])')).toHaveCount(0, { timeout: 30_000 });
   });
 
   test("Songwechsel und Stille werden übernommen", async ({ page }) => {

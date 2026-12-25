@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cameraAt, shotAt } from "@/lib/dance/evaluate";
 import { planChoreography, type Phrase } from "@/lib/dance/plan";
-import { crowdShots, CROWD_SHOTS, cutBarsFor, cutShotAt, MIN_SHOT_MS } from "@/lib/dance/schnitt";
+import { crowdShots, CROWD_SHOTS, cutBarsFor, cutShotAt, HALT_MAX_MS, MIN_SHOT_MS, ohneStillstand } from "@/lib/dance/schnitt";
 import { rng } from "@/lib/dance/rng";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { HANDSCHRIFTEN } from "@/lib/stage/handschrift";
@@ -97,5 +97,59 @@ describe("Winkel aus dem Publikum", () => {
       const dist = (a: typeof cam, b: typeof cam) => Math.hypot(...a.pos.map((v, i) => v - b.pos[i]!));
       expect(dist(at(7.99), cam)).toBeGreaterThan(1);
     }
+  });
+});
+
+describe("kein Bild steht zu lange (KONZEPT 12.7)", () => {
+  /** längste Zeit in derselben Einstellung, ohne die selbst bewegten (Kran, Zoom, Kreisfahrt, Solo) */
+  const laengste = (plan: ReturnType<typeof planChoreography>) => {
+    let max = 0;
+    let von = 0;
+    let shot = "";
+    for (let t = 0; t <= plan.durationMs; t += 100) {
+      const s = shotAt(plan, t);
+      if (s !== shot) [shot, von] = [s, t];
+      if (!["kran", "zoom", "kreisfahrt", "solo"].includes(s)) max = Math.max(max, t - von);
+    }
+    return max;
+  };
+
+  it("in keinem Demo-Song steht die Kamera länger als HALT_MAX_MS – auch nicht in langen Ausklängen", () => {
+    for (const bpm of [96, 120, 124, 140])
+      for (const s of Object.values(fixtures)) {
+        const plan = planChoreography(s!, bpm);
+        // zwei Takte Zugabe: vor einem Refrain-Einsatz zeigt die Kamera immer die Totale
+        expect(laengste(plan)).toBeLessThanOrEqual(HALT_MAX_MS + 2 * plan.barMs);
+      }
+  });
+
+  it("ändert nur die Einstellung: Tänze, Aufstellung und Phrasen bleiben, kurze Teile auch in der Kamera", () => {
+    const basis = planChoreography(fixtures.abendrot!, 120);
+    const ohne = basis.phrases.map((p) => ({ ...p, wechsel: undefined }));
+    const mit = ohneStillstand(ohne, basis.barMs);
+    expect(mit.map((p) => ({ ...p, wechsel: undefined }))).toEqual(ohne);
+    expect(mit.some((p) => p.wechsel)).toBe(true);
+    const kurz = [phrase({ cut: undefined, camera: "totale", startMs: 0, endMs: 16_000 })];
+    expect(ohneStillstand(kurz, 2000)).toEqual(kurz);
+  });
+
+  it("wechselt weich, auf der Eins und nie auf dieselbe Einstellung", () => {
+    const plan = planChoreography(fixtures.abendrot!, 120);
+    for (const p of plan.phrases)
+      for (const w of p.wechsel ?? []) {
+        expect((w.atMs - p.startMs) % plan.barMs).toBeCloseTo(0, 3);
+        expect(shotAt(plan, w.atMs - 1)).not.toBe(w.shot);
+        // kein Schnitt: ein Zehntel nach dem Wechsel steht die Kamera fast noch, wo sie war
+        const [a, b] = [cameraAt(plan, w.atMs - 50, [0, 0]), cameraAt(plan, w.atMs + 100, [0, 0])];
+        expect(Math.hypot(...a.pos.map((v, i) => v - b.pos[i]!))).toBeLessThan(0.1);
+      }
+  });
+
+  it("„ruhig“ hält länger, aber auch nicht endlos", () => {
+    const s = fixtures.abendrot!;
+    const ruhig = laengste(planChoreography(s, 124, { handschrift: "ruhig" }));
+    expect(ruhig).toBeLessThanOrEqual(36_000);
+    const wechsel = (h?: "ruhig") => planChoreography(s, 124, { handschrift: h }).phrases.flatMap((p) => p.wechsel ?? []).length;
+    expect(wechsel("ruhig")).toBeLessThan(wechsel());
   });
 });

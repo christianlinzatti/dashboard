@@ -3,12 +3,14 @@
 import { useStore } from "zustand";
 import { useSongContext } from "@/lib/song-context/store";
 import { upNextStore, upNextVisible } from "@/lib/show/up-next";
+import { istLetzter, programmStore } from "@/lib/playlists/programm";
 
 /** „Gleich kommt …“: kleine Vorschau oben rechts in den letzten Sekunden eines Songs */
 export function UpNextCard() {
   const trackKey = useSongContext((s) => s.song?.trackKey);
   const visible = useSongContext((s) => !!s.song && upNextVisible(s.song.track.durationMs, s.positionMs));
   const { forTrack, next } = useStore(upNextStore);
+  const letzter = useStore(programmStore, (s) => !!next && istLetzter(s, next));
   if (!next || forTrack !== trackKey) return null;
   return (
     <div
@@ -25,7 +27,9 @@ export function UpNextCard() {
         <div className="size-[6.5vmin] shrink-0 rounded-md bg-[var(--c-accent,#ff4fd8)]/40" />
       )}
       <div className="min-w-0">
-        <div className="text-[clamp(9px,1.4vmin,14px)] font-semibold uppercase tracking-[0.3em] text-white/60">Gleich</div>
+        <div className="text-[clamp(9px,1.4vmin,14px)] font-semibold uppercase tracking-[0.3em] text-white/60">
+          {letzter ? "Gleich · letzter Song" : "Gleich"}
+        </div>
         <div className="truncate text-[clamp(13px,2.2vmin,24px)] font-extrabold leading-tight">{next.title}</div>
         <div className="truncate text-[clamp(11px,1.7vmin,18px)] text-white/70">{next.artists.join(", ")}</div>
       </div>

@@ -34,6 +34,8 @@ export const currentlyPlayingSchema = z.object({
   currently_playing_type: z.string().optional(),
   item: z.unknown().nullable(),
   device: z.object({ name: z.string(), volume_percent: z.number().nullable().optional() }).partial().optional(),
+  /** woraus gespielt wird (Playlist, Album, Künstler); einzelne Songs: null */
+  context: z.object({ uri: z.string() }).nullable().optional().catch(null),
 });
 
 /** Antwort von /api/now-playing an den Browser. */
@@ -47,5 +49,7 @@ export type NowPlaying =
       fetchedAt: number;
       device?: string;
       volume?: number;
+      /** Playlist oder Album, aus dem gespielt wird (Spotify-URI) */
+      kontext?: string;
       track: SpotifyTrack;
     };

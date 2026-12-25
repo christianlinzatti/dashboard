@@ -13,6 +13,7 @@ import {
   likeAnswer,
   onOff,
   playsAnswer,
+  programmAnswer,
   similarAnswer,
   discoveredAnswer,
   todayVienna,
@@ -29,8 +30,8 @@ export { SNAPSHOT_STALE_MS as STALE_MS } from "@/lib/cache-policy";
 export type HandlerDeps = {
   getSnapshot: () => Promise<Snapshot | null>;
   pushCommand: (c: CommandInput) => Promise<unknown>;
-  /** gemerkte Playlists des Kontos (Name und Id) */
-  getPlaylists?: () => Promise<readonly { id: string; name: string }[]>;
+  /** gemerkte Playlists des Kontos; `readable: false`: Spotify gibt die Songs nicht heraus (nur abspielen) */
+  getPlaylists?: () => Promise<readonly { id: string; name: string; readable?: boolean }[]>;
   now?: () => number;
 };
 
@@ -200,28 +201,45 @@ export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
       await deps.pushCommand({ type: "zugabe" });
       return speak("Zugabe! Zugabe! Der nächste Song wird die Zugabe – mit allem, was die Bühne hat.");
     }
+    case "ProgrammIntent": {
+      const s = await live();
+      return speak(s ? programmAnswer(s) : "Das Dashboard ist gerade nicht aktiv.");
+    }
     case "PlaylistIntent":
+    case "PlaylistKonzertIntent":
     case "PlaylistsIntent": {
       const list = (await deps.getPlaylists?.()) ?? [];
       if (!list.length) return speak("Du hast noch keine Playlist gemerkt. Das geht auf der Seite Playlists im Dashboard.");
       const names = list.slice(0, 5).map((p) => p.name);
       const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}` : names[0]!;
-      const spoken = intent === "PlaylistIntent" ? slotRaw(req, "name") : undefined;
+      const gesagt = intent === "PlaylistsIntent" ? undefined : slotRaw(req, "name");
+      // Alexa legt „Sommer als Konzert“ manchmal ganz in den Namen
+      const worte = gesagt?.split(/\s+/) ?? [];
+      const imNamen = worte.length > 2 && worte.slice(-2).join(" ").toLowerCase() === "als konzert";
+      const spoken = imNamen ? worte.slice(0, -2).join(" ") : gesagt;
       if (!spoken) return speak(`Deine Playlists: ${listed}. Welche soll ich spielen?`, false);
+      const alsKonzert = intent === "PlaylistKonzertIntent" || imNamen;
       const hit = findPlaylistByName(list, spoken);
       const id = hit ? playlistIdSchema.safeParse(hit.id) : null;
       if (!hit || !id?.success) return speak(`Die Playlist ${spoken} kenne ich nicht. Gemerkt sind: ${listed}.`, false);
-      await deps.pushCommand({ type: "playlist", playlistId: id.data });
+      const planbar = alsKonzert && hit.readable !== false;
+      await deps.pushCommand({ type: "playlist", playlistId: id.data, ...(planbar ? { konzert: true } : {}) });
       // erreicht den Kiosk mit seiner nächsten Meldung (beim Abspielen ≤ 15 s, sonst ≤ 1 min)
-      return speak(`Das Dashboard startet gleich ${hit.name}.`);
+      if (planbar) return speak(`Vorhang auf! Das Dashboard macht aus ${hit.name} gleich ein Konzert.`);
+      return speak(
+        alsKonzert
+          ? `Spotify verrät mir die Songs von ${hit.name} nicht, ein Konzert kann ich daraus nicht planen. Das Dashboard spielt die Playlist gleich ganz normal.`
+          : `Das Dashboard startet gleich ${hit.name}.`,
+      );
     }
     case "AMAZON.HelpIntent":
       return speak(
-        "Du kannst fragen: Welcher Song läuft? Wer singt gerade? Wann spielen die in der Nähe? Erzähl mir was über die Band. Wie war der Abend? Was klingt ähnlich? Wer war der Tipp vorhin? Welche Playlists habe ich? Oder sagen: spiel meine Playlist Neuheiten, Konfetti, Luftschlangen, mach ein Foto, Zugabe, starte den Abspann, Lyrics später, Bildschirm aus, Bühne Weltraum.",
+        "Du kannst fragen: Welcher Song läuft? Wer singt gerade? Wann spielen die in der Nähe? Erzähl mir was über die Band. Wie war der Abend? Was klingt ähnlich? Wer war der Tipp vorhin? Welche Playlists habe ich? Wie viele Songs kommen noch? Oder sagen: spiel meine Playlist Neuheiten, spiel die Playlist Neuheiten als Konzert, Konfetti, Luftschlangen, mach ein Foto, Zugabe, starte den Abspann, Lyrics später, Bildschirm aus, Bühne Weltraum.",
         false,
       );
     case "AMAZON.StopIntent":
     case "AMAZON.CancelIntent":
+    case "AMAZON.NavigateHomeIntent":
       return speak("Tschüss!");
     default:
       return speak("Das kann ich noch nicht. Sag Hilfe für Beispiele.");
