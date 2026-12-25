@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { seal, unseal } from "./crypto";
+import { seal, unseal, unsealAlt } from "./crypto";
 import { serverEnv, userAllowed } from "./env";
 
 export const SESSION_COOKIE = "ss_session";
@@ -20,8 +20,8 @@ export type Session = {
 export type OAuthState = { state: string; verifier: string; redirectUri: string; createdAt: number };
 
 /**
- * Gäste-Links und der OAuth-Zustand sind mit demselben Schlüssel versiegelt wie die Sitzung. Ohne Formprüfung würde
- * ein anderes Siegel, ins Sitzungs-Cookie kopiert, als Anmeldung gelten – darum nur echte Sitzungen annehmen.
+ * Nur echte Sitzungen annehmen. Seit jeder Zweck seinen eigenen Schlüssel hat, ist das die zweite Sicherung – für
+ * Siegel von davor (`unsealAlt`) die einzige: dort teilten sich Gäste-Links und Sitzung einen Schlüssel.
  */
 const sessionSchema = z.object({
   uid: z.string().min(1),
@@ -46,13 +46,16 @@ function cookieOptions(maxAge: number) {
 
 export async function readSession(): Promise<Session | null> {
   const jar = await cookies();
-  const parsed = sessionSchema.safeParse(unseal(jar.get(SESSION_COOKIE)?.value, serverEnv().sessionSecret));
+  const token = jar.get(SESSION_COOKIE)?.value;
+  const secret = serverEnv().sessionSecret;
+  // alte Cookies gelten weiter; die nächste Token-Erneuerung (stündlich) schreibt sie mit dem eigenen Schlüssel neu
+  const parsed = sessionSchema.safeParse(unseal(token, secret, "sitzung") ?? unsealAlt(token, secret));
   return parsed.success && userAllowed(parsed.data.uid) ? parsed.data : null;
 }
 
 export async function writeSession(session: Session) {
   const jar = await cookies();
-  jar.set(SESSION_COOKIE, seal(session, serverEnv().sessionSecret), cookieOptions(YEAR));
+  jar.set(SESSION_COOKIE, seal(session, serverEnv().sessionSecret, "sitzung"), cookieOptions(YEAR));
 }
 
 export async function clearSession() {
@@ -62,12 +65,12 @@ export async function clearSession() {
 
 export async function writeOAuthState(s: OAuthState) {
   const jar = await cookies();
-  jar.set(OAUTH_COOKIE, seal(s, serverEnv().sessionSecret), cookieOptions(600));
+  jar.set(OAUTH_COOKIE, seal(s, serverEnv().sessionSecret, "oauth"), cookieOptions(600));
 }
 
 export async function takeOAuthState(): Promise<OAuthState | null> {
   const jar = await cookies();
-  const s = unseal<OAuthState>(jar.get(OAUTH_COOKIE)?.value, serverEnv().sessionSecret);
+  const s = unseal<OAuthState>(jar.get(OAUTH_COOKIE)?.value, serverEnv().sessionSecret, "oauth");
   jar.delete(OAUTH_COOKIE);
   return s;
 }

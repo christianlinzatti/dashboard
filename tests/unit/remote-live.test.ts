@@ -99,8 +99,8 @@ describe("Gäste-Link", () => {
 
   it("ohne oder mit unbekannter Stufe (alte Links) nur mitfeiern", () => {
     const claim = { k: "gast", uid: "u", e: 0, exp: 5000 };
-    expect(readGuestToken(seal(claim, SECRET), 1000)?.s).toBe("mitfeiern");
-    expect(readGuestToken(seal({ ...claim, s: "alles" }, SECRET), 1000)?.s).toBe("mitfeiern");
+    expect(readGuestToken(seal(claim, SECRET, "gast"), 1000)?.s).toBe("mitfeiern");
+    expect(readGuestToken(seal({ ...claim, s: "alles" }, SECRET, "gast"), 1000)?.s).toBe("mitfeiern");
   });
 
   it("Zurücksetzen erhöht die Generation (alte Links ungültig)", async () => {

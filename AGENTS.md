@@ -75,6 +75,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   vergleichen, dann einmal `rerun-failed-jobs`.
   Ebenso: Like- und Folgen-Knöpfe zeigen den neuen Stand sofort, bleiben aber bis zur Antwort gesperrt (`busy`) – vor
   dem nächsten Klick `toBeEnabled()` abwarten (`personal.spec.ts`).
+  Favoriten-Sterne zeigen den neuen Stand, bevor die Anfrage ankommt – mitgezählte `PUT`s mit `expect.poll` prüfen
+  (`calendar.spec.ts`).
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
@@ -407,9 +409,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `tests/unit/settings-sync.test.ts` und `tests/unit/server.test.ts` („Geräte-Einstellungen“) nachziehen.
   Was man auf `/einstellungen` ändert, soll in der Vorschau zu sehen sein: liegt die Wirkung nur an einer Stelle im Song, dort
   hinspringen (`vorschauStore.zeige`), fehlen der Demo die Daten, sie in `vorschauSong` (`lib/vorschau.ts`) ergänzen.
-- **Siegel mit `SESSION_SECRET`:** Sitzung, Gäste-Links und OAuth-Zustand nutzen denselben Schlüssel (`seal`/`unseal`
-  in `lib/server/crypto.ts`). Wer ein neues Siegel einführt oder eines liest, prüft die Form (zod-Schema bzw. Feld `k`)
-  – sonst gilt ein Siegel für einen anderen Zweck (früher: Gäste-Link als Sitzungs-Cookie = volle Konto-Rechte).
+- **Siegel mit `SESSION_SECRET`:** Sitzung, Gäste-Links und OAuth-Zustand haben je einen eigenen, daraus abgeleiteten Schlüssel
+  (`seal`/`unseal` in `lib/server/crypto.ts`). Ein neues Siegel bekommt einen eigenen `SiegelZweck`, nie einen vorhandenen
+  mitbenutzen (früher galt ein Gäste-Link als Sitzungs-Cookie = volle Konto-Rechte). Die Form trotzdem prüfen (zod-Schema
+  bzw. Feld `k`). `unsealAlt` ist nur für Sitzungen von vor der Trennung da.
   Manipulierte Siegel im Test durch ein gekipptes Byte erzeugen, nicht durch ersetzte Zeichen am Ende – die letzten
   Base64-Zeichen tragen teils keine Bits, der Test wackelte (≈ 1 von 256 Läufen, `remote-live.test.ts`).
 - **Dienste mit Kontingent je IP-Adresse (z. B. Open-Meteo) aus dem Browser abfragen, nicht über den Server:** aus der

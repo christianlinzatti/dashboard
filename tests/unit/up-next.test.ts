@@ -45,6 +45,7 @@ describe("/api/up-next", () => {
       seal(
         { uid: "u", name: "n", accessToken: "a", expiresAt: Date.now() + 3_600_000, refreshToken: "r", scope: "" },
         "s".repeat(40),
+        "sitzung",
       ),
     );
   });

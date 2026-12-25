@@ -1,6 +1,7 @@
+import { createCipheriv, createHash, randomBytes } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
-import { seal } from "@/lib/server/crypto";
+import { seal, unseal, unsealAlt } from "@/lib/server/crypto";
 import type { OAuthState, Session } from "@/lib/server/session";
 
 // --- next/headers nachbilden: Cookies samt Optionen merken ---
@@ -15,6 +16,13 @@ vi.mock("next/headers", () => ({
 }));
 
 const SECRET = "x".repeat(40);
+/** Siegel wie vor der Trennung der Schlüssel (bis Dezember 2026): ein Schlüssel für alles, SHA-256 des Geheimnisses */
+const altesSiegel = (data: unknown, secret = SECRET) => {
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", createHash("sha256").update(secret).digest(), iv);
+  const body = Buffer.concat([c.update(JSON.stringify(data), "utf8"), c.final()]);
+  return [iv, c.getAuthTag(), body].map((b) => b.toString("base64url")).join(".");
+};
 const session: Session = {
   uid: "nutzer-1",
   name: "Test",
@@ -65,7 +73,7 @@ describe("Sitzung (verschlüsseltes Cookie)", () => {
     expect(await readSession()).toBeNull();
 
     // mit einem anderen Schlüssel versiegelt (z. B. nach Wechsel von SESSION_SECRET)
-    jar.set(SESSION_COOKIE, { value: seal({ ...session, uid: "angreifer" }, "y".repeat(40)) });
+    jar.set(SESSION_COOKIE, { value: seal({ ...session, uid: "angreifer" }, "y".repeat(40), "sitzung") });
     expect(await readSession()).toBeNull();
 
     for (const value of ["", "abc", "a.b", "...", "%%%.%%%.%%%"]) {
@@ -74,17 +82,45 @@ describe("Sitzung (verschlüsseltes Cookie)", () => {
     }
   });
 
-  it("Gäste-Link oder Anmelde-Zustand ins Sitzungs-Cookie kopiert: keine Anmeldung (gleicher Schlüssel, andere Form)", async () => {
+  it("Gäste-Link oder Anmelde-Zustand ins Sitzungs-Cookie kopiert: keine Anmeldung", async () => {
     const { readSession, SESSION_COOKIE } = await import("@/lib/server/session");
     const { createGuestToken } = await import("@/lib/remote/access");
     jar.set(SESSION_COOKIE, { value: createGuestToken("nutzer-1", 0, "mitsteuern").token });
     expect(await readSession()).toBeNull();
     const oauth: OAuthState = { state: "st", verifier: "v", redirectUri: "https://x/cb", createdAt: Date.now() };
-    jar.set(SESSION_COOKIE, { value: seal(oauth, SECRET) });
+    jar.set(SESSION_COOKIE, { value: seal(oauth, SECRET, "oauth") });
     expect(await readSession()).toBeNull();
     // ohne Zugangs-Token ist es keine Sitzung, auch mit passender Konto-ID
-    jar.set(SESSION_COOKIE, { value: seal({ ...session, accessToken: undefined }, SECRET) });
+    jar.set(SESSION_COOKIE, { value: seal({ ...session, accessToken: undefined }, SECRET, "sitzung") });
     expect(await readSession()).toBeNull();
+    // selbst mit vollständiger Sitzungs-Form: für einen anderen Zweck versiegelt, also keine Anmeldung
+    for (const zweck of ["gast", "oauth"] as const) {
+      jar.set(SESSION_COOKIE, { value: seal(session, SECRET, zweck) });
+      expect(await readSession(), zweck).toBeNull();
+    }
+  });
+
+  it("Anmeldung von vor der Trennung der Schlüssel gilt weiter und wird mit dem eigenen Schlüssel neu geschrieben", async () => {
+    const { readSession, writeSession, SESSION_COOKIE } = await import("@/lib/server/session");
+    jar.set(SESSION_COOKIE, { value: altesSiegel(session) });
+    const gelesen = await readSession();
+    expect(gelesen).toEqual(session);
+    await writeSession(gelesen!);
+    expect(unseal(jar.get(SESSION_COOKIE)!.value, SECRET, "sitzung")).toEqual(session);
+    expect(unsealAlt(jar.get(SESSION_COOKIE)!.value, SECRET)).toBeNull();
+  });
+
+  it("alte Siegel: nur echte Sitzungen, nur mit dem richtigen Geheimnis, nie als Gäste-Link oder Anmelde-Zustand", async () => {
+    const { readSession, takeOAuthState, OAUTH_COOKIE, SESSION_COOKIE } = await import("@/lib/server/session");
+    const { readGuestToken } = await import("@/lib/remote/access");
+    const gast = altesSiegel({ k: "gast", uid: "nutzer-1", e: 0, exp: Date.now() + 60_000, s: "mitsteuern" });
+    jar.set(SESSION_COOKIE, { value: gast });
+    expect(await readSession()).toBeNull();
+    jar.set(SESSION_COOKIE, { value: altesSiegel(session, "y".repeat(40)) });
+    expect(await readSession()).toBeNull();
+    expect(readGuestToken(gast)).toBeNull();
+    jar.set(OAUTH_COOKIE, { value: altesSiegel({ state: "st", verifier: "v", redirectUri: "https://x/cb" }) });
+    expect(await takeOAuthState()).toBeNull();
   });
 
   it("gekürzte Prüfsumme (GCM) wird nicht angenommen", async () => {

@@ -15,14 +15,14 @@ type GuestClaim = { k: "gast"; uid: string; e: number; exp: number; s: GastStufe
 export function createGuestToken(uid: string, epoch: number, stufe: GastStufe, now = Date.now(), ttlMs = GUEST_TTL_MS) {
   const exp = now + ttlMs;
   return {
-    token: seal({ k: "gast", uid, e: epoch, exp, s: stufe } satisfies GuestClaim, serverEnv().sessionSecret),
+    token: seal({ k: "gast", uid, e: epoch, exp, s: stufe } satisfies GuestClaim, serverEnv().sessionSecret, "gast"),
     expiresAt: exp,
   };
 }
 
 export function readGuestToken(token: string | null | undefined, now = Date.now()): GuestClaim | null {
   if (!token || token.length > 600) return null;
-  const c = unseal<GuestClaim>(token, serverEnv().sessionSecret);
+  const c = unseal<GuestClaim>(token, serverEnv().sessionSecret, "gast");
   if (c?.k !== "gast" || typeof c.uid !== "string" || !(c.exp > now)) return null;
   // Links von vor den Stufen (oder mit unbekannter): nur das Kleinste
   return { ...c, s: isGastStufe(c.s) ? c.s : "mitfeiern" };

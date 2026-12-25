@@ -126,7 +126,7 @@ describe("Routen-Rahmen withSpotify", () => {
 
   it("mit Anmeldung: Handler läuft; abgelehnte Erneuerung → 401 statt 500", async () => {
     const { withSpotify } = await import("@/lib/server/spotify-route");
-    jar.set("ss_session", seal(session(), SECRET));
+    jar.set("ss_session", seal(session(), SECRET, "sitzung"));
     const ok = await withSpotify(async (_call, s) => Response.json({ name: s.name }));
     expect(await ok.json()).toEqual({ name: "Test" });
 

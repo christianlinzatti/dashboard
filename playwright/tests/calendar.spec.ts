@@ -120,7 +120,7 @@ test("Konzertkalender: Monate, Karte, Filter und Konzert merken", async ({ page 
   await expect(items.filter({ hasText: "Graz" }).getByTestId("fav-event")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("view-gemerkt").click();
   await expect(items).toHaveCount(1);
-  expect(puts.map((p) => [p.favorite?.kind, p.favorite?.on])).toEqual([["event", true]]);
+  await expect.poll(() => puts.map((p) => [p.favorite?.kind, p.favorite?.on])).toEqual([["event", true]]);
 
   // Kalender-Abo: Link erzeugen, anzeigen, wieder ausschalten
   await page.getByTestId("feed-on").click();
@@ -180,7 +180,7 @@ test("Konzertseite: ähnlich wie deine Lieblingskünstler, mit nächstem Konzert
   await expect(items.nth(1).getByTestId("similar-concert")).toHaveCount(0);
   await items.first().getByTestId("similar-calendar").click();
   await expect(items.first().getByTestId("similar-calendar")).toHaveText("★ Im Kalender");
-  expect(puts.some((p) => p.favorite?.kind === "artist" && p.favorite.on)).toBe(true);
+  await expect.poll(() => puts.some((p) => p.favorite?.kind === "artist" && p.favorite.on)).toBe(true);
   await expect(items.first().getByRole("link", { name: "Voodoo Jürgens" })).toHaveAttribute(
     "href",
     "/kuenstler?name=Voodoo+J%C3%BCrgens&id=1234567890abcdefghij",
@@ -242,7 +242,8 @@ test("Künstlerprofil: Konzerte, populäre Songs, Releases, Setlist-Zeitleiste, 
   await expect(page.getByTestId("fav-artist")).toHaveAttribute("aria-pressed", "true");
   await page.getByTestId("fav-artist").click();
   await expect(page.getByTestId("fav-artist")).toHaveAttribute("aria-pressed", "false");
-  expect(puts[0]?.favorite).toMatchObject({ kind: "artist", on: false });
+  // der Stern zeigt den neuen Stand sofort, die Anfrage kommt kurz danach an
+  await expect.poll(() => puts[0]?.favorite).toMatchObject({ kind: "artist", on: false });
 });
 
 test("Lieblingskünstler-Moment am Songanfang", async ({ page }) => {
