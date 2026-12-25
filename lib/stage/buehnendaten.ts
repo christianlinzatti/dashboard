@@ -2,7 +2,7 @@ import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/evaluate";
 import type { Choreography } from "@/lib/dance/plan";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
-import { programmStore } from "@/lib/playlists/programm";
+import { albumAbend, programmStore, standAus, standText } from "@/lib/playlists/programm";
 import { stilAus, stilText } from "@/lib/playlists/stil";
 import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { djRemix } from "@/lib/song-context/remix";
@@ -88,6 +88,12 @@ export type Buehnendaten = z.infer<typeof buehneSchema>;
 /** so viele kommende Ereignisse zeigt die Liste */
 export const KOMMT_MAX = 6;
 
+const albumBesonderes = () => {
+  const s = programmStore.getState();
+  const stand = albumAbend(s) ? standAus(s) : null;
+  return stand ? standText(stand) || "läuft" : "";
+};
+
 const rund = (x: number) => Math.round(x * 100) / 100;
 
 /** Woher das Tempo stammt, nach dem getanzt wird */
@@ -136,6 +142,7 @@ export function buehneAus(
       ["Ruhelicht", m.ruhelicht],
       // ohne Motto: /debug speichert diese Daten, und dort können Namen stehen
       ["Playlist", stilText(stilAus(programmStore.getState()), { motto: false })],
+      ["Albumabend", albumBesonderes()],
       ["Booklet", bookletAt(song, t) ? "Foto" : ""],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));

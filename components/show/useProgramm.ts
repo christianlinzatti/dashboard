@@ -36,7 +36,9 @@ export function useProgramm({ live, demo }: { live: boolean; demo?: string }) {
   useEffect(() => {
     if (!live) {
       const p = demo ? demoProgramm(demo) : null;
-      if (p) programmStore.getState().lade(p, { stil: demoStil() });
+      // Album: die Songs davor liefen schon (Albumabend)
+      const davor = p?.art === "album" ? p.songs.findIndex((s) => s.uri.endsWith(`:${fixtures[demo!]?.trackKey}`)) : 0;
+      if (p) programmStore.getState().lade(p, { stil: demoStil(), gehoert: Array.from({ length: davor }, (_, i) => i) });
       return () => programmStore.getState().leeren();
     }
     let stopped = false;
@@ -121,7 +123,7 @@ function demoStil(): PlaylistStil | null {
   };
 }
 
-/** Demos: Programm aus den Demo-Songs (`?programm=1`, `?programm=erster`, `?programm=letzter`), sonst keins */
+/** Demos: Programm aus den Demo-Songs (`?programm=1`, `erster`, `letzter`; Albumabend: `album`, `albumende`), sonst keins */
 function demoProgramm(demo: string): Programm | null {
   const wunsch = new URLSearchParams(window.location.search).get("programm");
   const fx = fixtures[demo];
@@ -135,6 +137,9 @@ function demoProgramm(demo: string): Programm | null {
   }));
   const at = songs.findIndex((s) => s.uri.endsWith(`:${fx.trackKey}`));
   const [dieser] = songs.splice(at, 1);
-  songs.splice(wunsch === "letzter" ? songs.length : wunsch === "erster" ? 0 : 1, 0, dieser!);
+  const stelle = { erster: 0, album: 2, letzter: songs.length, albumende: songs.length }[wunsch] ?? 1;
+  songs.splice(stelle, 0, dieser!);
+  if (wunsch.startsWith("album"))
+    return { id: `spotify:album:${"0".repeat(22)}`, art: "album", name: "Nachtschicht", total: songs.length, songs };
   return { id: `spotify:playlist:${"0".repeat(22)}`, art: "playlist", name: "Sommer 2026", total: songs.length, songs };
 }

@@ -1,6 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { EveningPhase } from "@/lib/show/evening";
+import type { ThemeId } from "@/lib/stage/themes";
 import { programmKennung, type PlaylistStil, type Programm, type ProgrammSong } from "./schema";
 
 /**
@@ -82,6 +83,8 @@ type State = {
   vonHand: { buehne?: true; profil?: true };
   /** so viele Songs hintereinander gehören nicht zum Programm (nur `ohneKontext`, sonst weiß es Spotify) */
   fremd: number;
+  /** Albumabend: das Bühnenbild, das für alle Songs des Albums stehen bleibt */
+  albumBuehne: ThemeId | null;
   /** Songwechsel: Platz bestimmen, Mischen an der Reihenfolge erkennen */
   spiele: (song: { trackKey: string; title: string; artist: string }) => void;
   /** `gehoert`: nach einem Neustart des Kiosks aus dem Browser */
@@ -92,8 +95,26 @@ type State = {
   umgestellt: (was: "buehne" | "profil") => void;
   /** eine andere Playlist beginnt: die alte Handschrift gilt sofort nicht mehr */
   stilWeg: () => void;
+  /** Dieses Bühnenbild steht beim laufenden Song – der erste Song des Albums legt es für den Albumabend fest */
+  steht: (trackKey: string, buehne: ThemeId) => void;
   leeren: () => void;
 };
+
+/** so viele Titel weiter ist im Album noch „der Reihe nach“ (übersprungen) */
+const UEBERSPRUNGEN_MAX = 3;
+const imAlbumWeiter = (von: number, nach: number) => nach > von && nach - von <= UEBERSPRUNGEN_MAX;
+
+/**
+ * Albumabend: Songs eines Albums laufen der Reihe nach (ab dem zweiten). Dann bleibt das Bühnenbild stehen, es gibt
+ * keinen Umbau, und die LED-Wand zeigt am Songende die Titelliste. Ein Wunsch dazwischen beendet ihn nicht.
+ */
+export function albumAbend(s: Pick<State, "programm" | "gemischt" | "gehoert" | "platz">): boolean {
+  if (s.programm?.art !== "album" || s.gemischt) return false;
+  const [vor, zuletzt] = s.gehoert.slice(-2);
+  return (
+    vor !== undefined && zuletzt !== undefined && imAlbumWeiter(vor, zuletzt) && (s.platz < 0 || s.gehoert.includes(s.platz))
+  );
+}
 
 /** Einzelne Songs statt einer Spotify-Playlist (Konzert, Deezer): Spotify nennt nicht, wozu der laufende Song gehört */
 const ohneKontext = (p: Programm) => p.art === "konzert" || !p.id.startsWith("spotify:");
@@ -108,10 +129,18 @@ const leer = {
   stil: null,
   vonHand: {},
   fremd: 0,
+  albumBuehne: null,
 };
 
 export const programmStore = createStore<State>()((set, get) => {
   let laufend: { trackKey: string; title: string; artist: string } | null = null;
+  let steht: { trackKey: string; buehne: ThemeId } | null = null;
+  /** solange der Albumabend noch nicht läuft, gilt die Bühne des laufenden Album-Songs; danach steht sie fest */
+  const merkeBuehne = () => {
+    const s = get();
+    if (s.programm?.art !== "album" || s.platz < 0 || !steht || steht.trackKey !== s.trackKey) return;
+    if (s.albumBuehne !== steht.buehne && !(s.albumBuehne && albumAbend(s))) set({ albumBuehne: steht.buehne });
+  };
   return {
     ...leer,
     spiele: (song) => {
@@ -123,7 +152,13 @@ export const programmStore = createStore<State>()((set, get) => {
       // Sprung statt des nächsten Songs, und der vorige gehörte zum Programm: es wird gemischt. Ein Sprung zurück auf
       // den Anfang ist die Wiederholung, ein Tipp auf einen anderen Song sieht genauso aus – dann zählt eben, was lief
       const zuletzt = s.gehoert.at(-1);
-      const sprung = platz > 0 && zuletzt !== undefined && platz !== zuletzt + 1 && platz !== zuletzt;
+      const sprung =
+        platz > 0 &&
+        zuletzt !== undefined &&
+        platz !== zuletzt + 1 &&
+        platz !== zuletzt &&
+        // im Album zurück oder ein paar Titel weiter gedrückt ist noch keine Zufallswiedergabe
+        !(s.programm.art === "album" && (s.gehoert.includes(platz) || imAlbumWeiter(zuletzt, platz)));
       // von vorn: der erste Song der Liste bzw. gemischt einer, der schon lief
       const neu = (s.gemischt ? s.gehoert.includes(platz) : platz === 0) ? [] : s.gehoert;
       set({
@@ -150,18 +185,25 @@ export const programmStore = createStore<State>()((set, get) => {
         stil: programm ? (stil !== undefined ? stil : dasselbe ? s.stil : null) : null,
         vonHand: dasselbe ? s.vonHand : {},
         fremd: dasselbe ? s.fremd : 0,
+        albumBuehne: dasselbe ? s.albumBuehne : null,
       });
+      merkeBuehne();
     },
     umgestellt: (was) => set((s) => (s.programm ? { vonHand: { ...s.vonHand, [was]: true } } : s)),
     stilWeg: () => set((s) => (s.stil ? { stil: null } : s)),
+    steht: (trackKey, buehne) => {
+      steht = { trackKey, buehne };
+      merkeBuehne();
+    },
     leeren: () => {
       laufend = null;
+      steht = null;
       set(leer);
     },
   };
 });
 
-export type ProgrammSicht = Omit<State, "spiele" | "lade" | "umgestellt" | "stilWeg" | "leeren">;
+export type ProgrammSicht = Omit<State, "spiele" | "lade" | "umgestellt" | "stilWeg" | "steht" | "leeren">;
 type Sicht = Pick<State, "programm" | "gemischt" | "gehoert" | "platz" | "naechste">;
 
 /** Stand für die Anzeige; null ohne Programm */
