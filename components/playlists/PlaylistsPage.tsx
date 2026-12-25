@@ -4,11 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type ResponseOf } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
 import { playPlaylist, send } from "@/lib/playlists/client";
-import type { PlaylistRef } from "@/lib/playlists/schema";
+import { quellenOf, type PlaylistRef } from "@/lib/playlists/schema";
 import { Fehler, Laedt, Leer } from "../Zustaende";
 import { Seite, Karte, Anmelden } from "../ui/bausteine";
 import { feld, karte, knopf, spotifyLink, textKnopf, zeile } from "../ui/stil";
 import { holen } from "@/lib/net/holen";
+import { GemeinsamesKonzert } from "./GemeinsamesKonzert";
 import { JetztLaeuft } from "./JetztLaeuft";
 import { KonzertPlaner } from "./KonzertPlaner";
 import { Songs } from "./Songs";
@@ -36,6 +37,7 @@ export function PlaylistsPage() {
   const [saved, setSaved] = useState<PlaylistRef[]>([]);
   const [offen, setOffen] = useState<Offen>(null);
   const [ordnen, setOrdnen] = useState(false);
+  const [gemeinsam, setGemeinsam] = useState(false);
   const [fehler, setFehler] = useState("");
   const [versuch, setVersuch] = useState(0);
   const [bibliothek, setBibliothek] = useState<Pick<Choices, "library" | "needsLogin"> | null>(null);
@@ -119,7 +121,8 @@ export function PlaylistsPage() {
         artist: laeuft.jetzt.track.artists[0]?.name ?? "",
       }
     : undefined;
-  const laufendeListe = laeuft?.programm?.programm?.id;
+  const programm = laeuft?.programm?.programm;
+  const laufende = programm ? quellenOf(programm) : [];
 
   const choiceList = (list: readonly PlaylistRef[], testId: string) => (
     <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
@@ -200,10 +203,24 @@ export function PlaylistsPage() {
                 Die ersten {ON_IDLE} stehen auf dem Startbildschirm. Alexa: „Spiel meine Playlist {saved[0]!.name}“.
               </p>
             )}
+            {saved.filter((p) => p.readable !== false).length > 1 && (
+              <div className={gemeinsam ? karte(true) : ""}>
+                <button
+                  type="button"
+                  className={`self-start ${btn}`}
+                  aria-expanded={gemeinsam}
+                  onClick={() => setGemeinsam((g) => !g)}
+                  data-testid="playlists-gemeinsam"
+                >
+                  🎤 Konzert aus mehreren Playlists
+                </button>
+                {gemeinsam && <GemeinsamesKonzert saved={saved} say={(r, name) => say(r, `„${name}“ als Konzert`)} />}
+              </div>
+            )}
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {saved.map((p, i) => {
                 const auf = offen?.id === p.id ? offen.was : null;
-                const laeuftHier = laufendeListe === p.id;
+                const laeuftHier = laufende.includes(p.id);
                 return (
                   <li
                     key={p.id}
@@ -307,7 +324,7 @@ export function PlaylistsPage() {
                     {auf === "stil" && (
                       <StilWahl p={p} gesperrt={busy} speichere={(stil) => change({ action: "stil", id: p.id, stil })} />
                     )}
-                    {auf === "konzert" && <KonzertPlaner p={p} say={(r) => say(r, `„${p.name}“ als Konzert`)} />}
+                    {auf === "konzert" && <KonzertPlaner listen={[p]} say={(r) => say(r, `„${p.name}“ als Konzert`)} />}
                   </li>
                 );
               })}

@@ -18,12 +18,14 @@ import { KONZERT_MAX, KONZERT_MIN, type PlaylistTrack } from "./schema";
 const DAUER_UNBEKANNT = 210_000;
 
 export type KlangWerte = { klang: Klang | null; bpm: number | null };
-export type KonzertSong = PlaylistTrack & Partial<KlangWerte>;
+/** `quelle`: aus welcher der gewählten Playlists (Nummer) */
+export type KonzertSong = PlaylistTrack & Partial<KlangWerte> & { quelle?: number };
 export type KonzertPlatz = PlaylistTrack & {
   phase: EveningPhase;
   /** Energie 0..1 (gemessen; ohne Messung die Mitte der Playlist) */
   energie: number;
   gemessen: boolean;
+  quelle?: number;
 };
 export type KonzertPlan = {
   songs: KonzertPlatz[];
@@ -147,6 +149,35 @@ function auswahl(alle: Kandidat[], anzahl: number): Kandidat[] {
   });
 }
 
+/**
+ * Mehrere Playlists: von jeder gleich viele Songs, auch wenn eine zehnmal so lang ist – hat eine zu wenige, füllen die
+ * anderen auf.
+ */
+export function anteile(groessen: readonly number[], anzahl: number): number[] {
+  const out = groessen.map(() => 0);
+  let rest = Math.min(
+    anzahl,
+    groessen.reduce((a, b) => a + b, 0),
+  );
+  while (rest > 0)
+    for (let i = 0; i < groessen.length && rest > 0; i++)
+      if (out[i]! < groessen[i]!) {
+        out[i]!++;
+        rest--;
+      }
+  return out;
+}
+
+function gerechteAuswahl(alle: Kandidat[], anzahl: number): Kandidat[] {
+  const quellen = [...new Set(alle.map((k) => k.song.quelle))].map((q) => alle.filter((k) => k.song.quelle === q));
+  if (quellen.length < 2 || anzahl >= alle.length) return auswahl(alle, anzahl);
+  const zahl = anteile(
+    quellen.map((l) => l.length),
+    anzahl,
+  );
+  return quellen.flatMap((l, i) => auswahl(l, zahl[i]!));
+}
+
 const dauerOf = (s: PlaylistTrack) => s.durationMs || DAUER_UNBEKANNT;
 
 /** unter dieser Energie ist ein Song kein Höhepunkt, darüber keine Atempause (Playlist nur mit Balladen bzw. Techno) */
@@ -158,11 +189,14 @@ export function planeKonzert(
   { minuten = 0, seed }: { minuten?: number; seed: string },
 ): KonzertPlan {
   const zufall = rng(`konzert:${seed}`);
-  // jeder Song einmal (Playlists enthalten oft Doppelte)
+  // jeder Song einmal (Playlists enthalten oft Doppelte, mehrere zusammen erst recht)
   const gesehen = new Set<string>();
   const einmal = songs.filter((s) => {
     const key = `${s.title}|${ersterKuenstler(s.artist)}`.toLowerCase();
-    return !gesehen.has(key) && !!gesehen.add(key);
+    if (gesehen.has(key) || (s.uri && gesehen.has(s.uri))) return false;
+    gesehen.add(key);
+    if (s.uri) gesehen.add(s.uri);
+    return true;
   });
   const messungen = einmal.map(energieOf);
   const bekannt = messungen.filter((e): e is number => e !== null).sort((a, b) => a - b);
@@ -178,7 +212,7 @@ export function planeKonzert(
 
   const mittlereDauer = list.reduce((s, k) => s + dauerOf(k.song), 0) / Math.max(1, list.length);
   const wunsch = minuten > 0 ? Math.round((minuten * 60_000) / mittlereDauer) : list.length;
-  list = auswahl(list, Math.min(KONZERT_MAX, Math.max(KONZERT_MIN, wunsch)));
+  list = gerechteAuswahl(list, Math.min(KONZERT_MAX, Math.max(KONZERT_MIN, wunsch)));
 
   const n = list.length;
   const phasen = phasenFor(n);

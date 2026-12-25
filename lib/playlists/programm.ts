@@ -1,7 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { PlaylistStil, Programm, ProgrammSong } from "./schema";
+import { programmKennung, type PlaylistStil, type Programm, type ProgrammSong } from "./schema";
 
 /**
  * Programm des Abends: läuft eine Playlist, ein Album oder ein geplantes Konzert, weiß die Bühne, wo sie darin steht –
@@ -137,7 +137,7 @@ export const programmStore = createStore<State>()((set, get) => {
     },
     lade: (programm, { gemischt, naechste, gehoert: gemerkt, stil } = {}) => {
       const s = get();
-      const dasselbe = !!programm && s.programm?.id === programm.id && s.programm.art === programm.art;
+      const dasselbe = !!programm && !!s.programm && programmKennung(s.programm) === programmKennung(programm);
       const platz = programm && laufend ? platzIn(programm, laufend) : -1;
       const gehoert = dasselbe ? s.gehoert : (gemerkt ?? []);
       set({

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { memoryCache } from "@/lib/lyrics/cache";
 import { RECCO_JE_ANFRAGE, reccoBeatsViele } from "@/lib/music/reccobeats";
-import { bogenFor, energieOf, phasenFor, planeKonzert, type KonzertSong } from "@/lib/playlists/konzert";
+import { anteile, bogenFor, energieOf, phasenFor, planeKonzert, type KonzertSong } from "@/lib/playlists/konzert";
 import { danachAus, phaseAus, platzIn, programmStore, standAus, standText } from "@/lib/playlists/programm";
-import { KONZERT_MAX, type Programm } from "@/lib/playlists/schema";
+import { gemeinsamerName, KONZERT_MAX, quellenOf, type Programm } from "@/lib/playlists/schema";
 import { createPlaylistService } from "@/lib/playlists/service";
 import { spotifyAlbum, spotifyPlaylistTracks } from "@/lib/playlists/spotify";
 import { eveningPhaseFor } from "@/lib/stage/setlist";
@@ -78,6 +78,37 @@ describe("Konzert aus einer Playlist", () => {
     expect(Math.min(...e)).toBeLessThan(0.15);
     expect(Math.max(...e)).toBeGreaterThan(0.85);
     expect(planeKonzert(viele(200), { seed: "x" }).songs).toHaveLength(KONZERT_MAX);
+  });
+
+  it("mehrere Playlists: gleich viele Songs aus jeder, doppelte nur einmal", () => {
+    expect(anteile([200, 20], 16)).toEqual([8, 8]);
+    expect(anteile([200, 3, 50], 15)).toEqual([6, 3, 6]);
+    expect(anteile([2, 1], 10)).toEqual([2, 1]);
+    const gross = viele(150, () => ({ quelle: 0 }));
+    // die kleine Liste: 12 eigene Songs und zwei, die auch in der großen stehen (einer davon anders geschrieben)
+    const klein = [
+      ...Array.from({ length: 12 }, (_, i) => song(500 + i, i / 12, { quelle: 1 })),
+      song(0, 0.1, { quelle: 1 }),
+      song(1, 0.1, { quelle: 1, title: "Song 1 - Remastered" }),
+    ];
+    const plan = planeKonzert([...gross, ...klein], { minuten: 60, seed: "x" });
+    const aus = (q: number) => plan.songs.filter((s) => s.quelle === q);
+    expect(aus(0)).toHaveLength(9);
+    expect(aus(1)).toHaveLength(9);
+    expect(new Set(plan.songs.map((s) => s.uri)).size).toBe(18);
+    // auch der Anteil der kleinen Liste reicht von leise bis wild
+    const e = aus(1).map((s) => s.energie);
+    expect(Math.max(...e) - Math.min(...e)).toBeGreaterThan(0.6);
+    expect(planeKonzert([...gross, ...klein], { seed: "x" }).songs).toHaveLength(KONZERT_MAX);
+  });
+
+  it("Name und Quellen eines gemeinsamen Konzerts", () => {
+    expect(gemeinsamerName(["Sommer"])).toBe("Sommer");
+    expect(gemeinsamerName(["Sommer", "Radar"])).toBe("Sommer und Radar");
+    expect(gemeinsamerName(["Sommer", "Radar", "Indie"])).toBe("Sommer und 2 weitere");
+    expect(gemeinsamerName([])).toBe("Konzert");
+    expect(gemeinsamerName(["x".repeat(150), "y".repeat(150)])).toHaveLength(200);
+    expect(quellenOf({ id: "spotify:playlist:aaaaaaaaaa" })).toEqual(["spotify:playlist:aaaaaaaaaa"]);
   });
 
   it("nur Balladen: kein Höhepunkt mit Feuerwerk; nur Techno: keine Feuerzeuge; ohne Messung trotzdem ein Abend", () => {
@@ -197,21 +228,66 @@ describe("Songs und Programm vom Server", () => {
     const cache = memoryCache();
     const svc = createPlaylistService({ cache, fetch: http });
     const call = spotify(20);
-    const plan = await svc.konzertOf(`spotify:playlist:${LISTE}`, "ich", call, { minuten: 0, seed: "a" });
+    const plan = await svc.konzertOf([`spotify:playlist:${LISTE}`], "ich", call, { minuten: 0, seed: "a" });
     expect(plan?.songs).toHaveLength(20);
     expect(plan?.gemessen).toBe(1);
-    await svc.konzertOf(`spotify:playlist:${LISTE}`, "ich", call, { minuten: 45, seed: "b" });
+    await svc.konzertOf([`spotify:playlist:${LISTE}`], "ich", call, { minuten: 45, seed: "b" });
     expect(http).toHaveBeenCalledTimes(1);
+  });
+
+  it("gemeinsames Konzert: Spotify und Deezer; eine nicht lesbare Playlist fehlt einfach", async () => {
+    const http = vi.fn(async (url: string) =>
+      url.includes("deezer")
+        ? ok({
+            data: Array.from({ length: 6 }, (_, i) => ({
+              id: 900 + i,
+              title: `Deezer ${i}`,
+              duration: 200,
+              artist: { id: i, name: `Band ${i}` },
+            })),
+            total: 6,
+          })
+        : ok({ content: [] }),
+    );
+    const eigene = spotify(10);
+    const call = vi.fn(async (path: string) => {
+      if (!path.startsWith("/search")) return path.startsWith("/playlists/privat") ? ok({}, 403) : eigene(path);
+      const n = Number(/Deezer(?:%20|\+| )(\d)/.exec(path)?.[1] ?? 9);
+      // zwei Songs gibt es bei Spotify nicht
+      const items =
+        n < 4
+          ? [
+              track(700 + n, {
+                uri: `spotify:track:${id(700 + n)}`,
+                name: `Deezer ${n}`,
+                artists: [{ id: "x", name: `Band ${n}` }],
+              }),
+            ]
+          : [];
+      return ok({ tracks: { items } });
+    });
+    const svc = createPlaylistService({ cache: memoryCache(), fetch: http });
+    const wer = { minuten: 0, seed: "a" };
+    const plan = await svc.konzertOf(
+      [`spotify:playlist:${LISTE}`, "spotify:playlist:privatprivat", "deezer:playlist:77"],
+      "ich",
+      call,
+      wer,
+    );
+    const anzahl = [0, 1, 2].map((q) => plan!.songs.filter((s) => s.quelle === q).length);
+    expect(anzahl).toEqual([10, 0, 4]);
+    expect(plan!.songs.every((s) => s.uri)).toBe(true);
+    expect(await svc.konzertOf(["spotify:playlist:privatprivat"], "ich", call, wer)).toBeNull();
   });
 
   it("Klang-Quelle ausgefallen: Konzert trotzdem, und die Songs gelten nicht als unbekannt", async () => {
     let da = false;
     const http = vi.fn(async () => (da ? ok({ content: [] }) : ok({}, 500)));
     const svc = createPlaylistService({ cache: memoryCache(), fetch: http });
-    const plan = await svc.konzertOf(`spotify:playlist:${LISTE}`, "ich", spotify(10), { minuten: 0, seed: "a" });
+    const plan = await svc.konzertOf([`spotify:playlist:${LISTE}`], "ich", spotify(10), { minuten: 0, seed: "a" });
     expect(plan).toMatchObject({ gemessen: 0 });
     da = true;
-    await svc.konzertOf(`spotify:playlist:${LISTE}`, "ich", spotify(10), { minuten: 0, seed: "a" });
+    await svc.konzertOf([`spotify:playlist:${LISTE}`], "ich", spotify(10), { minuten: 0, seed: "a" });
     expect(http).toHaveBeenCalledTimes(2);
   });
 

@@ -63,6 +63,8 @@ export const PROGRAMM_MAX = 200;
 /** so viele Songs hat ein Konzert höchstens (Spotify nimmt eine Liste einzelner Songs entgegen) … und mindestens */
 export const KONZERT_MAX = 100;
 export const KONZERT_MIN = 3;
+/** aus so vielen Playlists entsteht ein Konzert höchstens */
+export const KONZERT_QUELLEN = 5;
 /** wählbare Längen in Minuten; 0 = alle Songs */
 export const KONZERT_LAENGEN = [45, 90, 0] as const;
 
@@ -82,6 +84,8 @@ export const programmSchema = z.object({
   /** Playlist- oder Album-Adresse; beim Konzert die der Playlist, aus der es entstand */
   id: z.string().regex(/^(spotify:(playlist|album):[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/),
   art: z.enum(["playlist", "album", "konzert"]),
+  /** Konzert aus mehreren Playlists: alle, in der gewählten Reihenfolge (`id` ist die erste) */
+  aus: z.array(playlistIdSchema).min(2).max(KONZERT_QUELLEN).optional(),
   name: z.string().min(1).max(200),
   imageUrl: z.string().url().startsWith("https://").max(500).optional(),
   /** Anzahl laut Spotify – mehr als `songs`, wenn die Liste länger oder nicht lesbar ist */
@@ -89,6 +93,18 @@ export const programmSchema = z.object({
   songs: z.array(programmSongSchema).max(PROGRAMM_MAX),
 });
 export type Programm = z.infer<typeof programmSchema>;
+
+/** alle Playlists, aus denen das Programm besteht */
+export const quellenOf = (p: Pick<Programm, "id" | "aus">): readonly string[] => p.aus ?? [p.id];
+/** zwei Programme sind dasselbe, wenn Art und Quellen gleich sind */
+export const programmKennung = (p: Pick<Programm, "id" | "art" | "aus">) => `${p.art}|${quellenOf(p).join(",")}`;
+
+/** Name eines Konzerts aus mehreren Playlists: „Sommer und Radar“, ab drei „Sommer und 2 weitere“ */
+export function gemeinsamerName(namen: readonly string[]): string {
+  const [a = "Konzert", b, ...rest] = namen;
+  const name = !b ? a : rest.length ? `${a} und ${rest.length + 1} weitere` : `${a} und ${b}`;
+  return name.length > 200 ? `${name.slice(0, 199)}…` : name;
+}
 
 export const isSpotifyPlaylist = (id: string) => id.startsWith("spotify:playlist:");
 export const playlistKey = (id: string) => id.slice(id.lastIndexOf(":") + 1);

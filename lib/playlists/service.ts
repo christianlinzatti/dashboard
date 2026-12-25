@@ -35,6 +35,8 @@ export const DEEZER_MAX = 100;
 /** so viele Songs zeigt die Seite je Abruf („mehr laden“) */
 export const SEITE = 50;
 const SEARCH_PARALLEL = 5;
+/** Playlists eines gemeinsamen Konzerts gleichzeitig laden (je bis zu vier Seiten und Klang-Abfragen) */
+const QUELLEN_PARALLEL = 2;
 
 export const deezerRef = (p: DeezerPlaylist): PlaylistRef => ({
   id: `deezer:playlist:${p.id}`,
@@ -159,23 +161,39 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
   }
 
   /**
-   * Playlist als Konzert planen (lib/playlists/konzert.ts). Deezer-Songs werden danach bei Spotify gesucht; was es dort
-   * nicht gibt, fällt weg, und der Bogen wird mit den übrigen neu geplant. null: Songs nicht lesbar.
+   * Playlist als Konzert planen, auch mehrere zusammen (lib/playlists/konzert.ts). Deezer-Songs werden danach bei Spotify
+   * gesucht; was es dort nicht gibt, fällt weg, und der Bogen wird mit den übrigen neu geplant. Eine nicht lesbare
+   * Playlist fehlt im Konzert. null: von keiner sind die Songs lesbar.
    */
   async function konzertOf(
-    id: PlaylistId,
+    ids: readonly PlaylistId[],
     uid: string,
     call: Call,
     { minuten, seed }: { minuten: number; seed: string },
   ): Promise<KonzertPlan | null> {
-    const liste = await alleTitel(id, uid, call);
-    if (!liste) return null;
-    const werte = await klangOf(id, liste.tracks);
-    const songs = liste.tracks.map((t, i) => ({ ...t, ...werte[i] }));
-    if (isSpotifyPlaylist(id)) return planeKonzert(songs, { minuten, seed });
-    const wahl = planeKonzert(songs, { minuten, seed }).songs.slice(0, DEEZER_PLAY_MAX * 2);
-    const uris = await mapLimited(wahl, SEARCH_PARALLEL, (t) => findOnSpotify(call, t, deps.cache).catch(() => null));
-    const gefunden = new Map(wahl.flatMap((t, i) => (uris[i] ? [[`${t.title}|${t.artist}`, uris[i]] as const] : [])));
+    let stoerung: unknown;
+    const listen = await mapLimited(ids, QUELLEN_PARALLEL, async (id) => {
+      try {
+        const liste = await alleTitel(id, uid, call);
+        return liste && { tracks: liste.tracks, werte: await klangOf(id, liste.tracks) };
+      } catch (e) {
+        stoerung = e;
+        return null;
+      }
+    });
+    if (!listen.some(Boolean)) {
+      if (stoerung) throw stoerung;
+      return null;
+    }
+    const songs = listen.flatMap((l, quelle) => l?.tracks.map((t, i) => ({ ...t, ...l.werte[i], quelle })) ?? []);
+    const plan = planeKonzert(songs, { minuten, seed });
+    const wahl = plan.songs;
+    if (wahl.every((t) => t.uri)) return plan;
+    const suche = wahl.filter((t) => !t.uri).slice(0, DEEZER_PLAY_MAX * 2);
+    const uris = await mapLimited(suche, SEARCH_PARALLEL, (t) => findOnSpotify(call, t, deps.cache).catch(() => null));
+    const gefunden = new Map<string, string>();
+    suche.forEach((t, i) => uris[i] && gefunden.set(`${t.title}|${t.artist}`, uris[i]));
+    for (const t of wahl) if (t.uri) gefunden.set(`${t.title}|${t.artist}`, t.uri);
     return planeKonzert(
       songs.flatMap((s) => {
         const uri = gefunden.get(`${s.title}|${s.artist}`);

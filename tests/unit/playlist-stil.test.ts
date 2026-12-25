@@ -39,6 +39,15 @@ describe("Eigene Handschrift einer Playlist", () => {
     expect(gilt()).toEqual(stil);
   });
 
+  it("Konzert aus mehreren Playlists ist ein anderes Programm als das aus der ersten allein", () => {
+    spiele(0);
+    programmStore.getState().lade(programm({ art: "konzert" }), { stil });
+    programmStore.getState().umgestellt("buehne");
+    const aus = [`spotify:playlist:${id(0)}`, "deezer:playlist:77"];
+    programmStore.getState().lade(programm({ art: "konzert", aus }), { stil });
+    expect(gilt()).toEqual(stil);
+  });
+
   it("Konzert: einzelne Wünsche unterbrechen es nicht, ein anderer Abend schon", () => {
     spiele(0);
     programmStore.getState().lade(programm({ art: "konzert" }), { stil });
