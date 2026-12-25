@@ -2,6 +2,8 @@ import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/evaluate";
 import type { Choreography } from "@/lib/dance/plan";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
+import { programmStore } from "@/lib/playlists/programm";
+import { stilAus, stilText } from "@/lib/playlists/stil";
 import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { djRemix } from "@/lib/song-context/remix";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
@@ -132,6 +134,8 @@ export function buehneAus(
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
       ["Ruhelicht", m.ruhelicht],
+      // ohne Motto: /debug speichert diese Daten, und dort können Namen stehen
+      ["Playlist", stilText(stilAus(programmStore.getState()), { motto: false })],
       ["Booklet", bookletAt(song, t) ? "Foto" : ""],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));

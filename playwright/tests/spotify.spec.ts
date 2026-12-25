@@ -213,6 +213,47 @@ test.describe("Spotify-Anbindung", () => {
     await expect(page.locator('[data-umbau]:not([data-umbau=""])')).toHaveCount(0, { timeout: 30_000 });
   });
 
+  test("Playlist mit eigener Handschrift: Bühne und Motto gelten, von Hand umstellen geht vor", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, stage: "jazz" })),
+    );
+    const mit = "spotify:playlist:aaaaaaaaaaaaaaaaaaaaa1";
+    const ohne = "spotify:playlist:aaaaaaaaaaaaaaaaaaaaa2";
+    const nr = "b2".padStart(22, "x");
+    let kontext = mit;
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({
+        json: { state: "playing", progressMs: 1000, fetchedAt: 0, kontext, track: { ...track, id: nr }, user: "Test" },
+      }),
+    );
+    await page.route("**/api/playlists/programm*", (r) => {
+      const id = new URL(r.request().url()).searchParams.get("kontext");
+      const songs = [{ title: track.name, artist: "Hauptkünstler", uri: `spotify:track:${nr}` }];
+      return r.fulfill({
+        json: {
+          programm: { id, art: "playlist", name: "Sommer 2026", total: 9, songs },
+          stil: id === mit ? { buehne: "strand", motto: "Omas 80. Geburtstag" } : null,
+          gemischt: false,
+          naechste: [],
+        },
+      });
+    });
+    await page.goto("/");
+    const buehne = page.locator("[data-theme]");
+    await expect(buehne).toHaveAttribute("data-theme", "strand", { timeout: 30_000 });
+    await expect(page.getByTestId("motto")).toContainText("Omas 80. Geburtstag");
+    await expect(page.getByTestId("programm-zeile")).toHaveText("Sommer 2026 · Song 1 von 9");
+    // von Hand umgestellt: gilt, obwohl die Playlist weiterläuft
+    await expect(page.getByTestId("stage-toggle")).toHaveText("Bühne: Strand");
+    await tapControl(page, page.getByTestId("stage-toggle"));
+    await expect(buehne).toHaveAttribute("data-theme", "lagerhalle", { timeout: 30_000 });
+    // andere Playlist ohne Handschrift: wie eingestellt
+    kontext = ohne;
+    await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await expect(page.getByTestId("programm-zeile")).toContainText("Sommer 2026 · Song 1 von 9");
+    await expect(buehne).toHaveAttribute("data-theme", "lagerhalle");
+  });
+
   test("Umbaupause: der Saal plaudert leise (Publikumsgeräusche) und verstummt mit der Musik", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, crowdSound: true }));

@@ -27,10 +27,17 @@ async function mockPlaylists(page: Page, start: unknown[]) {
   await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "Test" } }));
   await page.route("**/api/playlists", async (r: Route) => {
     if (r.request().method() === "GET") return r.fulfill({ json: { saved } });
-    const b = r.request().postDataJSON() as { action: string; playlist?: { id: string }; id?: string; url?: string };
+    const b = r.request().postDataJSON() as {
+      action: string;
+      playlist?: { id: string };
+      id?: string;
+      url?: string;
+      stil?: unknown;
+    };
     posts.push(b);
     if (b.action === "merken" && b.playlist) saved = [...saved, b.playlist];
     if (b.action === "entfernen") saved = saved.filter((p) => p.id !== b.id);
+    if (b.action === "stil") saved = saved.map((p) => (p.id === b.id ? { ...p, stil: b.stil } : p));
     if (b.action === "link") saved = [...saved, { ...DISCOVER, name: "Mein Mix der Woche" }];
     return r.fulfill({ json: { saved } });
   });
@@ -236,6 +243,33 @@ test("Playlists: als Konzert planen, Länge und Reihenfolge ändern, starten", a
   const konzert = (plays[0] as { konzert: { id: string; songs: { uri: string; phase: string }[] } }).konzert;
   expect(konzert.id).toBe(MINE.id);
   expect(konzert.songs.map((s) => s.phase)).toEqual(phasen);
+  expect(errors).toEqual([]);
+});
+
+test("Playlists: eigene Handschrift festlegen und entfernen", async ({ page }) => {
+  const errors = collectErrors(page);
+  const { posts } = await mockPlaylists(page, [MINE]);
+  await page.goto("/playlists");
+  const item = page.getByTestId("playlist-item").first();
+  await expect(item.getByTestId("playlist-stil")).toHaveCount(0);
+  await item.getByTestId("playlist-handschrift").click();
+  await expect(item.getByTestId("stil-buehne-auto")).toHaveAttribute("aria-pressed", "true");
+  await item.getByTestId("stil-buehne-festival").click();
+  await expect(item.getByTestId("stil-buehne-festival")).toHaveAttribute("aria-pressed", "true");
+  await expect(item.getByTestId("stil-profil-hochzeit")).toBeEnabled();
+  await item.getByTestId("stil-profil-hochzeit").click();
+  await expect(item.getByTestId("playlist-stil")).toContainText("Festival · Profil Hochzeit");
+  await item.getByTestId("stil-motto").fill("Omas 80. Geburtstag");
+  await item.getByTestId("stil-motto-ok").click();
+  await expect(item.getByTestId("playlist-stil")).toContainText("Festival · Profil Hochzeit · „Omas 80. Geburtstag“");
+  expect(posts.at(-1)).toEqual({
+    action: "stil",
+    id: MINE.id,
+    stil: { buehne: "festival", profil: "hochzeit", motto: "Omas 80. Geburtstag" },
+  });
+  await item.getByTestId("stil-weg").click();
+  await expect(item.getByTestId("playlist-stil")).toHaveCount(0);
+  await expect(item.getByTestId("stil-motto")).toHaveValue("");
   expect(errors).toEqual([]);
 });
 

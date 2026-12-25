@@ -2,6 +2,7 @@
 
 import { useStore } from "zustand";
 import { programmStore, standAus, standText, danachAus } from "@/lib/playlists/programm";
+import { stilAus } from "@/lib/playlists/stil";
 import { useSongContext } from "@/lib/song-context/store";
 import { pauseStore } from "@/lib/show/pause";
 import { artistLine } from "./labels";
@@ -40,7 +41,7 @@ export function PausenSetlist() {
           className="absolute -top-[1.2vmin] left-1/2 h-[2.4vmin] w-[12vmin] -translate-x-1/2 -rotate-2 bg-black/80"
         />
         <h2 className="truncate text-[clamp(15px,2.9vmin,30px)] font-black uppercase leading-tight">
-          {sicht.programm?.name ?? "Setlist"}
+          {stilAus(sicht)?.motto ?? sicht.programm?.name ?? "Setlist"}
         </h2>
         <p
           className="mb-[1.2vmin] truncate text-[clamp(11px,1.7vmin,17px)] font-semibold text-black/55"

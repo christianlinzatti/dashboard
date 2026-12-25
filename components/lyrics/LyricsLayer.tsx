@@ -8,6 +8,7 @@ import { planLyricsEffects, planLyricsModes, type LyricsEffect, type LyricsMode 
 import { usePreviousTheme, useTourTheme } from "@/lib/stage/setlist";
 import { themeFor, type ThemeId } from "@/lib/stage/themes";
 import { secondLineFor } from "@/lib/lyrics/second-line";
+import { useBuehnenWahl } from "@/lib/playlists/stil";
 import { useSettings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { useSongContext } from "@/lib/song-context/store";
@@ -50,7 +51,7 @@ export function LyricsLayer({
   );
 
   // Schrift-Effekt je Abschnitt; die Bühne gibt die Richtung vor (Jazz ruhig, Synthwave Neon)
-  const stageChoice = useSettings((s) => s.stage);
+  const stageChoice = useBuehnenWahl();
   const prevTheme = usePreviousTheme(song?.trackKey);
   const tour = useTourTheme(song?.artists[0]?.spotifyId, song?.trackKey);
   const themeId = forceTheme ?? (song ? themeFor(song, stageChoice, prevTheme, tour) : "club");

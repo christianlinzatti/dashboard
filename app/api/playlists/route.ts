@@ -27,14 +27,18 @@ export async function POST(req: Request) {
     let list: PlaylistRef[] = prefs.playlists ?? [];
     const add = (p: PlaylistRef) => {
       const at = list.findIndex((x) => x.id === p.id);
-      if (at >= 0) list = list.map((x, i) => (i === at ? p : x));
+      if (at >= 0) list = list.map((x, i) => (i === at ? { ...p, stil: p.stil ?? x.stil } : x));
       else if (list.length >= MAX_PLAYLISTS) return false;
       else list = [...list, p];
       return true;
     };
 
     if (d.action === "entfernen") list = list.filter((p) => p.id !== d.id);
-    else if (d.action === "verschieben") {
+    else if (d.action === "stil") {
+      if (!list.some((p) => p.id === d.id)) return json({ error: "Diese Playlist ist nicht gemerkt." }, 404);
+      const leer = !Object.values(d.stil).some(Boolean);
+      list = list.map((p) => (p.id === d.id ? { ...p, stil: leer ? undefined : d.stil } : p));
+    } else if (d.action === "verschieben") {
       const i = list.findIndex((p) => p.id === d.id);
       const j = i + d.dir;
       if (i >= 0 && j >= 0 && j < list.length) {

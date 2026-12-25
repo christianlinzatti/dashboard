@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { useStore } from "zustand";
+import { stilAus } from "@/lib/playlists/stil";
 import { programmStore, standAus } from "@/lib/playlists/programm";
 import { announcementFor } from "@/lib/show/announce";
 import { forcedWidmung, widmungFor, widmungLine } from "@/lib/show/widmung";
@@ -35,7 +36,9 @@ export function Announcement() {
   const fanKey = useFanStoryKey(song?.trackKey, phase);
   const fanUp = useMemo(() => forcedFanStory()?.buehne ?? fanKey.endsWith(":1"), [fanKey]);
   // Playlist, Album oder Konzert: der Sänger eröffnet das Programm und sagt den letzten Song an
-  const programmName = useStore(programmStore, (s) => (s.trackKey === song?.trackKey ? s.programm?.name : undefined));
+  const programmName = useStore(programmStore, (s) =>
+    s.trackKey === song?.trackKey ? (stilAus(s)?.motto ?? s.programm?.name) : undefined,
+  );
   const stelle = useStore(programmStore, (s) => {
     const stand = standAus(s);
     return stand?.letzter ? "letzter" : stand?.erster ? "erster" : undefined;

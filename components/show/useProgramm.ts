@@ -5,8 +5,11 @@ import { api } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { songContext } from "@/lib/song-context/store";
+import { settings } from "@/lib/settings";
+import { isShowProfil } from "@/lib/show/profil";
+import { isThemeChoice } from "@/lib/stage/themes";
 import { programmStore } from "@/lib/playlists/programm";
-import type { Programm } from "@/lib/playlists/schema";
+import type { PlaylistStil, Programm } from "@/lib/playlists/schema";
 
 /** so lange nach dem Songwechsel fragen: Spotify braucht einen Moment, bis die Warteschlange stimmt */
 const NACH_WECHSEL_MS = 1500;
@@ -33,23 +36,25 @@ export function useProgramm({ live, demo }: { live: boolean; demo?: string }) {
   useEffect(() => {
     if (!live) {
       const p = demo ? demoProgramm(demo) : null;
-      if (p) programmStore.getState().lade(p);
+      if (p) programmStore.getState().lade(p, { stil: demoStil() });
       return () => programmStore.getState().leeren();
     }
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let gefragt = "";
+    let kontext: string | undefined;
 
     const lade = async (trackKey: string, kontext: string | undefined) => {
       const r = await callApi(api.playlistProgramm, { source: "programm", query: { kontext } });
       // inzwischen läuft ein anderer Song: dessen Abfrage ist schon unterwegs
       if (stopped || !r.ok || songContext.getState().song?.trackKey !== trackKey) return;
-      const { programm, gemischt, naechste } = r.data;
+      const { programm, gemischt, naechste, stil } = r.data;
       const merker = lies();
       const s = programmStore.getState();
       s.lade(programm, {
         gemischt,
         naechste,
+        stil,
         ...(programm && merker?.id === programm.id && merker.art === programm.art ? { gehoert: merker.gehoert } : {}),
       });
       // zuletzt gestartetes Konzert, aber jemand spielt längst einzelne andere Songs
@@ -67,11 +72,27 @@ export function useProgramm({ live, demo }: { live: boolean; demo?: string }) {
       if (jetzt === gefragt) return;
       gefragt = jetzt;
       clearTimeout(timer);
+      // andere Playlist: gleich nachsehen – ihre Handschrift (Bühne, Profil) soll stehen, bevor der Song richtig losgeht
+      if (kontext === undefined || kontext !== (playback.kontext ?? "")) {
+        if (kontext !== undefined) programmStore.getState().stilWeg();
+        kontext = playback.kontext ?? "";
+        void lade(song.trackKey, playback.kontext);
+      }
       timer = setTimeout(() => void lade(song.trackKey, playback.kontext), NACH_WECHSEL_MS);
     };
     pruefe();
+    // wer von Hand umstellt (hier oder am Handy), meint es so: das geht der Handschrift der Playlist vor. Beim Start
+    // geladene ältere Einstellungen zählen nicht (`changedAt` von früher)
+    const beginn = Date.now();
+    let { stage, profil } = settings.getState();
     const offs = [
       songContext.subscribe(pruefe),
+      settings.subscribe((s, prev) => {
+        if (s.changedAt === prev.changedAt) return;
+        if (s.changedAt > beginn && s.stage !== stage) programmStore.getState().umgestellt("buehne");
+        if (s.changedAt > beginn && s.profil !== profil) programmStore.getState().umgestellt("profil");
+        ({ stage, profil } = s);
+      }),
       programmStore.subscribe((s, prev) => {
         if (!s.programm || s.gehoert === prev.gehoert) return;
         const { id, art } = s.programm;
@@ -90,7 +111,17 @@ export function useProgramm({ live, demo }: { live: boolean; demo?: string }) {
   }, [live, demo]);
 }
 
-/** Demos: Programm aus den Demo-Songs (`?programm=1`, `?programm=letzter`), sonst keins */
+/** Demos: Handschrift der Playlist, `?programm=1&stil=festival,karaoke,Omas 80.` (Bühne, Profil, Motto – leer lassen geht) */
+function demoStil(): PlaylistStil | null {
+  const [buehne, profil, motto] = (new URLSearchParams(window.location.search).get("stil") ?? "").split(",");
+  return {
+    ...(isThemeChoice(buehne) && buehne !== "auto" ? { buehne } : {}),
+    ...(isShowProfil(profil) ? { profil } : {}),
+    ...(motto ? { motto } : {}),
+  };
+}
+
+/** Demos: Programm aus den Demo-Songs (`?programm=1`, `?programm=erster`, `?programm=letzter`), sonst keins */
 function demoProgramm(demo: string): Programm | null {
   const wunsch = new URLSearchParams(window.location.search).get("programm");
   const fx = fixtures[demo];
@@ -104,6 +135,6 @@ function demoProgramm(demo: string): Programm | null {
   }));
   const at = songs.findIndex((s) => s.uri.endsWith(`:${fx.trackKey}`));
   const [dieser] = songs.splice(at, 1);
-  songs.splice(wunsch === "letzter" ? songs.length : 1, 0, dieser!);
+  songs.splice(wunsch === "letzter" ? songs.length : wunsch === "erster" ? 0 : 1, 0, dieser!);
   return { id: `spotify:playlist:${"0".repeat(22)}`, art: "playlist", name: "Sommer 2026", total: songs.length, songs };
 }

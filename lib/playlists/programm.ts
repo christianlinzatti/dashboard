@@ -1,7 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { Programm, ProgrammSong } from "./schema";
+import type { PlaylistStil, Programm, ProgrammSong } from "./schema";
 
 /**
  * Programm des Abends: läuft eine Playlist, ein Album oder ein geplantes Konzert, weiß die Bühne, wo sie darin steht –
@@ -76,14 +76,39 @@ type State = {
   platz: number;
   /** was laut Spotify wirklich als Nächstes kommt (Warteschlange, Wünsche eingeschlossen) */
   naechste: Kurzsong[];
+  /** eigene Handschrift der Playlist (lib/playlists/stil.ts) */
+  stil: PlaylistStil | null;
+  /** während das Programm läuft von Hand umgestellt: das geht der Handschrift vor */
+  vonHand: { buehne?: true; profil?: true };
+  /** so viele Songs hintereinander gehören nicht zum Programm (nur `ohneKontext`, sonst weiß es Spotify) */
+  fremd: number;
   /** Songwechsel: Platz bestimmen, Mischen an der Reihenfolge erkennen */
   spiele: (song: { trackKey: string; title: string; artist: string }) => void;
   /** `gehoert`: nach einem Neustart des Kiosks aus dem Browser */
-  lade: (programm: Programm | null, opts?: { gemischt?: boolean | null; naechste?: Kurzsong[]; gehoert?: number[] }) => void;
+  lade: (
+    programm: Programm | null,
+    opts?: { gemischt?: boolean | null; naechste?: Kurzsong[]; gehoert?: number[]; stil?: PlaylistStil | null },
+  ) => void;
+  umgestellt: (was: "buehne" | "profil") => void;
+  /** eine andere Playlist beginnt: die alte Handschrift gilt sofort nicht mehr */
+  stilWeg: () => void;
   leeren: () => void;
 };
 
-const leer = { programm: null, gemischt: false, gehoert: [], trackKey: null, platz: -1, naechste: [] };
+/** Einzelne Songs statt einer Spotify-Playlist (Konzert, Deezer): Spotify nennt nicht, wozu der laufende Song gehört */
+const ohneKontext = (p: Programm) => p.art === "konzert" || !p.id.startsWith("spotify:");
+
+const leer = {
+  programm: null,
+  gemischt: false,
+  gehoert: [],
+  trackKey: null,
+  platz: -1,
+  naechste: [],
+  stil: null,
+  vonHand: {},
+  fremd: 0,
+};
 
 export const programmStore = createStore<State>()((set, get) => {
   let laufend: { trackKey: string; title: string; artist: string } | null = null;
@@ -106,10 +131,11 @@ export const programmStore = createStore<State>()((set, get) => {
         platz,
         gemischt: s.gemischt || (sprung && s.programm.art !== "konzert"),
         gehoert: platz < 0 || neu.includes(platz) ? neu : [...neu, platz],
+        fremd: platz < 0 && ohneKontext(s.programm) ? s.fremd + 1 : 0,
         naechste: [],
       });
     },
-    lade: (programm, { gemischt, naechste, gehoert: gemerkt } = {}) => {
+    lade: (programm, { gemischt, naechste, gehoert: gemerkt, stil } = {}) => {
       const s = get();
       const dasselbe = !!programm && s.programm?.id === programm.id && s.programm.art === programm.art;
       const platz = programm && laufend ? platzIn(programm, laufend) : -1;
@@ -121,8 +147,13 @@ export const programmStore = createStore<State>()((set, get) => {
         platz,
         gehoert: platz < 0 || gehoert.includes(platz) ? gehoert : [...gehoert, platz],
         naechste: naechste ?? (dasselbe ? s.naechste : []),
+        stil: programm ? (stil !== undefined ? stil : dasselbe ? s.stil : null) : null,
+        vonHand: dasselbe ? s.vonHand : {},
+        fremd: dasselbe ? s.fremd : 0,
       });
     },
+    umgestellt: (was) => set((s) => (s.programm ? { vonHand: { ...s.vonHand, [was]: true } } : s)),
+    stilWeg: () => set((s) => (s.stil ? { stil: null } : s)),
     leeren: () => {
       laufend = null;
       set(leer);
@@ -130,6 +161,7 @@ export const programmStore = createStore<State>()((set, get) => {
   };
 });
 
+export type ProgrammSicht = Omit<State, "spiele" | "lade" | "umgestellt" | "stilWeg" | "leeren">;
 type Sicht = Pick<State, "programm" | "gemischt" | "gehoert" | "platz" | "naechste">;
 
 /** Stand für die Anzeige; null ohne Programm */

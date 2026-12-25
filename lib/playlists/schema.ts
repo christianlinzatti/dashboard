@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { eveningPhases } from "@/lib/show/evening";
+import { showProfile } from "@/lib/show/profil";
+import { themeIds } from "@/lib/stage/themes";
 
 /** gemerkte Playlists je Konto (Startbildschirm, Seite /playlists, Alexa) */
 export const MAX_PLAYLISTS = 24;
@@ -9,6 +11,15 @@ export const playlistIdSchema = z
   .string()
   .regex(/^(spotify:playlist:[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/, "ungültige Playlist");
 export type PlaylistId = z.infer<typeof playlistIdSchema>;
+
+/** eigene Handschrift einer Playlist (lib/playlists/stil.ts); was fehlt, folgt den Einstellungen */
+export const MOTTO_MAX = 60;
+export const playlistStilSchema = z.object({
+  buehne: z.enum(themeIds).optional(),
+  profil: z.enum(showProfile).optional(),
+  motto: z.string().trim().min(1).max(MOTTO_MAX).optional(),
+});
+export type PlaylistStil = z.infer<typeof playlistStilSchema>;
 
 export const playlistRefSchema = z.object({
   id: playlistIdSchema,
@@ -25,6 +36,7 @@ export const playlistRefSchema = z.object({
   readable: z.boolean().optional(),
   /** von der Deezer-Redaktion */
   editorial: z.boolean().optional(),
+  stil: playlistStilSchema.optional(),
 });
 export type PlaylistRef = z.infer<typeof playlistRefSchema>;
 
