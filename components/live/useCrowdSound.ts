@@ -150,12 +150,12 @@ export function useCrowdSound(enabled: boolean) {
 }
 
 /** Lautstärke der Menge: je besser die Stimmung des Abends, desto lauter (lib/show/stimmung.ts) */
-function volumeFor(trackKey: string) {
+export function volumeFor(trackKey: string) {
   return CROWD_VOLUME * cheerGain(stimmungFor(setlistStore.getState().played, trackKey));
 }
 
 /** Raum der Bühne dieses Songs (aus dem Gedächtnis des Abends) – je größer das Publikum, desto länger der Nachhall */
-function roomFor(trackKey: string) {
+export function roomFor(trackKey: string) {
   const theme = setlistStore.getState().played.findLast((p) => p.trackKey === trackKey)?.theme;
   return applauseRoom(theme, theme ? THEMES[theme].crowd : undefined);
 }

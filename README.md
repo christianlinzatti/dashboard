@@ -190,6 +190,7 @@ Dazu das nächste Konzert in deiner Nähe und „+ Kalender“, das den Künstle
 **Neu: Umbaupause** – Hältst du die Musik an, bleibt die Bühne nicht stehen: Nach ein paar Sekunden geht das Saallicht
 an, die Crew trinkt einen Schluck, plaudert und winkt, die Menge wartet (und wird mit der Zeit ungeduldig), und rechts
 hängt die Setlist mit den nächsten Songs. Läuft die Musik weiter, stehen alle sofort wieder auf ihren Plätzen.
+Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und verstummt, sobald die Musik zurückkommt.
 
 **Neu: Ruhige Teile leben** – In langen ruhigen Strophen und Ausklängen wechselt das Licht alle rund 20 Sekunden sanft die
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
