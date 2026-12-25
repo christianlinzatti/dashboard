@@ -379,6 +379,25 @@ body {
   }
 }
 
+/* Soundcheck vorbei, Musik läuft (components/hud/SoundcheckHalle.tsx): dunkel, bis die Bühne steht – sonst nach 8 s hell.
+   Zwei Namen für dieselbe Blende: mit einem gälte die schon verstrichene Zeit, und es würde schlagartig hell */
+.saallicht-aus {
+  animation: saallicht-aus 1.8s ease-in 8s both;
+}
+body[data-stage-ready] .saallicht-aus {
+  animation: saallicht-an 1.8s ease-in both;
+}
+@keyframes saallicht-aus {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes saallicht-an {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Startbildschirm: die Halle vor dem Konzert (components/hud/LeereHalle.tsx) – nur transform und opacity, kein Neuzeichnen */
 .halle-lampe {
   position: absolute;

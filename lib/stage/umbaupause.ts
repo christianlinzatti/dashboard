@@ -192,7 +192,7 @@ export function umbauMenge(ms: number, frame: CrowdFrame): CrowdFrame {
 }
 
 /** Lichtprobe: alle paar Sekunden gehen zwei Lampen kurz auf (0..1 je Lampe) */
-function probeAt(ms: number, i: number, n: number): number {
+export function probeAt(ms: number, i: number, n: number): number {
   const s = Math.max(0, ms - PAUSE_AB_MS) / 1000;
   const paar = Math.floor(s / 3.5) % Math.max(1, Math.ceil(n / 2));
   const dran = Math.min(i, n - 1 - i) === paar;

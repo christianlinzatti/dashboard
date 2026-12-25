@@ -1,7 +1,7 @@
 "use client";
 
 import type { BuehnenWetter } from "@/lib/stage/weather";
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import type { EveningPhase } from "@/lib/show/evening";
 import type { Handschrift } from "@/lib/stage/handschrift";
 import type { QuietHours } from "@/lib/live/quiet-hours";
@@ -11,8 +11,10 @@ import type { Quality } from "@/lib/stage/quality";
 import type { ThemeId } from "@/lib/stage/themes";
 import type { AvatarStyle } from "@/lib/avatars/overrides";
 import { fixtures } from "@/lib/song-context/fixtures";
+import { soundcheckStore } from "@/lib/show/soundcheck";
 import { useSongContext } from "@/lib/song-context/store";
 import { IdleScreen } from "./hud/IdleScreen";
+import { SaallichtAus } from "./hud/SoundcheckHalle";
 import { useIdleCursor } from "./hud/useIdleCursor";
 import type { TransitionKind } from "./hud/SongTransition";
 import { useMicAnalysis } from "./audio/useMicAnalysis";
@@ -93,6 +95,14 @@ export function Dashboard(props: Props) {
   // Mikrofon: im Live-Betrieb; in Demos nur mit ?mic=1 (Screenshots bleiben reproduzierbar)
   const micCtl = useMicAnalysis(live || !!mic);
 
+  // Soundcheck: hört die Musik auf, lebt die leere Halle noch ein paar Minuten; beginnt sie, geht dort das Licht aus
+  const spielt = live && !!song;
+  useEffect(() => {
+    if (!spielt) return;
+    soundcheckStore.getState().musik();
+    return () => soundcheckStore.getState().beginne(performance.now());
+  }, [spielt]);
+
   const p = song?.album.palette;
   const vars = (
     p ? { "--c-dominant": p.dominant, "--c-accent": p.accent, "--c-dark": p.dark, "--c-light": p.light } : {}
@@ -128,6 +138,7 @@ export function Dashboard(props: Props) {
               canvasDemoOnStage: props.canvasDemoOnStage,
             }}
           />
+          <SaallichtAus />
           <HudArea
             live={live}
             mic={live || mic ? micCtl : undefined}
