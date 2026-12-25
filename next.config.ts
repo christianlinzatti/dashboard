@@ -21,6 +21,8 @@ const csp = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Fassung (Commit) in Browser- und Server-Code: der Kiosk erkennt daran neue Fassungen (lib/live/neue-version.ts)
+  env: { NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || "lokal" },
   // Eigene Lyrics-Korrekturen mit in die Serverless-Funktion packen
   outputFileTracingIncludes: { "/api/lyrics": ["./data/lyrics/**/*"] },
   // Bildoptimierer: Spotify-Cover sowie Fotos von TheAudioDB/Flickr (über eigene Domain → kein CORS-Problem für WebGL)

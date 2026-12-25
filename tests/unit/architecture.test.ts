@@ -44,7 +44,8 @@ describe("Register: Umgebungsvariablen, Funktionen, Quellen", () => {
     const used = new Set<string>();
     for (const f of code)
       for (const m of readFileSync(f, "utf8").matchAll(/(?:process\.)?env\.([A-Z][A-Z0-9_]{3,})\b/g)) used.add(m[1]!);
-    const technical = new Set(["NODE_ENV", "VITEST", "CI"]);
+    // NEXT_PUBLIC_APP_VERSION setzt next.config.ts selbst (Commit), niemand trägt sie ein
+    const technical = new Set(["NODE_ENV", "VITEST", "CI", "NEXT_PUBLIC_APP_VERSION"]);
     const known = new Set(ENV.map((e) => e.key));
     expect([...used].filter((k) => !technical.has(k) && !known.has(k)).sort()).toEqual([]);
   });

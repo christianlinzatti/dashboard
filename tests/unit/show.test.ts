@@ -196,9 +196,9 @@ describe("KI-Regie", () => {
     const { client, parse } = fake({
       stop_reason: "end_turn",
       parsed_output: brief,
-      model: "claude-opus-5-5",
+      model: "claude-opus-5-6",
       content: [{ type: "text", text: '{"stage":"club"}' }],
-      usage: { input_tokens: 1500, output_tokens: 300 },
+      usage: { input_tokens: 300, output_tokens: 300, cache_read_input_tokens: 1200 },
     });
     const done = await createShowDirector({ client })(facts);
     expect(done).toMatchObject({ brief });
@@ -206,19 +206,19 @@ describe("KI-Regie", () => {
     expect(done.trace).toMatchObject({
       provider: "anthropic",
       model: DEFAULT_SHOW_MODEL,
-      servedModel: "claude-opus-5-5",
+      servedModel: "claude-opus-5-6",
       system: SHOW_SYSTEM_PROMPT,
       user: describeSong(facts),
       response: '{"stage":"club"}',
       stop: "end_turn",
-      usage: { input: 1500, output: 300 },
+      usage: { input: 300, output: 300, cached: 1200 },
       outcome: "ok",
     });
     const args = parse.mock.calls[0]![0] as {
       model: string;
       betas: string[];
       fallbacks: string;
-      system: string;
+      system: Array<{ text: string; cache_control: unknown }>;
       messages: Array<{ content: string }>;
       output_config: { effort: string; format: unknown };
     };
@@ -227,7 +227,8 @@ describe("KI-Regie", () => {
     expect(args.fallbacks).toBe("default");
     expect(args.output_config.effort).toBe("low");
     expect(args.output_config.format).toBeDefined();
-    expect(args.system).toBe(SHOW_SYSTEM_PROMPT);
+    // gleiche Anweisung für jeden Song: zwischengespeichert
+    expect(args.system).toEqual([{ type: "text", text: SHOW_SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }]);
     for (const id of Object.keys(THEMES)) expect(SHOW_SYSTEM_PROMPT).toContain(`- ${id}:`);
     expect(args.messages[0]!.content).toBe(describeSong(facts));
     expect(args.messages[0]!.content).toMatch(
@@ -259,8 +260,21 @@ describe("KI-Regie", () => {
     expect(await failing(401)).toMatchObject({ brief: null, reason: "konfiguration", trace: { outcome: "konfiguration" } });
     expect((await failing(401)).trace!.error).toContain("m");
     expect(await failing(400)).toMatchObject({ brief: null, reason: "konfiguration" });
+    expect(await failing(404)).toMatchObject({ brief: null, reason: "konfiguration" }); // Modellname gibt es nicht
     expect(await failing(429)).toMatchObject({ brief: null, reason: "vorübergehend" });
     expect(await failing(529)).toMatchObject({ brief: null, reason: "vorübergehend" });
+    // kaputtes JSON (Schema nicht eingehalten, abgeschnitten): `parse()` wirft einen einfachen SDK-Fehler – früher ein
+    // 500er ohne Merken, jede weitere Anfrage kostete erneut
+    const kaputt = {
+      beta: {
+        messages: { parse: async () => Promise.reject(new Anthropic.AnthropicError("Failed to parse structured output")) },
+      },
+    } as unknown as Anthropic;
+    expect(await createShowDirector({ client: kaputt })(facts)).toMatchObject({
+      brief: null,
+      reason: "ungültig",
+      trace: { outcome: "ungültig", error: "Failed to parse structured output" },
+    });
     const broken = {
       beta: { messages: { parse: async () => Promise.reject(new TypeError("Programmfehler")) } },
     } as unknown as Anthropic;
@@ -339,6 +353,17 @@ describe("Show-Dienst", () => {
     expect(ok.source).toEqual({ tags: "keine", brief: "claude-haiku-5-5" });
   });
 
+  it("Vorladen und Songstart zugleich: ein KI-Aufruf für beide", async () => {
+    let fertig!: () => void;
+    const direct = vi.fn(() => new Promise<{ brief: typeof brief }>((r) => (fertig = () => r({ brief }))));
+    const show = createShowService({ cache: memoryCache(), http: http(), audioDbKey: "123", direct });
+    const beide = [show(q), show(q)];
+    await vi.waitFor(() => expect(direct).toHaveBeenCalled());
+    fertig();
+    expect((await Promise.all(beide)).map((r) => r.brief)).toEqual([brief, brief]);
+    expect(direct).toHaveBeenCalledTimes(1);
+  });
+
   it("merkt sich Frage und Antwort der KI (auch bei Fehlern) und meldet Cache-Treffer", async () => {
     const cache = memoryCache();
     const trace = {
@@ -400,7 +425,7 @@ describe("Regie im Dashboard", () => {
     genres: ["dance pop"],
     mood: "energetisch",
     brief,
-    source: { tags: "quellen", brief: "claude-opus-5-5" },
+    source: { tags: "quellen", brief: "claude-opus-5-6" },
   };
 
   it("Anfrage enthält Titel, Künstler, Album, Dauer und Jahr", () => {
@@ -421,7 +446,7 @@ describe("Regie im Dashboard", () => {
     });
     expect(showPatch(live, { ...payload, brief: null }, true).music).toEqual({ genres: ["dance pop"], mood: "energetisch" });
     expect(early.show).toEqual(brief);
-    expect(early.status!.show).toMatchObject({ state: "ok", provider: "claude-opus-5-5" });
+    expect(early.status!.show).toMatchObject({ state: "ok", provider: "claude-opus-5-6" });
     const late = showPatch(live, payload, false);
     expect(late.show).toBeUndefined();
     expect(late.music).toBeUndefined();
@@ -513,12 +538,17 @@ describe("KI-Regie über OpenAI", () => {
     };
     expect(await failing(401)).toMatchObject({ brief: null, reason: "konfiguration" });
     expect(await failing(403)).toMatchObject({ brief: null, reason: "konfiguration" });
+    expect(await failing(404)).toMatchObject({ brief: null, reason: "konfiguration" });
     expect(await failing(429)).toMatchObject({ brief: null, reason: "vorübergehend" });
     expect(await failing(500)).toMatchObject({ brief: null, reason: "vorübergehend" });
     const broken = {
       chat: { completions: { parse: async () => Promise.reject(new TypeError("Programmfehler")) } },
     } as unknown as OpenAI;
     await expect(createOpenAiShowDirector({ client: broken })(facts)).rejects.toThrow("Programmfehler");
+    const kaputt = {
+      chat: { completions: { parse: async () => Promise.reject(new SyntaxError("Unexpected end of JSON input")) } },
+    } as unknown as OpenAI;
+    expect(await createOpenAiShowDirector({ client: kaputt })(facts)).toMatchObject({ brief: null, reason: "ungültig" });
   });
 
   it("Anbieter-Wahl: Claude zuerst, OpenAI als Alternative, fest per SHOW_AI_PROVIDER, ohne Schlüssel keine KI", () => {

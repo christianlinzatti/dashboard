@@ -1,4 +1,5 @@
 import type { ArtistImage } from "./artist-meta";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Genres und Bilder der Künstler im Browser gemerkt (7 Tage): beim Songstart sofort da – die Figuren werden nach Genre
@@ -46,7 +47,7 @@ const pending = new Map<string, Promise<void>>();
 /** Fehlende Künstler beim Server holen und merken; liefert danach alles Bekannte */
 export async function ensureArtistMeta(
   artists: Array<{ spotifyId: string; name: string }>,
-  fetchImpl: typeof fetch = fetch,
+  fetchImpl: typeof fetch = holen,
 ): Promise<Record<string, { genres: string[]; images: ArtistImage[] }>> {
   const ids = artists.map((a) => a.spotifyId);
   const missing = artists.filter((a) => /^[A-Za-z0-9]{10,40}$/.test(a.spotifyId) && !all()[a.spotifyId]).slice(0, 5);

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { setHomePlace } from "@/lib/stage/daylight";
 import { settings } from "@/lib/settings";
 import { deviceSettingsSchema, sharedOf } from "@/lib/settings-sync";
+import { holen } from "@/lib/net/holen";
 
 /** so oft holt ein Gerät den Stand aus dem Konto (Änderungen vom Handy erreichen den Kiosk) */
 export const SYNC_POLL_MS = 120_000;
@@ -32,7 +33,7 @@ export function useSettingsSync(enabled: boolean, seite = false) {
 
     const pull = async () => {
       try {
-        const r = await fetch("/api/prefs", { cache: "no-store" });
+        const r = await holen("/api/prefs", { cache: "no-store" });
         if (!r.ok || !alive) return;
         const body = (await r.json()) as { device?: unknown; area?: { lat?: unknown; lon?: unknown } };
         // Heimatort für die Sonnenzeiten der Bühne (Tageszeit genau für diesen Ort)
@@ -51,7 +52,7 @@ export function useSettingsSync(enabled: boolean, seite = false) {
       if (s.changedAt <= known) return;
       const at = s.changedAt;
       try {
-        const r = await fetch("/api/prefs", {
+        const r = await holen("/api/prefs", {
           method: "PUT",
           headers: { "content-type": "application/json", ...(seite ? SEITE_HEADER : {}) },
           body: JSON.stringify({ device: { settings: sharedOf(s), at } }),

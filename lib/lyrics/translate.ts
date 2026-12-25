@@ -62,10 +62,13 @@ export function anthropicTranslator(client: Anthropic, model: string): Translate
       if (
         e instanceof Anthropic.AuthenticationError ||
         e instanceof Anthropic.PermissionDeniedError ||
+        e instanceof Anthropic.NotFoundError ||
         e instanceof Anthropic.BadRequestError
       )
         return { lines: null, reason: "konfiguration", error: errorText(e) };
       if (e instanceof Anthropic.APIError) return { lines: null, reason: "vorübergehend", error: errorText(e) };
+      // `parse()` wirft bei abgeschnittenem oder unpassendem JSON
+      if (e instanceof Anthropic.AnthropicError) return { lines: null, reason: "ungültig", error: errorText(e) };
       throw e;
     }
   };
@@ -91,10 +94,13 @@ export function openAiTranslator(client: OpenAI, model: string): Translate {
       if (
         e instanceof OpenAI.AuthenticationError ||
         e instanceof OpenAI.PermissionDeniedError ||
+        e instanceof OpenAI.NotFoundError ||
         e instanceof OpenAI.BadRequestError
       )
         return { lines: null, reason: "konfiguration", error: errorText(e) };
       if (e instanceof OpenAI.APIError) return { lines: null, reason: "vorübergehend", error: errorText(e) };
+      if (e instanceof OpenAI.OpenAIError || e instanceof SyntaxError || e instanceof z.ZodError)
+        return { lines: null, reason: "ungültig", error: errorText(e) };
       throw e;
     }
   };
@@ -145,7 +151,11 @@ export function createLyricsTranslator(deps: { cache: Cache; translate?: Transla
     }
     // abgelehnt/unbrauchbar: nicht bei jedem Abspielen neu fragen; Störungen beim nächsten Mal neu versuchen
     if (r.reason === "abgelehnt" || r.reason === "ungültig")
-      await deps.cache.set(key, { byText: null }, CACHE_TTL.showBriefMissing);
+      await deps.cache.set(
+        key,
+        { byText: null },
+        r.reason === "abgelehnt" ? CACHE_TTL.showBriefMissing : CACHE_TTL.showBriefInvalid,
+      );
     return { status: "fehler", ...(r.reason ? { reason: r.reason } : {}), ...(r.error ? { error: r.error } : {}) };
   }
 

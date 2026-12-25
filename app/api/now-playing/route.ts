@@ -1,11 +1,21 @@
 import { currentlyPlayingSchema, spotifyTrackSchema, type NowPlaying } from "@/lib/spotify/types";
 import { json, withSpotify } from "@/lib/server/spotify-route";
+import { VERSION, VERSION_HEADER } from "@/lib/live/neue-version";
 
 export const dynamic = "force-dynamic";
 
-/** Aktueller Wiedergabe-Status (nur das Nötigste; Stammdaten baut der Client per songFromTrack). */
+/**
+ * Aktueller Wiedergabe-Status (nur das Nötigste; Stammdaten baut der Client per songFromTrack). Die Kopfzeile nennt die
+ * Fassung des Servers – so merkt der Kiosk ohne eigene Abfrage, dass es eine neue gibt.
+ */
 export async function GET() {
-  return withSpotify(async (call, session) => {
+  const res = await aktuell();
+  res.headers.set(VERSION_HEADER, VERSION);
+  return res;
+}
+
+const aktuell = () =>
+  withSpotify(async (call, session) => {
     const res = await call("/me/player/currently-playing?additional_types=track");
     if (res.status === 204) return json({ state: "idle", user: session.name } satisfies NowPlaying & { user: string });
     if (res.status === 429)
@@ -30,4 +40,3 @@ export async function GET() {
     };
     return json(body);
   });
-}

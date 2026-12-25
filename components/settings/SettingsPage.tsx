@@ -19,6 +19,7 @@ import { SEITE_HEADER, useSettingsSync } from "./useSettingsSync";
 import type { QuietHours } from "@/lib/live/quiet-hours";
 import { Seite, Karte, Meldung, Anmelden } from "../ui/bausteine";
 import { knopf, wahl, textKnopf, feld } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 type Area = { name: string; lat: number; lon: number; radiusKm: number; custom: boolean };
 const RADII: Array<[number, string]> = [
@@ -49,7 +50,7 @@ export function SettingsPage() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/prefs", { headers: SEITE_HEADER })
+    holen("/api/prefs", { headers: SEITE_HEADER })
       .then(async (r) => {
         if (!alive) return;
         if (r.status === 401) return setState("login");
@@ -88,7 +89,7 @@ export function SettingsPage() {
     setState("speichert");
     setMessage(null);
     try {
-      const r = await fetch("/api/prefs", {
+      const r = await holen("/api/prefs", {
         method: "PUT",
         headers: { "Content-Type": "application/json", ...SEITE_HEADER },
         body: JSON.stringify(patch),

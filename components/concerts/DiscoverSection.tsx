@@ -10,6 +10,7 @@ import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
 import { Karte } from "../ui/bausteine";
 import { knopf, zeile } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 type Answer = { available: boolean; groups: Array<{ genre: string; concerts: Concert[] }>; failed: string[] };
 
@@ -24,7 +25,7 @@ export function DiscoverSection({ known, today }: { known: ReadonlyArray<{ id?: 
   useEffect(() => {
     if (!genresKey) return;
     const ctrl = new AbortController();
-    fetch("/api/discover", { signal: ctrl.signal, cache: "no-store" })
+    holen("/api/discover", { signal: ctrl.signal, cache: "no-store" })
       .then((r) => (r.ok ? (r.json() as Promise<Answer>) : null))
       .then((a) => a && setAnswer(a))
       .catch(() => undefined);

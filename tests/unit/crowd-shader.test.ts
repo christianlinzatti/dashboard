@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { MOTION } from "@/components/stage/crowd/shared";
 
 /**
- * Regeln des Publikums-Shaders, die sonst erst im Bild auffallen (siehe AGENTS.md, „Sichtprüfung ohne passende Demo“):
+ * Regeln des Publikums-Shaders, die sonst erst im Bild auffallen (siehe AGENTS.md, „Bühne“):
  * - GLSL kennt keine späteren Funktionen: jede Funktion in MOTION ruft nur Funktionen, die vor ihr stehen.
  * - Der Shader der Handys und Armbänder bekommt nur `shared` (Crowd.tsx). Was er über MOTION liest, muss dort stehen –
  *   sonst bleibt die Uniform dort 0, und Handy oder Armband bewegen sich nicht mit der Person.

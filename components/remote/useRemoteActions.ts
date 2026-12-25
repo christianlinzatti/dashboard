@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { settle, type Ack, type Pending } from "@/lib/remote/pending";
 import type { CommandInput } from "@/lib/song-context/snapshot";
+import { holen } from "@/lib/net/holen";
 
 type Result = { ok: true; id?: string } | { ok: false; error: string };
 
 async function post(url: string, body: unknown, headers: Record<string, string>): Promise<Result & { status?: number }> {
   try {
-    const r = await fetch(url, {
+    const r = await holen(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),

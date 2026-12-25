@@ -5,6 +5,7 @@ import { applyGermanTranslation } from "@/lib/lyrics/apply-translation";
 import { needsGermanTranslation } from "@/lib/lyrics/second-line";
 import { settings } from "@/lib/settings";
 import { songContext } from "@/lib/song-context/store";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Deutsche Übersetzung per KI für Songs, die nicht deutsch sind (nur live, nur wenn „KI verwenden“ an ist): sobald die
@@ -27,7 +28,7 @@ export function useLyricsTranslation(enabled: boolean) {
         ctrl?.abort();
         ctrl = new AbortController();
         try {
-          const res = await fetch(`/api/lyrics/translate?${new URLSearchParams({ track: song.trackKey })}`, {
+          const res = await holen(`/api/lyrics/translate?${new URLSearchParams({ track: song.trackKey })}`, {
             signal: ctrl.signal,
           });
           if (!res.ok) return;

@@ -1,7 +1,7 @@
 # Architektur-Bewertung „Sonic Stage“
 
-Stand: 2026-11-15, nach Stufe 5 (inkl. Better Lyrics, Umschrift/Übersetzung). Ergänzt `docs/KONZEPT.md` (v3) um die
-technische Bewertung. Abschnitt 1 zeigt den Kern; die vollständige Liste der Quellen und Routen steht im Konzept, Abschnitt 4.
+Stand: 2026-12-25 (Grundfassung nach Stufe 5, Tabellen seither nachgeführt). Ergänzt `docs/KONZEPT.md` (v4) um die
+technische Bewertung; die letzte Neubewertung des ganzen Projekts steht dort in Abschnitt 12.6. Abschnitt 1 zeigt den Kern; die vollständige Liste der Quellen und Routen steht im Konzept, Abschnitt 4.
 
 ## 1. Ist-Architektur
 
@@ -62,7 +62,7 @@ reproduzierbar (gleiche Songzeit → gleiche Pose, gleiches Licht) und die Logik
 | 8 | Keine einheitliche Formatierung | Wartbarkeit | **behoben:** Prettier + Prüfung in der CI |
 | 9 | Song-Kontext wird im Browser zusammengesetzt; ein serverseitiger Stand fehlte | mittel – Alexa braucht einen serverseitigen Stand | **behoben (Stufe 3):** Schnappschuss über `/api/song-context`, Befehle in der Antwort. Die Zusammensetzung bleibt bewusst im Browser (beat-genaue Daten entstehen dort) |
 | 10 | Circuit-Breaker und Speicher-Cache leben pro Serverless-Instanz | niedrig | **offen:** mit Upstash ist der Lyrics-Cache geteilt; der Breaker dient nur dem Schutz vor Dauerfehlern |
-| 11 | Konto-Allowlist ist optional | niedrig (Spotify-Entwicklungsmodus begrenzt ohnehin die Nutzer) | **offen:** `ALLOWED_SPOTIFY_USERS` in Production setzen (README) |
+| 11 | Konto-Allowlist ist optional | niedrig (Spotify-Entwicklungsmodus begrenzt ohnehin die Nutzer) | **behoben:** ohne `ALLOWED_SPOTIFY_USERS` nimmt die Produktion keine neue Anmeldung an; auf der Live-Seite gesetzt |
 | 12 | Leistung auf echter Pi-Hardware nicht gemessen | mittel | **offen:** erst mit Gerät messbar; „Auto“ regelt herunter |
 | 13 | Kein Watchdog, keine Fehlermeldungen vom Kiosk | mittel (Bildschirm bleibt bei Hängern stehen, Fehler unbemerkt) | **behoben:** Watchdog in der Pi-Bridge, Kiosk-Protokoll mit Leistungsproben |
 | 18 | Avatar-Adressen ohne Version bei einem Jahr „immutable“-Cache | mittel (Avatar-Updates kämen ein Jahr nicht an) | **behoben:** Prüfsumme als Version in der Adresse |
@@ -70,6 +70,12 @@ reproduzierbar (gleiche Songzeit → gleiche Pose, gleiches Licht) und die Logik
 | 15 | `LyricsLayer.tsx` über 300 Zeilen | Wartbarkeit | **behoben:** Modi in `components/lyrics/modes/`, Gemeinsames in `shared.tsx` (Umbau pixelgleich geprüft) |
 | 16 | Sporadischer Testfehler (Chiffrat enthielt zufällig „u1“) | niedrig | **behoben:** langer, eindeutiger Klartext im Test |
 | 17 | TTML: Silben, Duett-Typen, `lrc:`-Namensraum, lose Satzzeichen | mittel (falsche Füllung, fehlende Sänger) | **behoben:** Parser gegen echte Antworten geprüft |
+| 19 | Abfragen aus dem Browser ohne Frist: eine nie beantwortete Anfrage hielt die Abfrageschleife für immer an | hoch (Bildschirm bleibt beim alten Song) | **behoben:** `holen()` (`lib/net/holen.ts`), per Test für alle Browser-Teile erzwungen |
+| 20 | Kiosk lud neue Fassungen nie von selbst | mittel (monatelang alter Stand, nachgeladene Programmteile fehlen) | **behoben:** `lib/live/neue-version.ts` lädt in der nächsten langen Pause neu |
+| 21 | Abfrage alle 4 s auch ohne Musik | mittel (drei Viertel des Vercel-Kontingents je Bildschirm) | **behoben:** nach 10 min alle 10 s, nach 2 h alle 20 s |
+| 22 | Kaputtes JSON der KI (Status 200) endete als 500 ohne Merken | mittel (Kosten, Fehler) | **behoben:** als „ungültig“ eine Stunde gemerkt |
+| 23 | 53 Importkreise um `lib/stage/lights.ts` und `lib/dance/evaluate.ts`, fünf Dateien über 1100 Zeilen | Wartbarkeit | **offen:** Stufe 21 |
+| 24 | Git-Verlauf 8,8 GB, fast nur Referenzbilder | niedrig (nur volle Klone) | **Wachstum gestoppt;** alter Verlauf: Entscheidung des Nutzers (Stufe 21) |
 
 ### Sicherheitsprüfung der neuen Schnittstellen (2026-11-20)
 
@@ -92,21 +98,21 @@ Ergebnis: kein Handlungsbedarf.
 
 ## 3. Qualitätssicherung
 
-| | Meilenstein 8 | jetzt (Stufe 5+) |
-|---|---|---|
-| Unit-Tests | 143 | 263 |
-| Abdeckung (Anweisungen / Verzweigungen / Funktionen / Zeilen) | 91 / 82 / 88 / 93 % | 91 / 82 / 88 / 94 % |
-| Mindest-Abdeckung in der CI | 88 / 78 / 85 / 90 % | unverändert |
-| E2E-Tests (je Auflösung) | 39 | 54 (+ 18 Leistungsbudgets bei 1280×800) |
-| E2E-Laufzeit | drei parallele Jobs | unverändert, ~3–4 min gesamt |
-| Live-Checks echter Dienste (täglich) | Lyrics | + Info-Quellen, Konzerte, Better Lyrics |
+| | Meilenstein 8 | Stufe 5 | Stufe 21 |
+|---|---|---|---|
+| Unit-Tests | 143 | 263 | 1907 |
+| Abdeckung (Anweisungen / Verzweigungen / Funktionen / Zeilen) | 91 / 82 / 88 / 93 % | 91 / 82 / 88 / 94 % | 93 / 87 / 92 / 95 % |
+| Mindest-Abdeckung in der CI | 88 / 78 / 85 / 90 % | unverändert | unverändert |
+| E2E-Tests (je Auflösung) | 39 | 54 (+ 18 Leistungsbudgets bei 1280×800) | 249 (einschließlich Leistungsbudgets) |
+| E2E-Laufzeit | drei parallele Jobs | ~3–4 min gesamt | neun parallele Jobs, vorher 15–22 min (langsamster Teil), seit Stufe 21 ohne den Figurenbau |
+| Live-Checks echter Dienste (täglich) | Lyrics | + Info-Quellen, Konzerte, Better Lyrics | unverändert |
 
 **Workflows:**
 
 | Workflow | Änderung |
 |---|---|
 | `ci.yml` | + Prettier-Prüfung, Abdeckung mit Schwellwerten, Abdeckung als Job-Zusammenfassung und Artefakt, Next.js-Build-Cache |
-| `e2e.yml` | Matrix je Auflösung, große Auflösungen in Shards (1 + 3 + 4 Jobs), Gesamtergebnis „E2E gesamt“, Build-Cache, manuell startbar; „Screenshots aktualisieren“ verteilt genauso und committet die geänderten Bilder in einem Schritt |
+| `e2e.yml` | Matrix je Auflösung, in Shards (2 + 3 + 4 Jobs), Gesamtergebnis „E2E gesamt“, Build-Cache, manuell startbar; „Screenshots aktualisieren“ verteilt genauso und committet in einem Schritt die Bilder, die den Vergleich nicht mehr bestehen |
 | `update-screenshots.yml` | startet danach automatisch den E2E-Lauf (Bot-Commits lösen sonst keine Workflows aus) |
 | `workflows-lint.yml` | neu: `actionlint` prüft alle Workflows bei Änderungen |
 

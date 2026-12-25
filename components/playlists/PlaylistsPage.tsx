@@ -10,6 +10,7 @@ import { statusText } from "@/lib/net/fehlertext";
 import { Fehler, Laedt, Leer } from "../Zustaende";
 import { Seite, Karte, Anmelden } from "../ui/bausteine";
 import { knopf, feld, spotifyLink } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 type Choices = ResponseOf<typeof api.playlistChoices>;
 type Status = "laedt" | "ok" | "abgemeldet" | "fehler";
@@ -364,7 +365,7 @@ export function PlaylistsPage() {
                   type="button"
                   className={spotifyLink}
                   onClick={() =>
-                    void fetch("/api/auth/logout", { method: "POST" }).finally(() =>
+                    void holen("/api/auth/logout", { method: "POST" }).finally(() =>
                       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- API-Route leitet zu Spotify weiter, keine Seite
                       location.assign("/api/auth/login"),
                     )

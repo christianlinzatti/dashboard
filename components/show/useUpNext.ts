@@ -9,7 +9,10 @@ import { songFromTrack } from "@/lib/spotify/map";
 import { spotifyTrackSchema } from "@/lib/spotify/types";
 import { shouldFetchUpNext, upNextStore, type UpNext } from "@/lib/show/up-next";
 import { lyricsUrl } from "@/components/lyrics/useLyricsLoader";
+import { showUrl } from "@/components/show/useShowLoader";
+import { settings } from "@/lib/settings";
 import { ensureArtistMeta } from "@/lib/spotify/artist-meta-client";
+import { holen } from "@/lib/net/holen";
 
 const summary = (s: SongStatic): UpNext => ({
   trackKey: s.trackKey,
@@ -21,7 +24,7 @@ const summary = (s: SongStatic): UpNext => ({
 /** Tanzdatei je Figur (aus dem Build-Manifest; einmal geholt) */
 let tanzOf: Promise<Map<string, string>> | null = null;
 function tanzFiles() {
-  tanzOf ??= fetch("/avatars/manifest.json", { cache: "no-cache" })
+  tanzOf ??= holen("/avatars/manifest.json", { cache: "no-cache" })
     .then((r) => (r.ok ? (r.json() as Promise<Array<{ url: string; tanz?: string }>>) : []))
     .then((list) => new Map(list.filter((e) => e.tanz).map((e) => [e.url, e.tanz!])))
     .catch(() => new Map<string, string>());
@@ -29,11 +32,22 @@ function tanzFiles() {
 }
 
 /**
- * Nächsten Song vorladen: Lyrics (wärmt den Server-Cache), Figuren und ihre Tanzdateien (fertig ausgepackt im
+ * Lyrics und Regie des nächsten Songs in den Server-Cache holen. Der Reihe nach: Die KI-Regie liest Aufbau und Text aus
+ * dem Lyrics-Cache – ohne sie wäre die Anweisung 30 Tage lang schlechter. Die KI braucht oft 10 s und mehr; kam ihre
+ * Anweisung erst nach 25 s, galt sie erst beim nächsten Abspielen. So steht sie zum ersten Takt bereit.
+ */
+export async function wissenVorladen(song: SongStatic, ai: boolean, abfrage: typeof fetch = holen): Promise<void> {
+  const lyrics = await abfrage(lyricsUrl(song)).catch(() => null);
+  if (!lyrics?.ok) return;
+  await abfrage(showUrl(song, ai)).catch(() => undefined);
+}
+
+/**
+ * Nächsten Song vorladen: Lyrics und Regie (Server-Cache), Figuren und ihre Tanzdateien (fertig ausgepackt im
  * Ladespeicher der Bühne) – beim Songwechsel stehen sie sofort bereit. Fehler sind egal (dann lädt es wie bisher).
  */
 async function preload(song: SongStatic) {
-  void fetch(lyricsUrl(song)).catch(() => undefined);
+  void wissenVorladen(song, settings.getState().ai);
   // 3D-Bibliothek erst hier (gehört zum nachgeladenen Bühnen-Teil – läuft die Bühne, ist sie schon da)
   const [{ useGLTF }, { safeLoader }, tanz] = await Promise.all([
     import("@react-three/drei"),
@@ -69,7 +83,7 @@ export function useUpNext(opts: { live: boolean; demo?: string }) {
         upNextStore.getState().set(current, next ? summary(next) : null);
         return;
       }
-      fetch("/api/up-next", { cache: "no-store" })
+      holen("/api/up-next", { cache: "no-store" })
         .then((r) => (r.ok ? (r.json() as Promise<{ track: unknown }>) : { track: null }))
         .then(({ track }) => {
           const parsed = spotifyTrackSchema.safeParse(track);

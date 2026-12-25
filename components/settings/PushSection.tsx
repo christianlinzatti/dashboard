@@ -4,6 +4,7 @@ import { fehlerText } from "@/lib/net/fehlertext";
 import { useEffect, useState } from "react";
 import { Karte } from "../ui/bausteine";
 import { knopf } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 type Server = { enabled: boolean; publicKey: string | null; devices: number };
 type State = "laedt" | "nicht-verfuegbar" | "aus" | "an" | "blockiert" | "arbeitet";
@@ -32,7 +33,7 @@ export function PushSection() {
   useEffect(() => {
     let alive = true;
     void (async () => {
-      const s = (await fetch("/api/push", { cache: "no-store" })
+      const s = (await holen("/api/push", { cache: "no-store" })
         .then((r) => r.json())
         .catch(() => null)) as Server | null;
       if (!alive) return;
@@ -57,7 +58,7 @@ export function PushSection() {
       const reg = await registration();
       if (!reg || !server?.publicKey) throw new Error("Service Worker nicht bereit – Seite neu laden.");
       const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(server.publicKey) });
-      const r = await fetch("/api/push", {
+      const r = await holen("/api/push", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ subscription: sub.toJSON() }),
@@ -81,7 +82,7 @@ export function PushSection() {
     try {
       const sub = await (await registration())?.pushManager.getSubscription();
       if (sub) {
-        await fetch("/api/push", {
+        await holen("/api/push", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ endpoint: sub.endpoint }),
@@ -97,7 +98,7 @@ export function PushSection() {
 
   const test = async () => {
     setMessage(null);
-    const r = await fetch("/api/push/test", { method: "POST" }).catch(() => null);
+    const r = await holen("/api/push/test", { method: "POST" }).catch(() => null);
     const b = (await r?.json().catch(() => ({}))) as { error?: string; sent?: number } | undefined;
     setMessage(r?.ok ? `Gesendet an ${b?.sent ?? 0} Gerät(e).` : (b?.error ?? "Test fehlgeschlagen."));
   };

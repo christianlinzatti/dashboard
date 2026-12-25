@@ -10,10 +10,11 @@ import { stageInfo } from "@/lib/stage/stage-info";
 import { markFrame } from "@/lib/live/frame-clock";
 import { useSettingsSync } from "../settings/useSettingsSync";
 import { useEveningTracker } from "../live/useEveningTracker";
+import { useNeueVersion } from "../live/useNeueVersion";
 
 /**
  * Laufzeit-Container des Kiosks: Frame-Schleife (Songzeit), Geräte-Einstellungen, Fehler- und Leistungsproben an den
- * Server und der Spannungsbogen des Abends. Unabhängig davon, ob gerade eine Bühne zu sehen ist.
+ * Server, neue Fassungen und der Spannungsbogen des Abends. Unabhängig davon, ob gerade eine Bühne zu sehen ist.
  */
 export function useKioskRuntime(live: boolean) {
   // Fehler und Leistungsproben an den Server melden (nur Live-Betrieb, nicht in Demos/Tests)
@@ -63,6 +64,8 @@ export function useKioskRuntime(live: boolean) {
     return () => window.removeEventListener("storage", onStorage);
   }, []);
   useSettingsSync(live);
+  // neue Fassung veröffentlicht: in der nächsten langen Pause neu laden
+  useNeueVersion(live);
 
   // Frame-Schleife: Songzeit und abgeleitete Werte aktualisieren
   useEffect(() => {

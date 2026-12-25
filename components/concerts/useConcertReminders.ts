@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { todayLocal } from "@/lib/concerts/display";
 import { reminderStore, remindersFrom, reminderToEvent } from "@/lib/concerts/reminders";
 import { songContext } from "@/lib/song-context/store";
+import { holen } from "@/lib/net/holen";
 
 const SYNC_KEY = "ss_erinnerung_konto";
 
@@ -16,7 +17,7 @@ async function syncToAccount() {
   } catch {
     /* privater Modus: trotzdem melden */
   }
-  const res = await fetch("/api/prefs", {
+  const res = await holen("/api/prefs", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ autoEvents: events }),

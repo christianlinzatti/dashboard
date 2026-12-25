@@ -89,6 +89,9 @@ export function lyricsExcerpt(lyrics: Lyrics | null | undefined): string | undef
 const lines = (lyrics: Lyrics) => lyrics.lines.map((l) => l.text.trim()).filter(Boolean);
 
 export function createShowService(deps: Deps) {
+  /** laufende Anfragen je Song: Vorladen („Gleich kommt …“) und Songstart teilen sich einen KI-Aufruf */
+  const laufend = new Map<string, Promise<ShowResponse>>();
+
   return async function showFor(q: ShowQuery): Promise<ShowResponse> {
     const quellen = mitwirkende(q);
     if (!quellen.length) return regie(q);
@@ -120,7 +123,16 @@ export function createShowService(deps: Deps) {
     return [q.isrc ? deps.credits?.(q.isrc) : undefined, discogs].filter((p) => p !== undefined);
   }
 
-  async function regie(q: ShowQuery): Promise<ShowResponse> {
+  function regie(q: ShowQuery): Promise<ShowResponse> {
+    const key = `${q.ai !== false}:${q.trackKey}`;
+    const busy = laufend.get(key);
+    if (busy) return busy;
+    const p = frage(q).finally(() => laufend.delete(key));
+    laufend.set(key, p);
+    return p;
+  }
+
+  async function frage(q: ShowQuery): Promise<ShowResponse> {
     // 1. Genres und Stimmung (auch ohne KI nützlich)
     const tagsKey = `show:tags:v1:${q.trackKey}`;
     let tags = await deps.cache.get<MusicTags>(tagsKey);
@@ -174,7 +186,11 @@ export function createShowService(deps: Deps) {
     // dauerhafte Ergebnisse merken; bei Störungen oder falscher Konfiguration beim nächsten Song neu versuchen
     if (r.brief) await deps.cache.set(briefKey, { brief: r.brief }, CACHE_TTL.showBrief);
     else if (r.reason === "abgelehnt" || r.reason === "ungültig")
-      await deps.cache.set(briefKey, { brief: null }, CACHE_TTL.showBriefMissing);
+      await deps.cache.set(
+        briefKey,
+        { brief: null },
+        r.reason === "abgelehnt" ? CACHE_TTL.showBriefMissing : CACHE_TTL.showBriefInvalid,
+      );
     // Frage und Antwort fürs Debug-Panel (auch bei Fehlern – gerade dann interessant)
     if (r.trace)
       await deps.cache.set(traceKey(model, q.trackKey), r.trace, r.brief ? CACHE_TTL.showBrief : CACHE_TTL.showBriefMissing);

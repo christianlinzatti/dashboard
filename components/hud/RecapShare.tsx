@@ -6,6 +6,7 @@ import { displayUrl } from "@/lib/info/photos";
 import { photoDate } from "@/lib/photo/compose";
 import type { Recap } from "@/lib/show/recap";
 import { drawRecap, RECAP_H, RECAP_W } from "@/lib/show/recap-image";
+import { holen } from "@/lib/net/holen";
 
 /** Cover laden – nur von der eigenen Adresse (Bild-Proxy), fremde Bilder sperren den Export */
 async function loadCovers(recap: Recap) {
@@ -43,7 +44,7 @@ export function RecapShare({ recap }: { recap: Recap }) {
       const blob = await new Promise<Blob>((res, rej) =>
         c.toBlob((b) => (b ? res(b) : rej(new Error("JPEG"))), "image/jpeg", 0.86),
       );
-      const r = await fetch("/api/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
+      const r = await holen("/api/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
       if (!r.ok) throw new Error(r.status === 401 ? "Nur angemeldet möglich" : `Hochladen fehlgeschlagen (${r.status})`);
       const { id } = (await r.json()) as { id: string };
       setState({ kind: "fertig", url: `${window.location.origin}/foto/${id}` });

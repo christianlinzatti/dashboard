@@ -8,6 +8,7 @@ import { artistKey, type ArtistAvatars as Map } from "@/lib/avatars/overrides";
 import { hats, type LookOverride } from "@/lib/avatars/look-override";
 import { Karte } from "../ui/bausteine";
 import { knopf, wahl, kachel, textKnopf, feld, zeile } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 export type ArtistAvatarPatch = {
   artistAvatar: { name: string; avatarId: string | null; outfit?: string; trim?: string; look?: LookOverride };
@@ -45,11 +46,11 @@ function useSuggestions() {
   const [names, setNames] = useState<string[]>([]);
   useEffect(() => {
     let alive = true;
-    const now = fetch("/api/song-context")
+    const now = holen("/api/song-context")
       .then((r) => (r.ok ? (r.json() as Promise<{ snapshot?: { artists?: Array<{ name: string }> } | null }>) : null))
       .then((d) => d?.snapshot?.artists?.map((a) => a.name) ?? [])
       .catch(() => [] as string[]);
-    const recent = fetch("/api/recent")
+    const recent = holen("/api/recent")
       .then((r) => (r.ok ? (r.json() as Promise<{ tracks?: Array<{ artist: string }> }>) : null))
       .then((d) => d?.tracks?.map((t) => t.artist) ?? [])
       .catch(() => [] as string[]);

@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import { z } from "zod";
 import { fehlerText, statusText } from "./net/fehlertext";
 import { applyFavorite, emptyFavorites, favoritesSchema, type FavoriteChange, type Favorites } from "./favorites";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Favoriten im Browser: vom Konto geladen (/api/prefs), Änderungen sofort sichtbar (optimistisch) und dann
@@ -65,7 +66,7 @@ export const favoritesStore = createStore<State>()((set, get) => ({
     if (get().status === "neu") set({ fav: readLocal() });
     set({ status: "laedt" });
     try {
-      const res = await fetch("/api/prefs", { cache: "no-store" });
+      const res = await holen("/api/prefs", { cache: "no-store" });
       if (res.status === 401) return set({ status: "abgemeldet" });
       if (!res.ok) throw new Error(statusText(res.status));
       const v = prefsView.parse(await res.json());
@@ -81,7 +82,7 @@ export const favoritesStore = createStore<State>()((set, get) => ({
   },
   setFeed: async (mode) => {
     try {
-      const res = await fetch("/api/prefs", {
+      const res = await holen("/api/prefs", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ calendarFeed: mode }),
@@ -102,7 +103,7 @@ export const favoritesStore = createStore<State>()((set, get) => ({
       return false;
     }
     try {
-      const res = await fetch("/api/prefs", {
+      const res = await holen("/api/prefs", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ favorite: c }),

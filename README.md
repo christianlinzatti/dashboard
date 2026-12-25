@@ -584,6 +584,11 @@ Externe Dienste fallen immer mal teilweise aus. Das Dashboard bleibt dann bedien
 - **Störungen auf den Handy-Seiten**: Lässt sich etwas nicht laden, steht dort der Grund mit „Erneut versuchen“; ist das
   Netz wieder da, lädt es von selbst nach. Stürzt eine Seite ab, lädt sie nach 30 s neu (bei jedem weiteren Absturz
   doppelt so lange, höchstens 10 min) – der Bildschirm braucht dafür niemanden.
+- **Neue Fassungen kommen von selbst**: Nach einer Veröffentlichung lädt sich der Bildschirm neu, sobald zehn Minuten
+  keine Musik lief und niemand getippt hat. Ausgenommen sind ein von Hand ausgeschalteter Bildschirm und Tablets im
+  Vollbild (den verlören sie beim Neuladen).
+- **Jede Abfrage hat eine Frist** (`lib/net/holen.ts`): Reißt das WLAN mitten in einer Anfrage ab, geht es nach
+  höchstens 30 s normal weiter.
 - **Offline-Speicher (Service Worker, `public/sw.js`)**: Startseite, Einstellungen, Fernbedienung, Konzerte und Playlists kommen ohne Netz
   aus der zuletzt geladenen Fassung (sonst eine kleine Offline-Seite, die von selbst neu lädt), Programmteile aus dem
   Cache. Die zuletzt geladenen Songdaten (Lyrics, Infos, Regie, Tempo, Persönliches, zuletzt gehört, Einstellungen,
@@ -624,6 +629,9 @@ Alle Werte stehen in `lib/cache-policy.ts`.
 - Einträge ab 1 KB werden komprimiert gespeichert: Lyrics mit Wort-Timings ~30 KB → ~8 KB.
 - Das Dashboard meldet seinen Stand beim Abspielen alle 15 s, sonst jede Minute (Song-/Abschnittswechsel sofort).
   So bleibt es auch im Dauerbetrieb deutlich unter dem kostenlosen Kontingent von 500 000 Befehlen/Monat.
+- Was gerade läuft, fragt der Bildschirm alle 3 s ab, ohne Musik alle 4 s, nach zehn Minuten Pause alle 10 s und nach
+  zwei Stunden alle 20 s (Antippen fragt sofort). Ein Bildschirm braucht so etwa ein Drittel der 1 Mio. Aufrufe, die
+  Vercel im kostenlosen Tarif pro Monat enthält.
 
 ## Spotify einrichten
 

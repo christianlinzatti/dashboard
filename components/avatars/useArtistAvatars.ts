@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { applyArtistAvatars, applyAvatarStyle, type ArtistAvatars, type AvatarStyle } from "@/lib/avatars/overrides";
 import { songContext } from "@/lib/song-context/store";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Eigene Avatare je Künstler (Einstellungen) auf den laufenden Song anwenden. Die Zuordnungen kommen beim Start und
@@ -26,7 +27,7 @@ export function useArtistAvatars(enabled: boolean) {
       if (patch) s.mergeSong(patch);
     };
     const load = () =>
-      fetch("/api/prefs", { cache: "no-store" })
+      holen("/api/prefs", { cache: "no-store" })
         .then((r) => (r.ok ? (r.json() as Promise<{ artistAvatars?: ArtistAvatars; avatarStyle?: AvatarStyle }>) : null))
         .then((d) => {
           if (!alive || !d) return;

@@ -153,6 +153,10 @@ describe("Deutsche Übersetzung: KI-Anbindung", () => {
     expect(await t(["Hello"])).toEqual({ lines: null, reason: "abgelehnt" });
     parse.mockResolvedValueOnce({ stop_reason: "end_turn", parsed_output: { lines: ["nur eine"] } });
     expect(await t(["a", "b"])).toEqual({ lines: null, reason: "ungültig" });
+    // kaputtes JSON: gemerkt wie jede unbrauchbare Antwort, kein 500er
+    const { default: Anthropic } = await import("@anthropic-ai/sdk");
+    parse.mockRejectedValueOnce(new Anthropic.AnthropicError("Failed to parse structured output"));
+    expect(await t(["a"])).toMatchObject({ lines: null, reason: "ungültig" });
     parse.mockRejectedValueOnce(new Error("kaputt"));
     await expect(t(["a"])).rejects.toThrow("kaputt");
   });
@@ -168,5 +172,7 @@ describe("Deutsche Übersetzung: KI-Anbindung", () => {
     expect(await t(["Hello"])).toEqual({ lines: null, reason: "abgelehnt" });
     parse.mockResolvedValueOnce({ choices: [{ message: { parsed: { lines: [] } } }] });
     expect(await t(["Hello"])).toEqual({ lines: null, reason: "ungültig" });
+    parse.mockRejectedValueOnce(new SyntaxError("Unexpected end of JSON input"));
+    expect(await t(["Hello"])).toMatchObject({ lines: null, reason: "ungültig" });
   });
 });

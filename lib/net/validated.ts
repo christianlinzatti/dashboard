@@ -70,6 +70,11 @@ export async function fetchValidated<S extends z.ZodType>(
     body = await res.json();
   } catch (e) {
     if ((e as Error).name === "AbortError") return { ok: false, kind: "abgebrochen", detail: "abgebrochen" };
+    // Verbindung mitten in der Antwort abgerissen (Frist, lib/net/holen.ts): Netzfehler, keine kaputte Antwort
+    if ((e as Error).name === "TimeoutError") {
+      netHealth.getState().fail(opts.source, "netz", "Zeitüberschreitung", res.status);
+      return { ok: false, kind: "netz", detail: "Zeitüberschreitung" };
+    }
     const detail = "ungültige Antwort – kein JSON";
     netHealth.getState().fail(opts.source, "ungueltig", detail, res.status);
     return { ok: false, kind: "ungueltig", status: res.status, detail };

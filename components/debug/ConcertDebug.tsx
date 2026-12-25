@@ -7,6 +7,7 @@ import type { RawOutcome, RawRow } from "@/lib/concerts/debug";
 import { formatConcertDate } from "@/lib/concerts/display";
 import type { SourceReport } from "@/lib/concerts/service";
 import type { Concert } from "@/lib/song-context/schema";
+import { holen } from "@/lib/net/holen";
 
 type Answer = {
   today: string;
@@ -66,13 +67,13 @@ export function ConcertDebug({ initialArtists }: { initialArtists: string[] }) {
         setState("laden");
         const q = new URLSearchParams({ names, ...(fresh ? { fresh: "1" } : {}) });
         const r = bridge?.length
-          ? await fetch("/api/concerts/debug", {
+          ? await holen("/api/concerts/debug", {
               method: "POST",
               cache: "no-store",
               headers: { "content-type": "application/json" },
               body: JSON.stringify({ names, fresh, bridge }),
             })
-          : await fetch(`/api/concerts/debug?${q}`, { cache: "no-store" });
+          : await holen(`/api/concerts/debug?${q}`, { cache: "no-store" });
         if (!r.ok) {
           setError(r.status === 401 ? "Nicht angemeldet" : `Server antwortet mit ${r.status}`);
           return setState("fehler");

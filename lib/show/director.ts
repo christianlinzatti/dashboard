@@ -19,7 +19,7 @@ export type SongFacts = {
   lyrics?: string;
 };
 
-export const DEFAULT_SHOW_MODEL = "claude-opus-5-5";
+export const DEFAULT_SHOW_MODEL = "claude-opus-5-6";
 
 const STAGE_NOTES: Record<(typeof themeIds)[number], string> = {
   club: "dunkler Club mit LED-Wand, Lasern und Spiegelboden – Elektronisches, Hip-Hop, alles Nächtliche",
@@ -101,7 +101,8 @@ export function createShowDirector(deps: { client: Anthropic; model?: string }) 
         max_tokens: 16000,
         betas: ["server-side-fallback-2026-07-01"],
         fallbacks: "default",
-        system: SHOW_SYSTEM_PROMPT,
+        // die Anweisung ist für jeden Song gleich: eine Stunde zwischengespeichert kostet sie ab dem zweiten nur 5 %
+        system: [{ type: "text", text: SHOW_SYSTEM_PROMPT, cache_control: { type: "ephemeral", ttl: "1h" } }],
         messages: [{ role: "user", content: user }],
         output_config: { effort: "low", format: betaZodOutputFormat(showBriefSchema) },
       });
@@ -109,7 +110,11 @@ export function createShowDirector(deps: { client: Anthropic; model?: string }) 
         servedModel: res.model,
         response: (res.content ?? []).flatMap((b) => (b.type === "text" ? [b.text] : [])).join("") || undefined,
         stop: res.stop_reason ?? undefined,
-        usage: res.usage && { input: res.usage.input_tokens, output: res.usage.output_tokens },
+        usage: res.usage && {
+          input: res.usage.input_tokens,
+          output: res.usage.output_tokens,
+          ...(res.usage.cache_read_input_tokens ? { cached: res.usage.cache_read_input_tokens } : {}),
+        },
       };
       if (res.stop_reason === "refusal")
         return { brief: null, reason: "abgelehnt", trace: trace({ ...seen, outcome: "abgelehnt" }) };
@@ -121,11 +126,15 @@ export function createShowDirector(deps: { client: Anthropic; model?: string }) 
       if (
         e instanceof Anthropic.AuthenticationError ||
         e instanceof Anthropic.PermissionDeniedError ||
+        e instanceof Anthropic.NotFoundError || // Modellname gibt es nicht
         e instanceof Anthropic.BadRequestError
       )
         return { brief: null, reason: "konfiguration", trace: trace({ outcome: "konfiguration", error: errorText(e) }) };
-      if (e instanceof Anthropic.RateLimitError || e instanceof Anthropic.APIConnectionError || e instanceof Anthropic.APIError)
+      if (e instanceof Anthropic.APIError)
         return { brief: null, reason: "vorübergehend", trace: trace({ outcome: "vorübergehend", error: errorText(e) }) };
+      // `parse()` wirft bei abgeschnittenem oder unpassendem JSON (z. B. stop_reason „schema_enforcement_failed“)
+      if (e instanceof Anthropic.AnthropicError)
+        return { brief: null, reason: "ungültig", trace: trace({ outcome: "ungültig", error: errorText(e) }) };
       throw e;
     }
   };

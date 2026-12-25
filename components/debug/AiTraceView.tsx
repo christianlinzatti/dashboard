@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSongContext } from "@/lib/song-context/store";
 import { aiTraceSchema, type AiTrace, type AiTraceInfo } from "@/lib/show/trace";
+import { holen } from "@/lib/net/holen";
 
 const OUTCOME: Record<AiTrace["outcome"], string> = {
   ok: "Brief übernommen",
@@ -41,7 +42,7 @@ export function useAiTrace(): AiTraceInfo | null {
   useEffect(() => {
     if (!trackKey || showState === "loading") return;
     let alive = true;
-    fetch(`/api/show/trace?track=${encodeURIComponent(trackKey)}`, { cache: "no-store" })
+    holen(`/api/show/trace?track=${encodeURIComponent(trackKey)}`, { cache: "no-store" })
       .then((r) => (r.ok ? (r.json() as Promise<AiTraceInfo>) : null))
       .then((data) => alive && data && setInfo({ key: trackKey, data }))
       .catch(() => undefined);
@@ -85,7 +86,9 @@ export function AiTraceView({ info, onCopy }: { info: AiTraceInfo | null; onCopy
         <span className="font-bold text-white">{t.servedModel ?? t.model}</span>
         {t.servedModel && t.servedModel !== t.model ? ` (angefragt: ${t.model})` : ""} · {t.provider} · gefragt{" "}
         {new Date(t.at).toLocaleString("de-AT")} · {(t.ms / 1000).toFixed(1)} s
-        {t.usage ? ` · ${t.usage.input ?? "?"} Token rein, ${t.usage.output ?? "?"} raus` : ""}
+        {t.usage
+          ? ` · ${t.usage.input ?? "?"} Token rein${t.usage.cached ? ` (+ ${t.usage.cached} aus dem Zwischenspeicher)` : ""}, ${t.usage.output ?? "?"} raus`
+          : ""}
         {t.stop ? ` · Ende: ${t.stop}` : ""} ·{" "}
         <span className={t.outcome === "ok" ? "text-emerald-300" : "text-amber-300"}>{OUTCOME[t.outcome]}</span>
         {onCopy && (

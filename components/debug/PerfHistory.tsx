@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LogEntry } from "@/lib/live/log-schema";
 import { parsePerfSample, perfAdvice, perfGrade, summarizePerf, type PerfSample } from "@/lib/live/perf-samples";
+import { holen } from "@/lib/net/holen";
 
 const GRADE_COLOR = { flüssig: "text-emerald-300", knapp: "text-amber-300", ruckelt: "text-red-300" } as const;
 
@@ -50,7 +51,7 @@ export function PerfHistory({ auto }: { auto: boolean }) {
   const [entries, setEntries] = useState<LogEntry[] | null>(null);
   const load = useCallback(async () => {
     try {
-      const r = await fetch("/api/log", { cache: "no-store" });
+      const r = await holen("/api/log", { cache: "no-store" });
       if (r.ok) setEntries(((await r.json()) as { entries: LogEntry[] }).entries);
     } catch {
       /* Anzeige bleibt beim letzten Stand */

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { statusText } from "@/lib/net/fehlertext";
 import { Fehler, Laedt } from "../Zustaende";
 import { useMounted } from "../useMounted";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Ein Erinnerungsfoto mit seinen Zuständen: lädt, abgelaufen (`weg`, Fotos gibt es nur 24 h) oder gerade nicht
@@ -31,7 +32,7 @@ export function Foto({
 
   // das Bild selbst verrät den Grund nicht: nachfragen, ob es das Foto noch gibt
   const gescheitert = async () => {
-    const status = await fetch(src, { method: "HEAD", cache: "no-store" }).then(
+    const status = await holen(src, { method: "HEAD", cache: "no-store" }).then(
       (r) => r.status,
       () => undefined,
     );

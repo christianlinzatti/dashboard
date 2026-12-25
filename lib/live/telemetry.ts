@@ -1,4 +1,5 @@
 import type { LogEntry } from "./log-schema";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Meldungen vom Kiosk an den Server (`/api/log`): Fehler, abgefangene Komponentenfehler, Leistungsproben.
@@ -44,7 +45,7 @@ let shared: ReturnType<typeof createTelemetry> | undefined;
 export function installTelemetry(): () => void {
   shared ??= createTelemetry({
     send: (entries) =>
-      fetch("/api/log", {
+      holen("/api/log", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ entries }),

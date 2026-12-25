@@ -22,6 +22,7 @@ import { useRemoteActions } from "./useRemoteActions";
 import { useRemoteLive } from "./useRemoteLive";
 import { Seite, Karte, Meldung, Anmelden } from "../ui/bausteine";
 import { knopf, wahl, karte, etikett } from "../ui/stil";
+import { FRIST_SCHLEIFE_MS, holen } from "@/lib/net/holen";
 
 /** Meldet der Bildschirm sich so lange nicht, gilt er als nicht verbunden */
 const STALE_MS = 75_000;
@@ -67,7 +68,7 @@ export function RemotePage() {
   // mit Konto: Wiedergabe, Position und Lautstärke direkt von Spotify
   const readSpotify = useCallback(async () => {
     try {
-      const r = await fetch("/api/now-playing", { cache: "no-store" });
+      const r = await holen("/api/now-playing", { cache: "no-store", fristMs: FRIST_SCHLEIFE_MS });
       if (!r.ok) return;
       const b = (await r.json()) as {
         state: string;

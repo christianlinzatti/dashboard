@@ -11,6 +11,7 @@ import { AiTraceView, parseTraceInfo } from "./AiTraceView";
 import { artistsOf, ConcertDebug } from "./ConcertDebug";
 import { LyricsStatus } from "./LyricsStatus";
 import { PerfHistory } from "./PerfHistory";
+import { holen } from "@/lib/net/holen";
 
 type State = { kind: "laden" } | { kind: "login" } | { kind: "fehler"; text: string } | { kind: "ok"; entry: DebugEntry | null };
 
@@ -32,12 +33,12 @@ export function DebugViewer() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/debug-context", { cache: "no-store" });
+      const res = await holen("/api/debug-context", { cache: "no-store" });
       if (res.status === 401) return setState({ kind: "login" });
       if (!res.ok) return setState({ kind: "fehler", text: `Server antwortet mit ${res.status}` });
       const { entry } = (await res.json()) as { entry: DebugEntry | null };
       setState({ kind: "ok", entry });
-      const l = await fetch("/api/log", { cache: "no-store" });
+      const l = await holen("/api/log", { cache: "no-store" });
       if (l.ok) setLog(((await l.json()) as { entries: LogEntry[] }).entries.slice(-30).reverse());
     } catch {
       setState({ kind: "fehler", text: "Keine Verbindung zum Server" });
@@ -205,7 +206,7 @@ export function DebugViewer() {
                 type="button"
                 className="rounded-md bg-white/15 px-3 py-1 text-sm font-semibold hover:bg-white/25"
                 onClick={() =>
-                  void fetch("/api/log", { method: "DELETE" }).then((r) => {
+                  void holen("/api/log", { method: "DELETE" }).then((r) => {
                     if (r.ok) setLog([]);
                     flash(r.ok ? "Protokoll geleert ✓" : "Leeren fehlgeschlagen");
                   })
