@@ -6,6 +6,8 @@ import { avatars } from "@/lib/avatars/catalog";
 import { OUTFITS, outfitById } from "@/lib/avatars/outfits";
 import { artistKey, type ArtistAvatars as Map } from "@/lib/avatars/overrides";
 import { hats, type LookOverride } from "@/lib/avatars/look-override";
+import { Karte } from "../ui/bausteine";
+import { knopf, wahl, kachel, textKnopf, feld, zeile } from "../ui/stil";
 
 export type ArtistAvatarPatch = {
   artistAvatar: { name: string; avatarId: string | null; outfit?: string; trim?: string; look?: LookOverride };
@@ -96,7 +98,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
           type="button"
           role="radio"
           aria-checked={look[key] === v}
-          className={chip(look[key] === v)}
+          className={wahl(look[key] === v, "s")}
           onClick={() => change({ [key]: v })}
         >
           {l}
@@ -107,19 +109,12 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
   const saved = Object.values(map).sort((a, b) => a.name.localeCompare(b.name, "de"));
   const ready = name.trim().length > 0 && !!avatarId;
 
-  const chip = (active: boolean) =>
-    `min-h-11 rounded-full px-4 text-base font-semibold ${active ? "bg-white text-black" : "bg-white/10 text-white"} disabled:opacity-50`;
-
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5" aria-labelledby="avatare" data-testid="artist-avatars">
-      <h2 id="avatare" className="text-xl font-bold">
-        Avatare für Künstler
-      </h2>
-
+    <Karte id="avatare" titel="Avatare für Künstler" testId="artist-avatars">
       {saved.length > 0 && (
         <ul className="flex flex-col gap-2" data-testid="artist-avatar-list">
           {saved.map((a) => (
-            <li key={artistKey(a.name)} className="flex items-center gap-3 rounded-xl bg-white/5 p-2">
+            <li key={artistKey(a.name)} className={zeile}>
               <img
                 src={`/avatars/${a.avatarId}.png`}
                 alt=""
@@ -136,7 +131,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
               </span>
               <button
                 type="button"
-                className="rounded-full px-3 py-2 text-white/70 underline"
+                className={`${textKnopf} px-2`}
                 disabled={busy}
                 onClick={() => save({ artistAvatar: { name: a.name, avatarId: null } }, `${a.name}: wieder automatisch.`)}
               >
@@ -179,13 +174,13 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder="Name, z. B. Wanda"
-          className="min-h-12 rounded-xl bg-white/10 px-4 text-lg placeholder:text-white/40"
+          className={feld}
           data-testid="artist-input"
         />
         {suggestions.length > 0 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label="Vorschläge">
             {suggestions.map((n) => (
-              <button key={n} type="button" className={chip(artistKey(n) === artistKey(name))} onClick={() => setName(n)}>
+              <button key={n} type="button" className={wahl(artistKey(n) === artistKey(name), "s")} onClick={() => setName(n)}>
                 {n}
               </button>
             ))}
@@ -201,7 +196,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
               role="radio"
               aria-checked={avatarId === a.id}
               aria-label={a.name}
-              className={`flex flex-col items-center gap-1 rounded-xl p-1 text-xs ${avatarId === a.id ? "bg-white text-black" : "bg-white/5"}`}
+              className={`flex flex-col items-center gap-1 p-1 text-xs ${kachel(avatarId === a.id)}`}
               onClick={() => setAvatarId(a.id)}
               data-testid={`avatar-${a.id}`}
             >
@@ -217,7 +212,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
             type="button"
             role="radio"
             aria-checked={!outfit}
-            className={chip(!outfit)}
+            className={wahl(!outfit, "s")}
             onClick={() => setOutfit(undefined)}
           >
             Automatisch
@@ -228,7 +223,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
               type="button"
               role="radio"
               aria-checked={outfit === o.id}
-              className={chip(outfit === o.id)}
+              className={wahl(outfit === o.id, "s")}
               onClick={() => setOutfit(o.id)}
             >
               <span className="mr-2 inline-block size-3 rounded-full align-middle" style={{ background: o.suit }} />
@@ -246,7 +241,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
                 type="button"
                 role="radio"
                 aria-checked={!look.hat}
-                className={chip(!look.hat)}
+                className={wahl(!look.hat, "s")}
                 onClick={() => change({ hat: undefined })}
               >
                 Automatisch
@@ -257,7 +252,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
                   type="button"
                   role="radio"
                   aria-checked={look.hat === h}
-                  className={chip(look.hat === h)}
+                  className={wahl(look.hat === h, "s")}
                   onClick={() => change({ hat: h })}
                   data-testid={`hat-${h}`}
                 >
@@ -273,7 +268,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
                 type="button"
                 role="radio"
                 aria-checked={look.height === undefined}
-                className={chip(look.height === undefined)}
+                className={wahl(look.height === undefined, "s")}
                 onClick={() => change({ height: undefined })}
               >
                 Automatisch
@@ -284,7 +279,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
                   type="button"
                   role="radio"
                   aria-checked={look.height === s.value}
-                  className={chip(look.height === s.value)}
+                  className={wahl(look.height === s.value, "s")}
                   onClick={() => change({ height: s.value })}
                 >
                   {s.label}
@@ -293,7 +288,13 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
             </div>
             <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Leuchtfarbe">
               <span className="w-28 text-sm text-white/70">Leuchtfarbe</span>
-              <button type="button" role="radio" aria-checked={!trim} className={chip(!trim)} onClick={() => setTrim(undefined)}>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!trim}
+                className={wahl(!trim, "s")}
+                onClick={() => setTrim(undefined)}
+              >
                 Künstlerfarbe
               </button>
               {TRIMS.map((c) => (
@@ -313,7 +314,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
           </div>
         </details>
 
-        <button type="submit" className={`${chip(false)} self-start`} disabled={busy || !ready} data-testid="artist-save">
+        <button type="submit" className={`${knopf()} self-start`} disabled={busy || !ready} data-testid="artist-save">
           Speichern
         </button>
       </form>
@@ -321,6 +322,6 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
         Gilt auf allen Geräten mit diesem Spotify-Konto, ab dem nächsten Song. Andere Künstler bekommen ihren Avatar weiter
         automatisch.
       </p>
-    </section>
+    </Karte>
   );
 }

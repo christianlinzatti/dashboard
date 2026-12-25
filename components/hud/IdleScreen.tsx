@@ -127,7 +127,7 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
         // Normale Navigation (kein Link-Prefetch): der Server leitet zu Spotify weiter
         <a
           href="/api/auth/login"
-          className="rounded-full bg-[#1ed760] px-8 py-4 text-[clamp(16px,3vmin,30px)] font-bold text-black active:scale-95"
+          className="rounded-full bg-spotify px-8 py-4 text-[clamp(16px,3vmin,30px)] font-bold text-black active:scale-95"
           data-testid="login"
         >
           Mit Spotify anmelden

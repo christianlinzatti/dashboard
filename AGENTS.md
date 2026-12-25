@@ -443,6 +443,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   mit `erneut`), Texte über `fehlerText`/`statusText` (`lib/net/fehlertext.ts`) – sonst steht „Failed to fetch“ auf dem
   Bildschirm. „Leer“ erst zeigen, wenn wirklich eine Antwort da ist. Neue Seiten, die offline gebraucht werden, in `PAGES`
   (`public/sw.js`) eintragen. Tests: `playwright/tests/zustaende.spec.ts`.
+- **Bedienseiten gestalten:** Knöpfe, Felder, Zeilen als Klassen aus `components/ui/stil.ts` (`knopf`, `wahl`, `linkKnopf`, `feld` …),
+  Karten, Meldungen, Seitengerüst und Anmelde-Hinweis aus `components/ui/bausteine.tsx`, Farben (`text-spotify`, `bg-grund` …) und
+  Zeiten (`duration-(--dauer-mittel)`) aus `app/globals.css`; `tests/unit/gestaltung.test.ts` prüft es. Eine Farbe über
+  `knopf()` hinweg braucht das Ausrufezeichen (`text-spotify!`), sonst gewinnt je nach CSS-Reihenfolge die des Knopfs.
 - **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite. Dasselbe gilt für Cache-Schlüssel: `discover:v1:` nutzt die Genre-Suche, „Neu für dich“ hat
   darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
 - **Neuer Befehl an den Kiosk** (`commandSchema` in `lib/song-context/snapshot.ts`): kein Feld `id` – jeder Befehl

@@ -3,21 +3,15 @@
 import { useState } from "react";
 import { QrCode } from "@/components/concerts/QrCode";
 import { gastStufen, STANDARD_STUFE, STUFEN, type GastStufe } from "@/lib/remote/stufen";
+import { Karte } from "../ui/bausteine";
+import { knopf, wahl, textKnopf } from "../ui/stil";
 
 /**
  * Gäste einladen (nur mit Konto): wählen, was der Link erlaubt, ihn mit QR-Code erzeugen, teilen, auf dem Bildschirm
  * zeigen – und alle Gäste-Links wieder ungültig machen. Die Stufe steckt im Link: wer mehr darf, bekommt einen
  * anderen. Gäste brauchen kein Spotify-Konto; ihre Befehle führt der Bildschirm aus.
  */
-export function GuestSection({
-  btn,
-  chip,
-  onShowOnScreen,
-}: {
-  btn: string;
-  chip: (active: boolean) => string;
-  onShowOnScreen: (stufe: GastStufe) => void;
-}) {
+export function GuestSection({ onShowOnScreen }: { onShowOnScreen: (stufe: GastStufe) => void }) {
   const [stufe, setStufe] = useState<GastStufe>(STANDARD_STUFE);
   const [link, setLink] = useState<{ url: string; expiresAt: number } | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -54,17 +48,14 @@ export function GuestSection({
   };
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4" aria-labelledby="gaeste" data-testid="remote-guests">
-      <h2 id="gaeste" className="text-lg font-bold">
-        Gäste einladen
-      </h2>
+    <Karte id="gaeste" titel="Gäste einladen" dicht testId="remote-guests">
       <p className="text-white/70">Gäste machen ohne Spotify-Konto mit. Was darf, wer diesen Link öffnet? Er gilt 12 Stunden.</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Was Gäste dürfen">
         {gastStufen.map((s) => (
           <button
             key={s}
             type="button"
-            className={chip(s === stufe)}
+            className={wahl(s === stufe, "s")}
             aria-pressed={s === stufe}
             onClick={() => {
               setStufe(s);
@@ -81,10 +72,15 @@ export function GuestSection({
         {STUFEN[stufe].darf}
       </p>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className={btn} onClick={() => void create()} data-testid="guest-create">
+        <button type="button" className={knopf("neben", "gross")} onClick={() => void create()} data-testid="guest-create">
           Link + QR-Code
         </button>
-        <button type="button" className={btn} onClick={() => onShowOnScreen(stufe)} data-testid="guest-on-screen">
+        <button
+          type="button"
+          className={knopf("neben", "gross")}
+          onClick={() => onShowOnScreen(stufe)}
+          data-testid="guest-on-screen"
+        >
           QR auf dem Bildschirm
         </button>
       </div>
@@ -95,7 +91,7 @@ export function GuestSection({
             {STUFEN[stufe].label} · gültig bis{" "}
             {new Date(link.expiresAt).toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })} Uhr
           </p>
-          <button type="button" className={btn} onClick={() => void share()}>
+          <button type="button" className={knopf("neben", "gross")} onClick={() => void share()}>
             Link teilen
           </button>
         </div>
@@ -107,12 +103,12 @@ export function GuestSection({
       )}
       <button
         type="button"
-        className="self-start text-sm text-white/60 underline"
+        className={`${textKnopf} self-start text-sm`}
         onClick={() => void revoke()}
         data-testid="guest-revoke"
       >
         Alle Gäste-Links ungültig machen
       </button>
-    </section>
+    </Karte>
   );
 }

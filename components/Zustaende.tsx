@@ -2,6 +2,7 @@
 
 import { OFFLINE_TEXT } from "@/lib/net/fehlertext";
 import { useNachOnline, useOnline } from "./useOnline";
+import { knopf } from "./ui/stil";
 
 /**
  * Zustände, die jede Seite kennt: lädt, leer, Fehler, offline – überall gleich benannt und gestaltet. Neue Seiten nehmen
@@ -40,7 +41,7 @@ export function Fehler({ text, erneut }: { text: string; erneut?: () => void }) 
     >
       <p className="min-w-0 flex-1 basis-48">{text}</p>
       {erneut && (
-        <button type="button" className="min-h-11 rounded-full bg-white/15 px-4 font-semibold" onClick={erneut}>
+        <button type="button" className={knopf("neben", "s")} onClick={erneut}>
           Erneut versuchen
         </button>
       )}

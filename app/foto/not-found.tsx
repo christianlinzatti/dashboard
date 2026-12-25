@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Foto nicht mehr da · Sonic Stage", 
 /** Foto-Links gelten 24 Stunden – danach (oder bei verstümmeltem Link) steht hier, warum nichts zu sehen ist */
 export default function FotoNichtGefunden() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[#05030a] p-6 text-white">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-grund p-6 text-white">
       <FotoWeg />
     </main>
   );

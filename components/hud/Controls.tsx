@@ -116,7 +116,7 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
         </div>
       )}
       <div
-        className={`absolute inset-x-0 bottom-[7vmin] z-30 flex flex-wrap items-center justify-center gap-3 px-4 transition-opacity duration-300 ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        className={`absolute inset-x-0 bottom-[7vmin] z-30 flex flex-wrap items-center justify-center gap-3 px-4 transition-opacity duration-(--dauer-mittel) ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
         data-testid="controls"
         aria-hidden={!visible}
       >

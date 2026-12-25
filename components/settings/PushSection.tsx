@@ -2,6 +2,8 @@
 
 import { fehlerText } from "@/lib/net/fehlertext";
 import { useEffect, useState } from "react";
+import { Karte } from "../ui/bausteine";
+import { knopf } from "../ui/stil";
 
 type Server = { enabled: boolean; publicKey: string | null; devices: number };
 type State = "laedt" | "nicht-verfuegbar" | "aus" | "an" | "blockiert" | "arbeitet";
@@ -112,27 +114,23 @@ export function PushSection() {
     blockiert: "Im Browser blockiert – über das Schloss-Symbol in der Adresszeile wieder erlauben.",
     arbeitet: "Einen Moment …",
   };
-  const btn = "min-h-12 self-start rounded-full px-5 text-lg font-semibold";
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5" aria-labelledby="push" data-testid="push-settings">
-      <h2 id="push" className="text-xl font-bold">
-        Konzert-Erinnerungen per Push
-      </h2>
+    <Karte id="push" titel="Konzert-Erinnerungen per Push" testId="push-settings">
       <p className="text-lg" data-testid="push-state" data-state={state}>
         {text[state]}
       </p>
       <div className="flex flex-wrap gap-2">
         {state === "aus" && (
-          <button type="button" className={`${btn} bg-white text-black`} onClick={() => void enable()} data-testid="push-on">
+          <button type="button" className={knopf("haupt")} onClick={() => void enable()} data-testid="push-on">
             Push auf diesem Gerät einschalten
           </button>
         )}
         {state === "an" && (
           <>
-            <button type="button" className={`${btn} bg-white/10`} onClick={() => void test()} data-testid="push-test">
+            <button type="button" className={knopf()} onClick={() => void test()} data-testid="push-test">
               Test senden
             </button>
-            <button type="button" className={`${btn} bg-white/10`} onClick={() => void disable()} data-testid="push-off">
+            <button type="button" className={knopf()} onClick={() => void disable()} data-testid="push-off">
               Ausschalten
             </button>
           </>
@@ -143,6 +141,6 @@ export function PushSection() {
           {message}
         </p>
       )}
-    </section>
+    </Karte>
   );
 }

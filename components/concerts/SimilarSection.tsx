@@ -10,6 +10,8 @@ import { formatFans } from "@/lib/discover/display";
 import { isFavoriteArtist, sameArtist } from "@/lib/favorites";
 import { favoritesStore, useFavorites } from "@/lib/favorites-store";
 import type { Concert } from "@/lib/song-context/schema";
+import { Karte } from "../ui/bausteine";
+import { knopf, zeile } from "../ui/stil";
 
 type Answer = ResponseOf<typeof api.similarArtists>;
 /** so vielen der Vorschläge fragt die Seite die nächsten Konzerte ab (eine Anfrage) */
@@ -39,10 +41,7 @@ export function SimilarSection({ today }: { today: string }) {
   const change = favoritesStore.getState().change;
 
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5" aria-labelledby="aehnlich" data-testid="similar">
-      <h2 id="aehnlich" className="text-xl font-bold">
-        Ähnlich wie deine Lieblingskünstler
-      </h2>
+    <Karte id="aehnlich" titel="Ähnlich wie deine Lieblingskünstler" testId="similar">
       <p className="text-white/70">
         Klingt wie {answer.seeds.slice(0, 3).join(", ")} – und du hörst sie noch nicht. Vorschläge von Deezer.
       </p>
@@ -52,7 +51,7 @@ export function SimilarSection({ today }: { today: string }) {
           const next = concerts.find((c) => c.artistId === a.spotifyId || sameArtist({ name: a.name }, { name: c.artistName }));
           const inCalendar = isFavoriteArtist(fav, artist);
           return (
-            <li key={a.name} className="flex items-center gap-3 rounded-xl bg-white/5 p-3" data-testid="similar-item">
+            <li key={a.name} className={zeile} data-testid="similar-item">
               {a.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- Spotify-Bild, klein
                 <img src={a.imageUrl} alt="" className="size-12 shrink-0 rounded-full object-cover" loading="lazy" />
@@ -86,7 +85,7 @@ export function SimilarSection({ today }: { today: string }) {
               </div>
               <button
                 type="button"
-                className={`min-h-10 shrink-0 rounded-full px-3 text-sm font-semibold ${inCalendar ? "bg-amber-300 text-black" : "bg-white/10"}`}
+                className={`${knopf(inCalendar ? "favorit" : "neben", "klein")} shrink-0`}
                 aria-pressed={inCalendar}
                 onClick={() => void change({ kind: "artist", item: artist, on: !inCalendar })}
                 data-testid="similar-calendar"
@@ -97,6 +96,6 @@ export function SimilarSection({ today }: { today: string }) {
           );
         })}
       </ul>
-    </section>
+    </Karte>
   );
 }

@@ -715,7 +715,7 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Designsystem** – einheitliche Komponenten für Karten, Chips, Dialoge und Status, gemeinsame Animationszeiten statt eigener CSS-Zeiten, Theme-Variablen für alle Bühnenfarben | schrittweise, Seite für Seite | M |
+| ◐ **Designsystem** – einheitliche Komponenten für Karten, Chips, Dialoge und Status, gemeinsame Animationszeiten statt eigener CSS-Zeiten, Theme-Variablen für alle Bühnenfarben | umgesetzt für alle Bedienseiten (Einstellungen, Fernbedienung, Konzerte, Playlists, Künstler): `components/ui`, Farben und Zeiten in `app/globals.css`, Wächter `tests/unit/gestaltung.test.ts`; offen: Karten und Knöpfe auf dem Bühnenbildschirm (`components/hud`), dort ändern sich Referenzbilder | S |
 | ✅ **Zustände für jede Seite** – leer, lädt, Fehler, offline | Umgesetzt: gemeinsame Bausteine in `components/Zustaende.tsx` (lädt, leer, Fehler mit „Erneut versuchen“, Offline-Leiste) auf Einstellungen, Fernbedienung, Konzerten, Künstler, Playlists und Fotos; ist das Netz wieder da, laden gescheiterte Teile von selbst nach. Eigene Seiten für unbekannte Adressen, abgelaufene Fotos und Abstürze – der Bildschirm lädt nach einem Absturz von selbst neu (`lib/neustart.ts`). Fehlertexte auf Deutsch statt „Failed to fetch“ (`lib/net/fehlertext.ts`) | M |
 | ✅ **Einstellungen mit Vorschau** – Änderungen sofort sehen, ohne Neustart | Umgesetzt: „Vorschau der Bühne zeigen“ auf `/einstellungen` – eine kleine Bühne mit der Demo bleibt beim Scrollen oben stehen und zeigt Show-Profil, Bildmodus, Tageszeit, Fakten, „Neu für dich“, Canvas und Avatar-Stil sofort (`lib/vorschau.ts`). Der echte Bildschirm übernimmt Änderungen in Sekunden statt nach bis zu zwei Minuten (Befehl `einstellungen`) | M |
 | ✅ **Ein Debug-Panel für alles** – Datenquellen, Tempo, Lyrics, Cues und Licht an einer Stelle | ✅ Abschnitt „Bühne“ in `components/debug/BuehnenDaten.tsx`, Daten aus `lib/stage/buehnendaten.ts`: Verlauf des Songs mit Abschnitten und geplanten Effekten, Kamera, Tanz, Tempo mit Quelle, Lyrics-Zeile, Licht, laufende und kommende Einsätze. Gerechnet wird nur bei offenem Panel; unter `/debug` steht der zuletzt gesendete Stand | S |
@@ -792,7 +792,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | Neue Quellen: fanart.tv (zurückgestellt) | Neue Quellen | S–M |
-| Oberfläche: Designsystem | Oberfläche und Werkzeuge | S–M |
+| Oberfläche: Designsystem auch auf dem Bühnenbildschirm (`components/hud`) | Oberfläche und Werkzeuge | S |
 
 ### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)
 

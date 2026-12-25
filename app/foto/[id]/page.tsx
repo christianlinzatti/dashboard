@@ -10,7 +10,7 @@ export default async function PhotoPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   if (!PHOTO_ID.test(id)) notFound();
   return (
-    <main className="flex min-h-dvh flex-col items-center gap-4 bg-[#05030a] p-4 text-white">
+    <main className="flex min-h-dvh flex-col items-center gap-4 bg-grund p-4 text-white">
       <EinzelFoto id={id} />
     </main>
   );

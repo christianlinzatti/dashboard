@@ -2,6 +2,8 @@
 
 /* eslint-disable @next/next/no-img-element -- kleine, lokale Vorschaubilder */
 import { chibiIds, type AvatarStyle } from "@/lib/avatars/overrides";
+import { Karte } from "../ui/bausteine";
+import { kachel } from "../ui/stil";
 
 const OPTIONS: Array<{ id: AvatarStyle; label: string; hint: string }> = [
   { id: "gemischt", label: "Gemischt", hint: "alle Figuren, passend zum Genre" },
@@ -20,10 +22,7 @@ export function AvatarStyleSection({
 }) {
   const preview = chibiIds().slice(0, 5);
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5" aria-labelledby="avatar-stil" data-testid="avatar-style">
-      <h2 id="avatar-stil" className="text-xl font-bold">
-        Avatar-Stil
-      </h2>
+    <Karte id="avatar-stil" titel="Avatar-Stil" testId="avatar-style">
       <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Avatar-Stil">
         {OPTIONS.map((o) => (
           <button
@@ -32,9 +31,7 @@ export function AvatarStyleSection({
             role="radio"
             aria-checked={value === o.id}
             disabled={busy}
-            className={`flex min-h-12 flex-col items-start rounded-2xl px-5 py-2 text-left disabled:opacity-50 ${
-              value === o.id ? "bg-white text-black" : "bg-white/10 text-white"
-            }`}
+            className={`flex flex-col items-start px-5 py-2 text-left ${kachel(value === o.id)}`}
             onClick={() =>
               value !== o.id &&
               save(
@@ -55,6 +52,6 @@ export function AvatarStyleSection({
         ))}
       </div>
       <p className="text-sm text-white/50">Eigene Avatare für einzelne Künstler (unten) gelten weiterhin.</p>
-    </section>
+    </Karte>
   );
 }

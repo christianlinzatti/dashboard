@@ -1,6 +1,7 @@
 "use client";
 
 import { useFavorites } from "@/lib/favorites-store";
+import { knopf } from "../ui/stil";
 
 /** Stern zum Merken/Entfernen (Künstler, Genre oder Konzert) – sofort sichtbar, gespeichert im Konto */
 export function FavoriteButton({
@@ -25,9 +26,7 @@ export function FavoriteButton({
       aria-pressed={active}
       aria-label={active ? `${label} aus den Favoriten entfernen` : `${label} merken`}
       title={active ? "Gemerkt – zum Entfernen tippen" : "Merken"}
-      className={`shrink-0 rounded-full font-semibold transition-colors ${
-        size === "sm" ? "min-h-10 min-w-10 px-2 text-lg" : "min-h-12 px-4 text-lg"
-      } ${active ? "bg-amber-300 text-black" : "bg-white/10 text-white"}`}
+      className={`${knopf(active ? "favorit" : "neben", size === "sm" ? "rund" : "m")} shrink-0`}
       data-testid={testId}
     >
       {active ? "★" : "☆"}

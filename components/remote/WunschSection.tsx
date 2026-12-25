@@ -6,6 +6,8 @@ import { api, type ResponseOf } from "@/lib/api/contracts";
 import type { CommandInput } from "@/lib/song-context/snapshot";
 import { cleanGuestName, GUEST_NAME_MAX } from "@/lib/show/gaeste-lichter";
 import { useGastName } from "./useGastName";
+import { Karte } from "../ui/bausteine";
+import { knopf, feld } from "../ui/stil";
 
 type Treffer = ResponseOf<typeof api.remoteSearch>["tracks"][number];
 
@@ -73,14 +75,7 @@ export function WunschSection({
 
   const zu = q.trim();
   return (
-    <section
-      className="flex flex-col gap-3 rounded-2xl bg-white/5 p-4"
-      aria-labelledby="wunsch-titel"
-      data-testid="remote-wunsch"
-    >
-      <h2 id="wunsch-titel" className="text-lg font-bold">
-        Song wünschen
-      </h2>
+    <Karte id="wunsch-titel" titel="Song wünschen" dicht testId="remote-wunsch">
       <label className="flex flex-col gap-1">
         <span className="text-sm text-white/60">Dein Name (freiwillig, erscheint mit dem Wunsch auf dem Bildschirm)</span>
         <input
@@ -88,7 +83,7 @@ export function WunschSection({
           onChange={(e) => setName(e.target.value)}
           maxLength={GUEST_NAME_MAX}
           autoComplete="given-name"
-          className="min-h-12 rounded-xl bg-white/10 px-3 text-lg"
+          className={feld}
           data-testid="wunsch-name"
         />
       </label>
@@ -100,7 +95,7 @@ export function WunschSection({
           onChange={(e) => tippen(e.target.value)}
           maxLength={100}
           placeholder="z. B. Bohemian Rhapsody"
-          className="min-h-12 rounded-xl bg-white/10 px-3 text-lg"
+          className={feld}
           data-testid="wunsch-suche"
         />
       </label>
@@ -134,7 +129,7 @@ export function WunschSection({
                   </span>
                   <button
                     type="button"
-                    className="min-h-11 shrink-0 rounded-full bg-white/10 px-4 text-sm font-semibold active:scale-95 active:bg-white/25"
+                    className={`${knopf("neben", "klein")} shrink-0`}
                     onClick={() => wuenschen(t)}
                     aria-label={`„${t.title}“ von ${t.artist} wünschen`}
                   >
@@ -146,6 +141,6 @@ export function WunschSection({
           )}
         </div>
       )}
-    </section>
+    </Karte>
   );
 }

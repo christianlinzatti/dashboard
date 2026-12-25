@@ -13,7 +13,7 @@ export default async function GalleryPage({ params }: { params: Promise<{ id: st
   const ids = await photoStore().getGallery(id);
   if (!ids) notFound();
   return (
-    <main className="flex min-h-dvh flex-col items-center gap-4 bg-[#05030a] p-4 text-white">
+    <main className="flex min-h-dvh flex-col items-center gap-4 bg-grund p-4 text-white">
       <Galerie ids={ids} />
     </main>
   );

@@ -10,13 +10,14 @@ import { favoritesStore, useFavorites } from "@/lib/favorites-store";
 import { fehlerText } from "@/lib/net/fehlertext";
 import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
-import { ScrollPage } from "../ScrollPage";
 import { Fehler, Laedt, Leer } from "../Zustaende";
 import { CalendarExport } from "./CalendarExport";
 import { DiscoverSection } from "./DiscoverSection";
 import { SimilarSection } from "./SimilarSection";
 import { ConcertMap } from "./ConcertMap";
 import { ConcertNotifier } from "./ConcertNotifier";
+import { Seite, Karte, Meldung, Anmelden } from "../ui/bausteine";
+import { knopf, wahl, feld, zeile } from "../ui/stil";
 
 type View = "alle" | "naehe" | "gemerkt";
 const VIEW_LABEL: Record<View, string> = { alle: "Alle", naehe: "In der Nähe", gemerkt: "Gemerkt" };
@@ -114,8 +115,6 @@ export function ConcertCalendar() {
   const months = groupByMonth([...shown, ...extra]);
 
   const change = favoritesStore.getState().change;
-  const chip = (active: boolean) =>
-    `min-h-11 rounded-full px-4 font-semibold ${active ? "bg-white text-black" : "bg-white/10 text-white"}`;
 
   const select = (key: string) => {
     setSelected(key);
@@ -123,288 +122,257 @@ export function ConcertCalendar() {
   };
 
   return (
-    <ScrollPage>
-      <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-8 text-white" data-testid="concert-calendar">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-3xl font-bold">Konzerte</h1>
-          <nav className="flex gap-2">
-            <Link href="/einstellungen" className="rounded-full bg-white/10 px-4 py-2 font-semibold">
-              Einstellungen
-            </Link>
-            <Link href="/" className="rounded-full bg-white/10 px-4 py-2 font-semibold">
-              Bühne
-            </Link>
-          </nav>
-        </header>
-        <ConcertNotifier />
+    <Seite
+      titel="Konzerte"
+      testId="concert-calendar"
+      wege={[
+        { href: "/einstellungen", text: "Einstellungen" },
+        { href: "/", text: "Bühne" },
+      ]}
+    >
+      <ConcertNotifier />
 
-        {status === "abgemeldet" && (
-          <p className="rounded-xl bg-white/10 p-4">
-            Für den Kalender mit Spotify{" "}
-            <a href="/api/auth/login" className="font-bold text-[#1ed760] underline">
-              anmelden
-            </a>
-            .
-          </p>
-        )}
-        {favError && status !== "fehler" && (
-          <p className="rounded-xl bg-red-700/90 p-3" role="alert">
-            {favError}
-          </p>
-        )}
+      {status === "abgemeldet" && <Anmelden zweck="Für den Kalender" />}
+      {favError && status !== "fehler" && <Meldung art="fehler">{favError}</Meldung>}
 
-        {status === "ok" && (
-          <>
-            <section
-              className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5"
-              aria-labelledby="favoriten"
-              data-testid="favorites"
+      {status === "ok" && (
+        <>
+          <Karte id="favoriten" titel="Favoriten" testId="favorites">
+            <div className="flex flex-wrap gap-2" aria-label="Lieblingskünstler">
+              {fav.artists.map((a) => (
+                <span key={a.id ?? a.name} className="flex items-center rounded-full bg-favorit text-black">
+                  <Link
+                    href={`/kuenstler?${new URLSearchParams({ name: a.name, ...(a.id ? { id: a.id } : {}) })}`}
+                    className="py-2.5 pl-4 pr-1 font-semibold"
+                  >
+                    ★ {a.name}
+                  </Link>
+                  <button
+                    type="button"
+                    className="min-h-11 min-w-11"
+                    aria-label={`${a.name} entfernen`}
+                    onClick={() => void change({ kind: "artist", item: a, on: false })}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              {!fav.artists.length && (
+                <p className="text-white/60">Noch keine Lieblingskünstler – unten hinzufügen oder im Profil merken.</p>
+              )}
+            </div>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const name = newArtist.trim();
+                if (name.length < 1) return;
+                void change({ kind: "artist", item: { name }, on: true }).then((ok) => ok && setNewArtist(""));
+              }}
             >
-              <h2 id="favoriten" className="text-xl font-bold">
-                Favoriten
-              </h2>
-              <div className="flex flex-wrap gap-2" aria-label="Lieblingskünstler">
-                {fav.artists.map((a) => (
-                  <span key={a.id ?? a.name} className="flex items-center rounded-full bg-amber-300/90 text-black">
-                    <Link
-                      href={`/kuenstler?${new URLSearchParams({ name: a.name, ...(a.id ? { id: a.id } : {}) })}`}
-                      className="py-2 pl-4 pr-2 font-semibold"
-                    >
-                      ★ {a.name}
-                    </Link>
-                    <button
-                      type="button"
-                      className="min-h-10 px-3"
-                      aria-label={`${a.name} entfernen`}
-                      onClick={() => void change({ kind: "artist", item: a, on: false })}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                {!fav.artists.length && (
-                  <p className="text-white/60">Noch keine Lieblingskünstler – unten hinzufügen oder im Profil merken.</p>
-                )}
-              </div>
+              <label className="sr-only" htmlFor="neuer-kuenstler">
+                Künstler hinzufügen
+              </label>
+              <input
+                id="neuer-kuenstler"
+                value={newArtist}
+                onChange={(e) => setNewArtist(e.target.value)}
+                placeholder="Künstler hinzufügen"
+                maxLength={120}
+                className={`${feld} min-w-0 flex-1`}
+                data-testid="add-artist"
+              />
+              <button type="submit" className={knopf("neben", "s")} disabled={!newArtist.trim()}>
+                Merken
+              </button>
+            </form>
+            <h3 className="font-semibold">Lieblings-Genres</h3>
+            <div className="flex flex-wrap gap-2">
+              {fav.genres.map((g) => (
+                <span key={g} className="flex items-center rounded-full bg-white/10">
+                  <button
+                    type="button"
+                    className={`min-h-11 pl-4 pr-1 ${genre === g ? "font-bold text-amber-200" : ""}`}
+                    aria-pressed={genre === g}
+                    onClick={() => setGenre(genre === g ? null : g)}
+                    title="Kalender auf dieses Genre filtern"
+                  >
+                    {g}
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-11 min-w-11 text-white/60"
+                    aria-label={`Genre ${g} entfernen`}
+                    onClick={() => {
+                      if (genre === g) setGenre(null);
+                      void change({ kind: "genre", item: g, on: false });
+                    }}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
               <form
                 className="flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const name = newArtist.trim();
-                  if (name.length < 1) return;
-                  void change({ kind: "artist", item: { name }, on: true }).then((ok) => ok && setNewArtist(""));
+                  const g = genreSchema.safeParse(newGenre);
+                  if (!g.success) return;
+                  void change({ kind: "genre", item: g.data, on: true }).then((ok) => ok && setNewGenre(""));
                 }}
               >
-                <label className="sr-only" htmlFor="neuer-kuenstler">
-                  Künstler hinzufügen
+                <label className="sr-only" htmlFor="neues-genre">
+                  Genre hinzufügen
                 </label>
                 <input
-                  id="neuer-kuenstler"
-                  value={newArtist}
-                  onChange={(e) => setNewArtist(e.target.value)}
-                  placeholder="Künstler hinzufügen"
-                  maxLength={120}
-                  className="min-h-11 flex-1 rounded-xl bg-white/10 px-4 placeholder:text-white/40"
-                  data-testid="add-artist"
+                  id="neues-genre"
+                  value={newGenre}
+                  onChange={(e) => setNewGenre(e.target.value)}
+                  placeholder="Genre, z. B. indie"
+                  maxLength={60}
+                  className={`${feld} w-48`}
                 />
-                <button type="submit" className={chip(false)} disabled={!newArtist.trim()}>
-                  Merken
-                </button>
               </form>
-              <h3 className="font-semibold">Lieblings-Genres</h3>
-              <div className="flex flex-wrap gap-2">
-                {fav.genres.map((g) => (
-                  <span key={g} className="flex items-center rounded-full bg-white/10">
-                    <button
-                      type="button"
-                      className={`py-2 pl-4 pr-2 ${genre === g ? "font-bold text-amber-200" : ""}`}
-                      aria-pressed={genre === g}
-                      onClick={() => setGenre(genre === g ? null : g)}
-                      title="Kalender auf dieses Genre filtern"
-                    >
-                      {g}
-                    </button>
-                    <button
-                      type="button"
-                      className="min-h-10 px-3 text-white/60"
-                      aria-label={`Genre ${g} entfernen`}
-                      onClick={() => {
-                        if (genre === g) setGenre(null);
-                        void change({ kind: "genre", item: g, on: false });
-                      }}
-                    >
-                      ×
-                    </button>
-                  </span>
-                ))}
-                <form
-                  className="flex gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const g = genreSchema.safeParse(newGenre);
-                    if (!g.success) return;
-                    void change({ kind: "genre", item: g.data, on: true }).then((ok) => ok && setNewGenre(""));
-                  }}
-                >
-                  <label className="sr-only" htmlFor="neues-genre">
-                    Genre hinzufügen
-                  </label>
-                  <input
-                    id="neues-genre"
-                    value={newGenre}
-                    onChange={(e) => setNewGenre(e.target.value)}
-                    placeholder="Genre, z. B. indie"
-                    maxLength={60}
-                    className="min-h-10 w-40 rounded-xl bg-white/10 px-3 placeholder:text-white/40"
-                  />
-                </form>
-              </div>
-              <label className="flex items-center gap-3 text-white/80">
-                <input
-                  type="checkbox"
-                  className="size-5"
-                  checked={withFollowed}
-                  onChange={(e) => setWithFollowed(e.target.checked)}
-                />
-                Auch Künstler, denen ich auf Spotify folge{withFollowed && followedCount !== null ? ` (${followedCount})` : ""}
-              </label>
-            </section>
-
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Ansicht">
-              {(Object.keys(VIEW_LABEL) as View[]).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  className={chip(view === v)}
-                  aria-pressed={view === v}
-                  onClick={() => setView(v)}
-                  data-testid={`view-${v}`}
-                >
-                  {VIEW_LABEL[v]}
-                  {v === "gemerkt" && fav.events.length ? ` (${fav.events.length})` : ""}
-                </button>
-              ))}
-              {genre && (
-                <button type="button" className={chip(true)} onClick={() => setGenre(null)}>
-                  Genre: {genre} ×
-                </button>
-              )}
             </div>
+            <label className="flex items-center gap-3 text-white/80">
+              <input
+                type="checkbox"
+                className="size-5"
+                checked={withFollowed}
+                onChange={(e) => setWithFollowed(e.target.checked)}
+              />
+              Auch Künstler, denen ich auf Spotify folge{withFollowed && followedCount !== null ? ` (${followedCount})` : ""}
+            </label>
+          </Karte>
 
-            {loadError && <Fehler text={`Termine: ${loadError}`} erneut={() => setVersuch((v) => v + 1)} />}
-            {!progress && !loadError && <Laedt text="Termine werden geladen …" zeilen={3} />}
-            {progress && progress.done < progress.total && (
-              <p className="text-white/60" role="status">
-                Termine werden gesucht … {progress.done}/{progress.total}
-              </p>
-            )}
-            {progress && progress.failed > 0 && progress.done === progress.total && (
-              <p className="text-amber-200" role="status">
-                {progress.failed} von {progress.total} Abfragen gestört – später erneut öffnen.
-              </p>
-            )}
-
-            {area && <ConcertMap area={area} concerts={[...shown, ...extra]} selected={selected} onSelect={select} />}
-
-            {perm === "default" && fav.events.length > 0 && (
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Ansicht">
+            {(Object.keys(VIEW_LABEL) as View[]).map((v) => (
               <button
+                key={v}
                 type="button"
-                className="min-h-12 self-start rounded-full bg-white px-5 font-semibold text-black"
-                onClick={() => void Notification.requestPermission().then(setPerm)}
-                data-testid="calendar-notify-allow"
+                className={wahl(view === v, "s")}
+                aria-pressed={view === v}
+                onClick={() => setView(v)}
+                data-testid={`view-${v}`}
               >
-                Vor gemerkten Konzerten benachrichtigen
+                {VIEW_LABEL[v]}
+                {v === "gemerkt" && fav.events.length ? ` (${fav.events.length})` : ""}
+              </button>
+            ))}
+            {genre && (
+              <button type="button" className={knopf("haupt", "s")} onClick={() => setGenre(null)}>
+                Genre: {genre} ×
               </button>
             )}
-            {perm === "granted" && fav.events.length > 0 && (
-              <p className="text-sm text-white/60">
-                Benachrichtigung am Vortag und rund 3 Stunden vor gemerkten Konzerten ist an.
-              </p>
+          </div>
+
+          {loadError && <Fehler text={`Termine: ${loadError}`} erneut={() => setVersuch((v) => v + 1)} />}
+          {!progress && !loadError && <Laedt text="Termine werden geladen …" zeilen={3} />}
+          {progress && progress.done < progress.total && (
+            <p className="text-white/60" role="status">
+              Termine werden gesucht … {progress.done}/{progress.total}
+            </p>
+          )}
+          {progress && progress.failed > 0 && progress.done === progress.total && (
+            <p className="text-amber-200" role="status">
+              {progress.failed} von {progress.total} Abfragen gestört – später erneut öffnen.
+            </p>
+          )}
+
+          {area && <ConcertMap area={area} concerts={[...shown, ...extra]} selected={selected} onSelect={select} />}
+
+          {perm === "default" && fav.events.length > 0 && (
+            <button
+              type="button"
+              className={`${knopf("haupt")} self-start`}
+              onClick={() => void Notification.requestPermission().then(setPerm)}
+              data-testid="calendar-notify-allow"
+            >
+              Vor gemerkten Konzerten benachrichtigen
+            </button>
+          )}
+          {perm === "granted" && fav.events.length > 0 && (
+            <p className="text-sm text-white/60">Benachrichtigung am Vortag und rund 3 Stunden vor gemerkten Konzerten ist an.</p>
+          )}
+
+          <CalendarExport />
+
+          <DiscoverSection known={artists} today={today} />
+
+          <SimilarSection today={today} />
+
+          <section className="flex flex-col gap-5" aria-label="Termine" data-testid="calendar-list">
+            {!months.length && progress && progress.done === progress.total && (
+              <Leer>
+                {artists.length ? "Keine Termine für diese Auswahl." : "Füge Lieblingskünstler hinzu, um ihre Konzerte zu sehen."}
+              </Leer>
             )}
-
-            <CalendarExport />
-
-            <DiscoverSection known={artists} today={today} />
-
-            <SimilarSection today={today} />
-
-            <section className="flex flex-col gap-5" aria-label="Termine" data-testid="calendar-list">
-              {!months.length && progress && progress.done === progress.total && (
-                <Leer>
-                  {artists.length
-                    ? "Keine Termine für diese Auswahl."
-                    : "Füge Lieblingskünstler hinzu, um ihre Konzerte zu sehen."}
-                </Leer>
-              )}
-              {months.map((m) => (
-                <div key={m.month} className="flex flex-col gap-2">
-                  <h2 className="sticky top-0 z-10 bg-black/80 py-1 text-xl font-bold backdrop-blur">{m.label}</h2>
-                  <ul className="flex flex-col gap-2">
-                    {m.items.map((c) => {
-                      const key = keyOf(c);
-                      const on = isFavoriteEvent(fav, c);
-                      const near = area && c.distanceKm !== undefined && c.distanceKm <= area.radiusKm;
-                      return (
-                        <li
-                          key={key}
-                          id={`termin-${encodeURIComponent(key)}`}
-                          className={`flex items-center gap-3 rounded-xl p-3 ${selected === key ? "bg-white/20 ring-2 ring-white" : "bg-white/5"}`}
-                          onClick={() => setSelected(key)}
-                          data-testid="calendar-item"
-                        >
-                          <div className="w-12 shrink-0 text-center">
-                            <span className="block text-2xl font-bold tabular-nums">{Number(c.date.slice(8, 10))}</span>
-                            <span className="block text-xs uppercase text-white/60">
-                              {formatConcertDate(c.date).split(",")[0]}
-                            </span>
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <Link
-                              href={`/kuenstler?${new URLSearchParams({ name: c.artistName, ...(/^[A-Za-z0-9]{10,40}$/.test(c.artistId) ? { id: c.artistId } : {}) })}`}
-                              className="block truncate font-semibold underline-offset-2 hover:underline"
-                            >
-                              {c.artistName}
-                            </Link>
-                            <span className="block truncate text-white/70">
-                              {c.time ? `${c.time} · ` : ""}
-                              {c.venue}, {c.city}
-                              {c.distanceKm !== undefined ? ` · ${c.distanceKm} km` : ""}
-                            </span>
-                            <span className="block text-sm text-white/50">
-                              {today ? countdown(c.date, today) : ""}
-                              {near ? " · in der Nähe" : ""}
-                              {c.soldOut ? " · ausverkauft" : ""}
-                            </span>
-                          </div>
-                          {c.ticketUrl && (
-                            <a href={c.ticketUrl} target="_blank" rel="noreferrer" className="shrink-0 text-sm underline">
-                              Tickets
-                            </a>
-                          )}
-                          <FavoriteButton
-                            size="sm"
-                            active={on}
-                            label={`${c.artistName} am ${c.date}`}
-                            onToggle={() => void change({ kind: "event", item: toFavEvent(c), on: !on })}
-                            testId="fav-event"
-                          />
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </section>
-          </>
-        )}
-        {(status === "laedt" || status === "neu") && <Laedt zeilen={3} />}
-        {status === "fehler" && (
-          <Fehler
-            text={`Die Favoriten lassen sich nicht laden. ${favError ?? ""}`}
-            erneut={() => void favoritesStore.getState().load()}
-          />
-        )}
-      </main>
-    </ScrollPage>
+            {months.map((m) => (
+              <div key={m.month} className="flex flex-col gap-2">
+                <h2 className="sticky top-0 z-10 bg-black/80 py-1 text-xl font-bold backdrop-blur">{m.label}</h2>
+                <ul className="flex flex-col gap-2">
+                  {m.items.map((c) => {
+                    const key = keyOf(c);
+                    const on = isFavoriteEvent(fav, c);
+                    const near = area && c.distanceKm !== undefined && c.distanceKm <= area.radiusKm;
+                    return (
+                      <li
+                        key={key}
+                        id={`termin-${encodeURIComponent(key)}`}
+                        className={`${zeile} ${selected === key ? "ring-2 ring-white" : ""}`}
+                        onClick={() => setSelected(key)}
+                        data-testid="calendar-item"
+                      >
+                        <div className="w-12 shrink-0 text-center">
+                          <span className="block text-2xl font-bold tabular-nums">{Number(c.date.slice(8, 10))}</span>
+                          <span className="block text-xs uppercase text-white/60">{formatConcertDate(c.date).split(",")[0]}</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href={`/kuenstler?${new URLSearchParams({ name: c.artistName, ...(/^[A-Za-z0-9]{10,40}$/.test(c.artistId) ? { id: c.artistId } : {}) })}`}
+                            className="block truncate font-semibold underline-offset-2 hover:underline"
+                          >
+                            {c.artistName}
+                          </Link>
+                          <span className="block truncate text-white/70">
+                            {c.time ? `${c.time} · ` : ""}
+                            {c.venue}, {c.city}
+                            {c.distanceKm !== undefined ? ` · ${c.distanceKm} km` : ""}
+                          </span>
+                          <span className="block text-sm text-white/50">
+                            {today ? countdown(c.date, today) : ""}
+                            {near ? " · in der Nähe" : ""}
+                            {c.soldOut ? " · ausverkauft" : ""}
+                          </span>
+                        </div>
+                        {c.ticketUrl && (
+                          <a href={c.ticketUrl} target="_blank" rel="noreferrer" className="shrink-0 text-sm underline">
+                            Tickets
+                          </a>
+                        )}
+                        <FavoriteButton
+                          size="sm"
+                          active={on}
+                          label={`${c.artistName} am ${c.date}`}
+                          onToggle={() => void change({ kind: "event", item: toFavEvent(c), on: !on })}
+                          testId="fav-event"
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </section>
+        </>
+      )}
+      {(status === "laedt" || status === "neu") && <Laedt zeilen={3} />}
+      {status === "fehler" && (
+        <Fehler
+          text={`Die Favoriten lassen sich nicht laden. ${favError ?? ""}`}
+          erneut={() => void favoritesStore.getState().load()}
+        />
+      )}
+    </Seite>
   );
 }

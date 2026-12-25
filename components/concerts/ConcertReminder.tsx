@@ -42,8 +42,8 @@ export function ConcertReminder() {
       className="max-w-[92vw] rounded-full bg-white/10 px-[2vmin] py-[0.8vmin] text-[clamp(12px,2vmin,20px)]"
       data-testid="concert-reminder"
     >
-      <span className="font-semibold text-[#ff9de6]">Demnächst live:</span> {next.artistName} ·{" "}
-      {formatConcertDate(next.date, today)} · {next.venue || next.city}
+      <span className="font-semibold text-neu">Demnächst live:</span> {next.artistName} · {formatConcertDate(next.date, today)} ·{" "}
+      {next.venue || next.city}
       {next.venue && next.city ? `, ${next.city}` : ""} · {countdown(next.date, today)}
       {next.soldOut ? " · ausverkauft" : ""}
       {upcoming.length > 1 && <span className="text-white/60"> · +{upcoming.length - 1} weitere</span>}

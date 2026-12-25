@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { settings, useSettings } from "@/lib/settings";
 import { BILDMODUS_LABEL, bildmodi, PROFIL, showProfile } from "@/lib/show/profil";
+import { Karte } from "../ui/bausteine";
+import { wahl } from "../ui/stil";
 
 /** Show-Profil (Club, Festival, Wohnzimmer, Karaoke, Hochzeit) und Bildmodus (Lyrics, Bühne, Hintergrundshow) */
 export function ShowProfileSection() {
@@ -11,17 +13,8 @@ export function ShowProfileSection() {
   const profil = useSettings((s) => s.profil);
   const bildmodus = useSettings((s) => s.bildmodus);
   const set = useSettings((s) => s.set);
-  const chip = (active: boolean) =>
-    `min-h-12 rounded-full px-5 text-lg font-semibold ${active ? "bg-white text-black" : "bg-white/10 text-white"}`;
   return (
-    <section
-      className="flex flex-col gap-4 rounded-2xl bg-white/5 p-5"
-      aria-labelledby="show-profil"
-      data-testid="profil-settings"
-    >
-      <h2 id="show-profil" className="text-xl font-bold">
-        Show-Profil
-      </h2>
+    <Karte id="show-profil" titel="Show-Profil" testId="profil-settings">
       <p className="text-white/70">
         Wie der Abend inszeniert wird: Kamera, Effekte und die Stimmung im Publikum. Ohne Feuer, ohne Stroboskop oder mit dem
         großen Programm in jedem Song.
@@ -31,7 +24,7 @@ export function ShowProfileSection() {
           <button
             key={p}
             type="button"
-            className={chip(profil === p)}
+            className={wahl(profil === p)}
             aria-pressed={profil === p}
             title={PROFIL[p].hint}
             onClick={() => set({ profil: p })}
@@ -48,7 +41,7 @@ export function ShowProfileSection() {
           <button
             key={m}
             type="button"
-            className={chip(bildmodus === m)}
+            className={wahl(bildmodus === m)}
             aria-pressed={bildmodus === m}
             title={BILDMODUS_LABEL[m].hint}
             onClick={() => set({ bildmodus: m })}
@@ -64,6 +57,6 @@ export function ShowProfileSection() {
           : `${BILDMODUS_LABEL[bildmodus].hint}. `}
         Gilt auf allen Geräten (im Konto gespeichert).
       </p>
-    </section>
+    </Karte>
   );
 }

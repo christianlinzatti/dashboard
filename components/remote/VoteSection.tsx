@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { CommandInput, Snapshot } from "@/lib/song-context/snapshot";
 import { VOTE_RESULT_MS } from "@/lib/show/zugabe-abstimmung";
+import { Karte } from "../ui/bausteine";
+import { kachel } from "../ui/stil";
 
 /**
  * Zugabe-Abstimmung auf der Fernbedienung (lib/show/zugabe-abstimmung.ts): solange der Bildschirm abstimmen lässt, je
@@ -26,11 +28,13 @@ export function VoteSection({
   const chosen = mine?.id === vote.id ? mine.option : null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white/10 p-4" aria-label="Zugabe-Abstimmung" data-testid="remote-vote">
-      <div className="flex items-baseline justify-between">
-        <h2 className="text-lg font-bold">Welcher Song wird die Zugabe?</h2>
-        {open && <span className="font-black tabular-nums">{left} s</span>}
-      </div>
+    <Karte
+      id="abstimmung"
+      titel="Welcher Song wird die Zugabe?"
+      dicht
+      testId="remote-vote"
+      rechts={open && <span className="shrink-0 font-black tabular-nums">{left} s</span>}
+    >
       {vote.winner !== undefined && (
         <p className="text-white/80">
           Gewonnen hat <b>„{vote.options[vote.winner]?.title}“</b>.
@@ -42,9 +46,9 @@ export function VoteSection({
           type="button"
           disabled={!open}
           aria-pressed={chosen === i}
-          className={`flex min-h-14 items-center justify-between gap-3 rounded-xl px-4 text-left text-lg font-semibold ${
-            chosen === i || vote.winner === i ? "bg-white text-black" : "bg-white/10"
-          } disabled:opacity-70`}
+          className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-lg font-semibold ${kachel(
+            chosen === i || vote.winner === i,
+          )}`}
           onClick={() => {
             setMine({ id: vote.id, option: i });
             send({ type: "stimme", abstimmung: vote.id, wahl: i, geraet: device() }, `Deine Stimme: „${o.title}“`);
@@ -55,6 +59,6 @@ export function VoteSection({
           <span className="tabular-nums">{vote.counts[i] ?? 0}</span>
         </button>
       ))}
-    </section>
+    </Karte>
   );
 }

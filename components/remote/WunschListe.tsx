@@ -1,4 +1,5 @@
 import type { Snapshot } from "@/lib/song-context/snapshot";
+import { Karte } from "../ui/bausteine";
 
 type Wuensche = NonNullable<Snapshot["wuensche"]>;
 
@@ -11,14 +12,7 @@ const STAND: Record<Wuensche[number]["stand"], string> = {
 /** Wünsche des Abends für den Gastgeber: wer sich was gewünscht hat und ob es schon lief */
 export function WunschListe({ wuensche }: { wuensche: Wuensche }) {
   return (
-    <section
-      className="flex flex-col gap-2 rounded-2xl bg-white/5 p-4"
-      aria-labelledby="wunschliste-titel"
-      data-testid="remote-wunschliste"
-    >
-      <h2 id="wunschliste-titel" className="text-lg font-bold">
-        Wünsche des Abends
-      </h2>
+    <Karte id="wunschliste-titel" titel="Wünsche des Abends" dicht testId="remote-wunschliste">
       <ul className="flex flex-col divide-y divide-white/10">
         {wuensche.map((w) => (
           <li
@@ -37,6 +31,6 @@ export function WunschListe({ wuensche }: { wuensche: Wuensche }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Karte>
   );
 }

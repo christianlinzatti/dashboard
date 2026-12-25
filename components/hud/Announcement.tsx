@@ -56,7 +56,7 @@ export function Announcement() {
   if (!song || !text || !singer) return null;
   return (
     <div
-      className="pointer-events-none absolute left-[3vmin] top-[19vmin] max-w-[min(62vw,720px)] rounded-2xl rounded-tl-sm bg-black/60 px-[2vmin] py-[1vmin] backdrop-blur transition-opacity duration-500"
+      className="pointer-events-none absolute left-[3vmin] top-[19vmin] max-w-[min(62vw,720px)] rounded-2xl rounded-tl-sm bg-black/60 px-[2vmin] py-[1vmin] backdrop-blur transition-opacity duration-(--dauer-lang)"
       style={{ opacity: visible ? 1 : 0 }}
       data-testid="announcement"
       data-visible={visible}

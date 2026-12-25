@@ -13,8 +13,9 @@ import { normalizeLine } from "@/lib/lyrics/text";
 import { fehlerText, statusText } from "@/lib/net/fehlertext";
 import type { Concert } from "@/lib/song-context/schema";
 import { FavoriteButton } from "../favorites/FavoriteButton";
-import { ScrollPage } from "../ScrollPage";
 import { Fehler, Laedt } from "../Zustaende";
+import { Seite, Karte, Meldung, Hinweis, Anmelden } from "../ui/bausteine";
+import { knopf, linkKnopf, zeile, etikett } from "../ui/stil";
 
 type Profile = ArtistProfile & { following?: boolean };
 type Load<T> = { state: "laedt" } | { state: "ok"; data: T } | { state: "fehler"; error: string };
@@ -98,7 +99,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
   if (!name)
     return (
       <Shell>
-        <p className="rounded-xl bg-white/10 p-4">Kein Künstler gewählt. Im Konzertkalender auf einen Namen tippen.</p>
+        <Hinweis>Kein Künstler gewählt. Im Konzertkalender auf einen Namen tippen.</Hinweis>
       </Shell>
     );
 
@@ -109,12 +110,12 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
           // eslint-disable-next-line @next/next/no-img-element -- Spotify-Bilder, beliebige Größen
           <img src={p.artist.imageUrl} alt="" className="size-24 rounded-full object-cover" />
         )}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40">
           <h1 className="text-3xl font-bold" data-testid="artist-name">
             {artist.name}
           </h1>
           {p?.artist.url && (
-            <a href={p.artist.url} target="_blank" rel="noreferrer" className="text-[#1ed760] underline">
+            <a href={p.artist.url} target="_blank" rel="noreferrer" className="text-spotify underline">
               Auf Spotify öffnen
             </a>
           )}
@@ -130,7 +131,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
         {p?.artist.id && isFollowing !== undefined && (
           <button
             type="button"
-            className={`min-h-12 shrink-0 rounded-full px-4 text-lg font-semibold ${isFollowing ? "bg-[#1ed760] text-black" : "bg-white/10"}`}
+            className={`${knopf(isFollowing ? "spotify" : "neben")} shrink-0`}
             aria-pressed={isFollowing}
             onClick={() =>
               void spotify(
@@ -145,15 +146,11 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
           </button>
         )}
       </header>
-      {favError && <p className="rounded-xl bg-red-700/90 p-3">{favError}</p>}
+      {favError && <Meldung art="fehler">{favError}</Meldung>}
       {notice && (
-        <p
-          className={`rounded-xl p-3 ${notice.error ? "bg-red-700/90" : "bg-emerald-700/90"}`}
-          role="status"
-          data-testid="artist-notice"
-        >
+        <Meldung art={notice.error ? "fehler" : "gut"} testId="artist-notice">
           {notice.text}
-        </p>
+        </Meldung>
       )}
       {!!p?.artist.genres.length && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Genres">
@@ -165,7 +162,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => void favoritesStore.getState().change({ kind: "genre", item: g.toLowerCase(), on: !on })}
-                className={`min-h-10 rounded-full px-4 ${on ? "bg-amber-300 text-black" : "bg-white/10"}`}
+                className={knopf(on ? "favorit" : "neben", "s")}
                 title={on ? "Lieblings-Genre – zum Entfernen tippen" : "Als Lieblings-Genre merken"}
               >
                 {on ? "★ " : ""}
@@ -176,7 +173,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
         </div>
       )}
 
-      <Section title="Nächste Konzerte" id="konzerte" testId="artist-concerts">
+      <Karte titel="Nächste Konzerte" id="konzerte" testId="artist-concerts">
         {concerts.state === "laedt" && <Laedt text="Termine werden gesucht …" />}
         {concerts.state === "fehler" && !abgemeldet && <Fehler text={concerts.error} erneut={erneut} />}
         {concerts.state === "ok" && !concerts.data.length && <p className="text-white/60">Keine angekündigten Termine.</p>}
@@ -185,7 +182,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
             {concerts.data.map((c) => {
               const on = isFavoriteEvent(fav, c);
               return (
-                <li key={`${c.date}|${c.city}`} className="flex items-center gap-3 rounded-xl bg-white/5 p-3">
+                <li key={`${c.date}|${c.city}`} className={zeile}>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">
                       {formatConcertDate(c.date, today || undefined)}
@@ -214,24 +211,16 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
             })}
           </ul>
         )}
-      </Section>
+      </Karte>
 
       {profile.state === "laedt" && <Laedt text="Profil wird geladen …" zeilen={3} />}
-      {abgemeldet && (
-        <p className="rounded-xl bg-white/10 p-4" data-testid="artist-login">
-          Für das Künstlerprofil mit Spotify{" "}
-          <a href="/api/auth/login" className="font-bold text-[#1ed760] underline">
-            anmelden
-          </a>
-          .
-        </p>
-      )}
+      {abgemeldet && <Anmelden zweck="Für das Künstlerprofil" testId="artist-login" />}
       {profile.state === "fehler" && !abgemeldet && <Fehler text={`Profil: ${profile.error}`} erneut={erneut} />}
 
       {p && (
         <>
           {expected && (
-            <Section title="Erwartete Setlist" id="erwartet" testId="artist-expected">
+            <Karte titel="Erwartete Setlist" id="erwartet" testId="artist-expected">
               <p className="text-white/70">
                 Aus den letzten {expected.basedOn} Konzerten{expected.tour ? ` der „${expected.tour}“` : ""} – so dürfte das
                 nächste ungefähr aussehen.
@@ -246,10 +235,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                       {s.title}
                     </span>
                     <span className="h-2 w-20 overflow-hidden rounded-full bg-white/10" aria-hidden>
-                      <span
-                        className="block h-full rounded-full bg-[#ff9de6]"
-                        style={{ width: `${Math.round(s.share * 100)}%` }}
-                      />
+                      <span className="block h-full rounded-full bg-neu" style={{ width: `${Math.round(s.share * 100)}%` }} />
                     </span>
                     <span className="w-24 text-right text-sm text-white/60">
                       {s.share >= 1 ? "jedes Mal" : `${Math.round(s.share * 100)} % der Abende`}
@@ -257,10 +243,10 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                   </li>
                 ))}
               </ol>
-            </Section>
+            </Karte>
           )}
 
-          <Section title="Populäre Songs" id="songs" testId="artist-top">
+          <Karte titel="Populäre Songs" id="songs" testId="artist-top">
             {!p.topTracks.length && <p className="text-white/60">Keine Daten.</p>}
             <ol className="flex flex-col gap-1">
               {p.topTracks.map((t, i) => (
@@ -283,7 +269,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                     <span className="flex shrink-0 gap-1">
                       <button
                         type="button"
-                        className="min-h-10 min-w-10 rounded-full bg-white/10 text-lg"
+                        className={knopf("neben", "rund")}
                         aria-label={`${t.title} abspielen`}
                         title="Jetzt abspielen"
                         onClick={() => void spotify("/api/player/track", { uri: t.uri }, `„${t.title}“ läuft.`)}
@@ -293,7 +279,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                       </button>
                       <button
                         type="button"
-                        className="min-h-10 min-w-10 rounded-full bg-white/10 text-lg"
+                        className={knopf("neben", "rund")}
                         aria-label={`${t.title} in die Warteschlange`}
                         title="In die Warteschlange"
                         onClick={() => void spotify("/api/player/queue", { uri: t.uri }, `„${t.title}“ kommt als Nächstes dran.`)}
@@ -307,9 +293,9 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
               ))}
             </ol>
             {p.topSource === "lastfm" && <p className="text-sm text-white/50">Quelle: Last.fm (weltweit)</p>}
-          </Section>
+          </Karte>
 
-          <Section title="Neue Releases" id="releases" testId="artist-releases">
+          <Karte titel="Neue Releases" id="releases" testId="artist-releases">
             {!p.releases.length && <p className="text-white/60">Keine Daten.</p>}
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {p.releases.map((r) => (
@@ -321,11 +307,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                     ) : (
                       <span className="block aspect-square w-full rounded-lg bg-white/10" />
                     )}
-                    {today && isNewRelease(r, today) && (
-                      <span className="absolute left-2 top-2 rounded-full bg-[#ff9de6] px-2 text-sm font-bold text-black">
-                        Neu
-                      </span>
-                    )}
+                    {today && isNewRelease(r, today) && <span className={`absolute left-2 top-2 ${etikett("neu")}`}>Neu</span>}
                   </a>
                   <span className="truncate font-semibold">{r.title}</span>
                   <span className="text-sm text-white/60">
@@ -334,9 +316,9 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                 </li>
               ))}
             </ul>
-          </Section>
+          </Karte>
 
-          <Section title="Setlist-Historie" id="setlists" testId="artist-setlists">
+          <Karte titel="Setlist-Historie" id="setlists" testId="artist-setlists">
             {!p.setlists.length && <p className="text-white/60">Keine Setlists gefunden.</p>}
             {!!often.length && (
               <p className="text-white/80">
@@ -389,7 +371,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
                 </li>
               ))}
             </ol>
-          </Section>
+          </Karte>
           {!!p.issues.length && <p className="text-sm text-white/40">Nicht alles verfügbar: {p.issues.join(" · ")}</p>}
         </>
       )}
@@ -399,34 +381,21 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <ScrollPage>
-      <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-6 px-4 py-8 text-white" data-testid="artist-profile">
-        {/* am Kiosk (Touch, ohne Browserleiste) führt nur dieser Knopf zurück – groß und zuerst */}
+    <Seite
+      testId="artist-profile"
+      kopf={
+        // am Kiosk (Touch, ohne Browserleiste) führt nur dieser Knopf zurück – groß und zuerst
         <nav className="flex flex-wrap gap-2">
-          <Link
-            href="/"
-            className="min-h-12 rounded-full bg-white px-6 py-3 text-lg font-bold text-black"
-            data-testid="back-to-stage"
-          >
+          <Link href="/" className={linkKnopf("haupt", "m")} data-testid="back-to-stage">
             ← Zurück zur Bühne
           </Link>
-          <Link href="/konzerte" className="min-h-12 rounded-full bg-white/10 px-5 py-3 text-lg font-semibold">
+          <Link href="/konzerte" className={linkKnopf("neben", "m")}>
             Konzerte
           </Link>
         </nav>
-        {children}
-      </main>
-    </ScrollPage>
-  );
-}
-
-function Section({ title, id, testId, children }: { title: string; id: string; testId: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-2xl bg-white/5 p-5" aria-labelledby={id} data-testid={testId}>
-      <h2 id={id} className="text-xl font-bold">
-        {title}
-      </h2>
+      }
+    >
       {children}
-    </section>
+    </Seite>
   );
 }

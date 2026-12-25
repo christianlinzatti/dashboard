@@ -82,7 +82,7 @@ export function DebugViewer() {
 
   return (
     <main
-      className="fixed inset-0 overflow-auto bg-[#05030a] text-white select-text"
+      className="fixed inset-0 overflow-auto bg-grund text-white select-text"
       data-testid="debug-viewer"
       data-state={state.kind}
     >
@@ -93,7 +93,7 @@ export function DebugViewer() {
           Gilt für dein Spotify-Konto und bleibt eine Stunde gespeichert.
         </p>
 
-        <div className="sticky top-0 z-10 -mx-4 mt-3 flex flex-wrap items-center gap-2 bg-[#05030a]/95 px-4 py-2">
+        <div className="sticky top-0 z-10 -mx-4 mt-3 flex flex-wrap items-center gap-2 bg-grund/95 px-4 py-2">
           <button type="button" className={button} onClick={() => void load()} data-testid="viewer-reload">
             Neu laden
           </button>

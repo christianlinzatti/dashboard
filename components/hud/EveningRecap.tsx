@@ -98,7 +98,7 @@ export function EveningRecap({ recap }: { recap: Recap }) {
             )}
             <div className="min-w-0 flex-1">
               <p className="truncate text-[clamp(12px,2vmin,19px)] font-semibold">
-                {e.liked && <span className="mr-1 text-[#1ed760]">♥</span>}
+                {e.liked && <span className="mr-1 text-spotify">♥</span>}
                 {e.title}
               </p>
               <p className="truncate text-[clamp(11px,1.7vmin,16px)] text-white/60">

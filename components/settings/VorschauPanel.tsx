@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AvatarStyle } from "@/lib/avatars/overrides";
 import { VORSCHAU_BEREIT, VORSCHAU_MOMENTE, vorschauMomente, vorschauStore, type VorschauStand } from "@/lib/vorschau";
+import { knopf, wahl } from "../ui/stil";
 
 /** so groß rechnet die Bühne im Rahmen (Seitenverhältnis des Touchscreens), dann wird sie auf die Spalte verkleinert */
 const BREITE = 960;
@@ -52,18 +53,13 @@ export function VorschauPanel({ stil }: { stil: AvatarStyle }) {
 
   if (!an)
     return (
-      <button
-        type="button"
-        className="min-h-14 rounded-2xl bg-white/10 px-5 text-lg font-semibold"
-        onClick={() => umschalten(true)}
-        data-testid="vorschau-start"
-      >
+      <button type="button" className={knopf("neben", "gross")} onClick={() => umschalten(true)} data-testid="vorschau-start">
         ▶ Vorschau der Bühne zeigen
       </button>
     );
   return (
     <section
-      className="flex flex-col items-center gap-2 rounded-2xl bg-[#17171c] p-2 shadow-2xl"
+      className="flex flex-col items-center gap-2 rounded-2xl bg-flaeche p-2 shadow-2xl"
       aria-label="Vorschau der Bühne"
       data-testid="vorschau"
     >
@@ -87,7 +83,7 @@ export function VorschauPanel({ stil }: { stil: AvatarStyle }) {
           <button
             key={m}
             type="button"
-            className={`min-h-10 rounded-full px-2.5 text-sm sm:px-3.5 font-semibold ${moment === m ? "bg-white text-black" : "bg-white/10 text-white"}`}
+            className={wahl(moment === m, "klein")}
             aria-pressed={moment === m}
             onClick={() => zeige(m)}
             data-testid={`vorschau-${m}`}
@@ -97,7 +93,7 @@ export function VorschauPanel({ stil }: { stil: AvatarStyle }) {
         ))}
         <button
           type="button"
-          className="min-h-10 rounded-full px-2.5 text-sm text-white/70"
+          className={knopf("neben", "klein")}
           onClick={() => umschalten(false)}
           aria-label="Vorschau schließen"
           data-testid="vorschau-zu"
