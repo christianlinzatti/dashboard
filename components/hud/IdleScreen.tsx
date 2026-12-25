@@ -109,7 +109,7 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
   };
   return (
     <div
-      className="burnin-drift relative flex h-full flex-col items-center justify-center gap-[3vmin] px-6 text-center transition-opacity duration-[3000ms]"
+      className="burnin-drift relative isolate flex h-full flex-col items-center justify-center gap-[3vmin] px-6 text-center transition-opacity duration-[3000ms]"
       style={{ opacity: level }}
       onPointerDown={wake}
       data-testid="idle"

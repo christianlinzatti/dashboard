@@ -4,13 +4,13 @@
  * Bildschirm steht hier oft stundenlang, auch auf dem Raspberry Pi. `ruhig` hält alles an (abgedunkelt in der Nacht).
  */
 
-/** Lampen: Platz (% der Breite), Farbe, Schwenk-Animation und Versatz (s) – jede läuft in ihrem eigenen Takt */
+/** Lampen: Platz (% der Breite), Farbe, Schwenk-Animation und Versatz (s) – jede läuft in ihrem eigenen Takt; `ruhe`: Winkel ohne Animation */
 const LAMPEN = [
-  { x: 14, farbe: "#e879f9", dauer: 17, start: -3 },
-  { x: 32, farbe: "#22d3ee", dauer: 23, start: -11 },
-  { x: 50, farbe: "#fbbf24", dauer: 19, start: -7 },
-  { x: 68, farbe: "#22d3ee", dauer: 29, start: -19 },
-  { x: 86, farbe: "#e879f9", dauer: 21, start: -14 },
+  { x: 14, farbe: "#e879f9", dauer: 17, start: -3, ruhe: -14 },
+  { x: 32, farbe: "#22d3ee", dauer: 23, start: -11, ruhe: 8 },
+  { x: 50, farbe: "#fbbf24", dauer: 19, start: -7, ruhe: 0 },
+  { x: 68, farbe: "#22d3ee", dauer: 29, start: -19, ruhe: -8 },
+  { x: 86, farbe: "#e879f9", dauer: 21, start: -14, ruhe: 14 },
 ] as const;
 
 /** wartende Gäste: Platz, Höhe und Wiegen fest je Kopf (ohne Zufall – Server und Browser zeigen dasselbe) */
@@ -39,6 +39,7 @@ export function LeereHalle({ ruhig }: { ruhig: boolean }) {
           className="halle-lampe"
           style={{
             left: `${l.x}%`,
+            transform: `rotate(${l.ruhe}deg)`,
             background: `linear-gradient(to bottom, ${l.farbe}66, ${l.farbe}1f 45%, transparent 85%)`,
             animationDuration: `${l.dauer}s, ${l.dauer / 2.5}s`,
             animationDelay: `${l.start}s, ${l.start}s`,

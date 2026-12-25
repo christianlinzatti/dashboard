@@ -389,7 +389,7 @@ body {
   clip-path: polygon(47% 0, 53% 0, 100% 100%, 0 100%);
   transform-origin: 50% 0;
   mix-blend-mode: screen;
-  opacity: 0.55;
+  opacity: 0.35;
   animation:
     halle-schwenk 20s ease-in-out infinite alternate,
     halle-probe 8s ease-in-out infinite alternate;

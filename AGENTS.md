@@ -259,6 +259,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `tests/unit/holen.test.ts` prüft beides.
 - **KI-Antworten können kaputt sein, obwohl der Status 200 ist:** `parse()` wirft dann einen einfachen `AnthropicError` bzw.
   `SyntaxError`, keinen `APIError` – als „ungültig“ behandeln und merken (sonst 500 und jede Anfrage kostet erneut).
+- **`-z-10` hinter Inhalten braucht `isolate` am Elternteil:** Eine laufende Animation (`transform`) bildet zufällig auch eine
+  eigene Ebene – im Browser sieht es richtig aus, ohne Animation (Referenzbild, „Bewegung reduzieren“) verschwindet das Element
+  hinter dem Seitenhintergrund. Schmuck mit Endlos-Animation auch ohne sie ansehen (`reducedMotion: "reduce"`).
 - **Neue Seite oder Liste mit Daten vom Server:** `Laedt`, `Leer` und `Fehler` aus `components/Zustaende.tsx` nehmen (Fehler immer
   mit `erneut`), Texte über `fehlerText`/`statusText` (`lib/net/fehlertext.ts`) – sonst steht „Failed to fetch“ auf dem
   Bildschirm. „Leer“ erst zeigen, wenn wirklich eine Antwort da ist. Neue Seiten, die offline gebraucht werden, in `PAGES`
