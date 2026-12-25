@@ -14,6 +14,7 @@ import { remoteQueueSchema } from "@/lib/remote/tracks";
 import { commandSchema } from "@/lib/song-context/snapshot";
 import {
   KONZERT_MAX,
+  KONZERT_QUELLEN,
   MAX_PLAYLISTS,
   PROGRAMM_MAX,
   playlistIdSchema,
@@ -216,6 +217,12 @@ export const api = {
     path: "/api/playlists/konzert",
     query: z.object({
       id: playlistIdSchema,
+      /** weitere Playlists für dasselbe Konzert, mit Komma getrennt */
+      mit: z
+        .string()
+        .transform((s) => s.split(","))
+        .pipe(z.array(playlistIdSchema).max(KONZERT_QUELLEN - 1))
+        .optional(),
       /** gewünschte Länge in Minuten, 0 = alle Songs */
       minuten: z.coerce.number().int().min(0).max(600).default(0),
       /** gleicher Wert, gleiche Reihenfolge – „neu mischen“ schickt einen anderen */
@@ -225,6 +232,8 @@ export const api = {
       /** Name und Bild der Playlist – so heißt das Konzert auf der Bühne */
       name: programmSchema.shape.name,
       imageUrl: programmSchema.shape.imageUrl,
+      /** Playlists im Konzert mit ihrer Anzahl Songs; 0: nicht lesbar oder nichts davon bei Spotify gefunden */
+      quellen: z.array(z.object({ id: playlistIdSchema, songs: z.number().int().nonnegative() })).max(KONZERT_QUELLEN),
       songs: z.array(programmSongSchema.extend({ energie: z.number().min(0).max(1), gemessen: z.boolean() })).max(KONZERT_MAX),
       dauerMs: z.number().nonnegative(),
       gemessen: z.number().min(0).max(1),
@@ -262,7 +271,7 @@ export const api = {
       /** geplantes Konzert: genau diese Songs in dieser Reihenfolge */
       z.object({
         konzert: programmSchema
-          .pick({ id: true, name: true, imageUrl: true })
+          .pick({ id: true, aus: true, name: true, imageUrl: true })
           .extend({ songs: z.array(programmSongSchema).min(1).max(KONZERT_MAX) }),
       }),
       /** einen Song (z. B. aus einer Deezer-Playlist) bei Spotify suchen und spielen bzw. anhängen */

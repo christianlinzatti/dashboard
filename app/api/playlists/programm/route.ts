@@ -3,7 +3,7 @@ import { api } from "@/lib/api/contracts";
 import { readQuery, respond } from "@/lib/api/server";
 import { prefsStore } from "@/lib/server/prefs-store";
 import { withSpotify } from "@/lib/server/spotify-route";
-import { parsePlaylistLink, type Programm } from "@/lib/playlists/schema";
+import { parsePlaylistLink, quellenOf, type Programm } from "@/lib/playlists/schema";
 import { mischenAn, warteschlange } from "@/lib/playlists/spotify";
 import { playlistService } from "@/lib/playlists/service";
 
@@ -44,7 +44,8 @@ export async function GET(req: NextRequest) {
       : gefunden;
     return respond(api.playlistProgramm, {
       programm,
-      stil: (programm && eintrag(programm.id)?.stil) ?? null,
+      // Konzert aus mehreren Playlists: die erste mit eigener Handschrift
+      stil: programm ? (quellenOf(programm).flatMap((id) => eintrag(id)?.stil ?? [])[0] ?? null) : null,
       gemischt,
       naechste: naechste.map(({ title, artist, uri, imageUrl, durationMs }) => ({ title, artist, uri, imageUrl, durationMs })),
     });

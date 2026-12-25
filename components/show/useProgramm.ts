@@ -9,7 +9,7 @@ import { settings } from "@/lib/settings";
 import { isShowProfil } from "@/lib/show/profil";
 import { isThemeChoice } from "@/lib/stage/themes";
 import { programmStore } from "@/lib/playlists/programm";
-import type { PlaylistStil, Programm } from "@/lib/playlists/schema";
+import { programmKennung, type PlaylistStil, type Programm } from "@/lib/playlists/schema";
 
 /** so lange nach dem Songwechsel fragen: Spotify braucht einen Moment, bis die Warteschlange stimmt */
 const NACH_WECHSEL_MS = 1500;
@@ -17,7 +17,7 @@ const NACH_WECHSEL_MS = 1500;
 const MERKER = "ss_programm";
 const MERKER_GILT_MS = 6 * 3600_000;
 
-type Merker = { id: string; art: string; gehoert: number[]; at: number };
+type Merker = { kennung: string; gehoert: number[]; at: number };
 function lies(): Merker | null {
   try {
     const m = JSON.parse(localStorage.getItem(MERKER) ?? "null") as Merker | null;
@@ -55,7 +55,7 @@ export function useProgramm({ live, demo }: { live: boolean; demo?: string }) {
         gemischt,
         naechste,
         stil,
-        ...(programm && merker?.id === programm.id && merker.art === programm.art ? { gehoert: merker.gehoert } : {}),
+        ...(programm && merker?.kennung === programmKennung(programm) ? { gehoert: merker.gehoert } : {}),
       });
       // zuletzt gestartetes Konzert, aber jemand spielt längst einzelne andere Songs
       const { platz, gehoert } = programmStore.getState();
@@ -95,9 +95,9 @@ export function useProgramm({ live, demo }: { live: boolean; demo?: string }) {
       }),
       programmStore.subscribe((s, prev) => {
         if (!s.programm || s.gehoert === prev.gehoert) return;
-        const { id, art } = s.programm;
+        const kennung = programmKennung(s.programm);
         try {
-          localStorage.setItem(MERKER, JSON.stringify({ id, art, gehoert: s.gehoert, at: Date.now() } satisfies Merker));
+          localStorage.setItem(MERKER, JSON.stringify({ kennung, gehoert: s.gehoert, at: Date.now() } satisfies Merker));
         } catch {
           /* privater Modus: dann nur im Speicher */
         }

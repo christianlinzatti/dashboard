@@ -78,8 +78,7 @@ export type KonzertAntwort = ResponseOf<typeof api.playlistKonzert>;
 
 /** geplante Setlist spielen – genau so, wie sie gerade zu sehen ist */
 export async function spieleKonzert(
-  id: PlaylistId,
-  plan: Pick<KonzertAntwort, "name" | "imageUrl" | "songs">,
+  plan: Pick<KonzertAntwort, "name" | "imageUrl" | "songs" | "quellen">,
   fetchImpl?: typeof fetch,
 ): Promise<Gespielt> {
   const songs = plan.songs.map(({ uri, title, artist, imageUrl, durationMs, phase }) => ({
@@ -90,7 +89,11 @@ export async function spieleKonzert(
     durationMs,
     phase,
   }));
-  return alsText(await send(api.playlistPlay, { konzert: { id, name: plan.name, imageUrl: plan.imageUrl, songs } }, fetchImpl));
+  const aus = plan.quellen.filter((q) => q.songs > 0).map((q) => q.id);
+  const id = aus[0];
+  if (!id) return { ok: false, text: "Das Konzert hat keine Songs." };
+  const konzert = { id, ...(aus.length > 1 ? { aus } : {}), name: plan.name, imageUrl: plan.imageUrl, songs };
+  return alsText(await send(api.playlistPlay, { konzert }, fetchImpl));
 }
 
 /** neuer Abend, neue Reihenfolge */
@@ -99,5 +102,5 @@ export const neuerSeed = () => Math.random().toString(36).slice(2, 12) || "abend
 /** Konzert ohne Ansehen planen und gleich spielen (Fernbedienung, Alexa) */
 export async function konzertStarten(id: PlaylistId, minuten: number, fetchImpl: typeof fetch = holen): Promise<Gespielt> {
   const plan = await frage(api.playlistKonzert, { id, minuten, seed: neuerSeed() }, { fetch: fetchImpl });
-  return plan.ok ? spieleKonzert(id, plan.data, fetchImpl) : { ok: false, text: plan.error };
+  return plan.ok ? spieleKonzert(plan.data, fetchImpl) : { ok: false, text: plan.error };
 }

@@ -219,7 +219,9 @@ test("Playlists: als Konzert planen, Länge und Reihenfolge ändern, starten", a
     const q = new URL(r.request().url()).searchParams;
     fragen.push({ minuten: q.get("minuten"), seed: q.get("seed") });
     const songs = phasen.map((phase, i) => ({ ...SONG(i + 1), phase, energie: 0.3 + i / 10, gemessen: i > 3 }));
-    return r.fulfill({ json: { name: MINE.name, songs, dauerMs: 1_200_000, gemessen: 1 / 3 } });
+    return r.fulfill({
+      json: { name: MINE.name, quellen: [{ id: MINE.id, songs: 6 }], songs, dauerMs: 1_200_000, gemessen: 1 / 3 },
+    });
   });
   await page.goto("/playlists");
   const items = page.getByTestId("playlist-item");
@@ -243,6 +245,41 @@ test("Playlists: als Konzert planen, Länge und Reihenfolge ändern, starten", a
   const konzert = (plays[0] as { konzert: { id: string; songs: { uri: string; phase: string }[] } }).konzert;
   expect(konzert.id).toBe(MINE.id);
   expect(konzert.songs.map((s) => s.phase)).toEqual(phasen);
+  expect(errors).toEqual([]);
+});
+
+test("Playlists: ein Konzert aus mehreren Playlists", async ({ page }) => {
+  const errors = collectErrors(page);
+  const { plays } = await mockPlaylists(page, [MINE, DISCOVER, { ...RADAR, stil: { buehne: "festival" } }]);
+  const fragen: string[] = [];
+  await page.route("**/api/playlists/konzert*", (r) => {
+    const q = new URL(r.request().url()).searchParams;
+    const ids = [q.get("id")!, ...(q.get("mit")?.split(",") ?? [])];
+    fragen.push(ids.join(","));
+    const songs = ["auftakt", "steigerung", "hoehepunkt", "zugabe"].map((phase, i) => ({
+      ...SONG(i + 1),
+      phase,
+      energie: 0.3 + i / 10,
+      gemessen: true,
+    }));
+    const quellen = ids.map((id) => ({ id, songs: 2 }));
+    return r.fulfill({ json: { name: "Radar Weekly und Sommer 2026", quellen, songs, dauerMs: 800_000, gemessen: 1 } });
+  });
+  await page.goto("/playlists");
+  await page.getByTestId("playlists-gemeinsam").click();
+  const wahl = page.getByTestId("gemeinsam-wahl");
+  // Discover Weekly fehlt: nicht lesbar
+  await expect(wahl).toHaveText([MINE.name, RADAR.name]);
+  await wahl.nth(1).click();
+  await expect(page.getByTestId("gemeinsam-stil")).toContainText("Festival");
+  await expect(page.getByTestId("konzert-planer")).toHaveCount(0);
+  await wahl.nth(0).click();
+  await expect(page.getByTestId("konzert-quellen")).toHaveText("2 aus „Radar Weekly“ · 2 aus „Sommer 2026“");
+  // Reihenfolge wie angetippt
+  expect(fragen.at(-1)).toBe(`${RADAR.id},${MINE.id}`);
+  await page.getByTestId("konzert-start").click();
+  await expect(page.getByTestId("playlists-message")).toContainText("„Radar Weekly und Sommer 2026“ als Konzert");
+  expect(plays[0]).toMatchObject({ konzert: { id: RADAR.id, aus: [RADAR.id, MINE.id] } });
   expect(errors).toEqual([]);
 });
 

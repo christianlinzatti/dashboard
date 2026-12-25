@@ -196,6 +196,10 @@ Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und 
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
 Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.
 
+**Neu: Konzert aus mehreren Playlists** – Auf `/playlists` tippst du unter „🎤 Konzert aus mehreren Playlists“ zwei bis fünf
+gemerkte Playlists an. Daraus entsteht eine gemeinsame Setlist mit Spannungsbogen: aus jeder etwa gleich viele Songs,
+doppelte nur einmal, auch Spotify und Deezer gemischt.
+
 **Neu: Eigene Handschrift je Playlist** – Auf `/playlists` legst du mit „🎨 Handschrift“ für jede gemerkte Playlist eine
 feste Bühne, ein Show-Profil und ein Motto fest, z. B. „Omas 80. Geburtstag“. Das gilt, solange die Playlist läuft, auch als
 Konzert. Stellst du dabei die Bühne von Hand um, gilt deine Wahl. Das Motto erscheint nur auf dem Bildschirm.

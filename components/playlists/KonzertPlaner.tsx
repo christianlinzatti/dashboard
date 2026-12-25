@@ -32,32 +32,45 @@ function abschnitte(liste: KonzertAntwort["songs"]) {
 }
 
 /**
- * Playlist als Konzert: Das Dashboard stellt aus den Songs eine Setlist mit Spannungsbogen zusammen (nach Energie und
+ * Playlist – oder mehrere zusammen – als Konzert: Das Dashboard stellt aus den Songs eine Setlist mit Spannungsbogen zusammen (nach Energie und
  * Tempo, lib/playlists/konzert.ts) und zeigt sie, bevor sie läuft. Auf der Bühne folgt die Show dann diesem Bogen.
  */
-export function KonzertPlaner({ p, say }: { p: PlaylistRef; say: (r: { ok: boolean; text: string }, titel: string) => void }) {
+export function KonzertPlaner({
+  listen,
+  say,
+}: {
+  /** gewählte Playlists in ihrer Reihenfolge, mindestens eine */
+  listen: readonly PlaylistRef[];
+  say: (r: { ok: boolean; text: string }, titel: string) => void;
+}) {
   const [minuten, setMinuten] = useState<number>(KONZERT_LAENGEN[1]);
   const [seed, setSeed] = useState(neuerSeed);
   const [versuch, setVersuch] = useState(0);
   const [stand, setStand] = useState<{ frage: string; plan?: KonzertAntwort; fehler?: string } | null>(null);
   const [startet, setStartet] = useState(false);
-  const frage = `${minuten}|${seed}|${versuch}`;
+  const ids = listen.map((p) => p.id).join(",");
+  const frage = `${ids}|${minuten}|${seed}|${versuch}`;
   useEffect(() => {
     const ctrl = new AbortController();
-    void fragen(api.playlistKonzert, { id: p.id, minuten, seed }, { signal: ctrl.signal }).then((r) => {
+    const [id = "", ...mit] = ids.split(",");
+    const query = { id, ...(mit.length ? { mit: mit.join(",") } : {}), minuten, seed };
+    void fragen(api.playlistKonzert, query, { signal: ctrl.signal }).then((r) => {
       if (!ctrl.signal.aborted) setStand({ frage, ...(r.ok ? { plan: r.data } : { fehler: r.error }) });
     });
     return () => ctrl.abort();
-  }, [p.id, minuten, seed, frage]);
+  }, [ids, minuten, seed, frage]);
   const laedt = stand?.frage !== frage;
   const plan = stand?.plan;
+  const mehrere = listen.length > 1;
+  const nameOf = (id: string) => listen.find((p) => p.id === id)?.name;
+  const fehlend = plan?.quellen.filter((q) => !q.songs).flatMap((q) => nameOf(q.id) ?? []) ?? [];
   const teile = plan ? abschnitte(plan.songs) : [];
 
   return (
     <div className="flex flex-col gap-4" data-testid="konzert-planer" aria-busy={laedt}>
       <p className="text-white/70">
-        Aus der Playlist wird ein Konzert: Auftakt mit Schwung, Höhepunkt, Verschnaufpause, großes Finale und Zugabe – die Bühne
-        geht mit.
+        Aus {mehrere ? "den Playlists" : "der Playlist"} wird ein Konzert: Auftakt mit Schwung, Höhepunkt, Verschnaufpause, großes
+        Finale und Zugabe – die Bühne geht mit.
       </p>
       <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Länge des Konzerts">
         {KONZERT_LAENGEN.map((m) => (
@@ -82,6 +95,16 @@ export function KonzertPlaner({ p, say }: { p: PlaylistRef; say: (r: { ok: boole
           <p className="font-semibold" data-testid="konzert-umfang">
             {songs(plan.songs.length)} · {dauer(plan.dauerMs)}
           </p>
+          {mehrere && (
+            <p className="-mt-3 text-sm text-white/70" data-testid="konzert-quellen">
+              {plan.quellen
+                .filter((q) => q.songs > 0 && nameOf(q.id))
+                .map((q) => `${q.songs} aus „${nameOf(q.id)}“`)
+                .join(" · ")}
+              {fehlend.length > 0 &&
+                ` – von ${fehlend.map((n) => `„${n}“`).join(" und ")} ist nichts dabei (Songs nicht abrufbar oder doppelt).`}
+            </p>
+          )}
           {/* Spannungsbogen: ein Balken je Song (Höhe = Energie), nach Phasen getrennt; die Liste darunter nennt alle Songs */}
           <div
             className="flex h-32 items-stretch gap-3 overflow-hidden"
@@ -129,9 +152,9 @@ export function KonzertPlaner({ p, say }: { p: PlaylistRef; say: (r: { ok: boole
               disabled={laedt || startet}
               onClick={() => {
                 setStartet(true);
-                void spieleKonzert(p.id, plan).then((r) => {
+                void spieleKonzert(plan).then((r) => {
                   setStartet(false);
-                  say(r, p.name);
+                  say(r, plan.name);
                 });
               }}
               data-testid="konzert-start"
