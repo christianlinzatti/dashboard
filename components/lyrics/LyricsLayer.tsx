@@ -8,6 +8,7 @@ import { planLyricsEffects, planLyricsModes, type LyricsEffect, type LyricsMode 
 import { usePreviousTheme, useTourTheme } from "@/lib/stage/setlist";
 import { themeFor, type ThemeId } from "@/lib/stage/themes";
 import { secondLineFor } from "@/lib/lyrics/second-line";
+import { geschmackFuer } from "@/lib/show/geschmack";
 import { useBuehnenWahl } from "@/lib/playlists/stil";
 import { useSettings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
@@ -54,7 +55,8 @@ export function LyricsLayer({
   const stageChoice = useBuehnenWahl();
   const prevTheme = usePreviousTheme(song?.trackKey);
   const tour = useTourTheme(song?.artists[0]?.spotifyId, song?.trackKey);
-  const themeId = forceTheme ?? (song ? themeFor(song, stageChoice, prevTheme, tour) : "club");
+  const neigung = useMemo(() => geschmackFuer(song?.trackKey), [song?.trackKey]);
+  const themeId = forceTheme ?? (song ? themeFor(song, stageChoice, prevTheme, tour, undefined, neigung?.buehnen) : "club");
   const effects = useMemo(
     () => (song ? planLyricsEffects(song, themeId === "jazz" ? "warm" : themeId === "synthwave" ? "neon" : "normal") : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei inhaltlicher Änderung neu planen

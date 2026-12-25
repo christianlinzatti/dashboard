@@ -42,6 +42,8 @@ export const CACHE_TTL = {
   programmLaufend: 12 * 3600,
   /** gemessener Klang der Songs einer Playlist („als Konzert“), unbekannte werden danach neu gefragt */
   playlistKlang: 30 * DAY,
+  /** gelernter Geschmack des Kontos (lib/show/geschmack.ts), bei jedem Song verlängert */
+  geschmack: 400 * DAY,
   /** Genres/Stimmung (TheAudioDB, Last.fm) und KI-Regieanweisung je Song */
   showTags: 30 * DAY,
   /** Genres und Bilder eines Künstlers (Spotify, sonst Last.fm/TheAudioDB) – ändern sich selten */

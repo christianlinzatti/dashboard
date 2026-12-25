@@ -15,6 +15,7 @@ const base: SharedSettings = {
   discover: true,
   profil: "standard",
   bildmodus: "standard",
+  lernen: true,
 };
 
 describe("Geräte-Einstellungen im Konto", () => {

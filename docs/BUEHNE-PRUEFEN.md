@@ -220,6 +220,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   `AnalyserNode` neben `destination` legen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
 - **Programm** (Playlist, Album, Konzert; `lib/playlists/programm.ts`): Demos kennen keins, zum Ansehen `?programm=1`
   (Song 2 von 5) oder `?programm=letzter`, am besten zusammen mit `pause=20000` (Setlist) oder am Songende (Übergang).
+- **Gelernter Geschmack** (`lib/show/geschmack.ts`): Demos nur mit `?geschmack=synthwave:1,festival:-1,co2:1` (Bühnen,
+  Handschriften, Effekte, Werte −1..1) – Neonlicht wechselt damit vom Festival zu Synthwave. Eine Handschrift wirkt nur, wo der
+  Planer eine wählt (nicht im ersten Song). Unter `?debug=1` steht „Geschmack: …“ im Abschnitt „Bühne“.
 - **Vorgriff auf den nächsten Song** (`lib/stage/vorgriff.ts`): Demos nur mit `?vorgriff=1` – Neonlicht t = 192 500 (Farben von
   Abendrot), 199 000 (halb Danke-Licht), Funkenflug t = 94 500 (lila statt orange). Marke am Canvas: `data-vorgriff`.
 - **Albumabend** (`lib/stage/albumabend.ts`): `?demo=neonlicht&t=194000&programm=album` (Song 3 von 5, Titel schon abgehakt),

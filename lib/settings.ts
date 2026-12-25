@@ -49,6 +49,8 @@ export type Settings = {
   profil: ShowProfil;
   /** Bildmodus: Lyrics oder Bühne im Vordergrund, ruhige Hintergrundshow; „standard“ folgt dem Profil */
   bildmodus: Bildmodus;
+  /** Regie lernt aus Likes, Überspringen und Fernbedienung (lib/show/geschmack.ts) */
+  lernen: boolean;
 };
 
 export const SETTINGS_KEY = "ss_settings";
@@ -67,6 +69,7 @@ const defaults: Settings = {
   discover: true,
   profil: "standard",
   bildmodus: "standard",
+  lernen: true,
 };
 
 function load(): Settings {
@@ -92,6 +95,7 @@ function load(): Settings {
       discover: typeof raw.discover === "boolean" ? raw.discover : defaults.discover,
       profil: isShowProfil(raw.profil) ? raw.profil : defaults.profil,
       bildmodus: isBildmodus(raw.bildmodus) ? raw.bildmodus : defaults.bildmodus,
+      lernen: typeof raw.lernen === "boolean" ? raw.lernen : defaults.lernen,
     };
   } catch {
     return defaults;
@@ -134,6 +138,7 @@ export const settings = createStore<Store>()((set, get) => {
         discover,
         profil,
         bildmodus,
+        lernen,
         changedAt,
       } = get();
       localStorage.setItem(
@@ -153,6 +158,7 @@ export const settings = createStore<Store>()((set, get) => {
           discover,
           profil,
           bildmodus,
+          lernen,
           changedAt,
         }),
       );

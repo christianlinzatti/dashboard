@@ -366,3 +366,39 @@ test("Bildschirm holt den Stand neu, sobald auf der Einstellungsseite etwas geä
   commands = [{ type: "einstellungen", id: "e1", createdAt: 0 }];
   await expect.poll(gespeichert, { timeout: 15_000 }).toBe("buehne");
 });
+
+test("Regie lernt deinen Geschmack: zeigen, vergessen, ausschalten", async ({ page }) => {
+  await page.route("**/api/prefs", (r) => r.fulfill({ json: { area: { name: "Wien", lat: 48.2, lon: 16.4, radiusKm: 100 } } }));
+  let kaputt = true;
+  let geschmack: unknown = {
+    buehnen: { strand: 6, club: -4 },
+    buehnenGezeigt: { strand: 8, club: 12 },
+    effekte: { feuerwerk: 5 },
+    songs: 20,
+  };
+  await page.route("**/api/geschmack", (r) => {
+    if (kaputt) return r.fulfill({ status: 500, json: {} });
+    if (r.request().method() === "DELETE") geschmack = {};
+    return r.fulfill({ json: { geschmack } });
+  });
+  await page.goto("/einstellungen");
+  const karte = page.getByTestId("geschmack-settings");
+  await expect(karte.getByTestId("zustand-fehler")).toBeVisible();
+  kaputt = false;
+  await karte.getByRole("button", { name: "Erneut versuchen" }).click();
+  const worte = karte.getByTestId("geschmack-worte");
+  await expect(worte).toContainText("Feuerwerk");
+  await expect(worte).toContainText("Kommt seltener");
+  await expect(karte).toContainText("Aus 20 Songs.");
+  await karte.getByTestId("geschmack-vergessen").click();
+  await expect(karte.getByTestId("geschmack-leer")).toContainText("Noch nichts gelernt");
+  await karte.getByTestId("geschmack-aus").click();
+  await expect(karte.getByTestId("geschmack-aus")).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("ss_settings") ?? "{}").lernen as boolean)).toBe(false);
+});
+
+test("Gelernter Geschmack nur mit Anmeldung", async ({ request }) => {
+  expect((await request.get("/api/geschmack")).status()).toBe(401);
+  expect((await request.post("/api/geschmack", { data: { trackKey: "x" } })).status()).toBe(401);
+  expect((await request.delete("/api/geschmack")).status()).toBe(401);
+});

@@ -308,6 +308,52 @@ test.describe("Spotify-Anbindung", () => {
     }
   });
 
+  test("Regie lernt: nach dem Song meldet der Bildschirm, was gefallen hat – Durchblättern nicht", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    let id = "g1";
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({
+        json: { state: "playing", progressMs: 20_000, fetchedAt: 0, track: { ...track, id, name: `Lied ${id}` } },
+      }),
+    );
+    await page.route("**/api/like", (r) => r.fulfill({ json: { ok: true } }));
+    const effekt = (n: string, kind: string, from: string) => ({ id: n, createdAt: Date.now(), type: "effekt", kind, from });
+    let commands: unknown[] = [effekt("c1", "co2", "konto"), effekt("c2", "konfetti", "gast")];
+    let abgeholt = false;
+    await page.route("**/api/song-context", (r) => {
+      const offen = id === "g1" ? commands : [];
+      if (offen.length) abgeholt = true;
+      commands = [];
+      return r.fulfill({ json: { commands: offen, remote: true, schnell: true } });
+    });
+    const berichte: Record<string, unknown>[] = [];
+    await page.route("**/api/geschmack", (r) => {
+      if (r.request().method() === "POST") berichte.push(r.request().postDataJSON() as Record<string, unknown>);
+      return r.fulfill({ json: { geschmack: {} } });
+    });
+    const wechsel = async (neu: string) => {
+      id = neu;
+      await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+      await expect(page.getByTestId("now-playing")).toContainText(`Lied ${neu}`);
+    };
+    await page.goto("/");
+    await expect(page.getByTestId("now-playing")).toContainText("Lied g1");
+    await expect(page.locator("[data-quality]")).toBeAttached({ timeout: 30_000 });
+    await expect.poll(() => abgeholt, { timeout: 15_000 }).toBe(true);
+    // so lange muss ein Song laufen, damit Überspringen etwas aussagt (MIN_GEHOERT_MS)
+    await page.waitForTimeout(11_000);
+    await wechsel("g2");
+    await expect.poll(() => berichte.length).toBe(1);
+    expect(berichte[0]).toMatchObject({ trackKey: expect.stringContaining("g1"), effekte: { co2: 1 }, uebersprungen: true });
+    // der Effekt des Gasts fehlt (toMatchObject ließe ihn durchgehen)
+    expect(berichte[0]!.effekte).toEqual({ co2: 1 });
+    expect(berichte[0]).toHaveProperty("buehne");
+    // gleich weitergeblättert: keine Meldung
+    await wechsel("g3");
+    await page.waitForTimeout(500);
+    expect(berichte).toHaveLength(1);
+  });
+
   test("Vorgriff: im Outro kündigt das Licht den nächsten Song der Warteschlange an", async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, stage: "club" })),

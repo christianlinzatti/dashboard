@@ -13,6 +13,7 @@ import { guestQr } from "./guest-qr";
 import { wunschStore } from "./wuensche";
 import { guestLights } from "@/lib/show/gaeste-lichter";
 import { notizStore } from "@/lib/show/regie-notiz";
+import { geschmackStore, notiereEffekt } from "@/lib/show/geschmack";
 import { recapStore } from "@/lib/show/recap";
 import { zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { konzertStarten } from "@/lib/playlists/client";
@@ -58,6 +59,10 @@ async function spotify(
 export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise<CommandResult> {
   const patch = settingsPatchFor(c);
   if (patch) settings.getState().set(patch);
+  const gast = c.from === "gast";
+  // Gast schaltet weiter, zurück oder eine andere Playlist: das Ende des Songs sagt nichts über den Geschmack des Kontos
+  if (c.type === "playlist" || (c.type === "wiedergabe" && (c.action === "previous" || (gast && c.action === "next"))))
+    geschmackStore.getState().notiere(songContext.getState().song?.trackKey, () => ({ ohneSkip: true }));
   switch (c.type) {
     // „Alexa, merk dir den Song“ – gilt dem Song, der beim Sprechen lief (auch wenn er inzwischen gewechselt hat)
     case "merken":
@@ -69,6 +74,7 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       const s = songContext.getState();
       if (!s.song) return Promise.resolve({ ok: false, detail: "Gerade läuft kein Song." });
       manualCues.getState().fire(s.song.trackKey, c.kind, s.positionMs);
+      if (!gast) notiereEffekt(s.song.trackKey, c.kind);
       break;
     }
     case "bildschirm":
@@ -131,6 +137,7 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       const s = songContext.getState();
       if (!s.song) return Promise.resolve({ ok: false, detail: "Gerade läuft kein Song." });
       const ok = recapStore.getState().moment(s.song.trackKey, { art: "markiert", at: Date.now(), ms: Math.round(s.positionMs) });
+      if (ok) geschmackStore.getState().notiere(s.song.trackKey, () => ({ markiert: true }));
       return Promise.resolve(ok ? OK : { ok: false, detail: "Dieser Song wird nicht aufgezeichnet." });
     }
     case "einstellungen":

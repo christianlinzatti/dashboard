@@ -22,6 +22,7 @@ import { useDiscoverLoader } from "../discover/useDiscoverLoader";
 import { useShowLoader } from "../show/useShowLoader";
 import { useArtistAvatars } from "../avatars/useArtistAvatars";
 import { useSongMemory } from "../memory/useSongMemory";
+import { useGeschmack } from "../live/useGeschmack";
 import { useRegieNotizen } from "../live/useRegieNotizen";
 import { useAutoOffset } from "../lyrics/useAutoOffset";
 import { useWordRefinement } from "../lyrics/useWordRefinement";
@@ -78,6 +79,8 @@ export function useLiveData(demo: string | undefined) {
   useSongMemory(live);
   // Regie-Notizen: eigene Anweisungen je Song, gesetzt auf der Fernbedienung
   useRegieNotizen(live);
+  // Regie lernt deinen Geschmack: Stand laden, nach jedem Song melden, was gefallen hat
+  useGeschmack(live);
   // Lyrics-Versatz: von Hand + automatisch über das Mikrofon
   useAutoOffset(live);
   useWordRefinement(live);
