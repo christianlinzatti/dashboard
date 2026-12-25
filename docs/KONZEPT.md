@@ -40,7 +40,7 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | 19 | Abwechslung: Repertoire nach Genre, Handschrift je Song, Markenzeichen je Figur | ✅ (offen: 14 Mixamo-Downloads) |
 | 20 | Stil und Abendbogen: Übergänge, Leitmotiv, Songtyp, Besetzung nach Instrumenten, Designsystem | ✅ |
 | **21** | **Dauerbetrieb und neue Ideen** (Neubewertung vom 25. 12. 2026) | ◐ – verlässlicher Dauerbetrieb und schnellere Builds ✅, Show-Ideen offen |
-| **22** | **Lebendigkeit und Playlists als Konzert** (Bewertung vom 25. 12. 2026, Abschnitt 12.7) | ◐ – Umbaupause, Kamera, Licht in ruhigen Teilen, Startbildschirm und Playlist-Konzert ✅, Folgeideen offen |
+| **22** | **Lebendigkeit und Playlists als Konzert** (Bewertung vom 25. 12. 2026, Abschnitt 12.7) | ◐ – Umbaupause, Kamera, Gemurmel, Licht in ruhigen Teilen, Startbildschirm und Playlist-Konzert ✅, Folgeideen offen |
 
 **Festgelegt:** Raspberry Pi (noch nicht gekauft) mit Chromium im Kiosk-Modus · Spotify-Developer-App und Premium ·
 kein Apple-Developer-Zugang · inoffizielle Quellen erwünscht · Oberfläche **ausschließlich Deutsch** ·
@@ -857,7 +857,7 @@ nicht wie 24 einzelne Songs. Grundlage ist die Prüfung in 12.7.
 | ✅ **Umbaupause** – auf Pause geht das Leben auf der Bühne weiter | ✅ `lib/stage/umbaupause.ts`, `lib/show/pause.ts`: Nach vier Sekunden geht das Saallicht an, die Crew setzt ab, trinkt aus der Wasserflasche, plaudert zu zweit (Blickkontakt, der Zuhörer lacht), winkt und dehnt sich. Die Lampen werden paarweise geprobt, die Menge wiegt sich, macht nach einer Weile eine La-Ola und klatscht nach einer Minute ungeduldig. Die Kamera wandert in fünf Einstellungen zu je 13 s. Rechts hängt die Setlist auf Papier (`components/hud/PausenSetlist.tsx`). Mit der Musik ist in einer Sekunde alles zurück. Demos unverändert, zum Ansehen `?pause=<ms>`; `tests/unit/umbaupause.test.ts` | M |
 | ✅ **Kein Bild steht zu lange** | ✅ `ohneStillstand` (`lib/dance/schnitt.ts`): Bliebe eine stehende Einstellung länger als 20 s (Handschrift „ruhig“: 36 s), fährt die Kamera langsam auf die nächste ruhige – ohne Schnitt, auf der Eins. Letzter Schritt des Planers ohne Zufall: Tänze, Aufstellung und Effekte bleiben gleich | S |
 | ✅ **Halle vor dem Konzert** statt schwarzem Startbildschirm | ✅ `components/hud/LeereHalle.tsx`: Lampen schwenken zur Probe, ein Roadie läuft mit der Kabelrolle über die Bühne und richtet das Mikrofon, die ersten Gäste warten. Nur CSS (kein 3D, kein Neuzeichnen), damit es auch stundenlang auf dem Pi läuft; abgedunkelt steht alles still | S |
-| ○ **Gemurmel in der Pause** – leises Stimmengewirr des Saals, das mit der Musik verstummt | Muss als eigenes Geräusch angemeldet werden, sonst hält das Mikrofon es für Applaus (`sounding` in `lib/live/crowd-sound.ts`) | S |
+| ✅ **Gemurmel in der Pause** – leises Stimmengewirr des Saals, das mit der Musik verstummt | ✅ `lib/live/gemurmel.ts`, `components/live/useGemurmel.ts`: 16 gerechnete Stimmen (Silben ohne Wörter, keine Aufnahme) als nahtlose Schleife, nur mit „Publikumsgeräusche“. Zur La-Ola und zum Klatschen der Menge wird es lebhafter, nach vier Minuten klingt es aus. Beim Mikrofon angemeldet; nach einem ausgespielten Song bleibt der Saal still, bis es auf Applaus im Raum gehört hat | S |
 | ✅ **Licht in ruhigen Teilen** – die Lichtszene wechselt in langen ruhigen Teilen sanft die Stimmung | ✅ `lib/stage/ruhelicht.ts`: In ruhigen Teilen über 30 s geht das Licht alle rund 20 s über drei Takte in eine andere Stimmung (warm, kühl, Lampen einzeln nacheinander, wie geplant), zusammen mit der ruhigen Kamerafahrt. LED-Wand und Lampen im Raum ziehen leicht mit. Normale Strophen bleiben, wie sie sind; kein Zufall aus dem Planer. `tests/unit/ruhelicht.test.ts` | S |
 | ✅ **Stille Momente im Ausklang** – Glut, Glühwürmchen, eine einzelne Lampe wandert über die Menge | ✅ `stillerMomentAt` (`lib/stage/ruhelicht.ts`), `components/stage/StilleMomente.tsx`: ab 14 s nach Beginn eines langen Ausklangs, passend zur Fassung (Glut: Funken vom Boden, Spot: Glühwürmchen, Verglimmen: wandernde Lampe), in sehr langen Ausklängen nacheinander. Höchstens 90 Punkte in einem Zeichenaufruf, kein zusätzliches Licht. Zum Ansehen `?stillermoment=glut\|gluehwuermchen\|lampe` | S |
 
@@ -922,7 +922,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Leises Stimmengewirr in der Umbaupause | Gemurmel in der Pause | S |
 | Bühne, Show-Profil und Motto je Playlist festlegen | Eigene Handschrift je Playlist | S–M |
 | Konzert aus mehreren Playlists | Konzert aus mehreren Playlists | S |
 | Songwünsche an der passenden Stelle des Konzerts | Wünsche passend einreihen | M |

@@ -213,6 +213,58 @@ test.describe("Spotify-Anbindung", () => {
     await expect(page.locator('[data-umbau]:not([data-umbau=""])')).toHaveCount(0, { timeout: 30_000 });
   });
 
+  test("Umbaupause: der Saal plaudert leise (Publikumsgeräusche) und verstummt mit der Musik", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, crowdSound: true }));
+      // Messgerät am Tonausgang: der lauteste Effektivwert seit dem letzten Lesen
+      const w = window as unknown as { tonPegel?: () => number };
+      const connect = AudioNode.prototype.connect as (...a: unknown[]) => unknown;
+      const messer: AnalyserNode[] = [];
+      const gesehen = new Map<BaseAudioContext, AnalyserNode>();
+      AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
+        if (a[0] instanceof AudioDestinationNode) {
+          let m = gesehen.get(this.context);
+          if (!m) {
+            m = this.context.createAnalyser();
+            m.fftSize = 32768;
+            gesehen.set(this.context, m);
+            messer.push(m);
+          }
+          connect.call(this, m);
+        }
+        return connect.apply(this, a);
+      } as typeof AudioNode.prototype.connect;
+      w.tonPegel = () =>
+        Math.max(
+          0,
+          ...messer.map((m) => {
+            const d = new Float32Array(m.fftSize);
+            m.getFloatTimeDomainData(d);
+            return Math.sqrt(d.reduce((sum, v) => sum + v * v, 0) / d.length);
+          }),
+        );
+    });
+    let state = "playing";
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({ json: { state, progressMs: 60_000, fetchedAt: 0, track, user: "Test" } }),
+    );
+    const poll = () => page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    const pegel = () => page.evaluate(() => (window as unknown as { tonPegel: () => number }).tonPegel());
+    await page.goto("/");
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    // Ton gibt es im Browser erst nach einer Berührung
+    await page.mouse.click(5, 5);
+    expect(await pegel()).toBe(0);
+    state = "paused";
+    await poll();
+    await expect.poll(pegel, { timeout: 30_000 }).toBeGreaterThan(0.002);
+    // leise: deutlich unter dem Applaus
+    expect(await pegel()).toBeLessThan(0.015);
+    state = "playing";
+    await poll();
+    await expect.poll(pegel, { timeout: 15_000 }).toBeLessThan(0.0005);
+  });
+
   test("Songwechsel und Stille werden übernommen", async ({ page }) => {
     let state: "a" | "b" | "idle" = "a";
     await page.route("**/api/now-playing", (route) =>

@@ -215,6 +215,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   13 s ab 4000: 9000 weit (Lead trinkt), 23000 Gespräch, 36000 Lead, 49000 Menge, 62000 Seite; La-Ola ≈ 26000,
   ungeduldiges Klatschen ≈ 70000. Den Ablauf (Pause drücken, weiter) zeigt nur der Live-Betrieb: Playwright mit
   `page.route` auf `/api/now-playing` (`state: "playing"` → `"paused"`). Marke am Canvas: `data-umbau`.
+- **Gemurmel** (`lib/live/gemurmel.ts`): nur live mit `crowdSound: true` in `ss_settings`; anhören unter Einstellungen →
+  Publikumsgeräusche → „▶ Pause im Saal“. Messen: `AudioNode.prototype.connect` per `addInitScript` umhängen und einen
+  `AnalyserNode` neben `destination` legen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
 - **Programm** (Playlist, Album, Konzert; `lib/playlists/programm.ts`): Demos kennen keins, zum Ansehen `?programm=1`
   (Song 2 von 5) oder `?programm=letzter`, am besten zusammen mit `pause=20000` (Setlist) oder am Songende (Übergang).
 - **Kein Bild steht zu lange** (`ohneStillstand`): Abendrot t ≈ 62 000–142 000 (Ausklang: Totale, Seite, über die Köpfe,

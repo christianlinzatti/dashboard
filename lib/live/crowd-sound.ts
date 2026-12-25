@@ -78,7 +78,7 @@ export function encoreSchedule(durationS: number, seed = 7, bpm = 120, offsetS =
  */
 let quietAt = 0;
 export const crowdQuietAt = () => quietAt;
-function sounding(durationS: number, room?: ApplauseRoom) {
+export function sounding(durationS: number, room?: ApplauseRoom) {
   if (typeof performance === "undefined") return;
   quietAt = Math.max(quietAt, performance.now() + (durationS + (room?.decayS ?? 0) + 0.3) * 1000);
 }
@@ -86,7 +86,8 @@ function sounding(durationS: number, room?: ApplauseRoom) {
 let ctx: AudioContext | null = null;
 let noise: AudioBuffer | null = null;
 
-function audio(): AudioContext | null {
+/** Gemeinsamer Audio-Ausgang aller Publikumsgeräusche (null ohne WebAudio) */
+export function crowdAudio(): AudioContext | null {
   if (typeof window === "undefined" || !("AudioContext" in window)) return null;
   ctx ??= new AudioContext();
   if (ctx.state === "suspended") void ctx.resume();
@@ -111,7 +112,7 @@ export function clapDepth(depth: number): { gain: number; freq: number; delayS: 
 }
 
 function playClaps(claps: Clap[], volume: number, { depth = false } = {}) {
-  const a = audio();
+  const a = crowdAudio();
   if (!a || !noise) return;
   const master = a.createGain();
   master.gain.value = volume;
@@ -256,7 +257,7 @@ export function roomImpulse(sampleRate: number, decayS: number, rnd: () => numbe
 }
 
 /** Hall hinter `master` hängen: der Applaus klingt nach seinem Ende noch im Raum nach */
-function addRoom(a: AudioContext, master: GainNode, room: ApplauseRoom) {
+export function addRoom(a: AudioContext, master: GainNode, room: ApplauseRoom) {
   const conv = a.createConvolver();
   const n = Math.ceil(a.sampleRate * room.decayS);
   const buf = a.createBuffer(2, n, a.sampleRate);
