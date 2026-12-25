@@ -34,25 +34,32 @@ describe("Session-Verschlüsselung", () => {
   it("ver- und entschlüsselt", () => {
     // langer, eindeutiger Klartext: ein kurzer Wert wie „u1“ kann im Base64 zufällig vorkommen (flackernder Test)
     const uid = "klartext-benutzer-0815";
-    const token = seal({ uid, n: 42 }, SECRET);
-    expect(unseal(token, SECRET)).toEqual({ uid, n: 42 });
+    const token = seal({ uid, n: 42 }, SECRET, "sitzung");
+    expect(unseal(token, SECRET, "sitzung")).toEqual({ uid, n: 42 });
     expect(token).not.toContain(uid);
     expect(Buffer.from(token.replace(/\./g, ""), "base64url").toString("latin1")).not.toContain(uid);
     expect(token).not.toContain(Buffer.from(JSON.stringify({ uid })).toString("base64url").slice(0, 12));
   });
 
   it("erkennt Manipulation und falschen Schlüssel", () => {
-    const token = seal({ uid: "u1" }, SECRET);
+    const token = seal({ uid: "u1" }, SECRET, "sitzung");
     const [iv, tag, body] = token.split(".");
     const flipped = body!.slice(0, -2) + (body!.endsWith("AA") ? "BB" : "AA");
-    expect(unseal(`${iv}.${tag}.${flipped}`, SECRET)).toBeNull();
-    expect(unseal(token, "y".repeat(40))).toBeNull();
-    expect(unseal("kaputt", SECRET)).toBeNull();
-    expect(unseal(undefined, SECRET)).toBeNull();
+    expect(unseal(`${iv}.${tag}.${flipped}`, SECRET, "sitzung")).toBeNull();
+    expect(unseal(token, "y".repeat(40), "sitzung")).toBeNull();
+    expect(unseal("kaputt", SECRET, "sitzung")).toBeNull();
+    expect(unseal(undefined, SECRET, "sitzung")).toBeNull();
+  });
+
+  it("eigener Schlüssel je Zweck: ein Siegel öffnet sich nur für den Zweck, für den es gemacht ist", () => {
+    const zwecke = ["sitzung", "gast", "oauth"] as const;
+    for (const fuer of zwecke)
+      for (const als of zwecke)
+        expect(unseal(seal({ n: 1 }, SECRET, fuer), SECRET, als), `${fuer} als ${als}`).toEqual(fuer === als ? { n: 1 } : null);
   });
 
   it("verlangt ein ausreichend langes Secret", () => {
-    expect(() => seal({}, "kurz")).toThrow(/SESSION_SECRET/);
+    expect(() => seal({}, "kurz", "sitzung")).toThrow(/SESSION_SECRET/);
   });
 
   it("PKCE-Challenge ist SHA-256 des Verifiers", () => {

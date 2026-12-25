@@ -15,7 +15,11 @@ const SECRET = "s".repeat(40);
 const login = (uid = "u") =>
   jar.set(
     "ss_session",
-    seal({ uid, name: "n", accessToken: "a", expiresAt: Date.now() + 3_600_000, refreshToken: "r", scope: "" }, SECRET),
+    seal(
+      { uid, name: "n", accessToken: "a", expiresAt: Date.now() + 3_600_000, refreshToken: "r", scope: "" },
+      SECRET,
+      "sitzung",
+    ),
   );
 const jpeg = (n = 2000) => {
   const b = new Uint8Array(n);

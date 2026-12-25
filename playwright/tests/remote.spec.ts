@@ -6,7 +6,7 @@ import { guestTag } from "../../lib/show/gaeste-lichter";
 /** gleiches Geheimnis wie der Testserver (playwright.config.ts) */
 const SECRET = "e2e-session-secret-mindestens-32-zeichen-lang";
 const guestToken = (uid: string, s: GastStufe = "mitsteuern") =>
-  seal({ k: "gast", uid, e: 0, exp: Date.now() + 3600_000, s }, SECRET);
+  seal({ k: "gast", uid, e: 0, exp: Date.now() + 3600_000, s }, SECRET, "gast");
 
 const snapshot = (now: number) => ({
   trackKey: "t1",
