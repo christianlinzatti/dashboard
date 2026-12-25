@@ -119,10 +119,16 @@ function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
   if (t.sub) {
     fit(t.sub, 56, w * 0.5);
     g.fillStyle = accent;
-    g.fillText(t.sub, w / 2, h * 0.3);
+    // mit Fußzeile rückt alles nach oben: unten stehen die Figuren davor
+    g.fillText(t.sub, w / 2, h * (t.fuss ? 0.23 : 0.3));
     fit(t.text, 130, w * 0.52);
     g.fillStyle = color;
-    g.fillText(t.text, w / 2, h * 0.58);
+    g.fillText(t.text, w / 2, h * (t.fuss ? 0.44 : 0.58));
+    if (t.fuss) {
+      fit(t.fuss, 52, w * 0.5);
+      g.fillStyle = "rgba(255,255,255,0.75)";
+      g.fillText(t.fuss, w / 2, h * 0.63);
+    }
   } else {
     fit(t.text, t.kind === "countdown" ? 300 : 170, w * 0.52);
     g.fillStyle = color;
@@ -140,7 +146,7 @@ export function StadionTafel({
   accent,
 }: {
   choreo: Choreography | null;
-  song: Pick<SongStatic, "artists" | "track" | "lyrics">;
+  song: Pick<SongStatic, "artists" | "track" | "lyrics" | "original">;
   accent: string;
 }) {
   const canvas = useMemo(() => {
@@ -179,7 +185,7 @@ export function StadionTafel({
         : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;
-    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.lit ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
+    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
     if (key !== drawn.current) {
       drawn.current = key;
       drawTafel(canvas, t, accent);

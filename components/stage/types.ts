@@ -29,6 +29,8 @@ export type Frame = {
   blick?: { schlagzeug?: Vec2; solo?: { at: Vec2; avatarId: string } };
   /** im Outro kündigt sich der nächste Song an (lib/stage/vorgriff.ts): die Band schaut auf die Setliste */
   vorgriff?: boolean;
+  /** Coverversion: Beginn der Tafel „Im Original von …“ (lib/stage/original.ts) – die Band verneigt sich */
+  originalMs?: number;
   /** Duett-Dialog (Avatar-IDs): wer mit wem im Dialog steht, wer gerade an wen übergibt */
   duet?: DuetState;
   /** Abklatschen am Refrainende (lib/dance/gestures.ts): je Tänzer Partner und Stärke */

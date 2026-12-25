@@ -184,12 +184,13 @@ export function createInfoService(deps: {
       for (const p of v.photos) info.photos.push({ ...p, artistId: a.id });
     }
 
-    // Song-Trivia von Genius (optional) – v2: mit Kategorie für den Ticker-Filter
+    // Song-Trivia von Genius (optional) – v3: mit Original bei Coverversionen
     const lead = artists[0];
     const facts: TickerFact[] = [];
     let geniusUrl: string | undefined;
+    let original: GeniusTrivia["original"];
     if (deps.genius && song && lead) {
-      const key = `genius:v2:${normalizeLine(lead.name)}|${normalizeLine(song.title)}`;
+      const key = `genius:v3:${normalizeLine(lead.name)}|${normalizeLine(song.title)}`;
       let hit = await deps.cache.get<{ value: GeniusTrivia | null }>(key);
       if (!hit) {
         try {
@@ -209,6 +210,7 @@ export function createInfoService(deps: {
       if (hit?.value) {
         facts.push(...(hit.value.facts ?? hit.value.trivia.map((text) => ({ kind: "trivia" as const, text }))));
         geniusUrl = hit.value.url;
+        original = hit.value.original;
       }
     }
 
@@ -317,7 +319,13 @@ export function createInfoService(deps: {
         facts.push({ kind: "charts", text: `Platz ${rank} der weltweiten Deezer-Charts` });
       }
     }
-    if (facts.length) info.song = { trivia: facts.map((f) => f.text), facts, ...(geniusUrl ? { url: geniusUrl } : {}) };
+    if (facts.length)
+      info.song = {
+        trivia: facts.map((f) => f.text),
+        facts,
+        ...(geniusUrl ? { url: geniusUrl } : {}),
+        ...(original ? { original } : {}),
+      };
 
     // Wikipedia-Artikel zum Song (nur bekanntere Songs haben einen)
     if (song && lead) {

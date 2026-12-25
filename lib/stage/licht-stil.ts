@@ -133,7 +133,7 @@ export const istGrau = (hex: string) => rgbToHsl(...rgb(hex)).s < GRAU;
 
 /** Bernstein (Soul, Jazz) und Neonfarben (Achtziger) */
 const BERNSTEIN = "#ffa640";
-const NEON = ["#ff3fc8", "#2fe0ff"] as const;
+export const NEON = ["#ff3fc8", "#2fe0ff"] as const;
 /** Schwarz-Weiß-Cover: leicht kühles Weiß */
 const COVER_WEISS = "#eef1ff";
 

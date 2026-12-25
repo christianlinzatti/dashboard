@@ -89,6 +89,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
 
+- **Push gleich nach dem Anlegen eines PRs:** der wartende Gitleaks-Lauf des alten Commits endet mit „Invalid revision range“ – kein Fund,
+  nur der neueste Commit zählt.
+- **Demo-Schalter mit Namen aus der Adresse** (`?geschmack=…`): nie als Objektschlüssel schreiben (CodeQL „Remote property injection“),
+  sondern über die eigene Liste gehen und aus einer `Map` lesen.
 - **`Secret-Scan (Gitleaks)` `cancelled`:** holt die ganze Historie (mehrere GB); bei langsamem GitHub reichte das Zeitlimit
   nicht, und der PR blieb trotz grüner Tests „blocked“ (jetzt 30 min). Einmal `rerun-failed-jobs` genügt.
 - **Checks scheitern schon beim `git checkout`** (`RPC failed`, `early EOF`, `Could not connect to server`; Vercel
@@ -243,6 +247,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Browser-Prüfung (Status 200, aber HTML) – nicht umgehen, für Hörhistorie nicht darauf bauen; Künstlerdaten kommen
   zuverlässig. Live-Tests in dieser Umgebung mit `NODE_USE_ENV_PROXY=1` starten, sonst erreicht Node neue Hosts nicht
   (`ENOTFOUND`, obwohl `curl` geht).
+- **MusicBrainz-Suche nach dem ersten Erscheinungsjahr:** immer mit `status:official` (`lib/info/original.ts`) – sonst verdrängen Hunderte
+  Konzertmitschnitte die erste Ausgabe aus den 100 Treffern. `first-release-date` fehlt in `/work?inc=recording-rels`, dort steht nur `begin`.
 - **Discogs:** Mitwirkende nicht über den Songtitel suchen (`track`: Mitschnitte, Sampler), sondern über das Album; Remixe über
   `release_title` = Songtitel und ohne „Unofficial Release“; die „Hauptausgabe“ (`main_release`)
   ist oft eine Promo ohne den Song – `lib/info/discogs.ts` nimmt die meistgesammelten. 60 Anfragen/min mit Token, je Song

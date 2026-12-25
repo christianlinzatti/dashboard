@@ -1,4 +1,5 @@
 import { INSTRUMENTE } from "@/lib/song-context/instrumente";
+import { originalSchema } from "@/lib/info/original-schema";
 import { klangSchema } from "@/lib/song-context/charakter";
 import { z } from "zod";
 import {
@@ -71,6 +72,9 @@ export const tempoResponseSchema = z.object({
 
 /** /api/booklet: Fotos aus dem Booklet (leer: keine gefunden) */
 export const bookletResponseSchema = z.object({ bilder: z.array(bookletBildSchema) });
+
+/** /api/original: wer den Song im Original spielt (null: keine Coverversion); `gestoert` = Quelle antwortet nicht */
+export const originalResponseSchema = z.object({ original: originalSchema.nullable(), gestoert: z.boolean().optional() });
 
 /** /api/now-playing (zusätzlich `user`, der angemeldete Spotify-Name) */
 export const nowPlayingSchema = z.discriminatedUnion("state", [

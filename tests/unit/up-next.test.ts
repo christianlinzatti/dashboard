@@ -38,7 +38,8 @@ describe("Wissen über den nächsten Song vorladen", () => {
   it("erst die Lyrics, dann die Regie (sie liest Aufbau und Text daraus); ohne Lyrics-Antwort keine Regie", async () => {
     const { wissenVorladen } = await import("@/components/show/useUpNext");
     const { fixtures } = await import("@/lib/song-context/fixtures");
-    const song = Object.values(fixtures)[0]!;
+    const demo = Object.values(fixtures)[0]!;
+    const song = { ...demo, track: { ...demo.track, isrc: "GBCEJ0300082" } };
     const gefragt: string[] = [];
     let lyricsDa!: (r: Response) => void;
     const abfrage = ((url: string) => {
@@ -49,7 +50,7 @@ describe("Wissen über den nächsten Song vorladen", () => {
     expect(gefragt).toEqual(["/api/lyrics"]);
     lyricsDa(new Response("{}"));
     await fertig;
-    expect(gefragt).toEqual(["/api/lyrics", "/api/show"]);
+    expect(gefragt).toEqual(["/api/lyrics", "/api/show", "/api/original"]);
 
     gefragt.length = 0;
     const gestoert = wissenVorladen(song, true, abfrage);

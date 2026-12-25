@@ -20,13 +20,15 @@ import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";
 import type { NameSyllable } from "./name-calls";
 import { chantName, vorspannChant } from "./vorspann-show";
 
-export type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung" | "album";
+export type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung" | "album" | "original";
 export type Tafel = {
   kind: TafelKind;
   /** große Zeile */
   text: string;
-  /** kleine Zeile darüber (nur beim Titel: der Künstler) */
+  /** kleine Zeile darüber (beim Titel der Künstler) */
   sub?: string;
+  /** kleine Zeile darunter (Original: Titel und Jahr) */
+  fuss?: string;
   /** Songzeile: alle Wörter und wie viele davon schon leuchten */
   words?: string[];
   lit?: number;
