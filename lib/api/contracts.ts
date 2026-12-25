@@ -4,6 +4,7 @@ import {
   infoResponseSchema,
   lyricsResponseSchema,
   nowPlayingSchema,
+  originalResponseSchema,
   showResponseSchema,
   tempoResponseSchema,
   freshArtistsResponseSchema,
@@ -124,6 +125,12 @@ export const api = {
     path: "/api/booklet",
     query: z.object({ artist: z.string().min(1).max(200), album: z.string().min(1).max(300) }),
     response: bookletResponseSchema,
+  },
+  original: {
+    method: "GET",
+    path: "/api/original",
+    query: z.object({ isrc }),
+    response: originalResponseSchema,
   },
   tempo: {
     method: "GET",

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { normalizeLine } from "@/lib/lyrics/text";
 import { sourceUrl } from "@/lib/setup/sources";
+import type { Original } from "./original-schema";
 import { compactNumber, type TickerFact } from "./ticker";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
@@ -38,7 +39,7 @@ const songSchema = z.object({
 });
 
 /** `trivia`: alle Fakten als Text (ältere Stände); `facts`: dieselben mit Kategorie für den Ticker-Filter */
-export type GeniusTrivia = { trivia: string[]; facts: TickerFact[]; url: string };
+export type GeniusTrivia = { trivia: string[]; facts: TickerFact[]; url: string; original?: Original };
 
 /** erster Satz eines „About“-Textes, höchstens 200 Zeichen (ohne Platzhalter „?“) */
 export function aboutSentence(text: string | undefined): string | null {
@@ -109,5 +110,11 @@ export async function geniusTrivia(
   if (covers) add("samples", `Coverversion von „${covers.title}“ (${covers.primary_artist.name})`);
   const views = song.stats?.pageviews;
   if (views && views >= 1000) add("charts", `${compactNumber(views)} Aufrufe auf Genius`);
-  return { trivia: facts.map((f) => f.text), facts, url: song.url };
+  // nur ein eindeutiges Original: Mashups und Medleys nennen mehrere, eigene Neuaufnahmen den Künstler selbst
+  const cover = rel("cover_of").length === 1 && !own.some((n) => same(n, covers!.primary_artist.name)) ? covers : undefined;
+  const original: Original | undefined = cover && {
+    kuenstler: cover.primary_artist.name.slice(0, 200),
+    ...(baseTitle(cover.title) !== baseTitle(q.title) && { titel: cover.title.slice(0, 200) }),
+  };
+  return { trivia: facts.map((f) => f.text), facts, url: song.url, ...(original?.kuenstler && { original }) };
 }

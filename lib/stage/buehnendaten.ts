@@ -142,6 +142,7 @@ export function buehneAus(
       ["Umbaupause", m.umbau],
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
+      ["Im Original von", m.original],
       // ohne Motto: /debug speichert diese Daten, und dort können Namen stehen
       ["Playlist", stilText(stilAus(programmStore.getState()), { motto: false })],
       ["Geschmack", neigungText(geschmackFuer(song.trackKey))],

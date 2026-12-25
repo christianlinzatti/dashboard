@@ -2,7 +2,9 @@ import { EXIT_BARS } from "@/lib/dance/evaluate";
 import type { Choreography } from "@/lib/dance/plan";
 import { albumAbend, programmStore, standAus, type ProgrammSicht } from "@/lib/playlists/programm";
 import { cleanTitle } from "@/lib/lyrics/text";
+import { originalTafelAt } from "./original";
 import { tafelAt, type Tafel } from "./tafel";
+import type { SongStatic } from "@/lib/song-context/schema";
 
 /**
  * Titelliste des Albums auf der LED-Wand (KONZEPT Stufe 21, „Album am Stück“): läuft ein Album der Reihe nach, zeigt die
@@ -55,9 +57,14 @@ export function albumTafelAt(
   return { amount: Math.min(1, (t - from) / BLENDE_MS, (to - t) / BLENDE_MS), abgehakt: t >= vorEnde(HAKEN_BARS) };
 }
 
-/** Was die Tafel zeigt: Einblendungen zum Song (lib/stage/tafel.ts) gehen vor, sonst am Ende die Titelliste */
-export function wandTafelAt(c: Choreography, song: Parameters<typeof tafelAt>[1], t: number, offsetMs = 0): Tafel | null {
-  const tafel = tafelAt(c, song, t, offsetMs);
+/** Was die Tafel zeigt: Einblendungen zum Song (lib/stage/tafel.ts) gehen vor, sonst das Original einer Coverversion, am Ende die Titelliste */
+export function wandTafelAt(
+  c: Choreography,
+  song: Parameters<typeof tafelAt>[1] & Pick<SongStatic, "original">,
+  t: number,
+  offsetMs = 0,
+): Tafel | null {
+  const tafel = tafelAt(c, song, t, offsetMs) ?? originalTafelAt(c, song, t);
   if (tafel) return tafel;
   const album = albumTafelAt(c, t);
   const liste = album && albumListe(programmStore.getState(), c.trackKey);

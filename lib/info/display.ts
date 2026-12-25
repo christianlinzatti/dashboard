@@ -2,7 +2,8 @@ import { concertCardAt } from "@/lib/concerts/display";
 import { discoverCardAt } from "@/lib/discover/display";
 import type { Derived, Info, Photo, SongStatic } from "@/lib/song-context/schema";
 import { aspect, diversify, rankPhotos } from "./photos";
-import { type TickerKind, tickerKinds } from "./ticker";
+import { originalText } from "./original-schema";
+import { type TickerFact, type TickerKind, tickerKinds } from "./ticker";
 
 export const CARD_ROTATE_MS = 12_000;
 export const FACT_PERIOD_MS = 24_000;
@@ -98,6 +99,12 @@ function similarFact(song: SongStatic): string[] {
  * Fakten-Ticker in Strophen: alle 24 s für 7 s ein Kurzfakt (z. B. „Queen · Gegründet 1970“),
  * Song-Trivia von Genius zuerst („Neonlicht · Produziert von …“).
  */
+/** Fakten um „im Original von …“ ergänzt, wenn Genius die Coverversion nicht schon nennt */
+export function mitOriginal(song: Pick<SongStatic, "original">, facts: readonly TickerFact[]): TickerFact[] {
+  if (!song.original || facts.some((f) => f.text.startsWith("Coverversion"))) return [...facts];
+  return [{ kind: "samples", text: originalText(song.original).slice(0, 300) }, ...facts];
+}
+
 /**
  * Fakten des Songs für den Ticker, gefiltert nach Kategorie (Einstellung „Fakten-Ticker“). Ältere Stände ohne
  * Kategorie zählen als Trivia, ebenso Künstlerfakten (Wikipedia) und der Hörtipp.
@@ -107,7 +114,9 @@ export function tickerFacts(song: SongStatic, kinds: readonly TickerKind[] = tic
   const s = song.info?.song;
   const songFacts = s?.facts ?? (s?.trivia ?? []).map((text) => ({ kind: "trivia" as const, text }));
   const facts = [
-    ...songFacts.filter((f) => on.has(f.kind)).map((f) => `${song.track.title} · ${f.text}`),
+    ...mitOriginal(song, songFacts)
+      .filter((f) => on.has(f.kind))
+      .map((f) => `${song.track.title} · ${f.text}`),
     ...(on.has("trivia") ? infoEntries(song).flatMap((e) => e.facts.map((f) => `${e.name} · ${f}`)) : []),
   ];
   // Tipp als zweiter Fakt: ein Song hat oft nur wenige Strophen-Einblendungen

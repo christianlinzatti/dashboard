@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { DynamikArt } from "@/lib/audio/live-dynamik";
+import { originalSchema } from "@/lib/info/original-schema";
 import { tickerFactSchema } from "@/lib/info/ticker";
 import { lookOverrideSchema } from "@/lib/avatars/look-override";
 import { storedBriefSchema } from "@/lib/show/brief";
@@ -29,6 +30,7 @@ export const sourceNames = [
   "wetter",
   "discover",
   "booklet",
+  "original",
 ] as const;
 export type SourceName = (typeof sourceNames)[number];
 
@@ -187,6 +189,8 @@ export const infoSchema = z.object({
       /** dieselben Fakten mit Kategorie (Ticker-Filter); ältere Stände haben sie nicht */
       facts: z.array(tickerFactSchema).optional(),
       url: z.string().optional(),
+      /** Original einer Coverversion laut Genius (ohne Jahr) – Ersatz, wenn MusicBrainz nichts weiß */
+      original: originalSchema.optional(),
       wiki: z.object({ text: z.string(), url: z.string(), lang: z.enum(["de", "en"]) }).optional(),
     })
     .optional(),
@@ -335,6 +339,8 @@ export const songStaticSchema = z.object({
   info: infoSchema.optional(),
   /** Fotos aus dem Booklet des Albums (Cover Art Archive), in der Reihenfolge des Hefts */
   booklet: z.array(bookletBildSchema).max(12).optional(),
+  /** Original einer Coverversion; `abMs`: Songzeit, zu der es bekannt wurde – die Tafel kommt erst danach */
+  original: originalSchema.extend({ abMs: z.number().nonnegative() }).optional(),
   user: userSchema.optional(),
   /** verwandte Künstler, die du noch nicht kennst (leer: keine gefunden) */
   discover: z.array(discoverArtistSchema).max(3).optional(),

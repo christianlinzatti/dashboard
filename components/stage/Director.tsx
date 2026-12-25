@@ -126,6 +126,7 @@ import {
   type Umbau,
 } from "@/lib/stage/umbaupause";
 import { upNextStore } from "@/lib/show/up-next";
+import { originalFenster, originalLichtAt, withOriginal } from "@/lib/stage/original";
 import { vorgriffAt, vorgriffOf, withVorgriff } from "@/lib/stage/vorgriff";
 import { ruheMarke } from "@/lib/stage/ruhelicht";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
@@ -259,6 +260,9 @@ export function Director({
   const crew = useMemo(() => choreo.order.filter((id) => !singers.has(id)), [choreo.order, singers]);
   const singerColor = (artistId: string | undefined) =>
     song.artists.find((a) => a.spotifyId === artistId)?.color ?? song.album.palette.accent;
+
+  // Coverversion: Licht aus der Zeit des Originals, solange die Tafel es nennt
+  const original = useMemo(() => originalFenster(choreo, song), [choreo, song]);
 
   // Vorgriff auf den nächsten Song: dessen Farben wie die des laufenden zum Bühnen-Thema hin getönt
   const vorgriffRef = useRef<ReturnType<typeof vorgriffOf>>(null);
@@ -598,6 +602,7 @@ export function Director({
       duet: dState,
       blick: playing ? { schlagzeug: drummerAt, solo: soloBlickTo(choreo, t, band) } : undefined,
       vorgriff: (playing && vorgriffRef.current !== null) || undefined,
+      originalMs: playing ? original?.vonMs : undefined,
       highFive: hands,
       // die Crew fasst die Band schon auf dem Weg in die Reihe an der Hand
       curtain: after ? undefined : pickUpHands(curtain, bandIds, positions),
@@ -633,21 +638,26 @@ export function Director({
     const lfPlanned = applyAudio(
       withDaytime(
         withVorgriff(
-          lightsAt(song, choreo, heads, {
+          withOriginal(
+            lightsAt(song, choreo, heads, {
+              t,
+              anchorMs: frameRef.current.anchorMs,
+              dropMs: frameRef.current.dropMs,
+              energy: live.energy,
+              micActive: mic,
+              singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
+              // Show-Profil: Wohnzimmer und Hochzeit ohne Stroboskop (lib/show/profil.ts)
+              strobeAllowed: settings.getState().strobe && PROFIL[currentProfil()].strobe,
+              headLevel: theme.headLevel,
+              lasers: theme.lasers,
+              hatMs: mic ? live.drums.hat : null,
+              ruhe,
+              licht,
+            }),
+            original,
+            choreo,
             t,
-            anchorMs: frameRef.current.anchorMs,
-            dropMs: frameRef.current.dropMs,
-            energy: live.energy,
-            micActive: mic,
-            singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
-            // Show-Profil: Wohnzimmer und Hochzeit ohne Stroboskop (lib/show/profil.ts)
-            strobeAllowed: settings.getState().strobe && PROFIL[currentProfil()].strobe,
-            headLevel: theme.headLevel,
-            lasers: theme.lasers,
-            hatMs: mic ? live.drums.hat : null,
-            ruhe,
-            licht,
-          }),
+          ),
           vorgriffRef.current,
           choreo,
           t,
@@ -811,6 +821,8 @@ export function Director({
     if ((ds.ruhelicht ?? "") !== ruheLabel) ds.ruhelicht = ruheLabel;
     const vorgriff = vorgriffRef.current && vorgriffAt(choreo, t) > 0 ? "1" : "";
     if ((ds.vorgriff ?? "") !== vorgriff) ds.vorgriff = vorgriff;
+    const originalMarke = original && originalLichtAt(original, choreo, t) > 0 ? original.original.kuenstler : "";
+    if ((ds.original ?? "") !== originalMarke) ds.original = originalMarke;
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
     const szene = szeneAt(choreo, t)?.art ?? "";
     if (ds.szene !== szene) ds.szene = szene;

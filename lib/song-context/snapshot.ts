@@ -3,6 +3,7 @@ import { effectKinds, themeIds } from "@/lib/stage/themes";
 import type { SongContextState } from "./store";
 import type { LightFrame } from "@/lib/stage/lights";
 import { topConcerts } from "@/lib/concerts/display";
+import { mitOriginal } from "@/lib/info/display";
 import type { SongStatic } from "./schema";
 import { mottoFor } from "@/lib/show/motto";
 import { gastStufen } from "@/lib/remote/stufen";
@@ -321,8 +322,12 @@ function extras(song: SongStatic): Pick<Snapshot, "user" | "discover" | "concert
   const name = (id: string) => song.artists.find((a) => a.spotifyId === id)?.name;
   const out: Pick<Snapshot, "user" | "discover" | "concerts" | "about" | "trivia" | "concertArea"> = {};
   if (song.concertArea) out.concertArea = { name: song.concertArea.name.slice(0, 100), radiusKm: song.concertArea.radiusKm };
-  const trivia = song.info?.song?.trivia?.filter(Boolean).slice(0, 5);
-  if (trivia?.length) out.trivia = trivia.map((t) => t.slice(0, 200));
+  const s = song.info?.song;
+  const trivia = mitOriginal(song, s?.facts ?? (s?.trivia ?? []).map((text) => ({ kind: "trivia" as const, text })))
+    .map((f) => f.text)
+    .filter(Boolean)
+    .slice(0, 5);
+  if (trivia.length) out.trivia = trivia.map((t) => t.slice(0, 200));
   if (song.user) {
     const { trackSaved, lovedOnLastfm, trackPlays, similar, artists } = song.user;
     out.user = {

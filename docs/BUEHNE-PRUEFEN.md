@@ -223,6 +223,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - **Gelernter Geschmack** (`lib/show/geschmack.ts`): Demos nur mit `?geschmack=synthwave:1,festival:-1,co2:1` (Bühnen,
   Handschriften, Effekte, Werte −1..1) – Neonlicht wechselt damit vom Festival zu Synthwave. Eine Handschrift wirkt nur, wo der
   Planer eine wählt (nicht im ersten Song). Unter `?debug=1` steht „Geschmack: …“ im Abschnitt „Bühne“.
+- **Coverversion** (`lib/stage/original.ts`): `?original=Künstler|Jahr|Titel` (`|` als `%7C`) – Funkenflug t = 10 300 (Band verneigt sich
+  bis 11 000), Neonlicht t = 16 000. Jahr bis 1979 warmes Licht, 1980–1992 Neon. Abendrot und Hoshizora haben keine LED-Wand. Marke am
+  Canvas: `data-original`.
 - **Vorgriff auf den nächsten Song** (`lib/stage/vorgriff.ts`): Demos nur mit `?vorgriff=1` – Neonlicht t = 192 500 (Farben von
   Abendrot), 199 000 (halb Danke-Licht), Funkenflug t = 94 500 (lila statt orange). Marke am Canvas: `data-vorgriff`.
 - **Albumabend** (`lib/stage/albumabend.ts`): `?demo=neonlicht&t=194000&programm=album` (Song 3 von 5, Titel schon abgehakt),

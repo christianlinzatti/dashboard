@@ -842,7 +842,7 @@ Ganzes besser machen – keine weiteren Einzeleffekte. Grundlage ist die Neubewe
 | ○ **Soundcheck im Leerlauf** – statt nur Uhr und Wochenrückblick lebt die leere Halle: Arbeitslicht, Roadies, der Schlagzeuger stimmt die Felle, jemand testet das Mikrofon. Startet Musik, geht das Saallicht aus und der Vorspann beginnt | Einfache Fassung ohne 3D ist da (Stufe 22, `LeereHalle.tsx`). Offen: die echte Bühne – die Tätigkeiten der Umbaupause lassen sich übernehmen. Nur kurz nach Musik oder Berührung (Strom, Burn-in), Qualität „niedrig“ | M |
 | ✅ **Regie lernt deinen Geschmack** – was du per Fernbedienung auslöst, likst oder überspringst, verschiebt langsam die Gewichte von Bühnen, Effekten und Kamera | ✅ `lib/show/geschmack.ts`: ein Bericht je Song an `/api/geschmack`, nur Zähler je Konto. Likes zählen je gezeigtem Song, damit die häufigste Bühne nicht von allein gewinnt; Altes verblasst über rund fünfzig Songs. Die Bühne weicht nur auf Verwandte aus (höchstens 70 %, Balladen nie), Lieblingseffekte kommen zu Refrains dazu. Überspringen wiegt halb (gilt meist dem Song), Gäste zählen nicht. Wirkt ab dem nächsten Song; Demos nur mit `?geschmack=…`. Offen: Stärke nach einigen Abenden mit echtem Konto nachstellen | M |
 | ○ **Podcasts und Hörbücher** – heute sagt der Bildschirm nur, dass er damit nichts anfangen kann. Stattdessen eine ruhige Gesprächsbühne: zwei Sessel, Stehlampe, Cover auf der Wand, Kapitel statt Lyrics | Titel und Bild liefert Spotify, Kapitel nur teilweise | M |
-| ○ **Coverversion erkannt** – „Im Original von …“ als Tafel, die Band spielt mit einem Augenzwinkern im Stil des Originals | MusicBrainz kennt Werk und Aufnahmen; die Abfrage je Aufnahme gibt es schon (`lib/music/credits-service.ts`) | S–M |
+| ✅ **Coverversion erkannt** – „Im Original von …“ als Tafel, dazu Licht aus der Zeit des Originals und eine Verneigung der Band | ✅ `lib/info/original.ts`: Aufnahme (ISRC) → Werk → wer es ohne die Kennzeichnung „Cover“ gespielt hat, das Jahr aus der ersten offiziellen Ausgabe; Genius springt ein. An acht bekannten Covern stimmte jedes genannte Original. Volkslieder, Medleys und Unklares bleiben stumm, ebenso Cover, die MusicBrainz nicht als solche führt. Tafel in `lib/stage/original.ts`: vier Takte nach dem Titel, kommt die Angabe später, auf der nächsten Eins (höchstens bis 60 % des Songs). Ansehen: `?original=Künstler\|Jahr\|Titel` | S–M |
 | ○ **Höhepunkt als Kurzvideo** – die 15 besten Sekunden des Abends als Video in der Galerie, ohne Ton (Rechte) | Die Bühne ist je Songzeit reproduzierbar: das Video kann in der Pause in Ruhe gerendert werden, statt live mitzuschneiden | L |
 
 ### Stufe 22 – Lebendigkeit und Playlists als Konzert *(Stand 2026-12-25)*
@@ -914,7 +914,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Startbildschirm: echte Bühne mit Roadies und Stimmen der Instrumente (einfache Fassung ohne 3D ist da) | Soundcheck im Leerlauf | M |
 | Stärke des gelernten Geschmacks nach einigen Abenden mit echtem Konto nachstellen | Regie lernt deinen Geschmack | S |
 | Gesprächsbühne für Podcasts und Hörbücher | Podcasts und Hörbücher | M |
-| Tafel „Im Original von …“ | Coverversion erkannt | S–M |
 | Stummes Kurzvideo der besten 15 Sekunden | Höhepunkt als Kurzvideo | L |
 
 ### Lebendigkeit und Playlists: Stufe 22 (Reihenfolge = Empfehlung)

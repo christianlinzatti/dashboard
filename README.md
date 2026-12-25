@@ -196,6 +196,10 @@ Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und 
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
 Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.
 
+**Neu: „Im Original von …“** – Läuft eine Coverversion, nennt die LED-Wand kurz nach dem Titel, von wem das Lied stammt und aus
+welchem Jahr. Dazu leuchten die Lampen wie zu dessen Zeit (Glühlicht bis 1979, Neon bis 1992), und die Band verneigt sich. Auf
+Bühnen ohne LED-Wand steht es im Fakten-Ticker. Ist das Original nicht eindeutig, sagt die Bühne lieber nichts.
+
 **Neu: Regie lernt deinen Geschmack** – Was du likst, überspringst, von Hand umstellst oder auf der Fernbedienung zündest,
 verschiebt langsam, welche Bühnen, Kamerafahrten und Effekte du siehst. Gäste zählen nicht mit. Unter `/einstellungen` steht,
 was gelernt ist; dort kannst du alles vergessen lassen oder das Lernen ausschalten.

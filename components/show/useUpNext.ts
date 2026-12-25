@@ -9,6 +9,7 @@ import { songFromTrack } from "@/lib/spotify/map";
 import { spotifyTrackSchema } from "@/lib/spotify/types";
 import { shouldFetchUpNext, upNextStore, type UpNext } from "@/lib/show/up-next";
 import { lyricsUrl } from "@/components/lyrics/useLyricsLoader";
+import { originalUrl } from "@/components/info/useOriginalLoader";
 import { showUrl } from "@/components/show/useShowLoader";
 import { settings } from "@/lib/settings";
 import { ensureArtistMeta } from "@/lib/spotify/artist-meta-client";
@@ -41,6 +42,9 @@ export async function wissenVorladen(song: SongStatic, ai: boolean, abfrage: typ
   const lyrics = await abfrage(lyricsUrl(song)).catch(() => null);
   if (!lyrics?.ok) return;
   await abfrage(showUrl(song, ai)).catch(() => undefined);
+  // Coverversion: so steht „Im Original von …“ gleich nach dem Titel auf der Wand
+  const original = originalUrl(song);
+  if (original) await abfrage(original).catch(() => undefined);
 }
 
 /**
