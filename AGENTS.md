@@ -54,6 +54,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Ende den Workflow für den neuen Stand noch einmal starten.
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
+  Neue Tests vor dem Screenshot-Workflow in allen drei Größen laufen lassen (`npm run e2e:ohne-bilder -- -g "<Titel>"` ohne
+  `--project`): kleine Bildschirme (1024×600) blenden vieles aus, und ein einziger roter Test bricht alle Teile des Bots ab.
 - **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,
   `E2E gesamt`, `CodeQL (JavaScript/TypeScript)` und `Secret-Scan (Gitleaks)` grün sind. Ein neuer Workflow, der bei
   jedem PR laufen soll und Pflicht werden muss, wird im Regelwerk „main“ (Settings → Rules) von Hand nachgetragen –

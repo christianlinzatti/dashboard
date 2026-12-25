@@ -201,7 +201,9 @@ test.describe("Spotify-Anbindung", () => {
     await expect(setlist).toBeVisible({ timeout: 15_000 });
     await expect(setlist).toContainText("Sommer 2026");
     await expect(page.getByTestId("pausen-stand")).toHaveText("Kurze Pause · Song 2 von 3");
-    await expect(setlist.getByRole("listitem")).toHaveText([/Eröffnung/, /Testlied/, /Schlusslied/]);
+    // auf niedrigen Bildschirmen (1024×600) fehlen die schon gespielten Songs auf dem Zettel
+    const klein = (page.viewportSize()?.height ?? 0) <= 620;
+    await expect(setlist.getByRole("listitem")).toHaveText([...(klein ? [] : [/Eröffnung/]), /Testlied/, /Schlusslied/]);
     // die Kamera wandert, sobald das Saallicht an ist
     await expect(page.locator('[data-umbau]:not([data-umbau=""])')).toHaveCount(1, { timeout: 30_000 });
     state = "playing";
