@@ -209,6 +209,21 @@ test.describe("Bühne & Licht", () => {
     });
   }
 
+  // Lange Ausklänge: das Licht wechselt die Stimmung, dazu ein stiller Moment
+  for (const [art, demo, t, marke] of [
+    ["gluehwuermchen", "abendrot", 94_000, /\+?gluehwuermchen$/],
+    ["glut", "hoshizora", 108_000, /^kuehl\+glut$/],
+  ] as const) {
+    test(`Stiller Moment ${art}`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto(`/?demo=${demo}&t=${t}&qualitaet=mittel`);
+      await ready(page);
+      await expect(page.locator("[data-ruhelicht]")).toHaveAttribute("data-ruhelicht", marke);
+      await expect(page).toHaveScreenshot(`stiller-moment-${art}.png`);
+      expect(errors).toEqual([]);
+    });
+  }
+
   test("Freiluftbühnen nach Tageszeit: erzwungen per URL, Demos sonst mit gestaltetem Himmel", async ({ page }) => {
     await page.goto("/?demo=abendrot&t=50000&buehne=strand&tageszeit=nacht&qualitaet=niedrig");
     await ready(page);

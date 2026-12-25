@@ -219,6 +219,10 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   (Song 2 von 5) oder `?programm=letzter`, am besten zusammen mit `pause=20000` (Setlist) oder am Songende (Übergang).
 - **Kein Bild steht zu lange** (`ohneStillstand`): Abendrot t ≈ 62 000–142 000 (Ausklang: Totale, Seite, über die Köpfe,
   halbnah im Wechsel), Neonlicht ab 144 000. Bei eingefrorener Zeit direkt nach einem Wechsel ist die Fahrt erst am Anfang.
+- **Licht in ruhigen Teilen und stille Momente** (`lib/stage/ruhelicht.ts`, Marke `data-ruhelicht` am Canvas): Abendrot
+  t = 94 000 (warm, Glühwürmchen), 120 000 (wandernde Lampe), 134 000 (kühl), 160 000 (Glut); Hoshizora 108 000 (Glut);
+  Neonlicht 172 000. Bestimmter Moment mit `?stillermoment=glut|gluehwuermchen|lampe`. Mehrere Seiten gleichzeitig zu
+  fotografieren täuscht: ohne geladene Tänzer sieht ein stehendes Bild aus, als wackelte es.
 - Das Finale endet hart mit dem Song (danach rendert nichts mehr): Laser-Herz und Stern laufen in `COLLAPSE_BEATS`
   (3,5 Schläge), die Dank-Folge der Schilderträger in `SIGN_CHAIN_BEATS` (letzter Takt). Neue Gesten darin nicht als
   Bruchteil eines Bruchteils timen, ohne die echte Dauer in ms zu prüfen (Test „im Demo lange genug zu sehen“ in

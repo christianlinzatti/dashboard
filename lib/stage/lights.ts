@@ -26,6 +26,7 @@ import { notizDunkelAt } from "@/lib/show/regie-notiz";
 import { badLandedMs } from "./publikumsbad";
 import { akustikAt, akustikLights } from "./akustik";
 import { leitmotivAt, leitmotivIndex } from "./leitmotiv";
+import { ruheLicht } from "./ruhelicht";
 import {
   AUSKLANG_GLUT,
   AUSKLANG_SPOT,
@@ -291,7 +292,7 @@ export function lightsAt(song: SongStatic, c: Choreography, heads: number, input
     return { ...f, lasers: { ...f.lasers, on: false }, strobe: 0, signal: { ...f.signal, pulse: 0, chase: -1 } };
   }
   return leuchtShow(
-    showLights(lightsThrough(lightsRaw(song, c, heads, input), transitionAt(c, input.t)), c, input.t),
+    showLights(lightsThrough(ruheLicht(lightsRaw(song, c, heads, input), c, input.t), transitionAt(c, input.t)), c, input.t),
     c,
     input.t,
   );

@@ -40,6 +40,7 @@ import { NOT_ON_SCREENS } from "./layout";
 import { type DayPhase } from "@/lib/stage/daylight";
 import { LiveScreens } from "./LiveScreens";
 import { PhotoCapture } from "./PhotoCapture";
+import { StilleMomente } from "./StilleMomente";
 import { Weather } from "./Weather";
 import { weatherFor, type BuehnenWetter } from "@/lib/stage/weather";
 import { DEMO_TODAY } from "@/lib/song-context/fixtures";
@@ -541,6 +542,7 @@ function Scene({
         {saison && quality !== "niedrig" && <SaisonDeko saison={saison} theme={theme} frameRef={frame} lightsRef={lights} />}
         {motive?.fahne && quality !== "niedrig" && <KuenstlerFahne motive={motive} frameRef={frame} lightsRef={lights} />}
         {wetter && <Weather kind={wetter.art} frameRef={frame} lightsRef={lights} scale={preset.particles * wetter.menge} />}
+        <StilleMomente choreo={choreo} frameRef={frame} scale={preset.particles} />
         <Effects
           key={`effekte-${theme.id}`}
           cues={cues}

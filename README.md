@@ -191,6 +191,10 @@ Dazu das nächste Konzert in deiner Nähe und „+ Kalender“, das den Künstle
 an, die Crew trinkt einen Schluck, plaudert und winkt, die Menge wartet (und wird mit der Zeit ungeduldig), und rechts
 hängt die Setlist mit den nächsten Songs. Läuft die Musik weiter, stehen alle sofort wieder auf ihren Plätzen.
 
+**Neu: Ruhige Teile leben** – In langen ruhigen Strophen und Ausklängen wechselt das Licht alle rund 20 Sekunden sanft die
+Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
+Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.
+
 **Neu: Playlists** – Auf der Seite `/playlists` (Link auf dem Startbildschirm) merkst du dir Playlists: aus deiner
 Spotify-Bibliothek, per Link (Spotify oder Deezer, „Teilen → Link kopieren“) oder von Deezer – dort gibt es beliebte
 Redaktions-Playlists und eine Suche (z. B. „Neuheiten“, „Indie“), zum Neues-Entdecken mit voller Songliste. „▶ Abspielen“

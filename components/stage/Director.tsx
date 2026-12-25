@@ -125,6 +125,7 @@ import {
   type Aufgabe,
   type Umbau,
 } from "@/lib/stage/umbaupause";
+import { ruheMarke } from "@/lib/stage/ruhelicht";
 import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
 import { notizDunkelAt } from "@/lib/show/regie-notiz";
@@ -785,6 +786,8 @@ export function Director({
     }
     const pauseLabel = wandern && umbau!.w >= 1 ? wandern.art : "";
     if ((ds.umbau ?? "") !== pauseLabel) ds.umbau = pauseLabel;
+    const ruheLabel = playing ? ruheMarke(choreo, t) : "";
+    if ((ds.ruhelicht ?? "") !== ruheLabel) ds.ruhelicht = ruheLabel;
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
     const szene = szeneAt(choreo, t)?.art ?? "";
     if (ds.szene !== szene) ds.szene = szene;
