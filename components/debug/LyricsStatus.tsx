@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { ProviderStatus } from "@/lib/lyrics/types";
+import { holen } from "@/lib/net/holen";
 
 /** „in 12 min“ bzw. „gleich“ bis zum Ablauf der Pause */
 function until(ms: number, now: number) {
@@ -19,7 +20,7 @@ export function LyricsStatus({ auto }: { auto: boolean }) {
 
   const load = useCallback(async () => {
     try {
-      const r = await fetch("/api/lyrics-status", { cache: "no-store" });
+      const r = await holen("/api/lyrics-status", { cache: "no-store" });
       if (!r.ok) return setError(true);
       setData((await r.json()) as { providers: ProviderStatus[]; now: number });
       setError(false);

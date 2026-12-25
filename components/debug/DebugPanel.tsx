@@ -21,6 +21,7 @@ import { Findings } from "./Findings";
 import { AudioMap } from "./AudioMap";
 import { BuehnenDaten } from "./BuehnenDaten";
 import { buehneJetzt, type Buehnendaten } from "@/lib/stage/buehnendaten";
+import { holen } from "@/lib/net/holen";
 
 /** Betriebsstatus des Servers (/api/health), alle 30 s vom Debug-Panel geholt; null = Server antwortet nicht */
 let lastHealth: Ops["health"] | undefined;
@@ -114,7 +115,7 @@ export function DebugPanel() {
   useEffect(() => {
     let alive = true;
     const load = () =>
-      fetch("/api/health", { cache: "no-store" })
+      holen("/api/health", { cache: "no-store" })
         .then(async (r) => {
           const body = (await r.json().catch(() => null)) as Ops["health"];
           if (alive) lastHealth = body ?? null;
@@ -132,7 +133,7 @@ export function DebugPanel() {
   useEffect(() => {
     let alive = true;
     const load = () =>
-      fetch("/api/log")
+      holen("/api/log")
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { entries: LogEntry[] } | null) => alive && d && setLog(d.entries.slice(-8).reverse()))
         .catch(() => undefined);
@@ -286,7 +287,7 @@ export function DebugPanel() {
                 type="button"
                 className={button}
                 onClick={() =>
-                  void fetch("/api/log", { method: "DELETE" }).then((r) => {
+                  void holen("/api/log", { method: "DELETE" }).then((r) => {
                     if (r.ok) setLog([]);
                     flash(r.ok ? "Protokoll geleert ✓" : "Leeren fehlgeschlagen");
                   })

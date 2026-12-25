@@ -2,7 +2,7 @@ import { createStore } from "zustand/vanilla";
 
 /**
  * „Gleich kommt …“: der nächste Titel aus der Warteschlange. Kurz vor Songende wird er geholt (und vorgeladen: Lyrics,
- * Figuren, Tänze – siehe components/show/useUpNext.ts), in den letzten Sekunden zeigt die Bühne eine kleine Vorschau.
+ * KI-Regie, Figuren, Tänze – siehe components/show/useUpNext.ts), in den letzten Sekunden zeigt die Bühne eine kleine Vorschau.
  */
 export type UpNext = { trackKey: string; title: string; artists: string[]; coverUrl?: string };
 

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { notizenSchema, notizStore } from "@/lib/show/regie-notiz";
 import { songContext } from "@/lib/song-context/store";
+import { holen } from "@/lib/net/holen";
 
 /** Lädt beim Songwechsel die Regie-Notizen des Kontos (lib/show/regie-notiz.ts); Änderungen kommen als Befehl. */
 export function useRegieNotizen(enabled: boolean) {
@@ -13,7 +14,7 @@ export function useRegieNotizen(enabled: boolean) {
       ctrl?.abort();
       const mine = (ctrl = new AbortController());
       try {
-        const r = await fetch(`/api/regie-notizen?track=${encodeURIComponent(trackKey)}`, { signal: mine.signal });
+        const r = await holen(`/api/regie-notizen?track=${encodeURIComponent(trackKey)}`, { signal: mine.signal });
         if (!r.ok) return;
         const p = notizenSchema.safeParse(((await r.json()) as { notizen?: unknown }).notizen);
         // inzwischen per Befehl geändert: der neuere Stand bleibt

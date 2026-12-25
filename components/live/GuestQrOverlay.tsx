@@ -5,6 +5,7 @@ import { useStore } from "zustand";
 import { QrCode } from "@/components/concerts/QrCode";
 import { guestQr } from "@/lib/live/guest-qr";
 import { STUFEN } from "@/lib/remote/stufen";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Gäste-QR-Code auf dem Bildschirm (Befehl „Gäste einladen“ von der Fernbedienung): holt einen frischen Gäste-Link
@@ -21,7 +22,7 @@ export function GuestQrOverlay() {
     if (!until) return;
     const tick = setInterval(() => setNow(Date.now()), 1000);
     let alive = true;
-    void fetch("/api/remote/guest", {
+    void holen("/api/remote/guest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stufe }),

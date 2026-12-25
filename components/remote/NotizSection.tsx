@@ -15,6 +15,7 @@ import {
 } from "@/lib/show/regie-notiz";
 import { Karte } from "../ui/bausteine";
 import { knopf, wahl, zeile } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Regie-Notizen zum laufenden Song (lib/show/regie-notiz.ts), nur mit Konto: Ort und Aktion wählen, „Merken“. Gespeichert
@@ -45,7 +46,7 @@ export function NotizSection({
 
   useEffect(() => {
     const ctrl = new AbortController();
-    fetch(`/api/regie-notizen?track=${encodeURIComponent(trackKey)}`, { cache: "no-store", signal: ctrl.signal })
+    holen(`/api/regie-notizen?track=${encodeURIComponent(trackKey)}`, { cache: "no-store", signal: ctrl.signal })
       .then(async (r) => {
         if (!r.ok) return;
         const p = notizenSchema.safeParse(((await r.json()) as { notizen?: unknown }).notizen);

@@ -1,0 +1,257 @@
+# Bühne prüfen
+
+Rezepte für alle, die an der Bühne arbeiten: welche Demo und welche Stelle etwas zeigt, wie man seltene Momente
+erzwingt und welche Fallen es gibt. Vor einer Änderung nach dem Stichwort suchen (`grep -n -i "stichwort"
+docs/BUEHNE-PRUEFEN.md`). Die Regeln, die immer gelten, stehen in [`AGENTS.md`](../AGENTS.md).
+
+Schreibweise: „Neonlicht t ≈ 56 000“ heißt `?demo=neonlicht&t=56000` (die Demo hält bei dieser Millisekunde an).
+Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `?debug=1` im Abschnitt „Bühne“.
+
+## Vorgehen
+
+- **Sichtprüfung ohne passende Demo:** Nicht jede Bühnenregel kommt in einem Demo-Song vor (z. B. Besen bei Balladen –
+  keine Demo hat eine Ballade mit Schlagzeug; keine Hintergrundstimmen im Refrain). Zum Anschauen die Bedingung lokal
+  kurz erzwingen (`brushesFor`, `backingClapAt`), bauen, Screenshot, dann zurücksetzen und mit `git diff` prüfen, dass
+  nichts davon im Commit landet. Wann was im Demo passiert: `planChoreography(fixtures.<song>)` in einem Wegwerf-Test
+  ausgeben (Vitest unterdrückt `console.log` – in eine Datei im Scratchpad schreiben).
+- Bleibt etwas unsichtbar: `npx next dev -p 3200` (lädt Änderungen ohne Build neu) mit `console.warn` der
+  Weltposition. Flache Teile auf Kesseln oder Boden sieht die fast waagerechte Bühnenkamera nur als Linie.
+- Kleine Teile, die durchs Bild fliegen (Stock, Plektrum): zum Orten kurz riesig machen – oben links verdeckt die
+  Titel-Einblendung, oben verlässt ein hoher Bogen die nahe Kamera; Flugbahn flach zur Bildmitte legen.
+- Unten in der Bildmitte verdecken Einblendungen (Künstler-Karte im Outro) das Publikum: für die Sichtprüfung im
+  Playwright-Skript alle Elemente ohne Canvas per `page.evaluate` auf `visibility: hidden` setzen.
+- Fehlen auf einem Bildschirmfoto Figuren und Seitenbildschirme, war die Seite noch nicht fertig geladen – die
+  Aufnahme wiederholen, bevor man einen Fehler sucht.
+
+## Was in den Demos fehlt
+
+- Alle Demos sind Opener (Phase „auftakt“) und beginnen mit dem Vorspann (`lib/stage/vorspann.ts`): in Neonlicht bis ≈
+  5,8 s Saallicht und Warten, im Instrumental bis ≈ 9,1 s; Abendrot hat keinen. Tests zu Auftritt, Hubpodest, Einlauf
+  oder Eröffnungsflug rechnen ab `c.vorspann?.einsatzMs`, nicht ab 0 – und `phrases[0]` ist dort die Ruhe-Phrase.
+- Kein Demo-Song hat einen Vorrefrain (Anlauf, `ANLAUF_BARS`): zum Prüfen die Abschnitte im Test umbauen wie in
+  `tests/unit/anlauf.test.ts` (`withPrechorus`), nicht die Demo-Songs ändern – das trifft viele Bilder.
+- Vorrefrain und ruhiges Instrumental hat keine Demo – Momente nur dort erscheinen in keinem Referenzbild.
+- Seltene Momente (Stromausfall `lib/stage/stromausfall.ts`, Kostümwechsel `lib/stage/kostuem.ts`) gibt es nur in
+  Steigerung/Höhepunkt, nie in Demos (Opener): zum Ansehen erzwingen (`?demo=neonlicht&stromausfall=1&t=80000`,
+  Ausfall 73,5–88 s; `?kostuem=1&t=111950`, Dunkel 108–111,9 s; `?demo=funkenflug&gast=1&t=74600`, Gast 72–92 s;
+  `?publikumsbad=1&t=117000`, in der Menge 110–122 s; `?leuchtanzug=1&t=90000`, Neon-Figuren 88–95,7 s;
+  `?demo=funkenflug&duell=1&t=46000`, Duell 44–74 s, beide zusammen ab ≈ 69,5 s – dass sich die Menge mitdreht, sieht
+  man nur an den Schildern (Köpfe sind von hinten Kugeln), dazu kurz im Director `crowdCut` im Duell erzwingen; die
+  Band mit leuchtenden Instrumenten hat nur Funkenflug, dort liegt der Mitsing-Moment im zweiten Refrain – zum Ansehen
+  in `planLeuchtanzug` die Kollision kurz übergehen, ≈ 74–81 s). Der Akustik-Moment hängt an Bühne und Abend, nicht am
+  Zufall: `?demo=abendrot&buehne=festival&abend=durchatmen&t=90000` (draußen ≈ 68–102 s). Den Gitarristen dort zeigt
+  keine Demo (Funkenflug hat nach dem ersten Refrain keinen ruhigen Teil von 8 Takten): zum Ansehen in
+  `lib/stage/akustik.ts` kurz `"instrumental"` zu `CALM` nehmen, `?demo=funkenflug&buehne=festival&akustik=1&t=50500`
+  (Kamera „bbuehne“). Den Zufall dafür aus einem eigenen `rng(…)`-Strom nehmen und das Ergebnis nur anhängen – Test
+  „erzwungen ändert sich sonst nichts am Plan“. Im Blackout-Schleier (0,9) bleiben leuchtende Streifen der Figuren in
+  der Nahaufnahme sichtbar – was im Dunkeln passieren soll, mit der Kamera wegschneiden.
+- Songtyp (`lib/song-context/charakter.ts`) hat keine Demo –
+  `?typ=ballade|schlager|disco|metal|latin|hiphop|akustik|techno`; Genre-Entscheidungen zur Band immer über
+  `bandKindOf(song)`, nicht über `bandKind(genres)`, sonst fehlt der Typ.
+- Instrumente (`lib/song-context/instrumente.ts`) hat keine Demo –
+  `?instrumente=klavier,gitarre,bass,schlagzeug,synth` (wie Credits) oder `?instrumente=nur:klavier` (wie „Piano
+  Version“), Remix (DJ statt Band, Club, elektronisches Licht, House-Tänze, `djRemix`) mit `?remix=1`; wer auf der
+  Bühne steht, immer über `besetzungOf(song)`, nicht über `bandKindOf`. MusicBrainz antwortet aus der Cloud oft
+  minutenlang „busy“ (auch als 200 mit `error`): mit wachsenden Pausen wiederholen, nicht als „gibt es nicht“ merken;
+  `genres` ist bei `/isrc/` nicht erlaubt.
+- Songstruktur aus dem Klang (`lib/song-memory/struktur.ts`): `?struktur=1` zeigt einen Demo-Song ohne Lyrics, sein
+  Aufbau kommt aus dem Song-Gedächtnis (Neonlicht t ≈ 56 000). Abschnitte immer über `abschnitteOf(song)` lesen, nicht
+  über `song.lyrics.sections` – außer es geht um den Text selbst.
+- DJ-Modus (`lib/stage/dj-modus.ts`): im Instrumental bestimmen die Szenen Kamera und Plätze,
+  `Phrase.camera`/`cut`/`solo` gelten dort nicht (`szeneAt`; `data-szene` am Canvas zeigt die Szene).
+
+## Choreografie und Figuren
+
+- Zum Ansehen in Neonlicht: Kontrast in der zweiten Strophe (12–27 s, Lead Mira in der Mitte), Frage–Antwort ≈ 78–86
+  s, gespiegelter zweiter Refrain 88–108 s (nur Songs mit drei Refrains – Funkenflug hat zwei). Änderungen dort
+  treffen die Referenzbilder bei 98 s (`buehne-festival-schaum`, `buehne-stadion`) – Screenshot-Workflow starten.
+- Markenzeichen je Figur (`lib/dance/markenzeichen.ts`) liegen nur im freien Tanz – die Refrains der Demos tanzen im
+  Gleichtakt; zu sehen in Neonlicht ≈ 64–72 s und im Instrumental ≈ 36,4 s (Zeiten per `planMarkenzeichen` ausgeben).
+  Die Drehung dreht die ganze Figur (`rotation.y`): währenddessen hält der Fußkontakt die Füße nicht fest.
+- Blicke und Einsätze (`lib/dance/blicke.ts`): Mikrofon am Mund in Neonlicht bei 12 450 ms (von vorn) und 109 950 ms
+  (Kopf zum Partner gedreht), Blick zum Solisten in Funkenflug bei 45 600 ms (Gitarre) und 60 500 ms (Schlagzeug),
+  Fill bei 43 400 ms.
+- Hände an Dingen (Mikrofon, Gitarre) über `components/stage/griff.ts` führen, nicht über `reach` (zeigt nur in die
+  Richtung, bis zu 11 cm daneben) und links/rechts über `arm.right`, nicht `sideOf` (gedreht stehen beide Schultern
+  auf derselben Seite). Zum Ansehen im Dev-Server die Kamera kurz im Director nach `camera.lookAt` übersteuern und die
+  Figuren austauschen: Chibi (kurze Arme), `figur-…` (Fäustlinge ohne Finger), `frau-`/`mann-…` (fremde Fingerachsen).
+- Aus runden Bäuchen (Pinguin, Schneemann) hält `components/stage/rumpf.ts` das Mikrofon heraus (gemessenes
+  Rumpfprofil; zum Ansehen Neonlicht t = 35 039 und 40 013 mit dieser Figur als Lead). Hände neuer Figuren immer an
+  die Handknochen bauen und kurze Arme über `proportions.arms` lösen (Beispiel `dino-rex`) – sonst löst sich die Hand
+  beim Beugen vom Arm.
+- Paare gibt es nur ohne singende Gäste (Neonlicht hat einen): zu sehen in der Instrumental-Demo ab ≈ 139 s. Ob ein
+  Spiegel-Clip stimmt, prüft `tests/unit/mirror.test.ts` an einer echten Figur – im Bild verdecken Kamerafahrt und
+  Überlagerungen (Reaktionen, Lebendigkeit) den Vergleich.
+- Hintergrundsänger (`lib/stage/rollen.ts`) hat keine Demo – `?demo=funkenflug&chor=1&t=14000`; gemeinsame Gesten der
+  Crew immer über `mitGesten(order, chor)` besetzen, nicht über `choreo.order`.
+- Was an der Hand hängt, dreht sich mit ihr und steht sonst steif ab – `Haengend` in `components/stage/Accessories.ts`
+  hält es senkrecht (Nahaufnahme `?motive=tuch&t=12450`).
+- Bewegliches Zubehör am Kopf (z. B. DJ-Kopfhörer, `addDjHeadphones`): Figuren wie der Roboter haben kaum Hals – „um
+  den Hals“ landet sonst im Rumpf; Lage per `console.warn` der Weltposition gegen den Kopfknochen prüfen.
+
+## Band
+
+- Gitarrist: nur die Rockband in Funkenflug hat einen; zum Songende verdecken ihn die Tänzer – Gesten am Instrument
+  zum Anschauen auf t ≈ 41 000 legen (Kamera von oben; dort steht er im Refrain mit dem Bassisten am gemeinsamen
+  Mikrofon vor dem Schlagzeug, `sharedMicAt`). Dasselbe gilt für den Schlagzeuger (zum Schluss steht der Roboter vor
+  ihm): Haltung im Aufruf von `playDrums` kurz fest vorgeben, bei t ≈ 41 000 ist das Kit von oben zu sehen.
+- Das Schlussbecken (`finalChokeAt`.held) endet in beiden Demos schon ≈ 375 ms vor Songende, mitten im Lösen der Hände
+  von den abgelegten Stöcken – neue Schlagzeuger-Gesten nach dem Kreuzen in dieses Fenster legen (Zeiten per
+  Wegwerf-Test ausgeben).
+- Der Leuchtring der Bassdrum sitzt auf dem Fell zum Schlagzeuger, von vorn unsichtbar.
+- Den Duell-Wechsel nach der Klangfarbe (`hearDuell`) zeigt keine Demo: er braucht Mikrofon und laufende Musik
+  (eingefrorene Demos hören nicht zu) – Verhalten in `tests/unit/duell.test.ts` mit gespielten Klangfarben prüfen.
+- Live-Dynamik (`lib/stage/dynamik.ts`) braucht das Mikrofon – `?dynamik=breakdown|acappella|solo|schlagzeugsolo|fill`
+  (Funkenflug t ≈ 41 000 von oben, a cappella auch Neonlicht t ≈ 64 000). Gehörtes, das wie geplant wirken soll, in
+  `choreo.gehoert` eintragen (Director, `hoereDynamik`), nicht jede Leseseite einzeln anpassen.
+
+## Publikum
+
+- Publikums-Fassungen (Klatschen, Springen, Hände; `crowdKindsAt` in `lib/stage/crowd.ts`) hängen per Hash an Song und
+  Abschnitt: jede Änderung an Hash, Liste oder Regel tauscht die Fassungen der Demos und trifft Referenzbilder mit
+  Publikum (zuerst `buehne-festival-finale`) – Screenshot-Workflow starten.
+- Effekte im Publikum um einen Weltpunkt (z. B. Hände im Laser-Lichtfleck, `SPOT_HAND_RADIUS`): sichtbar sind vor
+  allem Leute näher an der Kamera, die direkt am Punkt verdeckt oft das Leuchten selbst – Radius im Dev-Server erst
+  stark übertreiben, dann zurücknehmen; ob die Uniform ankommt, per `console.warn` im `useFrame` prüfen.
+- Formen aus Punkten über der Menge (z. B. Funken-Herz) nicht direkt über `LASER_POINT` legen: die Schlusskamera steht
+  nah dran, dort füllt ein Meter das halbe Bild – näher zur Bühne (z ≈ 5,5) liest sich die Form.
+- Schildträger: aus der Publikumskamera verdeckt das eigene Schild den Kopf – Kopfgesten (Nicken, Drehen) dort
+  zusätzlich am Schild zeigen (`FanSigns.tsx`).
+- Fan-Schilder sind von beiden Seiten lesbar (die Rückseite spiegelt die Schrift zurück): eine halbe oder ganze
+  Drehung sieht man darum nicht – die Rückseite leer zeichnen (`vBlank` in `components/stage/crowd/FanSigns.tsx`).
+- Schulterklopfen u. ä. zwischen Leuten im Publikum: aus der Publikumskamera kaum zu sehen – im Dev-Server dasselbe
+  Bild einmal mit, einmal ohne die Geste (Uniform auf 0) aufnehmen und die Differenz einfärben, das zeigt, wo die Arme
+  sind.
+- Nachbarn der Schilderträger (`gElbow`, `gNear` im Publikums-Shader) sucht `prep()` nur, solange eine der Uniforms in
+  dessen Bedingung (`uFrontHold`, `uPat`, `uPatBack` …) aktiv ist – eine neue Geste dieser Nachbarn dort eintragen,
+  sonst bleibt sie unsichtbar.
+- Was `toWorld`/`prep()`/`armXform` im Publikums-Shader liest, muss in `shared` (`Crowd.tsx`) stehen: `peopleUniforms`
+  gehen nur an Körper und Schilder, der Shader der Handys und Armbänder (`lightUniforms`) bekommt nur `shared` – sonst
+  bleiben die Lichter stehen, während sich die Person bewegt (Beispiel: `uGlitterLean`).
+  `tests/unit/crowd-shader.test.ts` prüft das und die Reihenfolge der Funktionen.
+- `prep()` steht dort vor `hasPhone()` und den anderen Helfern: in `prep()` nur Uniforms und `r` lesen (GLSL kennt
+  keine späteren Funktionen), Bedingungen wie „ohne Handy“ erst in `armAngle`/`armRoll` anwenden (Beispiel:
+  `gFountCatch`).
+- Arme im Publikum (`components/stage/crowd/shared.ts`) sind starr ohne Ellbogen (`ARM` ab `SHOULDER`, nur `armAngle`
+  hoch und `armRoll` zur Mitte): Gesten am Kopf (Finger im Mund, Hand am Ohr) nur andeuten – Arm nach vorn oben vors
+  Gesicht (z. B. `FOUNTAIN_WHISTLE_ANGLE`/`ROLL`), der gestreckte Arm reicht sonst über den Kopf hinaus.
+- Die Funkenfontänen-Kette ab dem Schulterklopfen (Danke-Nicken, Abklatschen, Fäuste, Beifall, Winken, Verbeugung,
+  Kusshand, Herz) braucht ein Paar aus `patPairs` (`lib/stage/sparks.ts`), einmal je Kette auf dem Höhepunkt des
+  Zurückweichens bestimmt (Director, `stageAt`). Die Tänzer stehen dann oft noch im Gehen – Abstände zur Kanone nicht
+  mit `positionsAt` allein ausrechnen (ohne Duett, Abklatschen usw. stimmen die Plätze nicht), sondern im Director per
+  `console.warn` messen. Zum Ansehen: Neonlicht ≈ 43–50 s (Fäuste und Winken bei ≈ 46,5 s, Kamera „kreisfahrt“).
+- Call-and-Response (`lib/stage/rufe.ts`) hat nur Funkenflug (≈ 30–32 s, 76–78 s). In `crowdAt` setzen spätere Regeln
+  (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
+- Zuschauergruppen (`lib/stage/gruppen.ts`): Neonlicht 60–75,5 s (links ≈ 61 500, rechts ≈ 65 500), sonst
+  `?gruppen=1`.
+- Stimmungspegel (`lib/show/stimmung.ts`): Demos stehen immer auf `STIMMUNG_START` (nur der eigene Song im
+  Gedächtnis), Wirkungen müssen dort genau 1 bzw. „wie bisher“ ergeben, sonst ändern sich alle Referenzbilder mit
+  Publikum. Andere Pegel zum Ansehen mit `?stimmung=0.1` bzw. `=1`; das Abend-Gedächtnis hält nur 6 Songs (`KEEP`).
+- Bühnengröße (`lib/stage/groesse.ts`) greift nur mit Reichweite (`info.reach`: Hörer auf Last.fm, sonst Fans auf
+  Deezer) – Demos haben keine, zum Ansehen `?groesse=club|halle`; die Totale im Vorspann (Neonlicht t ≈ 1000) zeigt
+  die ganze Menge. Chart-Aufsteiger (`info.reach.chartRank`, weltweite Deezer-Charts) heben nur den Club zur Halle –
+  im Bild wie `?groesse=halle`.
+- Geschichte im Publikum (`lib/show/fan-geschichte.ts`) hat keine Demo (nur der eigene Song im Gedächtnis) –
+  `?fan=1…5` bzw. `?fan=zugabe`. Sein Schild liest man im Publikumsschnitt (Neonlicht t ≈ 43 000) nur auf mittleren
+  Stufen (Stufe 1 steht weit hinten, Stufe 5 unter dem Bildrand); zum Finden kurz alle anderen Schilder im Shader
+  ausblenden. Auf der Bühne ≈ 122–148 s (Winken ≈ 144–146 s). Namensschilder in `Html` hängen erst nach dem Rendern
+  ein – bei angehaltener Szene ein Bild nachfordern (`OnMount` mit `invalidate` in `Avatar.tsx`), sonst bleiben sie
+  unsichtbar.
+- Gäste-Handys im Publikum (`lib/show/gaeste-lichter.ts`) gibt es nur live – zum Ansehen `?gaeste=Anna,Ben` bzw.
+  `?gaeste=3` (Neonlicht t ≈ 1000 Totale, t ≈ 43 000 Publikumskamera). Neue Figuren im Publikum nicht vor die
+  Publikumskamera (`PUBLIKUM_CAM`, Bühnenkante rechts) stellen: dort füllt eine Figur mit Licht das halbe Bild.
+- Das Nachspiel (Applaus des Raums auf der Bühne, `lib/stage/nachspiel.ts`) braucht Mikrofon und eine Pause nach dem
+  Song – zum Ansehen `?demo=funkenflug&t=100000&nachspiel=600` (Runde: Verbeugung) bzw. `nachspiel=zugabe:600`. Ab dem
+  Songende rechnet der Director mit `durationMs − 1` (Schlusspose statt Tanzplätze); was nach dem Ende anders aussehen
+  soll, über `Frame.after` bzw. eine Runde lösen, nicht über `t ≥ durationMs`.
+
+## Licht, Dunst, LED-Wand
+
+- Helligkeit im Blackout: über dem Bild liegt ein HTML-Schleier (`blackoutRef`, Deckkraft = `lf.blackout`) – mehr
+  Wandhelligkeit allein kommt dagegen nicht an (Beispiel Gegenlicht: `BACKLIGHT_VEIL` in `lib/stage/lights.ts`).
+- Die Mitte des Schleiers ist nur zu 25 % deckend (radialer Verlauf): was wirklich schwarz sein soll, selbst abdecken
+  (`NeonSuits` füllt seine Leinwand vor den Linien schwarz).
+- Scheinwerferkegel (`Lights.tsx`) zielen auf die Bühne und reichen nicht bis über die vorderen Reihen – Licht im
+  Publikumsstaub oder -nebel darum im Partikel-Shader selbst zeichnen (Bahnen von der Traverse aus, `Smoke.tsx`).
+- Weiße, große Leucht-Sprites (Hof des Laser-Lichtflecks) überstrahlen im Nachglühen (Bloom) das ganze Bild – Blitze
+  nur im kleinen Kern weiß machen, den Hof farbig lassen.
+- Selbstleuchtende Teile (`meshBasicMaterial`, z. B. Stirnlampe des Roadies) erscheinen aus der fernen Drohnenkamera
+  im Vorspann schwarz: der Szenennebel deckt sie zu – dort `fog={false}` setzen. Roadie und Sprechchor sieht man in
+  der Instrumental-Demo (≈ 1–5 s), das Bühnenbild späterer Songs mit `?abend=steigerung`. Die Übergangs-Bilder
+  (`uebergang-umbau`, `uebergang-zugabe`) zeigen spätere Songs im Intro – Änderungen am Aufbau
+  (`lib/stage/einrichten.ts`) treffen sie.
+- Punktwolken (`<points>`, z. B. Glitzer) haben ihre Größe in Metern: unter ~0,08 m sind die Punkte in der Totale kaum
+  ein Pixel.
+- Staub nach dem Refrain-Sprung (`chorusDustAt`, Bahnen, Funkenregen, Glut) gibt es nur nach einem Anlauf – keine Demo
+  hat einen. Zum Ansehen in `Smoke.tsx` den Staub kurz erzwingen (Neonlicht: Höhepunkt bei 40 000 ms, Landung ≈ 40 490
+  ms). Die Mitte der letzten Bahn (Regen, Glut) liegt in der Publikumskamera rechts außerhalb des Bilds: zum Prüfen
+  dort `inRay` kurz weglassen. Zeitfenster gegen die Staubdauer prüfen (Test in `tests/unit/anlauf.test.ts`) – früher
+  war der Staub beim Regen schon verweht.
+- Licht nach Künstler und Album (`lib/stage/licht-stil.ts`) gilt auch in Demos:
+  `?licht=pop|rock|elektronik|hiphop|seele| akustik`, `?aera=gluehlicht|neon`, `?muster=wechsel|haelften|mitte`
+  (Neonlicht t ≈ 130 000 von vorn). Neue Genre-Regeln dort treffen die Demos und ihre Referenzbilder.
+- Text auf der LED-Wand liest man im Refrain kaum: Leuchtschrift (`ChorusSign`) und Wandfoto liegen davor – Namen u.
+  ä. lieber von den Lasern schreiben lassen (`LaserWriting`, Beispiel `gastLaserAt`).
+- Stadion-Tafeln (`lib/stage/tafel.ts`) liegen in Neonlicht ≈ 1,9–3,9 s (Sprechchor) und ≈ 5,8–9,7 s (Titel) – neue
+  Tafeln oder geänderte Zeiten dort treffen die frühen Referenzbilder. Themen ohne LED-Wand zeigen keine Tafel.
+- Das Leitmotiv auf der LED-Wand (`lib/stage/leitmotiv.ts`) sieht man in Neonlicht am besten bei t ≈ 11 000 (Keim), 56
+  000 (Refrain) und 150 000 (Outro, gefüllt) – in den Refrains liegen Tafel, Leuchtschrift und Laser-Herz davor. Die
+  Wand wird am Ende stark gedämpft (`* 0.45`): neue helle Inhalte erst danach addieren, sonst bleiben sie grau. Die
+  Handgeste der Crew dazu sieht man am besten in Hoshizora ≈ 55,6–57,5 s (Dreieck, frontal); in Neonlicht schneidet
+  die Kamera dann oft ins Publikum. Sie liegt im dritten Takt der Strecke: in den ersten beiden jubelt die Crew
+  (`reactionAt`, bis acht Schläge) und die Geste käme nie an. Das Gobo im Dunst zeigt am deutlichsten ein Vergleich
+  `&leitmotiv=stern` gegen `&leitmotiv=kreis` (Funkenflug t ≈ 80 000, Kegel oben).
+- Künstlerlogo (`lib/stage/logo.ts`) hat keine Demo – `?logo=1` (Bild) bzw. `?logo=block|kontur|schwung` (Schriftzug),
+  Club, Neonlicht t ≈ 11 000 und 155 000. Werte, die im `useFrame` langsam nachlaufen (`+= … * 0.06`), bleiben in
+  eingefrorenen Demos fast bei 0 stehen (zu wenige Bilder) – dort sofort setzen (`frozen`), sonst sucht man den Fehler
+  in der Farbe.
+- Bühneninhalte haben keine Demo: `?saison=weihnachten|silvester|karneval|sommerfestival` (Totale Neonlicht t ≈ 1000,
+  Konfetti t ≈ 138 500), `?motive=1|fahne|tuch` (Banner und Fahne Neonlicht t ≈ 9000, Gurt Funkenflug t ≈ 47 000),
+  `?ritual=1`, `?werbung=1…6`. Rechts hinten (x ≈ 4,5) stünde eine Fahne in der Totale genau vor dem Album-Banner.
+
+## Abendbogen und Songende
+
+- Das Finale endet hart mit dem Song (danach rendert nichts mehr): Laser-Herz und Stern laufen in `COLLAPSE_BEATS`
+  (3,5 Schläge), die Dank-Folge der Schilderträger in `SIGN_CHAIN_BEATS` (letzter Takt). Neue Gesten darin nicht als
+  Bruchteil eines Bruchteils timen, ohne die echte Dauer in ms zu prüfen (Test „im Demo lange genug zu sehen“ in
+  `tests/unit/pauses.test.ts`) – früher lief der Stern nur in den letzten ≈ 15 ms.
+- Übergänge ohne Umbau (`lib/show/anschluss.ts`) gibt es nur zwischen zwei echten Songs – zum Ansehen die Einblendung
+  mit `?uebergang=fliessend|runter|hoch`, die Bühne mit `?anschluss=…&abend=steigerung` (Demos sind sonst Opener mit
+  Vorspann); im Intro von Abendrot (t ≈ 1–8 s) klatscht die Menge bei „hoch“.
+- Gesicht des Refrains (`lib/stage/refrain-gesicht.ts`) in Neonlicht: erster Refrain t ≈ 46 000, letzter ≈ 137 000
+  (vor ≈ 136 s singt die Menge still mit, `singAlong`), Zugabe dazu `&abend=zugabe`, Ausklang ≈ 152 000 mit
+  `&ausklang=verglimmen|spot|glut` – im Outro ist das Licht stark gedimmt, neue Fassungen brauchen eine eigene
+  Helligkeit.
+- Handschrift je Song (`lib/stage/handschrift.ts`) hat keine Demo (erster Song des Abends) – zum Ansehen
+  `?handschrift=ruhig|dokumentarisch|wild` an die Demo-Adresse hängen; Referenzbilder ändern sich dadurch nicht.
+- Winkel aus der Menge (`lib/dance/schnitt.ts`): „handy“ in Funkenflug mit `?handschrift=dokumentarisch` bei t = 40
+  000, „rand“ bei 34 500. In einem ersten Standbild kann die Szene noch schwarz sein (`data-drawcalls` = 1) – länger
+  warten.
+- Die Zurückhaltung bei unsicherem Schlag (`lib/stage/zurueckhaltung.ts`) greift nur mit Mikrofon oder ohne bekanntes
+  Tempo – Demos haben alle `bpmHint`; zum Ansehen im Director kurz eine feste Ruhe setzen.
+
+## Wissen, Lyrics und Mitmachen
+
+- Live-Wissen (`lib/show/live-wissen.ts`) hat keine Demo (die Setlist von Neonlicht hat keine Statistik) –
+  `?live=finale|liebling|raritaet`; Mitsingen in Neonlicht ab 12,5 s (über die Köpfe bei ≈ 14,5 s), Rarität ≈ 5,8–9,7
+  s.
+- Widmungen (`lib/show/widmung.ts`) hat keine Demo (Neonlicht: 37× gehört) – `?widmung=song|kuenstler|top`; den
+  Vornamen des Hörers nie in Songdaten, Server-Protokolle oder KI-Aufrufe geben (nur `useListenerName` im Browser).
+- Mitsing-Ansicht für bekannte Songs (`lib/show/bekannt.ts`) hat keine Demo (Neonlicht: 37× gehört, Schwelle 50) –
+  `?bekannt=liebling|oft` (Neonlicht t ≈ 112 000, Bridge).
+- Rollen im Songtext (`lib/lyrics/rollen.ts`): Antwort der Menge in Funkenflug `&t=31000&lyrics=karaoke`, gemeinsame
+  Zeile in Neonlicht `&t=139000&lyrics=duett`, Bridge-Zeile auf der LED-Wand t ≈ 112 500, letzte Zeile ≈ 141–145 s,
+  Pause mit Notiz 106 000. Die Rufe zählen nur Wörter mit Text (`rufWords`), `line.words` kann auch leere enthalten.
+- Regie-Notizen (`lib/show/regie-notiz.ts`) und Showmomente hat keine Demo –
+  `?notiz=bridge:dunkel,letzter-refrain:konfetti, stelle@12000:co2` (ohne Leerzeichen; Neonlicht: Bridge t ≈ 112 000).
+  Die Highlight-Zeitlinie steht nur im Rückblick (`ss_abend` mit `momente` füllen wie in `dashboard.spec.ts`); Demos
+  schreiben nichts ins Protokoll.
+- Show-Profile und Bildmodi (`lib/show/profil.ts`) stehen in Demos auf „Standard“ – zum Ansehen
+  `?profil=club|festival| wohnzimmer|karaoke|hochzeit` bzw. `?bildmodus=lyrics|buehne|hintergrund` (Neonlicht t ≈ 20
+  000 Strophe, 56 000 Refrain). Ein Profil, das „Standard“ verändert, ändert alle Referenzbilder – neue Regeln nur für
+  die anderen Profile.
+- Die Zugabe-Abstimmung (`lib/show/zugabe-abstimmung.ts`) startet nur live mit offener Fernbedienung – die Karte zum
+  Ansehen mit `?abstimmung=1` (läuft) bzw. `?abstimmung=sieger` (Laser-Schrift steht dann dauerhaft, gut zu sehen in
+  Neonlicht t ≈ 60 000 und Funkenflug t ≈ 20 000).
+- Songwünsche der Gäste (`lib/live/wuensche.ts`) gibt es nur live – die Karte zum Ansehen mit `?wunsch=Anna` bzw.
+  `?wunsch=laeuft:Anna` (steht dann dauerhaft).

@@ -7,6 +7,7 @@ import { failureMessages } from "@/lib/concerts/debug";
 import { loadConcerts, type ConcertAnswer } from "@/lib/concerts/load";
 import { report } from "@/lib/live/telemetry";
 import { songContext } from "@/lib/song-context/store";
+import { holen } from "@/lib/net/holen";
 
 /** Lädt bevorstehende Konzerte und die letzte Setlist zu jedem neuen Song. */
 export function useConcertLoader(enabled: boolean) {
@@ -39,7 +40,7 @@ export function useConcertLoader(enabled: boolean) {
             viaBridge: useBridgeState.getState().state === "verbunden",
             signal: ctrl.signal,
             // nicht `fetch` direkt: als Methode von `deps` aufgerufen wirft der Browser „Illegal invocation“
-            fetch: (url, init) => fetch(url, init),
+            fetch: (url, init) => holen(url, init),
             askBridge: (names, signal) => askBridgeConcerts(BRIDGE_URL, names, { signal }),
             show,
             warn: (m) => report("warnung", "konzerte", m),

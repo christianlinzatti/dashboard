@@ -6,6 +6,7 @@ import { songContext } from "@/lib/song-context/store";
 import { offsetStore } from "@/lib/lyrics/offset-store";
 import { ENERGY_BIN_MS, MAX_ENERGY_BINS } from "@/lib/song-memory/energy-sections";
 import { MAX_STRUKTUR_BINS, STRUKTUR_BIN_MS, strukturAus } from "@/lib/song-memory/struktur";
+import { holen } from "@/lib/net/holen";
 
 /** Energieverlauf nur melden, wenn so viel vom Song gemessen wurde (sonst taugt er nicht für Abschnitte) */
 const MIN_ENERGY_COVERAGE = 0.6;
@@ -100,7 +101,7 @@ export function useSongMemory(enabled: boolean) {
         if (jetzt && navigator.sendBeacon)
           navigator.sendBeacon("/api/song-memory", new Blob([body], { type: "application/json" }));
         else
-          void fetch("/api/song-memory", { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(
+          void holen("/api/song-memory", { method: "POST", headers: { "Content-Type": "application/json" }, body }).catch(
             () => undefined,
           );
       };
@@ -125,7 +126,7 @@ export function useSongMemory(enabled: boolean) {
       ctrl?.abort();
       ctrl = new AbortController();
       try {
-        const r = await fetch(`/api/song-memory?track=${encodeURIComponent(trackKey)}`, { signal: ctrl.signal });
+        const r = await holen(`/api/song-memory?track=${encodeURIComponent(trackKey)}`, { signal: ctrl.signal });
         if (!r.ok) return;
         const { memory } = (await r.json()) as { memory: SongMemory | null };
         const s = songContext.getState();

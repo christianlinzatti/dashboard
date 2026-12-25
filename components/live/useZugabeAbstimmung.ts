@@ -13,6 +13,7 @@ import {
 } from "@/lib/show/zugabe-abstimmung";
 import { setlistStore } from "@/lib/stage/setlist";
 import { songContext } from "@/lib/song-context/store";
+import { holen } from "@/lib/net/holen";
 
 /** so oft (ms) nach Start und Ende sehen */
 const TICK_MS = 500;
@@ -23,7 +24,7 @@ type Top = { topTracks?: Array<{ title: string; uri?: string }> };
 async function topTracks(artist: { name: string; spotifyId?: string | null }): Promise<VoteOption[]> {
   const q = new URLSearchParams({ name: artist.name.slice(0, 120) });
   if (artist.spotifyId && /^[A-Za-z0-9]{10,40}$/.test(artist.spotifyId)) q.set("id", artist.spotifyId);
-  const r = await fetch(`/api/artist?${q}`, { cache: "no-store" });
+  const r = await holen(`/api/artist?${q}`, { cache: "no-store" });
   if (!r.ok) return [];
   const b = (await r.json().catch(() => ({}))) as Top;
   return (b.topTracks ?? []).map((t) => ({
@@ -37,14 +38,14 @@ async function topTracks(artist: { name: string; spotifyId?: string | null }): P
 async function queue(o: VoteOption): Promise<{ queued: boolean; error?: string }> {
   let uri = o.uri;
   if (!uri) {
-    const r = await fetch(`/api/player/search?q=${encodeURIComponent(`${o.title} ${o.artist}`.slice(0, 200))}`, {
+    const r = await holen(`/api/player/search?q=${encodeURIComponent(`${o.title} ${o.artist}`.slice(0, 200))}`, {
       cache: "no-store",
     });
     const b = r.ok ? ((await r.json().catch(() => ({}))) as { tracks?: Array<{ uri: string }> }) : {};
     uri = b.tracks?.[0]?.uri;
   }
   if (!uri) return { queued: false, error: "Song bei Spotify nicht gefunden" };
-  const r = await fetch("/api/player/queue", {
+  const r = await holen("/api/player/queue", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ uri }),

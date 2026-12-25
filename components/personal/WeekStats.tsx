@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { WeekStats as Stats } from "@/lib/personal/week";
+import { holen } from "@/lib/net/holen";
 
 /**
  * „Deine Woche“ auf dem Startbildschirm: meistgehörte Künstler der letzten 7 Tage und ähnliche Künstler zum
@@ -11,7 +12,7 @@ export function WeekStats() {
   const [stats, setStats] = useState<Stats | null>(null);
   useEffect(() => {
     let alive = true;
-    fetch("/api/week")
+    holen("/api/week")
       .then((r) => (r.ok ? (r.json() as Promise<Stats>) : null))
       .then((s) => alive && s && setStats(s))
       .catch(() => undefined);

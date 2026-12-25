@@ -5,6 +5,7 @@ import { QrCode } from "@/components/concerts/QrCode";
 import { gastStufen, STANDARD_STUFE, STUFEN, type GastStufe } from "@/lib/remote/stufen";
 import { Karte } from "../ui/bausteine";
 import { knopf, wahl, textKnopf } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 /**
  * Gäste einladen (nur mit Konto): wählen, was der Link erlaubt, ihn mit QR-Code erzeugen, teilen, auf dem Bildschirm
@@ -17,7 +18,7 @@ export function GuestSection({ onShowOnScreen }: { onShowOnScreen: (stufe: GastS
   const [note, setNote] = useState<string | null>(null);
 
   const create = async () => {
-    const r = await fetch("/api/remote/guest", {
+    const r = await holen("/api/remote/guest", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ stufe }),
@@ -42,7 +43,7 @@ export function GuestSection({ onShowOnScreen }: { onShowOnScreen: (stufe: GastS
 
   const revoke = async () => {
     if (!confirm("Alle bisherigen Gäste-Links ungültig machen? Gäste müssen dann einen neuen QR-Code scannen.")) return;
-    const r = await fetch("/api/remote/guest", { method: "DELETE" }).catch(() => null);
+    const r = await holen("/api/remote/guest", { method: "DELETE" }).catch(() => null);
     setLink(null);
     setNote(r?.ok ? "Alle Gäste-Links sind ungültig." : "Zurücksetzen fehlgeschlagen.");
   };

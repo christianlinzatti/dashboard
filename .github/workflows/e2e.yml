@@ -25,10 +25,11 @@ jobs:
     strategy:
       fail-fast: false
       # je Auflösung parallel und in Teile (Shards) zerlegt – große Auflösungen rendern ohne GPU langsamer
-      # und bekommen mehr Rechner (Laufzeit vorher: 5 / 12 / 20 min)
+      # und bekommen mehr Rechner. Die Aufteilung steht auch in update-screenshots.yml
       matrix:
         include:
-          - { project: "1024x600", shard: 1, shards: 1 }
+          - { project: "1024x600", shard: 1, shards: 2 }
+          - { project: "1024x600", shard: 2, shards: 2 }
           - { project: "1280x800", shard: 1, shards: 3 }
           - { project: "1280x800", shard: 2, shards: 3 }
           - { project: "1280x800", shard: 3, shards: 3 }
@@ -45,11 +46,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # enthält auch die fertig komprimierten Figuren (scripts/avatar-cache.mjs)
       - name: Next.js-Build-Cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .next/cache
-          key: next-e2e-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**', 'components/**', 'lib/**') }}
+          key: next-e2e-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**', 'components/**', 'lib/**', 'avatars/**', 'scripts/**') }}
           restore-keys: next-e2e-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
       - name: Playwright-Tests mit Screenshot-Vergleich

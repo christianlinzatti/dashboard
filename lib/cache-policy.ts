@@ -44,8 +44,10 @@ export const CACHE_TTL = {
   artistMetaMissing: DAY,
   showTagsPartial: 3600,
   showBrief: 30 * DAY,
-  /** KI hat abgelehnt oder Unbrauchbares geliefert: nicht bei jedem Abspielen neu fragen */
+  /** KI hat abgelehnt: nicht bei jedem Abspielen neu fragen */
   showBriefMissing: 3 * DAY,
+  /** KI hat Unbrauchbares geliefert (kaputtes JSON): ein neuer Versuch klappt oft – beim nächsten Abspielen am selben Abend */
+  showBriefInvalid: 3600,
   /** Koordinaten von Konzertorten (Nominatim): Städte bewegen sich nicht */
   geoFound: 365 * DAY,
   geoMissing: 30 * DAY,

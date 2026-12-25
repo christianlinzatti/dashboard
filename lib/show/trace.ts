@@ -17,7 +17,8 @@ export const aiTraceSchema = z.object({
   /** Rohtext der Antwort (JSON nach dem Brief-Schema) */
   response: z.string().optional(),
   stop: z.string().optional(),
-  usage: z.object({ input: z.number().optional(), output: z.number().optional() }).optional(),
+  /** `cached`: Token der Anweisung aus dem Zwischenspeicher der KI (kosten nur 5 %), nicht in `input` enthalten */
+  usage: z.object({ input: z.number().optional(), output: z.number().optional(), cached: z.number().optional() }).optional(),
   outcome: z.enum(["ok", "abgelehnt", "ungültig", "konfiguration", "vorübergehend"]),
   error: z.string().optional(),
 });

@@ -14,6 +14,7 @@ import {
 import { useGastName } from "./useGastName";
 import { Karte } from "../ui/bausteine";
 import { knopf, feld } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 /** so lange (ms) Drehraten sammeln, so oft (ms) auswerten */
 const WINDOW_MS = 1500;
@@ -89,7 +90,7 @@ export function HandylichtSection({
   /** leise melden (Schwenken, Lebenszeichen): ohne Meldung auf der Fernbedienung */
   const quiet = useCallback(
     (cmd: CommandInput) =>
-      void fetch("/api/remote", {
+      void holen("/api/remote", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...headers() },
         body: JSON.stringify({ command: cmd }),

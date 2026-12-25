@@ -12,6 +12,7 @@ import { upNextStore } from "@/lib/show/up-next";
 import { voteSnapshot, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { wunschListe, wunschStore } from "@/lib/live/wuensche";
 import { guestLights, waveSnapshot, type GuestLight } from "@/lib/show/gaeste-lichter";
+import { FRIST_SCHLEIFE_MS, holen } from "@/lib/net/holen";
 
 /** Reihenfolge der Gäste (für die Lichtwelle): nur sie zählt, nicht die Schwenk-Stufen */
 const order = (guests: readonly GuestLight[]) => guests.map((g) => g.id).join(",");
@@ -58,12 +59,18 @@ export function useSnapshotReporter(enabled: boolean) {
         fast = undefined;
       }
     };
+    // höchstens eine Abfrage gleichzeitig: bei schlechtem Netz stapelten sich sonst alle 1,5 s neue
+    let polling = false;
     const poll = async () => {
+      if (polling) return;
+      polling = true;
       try {
-        const res = await fetch("/api/commands", { cache: "no-store" });
+        const res = await holen("/api/commands", { cache: "no-store", fristMs: FRIST_SCHLEIFE_MS });
         if (res.ok) handle(await res.json());
       } catch {
         /* nächster Versuch */
+      } finally {
+        polling = false;
       }
     };
 
@@ -82,7 +89,8 @@ export function useSnapshotReporter(enabled: boolean) {
       const wave = waveSnapshot(guestLights.getState().guests, Date.now(), live.bpm, live.micActive ? live.gridAnchorMs : null);
       const wuensche = wunschListe(wunschStore.getState().liste, snap.trackKey, Date.now());
       try {
-        const res = await fetch("/api/song-context", {
+        const res = await holen("/api/song-context", {
+          fristMs: FRIST_SCHLEIFE_MS,
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({

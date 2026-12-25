@@ -34,6 +34,31 @@ const track = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+describe("Wissen über den nächsten Song vorladen", () => {
+  it("erst die Lyrics, dann die Regie (sie liest Aufbau und Text daraus); ohne Lyrics-Antwort keine Regie", async () => {
+    const { wissenVorladen } = await import("@/components/show/useUpNext");
+    const { fixtures } = await import("@/lib/song-context/fixtures");
+    const song = Object.values(fixtures)[0]!;
+    const gefragt: string[] = [];
+    let lyricsDa!: (r: Response) => void;
+    const abfrage = ((url: string) => {
+      gefragt.push(url.split("?")[0]!);
+      return url.includes("/api/lyrics") ? new Promise<Response>((r) => (lyricsDa = r)) : Promise.resolve(new Response("{}"));
+    }) as typeof fetch;
+    const fertig = wissenVorladen(song, true, abfrage);
+    expect(gefragt).toEqual(["/api/lyrics"]);
+    lyricsDa(new Response("{}"));
+    await fertig;
+    expect(gefragt).toEqual(["/api/lyrics", "/api/show"]);
+
+    gefragt.length = 0;
+    const gestoert = wissenVorladen(song, true, abfrage);
+    lyricsDa(new Response("", { status: 502 }));
+    await gestoert;
+    expect(gefragt).toEqual(["/api/lyrics"]);
+  });
+});
+
 describe("/api/up-next", () => {
   beforeEach(() => {
     jar.clear();

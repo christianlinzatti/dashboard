@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { QrCode } from "@/components/concerts/QrCode";
 import { currentEvening, loadEveningPhotos } from "@/lib/photo/evening";
+import { holen } from "@/lib/net/holen";
 
 type State = { kind: "aus" } | { kind: "laden" } | { kind: "fertig"; url: string } | { kind: "fehler"; text: string };
 
@@ -18,7 +19,7 @@ export function GalleryShare() {
   const share = async () => {
     setState({ kind: "laden" });
     try {
-      const r = await fetch("/api/photo/galerie", {
+      const r = await holen("/api/photo/galerie", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ids }),

@@ -1,5 +1,6 @@
 import type { AnimationClip } from "three";
 import { report } from "@/lib/live/telemetry";
+import { holen } from "@/lib/net/holen";
 import { unpackClip, type PackedClip } from "./clip-pack";
 import { mixamoById, mixamoFileById } from "./mixamo";
 import { moveClips, type Choreography } from "./plan";
@@ -45,7 +46,7 @@ function loadOne(id: string, fetchImpl: typeof fetch): Promise<void> {
 }
 
 /** Ein Promise je Clip-Satz (stabil für React `use()`); löst immer auf, auch bei Fehlern. */
-export function loadMixamo(ids: string[], fetchImpl: typeof fetch = fetch): Promise<void> {
+export function loadMixamo(ids: string[], fetchImpl: typeof fetch = holen): Promise<void> {
   const key = ids.join("|");
   let b = batches.get(key);
   if (!b) {

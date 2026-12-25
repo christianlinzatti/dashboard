@@ -5,10 +5,12 @@ import { songContext } from "@/lib/song-context/store";
 import { extractPalette } from "@/lib/palette/extract";
 import { applyNowPlaying } from "@/lib/spotify/sync";
 import { ensureArtistMeta, knownArtistMeta } from "@/lib/spotify/artist-meta-client";
-import { pollDelay } from "@/lib/spotify/clock";
+import { pollDelay, RUHE_MS } from "@/lib/spotify/clock";
 import { netHealth, validate } from "@/lib/net/validated";
 import { nowPlayingSchema } from "@/lib/net/responses";
 import { setListenerName } from "@/lib/personal/listener-name";
+import { FRIST_SCHLEIFE_MS, holen } from "@/lib/net/holen";
+import { pruefeVersion } from "../live/useNeueVersion";
 
 export type SpotifyStatus =
   | { kind: "loading" }
@@ -33,6 +35,8 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
     let inFlight = false;
     /** „sofort abfragen“, während noch eine Abfrage läuft: danach direkt nachholen statt verwerfen */
     let again = false;
+    /** seit wann nichts läuft und niemand tippt – je länger, desto seltener wird gefragt */
+    let ruhigSeit = Date.now();
 
     const schedule = (ms: number) => {
       clearTimeout(timer);
@@ -48,10 +52,11 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
       inFlight = true;
       try {
         const t0 = performance.now();
-        const res = await fetch("/api/now-playing", { cache: "no-store" });
+        const res = await holen("/api/now-playing", { cache: "no-store", fristMs: FRIST_SCHLEIFE_MS });
         const t1 = performance.now();
         // der Server antwortet (auch wenn Spotify selbst gerade nicht will)
         netHealth.getState().ok("server");
+        pruefeVersion(res);
         if (res.status === 401) return setStatus({ kind: "login" });
         if (res.status === 503) return setStatus({ kind: "unconfigured" });
         const body = await res.json().catch(() => ({}));
@@ -81,7 +86,8 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
 
         const s = songContext.getState();
         const remaining = s.song ? s.song.track.durationMs - s.positionMs : Infinity;
-        schedule(pollDelay({ isPlaying: s.playback.isPlaying, remainingMs: remaining }));
+        if (s.playback.isPlaying) ruhigSeit = Date.now();
+        schedule(pollDelay({ isPlaying: s.playback.isPlaying, remainingMs: remaining, ruheMs: Date.now() - ruhigSeit }));
       } catch {
         netHealth.getState().fail("server", "netz", "keine Verbindung");
         setStatus({ kind: "error", message: "Keine Verbindung zum Server." });
@@ -128,9 +134,16 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
     }
 
     const pollNow = () => schedule(0);
+    // Antippen nach langer Pause: gleich nachsehen und wieder im normalen Takt
+    const onPointer = () => {
+      const lange = Date.now() - ruhigSeit >= RUHE_MS;
+      ruhigSeit = Date.now();
+      if (lange) pollNow();
+    };
     const onVisible = () => document.visibilityState === "visible" && pollNow();
     window.addEventListener(POLL_NOW_EVENT, pollNow);
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("pointerdown", onPointer);
     void poll();
 
     return () => {
@@ -138,6 +151,7 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
       clearTimeout(timer);
       window.removeEventListener(POLL_NOW_EVENT, pollNow);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pointerdown", onPointer);
     };
   }, [enabled]);
 

@@ -5,6 +5,7 @@ import { composePhoto, photoDate } from "@/lib/photo/compose";
 import { rememberPhoto } from "@/lib/photo/evening";
 import { photoStore } from "@/lib/photo/store";
 import { songContext } from "@/lib/song-context/store";
+import { holen } from "@/lib/net/holen";
 
 function loadImage(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -39,7 +40,7 @@ export function usePhoto(upload: boolean) {
           const blob = await toBlob(canvas);
           const preview = canvas.toDataURL("image/jpeg", 0.6);
           if (!upload) return photoStore.getState().done(preview, null);
-          const res = await fetch("/api/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
+          const res = await holen("/api/photo", { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
           if (!res.ok) throw new Error(res.status === 401 ? "Nicht angemeldet" : `Hochladen fehlgeschlagen (${res.status})`);
           const { id } = (await res.json()) as { id: string };
           rememberPhoto(id); // für die Galerie des Abends

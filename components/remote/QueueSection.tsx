@@ -6,6 +6,7 @@ import { remoteQueueSchema, type RemoteTrack } from "@/lib/remote/tracks";
 import { z } from "zod";
 import { Meldung } from "../ui/bausteine";
 import { knopf, feld, karte } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 const searchSchema = z.object({ tracks: remoteQueueSchema.shape.queue });
 
@@ -51,7 +52,7 @@ export function QueueSection({ onChanged }: { onChanged: () => void }) {
   const act = async (path: string, body: unknown, done: string) => {
     flash(`${done} …`);
     try {
-      const r = await fetch(path, {
+      const r = await holen(path, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { canvasStatus } from "@/lib/canvas-status";
 import { canvasMediaPath } from "@/lib/spotify/canvas-media";
 import { useSongContext } from "@/lib/song-context/store";
+import { holen } from "@/lib/net/holen";
 
 export type Canvas = { url: string; kind: "video" | "image" | "gif" };
 
@@ -25,7 +26,7 @@ export function useCanvas(enabled: boolean): Canvas | null {
     }
     let alive = true;
     canvasStatus.setState({ state: "laedt" }, true);
-    fetch(`/api/canvas?track=${spotifyId}`, { cache: "no-store" })
+    holen(`/api/canvas?track=${spotifyId}`, { cache: "no-store" })
       .then(async (r) =>
         r.ok ? ((await r.json()) as { canvas: Canvas | null; error?: string }) : { canvas: null, error: `Server ${r.status}` },
       )

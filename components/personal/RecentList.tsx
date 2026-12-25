@@ -3,6 +3,7 @@
 import { displayUrl } from "@/lib/info/photos";
 import { useEffect, useState } from "react";
 import type { RecentTrack } from "@/lib/personal/lastfm";
+import { holen } from "@/lib/net/holen";
 
 export function ago(unix: number | undefined, now = Date.now()): string {
   if (!unix) return "läuft gerade";
@@ -22,7 +23,7 @@ export function RecentList({ max = 6 }: { max?: number }) {
   useEffect(() => {
     let alive = true;
     const load = () =>
-      fetch("/api/recent")
+      holen("/api/recent")
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => alive && d && setData(d))
         .catch(() => undefined);

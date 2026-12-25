@@ -70,6 +70,77 @@ test.describe("Betrieb: Ausfälle sichtbar machen und überbrücken", () => {
     await expect(page).toHaveTitle("▶ Testlied – Hauptkünstler · Sonic Stage");
   });
 
+  test("eine Abfrage ohne Antwort (WLAN-Abriss) hält den Bildschirm nicht an: der nächste Song kommt trotzdem", async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    let stumm = false;
+    let name = "Testlied";
+    await page.route("**/api/now-playing", (route) => {
+      if (stumm) return void (stumm = false); // diese eine Anfrage bleibt für immer offen
+      return route.fulfill({
+        json: { state: "playing", progressMs: 20_000, fetchedAt: Date.now(), track: { ...track, id: name, name }, user: "Test" },
+      });
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+
+    stumm = true;
+    name = "Danach";
+    const offen = page.waitForRequest("**/api/now-playing");
+    await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await page.clock.runFor(100);
+    await offen;
+    // Frist abgelaufen (lib/net/holen.ts), neuer Versuch nach 5 s
+    await page.clock.fastForward(31_000);
+    await page.clock.fastForward(6_000);
+    await expect(page.getByTestId("now-playing")).toContainText("Danach");
+  });
+
+  test("neue Fassung veröffentlicht: die Seite lädt sich in einer langen Pause selbst neu, aber nur einmal", async ({ page }) => {
+    await page.clock.install();
+    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    let spielt = true;
+    let geladen = 0;
+    /** Abfragen seit dem letzten Laden: läuft die Seite schon? */
+    let abfragen = 0;
+    page.on("domcontentloaded", () => {
+      geladen++;
+      abfragen = 0;
+    });
+    await page.route("**/api/now-playing", (route) => {
+      abfragen++;
+      return route.fulfill({
+        headers: { "x-ss-version": "neuer-commit" },
+        json: spielt
+          ? { state: "playing", progressMs: 20_000, fetchedAt: Date.now(), track, user: "Test" }
+          : { state: "idle", user: "Test" },
+      });
+    });
+    await page.goto("/");
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    expect(geladen).toBe(1);
+
+    // solange Musik läuft: nichts
+    await page.clock.fastForward(20 * 60_000);
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    expect(geladen).toBe(1);
+
+    // Musik aus, zehn Minuten Ruhe: neu laden
+    spielt = false;
+    await page.clock.fastForward(5_000);
+    await expect(page.getByTestId("now-playing")).toHaveCount(0);
+    await page.clock.fastForward(11 * 60_000);
+    await expect.poll(() => geladen).toBe(2);
+
+    // der Server nennt weiter dieselbe Fassung: keine Schleife
+    await expect.poll(() => abfragen).toBeGreaterThan(0);
+    await page.clock.fastForward(11 * 60_000);
+    await page.clock.fastForward(60_000);
+    expect(geladen).toBe(2);
+  });
+
   test("kaputte Antwort der Lyrics-Route: als ungültig erkannt, Kurzdiagnose zeigt Fehler zuerst", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
     await page.route("**/api/now-playing", (route) =>

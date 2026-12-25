@@ -14,6 +14,7 @@ import { hasSecondLine, secondLineLabel, secondLineModes } from "@/lib/lyrics/se
 import { useBridgeState } from "../bridge/useBridge";
 import type { Quality } from "@/lib/stage/quality";
 import { THEMES, themeIds, type ThemeChoice } from "@/lib/stage/themes";
+import { holen } from "@/lib/net/holen";
 
 const canvasLabel: Record<CanvasMode, string> = { aus: "aus", buehne: "Leinwand", vollbild: "Vollbild" };
 const STAGE_CYCLE: ThemeChoice[] = ["auto", ...themeIds];
@@ -74,7 +75,7 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
   const auto = useStore(offsetStore, (s) => s.device + s.song);
 
   const player = async (action: "play" | "pause" | "next" | "previous") => {
-    const res = await fetch(`/api/player/${action}`, { method: "POST" }).catch(() => null);
+    const res = await holen(`/api/player/${action}`, { method: "POST" }).catch(() => null);
     if (!res?.ok) {
       const body = await res?.json().catch(() => ({}));
       setMessage(body?.error ?? "Steuerung fehlgeschlagen.");
@@ -84,7 +85,7 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
   };
 
   const logout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
+    await holen("/api/auth/logout", { method: "POST" });
     location.reload(); // Abmelden gibt es nur im Live-Betrieb auf „/“
   };
 

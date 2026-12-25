@@ -5,6 +5,7 @@ import type { Snapshot } from "@/lib/song-context/snapshot";
 import type { RemoteRole } from "@/lib/remote/permissions";
 import type { GastStufe } from "@/lib/remote/stufen";
 import { fehlerText, statusText } from "@/lib/net/fehlertext";
+import { FRIST_SCHLEIFE_MS, holen } from "@/lib/net/holen";
 
 /** Teilansicht des Stands (Gäste bekommen nur Song und Bühne) */
 export type RemoteSnapshot = Partial<Snapshot> &
@@ -89,7 +90,10 @@ export function useRemoteLive() {
         setState((s) => (s === "laden" ? "fehler" : s));
       };
       try {
-        const r = await fetch(`/api/remote?${qs(alive ? { alive: "1" } : {})}`, { cache: "no-store" });
+        const r = await holen(`/api/remote?${qs(alive ? { alive: "1" } : {})}`, {
+          cache: "no-store",
+          fristMs: FRIST_SCHLEIFE_MS,
+        });
         if (r.status === 401) {
           // abgelaufener oder zurückgesetzter Gäste-Link: vergessen
           if (auth.current.gast) store.set(GUEST_KEY, null);

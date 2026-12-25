@@ -1,6 +1,7 @@
 import "server-only";
 import OpenAI from "openai";
 import { zodResponseFormat } from "openai/helpers/zod";
+import { ZodError } from "zod";
 import { sanitizeBrief, showBriefSchema } from "./brief";
 import { describeSong, SHOW_SYSTEM_PROMPT, type DirectorResult, type SongFacts } from "./director";
 import { errorText, type AiTrace } from "./trace";
@@ -53,11 +54,15 @@ export function createOpenAiShowDirector(deps: { client: OpenAI; model?: string 
       if (
         e instanceof OpenAI.AuthenticationError ||
         e instanceof OpenAI.PermissionDeniedError ||
+        e instanceof OpenAI.NotFoundError || // Modellname gibt es nicht
         e instanceof OpenAI.BadRequestError
       )
         return { brief: null, reason: "konfiguration", trace: trace({ outcome: "konfiguration", error: errorText(e) }) };
       if (e instanceof OpenAI.APIError)
         return { brief: null, reason: "vorübergehend", trace: trace({ outcome: "vorübergehend", error: errorText(e) }) };
+      // `parse()` wirft bei abgeschnittenem oder unpassendem JSON
+      if (e instanceof OpenAI.OpenAIError || e instanceof SyntaxError || e instanceof ZodError)
+        return { brief: null, reason: "ungültig", trace: trace({ outcome: "ungültig", error: errorText(e) }) };
       throw e;
     }
   };

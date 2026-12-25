@@ -1,10 +1,11 @@
 # Konzept: „Sonic Stage“ – Lyric-Dashboard (10 Zoll)
 
-Stand: 2026-11-15 · Status: **v3 – Ist-Stand nach Stufe 5 und Ausblick**
+Stand: 2026-12-25 · Status: **v4 – Stufen 1 bis 20 umgesetzt, Neubewertung und Stufe 21**
 
-v1/v2 waren der Plan vor der Umsetzung. v3 beschreibt, was tatsächlich gebaut ist, wo und warum wir vom Plan
-abgewichen sind, was noch fehlt und welche Ausbaustufen als Nächstes sinnvoll sind. Die technische Bewertung der
-Codebasis steht in [`ARCHITEKTUR.md`](ARCHITEKTUR.md).
+v1/v2 waren der Plan vor der Umsetzung, v3 der Stand nach Stufe 5. v4 enthält eine frische Bewertung des ganzen
+Projekts (Abschnitt 12.6) und die nächste Ausbaustufe (Stufe 21 in Abschnitt 13). Wer nur wissen will, was offen ist,
+liest Abschnitt 15. Die technische Bewertung der Codebasis steht in [`ARCHITEKTUR.md`](ARCHITEKTUR.md), Rezepte zum
+Prüfen der Bühne in [`BUEHNE-PRUEFEN.md`](BUEHNE-PRUEFEN.md).
 
 Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 
@@ -26,6 +27,19 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | extra | Neun Bühnen (Club, Festival, Synthwave, Jazz-Keller, Weltraum, Stadion, Strand, Lagerhalle, Kathedrale) mit Spezialeffekten | ✅ |
 | 10 | Konzert-Erlebnis: Publikum, Flammen, Schrift-Effekte, Songstruktur, Show-Regie mit KI | ✅ (KI braucht `ANTHROPIC_API_KEY` oder `OPENAI_API_KEY`) |
 | extra | Mixamo-Tänze: Retargeting-Pipeline, 16 vorgeschlagene Tänze im Katalog, Laden zur Laufzeit | ✅ (Clips nach Download, docs/MIXAMO.md) |
+| 6 | Betrieb auf dem Gerät: Einrichtungsskript, Watchdog, Ruhezeit, Kiosk-Protokoll | ◐ (Messung auf dem Pi fehlt – Gerät noch nicht da) |
+| 7 | Synchronität: Lyrics-Versatz und Wortzeiten stellen sich über das Mikrofon selbst ein | ✅ |
+| 8 | Interaktion: Fernbedienung am Handy, Gäste-Link mit Rechten, Alexa, Fotos, Benachrichtigungen | ✅ (offen: Alexa-Party-Modus) |
+| 9, 13 | Show: mehr Effekte, Wetter, Pyro, Jahreszeiten, Bühnenbilder | ✅ |
+| 11 | Songanalyse live: Drops, Song-Gedächtnis, Songstruktur aus dem Klang, Live-Dynamik | ✅ |
+| 12 | Avatare: 84 Figuren (15 fertige, 39 selbst gebaute, 30 importierte) | ◐ (weitere Pakete möglich) |
+| 14 | KI: Regieanweisung je Song, deutsche Übersetzung | ✅ (offen: Wandbilder) |
+| 15 | Konzerte und Künstler: Kalender, Karte, Erinnerungen, Künstlerseiten, Entdecken | ✅ |
+| 16, 17 | Realismus und Tanz: Gehen ohne Rutschen, Mikrofon- und Instrumentenhaltung, Gruppen-Choreografie | ✅ (vier kleine Gesten passen in keinen Song) |
+| 18 | Spannung: Vorspann, Abendbogen, Stimmungspegel, seltene Momente, Zugabe auf Zuruf | ✅ |
+| 19 | Abwechslung: Repertoire nach Genre, Handschrift je Song, Markenzeichen je Figur | ✅ (offen: 14 Mixamo-Downloads) |
+| 20 | Stil und Abendbogen: Übergänge, Leitmotiv, Songtyp, Besetzung nach Instrumenten, Designsystem | ✅ |
+| **21** | **Dauerbetrieb und neue Ideen** (Neubewertung vom 25. 12. 2026) | ◐ – verlässlicher Dauerbetrieb und schnellere Builds ✅, Show-Ideen offen |
 
 **Festgelegt:** Raspberry Pi (noch nicht gekauft) mit Chromium im Kiosk-Modus · Spotify-Developer-App und Premium ·
 kein Apple-Developer-Zugang · inoffizielle Quellen erwünscht · Oberfläche **ausschließlich Deutsch** ·
@@ -51,12 +65,12 @@ Eine Web-App (Next.js/React) im Vollbild auf einem 10-Zoll-Display, die
 
 | Eigenschaft | Wert |
 |---|---|
-| Anzahl | 11 (`atlas-prism`, `aurora-synth`, `chrome-beat`, `ember-rock`, `festival-nova`, `luna-flow`, `neon-pulse`, `quantum-bass`, `rio-carnival`, `sol-groove`, `velvet-jazz`), Lizenz CC0 |
+| Anzahl | 84: 15 fertige Grundmodelle, 39 aus Formen gebaute (`scripts/avatars/`), 30 importierte (`scripts/import-*.mjs`); Lizenzen in `avatars/LICENSE.txt` |
 | Format | GLB, humanoides Skelett (Mixamo-Namen), 13–16k Dreiecke, keine Texturen |
 | Besonderheit | **LED-Gesichts-Bones** (`FaceLedEye*`, `FaceLedBar0–4`) – leuchten mit Stimme und Beat ✅ |
-| Clips | 22–32 je Avatar, 20 gemeinsame (`Idle_Breathe`, `Gesture_Wave`, `Dance_*`) |
+| Clips | 22–32 je Avatar, 20 gemeinsame (`Idle_Breathe`, `Gesture_Wave`, `Dance_*`), dazu über 300 nachladbare Tänze (`public/animations/`) |
 | Persönlichkeit | Künstler stabil per Spotify-ID, Crew je Song, Band je Musiker; Blinzeln, Haltung und Reaktionen folgen demselben Identitätsschlüssel wie der Look ✅ |
-| Größe | 44 MB → **17 MB** nach Meshopt-Kompression (`scripts/optimize-avatars.mjs`, läuft vor jedem Build) ✅ |
+| Größe | alle Figuren zusammen **18 MB**, dazu 5 MB gemeinsame Tanzdateien, nach Meshopt-Kompression (`scripts/optimize-avatars.mjs`, läuft vor jedem Build; fertige Dateien bleiben zwischen Builds erhalten) ✅ |
 
 Geladen werden nur die Avatare der aktuellen Besetzung. Ein Artist bekommt über einen stabilen Hash immer denselben
 Avatar, bevorzugt einen, der zum Genre passt (`lib/avatars/casting.ts`).
@@ -289,7 +303,7 @@ Beide nach demselben Prinzip zustandslos im Vertex-Shader bewegt, vom Grundlicht
 | `workflows-lint.yml` | actionlint |
 | Dependabot | npm und Actions |
 
-Stand: **263 Unit-Tests** (Abdeckung ~91 % Anweisungen), **54 E2E-Tests je Auflösung**. Actions auf Commit-SHAs gepinnt.
+Stand: **1907 Unit-Tests** (Abdeckung 93 % Anweisungen, 95 % Zeilen), **249 E2E-Tests je Auflösung**. Actions auf Commit-SHAs gepinnt.
 Testdaten aus echten Antworten sind gespeichert (oeticket, TheAudioDB, Better Lyrics); Songtexte darin sind durch
 Platzhalter ersetzt.
 
@@ -370,7 +384,7 @@ Alles läuft in der Cloud und im Test-Browser. Auf echter Hardware wurde **noch 
 | Abhängigkeit von inoffiziellen Diensten | ist gewollt; Provider-Check und Breaker fangen Ausfälle ab. Bei dauerhaftem Ausfall Provider in `LYRICS_PROVIDERS` abschalten |
 | GitHub | ✅ Regelwerk „main“: nur per PR, vier Pflicht-Checks, Auto-Merge (siehe AGENTS.md) |
 | Vercel-Kontingente | Bildoptimierer und Funktionsdauer im Blick behalten (Hobby-Tarif); Bilder werden 30 Tage gecacht |
-| Production | `ALLOWED_SPOTIFY_USERS` setzen, Upstash verbinden |
+| Production | ✅ `ALLOWED_SPOTIFY_USERS` gesetzt, Upstash verbunden (geprüft am 25. 12. 2026 über `/api/health`) |
 
 ### 12.5 Sicherheit und Code *(Prüfung 2026-12-15)*
 
@@ -397,9 +411,46 @@ Sicherheits-Header, Workflows und Abhängigkeiten, dazu die größten Dateien de
 | Strengere CSP (verworfen) | `script-src` erlaubt `'unsafe-inline'`, dadurch fängt die CSP eingeschleuste Skripte nicht ab. | Vom Nutzer verworfen (Dezember 2026). Gedacht war ein Nonce per `proxy.ts` (Next-Anleitung `content-security-policy.md`) – macht alle Seiten dynamisch, vorher Startzeit auf dem Pi messen; sonst `experimental.sri` für statische Seiten | – |
 | ✅ `/api/health` ohne Anmeldung | Zeigt Einrichtungsstand und den Fehlertext von Redis. | Geprüft, bleibt bewusst öffentlich: Die Einrichtungsliste muss vor der ersten Anmeldung lesbar sein (fehlt z. B. Spotify, kann man sich gar nicht anmelden). Sie nennt nur Namen fehlender Variablen, nie Werte (E2E-Test in `playwright/tests/betrieb.spec.ts`) | – |
 | ✅ Abhängigkeiten | Dependabot ist eingerichtet (npm und Actions, wöchentlich, gruppiert). Seine PRs blieben aber liegen: `next` 16.5.1 (#66) seit dem 7. 12., `codeql-action` (#154, #155). Frische Versionen kamen ohne Wartezeit. | ✅ Wartezeit von 7 Tagen für neue Versionen (`cooldown` in `.github/dependabot.yml`). ✅ `codeql-action`: #154/#155 scheiterten einzeln, weil `init` und `analyze` dieselbe Version brauchen – beide gemeinsam auf v4.39.6 gehoben (Hash gegen den Tag geprüft), Dependabot fasst sie jetzt zur Gruppe `codeql` zusammen. ✅ #66 geprüft (`npm pack` 16.4.6 gegen 16.5.1: keine Install-Skripte, neue Abhängigkeit `@next/safe-image-optimization` von Vercel mit SLSA-Herkunftsnachweis, startet nur ihren eigenen Bild-Worker). ✅ #66 gemergt. ✅ Feste Arbeitsweise (AGENTS.md): Agenten prüfen jeden Dependabot-PR so und schalten Auto-Merge ein – die liegengebliebenen #28, #61, #62, #64, #65 und #167 am 16. 12. geprüft (keine Install-Skripte, keine neuen Abhängigkeiten oder Hosts; `setup-node`-Hash gegen den Tag v7.2.0 geprüft). | S |
-| Große Dateien | `components/stage/Avatar.tsx` (2000 Zeilen), `lib/stage/musicians.ts` (1985), `lib/stage/lights.ts` (1417), `components/stage/Lights.tsx` (1105) | Vor Stufe 18 und 19 nach Thema aufteilen wie `components/stage/crowd/` (z. B. Musiker je Instrument, Lichter je Effekt) – Verhalten gleich, Referenzbilder unverändert. Danach ein Test mit Zeilengrenze je Bühnen-Datei, damit sie nicht wieder wachsen | M |
+| Große Dateien | `components/stage/Avatar.tsx` (2533 Zeilen), `lib/stage/musicians.ts` (2000), `lib/stage/lights.ts` (1629), `lib/dance/plan.ts` (1400), `components/stage/Lights.tsx` (1139) – seit der Prüfung weiter gewachsen | Vor Stufe 18 und 19 nach Thema aufteilen wie `components/stage/crowd/` (z. B. Musiker je Instrument, Lichter je Effekt) – Verhalten gleich, Referenzbilder unverändert. Danach ein Test mit Zeilengrenze je Bühnen-Datei, damit sie nicht wieder wachsen | M |
 | ✅ Publikums-Shader | Viele Regeln standen nur in AGENTS.md: Reihenfolge der Funktionen, `shared` statt `peopleUniforms`. Verstöße fielen erst im Bild auf. | Umgesetzt: `tests/unit/crowd-shader.test.ts` prüft beides. Er fand gleich einen Fehler: `uGlitterLook`, `uGlitterCatch` und `uGlitterShow` fehlten im Shader der Armbänder. Wer eine Glitzer-Flocke griff, fing oder zeigte, bewegte den Arm, das Armband blieb stehen; die drei stehen jetzt in `shared` | – |
-| AGENTS.md wächst | Die Sichtprüfung der Bühne ist gut ein Drittel der Datei, Agenten lesen sie bei jeder Aufgabe | Bühnen-Prüfrezepte nach `docs/BUEHNE-PRUEFEN.md` auslagern, in AGENTS.md nur Verweis und Kernregeln | S |
+| ✅ AGENTS.md wächst | Die Sichtprüfung der Bühne war gut ein Drittel der Datei, Agenten lesen sie bei jeder Aufgabe | Umgesetzt: Rezepte nach Themen sortiert in `docs/BUEHNE-PRUEFEN.md`, in AGENTS.md nur Verweis und Kernregeln (475 → rund 300 Zeilen) | – |
+
+### 12.6 Neubewertung *(Prüfung 2026-12-25)*
+
+Das ganze Projekt noch einmal von vorn angesehen, gemessen statt geschätzt: Dauerlauf mit 70 Songwechseln, künstlich
+hängende Netzantworten, Laufzeiten der letzten CI-Läufe, Größe des Git-Verlaufs, Testabdeckung, ungenutzter Code,
+Importkreise, Kontingente im Dauerbetrieb, Zustand der veröffentlichten Seite.
+
+**Gesamturteil:** Die Show ist weit über dem ursprünglichen Plan, der Code dafür erstaunlich gut abgesichert. Die
+Schwächen lagen nicht auf der Bühne, sondern im **Dauerbetrieb** – also dort, wo ein Bildschirm wochenlang läuft, ohne
+dass ihn jemand anfasst – und in den **Kosten der Entwicklung** (Repo-Größe, Bauzeiten). Beides ist mit dieser Prüfung
+großteils behoben.
+
+| Bereich | Urteil | Beleg |
+|---|---|---|
+| Show und Regie | sehr gut | Stufen 9–20 umgesetzt, Verhalten je Songzeit reproduzierbar; wirkt inzwischen eher durch Auswahl als durch mehr Effekte |
+| Code | gut | 118 000 Zeilen, kein `any`, keine offenen TODOs, 0 Lint-Fehler, `npm audit` 0; aber fünf Dateien über 1100 Zeilen und 53 Importkreise in der Bühne |
+| Tests | sehr gut | 1907 Unit-Tests, 95 % der Zeilen abgedeckt, 249 E2E-Tests je Auflösung, Leistungsbudget |
+| Speicher im Dauerlauf | gut | 70 Songwechsel: Texturen, Puffer und Shader bleiben gleich viele; der Speicher wächst von 21 auf 41 MB und flacht dabei ab (geladene Figuren und Tänze, begrenzt) |
+| Verlässlichkeit | war lückenhaft → behoben | siehe Tabelle unten: hängende Abfrage, keine Selbstaktualisierung |
+| Kontingente | war knapp → behoben | ein Bildschirm brauchte ≈ 765 000 von 1 Mio. Serveraufrufen im Monat |
+| CI und Repo | war teuer → großteils behoben | ≈ 2 min Figurenbau in jedem der 8 Teile; 8,8 GB Repo, davon 99 % Referenzbilder |
+| Sicherheit | gut | alle 56 Routen geprüft: überall Sitzung, Gäste-Link, Signatur oder Geheimnis, wo nötig (siehe 12.5) |
+| Betrieb auf dem Pi | unbekannt | noch immer keine Messung auf echter Hardware – die größte offene Frage |
+
+**Befunde und was daraus wurde**
+
+| Befund | Folge | Stand |
+|---|---|---|
+| Abfragen aus dem Browser hatten keine Frist. Kam nach einem WLAN-Abriss eine Antwort nie an, wartete die Schleife ewig (nachgestellt: 45 s ohne eine einzige Abfrage) | Bildschirm zeigt bis zum Neuladen den alten Song | ✅ Stufe 21 |
+| Die Seite lud neue Fassungen nie von selbst; nach einer Veröffentlichung fehlen dem alten Stand außerdem nachgeladene Programmteile | Kiosk läuft monatelang mit altem Stand | ✅ Stufe 21 |
+| Ohne Musik fragte der Bildschirm rund um die Uhr alle 4 s nach | drei Viertel des kostenlosen Vercel-Kontingents für einen einzigen Bildschirm, zwei hätten es gesprengt | ✅ Stufe 21 |
+| Lieferte die KI kaputtes JSON (kommt trotz Status 200 vor), antwortete der Server mit 500 und merkte sich nichts | jeder weitere Aufruf kostete erneut, Fehler im Protokoll | ✅ Stufe 21 |
+| Die KI-Regie wurde erst nach Songbeginn gefragt. Dauerte sie länger als 25 s, galt sie erst beim nächsten Abspielen | neue Songs liefen oft ohne ihre Regie | ✅ Stufe 21 |
+| Der Screenshot-Bot erneuerte jedes Mal fast alle Bilder; in einer Stichprobe hatten 93 von 95 keinen sichtbaren Unterschied | Repo wuchs auf 8,8 GB | ✅ Wachstum gestoppt; der alte Verlauf bleibt (Entscheidung offen) |
+| Jeder CI-Teil und jeder Vercel-Build komprimierte alle 84 Figuren neu; der Teil 1024×600 lief allein bis zu 22 min | lange Wartezeit bis zum Merge | ✅ Stufe 21 |
+| Bühnen-Kern verflochten: 33 der 53 Importkreise laufen über `lib/stage/lights.ts` und `lib/dance/evaluate.ts` (28 Dateien) | Änderungen an der Bühne sind riskanter als nötig | ○ Stufe 21 |
+| 162 exportierte, aber nur in der eigenen Datei oder in Tests genutzte Namen; zwei Dateien ohne Unit-Test (`lib/favorites-store.ts`, `lib/discover/actions.ts`) | gering | ○ Stufe 21 |
 
 ---
 
@@ -730,12 +781,55 @@ darunter (max. 140 bzw. 202.000 auf „mittel“). Bildraten-Ziele (60/45/30 fps
 
 ---
 
+### Stufe 21 – Dauerbetrieb und neue Ideen *(Stand 2026-12-25)*
+
+Leitlinie: Der Bildschirm soll monatelang laufen, ohne dass ihn jemand anfasst. Danach kommen Ideen, die den Abend als
+Ganzes besser machen – keine weiteren Einzeleffekte. Grundlage ist die Neubewertung in 12.6.
+
+**Verlässlich im Dauerbetrieb**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Keine Abfrage hängt ewig** – jede Anfrage aus dem Browser hat eine Frist | ✅ `holen()` (`lib/net/holen.ts`) ersetzt `fetch` in allen Browser-Teilen: 30 s für Schleifen, 70 s sonst – bewusst länger als der Server im schlimmsten Fall braucht. Befehle werden nie doppelt gleichzeitig abgeholt. `tests/unit/holen.test.ts` verhindert neue Abfragen ohne Frist, E2E in `betrieb.spec.ts` stellt den WLAN-Abriss nach | S |
+| ✅ **Der Kiosk aktualisiert sich selbst** – neue Fassungen kommen ohne Handgriff an | ✅ `lib/live/neue-version.ts`: die Antwort auf `/api/now-playing` nennt die Fassung des Servers (keine eigene Abfrage). Nach zehn Minuten ohne Musik und ohne Berührung lädt sich die Seite neu, nie im Vollbild eines Tablets, nie bei „Bildschirm aus“, höchstens einmal je Stunde und Fassung | S |
+| ✅ **Sparsam im Leerlauf** – ohne Musik wird mit der Zeit seltener gefragt | ✅ `pollDelay` (`lib/spotify/clock.ts`): 4 s, nach 10 min 10 s, nach 2 h 20 s; Antippen fragt sofort. Bei vier Stunden Musik am Tag sinken die Aufrufe von ≈ 765 000 auf ≈ 345 000 im Monat | S |
+| ✅ **Regie zum ersten Takt** – Lyrics und KI-Anweisung des nächsten Songs liegen schon bereit | ✅ `wissenVorladen` (`components/show/useUpNext.ts`): 45 s vor Songende erst die Lyrics, dann die Regie (sie liest Aufbau und Text daraus). Vorladen und Songstart teilen sich einen Aufruf | S |
+| ✅ **KI-Fehler sauber behandeln, neues Modell** | ✅ Kaputtes JSON gilt bei Claude und OpenAI, Regie und Übersetzung als „ungültig“ und wird eine Stunde gemerkt statt mit 500 zu enden. Standard für Claude ist die aktuelle Modellgeneration, die gleichbleibende Anweisung wird dort zwischengespeichert (spart ab dem zweiten Song) | S |
+| ○ **Programmteile nach einer Veröffentlichung** – läuft gerade Musik, kann ein noch nie geöffneter Teil (z. B. das Foto) aus der alten Fassung fehlen | Fehler beim Nachladen erkennen und den Knopf bis zur nächsten Pause ausblenden, statt nichts zu tun | S |
+
+**Bauen und Pflegen**
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Figuren nur einmal komprimieren** | ✅ `scripts/avatar-cache.mjs` hebt die fertigen Dateien (24 MB) in `.next/cache` auf, das GitHub und Vercel ohnehin behalten: 1 s statt ≈ 2 min, Ergebnis byte-gleich. Der langsamste Teil (1024×600) läuft in zwei Hälften | S |
+| ✅ **Screenshot-Bot erneuert nur echte Änderungen** | ✅ `--update-snapshots=changed`; `tests/unit/ci.test.ts` hält das und die gleiche Aufteilung beider Workflows fest | S |
+| ✅ **Prüfrezepte der Bühne ausgelagert** | ✅ `docs/BUEHNE-PRUEFEN.md`, nach Themen sortiert | S |
+| ○ **Alten Bilder-Verlauf loswerden** – 8,8 GB, davon 99 % Referenzbilder. Ein vollständiger Klon dauert entsprechend; CI und Vercel holen nur den letzten Stand und sind nicht betroffen | Entscheidung des Nutzers, denn alle Wege haben einen Preis: **(a)** so lassen (nichts zu tun, wächst jetzt kaum noch) – empfohlen; **(b)** Verlauf neu schreiben (`git filter-repo`): Repo ≈ 0,5 GB, aber alle Commit-Nummern ändern sich und der Branch-Schutz muss kurz aus; **(c)** Bilder in ein eigenes Repo | M |
+| ○ **Bühnen-Kern entflechten** – 53 Importkreise, Knoten sind `lib/stage/lights.ts` und `lib/dance/evaluate.ts`; dazu fünf Dateien über 1100 Zeilen | Erst gemeinsame Typen und kleine Helfer in eigene Dateien ziehen (löst die meisten Kreise), dann nach Thema teilen (Musiker je Instrument, Licht je Effekt). Bilder bleiben gleich. Danach Tests für Zeilengrenze und Kreise | M |
+| ○ **Große Versionssprünge** – ESLint 10, TypeScript 7, three 0.188, Playwright 1.66 | einzeln, in dieser Reihenfolge; Playwright zuletzt (neuer Browser im Container = alle Referenzbilder neu) | M |
+| ○ **Aufräumen** – 162 unnötige Exporte, Unit-Tests für `lib/favorites-store.ts` und `lib/discover/actions.ts` | nebenbei | S |
+
+**Neue Ideen für die Show** *(Reihenfolge = Empfehlung)*
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Vorgriff auf den nächsten Song** – im Outro kündigt sich an, was kommt: Das Licht wandert in die Farben des nächsten Covers, sein Leitmotiv steht schon als Gobo im Dunst, die Band schaut auf die Setliste | Alles Nötige liegt 45 s vor Songende bereit (`upNextStore`, Regie jetzt auch). Nur Outro und Abgang ändern sich | S–M |
+| ○ **Album am Stück** – laufen drei Songs eines Albums in Reihenfolge, wird daraus ein Albumabend: ein Bühnenbild für alle Songs, Übergänge ohne Umbau, die Titelliste auf der LED-Wand hakt sich ab, das letzte Lied bekommt das große Finale | Erkennung aus dem Abend-Gedächtnis, Titelnummern kommen von Spotify mit | M |
+| ○ **Soundcheck im Leerlauf** – statt nur Uhr und Wochenrückblick lebt die leere Halle: Arbeitslicht, Roadies, der Schlagzeuger stimmt die Felle, jemand testet das Mikrofon. Startet Musik, geht das Saallicht aus und der Vorspann beginnt | Nur kurz nach Musik oder Berührung, dann zurück zum ruhigen Bild (Strom, Burn-in); Qualität „niedrig“ | M |
+| ○ **Regie lernt deinen Geschmack** – was du per Fernbedienung auslöst, likst oder überspringst, verschiebt langsam die Gewichte von Bühnen, Effekten und Kamera | Zähler je Konto, sichtbar und löschbar in den Einstellungen; Demos bleiben unberührt | M |
+| ○ **Podcasts und Hörbücher** – heute sagt der Bildschirm nur, dass er damit nichts anfangen kann. Stattdessen eine ruhige Gesprächsbühne: zwei Sessel, Stehlampe, Cover auf der Wand, Kapitel statt Lyrics | Titel und Bild liefert Spotify, Kapitel nur teilweise | M |
+| ○ **Coverversion erkannt** – „Im Original von …“ als Tafel, die Band spielt mit einem Augenzwinkern im Stil des Originals | MusicBrainz kennt Werk und Aufnahmen; die Abfrage je Aufnahme gibt es schon (`lib/music/credits-service.ts`) | S–M |
+| ○ **Höhepunkt als Kurzvideo** – die 15 besten Sekunden des Abends als Video in der Galerie, ohne Ton (Rechte) | Die Bühne ist je Songzeit reproduzierbar: das Video kann in der Pause in Ruhe gerendert werden, statt live mitzuschneiden | L |
+
+---
+
 ## 14. Offene Fragen
 
 1. **Rechner:** Raspberry Pi 5 (8 GB) oder N100-Mini-PC? Beides wird unterstützt; die Wahl bestimmt die Standard-Qualitätsstufe.
 2. **Display-Zeitplan:** ✅ als Einstellung gelöst (Ruhezeit pro Konto, Standard aus); die Pi-Bridge schaltet per HDMI ab, wenn in ihrer `config.json` Befehle stehen.
 3. **Lyrics-Offset automatisch:** ✅ geklärt – stellt sich selbst ein (kleine Abweichung = Lautsprecher, langsam gelernt; große = nur dieser Song, im Song-Gedächtnis).
 4. **Better-Lyrics-Schlüssel:** bei den Betreibern anfragen oder ohne Schlüssel bleiben?
+5. **Bilder-Verlauf im Repo (8,8 GB):** so lassen (empfohlen), Verlauf neu schreiben oder Bilder auslagern? (Stufe 21)
 
 ### Geklärt
 Raspberry Pi mit Chromium im Kiosk-Modus · Spotify-App und Premium · kein Apple-Developer-Zugang · inoffizielle Quellen
@@ -746,11 +840,11 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 ---
 
-## 15. Offene Punkte – Übersicht *(Stand 2026-12-16)*
+## 15. Offene Punkte – Übersicht *(Stand 2026-12-25)*
 
-Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfung von Sicherheit und Code in 12.5). Wird ein Punkt erledigt, hier streichen
+Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 und 12.6). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
-17, 18, 19 und 20 und werden hier mit aufgenommen.
+17, 18, 19, 20 und 21 und werden hier mit aufgenommen.
 
 ### Braucht das Gerät (Raspberry Pi)
 
@@ -759,6 +853,18 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Bildrate und Frame-Zeiten je Qualitätsstufe auf dem Pi messen, Standard-Qualität danach festlegen | Stufe 6, 12.1 | S |
 | Partikel und Publikum nach dieser Messung einstellen | Stufe 13 | S |
 | Govee: Segment-Lauflichter für RGBIC-Lampen (nur inoffizielle Befehle je Modell, braucht ein Gerät zum Prüfen) | Stufe 6 | M |
+
+### Neue Ideen für die Show: Stufe 21 (Reihenfolge = Empfehlung)
+
+| Punkt | steht in der Zeile | Aufwand |
+|---|---|---|
+| Im Outro kündigen Licht und Leitmotiv den nächsten Song an | Vorgriff auf den nächsten Song | S–M |
+| Albumabend, wenn drei Songs eines Albums in Reihenfolge laufen | Album am Stück | M |
+| Leere Halle mit Roadies und Stimmen der Instrumente statt stillem Startbildschirm | Soundcheck im Leerlauf | M |
+| Regie lernt aus Fernbedienung, Likes und Überspringen | Regie lernt deinen Geschmack | M |
+| Gesprächsbühne für Podcasts und Hörbücher | Podcasts und Hörbücher | M |
+| Tafel „Im Original von …“ | Coverversion erkannt | S–M |
+| Stummes Kurzvideo der besten 15 Sekunden | Höhepunkt als Kurzvideo | L |
 
 ### Größere Bausteine
 
@@ -794,23 +900,26 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Neue Quellen: fanart.tv (zurückgestellt) | Neue Quellen | S–M |
 | Oberfläche: Designsystem auch auf dem Bühnenbildschirm (`components/hud`) | Oberfläche und Werkzeuge | S |
 
-### Sicherheit und Code (Prüfung 2026-12-15, siehe 12.5)
+### Code und Pflege (Prüfungen 2026-12-15 und 2026-12-25, siehe 12.5, 12.6 und Stufe 21)
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Große Bühnen-Dateien aufteilen (Avatar, Musiker, Lichter), danach Zeilengrenze per Test | Große Dateien | M |
-| Bühnen-Prüfrezepte aus AGENTS.md auslagern | AGENTS.md wächst | S |
+| Bühnen-Kern entflechten (53 Importkreise) und große Dateien aufteilen (Avatar, Musiker, Lichter, Planer), danach Grenzen per Test | Bühnen-Kern entflechten, Große Dateien | M |
+| Fehlende Programmteile nach einer Veröffentlichung während laufender Musik abfangen | Programmteile nach einer Veröffentlichung | S |
+| ESLint 10, TypeScript 7, three 0.188, Playwright 1.66 – einzeln | Große Versionssprünge | M |
+| Unnötige Exporte entfernen, zwei Unit-Test-Lücken schließen | Aufräumen | S |
+| Bilder-Verlauf im Repo – Entscheidung des Nutzers | Alten Bilder-Verlauf loswerden | M |
 
 ### Betrieb und Pflege
 
 | Punkt | Wo |
 |---|---|
-| Production: `ALLOWED_SPOTIFY_USERS` setzen (ohne Liste nimmt die Produktion keine neue Anmeldung an), Upstash verbinden | 12.4, 12.5 |
 | Flickr ohne Lizenzfilter ist nur privat vertretbar – bei öffentlicher Nutzung wieder einschränken | 12.2 |
-| Vercel-Kontingente (Bildoptimierer, Funktionsdauer, Hobby-Tarif) im Blick behalten | 12.4 |
+| Vercel-Kontingente (Hobby-Tarif: 1 Mio. Aufrufe, 4 h Rechenzeit, 5000 Bilder im Monat) im Blick behalten; ein Bildschirm braucht nach Stufe 21 etwa ein Drittel der Aufrufe | 12.4, Stufe 21 |
 | Inoffizielle Dienste: bei dauerhaftem Ausfall den Provider in `LYRICS_PROVIDERS` abschalten | 12.4 |
 
 ### Offene Fragen (siehe Abschnitt 14)
 
 - Rechner: Raspberry Pi 5 (8 GB) oder N100-Mini-PC – bestimmt die Standard-Qualitätsstufe.
 - Better-Lyrics-Schlüssel: bei den Betreibern anfragen oder ohne Schlüssel bleiben?
+- Bilder-Verlauf im Repo: so lassen, neu schreiben oder auslagern?

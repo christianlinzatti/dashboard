@@ -7,6 +7,7 @@ import { displayPower } from "@/lib/live/display-power";
 import { screenStore } from "@/lib/live/screen";
 import { EINSTELLUNGEN_EVENT } from "../settings/useSettingsSync";
 import { useStore } from "zustand";
+import { holen } from "@/lib/net/holen";
 
 /** So oft wird die Ruhezeit neu geholt, falls der Bescheid von der Einstellungsseite nicht ankam */
 const RELOAD_MS = 15 * 60_000;
@@ -18,7 +19,7 @@ function useQuietHours(enabled: boolean, forced: QuietHours | undefined) {
     if (!enabled || forced) return;
     let alive = true;
     const load = () =>
-      fetch("/api/prefs", { cache: "no-store" })
+      holen("/api/prefs", { cache: "no-store" })
         .then((r) => (r.ok ? (r.json() as Promise<{ quietHours?: QuietHours | null }>) : null))
         .then((d) => alive && d && setQ(d.quietHours ?? null))
         .catch(() => undefined);

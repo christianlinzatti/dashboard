@@ -16,6 +16,7 @@ import { FavoriteButton } from "../favorites/FavoriteButton";
 import { Fehler, Laedt } from "../Zustaende";
 import { Seite, Karte, Meldung, Hinweis, Anmelden } from "../ui/bausteine";
 import { knopf, linkKnopf, zeile, etikett } from "../ui/stil";
+import { holen } from "@/lib/net/holen";
 
 type Profile = ArtistProfile & { following?: boolean };
 type Load<T> = { state: "laedt" } | { state: "ok"; data: T } | { state: "fehler"; error: string };
@@ -53,7 +54,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
     if (!name) return;
     const ctrl = new AbortController();
     const q = new URLSearchParams({ name, ...(id ? { id } : {}) });
-    fetch(`/api/artist?${q}`, { signal: ctrl.signal, cache: "no-store" })
+    holen(`/api/artist?${q}`, { signal: ctrl.signal, cache: "no-store" })
       .then(async (r) => {
         const body = (await r.json().catch(() => ({}))) as Profile & { error?: string };
         if (!r.ok) throw new Error(r.status === 401 ? ABGEMELDET : (body.error ?? statusText(r.status)));
@@ -86,7 +87,7 @@ export function ArtistProfilePage({ name, id }: { name: string; id?: string }) {
   /** Spotify-Aktion mit kurzer Rückmeldung (kein aktives Gerät, fehlende Berechtigung …) */
   const spotify = async (url: string, body: unknown, done: string) => {
     setNotice(null);
-    const r = await fetch(url, {
+    const r = await holen(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),

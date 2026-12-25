@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { holen } from "@/lib/net/holen";
 import { fetchValidated, type Fetched } from "@/lib/net/validated";
 import type { Contract, QueryOf } from "./contracts";
 
@@ -35,7 +36,7 @@ export function callApi<C extends Contract>(
       ? { body: JSON.stringify(opts.body), headers: { "Content-Type": "application/json", ...opts.init?.headers } }
       : {}),
   };
-  return fetchValidated(apiUrl(c, opts.query), c.response, { source: opts.source, init, fetch: opts.fetch }) as Promise<
+  return fetchValidated(apiUrl(c, opts.query), c.response, { source: opts.source, init, fetch: opts.fetch ?? holen }) as Promise<
     Fetched<z.output<C["response"]>>
   >;
 }

@@ -21,7 +21,8 @@ jobs:
       # gleiche Aufteilung wie im E2E-Workflow
       matrix:
         include:
-          - { project: "1024x600", shard: 1, shards: 1 }
+          - { project: "1024x600", shard: 1, shards: 2 }
+          - { project: "1024x600", shard: 2, shards: 2 }
           - { project: "1280x800", shard: 1, shards: 3 }
           - { project: "1280x800", shard: 2, shards: 3 }
           - { project: "1280x800", shard: 3, shards: 3 }
@@ -38,9 +39,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Kopie vom E2E-Workflow mitbenutzen (vor allem die fertig komprimierten Figuren, scripts/avatar-cache.mjs)
+      - name: Next.js-Build-Cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .next/cache
+          key: next-e2e-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**', 'components/**', 'lib/**', 'avatars/**', 'scripts/**') }}
+          restore-keys: next-e2e-${{ hashFiles('package-lock.json') }}-
       - run: npm run build
+      # „changed“: nur Bilder, die den Vergleich nicht mehr bestehen. Mit „all“ schrieb der Bot jedes Mal fast alle neu,
+      # auch bei unsichtbaren Abweichungen – das Repo wuchs dadurch auf mehrere GB
       - name: Screenshots erzeugen
-        run: npx playwright test --trace off --update-snapshots=all --project="${{ matrix.project }}" --shard="${{ matrix.shard }}/${{ matrix.shards }}"
+        run: npx playwright test --trace off --update-snapshots=changed --project="${{ matrix.project }}" --shard="${{ matrix.shard }}/${{ matrix.shards }}"
         env:
           CI: "true"
       # nur geänderte und neue Bilder weitergeben – sonst überschreiben unveränderte Kopien anderer Teile neue Bilder

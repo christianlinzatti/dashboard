@@ -10,6 +10,7 @@ import { MeshoptEncoder, MeshoptDecoder } from "meshoptimizer";
 import { mergeStaticMaterials } from "./avatar-merge.mjs";
 import { comparePoses, dropStaticChannels, packRotations, sharedSignature, splitSharedClips } from "./avatar-anim.mjs";
 import { OPTIMIZE_VERSION } from "./avatar-catalog.mjs";
+import { ausCache, cacheOrdner, inCache } from "./avatar-cache.mjs";
 
 /** Größte erlaubte Abweichung der Tanz-Posen durch die Optimierung (weit unter sichtbar) */
 const MAX_DEVIATION = { rotationDeg: 0.1, translation: 1e-3, scale: 1e-3 };
@@ -21,6 +22,9 @@ const force = process.argv.includes("--force");
 
 const manifest = JSON.parse(await readFile(path.join(srcDir, "manifest.json"), "utf8"));
 await mkdir(outDir, { recursive: true });
+const kopien = await cacheOrdner(root);
+const geholt = force ? 0 : await ausCache(kopien, outDir);
+if (geholt) console.log(`${geholt} Dateien aus ${path.relative(root, kopien)}`);
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
 const io = new NodeIO()
@@ -99,6 +103,7 @@ for (const entry of manifest) {
   );
 }
 await writeFile(path.join(outDir, "manifest.json"), JSON.stringify(out, null, 2));
+await inCache(kopien, outDir, [...manifest.flatMap((m) => [m.file, `${m.file}.sha`]), ...tanzFiles]);
 let tanzBytes = 0;
 for (const t of tanzFiles) tanzBytes += (await stat(path.join(outDir, t))).size;
 console.log(

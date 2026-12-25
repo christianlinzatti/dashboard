@@ -117,6 +117,15 @@ describe("Songzeit-Abgleich", () => {
     expect(pollDelay({ isPlaying: true, remainingMs: 3000 })).toBe(1000);
     expect(pollDelay({ isPlaying: false, remainingMs: 3000 })).toBe(4000);
   });
+
+  it("fragt ohne Musik mit der Zeit seltener – rund um die Uhr bleibt das kostenlose Kontingent weit genug weg", () => {
+    const ruhe = (min: number) => pollDelay({ isPlaying: false, remainingMs: 0, ruheMs: min * 60_000 });
+    expect([0, 9, 10, 119, 120, 5000].map(ruhe)).toEqual([4000, 4000, 10_000, 10_000, 20_000, 20_000]);
+    // vier Stunden Musik am Tag, sonst Pause: Aufrufe im Monat
+    let tag = (4 * 3600) / 3;
+    for (let min = 0; min < 20 * 60; min++) tag += 60_000 / ruhe(min);
+    expect(tag * 30).toBeLessThan(300_000);
+  });
 });
 
 describe("applyNowPlaying", () => {
