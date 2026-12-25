@@ -1,10 +1,18 @@
 import { createStore } from "zustand/vanilla";
+import type { Palette } from "@/lib/song-context/schema";
 
 /**
  * „Gleich kommt …“: der nächste Titel aus der Warteschlange. Kurz vor Songende wird er geholt (und vorgeladen: Lyrics,
  * KI-Regie, Figuren, Tänze – siehe components/show/useUpNext.ts), in den letzten Sekunden zeigt die Bühne eine kleine Vorschau.
  */
-export type UpNext = { trackKey: string; title: string; artists: string[]; coverUrl?: string };
+export type UpNext = {
+  trackKey: string;
+  title: string;
+  artists: string[];
+  coverUrl?: string;
+  /** Farben des Covers – das Licht greift im Outro darauf vor (lib/stage/vorgriff.ts) */
+  palette?: Palette;
+};
 
 /** So lange vor Songende den nächsten Titel holen und vorladen (Zeit für Lyrics-Suche und Figuren) */
 export const FETCH_BEFORE_END_MS = 45_000;
@@ -20,7 +28,7 @@ export const upNextVisible = (durationMs: number, positionMs: number) => {
   return durationMs > 60_000 && left <= SHOW_BEFORE_END_MS && left > 800;
 };
 
-type State = {
+export type State = {
   /** Song, für den `next` gilt (die Vorschau gehört zum laufenden Song) */
   forTrack: string | null;
   next: UpNext | null;

@@ -196,6 +196,9 @@ Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und 
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
 Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.
 
+**Neu: Vorgriff auf den nächsten Song** – Steht der nächste Titel fest, kündigt ihn das Licht schon im Outro an: Scheinwerfer,
+LED-Wand und die Lampen im Raum wandern in die Farben seines Covers, und die Band schaut kurz auf die Setliste.
+
 **Neu: Albumabend** – Hörst du ein Album der Reihe nach, bleibt ab dem zweiten Song das Bühnenbild stehen, und es gibt keinen
 Umbau mehr. Am Ende jedes Songs zeigt die LED-Wand die Titelliste und hakt ihn ab; das letzte Lied bekommt das große Finale.
 Dafür muss das Album selbst laufen, nicht einzelne Songs daraus.

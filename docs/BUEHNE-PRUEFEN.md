@@ -220,6 +220,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   `AnalyserNode` neben `destination` legen, Chromium mit `--autoplay-policy=no-user-gesture-required`.
 - **Programm** (Playlist, Album, Konzert; `lib/playlists/programm.ts`): Demos kennen keins, zum Ansehen `?programm=1`
   (Song 2 von 5) oder `?programm=letzter`, am besten zusammen mit `pause=20000` (Setlist) oder am Songende (Übergang).
+- **Vorgriff auf den nächsten Song** (`lib/stage/vorgriff.ts`): Demos nur mit `?vorgriff=1` – Neonlicht t = 192 500 (Farben von
+  Abendrot), 199 000 (halb Danke-Licht), Funkenflug t = 94 500 (lila statt orange). Marke am Canvas: `data-vorgriff`.
 - **Albumabend** (`lib/stage/albumabend.ts`): `?demo=neonlicht&t=194000&programm=album` (Song 3 von 5, Titel schon abgehakt),
   `programm=albumende` (letzter Song). Die Liste steht nur auf Bühnen mit LED-Wand, vor dem Abgang (danach Laser-Schrift).
 - **Handschrift einer Playlist** (`lib/playlists/stil.ts`): `?programm=1&stil=<bühne>,<profil>,<motto>`, Teile dürfen leer
