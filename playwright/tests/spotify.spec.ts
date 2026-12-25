@@ -21,7 +21,8 @@ test.describe("Spotify-Anbindung", () => {
     await expect(idle).toHaveAttribute("data-status", "login");
     await expect(page.getByTestId("login")).toHaveAttribute("href", "/api/auth/login");
     await page.evaluate(() => document.fonts.ready);
-    await expect(page).toHaveScreenshot("anmeldung.png");
+    // schärfer als sonst: die Halle dahinter ist so dunkel, dass ihr Fehlen sonst nicht auffiele
+    await expect(page).toHaveScreenshot("anmeldung.png", { threshold: 0.03 });
   });
 
   test("Fehlermeldung nach abgebrochener Anmeldung", async ({ page }) => {

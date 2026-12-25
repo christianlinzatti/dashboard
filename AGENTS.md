@@ -52,6 +52,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`gh api -X PATCH repos/{owner}/{repo}/pulls/<nr> -f title=… -F body=@datei`). Wer bündelt, während der
   Screenshot-Bot noch läuft: der Bot rendert den Stand beim Start und setzt seinen Commit nur obendrauf – nach seinem
   Ende den Workflow für den neuen Stand noch einmal starten.
+- **Dunkle Änderungen übersieht der Bildvergleich:** Die Standard-Schwelle (0,2 je Pixel) lässt dunkle Flächen auf dunklem Grund
+  als gleich durchgehen – der Bot erneuert das Bild dann nicht, und ein Fehlen fällt nicht auf. Dort `threshold` am Test
+  senken (`anmeldung.png`: 0,03).
 - **Lokale E2E-Läufe:** `npm run e2e:ohne-bilder` (ohne Screenshot-Vergleich) – lokale Bildabweichungen kommen von der
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
   Neue Tests vor dem Screenshot-Workflow in allen drei Größen laufen lassen (`npm run e2e:ohne-bilder -- -g "<Titel>"` ohne

@@ -84,7 +84,7 @@ import { backingAt, backingWindows, CLOSED, lipsyncTracks, mouthAt } from "@/lib
 import type { Choreography } from "@/lib/dance/plan";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { ErrorBoundary } from "../ErrorBoundary";
-import { TARGET_HEIGHT, type Frame } from "./types";
+import { TARGET_HEIGHT, umgebungMs, type Frame } from "./types";
 import type { Vec2 } from "@/lib/dance/formations";
 import { Guitar } from "./Band";
 import type { BandRole } from "@/lib/stage/band";
@@ -376,7 +376,8 @@ function liveliness(o: {
   const { root, life, neck, seed, f } = o;
   // eigene Haltung je Figur (lib/dance/life.ts): Oberkörper vor/zurück, Kopf schief, Schultern
   const posture = postureOf(seed);
-  const t = f.playing ? f.t : performance.now();
+  // Umbaupause: Songstelle + Pausenzeit, damit Atmen und Blicke eingefroren (?pause=…) stillstehen
+  const t = f.playing ? f.t : f.umbau ? umgebungMs(f) : performance.now();
   const energy = f.playing ? f.energy : 0;
   const closed = blinkAt(seed, t);
   const expression = expressionAt(seed, t, energy, o.reaction.jubeln, f.pause?.hold ?? 0);
@@ -1626,7 +1627,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       : null;
     const tanz: Layer[] =
       !f.playing && (guest || !um || um.ruhe >= 1)
-        ? [{ clip: IDLE_CLIP, time: performance.now() / 1000, weight: 1 }]
+        ? [{ clip: IDLE_CLIP, time: (f.umbau ? umgebungMs(f) : performance.now()) / 1000, weight: 1 }]
         : waving
           ? [{ clip: WAVE_CLIP, time: ((f.t - waving.offMs) / 1000) * choreo.timeScale, weight: 1 }]
           : guest
