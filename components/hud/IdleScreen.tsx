@@ -11,6 +11,7 @@ import { Credits } from "./Credits";
 import { PlaylistTiles } from "../playlists/PlaylistTiles";
 import { soundcheckStore } from "@/lib/show/soundcheck";
 import { creditsRequest, shouldRollCredits } from "@/lib/show/credits";
+import { videoStore } from "@/lib/video/store";
 import { useStore } from "zustand";
 import { useSettings } from "@/lib/settings";
 
@@ -90,6 +91,8 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
   // Abspann: einmal je Abend, kurz nachdem die Musik aufgehört hat (entschieden nach dem Laden, nicht beim Rendern)
   const [rollFor, setRollFor] = useState<number | null>(null);
   const idle = status.kind === "idle";
+  // das Kurzvideo braucht die Grafik für sich
+  const filmt = useStore(videoStore, (s) => s.phase === "zeichnen");
   // auf Wunsch („Alexa, starte den Abspann“): sobald keine Musik läuft, auch wenn er heute schon lief
   const asked = useStore(creditsRequest, (s) => s.at);
   useEffect(() => {
@@ -121,7 +124,7 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
       data-status={status.kind}
       data-dim={level}
     >
-      <SoundcheckHalle erlaubt={idle && !rollCredits} ruhig={level < 1} />
+      <SoundcheckHalle erlaubt={idle && !rollCredits && !filmt} ruhig={level < 1} />
       <h1 className="text-[clamp(24px,6vmin,64px)] font-bold">{title}</h1>
       {text && <p className="max-w-[60ch] text-[clamp(14px,2.6vmin,28px)] text-white/70">{text}</p>}
       {loginError && status.kind === "login" && (

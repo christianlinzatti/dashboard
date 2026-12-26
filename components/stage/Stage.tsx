@@ -73,6 +73,8 @@ import { AlbumBanner, KuenstlerFahne } from "./KuenstlerDeko";
 import { SAISON_LOOK, saisonFor } from "@/lib/stage/saison";
 import { motiveFor } from "@/lib/stage/identitaet";
 import { useStagePlan } from "./useStagePlan";
+import { aufnahmeStore, zumAnschreiben } from "@/lib/video/aufnahme";
+import { merkeVorlage } from "@/lib/video/store";
 import { planMomente } from "@/lib/show/momente";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { ChorusSign } from "./ChorusSign";
@@ -227,6 +229,8 @@ function Scene({
       ? null
       : (forceWeather ?? (raw && theme ? weatherFor(raw, theme.id, frozen ? DEMO_TODAY : todayLocal(), echt) : null));
   const weather = wetter?.art ?? null;
+  const wetterArt = wetter?.art;
+  const wetterMenge = wetter?.menge;
   // Saison (Weihnachten, Silvester, Karneval, Sommer) und feste Motive des Künstlers – Demos nur mit ?saison= / ?motive=
   const saison = raw && theme ? saisonFor(raw, theme.id, todayLocal()) : null;
   const motive = useMemo(() => (raw ? motiveFor(raw) : null), [raw]);
@@ -315,6 +319,28 @@ function Scene({
   const dpr = adapt && typeof window !== "undefined" ? stageDpr(preset.dpr, window.devicePixelRatio, factor) : preset.dpr;
   // wie sehr gespart werden muss (Spiegelung, Live-Bildschirme, Lichtkegel, Rauch)
   const load = loadLevel(factor, adapt);
+  const takt = useStore(aufnahmeStore, (s) => s.takt);
+  // Song für die Schriften auf der Bühne: im Kurzvideo ohne Text (lib/video/aufnahme.ts)
+  const schrift = useMemo(() => song && { ...song, lyrics: zumAnschreiben(song.lyrics) }, [song]);
+  // Vorlage fürs Kurzvideo in der Pause (lib/video): nur echte Auftritte
+  const liveSong = raw && !frozen && !raw.trackKey.startsWith("demo-") ? raw : null;
+  const themeId = theme?.id;
+  useEffect(() => {
+    if (!liveSong || !choreo || !themeId || choreo.trackKey !== liveSong.trackKey) return;
+    merkeVorlage({
+      song: liveSong,
+      choreo,
+      cues,
+      signs,
+      theme: themeId,
+      phase,
+      stimmung,
+      wetter: wetterArt && wetterMenge ? { art: wetterArt, menge: wetterMenge } : "aus",
+      tageszeit: daylight,
+      qualitaet: quality,
+      bpm: Math.round(choreo.bpm),
+    });
+  }, [liveSong, choreo, cues, signs, themeId, phase, stimmung, wetterArt, wetterMenge, daylight, quality]);
   // Schonfrist nach Laden und Songwechsel: Bildrate erst danach bewerten
   const settled = useSettled(song?.trackKey ?? "", GRACE_MS);
   // Kantenglättung des Browsers: mit Bloom zeichnet die Bühne in einen Zwischenpuffer – dort greift sie nicht, kostet
@@ -366,7 +392,7 @@ function Scene({
       <Canvas
         data-testid="stage"
         dpr={dpr}
-        frameloop={frozen ? "demand" : "always"}
+        frameloop={takt ? "never" : frozen ? "demand" : "always"}
         camera={{ position: [0, 2.2, 10.2], fov: 24 }}
         gl={{ antialias, powerPreference: "high-performance" }}
         onCreated={({ gl, camera }) => {
@@ -454,7 +480,7 @@ function Scene({
           <Drones
             choreo={choreo}
             frameRef={frame}
-            word={chorusKeyword(song.lyrics) ?? song.artists[0]?.name ?? "Live"}
+            word={chorusKeyword(zumAnschreiben(song.lyrics)) ?? song.artists[0]?.name ?? "Live"}
             colors={[song.album.palette.accent, song.album.palette.dominant]}
             scale={preset.particles}
           />
@@ -554,7 +580,7 @@ function Scene({
           scale={preset.particles}
           konfetti={saison ? SAISON_LOOK[saison].konfetti : undefined}
         />
-        <ChorusSign song={song} accent={song.album.palette.accent} rufe={choreo?.rufe} />
+        <ChorusSign song={schrift ?? song} accent={song.album.palette.accent} rufe={choreo?.rufe} />
         <Suspense fallback={null}>
           {theme.wall === "led" && (
             <WallFrame scale={wallScale(theme)}>
@@ -592,7 +618,7 @@ function Scene({
                   />
                 </ErrorBoundary>
               )}
-              <StadionTafel choreo={choreo} song={song} accent={song.album.palette.accent} />
+              <StadionTafel choreo={choreo} song={schrift ?? song} accent={song.album.palette.accent} />
               {preset.liveScreens && (
                 <LiveScreens
                   choreo={choreo}

@@ -285,3 +285,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Neonlicht t ≈ 60 000 und Funkenflug t ≈ 20 000).
 - Songwünsche der Gäste (`lib/live/wuensche.ts`) gibt es nur live – die Karte zum Ansehen mit `?wunsch=Anna` bzw.
   `?wunsch=laeuft:Anna` (steht dann dauerhaft).
+- Kurzvideo (`lib/video/`): gibt es nur nach echter Wiedergabe, Demos merken sich nichts. Den ganzen Ablauf spielt
+  `playwright/tests/kurzvideo.spec.ts` durch; `?videobilder=20` macht das Video kurz. Nur die Aufnahme ansehen: in einer
+  Seite der eigenen Adresse einen Rahmen auf `/aufnahme` öffnen und nach `bereit` den `Auftrag` schicken (`vorlage` aus
+  `planChoreography` und `planEffects` einer Demo), das Ergebnis mit `ffmpeg … tile=3x3` als Übersicht ansehen. Neues auf der
+  Bühne, das Songtext anschreibt, muss über `zumAnschreiben` laufen. Ob zwei Aufnahmen gleich sind, an den rohen Bildern
+  prüfen (`VideoFrame` überschreiben) – die fertigen Dateien unterscheiden sich immer, der Kodierer arbeitet nicht gleich.

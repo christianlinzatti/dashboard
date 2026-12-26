@@ -146,7 +146,9 @@ Mit eingeschaltetem Mikrofon merkt sich das Dashboard je Song die Drops und das 
 nächsten Mal zünden die Effekte punktgenau auf dem Drop – auch ohne Mikrofon. Songs ohne Lyrics (Techno, Instrumentals)
 bekommen echte Abschnitte: aus Wiederholungen im Klang (Strophe, Refrain, Bridge) oder aus dem Energieverlauf (Intro,
 Aufbau, Drop, Breakdown, Outro). Ist die Musik aus, zeigt der Startbildschirm
-den **Rückblick auf den Abend** (Songs, Dauer, Höhepunkte, Zugabe, meistgespielter Künstler). Klatscht ihr nach dem
+den **Rückblick auf den Abend** (Songs, Dauer, Höhepunkte, Zugabe, meistgespielter Künstler). Von dort holst du dir mit
+„🎬 Video vom Höhepunkt“ die besten 15 Sekunden der Show als **Kurzvideo** aufs Handy (QR-Code, 24 Stunden abrufbar, ohne
+Ton und Songtext): Die Bühne zeichnet sie erst in der Pause, die Show selbst wird davon nicht langsamer. Klatscht ihr nach dem
 Song (Musik pausiert oder Playlist zu Ende), hört das Mikrofon mit: Die Menge jubelt zurück, und wer laut weiterklatscht,
 bekommt die **Zugabe auf Zuruf** – der nächste Song wird zur Zugabe. Mit Mikrofon hört das
 Dashboard das Schlagzeug heraus: Die Band spielt die echten Schläge, das Licht pulsiert auf der Bassdrum, die Snare zündet

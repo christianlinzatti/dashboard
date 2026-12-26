@@ -19,6 +19,7 @@ import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
 import { Curtain, NeonGrid, Planet, RetroSun, SkyDome, Stars, useFloorTexture } from "./Scenery";
 import { Beach, Cathedral, Portal, Stadium, StadiumRoof, Warehouse } from "./venues";
+import { zumAnschreiben } from "@/lib/video/aufnahme";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { audioDrive, pulseWithKick } from "@/lib/stage/audio-map";
 import { chorusKeyword, forcedWallPattern, keywordAmount, wallPattern, wallPatterns } from "@/lib/stage/wall";
@@ -373,7 +374,7 @@ function wordTexture(word: string | null): CanvasTexture {
 function useWallContent() {
   const song = useSongContext((s) => s.song);
   const pattern = forcedWallPattern() ?? (song ? wallPattern(song) : "equalizer");
-  const keyword = useMemo(() => chorusKeyword(song?.lyrics), [song?.lyrics]);
+  const keyword = useMemo(() => chorusKeyword(zumAnschreiben(song?.lyrics)), [song?.lyrics]);
   return { pattern: wallPatterns.indexOf(pattern), keyword };
 }
 
