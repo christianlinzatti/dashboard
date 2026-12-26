@@ -58,7 +58,7 @@ export function DiscoverOverlay() {
 
   return (
     <aside
-      className={`${glas} info-in absolute inset-x-0 bottom-[10vmin] mx-auto flex w-[min(90vw,980px)] flex-col gap-[1.2vmin] p-[2vmin]`}
+      className={`${glas} info-in absolute inset-x-0 bottom-[10vmin] mx-auto flex w-[min(90vw,max(980px,100vmin))] flex-col gap-[1.2vmin] p-[2vmin]`}
       data-testid="discover-card"
       // eigener Tipp-Bereich: die Steuerleiste (blendet bei pointerdown ein) läge sonst über den Knöpfen
       onPointerDown={(e) => e.stopPropagation()}
