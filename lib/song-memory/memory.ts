@@ -21,8 +21,9 @@ export const memorySchema = z.object({
     )
     .max(64)
     .optional(),
-  /** zuletzt sicher erkanntes Tempo */
+  /** gemessenes Tempo und wie viele Messungen dafür sprechen (`mergeTempo`; ältere Einträge ohne Zahl gelten als eine) */
   bpm: z.number().min(40).max(250).optional(),
+  bpmSeen: z.number().int().positive().optional(),
   /** wie oft der Song mit Mikrofon gehört wurde */
   plays: z.number().int().nonnegative(),
   /** songeigene Verschiebung der Lyrics (ms, + = später), z. B. andere Version mit längerem Intro */
@@ -88,7 +89,7 @@ export function mergeObservation(
   return {
     drops: drops.slice(0, MAX_DROPS).map((d) => ({ ms: Math.round(d.ms), seen: d.seen })),
     ...(pauses.length ? { pauses } : {}),
-    ...((obs.bpm ?? mem?.bpm) ? { bpm: obs.bpm ?? mem?.bpm } : {}),
+    ...mergeTempo(mem, obs.bpm),
     plays: (mem?.plays ?? 0) + 1,
     // jüngste Messung gilt (auch 0: der Song ist doch nicht verschoben)
     ...((obs.lyricsShiftMs ?? mem?.lyricsShiftMs) !== undefined
@@ -102,6 +103,22 @@ export function mergeObservation(
         : {}),
     ...(struktur ? { struktur } : {}),
   };
+}
+
+/** Messungen, die so nah beieinanderliegen, sind dasselbe Tempo (eingerastet wird auf halbe BPM) */
+const TEMPO_TOLERANZ = 0.03;
+
+/**
+ * Tempo einrechnen: gleiche Messungen bestätigen einander (gemittelt), eine abweichende nimmt eine Stimme weg. Erst wenn
+ * keine mehr übrig ist, gilt die neue – ein Ausrutscher wirft ein oft bestätigtes Tempo nicht um.
+ */
+function mergeTempo(mem: SongMemory | null, bpm: number | undefined): Pick<SongMemory, "bpm" | "bpmSeen"> {
+  const seen = mem?.bpmSeen ?? 1;
+  if (!mem?.bpm) return bpm ? { bpm, bpmSeen: 1 } : {};
+  if (!bpm) return { bpm: mem.bpm, bpmSeen: seen };
+  if (Math.abs(bpm / mem.bpm - 1) <= TEMPO_TOLERANZ)
+    return { bpm: Math.round(((mem.bpm * seen + bpm) / (seen + 1)) * 10) / 10, bpmSeen: seen + 1 };
+  return seen > 1 ? { bpm: mem.bpm, bpmSeen: seen - 1 } : { bpm, bpmSeen: 1 };
 }
 
 /**

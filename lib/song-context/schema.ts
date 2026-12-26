@@ -308,6 +308,8 @@ export const songStaticSchema = z.object({
   lyrics: lyricsSchema.optional(),
   music: z.object({
     bpmHint: z.number().optional(),
+    /** Tempo laut Quelle aus dem Netz (Deezer, ReccoBeats), unabhängig vom Song-Gedächtnis (`tempoVorab`) */
+    bpmNetz: z.number().optional(),
     /** gemessener Klang der Aufnahme (lib/music/reccobeats.ts) */
     klang: klangSchema.optional(),
     genres: z.array(z.string()),

@@ -374,7 +374,11 @@ export function Director({
           micActive: live.micActive,
           tempoLocked: live.tempoLocked,
           bpmConfidence: live.bpmConfidence,
-          tempoKnown: !!(songContext.getState().song?.music.bpmHint ?? song.music.bpmHint),
+          tempoKnown: !!(
+            songContext.getState().song?.music.bpmHint ??
+            song.music.bpmHint ??
+            songContext.getState().song?.memory?.bpm
+          ),
         }),
       ),
       delta,

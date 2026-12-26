@@ -6,6 +6,7 @@ import { songContext } from "@/lib/song-context/store";
 import { offsetStore } from "@/lib/lyrics/offset-store";
 import { ENERGY_BIN_MS, MAX_ENERGY_BINS } from "@/lib/song-memory/energy-sections";
 import { MAX_STRUKTUR_BINS, STRUKTUR_BIN_MS, strukturAus } from "@/lib/song-memory/struktur";
+import { tempoVorab } from "@/lib/song-memory/tempo";
 import { holen } from "@/lib/net/holen";
 
 /** Energieverlauf nur melden, wenn so viel vom Song gemessen wurde (sonst taugt er nicht für Abschnitte) */
@@ -131,10 +132,9 @@ export function useSongMemory(enabled: boolean) {
         const { memory } = (await r.json()) as { memory: SongMemory | null };
         const s = songContext.getState();
         if (!memory || s.song?.trackKey !== trackKey) return;
-        // gemessenes Tempo ist genauer als der Startwert aus dem Netz
-        const music = memory.bpm ? { ...s.song.music, bpmHint: memory.bpm } : s.song.music;
-        s.mergeSong({ memory, music });
-        if (memory.bpm && !s.live.tempoLocked) s.setLive({ bpm: memory.bpm });
+        const { hint, start } = tempoVorab(s.song.music.bpmNetz, memory);
+        s.mergeSong({ memory, ...(memory.bpm ? { music: { ...s.song.music, bpmHint: hint } } : {}) });
+        if (memory.bpm && start && !s.live.tempoLocked) s.setLive({ bpm: start });
       } catch {
         /* Gedächtnis ist optional */
       }

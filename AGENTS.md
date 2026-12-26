@@ -204,6 +204,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Bewegungen erst bei `live.tempoLocked` danach ausrichten. Prüfen: `BabySlakh` hat zu jedem Song die Noten (Trommelschläge als Bezug).
   Das Tempo in deren MIDI-Dateien ist teils nur der Standardwert 120 (Songs 09 und 20) – das echte aus den Trommelschlägen rechnen.
   Im Browser hört das falsche Mikrofon nur bei winzigem Fenster (200×120) genau genug, sonst fehlen Bilder und die Sicherheit bleibt unter 0,3.
+- **Bekanntes Tempo nur über `tempoVorab()`** (`lib/song-memory/tempo.ts`): `music.bpmHint` zieht die Mikrofon-Messung zu sich hin (halb, doppelt, zwei
+  Drittel) – ein unsicherer Wert dort bestätigt sich selbst. Was die Quelle sagt, steht getrennt in `bpmNetz`.
 - **Instrumente aus dem Klang sind geprüft und verworfen** (Zahlen in `docs/KONZEPT.md`, „Instrumente erkennen“). Wer Klang-Erkenner
   misst: kurze beschriftete Ausschnitte (OpenMIC-2018, Zenodo) täuschen – Gitarre kam dort auf AUC 0,98, in ganzen Songs auf 0,60.
   Darum immer auch ganze Songs aus Einzelspuren prüfen und das gesuchte Instrument weglassen (BabySlakh, Zenodo). Zenodo in vier
