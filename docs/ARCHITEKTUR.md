@@ -541,6 +541,11 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Polonaise** (`lib/stage/polonaise.ts`, `Choreography.polonaise`): wie der Kreistanz, der Weg (`gang`) und die Schritte von
   `Eigen_Polonaise` kommen aus derselben Rechnung. Jede Figur trägt je Bild ihre Schultern ein (`merkeSchultern`), der Hintermann legt
   die Hände darauf (`fasseSchultern`). Fenster im Song, Mikrofon und Ein- und Ausstieg teilen sich beide in `lib/stage/gruppentanz.ts`.
+- **Line Dance** (`lib/stage/linedance.ts`, `Choreography.linedance`): wie die Polonaise, dazu eine Vierteldrehung je acht Schläge
+  (`drehung`), die auch im Bauplan des Clips steckt. `figur/crew.ts` legt die Arme nach den Einzelgesten zurück auf die Haltung des
+  Tanzes, nur das Mikrofon geht noch zum Mund.
+- **Tänze der ganzen Crew** laufen über `lib/stage/gruppentaenze.ts` (Schritte, Plätze, Blick, Kamera, Debug-Zeilen). Ein neuer Tanz
+  wird dort eingetragen, dazu in `plan.ts`, `useStagePlan.ts` und `lib/show/momente.ts`.
 - **Chibi-Proportionen:** Alle Figuren sind gleich groß, Chibis haben aber kurze Beine und einen großen Kopf. Nachgeladene Tänze
   bekommen darum je Figur eine angepasste Hüfthöhe (`fuerHuefte`, `lib/dance/huefte.ts`; eingebaute Tänze passt schon
   `scripts/avatars/build-characters.mjs` an), Nahaufnahmen und LED-Wände zielen tiefer und stehen weiter weg (`aufsGesicht`, `lib/stage/kopf.ts`).

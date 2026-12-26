@@ -8,8 +8,7 @@ import { clipBeatAt, lastPart } from "@/lib/dance/bewegung";
 import { CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ruhigeFahrtAt } from "./schnitt";
 import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
-import { KREIS_CLIP, kreisAt, kreisShotAt } from "@/lib/stage/kreistanz";
-import { POLONAISE_CLIP, polonaiseAt, polonaiseShotAt } from "@/lib/stage/polonaise";
+import { gruppentanzSchritte, gruppentanzShotAt } from "@/lib/stage/gruppentaenze";
 import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
@@ -280,24 +279,10 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
       ];
     }
   }
-  // Kreistanz: alle tanzen seine Schritte (nach dem Weg, nicht nach dem Plan der Phrase)
-  const kreis = kreisAt(c, t);
-  if (kreis?.tanz && c.kreistanz!.plaetze.some((p) => p.id === avatarId)) {
-    const schritte: Layer = {
-      clip: KREIS_CLIP,
-      time: kreis.zeit,
-      weight: kreis.tanz,
-      ...(kreis.nachRechts && { mirror: true as const }),
-    };
-    return [...layers.map((l) => ({ ...l, weight: l.weight * (1 - kreis.tanz) })).filter((l) => l.weight > 0), schritte];
-  }
-  // Polonaise: ebenso
-  const zug = polonaiseAt(c, t);
-  if (zug?.tanz && zug.schlange[avatarId])
-    return [
-      ...layers.map((l) => ({ ...l, weight: l.weight * (1 - zug.tanz) })).filter((l) => l.weight > 0),
-      { clip: POLONAISE_CLIP, time: zug.zeit, weight: zug.tanz },
-    ];
+  // Kreistanz, Polonaise, Line Dance: alle tanzen dieselben Schritte
+  const schritte = gruppentanzSchritte(c, avatarId, t);
+  if (schritte)
+    return [...layers.map((l) => ({ ...l, weight: l.weight * (1 - schritte.weight) })).filter((l) => l.weight > 0), schritte];
   return layers;
 }
 
@@ -718,9 +703,9 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   // Leuchtanzug: von vorn auf die ganze Bühne – die Neon-Figuren tanzen im Dunkel (kein Schnitt aufs Publikum)
   const neon = c.leuchtanzug;
   if (neon && t >= neon.startMs && t < neon.endMs) return "totale";
-  // Kreistanz und Polonaise: von oben und von vorn, damit man den Weg sieht
-  const kreis = kreisShotAt(c, t) ?? polonaiseShotAt(c, t);
-  if (kreis) return kreis;
+  // Kreistanz, Polonaise, Line Dance: so, dass man den Weg sieht
+  const tanz = gruppentanzShotAt(c, t);
+  if (tanz) return tanz;
   // Live-Wissen (lib/show/live-wissen.ts): beim Fan-Liebling zwei Takte über die Köpfe – die Menge singt ab der ersten
   // Zeile mit; bei einer Rarität aufs Publikum, das den Song überrascht erkennt
   const fav = c.live?.sing;

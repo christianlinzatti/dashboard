@@ -343,8 +343,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                     pause: f.pause,
                     clipsOf: () => clipSet,
                   }),
-                  // im Kreis und in der Polonaise muss jeder mitgehen
-                  (f.ruhe ?? 0) * (1 - (f.kreis?.amount ?? f.polonaise?.amount ?? 0)),
+                  // in den Tänzen der ganzen Crew muss jeder mitgehen
+                  (f.ruhe ?? 0) * (1 - (f.kreis?.amount ?? f.polonaise?.amount ?? f.linedance ?? 0)),
                   { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
                 );
     const layers = um && pausiert ? tanzUndPause(tanz, pausiert.layers, um.ruhe) : tanz;

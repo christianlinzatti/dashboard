@@ -7129,6 +7129,19 @@
       "skipReason": "nur in der Schlange (lib/stage/polonaise.ts)",
       "file": "/animations/Eigen_Polonaise.json?v=97c005ef1277",
       "beats": 8
+    },
+    {
+      "id": "Eigen_LineDance",
+      "source": "scripts/eigene-taenze",
+      "search": "LineDance",
+      "energy": 2,
+      "genres": ["country"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur in der Reihe (lib/stage/linedance.ts)",
+      "file": "/animations/Eigen_LineDance.json?v=45d795149b43",
+      "beats": 8
     }
   ]
 }

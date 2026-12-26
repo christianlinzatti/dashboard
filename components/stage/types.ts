@@ -40,6 +40,8 @@ export type Frame = {
   kreis?: { amount: number; hoch: number; nachbarn: Record<string, readonly [string, string]>; mikro: Record<string, number> };
   /** Polonaise (lib/stage/polonaise.ts): Hände auf den Schultern 0..1, wer vor wem geht, Drehung der Figuren, wer sein Mikrofon am Mund hat 0..1 */
   polonaise?: { amount: number; vor: Record<string, string>; mikro: Record<string, number>; schultern: Schultern };
+  /** Line Dance (lib/stage/linedance.ts): wie weit die Schritte laufen 0..1 */
+  linedance?: number;
   /** Abgang: Hände der Nachbarn in der Reihe gefasst (lib/dance/gestures.ts, `curtainCallAt`) */
   curtain?: Record<string, HighFive>;
   /** Abgang: Platz in der Reihe (0 = links … 1 = rechts) – für die Verbeugung als Welle (`bowAngleAt`) */
