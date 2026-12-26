@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compactNumber, tickerKindsFrom } from "@/lib/info/ticker";
 import { daytimeTint, kelvinToHex, LIGHT_KELVIN, mixHex, THEMES_BY_PHASE, themeForPhase } from "@/lib/stage/time-of-day";
-import { withDaytime } from "@/lib/stage/lights";
+import { withDaytime } from "@/lib/stage/licht-momente";
 
 describe("Bühne nach Tageszeit", () => {
   it("Farbtemperatur: warm am Abend, neutral am Tag", () => {

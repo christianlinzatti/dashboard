@@ -24,7 +24,7 @@ import {
 } from "@/lib/stage/duell";
 import { timbreStep } from "@/lib/audio/mic";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
-import { soloAt } from "@/lib/stage/musicians";
+import { soloAt } from "@/lib/stage/musiker/schlagzeug";
 import { zoneAt } from "@/lib/stage/zones";
 import type { LightFrame } from "@/lib/stage/typen";
 

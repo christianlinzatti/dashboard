@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { UNISON_MAX_BARS, UNISON_SLACK_BARS, planChoreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { longestUnison, unisonAt } from "@/lib/dance/variety";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
+import { UNISON_MAX_BARS, UNISON_SLACK_BARS } from "@/lib/dance/plan-phrase";
 
 const genres = ["dance pop", "hip hop", "rock", "ballad", "techno"];
 // Neonlicht (Refrain mit Antwort) und das Instrumental (lange Teile ohne Wechsel)

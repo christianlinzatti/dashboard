@@ -35,7 +35,7 @@ import { hasBlinders } from "@/lib/stage/themes";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { Avatar } from "./Avatar";
 import { Director, FOG_NEAR } from "./Director";
-import { Blinders, Lasers, MovingHeads } from "./Lights";
+import { MovingHeads } from "./Lights";
 import { NOT_ON_SCREENS } from "./layout";
 import { type DayPhase } from "@/lib/stage/daylight";
 import { LiveScreens } from "./LiveScreens";
@@ -91,6 +91,8 @@ import { Roadie } from "./Roadie";
 import { Drones } from "./Drones";
 import { FanCamArms } from "./FanCamArms";
 import type { ThemeId } from "@/lib/show/auswahl";
+import { Lasers } from "@/components/stage/Lasers";
+import { Blinders } from "@/components/stage/Blinders";
 
 /**
  * 3D-Bühne. Lädt nur die Avatare der aktuellen Besetzung.

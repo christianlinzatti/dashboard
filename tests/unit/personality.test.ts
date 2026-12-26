@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { layersAt, weightShiftAt } from "@/lib/dance/evaluate";
 import { expressionAt, lifeSeed, postureOf } from "@/lib/dance/life";
 import { lookSeed } from "@/lib/avatars/looks";
-import { lastPart, planChoreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { CHEER_HOP, CHEER_KINDS, cheerHopAt, cheerKind, reactionAt } from "@/lib/dance/reactions";
 import { fixtures } from "@/lib/song-context/fixtures";
+import { lastPart } from "@/lib/dance/bewegung";
 
 const song = fixtures.neonlicht!;
 const c = planChoreography(song, 124);

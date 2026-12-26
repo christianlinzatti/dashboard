@@ -1,7 +1,7 @@
 import { neonGuitar } from "@/lib/stage/neon-props";
 import { AdditiveBlending, CatmullRomCurve3, Vector3, type Group, type Mesh } from "three";
 import { NeonOutline } from "@/components/stage/NeonOutline";
-import { BASS_KNOB } from "@/lib/stage/musicians";
+import { BASS_KNOB } from "@/lib/stage/musiker/saiten";
 
 const NEON_GUITAR = neonGuitar(false);
 

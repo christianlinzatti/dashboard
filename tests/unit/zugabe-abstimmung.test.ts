@@ -19,7 +19,7 @@ import {
   type Vote,
 } from "@/lib/show/zugabe-abstimmung";
 import { EXIT_BARS } from "@/lib/dance/zeit";
-import { laserLeadAt } from "@/lib/stage/lights";
+import { laserLeadAt } from "@/lib/stage/laser-name";
 import { VOTE_LASER_DRAW_BARS, VOTE_LASER_FADE_BEATS, VOTE_LASER_HOLD_BARS, voteLaserAt } from "@/lib/stage/sieger-laser";
 import { commandSchema, snapshotSchema } from "@/lib/song-context/snapshot";
 import { setlistStore } from "@/lib/stage/setlist";

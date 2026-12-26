@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { clipSize, isHalftime, momentFor, moveParts, planChoreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { layersAt } from "@/lib/dance/evaluate";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { grooveAt } from "@/lib/stage/groove";
+import { clipSize } from "@/lib/dance/clip-wahl";
+import { momentFor } from "@/lib/dance/plan-regeln";
+import { isHalftime, moveParts } from "@/lib/dance/bewegung";
 
 const r = (v: number) => ({ next: () => v });
 const c = planChoreography(fixtures.neonlicht!, 124);

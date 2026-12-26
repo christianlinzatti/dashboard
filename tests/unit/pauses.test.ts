@@ -7,10 +7,18 @@ import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { mergeObservation, trustedPauses } from "@/lib/song-memory/memory";
 import { COUNTDOWN_HANDS, COUNTDOWN_JUMP, crowdAt } from "@/lib/stage/crowd";
+import { lightsAt, spotInPause } from "@/lib/stage/lights";
+import { EXIT_BARS } from "@/lib/dance/zeit";
 import {
   BREAK_BURST_BEATS,
   breakSweepAt,
   countdownFlash,
+  PAUSE_REST,
+  withBreakSweep,
+  withCountdownFlash,
+  withPause,
+} from "@/lib/stage/licht-momente";
+import {
   BOLT_END_BEATS,
   BOLT_HOLD_BEATS,
   HEART_STROKES,
@@ -19,13 +27,6 @@ import {
   LASER_BANG,
   laserBangAt,
   LASER_BOLT,
-  leadFrameSegs,
-  FRAME_DRAW_BEATS,
-  FRAME_FROM_BEATS,
-  HEART_CRUMBLE_TO,
-  FRAME_FLASH_MS,
-  FRAME_PAD_X,
-  FRAME_PAD_Y,
   strokesOf,
   LASER_DIGITS,
   LASER_HEART,
@@ -33,12 +34,32 @@ import {
   laserBoltAt,
   laserCountdownAt,
   laserHeartAt,
+  laserStarAt,
+  laserStrokes,
+  laserTitleAt,
+  STAR_HOLD_BEATS,
+  STAR_MAX_X,
+  STAR_POINTS,
+  STAR_SWITCH_MS,
+  withLaserCountdown,
+} from "@/lib/stage/laser-figuren";
+import {
+  leadFrameSegs,
+  FRAME_DRAW_BEATS,
+  FRAME_FROM_BEATS,
+  FRAME_FLASH_MS,
+  FRAME_PAD_X,
+  FRAME_PAD_Y,
   laserLeadAt,
   leadFlashMs,
   COLLAPSE_BEATS,
   COLLAPSE_DRAW_BEATS,
-  LASER_POINT,
   SPOT_HAND_RADIUS,
+  withLaserTitle,
+} from "@/lib/stage/laser-name";
+import {
+  HEART_CRUMBLE_TO,
+  LASER_POINT,
   SPARK_COUNT,
   SPARK_LIFE_MS,
   spotSpark,
@@ -52,6 +73,12 @@ import {
   sparkPulseAt,
   heartCrumble,
   heartRainAt,
+  HEART_RAIN_RADIUS,
+  HEART_CRUMBLE_DOT,
+  heartOutline,
+  heartOutlineAt,
+} from "@/lib/stage/laser-funken";
+import {
   cupSparkAt,
   STAR_BURST_LEN,
   STAR_BURST_RAYS,
@@ -79,27 +106,7 @@ import {
   STAR_GLITTER_PER_RAY,
   STAR_TINT_BANDS,
   CUP_SPARK_FROM_Y,
-  HEART_RAIN_RADIUS,
-  HEART_CRUMBLE_DOT,
-  heartOutline,
-  heartOutlineAt,
-  laserStarAt,
-  laserStrokes,
-  laserTitleAt,
-  lightsAt,
-  PAUSE_REST,
-  spotInPause,
-  STAR_HOLD_BEATS,
-  STAR_MAX_X,
-  STAR_POINTS,
-  STAR_SWITCH_MS,
-  withBreakSweep,
-  withCountdownFlash,
-  withLaserCountdown,
-  withLaserTitle,
-  withPause,
-} from "@/lib/stage/lights";
-import { EXIT_BARS } from "@/lib/dance/zeit";
+} from "@/lib/stage/laser-glitzer";
 
 /** Energie-Verlauf in 10-ms-Schritten durch den Detektor schicken; gemeldete Ereignisse mit Zeit */
 function run(parts: { s: number; energy: number }[], longEnergy = 0.7) {
@@ -674,7 +681,7 @@ describe("Laser umrahmen zum Songende den Namen des Leads", () => {
     expect(laserLeadAt(c, beat)!.frame).toBe(1);
   });
   it("nach dem Aufblitzen fächern die Strahlen weit übers Publikum und schwenken von links nach rechts", async () => {
-    const { FAN_AFTER_MS, FAN_OPEN_MS, LASER_FAN, leadFanAt } = await import("@/lib/stage/lights");
+    const { FAN_AFTER_MS, FAN_OPEN_MS, LASER_FAN, leadFanAt } = await import("@/lib/stage/laser-name");
     const c = planChoreography(fixtures.neonlicht!, 124);
     const beat = leadFlashMs(c);
     expect(laserLeadAt(c, beat - 1)!.fan).toBe(0);

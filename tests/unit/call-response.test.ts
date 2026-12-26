@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { IDLE_CLIP } from "@/lib/dance/clips";
-import { CALL_BARS, momentFor, moveParts, planChoreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { longestLoop } from "@/lib/dance/variety";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { Phrase } from "@/lib/dance/typen";
+import { momentFor } from "@/lib/dance/plan-regeln";
+import { moveParts } from "@/lib/dance/bewegung";
+import { CALL_BARS } from "@/lib/dance/plan-phrase";
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 const call = c.phrases.find((p) => p.moment === "frage")!;

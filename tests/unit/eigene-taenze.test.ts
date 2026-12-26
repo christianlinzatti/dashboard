@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { unpackClip, packClip, type PackedClip } from "@/lib/dance/clip-pack";
 import { mixamoById, mixamoForEnergy, nurStilClips } from "@/lib/dance/mixamo";
-import { moveClips, planChoreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { restFromGltf } from "@/lib/dance/retarget";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
@@ -10,6 +10,7 @@ import type { SongStatic } from "@/lib/song-context/schema";
 import { berechne, BILDER_JE_SCHLAG } from "../../scripts/eigene-taenze/figur";
 import { DISCOFOX, EIGENE_TAENZE } from "../../scripts/eigene-taenze/taenze";
 import { findSource } from "../../scripts/mixamo/convert";
+import { moveClips } from "@/lib/dance/bewegung";
 
 const grundpose = () => {
   const b = readFileSync(`avatars/${readdirSync("avatars").find((f) => f.endsWith(".glb"))!}`);

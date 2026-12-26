@@ -64,28 +64,7 @@ import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { callerTurn, cheerTurn, encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
-import {
-  breakSweepAt,
-  countdownFlash,
-  laserBoltAt,
-  laserCountdownAt,
-  laserHeartAt,
-  laserBangAt,
-  laserStarAt,
-  laserLeadAt,
-  laserTitleAt,
-  lightsAt,
-  BACKLIGHT_VEIL,
-  PAUSE_REST,
-  spotInPause,
-  withBreakSweep,
-  withCountdownFlash,
-  withDaytime,
-  withLaserCountdown,
-  withLaserTitle,
-  withPause,
-  withSurgeFlash,
-} from "@/lib/stage/lights";
+import { lightsAt, BACKLIGHT_VEIL, spotInPause } from "@/lib/stage/lights";
 import {
   applyAudio,
   audioDrive,
@@ -106,7 +85,7 @@ import { vorspannAt } from "@/lib/stage/vorspann";
 import { lightBus } from "@/lib/stage/light-bus";
 import { buehnenBus } from "@/lib/stage/buehnendaten";
 import type { Band } from "@/lib/stage/band";
-import { drumCymbals, SOLO_STEP, soloAt } from "@/lib/stage/musicians";
+import { SOLO_STEP, soloAt } from "@/lib/stage/musiker/schlagzeug";
 import { themedPalette, type Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
 import { forcedPause, pauseStore } from "@/lib/show/pause";
@@ -152,6 +131,27 @@ import {
 import { EMITTERS } from "./effects/emitters";
 import type { Cue, LightFrame } from "@/lib/stage/typen";
 import { EXIT_BARS, phraseIndexAt } from "@/lib/dance/zeit";
+import { drumCymbals } from "@/lib/stage/musiker/schlagzeug-teile";
+import {
+  breakSweepAt,
+  countdownFlash,
+  PAUSE_REST,
+  withBreakSweep,
+  withCountdownFlash,
+  withDaytime,
+  withPause,
+  withSurgeFlash,
+} from "@/lib/stage/licht-momente";
+import {
+  laserBoltAt,
+  laserCountdownAt,
+  laserHeartAt,
+  laserBangAt,
+  laserStarAt,
+  laserTitleAt,
+  withLaserCountdown,
+} from "@/lib/stage/laser-figuren";
+import { laserLeadAt, withLaserTitle } from "@/lib/stage/laser-name";
 
 /** Nebelbeginn der Szene (siehe <fog> in Stage.tsx) */
 export const FOG_NEAR = 9;

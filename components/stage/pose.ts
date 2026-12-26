@@ -1,5 +1,5 @@
 import type { Gesicht } from "@/lib/avatars/gesicht";
-import type { FingerName } from "@/lib/stage/musicians";
+import type { FingerName } from "@/lib/stage/musiker/saiten";
 import { Quaternion, Vector3, type Object3D } from "three";
 
 /**

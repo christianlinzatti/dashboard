@@ -1,4 +1,4 @@
-import { KIT } from "./musicians";
+import { KIT } from "@/lib/stage/musiker/schlagzeug-teile";
 
 /**
  * Neon-Umrisse der Instrumente im Leuchtanzug-Moment (lib/stage/leuchtanzug.ts): Linienzüge im eigenen Raum des

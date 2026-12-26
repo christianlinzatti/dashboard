@@ -24,7 +24,7 @@ import {
   withFill,
 } from "@/lib/stage/dynamik";
 import { lightsAt } from "@/lib/stage/lights";
-import { soloAt } from "@/lib/stage/musicians";
+import { soloAt } from "@/lib/stage/musiker/schlagzeug";
 
 const song = fixtures.funkenflug!;
 const plan = () => planChoreography(song, song.music.bpmHint ?? 132);

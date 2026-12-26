@@ -167,6 +167,20 @@ describe("Exporte", () => {
   });
 });
 
+/** Längste Datei heute: 867 Zeilen. Wer die Grenze erreicht, teilt nach Thema (Vorbild: components/stage/figur/) statt sie anzuheben */
+const MAX_ZEILEN = 900;
+
+describe("Dateigröße", () => {
+  it(`keine Quelldatei hat mehr als ${MAX_ZEILEN} Zeilen`, () => {
+    const zuLang = ["app", "components", "lib"]
+      .flatMap(files)
+      .map((f) => ({ f, zeilen: readFileSync(f, "utf8").trimEnd().split("\n").length }))
+      .filter((x) => x.zeilen > MAX_ZEILEN)
+      .map((x) => `${x.f}: ${x.zeilen}`);
+    expect(zuLang).toEqual([]);
+  });
+});
+
 describe("Importe", () => {
   it("keine Kreise: keine Datei braucht über Umwege sich selbst (gemeinsame Typen in eine eigene Datei, z. B. typen.ts)", () => {
     const alle = ["app", "components", "lib"].flatMap(files);
