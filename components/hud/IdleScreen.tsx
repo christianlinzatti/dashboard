@@ -14,6 +14,7 @@ import { creditsRequest, shouldRollCredits } from "@/lib/show/credits";
 import { videoStore } from "@/lib/video/store";
 import { useStore } from "zustand";
 import { useSettings } from "@/lib/settings";
+import { buehnenKnopf, tippflaeche } from "../ui/buehne";
 
 const CREDITS_KEY = "ss_abspann";
 function creditsShownFor(): number | null {
@@ -129,19 +130,15 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
     >
       <SoundcheckHalle erlaubt={idle && !rollCredits && !filmt} ruhig={level < 1} />
       <h1 className="text-[clamp(24px,6vmin,64px)] font-bold">{title}</h1>
-      {text && <p className="max-w-[60ch] text-[clamp(14px,2.6vmin,28px)] text-white/70">{text}</p>}
+      {text && <p className="max-w-[60ch] text-b-titel text-white/70">{text}</p>}
       {loginError && status.kind === "login" && (
-        <p className="rounded-lg bg-red-500/20 px-4 py-2 text-[clamp(13px,2.2vmin,22px)] text-red-200" role="alert">
+        <p className="rounded-lg bg-red-500/20 px-4 py-2 text-b-betont text-red-200" role="alert">
           {loginErrors[loginError] ?? "Die Anmeldung ist fehlgeschlagen."}
         </p>
       )}
       {status.kind === "login" && (
         // Normale Navigation (kein Link-Prefetch): der Server leitet zu Spotify weiter
-        <a
-          href="/api/auth/login"
-          className="rounded-full bg-spotify px-8 py-4 text-[clamp(16px,3vmin,30px)] font-bold text-black active:scale-95"
-          data-testid="login"
-        >
+        <a href="/api/auth/login" className={buehnenKnopf("spotify")} data-testid="login">
           Mit Spotify anmelden
         </a>
       )}
@@ -152,30 +149,30 @@ export function IdleScreen({ status, unknownDemo, loginError }: Props) {
       {status.kind === "idle" && (recap ? <EveningRecap recap={recap} /> : <RecentList max={hasPlaylists ? 4 : 6} />)}
       {status.kind === "idle" && <PlaylistTiles onLoaded={notePlaylists} />}
       {status.kind === "idle" && (
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-[clamp(12px,1.9vmin,20px)] text-white/60">
-          <Link href="/einstellungen" className="underline" data-testid="settings-link">
+        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-b-neben text-white/60">
+          <Link href="/einstellungen" className={`${tippflaeche} relative underline`} data-testid="settings-link">
             Einstellungen (Heimatort für Konzerte)
           </Link>
-          <Link href="/fernbedienung" className="underline" data-testid="remote-link">
+          <Link href="/fernbedienung" className={`${tippflaeche} relative underline`} data-testid="remote-link">
             Fernbedienung fürs Handy
           </Link>
-          <Link href="/playlists" className="underline" data-testid="playlists-link">
+          <Link href="/playlists" className={`${tippflaeche} relative underline`} data-testid="playlists-link">
             Playlists
           </Link>
         </div>
       )}
-      <nav className="mt-[2vmin] flex flex-wrap justify-center gap-3 text-[clamp(12px,1.9vmin,20px)] text-white/70">
+      <nav className="mt-[2vmin] flex flex-wrap justify-center gap-3 text-b-neben text-white/70">
         <span className="self-center">Demos:</span>
-        <Link className="rounded-full bg-white/10 px-4 py-2 hover:bg-white/20" href="/?demo=neonlicht">
+        <Link className={buehnenKnopf("leise")} href="/?demo=neonlicht">
           Feature-Song
         </Link>
-        <Link className="rounded-full bg-white/10 px-4 py-2 hover:bg-white/20" href="/?demo=abendrot">
+        <Link className={buehnenKnopf("leise")} href="/?demo=abendrot">
           Zeilen-Sync
         </Link>
-        <Link className="rounded-full bg-white/10 px-4 py-2 hover:bg-white/20" href="/?demo=instrumental">
+        <Link className={buehnenKnopf("leise")} href="/?demo=instrumental">
           Instrumental
         </Link>
-        <Link className="rounded-full bg-white/10 px-4 py-2 hover:bg-white/20" href="/?demo=funkenflug">
+        <Link className={buehnenKnopf("leise")} href="/?demo=funkenflug">
           Rock-Band
         </Link>
       </nav>

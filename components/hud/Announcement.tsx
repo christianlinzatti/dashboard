@@ -11,6 +11,7 @@ import { useListenerName } from "@/lib/personal/listener-name";
 import { useEveningPhase, useFanStoryKey } from "@/lib/stage/setlist";
 import { FAN_LINE, forcedFanStory } from "@/lib/show/fan-geschichte";
 import { useSongContext } from "@/lib/song-context/store";
+import { glas } from "../ui/buehne";
 
 /** nach dem Motto (bis 7 s), während die Band noch ihren Platz einnimmt */
 export const ANNOUNCE_FROM_MS = 7500;
@@ -68,7 +69,7 @@ export function Announcement() {
   if (!song || !text || !singer) return null;
   return (
     <div
-      className="pointer-events-none absolute left-[3vmin] top-[19vmin] max-w-[min(62vw,720px)] rounded-2xl rounded-tl-sm bg-black/60 px-[2vmin] py-[1vmin] backdrop-blur transition-opacity duration-(--dauer-lang)"
+      className={`${glas} pointer-events-none absolute left-[3vmin] top-[19vmin] max-w-[min(62vw,720px)] rounded-tl-sm px-[2vmin] py-[1vmin] transition-opacity duration-(--dauer-lang)`}
       style={{ opacity: visible ? 1 : 0 }}
       data-testid="announcement"
       data-visible={visible}
@@ -78,13 +79,10 @@ export function Announcement() {
       data-fan={fanUp || undefined}
       aria-live="polite"
     >
-      <div
-        className="text-[clamp(10px,1.5vmin,15px)] font-semibold uppercase tracking-[0.2em]"
-        style={{ color: "var(--c-accent, #ff4fd8)" }}
-      >
+      <div className="text-b-fuss font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--c-accent, #ff4fd8)" }}>
         🎤 {singer}
       </div>
-      <div className="mt-[0.3vmin] text-[clamp(13px,2.3vmin,24px)] font-semibold leading-snug">{text}</div>
+      <div className="mt-[0.3vmin] text-b-betont font-semibold leading-snug">{text}</div>
     </div>
   );
 }

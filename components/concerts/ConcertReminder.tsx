@@ -6,6 +6,7 @@ import { countdown, formatConcertDate, todayLocal } from "@/lib/concerts/display
 import { reminderStore, upcomingReminders, type Reminder } from "@/lib/concerts/reminders";
 import { eventKey } from "@/lib/favorites";
 import { localFavoriteEvents } from "@/lib/favorites-store";
+import { marke } from "../ui/buehne";
 
 /**
  * Startbildschirm: eine Zeile mit dem nächsten gemerkten Konzert im Umkreis („Demnächst live: Wanda · Sa, 19. Dez. ·
@@ -38,10 +39,7 @@ export function ConcertReminder() {
   const next = upcoming[0];
   if (!next) return null;
   return (
-    <p
-      className="max-w-[92vw] rounded-full bg-white/10 px-[2vmin] py-[0.8vmin] text-[clamp(12px,2vmin,20px)]"
-      data-testid="concert-reminder"
-    >
+    <p className={`${marke} max-w-[92vw] text-b-text`} data-testid="concert-reminder">
       <span className="font-semibold text-neu">Demnächst live:</span> {next.artistName} · {formatConcertDate(next.date, today)} ·{" "}
       {next.venue || next.city}
       {next.venue && next.city ? `, ${next.city}` : ""} · {countdown(next.date, today)}

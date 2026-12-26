@@ -11,6 +11,15 @@
   --color-neu: #ff9de6;
   --color-flaeche: #17171c;
 
+  /* Schrift über der Bühne und auf dem Startbildschirm (text-b-…): wächst mit dem Bildschirm */
+  --text-b-fuss: clamp(10px, 1.5vmin, 15px);
+  --text-b-klein: clamp(10px, 1.7vmin, 17px);
+  --text-b-neben: clamp(12px, 1.9vmin, 19px);
+  --text-b-text: clamp(12px, 2.1vmin, 21px);
+  --text-b-betont: clamp(13px, 2.3vmin, 24px);
+  --text-b-titel: clamp(14px, 2.6vmin, 28px);
+  --text-b-gross: clamp(16px, 3vmin, 30px);
+
   /* Übergänge ohne eigene Angabe (Klasse „transition“) */
   --default-transition-duration: var(--dauer-kurz);
 }

@@ -22,7 +22,7 @@ export function WeekStats() {
   }, []);
   if (!stats?.top.length && !stats?.discovered?.length) return null;
   return (
-    <section className="w-[min(92vw,720px)] text-[clamp(12px,2vmin,20px)]" data-testid="week-stats">
+    <section className="w-[min(92vw,720px)] text-b-text" data-testid="week-stats">
       {stats.top.length > 0 && (
         <p>
           <span className="font-semibold text-[#9de6ff]">Deine Woche:</span>{" "}

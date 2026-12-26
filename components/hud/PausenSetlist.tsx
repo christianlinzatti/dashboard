@@ -40,16 +40,13 @@ export function PausenSetlist() {
           aria-hidden
           className="absolute -top-[1.2vmin] left-1/2 h-[2.4vmin] w-[12vmin] -translate-x-1/2 -rotate-2 bg-black/80"
         />
-        <h2 className="truncate text-[clamp(15px,2.9vmin,30px)] font-black uppercase leading-tight">
+        <h2 className="truncate text-b-titel font-black uppercase leading-tight">
           {stilAus(sicht)?.motto ?? sicht.programm?.name ?? "Setlist"}
         </h2>
-        <p
-          className="mb-[1.2vmin] truncate text-[clamp(11px,1.7vmin,17px)] font-semibold text-black/55"
-          data-testid="pausen-stand"
-        >
+        <p className="mb-[1.2vmin] truncate text-b-klein font-semibold text-black/55" data-testid="pausen-stand">
           Kurze Pause{stand && standText(stand) ? ` · ${standText(stand)}` : ""}
         </p>
-        <ol className="flex flex-col gap-[0.5vmin] text-[clamp(12px,2.1vmin,22px)] font-bold">
+        <ol className="flex flex-col gap-[0.5vmin] text-b-text font-bold">
           {vorher.map((s, i) => (
             <li key={`v${i}`} className={`${zeile} text-black/35 line-through [@media(max-height:620px)]:hidden`}>
               {s.title}
@@ -68,7 +65,7 @@ export function PausenSetlist() {
           ))}
         </ol>
         {rest > 0 && (
-          <p className="mt-[0.8vmin] text-[clamp(11px,1.6vmin,16px)] font-semibold text-black/50">
+          <p className="mt-[0.8vmin] text-b-klein font-semibold text-black/50">
             … und {rest} {rest === 1 ? "weiterer" : "weitere"}
           </p>
         )}

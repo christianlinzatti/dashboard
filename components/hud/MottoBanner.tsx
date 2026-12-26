@@ -29,10 +29,7 @@ export function MottoBanner() {
     >
       <div className="max-w-[80%] text-center">
         {/* Tour-Banner: Künstler und Tour bzw. „Live in <Heimatort>“ */}
-        <div
-          className="text-[clamp(10px,1.6vmin,16px)] font-semibold uppercase tracking-[0.4em] text-white/60"
-          data-testid="tour-line"
-        >
+        <div className="text-b-klein font-semibold uppercase tracking-[0.4em] text-white/60" data-testid="tour-line">
           {tour}
         </div>
         <div
@@ -44,7 +41,7 @@ export function MottoBanner() {
         {/* Playlist, Album oder Konzert: „Sommer 2026 · Song 5 von 24“ */}
         {programm && (
           <div
-            className="mt-[0.8vmin] truncate text-[clamp(11px,1.9vmin,20px)] font-semibold text-white/75 [text-shadow:0_2px_10px_rgb(0_0_0/0.8)]"
+            className="mt-[0.8vmin] truncate text-b-neben font-semibold text-white/75 [text-shadow:0_2px_10px_rgb(0_0_0/0.8)]"
             data-testid="programm-zeile"
           >
             {programm}

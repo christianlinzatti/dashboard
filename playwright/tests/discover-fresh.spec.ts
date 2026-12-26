@@ -62,6 +62,13 @@ test("Live: „Neu für dich“ am Songende – Künstler von /api/neu-fuer-dich
   // nur mit Spotify-ID ein Folgen-Knopf
   const follow = card.getByTestId("discover-follow");
   await expect(follow).toHaveCount(1);
+  // kleiner Knopf, große Tippfläche (components/ui/buehne.ts): auch knapp daneben trifft
+  const daneben = await follow.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const trifft = (y: number) => el.contains(document.elementFromPoint(r.x + r.width / 2, y));
+    return [trifft(r.top - 6), trifft(r.bottom + 6), trifft(r.bottom + 14)];
+  });
+  expect(daneben).toEqual([true, true, false]);
   await follow.click();
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   expect(followed).toEqual({ artistId: "1gR0gsQYfi6joyO1dlp76N", follow: true });

@@ -6,6 +6,8 @@ import { api } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
 import { playPlaylist } from "@/lib/playlists/client";
 import type { PlaylistRef } from "@/lib/playlists/schema";
+import { buehnenZeile } from "../ui/buehne";
+import { DRUCK } from "../ui/stil";
 
 /** so viele gemerkte Playlists stehen auf dem Startbildschirm (die Reihenfolge legt /playlists fest) */
 export const IDLE_TILES = 4;
@@ -27,9 +29,9 @@ export function PlaylistTiles({ onLoaded }: { onLoaded?: (count: number) => void
 
   return (
     <section className="w-[min(92vw,720px)] text-left" data-testid="playlist-tiles">
-      <h2 className="mb-[1vmin] flex items-baseline justify-between text-[clamp(13px,2.2vmin,22px)] font-bold text-white/70">
+      <h2 className="mb-[1vmin] flex items-baseline justify-between text-b-betont font-bold text-white/70">
         Playlists
-        <Link href="/playlists" className="text-[clamp(12px,1.9vmin,20px)] font-normal text-white/50 underline">
+        <Link href="/playlists" className="text-b-neben font-normal text-white/50 underline">
           alle
         </Link>
       </h2>
@@ -38,7 +40,7 @@ export function PlaylistTiles({ onLoaded }: { onLoaded?: (count: number) => void
           <li key={p.id}>
             <button
               type="button"
-              className="flex w-full items-center gap-[1.2vmin] rounded-xl bg-white/5 p-[1vmin] text-left active:scale-95"
+              className={`${buehnenZeile} min-h-11 w-full text-left ${DRUCK}`}
               onClick={() => void playPlaylist(p.id).then((r) => setMessage(r.ok ? `„${p.name}“: ${r.text}` : r.text))}
               data-testid="playlist-tile"
             >
@@ -56,17 +58,13 @@ export function PlaylistTiles({ onLoaded }: { onLoaded?: (count: number) => void
                   ▶
                 </span>
               )}
-              <span className="line-clamp-2 min-w-0 text-[clamp(12px,1.9vmin,20px)] font-semibold">{p.name}</span>
+              <span className="line-clamp-2 min-w-0 text-b-neben font-semibold">{p.name}</span>
             </button>
           </li>
         ))}
       </ul>
       {message && (
-        <p
-          role="status"
-          className="mt-[1vmin] text-[clamp(12px,1.9vmin,20px)] text-white/70"
-          data-testid="playlist-tiles-message"
-        >
+        <p role="status" className="mt-[1vmin] text-b-neben text-white/70" data-testid="playlist-tiles-message">
           {message}
         </p>
       )}

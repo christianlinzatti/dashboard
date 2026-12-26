@@ -4,6 +4,7 @@ import { displayUrl } from "@/lib/info/photos";
 import { useEffect, useState } from "react";
 import type { RecentTrack } from "@/lib/personal/lastfm";
 import { holen } from "@/lib/net/holen";
+import { buehnenZeile } from "../ui/buehne";
 
 export function ago(unix: number | undefined, now = Date.now()): string {
   if (!unix) return "läuft gerade";
@@ -39,12 +40,12 @@ export function RecentList({ max = 6 }: { max?: number }) {
 
   return (
     <section className="w-[min(92vw,720px)] text-left" data-testid="recent-list">
-      <h2 className="mb-[1vmin] text-[clamp(13px,2.2vmin,22px)] font-bold text-white/70">
+      <h2 className="mb-[1vmin] text-b-betont font-bold text-white/70">
         Zuletzt gehört <span className="font-normal text-white/40">· {data?.source === "lastfm" ? "Last.fm" : "Spotify"}</span>
       </h2>
       <ul className="grid grid-cols-1 gap-[1vmin] sm:grid-cols-2">
         {tracks.map((t, i) => (
-          <li key={`${t.title}-${i}`} className="flex items-center gap-[1.5vmin] rounded-xl bg-white/5 p-[1vmin]">
+          <li key={`${t.title}-${i}`} className={buehnenZeile}>
             {t.imageUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- Cover von Last.fm/Spotify
               <img
@@ -58,11 +59,11 @@ export function RecentList({ max = 6 }: { max?: number }) {
               <div className="size-[clamp(36px,6vmin,56px)] rounded-md bg-white/10" />
             )}
             <div className="min-w-0">
-              <p className="truncate text-[clamp(12px,2vmin,20px)] font-semibold">
+              <p className="truncate text-b-text font-semibold">
                 {t.loved && <span className="mr-1 text-[#d51007]">♥</span>}
                 {t.title}
               </p>
-              <p className="truncate text-[clamp(11px,1.7vmin,17px)] text-white/60">
+              <p className="truncate text-b-klein text-white/60">
                 {t.artist} · {ago(t.playedAt)}
               </p>
             </div>

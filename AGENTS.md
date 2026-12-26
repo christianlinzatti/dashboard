@@ -285,6 +285,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Karten, Meldungen, Seitengerüst und Anmelde-Hinweis aus `components/ui/bausteine.tsx`, Farben (`text-spotify`, `bg-grund` …) und
   Zeiten (`duration-(--dauer-mittel)`) aus `app/globals.css`; `tests/unit/gestaltung.test.ts` prüft es. Eine Farbe über
   `knopf()` hinweg braucht das Ausrufezeichen (`text-spotify!`), sonst gewinnt je nach CSS-Reihenfolge die des Knopfs.
+  Über der Bühne und auf dem Startbildschirm stattdessen `components/ui/buehne.ts` (`glas`, `buehnenKnopf`, `marke`, `vorhang`, `tippflaeche` …) und die
+  Schriftstufen `text-b-fuss` bis `text-b-gross`. Vorher und nachher vergleichen: die veröffentlichte Seite zeigt den alten Stand.
 - **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite. Dasselbe gilt für Cache-Schlüssel: `discover:v1:` nutzt die Genre-Suche, „Neu für dich“ hat
   darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
 - **Neuer Befehl an den Kiosk** (`commandSchema` in `lib/song-context/snapshot.ts`): kein Feld `id` – jeder Befehl

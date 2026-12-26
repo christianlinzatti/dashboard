@@ -10,6 +10,7 @@ import { holen } from "@/lib/net/holen";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { nachladbar } from "../live/nachladbar";
 import { POLL_NOW_EVENT } from "../spotify/useSpotifySync";
+import { buehnenKnopf, buehnenMeldung } from "../ui/buehne";
 
 export const Gespraechsszene = nachladbar("Gesprächsbühne", () => import("./Szene").then((m) => m.default));
 
@@ -92,7 +93,7 @@ export function GespraechBuehne({ g }: { g: Gespraech }) {
 
       <div className="burnin-drift absolute inset-x-0 bottom-0 flex flex-col gap-[1.6vmin] px-[4vmin] pb-[3vmin]">
         <div className="max-w-[58vw]">
-          <p className="text-[clamp(13px,2.2vmin,24px)] font-semibold text-amber-300" data-testid="gespraech-sendung">
+          <p className="text-b-betont font-semibold text-amber-300" data-testid="gespraech-sendung">
             {folge.sendung}
             {folge.von && <span className="font-normal text-white/60"> · {folge.von}</span>}
           </p>
@@ -103,7 +104,7 @@ export function GespraechBuehne({ g }: { g: Gespraech }) {
             {folge.titel}
           </h1>
         </div>
-        <div className="flex items-center gap-[2vmin] text-[clamp(11px,1.9vmin,20px)] text-white/70 tabular-nums">
+        <div className="flex items-center gap-[2vmin] text-b-neben text-white/70 tabular-nums">
           <span data-testid="gespraech-stelle">{g.laeuft ? zeitText(stelle) : `Pause · ${zeitText(stelle)}`}</span>
           <div className="relative h-[0.9vmin] min-h-1 flex-1 rounded-full bg-white/15">
             <div className="absolute inset-0 overflow-hidden rounded-full">
@@ -135,7 +136,7 @@ function Kapitelliste({ folge, stelle }: { folge: Folge; stelle: number }) {
   if (!kapitel.length)
     return text ? (
       <p
-        className="burnin-drift absolute top-[6vmin] right-[4vmin] line-clamp-[9] w-[32vw] text-[clamp(13px,2.3vmin,25px)] leading-relaxed text-white/75"
+        className="burnin-drift absolute top-[6vmin] right-[4vmin] line-clamp-[9] w-[32vw] text-b-betont leading-relaxed text-white/75"
         data-testid="gespraech-text"
       >
         {text}
@@ -154,7 +155,7 @@ function Kapitelliste({ folge, stelle }: { folge: Folge; stelle: number }) {
         return (
           <li
             key={k.ab}
-            className={`flex gap-[1.4vmin] text-[clamp(13px,2.3vmin,25px)] leading-snug ${aktiv ? "font-bold text-white" : nr < jetzt ? "text-white/40" : "text-white/70"}`}
+            className={`flex gap-[1.4vmin] text-b-betont leading-snug ${aktiv ? "font-bold text-white" : nr < jetzt ? "text-white/40" : "text-white/70"}`}
             aria-current={aktiv || undefined}
           >
             <span className={`w-[4.4em] shrink-0 text-right tabular-nums ${aktiv ? "text-amber-300" : ""}`}>
@@ -205,15 +206,11 @@ function Tasten({ g, zeit }: { g: Gespraech; zeit: () => number }) {
   };
   const springe = (um: number) =>
     schicke("seek", { positionMs: Math.round(Math.min(g.folge.dauerMs - 1000, Math.max(0, zeit() + um))) });
-  const taste =
-    "grid min-h-14 min-w-14 place-items-center rounded-full bg-black/55 px-5 text-[clamp(15px,2.6vmin,26px)] font-semibold backdrop-blur active:bg-white/25";
+  const taste = buehnenKnopf("leiste");
   return (
     <>
       {meldung && (
-        <p
-          role="status"
-          className="absolute top-[6vmin] left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/80 px-5 py-2 text-[clamp(13px,2.2vmin,22px)]"
-        >
+        <p role="status" className={`${buehnenMeldung} top-[6vmin]`}>
           {meldung}
         </p>
       )}

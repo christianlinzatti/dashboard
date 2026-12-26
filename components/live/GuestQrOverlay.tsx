@@ -6,6 +6,7 @@ import { QrCode } from "@/components/concerts/QrCode";
 import { guestQr } from "@/lib/live/guest-qr";
 import { STUFEN } from "@/lib/remote/stufen";
 import { holen } from "@/lib/net/holen";
+import { vorhang } from "../ui/buehne";
 
 /**
  * Gäste-QR-Code auf dem Bildschirm (Befehl „Gäste einladen“ von der Fernbedienung): holt einen frischen Gäste-Link
@@ -40,7 +41,7 @@ export function GuestQrOverlay() {
   return (
     <button
       type="button"
-      className="pointer-events-auto absolute inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-black/80 text-white backdrop-blur"
+      className={`${vorhang} pointer-events-auto`}
       onClick={(e) => {
         e.stopPropagation();
         guestQr.getState().set(false);
