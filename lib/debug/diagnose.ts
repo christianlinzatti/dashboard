@@ -84,7 +84,13 @@ type Ctx = {
     concerts?: Array<{ distanceKm?: number }>;
     concertArea?: { name?: string; radiusKm?: number };
     show?: { motto?: string };
-    memory?: { drops?: Array<{ ms?: number; seen?: number }>; bpm?: number; plays?: number; struktur?: { sections?: unknown[] } };
+    memory?: {
+      drops?: Array<{ ms?: number; seen?: number }>;
+      bpm?: number;
+      bpmSeen?: number;
+      plays?: number;
+      struktur?: { sections?: unknown[] };
+    };
   } | null;
   playback?: { isPlaying?: boolean };
   live?: { micState?: string };
@@ -343,7 +349,7 @@ export function diagnose(ctx: Ctx): Finding[] {
   out.push({
     label: "Song-Gedächtnis",
     value: mem
-      ? `${mem.plays ?? 0}× mit Mikrofon gehört · ${mem.drops?.length ?? 0} Drops bekannt${mem.bpm ? ` · ${mem.bpm} BPM gemessen` : ""}${mem.struktur?.sections ? ` · Aufbau aus dem Klang (${mem.struktur.sections.length} Abschnitte)` : ""}`
+      ? `${mem.plays ?? 0}× mit Mikrofon gehört · ${mem.drops?.length ?? 0} Drops bekannt${mem.bpm ? ` · ${mem.bpm} BPM ${mem.bpmSeen ?? 1}× gemessen` : ""}${mem.struktur?.sections ? ` · Aufbau aus dem Klang (${mem.struktur.sections.length} Abschnitte)` : ""}`
       : "noch nichts gemessen – mit eingeschaltetem Mikrofon merkt sich das Dashboard Drops, Tempo und Aufbau",
     level: mem?.drops?.length ? "ok" : "info",
   });

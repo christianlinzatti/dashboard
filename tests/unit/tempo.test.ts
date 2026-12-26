@@ -119,8 +119,8 @@ describe("Tempo und Klang im Song-Kontext", () => {
     const needed = (music: SongStatic["music"]) =>
       tempoSource.needed({ ...mit(music), track: { ...neonlicht.track, isrc: "GBBKS1000351" } });
     expect(needed({ genres: [] })).toBe(true);
-    expect(needed({ genres: [], bpmHint: 120 })).toBe(true);
-    expect(needed({ genres: [], bpmHint: 120, klang })).toBe(false);
+    expect(needed({ genres: [], bpmHint: 120, klang })).toBe(true);
+    expect(needed({ genres: [], bpmHint: 120, bpmNetz: 120, klang })).toBe(false);
   });
 
   it("setzt beides; ein schon gemessenes Tempo bleibt", () => {
@@ -130,9 +130,13 @@ describe("Tempo und Klang im Song-Kontext", () => {
     expect(r.detail).toBe("67.6 BPM · Energie 32 %, akustisch 89 %, heiter 29 %");
     expect(a.setLive).toHaveBeenCalledWith({ bpm: 67.6 });
     const b = zustand();
-    const g = tempoSource.apply({ bpm: 67.6, klang }, mit({ genres: [], bpmHint: 68 }), b.state);
-    expect(g.patch!.music).toEqual({ genres: [], bpmHint: 68, klang });
-    expect(b.setLive).not.toHaveBeenCalled();
+    const g = tempoSource.apply(
+      { bpm: 67.6, klang },
+      { ...mit({ genres: [], bpmHint: 68 }), memory: { drops: [], plays: 1, bpm: 68, bpmSeen: 1 } },
+      b.state,
+    );
+    expect(g.patch!.music).toEqual({ genres: [], bpmHint: 68, bpmNetz: 67.6, klang });
+    expect(b.setLive).toHaveBeenCalledWith({ bpm: 68 });
     expect(tempoSource.apply({ bpm: null }, mit({ genres: [] }), b.state)).toEqual({ state: "missing", provider: "deezer" });
   });
 

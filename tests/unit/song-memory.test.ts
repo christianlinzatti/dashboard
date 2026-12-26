@@ -13,6 +13,7 @@ describe("Song-Gedächtnis", () => {
         { ms: 120_000, seen: 1 },
       ],
       bpm: 128,
+      bpmSeen: 1,
       plays: 1,
     });
     const b = mergeObservation(a, { drops: [60_400, 150_000] });

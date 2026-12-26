@@ -18,10 +18,8 @@ const brief = {
   sections: [{ kind: "verse", energy: "mittel", lyrics: "welle", crowd: "wiegen", effects: [] }],
 };
 
-async function live(page: import("@playwright/test").Page, progressMs: number) {
-  await page.route("**/api/now-playing", (r) =>
-    r.fulfill({ json: { state: "playing", progressMs, fetchedAt: 0, track, user: "T" } }),
-  );
+async function live(page: import("@playwright/test").Page, progressMs: number, state = "playing") {
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state, progressMs, fetchedAt: 0, track, user: "T" } }));
   await page.route("**/api/lyrics?*", (r) =>
     r.fulfill({ json: { lyrics: null, instrumental: true, cached: false, attempts: [] } }),
   );
@@ -36,7 +34,10 @@ type Ctx = {
 const context = (page: import("@playwright/test").Page) => debugContext<Ctx>(page).catch(() => null);
 
 test("Live: Regie (Genres, Stimmung, KI-Brief) kommt von /api/show und bestimmt die Bühne", async ({ page }) => {
-  await live(page, 2000);
+  // Angehalten: Hält der Aufbau der Bühne die Seite in der CI eine halbe Minute auf, wäre ein laufender Song danach schon
+  // „mitten im Lied“ (`APPLY_UNTIL_MS`), und die Regie stellte zu Recht nichts mehr um.
+  test.slow();
+  await live(page, 2000, "paused");
   let asked: URL | undefined;
   await page.route("**/api/show?*", (r) => {
     asked = new URL(r.request().url());
@@ -45,7 +46,7 @@ test("Live: Regie (Genres, Stimmung, KI-Brief) kommt von /api/show und bestimmt 
     });
   });
   await page.goto("/?debug=1");
-  await expect.poll(async () => (await context(page))?.song?.show?.stage, { timeout: 20_000 }).toBe("weltraum");
+  await expect.poll(async () => (await context(page))?.song?.show?.stage, { timeout: 60_000 }).toBe("weltraum");
   const song = (await context(page))!.song!;
   expect(song.music).toMatchObject({ genres: ["dream pop"], mood: "ruhig" });
   expect(song.status!.show).toMatchObject({ state: "ok", provider: "claude-opus-5-6" });

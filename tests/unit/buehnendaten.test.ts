@@ -90,6 +90,9 @@ describe("Bühnendaten fürs Debug-Panel", () => {
     expect(tempoQuelle(song(120), aus)).toBe("Songdaten");
     expect(tempoQuelle(song(120, { status: { tempo: { state: "ok", provider: "deezer" } } }), aus)).toBe("deezer");
     expect(tempoQuelle(song(120, { memory: { drops: [], plays: 1, bpm: 120 } }), aus)).toBe("Song-Gedächtnis");
+    expect(tempoQuelle(song(undefined, { memory: { drops: [], plays: 1, bpm: 120 } }), aus)).toBe(
+      "Song-Gedächtnis, einmal gemessen",
+    );
     expect(tempoQuelle(song(120), { micActive: true, tempoLocked: true })).toBe("Mikrofon");
   });
 

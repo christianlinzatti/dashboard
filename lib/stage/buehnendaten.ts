@@ -104,7 +104,7 @@ export function tempoQuelle(
 ) {
   if (live.micActive && live.tempoLocked) return "Mikrofon";
   const bpm = song.music.bpmHint;
-  if (!bpm) return "geschätzt";
+  if (!bpm) return song.memory?.bpm ? "Song-Gedächtnis, einmal gemessen" : "geschätzt";
   if (song.memory?.bpm === bpm) return "Song-Gedächtnis";
   return song.status.tempo?.state === "ok" ? (song.status.tempo.provider ?? "Quelle") : "Songdaten";
 }
