@@ -151,6 +151,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Polonaise (`lib/stage/polonaise.ts`): nur bei Schlager, Karneval u. ä., das hat keine Demo – `?demo=funkenflug&polonaise=1`, 44–58,5 s
   (vorn vorbei ≈ 44 500, Kurve ≈ 47 000, hinten ≈ 50 500), mit Gesang `?demo=neonlicht&polonaise=1`, 88–103,5 s. Kleine und große Figuren
   zusammen: `&avatare=chibi-kai,frack-pinguin,atlas-prism`. Wer Weg oder Schritte ändert: danach `npm run taenze`.
+- Nahaufnahmen von Chibis (`lib/stage/kopf.ts`): `?demo=neonlicht&avatare=chibi-pixel,chibi-fuchsi,chibi-kai` bei 14 000 (geduckt),
+  24 000 und 41 500 (aufrecht), Kamera und LED-Wände; zum Vergleich eine normale Figur als erste (`atlas-prism`).
 - Stimmungspegel (`lib/show/stimmung.ts`): Demos stehen immer auf `STIMMUNG_START` (nur der eigene Song im
   Gedächtnis), Wirkungen müssen dort genau 1 bzw. „wie bisher“ ergeben, sonst ändern sich alle Referenzbilder mit
   Publikum. Andere Pegel zum Ansehen mit `?stimmung=0.1` bzw. `=1`; das Abend-Gedächtnis hält nur 6 Songs (`KEEP`).

@@ -1,3 +1,4 @@
+import { aufsGesicht } from "@/lib/stage/kopf";
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
@@ -528,11 +529,12 @@ function presetAt(
   t: number,
   focus: Vec2 | undefined,
   drums?: DrumCymbals,
+  chibi?: boolean,
 ): Cam {
   switch (preset) {
     case "nah": {
       const [x, z] = focus ?? [0, 0];
-      return { pos: [x * 0.6, 1.55, z + 2.3], target: [x, 1.42, z], fov: FOV };
+      return aufsGesicht({ pos: [x * 0.6, 1.55, z + 2.3], target: [x, 1.42, z], fov: FOV }, chibi);
     }
     case "solo": {
       // der Musiker steht hinten auf dem Podest: von schräg oben über die Köpfe der Tänzer, die davor stehen
@@ -578,11 +580,8 @@ function presetAt(
       // langsame Fahrt auf den Sänger zu, die über den Aufbau enger wird
       const [x, z] = focus ?? [0, 0];
       const w = easeInOut(buildAt(c, t));
-      return {
-        pos: [x * 0.5 + (x * 0.62 - x * 0.5) * w, 1.95 - 0.35 * w, z + 6.8 - 3.4 * w],
-        target: [x, 1.35 + 0.1 * w, z],
-        fov: 30 - 6 * w,
-      };
+      const pos = [x * 0.5 + (x * 0.62 - x * 0.5) * w, 1.95 - 0.35 * w, z + 6.8 - 3.4 * w] as const;
+      return aufsGesicht({ pos, target: [x, 1.35 + 0.1 * w, z], fov: 30 - 6 * w }, chibi, w);
     }
     case "kreisfahrt": {
       const a = 2 * Math.PI * phraseProgress(p, t);
@@ -617,8 +616,13 @@ function presetAt(
  * Kamera zur Zeit t: weicher Wechsel zwischen Einstellungen (1,5 Takte, max. 3 s), dazu leichtes Schweben.
  * Kreisfahrt und Zoom bewegen sich über die ganze Phrase; die Nahaufnahme folgt dem aktiven Sänger.
  */
-export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums?: DrumCymbals; crowdCut?: boolean } = {}): Cam {
-  const drums = opts.drums;
+export function cameraAt(
+  c: Choreography,
+  t: number,
+  focus?: Vec2,
+  opts: { drums?: DrumCymbals; crowdCut?: boolean; chibi?: boolean } = {},
+): Cam {
+  const { drums, chibi } = opts;
   const i = phraseIndexAt(c, t);
   const p: Phrase | undefined = c.phrases[i];
   if (!p) return CAMERA.totale;
@@ -636,8 +640,8 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums
   // ruhige Teile: langsame Fahrt von Einstellung zu Einstellung (`ohneStillstand`)
   const fahrt = ruhigeFahrtAt(p, prev, t, c.barMs);
   const before = fahrt ? fahrt.von : prev ? letzteEinstellung(prev) : p.camera;
-  const a = hard ? presetAt(c, now, p, t, focus, drums) : presetAt(c, before, prev ?? p, t, focus, drums);
-  const b = presetAt(c, now, p, t, focus, drums);
+  const a = hard ? presetAt(c, now, p, t, focus, drums, chibi) : presetAt(c, before, prev ?? p, t, focus, drums, chibi);
+  const b = presetAt(c, now, p, t, focus, drums, chibi);
   const w = hard
     ? 1
     : fahrt

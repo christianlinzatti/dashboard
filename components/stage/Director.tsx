@@ -1,5 +1,6 @@
 "use client";
 
+import { istChibi } from "@/lib/stage/kopf";
 import { PROFIL } from "@/lib/show/profil";
 import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
@@ -793,6 +794,7 @@ export function Director({
                 }
               : undefined,
           crowdCut,
+          chibi: !soloPos && istChibi(focus),
         }),
         wandern ? nebenSetlist(wandern.cam, aspect) : OHNE_FAHRT,
         wandern ? umbau!.w : 0,

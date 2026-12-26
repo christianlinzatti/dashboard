@@ -1,5 +1,6 @@
 "use client";
 
+import { istChibi } from "@/lib/stage/kopf";
 import { baueFigur } from "@/components/stage/figur/bau";
 import { spieleBand } from "@/components/stage/figur/band";
 import { bewegeCrew } from "@/components/stage/figur/crew";
@@ -248,7 +249,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   };
 
   // Clip-Ebenen aus dem Plan setzen (zustandslos: gleiche Songzeit → gleiche Pose)
-  const chibi = member.avatarId.startsWith("chibi-");
+  const chibi = istChibi(member.avatarId);
   // Körperpersönlichkeit nutzt dieselbe Identität wie der Look: Künstler stabil, Crew je Song, Band je Musiker.
   const seed = useMemo(
     () => lifeSeed(lookSeed({ avatarId: member.avatarId, artistId: member.artistId }, song.trackKey, isBand)),
