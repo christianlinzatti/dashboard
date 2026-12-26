@@ -872,7 +872,7 @@ nicht wie 24 einzelne Songs. Grundlage ist die Prüfung in 12.7.
 | ✅ **Eigene Handschrift je Playlist** – feste Bühne, Show-Profil und Motto je gemerkter Playlist | ✅ `lib/playlists/stil.ts`, Knopf „Handschrift“ auf `/playlists`: im Konto neben der Playlist gespeichert, gilt, solange sie (oder ein Konzert daraus) läuft, und geht vor die Einstellungen – außer jemand stellt währenddessen von Hand um. Das Motto steht beim ersten Song groß, danach und in der Pause statt des Playlist-Namens; es kann Namen enthalten und geht darum nie an KI, Alexa oder `/debug`. Zum Ansehen `?programm=1&stil=festival,karaoke,Omas 80.` | S–M |
 | ○ **Wünsche passend einreihen** – Songwünsche der Gäste landen im laufenden Konzert dort, wo ihre Energie passt | Spotify kann nur hinten anhängen: das Konzert müsste ab der nächsten Stelle neu gestartet werden | M |
 | ✅ **Konzert aus mehreren Playlists** | ✅ Auf `/playlists` „Konzert aus mehreren Playlists“: zwei bis fünf antippen, jede steuert etwa gleich viele Songs bei (`anteile` in `lib/playlists/konzert.ts`), doppelte laufen nur einmal, Spotify und Deezer gemischt. Eine nicht lesbare Playlist fehlt einfach, die Seite sagt es. Die Bühne kennt alle Quellen (`aus` im Programm), es gilt die erste eigene Handschrift | S |
-| ○ **Konzert aus gemerkten Songs** | dem Planer genügt jede Songliste; es fehlt das Lesen der Lieblingssongs | S |
+| ✅ **Konzert aus gemerkten Songs** | ✅ „♥ Deine Lieblingssongs“ auf `/playlists`: als Konzert planen und starten, auch zusammen mit Playlists. Gelesen werden die neuesten 50 und drei Seiten quer durch die Sammlung (`spotifyLieblinge`), jeden Tag andere – so kommen auch alte Lieblinge dran | S |
 
 ---
 
@@ -919,7 +919,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Konzert aus gemerkten Songs | Konzert aus gemerkten Songs | S |
 | Songwünsche an der passenden Stelle des Konzerts | Wünsche passend einreihen | M |
 
 ### Größere Bausteine

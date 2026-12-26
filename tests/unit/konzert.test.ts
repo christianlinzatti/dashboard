@@ -1,11 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "@/lib/api/contracts";
 import { memoryCache } from "@/lib/lyrics/cache";
 import { RECCO_JE_ANFRAGE, reccoBeatsViele } from "@/lib/music/reccobeats";
 import { anteile, bogenFor, energieOf, phasenFor, planeKonzert, type KonzertSong } from "@/lib/playlists/konzert";
 import { danachAus, phaseAus, platzIn, programmStore, standAus, standText } from "@/lib/playlists/programm";
-import { gemeinsamerName, KONZERT_MAX, quellenOf, type Programm } from "@/lib/playlists/schema";
+import {
+  gemeinsamerName,
+  KONZERT_MAX,
+  LIEBLINGE,
+  playlistIdSchema,
+  programmSchema,
+  quellenOf,
+  type Programm,
+} from "@/lib/playlists/schema";
 import { createPlaylistService } from "@/lib/playlists/service";
-import { spotifyAlbum, spotifyPlaylistTracks } from "@/lib/playlists/spotify";
+import { spotifyAlbum, spotifyLieblinge, spotifyPlaylistTracks } from "@/lib/playlists/spotify";
 import { eveningPhaseFor } from "@/lib/stage/setlist";
 
 const id = (n: number) => String(n).padStart(22, "x");
@@ -233,6 +242,67 @@ describe("Songs und Programm vom Server", () => {
     expect(plan?.gemessen).toBe(1);
     await svc.konzertOf([`spotify:playlist:${LISTE}`], "ich", call, { minuten: 45, seed: "b" });
     expect(http).toHaveBeenCalledTimes(1);
+  });
+
+  describe("Lieblingssongs", () => {
+    /** Sammlung aus `n` gemerkten Songs, neueste zuerst */
+    const sammlung = (n: number) =>
+      vi.fn(async (path: string) => {
+        if (!path.startsWith("/me/tracks?")) return ok({}, 404);
+        const ab = Number(new URLSearchParams(path.split("?")[1]).get("offset") ?? 0);
+        const items = Array.from({ length: Math.max(0, Math.min(50, n - ab)) }, (_, i) => ({ track: track(ab + i) }));
+        return ok({ items, total: n });
+      });
+    const seiten = (call: ReturnType<typeof sammlung>) =>
+      call.mock.calls.map(([p]) => Number(new URLSearchParams(p.split("?")[1]).get("offset") ?? 0));
+
+    it("große Sammlung: die neuesten und drei Seiten quer durch, keine doppelt", async () => {
+      const call = sammlung(2000);
+      const liste = await spotifyLieblinge(call, 200, () => 0.99);
+      expect(seiten(call)).toEqual([0, 1850, 1900, 1950]);
+      expect(liste?.total).toBe(2000);
+      expect(new Set(liste?.tracks.map((t) => t.uri)).size).toBe(200);
+      const klein = sammlung(70);
+      expect((await spotifyLieblinge(klein, 200, () => 0.5))?.tracks).toHaveLength(70);
+      expect(seiten(klein)).toEqual([0, 50]);
+      expect(
+        await spotifyLieblinge(
+          async () => ok({}, 403),
+          200,
+          () => 0,
+        ),
+      ).toBeNull();
+    });
+
+    it("Konzert daraus: den Tag über dieselbe Auswahl, Klang je Konto gemerkt", async () => {
+      const http = vi.fn(async () => ok({ content: [] }));
+      const cache = memoryCache();
+      const call = sammlung(2000);
+      const plane = (uid: string) =>
+        createPlaylistService({ cache, fetch: http }).konzertOf([LIEBLINGE.id], uid, call, { minuten: 45, seed: "a" });
+      const plan = await plane("ich");
+      expect(plan?.songs.length).toBeGreaterThan(10);
+      expect(call).toHaveBeenCalledTimes(4);
+      const anfragen = http.mock.calls.length;
+      expect(await plane("ich")).toEqual(plan);
+      expect(call).toHaveBeenCalledTimes(4);
+      expect(http).toHaveBeenCalledTimes(anfragen);
+      // ein anderes Konto hat andere Lieblingssongs
+      await plane("du");
+      expect(call).toHaveBeenCalledTimes(8);
+      expect(await cache.get("playlists:klang:v1:spotify:collection:ich")).toBeTruthy();
+      expect(await cache.get("playlists:klang:v1:spotify:collection")).toBeNull();
+    });
+
+    it("nur als Quelle eines Konzerts gültig, nicht als gemerkte Playlist", () => {
+      const songs = [{ uri: `spotify:track:${id(1)}`, title: "a", artist: "b" }];
+      expect(programmSchema.safeParse({ id: LIEBLINGE.id, art: "konzert", name: "x", songs }).success).toBe(true);
+      expect(api.playlistKonzert.query.parse({ id: `spotify:playlist:${LISTE}`, mit: LIEBLINGE.id, seed: "a" }).mit).toEqual([
+        LIEBLINGE.id,
+      ]);
+      expect(playlistIdSchema.safeParse(LIEBLINGE.id).success).toBe(false);
+      expect(api.playlistPlay.body.safeParse({ id: LIEBLINGE.id }).success).toBe(false);
+    });
   });
 
   it("gemeinsames Konzert: Spotify und Deezer; eine nicht lesbare Playlist fehlt einfach", async () => {

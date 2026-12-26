@@ -12,6 +12,15 @@ export const playlistIdSchema = z
   .regex(/^(spotify:playlist:[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/, "ungültige Playlist");
 export type PlaylistId = z.infer<typeof playlistIdSchema>;
 
+/**
+ * Die gemerkten Songs („Lieblingssongs“) bei Spotify: keine Playlist – sie lassen sich weder merken noch als Ganzes
+ * abspielen, aber ein Konzert lässt sich daraus planen, auch zusammen mit Playlists.
+ */
+export const LIEBLINGE = { id: "spotify:collection", name: "Lieblingssongs" } as const;
+export const quelleIdSchema = z.union([playlistIdSchema, z.literal(LIEBLINGE.id)]);
+/** woraus ein Konzert entstehen kann */
+export type QuelleId = z.infer<typeof quelleIdSchema>;
+
 /** eigene Handschrift einer Playlist (lib/playlists/stil.ts); was fehlt, folgt den Einstellungen */
 export const MOTTO_MAX = 60;
 export const playlistStilSchema = z.object({
@@ -81,11 +90,11 @@ export type ProgrammSong = z.infer<typeof programmSongSchema>;
  * („Song 5 von 24“, letzter Song, was danach kommt).
  */
 export const programmSchema = z.object({
-  /** Playlist- oder Album-Adresse; beim Konzert die der Playlist, aus der es entstand */
-  id: z.string().regex(/^(spotify:(playlist|album):[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/),
+  /** Playlist- oder Album-Adresse; beim Konzert die der Playlist (oder der Lieblingssongs), aus der es entstand */
+  id: z.string().regex(/^(spotify:(playlist|album):[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20}|spotify:collection)$/),
   art: z.enum(["playlist", "album", "konzert"]),
   /** Konzert aus mehreren Playlists: alle, in der gewählten Reihenfolge (`id` ist die erste) */
-  aus: z.array(playlistIdSchema).min(2).max(KONZERT_QUELLEN).optional(),
+  aus: z.array(quelleIdSchema).min(2).max(KONZERT_QUELLEN).optional(),
   name: z.string().min(1).max(200),
   imageUrl: z.string().url().startsWith("https://").max(500).optional(),
   /** Anzahl laut Spotify – mehr als `songs`, wenn die Liste länger oder nicht lesbar ist */

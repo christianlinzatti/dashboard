@@ -248,6 +248,33 @@ test("Playlists: als Konzert planen, Länge und Reihenfolge ändern, starten", a
   expect(errors).toEqual([]);
 });
 
+test("Playlists: Konzert aus den Lieblingssongs, auch ohne gemerkte Playlist", async ({ page }) => {
+  const errors = collectErrors(page);
+  const { plays } = await mockPlaylists(page, []);
+  const id = "spotify:collection";
+  await page.route("**/api/playlists/konzert*", (r) => {
+    expect(new URL(r.request().url()).searchParams.get("id")).toBe(id);
+    const songs = ["auftakt", "steigerung", "hoehepunkt", "zugabe"].map((phase, i) => ({
+      ...SONG(i + 1),
+      phase,
+      energie: 0.4 + i / 10,
+      gemessen: true,
+    }));
+    return r.fulfill({
+      json: { name: "Lieblingssongs", quellen: [{ id, songs: 4 }], songs, dauerMs: 800_000, gemessen: 1 },
+    });
+  });
+  await page.goto("/playlists");
+  await page.getByTestId("lieblinge-konzert").click();
+  await expect(page.getByTestId("konzert-planer")).toContainText("Aus deinen Lieblingssongs wird ein Konzert");
+  await expect(page.getByRole("radio", { name: "Bis 100 Songs" })).toBeVisible();
+  await expect(page.getByTestId("konzert-song")).toHaveCount(4);
+  await page.getByTestId("konzert-start").click();
+  await expect(page.getByTestId("playlists-message")).toContainText("„Lieblingssongs“ als Konzert");
+  expect(plays[0]).toMatchObject({ konzert: { id, name: "Lieblingssongs" } });
+  expect(errors).toEqual([]);
+});
+
 test("Playlists: ein Konzert aus mehreren Playlists", async ({ page }) => {
   const errors = collectErrors(page);
   const { plays } = await mockPlaylists(page, [MINE, DISCOVER, { ...RADAR, stil: { buehne: "festival" } }]);
@@ -269,7 +296,7 @@ test("Playlists: ein Konzert aus mehreren Playlists", async ({ page }) => {
   await page.getByTestId("playlists-gemeinsam").click();
   const wahl = page.getByTestId("gemeinsam-wahl");
   // Discover Weekly fehlt: nicht lesbar
-  await expect(wahl).toHaveText([MINE.name, RADAR.name]);
+  await expect(wahl).toHaveText([MINE.name, RADAR.name, "♥ Lieblingssongs"]);
   await wahl.nth(1).click();
   await expect(page.getByTestId("gemeinsam-stil")).toContainText("Festival");
   await expect(page.getByTestId("konzert-planer")).toHaveCount(0);

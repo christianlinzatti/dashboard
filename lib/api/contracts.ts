@@ -19,6 +19,7 @@ import {
   MAX_PLAYLISTS,
   PROGRAMM_MAX,
   playlistIdSchema,
+  quelleIdSchema,
   playlistRefSchema,
   playlistStilSchema,
   playlistTrackSchema,
@@ -218,17 +219,17 @@ export const api = {
       dauerMs: z.number().nonnegative(),
     }),
   },
-  /** Playlist als Konzert planen: Setlist mit Spannungsbogen (lib/playlists/konzert.ts) – spielt noch nichts */
+  /** Playlist oder Lieblingssongs als Konzert planen: Setlist mit Spannungsbogen (lib/playlists/konzert.ts) – spielt noch nichts */
   playlistKonzert: {
     method: "GET",
     path: "/api/playlists/konzert",
     query: z.object({
-      id: playlistIdSchema,
+      id: quelleIdSchema,
       /** weitere Playlists für dasselbe Konzert, mit Komma getrennt */
       mit: z
         .string()
         .transform((s) => s.split(","))
-        .pipe(z.array(playlistIdSchema).max(KONZERT_QUELLEN - 1))
+        .pipe(z.array(quelleIdSchema).max(KONZERT_QUELLEN - 1))
         .optional(),
       /** gewünschte Länge in Minuten, 0 = alle Songs */
       minuten: z.coerce.number().int().min(0).max(600).default(0),
@@ -240,7 +241,7 @@ export const api = {
       name: programmSchema.shape.name,
       imageUrl: programmSchema.shape.imageUrl,
       /** Playlists im Konzert mit ihrer Anzahl Songs; 0: nicht lesbar oder nichts davon bei Spotify gefunden */
-      quellen: z.array(z.object({ id: playlistIdSchema, songs: z.number().int().nonnegative() })).max(KONZERT_QUELLEN),
+      quellen: z.array(z.object({ id: quelleIdSchema, songs: z.number().int().nonnegative() })).max(KONZERT_QUELLEN),
       songs: z.array(programmSongSchema.extend({ energie: z.number().min(0).max(1), gemessen: z.boolean() })).max(KONZERT_MAX),
       dauerMs: z.number().nonnegative(),
       gemessen: z.number().min(0).max(1),

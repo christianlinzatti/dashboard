@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type ResponseOf } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
 import { playPlaylist, send } from "@/lib/playlists/client";
-import { quellenOf, type PlaylistRef } from "@/lib/playlists/schema";
+import { LIEBLINGE, quellenOf, type PlaylistRef } from "@/lib/playlists/schema";
 import { Fehler, Laedt, Leer } from "../Zustaende";
 import { Seite, Karte, Anmelden } from "../ui/bausteine";
 import { feld, karte, knopf, spotifyLink, textKnopf, zeile } from "../ui/stil";
@@ -26,6 +26,7 @@ type Offen = { id: string; was: "songs" | "konzert" | "stil" } | null;
 export const ON_IDLE = 4;
 
 const btn = knopf("neben", "klein");
+const NUR_LIEBLINGE = [LIEBLINGE];
 
 /**
  * Playlists: oben, was gerade läuft; darunter die gemerkten Playlists – abspielen, mischen, als Konzert planen oder
@@ -203,7 +204,37 @@ export function PlaylistsPage() {
                 Die ersten {ON_IDLE} stehen auf dem Startbildschirm. Alexa: „Spiel meine Playlist {saved[0]!.name}“.
               </p>
             )}
-            {saved.filter((p) => p.readable !== false).length > 1 && (
+            <div className={karte(true)} data-testid="lieblinge" data-laeuft={laufende.includes(LIEBLINGE.id) || undefined}>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                <span
+                  className="grid size-14 shrink-0 place-items-center rounded-lg bg-white/10 text-2xl text-spotify"
+                  aria-hidden
+                >
+                  ♥
+                </span>
+                <div className="min-w-48 flex-1">
+                  <h3 className="text-lg font-bold leading-snug">Deine {LIEBLINGE.name}</h3>
+                  {laufende.includes(LIEBLINGE.id) ? (
+                    <p className="text-sm font-semibold text-spotify">♪ Läuft gerade</p>
+                  ) : (
+                    <p className="text-sm text-white/60">Die neuesten und jeden Tag andere quer durch deine Sammlung</p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={btn}
+                  aria-expanded={offen?.id === LIEBLINGE.id}
+                  onClick={() => klappe(LIEBLINGE.id, "konzert")}
+                  data-testid="lieblinge-konzert"
+                >
+                  🎤 Als Konzert
+                </button>
+              </div>
+              {offen?.id === LIEBLINGE.id && (
+                <KonzertPlaner listen={NUR_LIEBLINGE} say={(r) => say(r, `„${LIEBLINGE.name}“ als Konzert`)} />
+              )}
+            </div>
+            {saved.some((p) => p.readable !== false) && (
               <div className={gemeinsam ? karte(true) : ""}>
                 <button
                   type="button"

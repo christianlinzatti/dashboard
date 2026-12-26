@@ -1,4 +1,5 @@
 import "server-only";
+import { rng } from "@/lib/dance/rng";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
 import { CACHE_TTL } from "@/lib/cache-policy";
 import {
@@ -12,10 +13,11 @@ import {
 } from "@/lib/music/deezer";
 import { normalizeLine } from "@/lib/lyrics/text";
 import { reccoBeatsViele } from "@/lib/music/reccobeats";
-import { findOnSpotify, spotifyAlbum, spotifyPlaylistInfo, spotifyPlaylistTracks } from "./spotify";
+import { findOnSpotify, spotifyAlbum, spotifyLieblinge, spotifyPlaylistInfo, spotifyPlaylistTracks } from "./spotify";
 import { planeKonzert, type KlangWerte, type KonzertPlan } from "./konzert";
 import {
   isSpotifyPlaylist,
+  LIEBLINGE,
   playlistKey,
   PROGRAMM_MAX,
   programmSchema,
@@ -23,6 +25,7 @@ import {
   type PlaylistRef,
   type PlaylistTrack,
   type Programm,
+  type QuelleId,
 } from "./schema";
 
 type Call = (path: string, init?: RequestInit) => Promise<Response>;
@@ -37,6 +40,8 @@ export const SEITE = 50;
 const SEARCH_PARALLEL = 5;
 /** Playlists eines gemeinsamen Konzerts gleichzeitig laden (je bis zu vier Seiten und Klang-Abfragen) */
 const QUELLEN_PARALLEL = 2;
+/** Lieblingssongs: so viele Klang-Messungen bleiben gemerkt – jeden Tag kommen andere Songs aus der Sammlung dazu */
+const KLANG_MAX = 1000;
 
 export const deezerRef = (p: DeezerPlaylist): PlaylistRef => ({
   id: `deezer:playlist:${p.id}`,
@@ -112,7 +117,14 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
 
   type Liste = { tracks: PlaylistTrack[]; total: number };
   /** alle Songs einer Playlist (Spotify bis 200, Deezer bis 100); null = Spotify gibt sie nicht heraus (nur abspielen) */
-  function alleTitel(id: PlaylistId, uid: string, call: Call): Promise<Liste | null> {
+  function alleTitel(id: QuelleId, uid: string, call: Call): Promise<Liste | null> {
+    if (id === LIEBLINGE.id) {
+      // den Tag über dieselbe Auswahl aus der Sammlung, morgen eine andere
+      const wuerfel = rng(`lieblinge:${uid}:${new Date().toISOString().slice(0, 10)}`);
+      return cached(`playlists:lieblinge:v1:${uid}`, CACHE_TTL.programmListe, () =>
+        spotifyLieblinge(call, PROGRAMM_MAX, () => wuerfel.next()),
+      );
+    }
     // je Konto: ob Spotify die Songs herausgibt, hängt davon ab, wem die Playlist gehört
     if (isSpotifyPlaylist(id))
       return cached(`playlists:titel:v1:${uid}:${playlistKey(id)}`, CACHE_TTL.programmListe, () =>
@@ -137,10 +149,12 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
    * Klang der Songs einer Playlist (Energie, Tempo …) – ein Eintrag je Playlist statt einem je Song (Upstash zählt jeden
    * Befehl). Neue Songs werden nachgefragt; ein Ausfall heißt nur: ohne Messung, beim nächsten Mal neu.
    */
-  async function klangOf(id: PlaylistId, tracks: readonly PlaylistTrack[]): Promise<KlangWerte[]> {
-    const key = `playlists:klang:v1:${id}`;
+  async function klangOf(id: QuelleId, uid: string, tracks: readonly PlaylistTrack[]): Promise<KlangWerte[]> {
+    // die Lieblingssongs hat jedes Konto für sich
+    const key = `playlists:klang:v1:${id === LIEBLINGE.id ? `${id}:${uid}` : id}`;
     const kennung = (t: PlaylistTrack) => t.uri?.slice("spotify:track:".length) ?? t.isrc;
-    const bekannt = (await deps.cache.get<Record<string, KlangWerte>>(key)) ?? {};
+    const gemerkt = (await deps.cache.get<Record<string, KlangWerte>>(key)) ?? {};
+    const bekannt = Object.keys(gemerkt).length > KLANG_MAX ? ({} as Record<string, KlangWerte>) : gemerkt;
     const frage = async (kennungen: (string | undefined)[]) => {
       const fehlend = [...new Set(kennungen.filter((k): k is string => !!k && !(k in bekannt)))];
       if (!fehlend.length) return;
@@ -166,7 +180,7 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
    * Playlist fehlt im Konzert. null: von keiner sind die Songs lesbar.
    */
   async function konzertOf(
-    ids: readonly PlaylistId[],
+    ids: readonly QuelleId[],
     uid: string,
     call: Call,
     { minuten, seed }: { minuten: number; seed: string },
@@ -175,7 +189,7 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
     const listen = await mapLimited(ids, QUELLEN_PARALLEL, async (id) => {
       try {
         const liste = await alleTitel(id, uid, call);
-        return liste && { tracks: liste.tracks, werte: await klangOf(id, liste.tracks) };
+        return liste && { tracks: liste.tracks, werte: await klangOf(id, uid, liste.tracks) };
       } catch (e) {
         stoerung = e;
         return null;
