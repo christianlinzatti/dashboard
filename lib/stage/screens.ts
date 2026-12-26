@@ -7,7 +7,7 @@ import type { Choreography } from "@/lib/dance/plan";
  * Gesungen wird meist der Sänger in Nahaufnahme gezeigt, dazwischen die Crew von der Bühnenkante, das Publikum von
  * der Bühne aus und eine Totale vom Mischpult. Rein aus Songzeit und Plan – gleiche Zeit, gleiches Bild.
  */
-export type LiveShotName = "saenger" | "crew" | "publikum" | "totale";
+type LiveShotName = "saenger" | "crew" | "publikum" | "totale";
 export type LiveShot = Cam & { name: LiveShotName };
 
 export const SCREEN_ASPECT = 16 / 9;
@@ -59,7 +59,7 @@ export function liveShotAt(c: Choreography, t: number, focus: Vec2 | undefined):
  * zweite, unter 20 fps jedes vierte Mal filmen (bezogen auf die Grundrate der Stufe). Zurück erst 4 fps über der
  * Schwelle, damit es an der Grenze nicht hin- und herspringt. Ohne Messwert: unverändert.
  */
-export const SCREEN_THROTTLE = [
+const SCREEN_THROTTLE = [
   { below: 26, factor: 2 },
   { below: 20, factor: 4 },
 ] as const;

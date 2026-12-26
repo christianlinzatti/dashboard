@@ -6,8 +6,8 @@ import { originalText } from "./original-schema";
 import { type TickerFact, type TickerKind, tickerKinds } from "./ticker";
 
 export const CARD_ROTATE_MS = 12_000;
-export const FACT_PERIOD_MS = 24_000;
-export const FACT_VISIBLE_MS = 7_000;
+const FACT_PERIOD_MS = 24_000;
+const FACT_VISIBLE_MS = 7_000;
 
 type ArtistEntry = {
   id: string;

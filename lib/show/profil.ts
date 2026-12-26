@@ -23,7 +23,7 @@ export type ShowProfil = (typeof showProfile)[number];
 export const bildmodi = ["standard", "lyrics", "buehne", "hintergrund"] as const;
 export type Bildmodus = (typeof bildmodi)[number];
 
-export type ProfilRegeln = {
+type ProfilRegeln = {
   label: string;
   hint: string;
   /** Kamera- und Lichtstil für jeden Song (sonst wählt der Planer je Song) */

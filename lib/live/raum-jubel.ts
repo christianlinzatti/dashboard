@@ -13,19 +13,19 @@ export const RAUM_DELAY_MS = 800;
 /** so lange nach dem Ende der Musik hört das Mikrofon auf Applaus */
 export const RAUM_WINDOW_MS = 30_000;
 /** ab diesem Pegel (0..1) zählt es als Applaus */
-export const RAUM_HEARD = 0.3;
+const RAUM_HEARD = 0.3;
 /** so lange muss der Applaus anhalten, bis die Menge antwortet (eine Runde) */
 export const RAUM_ROUND_MS = 1200;
 /** so lange darf er zwischendurch absetzen, ohne dass die Runde von vorn beginnt */
 export const RAUM_GAP_MS = 600;
 /** nach so vielen Runden ruft die Menge „Zugabe!“ (die erste ist ihre Antwort, die zweite der anhaltende Applaus) */
-export const RAUM_ENCORE_ROUNDS = 2;
+const RAUM_ENCORE_ROUNDS = 2;
 /** … und nur, wenn es so laut war (Spitze der Runde) – leises Klatschen reicht für eine Antwort, nicht für die Zugabe */
 export const RAUM_ENCORE_LEVEL = 0.5;
 /** Antwort der Menge: Dauer (s) der ersten Runde, jede weitere länger; Lautstärke wächst mit dem gehörten Applaus */
-export const RAUM_ANSWER_S = 3;
-export const RAUM_ANSWER_GROW = 0.5;
-export const RAUM_ANSWER_GAIN = 0.8;
+const RAUM_ANSWER_S = 3;
+const RAUM_ANSWER_GROW = 0.5;
+const RAUM_ANSWER_GAIN = 0.8;
 
 export type RaumState = {
   /** beantwortete Runden in dieser Pause */
@@ -42,7 +42,7 @@ export type RaumState = {
 
 export const RAUM_START: RaumState = { rounds: 0, heardMs: 0, gapMs: 0, peak: 0, encore: false };
 
-export type RaumAnswer = { round: number; durationS: number; gain: number };
+type RaumAnswer = { round: number; durationS: number; gain: number };
 export type RaumStep = { state: RaumState; answer?: RaumAnswer; encore?: true };
 
 /** Ein Schritt: `level` = gehörter Applaus (0..1), `dtMs` seit dem letzten Schritt (nur während des Zuhörens aufrufen) */

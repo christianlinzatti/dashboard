@@ -88,7 +88,7 @@ const similarSchema = z.object({
 });
 
 /** So ähnlich (0..1, laut Last.fm) muss ein Künstler mindestens sein */
-export const MIN_SIMILAR_MATCH = 0.15;
+const MIN_SIMILAR_MATCH = 0.15;
 
 export function createLastfm(cfg: { apiKey: string; user: string }, http: Http) {
   const call = async (params: Record<string, string>, signal?: AbortSignal) => {

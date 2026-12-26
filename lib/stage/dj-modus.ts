@@ -12,7 +12,7 @@ import type { Handschrift } from "./handschrift";
  * Schnitt auf die Menge. Tänze und übrige Planung bleiben, wie sie sind.
  */
 export const SZENEN = ["pult", "tanz", "menge", "licht", "lead"] as const;
-export type SzenenArt = (typeof SZENEN)[number];
+type SzenenArt = (typeof SZENEN)[number];
 
 export type Szene = {
   art: SzenenArt;
@@ -48,10 +48,10 @@ const AUFSTELLUNG: Record<Exclude<SzenenArt, "pult">, Formation> = {
 };
 
 /** so viele Takte steht eine Szene: ruhig bzw. auf dem Höhepunkt */
-export const SZENE_BARS = 8;
-export const SZENE_BARS_WILD = 4;
+const SZENE_BARS = 8;
+const SZENE_BARS_WILD = 4;
 /** zum Drop so viele Takte auf die Menge */
-export const DROP_SHOT_BARS = 2;
+const DROP_SHOT_BARS = 2;
 
 /** Song ohne Liedstruktur, der vom DJ-Pult lebt */
 export function djModus(song: Pick<SongStatic, "music" | "artists" | "lyrics" | "track">): boolean {
@@ -156,8 +156,8 @@ export function szenenPlaetze(
 }
 
 /** so viel lauter bzw. leiser (Faktor) als im Schnitt muss es sein, damit die Lautstärke die geplante Szene ändert */
-export const LAUT_AB = 1.12;
-export const LEISE_AB = 0.88;
+const LAUT_AB = 1.12;
+const LEISE_AB = 0.88;
 /** Mittelwerte der Lautstärke (ms): gerade jetzt und über den Song */
 const KURZ_MS = 1500;
 const LANG_MS = 30_000;

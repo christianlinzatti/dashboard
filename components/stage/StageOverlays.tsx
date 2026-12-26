@@ -21,7 +21,7 @@ function Backdrop({ song }: { song: SongStatic | null }) {
   );
 }
 
-export type OverlayRefs = {
+type OverlayRefs = {
   strobe: RefObject<HTMLDivElement | null>;
   glare: RefObject<HTMLDivElement | null>;
   blackout: RefObject<HTMLDivElement | null>;

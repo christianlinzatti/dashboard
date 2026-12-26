@@ -8,7 +8,7 @@ export type V3 = [number, number, number];
  * mode: 0 Fontäne (Pyro, Funken), 1 Feuerwerk (Kugelbursts), 3 CO₂-Jet, 4 Sternschnuppe.
  * Konfetti und Schaum sind echte 3D-Körper (Effects3D.tsx).
  */
-export type Emitter = {
+type Emitter = {
   mode: 0 | 1 | 3 | 4;
   count: number;
   origins: V3[];

@@ -26,9 +26,9 @@ export type Climax = {
  */
 export const QUIET_CUES = ["stumm", "gegenlicht", "stille"] as const;
 export type QuietCue = (typeof QUIET_CUES)[number];
-export type CueStyle = "countdown" | QuietCue;
+type CueStyle = "countdown" | QuietCue;
 
-export type ClimaxState = {
+type ClimaxState = {
   phase: "blackout" | "hit";
   /** Fassung des Takts davor; beim Einschlag die, die ihn vorbereitet hat (null: ohne Vorbereitung) */
   cue: CueStyle | null;
@@ -72,7 +72,7 @@ export function planClimaxes(
 }
 
 /** Fassung des Takts vor einem Höhepunkt oder null (dann ohne Vorbereitung) */
-export const cueOf = (c: Climax): CueStyle | null => (c.countdown ? "countdown" : (c.cue ?? null));
+const cueOf = (c: Climax): CueStyle | null => (c.countdown ? "countdown" : (c.cue ?? null));
 
 /**
  * Zustand zur Songzeit t: Takt davor (Phase „blackout“: Countdown oder eine stille Fassung) oder Einschlag (ein Takt

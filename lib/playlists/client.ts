@@ -6,7 +6,7 @@ import type { PlaylistId, PlaylistTrack } from "./schema";
 
 type Sent<T> = { ok: true; data: T } | { ok: false; error: string; status?: number };
 /** Ergebnis als kurzer Text für die Anzeige */
-export type Gespielt = { ok: boolean; text: string };
+type Gespielt = { ok: boolean; text: string };
 
 /**
  * Eine Playlist-Route fragen; anders als `callApi` mit der Meldung des Servers („Kein aktives Spotify-Gerät …“), die

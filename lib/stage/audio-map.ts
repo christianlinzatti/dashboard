@@ -81,12 +81,12 @@ export const AUDIO_ROUTES: ReadonlyArray<{ key: keyof AudioDrive; label: string;
 ];
 
 /** Nebel: Grundwert der Szene, mit Bass dichter (bis +40 %), ohne Bass etwas lichter */
-export const fogWithBass = (fog: number, d: AudioDrive) => (d.active ? Math.min(1, fog * (0.8 + 0.6 * d.bass)) : fog);
+const fogWithBass = (fog: number, d: AudioDrive) => (d.active ? Math.min(1, fog * (0.8 + 0.6 * d.bass)) : fog);
 
 /** Snare-Stoß auf die Lampenhelligkeit (nur in energiereichen Szenen spürbar) */
-export const SNARE_BOOST = 0.22;
+const SNARE_BOOST = 0.22;
 /** Höchstens so weit zieht die Klangfarbe die Lampenfarbe zu Glühlicht bzw. LED-Weiß */
-export const TINT_MAX = 0.18;
+const TINT_MAX = 0.18;
 const PUNCHY = new Set(["refrain", "instrumental", "drop"]);
 
 /**
@@ -117,7 +117,7 @@ export const pulseWithKick = (beatPulse: number, d: AudioDrive) => (d.active ? M
 export const spotWithVocal = (base: number, d: AudioDrive) => (d.active ? base * (0.75 + 0.5 * d.vocal) : base);
 
 /** Kamera-Stoß auf der Snare: kurzes Hineinzoomen (Anteil des Bildwinkels) – wie ein Kameramann, der mitgeht */
-export const SNARE_PUNCH = 0.035;
+const SNARE_PUNCH = 0.035;
 
 /** Bildwinkel der Kamera mit Snare-Stoß – nur in energiereichen Szenen, sonst unverändert */
 export const fovWithSnare = (fov: number, scene: string, d: AudioDrive) =>

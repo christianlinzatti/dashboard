@@ -128,7 +128,7 @@ export type Recap = {
 };
 
 /** So viele Tipps zeigt der Rückblick höchstens */
-export const MAX_TIPS = 3;
+const MAX_TIPS = 3;
 
 /**
  * Tipps für den nächsten Abend: ähnliche Künstler, gewichtet danach, zu wie vielen gespielten Songs sie passen
@@ -155,7 +155,7 @@ export function tipsFor(evening: readonly LogEntry[]): string[] {
 }
 
 /** Mindestens so viele Songs, damit sich ein Rückblick lohnt */
-export const MIN_SONGS = 3;
+const MIN_SONGS = 3;
 
 /** Nur der jüngste Abend im Protokoll (nach der letzten langen Pause) – leer, wenn er vorbei ist */
 export function currentEvening(log: readonly LogEntry[], now: number): LogEntry[] {

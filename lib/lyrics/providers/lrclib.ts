@@ -18,7 +18,7 @@ const recordSchema = z.object({
 });
 type LrclibRecord = z.infer<typeof recordSchema>;
 
-export function fromRecord(rec: LrclibRecord, q: TrackQuery): ProviderResult | null {
+function fromRecord(rec: LrclibRecord, q: TrackQuery): ProviderResult | null {
   const durationMs = rec.duration ? Math.round(rec.duration * 1000) : undefined;
   if (rec.instrumental) return { provider: "lrclib", sync: "plain", lines: [], instrumental: true, durationMs };
   if (rec.syncedLyrics) {

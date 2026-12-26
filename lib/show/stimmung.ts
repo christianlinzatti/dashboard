@@ -20,8 +20,8 @@ const SETTLE = 0.15;
 /** ab diesem Pegel gibt es das große Programm von Höhepunkt und Zugabe */
 export const BIG_NIGHT_MIN = 0.45;
 /** unter diesem Pegel lichten sich die Reihen; beim Pegel 0 steht noch dieser Anteil */
-export const THIN_BELOW = 0.45;
-export const THIN_MIN_SHARE = 0.55;
+const THIN_BELOW = 0.45;
+const THIN_MIN_SHARE = 0.55;
 
 /** Lieblingskünstler auf der Bühne */
 export const FAVORITE_BONUS = 0.05;
@@ -34,7 +34,7 @@ export const ROOM_MAX = 3;
 /** Pause zwischen zwei Songs: so lange kostet sie nichts (Song aussuchen, kurz etwas holen) … */
 export const PAUSE_FREE_MS = 90_000;
 /** … danach kühlt die Menge je Minute so weit ab, höchstens bis PAUSE_MAX */
-export const PAUSE_PER_MIN = 0.03;
+const PAUSE_PER_MIN = 0.03;
 export const PAUSE_MAX = 0.15;
 
 /** Abkühlen in einer Pause nach dem Song (≥ 0) */

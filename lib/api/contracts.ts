@@ -47,13 +47,6 @@ const savedPlaylists = z.object({ saved: z.array(playlistRefSchema).max(MAX_PLAY
 /** Trennzeichen für Listen in Suchparametern (kommt in Namen nicht vor) */
 export const LIST_SEP = "\u001f";
 
-/** Fehlerantwort aller Routen */
-export const errorSchema = z.object({
-  error: z.string(),
-  retryAfter: z.number().optional(),
-  reauth: z.boolean().optional(),
-});
-
 export type Contract = {
   method: "GET" | "POST" | "PUT" | "DELETE";
   path: string;
@@ -331,7 +324,6 @@ export const api = {
   },
 } as const satisfies Record<string, Contract>;
 
-export type Api = typeof api;
 export type QueryOf<C extends Contract> = C["query"] extends z.ZodType ? z.input<C["query"]> : never;
 export type ResponseOf<C extends Contract> = z.output<C["response"]>;
 /** Was eine Route zurückgeben darf (vor Standardwerten des Schemas) */

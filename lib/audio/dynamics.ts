@@ -53,7 +53,7 @@ export class DropDetector {
 }
 
 /** Ein Break kürzer als das ist nur ein Atemzug (Snare-Pause), länger als das ein Songende oder Stillstand */
-export const BREAK_MIN_S = 0.35;
+const BREAK_MIN_S = 0.35;
 export const BREAK_MAX_S = 8;
 
 /**

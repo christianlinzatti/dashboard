@@ -30,5 +30,3 @@ export function sourceSignal(id: SourceId, signal?: AbortSignal): AbortSignal {
   const t = AbortSignal.timeout(SOURCES[id].timeoutMs);
   return signal ? AbortSignal.any([signal, t]) : t;
 }
-
-export const sourceLabel = (id: SourceId) => SOURCES[id].label;

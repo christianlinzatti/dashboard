@@ -27,11 +27,11 @@ export type Vorspann = {
  */
 export const AUFTRITT_BARS = 3;
 /** ab so langem Intro gibt es die volle Fassung mit Saallicht und Warten */
-export const VORSPANN_FULL_MS = 8000;
+const VORSPANN_FULL_MS = 8000;
 /** so viele Takte bleiben dunkel vor dem Einsatz */
 export const DUNKEL_BARS = 1;
 /** höchstens so viele Takte Warten (lange Intros: der Auftritt bekommt den Rest) */
-export const WARTEN_MAX_BARS = 4;
+const WARTEN_MAX_BARS = 4;
 
 /** Vorspann aus dem Ende des Intros (Songzeit) – null, wenn kein Platz ist */
 export function planVorspann(introEndMs: number, barMs: number): Vorspann | null {
@@ -79,7 +79,7 @@ export const HOUSE_COLOR = "#ffc58a";
 /** so hell scheint das Saallicht auf die Menge (Anteil der Blinder-Beleuchtung im Publikums-Shader) */
 export const HOUSE_ON_CROWD = 1;
 /** so dunkel wird das Bild im dunklen Takt (HTML-Schleier wie im Blackout vor einem Höhepunkt) */
-export const DUNKEL_VEIL = 0.7;
+const DUNKEL_VEIL = 0.7;
 
 /**
  * Licht im Vorspann (nach `lightsThrough`, das die Bühne bis zum Einsatz schon dunkel hält): Saallicht an, im dunklen

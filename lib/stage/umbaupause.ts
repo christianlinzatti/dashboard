@@ -24,7 +24,7 @@ const BLENDE_MS = 800;
 /** höchstens so weit dreht sich, wer mit dem Nachbarn redet (Rad) – das Gesicht bleibt zu sehen */
 const REDE_DREHUNG = 1;
 
-export type Tat = "ruhen" | "hoeren" | "schauen" | "dehnen" | "winken" | "trinken" | "reden" | "lachen";
+type Tat = "ruhen" | "hoeren" | "schauen" | "dehnen" | "winken" | "trinken" | "reden" | "lachen";
 
 /** Clip je Tätigkeit; mit `dauerS` läuft er einmal, danach steht die Figur wieder ruhig */
 const CLIPS: Record<Tat, { clip: string; dauerS?: number }> = {
@@ -85,7 +85,7 @@ export function schluckAt(ms: number): { hand: number; mund: number } {
   return { hand, mund: Math.max(zug(1700, 4300), zug(7000, 9000)) };
 }
 
-export type UmbauFigur = {
+type UmbauFigur = {
   tat: Tat;
   layers: Layer[];
   /** Drehung zum Gesprächspartner (Rad, auf die Blickrichtung) */

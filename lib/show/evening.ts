@@ -59,7 +59,7 @@ export function eveningPhase(before: readonly EveningEntry[], mood: Mood | undef
 export const countdownPhase = (p: EveningPhase) => p === "auftakt" || p === "hoehepunkt" || p === "zugabe";
 
 /** Mitsing-Moment höchstens jeden dritten Song: so viele Songs davor ohne */
-export const SINGALONG_GAP = 2;
+const SINGALONG_GAP = 2;
 
 /**
  * Abend-Budget für den Mitsing-Moment (KONZEPT Stufe 19): nur wenn keiner der letzten SINGALONG_GAP Songs einen hatte –

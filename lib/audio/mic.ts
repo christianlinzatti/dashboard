@@ -6,7 +6,7 @@ import { applauseSpectrum } from "./applause";
 import { klangbild, KLANGBILD_FFT, KLANGBILD_MS } from "./klangbild";
 import { DynamikDetector, leadOf, type DynamikArt } from "./live-dynamik";
 
-export type MicFrame = {
+type MicFrame = {
   /** Audio-Zeit (s) */
   t: number;
   dt: number;
@@ -54,7 +54,7 @@ export function timbreStep(prev: number | null, powers: readonly number[], dt: n
 export type MicHandle = { stop(): void; resume(): Promise<void>; neuerSong(): void; context: AudioContext };
 
 export const FFT = 2048;
-export const FRAME_MS = 10; // 100 Analysen pro Sekunde
+const FRAME_MS = 10; // 100 Analysen pro Sekunde
 
 /**
  * Die ganze Analyse eines dB-Spektrums (`AnalyserNode.getFloatFrequencyData`, `FFT` Punkte) – ohne Browser, damit Tests

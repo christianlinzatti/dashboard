@@ -17,8 +17,6 @@ export function setListenerName(display: string | null | undefined): void {
   listeners.forEach((l) => l());
 }
 
-export const listenerName = (): string | undefined => current;
-
 export function useListenerName(): string | undefined {
   return useSyncExternalStore(
     (l) => {

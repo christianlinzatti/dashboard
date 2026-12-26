@@ -10,7 +10,7 @@ const answerSchema = z.object({
 });
 
 /** So viele Künstler fragt eine Anfrage höchstens (wie der Server) */
-export const CONCERT_BATCH = 5;
+const CONCERT_BATCH = 5;
 
 /** Konzerte für bis zu 5 Künstler; ohne Spotify-ID zählt der Name */
 export async function fetchConcerts(

@@ -9,7 +9,7 @@ type Store = {
 };
 
 /** Was eine Quelle aus ihrer Antwort macht */
-export type SourceResult = {
+type SourceResult = {
   state: "ok" | "missing";
   /** Ergänzungen am Song-Kontext */
   patch?: Partial<SongStatic>;
@@ -47,7 +47,7 @@ export type SourceDef<T> = {
 const secs = (ms: number) => `${Math.round(ms / 1000)} s`;
 
 /** Fehlertext je Art des Fehlschlags (einheitlich für alle Quellen) */
-export function failureDetail(label: string, r: Exclude<Fetched<unknown>, { ok: true }>): string {
+function failureDetail(label: string, r: Exclude<Fetched<unknown>, { ok: true }>): string {
   switch (r.kind) {
     case "netz":
       return `${label} nicht erreichbar`;

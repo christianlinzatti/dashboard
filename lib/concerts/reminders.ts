@@ -23,7 +23,7 @@ export type Reminder = {
 const STORAGE_KEY = "ss_konzert_erinnerung";
 const MAX = 20;
 /** so weit im Voraus erinnern */
-export const REMIND_DAYS = 120;
+const REMIND_DAYS = 120;
 
 const keyOf = (c: Pick<Concert, "artistName" | "date" | "city">) => `${c.artistName}|${c.date}|${c.city.toLowerCase()}`;
 

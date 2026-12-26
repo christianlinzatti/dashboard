@@ -14,7 +14,7 @@ export type ConnIssue = {
   retryAt?: number | null;
 };
 
-export type ConnInput = {
+type ConnInput = {
   /** navigator.onLine */
   online: boolean;
   /** Spotify-Abfrage: Fehlermeldung, wenn die letzte Abfrage scheiterte */
@@ -77,7 +77,7 @@ export function faviconHref(level: ConnIssue["level"] | null): string {
 /** So lange muss ein Problem anhalten, bevor eine Benachrichtigung kommt */
 export const NOTIFY_AFTER_MS = 30_000;
 
-export type Notice = { title: string; body: string; tag: string };
+type Notice = { title: string; body: string; tag: string };
 
 /**
  * Benachrichtigungen: erst wenn ein Problem `NOTIFY_AFTER_MS` anhält und die Seite nicht sichtbar ist (sonst sieht

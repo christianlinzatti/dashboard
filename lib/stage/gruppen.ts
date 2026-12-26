@@ -12,9 +12,9 @@ import type { CrowdStyle } from "./band";
 export type Gruppen = { startMs: number; endMs: number };
 
 /** Anteil der passenden Songs, je Song fest */
-export const GRUPPEN_CHANCE = 0.6;
+const GRUPPEN_CHANCE = 0.6;
 /** Ablauf: so viele Takte ist jeweils eine Seite dran (−1 links im Bild, 1 rechts, 0 alle) */
-export const GRUPPEN_FOLGE: ReadonlyArray<{ seite: -1 | 0 | 1; bars: number }> = [
+const GRUPPEN_FOLGE: ReadonlyArray<{ seite: -1 | 0 | 1; bars: number }> = [
   { seite: -1, bars: 2 },
   { seite: 1, bars: 2 },
   { seite: -1, bars: 1 },
@@ -26,7 +26,7 @@ export const GRUPPEN_BARS = GRUPPEN_FOLGE.reduce((n, f) => n + f.bars, 0);
 export const GRUPPEN_SHOT_BARS = 4;
 export const GRUPPEN_ENDE_BARS = 2;
 /** so weit (Rad) wendet sich der Lead der Seite zu, die dran ist */
-export const GRUPPEN_TURN = 0.55;
+const GRUPPEN_TURN = 0.55;
 
 type PhraseLike = { section: SectionKind; energy: number; startMs: number; endMs: number };
 type Window = { startMs: number; endMs: number } | null | undefined | false;
@@ -58,7 +58,7 @@ export function planGruppen(
   return null;
 }
 
-export type GruppenState = {
+type GruppenState = {
   /** wie weit der Moment läuft 0..1 (einen Schlag hinein, einen hinaus) */
   amount: number;
   /** wie sehr die linke bzw. rechte Hälfte (im Bild) dran ist 0..1 */

@@ -14,7 +14,7 @@ import { sourceSignal, sourceUrl } from "@/lib/setup/sources";
  * etwa jedes zweite Mal mit einer Browser-Prüfung (HTML, Status 200) statt mit Daten.
  */
 type Http = (url: string, signal?: AbortSignal, init?: PoliteInit) => Promise<Response>;
-export type LbArtist = { name: string; /** Spotify-ID: eindeutig auch bei gleichnamigen Künstlern */ id?: string };
+type LbArtist = { name: string; /** Spotify-ID: eindeutig auch bei gleichnamigen Künstlern */ id?: string };
 
 /** Antwort als JSON; null bei „keine Daten“ (204) und unbekannt (404) */
 async function lbJson(res: Response): Promise<unknown> {
@@ -163,7 +163,7 @@ export function createListenbrainz(deps: { cache: Cache; http: Http; sleep?: (ms
       ),
   };
 }
-export type Listenbrainz = ReturnType<typeof createListenbrainz>;
+type Listenbrainz = ReturnType<typeof createListenbrainz>;
 
 let shared: Listenbrainz | undefined;
 export function listenbrainz(): Listenbrainz {

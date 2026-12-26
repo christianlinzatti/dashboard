@@ -16,12 +16,12 @@ export const SONG_SHIFT_MS = 800;
 /** So weit bewegt sich die Lautsprecher-Verzögerung je Schätzung höchstens */
 export const DEVICE_STEP_MS = 150;
 /** Grenzen der gelernten Lautsprecher-Verzögerung */
-export const DEVICE_LIMIT_MS = 1500;
+const DEVICE_LIMIT_MS = 1500;
 /** Grenzen der songeigenen Verschiebung */
-export const SONG_LIMIT_MS = 15_000;
+const SONG_LIMIT_MS = 15_000;
 /** Mindestzahl passender Einsätze und höchste Streuung (mittlere absolute Abweichung) für eine Schätzung */
-export const MIN_MATCHES = 6;
-export const MAX_SPREAD_MS = 350;
+const MIN_MATCHES = 6;
+const MAX_SPREAD_MS = 350;
 /** Die Stimmerkennung reagiert geglättet etwas später als der echte Einsatz */
 export const VOCAL_ONSET_BIAS_MS = 60;
 

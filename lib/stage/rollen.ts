@@ -26,7 +26,7 @@ export type Regel = {
   gesten: boolean;
 };
 
-export const ROLLEN: Record<Rolle, Regel> = {
+const ROLLEN: Record<Rolle, Regel> = {
   saenger: { bereich: { x: [-4, 4], z: [-1.6, 8] }, tanzt: true, gesten: true },
   taenzer: { bereich: { x: [-4, 4], z: [-1.6, 2] }, tanzt: true, gesten: true },
   hintergrund: { bereich: { x: [-3.6, 3.6], z: [-1.3, -0.7] }, tanzt: false, gesten: false },
@@ -46,7 +46,7 @@ export const CHOR_PLAETZE: readonly Vec2[] = [
   [-2.8, -1],
 ];
 /** ab so vielen Zeilen mit Hintergrundstimme lohnt sich ein eigener Platz am Mikrofon */
-export const CHOR_MIN_ZEILEN = 3;
+const CHOR_MIN_ZEILEN = 3;
 /** ruhige Bewegung am Mikrofon, alle dieselbe; die erste, die alle können */
 const CHOR_CLIPS = ["Dance_SideGlide", "Dance_HeelToe", "Dance_Groove"] as const;
 

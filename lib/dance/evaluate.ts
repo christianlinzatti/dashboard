@@ -74,7 +74,7 @@ export function partAt(c: Choreography, avatarId: string, t: number): { m: Part;
 }
 
 /** Ab diesem Posenabstand (Hüfthöhen, Summe über Hände und Füße) wird über zwei Schläge überblendet */
-export const WIDE_BLEND = 1.6;
+const WIDE_BLEND = 1.6;
 
 /** Überblendung in Schlägen beim Clipwechsel: 1, bei weit auseinanderliegenden Posen 2 */
 export function blendBeats(
@@ -142,14 +142,14 @@ export function exitAt(c: Choreography, t: number): { phase: "winken" | "verbeug
 const BOW_WAVE_SPAN = 0.6;
 const BOW_WAVE_SHIFT = 0.35;
 /** „Nur der Lead“: so tief (Anteil) verbeugen sich die anderen */
-export const BOW_LEAD_OTHERS = 0.25;
+const BOW_LEAD_OTHERS = 0.25;
 
 /** Sprung zum Schluss (Fassung „sprung“ statt Verbeugung): Absprung vorbereiten (Anteil des letzten Takts) … */
 const BOW_JUMP_CROUCH = [0.12, 0.38] as const;
 /** … so weit beugt sich der Oberkörper dabei vor (Rad) … */
 const BOW_JUMP_LEAN = 0.3;
 /** … in der Luft (Anteil des Takts; danach reißt die Reihe die Hände hoch, `curtainRaiseAt`) und so hoch (m) */
-export const BOW_JUMP_AIR = [0.36, 0.72] as const;
+const BOW_JUMP_AIR = [0.36, 0.72] as const;
 export const BOW_JUMP_HEIGHT = 0.32;
 
 /** Sprung zum Schluss: Höhe über dem Boden (m) im letzten Takt bei der Fassung „sprung“, sonst 0 */
@@ -184,7 +184,7 @@ export function bowAngleAt(c: Choreography, t: number, who?: { id: string; rank?
 /** Clips für Drop-Momente (der erste, den der Avatar hat, wird genommen) */
 const DROP_CLIPS = ["Dance_FestivalBounce", "Dance_PowerHit", "Dance_Shuffle", "Dance_Techno"];
 
-export type LiveSync = {
+type LiveSync = {
   anchorMs?: number | null;
   dropMs?: number | null;
   /** Break (lib/dance/pauses.ts): der Tanz steht auf dem Moment, in dem die Musik wegbrach */
@@ -292,7 +292,7 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
 }
 
 /** Zeitstrahl, wer gerade singt (aufeinanderfolgende Zeilen desselben Sängers zusammengefasst). */
-export type FocusSegment = { startMs: number; artistId: string | undefined };
+type FocusSegment = { startMs: number; artistId: string | undefined };
 
 export function focusTimeline(song: SongStatic): FocusSegment[] {
   const lines: LyricLine[] = song.lyrics?.lines ?? [];
@@ -365,7 +365,7 @@ export function heightAt(c: Choreography, avatarId: string, t: number): number {
 
 /** Gehen: fast gleichmäßig, am Ende abbremsen */
 /** Zurückgelegter Weg (m) beim Auftritt: von der Seite bis zum Platz (gleiche Kurve wie in positionsAt) */
-export function entranceDistance(c: Choreography, avatarId: string, t: number): number {
+function entranceDistance(c: Choreography, avatarId: string, t: number): number {
   const x = c.phrases[phraseIndexAt(c, t)]?.positions[avatarId]?.[0] ?? 0;
   const from = (x > 0.01 ? 1 : -1) * OFFSTAGE_X;
   return Math.abs(x - from) * easeOutWalk(entranceAt(c, avatarId, t));
@@ -452,7 +452,7 @@ const mix3 = (x: V3, y: V3, w: number): [number, number, number] => [
 const phraseProgress = (p: Phrase, t: number) => easeInOut((t - p.startMs) / Math.max(p.endMs - p.startMs, 1));
 
 /** Becken des Schlagzeugs in Weltkoordinaten – die Schnitte im Schlagzeug-Solo zielen darauf */
-export type DrumCymbals = {
+type DrumCymbals = {
   crash: V3;
   ride: V3;
   /** Snare-Fell – im Wirbel geht die Kamera darauf */
@@ -487,9 +487,9 @@ export function rollEndCrash(d: Pick<DrumCymbals, "snareHeardMs" | "snareRollMs"
 export const ROLL_CRASH_HOLD_BARS = 2;
 
 /** So lange (Takte) bleibt die Kamera nach einem gehörten Crash darauf */
-export const CYMBAL_HOLD_BARS = 1;
+const CYMBAL_HOLD_BARS = 1;
 /** Kam in so vielen Takten ein Crash, schneidet das Raster nicht mehr selbst aufs Crash */
-export const CYMBAL_FRESH_BARS = 4;
+const CYMBAL_FRESH_BARS = 4;
 
 /**
  * Becken, auf das die Kamera im Schlagzeug-Solo gerade geht, sonst null (Kit). Raster: Takt 2 Crash, Takt 4 Ride.

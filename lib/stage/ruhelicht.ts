@@ -17,19 +17,18 @@ import { mixHex } from "./time-of-day";
  *
  * Reine Funktion von Choreografie und Songzeit, ohne Zufall aus dem Planer: Tänze und Effekte bleiben gleich.
  */
-export const STIMMUNGEN = ["geplant", "warm", "kuehl", "einzeln"] as const;
-export type Stimmung = (typeof STIMMUNGEN)[number];
-export const STILLE_MOMENTE = ["glut", "gluehwuermchen", "lampe"] as const;
-export type StillerMoment = (typeof STILLE_MOMENTE)[number];
+export type Stimmung = "geplant" | "warm" | "kuehl" | "einzeln";
+const STILLE_MOMENTE = ["glut", "gluehwuermchen", "lampe"] as const;
+type StillerMoment = (typeof STILLE_MOMENTE)[number];
 
-export type RuheAbschnitt = {
+type RuheAbschnitt = {
   szene: LightScene;
   startMs: number;
   endMs: number;
   wechsel: { atMs: number; stimmung: Stimmung }[];
 };
-export type StillerEinsatz = { art: StillerMoment; startMs: number; endMs: number };
-export type RuhePlan = { abschnitte: RuheAbschnitt[]; momente: StillerEinsatz[] };
+type StillerEinsatz = { art: StillerMoment; startMs: number; endMs: number };
+type RuhePlan = { abschnitte: RuheAbschnitt[]; momente: StillerEinsatz[] };
 
 /** erst ab dieser Länge wechselt die Stimmung – eine normale Strophe bleibt, wie sie ist */
 export const RUHE_AB_MS = 30_000;

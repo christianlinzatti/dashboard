@@ -5,7 +5,7 @@ import { createStore } from "zustand/vanilla";
  * – wo React misst (Entwicklung, Tests, Profiling-Build) – Renderzeiten. Die Messwerte stehen in einem einfachen
  * Objekt (kein Neuzeichnen pro Messung); das Debug-Panel liest sie regelmäßig.
  */
-export type FeatureStats = {
+type FeatureStats = {
   renders: number;
   /** Renderzeit in ms: Summe, Maximum, Anzahl über einem Bild (16 ms) */
   totalMs: number;
@@ -16,7 +16,7 @@ export type FeatureStats = {
 };
 
 /** über diesem Wert gilt ein Rendern als langsam (ein Bild bei 60 fps) */
-export const SLOW_RENDER_MS = 16;
+const SLOW_RENDER_MS = 16;
 
 const stats = new Map<string, FeatureStats>();
 const get = (name: string) => {
@@ -48,4 +48,4 @@ export const featureHealth = {
 };
 
 /** zählt Fehler (für Anzeigen, die darauf reagieren wollen) */
-export const errorsChanged = createStore<{ n: number }>()(() => ({ n: 0 }));
+const errorsChanged = createStore<{ n: number }>()(() => ({ n: 0 }));

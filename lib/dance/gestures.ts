@@ -26,7 +26,7 @@ import { rng } from "./rng";
  * oder Hüftstoß – je zwei Nachbarn stoßen die Hüften zusammen, die Paare der Reihe nacheinander im Takt.
  */
 export const HIGH_FIVE_KINDS = ["hoch", "faust", "tief", "huefte"] as const;
-export type HighFiveKind = (typeof HIGH_FIVE_KINDS)[number];
+type HighFiveKind = (typeof HIGH_FIVE_KINDS)[number];
 
 /**
  * `each`: je Nachbar eine eigene Stärke (z. B. die Band schon auf dem Weg an der Hand), sonst gilt `amount`.
@@ -39,7 +39,7 @@ export const holdOf = (h: HighFive, id: string) => h.each?.[id] ?? h.amount;
 /** Stärkster Griff einer Figur (für „Hände beschäftigt“) */
 export const holdMax = (h: HighFive | undefined) => (h ? Math.max(h.amount, ...Object.values(h.each ?? {})) : 0);
 
-export type HighFiveState = {
+type HighFiveState = {
   /** je Figur: Nachbarn, mit denen sie abklatscht, und wie weit die Arme oben sind (1 = Hände treffen sich) */
   hands: Record<string, HighFive>;
   /** Zielplätze in der Reihe und wie weit die Figuren schon dort sind (0..1) */
@@ -175,7 +175,7 @@ function bumpAmount(b: number): number {
 }
 
 /** Seitliche Verschiebung der Hüfte beim Hüftstoß (m, entlang x): zum Partner, so weit wie der Stoß steht */
-export function hipBumpShift(s: HighFiveState, id: string): number {
+function hipBumpShift(s: HighFiveState, id: string): number {
   const h = s.hands[id];
   const me = s.targets[id];
   const mate = h?.kind === "huefte" && h.partners[0] ? s.targets[h.partners[0]] : undefined;
@@ -210,7 +210,7 @@ export function highFiveCast(
 
 export { FINALE_KINDS, type FinaleKind };
 
-export type FinaleState = {
+type FinaleState = {
   kind: FinaleKind;
   /** die beiden Figuren, links und rechts (nach x im Moment des Finales); in der Reihe alle von links nach rechts */
   ids: string[];
@@ -232,7 +232,7 @@ export const FINALE_ROW_SPACING = 0.5;
 /** … so weit (m) wiegt sich die Reihe im Takt zur Seite (ein Hin und Her über zwei Schläge) */
 export const FINALE_ROW_SWAY = 0.07;
 /** Weiter als das (m) läuft keiner zum Finale */
-export const FINALE_MAX_WALK = 3;
+const FINALE_MAX_WALK = 3;
 /** Zeiten in Schlägen um das Refrainende: hinlaufen, Pose einnehmen, halten, lösen, zurücklaufen */
 const FIN_WALK = [-4, -1.5] as const;
 const FIN_POSE = [-2, -0.5] as const;
@@ -356,12 +356,12 @@ export function finalePair(
 /** Abstand in der Reihe beim Abgang (m): Hände gefasst auf Hüfthöhe */
 export const CURTAIN_SPACING = 0.8;
 /** Weiter als das (m) läuft keiner in die Reihe */
-export const CURTAIN_MAX_WALK = 3.5;
+const CURTAIN_MAX_WALK = 3.5;
 /** Die Band kommt vom Podest dazu – sie darf weiter laufen und bricht früher auf (Takte vor dem Abgang) */
-export const CURTAIN_BAND_WALK = 5;
+const CURTAIN_BAND_WALK = 5;
 export const CURTAIN_BAND_BARS = 1.5;
 
-export type CurtainState = HighFiveState & {
+type CurtainState = HighFiveState & {
   /** wie weit die Band schon in der Reihe ist (0..1; die ersten Prozent: Instrument ablegen) */
   bandWalk: number;
   /** Reihenfolge der Reihe (links nach rechts), leer ohne Reihe */
@@ -450,8 +450,8 @@ export function curtainCallAt(
 }
 
 /** Abholen: so nah (m) gefasst, ab so weit noch nicht – die Reihe hält 0,8 m Abstand */
-export const PICKUP_NEAR = 0.9;
-export const PICKUP_FAR = 1.8;
+const PICKUP_NEAR = 0.9;
+const PICKUP_FAR = 1.8;
 
 /**
  * Die Crew holt die Band ab: wer in der Reihe neben einem Musiker steht, fasst ihn schon auf dem Weg an der Hand – sobald

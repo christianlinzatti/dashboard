@@ -105,7 +105,7 @@ export function repertoire(genres: string[], energy: Energy): string[] {
 }
 
 /** Show-Momente eines Songs: wie oft jedes Ritual vorkommt (heute reine Funktionen der Songstruktur) */
-export type ShowMomentCounts = {
+type ShowMomentCounts = {
   /** Auftritt des Leads im Intro (Winken oder eine andere Fassung, ENTRANCE_CLIPS) */
   auftritt: number;
   /** Countdown mit Blackout vor einem Höhepunkt */

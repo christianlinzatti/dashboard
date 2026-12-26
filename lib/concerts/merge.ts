@@ -3,7 +3,7 @@ import type { Concert } from "@/lib/song-context/schema";
 import { distanceKm } from "./geo";
 import type { ConcertProvider, RawEvent } from "./types";
 
-export const cityKey = (c: string) =>
+const cityKey = (c: string) =>
   normalizeLine(c)
     .replace(/\b(wien|vienna)\b/, "wien")
     .replace(/\b(munchen|munich)\b/, "munchen");

@@ -70,7 +70,6 @@ export const EVENTIM_SHOPS = {
   eventim: { webId: "web__eventim-de", retailPartner: undefined, ticketPriority: 1.5 }, // Deutschland
 } as const;
 export type EventimShop = keyof typeof EVENTIM_SHOPS;
-export const eventimShops = Object.keys(EVENTIM_SHOPS) as EventimShop[];
 
 /**
  * Eventim-Suche für einen Shop (oeticket.com, eventim.de). Treffer nur bei echtem Auftritt des Künstlers.

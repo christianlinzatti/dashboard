@@ -14,7 +14,7 @@ export type Attempt = {
   ms: number;
 };
 
-export type ChainResult = { lyrics: Lyrics | null; instrumental: boolean; attempts: Attempt[] };
+type ChainResult = { lyrics: Lyrics | null; instrumental: boolean; attempts: Attempt[] };
 
 function withTimeout<T>(p: (signal: AbortSignal) => Promise<T>, ms: number): Promise<T> {
   const ctrl = new AbortController();

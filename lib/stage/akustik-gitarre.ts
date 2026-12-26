@@ -9,9 +9,9 @@ import { runwayAt, runwayDistance, runwayPoint, type RunwayState } from "./stagi
  */
 
 /** so viele Schläge geht der Gitarrist nach dem Sänger los (zurück: vor ihm) */
-export const AKUSTIK_GUITAR_LAG_BEATS = 1;
+const AKUSTIK_GUITAR_LAG_BEATS = 1;
 /** so weit (m) geht er auf dem Steg links neben der Mitte */
-export const AKUSTIK_GUITAR_SIDE = 0.4;
+const AKUSTIK_GUITAR_SIDE = 0.4;
 /** Platz auf der B-Bühne relativ zu ihrer Mitte (B_STAGE_Z) (x, z in m): links, etwas zur Hauptbühne hin */
 export const AKUSTIK_GUITAR_SPOT: Vec2 = [-0.75, -0.2];
 /** so weit (rad) dreht er sich draußen zum Sänger */

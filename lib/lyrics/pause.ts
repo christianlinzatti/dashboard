@@ -10,7 +10,7 @@ import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
  */
 
 /** ab so langer Pause lohnt sich eine Notiz (kürzere liest niemand) */
-export const NOTIZ_AB_MS = 5000;
+const NOTIZ_AB_MS = 5000;
 /** so lange steht eine Notiz in der Pause bzw. bei Songs ohne Lyrics */
 export const NOTIZ_MS = 6000;
 export const NOTIZ_OHNE_LYRICS_MS = 12_000;

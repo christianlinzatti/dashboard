@@ -15,7 +15,7 @@ import { isFavoriteArtist } from "@/lib/favorites";
 import { useFavorites } from "@/lib/favorites-store";
 
 /** So kurz vor Songende gilt ein Song als ausgespielt (Outro, Abgang) */
-export const FINISH_MARGIN_MS = 15_000;
+const FINISH_MARGIN_MS = 15_000;
 
 /** Song im Programm (Playlist, Album, Konzert) nachschlagen – vor allem anderen, denn das Programm kann die Phase vorgeben */
 const imProgramm = (song: SongStatic) =>

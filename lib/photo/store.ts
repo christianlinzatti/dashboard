@@ -4,7 +4,7 @@ import { createStore } from "zustand/vanilla";
  * Erinnerungsfoto: Auslöser (Knopf, Fernbedienung, Alexa) → Aufnahme im nächsten Bild der Bühne → Bild mit Songzeile
  * zusammensetzen und hochladen → QR-Code zum Handy. Ohne 3D-Bühne (Canvas-Video, kein WebGL) gibt es kein Foto.
  */
-export type PhotoPhase = "aus" | "aufnahme" | "hochladen" | "fertig" | "fehler";
+type PhotoPhase = "aus" | "aufnahme" | "hochladen" | "fertig" | "fehler";
 
 type State = {
   phase: PhotoPhase;

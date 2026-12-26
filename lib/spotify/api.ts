@@ -12,7 +12,7 @@ function withTimeout(signal: AbortSignal | null | undefined, ms = SPOTIFY_TIMEOU
   return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
-export const SCOPES = [
+const SCOPES = [
   "user-read-currently-playing",
   "user-read-playback-state",
   "user-read-recently-played",

@@ -7,7 +7,7 @@ import type { Tafel } from "./tafel";
 export type WandLogo = { url: string } | { name: string; stil: SchriftStil } | null;
 
 /** Machart des Schriftzugs – fest je Künstler, damit er bei jedem Song gleich aussieht */
-export const SCHRIFT_STILE = ["block", "kontur", "schwung"] as const;
+const SCHRIFT_STILE = ["block", "kontur", "schwung"] as const;
 export type SchriftStil = (typeof SCHRIFT_STILE)[number];
 
 /** `?logo=1` (Beispielbild) bzw. `?logo=block|kontur|schwung` (Schriftzug) – Demos haben sonst kein Logo */

@@ -19,7 +19,6 @@ export const concertsRequest = z.object({
   /** ohne Cache der Bridge (nur /debug, „Ohne Cache“) */
   fresh: z.boolean().optional(),
 });
-export type ConcertsRequest = z.infer<typeof concertsRequest>;
 
 /** Ticket-Links nur zu den Shops selbst (die Liste kommt vom Browser, nicht vom Server) */
 const TICKET_HOSTS = /(^|\.)(oeticket\.com|eventim\.de|eventim\.com)$/i;

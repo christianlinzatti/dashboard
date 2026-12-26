@@ -14,7 +14,7 @@ import type { Choreography } from "./plan";
  */
 
 /** So lange muss es davor still gewesen sein, damit ein Einsatz zählt (ms) */
-export const EINSATZ_PAUSE_MS = 1500;
+const EINSATZ_PAUSE_MS = 1500;
 /** So lange vor dem ersten Ton beginnt das Luftholen (ms) */
 export const ATEM_MS = 650;
 const MIKRO_LOSLASSEN_MS = 600;

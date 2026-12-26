@@ -1,6 +1,6 @@
 import catalog from "./catalog.json";
 
-export type AvatarInfo = {
+type AvatarInfo = {
   id: string;
   name: string;
   url: string;
@@ -38,7 +38,7 @@ export const commonClips: string[] = avatars.reduce<string[]>(
 );
 
 /** Clips sind auf 120 BPM ausgelegt (2 s / 4 s = 4 / 8 Schläge). */
-export const CLIP_BPM = 120;
+const CLIP_BPM = 120;
 
 export function timeScaleFor(bpm: number) {
   let s = bpm / CLIP_BPM;

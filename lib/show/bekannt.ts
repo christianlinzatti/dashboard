@@ -8,7 +8,7 @@ import { forcedLiveWissen, liveWissenFor } from "./live-wissen";
  * Wort für Wort oder als Schreibmaschine zu erscheinen.
  * Ohne Live-Statistik und Hörzahlen (Demos) bleibt alles wie bisher.
  */
-export type Bekannt = "liebling" | "oft";
+type Bekannt = "liebling" | "oft";
 
 /** so oft gehört gilt ein Song als auswendig gekannt (Last.fm zählt bis zum Ende des Songs) */
 export const BEKANNT_PLAYS = 50;

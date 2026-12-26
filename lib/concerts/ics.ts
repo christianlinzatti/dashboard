@@ -5,7 +5,7 @@ import { eventKey, type FavEvent } from "@/lib/favorites";
  * Gemerkte Konzerte als iCalendar (RFC 5545) – zum Abonnieren im Handy-Kalender (Google, Apple, Outlook) oder als
  * Datei. Zeiten in Ortszeit der Zeitzone (Standard Wien), Dauer 3 Stunden, Erinnerung am Vortag und 3 Stunden vorher.
  */
-export const ICS_TIMEZONE = "Europe/Vienna";
+const ICS_TIMEZONE = "Europe/Vienna";
 const DURATION_H = 3;
 
 /** Text nach RFC 5545 maskieren */

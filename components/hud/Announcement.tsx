@@ -14,8 +14,8 @@ import { useSongContext } from "@/lib/song-context/store";
 import { glas } from "../ui/buehne";
 
 /** nach dem Motto (bis 7 s), während die Band noch ihren Platz einnimmt */
-export const ANNOUNCE_FROM_MS = 7500;
-export const ANNOUNCE_UNTIL_MS = 14_500;
+const ANNOUNCE_FROM_MS = 7500;
+const ANNOUNCE_UNTIL_MS = 14_500;
 
 /**
  * Ansage des Sängers zum Songstart als Sprechblase oben links (unter Titel und Abzeichen). Weicht,

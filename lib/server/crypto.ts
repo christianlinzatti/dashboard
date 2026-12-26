@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes } from "node:crypto";
 
 /** Wofür ein Siegel gilt – je Zweck ein eigener Schlüssel, ein Gäste-Link lässt sich so nie als Sitzung öffnen */
-export type SiegelZweck = "sitzung" | "gast" | "oauth";
+type SiegelZweck = "sitzung" | "gast" | "oauth";
 
 function pruefeGeheimnis(secret: string) {
   if (!secret || secret.length < 32) throw new Error("SESSION_SECRET fehlt oder ist kürzer als 32 Zeichen");

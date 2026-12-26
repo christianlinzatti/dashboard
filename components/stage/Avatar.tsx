@@ -268,7 +268,7 @@ import { addDjHeadphones, addMicrophone, dressUp, type DjPhones } from "./Access
 import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
 
 /** Bandmitglied: fester Platz hinten, eine Animation im Songtakt, ggf. Instrument in der Hand */
-export type BandPart = {
+type BandPart = {
   clip: string;
   position: Vec2;
   lift?: number;

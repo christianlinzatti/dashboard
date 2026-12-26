@@ -59,7 +59,7 @@ export const zeile = "flex items-center gap-3 rounded-xl bg-white/5 p-3";
 export const spotifyLink = "font-bold text-spotify underline";
 
 /** kleines Etikett ohne Funktion („Gast“, „● live“) */
-export type EtikettTon = "neutral" | "gut" | "warnung" | "info" | "neu";
+type EtikettTon = "neutral" | "gut" | "warnung" | "info" | "neu";
 const TON: Record<EtikettTon, string> = {
   neutral: "bg-white/10",
   gut: "bg-emerald-600/40",

@@ -15,7 +15,7 @@ import { isDemo } from "./saison";
  */
 export const MUSTER = ["streifen", "raute", "sonne", "kreuz"] as const;
 export type Muster = (typeof MUSTER)[number];
-export type Identitaet = { farbe: string; zweit: string; muster: Muster; objekt: "fahne" | "tuch" };
+type Identitaet = { farbe: string; zweit: string; muster: Muster; objekt: "fahne" | "tuch" };
 
 /** ab so vielen gehörten Songs (Last.fm) ist ein Künstler vertraut */
 export const VERTRAUT_PLAYS = 25;

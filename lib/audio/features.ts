@@ -1,5 +1,5 @@
 /** Frequenzbänder (Hz): Sub-Bass, Bass, Low-Mid, Mid, High, Air */
-export const BANDS: ReadonlyArray<readonly [number, number]> = [
+const BANDS: ReadonlyArray<readonly [number, number]> = [
   [20, 60],
   [60, 250],
   [250, 500],

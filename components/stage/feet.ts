@@ -53,13 +53,13 @@ export function solveKnee(hip: Vector3, target: Vector3, a: number, b: number, k
 }
 
 /** Fuß gilt als aufgesetzt, wenn das Fußgelenk höchstens so viel über seiner Ruhehöhe steht (m) */
-export const CONTACT = 0.035;
+const CONTACT = 0.035;
 /** weiter als das (m) vom gehaltenen Punkt entfernt: loslassen (sonst überstreckt das Bein) */
 export const MAX_PULL = 0.28;
 /** Loslassen über diese Zeit (ms) */
-export const RELEASE_MS = 120;
+const RELEASE_MS = 120;
 /** höchstens so weit hebt der Bodenausgleich die Figur (m) */
-export const MAX_LIFT = 0.12;
+const MAX_LIFT = 0.12;
 
 const H = new Vector3();
 const K = new Vector3();

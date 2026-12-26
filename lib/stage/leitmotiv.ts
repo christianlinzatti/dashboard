@@ -9,13 +9,13 @@ import { showTime } from "./vorspann";
  * des Songs (eigener Zufallsstrom, der Planer bleibt unberührt).
  */
 export const leitmotivFormen = ["kreis", "raute", "dreieck", "stern", "bluete"] as const;
-export type LeitmotivForm = (typeof leitmotivFormen)[number];
+type LeitmotivForm = (typeof leitmotivFormen)[number];
 /** 0 Keim (Intro), 1 Entfaltung (Refrain), 2 Verwandlung (Finale) */
-export type LeitmotivStufe = 0 | 1 | 2;
+type LeitmotivStufe = 0 | 1 | 2;
 export type Leitmotiv = { form: LeitmotivForm; stufe: LeitmotivStufe; amount: number };
 
 /** Ein- und Ausblenden je Abschnitt (Takte) */
-export const LEITMOTIV_FADE_BARS = 1;
+const LEITMOTIV_FADE_BARS = 1;
 
 /** Form des Songs; `?leitmotiv=stern` gibt sie zum Ansehen vor (Wand, Licht und Geste zugleich) */
 export function leitmotivForm(trackKey: string): LeitmotivForm {
@@ -72,7 +72,7 @@ export function leitmotivAt(c: Choreography, t: number): Leitmotiv | null {
 
 let forced: { form: LeitmotivForm | undefined } | undefined;
 /** Demos: Form vorgeben (?leitmotiv=stern) – einmal je Seite gelesen */
-export function forcedLeitmotiv(): LeitmotivForm | undefined {
+function forcedLeitmotiv(): LeitmotivForm | undefined {
   if (typeof window === "undefined") return undefined;
   if (!forced) {
     const v = new URLSearchParams(window.location.search).get("leitmotiv");
@@ -112,7 +112,7 @@ export function leitmotivRadius(form: LeitmotivForm, phi: number): number {
 }
 
 /** Die Crew zeichnet die Form mit den Händen nach: so viele Schläge, im dritten Takt jeder Entfaltung und Verwandlung */
-export const LEITMOTIV_GESTE_BEATS = 4;
+const LEITMOTIV_GESTE_BEATS = 4;
 
 export type LeitmotivGeste = { form: LeitmotivForm; stufe: LeitmotivStufe; u: number; amount: number };
 

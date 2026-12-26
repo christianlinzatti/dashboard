@@ -20,10 +20,10 @@ import type { ThemeId } from "./themes";
  * und auch nicht mit einem zweiten Signature-Moment: die Lichtwelle weicht in einen früheren Refrain aus, die anderen
  * entfallen in diesem Song. Reine Funktion von Choreografie und Bühne.
  */
-export type SignatureKind = "lichtwelle" | "traverse" | "brise" | "buntglas" | "lichtstrahlen" | "portal";
+type SignatureKind = "lichtwelle" | "traverse" | "brise" | "buntglas" | "lichtstrahlen" | "portal";
 
 /** Kamera-Einstellungen, die einen Moment zeigen (siehe lib/dance/evaluate.ts) */
-export type SignatureShot = "tribuene" | "aufblick" | "panorama" | "vogel";
+type SignatureShot = "tribuene" | "aufblick" | "panorama" | "vogel";
 
 export type Signature = {
   kind: SignatureKind;
@@ -56,9 +56,9 @@ export const WAVE_BARS = 4;
 /** so viele Takte senkt sich die Traverse vor dem Hochfahren */
 const TRUSS_DOWN_BARS = 1;
 /** Traverse: so viele Takte vor der Zündung beginnt der Moment */
-export const TRUSS_LEAD_BARS = 4;
+const TRUSS_LEAD_BARS = 4;
 /** die LED-Wand glüht nach der Zündung so lange nach */
-export const WALL_GLOW_BARS = 8;
+const WALL_GLOW_BARS = 8;
 /** Buntglas wandert höchstens so lange */
 const GLASS_BARS = 8;
 /** Lichtstrahlen öffnen sich für so viele Takte */

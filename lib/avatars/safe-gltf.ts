@@ -12,7 +12,7 @@ const PATCHED = Symbol.for("sonic-stage.sicherer-lader");
 
 type GltfLike = { scene: Group; scenes: Group[]; animations: unknown[]; cameras: unknown[]; asset: object; userData: Record<string, unknown> };
 
-export function missingGltf(url: string): GltfLike {
+function missingGltf(url: string): GltfLike {
   const scene = new Group();
   scene.userData = { missing: true, url };
   return { scene, scenes: [scene], animations: [], cameras: [], asset: {}, userData: { missing: true, url } };

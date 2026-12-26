@@ -13,7 +13,7 @@ import type { Layer } from "@/lib/dance/evaluate";
  * zu springen, nimmt das Stroboskop weg und blendet die Tänzer anteilig in die Ruhehaltung (wippen statt tanzen).
  * Demos (bekanntes Tempo, ohne Mikrofon) bleiben unverändert.
  */
-export type BeatWissen = {
+type BeatWissen = {
   micActive: boolean;
   tempoLocked: boolean;
   /** Sicherheit des Beat-Trackers 0..1 (geglättet) */
@@ -28,7 +28,7 @@ export const SICHERHEIT_GESCHAETZT = 0.5;
 const CONF_LOW = 0.15;
 const CONF_HIGH = 0.45;
 /** ab dieser Sicherheit keine Zurückhaltung; darunter wächst die Ruhe bis `RUHE_FULL_AT` auf 1 */
-export const RUHE_FROM = 0.85;
+const RUHE_FROM = 0.85;
 const RUHE_FULL_AT = 0.25;
 /** so viel der Tanz höchstens in die Ruhehaltung geht (die Figuren bleiben lebendig) */
 export const RUHE_TANZ = 0.6;

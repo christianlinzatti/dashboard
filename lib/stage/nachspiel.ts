@@ -11,16 +11,16 @@ import type { Choreography } from "@/lib/dance/plan";
  */
 
 /** Runde: der letzte Takt (die Verbeugung) */
-export const NACHSPIEL_ROUND_BARS = 1;
+const NACHSPIEL_ROUND_BARS = 1;
 /** Zugabe: der Abgang ab dem ersten Viertel des Winkens (davor blendet er erst aus dem Tanz ein) */
-export const NACHSPIEL_ENCORE_FROM_BARS = 0.25;
+const NACHSPIEL_ENCORE_FROM_BARS = 0.25;
 /** danach so viele Schläge auf dem letzten Bild stehen bleiben (Hände oben), bevor die Reihe wieder ruht */
 export const NACHSPIEL_HOLD_BEATS = 2;
 /** so viele Runden merkt sich der Store (ältere sind längst gespielt) */
 const KEEP = 8;
 
-export type NachspielRunde = { atMs: number; encore: boolean };
-export type NachspielStand = { trackKey: string | null; rounds: NachspielRunde[] };
+type NachspielRunde = { atMs: number; encore: boolean };
+type NachspielStand = { trackKey: string | null; rounds: NachspielRunde[] };
 
 type Timing = Pick<Choreography, "durationMs" | "barMs" | "beatMs">;
 

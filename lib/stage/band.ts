@@ -13,7 +13,7 @@ import type { Vec2 } from "@/lib/dance/formations";
 export type BandRole = "dj" | "gitarre" | "bass" | "schlagzeug" | "keyboard";
 export type BandKind = "dj" | "rock" | "keys";
 
-export type BandMember = {
+type BandMember = {
   role: BandRole;
   avatarId: string;
   /** Animation (eingebaut oder Mixamo); läuft auf 120 BPM normiert im Songtakt */

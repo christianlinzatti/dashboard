@@ -19,7 +19,7 @@ import { createOpenAiShowDirector, DEFAULT_OPENAI_SHOW_MODEL } from "./director-
 import { collectTags, type MusicTags } from "./tags";
 import { aiTraceSchema, type AiTrace, type AiTraceInfo } from "./trace";
 
-export type ShowQuery = {
+type ShowQuery = {
   trackKey: string;
   title: string;
   artists: string[];
@@ -31,7 +31,7 @@ export type ShowQuery = {
   /** Aufnahme-Code: Instrumente aus den Credits */
   isrc?: string;
 };
-export type ShowResponse = MusicTags & {
+type ShowResponse = MusicTags & {
   /** Instrumente laut Credits; fehlt, wenn unbekannt oder die Quelle noch nicht geantwortet hat */
   instrumente?: Instrument[];
   brief: ShowBrief | null;
@@ -216,7 +216,7 @@ function merge(tags: MusicTags, brief: ShowBrief | null): MusicTags {
   return { genres: tags.genres.length ? tags.genres : (brief?.genres ?? []), mood: tags.mood ?? brief?.mood };
 }
 
-export type ShowAi = { provider: "anthropic" | "openai"; model: string } | null;
+type ShowAi = { provider: "anthropic" | "openai"; model: string } | null;
 
 /**
  * Welcher KI-Anbieter die Regie schreibt: SHOW_AI_PROVIDER legt fest, sonst der, dessen Schlüssel gesetzt ist

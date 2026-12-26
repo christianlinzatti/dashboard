@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /** so lange nach der letzten Mausbewegung bleibt der Zeiger sichtbar */
-export const CURSOR_IDLE_MS = 3000;
+const CURSOR_IDLE_MS = 3000;
 
 /**
  * Mauszeiger auf dem Kiosk: erscheint, sobald die Maus bewegt wird (Song liken, Künstlern folgen, Steuerleiste), und

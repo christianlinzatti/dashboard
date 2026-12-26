@@ -3,7 +3,7 @@ import { BRIDGE_SHOPS, type BridgeList } from "./shared/protocol";
 
 const SEP = "\u001f";
 
-export function concertsUrl(song: SongStatic, viaBridge = false) {
+function concertsUrl(song: SongStatic, viaBridge = false) {
   return `/api/concerts?${new URLSearchParams({
     ids: song.artists.map((a) => a.spotifyId).join(SEP),
     names: song.artists.map((a) => a.name).join(SEP),

@@ -32,7 +32,7 @@ function publish(gl: WebGLRenderer) {
  * Lichtquellen und Figuren in der Szene: Jedes Licht kostet in jedem beleuchteten Pixel (three rechnet alle Lichter im
  * Shader), jede Figur Animation und Zeichenaufrufe. Gezählt werden sichtbare Lichter und Figuren (je Skelett eine).
  */
-export function sceneCounts(scene: Object3D) {
+function sceneCounts(scene: Object3D) {
   let lights = 0;
   const skeletons = new Set<Skeleton>();
   scene.traverseVisible((o) => {

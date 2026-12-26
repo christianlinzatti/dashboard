@@ -6,11 +6,11 @@ import { distanceKm } from "./geo";
 import { ticketmasterNearby, type NearbyEvent } from "./providers";
 
 /** höchstens so viele Lieblings-Genres je Anfrage (je Genre eine Ticketmaster-Abfrage) */
-export const MAX_DISCOVER_GENRES = 5;
+const MAX_DISCOVER_GENRES = 5;
 /** je Genre so viele Vorschläge */
-export const DISCOVER_PER_GENRE = 8;
+const DISCOVER_PER_GENRE = 8;
 
-export type DiscoverGroup = { genre: string; concerts: Concert[] };
+type DiscoverGroup = { genre: string; concerts: Concert[] };
 
 /**
  * Entdecken: Konzerte im Umkreis zu den Lieblings-Genres – ohne Künstler, die ohnehin im Kalender stehen, je Künstler

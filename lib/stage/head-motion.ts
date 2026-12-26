@@ -17,7 +17,7 @@ import { kelvinToHex, mixHex } from "./time-of-day";
 export type Motion = "gleiten" | "positionen";
 
 /** Ein Kopf zu einem Zeitpunkt (ohne Farbe und Hängung) */
-export type Aim = { pan: number; tilt: number };
+type Aim = { pan: number; tilt: number };
 
 /** weich anfahren und abbremsen (0..1 → 0..1) */
 export const ease = (x: number) => {
@@ -40,7 +40,7 @@ const SHAPES: Array<(c: number) => Aim> = [
 ];
 
 /** Anteil eines Positionsschritts, in dem die Lampe fährt (der Rest: stehen) */
-export const MOVE_SHARE = 0.35;
+const MOVE_SHARE = 0.35;
 
 /** Lichtbild für Schritt `step` (deterministisch gemischt, nie zweimal dasselbe hintereinander) */
 function shapeAt(step: number): (c: number) => Aim {

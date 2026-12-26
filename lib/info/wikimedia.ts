@@ -90,7 +90,7 @@ const imageInfoSchema = z.object({
   }),
 });
 
-export type CommonsImage = { url: string; width?: number; height?: number; credit: string; license: string; sourceUrl: string };
+type CommonsImage = { url: string; width?: number; height?: number; credit: string; license: string; sourceUrl: string };
 
 export const stripHtml = (s: string) =>
   s

@@ -20,7 +20,7 @@ export const KOSTUEM_CHANCE = 0.12;
 /** so lange ist es dunkel (Takte) */
 export const KOSTUEM_DARK_BARS = 2;
 /** mindestens so lang muss die Bridge sein (Takte) */
-export const KOSTUEM_MIN_BRIDGE_BARS = 4;
+const KOSTUEM_MIN_BRIDGE_BARS = 4;
 /** so dunkel wird das Bild (HTML-Schleier) – fast schwarz, nur Handys und Armbänder */
 export const KOSTUEM_VEIL = 0.9;
 

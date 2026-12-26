@@ -5,11 +5,11 @@ import { z } from "zod";
  * Konzerte. Künstler und Genres bestimmen, welche Termine der Konzertkalender sucht; gemerkte Konzerte bekommen kurz
  * vorher eine Benachrichtigung.
  */
-export const MAX_FAV_ARTISTS = 50;
+const MAX_FAV_ARTISTS = 50;
 export const MAX_FAV_GENRES = 30;
-export const MAX_FAV_EVENTS = 60;
+const MAX_FAV_EVENTS = 60;
 
-export const favArtistSchema = z.object({
+const favArtistSchema = z.object({
   /** Spotify-ID, falls bekannt */
   id: z
     .string()

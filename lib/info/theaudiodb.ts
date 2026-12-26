@@ -32,7 +32,7 @@ const artistSchema = z.object({
 });
 const responseSchema = z.object({ artists: z.array(artistSchema).nullable() });
 
-export type AudioDbArtist = {
+type AudioDbArtist = {
   bioDe?: string;
   facts: string[];
   logo?: string;
@@ -55,7 +55,7 @@ const FORMATS = {
   thumb: { width: 700, height: 700 },
 } as const;
 
-export function mapAudioDb(a: z.infer<typeof artistSchema>): AudioDbArtist {
+function mapAudioDb(a: z.infer<typeof artistSchema>): AudioDbArtist {
   const credit = "TheAudioDB";
   const sourceUrl = `https://www.theaudiodb.com/artist/${encodeURIComponent(a.strArtist)}`;
   const photo = (url: string | undefined, kind: "fanart" | "wide" | "thumb") =>

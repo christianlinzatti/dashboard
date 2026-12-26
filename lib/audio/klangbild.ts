@@ -26,7 +26,7 @@ const BAENDER: ReadonlyArray<readonly [number, number]> = [
   [5000, 12000],
 ];
 export const TOENE = 12;
-export const BAND_ZAHL = BAENDER.length;
+const BAND_ZAHL = BAENDER.length;
 
 /** Klangbild eines dB-Spektrums (`KLANGBILD_FFT`): 12 Tonklassen (Amplitude), dann die Pegel der Bänder (dB) */
 export function klangbild(db: ArrayLike<number>, sampleRate: number, fftSize = KLANGBILD_FFT): number[] {

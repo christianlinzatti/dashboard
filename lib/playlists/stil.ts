@@ -40,4 +40,3 @@ export function useBuehnenWahl(): ThemeChoice {
 }
 
 export const usePlaylistProfil = (): ShowProfil | undefined => useStore(programmStore, (s) => stilAus(s)?.profil);
-export const usePlaylistMotto = (): string | undefined => useStore(programmStore, (s) => stilAus(s)?.motto);

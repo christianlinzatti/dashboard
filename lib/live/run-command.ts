@@ -19,7 +19,7 @@ import { zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { konzertStarten } from "@/lib/playlists/client";
 
 /** Ergebnis eines Befehls – geht als Quittung an die Fernbedienung zurück */
-export type CommandResult = { ok: true; detail?: string } | { ok: false; detail: string };
+type CommandResult = { ok: true; detail?: string } | { ok: false; detail: string };
 
 const OK: CommandResult = { ok: true };
 

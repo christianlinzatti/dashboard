@@ -5,14 +5,14 @@ import type { NameSyllable } from "./name-calls";
 import type { EffectKind, ThemeId } from "./themes";
 import type { MicCheck } from "./vorspann-show";
 
-export type StageNow = {
+type StageNow = {
   id: ThemeId;
   effects: EffectKind[];
   /** Stellen im Song für Regie-Notizen (lib/show/regie-notiz.ts) */
   orte?: AblaufOrt[];
 };
 /** Vorspann des laufenden Songs für den Ton der Menge (Sprechchor, Mikrofon-Check des Roadies) */
-export type OpeningSound = { trackKey: string; chant: NameSyllable[]; micCheck: MicCheck | null };
+type OpeningSound = { trackKey: string; chant: NameSyllable[]; micCheck: MicCheck | null };
 
 /**
  * Welche Bühne gerade steht (für die Fernbedienung: nur Effekte anbieten, die es dort gibt) und was der Vorspann des

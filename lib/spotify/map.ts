@@ -4,7 +4,7 @@ import { avatarForArtist, buildCast, withSeasonalCrew } from "@/lib/avatars/cast
 import type { SpotifyTrack } from "./types";
 
 /** Standardfarben, bis die Cover-Palette berechnet ist. */
-export const defaultPalette = { dominant: "#7b2cff", accent: "#ff4fd8", dark: "#0b0712", light: "#f3e8ff" };
+const defaultPalette = { dominant: "#7b2cff", accent: "#ff4fd8", dark: "#0b0712", light: "#f3e8ff" };
 
 /** Farbe pro Artist (Namensschild, Lyric-Zeile) – kräftige, gut unterscheidbare Töne. */
 const artistColors = ["#ff4fd8", "#3ee6ff", "#ffd23f", "#39ff88", "#ff8a3d", "#a78bfa"];

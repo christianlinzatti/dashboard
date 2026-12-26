@@ -111,6 +111,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Umgebungsvariablen und Quellen:** jede neue Variable in `lib/setup/registry.ts` (`ENV`, ggf. neue Funktion in
   `FEATURES` mit README-Anker) eintragen und `npm run docs:setup` laufen lassen; externe API-Adressen nur über
   `sourceUrl()` (`lib/setup/sources.ts`). `tests/unit/architecture.test.ts` prüft beides.
+- **`export` nur, wenn eine andere Datei den Namen braucht** (auch Typen und Tests zählen) – `tests/unit/architecture.test.ts` prüft es.
 - **Keine Konsolenfehler in Demos:** E2E-Tests sammeln Konsolenfehler. Was ein Konto braucht (`/api/prefs` u. a.), nur im
   Live-Betrieb abfragen – ein 401 im Demo-Modus erscheint als „Failed to load resource“ und lässt Dutzende Tests fallen.
 - **Lokaler Produktionsserver für E2E:** nach jedem `npm run build` den laufenden `next start` neu starten (sonst alte

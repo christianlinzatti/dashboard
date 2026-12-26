@@ -27,7 +27,7 @@ export function isValidCertUrl(raw: string | null): boolean {
   }
 }
 
-export function splitPemChain(pem: string): X509Certificate[] {
+function splitPemChain(pem: string): X509Certificate[] {
   const blocks = pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? [];
   return blocks.map((b) => new X509Certificate(b));
 }
@@ -35,7 +35,7 @@ export function splitPemChain(pem: string): X509Certificate[] {
 let defaultRoots: X509Certificate[] | undefined;
 const trustedRoots = () => (defaultRoots ??= rootCertificates.map((p) => new X509Certificate(p)));
 
-export function verifyChain(chain: X509Certificate[], now: Date, roots: X509Certificate[] = trustedRoots()) {
+function verifyChain(chain: X509Certificate[], now: Date, roots: X509Certificate[] = trustedRoots()) {
   const leaf = chain[0];
   if (!leaf) throw new AlexaVerificationError("Leere Zertifikatskette");
   const t = now.getTime();
@@ -56,7 +56,7 @@ export function verifyChain(chain: X509Certificate[], now: Date, roots: X509Cert
   return leaf;
 }
 
-export type VerifyDeps = {
+type VerifyDeps = {
   fetchCertChain: (url: string) => Promise<string>;
   now?: () => Date;
   roots?: X509Certificate[];

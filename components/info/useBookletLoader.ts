@@ -7,7 +7,7 @@ import { callApi } from "@/lib/api/client";
 import { startSourceLoader, type SourceDef } from "@/lib/song-context/source-loader";
 
 /** Booklet-Fotos des Albums (Cover Art Archive) für die ruhigen Teile auf der LED-Wand */
-export const bookletSource: SourceDef<ResponseOf<typeof api.booklet>> = {
+const bookletSource: SourceDef<ResponseOf<typeof api.booklet>> = {
   status: "booklet",
   label: "Cover Art Archive",
   needed: (song) => !song.booklet && !!song.album.name,

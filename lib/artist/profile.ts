@@ -16,8 +16,8 @@ import { sourceUrl } from "@/lib/setup/sources";
 type Call = (path: string) => Promise<Response>;
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 
-export type ProfileTrack = { title: string; album?: string; imageUrl?: string; url?: string; uri?: string; plays?: number };
-export type ProfileRelease = {
+type ProfileTrack = { title: string; album?: string; imageUrl?: string; url?: string; uri?: string; plays?: number };
+type ProfileRelease = {
   title: string;
   kind: "album" | "single" | "compilation";
   /** JJJJ, JJJJ-MM oder JJJJ-MM-TT (wie Spotify es kennt) */

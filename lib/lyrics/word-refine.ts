@@ -8,9 +8,9 @@ import type { LyricLine, LyricWord } from "@/lib/song-context/schema";
  */
 
 /** so weit darf ein Wortanfang höchstens wandern */
-export const MAX_SHIFT_MS = 220;
+const MAX_SHIFT_MS = 220;
 /** Mindestabstand zweier Wortanfänge */
-export const MIN_WORD_MS = 80;
+const MIN_WORD_MS = 80;
 
 /**
  * Silben-Einsätze im Stimmpegel (0..1): ein deutlicher Anstieg gegenüber dem Tiefpunkt seit dem letzten Einsatz,

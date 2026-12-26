@@ -13,7 +13,7 @@ import { startSourceLoader, type SourceDef } from "@/lib/song-context/source-loa
 /** Auf die Lyrics warten (die Regie liest Aufbau und Text aus dem Cache) – aber nicht ewig */
 const LYRICS_WAIT_MS = 6000;
 /** Danach wird nichts mehr umgestellt: ein Bühnen- oder Tanzwechsel mitten im Song stört. Das Ergebnis liegt dann im Cache fürs nächste Mal. */
-export const APPLY_UNTIL_MS = 25_000;
+const APPLY_UNTIL_MS = 25_000;
 
 export type ShowPayload = {
   genres: string[];
@@ -111,7 +111,7 @@ const lyricsSettled = (song: SongStatic | null) => ["ok", "missing", "error"].in
  * Regie als Quelle des gemeinsamen Laders: Genres und Stimmung aus offenen Quellen und – wenn eingerichtet – die
  * Regieanweisung der KI. Startet, sobald die Lyrics-Suche fertig ist (oder nach 6 s).
  */
-export const showSource: SourceDef<ShowPayload> = {
+const showSource: SourceDef<ShowPayload> = {
   status: "show",
   label: "Regie",
   needed: (song) => song.status.show?.state === "idle",

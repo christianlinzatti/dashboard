@@ -10,7 +10,7 @@ import type { ThemeId } from "./themes";
 export const LIGHT_KELVIN: Record<DayPhase, number> = { tag: 6500, abend: 2700, daemmerung: 3600, nacht: 4800 };
 
 /** Wie stark die Tageszeit die Lichtfarben färbt (0 = gar nicht, 1 = ganz) */
-export const DAYTIME_TINT = 0.3;
+const DAYTIME_TINT = 0.3;
 
 /** Bühnen, die zur Tageszeit passen (Reihenfolge = Vorliebe) */
 export const THEMES_BY_PHASE: Record<DayPhase, readonly ThemeId[]> = {

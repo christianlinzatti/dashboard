@@ -3,11 +3,11 @@
  * teilen kann. Fotos sind 24 h abrufbar – ältere fallen weg, und nach sechs Stunden Pause beginnt ein neuer Abend.
  */
 const STORAGE_KEY = "ss_fotos_abend";
-export const PHOTO_LIFETIME_MS = 24 * 3600_000;
+const PHOTO_LIFETIME_MS = 24 * 3600_000;
 const NEW_EVENING_MS = 6 * 3600_000;
 const MAX = 30;
 
-export type EveningPhoto = { id: string; at: number };
+type EveningPhoto = { id: string; at: number };
 
 /** Fotos des laufenden Abends: noch abrufbar und ohne lange Pause dazwischen (neueste zuletzt) */
 export function currentEvening(list: readonly EveningPhoto[], now: number): EveningPhoto[] {

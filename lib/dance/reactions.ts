@@ -15,7 +15,7 @@ import { rng } from "./rng";
  */
 /** Fassungen des Jubelns (KONZEPT Stufe 19): beide Arme hoch, Faust im Takt pumpen, Arme weit zum V, Springen */
 export const CHEER_KINDS = ["arme", "faust", "weit", "sprung"] as const;
-export type CheerKind = (typeof CHEER_KINDS)[number];
+type CheerKind = (typeof CHEER_KINDS)[number];
 
 /** `jubelArt`: wie die Figur in diesem Moment jubelt (nur gesetzt, solange sie jubelt) */
 export type Reaction = { jubeln: number; zuwenden: number; jubelArt?: CheerKind };

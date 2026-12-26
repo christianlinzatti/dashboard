@@ -7,7 +7,7 @@ import { photoStore } from "@/lib/photo/store";
 import { glas } from "../ui/buehne";
 
 /** So lange bleibt die Foto-Karte stehen */
-export const PHOTO_CARD_MS = 25_000;
+const PHOTO_CARD_MS = 25_000;
 
 /** Erinnerungsfoto: kurzer Blitz, dann Vorschau mit QR-Code zum Handy (rechts, über den Lyrics), blendet nach 25 s aus */
 export function PhotoOverlay() {

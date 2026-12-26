@@ -150,16 +150,16 @@ export const cheerAtS = (leftMs: number, beatMs: number) => (leftMs - 0.75 * bea
  * Klang des Applauses nach Publikum: bei Balladen leiser und wärmer (tieferes Rauschen, kaum Pfiffe), bei Rock lauter,
  * heller und mit mehr Pfiffen. `volume` und `roar` sind Faktoren, `tone` die Mitte des Jubel-Rauschens (Hz).
  */
-export type ApplauseFeel = { volume: number; roar: number; tone: number; whistles: number; shouts: number };
+type ApplauseFeel = { volume: number; roar: number; tone: number; whistles: number; shouts: number };
 
-export const APPLAUSE_FEEL: Record<"rock" | "ballade" | "neutral", ApplauseFeel> = {
+const APPLAUSE_FEEL: Record<"rock" | "ballade" | "neutral", ApplauseFeel> = {
   ballade: { volume: 0.75, roar: 0.6, tone: 650, whistles: 1, shouts: 1 },
   neutral: { volume: 1, roar: 1, tone: 900, whistles: 3, shouts: 0 },
   rock: { volume: 1.2, roar: 1.3, tone: 1150, whistles: 5, shouts: 1 },
 };
 
 /** Nach so vielen Songs ist das Publikum ganz warm (lautester Applaus, meiste Rufe) */
-export const WARM_AFTER_SONGS = 5;
+const WARM_AFTER_SONGS = 5;
 
 /** Wie warm das Publikum ist (0..1): wächst mit jedem fertig gespielten Song des Abends */
 export const eveningWarmth = (songsBefore: number) => Math.min(1, Math.max(0, songsBefore) / WARM_AFTER_SONGS);
@@ -194,7 +194,7 @@ export const ROAR_CHEER = 0.6;
  * `FAREWELL_EBB` des Grundpegels abgeebbt und flammt in `FAREWELL_RISE_S` auf `ROAR_FAREWELL` auf
  */
 export const FAREWELL_AFTER_S = 2.4;
-export const FAREWELL_EBB = 0.5;
+const FAREWELL_EBB = 0.5;
 export const FAREWELL_RISE_S = 0.4;
 export const ROAR_FAREWELL = 0.45;
 /** Applausdauer (s) mit Abschied: reicht über das Aufflammen hinaus, bis er ausklingt */

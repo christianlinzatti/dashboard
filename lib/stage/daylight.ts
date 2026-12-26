@@ -22,7 +22,7 @@ const SUN: ReadonlyArray<readonly [number, number]> = [
   [7.7, 16.25],
 ];
 
-export type Place = { lat: number; lon: number };
+type Place = { lat: number; lon: number };
 
 const rad = Math.PI / 180;
 /**

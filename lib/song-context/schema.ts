@@ -17,7 +17,7 @@ import { INSTRUMENT_QUELLEN, INSTRUMENTE } from "./instrumente";
 
 export const SCHEMA_VERSION = 1 as const;
 
-export const sourceNames = [
+const sourceNames = [
   "spotify",
   "lyrics",
   "music",
@@ -34,7 +34,7 @@ export const sourceNames = [
 ] as const;
 export type SourceName = (typeof sourceNames)[number];
 
-export const sourceStatusSchema = z.object({
+const sourceStatusSchema = z.object({
   state: z.enum(["idle", "loading", "ok", "missing", "error"]),
   provider: z.string().optional(),
   detail: z.string().optional(),
@@ -42,21 +42,20 @@ export const sourceStatusSchema = z.object({
 });
 export type SourceStatus = z.infer<typeof sourceStatusSchema>;
 
-export const imageSchema = z.object({
+const imageSchema = z.object({
   url: z.string(),
   width: z.number().optional(),
   height: z.number().optional(),
 });
 export type Image = z.infer<typeof imageSchema>;
 
-export const syllableSchema = z.object({
+const syllableSchema = z.object({
   startMs: z.number().nonnegative(),
   endMs: z.number().nonnegative(),
   text: z.string(),
 });
-export type LyricSyllable = z.infer<typeof syllableSchema>;
 
-export const wordSchema = z.object({
+const wordSchema = z.object({
   startMs: z.number().nonnegative(),
   endMs: z.number().nonnegative(),
   text: z.string(),
@@ -65,7 +64,7 @@ export const wordSchema = z.object({
 });
 export type LyricWord = z.infer<typeof wordSchema>;
 
-export const lineSchema = z.object({
+const lineSchema = z.object({
   startMs: z.number().nonnegative(),
   endMs: z.number().nonnegative(),
   text: z.string(),
@@ -83,7 +82,7 @@ export type LyricLine = z.infer<typeof lineSchema>;
 export const sectionKinds = ["intro", "verse", "prechorus", "chorus", "bridge", "instrumental", "outro"] as const;
 export type SectionKind = (typeof sectionKinds)[number];
 
-export const sectionSchema = z.object({
+const sectionSchema = z.object({
   kind: z.enum(sectionKinds),
   startMs: z.number().nonnegative(),
   endMs: z.number().nonnegative(),
@@ -119,7 +118,7 @@ export const artistSchema = z.object({
 });
 export type Artist = z.infer<typeof artistSchema>;
 
-export const paletteSchema = z.object({
+const paletteSchema = z.object({
   dominant: z.string(),
   accent: z.string(),
   dark: z.string(),
@@ -127,7 +126,7 @@ export const paletteSchema = z.object({
 });
 export type Palette = z.infer<typeof paletteSchema>;
 
-export const castMemberSchema = z.object({
+const castMemberSchema = z.object({
   avatarId: z.string(),
   artistId: z.string().optional(),
   role: z.enum(["lead", "feature", "backup"]),
@@ -140,7 +139,7 @@ export const castMemberSchema = z.object({
 });
 export type CastMember = z.infer<typeof castMemberSchema>;
 
-export const photoSchema = imageSchema.extend({
+const photoSchema = imageSchema.extend({
   /** zu welchem Artist das Foto gehört (Spotify-ID) */
   artistId: z.string().optional(),
   credit: z.string(),
@@ -155,7 +154,7 @@ export const photoSchema = imageSchema.extend({
 export type Photo = z.infer<typeof photoSchema>;
 
 /** Teil eines Bilds, gemessen in Bildbreiten und -höhen (0–1) ab oben links */
-export const ausschnittSchema = z.object({
+const ausschnittSchema = z.object({
   x: z.number().min(0).max(1),
   y: z.number().min(0).max(1),
   b: z.number().positive().max(1),

@@ -59,9 +59,9 @@ export function eventStartMs(e: { date: string; time?: string }, tz?: string): n
 }
 
 const MONTH = new Intl.DateTimeFormat("de-AT", { month: "long", year: "numeric", timeZone: "UTC" });
-export const monthLabel = (ym: string) => MONTH.format(new Date(`${ym}-01T00:00:00Z`));
+const monthLabel = (ym: string) => MONTH.format(new Date(`${ym}-01T00:00:00Z`));
 
-export type MonthGroup<T> = { month: string; label: string; items: T[] };
+type MonthGroup<T> = { month: string; label: string; items: T[] };
 
 /** nach Datum sortiert, je Monat eine Gruppe */
 export function groupByMonth<T extends { date: string; time?: string }>(items: readonly T[]): MonthGroup<T>[] {
@@ -127,12 +127,11 @@ export function radarRings(radiusKm: number): number[] {
  * Benachrichtigungen: am Vortag (ab 10 Uhr – so erwischt sie auch ein täglicher Server-Lauf) und kurz davor (3 h vor
  * Beginn). Wer einen Termin erst am Konzerttag merkt, bekommt „Heute live“.
  */
-export const MORNING = "10:00";
-export const SOON_MS = 3 * 3600_000;
-export const NOTIFY_STAGES = ["morgen", "gleich"] as const;
-export type NotifyStage = (typeof NOTIFY_STAGES)[number];
+const MORNING = "10:00";
+const SOON_MS = 3 * 3600_000;
+type NotifyStage = "morgen" | "gleich";
 
-export type DueNotification = { key: string; stage: NotifyStage; title: string; body: string; tag: string };
+type DueNotification = { key: string; stage: NotifyStage; title: string; body: string; tag: string };
 
 type Notifiable = Pick<FavEvent, "artistName" | "date" | "time" | "venue" | "city">;
 

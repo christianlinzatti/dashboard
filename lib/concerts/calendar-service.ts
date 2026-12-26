@@ -8,8 +8,8 @@ import type { Concert } from "@/lib/song-context/schema";
  * `budgetMs`; was fertig ist, liegt danach im Konzert-Cache (je Künstler 12 h). Der Browser fragt bei
  * `complete: false` einfach noch einmal – jeder Durchgang kommt weiter, weil Erledigtes aus dem Cache kommt.
  */
-export const CALENDAR_BATCH = 5;
-export const MAX_CALENDAR_ARTISTS = 120;
+const CALENDAR_BATCH = 5;
+const MAX_CALENDAR_ARTISTS = 120;
 
 export type CalendarArtist = FavArtist & { genres: string[]; source: "favorit" | "gefolgt" };
 
@@ -28,7 +28,7 @@ export function calendarArtists(
   return out.slice(0, max);
 }
 
-export type CalendarResult = { concerts: Concert[]; done: number; total: number; failed: number; complete: boolean };
+type CalendarResult = { concerts: Concert[]; done: number; total: number; failed: number; complete: boolean };
 
 export async function buildCalendar(
   artists: ReadonlyArray<{ id?: string; name: string }>,

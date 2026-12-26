@@ -40,7 +40,7 @@ export function todayLocal(now = new Date()): string {
   return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
 }
 
-export type ConcertCard = {
+type ConcertCard = {
   concerts: Concert[];
   near: boolean;
   liveHint: string | null;

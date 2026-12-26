@@ -25,9 +25,9 @@ const stateSchema = z.object({
     .default([]),
   sent: z.array(z.string().max(400)).max(500).default([]),
 });
-export type PushState = z.infer<typeof stateSchema>;
+type PushState = z.infer<typeof stateSchema>;
 
-export type PushConfig = { publicKey: string; privateKey: string; subject: string };
+type PushConfig = { publicKey: string; privateKey: string; subject: string };
 
 /** VAPID-Schlüssel aus der Umgebung; ohne beide Schlüssel ist Push aus */
 export function pushConfig(env: Record<string, string | undefined> = process.env): PushConfig | null {
@@ -65,7 +65,7 @@ export const removeSub = (s: PushState, endpoint: string): PushState => ({
   subs: s.subs.filter((x) => x.endpoint !== endpoint),
 });
 
-export type SendResult = "ok" | "weg" | "fehler";
+type SendResult = "ok" | "weg" | "fehler";
 export type Sender = (sub: PushSub, payload: PushPayload) => Promise<SendResult>;
 
 /** Versand mit VAPID; 404/410 = Abo gibt es nicht mehr (z. B. App deinstalliert) */

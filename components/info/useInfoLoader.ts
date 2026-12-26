@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { api, LIST_SEP, type ResponseOf } from "@/lib/api/contracts";
-import { apiUrl, callApi } from "@/lib/api/client";
+import { callApi } from "@/lib/api/client";
 import { startSourceLoader, type SourceDef } from "@/lib/song-context/source-loader";
 
 /** Ein Neuversuch nach einer Minute (Fehler oder Teilergebnis, z. B. Wikipedia drosselt) */
@@ -17,10 +17,8 @@ const infoQuery = (song: SongStatic) => ({
   ...(song.album.name ? { album: song.album.name } : {}),
 });
 
-export const infoUrl = (song: SongStatic) => apiUrl(api.info, infoQuery(song));
-
 /** Band-Infos und Fotos als Quelle des gemeinsamen Laders */
-export const infoSource: SourceDef<ResponseOf<typeof api.info>> = {
+const infoSource: SourceDef<ResponseOf<typeof api.info>> = {
   status: "info",
   label: "Info-Dienst",
   needed: (song) => !song.info && song.status.info?.state === "idle",

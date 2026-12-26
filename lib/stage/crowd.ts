@@ -62,7 +62,7 @@ export type CrowdFrame = {
   surf: number;
 };
 
-export type CrowdInput = {
+type CrowdInput = {
   dropMs?: number | null;
   pause?: PauseState | null;
   /** die Crew klatscht zur Hintergrundstimme (0..1, schon um einen Schlag versetzt) – das Publikum klatscht mit */
@@ -361,7 +361,7 @@ export const COUNTDOWN_JUMP = 0.35;
 
 /** Anlauf vor dem Refrain: so viele (Anteil) klatschen zu Beginn mit, zum Refrain alle; in so vielen Takten setzt es ein */
 export const ANLAUF_CLAP_FROM = 0.45;
-export const ANLAUF_CLAP_IN_BARS = 1;
+const ANLAUF_CLAP_IN_BARS = 1;
 
 /**
  * Im Anlauf (letzte Takte des Vorrefrains, `Phrase.anlauf`) klatscht das Publikum im Takt mit: `weight` 0..1 (setzt
@@ -391,8 +391,8 @@ export function clapRateAt(c: Choreography, t: number): number {
 /** Refrain-Einsatz nach dem Anlauf: so viele Schläge lang reißen die Klatscher die Arme hoch (in diesem Anteil oben, bis
  * zu diesem Anteil gehalten, dann wieder herunter) */
 export const CLAP_THROW_BEATS = 3;
-export const CLAP_THROW_RISE = 0.12;
-export const CLAP_THROW_HOLD = 0.45;
+const CLAP_THROW_RISE = 0.12;
+const CLAP_THROW_HOLD = 0.45;
 
 /**
  * Zum Refrain-Einsatz nach einem Anlauf (`Phrase.anlauf` der Phrase davor) reißen die Klatscher – zuletzt alle – die
@@ -434,8 +434,8 @@ export function chorusLeapAt(c: Choreography, t: number): number {
 /** Landung nach dem Refrain-Sprung: der Boden bebt – die Kamera wackelt so weit (m) senkrecht, so schnell (Hz), und
  * klingt in so vielen ms ab */
 export const CHORUS_QUAKE_DEPTH = 0.05;
-export const CHORUS_QUAKE_HZ = 9;
-export const CHORUS_QUAKE_DECAY_MS = 160;
+const CHORUS_QUAKE_HZ = 9;
+const CHORUS_QUAKE_DECAY_MS = 160;
 
 /**
  * Wenn die vorderen Reihen nach dem Refrain-Sprung (`chorusLeapAt`) landen, bebt der Boden: senkrechter Kamera-Versatz
@@ -455,7 +455,7 @@ export function chorusQuakeAt(c: Choreography, t: number): number {
  * am dichtesten – lang genug, dass der Funkenregen am Ende des Höhepunkt-Takts (`DUST_RAIN_*`) und die Glut danach
  * (`DUST_EMBER_MS`) noch im Staub liegen (bei 124 BPM endet der Takt ≈ 1,45 s nach der Landung) */
 export const CHORUS_DUST_MS = 2600;
-export const CHORUS_DUST_RISE = 0.12;
+const CHORUS_DUST_RISE = 0.12;
 /** … und fängt das Refrain-Licht: Anteil der Lichtfarbe am Staub (Nebel sonst 0,7, Rest grau) */
 export const CHORUS_DUST_TINT = 0.95;
 /**
@@ -738,7 +738,7 @@ export function crowdSpots(count: number, next: () => number): Float32Array {
 export const CLAP_KINDS = ["ueberkopf", "brust", "doppelt"] as const;
 export const JUMP_KINDS = ["huepfen", "pogo", "wippen"] as const;
 export const HANDS_KINDS = ["hoch", "faust", "wellen", "herz"] as const;
-export type CrowdKinds = { clap: 0 | 1 | 2; jump: 0 | 1 | 2; hands: 0 | 1 | 2 | 3 };
+type CrowdKinds = { clap: 0 | 1 | 2; jump: 0 | 1 | 2; hands: 0 | 1 | 2 | 3 };
 /** Anteil der Grüppchen (Zellen von 2,2 m), die eine andere Fassung tanzen als der Rest */
 export const CROWD_GROUP_SHARE = 0.18;
 
@@ -767,7 +767,7 @@ export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "cro
  * Publikum im Vorspann (lib/stage/vorspann.ts): beim Warten klatschen erst wenige, dann immer mehr, die Hände unten;
  * im dunklen Takt kreischen alle – Hände hoch, Handys (bei Balladen Feuerzeuge) leuchten auf.
  */
-export function vorspannCrowd(v: VorspannState, style: CrowdStyle): CrowdFrame {
+function vorspannCrowd(v: VorspannState, style: CrowdStyle): CrowdFrame {
   if (v.phase === "warten") return { ...QUIET, phones: 0.1, sway: 0.3, clap: v.ungeduld, hands: 0.05 };
   const k = v.kreischen;
   return {
@@ -785,7 +785,7 @@ export function vorspannCrowd(v: VorspannState, style: CrowdStyle): CrowdFrame {
  * Menge im Intro nach einem Übergang: fließend feiert sie weiter (wiegen, klatschen, ein paar Hände oben), runter
  * beruhigt sie sich (wiegen, Handys hoch, niemand springt), hoch wird sie ungeduldig (klatscht im Takt, federt).
  */
-export function anschlussCrowd(a: Anschluss, f: CrowdFrame): CrowdFrame {
+function anschlussCrowd(a: Anschluss, f: CrowdFrame): CrowdFrame {
   if (a === "fliessend")
     return {
       ...f,

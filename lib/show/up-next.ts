@@ -17,7 +17,7 @@ export type UpNext = {
 /** So lange vor Songende den nächsten Titel holen und vorladen (Zeit für Lyrics-Suche und Figuren) */
 export const FETCH_BEFORE_END_MS = 45_000;
 /** So lange vor Songende die Vorschau zeigen */
-export const SHOW_BEFORE_END_MS = 15_000;
+const SHOW_BEFORE_END_MS = 15_000;
 
 export const shouldFetchUpNext = (durationMs: number, positionMs: number) =>
   durationMs > 0 && durationMs - positionMs <= FETCH_BEFORE_END_MS;

@@ -122,7 +122,7 @@ export function lastDropBefore(drops: readonly number[], t: number): number | nu
 }
 
 /** Zwei gemessene Breaks, deren Beginn so nah beieinander liegt, sind derselbe (Erkennung schwankt um Bruchteile) */
-export const PAUSE_TOLERANCE_MS = 600;
+const PAUSE_TOLERANCE_MS = 600;
 
 type Pause = NonNullable<SongMemory["pauses"]>[number];
 

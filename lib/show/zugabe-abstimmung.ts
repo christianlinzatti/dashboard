@@ -13,7 +13,7 @@ import { eveningPhase, type EveningEntry } from "./evening";
  */
 
 /** so viele Songs stehen zur Wahl */
-export const VOTE_OPTIONS = 3;
+const VOTE_OPTIONS = 3;
 /** so lange läuft die Abstimmung */
 export const VOTE_MS = 25_000;
 /** von selbst beginnt sie so lange vor dem Ende eines Songs, nach dem die Zugabe kommt (nur mit offener Fernbedienung) */
@@ -104,7 +104,6 @@ export function voteSnapshot(v: Vote | null, now: number) {
     ...(v.winner !== undefined ? { winner: v.winner } : {}),
   };
 }
-export type VoteSnapshot = NonNullable<ReturnType<typeof voteSnapshot>>;
 
 type VoteStore = {
   vote: Vote | null;

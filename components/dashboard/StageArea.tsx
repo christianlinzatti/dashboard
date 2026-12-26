@@ -16,7 +16,7 @@ import { useShowProfil } from "@/lib/show/use-profil";
 
 export const Stage = nachladbar("Bühne", () => import("../stage/Stage").then((m) => m.Stage), { unentbehrlich: true });
 
-export type StageOptions = {
+type StageOptions = {
   quality?: Quality;
   theme?: ThemeId;
   weather?: BuehnenWetter | "aus";

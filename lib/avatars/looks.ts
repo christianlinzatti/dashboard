@@ -30,7 +30,7 @@ function roll(seed: string, what: string) {
  * Stil des Auftritts für die Crew: Kopfbedeckungen, Kopfhörer und Sonnenbrillen nach Genre und Stimmung des Songs.
  * Gewichte der Hüte (Rest: barhäuptig), Anteil mit Kopfhörern und Sonnenbrillen.
  */
-export type LookStyle = { hats: Partial<Record<Hat, number>>; headphones: number; glasses: number };
+type LookStyle = { hats: Partial<Record<Hat, number>>; headphones: number; glasses: number };
 
 const DEFAULT_STYLE: LookStyle = {
   hats: { basecap: 0.15, muetze: 0.1, cowboyhut: 0.07, zylinder: 0.06, fischerhut: 0.07 },

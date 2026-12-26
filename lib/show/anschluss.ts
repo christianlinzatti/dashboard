@@ -22,15 +22,15 @@ export type Anschluss = (typeof anschluesse)[number];
 /** Längere Pause zwischen den Songs: wieder Umbau (die Bühne darf sich neu aufbauen) */
 export const ANSCHLUSS_PAUSE_MS = 20_000;
 /** Tempo-Sprung (Verhältnis), ab dem der Übergang bewusst hoch- bzw. runtergeht */
-export const TEMPO_JUMP = 1.3;
+const TEMPO_JUMP = 1.3;
 /** … zusammen mit einer Stufe Stimmung genügt ein kleinerer Sprung */
-export const TEMPO_STEP = 1.12;
+const TEMPO_STEP = 1.12;
 /** So viele Takte höchstens trägt das Intro den Übergang (danach läuft der Song normal) */
 export const ANSCHLUSS_MAX_BARS = 4;
 
 const LEVEL: Record<Mood, number> = { ruhig: 0, mittel: 1, energetisch: 2 };
 
-export type SongKante = { mood?: Mood; bpm?: number };
+type SongKante = { mood?: Mood; bpm?: number };
 
 /**
  * Wie der neue Song an den vorigen anschließt – null: Umbau wie bisher (kein voriger Song, nicht ausgespielt, lange

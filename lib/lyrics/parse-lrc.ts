@@ -10,7 +10,7 @@ function toMs(min: string, sec: string) {
   return Number(min) * 60_000 + Number(s) * 1000 + ms;
 }
 
-export type ParsedLrc = { lines: LyricLine[]; hasWords: boolean };
+type ParsedLrc = { lines: LyricLine[]; hasWords: boolean };
 
 /**
  * Liest LRC und Enhanced-LRC (Wort-Tags `<mm:ss.xx>`).

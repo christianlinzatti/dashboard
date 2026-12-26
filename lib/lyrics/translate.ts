@@ -26,13 +26,13 @@ Du bekommst nummerierte Zeilen eines Songs. Gib für jede Zeile genau eine deuts
 - Ausrufe und Lautmalerei (oh, yeah, na-na, la la) und Eigennamen bleiben, wie sie sind
 - keine Erklärungen, keine Anmerkungen, keine Nummern in der Antwort`;
 
-export const translationSchema = z.object({ lines: z.array(z.string()) });
+const translationSchema = z.object({ lines: z.array(z.string()) });
 
 /** höchstens so viele verschiedene Zeilen bzw. Zeichen je Song (lange Texte: der Rest bleibt ohne Übersetzung) */
 const MAX_LINES = 200;
 const MAX_CHARS = 9000;
 
-export type TranslateResult = {
+type TranslateResult = {
   lines: string[] | null;
   reason?: "abgelehnt" | "ungültig" | "konfiguration" | "vorübergehend";
   error?: string;
@@ -106,7 +106,7 @@ export function openAiTranslator(client: OpenAI, model: string): Translate {
   };
 }
 
-export type GermanLyrics =
+type GermanLyrics =
   | { status: "ok"; byText: Record<string, string>; cached: boolean }
   | { status: "unnoetig" | "keine-ki" | "kein-text" }
   | { status: "fehler"; reason?: TranslateResult["reason"]; error?: string };

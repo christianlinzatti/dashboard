@@ -15,9 +15,9 @@ export const GEMURMEL_AUSKLANG_MS = 60_000;
 /** so langsam schwillt es an */
 export const GEMURMEL_ANSTIEG_MS = 6000;
 /** Lautstärke im Verhältnis zu `volume`; in der Pause gut 8 dB leiser (am Tonausgang gemessen) als der Applaus */
-export const GEMURMEL_ANTEIL = 0.2;
+const GEMURMEL_ANTEIL = 0.2;
 /** kommt die Musik zurück, verstummt der Saal mit dieser Zeitkonstante (s) */
-export const VERSTUMMEN_S = 0.2;
+const VERSTUMMEN_S = 0.2;
 
 /** Lautstärke (0..1) nach `ms` Pause; `abMs`: vorher bleibt es still; `welle`: La-Ola der Menge (0..1), dann wird es lebhafter */
 export function gemurmelPegel(ms: number, abMs = PAUSE_AB_MS, welle = 0): number {
@@ -37,7 +37,7 @@ export const gemurmelAb = (o: { micActive: boolean; finished: boolean }) =>
 
 /** Abtastrate der Schleife: Gemurmel hat kaum Höhen, das spart Rechenzeit und Speicher */
 export const GEMURMEL_RATE = 12_000;
-export const GEMURMEL_DAUER_S = 9;
+const GEMURMEL_DAUER_S = 9;
 const STIMMEN = 16;
 /** Überblendung am Ende der Schleife (s) */
 const NAHT_S = 0.5;

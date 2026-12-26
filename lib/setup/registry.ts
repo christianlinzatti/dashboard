@@ -25,12 +25,12 @@ export const features = [
   "bridge",
   "push",
 ] as const;
-export type FeatureId = (typeof features)[number];
+type FeatureId = (typeof features)[number];
 
 /** Art einer Variable: Pflicht für den Betrieb, für Produktion empfohlen, optionale Erweiterung, Schalter mit Standard */
-export type EnvKind = "pflicht" | "empfohlen" | "optional" | "schalter";
+type EnvKind = "pflicht" | "empfohlen" | "optional" | "schalter";
 
-export type EnvDef = {
+type EnvDef = {
   key: string;
   feature: FeatureId;
   kind: EnvKind;
@@ -42,7 +42,7 @@ export type EnvDef = {
   example?: string;
 };
 
-export type FeatureDef = {
+type FeatureDef = {
   id: FeatureId;
   label: string;
   /** Anker in der README */
@@ -654,7 +654,7 @@ const has = (env: Env, key: string) => {
   return typeof v === "string" && v.trim() !== "";
 };
 
-export type FeatureStatus = {
+type FeatureStatus = {
   id: FeatureId;
   label: string;
   /** aktiv = eingerichtet bzw. ohne Einrichtung lauffähig; aus = abgeschaltet; fehlt = Voraussetzung nicht erfüllt */

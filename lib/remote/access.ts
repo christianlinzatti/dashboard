@@ -28,7 +28,7 @@ export function readGuestToken(token: string | null | undefined, now = Date.now(
   return { ...c, s: isGastStufe(c.s) ? c.s : "mitfeiern" };
 }
 
-export type RemoteAccess = { uid: string; role: RemoteRole; name?: string; /** nur Gäste */ stufe?: GastStufe };
+type RemoteAccess = { uid: string; role: RemoteRole; name?: string; /** nur Gäste */ stufe?: GastStufe };
 
 /**
  * Wer fragt? Mit Spotify-Anmeldung (Cookie) das Konto; sonst ein Gäste-Link (`?gast=` bzw. Kopfzeile `x-ss-gast` –

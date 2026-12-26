@@ -6,7 +6,7 @@ import type { DiscoverArtist } from "@/lib/song-context/schema";
  * mehreren Songs als verwandt auftauchte (passt wohl besser zum Geschmack). Liegt in localStorage, damit ein Neustart
  * des Kiosks nichts vergisst; ohne Speicher (privater Modus) gilt es nur bis zum Neuladen.
  */
-export type DiscoverMemory = {
+type DiscoverMemory = {
   /** zuletzt auf der Karte gezeigt (Unix-ms) je normalisiertem Namen */
   shown: Record<string, number>;
   /** als Kandidat aufgetaucht: Anzahl Songs und zuletzt (Unix-ms) */
@@ -14,10 +14,10 @@ export type DiscoverMemory = {
 };
 
 /** so lange rutscht ein gezeigter Künstler nach hinten */
-export const DISCOVER_ROTATE_MS = 3 * 3600_000;
+const DISCOVER_ROTATE_MS = 3 * 3600_000;
 /** so lange zählt ein Auftauchen als Kandidat für die Reihenfolge */
-export const DISCOVER_SEEN_MS = 12 * 3600_000;
-export const DISCOVER_CARD_MAX = 3;
+const DISCOVER_SEEN_MS = 12 * 3600_000;
+const DISCOVER_CARD_MAX = 3;
 const MAX_KEYS = 300;
 
 const key = (name: string) => normalizeLine(name);

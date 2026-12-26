@@ -14,7 +14,7 @@ import { spotifyColor } from "./providers/spotify-color";
 import type { LyricsProvider, ProviderStatus, TrackQuery } from "./types";
 
 const CACHE_VERSION = "v2";
-export const DEFAULT_PROVIDERS = "better-lyrics,musixmatch-desktop,spotify-color,netease,lrclib";
+const DEFAULT_PROVIDERS = "better-lyrics,musixmatch-desktop,spotify-color,netease,lrclib";
 
 /**
  * Externe Provider, steuerbar über LYRICS_PROVIDERS (kommagetrennt).
@@ -43,7 +43,7 @@ export function activeProviders(env: Record<string, string | undefined> = proces
 }
 
 /** Kennung der Provider-Konfiguration (welche Provider, ob sp_dc gesetzt ist). */
-export function providerConfig(providers: LyricsProvider[], spDcConfigured: boolean) {
+function providerConfig(providers: LyricsProvider[], spDcConfigured: boolean) {
   return createHash("sha1")
     .update(providers.map((p) => p.id).join(",") + (spDcConfigured ? "+spdc" : ""))
     .digest("hex")
@@ -63,7 +63,7 @@ export function cacheKey(trackKey: string, providers: LyricsProvider[], spDcConf
  * kommt ein Provider hinzu, wird neu gesucht, vorhandene Texte bleiben aber erhalten.
  */
 export const foundKey = (trackKey: string) => `lyrics:v3:found:${trackKey}`;
-export const missKey = (trackKey: string, config: string) => `lyrics:v3:miss:${config}:${trackKey}`;
+const missKey = (trackKey: string, config: string) => `lyrics:v3:miss:${config}:${trackKey}`;
 
 const QUALITY_RANK: Record<Lyrics["quality"], number> = { word: 4, "word-estimated": 3, line: 2, plain: 1 };
 type Stored = Omit<LyricsResponse, "cached"> & { config?: string };

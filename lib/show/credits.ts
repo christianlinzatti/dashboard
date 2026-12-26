@@ -5,7 +5,7 @@ import type { LogEntry, Recap } from "./recap";
  * Abspann des Abends – wie am Ende eines Konzertfilms: Setlist mit Zugaben und Höhepunkten, wer auf der Bühne stand,
  * Licht und Regie, Dank ans Publikum. Läuft einmal je Abend, kurz nachdem die Musik aufgehört hat.
  */
-export type CreditLine = { kind: "titel" | "abschnitt" | "zeile" | "dank"; text: string; sub?: string };
+type CreditLine = { kind: "titel" | "abschnitt" | "zeile" | "dank"; text: string; sub?: string };
 
 /** so lange nach dem Ende des letzten Songs rollt der Abspann noch an (danach gleich der Rückblick) */
 export const CREDITS_WINDOW_MS = 5 * 60_000;

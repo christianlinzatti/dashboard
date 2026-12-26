@@ -3,7 +3,7 @@
  * Sponsoren – wie in der Umbaupause. Nie während eines Songs, und nach einer Runde ist Schluss.
  * Alle Firmen sind ausgedacht.
  */
-export const WERBUNG = [
+const WERBUNG = [
   { sub: "PAUSE MIT", text: "KABELSALAT & SÖHNE" },
   { sub: "HEUTE AM TRESEN", text: "LIMO „ZUGABE“" },
   { sub: "GUT ZU FUSS", text: "SOCKEN SCHNEIDER" },

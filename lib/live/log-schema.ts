@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Ein Eintrag im Kiosk-Protokoll (Fehler oder Leistungsprobe). */
-export const logEntrySchema = z.object({
+const logEntrySchema = z.object({
   level: z.enum(["fehler", "warnung", "info"]),
   /** z. B. „js“, „3D-Bühne“, „leistung“ */
   source: z.string().min(1).max(40),

@@ -36,7 +36,7 @@ export const shotOf = (label: string | undefined) => (label ?? "").split("+")[0]
  * Unterhalb von FLARE_FROM nichts (sonst stünden ständig Reflexe im Bild).
  */
 export const FLARE_FROM = 0.85;
-export const FLARE_FULL = 0.985;
+const FLARE_FULL = 0.985;
 
 export function flareStrength(facing: number, intensity: number): number {
   if (intensity <= 0.01 || facing <= FLARE_FROM) return 0;

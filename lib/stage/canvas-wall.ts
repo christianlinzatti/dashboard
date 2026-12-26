@@ -26,7 +26,7 @@ export function coverCrop(aspect: number, target: number): Crop {
 }
 
 /** ab diesem Seitenverhältnis füllt das Canvas die Wand allein (Querformat) */
-export const WIDE_ASPECT = 1.6;
+const WIDE_ASPECT = 1.6;
 
 /**
  * Aufteilung auf der Wand: Hochkant-Canvas (der Normalfall, 9:16) in voller Höhe mittig, dahinter abgedunkelt als

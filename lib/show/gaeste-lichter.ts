@@ -21,13 +21,13 @@ export const GUEST_HEARTBEAT_MS = 60_000;
 /** … ohne Meldung so lange verschwindet der Gast wieder (Seite zu, Akku leer) */
 export const GUEST_TTL_MS = 150_000;
 /** Schwenken in Stufen (0, 1/3, 2/3, 1): nur ein Stufenwechsel schickt einen Befehl */
-export const SWING_STEPS = 3;
+const SWING_STEPS = 3;
 /** frühestens so oft schickt das Handy eine neue Schwenk-Stufe */
 export const SWING_SEND_MS = 2500;
 /** größter Schwenk des Lichts (rad) bei voller Stufe */
 export const GUEST_SWAY_MAX = 0.55;
 /** Sprung beim Jubeln: so hoch (m), so lange (ms); zweimal hintereinander */
-export const GUEST_JUMP_M = 0.35;
+const GUEST_JUMP_M = 0.35;
 export const GUEST_JUMP_MS = 900;
 /**
  * Plätze der Gäste (x, z in m; Bühnenmitte = 0, die Menge steht bei +z): abwechselnd links und rechts des Laufstegs.
@@ -133,7 +133,7 @@ export function guestTag(id: string): string {
 }
 
 /** Lichtwelle für die Fernbedienungen: wer in welcher Reihenfolge steht, Takt der Bühne (Tanz-Schlag) und Raster */
-export type GuestWave = { slots: string[]; beatMs: number; anchorMs: number | null };
+type GuestWave = { slots: string[]; beatMs: number; anchorMs: number | null };
 
 /** Stand der Lichtwelle für den Schnappschuss – nur ab zwei Gästen (sonst läuft keine Welle) */
 export function waveSnapshot(

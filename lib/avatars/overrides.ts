@@ -23,7 +23,6 @@ export const artistAvatarSchema = z.object({
   /** Farbe der Leuchtstreifen (sonst die Künstlerfarbe) */
   trim: trimColorSchema.optional(),
 });
-export type ArtistAvatar = z.infer<typeof artistAvatarSchema>;
 
 /** Höchstzahl gespeicherter Zuordnungen pro Konto */
 export const MAX_ARTIST_AVATARS = 100;

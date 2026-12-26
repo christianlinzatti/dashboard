@@ -17,7 +17,7 @@ export type Vorgriff = { palette: Palette; form: number };
 
 /** so früh vor dem Ende (Takte) beginnt es höchstens, so lange dauert die Wanderung */
 export const VORGRIFF_MAX_BARS = 8;
-export const VORGRIFF_WANDERN_BARS = 4;
+const VORGRIFF_WANDERN_BARS = 4;
 /** so weit gehen die Farben in die des nächsten Songs */
 const STAERKE = 0.9;
 /** Anteil der Wanderung, um den die rechte Lampe später beginnt als die linke */

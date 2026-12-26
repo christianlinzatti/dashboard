@@ -3,7 +3,7 @@ export const STREAM_MS = 50_000;
 /** so oft schaut der Server nach Änderungen (ein Redis-Lesezugriff je Abfrage) */
 export const STREAM_TICK_MS = 1000;
 /** Lebenszeichen der Fernbedienung (hält den schnellen Befehlsabruf des Kiosks an) */
-export const ALIVE_EVERY_MS = 30_000;
+const ALIVE_EVERY_MS = 30_000;
 /** Kommentarzeile gegen Zeitüberschreitungen von Proxys */
 const PING_EVERY_MS = 15_000;
 
