@@ -147,6 +147,7 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
   (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
   Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.
+  Mit Mikrofon zeigt `&mic=1&debug=1` unter „Bühne“, wie weit der gehörte Schlag neben dem Plan liegt.
 - Stimmungspegel (`lib/show/stimmung.ts`): Demos stehen immer auf `STIMMUNG_START` (nur der eigene Song im
   Gedächtnis), Wirkungen müssen dort genau 1 bzw. „wie bisher“ ergeben, sonst ändern sich alle Referenzbilder mit
   Publikum. Andere Pegel zum Ansehen mit `?stimmung=0.1` bzw. `=1`; das Abend-Gedächtnis hält nur 6 Songs (`KEEP`).

@@ -5,7 +5,7 @@ import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
-import { kreisAt, kreisBlick, kreisNachbarn, kreisPlaetze } from "@/lib/stage/kreistanz";
+import { hoereKreis, kreisAt, kreisBlick, kreisNachbarn, kreisPlaetze } from "@/lib/stage/kreistanz";
 import { mitGesten } from "@/lib/stage/rollen";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { voteLaserAt } from "@/lib/stage/sieger-laser";
@@ -415,6 +415,9 @@ export function Director({
     // DJ-Modus mit Mikrofon: die Lautstärke entscheidet, wie die nächste Szene gefilmt wird
     if (choreo.karussell && live.micActive && playback.isPlaying && !frozen)
       hoereKarussell(choreo.karussell, t, live.energy, live.lastDropMs);
+    // Kreistanz mit Mikrofon: die Schritte landen auf dem gehörten Schlag, sobald das Tempo sicher ist
+    if (choreo.kreistanz && playback.isPlaying && !frozen)
+      hoereKreis(choreo, t, live.micActive && live.tempoLocked ? live.gridAnchorMs : null);
     // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
     const stageAngle = stageAngleAt(choreo, t);
     const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];

@@ -6,7 +6,18 @@ import { planChoreography } from "@/lib/dance/plan";
 import { planMomente } from "@/lib/show/momente";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
-import { KREIS_CLIP, kreisAt, kreisBlick, kreisNachbarn, kreisPlaetze, mitteweg, RUNDE, seitweg } from "@/lib/stage/kreistanz";
+import {
+  hoereKreis,
+  KREIS_CLIP,
+  kreisAt,
+  kreisBlick,
+  kreisNachbarn,
+  kreisPlaetze,
+  mitteweg,
+  RUNDE,
+  seitweg,
+} from "@/lib/stage/kreistanz";
+import type { Kreistanz } from "@/lib/stage/kreistanz";
 import { planStaging } from "@/lib/stage/staging";
 import { THEMES } from "@/lib/stage/themes";
 import { EIGENE_TAENZE } from "../../scripts/eigene-taenze/taenze";
@@ -120,5 +131,45 @@ describe("Kreistanz", () => {
     const weg = (x: typeof c) => planStaging(x, THEMES.stadion, "auftakt", undefined).instrumentalRunway;
     expect(weg({ ...ohneSolo, kreistanz: undefined })).toBeTruthy();
     expect(weg(ohneSolo)).toBeNull();
+  });
+});
+
+describe("Kreistanz mit Mikrofon", () => {
+  /** je 20 ms ein Bild von `von` bis `bis`; gibt den Versatz am Ende zurück */
+  const hoere = (x: typeof c, von: number, bis: number, anchor: (t: number) => number | null) => {
+    for (let t = von; t <= bis; t += 20) hoereKreis(x, t, anchor(t));
+    return x.kreistanz!.ohr?.versatz;
+  };
+  const neu = () => ({ ...c, kreistanz: { ...k, ohr: undefined } as Kreistanz });
+  const vorher = k.startMs - 3 * c.barMs;
+
+  it("die Schritte landen auf dem gehörten Schlag, auch wenn das Raster viele Schläge entfernt liegt", () => {
+    for (const daneben of [90, -120, 200]) {
+      const x = neu();
+      const anchor = k.startMs + daneben - 40 * c.beatMs;
+      expect(hoere(x, vorher, beat(4), () => anchor)).toBeCloseTo(daneben, 3);
+      expect(kreisAt(x, beat(4) + daneben)!.zeit).toBeCloseTo(2, 5);
+    }
+  });
+
+  it("schnelle Songs: ein Tanzschlag sind zwei Schläge, der nächste davon zählt", () => {
+    const x = { ...neu(), bpm: 120_000 / c.beatMs };
+    expect(hoere(x, vorher, beat(1), () => k.startMs + 7 * (c.beatMs / 2) + 30)).toBeCloseTo(30, 3);
+  });
+
+  it("wechselt das Raster im Kreis, rücken die Schritte langsam nach; ohne Schlag bleibt es dabei", () => {
+    const x = neu();
+    const raster = (t: number) => (t < beat(4) ? k.startMs + 100 : k.startMs - 60);
+    let vor = 0;
+    for (let t = vorher; t < beat(16); t += 20) {
+      hoereKreis(x, t, raster(t));
+      const v = x.kreistanz.ohr!.versatz;
+      if (t > beat(1)) expect(Math.abs(v - vor)).toBeLessThan(2);
+      vor = v;
+    }
+    expect(vor).toBeCloseTo(-60, 3);
+    expect(hoere(x, beat(16), beat(20), () => null)).toBeCloseTo(-60, 3);
+    // danach und ohne Mikrofon wieder nach Plan
+    expect(hoere(x, k.endMs + 2 * c.barMs, k.endMs + 3 * c.barMs, () => null)).toBeUndefined();
   });
 });
