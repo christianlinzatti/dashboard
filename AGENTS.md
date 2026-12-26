@@ -266,6 +266,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `fristMs: FRIST_SCHLEIFE_MS` und einer Sperre gegen Überlappung; die Frist muss länger sein als der Server im
   schlimmsten Fall braucht (sonst geht beim Erneuern der Spotify-Anmeldung das neue Cookie verloren).
   `tests/unit/holen.test.ts` prüft beides.
+- **Programmteile nachladen nur über `nachladbar()`** (`components/live/nachladbar.tsx`), nicht `next/dynamic` oder `React.lazy`: die merken
+  sich einen Fehlschlag für immer (nach einer Veröffentlichung oder WLAN-Abriss bliebe die Bühne schwarz). Neue Teile in
+  `Dashboard.tsx` mit `vorladen()` auf Vorrat holen.
 - **KI-Antworten können kaputt sein, obwohl der Status 200 ist:** `parse()` wirft dann einen einfachen `AnthropicError` bzw.
   `SyntaxError`, keinen `APIError` – als „ungültig“ behandeln und merken (sonst 500 und jede Anfrage kostet erneut).
 - **`-z-10` hinter Inhalten braucht `isolate` am Elternteil:** Eine laufende Animation (`transform`) bildet zufällig auch eine

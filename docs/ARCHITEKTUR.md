@@ -71,7 +71,7 @@ reproduzierbar (gleiche Songzeit → gleiche Pose, gleiches Licht) und die Logik
 | 16 | Sporadischer Testfehler (Chiffrat enthielt zufällig „u1“) | niedrig | **behoben:** langer, eindeutiger Klartext im Test |
 | 17 | TTML: Silben, Duett-Typen, `lrc:`-Namensraum, lose Satzzeichen | mittel (falsche Füllung, fehlende Sänger) | **behoben:** Parser gegen echte Antworten geprüft |
 | 19 | Abfragen aus dem Browser ohne Frist: eine nie beantwortete Anfrage hielt die Abfrageschleife für immer an | hoch (Bildschirm bleibt beim alten Song) | **behoben:** `holen()` (`lib/net/holen.ts`), per Test für alle Browser-Teile erzwungen |
-| 20 | Kiosk lud neue Fassungen nie von selbst | mittel (monatelang alter Stand, nachgeladene Programmteile fehlen) | **behoben:** `lib/live/neue-version.ts` lädt in der nächsten langen Pause neu |
+| 20 | Kiosk lud neue Fassungen nie von selbst | mittel (monatelang alter Stand, nachgeladene Programmteile fehlen) | **behoben:** `lib/live/neue-version.ts` lädt in der nächsten langen Pause neu, fehlt die Bühne, sofort (`components/live/nachladbar.tsx`) |
 | 21 | Abfrage alle 4 s auch ohne Musik | mittel (drei Viertel des Vercel-Kontingents je Bildschirm) | **behoben:** nach 10 min alle 10 s, nach 2 h alle 20 s |
 | 22 | Kaputtes JSON der KI (Status 200) endete als 500 ohne Merken | mittel (Kosten, Fehler) | **behoben:** als „ungültig“ eine Stunde gemerkt |
 | 23 | 53 Importkreise um `lib/stage/lights.ts` und `lib/dance/evaluate.ts`, fünf Dateien über 1100 Zeilen | Wartbarkeit | **offen:** Stufe 21 |

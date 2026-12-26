@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { darfNeuLaden, letzterVersuch, merkeVersuch, neueVersion } from "@/lib/live/neue-version";
+import { darfNeuLaden, darfSofortNeuLaden, letzterVersuch, merkeVersuch, neueVersion } from "@/lib/live/neue-version";
 import { screenStore } from "@/lib/live/screen";
 import { songContext } from "@/lib/song-context/store";
 
@@ -17,6 +17,14 @@ function sitzung(): Storage | null {
   } catch {
     return null;
   }
+}
+
+/** Ein Programmteil der alten Fassung fehlt (components/live/nachladbar.tsx): gibt es eine neue, sofort neu laden */
+export function ladeNeuWennVeraltet() {
+  const now = Date.now();
+  const stand = { neu, bildschirmAus: screenStore.getState().manualOff };
+  if (!neu || !darfSofortNeuLaden(stand, letzterVersuch(sitzung()), now)) return;
+  if (merkeVersuch(sitzung(), neu, now)) location.reload();
 }
 
 /** Lädt die Seite in einer langen Pause neu, wenn eine neue Fassung veröffentlicht ist (lib/live/neue-version.ts). */

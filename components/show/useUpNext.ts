@@ -95,7 +95,7 @@ export function useUpNext(opts: { live: boolean; demo?: string }) {
           if (!parsed.success) return upNextStore.getState().set(current, null);
           const next = songFromTrack(parsed.data);
           upNextStore.getState().set(current, summary(next));
-          void preload(next);
+          preload(next).catch(() => undefined);
           void extractPalette(next.album.coverUrl).then((palette) => {
             const s = upNextStore.getState();
             if (palette && s.forTrack === current && s.next?.trackKey === next.trackKey) s.set(current, { ...s.next, palette });

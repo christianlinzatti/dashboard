@@ -29,7 +29,20 @@ export function darfNeuLaden(
   letzter: Versuch | null,
   now: number,
 ): boolean {
-  if (!s.neu || s.vollbild || s.bildschirmAus || now - s.ruhigSeit < PAUSE_MS) return false;
+  if (s.vollbild || now - s.ruhigSeit < PAUSE_MS) return false;
+  return darfSofortNeuLaden(s, letzter, now);
+}
+
+/**
+ * Ein unentbehrlicher Programmteil (die Bühne) fehlt: neu laden, auch bei laufender Musik und im Vollbild – ohne Bühne
+ * gibt es nichts zu schonen. Bei „Bildschirm aus“ trotzdem nicht: das Neuladen machte ihn wieder an.
+ */
+export function darfSofortNeuLaden(
+  s: { neu: string | null; bildschirmAus: boolean },
+  letzter: Versuch | null,
+  now: number,
+): boolean {
+  if (!s.neu || s.bildschirmAus) return false;
   return !(letzter?.v === s.neu && now - letzter.at < NEUER_VERSUCH_MS);
 }
 
