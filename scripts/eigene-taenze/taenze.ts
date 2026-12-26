@@ -121,6 +121,117 @@ function stampfen(b: number): Pose {
   };
 }
 
+/**
+ * Luftgitarre: breiter Stand, die linke Hand greift am gedachten Hals, die rechte schlägt auf jeden Schlag nach unten durch.
+ * Vier Schläge Riff tief in den Knien (der Kopf geht mit), dann vier Schläge Solo: zurückgelehnt, der Hals steigt, die
+ * Greifhand rutscht höher, die Schlaghand läuft doppelt so schnell.
+ */
+function luftgitarre(b: number): Pose {
+  const schlag = aufSchlag(b);
+  const solo = weich((b - 3.5) / 0.9) * (1 - weich((b - 7.1) / 0.9));
+  const riff = 1 - solo;
+  // Gewicht pendelt im Riff alle zwei Schläge zur anderen Seite, im Solo ruht es
+  const seite = Math.sin((Math.PI * b) / 2) * riff;
+  // Durchschlag: unten kurz nach dem Schlag; im Solo kleine Achtel-Schläge
+  const durch = Math.cos(2 * Math.PI * (b - 0.12)) * riff;
+  const flink = Math.cos(4 * Math.PI * b) * solo;
+  // Griffwechsel: die linke Hand rutscht am Hals auf und ab
+  const griff = misch(0.5 + 0.5 * Math.sin((Math.PI * b) / 2 - 0.6), 0.15 + 0.5 * weich((b - 5) / 1), solo);
+  const links: Hand = {
+    raum: "brust",
+    ort: [misch(0.58, 0.4, griff), misch(misch(0.14, 0.06, griff), misch(0.24, 0.1, griff), solo), 0.34],
+    ellbogen: [0.75, -0.8, -0.1],
+  };
+  const rechts: Hand = {
+    raum: "brust",
+    ort: [-0.13 + 0.03 * durch, -0.27 - 0.1 * durch - 0.025 * flink + 0.05 * solo, 0.3],
+    ellbogen: [-1, 0.05, -0.35],
+  };
+  const tief = schlag * riff;
+  return {
+    huefte: {
+      x: 0.05 * seite,
+      y: 0.87 - 0.035 * tief - 0.02 * solo,
+      z: -0.04 * riff + 0.08 * solo,
+      neigung: [0.1 * riff - 0.12 * solo, 0.1 * solo, -0.03 * seite],
+    },
+    rumpf: [(0.1 + 0.08 * tief) * riff - 0.14 * solo, 0, 0.04 * seite],
+    brust: [(0.08 + 0.08 * tief) * riff - 0.14 * solo, -0.1 * riff + 0.06 * solo, 0.04 * seite],
+    hals: [(-0.08 + 0.3 * tief) * riff - 0.1 * solo, 0.08 * riff, 0.05 * seite],
+    kopf: [(-0.08 + 0.3 * tief) * riff - 0.14 * solo + 0.05 * schlag * solo, 0.1 * riff, 0.05 * seite],
+    fuesse: { Left: { x: 0.31, z: 0.12, aus: 0.35 }, Right: { x: -0.31, z: -0.08, aus: 0.4 } },
+    haende: { Left: links, Right: rechts },
+  };
+}
+
+/** Rock-Stampfer: Stampf, Stampf, Klatsch über dem Kopf, Pause mit Faust – zweimal, beim zweiten Mal mit dem anderen Bein */
+const ROCK_STAMPFER: ReadonlyArray<readonly [number, Seite]> = [
+  [0, "Right"],
+  [1, "Right"],
+  [4, "Left"],
+  [5, "Left"],
+];
+function rockstampfer(b: number): Pose {
+  const n = 8;
+  const hoch = { Left: 0, Right: 0 };
+  let wucht = 0;
+  for (const [at, s] of ROCK_STAMPFER) {
+    const d = abstand(b, at, n);
+    if (d > -0.75 && d <= 0) hoch[s] = Math.max(hoch[s], Math.sin(Math.PI * klemm((d + 0.75) / 0.75) ** 1.5));
+    if (d > -0.06) wucht = Math.max(wucht, stoss(d, 0.06, 0.6));
+  }
+  // Gewicht auf dem Standbein: schon vor dem ersten Stampfer, bis nach dem zweiten
+  const last =
+    stoss(Math.max(0, Math.abs(abstand(b, 0.3, n)) - 0.7), 1, 1) - stoss(Math.max(0, Math.abs(abstand(b, 4.3, n)) - 0.7), 1, 1);
+  const dKlatsch = Math.min(...[2, 6].map((at) => Math.abs(abstand(b, at, n))));
+  const klatsch = weich(1 - dKlatsch / 0.5);
+  const oben = weich(1.25 - dKlatsch / 0.85);
+  // Faust nach dem Klatschen: rechts, beim zweiten Mal links
+  const faust = { Right: stoss(abstand(b, 3, n), 0.7, 0.85), Left: stoss(abstand(b, 7, n), 0.7, 0.85) };
+  const fuss = (s: Seite): Fuss => ({
+    x: vorzeichen(s) * 0.24,
+    z: 0.03 + 0.14 * hoch[s],
+    y: 0.22 * hoch[s],
+    spitze: 0.3 * hoch[s],
+    aus: 0.3,
+  });
+  const hand = (s: Seite): Hand => {
+    const v = vorzeichen(s);
+    // der Arm mit der Faust bleibt vom Klatschen an oben
+    const hochBleiben = Math.max(oben, stoss(abstand(b, s === "Right" ? 2.6 : 6.6, n), 0.7, 1.4));
+    // Fäuste neben der Hüfte, beim Stampfen nach unten gestoßen
+    const unten: Hand = {
+      raum: "brust",
+      ort: [v * 0.36, -0.22 - 0.07 * wucht, 0.2],
+      ellbogen: [v * 0.8, -0.2, -0.7],
+    };
+    const ueber: Hand = {
+      raum: "brust",
+      ort: [v * misch(0.34, 0.05, klatsch), misch(0.5, 0.66, klatsch), 0.24],
+      ellbogen: [v, -0.1, 0.1],
+    };
+    const reck: Hand = { raum: "brust", ort: [v * 0.24, 0.74, 0.22], ellbogen: [v, -0.2, 0.1] };
+    const h = mischHand(mischHand(unten, ueber, hochBleiben), reck, faust[s]);
+    // im Bogen vorn außen herum: dicht an der Schulter vorbei schlüge der Unterarm um
+    const bogen = Math.sin(Math.PI * hochBleiben);
+    return { ...h, ort: [h.ort[0] + v * 0.2 * bogen, h.ort[1], h.ort[2] + 0.3 * bogen] };
+  };
+  return {
+    huefte: {
+      x: 0.09 * last,
+      y: 0.9 - 0.05 * wucht + 0.01 * oben,
+      z: -0.03 * wucht,
+      neigung: [0.05 + 0.07 * wucht, 0, -0.05 * last],
+    },
+    rumpf: [0.05 + 0.1 * wucht - 0.07 * oben, 0.05 * last, 0.03 * last],
+    brust: [0.04 + 0.07 * wucht - 0.06 * oben, 0.12 * (faust.Right - faust.Left), 0.03 * last],
+    hals: [0.12 * wucht - 0.08 * oben, 0, 0],
+    kopf: [0.16 * wucht - 0.1 * oben, 0, 0],
+    fuesse: { Left: fuss("Left"), Right: fuss("Right") },
+    haende: { Left: hand("Left"), Right: hand("Right") },
+  };
+}
+
 /** Schunkeln: Arme wie um die Schultern der Nachbarn gelegt, zwei Schläge nach links, zwei nach rechts */
 function schunkeln(b: number): Pose {
   // an den Enden etwas verweilen: das Wiegen bekommt Gewicht
@@ -429,6 +540,8 @@ function lineDance(b: number): Pose {
 export type EigenerTanz = { id: string; name: string; schlaege: number; pose: (schlag: number) => Pose };
 export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Headbangen", name: "Headbangen", schlaege: 8, pose: headbangen },
+  { id: "Eigen_Luftgitarre", name: "Luftgitarre", schlaege: 8, pose: luftgitarre },
+  { id: "Eigen_Rockstampfer", name: "Rock-Stampfer", schlaege: 8, pose: rockstampfer },
   { id: "Eigen_Stampfen", name: "Stampfen und Klatschen", schlaege: 8, pose: stampfen },
   { id: "Eigen_Schunkeln", name: "Schunkeln", schlaege: 8, pose: schunkeln },
   { id: "Eigen_Discofox", name: "Discofox", schlaege: 12, pose: discofox },

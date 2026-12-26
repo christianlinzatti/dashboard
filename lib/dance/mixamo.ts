@@ -98,7 +98,7 @@ export function mixamoGenreBias(genres: string[]): string[] {
  * die zehn häufigsten Tänze zu viel vom Abend (tests/unit/variety.test.ts), mit 4 schunkelt oder foxt jeder Schlager.
  */
 export const NUR_STIL_GEWICHT = 4;
-/** Tänze nur für diese Genres (Schunkeln, Discofox, Headbangen, Stampfen – `npm run taenze`) */
+/** Tänze nur für diese Genres (Schunkeln, Discofox, Headbangen, Luftgitarre, Stampfen – `npm run taenze`) */
 export const nurStilClips = (genres: string[]) =>
   new Set(mixamoClips.filter((c) => c.nurStil && passt(c, genres)).map((c) => c.id));
 
