@@ -255,7 +255,7 @@ const rayGeometry = (() => {
 const rayShader = /* glsl */ `
   uniform vec3 uColor; uniform float uLevel; varying vec2 vUv;
   void main() {
-    float along = vUv.y; // 1 an der Rosette
+    float along = max(vUv.y, 0.0); // 1 an der Rosette
     gl_FragColor = vec4(uColor * uLevel * pow(along, 1.6) * 0.35, 1.0);
   }
 `;

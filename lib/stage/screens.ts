@@ -1,3 +1,4 @@
+import { aufsGesicht } from "@/lib/stage/kopf";
 import type { Cam } from "@/lib/dance/evaluate";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { Choreography } from "@/lib/dance/typen";
@@ -23,8 +24,10 @@ const SEQUENCE: Record<"chorus" | "vocal" | "instrumental", LiveShotName[]> = {
 
 /** Kopfhöhe der Avatare (Zielgröße 1,8 m) */
 const HEAD_Y = 1.55;
+/** So viel weiter weg filmt sie Chibis: das enge Bild schnitte ihnen sonst die Haare ab */
+const CHIBI_ABSTAND = 1.7;
 
-export function liveShotAt(c: Choreography, t: number, focus: Vec2 | undefined): LiveShot {
+export function liveShotAt(c: Choreography, t: number, focus: Vec2 | undefined, chibi?: boolean): LiveShot {
   const slot = Math.floor(Math.max(t, 0) / (LIVE_CUT_BARS * c.barMs));
   const phrase = c.phrases[phraseIndexAt(c, t)];
   const kind = phrase?.section === "chorus" ? "chorus" : focus && phrase?.section !== "instrumental" ? "vocal" : "instrumental";
@@ -38,12 +41,12 @@ export function liveShotAt(c: Choreography, t: number, focus: Vec2 | undefined):
   switch (name) {
     case "saenger": {
       const [x, z] = focus!;
-      return {
-        name,
-        pos: [x + side * 0.45 + sway[0], HEAD_Y - 0.05 + sway[1], z + 1.9],
-        target: [x, HEAD_Y - 0.02, z],
-        fov: 22,
-      };
+      return aufsGesicht(
+        { name, pos: [x + side * 0.45 + sway[0], HEAD_Y - 0.05 + sway[1], z + 1.9], target: [x, HEAD_Y - 0.02, z], fov: 22 },
+        chibi,
+        1,
+        CHIBI_ABSTAND,
+      );
     }
     case "crew":
       return { name, pos: [side * 2.6 + sway[0], 0.9 + sway[1], 3.4], target: [0, 1.0, 0], fov: 34 };

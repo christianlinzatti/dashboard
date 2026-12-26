@@ -10,7 +10,7 @@ import { leitmotivHandPunkt, type LeitmotivGeste } from "@/lib/stage/leitmotiv";
 import { POINT_FINGERS } from "@/lib/stage/musiker/saiten";
 import type { Markenzeichen } from "@/lib/dance/markenzeichen";
 import type { Vec2 } from "@/lib/dance/formations";
-import { TARGET_HEIGHT, type Frame } from "@/components/stage/types";
+import { TARGET_HEIGHT, type Frame, type Schultern } from "@/components/stage/types";
 import { SHIELD_HAND, WIPE_ACROSS, WIPE_HAND, THANK_NOD_TURN, THANK_NOD_DIP } from "@/lib/stage/sparks";
 import { rowNeighbours } from "@/lib/dance/gestures";
 
@@ -295,6 +295,37 @@ export function fasseImKreis(
     );
   }
 }
+
+/** Polonaise: eigene Schultern (Welt) eintragen, damit der Hintermann sie findet – auch bei verschieden großen Figuren */
+export function merkeSchultern(arms: ReturnType<typeof findArms>, g: Group, id: string, alle: Schultern) {
+  g.updateMatrixWorld(true);
+  const eigene = (alle[id] ??= { links: new Vector3(), rechts: new Vector3() });
+  for (const arm of arms) arm.upper.getWorldPosition(eigene[sideOf(g, arm) > 0 ? "links" : "rechts"]);
+}
+
+/** Polonaise: Hände auf die Schultern des Vordermanns, etwas zur Mitte hin und knapp darüber */
+export function fasseSchultern(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  vorn: Schultern[string],
+  /** wie weit der linke und der rechte Arm folgen */
+  amount: readonly [number, number],
+) {
+  g.updateMatrixWorld(true);
+  for (const arm of arms) {
+    const links = sideOf(g, arm) > 0;
+    const [hier, dort] = links ? [vorn.links, vorn.rechts] : [vorn.rechts, vorn.links];
+    ZUG_ZIEL.copy(hier).lerp(dort, 0.12);
+    // das Handgelenk bleibt etwas davor, die Hand liegt auf
+    const [dx, dz] = [g.position.x - ZUG_ZIEL.x, g.position.z - ZUG_ZIEL.z];
+    const d = Math.hypot(dx, dz) || 1;
+    ZUG_ZIEL.set(ZUG_ZIEL.x + (dx / d) * ZUG_HAND[0], ZUG_ZIEL.y + ZUG_HAND[1], ZUG_ZIEL.z + (dz / d) * ZUG_HAND[0]);
+    streckeZu(arm, ZUG_ZIEL, amount[links ? 0 : 1]);
+  }
+}
+/** Handgelenk so weit hinter und über der Schulter (m) */
+const ZUG_HAND = [0.08, 0.07] as const;
+const ZUG_ZIEL = new Vector3();
 
 /** Handgelenk genau zu einem Punkt (Welt), der Ellbogen hängt nach unten – anders als `reach`, das nur in die Richtung zeigt */
 function streckeZu(arm: ReturnType<typeof findArms>[number], ziel: Vector3, amount: number) {

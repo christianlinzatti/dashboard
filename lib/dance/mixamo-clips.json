@@ -7116,6 +7116,19 @@
       "skipReason": "nur im Kreis (lib/stage/kreistanz.ts)",
       "file": "/animations/Eigen_Kreistanz.json?v=942cd379ea2e",
       "beats": 16
+    },
+    {
+      "id": "Eigen_Polonaise",
+      "source": "scripts/eigene-taenze",
+      "search": "Polonaise",
+      "energy": 2,
+      "genres": ["schlager"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur in der Schlange (lib/stage/polonaise.ts)",
+      "file": "/animations/Eigen_Polonaise.json?v=97c005ef1277",
+      "beats": 8
     }
   ]
 }

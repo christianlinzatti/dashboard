@@ -11,6 +11,7 @@ import { berechne, BILDER_JE_SCHLAG } from "../../scripts/eigene-taenze/figur";
 import { DISCOFOX, EIGENE_TAENZE } from "../../scripts/eigene-taenze/taenze";
 import { findSource } from "../../scripts/mixamo/convert";
 import { KREIS_CLIP } from "@/lib/stage/kreistanz";
+import { POLONAISE_CLIP } from "@/lib/stage/polonaise";
 import { moveClips } from "@/lib/dance/bewegung";
 
 const grundpose = () => {
@@ -37,8 +38,8 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
   });
 
   it.each(EIGENE_TAENZE)("$id: springt nirgends und besteht die Messung", (t) => {
-    // der Kreistanz läuft nur im Kreis und ist darum nicht vermessen
-    if (t.id === KREIS_CLIP) expect(mixamoById.has(t.id)).toBe(false);
+    // Kreistanz und Polonaise laufen nur auf ihrem Weg und sind darum nicht vermessen
+    if (t.id === KREIS_CLIP || t.id === POLONAISE_CLIP) expect(mixamoById.has(t.id)).toBe(false);
     else expect(CLIP_TRAITS[t.id]?.issues).toEqual([]);
     const { rotations, frames } = berechne(grundpose(), t.schlaege, t.pose);
     expect(frames).toBe(t.schlaege * BILDER_JE_SCHLAG);

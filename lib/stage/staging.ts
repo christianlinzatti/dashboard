@@ -285,8 +285,8 @@ export function planStaging(
   { akustik: forceAkustik, ruhig }: { akustik?: boolean; ruhig?: boolean } = {},
 ): Staging {
   const builds = planBuilds(c);
-  // Kreistanz: der Lead tanzt mit, statt auf den Laufsteg zu gehen
-  const kreis = c.kreistanz;
+  // Kreistanz, Polonaise: der Lead tanzt mit, statt auf den Laufsteg zu gehen
+  const kreis = c.kreistanz ?? c.polonaise;
   const nebenKreis = (r: RunwayPlan | null) =>
     r && kreis && r.outStartMs < kreis.endMs + c.barMs && r.backEndMs > kreis.startMs - c.barMs ? null : r;
   const drones = dronesFor(phase) && dronesFit(theme, daylight) ? planDrones(c) : null;
@@ -311,7 +311,7 @@ export function planStaging(
 
 /**
  * Große Momente, mit denen sich ein Signature-Moment nie überschneidet: die seltenen Momente aus dem Plan (Stromausfall,
- * Kostümwechsel, Publikumsbad, Gast, Fan auf der Bühne, Leuchtanzug, Duell), der Kreistanz, der Akustik-Moment und die Drohnen-Show.
+ * Kostümwechsel, Publikumsbad, Gast, Fan auf der Bühne, Leuchtanzug, Duell), Kreistanz und Polonaise, der Akustik-Moment und die Drohnen-Show.
  */
 function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneShow | null): BusyWindow[] {
   const visit = (g: { inMs: number; outMs: number } | null | undefined) => g && { startMs: g.inMs, endMs: g.outMs };
@@ -324,6 +324,7 @@ function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneSh
     c.leuchtanzug,
     c.duell,
     c.kreistanz,
+    c.polonaise,
     akustik && { startMs: akustik.outStartMs, endMs: akustik.backEndMs },
     drones,
   ].flatMap((w) => (w ? [{ startMs: w.startMs, endMs: w.endMs }] : []));

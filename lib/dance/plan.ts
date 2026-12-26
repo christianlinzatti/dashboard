@@ -30,6 +30,7 @@ import { planDuell } from "@/lib/stage/duell";
 import { djModus, planKarussell } from "@/lib/stage/dj-modus";
 import { planGruppen } from "@/lib/stage/gruppen";
 import { planKreistanz } from "@/lib/stage/kreistanz";
+import { planPolonaise } from "@/lib/stage/polonaise";
 import { mitChor, mitGesten, planChor } from "@/lib/stage/rollen";
 import { planGast } from "@/lib/stage/gastauftritt";
 import { planFanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
@@ -185,6 +186,8 @@ export function planChoreography(
     gruppen?: boolean;
     /** Kreistanz erzwingen (Demos: ?kreistanz=1), sonst in den meisten Folk-Songs */
     kreistanz?: boolean;
+    /** Polonaise erzwingen (Demos: ?polonaise=1), sonst in gut der Hälfte der Schlager */
+    polonaise?: boolean;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
     ritual?: Ritual | null;
     /** Hintergrundsänger erzwingen (Demos: ?chor=1), sonst bei Songs mit Hintergrundstimmen */
@@ -628,13 +631,10 @@ export function planChoreography(
   });
   // DJ-Modus: Karussell aus Szenen, wenn der Song keine Liedstruktur hat (eigene Zufallsfolge)
   const karussell = djModus(song) ? planKarussell(phrases, barMs, rng(`${song.trackKey}:karussell${variant}`)) : null;
-  // Kreistanz in Folk-Songs: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
-  const kreistanz = planKreistanz(phrases, barMs, {
+  // Kreistanz in Folk-Songs, Polonaise in Schlagern: eigene Zufallsfolgen, nie zugleich mit einem anderen Moment
+  const gruppentanz = {
     ids: mitGesten(order, chor ?? undefined),
-    genres: songGenres(song),
     ruhig: crowdStyle === "ballade" || opts.phase === "durchatmen",
-    roll: rng(`${song.trackKey}:kreistanz`).next(),
-    force: opts.kreistanz,
     busy: [
       vorspann && { startMs: 0, endMs: vorspann.einsatzMs },
       stromausfall,
@@ -647,7 +647,22 @@ export function planChoreography(
       // Innehalten vor dem großen Einsatz: der Kreis stünde mitten im Aufstellen still
       ...climaxes.filter((k) => k.countdown).map((k) => ({ startMs: k.atMs - barMs, endMs: k.atMs })),
     ],
+  };
+  const kreistanz = planKreistanz(phrases, barMs, {
+    ...gruppentanz,
+    genres: songGenres(song),
+    roll: rng(`${song.trackKey}:kreistanz`).next(),
+    force: opts.kreistanz,
   });
+  // Polonaise in Schlagern (auch nach dem Songtyp), wenn sie nicht schon im Kreis tanzen
+  const polonaise = kreistanz
+    ? null
+    : planPolonaise(phrases, barMs, {
+        ...gruppentanz,
+        genres,
+        roll: rng(`${song.trackKey}:polonaise`).next(),
+        force: opts.polonaise,
+      });
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   // beim Durchatmen holt die Menge die Feuerzeuge raus – dort nicht
   const gruppen = planGruppen(phrases, barMs, {
@@ -664,6 +679,7 @@ export function planChoreography(
       leuchtanzug,
       duell,
       kreistanz,
+      polonaise,
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
@@ -703,6 +719,7 @@ export function planChoreography(
     ...(duell && { duell }),
     ...(gruppen && { gruppen }),
     ...(kreistanz && { kreistanz }),
+    ...(polonaise && { polonaise }),
     ...(karussell && { karussell }),
     ...(chor && { chor }),
     ...(fan && { fan }),

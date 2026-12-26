@@ -236,6 +236,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.
+- **Schwarzes Bild für einen Moment = ein einziger Pixel mit NaN oder unendlich**, der Bloom verteilt ihn über das ganze Bild. Varyings laufen
+  am Rand eines Dreiecks minimal unter null und nah an der Kamera weit über 1: vor `pow()` immer `clamp`/`max` (`tests/unit/architecture.test.ts`
+  prüft das direkte `pow(vLen, …)`). Suchen: im Playwright-Skript `shaderSource` abfangen, je Shader das Ergebnis absichern und halbieren –
+  in der Größe, in der es auftritt.
 - **`useShaderArgs` nur mit festen Uniforms:** `uniforms: {}` oder ein neues Objekt im Rendern lässt den Hook bei jedem
   Rendern State setzen – React-Fehler #301 („too many re-renders“), sobald die Bühne neu rendert (z. B. Erinnerungsfoto).
   Uniforms per `useMemo` oder als Konstante auf Modulebene anlegen.

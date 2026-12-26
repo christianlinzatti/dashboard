@@ -181,6 +181,15 @@ describe("Dateigröße", () => {
   });
 });
 
+describe("Shader", () => {
+  it("pow() nie direkt auf ein Varying: am Rand liegt es minimal unter null, das ergibt NaN und ein schwarzes Bild", () => {
+    const funde = files("components/stage").flatMap((f) =>
+      [...readFileSync(f, "utf8").matchAll(/\bpow\((?:1\.0 - )?v[A-Z]\w*(?:\.\w+)?, /g)].map((m) => `${f}: ${m[0]}`),
+    );
+    expect(funde).toEqual([]);
+  });
+});
+
 describe("Importe", () => {
   it("keine Kreise: keine Datei braucht über Umwege sich selbst (gemeinsame Typen in eine eigene Datei, z. B. typen.ts)", () => {
     const alle = ["app", "components", "lib"].flatMap(files);

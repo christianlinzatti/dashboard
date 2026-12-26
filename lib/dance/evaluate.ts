@@ -1,3 +1,4 @@
+import { aufsGesicht } from "@/lib/stage/kopf";
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
@@ -8,6 +9,7 @@ import { CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ruhigeFahrtAt } fro
 import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
 import { KREIS_CLIP, kreisAt, kreisShotAt } from "@/lib/stage/kreistanz";
+import { POLONAISE_CLIP, polonaiseAt, polonaiseShotAt } from "@/lib/stage/polonaise";
 import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
@@ -289,6 +291,13 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
     };
     return [...layers.map((l) => ({ ...l, weight: l.weight * (1 - kreis.tanz) })).filter((l) => l.weight > 0), schritte];
   }
+  // Polonaise: ebenso
+  const zug = polonaiseAt(c, t);
+  if (zug?.tanz && zug.schlange[avatarId])
+    return [
+      ...layers.map((l) => ({ ...l, weight: l.weight * (1 - zug.tanz) })).filter((l) => l.weight > 0),
+      { clip: POLONAISE_CLIP, time: zug.zeit, weight: zug.tanz },
+    ];
   return layers;
 }
 
@@ -520,11 +529,12 @@ function presetAt(
   t: number,
   focus: Vec2 | undefined,
   drums?: DrumCymbals,
+  chibi?: boolean,
 ): Cam {
   switch (preset) {
     case "nah": {
       const [x, z] = focus ?? [0, 0];
-      return { pos: [x * 0.6, 1.55, z + 2.3], target: [x, 1.42, z], fov: FOV };
+      return aufsGesicht({ pos: [x * 0.6, 1.55, z + 2.3], target: [x, 1.42, z], fov: FOV }, chibi);
     }
     case "solo": {
       // der Musiker steht hinten auf dem Podest: von schräg oben über die Köpfe der Tänzer, die davor stehen
@@ -570,11 +580,8 @@ function presetAt(
       // langsame Fahrt auf den Sänger zu, die über den Aufbau enger wird
       const [x, z] = focus ?? [0, 0];
       const w = easeInOut(buildAt(c, t));
-      return {
-        pos: [x * 0.5 + (x * 0.62 - x * 0.5) * w, 1.95 - 0.35 * w, z + 6.8 - 3.4 * w],
-        target: [x, 1.35 + 0.1 * w, z],
-        fov: 30 - 6 * w,
-      };
+      const pos = [x * 0.5 + (x * 0.62 - x * 0.5) * w, 1.95 - 0.35 * w, z + 6.8 - 3.4 * w] as const;
+      return aufsGesicht({ pos, target: [x, 1.35 + 0.1 * w, z], fov: 30 - 6 * w }, chibi, w);
     }
     case "kreisfahrt": {
       const a = 2 * Math.PI * phraseProgress(p, t);
@@ -609,8 +616,13 @@ function presetAt(
  * Kamera zur Zeit t: weicher Wechsel zwischen Einstellungen (1,5 Takte, max. 3 s), dazu leichtes Schweben.
  * Kreisfahrt und Zoom bewegen sich über die ganze Phrase; die Nahaufnahme folgt dem aktiven Sänger.
  */
-export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums?: DrumCymbals; crowdCut?: boolean } = {}): Cam {
-  const drums = opts.drums;
+export function cameraAt(
+  c: Choreography,
+  t: number,
+  focus?: Vec2,
+  opts: { drums?: DrumCymbals; crowdCut?: boolean; chibi?: boolean } = {},
+): Cam {
+  const { drums, chibi } = opts;
   const i = phraseIndexAt(c, t);
   const p: Phrase | undefined = c.phrases[i];
   if (!p) return CAMERA.totale;
@@ -628,8 +640,8 @@ export function cameraAt(c: Choreography, t: number, focus?: Vec2, opts: { drums
   // ruhige Teile: langsame Fahrt von Einstellung zu Einstellung (`ohneStillstand`)
   const fahrt = ruhigeFahrtAt(p, prev, t, c.barMs);
   const before = fahrt ? fahrt.von : prev ? letzteEinstellung(prev) : p.camera;
-  const a = hard ? presetAt(c, now, p, t, focus, drums) : presetAt(c, before, prev ?? p, t, focus, drums);
-  const b = presetAt(c, now, p, t, focus, drums);
+  const a = hard ? presetAt(c, now, p, t, focus, drums, chibi) : presetAt(c, before, prev ?? p, t, focus, drums, chibi);
+  const b = presetAt(c, now, p, t, focus, drums, chibi);
   const w = hard
     ? 1
     : fahrt
@@ -706,8 +718,8 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   // Leuchtanzug: von vorn auf die ganze Bühne – die Neon-Figuren tanzen im Dunkel (kein Schnitt aufs Publikum)
   const neon = c.leuchtanzug;
   if (neon && t >= neon.startMs && t < neon.endMs) return "totale";
-  // Kreistanz: von oben und von vorn, damit man den Kreis sieht
-  const kreis = kreisShotAt(c, t);
+  // Kreistanz und Polonaise: von oben und von vorn, damit man den Weg sieht
+  const kreis = kreisShotAt(c, t) ?? polonaiseShotAt(c, t);
   if (kreis) return kreis;
   // Live-Wissen (lib/show/live-wissen.ts): beim Fan-Liebling zwei Takte über die Köpfe – die Menge singt ab der ersten
   // Zeile mit; bei einer Rarität aufs Publikum, das den Song überrascht erkennt

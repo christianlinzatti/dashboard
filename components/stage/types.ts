@@ -1,3 +1,4 @@
+import type { Vector3 } from "three";
 import type { Aufgabe, Umbau } from "@/lib/stage/umbaupause";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { DuetState } from "@/lib/dance/duet";
@@ -37,6 +38,8 @@ export type Frame = {
   highFive?: Record<string, HighFive>;
   /** Kreistanz (lib/stage/kreistanz.ts): Hände zu den Nachbarn 0..1, wie weit sie oben sind 0..1, Nachbarn links/rechts, wer sein Mikrofon am Mund hat 0..1 */
   kreis?: { amount: number; hoch: number; nachbarn: Record<string, readonly [string, string]>; mikro: Record<string, number> };
+  /** Polonaise (lib/stage/polonaise.ts): Hände auf den Schultern 0..1, wer vor wem geht, Drehung der Figuren, wer sein Mikrofon am Mund hat 0..1 */
+  polonaise?: { amount: number; vor: Record<string, string>; mikro: Record<string, number>; schultern: Schultern };
   /** Abgang: Hände der Nachbarn in der Reihe gefasst (lib/dance/gestures.ts, `curtainCallAt`) */
   curtain?: Record<string, HighFive>;
   /** Abgang: Platz in der Reihe (0 = links … 1 = rechts) – für die Verbeugung als Welle (`bowAngleAt`) */
@@ -114,5 +117,8 @@ export const initialFrame: Frame = {
   headings: {},
   lifts: {},
 };
+
+/** Schultern je Figur (Welt, links und rechts): jede trägt ihre ein, der Hintermann legt die Hände darauf – bleibt über die Bilder bestehen */
+export type Schultern = Record<string, Record<"links" | "rechts", Vector3>>;
 
 export const TARGET_HEIGHT = 1.8;

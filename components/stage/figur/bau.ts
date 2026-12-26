@@ -16,6 +16,7 @@ import { dressUp, addMicrophone, type DjPhones, addDjHeadphones } from "@/compon
 import { rumpfVon } from "@/components/stage/rumpf";
 import { captureRest } from "@/components/stage/figur/haltung";
 import { findLegs } from "@/components/stage/feet";
+import { huefteVon } from "@/lib/dance/huefte";
 
 /**
  * Baut eine Figur aus ihrem Modell: Kopie, Outfit, Statur, Gesicht, Zubehör und die Knochen, die die Bühne je Bild
@@ -144,6 +145,7 @@ export function baueFigur({
   // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
   const rest = captureRest(model);
   const body = { scale, minY: box.min.y, ankle };
+  const huefte = huefteVon(model);
   extras.geometries.push(...merged.geometries);
   extras.materials.push(...merged.materials);
   return {
@@ -164,6 +166,7 @@ export function baueFigur({
     neck,
     rest,
     body,
+    huefte,
     life,
     legs: findLegs(model),
     phones,

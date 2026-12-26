@@ -34,6 +34,8 @@ import {
   HIP_BUMP_LEAN,
   HIGH_FIVE_HEIGHT,
   fasseImKreis,
+  fasseSchultern,
+  merkeSchultern,
   reachToward,
   FIST_FINGERS,
   shieldFace,
@@ -120,7 +122,9 @@ export function bewegeCrew(bild: CrewBild) {
     // dazu beim Jubeln mit Springen und beim Sprung zum Schluss in der Luft
     const kreis = f.playing && !f.pause ? f.kreis : undefined;
     const imKreis = kreis?.nachbarn[member.avatarId];
-    const frei = imKreis ? 1 - kreis!.amount : 1;
+    const zug = f.playing && !f.pause ? f.polonaise : undefined;
+    const imZug = !!zug && (member.avatarId in zug.vor || member.avatarId === choreo.order[0]);
+    const frei = imKreis ? 1 - kreis!.amount : imZug ? 1 - zug.amount : 1;
     const air = f.playing ? cheerHopAt(reaction, f.t, choreo.beatMs, f.anchorMs ?? 0) + bowJumpAt(choreo, f.t) : 0;
     group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air * frei, p[1]);
     // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
@@ -294,6 +298,13 @@ export function bewegeCrew(bild: CrewBild) {
       const mikro = (id: string) => kreis!.mikro[id] ?? 0;
       const rechts = (1 - frei) * (1 - (sings ? mikro(member.avatarId) : 0));
       fasseImKreis(group.current, arms, [nachbarn[0], nachbarn[1]], [1 - frei, rechts], kreis!.hoch, mikro(imKreis![0]));
+    }
+    // Polonaise: beide Hände auf die Schultern des Vordermanns; wer singt, behält das Mikrofon am Mund
+    if (imZug) {
+      merkeSchultern(arms, group.current, member.avatarId, zug.schultern);
+      const vorn = zug.schultern[zug.vor[member.avatarId] ?? ""];
+      if (vorn)
+        fasseSchultern(group.current, arms, vorn, [1 - frei, (1 - frei) * (1 - (sings ? (zug.mikro[member.avatarId] ?? 0) : 0))]);
     }
     // Umbaupause: ein Schluck aus der Flasche (freie linke Hand)
     const schluck = pausiert && um!.ruhe >= 1 ? pausiert.schluck : null;

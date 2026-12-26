@@ -19,6 +19,7 @@ import {
 import type { Choreography } from "@/lib/dance/typen";
 import { stromausfallAt } from "@/lib/stage/stromausfall";
 import { liveShotAt, SCREEN_ASPECT, screenEvery, screenThrottle, type LiveShot } from "@/lib/stage/screens";
+import { istChibi } from "@/lib/stage/kopf";
 import { perf } from "@/lib/stage/perf";
 import { songContext } from "@/lib/song-context/store";
 import type { LightFrame } from "@/lib/stage/typen";
@@ -139,7 +140,7 @@ export function LiveScreens({
     if (!due && !frozen && !stale.current) return;
     stale.current = false;
     const focus = f.positions[f.focus];
-    const shot = liveShotAt(choreo, f.t, focus);
+    const shot = liveShotAt(choreo, f.t, focus, istChibi(f.focus));
     film(gl, scene, cam, fbo, g, shot);
     if (gl.domElement.dataset.screen !== shot.name) gl.domElement.dataset.screen = shot.name;
   });
