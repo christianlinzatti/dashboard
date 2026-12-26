@@ -88,6 +88,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Nachgestelltes `/api/now-playing` mit fester Stelle** (`progressMs: 20_000`): der Song springt bei jeder Abfrage (≈ 3 s) dorthin zurück.
   Was erst an einer späteren Songstelle kommt (Tafel, Einsatz), erreicht der Test dann nur manchmal – die Zeit mitlaufen lassen
   (`20_000 + Date.now() - start`, siehe `original.spec.ts`) und kurze Momente erst auslösen, wenn die Bühne läuft (`canvas[data-warmup]`).
+- **Tests, die nur Meldungen oder Abfragen prüfen, ohne 3D-Bild laufen lassen** (`getContext("webgl…")` → `null`, siehe `gespraech.spec.ts`):
+  Der Aufbau der Bühne hält die Seite in der CI bei 1920×1200 viele Sekunden auf, Fristen reißen dann ohne Fehler im Programm. Lokal
+  nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
