@@ -215,6 +215,10 @@ Dafür muss das Album selbst laufen, nicht einzelne Songs daraus.
 drei Minuten lang in 3D: Ein Roadie prüft das Mikrofon, einer schiebt eine Kiste herein, der Schlagzeuger stimmt die Felle.
 Startet ein Song, geht das Saallicht aus und die Show beginnt. Danach übernimmt wieder die sparsame Halle ohne 3D.
 
+**Neu: Konzert aus deinen Lieblingssongs** – Auf `/playlists` macht „♥ Deine Lieblingssongs → 🎤 Als Konzert“ aus den Songs,
+die du mit dem Herz gemerkt hast, eine Setlist mit Spannungsbogen: die neuesten 50 und bis zu 150 weitere quer durch deine Sammlung,
+jeden Tag andere. Auch zusammen mit Playlists.
+
 **Neu: Konzert aus mehreren Playlists** – Auf `/playlists` tippst du unter „🎤 Konzert aus mehreren Playlists“ zwei bis fünf
 gemerkte Playlists an. Daraus entsteht eine gemeinsame Setlist mit Spannungsbogen: aus jeder etwa gleich viele Songs,
 doppelte nur einmal, auch Spotify und Deezer gemischt.

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/contracts";
 import { frage as fragen, neuerSeed, spieleKonzert, type KonzertAntwort } from "@/lib/playlists/client";
-import { KONZERT_LAENGEN, type PlaylistRef } from "@/lib/playlists/schema";
+import { KONZERT_LAENGEN, KONZERT_MAX, LIEBLINGE, type QuelleId } from "@/lib/playlists/schema";
 import type { EveningPhase } from "@/lib/show/evening";
 import { Fehler, Laedt } from "../Zustaende";
 import { knopf, wahl } from "../ui/stil";
@@ -19,6 +19,9 @@ const PHASE: Record<EveningPhase, { name: string; text: string }> = {
 type Phase = KonzertAntwort["songs"][number]["phase"];
 /** darunter ist der Bogen eher geraten als gemessen – dann sagt die Seite das */
 const GEMESSEN_GUT = 0.5;
+
+/** woraus das Konzert entsteht */
+export type Quelle = { id: QuelleId; name: string };
 
 /** aufeinanderfolgende Songs derselben Phase */
 function abschnitte(liste: KonzertAntwort["songs"]) {
@@ -39,8 +42,8 @@ export function KonzertPlaner({
   listen,
   say,
 }: {
-  /** gewählte Playlists in ihrer Reihenfolge, mindestens eine */
-  listen: readonly PlaylistRef[];
+  /** gewählte Playlists (oder die Lieblingssongs) in ihrer Reihenfolge, mindestens eine */
+  listen: readonly Quelle[];
   say: (r: { ok: boolean; text: string }, titel: string) => void;
 }) {
   const [minuten, setMinuten] = useState<number>(KONZERT_LAENGEN[1]);
@@ -62,6 +65,8 @@ export function KonzertPlaner({
   const laedt = stand?.frage !== frage;
   const plan = stand?.plan;
   const mehrere = listen.length > 1;
+  // die ganze Sammlung passt meist nicht in einen Abend
+  const mitLieblingen = listen.some((p) => p.id === LIEBLINGE.id);
   const nameOf = (id: string) => listen.find((p) => p.id === id)?.name;
   const fehlend = plan?.quellen.filter((q) => !q.songs).flatMap((q) => nameOf(q.id) ?? []) ?? [];
   const teile = plan ? abschnitte(plan.songs) : [];
@@ -69,8 +74,8 @@ export function KonzertPlaner({
   return (
     <div className="flex flex-col gap-4" data-testid="konzert-planer" aria-busy={laedt}>
       <p className="text-white/70">
-        Aus {mehrere ? "den Playlists" : "der Playlist"} wird ein Konzert: Auftakt mit Schwung, Höhepunkt, Verschnaufpause, großes
-        Finale und Zugabe – die Bühne geht mit.
+        Aus {mehrere ? "der Auswahl" : listen[0]?.id === LIEBLINGE.id ? "deinen Lieblingssongs" : "der Playlist"} wird ein
+        Konzert: Auftakt mit Schwung, Höhepunkt, Verschnaufpause, großes Finale und Zugabe – die Bühne geht mit.
       </p>
       <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Länge des Konzerts">
         {KONZERT_LAENGEN.map((m) => (
@@ -82,7 +87,7 @@ export function KonzertPlaner({
             className={wahl(minuten === m, "s")}
             onClick={() => setMinuten(m)}
           >
-            {m ? `${m} Min.` : "Alle Songs"}
+            {m ? `${m} Min.` : mitLieblingen ? `Bis ${KONZERT_MAX} Songs` : "Alle Songs"}
           </button>
         ))}
       </div>

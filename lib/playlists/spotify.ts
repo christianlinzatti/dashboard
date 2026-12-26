@@ -123,6 +123,38 @@ export async function spotifyPlaylistTracks(
   return { tracks: tracks.slice(0, max), total };
 }
 
+const gemerktSchema = z.object({
+  items: z.array(z.object({ track: z.unknown().optional() })).default([]),
+  total: z.number().int().nonnegative(),
+});
+
+/**
+ * Gemerkte Songs: die neuesten 50, dazu Seiten quer durch die ganze Sammlung (sonst kämen alte Lieblinge nie dran).
+ * `wuerfel` 0..1 bestimmt, welche. Ohne Berechtigung `user-library-read` → null.
+ */
+export async function spotifyLieblinge(
+  call: Call,
+  max: number,
+  wuerfel: () => number,
+): Promise<{ tracks: PlaylistTrack[]; total: number } | null> {
+  const seite = async (offset: number) => {
+    const res = await call(`/me/tracks?limit=${SEITE}${offset ? `&offset=${offset}` : ""}`);
+    if (res.status === 403) return null;
+    if (!res.ok) throw new Error(`Spotify ${res.status}`);
+    return gemerktSchema.parse(await res.json());
+  };
+  const erste = await seite(0);
+  if (!erste) return null;
+  const offen: number[] = [];
+  for (let o = SEITE; o < erste.total; o += SEITE) offen.push(o);
+  const wahl: number[] = [];
+  while (offen.length && wahl.length < Math.ceil(max / SEITE) - 1)
+    wahl.push(...offen.splice(Math.min(offen.length - 1, Math.floor(wuerfel() * offen.length)), 1));
+  const weitere = await Promise.all(wahl.sort((a, b) => a - b).map(seite));
+  const tracks = [erste, ...weitere].flatMap((s) => (s?.items ?? []).flatMap((i) => toPlaylistTrack(i.track)));
+  return { tracks: tracks.slice(0, max), total: erste.total };
+}
+
 const albumSchema = z.object({
   name: z.string(),
   images: imagesSchema,
