@@ -64,7 +64,7 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
   it("gibt es nur zur passenden Musik", () => {
     const im = (genre: string) => [...nurStilClips([genre])].sort();
     expect(im("schlager")).toEqual(["Eigen_Discofox", "Eigen_Schunkeln"]);
-    expect(im("indie rock")).toEqual(["Eigen_Headbangen"]);
+    expect(im("indie rock")).toEqual(["Eigen_Headbangen", "Eigen_Luftgitarre", "Eigen_Rockstampfer"]);
     expect(im("volksmusik")).toEqual(["Eigen_Schunkeln", "Eigen_Stampfen"]);
     for (const e of [0, 1, 2, 3] as const)
       expect(mixamoForEnergy(e, ["techno", "dance pop"]).filter((c) => c.startsWith("Eigen_"))).toEqual([]);

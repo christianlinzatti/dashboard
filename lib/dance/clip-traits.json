@@ -1221,6 +1221,16 @@
       "slide": 0,
       "tags": { "armsUp": 0.47, "jump": 0, "turn": 0.03, "travel": 0.08, "bounce": 0.02, "reach": 0.6, "floor": false }
     },
+    "Eigen_Luftgitarre": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.39, "jump": 0, "turn": 0.03, "travel": 0.19, "bounce": 0.01, "reach": 0.74, "floor": false }
+    },
+    "Eigen_Rockstampfer": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.48, "jump": 0, "turn": 0, "travel": 0.22, "bounce": 0.02, "reach": 2.24, "floor": false }
+    },
     "Eigen_Stampfen": {
       "issues": [],
       "slide": 0,

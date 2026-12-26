@@ -7069,6 +7069,30 @@
       "beats": 8
     },
     {
+      "id": "Eigen_Luftgitarre",
+      "source": "scripts/eigene-taenze",
+      "search": "Luftgitarre",
+      "energy": 3,
+      "energien": [3],
+      "genres": ["rock", "metal", "punk", "grunge", "hardcore"],
+      "nurStil": true,
+      "fallback": "Dance_RockDrive",
+      "file": "/animations/Eigen_Luftgitarre.json?v=691ab4e1b818",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_Rockstampfer",
+      "source": "scripts/eigene-taenze",
+      "search": "Rockstampfer",
+      "energy": 2,
+      "energien": [2],
+      "genres": ["rock", "metal", "punk", "grunge", "hardcore"],
+      "nurStil": true,
+      "fallback": "Dance_RockDrive",
+      "file": "/animations/Eigen_Rockstampfer.json?v=96856d830351",
+      "beats": 8
+    },
+    {
       "id": "Eigen_Stampfen",
       "source": "scripts/eigene-taenze",
       "search": "Stampfen und Klatschen",

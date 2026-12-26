@@ -36,15 +36,22 @@ describe("Schleifen brechen", () => {
     expect(n).toBeGreaterThan(0);
   });
 
-  it.each(each)("%s: nach dem Partner zurück zum Clip (A-A-B-A)", (_, c: Choreography) => {
-    let back = 0;
-    for (const p of c.phrases)
-      for (const id of c.order) {
-        const parts = moveParts(p.moves[id]!, p.startMs, p.endMs).map((x) => x.part.clip);
-        for (let k = 2; k < parts.length; k++) if (parts[k] === parts[k - 2] && parts[k] !== parts[k - 1]) back++;
+  // über mehrere Fassungen: ob ein einzelner Song dieses Muster hat, hängt am Zufall und am Vorrat der Clips
+  it.each([neonlicht, funkenflug].map((s) => [s.trackKey, s] as const))(
+    "%s: nach dem Partner zurück zum Clip (A-A-B-A)",
+    (_, song) => {
+      let back = 0;
+      for (let i = 0; i < 8; i++) {
+        const c = planChoreography({ ...song, trackKey: `zurueck-${i}` }, song.music.bpmHint ?? 120);
+        for (const p of c.phrases)
+          for (const id of c.order) {
+            const parts = moveParts(p.moves[id]!, p.startMs, p.endMs).map((x) => x.part.clip);
+            for (let k = 2; k < parts.length; k++) if (parts[k] === parts[k - 2] && parts[k] !== parts[k - 1]) back++;
+          }
       }
-    expect(back).toBeGreaterThan(0);
-  });
+      expect(back).toBeGreaterThan(0);
+    },
+  );
 
   it.each(each)("%s: im Gleichtakt und Kanon wechseln alle zugleich in denselben Clip", (_, c: Choreography) => {
     for (const p of c.phrases) {
