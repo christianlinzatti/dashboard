@@ -47,9 +47,13 @@ const ZEICHEN: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"',
 
 /** Begleittext ohne Auszeichnung; Absätze und Listenpunkte werden zu Zeilen */
 export function klartext(html: string): string {
-  return html
-    .replace(/<(?:br|\/p|\/li|\/div|\/h\d)\b[^>]*>/gi, "\n")
-    .replace(/<[^>]*>/g, "")
+  let text = html.replace(/<(?:br|\/p|\/li|\/div|\/h\d)\b[^>]*>/gi, "\n");
+  // wiederholen: aus „<<b>script>“ entstünde sonst nach einem Durchgang ein neues Tag
+  for (let vorher = ""; vorher !== text;) {
+    vorher = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  }
+  return text
     .replace(/&(#39|[a-z]+);/gi, (ganz, name: string) => ZEICHEN[name.toLowerCase()] ?? ganz)
     .replace(/[^\S\n]+/g, " ")
     .replace(/ ?\n ?/g, "\n")

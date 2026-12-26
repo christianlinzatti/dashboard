@@ -65,6 +65,7 @@ describe("Kapitel aus Zeitmarken", () => {
   });
   it("Text ohne Auszeichnung", () => {
     expect(klartext('<p>Eins<br/>zwei</p><a href="x">Link</a> &quot;drei&quot;')).toBe('Eins\nzwei\nLink "drei"');
+    expect(klartext("a <<b>script>x<</b>/script> b")).toBe("a x b");
   });
   it("laufendes Kapitel", () => {
     const k = kapitelAus("1:00 A\n2:00 B\n3:00 C", 10 * MIN);
