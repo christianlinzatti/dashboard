@@ -31,6 +31,7 @@ import { djModus, planKarussell } from "@/lib/stage/dj-modus";
 import { planGruppen } from "@/lib/stage/gruppen";
 import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planPolonaise } from "@/lib/stage/polonaise";
+import { planLineDance } from "@/lib/stage/linedance";
 import { mitChor, mitGesten, planChor } from "@/lib/stage/rollen";
 import { planGast } from "@/lib/stage/gastauftritt";
 import { planFanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
@@ -188,6 +189,8 @@ export function planChoreography(
     kreistanz?: boolean;
     /** Polonaise erzwingen (Demos: ?polonaise=1), sonst in gut der Hälfte der Schlager */
     polonaise?: boolean;
+    /** Line Dance erzwingen (Demos: ?linedance=1), sonst in den meisten Countrysongs */
+    linedance?: boolean;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
     ritual?: Ritual | null;
     /** Hintergrundsänger erzwingen (Demos: ?chor=1), sonst bei Songs mit Hintergrundstimmen */
@@ -663,6 +666,16 @@ export function planChoreography(
         roll: rng(`${song.trackKey}:polonaise`).next(),
         force: opts.polonaise,
       });
+  // Line Dance in Countrysongs
+  const linedance =
+    kreistanz || polonaise
+      ? null
+      : planLineDance(phrases, barMs, {
+          ...gruppentanz,
+          genres: songGenres(song),
+          roll: rng(`${song.trackKey}:linedance`).next(),
+          force: opts.linedance,
+        });
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   // beim Durchatmen holt die Menge die Feuerzeuge raus – dort nicht
   const gruppen = planGruppen(phrases, barMs, {
@@ -680,6 +693,7 @@ export function planChoreography(
       duell,
       kreistanz,
       polonaise,
+      linedance,
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
@@ -720,6 +734,7 @@ export function planChoreography(
     ...(gruppen && { gruppen }),
     ...(kreistanz && { kreistanz }),
     ...(polonaise && { polonaise }),
+    ...(linedance && { linedance }),
     ...(karussell && { karussell }),
     ...(chor && { chor }),
     ...(fan && { fan }),

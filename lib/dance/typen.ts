@@ -18,6 +18,7 @@ import type { FanBuehne } from "@/lib/show/fan-geschichte";
 import type { Gruppen } from "@/lib/stage/gruppen";
 import type { Kreistanz } from "@/lib/stage/kreistanz";
 import type { Polonaise } from "@/lib/stage/polonaise";
+import type { LineDance } from "@/lib/stage/linedance";
 import type { SignatureKind } from "@/lib/stage/typen";
 
 /**
@@ -215,6 +216,8 @@ export type Choreography = {
   kreistanz?: Kreistanz;
   /** Polonaise der Crew in Schlagern (lib/stage/polonaise.ts), nie im selben Song wie der Kreistanz */
   polonaise?: Polonaise;
+  /** Line Dance der Crew in Countrysongs (lib/stage/linedance.ts), nur ohne Kreistanz und Polonaise */
+  linedance?: LineDance;
   /** DJ-Modus: Karussell aus Szenen bei elektronischen Songs ohne Liedstruktur (lib/stage/dj-modus.ts) */
   karussell?: Karussell;
   /** Hintergrundsänger am Rand (lib/stage/rollen.ts) */

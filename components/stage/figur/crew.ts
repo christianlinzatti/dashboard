@@ -2,7 +2,7 @@ import { type Frame, TARGET_HEIGHT } from "@/components/stage/types";
 import type { Choreography } from "@/lib/dance/typen";
 import type { AvatarProps } from "@/components/stage/figur/typen";
 import type { RefObject } from "react";
-import type { Group } from "three";
+import { Quaternion, type Group } from "three";
 import type { Figur } from "@/components/stage/figur/bau";
 import type { Look } from "@/lib/avatars/looks";
 import { STYLES } from "@/lib/dance/style";
@@ -79,6 +79,10 @@ import { songContext } from "@/lib/song-context/store";
 /** So weit (rad) wiegt sich die Crew zur Hintergrundstimme zur Seite */
 const BACKING_SWAY = 0.09;
 
+/** Line Dance: die Arme, wie der Tanz sie hält (zwei Arme zu je drei Knochen) – danach verstellen Gesten sie */
+const TANZARME = Array.from({ length: 6 }, () => new Quaternion());
+const armKnochen = (arms: Figur["arms"]) => arms.flatMap((a) => [a.upper, a.fore, a.hand]);
+
 /** Was sich für diesen Tänzer in diesem Bild schon ergeben hat (AvatarModel in components/stage/Avatar.tsx) */
 type CrewBild = {
   f: Frame;
@@ -124,7 +128,8 @@ export function bewegeCrew(bild: CrewBild) {
     const imKreis = kreis?.nachbarn[member.avatarId];
     const zug = f.playing && !f.pause ? f.polonaise : undefined;
     const imZug = !!zug && (member.avatarId in zug.vor || member.avatarId === choreo.order[0]);
-    const frei = imKreis ? 1 - kreis!.amount : imZug ? 1 - zug.amount : 1;
+    const imLine = f.playing && !f.pause && !!f.linedance && !!choreo.linedance?.reihe.includes(member.avatarId);
+    const frei = imKreis ? 1 - kreis!.amount : imZug ? 1 - zug.amount : imLine ? 1 - f.linedance! : 1;
     const air = f.playing ? cheerHopAt(reaction, f.t, choreo.beatMs, f.anchorMs ?? 0) + bowJumpAt(choreo, f.t) : 0;
     group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air * frei, p[1]);
     // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
@@ -144,6 +149,7 @@ export function bewegeCrew(bild: CrewBild) {
         ? einsatzNickAt(einsaetze, member.avatarId, f.t, choreo.beatMs)
         : 0;
     if (nick > 0.001) bendForward(root, neck.slice(-1), EINSATZ_NICK * nick);
+    if (imLine) armKnochen(arms).forEach((o, i) => TANZARME[i]!.copy(o.quaternion));
     if (sing > 0) {
       holdOutMic(group.current, arms, griffe, sing);
       // die freie Hand zeigt mit dem Zeigefinger ins Publikum („Alle zusammen!“)
@@ -276,13 +282,15 @@ export function bewegeCrew(bild: CrewBild) {
           if (!arm.right && !sings)
             reachPartly(group.current, arm, HAND.set(0.15 * sideOf(group.current, arm), h * 0.95, 0.02), back);
     }
+    // Line Dance: keine Einzelgesten – alle halten die Arme gleich (nur das Mikrofon geht danach noch zum Mund)
+    if (imLine) armKnochen(arms).forEach((o, i) => o.quaternion.slerp(TANZARME[i]!, 1 - frei));
     // Mikrofon am Mund, solange die Figur singt (rechtzeitig vor dem ersten Ton, danach führt wieder der Tanz) – es folgt
     // dem Kopf. Weich gegen die anderen Gesten der Hand überblendet, damit nichts springt
     const kopf = neck.at(-1);
     if (sings && kopf && mund && griffe.right) {
       const singt = f.playing && !f.pause ? mikroAt(gesang, f.t) * (1 - sing) : 0;
       // nur Gesten mit der Mikrofonhand – Weiterreichen und Kusshand macht die freie
-      const andere = Math.max(invite, shield?.amount ?? 0, five?.amount ?? 0, handHeart);
+      const andere = Math.max(invite, shield?.amount ?? 0, five?.amount ?? 0, handHeart) * (imLine ? frei : 1);
       const mikro = Math.max(singt, back) * (1 - Math.min(andere, 1));
       if (mikro > 0.001) {
         group.current.updateMatrixWorld(true);
@@ -327,7 +335,15 @@ export function bewegeCrew(bild: CrewBild) {
     // Zeigen: zum Einsatz des Vorrefrains wendet sich die Crew dem Sänger zu und zeigt auf ihn
     const singer = f.focus ?? choreo.order[0];
     const at = reaction.zuwenden > 0.001 && singer && singer !== member.avatarId ? f.positions[singer] : undefined;
-    if (at) reachToward(group.current, arms, at, reaction.zuwenden * 0.85, TARGET_HEIGHT * look.height * 0.8, 0.55);
+    if (at)
+      reachToward(
+        group.current,
+        arms,
+        at,
+        reaction.zuwenden * 0.85 * (imLine ? frei : 1),
+        TARGET_HEIGHT * look.height * 0.8,
+        0.55,
+      );
     // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
     const free =
       f.playing &&

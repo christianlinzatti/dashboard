@@ -1,4 +1,4 @@
-import { tanzText } from "@/lib/stage/gruppentanz";
+import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
 import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
@@ -140,8 +140,7 @@ export function buehneAus(
       ["Gehört", m.dynamik],
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
-      ["Kreistanz", tanzText(c.kreistanz, c, t)],
-      ["Polonaise", tanzText(c.polonaise, c, t)],
+      ...gruppentanzZeilen(c, t),
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
       ["Im Original von", m.original],

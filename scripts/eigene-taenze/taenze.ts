@@ -1,4 +1,5 @@
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
+import { drehung, LINE_CLIP, SEITE, seitwaerts, WAND } from "../../lib/stage/linedance";
 import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polonaise";
 import { vorzeichen, type Fuss, type Hand, type Neigung, type Pose, type Seite } from "./figur";
 
@@ -343,6 +344,88 @@ function polonaise(b: number): Pose {
 /** so lange (Schläge) ist der Fuß bei einem Schritt der Polonaise in der Luft */
 const SCHRITT_POLONAISE = 0.8;
 
+/** Boden einer Wand: [nach rechts, nach vorn] (m) von dort, wo sie beginnt */
+type Boden = readonly [number, number];
+/** Landungen je Fuß in einer Wand; `luft`: so lange (Schläge) schwingt er dorthin */
+const LINE_SCHRITTE: Record<Seite, ReadonlyArray<{ at: number; ort: Boden; luft?: number }>> = {
+  // zur Seite, zur Seite, zurück dahinter kreuzen
+  Right: [
+    { at: 0, ort: [0.42, 0], luft: 1.7 },
+    { at: 2, ort: [SEITE + 0.12, 0] },
+    { at: 5, ort: [0.2, -0.17] },
+  ],
+  // dahinter kreuzen, Tipp daneben, zurück zur Seite, dann schon mit der Vierteldrehung
+  Left: [
+    { at: 1, ort: [0.58, -0.17] },
+    { at: 3, ort: [SEITE - 0.08, 0.02] },
+    { at: 4, ort: [SEITE - 0.46, 0] },
+    { at: 6, ort: [0, -0.12] },
+  ],
+};
+/** Ort der nächsten (w = 1) oder letzten Wand (−1), gesehen von dieser */
+const andereWand = ([r, v]: Boden, w: number): Boden => (w > 0 ? [-v, r] : w < 0 ? [v, -r] : [r, v]);
+
+/**
+ * Line Dance: Schritt nach rechts, dahinter kreuzen, Schritt, Tipp mit Klatschen – zurück nach links mit einer
+ * Vierteldrehung, der rechte Fuß streift über den Boden, dazu noch ein Klatschen. Die Daumen stecken im Gürtel, auf dem Rückweg greift
+ * die rechte Hand an die Hutkrempe. Den Weg geht die Figur auf der Bühne (lib/stage/linedance.ts).
+ */
+function lineDance(b: number): Pose {
+  const wippe = aufSchlag(b);
+  const dreh = drehung(b);
+  /** wo der Körper steht: der Weg dieser und schon der nächsten Wand */
+  const koerper: Boden = [seitwaerts(b), seitwaerts(b - WAND)];
+  const fuss = (s: Seite): Fuss & { luft: number } => {
+    const v = vorzeichen(s);
+    const alle = [-1, 0, 1].flatMap((w) =>
+      LINE_SCHRITTE[s].map((x) => ({ at: x.at + w * WAND, ort: andereWand(x.ort, w), luft: x.luft ?? 0.75 })),
+    );
+    const i = alle.findIndex((x) => x.at > b);
+    const [von, nach] = [alle[i - 1]!, alle[i]!];
+    const w = klemm((b - nach.at) / nach.luft + 1);
+    const luft = Math.sin(Math.PI * w);
+    // der rechte Fuß streift auf Schlag 7 vor dem Körper über den Boden, bevor er zur Seite tritt
+    const streift = s === "Right" ? stoss(b - 7, 0.6, 0.7) : 0;
+    const r = misch(von.ort[0], nach.ort[0], weich(w)) - koerper[0];
+    const vorn = misch(von.ort[1], nach.ort[1], weich(w)) - koerper[1];
+    // in den Raum der Figur: sie hat sich schon nach links gedreht
+    return {
+      x: -(r * Math.cos(dreh) + vorn * Math.sin(dreh)) + 0.03 * v * streift,
+      z: vorn * Math.cos(dreh) - r * Math.sin(dreh) + 0.2 * streift,
+      y: 0.09 * luft * (1 - 0.4 * streift),
+      spitze: 0.3 * luft * (1 - streift) - 0.35 * streift,
+      aus: 0.14,
+      luft,
+    };
+  };
+  const [links, rechts] = [fuss("Left"), fuss("Right")];
+  const klatsch = stoss(b - 3, 0.7, 0.6) + stoss(b - 7, 0.7, 0.6);
+  // Hand an der Hutkrempe auf dem Rückweg
+  const hut = weich((b - 3.8) / 0.8) * (1 - weich((b - 5.8) / 0.7));
+  const guertel = (v: 1 | -1): Hand => ({
+    raum: "brust",
+    ort: [v * 0.17, -0.3 + 0.01 * wippe, 0.17],
+    ellbogen: [v, -0.1, -0.35],
+  });
+  const klatschen = (v: 1 | -1): Hand => ({ raum: "brust", ort: [v * 0.035, 0.08, 0.36], ellbogen: [v, -0.6, 0] });
+  // … im Bogen nach vorn außen: dicht an der Schulter vorbei schlüge der Unterarm um
+  const bogen = Math.sin(Math.PI * hut);
+  const krempe: Hand = { raum: "brust", ort: [-0.13 - 0.12 * bogen, 0.47, 0.2 + 0.3 * bogen], ellbogen: [-1, -0.35, 0] };
+  const last = rechts.luft - links.luft;
+  return {
+    huefte: { x: 0.03 * last, y: 0.905 - 0.022 * wippe, z: 0, neigung: [0.03, 0, -0.04 * last] },
+    rumpf: [0.02, 0, 0.03 * last],
+    brust: [0.02 + 0.04 * klatsch, 0, 0.02 * last],
+    hals: [0.02, 0, 0],
+    kopf: [0.05 * wippe + 0.12 * hut, 0.1 * hut, 0],
+    fuesse: { Left: links, Right: rechts },
+    haende: {
+      Left: mischHand(guertel(1), klatschen(1), klatsch),
+      Right: mischHand(mischHand(guertel(-1), krempe, hut), klatschen(-1), klatsch),
+    },
+  };
+}
+
 export type EigenerTanz = { id: string; name: string; schlaege: number; pose: (schlag: number) => Pose };
 export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Headbangen", name: "Headbangen", schlaege: 8, pose: headbangen },
@@ -351,4 +434,5 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Discofox", name: "Discofox", schlaege: 12, pose: discofox },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
   { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
+  { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },
 ];
