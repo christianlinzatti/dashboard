@@ -45,7 +45,7 @@ export function LiftShaft({
               `,
     fragmentShader: /* glsl */ `
                 uniform float uLevel; uniform vec3 uColor; varying float vY;
-                void main() { gl_FragColor = vec4(mix(vec3(1.0), uColor, 0.45) * uLevel * 0.55 * pow(1.0 - vY, 1.6), 1.0); }
+                void main() { gl_FragColor = vec4(mix(vec3(1.0), uColor, 0.45) * uLevel * 0.55 * pow(max(1.0 - vY, 0.0), 1.6), 1.0); }
               `,
   });
   if (!lift) return null;

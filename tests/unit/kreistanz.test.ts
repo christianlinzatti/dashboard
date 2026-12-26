@@ -6,18 +6,9 @@ import { planChoreography } from "@/lib/dance/plan";
 import { planMomente } from "@/lib/show/momente";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
-import {
-  hoereKreis,
-  KREIS_CLIP,
-  kreisAt,
-  kreisBlick,
-  kreisNachbarn,
-  kreisPlaetze,
-  mitteweg,
-  RUNDE,
-  seitweg,
-} from "@/lib/stage/kreistanz";
+import { KREIS_CLIP, kreisAt, kreisBlick, kreisNachbarn, kreisPlaetze, mitteweg, RUNDE, seitweg } from "@/lib/stage/kreistanz";
 import type { Kreistanz } from "@/lib/stage/kreistanz";
+import { hoereTanz } from "@/lib/stage/gruppentanz";
 import { planStaging } from "@/lib/stage/staging";
 import { THEMES } from "@/lib/stage/themes";
 import { EIGENE_TAENZE } from "../../scripts/eigene-taenze/taenze";
@@ -137,7 +128,7 @@ describe("Kreistanz", () => {
 describe("Kreistanz mit Mikrofon", () => {
   /** je 20 ms ein Bild von `von` bis `bis`; gibt den Versatz am Ende zurück */
   const hoere = (x: typeof c, von: number, bis: number, anchor: (t: number) => number | null) => {
-    for (let t = von; t <= bis; t += 20) hoereKreis(x, t, anchor(t));
+    for (let t = von; t <= bis; t += 20) hoereTanz(x.kreistanz, x, t, anchor(t));
     return x.kreistanz!.ohr?.versatz;
   };
   const neu = () => ({ ...c, kreistanz: { ...k, ohr: undefined } as Kreistanz });
@@ -162,7 +153,7 @@ describe("Kreistanz mit Mikrofon", () => {
     const raster = (t: number) => (t < beat(4) ? k.startMs + 100 : k.startMs - 60);
     let vor = 0;
     for (let t = vorher; t < beat(16); t += 20) {
-      hoereKreis(x, t, raster(t));
+      hoereTanz(x.kreistanz, x, t, raster(t));
       const v = x.kreistanz.ohr!.versatz;
       if (t > beat(1)) expect(Math.abs(v - vor)).toBeLessThan(2);
       vor = v;

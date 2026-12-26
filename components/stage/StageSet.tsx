@@ -307,7 +307,7 @@ const wallShader = {
         }
       } else {
         // Gegenlicht: heller Rand unten
-        col = uB * (0.1 + 0.6 * pow(1.0 - vUv.y, 3.0)) * (0.4 + uLevel);
+        col = uB * (0.1 + 0.6 * pow(max(1.0 - vUv.y, 0.0), 3.0)) * (0.4 + uLevel);
       }
       // Leitmotiv: Keim im Intro (kleiner Umriss, atmet), Entfaltung im Refrain (pulst im Takt, Echos laufen nach außen),
       // Verwandlung im Finale (gefüllt, größer, dreht langsam, heller Kern) – tritt zurück, solange das Schlagwort steht

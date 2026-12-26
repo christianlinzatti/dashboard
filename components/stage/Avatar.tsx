@@ -29,6 +29,7 @@ import { ruhigerTanz } from "@/lib/stage/zurueckhaltung";
 import { forceMixerApply } from "@/lib/dance/mixer";
 import { fallbackFor } from "@/lib/dance/mixamo";
 import { loadedMixamo } from "@/lib/dance/mixamo-loader";
+import { fuerHuefte } from "@/lib/dance/huefte";
 import { mirrorClip, mirrorSkeleton } from "@/lib/dance/mirror";
 import { bowAngleAt, layersAt, weightShiftAt, type Layer } from "@/lib/dance/evaluate";
 import { reactionAt } from "@/lib/dance/reactions";
@@ -163,7 +164,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     () => baueFigur({ scene, avatarId, outfitId: outfit, trim, look, sings, accent, rolle, tuch }),
     [scene, avatarId, outfit, trim, look, sings, accent, rolle, tuch],
   );
-  const { root, mixer, leds, dyed, spine, smile, mouth, extras, hands, micGriff, neck, rest, body, life, legs } = figur;
+  const { huefte, root, mixer, leds, dyed, spine, smile, mouth, extras, hands, micGriff, neck, rest, body, life, legs } = figur;
   useEffect(
     () => () => {
       extras.geometries.forEach((g) => g.dispose());
@@ -232,7 +233,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     let a = actions.current.get(key);
     if (!a) {
       // eingebaut, sonst geladener Mixamo-Clip; fehlt er (noch), tanzt der Avatar den Ersatz-Clip
-      const clip = animations.find((c) => c.name === name) ?? loadedMixamo(name);
+      const geladen = loadedMixamo(name);
+      const clip = animations.find((c) => c.name === name) ?? (geladen && fuerHuefte(geladen, huefte));
       if (!clip) {
         const fb = fallbackFor(name);
         return fb ? action(fb, mirror) : undefined;
@@ -340,8 +342,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                     pause: f.pause,
                     clipsOf: () => clipSet,
                   }),
-                  // im Kreis muss jeder mitgehen
-                  (f.ruhe ?? 0) * (1 - (f.kreis?.amount ?? 0)),
+                  // im Kreis und in der Polonaise muss jeder mitgehen
+                  (f.ruhe ?? 0) * (1 - (f.kreis?.amount ?? f.polonaise?.amount ?? 0)),
                   { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
                 );
     const layers = um && pausiert ? tanzUndPause(tanz, pausiert.layers, um.ruhe) : tanz;

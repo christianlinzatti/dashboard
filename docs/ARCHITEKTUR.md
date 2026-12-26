@@ -537,7 +537,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Shader lässt über `uTeam`/`uTeamSides` nur die Hälfte klatschen, die dran ist.
 - **Kreistanz** (`lib/stage/kreistanz.ts`, `Choreography.kreistanz`): `kreisPlaetze` und `kreisBlick` überschreiben im
   Director zuletzt Plätze und Drehung, `layersAt` legt den Clip `Eigen_Kreistanz` darüber (zweite Runde gespiegelt), `fasseImKreis`
-  (`figur/gesten.ts`) führt die Hände zusammen. Mit Mikrofon legt `hoereKreis` die Schritte auf den gehörten Schlag. Weg und Schritte teilen sich `seitweg`/`mitteweg` mit dem Bauplan des Clips.
+  (`figur/gesten.ts`) führt die Hände zusammen. Mit Mikrofon legt `hoereTanz` die Schritte auf den gehörten Schlag. Weg und Schritte teilen sich `seitweg`/`mitteweg` mit dem Bauplan des Clips.
+- **Polonaise** (`lib/stage/polonaise.ts`, `Choreography.polonaise`): wie der Kreistanz, der Weg (`gang`) und die Schritte von
+  `Eigen_Polonaise` kommen aus derselben Rechnung. Jede Figur trägt je Bild ihre Schultern ein (`merkeSchultern`), der Hintermann legt
+  die Hände darauf (`fasseSchultern`). Fenster im Song, Mikrofon und Ein- und Ausstieg teilen sich beide in `lib/stage/gruppentanz.ts`.
 - **Rollen** (`lib/stage/rollen.ts`, `Choreography.chor`): `mitChor` setzt Hintergrundsänger nach der Planung an ihren Platz.
 - **Duell im Instrumentalteil** (`lib/stage/duell.ts`, `Choreography.duell`): `planDuell` legt es über den ersten Lauf
   von Band-Solo-Phrasen (nur Rock-Band). `soloAt` gibt im Duell zurück, wer dran ist – Schritt nach vorn, Kamera und

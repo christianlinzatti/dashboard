@@ -1,5 +1,6 @@
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
-import type { Fuss, Hand, Neigung, Pose, Seite } from "./figur";
+import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polonaise";
+import { vorzeichen, type Fuss, type Hand, type Neigung, type Pose, type Seite } from "./figur";
 
 /**
  * Selbst gebaute Tänze für Musikrichtungen, zu denen es keine freien Aufnahmen gibt (KONZEPT Stufe 19, „Lücken im
@@ -286,6 +287,62 @@ function kreistanz(b: number): Pose {
 /** so lange (Schläge) ist der Fuß bei einem Schritt des Kreistanzes in der Luft */
 const DAUER_KREIS = 0.75;
 
+/**
+ * Polonaise: Schritt, Schritt, Schritt, Kick zur Seite – dann dasselbe mit dem anderen Fuß. Wie beim Kreistanz geht die
+ * Figur selbst auf der Bühne (lib/stage/polonaise.ts), ein stehender Fuß wandert hier genau so weit zurück.
+ */
+function polonaise(b: number): Pose {
+  const n = POLONAISE_SCHLAEGE;
+  const wippe = aufSchlag(b);
+  /** Landungen je Fuß; vor der ersten nach einem Kick holt er weit aus */
+  const landet = { Left: [0, 2, 5], Right: [1, 4, 6] } as const;
+  const kickAuf = { Left: 7, Right: 3 } as const;
+  const kick = (s: Seite) => stoss(abstand(b, kickAuf[s], n), 0.55, 0.55);
+  const fuss = (s: Seite): Fuss & { luft: number } => {
+    const v = vorzeichen(s);
+    const alle = [-n, 0, n].flatMap((r) => landet[s].map((at) => at + r));
+    const i = alle.findIndex((at) => at > b);
+    const [von, nach] = [alle[i - 1]!, alle[i]!];
+    /** wohin er tritt: unter den Körper zur Mitte seines Stands */
+    const ort = (at: number, bis: number) => (gang(at) + gang(bis - SCHRITT_POLONAISE)) / 2;
+    const w = klemm((b - nach) / (nach - von === 3 ? 1.6 : SCHRITT_POLONAISE) + 1);
+    const luft = Math.sin(Math.PI * w);
+    const k = kick(s);
+    const z = misch(ort(von, nach), ort(nach, alle[i + 1]!), weich(w)) - gang(b);
+    return {
+      x: v * (0.12 + 0.36 * k),
+      z: z + 0.05 * k,
+      y: misch(0.13 * luft, 0.3, k),
+      spitze: misch(0.35 * luft, 0.25, k),
+      aus: 0.12 + 0.25 * k,
+      luft: Math.max(luft, k),
+    };
+  };
+  const [links, rechts] = [fuss("Left"), fuss("Right")];
+  // Gewicht auf dem Bein, das steht; beim Kick lehnt sich der Körper zur anderen Seite
+  const last = rechts.luft - links.luft;
+  const [kl, kr] = [kick("Left"), kick("Right")];
+  const lehne = kr - kl;
+  // der Anführer winkt mit beiden Armen über dem Kopf mit (die anderen haben die Hände auf den Schultern)
+  const winke = Math.sin((Math.PI * b) / 2);
+  const arm = (v: 1 | -1): Hand => ({
+    raum: "brust",
+    ort: [v * 0.34 + 0.14 * winke, 0.6 + 0.05 * wippe, 0.16],
+    ellbogen: [v, -0.3, 0.1],
+  });
+  return {
+    huefte: { x: 0.05 * last, y: 0.915 - 0.02 * wippe, z: 0, neigung: [0.03, 0, -0.03 * last] },
+    rumpf: [0.03, 0, -0.07 * lehne],
+    brust: [0.02, 0, -0.05 * lehne],
+    hals: [0, 0, 0.02 * lehne],
+    kopf: [0.04 * wippe - 0.03, 0.12 * winke, 0.06 * lehne],
+    fuesse: { Left: links, Right: rechts },
+    haende: { Left: arm(1), Right: arm(-1) },
+  };
+}
+/** so lange (Schläge) ist der Fuß bei einem Schritt der Polonaise in der Luft */
+const SCHRITT_POLONAISE = 0.8;
+
 export type EigenerTanz = { id: string; name: string; schlaege: number; pose: (schlag: number) => Pose };
 export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Headbangen", name: "Headbangen", schlaege: 8, pose: headbangen },
@@ -293,4 +350,5 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Schunkeln", name: "Schunkeln", schlaege: 8, pose: schunkeln },
   { id: "Eigen_Discofox", name: "Discofox", schlaege: 12, pose: discofox },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
+  { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
 ];

@@ -100,8 +100,11 @@ const beamShader = {
     ${NOISE}
     ${GOBO}
     void main() {
-      float edge = pow(abs(dot(vNormalV, vView)), 1.6);
-      float fall = pow(vLen, 1.8);
+      // streift der Kegel die Kamera, laufen die Varyings einzelner Pixel weit über 1 (oder unter 0) hinaus: das Ergebnis
+      // wäre unendlich oder NaN, und der Bloom machte daraus für ein Bild einen schwarzen Bildschirm
+      float edge = pow(min(abs(dot(vNormalV, vView)), 1.0), 1.6);
+      float len = clamp(vLen, 0.0, 1.0);
+      float fall = pow(len, 1.8);
       float density = 1.0;
       // sparsam (schwache Grafik): ohne das Rauschen – das sind 16 Zufallswerte je Pixel
       if (uLean < 0.5) {
@@ -109,7 +112,7 @@ const beamShader = {
         float haze = noise3(q) * 0.65 + noise3(q * 2.3 + 7.1) * 0.35;
         density = mix(1.0, 0.35 + 1.1 * haze, uHaze);
       }
-      float core = 1.0 + 1.4 * pow(vLen, 8.0);
+      float core = 1.0 + 1.4 * pow(len, 8.0);
       // Gobo: im Dunst Lichtschäfte entlang des Kegels (Mittelwert ≈ gleich hell wie offen)
       float shafts = mix(1.0, gobo(uGobo, atan(vLocal.y, vLocal.x) + uGoboSpin, 0.62) * 1.6, step(0.5, uGobo));
       // einseitig gezeichnet fehlt die Rückwand des Kegels: etwas heller, damit er gleich hell wirkt
@@ -131,7 +134,7 @@ const dustShader = {
       vec3 p = vec3(cos(a) * r, y + sin(uTime * 0.3 + aRand.w * 20.0) * 0.15, sin(a) * r);
       vTw = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * (1.5 + aRand.w * 3.0) + aRand.z * 40.0), 4.0);
       // zum Ende des Kegels schwächer (wie der Kegel selbst)
-      vTw *= pow(1.0 + y / ${BEAM_LENGTH.toFixed(1)}, 1.5);
+      vTw *= pow(max(1.0 + y / ${BEAM_LENGTH.toFixed(1)}, 0.0), 1.5);
       vec4 mv = modelViewMatrix * vec4(p, 1.0);
       gl_Position = projectionMatrix * mv;
       gl_PointSize = 0.022 * uPx / max(-mv.z, 0.3);

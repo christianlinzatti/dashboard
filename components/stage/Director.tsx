@@ -5,7 +5,9 @@ import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
-import { hoereKreis, kreisAt, kreisBlick, kreisNachbarn, kreisPlaetze } from "@/lib/stage/kreistanz";
+import { hoereTanz } from "@/lib/stage/gruppentanz";
+import { polonaiseAt, polonaiseBlick, polonaisePlaetze, vordermann } from "@/lib/stage/polonaise";
+import { kreisAt, kreisBlick, kreisNachbarn, kreisPlaetze } from "@/lib/stage/kreistanz";
 import { mitGesten } from "@/lib/stage/rollen";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { voteLaserAt } from "@/lib/stage/sieger-laser";
@@ -339,8 +341,9 @@ export function Director({
     const curtain = curtainCallAt(choreo, ms, choreo.order, (at) => positionsAt(choreo, at, { timeline, avatarOf }), bandHome);
     const bandRow = curtain.bandWalk > 0 ? Object.keys(bandHome).filter((id) => curtain.targets[id]) : [];
     // Plätze auf der Bühne (vor der Drehbühne): danach richten sich auch die Drehungen zueinander
-    // … und im Kreistanz gilt nur der Kreis
-    const staged = kreisPlaetze(choreo, ms, highFivePositions(finalePositions(highFivePositions(backed, five), fin), curtain));
+    // … und im Kreistanz gilt nur der Kreis, in der Polonaise nur die Schlange
+    const reihe = highFivePositions(finalePositions(highFivePositions(backed, five), fin), curtain);
+    const staged = polonaisePlaetze(choreo, ms, kreisPlaetze(choreo, ms, reihe));
     return { dState, raw, backed, fin, five, curtain, bandRow, staged };
   };
 
@@ -360,8 +363,9 @@ export function Director({
 
   const drummerAt = band?.members.find((m) => m.role === "schlagzeug")?.position;
   const kreisHaende = useMemo(() => (choreo.kreistanz ? kreisNachbarn(choreo.kreistanz) : {}), [choreo]);
+  const zugOrdnung = useMemo(() => ({ vor: choreo.polonaise ? vordermann(choreo.polonaise) : {}, schultern: {} }), [choreo]);
   const kreisGesang = useMemo(() => {
-    if (!choreo.kreistanz) return [];
+    if (!choreo.kreistanz && !choreo.polonaise) return [];
     return [...lipsyncTracks(song, avatarOf)].map(([id, spur]) => [id, gesangsFenster(spur)] as const);
   }, [song, choreo, avatarOf]);
   useFrame(({ gl, camera, scene }, delta) => {
@@ -419,9 +423,9 @@ export function Director({
     // DJ-Modus mit Mikrofon: die Lautstärke entscheidet, wie die nächste Szene gefilmt wird
     if (choreo.karussell && live.micActive && playback.isPlaying && !frozen)
       hoereKarussell(choreo.karussell, t, live.energy, live.lastDropMs);
-    // Kreistanz mit Mikrofon: die Schritte landen auf dem gehörten Schlag, sobald das Tempo sicher ist
-    if (choreo.kreistanz && playback.isPlaying && !frozen)
-      hoereKreis(choreo, t, live.micActive && live.tempoLocked ? live.gridAnchorMs : null);
+    // Kreistanz und Polonaise mit Mikrofon: die Schritte landen auf dem gehörten Schlag, sobald das Tempo sicher ist
+    if (playback.isPlaying && !frozen)
+      hoereTanz(choreo.kreistanz ?? choreo.polonaise, choreo, t, live.micActive && live.tempoLocked ? live.gridAnchorMs : null);
     // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
     const stageAngle = stageAngleAt(choreo, t);
     const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];
@@ -560,7 +564,8 @@ export function Director({
           callerTurn(nameCallPlan, id, staged, t) ||
           // Zuschauergruppen: der Lead wendet sich der Hälfte zu, die dran ist
           (id === choreo.order[0] ? gruppenTurn(choreo, t) : 0);
-        return [id, kreisBlick(choreo, id, t, finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + turn, fin))];
+        const blick = finaleHeading(id, headingAt(choreo, id, t, raw[id]?.[0] ?? 0) + turn, fin);
+        return [id, polonaiseBlick(choreo, id, t, kreisBlick(choreo, id, t, blick))];
       }),
     );
     // Publikumsbad: der Lead verlässt die Bühne in die Menge (Welt – die Menge dreht sich nicht mit)
@@ -597,6 +602,8 @@ export function Director({
       }
     }
     const kreis = playing ? kreisAt(choreo, t) : null;
+    const zug = playing ? polonaiseAt(choreo, t) : null;
+    const mikro = kreis?.tanz || zug?.tanz ? Object.fromEntries(kreisGesang.map(([id, g]) => [id, mikroAt(g, t)])) : {};
     frameRef.current = {
       t,
       playing,
@@ -632,9 +639,10 @@ export function Director({
             amount: kreis.tanz,
             hoch: kreis.hoch,
             nachbarn: kreisHaende,
-            mikro: Object.fromEntries(kreisGesang.map(([id, g]) => [id, mikroAt(g, t)])),
+            mikro,
           }
         : undefined,
+      polonaise: zug?.tanz ? { amount: zug.tanz, mikro, ...zugOrdnung } : undefined,
       // die Crew fasst die Band schon auf dem Weg in die Reihe an der Hand
       curtain: after ? undefined : pickUpHands(curtain, bandIds, positions),
       bandRow: bandTo,
