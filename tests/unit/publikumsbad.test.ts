@@ -3,7 +3,7 @@ import { layersAt, shotAt, WALK_CLIP } from "@/lib/dance/evaluate";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 import { crowdAt } from "@/lib/stage/crowd";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { BAD_CHANCE, BAD_EDGE, BAD_SURF_Y, carriedAt, planPublikumsbad, publikumsbadAt } from "@/lib/stage/publikumsbad";

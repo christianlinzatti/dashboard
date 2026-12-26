@@ -1,4 +1,4 @@
-import type { EffectKind } from "./themes";
+import type { EffectKind } from "@/lib/show/auswahl";
 
 /** Effekte in Worten (Fernbedienung, Debug-Panel) */
 export const EFFECT_LABEL: Record<EffectKind, string> = {

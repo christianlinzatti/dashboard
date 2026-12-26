@@ -21,8 +21,7 @@ import {
 } from "three";
 import { rng } from "@/lib/dance/rng";
 import type { Palette } from "@/lib/song-context/schema";
-import type { ActiveCue } from "@/lib/stage/effects";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame, ActiveCue } from "@/lib/stage/typen";
 import { KONFETTI_FORMEN, type SaisonLook } from "@/lib/stage/saison";
 import type { Theme } from "@/lib/stage/themes";
 import { Instances, mat } from "./instances";

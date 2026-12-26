@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { lyricsEffects } from "@/lib/lyrics/director";
-import { effectKinds, themeIds } from "@/lib/stage/themes";
+import { effectKinds, themeIds, lyricsEffects } from "@/lib/show/auswahl";
 
 /**
  * Regieanweisung für einen Song („Show-Brief“): kommt von der KI-Regie (/api/show) und überlagert die

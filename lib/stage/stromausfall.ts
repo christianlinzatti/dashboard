@@ -1,6 +1,6 @@
 import type { EveningPhase } from "@/lib/show/evening";
-import type { SectionKind } from "@/lib/song-context/schema";
-import type { LightFrame } from "./lights";
+import type { SectionKind } from "@/lib/song-context/basis";
+import type { LightFrame } from "@/lib/stage/typen";
 
 /**
  * Stromausfall (seltener Moment): mitten in der zweiten Strophe flackert die Bühne und geht aus – Licht, LED-Wand und

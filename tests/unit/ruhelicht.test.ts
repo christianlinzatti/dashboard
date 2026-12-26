@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { exitAt } from "@/lib/dance/evaluate";
+import { exitAt } from "@/lib/dance/zeit";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { lightsAt, type LightFrame } from "@/lib/stage/lights";
+import { lightsAt } from "@/lib/stage/lights";
 import { forcedMoment, planRuhe, RUHE_AB_MS, ruheMarke, ruhePlanOf, stillerMomentAt, stimmungAt } from "@/lib/stage/ruhelicht";
+import type { LightFrame } from "@/lib/stage/typen";
 
 const lied = (name: string) => {
   const song = fixtures[name]!;

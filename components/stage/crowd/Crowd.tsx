@@ -17,7 +17,7 @@ import {
   type Points,
   type ShaderMaterial,
 } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
@@ -25,16 +25,7 @@ import { neckCheerAt } from "@/lib/stage/musicians";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { squeezeSpots } from "@/lib/stage/groesse";
 import { umbauMenge } from "@/lib/stage/umbaupause";
-import {
-  chorusLeapAt,
-  clapRateAt,
-  clapThrowAt,
-  crowdAt,
-  crowdKindsAt,
-  crowdSpots,
-  lieblingSingAt,
-  type CrowdFrame,
-} from "@/lib/stage/crowd";
+import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { crowdWithDynamik } from "@/lib/stage/dynamik";
 import { transitionAt } from "@/lib/stage/transition";
@@ -89,7 +80,6 @@ import {
   STAR_TINT_BANDS,
   STAR_TINT_LEN,
   STAR_TINT_SPREAD,
-  type LightFrame,
   SPARK_HEART_CENTER,
   SPOT_HAND_RADIUS,
 } from "@/lib/stage/lights";
@@ -99,6 +89,7 @@ import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX, THUMB_AT } from 
 import { FanSigns } from "./FanSigns";
 import { CrowdProps } from "./CrowdProps";
 import { useShaderArgs } from "../shader-args";
+import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 
 /** Publikum ohne Wiedergabe: ruhig, Armbänder glimmen */
 const CROWD_IDLE: CrowdFrame = {

@@ -1,5 +1,6 @@
 import { abschnitteOf } from "@/lib/song-context/abschnitte";
-import type { BookletBild, Section, SongStatic } from "@/lib/song-context/schema";
+import type { BookletBild, SongStatic } from "@/lib/song-context/schema";
+import type { Section } from "@/lib/song-context/basis";
 
 /** so lange steht ein Bild in ruhigen Teilen */
 const BOOKLET_MS = 10_000;

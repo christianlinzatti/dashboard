@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { secondLineModes } from "@/lib/lyrics/second-line";
-import { themeIds } from "@/lib/stage/themes";
+import { themeIds } from "@/lib/show/auswahl";
 import { tickerKinds } from "@/lib/info/ticker";
 import { bildmodi, showProfile } from "@/lib/show/profil";
 

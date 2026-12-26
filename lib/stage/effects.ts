@@ -1,22 +1,11 @@
-import { phraseIndexAt } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { phraseIndexAt } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 import { COUNTDOWN_MIN_BEATS } from "@/lib/dance/pauses";
 import { rng } from "@/lib/dance/rng";
-import type { EffectKind, Theme } from "./themes";
+import type { Theme } from "./themes";
 import { mixHex } from "./time-of-day";
-
-/** Ein Spezialeffekt-Einsatz: Art, Start, Dauer der Auslösung, Stärke 0..1, Zufallssaat für die Partikel. */
-export type Cue = {
-  kind: EffectKind;
-  startMs: number;
-  durationMs: number;
-  intensity: number;
-  seed: number;
-  /** Schuss zum letzten Schlag: darf im Abgang noch starten */
-  lastBeat?: boolean;
-  /** eigene Farben (Konfetti zum Sprung: die des Leads) statt der Bühnenpalette */
-  colors?: readonly string[];
-};
+import type { EffectKind } from "@/lib/show/auswahl";
+import type { Cue, ActiveCue } from "@/lib/stage/typen";
 
 /** Wie lange Partikel nach dem Ende der Auslösung noch sichtbar sind (Flugzeit). */
 export const LINGER_MS: Record<EffectKind, number> = {
@@ -210,8 +199,6 @@ export function snareFlame(c: Choreography, theme: Theme, snareMs: number | null
     seed: Math.round(snareMs),
   };
 }
-
-export type ActiveCue = Cue & { ageMs: number };
 
 /** Aktive Effekte zur Songzeit t (inkl. nachfliegender Partikel). Spätere Einsätze zuerst. */
 export function effectsAt(cues: readonly Cue[], t: number, extra: readonly Cue[] = []): ActiveCue[] {

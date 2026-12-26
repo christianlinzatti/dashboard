@@ -12,8 +12,7 @@ import {
   type ShaderMaterial,
 } from "three";
 import { rng } from "@/lib/dance/rng";
-import type { ActiveCue } from "@/lib/stage/effects";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame, ActiveCue } from "@/lib/stage/typen";
 import type { Palette } from "@/lib/song-context/schema";
 import { useShaderArgs } from "../shader-args";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 import {
   GAST_CHANCE,
   GAST_FALLBACK,

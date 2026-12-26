@@ -54,8 +54,6 @@ import {
   bowAngleAt,
   bowJumpAt,
   crowdGestureAt,
-  EXIT_BARS,
-  exitAt,
   farewellOf,
   layersAt,
   OFFSTAGE_X,
@@ -83,12 +81,12 @@ import { leitmotivGesteAt, leitmotivGesten, leitmotivHandPunkt, type LeitmotivGe
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { facingEachOther } from "@/lib/dance/duet";
 import { backingAt, backingWindows, CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { TARGET_HEIGHT, umgebungMs, type Frame } from "./types";
 import type { Vec2 } from "@/lib/dance/formations";
-import { Guitar } from "./Band";
+import { Guitar } from "@/components/stage/Guitar";
 import type { BandRole } from "@/lib/stage/band";
 import { gastAt, gastSpot } from "@/lib/stage/gastauftritt";
 import { fanAt } from "@/lib/show/fan-geschichte";
@@ -266,6 +264,7 @@ import {
 import { motiveFor } from "@/lib/stage/identitaet";
 import { addDjHeadphones, addMicrophone, dressUp, type DjPhones } from "./Accessories";
 import { applyLookOverride, lookForAvatar, lookSeed, lookStyle } from "@/lib/avatars/looks";
+import { EXIT_BARS, exitAt } from "@/lib/dance/zeit";
 
 /** Bandmitglied: fester Platz hinten, eine Animation im Songtakt, ggf. Instrument in der Hand */
 type BandPart = {
@@ -1111,7 +1110,7 @@ function tapHat(g: Group, legs: Leg[], press: number) {
 /** So weit (rad) wiegt sich die Crew zur Hintergrundstimme zur Seite */
 const BACKING_SWAY = 0.09;
 
-/** Lage der Gitarre im Avatar-Raum (wie <Guitar> in Band.tsx) */
+/** Lage der Gitarre im Avatar-Raum (wie in Guitar.tsx) */
 const GUITAR = new Matrix4().compose(
   new Vector3(0.02, 0.98, 0.2),
   new Quaternion().setFromEuler(new Euler(0.1, 0, 0.95)),

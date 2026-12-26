@@ -1,4 +1,5 @@
-import type { LyricLine, Section } from "@/lib/song-context/schema";
+import type { LyricLine } from "@/lib/song-context/schema";
+import type { Section } from "@/lib/song-context/basis";
 
 /** Was ein Provider zum Suchen bekommt (aus dem Song-Kontext). */
 export type TrackQuery = {

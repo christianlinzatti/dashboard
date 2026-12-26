@@ -452,7 +452,7 @@ großteils behoben.
 | Die KI-Regie wurde erst nach Songbeginn gefragt. Dauerte sie länger als 25 s, galt sie erst beim nächsten Abspielen | neue Songs liefen oft ohne ihre Regie | ✅ Stufe 21 |
 | Der Screenshot-Bot erneuerte jedes Mal fast alle Bilder; in einer Stichprobe hatten 93 von 95 keinen sichtbaren Unterschied | Repo wuchs auf 8,8 GB | ✅ Wachstum gestoppt; der alte Verlauf bleibt (Entscheidung offen) |
 | Jeder CI-Teil und jeder Vercel-Build komprimierte alle 84 Figuren neu; der Teil 1024×600 lief allein bis zu 22 min | lange Wartezeit bis zum Merge | ✅ Stufe 21 |
-| Bühnen-Kern verflochten: 33 der 53 Importkreise laufen über `lib/stage/lights.ts` und `lib/dance/evaluate.ts` (28 Dateien) | Änderungen an der Bühne sind riskanter als nötig | ○ Stufe 21 |
+| Bühnen-Kern verflochten: 33 der 53 Importkreise laufen über `lib/stage/lights.ts` und `lib/dance/evaluate.ts` (28 Dateien) | Änderungen an der Bühne sind riskanter als nötig | ✅ Stufe 21 |
 | Hunderte exportierte, aber nur in der eigenen Datei oder in Tests genutzte Namen; zwei Dateien ohne Unit-Test (`lib/favorites-store.ts`, `lib/discover/actions.ts`) | gering | ✅ Stufe 21 |
 
 ### 12.7 Lebendigkeit *(Prüfung 2026-12-25)*
@@ -829,7 +829,8 @@ Ganzes besser machen – keine weiteren Einzeleffekte. Grundlage ist die Neubewe
 | ✅ **Screenshot-Bot erneuert nur echte Änderungen** | ✅ `--update-snapshots=changed`; `tests/unit/ci.test.ts` hält das und die gleiche Aufteilung beider Workflows fest | S |
 | ✅ **Prüfrezepte der Bühne ausgelagert** | ✅ `docs/BUEHNE-PRUEFEN.md`, nach Themen sortiert | S |
 | ○ **Alten Bilder-Verlauf loswerden** – 8,8 GB, davon 99 % Referenzbilder. Ein vollständiger Klon dauert entsprechend; CI und Vercel holen nur den letzten Stand und sind nicht betroffen | Entscheidung des Nutzers, denn alle Wege haben einen Preis: **(a)** so lassen (nichts zu tun, wächst jetzt kaum noch) – empfohlen; **(b)** Verlauf neu schreiben (`git filter-repo`): Repo ≈ 0,5 GB, aber alle Commit-Nummern ändern sich und der Branch-Schutz muss kurz aus; **(c)** Bilder in ein eigenes Repo | M |
-| ○ **Bühnen-Kern entflechten** – 53 Importkreise, Knoten sind `lib/stage/lights.ts` und `lib/dance/evaluate.ts`; dazu fünf Dateien über 1100 Zeilen | Erst gemeinsame Typen und kleine Helfer in eigene Dateien ziehen (löst die meisten Kreise), dann nach Thema teilen (Musiker je Instrument, Licht je Effekt). Bilder bleiben gleich. Danach Tests für Zeilengrenze und Kreise | M |
+| ✅ **Bühnen-Kern entflochten** – 53 Importkreise, Knoten waren `lib/stage/lights.ts` und `lib/dance/evaluate.ts` | ✅ kein Kreis mehr. Die gemeinsamen Typen stehen in `lib/dance/typen.ts` (Choreografie) und `lib/stage/typen.ts` (Licht, Publikum, Effekte je Bild), dazu kleine Dateien ohne Rückweg: `lib/dance/zeit.ts`, `lib/show/{auswahl,protokoll}.ts`, `lib/song-context/basis.ts`, `lib/spotify/cover.ts`, `components/stage/Guitar.tsx`. Reiner Umzug, kein Verhalten geändert; `tests/unit/architecture.test.ts` lässt keine neuen Kreise zu | M |
+| ○ **Große Dateien aufteilen** – `Avatar.tsx` (2600 Zeilen), `musicians.ts`, `lights.ts`, `plan.ts`, `Lights.tsx` | nach Thema teilen (Musiker je Instrument, Licht je Effekt), Bilder bleiben gleich; danach ein Test für die Zeilengrenze | M |
 | ○ **Große Versionssprünge** – ESLint 10, TypeScript 7, three 0.188, Playwright 1.66 | einzeln, in dieser Reihenfolge; Playwright zuletzt (neuer Browser im Container = alle Referenzbilder neu) | M |
 | ✅ **Aufräumen** – unnötige Exporte, Unit-Tests für `lib/favorites-store.ts` und `lib/discover/actions.ts` | ✅ rund 580 Namen sind nur noch in ihrer Datei sichtbar, 15 ganz unbenutzte gelöscht (die Zählung mit 162 war zu niedrig); `tests/unit/architecture.test.ts` lässt keine neuen zu | S |
 
@@ -958,7 +959,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Bühnen-Kern entflechten (53 Importkreise) und große Dateien aufteilen (Avatar, Musiker, Lichter, Planer), danach Grenzen per Test | Bühnen-Kern entflechten, Große Dateien | M |
+| Große Dateien aufteilen (Avatar, Musiker, Lichter, Planer), danach Zeilengrenze per Test | Große Dateien aufteilen | M |
 | ESLint 10, TypeScript 7, three 0.188, Playwright 1.66 – einzeln | Große Versionssprünge | M |
 | Bilder-Verlauf im Repo – Entscheidung des Nutzers | Alten Bilder-Verlauf loswerden | M |
 

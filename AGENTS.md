@@ -112,6 +112,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `FEATURES` mit README-Anker) eintragen und `npm run docs:setup` laufen lassen; externe API-Adressen nur über
   `sourceUrl()` (`lib/setup/sources.ts`). `tests/unit/architecture.test.ts` prüft beides.
 - **`export` nur, wenn eine andere Datei den Namen braucht** (auch Typen und Tests zählen) – `tests/unit/architecture.test.ts` prüft es.
+- **Keine Importkreise** (auch nicht über reine Typen; `tests/unit/architecture.test.ts` nennt den Weg): Typen der Choreografie und
+  der Momente, die selbst in sie schauen, nach `lib/dance/typen.ts`, Licht/Publikum/Effekte je Bild nach `lib/stage/typen.ts`.
 - **Keine Konsolenfehler in Demos:** E2E-Tests sammeln Konsolenfehler. Was ein Konto braucht (`/api/prefs` u. a.), nur im
   Live-Betrieb abfragen – ein 401 im Demo-Modus erscheint als „Failed to load resource“ und lässt Dutzende Tests fallen.
 - **Lokaler Produktionsserver für E2E:** nach jedem `npm run build` den laufenden `next start` neu starten (sonst alte

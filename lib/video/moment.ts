@@ -1,12 +1,13 @@
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import type { EveningPhase } from "@/lib/show/evening";
-import { planMomente, type LogMoment } from "@/lib/show/momente";
+import { planMomente } from "@/lib/show/momente";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { DayPhase } from "@/lib/stage/daylight";
-import type { Cue } from "@/lib/stage/effects";
+import type { Cue } from "@/lib/stage/typen";
 import type { Quality } from "@/lib/stage/quality";
-import type { ThemeId } from "@/lib/stage/themes";
+import type { ThemeId } from "@/lib/show/auswahl";
 import type { BuehnenWetter } from "@/lib/stage/weather";
+import type { LogMoment } from "@/lib/show/protokoll";
 
 /**
  * Kurzvideo vom Höhepunkt (KONZEPT Stufe 20): Die Bühne ist je Songzeit reproduzierbar. Darum merkt sich der Kiosk nur

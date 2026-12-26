@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
@@ -164,6 +164,37 @@ describe("Exporte", () => {
         for (const m of t.matchAll(/^export (?:async )?(?:function\*?|const|let|class|type|interface|enum) ([\w$]+)/gm))
           if (inDateien.get(m[1]!) === 1) unnoetig.push(`${f}: ${m[1]}`);
     expect(unnoetig).toEqual([]);
+  });
+});
+
+describe("Importe", () => {
+  it("keine Kreise: keine Datei braucht über Umwege sich selbst (gemeinsame Typen in eine eigene Datei, z. B. typen.ts)", () => {
+    const alle = ["app", "components", "lib"].flatMap(files);
+    const gibt = new Set(alle);
+    const ziel = (von: string, name: string) => {
+      const p = name.startsWith("@/") ? name.slice(2) : name.startsWith(".") ? join(dirname(von), name) : null;
+      return p === null ? undefined : [p, `${p}.ts`, `${p}.tsx`, `${p}/index.ts`, `${p}/index.tsx`].find((f) => gibt.has(f));
+    };
+    // auch reine Typ-Importe: sie laufen zwar nicht mit, verflechten die Dateien aber genauso
+    const braucht = new Map(
+      alle.map((f) => [
+        f,
+        [...readFileSync(f, "utf8").matchAll(/^(?:import|export|\}).*? from "([^"]+)";$|^import "([^"]+)";$/gm)].flatMap(
+          (m) => ziel(f, (m[1] ?? m[2])!) ?? [],
+        ),
+      ]),
+    );
+    const fertig = new Set<string>();
+    const kreise: string[] = [];
+    const gehe = (f: string, weg: string[]) => {
+      if (weg.includes(f)) return void kreise.push([...weg.slice(weg.indexOf(f)), f].join(" → "));
+      if (fertig.has(f)) return;
+      for (const z of braucht.get(f)!) gehe(z, [...weg, f]);
+      fertig.add(f);
+    };
+    for (const f of alle) gehe(f, []);
+    expect([...braucht.values()].flat().length).toBeGreaterThan(1000); // die Importe wurden gefunden
+    expect(kreise).toEqual([]);
   });
 });
 

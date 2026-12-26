@@ -1,7 +1,7 @@
 import { rng } from "@/lib/dance/rng";
 import { ohneDoppelzaehlung } from "@/lib/music/reccobeats";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { Klang } from "@/lib/song-context/charakter";
+import type { Klang } from "@/lib/song-context/basis";
 import { KONZERT_MAX, KONZERT_MIN, type PlaylistTrack } from "./schema";
 
 /**

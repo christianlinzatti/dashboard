@@ -3,8 +3,8 @@
  * „Kai!“ –, und wer gerufen wird, winkt mit der freien Hand groß zurück. Ton (lib/live/crowd-sound.ts) und Bild
  * (components/stage/Avatar.tsx) rechnen aus derselben Songzeit, rein und ohne Zustand.
  */
-import { EXIT_BARS } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { EXIT_BARS } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 
 type NameVowel = "u" | "a" | "e" | "o";
 export type NameSyllable = { text: string; vowel: NameVowel; atMs: number; durMs: number; last: boolean };

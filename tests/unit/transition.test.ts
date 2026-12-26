@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { EXIT_BARS } from "@/lib/dance/evaluate";
+import { EXIT_BARS } from "@/lib/dance/zeit";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import type { ActiveCue } from "@/lib/stage/effects";
+import type { ActiveCue } from "@/lib/stage/typen";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 

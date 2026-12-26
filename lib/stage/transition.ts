@@ -1,8 +1,7 @@
-import type { Choreography } from "@/lib/dance/plan";
-import { EXIT_BARS, exitAt } from "@/lib/dance/evaluate";
-import type { ActiveCue } from "./effects";
+import type { Choreography } from "@/lib/dance/typen";
+import { EXIT_BARS, exitAt } from "@/lib/dance/zeit";
+import type { LightFrame, ActiveCue } from "@/lib/stage/typen";
 import { ease } from "./head-motion";
-import type { LightFrame } from "./lights";
 import { showTime } from "./vorspann";
 
 /**

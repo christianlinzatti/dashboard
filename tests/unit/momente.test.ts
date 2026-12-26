@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { creditsFor } from "@/lib/show/credits";
-import { gelaufeneMomente, highlightsOf, momenteBei, planMomente, SELTENE } from "@/lib/show/momente";
-import { currentEvening, recapStore, summarize, type LogEntry } from "@/lib/show/recap";
+import { gelaufeneMomente, highlightsOf, momenteBei, planMomente } from "@/lib/show/momente";
+import { currentEvening, recapStore, summarize } from "@/lib/show/recap";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
+import { SELTENE, type LogEntry } from "@/lib/show/protokoll";
 
 const MIN = 60_000;
 const song = (m: number, title: string, extra: Partial<LogEntry> = {}): LogEntry => ({

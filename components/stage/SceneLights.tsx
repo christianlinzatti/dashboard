@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { Color, type DirectionalLight, type HemisphereLight } from "three";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { HOUSE_COLOR } from "@/lib/stage/vorspann";
 
 /**

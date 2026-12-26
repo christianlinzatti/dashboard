@@ -1,9 +1,9 @@
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import type { Original } from "@/lib/info/original-schema";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { ease, WARM_WHITE } from "./head-motion";
 import { lichtAera, NEON } from "./licht-stil";
-import type { LightFrame } from "./lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { TITEL_BARS, type Tafel } from "./tafel";
 import { mixHex } from "./time-of-day";
 

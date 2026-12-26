@@ -1,4 +1,5 @@
-import type { LyricLine, LyricWord, Section, SectionKind } from "@/lib/song-context/schema";
+import type { LyricLine, LyricWord } from "@/lib/song-context/schema";
+import type { Section, SectionKind } from "@/lib/song-context/basis";
 
 /** Zeitangabe aus TTML: „27.395“, „1:00.964“, „1:02:03.5“, optional mit „s“ → Millisekunden. */
 export function ttmlTime(v: string | undefined): number | undefined {

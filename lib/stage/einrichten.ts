@@ -1,5 +1,5 @@
 import type { EveningPhase } from "@/lib/show/evening";
-import type { LightFrame } from "./lights";
+import type { LightFrame } from "@/lib/stage/typen";
 
 /**
  * Bühnenbild im Intro späterer Songs (Steigerung, Höhepunkt, Durchatmen): Zwischen den Songs fährt die Lampen-Traverse

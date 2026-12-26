@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, type RefObject } from "react";
 import { Vector3, type Object3D, type PerspectiveCamera } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { LEUCHT_VEIL, leuchtDarkAt, NEON_BONES, NEON_COLORS } from "@/lib/stage/leuchtanzug";
 import { neonFigures, neonProps, type NeonFigure } from "./neon-figures";
 import type { Frame } from "./types";

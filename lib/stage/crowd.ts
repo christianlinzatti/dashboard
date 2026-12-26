@@ -1,9 +1,9 @@
-import { anschlussWeight, type Anschluss } from "@/lib/show/anschluss";
-import { exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
+import { anschlussWeight } from "@/lib/show/anschluss";
+import { exitAt, phraseIndexAt } from "@/lib/dance/zeit";
 import { countdownAt, type PauseState } from "@/lib/dance/pauses";
 import { curtainRaiseAt } from "@/lib/dance/gestures";
 import { clapInviteAt } from "@/lib/dance/reactions";
-import type { Choreography, CrowdStyle, Phrase } from "@/lib/dance/plan";
+import type { CrowdStyle } from "./band";
 import { singAlongAt } from "@/lib/show/singalong";
 import { buildAt } from "./staging";
 import { vorspannAt, type VorspannState } from "./vorspann";
@@ -17,6 +17,8 @@ import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 import { leuchtCrowd, leuchtDarkAt } from "./leuchtanzug";
 import { refrainArtOf, refrainCrowd } from "./refrain-gesicht";
 import { showArcAt } from "./show-arc";
+import type { CrowdFrame } from "@/lib/stage/typen";
+import type { Choreography, Phrase, Anschluss } from "@/lib/dance/typen";
 
 /**
  * Publikums-Regie: was die Menge vor der Bühne gerade tut – zustandslos aus Songzeit und Choreografie.
@@ -30,37 +32,6 @@ import { showArcAt } from "./show-arc";
  * - Drop: alles auf Anschlag
  * - Songende (Band winkt, verbeugt sich): Applaus und Jubel
  */
-export type CrowdFrame = {
-  /** Anteil der Leute mit erhobenen Händen 0..1 */
-  hands: number;
-  /** Springen im Takt 0..1 */
-  jump: number;
-  /** Anteil mit leuchtendem Handy 0..1 */
-  phones: number;
-  /** Helligkeit der LED-Armbänder 0..1 */
-  bands: number;
-  /**
-   * Armband-Muster: 0 Funkeln, 1 gemeinsamer Puls, 2 Welle durch die Menge, 3 Farbfelder in den Songfarben (wandern
-   * jeden Takt weiter), 4 Ringe, die auf jedem Schlag von der Bühne durch die Halle laufen
-   */
-  bandMode: 0 | 1 | 2 | 3 | 4;
-  /** Wiegen 0..1 */
-  sway: number;
-  /** Moshpit vor der Bühnenmitte: schubsen und springen 0..1 (Rock) */
-  mosh: number;
-  /** Feuerzeuge statt Handys: warmes, flackerndes Licht 0..1 (Balladen) */
-  lighter: number;
-  /** Anteil der Leute, die über dem Kopf im Takt klatschen 0..1 */
-  clap: number;
-  /** La-Ola-Welle 0..1: wer gerade an der Reihe ist, springt mit gestreckten Armen auf */
-  wave: number;
-  /** Circle-Pit 0..1: links vor der Bühne rennt ein Kreis der Menge im Kreis (Rock, Instrumentalteil) */
-  circle: number;
-  /** Wasserbälle 0..1: riesige Bälle hüpfen über die Köpfe (Refrain fröhlicher Songs) */
-  balls: number;
-  /** Crowdsurfer 0..1: einzelne werden über die Köpfe zur Bühne getragen (Rock-Refrain) */
-  surf: number;
-};
 
 type CrowdInput = {
   dropMs?: number | null;

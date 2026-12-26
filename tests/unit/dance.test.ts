@@ -5,7 +5,8 @@ import { cameraAt, focusTimeline, layersAt, positionsAt, rotateOnStage, stageAng
 import { Vector3 } from "three";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { slots } from "@/lib/dance/formations";
-import { contiguous, fallbackSections, planChoreography } from "@/lib/dance/plan";
+import { fallbackSections, planChoreography } from "@/lib/dance/plan";
+import { contiguous } from "@/lib/song-context/sections";
 import { rng } from "@/lib/dance/rng";
 import { abendrot } from "@/lib/song-context/fixtures/abendrot";
 import { instrumental } from "@/lib/song-context/fixtures/instrumental";

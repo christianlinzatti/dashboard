@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { NEW_EVENING_MS, summarize, tipsFor, type LogEntry } from "@/lib/show/recap";
+import { NEW_EVENING_MS, summarize, tipsFor } from "@/lib/show/recap";
+import type { LogEntry } from "@/lib/show/protokoll";
 
 const MIN = 60_000;
 const at = (m: number) => Date.UTC(2026, 10, 20, 20, 0) + m * MIN;

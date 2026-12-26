@@ -1,34 +1,12 @@
 import { createStore } from "zustand/vanilla";
-import type { EveningPhase } from "./evening";
-import { highlightsOf, type Highlight, type LogMoment } from "./momente";
+import { highlightsOf, type Highlight } from "./momente";
+import type { LogMoment, LogEntry } from "@/lib/show/protokoll";
 
 /**
  * Rückblick auf den Abend: Welche Songs liefen, was waren die Höhepunkte, gab es eine Zugabe? Das Protokoll liegt im
  * Browser (localStorage), damit ein Neustart des Kiosks (Watchdog) den Abend nicht vergisst. Ein neuer Abend beginnt,
  * wenn länger als sechs Stunden nichts lief.
  */
-export type LogEntry = {
-  trackKey: string;
-  title: string;
-  artist: string;
-  coverUrl?: string;
-  durationMs: number;
-  /** Start (Unix-ms) */
-  at: number;
-  phase?: EveningPhase;
-  liked?: boolean;
-  finished?: boolean;
-  /** Stimmungspegel des Publikums zu Songbeginn (0..1, `lib/show/stimmung.ts`) */
-  stimmung?: number;
-  /** ähnliche Künstler zum Lead (Last.fm, sonst „Neu für dich“ von Deezer) – daraus Tipps für den nächsten Abend */
-  similar?: string[];
-  /** auf der Karte „Neu für dich“ gezeigt */
-  shown?: string[];
-  /** davon entdeckt: gefolgt oder in die Warteschlange gelegt */
-  discovered?: string[];
-  /** seltene und von Hand markierte Showmomente (lib/show/momente.ts) */
-  momente?: LogMoment[];
-};
 
 const STORAGE_KEY = "ss_abend";
 /** So lange Pause beginnt einen neuen Abend */

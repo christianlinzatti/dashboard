@@ -3,7 +3,7 @@ import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
 import { showTime } from "@/lib/stage/vorspann";
 import { stromausfallRest } from "@/lib/stage/stromausfall";
-import { clipBeatAt, lastPart, type CameraPreset, type Choreography, type Move, type Phrase } from "./plan";
+import { clipBeatAt, lastPart } from "./plan";
 import { CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ruhigeFahrtAt } from "./schnitt";
 import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
@@ -27,6 +27,8 @@ import { carriedAt, publikumsbadAt } from "@/lib/stage/publikumsbad";
 import { akustikAt } from "@/lib/stage/akustik";
 import { gehoertShotAt } from "@/lib/stage/dynamik";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
+import type { CameraPreset, Choreography, Move, Phrase } from "@/lib/dance/typen";
+import { phraseIndexAt, EXIT_BARS, exitAt } from "@/lib/dance/zeit";
 
 /** Clip-Ebene; `mirror`: seitenverkehrt (Paare, lib/dance/mirror.ts) */
 export type Layer = { clip: string; time: number; weight: number; mirror?: true };
@@ -35,10 +37,6 @@ export type Layer = { clip: string; time: number; weight: number; mirror?: true 
 const sameDance = (a: { clip: string; mirror?: true }, b: { clip: string; mirror?: true }) =>
   a.clip === b.clip && !!a.mirror === !!b.mirror;
 const side = (m: { mirror?: true }) => (m.mirror ? { mirror: true as const } : {});
-
-export function phraseIndexAt(c: Choreography, t: number) {
-  return Math.max(lastStartedIndex(c.phrases, t), 0);
-}
 
 function clipTime(
   c: Choreography,
@@ -96,9 +94,9 @@ export const STAGE_CLIPS = [WALK_CLIP, FAREWELL_CLIP];
 export { FAREWELL_CLIP };
 /** Geste des Abgangs dieses Songs (`Choreography.farewell`, sonst Winken) */
 export const farewellOf = (c: Choreography) => c.farewell ?? FAREWELL_CLIP;
-/** Auftritt: so viele Takte vom Songstart; Abgang: Winken und Verbeugung in den letzten Takten */
+/** Auftritt: so viele Takte vom Songstart (Abgang: `EXIT_BARS` in zeit.ts) */
 export const ENTRANCE_BARS = 3;
-export const EXIT_BARS = 2;
+
 /**
  * Gehen ohne Rutschen: der Geh-Clip läuft nach dem zurückgelegten Weg statt nach der Uhr – jeder Schritt deckt sich so
  * mit der Strecke, die die Figur tatsächlich zurücklegt (Füße bleiben beim Aufsetzen stehen). Der Mixamo-Clip
@@ -127,15 +125,6 @@ export function entranceAt(c: Choreography, avatarId: string, songT: number): nu
   const delay = rank * 2 * c.beatMs;
   const walk = total - (n - 1) * 2 * c.beatMs;
   return Math.min(Math.max((t - delay) / Math.max(walk, 1), 0), 1);
-}
-
-/** Abgang zur Zeit t: null, oder Winken (vorletzter Takt) bzw. Verbeugung (letzter Takt) mit Fortschritt 0..1 */
-export function exitAt(c: Choreography, t: number): { phase: "winken" | "verbeugen"; u: number } | null {
-  const end = c.durationMs ?? 0;
-  const start = end - EXIT_BARS * c.barMs;
-  if (!end || t < start || t >= end) return null;
-  const bar = (t - start) / c.barMs;
-  return bar < EXIT_BARS - 1 ? { phase: "winken", u: bar / (EXIT_BARS - 1) } : { phase: "verbeugen", u: bar - (EXIT_BARS - 1) };
 }
 
 /** Welle: jeder beugt sich über diesen Anteil des Takts, der Letzte in der Reihe um WAVE_SHIFT später */

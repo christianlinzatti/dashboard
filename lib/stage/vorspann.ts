@@ -1,5 +1,5 @@
-import type { Choreography } from "@/lib/dance/plan";
-import type { LightFrame } from "./lights";
+import type { LightFrame } from "@/lib/stage/typen";
+import type { Choreography, Vorspann } from "@/lib/dance/typen";
 
 /**
  * Vorspann beim ersten Song des Abends (Phase „auftakt“): die Musik läuft schon, die Show beginnt aber erst mitten im
@@ -14,12 +14,6 @@ import type { LightFrame } from "./lights";
  * Volle Fassung ab VORSPANN_FULL_MS Intro; kürzere Intros bekommen nur den dunklen Takt (Kurzfassung). Für den Auftritt
  * bleiben immer AUFTRITT_BARS Takte des Intros.
  */
-export type Vorspann = {
-  /** Songzeit, ab der das Saallicht ausgeht (Beginn des dunklen Takts) */
-  dunkelMs: number;
-  /** Songzeit des Einsatzes: Licht und Band */
-  einsatzMs: number;
-};
 
 /**
  * so viele Takte dauert der Auftritt der Crew (= ENTRANCE_BARS in lib/dance/evaluate.ts; nicht importiert, weil der

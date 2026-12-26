@@ -1,5 +1,5 @@
 import type { DayPhase } from "./daylight";
-import type { ThemeId } from "./themes";
+import type { ThemeId } from "@/lib/show/auswahl";
 
 /**
  * Szenen nach Tageszeit (Einstellung „Bühne nach Tageszeit“): Die Lichttemperatur folgt dem Tag – kühles Tageslicht,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planChoreography, type Choreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { crowdAt } from "@/lib/stage/crowd";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
@@ -13,6 +13,7 @@ import {
   refrainArtOf,
 } from "@/lib/stage/refrain-gesicht";
 import { showArcAt } from "@/lib/stage/show-arc";
+import type { Choreography } from "@/lib/dance/typen";
 
 const plan = planChoreography(neonlicht, 124);
 const base: LightInput = { t: 0, anchorMs: null, dropMs: null, energy: 0, micActive: false, strobeAllowed: true };

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Klang } from "@/lib/song-context/charakter";
+import type { Klang } from "@/lib/song-context/basis";
 import { sourceUrl } from "@/lib/setup/sources";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;

@@ -1,6 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
-import type { ThemeId } from "./themes";
+import type { ThemeId } from "@/lib/show/auswahl";
 import { eveningPhase, singAlongDue, type EveningEntry, type EveningPhase } from "@/lib/show/evening";
 import type { Mood } from "@/lib/show/brief";
 import { CHEER_MAX as MAX_CHEERS, stimmungNach } from "@/lib/show/stimmung";

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import tromsoe from "../fixtures/open-meteo/tromsoe.json";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { weatherFor as wetterFor, wetterParam } from "@/lib/stage/weather";
-import type { ThemeId } from "@/lib/stage/themes";
+import type { ThemeId } from "@/lib/show/auswahl";
 import { openMeteo, WETTER_GILT_MS, wetterAusCode } from "@/lib/weather/open-meteo";
 import { echtesWetterSchema, wetterText } from "@/lib/weather/schema";
 

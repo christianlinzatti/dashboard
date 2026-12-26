@@ -1,7 +1,6 @@
 import type { EveningPhase } from "@/lib/show/evening";
-import type { SectionKind } from "@/lib/song-context/schema";
-import type { CrowdFrame } from "./crowd";
-import type { LightFrame } from "./lights";
+import type { SectionKind } from "@/lib/song-context/basis";
+import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 
 /**
  * Leuchtanzug (seltener Moment): zum zweiten Refrain geht das Licht aus – nur noch die Tänzer leuchten als Neon-

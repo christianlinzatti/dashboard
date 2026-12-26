@@ -1,4 +1,4 @@
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 import type { CrowdStyle } from "./band";
 
 /**

@@ -1,4 +1,4 @@
-import type { SectionKind } from "./schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 
 /** Typisierte Ereignisse des Song-Kontexts. Directors reagieren darauf. */
 export type SongEvents = {

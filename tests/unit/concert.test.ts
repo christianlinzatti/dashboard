@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { cameraAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
 import { rng } from "@/lib/dance/rng";
-import { lyricsEffects, planLyricsEffects } from "@/lib/lyrics/director";
+import { planLyricsEffects } from "@/lib/lyrics/director";
 import { abendrot } from "@/lib/song-context/fixtures/abendrot";
 import { hoshizora } from "@/lib/song-context/fixtures/hoshizora";
 import { instrumental } from "@/lib/song-context/fixtures/instrumental";
@@ -11,7 +11,8 @@ import { crowdAt, crowdProfile, crowdSpots } from "@/lib/stage/crowd";
 import { dropCues, planEffects } from "@/lib/stage/effects";
 import { ERSTER_JUMP } from "@/lib/stage/refrain-gesicht";
 import { PRESETS } from "@/lib/stage/quality";
-import { THEMES, themeIds } from "@/lib/stage/themes";
+import { THEMES } from "@/lib/stage/themes";
+import { themeIds, lyricsEffects } from "@/lib/show/auswahl";
 
 const plan = planChoreography(neonlicht, 124);
 const phraseOf = (section: string) => plan.phrases.find((p) => p.section === section)!;

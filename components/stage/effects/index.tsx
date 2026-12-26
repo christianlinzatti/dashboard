@@ -2,24 +2,25 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import type { Palette } from "@/lib/song-context/schema";
 import { effekteInDynamik } from "@/lib/stage/dynamik";
 import { songContext } from "@/lib/song-context/store";
 import { manualCue, manualCues } from "@/lib/stage/manual-cues";
 import { buehnenBus } from "@/lib/stage/buehnendaten";
-import { dropCues, effectsAt, snareFlame, type ActiveCue, type Cue } from "@/lib/stage/effects";
+import { dropCues, effectsAt, snareFlame } from "@/lib/stage/effects";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 import type { SaisonLook } from "@/lib/stage/saison";
-import type { EffectKind, Theme } from "@/lib/stage/themes";
+import type { Theme } from "@/lib/stage/themes";
 import { Confetti3D, Foam3D, FoamCannons } from "../Effects3D";
 import type { Frame } from "../types";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
 import { EMITTERS } from "./emitters";
 import { ParticleFx } from "./ParticleFx";
 import { BeatRings } from "./BeatRings";
 import { MirrorBall } from "./MirrorBall";
 import { Streamers } from "./Streamers";
+import type { EffectKind } from "@/lib/show/auswahl";
 export function Effects({
   cues,
   choreo,

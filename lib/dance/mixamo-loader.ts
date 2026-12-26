@@ -3,8 +3,9 @@ import { report } from "@/lib/live/telemetry";
 import { holen } from "@/lib/net/holen";
 import { unpackClip, type PackedClip } from "./clip-pack";
 import { mixamoById, mixamoFileById } from "./mixamo";
-import { moveClips, type Choreography } from "./plan";
+import { moveClips } from "./plan";
 import { STAGE_CLIPS } from "./evaluate";
+import type { Choreography } from "@/lib/dance/typen";
 
 /**
  * Lädt umgewandelte Mixamo-Clips bei Bedarf (nur die, die der Plan eines Songs verwendet).

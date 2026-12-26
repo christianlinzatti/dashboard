@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
-import { lightsAt, type LightFrame, type LightInput } from "@/lib/stage/lights";
+import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { aimAt, goboAt, temperatureTint, WARM_WHITE } from "@/lib/stage/head-motion";
 import { fixtures } from "@/lib/song-context/fixtures";
+import type { LightFrame } from "@/lib/stage/typen";
 
 const FRAME = 1000 / 60;
 const base: LightInput = { t: 0, anchorMs: null, dropMs: null, energy: 0, micActive: false, strobeAllowed: true };

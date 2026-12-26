@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { momentFor, planChoreography, type Phrase } from "@/lib/dance/plan";
+import { momentFor, planChoreography } from "@/lib/dance/plan";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { sanitizeBrief, type ShowBrief } from "@/lib/show/brief";
 import { themeFor } from "@/lib/stage/themes";
 import { previousTheme, recentClipsKey, setlistStore } from "@/lib/stage/setlist";
+import type { Phrase } from "@/lib/dance/typen";
 
 const clipsOf = (p: Phrase) => Object.values(p.moves).map((m) => m.clip);
 const plans = Object.values(fixtures).map((s) => planChoreography(s, s.music.bpmHint ?? 120));

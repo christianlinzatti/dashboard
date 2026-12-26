@@ -16,9 +16,10 @@ import { useBridgeState } from "../bridge/useBridge";
 import type { Quality } from "@/lib/stage/quality";
 import { programmStore } from "@/lib/playlists/programm";
 import { useBuehnenWahl } from "@/lib/playlists/stil";
-import { THEMES, themeIds, type ThemeChoice } from "@/lib/stage/themes";
+import { THEMES, type ThemeChoice } from "@/lib/stage/themes";
 import { holen } from "@/lib/net/holen";
 import { buehnenKnopf, buehnenMeldung, kante, vorhang } from "../ui/buehne";
+import { themeIds } from "@/lib/show/auswahl";
 
 const canvasLabel: Record<CanvasMode, string> = { aus: "aus", buehne: "Leinwand", vollbild: "Vollbild" };
 const STAGE_CYCLE: ThemeChoice[] = ["auto", ...themeIds];

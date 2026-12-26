@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { phraseIndexAt } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { phraseIndexAt } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 import { geschmackFuer, neigungText } from "@/lib/show/geschmack";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
 import { albumAbend, programmStore, standAus, standText } from "@/lib/playlists/programm";
@@ -9,9 +9,8 @@ import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { djRemix } from "@/lib/song-context/remix";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
-import type { ActiveCue, Cue } from "./effects";
-import type { LightFrame } from "./lights";
-import type { ThemeId } from "./themes";
+import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
+import type { ThemeId } from "@/lib/show/auswahl";
 
 /**
  * Bühnendaten fürs Debug-Panel und /debug: Abschnitt, Kamera, Tempo, Lyrics, Licht, laufende und kommende Einsätze.

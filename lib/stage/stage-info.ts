@@ -2,7 +2,7 @@ import { createStore } from "zustand/vanilla";
 import type { PlanMoment } from "@/lib/show/momente";
 import type { AblaufOrt } from "@/lib/show/regie-notiz";
 import type { NameSyllable } from "./name-calls";
-import type { EffectKind, ThemeId } from "./themes";
+import type { EffectKind, ThemeId } from "@/lib/show/auswahl";
 import type { MicCheck } from "./vorspann-show";
 
 type StageNow = {

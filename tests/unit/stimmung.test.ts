@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { EveningEntry } from "@/lib/show/evening";
-import { summarize, type LogEntry } from "@/lib/show/recap";
+import { summarize } from "@/lib/show/recap";
 import {
   BIG_NIGHT_MIN,
   CHEER_BONUS,
@@ -22,6 +22,7 @@ import {
   stimmungsKurve,
 } from "@/lib/show/stimmung";
 import { setlistStore, stimmungFor, type PlayedSong } from "@/lib/stage/setlist";
+import type { LogEntry } from "@/lib/show/protokoll";
 
 const party: EveningEntry = { mood: "energetisch", finished: true, liked: true };
 const skipped: EveningEntry = { mood: "mittel", finished: false };

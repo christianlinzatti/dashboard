@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { pkcePair, seal, unseal } from "@/lib/server/crypto";
 import { measuredPosition, pollDelay, reconcilePosition } from "@/lib/spotify/clock";
-import { pickCover, songFromTrack, trackKeyOf } from "@/lib/spotify/map";
+import { songFromTrack, trackKeyOf } from "@/lib/spotify/map";
 import { applyNowPlaying, localDay } from "@/lib/spotify/sync";
 import { spotifyTrackSchema, type NowPlaying, type SpotifyTrack } from "@/lib/spotify/types";
 import { songStaticSchema } from "@/lib/song-context/schema";
 import { createSongContextStore } from "@/lib/song-context/store";
 import { createHash } from "node:crypto";
+import { pickCover } from "@/lib/spotify/cover";
 
 const SECRET = "x".repeat(40);
 

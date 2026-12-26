@@ -1,4 +1,4 @@
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 
 export type BridgeState = "aus" | "verbindet" | "verbunden" | "getrennt";
 

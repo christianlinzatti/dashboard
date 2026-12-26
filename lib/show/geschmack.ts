@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { createStore } from "zustand/vanilla";
-import type { Choreography } from "@/lib/dance/plan";
+import { HANDSCHRIFTEN, type Handschrift, type Choreography } from "@/lib/dance/typen";
 import { rng } from "@/lib/dance/rng";
-import type { Cue } from "@/lib/stage/effects";
+import type { Cue } from "@/lib/stage/typen";
 import { EFFECT_LABEL } from "@/lib/stage/effect-labels";
-import { HANDSCHRIFTEN, type Handschrift } from "@/lib/stage/handschrift";
 import { manualCue } from "@/lib/stage/manual-cues";
 import { blocksOf } from "@/lib/stage/show-arc";
-import { effectKinds, themeIds, THEMES, type EffectKind, type ThemeId } from "@/lib/stage/themes";
+import { THEMES } from "@/lib/stage/themes";
+import { effectKinds, themeIds, type EffectKind, type ThemeId } from "@/lib/show/auswahl";
 
 /**
  * Die Regie lernt deinen Geschmack (KONZEPT Stufe 21): Was du likst, überspringst, von Hand umstellst oder zündest,

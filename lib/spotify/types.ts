@@ -1,16 +1,11 @@
 import { z } from "zod";
 import type { Folge } from "@/lib/gespraech/folge";
+import { spotifyImageSchema } from "@/lib/spotify/cover";
 
 /**
  * Nur die Felder, die wir wirklich brauchen – alles Weitere ist optional,
  * weil Spotify im Entwicklungsmodus Felder entfernt hat (Feb. 2026).
  */
-export const spotifyImageSchema = z.object({
-  url: z.string(),
-  width: z.number().nullable().optional(),
-  height: z.number().nullable().optional(),
-});
-
 export const spotifyTrackSchema = z.object({
   id: z.string().nullable(),
   type: z.literal("track"),

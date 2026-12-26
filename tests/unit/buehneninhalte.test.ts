@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BOW_STYLES, planChoreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { RITUAL_BOWS, ritualFor, ritualOf } from "@/lib/show/ritual";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { identitaetOf, initialen, motiveFor, MUSTER, VERTRAUT_PLAYS } from "@/lib/stage/identitaet";
 import { forcedSaison, ostern, saisonAt, saisonFor } from "@/lib/stage/saison";
 import { forcedWerbung, WERBUNG_AB_MS, WERBUNG_ANZAHL, WERBUNG_MS, werbungAt } from "@/lib/stage/werbung";
+import { BOW_STYLES } from "@/lib/dance/typen";
 
 const demo = fixtures.neonlicht!;
 const lead = demo.artists[0]!.spotifyId;

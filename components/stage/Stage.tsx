@@ -12,7 +12,7 @@ import { dressForKostuem } from "@/lib/stage/kostuem";
 import { GAST_COLOR, gastFor } from "@/lib/stage/gastauftritt";
 import { FAN_COLOR, FAN_NAME, fanFigure } from "@/lib/show/fan-geschichte";
 import { crowdShare, jumpScale } from "@/lib/show/stimmung";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
 import {
   adaptive,
@@ -31,7 +31,7 @@ import { useStore } from "zustand";
 import { forcedVote, winnerTitle, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { SceneLights } from "./SceneLights";
 import { Band } from "./Band";
-import { hasBlinders, type ThemeId } from "@/lib/stage/themes";
+import { hasBlinders } from "@/lib/stage/themes";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { Avatar } from "./Avatar";
 import { Director, FOG_NEAR } from "./Director";
@@ -81,7 +81,7 @@ import { ChorusSign } from "./ChorusSign";
 import { CanvasWall, type WallCanvas } from "./CanvasWall";
 import { planStaging, RUNWAY_THEMES } from "@/lib/stage/staging";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { Handschrift } from "@/lib/stage/handschrift";
+import type { Handschrift } from "@/lib/dance/typen";
 import { Runway } from "./Runway";
 import { Hinterland } from "./Hinterland";
 import { Smoke } from "./effects/Smoke";
@@ -90,6 +90,7 @@ import { LiftShaft } from "./LiftShaft";
 import { Roadie } from "./Roadie";
 import { Drones } from "./Drones";
 import { FanCamArms } from "./FanCamArms";
+import type { ThemeId } from "@/lib/show/auswahl";
 
 /**
  * 3D-Bühne. Lädt nur die Avatare der aktuellen Besetzung.

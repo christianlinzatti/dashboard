@@ -4,8 +4,7 @@ import type { Vec2 } from "@/lib/dance/formations";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { rng } from "@/lib/dance/rng";
 import { PAUSE_AB_MS } from "@/lib/show/pause";
-import type { CrowdFrame } from "./crowd";
-import type { LightFrame } from "./lights";
+import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 import { HOUSE_COLOR } from "./vorspann";
 
 /**

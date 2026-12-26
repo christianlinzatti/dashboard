@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { abschnitteOf } from "@/lib/song-context/abschnitte";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 import { contiguous } from "@/lib/song-context/sections";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { formatTime } from "./labels";

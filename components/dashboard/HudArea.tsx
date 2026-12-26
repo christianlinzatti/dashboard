@@ -1,7 +1,7 @@
 "use client";
 
-import type { LyricsEffect, LyricsMode } from "@/lib/lyrics/director";
-import type { ThemeId } from "@/lib/stage/themes";
+import type { LyricsMode } from "@/lib/lyrics/director";
+import type { ThemeId, LyricsEffect } from "@/lib/show/auswahl";
 import { NowPlayingBar } from "../hud/NowPlayingBar";
 import { InfoOverlay } from "../info/InfoOverlay";
 import { ConcertOverlay } from "../concerts/ConcertOverlay";

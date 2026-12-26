@@ -1,7 +1,9 @@
 import { contiguous } from "@/lib/song-context/sections";
 import { rng } from "@/lib/dance/rng";
 import { lastStartedIndex } from "@/lib/song-context/derive";
-import type { LyricLine, SectionKind, SongStatic } from "@/lib/song-context/schema";
+import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
+import type { LyricsEffect } from "@/lib/show/auswahl";
 
 export const lyricsModes = ["karaoke", "wortpop", "stapel", "schreibmaschine", "duett"] as const;
 export type LyricsMode = (typeof lyricsModes)[number];
@@ -66,10 +68,6 @@ export function planLyricsModes(song: SongStatic): LyricsMode[] {
     return sectionMode[i] ?? "karaoke";
   });
 }
-
-/** Schrift-Effekte – unabhängig von der Darstellung (Karaoke, Stapel …) */
-export const lyricsEffects = ["gluehen", "neon", "feuer", "welle", "echo", "glitch"] as const;
-export type LyricsEffect = (typeof lyricsEffects)[number];
 
 const ELECTRONIC = /techno|house|edm|electro|trance|drum|bass|dubstep|hip ?hop|rap|trap|synth/i;
 

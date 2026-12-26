@@ -1,5 +1,5 @@
-import type { EffectKind } from "@/lib/stage/themes";
-import type { Handschrift } from "@/lib/stage/handschrift";
+import type { EffectKind } from "@/lib/show/auswahl";
+import type { Handschrift } from "@/lib/dance/typen";
 import type { Groesse } from "@/lib/stage/groesse";
 
 /**

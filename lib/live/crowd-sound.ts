@@ -5,7 +5,7 @@
  */
 
 import type { NameCall, NameSyllable } from "@/lib/stage/name-calls";
-import type { ThemeId } from "@/lib/stage/themes";
+import type { ThemeId } from "@/lib/show/auswahl";
 import type { MicCheck } from "@/lib/stage/vorspann-show";
 import { OPEN_AIR } from "@/lib/stage/weather";
 

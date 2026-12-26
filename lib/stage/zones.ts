@@ -1,4 +1,4 @@
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { ENTRANCE_BARS } from "@/lib/dance/evaluate";
 import { duellAt } from "./duell";
 import { soloAt } from "./musicians";

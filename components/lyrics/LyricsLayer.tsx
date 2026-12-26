@@ -4,9 +4,9 @@ import { useMemo } from "react";
 import { cardShownAt } from "@/lib/info/display";
 import { BEKANNT_LABEL, bekanntFor, forcedBekannt } from "@/lib/show/bekannt";
 import { rufeOf, wortRollen, zeilenFarben } from "@/lib/lyrics/rollen";
-import { planLyricsEffects, planLyricsModes, type LyricsEffect, type LyricsMode } from "@/lib/lyrics/director";
+import { planLyricsEffects, planLyricsModes, type LyricsMode } from "@/lib/lyrics/director";
 import { usePreviousTheme, useTourTheme } from "@/lib/stage/setlist";
-import { themeFor, type ThemeId } from "@/lib/stage/themes";
+import { themeFor } from "@/lib/stage/themes";
 import { secondLineFor } from "@/lib/lyrics/second-line";
 import { geschmackFuer } from "@/lib/show/geschmack";
 import { useBuehnenWahl } from "@/lib/playlists/stil";
@@ -21,6 +21,7 @@ import { Typewriter } from "./modes/Typewriter";
 import { WordPop } from "./modes/WordPop";
 import { OhneLyrics, PauseView } from "./PauseView";
 import { Context, type ModeProps } from "./shared";
+import type { ThemeId, LyricsEffect } from "@/lib/show/auswahl";
 
 /**
  * Lyrics-Anzeige. Der LyricsDirector wählt pro Abschnitt eine Darstellung

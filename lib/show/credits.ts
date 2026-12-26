@@ -1,5 +1,6 @@
 import { createStore } from "zustand/vanilla";
-import type { LogEntry, Recap } from "./recap";
+import type { Recap } from "./recap";
+import type { LogEntry } from "@/lib/show/protokoll";
 
 /**
  * Abspann des Abends – wie am Ende eines Konzertfilms: Setlist mit Zugaben und Höhepunkten, wer auf der Bühne stand,

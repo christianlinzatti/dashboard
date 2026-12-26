@@ -1,10 +1,11 @@
-import { phraseIndexAt, ROLL_CRASH_MS, rollEndCrash, snareRollAt } from "@/lib/dance/evaluate";
-import type { Choreography, Phrase } from "@/lib/dance/plan";
+import { ROLL_CRASH_MS, rollEndCrash, snareRollAt } from "@/lib/dance/evaluate";
+import type { Choreography, Phrase } from "@/lib/dance/typen";
 import { bandSaluteWindow } from "@/lib/dance/gestures";
 import { countdownAt } from "@/lib/dance/pauses";
 import { blocksOf, finaleBlock } from "./show-arc";
 import { duellAt } from "./duell";
 import { szeneAt } from "./dj-modus";
+import { phraseIndexAt } from "@/lib/dance/zeit";
 
 /**
  * Was die Band gerade spielt – zustandslos aus Songzeit und Choreografie (gleiche Zeit → gleiches Bild):

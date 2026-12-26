@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { momentFor, moveParts, planChoreography, type Phrase } from "@/lib/dance/plan";
+import { momentFor, moveParts, planChoreography } from "@/lib/dance/plan";
 import { blendBeats, layersAt } from "@/lib/dance/evaluate";
 import { fixtures } from "@/lib/song-context/fixtures";
+import type { Phrase } from "@/lib/dance/typen";
 
 const r = (v: number) => ({ next: () => v });
 // die Instrumental-Demo hat keine Sänger; in Neonlicht singt ein Gast am Rand (kein Paar)

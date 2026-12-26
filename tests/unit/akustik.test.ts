@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IDLE_CLIP } from "@/lib/dance/clips";
 import { layersAt, shotAt } from "@/lib/dance/evaluate";
-import { planChoreography, type Choreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { AKUSTIK_MAX_BARS, akustikAt } from "@/lib/stage/akustik";
 import { crowdAt } from "@/lib/stage/crowd";
@@ -16,6 +16,7 @@ import {
   akustikGuitarWalk,
 } from "@/lib/stage/akustik-gitarre";
 import { THEMES } from "@/lib/stage/themes";
+import type { Choreography } from "@/lib/dance/typen";
 
 const plan = (key: "abendrot" | "neonlicht") => {
   const s = fixtures[key]!;

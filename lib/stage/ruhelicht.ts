@@ -1,8 +1,8 @@
 import { hash } from "@/lib/avatars/casting";
-import { EXIT_BARS } from "@/lib/dance/evaluate";
-import type { Choreography, Phrase } from "@/lib/dance/plan";
+import { EXIT_BARS } from "@/lib/dance/zeit";
+import type { Choreography, Phrase } from "@/lib/dance/typen";
 import { ease } from "./head-motion";
-import type { HeadState, LightFrame, LightScene } from "./lights";
+import type { HeadState, LightFrame, LightScene } from "@/lib/stage/typen";
 import { AUSKLANG_SPOT, ausklangOf, type Ausklang } from "./refrain-gesicht";
 import { mixHex } from "./time-of-day";
 

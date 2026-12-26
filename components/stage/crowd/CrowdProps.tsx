@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, Matrix4, Object3D, RepeatWrapping, SRGBColorSpace, type InstancedMesh } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { crowdAt } from "@/lib/stage/crowd";
 import { BALL_R, BALLS, SURFERS, ballAt, surferAt } from "@/lib/stage/crowd-props";
 import type { Frame } from "../types";

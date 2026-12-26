@@ -1,6 +1,6 @@
 import { easeInOut, type Vec2 } from "@/lib/dance/formations";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 import { HEAD_Y } from "./crowd-props";
 
 /**

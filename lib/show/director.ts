@@ -1,9 +1,10 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { THEMES, themeIds } from "@/lib/stage/themes";
+import { THEMES } from "@/lib/stage/themes";
 import { sanitizeBrief, showBriefSchema, type ShowBrief } from "./brief";
 import { errorText, type AiTrace } from "./trace";
+import { themeIds } from "@/lib/show/auswahl";
 
 /** Was die KI-Regie über den Song erfährt */
 export type SongFacts = {

@@ -1,4 +1,4 @@
-import type { EffectKind } from "@/lib/stage/themes";
+import type { EffectKind } from "@/lib/show/auswahl";
 
 export type V3 = [number, number, number];
 

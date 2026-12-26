@@ -1,7 +1,7 @@
 import { easeInOut, type Vec2 } from "./formations";
 import type { DuetState } from "./duet";
-import { EXIT_BARS } from "./evaluate";
-import { FINALE_KINDS, type Choreography, type FinaleKind } from "./plan";
+import { EXIT_BARS } from "@/lib/dance/zeit";
+import { FINALE_KINDS, type Choreography, type FinaleKind } from "@/lib/dance/typen";
 import { rng } from "./rng";
 
 /**

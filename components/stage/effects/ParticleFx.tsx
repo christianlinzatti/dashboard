@@ -14,7 +14,7 @@ import {
 } from "three";
 import { rng } from "@/lib/dance/rng";
 import type { Palette } from "@/lib/song-context/schema";
-import { type ActiveCue } from "@/lib/stage/effects";
+import type { ActiveCue } from "@/lib/stage/typen";
 import type { Theme } from "@/lib/stage/themes";
 import {
   SPARK_BOUNCE,

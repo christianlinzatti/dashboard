@@ -3,14 +3,12 @@ import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import {
   ENTRANCE_BARS,
-  EXIT_BARS,
   FAREWELL_CLIP,
   STAGE_CLIPS,
   WALK_CLIP,
   bowAngleAt,
   cameraAt,
   entranceAt,
-  exitAt,
   headingAt,
   layersAt,
   positionsAt,
@@ -26,6 +24,7 @@ import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { sanitizeBrief } from "@/lib/show/brief";
+import { EXIT_BARS, exitAt } from "@/lib/dance/zeit";
 
 const c = planChoreography(neonlicht, 124);
 const noFocus = { timeline: [], avatarOf: () => undefined };

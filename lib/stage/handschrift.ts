@@ -1,4 +1,4 @@
-import type { CameraPreset } from "@/lib/dance/plan";
+import { HANDSCHRIFTEN, type CameraPreset, type Handschrift } from "@/lib/dance/typen";
 
 /**
  * Handschrift je Song für Kamera und Licht (KONZEPT Stufe 19): statt dass die Kamera nur am Abschnitt hängt und sich
@@ -11,8 +11,6 @@ import type { CameraPreset } from "@/lib/dance/plan";
  * - **wild:** Untersicht, Kreisfahrt, Nahaufnahmen und Schnitte schon in ruhigeren Phrasen; Speichen und Punktkranz,
  *   das Rad dreht schneller
  */
-export const HANDSCHRIFTEN = ["ruhig", "dokumentarisch", "wild"] as const;
-export type Handschrift = (typeof HANDSCHRIFTEN)[number];
 
 /** Gewicht der Einstellungen je Handschrift (ohne Eintrag: 1) – gewählt wird weiter aus denen des Abschnitts */
 export const HANDSCHRIFT_CAMERAS: Record<Handschrift, Partial<Record<CameraPreset, number>>> = {

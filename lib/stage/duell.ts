@@ -1,7 +1,7 @@
 import type { EveningPhase } from "@/lib/show/evening";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 import { rolePosition, type BandKind } from "./band";
-import type { LightFrame } from "./lights";
+import type { LightFrame } from "@/lib/stage/typen";
 
 /**
  * Duell im Instrumentalteil (Rock-Band): statt eines Solos spielen sich Gitarrist und Bassist im Wechsel je

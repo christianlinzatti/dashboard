@@ -74,7 +74,7 @@ reproduzierbar (gleiche Songzeit → gleiche Pose, gleiches Licht) und die Logik
 | 20 | Kiosk lud neue Fassungen nie von selbst | mittel (monatelang alter Stand, nachgeladene Programmteile fehlen) | **behoben:** `lib/live/neue-version.ts` lädt in der nächsten langen Pause neu, fehlt die Bühne, sofort (`components/live/nachladbar.tsx`) |
 | 21 | Abfrage alle 4 s auch ohne Musik | mittel (drei Viertel des Vercel-Kontingents je Bildschirm) | **behoben:** nach 10 min alle 10 s, nach 2 h alle 20 s |
 | 22 | Kaputtes JSON der KI (Status 200) endete als 500 ohne Merken | mittel (Kosten, Fehler) | **behoben:** als „ungültig“ eine Stunde gemerkt |
-| 23 | 53 Importkreise um `lib/stage/lights.ts` und `lib/dance/evaluate.ts`, fünf Dateien über 1100 Zeilen | Wartbarkeit | **offen:** Stufe 21 |
+| 23 | 53 Importkreise um `lib/stage/lights.ts` und `lib/dance/evaluate.ts`, fünf Dateien über 1100 Zeilen | Wartbarkeit | Kreise behoben (Stufe 21, per Test gesichert); große Dateien **offen** |
 | 24 | Git-Verlauf 8,8 GB, fast nur Referenzbilder | niedrig (nur volle Klone) | **Wachstum gestoppt;** alter Verlauf: Entscheidung des Nutzers (Stufe 21) |
 
 ### Sicherheitsprüfung der neuen Schnittstellen (2026-11-20)

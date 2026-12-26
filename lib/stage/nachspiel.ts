@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import { EXIT_BARS } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { EXIT_BARS } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 
 /**
  * Nachspiel: der Applaus des Raums auf der Bühne. Nach dem Song steht die Bühne auf ihrem letzten Bild – die Reihe

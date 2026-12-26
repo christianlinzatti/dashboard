@@ -26,9 +26,11 @@ import {
   finalePair,
   finalePositions,
 } from "@/lib/dance/gestures";
-import { bowAngleAt, EXIT_BARS } from "@/lib/dance/evaluate";
-import { planChoreography, type Choreography } from "@/lib/dance/plan";
+import { bowAngleAt } from "@/lib/dance/evaluate";
+import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
+import type { Choreography } from "@/lib/dance/typen";
+import { EXIT_BARS } from "@/lib/dance/zeit";
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 const beat = c.beatMs;

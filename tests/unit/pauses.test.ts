@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BREAK_MAX_S, BreakDetector } from "@/lib/audio/dynamics";
-import { EXIT_BARS, layersAt } from "@/lib/dance/evaluate";
+import { layersAt } from "@/lib/dance/evaluate";
 import { countdownAt, countdownStarts, frozenTime, LIVE_DETECT_MS, pauseAt } from "@/lib/dance/pauses";
 import { planChoreography } from "@/lib/dance/plan";
 import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
@@ -99,6 +99,7 @@ import {
   withLaserTitle,
   withPause,
 } from "@/lib/stage/lights";
+import { EXIT_BARS } from "@/lib/dance/zeit";
 
 /** Energie-Verlauf in 10-ms-Schritten durch den Detektor schicken; gemeldete Ereignisse mit Zeit */
 function run(parts: { s: number; energy: number }[], longEnergy = 0.7) {

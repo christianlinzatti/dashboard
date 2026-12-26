@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { AdditiveBlending, Color, type Mesh, type ShaderMaterial } from "three";
-import { type ActiveCue } from "@/lib/stage/effects";
+import type { ActiveCue } from "@/lib/stage/typen";
 import type { Frame } from "../types";
 import { useShaderArgs } from "../shader-args";
 

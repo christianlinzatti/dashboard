@@ -1,16 +1,15 @@
 import type { DynamikArt } from "@/lib/audio/live-dynamik";
-import type { CameraPreset, Choreography } from "@/lib/dance/plan";
 import type { Live } from "@/lib/song-context/schema";
 import { akustikAt } from "./akustik";
 import { badHandsAt } from "./publikumsbad";
 import type { BandRole } from "./band";
 import { solistenOf } from "./band";
-import type { CrowdFrame } from "./crowd";
+import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 import { kostuemDarkAt } from "./kostuem";
 import { leuchtDarkAt } from "./leuchtanzug";
-import type { LightFrame } from "./lights";
 import { stromausfallRest } from "./stromausfall";
 import { vorspannAt } from "./vorspann";
+import type { CameraPreset, Choreography } from "@/lib/dance/typen";
 
 /**
  * Die Bühne reagiert auf die Live-Dynamik (Mikrofon, lib/audio/live-dynamik.ts), ohne dass der Plan davon wusste:
@@ -152,13 +151,6 @@ export function rueckkehrMs(d: GehoerteDynamik | null | undefined, dropMs: numbe
   if (!d.aus && d.bisMs - d.seitMs < barMs) return null;
   return dropMs !== null && Math.abs(dropMs - d.bisMs) < barMs ? null : d.bisMs;
 }
-
-/** Was der Plan nicht kannte: gehörtes Solo und A-cappella-Stelle – Kamera, Verfolger und Figuren lesen es wie den Plan */
-export type Gehoert = {
-  solo?: { role: BandRole; seitMs: number; w: number };
-  /** nur die Stimme: seit wann */
-  stimmeMs?: number;
-};
 
 /** Gehörtes für dieses Bild in den Plan eintragen (ersetzt das vorige); `rollen`: wer auf der Bühne steht */
 export function hoereDynamik(c: Choreography, d: Dynamik | null, rollen: readonly BandRole[], keys: boolean, t: number): void {

@@ -3,12 +3,12 @@
 import type { BuehnenWetter } from "@/lib/stage/weather";
 import { useEffect, type CSSProperties } from "react";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { Handschrift } from "@/lib/stage/handschrift";
+import type { Handschrift } from "@/lib/dance/typen";
 import type { QuietHours } from "@/lib/live/quiet-hours";
-import type { LyricsEffect, LyricsMode } from "@/lib/lyrics/director";
+import type { LyricsMode } from "@/lib/lyrics/director";
 import type { DayPhase } from "@/lib/stage/daylight";
 import type { Quality } from "@/lib/stage/quality";
-import type { ThemeId } from "@/lib/stage/themes";
+import type { ThemeId, LyricsEffect } from "@/lib/show/auswahl";
 import type { AvatarStyle } from "@/lib/avatars/overrides";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { soundcheckStore } from "@/lib/show/soundcheck";

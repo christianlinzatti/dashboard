@@ -1,8 +1,9 @@
 import { avatarForArtist } from "@/lib/avatars/casting";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
-import type { LaserWriting } from "./lights";
+import type { SongStatic } from "@/lib/song-context/schema";
+import type { LaserWriting } from "@/lib/stage/typen";
+import type { SectionKind } from "@/lib/song-context/basis";
 
 /**
  * Gastauftritt (seltener Moment): bei Songs ohne Feature kommt zum letzten Refrain eine Künstlerin oder ein Künstler

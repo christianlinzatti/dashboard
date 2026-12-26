@@ -3,7 +3,7 @@
  * die Bühne. Das Anfrage-Schema steht in ./request, die Signaturprüfung in ./verify.
  */
 import type { CommandInput, Snapshot } from "@/lib/song-context/snapshot";
-import { effectKinds, isThemeChoice, THEMES, type EffectKind } from "@/lib/stage/themes";
+import { isThemeChoice, THEMES } from "@/lib/stage/themes";
 import {
   EFFECT_NAMES,
   aboutAnswer,
@@ -23,6 +23,7 @@ import {
 import { slot, slotRaw, speak, type AlexaRequest } from "./request";
 import { findPlaylistByName, playlistIdSchema } from "@/lib/playlists/schema";
 import { SNAPSHOT_STALE_MS as STALE_MS } from "@/lib/cache-policy";
+import { effectKinds, type EffectKind } from "@/lib/show/auswahl";
 
 export { alexaRequestSchema, speak, type AlexaRequest } from "./request";
 export { eveningAnswer, similarAnswer, spokenDate, todayVienna } from "./answers";

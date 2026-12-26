@@ -1,8 +1,9 @@
 import type { Energy } from "@/lib/dance/clips";
 import { abschnitteOf } from "@/lib/song-context/abschnitte";
-import type { Section, SectionKind, SongStatic } from "@/lib/song-context/schema";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { ENERGY_BIN_MS } from "@/lib/song-memory/energy-sections";
 import { briefFor, energyLevel } from "./brief";
+import type { Section, SectionKind } from "@/lib/song-context/basis";
 
 /**
  * Energie des Songs: je Abschnitt geplant (danach tanzt und leuchtet die Bühne) und als Anzeige in der Kopfzeile –

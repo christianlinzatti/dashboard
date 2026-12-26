@@ -1,6 +1,5 @@
 import { z } from "zod";
-import { spotifyImageSchema } from "@/lib/spotify/types";
-import { pickCover } from "@/lib/spotify/map";
+import { pickCover, spotifyImageSchema } from "@/lib/spotify/cover";
 
 /**
  * Podcast-Folge oder Hörbuch-Kapitel (KONZEPT Stufe 21, „Gesprächsbühne“). Kapitel nennt Spotify nicht – viele Folgen

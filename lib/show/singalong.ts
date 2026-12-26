@@ -1,13 +1,12 @@
-import type { Phrase } from "@/lib/dance/plan";
 import type { Lyrics } from "@/lib/song-context/schema";
-import { SLOWMO_BARS, type Climax } from "@/lib/stage/climax";
+import { SLOWMO_BARS } from "@/lib/stage/climax";
+import type { Phrase, Climax, SingAlong } from "@/lib/dance/typen";
 
 /**
  * Mitsing-Moment: Im letzten Refrain hält der Sänger das Mikrofon ins Publikum und die Menge singt allein – nach
  * Zeitlupe und Kameraflug, für vier Takte. Nur bei Songs mit Gesang an dieser Stelle (sonst gäbe es nichts zu
  * singen). Reine Funktion der Choreografie: gleiche Songzeit, gleiches Bild.
  */
-export type SingAlong = { startMs: number; endMs: number };
 
 /** Länge des Moments in Takten */
 export const SINGALONG_BARS = 4;

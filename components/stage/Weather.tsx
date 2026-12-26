@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlending, Vector3, type ShaderMaterial } from "three";
 import { rng } from "@/lib/dance/rng";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import type { Weather as WeatherKind } from "@/lib/stage/weather";
 import { umgebungMs, type Frame } from "./types";
 import { useShaderArgs } from "./shader-args";

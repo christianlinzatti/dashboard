@@ -1,5 +1,5 @@
 import { climaxAt } from "@/lib/stage/climax";
-import type { Choreography, Phrase } from "./plan";
+import type { Choreography, Phrase } from "@/lib/dance/typen";
 import { rng } from "./rng";
 
 /**

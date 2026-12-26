@@ -1,4 +1,4 @@
-import type { LightFrame } from "./lights";
+import type { LightFrame } from "@/lib/stage/typen";
 
 /**
  * Aktuelle Lichtszene außerhalb von React/Three.js verfügbar machen

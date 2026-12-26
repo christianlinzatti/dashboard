@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXIT_BARS } from "@/lib/dance/evaluate";
+import { EXIT_BARS } from "@/lib/dance/zeit";
 import {
   ENCORE_CALL_VOICES,
   FINAL_CALL_VOICES,

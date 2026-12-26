@@ -1,6 +1,6 @@
 import { slots, type Vec2 } from "@/lib/dance/formations";
-import type { Move, Phrase } from "@/lib/dance/plan";
 import type { SongStatic } from "@/lib/song-context/schema";
+import type { Move, Phrase, Chor } from "@/lib/dance/typen";
 
 /**
  * Rollen auf der Bühne (KONZEPT Stufe 20): wer hat wo seinen Platz, wer tanzt, wer arbeitet. Musiker plant
@@ -49,8 +49,6 @@ export const CHOR_PLAETZE: readonly Vec2[] = [
 const CHOR_MIN_ZEILEN = 3;
 /** ruhige Bewegung am Mikrofon, alle dieselbe; die erste, die alle können */
 const CHOR_CLIPS = ["Dance_SideGlide", "Dance_HeelToe", "Dance_Groove"] as const;
-
-export type Chor = { ids: string[]; clip: string | null };
 
 /**
  * Wer am Rand als Hintergrundsänger steht: die äußersten Background-Tänzer, wenn der Song genug Hintergrundstimmen hat.

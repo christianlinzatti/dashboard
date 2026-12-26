@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { Color, Vector3, type Group } from "three";
 import { shotAt } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import type { Frame } from "./types";
 
 /** Arme vor der Handkamera: [seitlich, Höhe, Abstand, Takt-Versatz] relativ zur Kamera */

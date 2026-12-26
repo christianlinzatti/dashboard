@@ -2,6 +2,7 @@ import { dressCast } from "@/lib/avatars/outfits";
 import { SCHEMA_VERSION, type SongStatic } from "@/lib/song-context/schema";
 import { avatarForArtist, buildCast, withSeasonalCrew } from "@/lib/avatars/casting";
 import type { SpotifyTrack } from "./types";
+import { pickCover } from "@/lib/spotify/cover";
 
 /** Standardfarben, bis die Cover-Palette berechnet ist. */
 const defaultPalette = { dominant: "#7b2cff", accent: "#ff4fd8", dark: "#0b0712", light: "#f3e8ff" };
@@ -13,12 +14,6 @@ const featureInTitle = /\((?:feat\.?|ft\.?|featuring|with)\s+[^)]+\)|\s[-–]\s(
 
 export function trackKeyOf(track: SpotifyTrack) {
   return track.id ?? `local:${track.artists.map((a) => a.name).join(",")}|${track.name}|${track.duration_ms}`;
-}
-
-/** Größtes Cover, aber nicht unnötig riesig (≤ 640 px reicht für 10"). */
-export function pickCover(images: SpotifyTrack["album"]["images"]) {
-  const sorted = [...images].sort((a, b) => (b.width ?? 0) - (a.width ?? 0));
-  return (sorted.find((i) => (i.width ?? 0) <= 640) ?? sorted[0])?.url ?? "";
 }
 
 /**

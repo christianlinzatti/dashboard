@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, type Mesh, type Points } from "three";
 import { rng } from "@/lib/dance/rng";
-import { type ActiveCue } from "@/lib/stage/effects";
+import type { ActiveCue } from "@/lib/stage/typen";
 import { umgebungMs, type Frame } from "../types";
 
 export function MirrorBall({
