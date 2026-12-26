@@ -91,6 +91,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Tests, die nur Meldungen oder Abfragen prüfen, ohne 3D-Bild laufen lassen** (`getContext("webgl…")` → `null`, siehe `gespraech.spec.ts`):
   Der Aufbau der Bühne hält die Seite in der CI bei 1920×1200 viele Sekunden auf, Fristen reißen dann ohne Fehler im Programm. Lokal
   nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
+- **Regie im Test (`/api/show`) nur bei angehaltenem Song prüfen** (`state: "paused"`, `show.spec.ts`): nach 25 s im Song stellt sie nichts mehr
+  um, und so lange kann der Bühnenaufbau die Seite in der CI anhalten – der Test scheitert dann auch im zweiten Versuch.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
@@ -200,6 +202,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Gehörtes Schlag-Raster (`live.gridAnchorMs`):** Der Anker gilt nur zusammen mit der Schlaglänge aus `rasterMs()` (`lib/audio/lock.ts`,
   auf ganze BPM gerundet wie der Tanzplan) und wandert mit, wenn das Tempo nicht genau stimmt – nie als feste Songstelle lesen.
   Bewegungen erst bei `live.tempoLocked` danach ausrichten. Prüfen: `BabySlakh` hat zu jedem Song die Noten (Trommelschläge als Bezug).
+  Das Tempo in deren MIDI-Dateien ist teils nur der Standardwert 120 (Songs 09 und 20) – das echte aus den Trommelschlägen rechnen.
   Im Browser hört das falsche Mikrofon nur bei winzigem Fenster (200×120) genau genug, sonst fehlen Bilder und die Sicherheit bleibt unter 0,3.
 - **Instrumente aus dem Klang sind geprüft und verworfen** (Zahlen in `docs/KONZEPT.md`, „Instrumente erkennen“). Wer Klang-Erkenner
   misst: kurze beschriftete Ausschnitte (OpenMIC-2018, Zenodo) täuschen – Gitarre kam dort auf AUC 0,98, in ganzen Songs auf 0,60.
