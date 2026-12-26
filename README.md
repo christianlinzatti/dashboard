@@ -376,7 +376,7 @@ Die Demo-Songs haben frei erfundene Texte.
 | Befehl | Zweck |
 |---|---|
 | `npm run dev` | Entwicklungsserver |
-| `npm run build` | Produktiv-Build; komprimiert vorher die Avatare (`/avatars` → `/public/avatars`) |
+| `npm run build` | Produktiv-Build; prüft die Typen, komprimiert vorher die Avatare (`/avatars` → `/public/avatars`) |
 | `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
 | `npm test` | Unit-Tests (Vitest); mit `npx vitest run --coverage` inkl. Abdeckung und Mindestwerten |
 | `npm run format` / `npm run format:check` | Prettier formatieren / prüfen |

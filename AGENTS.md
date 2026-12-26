@@ -271,6 +271,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   veröffentlichten Seite prüfen. Ansehen mit echten Bildern: `?booklet=1` und im Playwright-Skript `page.route` auf
   `/demo/mira-sol.svg` und `kai-vento.svg` (Neonlicht t ≈ 157 000). Neue Messregeln an einer Übersicht vieler Seiten prüfen.
 - **`next dev` schreibt einen Block „Next.js upgrade reminders“** ans Ende dieser Datei – vor dem Commit wieder herausnehmen.
+- **Zwei TypeScript-Pakete, Absicht:** `tsc` ist Version 7 (`@typescript/native`), `import("typescript")` und ESLint bekommen Version 6 (`tsc6`).
+  Vor großen Versionssprüngen `npm view <paket> peerDependencies` der Pakete ansehen, die darauf aufbauen (`docs/KONZEPT.md`, „Große Versionssprünge“).
 - **npm hier entfernt beim Installieren die `libc`-Zeilen aus `package-lock.json`:** den Diff ansehen und nur die eigenen
   Zeilen behalten (danach `npm ci --dry-run`).
 - **Abfragen aus dem Browser nur über `holen()`** (`lib/net/holen.ts`) statt `fetch()`: ohne Frist blieb nach einem WLAN-Abriss

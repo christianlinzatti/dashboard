@@ -831,7 +831,7 @@ Ganzes besser machen – keine weiteren Einzeleffekte. Grundlage ist die Neubewe
 | ○ **Alten Bilder-Verlauf loswerden** – 8,8 GB, davon 99 % Referenzbilder. Ein vollständiger Klon dauert entsprechend; CI und Vercel holen nur den letzten Stand und sind nicht betroffen | Entscheidung des Nutzers, denn alle Wege haben einen Preis: **(a)** so lassen (nichts zu tun, wächst jetzt kaum noch) – empfohlen; **(b)** Verlauf neu schreiben (`git filter-repo`): Repo ≈ 0,5 GB, aber alle Commit-Nummern ändern sich und der Branch-Schutz muss kurz aus; **(c)** Bilder in ein eigenes Repo | M |
 | ✅ **Bühnen-Kern entflochten** – 53 Importkreise, Knoten waren `lib/stage/lights.ts` und `lib/dance/evaluate.ts` | ✅ kein Kreis mehr. Die gemeinsamen Typen stehen in `lib/dance/typen.ts` (Choreografie) und `lib/stage/typen.ts` (Licht, Publikum, Effekte je Bild), dazu kleine Dateien ohne Rückweg: `lib/dance/zeit.ts`, `lib/show/{auswahl,protokoll}.ts`, `lib/song-context/basis.ts`, `lib/spotify/cover.ts`, `components/stage/Guitar.tsx`. Reiner Umzug, kein Verhalten geändert; `tests/unit/architecture.test.ts` lässt keine neuen Kreise zu | M |
 | ✅ **Große Dateien aufgeteilt** – `Avatar.tsx` (2600 Zeilen), `musicians.ts`, `lights.ts`, `plan.ts`, `Lights.tsx` | ✅ Figuren in `components/stage/figur/` (Bau, Haltung, Leben, Gesten, Band, Crew, Instrumente), Band in `lib/stage/musiker/` (je Instrument, Schlussakkord, Zusammenspiel), Laser in `lib/stage/laser-*.ts` und `components/stage/Lasers.tsx`, Planer in `lib/dance/plan-phrase.ts`, `clip-wahl.ts`, `bewegung.ts`. Reiner Umzug; ein Test begrenzt jede Quelldatei auf 900 Zeilen | M |
-| ○ **Große Versionssprünge** – ESLint 10, TypeScript 7, three 0.188, Playwright 1.66 | einzeln, in dieser Reihenfolge; Playwright zuletzt (neuer Browser im Container = alle Referenzbilder neu) | M |
+| ○ **Große Versionssprünge** – ESLint 10, TypeScript 7, three 0.188, Playwright 1.66 | ✅ **TypeScript 7**: `npm run typecheck` in ≈ 2 s statt 23 s. `tsc` kommt aus `@typescript/native`, ESLint nutzt daneben die Schnittstelle von Version 6 (Paket `typescript`), weil `typescript-eslint` 7 noch nicht kann. Warten auf andere Pakete (Stand 2026-12-26): **ESLint 10** auf `eslint-plugin-react`, `-import` und `-jsx-a11y` (alle bis 9), **three 0.188** auf `postprocessing` (6.39.6 erlaubt nur < 0.188). **Playwright 1.66** geht jederzeit, erneuert mit dem Browser im Container aber vermutlich viele Referenzbilder | M |
 | ✅ **Aufräumen** – unnötige Exporte, Unit-Tests für `lib/favorites-store.ts` und `lib/discover/actions.ts` | ✅ rund 580 Namen sind nur noch in ihrer Datei sichtbar, 15 ganz unbenutzte gelöscht (die Zählung mit 162 war zu niedrig); `tests/unit/architecture.test.ts` lässt keine neuen zu | S |
 
 **Neue Ideen für die Show** *(Reihenfolge = Empfehlung)*
@@ -894,7 +894,7 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 ---
 
-## 15. Offene Punkte – Übersicht *(Stand 2026-12-25)*
+## 15. Offene Punkte – Übersicht *(Stand 2026-12-26)*
 
 Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 bis 12.7). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
@@ -959,7 +959,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| ESLint 10, TypeScript 7, three 0.188, Playwright 1.66 – einzeln | Große Versionssprünge | M |
+| ESLint 10 und three 0.188, sobald `eslint-plugin-react` und `postprocessing` sie erlauben; Playwright 1.66 | Große Versionssprünge | M |
 | Bilder-Verlauf im Repo – Entscheidung des Nutzers | Alten Bilder-Verlauf loswerden | M |
 
 ### Betrieb und Pflege

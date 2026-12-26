@@ -58,3 +58,12 @@ describe("Fertig komprimierte Figuren zwischen Builds aufheben", () => {
     expect(await cacheOrdner(process.cwd())).toMatch(/\.next\/cache\/figuren\/[0-9a-f]{16}$/);
   });
 });
+
+describe("Typprüfung", () => {
+  it("läuft vor jedem Build, denn Next prüft selbst nicht mehr", () => {
+    const { scripts } = JSON.parse(readFileSync("package.json", "utf8")) as { scripts: Record<string, string> };
+    expect(readFileSync("next.config.ts", "utf8")).toContain("ignoreBuildErrors: true");
+    expect(scripts.build).toMatch(/^npm run typecheck && /);
+    expect(scripts.typecheck).toContain("tsc --noEmit");
+  });
+});
