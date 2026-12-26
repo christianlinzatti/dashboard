@@ -1,7 +1,7 @@
 import type { Ausschnitt } from "@/lib/song-context/schema";
 
 /** Seitenverhältnis der Bildfläche auf der LED-Wand (components/stage/PhotoWall.tsx) */
-export const WAND = 10 / 4.4;
+const WAND = 10 / 4.4;
 /** so viele Spalten hat das verkleinerte Graubild: Text wird dort zu gleichmäßigem Grau, ein Foto nicht */
 export const SPALTEN = 32;
 

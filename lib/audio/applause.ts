@@ -7,19 +7,19 @@ import { clamp01, smooth } from "./features";
  */
 
 /** ab dieser Flachheit zählt es als Rauschen (Sprache ≈ 0,05–0,2, Rauschen ≈ 0,4–0,56) */
-export const FLAT_FROM = 0.18;
-export const FLAT_FULL = 0.38;
+const FLAT_FROM = 0.18;
+const FLAT_FULL = 0.38;
 /** so viele dB über dem Grundrauschen beginnt Applaus, so viele dB darüber ist er voll */
 export const LOUD_FROM_DB = 8;
 export const LOUD_SPAN_DB = 18;
 /** Einschwingen schnell (ein Klatscher), Ausklingen langsam: hält durch die Lücken zwischen den Klatschern */
-export const APPLAUSE_ATTACK_S = 0.05;
-export const APPLAUSE_RELEASE_S = 0.5;
+const APPLAUSE_ATTACK_S = 0.05;
+const APPLAUSE_RELEASE_S = 0.5;
 /** so langsam steigt das gelernte Grundrauschen (s); nach unten folgt es sofort */
-export const FLOOR_RISE_S = 30;
+const FLOOR_RISE_S = 30;
 
 /** Flachheit wird je Oktave gemessen und gemittelt: so stört die Neigung des Spektrums (Mikrofon, Raum) kaum */
-export const APPLAUSE_OCTAVES: ReadonlyArray<readonly [number, number]> = [
+const APPLAUSE_OCTAVES: ReadonlyArray<readonly [number, number]> = [
   [1000, 2000],
   [2000, 4000],
   [4000, 8000],

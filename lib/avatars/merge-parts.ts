@@ -115,7 +115,7 @@ function concat(parts: Array<{ geo: BufferGeometry; extra: Record<string, Buffer
   return out;
 }
 
-export type Merged = { geometries: BufferGeometry[]; materials: Material[]; before: number; after: number };
+type Merged = { geometries: BufferGeometry[]; materials: Material[]; before: number; after: number };
 
 /**
  * Gewichtete Teile einer Figur (gleiches Skelett, gleicher Elternknoten) zu einem Teil zusammenlegen. Die Originale

@@ -23,7 +23,7 @@ type Status = "laedt" | "ok" | "abgemeldet" | "fehler";
 /** was unter einer Playlist aufgeklappt ist */
 type Offen = { id: string; was: "songs" | "konzert" | "stil" } | null;
 /** so viele stehen auf dem Startbildschirm */
-export const ON_IDLE = 4;
+const ON_IDLE = 4;
 
 const btn = knopf("neben", "klein");
 const NUR_LIEBLINGE = [LIEBLINGE];

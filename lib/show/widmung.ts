@@ -9,8 +9,8 @@ import { spokenTitle } from "./announce";
  * Datenschutz: Der Vorname kommt nur aus der eigenen Sitzung (Spotify-Profil) und bleibt im Browser – er geht nicht an
  * die KI-Regie, nicht in Protokolle und nicht in gespeicherte Songdaten.
  */
-export const SONG_MEILENSTEINE = [10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000] as const;
-export const KUENSTLER_MEILENSTEINE = [100, 250, 500, 750, 1000, 1500, 2000, 2500, 5000, 10_000] as const;
+const SONG_MEILENSTEINE = [10, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000] as const;
+const KUENSTLER_MEILENSTEINE = [100, 250, 500, 750, 1000, 1500, 2000, 2500, 5000, 10_000] as const;
 
 export type Widmung = { kind: "song" | "kuenstler" | "top"; nth: number };
 

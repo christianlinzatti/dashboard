@@ -4,7 +4,7 @@ const PAUSEN_MS = [2000, 4000, 8000, 12_000];
 export const HOECHSTENS_MS = 45_000;
 
 export type Schlaf = (ms: number) => Promise<void>;
-export const schlafen: Schlaf = (ms) => new Promise<void>((r) => setTimeout(r, ms));
+const schlafen: Schlaf = (ms) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Wiederholt `f` bei Fehlern mit wachsenden Pausen; wirft den letzten Fehler, wenn nichts mehr hilft oder die Zeit um ist */
 export async function mitGeduld<T>(f: () => Promise<T>, signal: AbortSignal, sleep: Schlaf = schlafen): Promise<T> {

@@ -31,14 +31,14 @@ const PHASES: readonly EveningPhase[] = ["steigerung", "hoehepunkt"];
 /** so selten: Anteil der Songs in diesen Phasen (je Song fest) */
 export const BAD_CHANCE = 0.12;
 /** mindestens so lang muss die Bridge sein (Takte): hin, fallen, mindestens zwei Takte getragen, hoch, zurück */
-export const BAD_MIN_BRIDGE_BARS = 6;
+const BAD_MIN_BRIDGE_BARS = 6;
 
 /** Absprungpunkt an der Bühnenkante (neben dem Laufsteg) */
 export const BAD_EDGE: Vec2 = [1.6, 3.9];
 /** Füße beim Auffangen, am weitesten draußen, beim Zurückbringen (der Körper liegt von dort zum Publikum hin) */
-export const BAD_LAND: Vec2 = [1.7, 4.9];
-export const BAD_OUT: Vec2 = [2.6, 7.4];
-export const BAD_BACK: Vec2 = [1.2, 4.9];
+const BAD_LAND: Vec2 = [1.7, 4.9];
+const BAD_OUT: Vec2 = [2.6, 7.4];
+const BAD_BACK: Vec2 = [1.2, 4.9];
 /** so hoch liegt er auf den Händen (über dem Bühnenboden; die Menge steht tiefer, ihre Köpfe bei HEAD_Y) */
 export const BAD_SURF_Y = HEAD_Y + 0.68;
 /** so hoch geht der Bogen beim Fallen über die Liegehöhe hinaus */
@@ -76,7 +76,7 @@ export function planPublikumsbad(
   return { startMs, edgeMs, landMs: edgeMs + 2 * beatMs, climbMs: upMs - barMs, upMs, endMs };
 }
 
-export type BadState = {
+type BadState = {
   /** Füße (Welt, x/z) */
   pos: Vec2;
   /** Höhe über dem Bühnenboden */
@@ -97,7 +97,7 @@ const mixAngle = (a: number, b: number, w: number) => a + Math.atan2(Math.sin(b 
 const walkDir = (from: Vec2, to: Vec2) => Math.atan2(to[0] - from[0], to[1] - from[1]);
 
 /** Weg der Füße über der Menge (u = 0..1): hinaus, dann zurück zur Kante, leicht schaukelnd */
-export function carryPoint(u: number): Vec2 {
+function carryPoint(u: number): Vec2 {
   const [a, b, w] = u < 0.5 ? [BAD_LAND, BAD_OUT, easeInOut(u * 2)] : [BAD_OUT, BAD_BACK, easeInOut((u - 0.5) * 2)];
   const p = lerp2(a, b, w);
   return [p[0] + 0.18 * Math.sin(u * Math.PI * 3), p[1]];

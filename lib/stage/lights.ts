@@ -377,7 +377,7 @@ export const BACKLIGHT = "#ffe2b8";
  * Helligkeit der Wand im Gegenlicht: über dem üblichen Höchstwert 1 – im ruhigen Wandmodus leuchtet sie sonst nur halb
  * (StageSet), das Gegenlicht soll die Band aber als Silhouette vor eine helle Fläche stellen
  */
-export const BACKLIGHT_LEVEL = 3;
+const BACKLIGHT_LEVEL = 3;
 /** so viel der Abdunklung über dem Bild (Blackout-Schleier) weicht im Gegenlicht */
 export const BACKLIGHT_VEIL = 0.45;
 
@@ -860,14 +860,14 @@ export const LASER_BANG: Seg[] = [
 ];
 
 /** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer, das Herz, der Blitz, der Stern oder das Ausrufezeichen */
-export type LaserFigure = 1 | 2 | 3 | "herz" | "blitz" | "stern" | "ausruf";
+type LaserFigure = 1 | 2 | 3 | "herz" | "blitz" | "stern" | "ausruf";
 /** Diese Figuren dürfen neben dem Namen des Leads stehen (die Strahlen teilen sich Figur und Schrift) */
 export const besideWriting = (f: LaserFigure | undefined) => f === "stern" || f === "ausruf";
 /**
  * Gezeichnete Figur: wie weit (`draw` 0..1), wie hell (`level`, ohne Angabe voll) und wie weit seitlich (`x` in
  * Metern, ohne Angabe mittig)
  */
-export type LaserFigureState = { digit: LaserFigure; draw: number; level?: number; x?: number };
+type LaserFigureState = { digit: LaserFigure; draw: number; level?: number; x?: number };
 const figureSegs = (f: LaserFigure) =>
   f === "herz"
     ? LASER_HEART
@@ -920,7 +920,7 @@ export function withLaserCountdown(lf: LightFrame, figure: LaserFigureState | nu
 }
 
 /** Laser-Blitz zum Drop: in so vielen Schlägen gezeichnet, bis hier gehalten, bis hier ausgeblendet */
-export const BOLT_DRAW_BEATS = 0.25;
+const BOLT_DRAW_BEATS = 0.25;
 export const BOLT_HOLD_BEATS = 2;
 export const BOLT_END_BEATS = 3;
 
@@ -940,9 +940,9 @@ export function laserBoltAt(c: Pick<Choreography, "beatMs">, dropMs: number | nu
 }
 
 /** Laser-Herz zum Höhepunkt: so lange (Takte) wird gezeichnet, so lange steht es, so lange (Schläge) blendet es aus */
-export const HEART_DRAW_BARS = 1;
-export const HEART_HOLD_BARS = 2;
-export const HEART_FADE_BEATS = 2;
+const HEART_DRAW_BARS = 1;
+const HEART_HOLD_BARS = 2;
+const HEART_FADE_BEATS = 2;
 
 /**
  * Zum Einsatz des letzten Refrains (Finale-Höhepunkt) zeichnen die Laser ein Herz auf die Rückwand – einen Takt lang
@@ -1049,9 +1049,9 @@ export type LaserWriting = {
 };
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
-export const TITLE_DRAW_BARS = 1;
-export const TITLE_HOLD_BARS = 1;
-export const TITLE_FADE_BEATS = 2;
+const TITLE_DRAW_BARS = 1;
+const TITLE_HOLD_BARS = 1;
+const TITLE_FADE_BEATS = 2;
 
 /**
  * Zum Einsatz nach einem bekannten Break mit Countdown schreiben die Laser den Songtitel von links nach rechts auf die
@@ -1075,9 +1075,9 @@ export function laserTitleAt(c: Pick<Choreography, "knownPauses" | "beatMs" | "b
 }
 
 /** Name des Leads zum Schluss: so lange (Schläge) blendet er vor dem Songende aus */
-export const LEAD_NAME_FADE_BEATS = 2;
+const LEAD_NAME_FADE_BEATS = 2;
 /** … in so vielen Schlägen ist er geschrieben (danach bleibt Zeit für Rahmen, Fächer und das lange Finale) */
-export const LEAD_NAME_DRAW_BEATS = 2;
+const LEAD_NAME_DRAW_BEATS = 2;
 
 /**
  * Zum Schlussakkord (Abgang: Winken und Verbeugung) schreiben die Laser den Namen des Leads auf die Rückwand – in zwei
@@ -1109,7 +1109,7 @@ export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "bar
 export const COLLAPSE_BEATS = 3.5;
 export const COLLAPSE_DRAW_BEATS = 0.3;
 /** … so viel dunkler wird der Lichtfleck, sobald das Funken-Herz darüber steht */
-export const SPOT_HEART_DIM = 0.5;
+const SPOT_HEART_DIM = 0.5;
 /** Hier treffen sich die Strahlen (Welt, m): mitten im Publikum, knapp über den gereckten Händen */
 export const LASER_POINT: readonly [number, number, number] = [0, 2.3, 8];
 /** So weit (m) um den Treffpunkt leuchten die Hände der Menge im Lichtfleck mit */
@@ -1120,7 +1120,7 @@ export const SPOT_HAND_RADIUS = 5.5;
  * erlöschen danach bis zum Songende (`out` 0..1); am Treffpunkt glimmt ein Lichtfleck (`spot` 0..1), der zum Herzschlag
  * der Funken weiß aufblitzt (`pulse` 0..1)
  */
-export function leadCollapseAt(
+function leadCollapseAt(
   c: Pick<Choreography, "durationMs" | "beatMs">,
   t: number,
 ): { collapse: number; out: number; spot: number; collapseMs: number | null; windowMs: number; pulse: number } {
@@ -1162,12 +1162,12 @@ const sparkRand = (i: number, k: number) => {
  * Lichtfleck, sonst füllt es das halbe Bild), Maßstab der Herzkurve (m je Einheit, ~1,1 m breit)
  */
 export const SPARK_HEART_CENTER: readonly [number, number, number] = [LASER_POINT[0], 3.3, 5.5];
-export const SPARK_HEART_SCALE = 0.035;
+const SPARK_HEART_SCALE = 0.035;
 /** Anteile des Fensters bis Songende: ab hier sammeln sich die Funken, hier ist das Herz geschlossen, ab hier verglühen sie */
-export const SPARK_HEART_FROM = 0.08;
+const SPARK_HEART_FROM = 0.08;
 export const SPARK_HEART_SHUT = 0.2;
 export const SPARK_FADE_FROM = 0.3;
-export const SPARK_FADE_TO = 0.45;
+const SPARK_FADE_TO = 0.45;
 /** Herzschlag: so (Anteil des Fensters) schlägt das geschlossene Herz einmal, so viel größer wird es dabei */
 export const SPARK_PULSE_AT = 0.25;
 export const SPARK_PULSE_WIDTH = 0.035;
@@ -1189,9 +1189,9 @@ export function heartOutlineAt(w: number): { draw: number; glow: number; crumble
 }
 
 /** Zerfall des Umrisses: so tief (m) fallen die Funken bis Songende (vom Herz bis in die Köpfe der vorderen Reihen) */
-export const HEART_CRUMBLE_DROP = 1.3;
+const HEART_CRUMBLE_DROP = 1.3;
 /** … so weit (m) treiben sie höchstens zur Seite, auf so viel ihrer Länge schrumpfen die Striche zu Funken */
-export const HEART_CRUMBLE_DRIFT = 0.35;
+const HEART_CRUMBLE_DRIFT = 0.35;
 export const HEART_CRUMBLE_DOT = 0.35;
 
 /** Wo die Funken des zerfallenen Herzens ankommen: in diesem Umkreis (m, waagerecht um die Herzmitte) leuchten die Hände */
@@ -1211,9 +1211,9 @@ export function heartRainAt(w: number): number {
 /** Ein Funke steigt aus den Händen-Schalen (Höhe der Hände, m) senkrecht auf, ab diesem Anteil des Fensters (die Hände
  * leuchten dann, `heartRainAt`) */
 export const CUP_SPARK_FROM_Y = 1.5;
-export const CUP_SPARK_AT = 0.39;
+const CUP_SPARK_AT = 0.39;
 /** … bis zu diesem Anteil steigt er, dann zerplatzt er in einen Stern aus so vielen Strahlen, so lang (m) */
-export const CUP_SPARK_RISE = 0.47;
+const CUP_SPARK_RISE = 0.47;
 export const STAR_BURST_RAYS = 8;
 export const STAR_BURST_LEN = 0.35;
 
@@ -1290,8 +1290,8 @@ export const STAR_GLITTER_FROM = 0.12;
 /** … und rieseln so tief (m; vom Stern bis auf die Köpfe der Menge), in so viel ihrer Zeit bis Songende sind sie unten
  * (danach liegen sie dort), so weit treiben sie zur Seite */
 export const STAR_GLITTER_DROP = 3.4;
-export const STAR_GLITTER_FALL = 0.55;
-export const STAR_GLITTER_DRIFT = 0.25;
+const STAR_GLITTER_FALL = 0.55;
+const STAR_GLITTER_DRIFT = 0.25;
 
 /**
  * Flitter des zerplatzten Sterns (`cupSparkAt`, `burst` 0..1): jeder löst sich (etwas versetzt) von einer Strahlspitze,
@@ -1332,10 +1332,10 @@ export function starGlitter(
 /** Glitzer auf den Köpfen: in diesem Umkreis (m, waagerecht um die Sternmitte) landen die Flitter */
 export const STAR_GLITTER_HEAD_RADIUS = 1.2;
 /** … ab diesem Anteil des Zerplatzens kommen die ersten auf Kopfhöhe an, hier sind alle unten */
-export const STAR_GLITTER_LAND_FROM = 0.5;
-export const STAR_GLITTER_LAND_TO = 0.68;
+const STAR_GLITTER_LAND_FROM = 0.5;
+const STAR_GLITTER_LAND_TO = 0.68;
 /** … ab diesem Anteil lassen alle die Hände wieder sinken und schauen geradeaus (bis Songende) */
-export const STAR_GLITTER_DOWN_FROM = 0.9;
+const STAR_GLITTER_DOWN_FROM = 0.9;
 
 /**
  * Wie sehr die Haare und Kappen unter dem Stern glitzern (0..1): setzt ein, wenn die Flitter (`starGlitter`) auf
@@ -1344,13 +1344,13 @@ export const STAR_GLITTER_DOWN_FROM = 0.9;
 /** Wer Glitzer abbekommt, legt den Kopf so weit (rad) in den Nacken und schaut kurz zum Stern hoch, schon nach so viel
  * Anteil des Zerplatzens ab den ersten Flocken ganz oben (rascher als der Glitzer selbst: man schaut beim ersten auf) */
 export const STAR_GLITTER_LOOK = 0.5;
-export const STAR_GLITTER_LOOK_RISE = 0.06;
+const STAR_GLITTER_LOOK_RISE = 0.06;
 /** … und streckt dabei eine Hand nach den Flittern aus (Armwinkel, fast senkrecht nach oben) */
 export const STAR_GLITTER_REACH = 2.75;
 /** … fängt eine Flocke: ab diesem Anteil des Zerplatzens (kurz nach dem Hochgreifen) in so viel Anteil die Hand
  * geschlossen zur Brust gezogen (Armwinkel nach vorn, zur Mitte geschwenkt) */
 export const STAR_GLITTER_CATCH_FROM = 0.6;
-export const STAR_GLITTER_CATCH_RISE = 0.06;
+const STAR_GLITTER_CATCH_RISE = 0.06;
 export const STAR_GLITTER_CATCH_ANGLE = 1.7;
 export const STAR_GLITTER_CATCH_ROLL = 0.55;
 
@@ -1366,7 +1366,7 @@ export function starGlitterCatchAt(burst: number): number {
 /** … und zeigt die Flocke dem Nachbarn: ab diesem Anteil des Zerplatzens (die Hand ist an der Brust) in so viel Anteil
  * die offene Hand zur Seite geschwenkt (Armwinkel, nach außen gedreht), den Kopf so weit (rad) mit zur Hand gedreht */
 export const STAR_GLITTER_SHOW_FROM = 0.74;
-export const STAR_GLITTER_SHOW_RISE = 0.06;
+const STAR_GLITTER_SHOW_RISE = 0.06;
 export const STAR_GLITTER_SHOW_ANGLE = 1.45;
 export const STAR_GLITTER_SHOW_ROLL = 0.6;
 export const STAR_GLITTER_SHOW_LOOK = 0.5;
@@ -1384,7 +1384,7 @@ export function starGlitterShowAt(burst: number): number {
  * Zerplatzens später, in so viel Anteil vorgebeugt, so weit (m je m Höhe über der Hüfte) zur Mitte des Glitzers, dabei
  * so viel tiefer (Anteil davon) */
 export const STAR_GLITTER_LEAN_LAG = 0.03;
-export const STAR_GLITTER_LEAN_RISE = 0.06;
+const STAR_GLITTER_LEAN_RISE = 0.06;
 export const STAR_GLITTER_LEAN = 0.28;
 export const STAR_GLITTER_LEAN_DIP = 0.35;
 
@@ -1399,8 +1399,8 @@ export function starGlitterLeanAt(burst: number): number {
 
 /** … und fotografieren die Flocke dabei: in diesem Abschnitt des Zerplatzens blitzt jedes Display einmal auf – je Person
  * zu einem eigenen Zeitpunkt (Versatz bis STAR_GLITTER_SNAP_SPREAD des Abschnitts), so lange (Anteil des Abschnitts) */
-export const STAR_GLITTER_SNAP_FROM = 0.8;
-export const STAR_GLITTER_SNAP_TO = 0.95;
+const STAR_GLITTER_SNAP_FROM = 0.8;
+const STAR_GLITTER_SNAP_TO = 0.95;
 export const STAR_GLITTER_SNAP_SPREAD = 0.55;
 export const STAR_GLITTER_SNAP_LEN = 0.45;
 
@@ -1561,7 +1561,7 @@ export function leadFlashMs(c: Pick<Choreography, "durationMs" | "beatMs" | "bar
  * Schwenk des Fächers: steht beim Öffnen links (−1) und zieht bis `endMs` (dann fallen die Strahlen zusammen) weich
  * nach rechts (1) über die Menge
  */
-export function leadSweepAt(flashAt: number, endMs: number, t: number): number {
+function leadSweepAt(flashAt: number, endMs: number, t: number): number {
   const open = flashAt + FAN_AFTER_MS + FAN_OPEN_MS;
   const u = Math.max(0, Math.min(1, (t - open) / Math.max(endMs - open, 1)));
   return -1 + 2 * u * u * (3 - 2 * u);

@@ -58,7 +58,7 @@ const PROGRAMM: Record<"erster" | "letzter", Lines> = {
   },
 };
 
-export type AnnounceInput = {
+type AnnounceInput = {
   trackKey: string;
   title: string;
   phase: EveningPhase;

@@ -10,7 +10,7 @@ import { buehnenZeile } from "../ui/buehne";
 import { DRUCK } from "../ui/stil";
 
 /** so viele gemerkte Playlists stehen auf dem Startbildschirm (die Reihenfolge legt /playlists fest) */
-export const IDLE_TILES = 4;
+const IDLE_TILES = 4;
 
 /** Startbildschirm: die ersten gemerkten Playlists als Kacheln – ein Tipp startet die Musik. */
 export function PlaylistTiles({ onLoaded }: { onLoaded?: (count: number) => void }) {

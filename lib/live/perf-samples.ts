@@ -26,7 +26,7 @@ export function parsePerfSample(e: Pick<LogEntry, "source" | "message" | "at">):
   };
 }
 
-export type PerfGroup = { theme: string; quality: string; samples: number; avgFps: number; minFps: number; lastAt: number };
+type PerfGroup = { theme: string; quality: string; samples: number; avgFps: number; minFps: number; lastAt: number };
 
 /** Je Bühne und Stufe: Zahl der Proben, mittlere Bildrate, schlechtester Wert, letzte Probe (schwächste zuerst) */
 export function summarizePerf(samples: readonly PerfSample[]): PerfGroup[] {

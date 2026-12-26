@@ -32,10 +32,10 @@ export type SongTransition = {
 /** Fließender Übergang: so hell steht das Licht schon zu Songbeginn (der vorige Song klingt darin nach) */
 export const FLIESSEND_LIGHT = 0.6;
 /** Übergang runter: über so viele Takte dimmt das Licht auf */
-export const RUNTER_FADE_BARS = 2;
+const RUNTER_FADE_BARS = 2;
 
 /** Anteil des letzten Takts, über den das Licht am Ende ausblendet */
-export const FADE_OUT_BARS = 0.5;
+const FADE_OUT_BARS = 0.5;
 
 export function transitionAt(c: Choreography, t: number): SongTransition {
   const end = c.durationMs ?? 0;

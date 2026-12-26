@@ -18,7 +18,7 @@ const discoverQuery = (song: SongStatic) => ({
  * „Neu für dich“ als Quelle: verwandte Künstler (Deezer), die du noch nicht hörst oder denen du nicht folgst.
  * Optional – ohne ISRC, bei Fehlern oder in den Einstellungen abgeschaltet bleibt die Karte weg.
  */
-export const discoverSource: SourceDef<ResponseOf<typeof api.freshArtists>> = {
+const discoverSource: SourceDef<ResponseOf<typeof api.freshArtists>> = {
   status: "discover",
   label: "Neu für dich",
   needed: (song) => settings.getState().discover && !!song.track.isrc && !song.discover,

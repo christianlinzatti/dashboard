@@ -12,9 +12,9 @@ import type { Vec2 } from "./formations";
  *
  * Gilt nur, wenn der Song ein Feature ist und mindestens zwei Sänger Zeilen haben.
  */
-export type DuetLine = { startMs: number; endMs: number; singer: string };
+type DuetLine = { startMs: number; endMs: number; singer: string };
 
-export type DuetPlan = {
+type DuetPlan = {
   lines: DuetLine[];
   /** Abschnitte im Dialog: von der ersten bis zur letzten Zeile, mit den beiden Sängern (a steht links) */
   dialogs: { startMs: number; endMs: number; a: string; b: string }[];
@@ -25,12 +25,12 @@ export type DuetPlan = {
 };
 
 /** Zeilen, zwischen denen höchstens so viel Pause liegt, antworten einander */
-export const DIALOG_GAP_MS = 2500;
+const DIALOG_GAP_MS = 2500;
 /** Übergabe nur, wenn der Nächste so bald einsetzt (sonst ist es kein Weiterreichen) */
 const HANDOVER_GAP_MS = 4000;
 
 /** Zwei Zeilen verschiedener Sänger, die sich mindestens so weit (Anteil der kürzeren) überlappen, sind gemeinsam */
-export const UNISON_OVERLAP = 0.5;
+const UNISON_OVERLAP = 0.5;
 
 export function duetPlan(song: SongStatic): DuetPlan | null {
   const singers = song.lyrics?.singers ?? {};

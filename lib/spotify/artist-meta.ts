@@ -7,7 +7,7 @@ type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 type Call = (path: string) => Promise<Response>;
 
 export type ArtistImage = { url: string; width?: number; height?: number };
-export type ArtistMeta = {
+type ArtistMeta = {
   genres: string[];
   images: ArtistImage[];
   /** woher die Genres kommen (für /debug) */
@@ -20,7 +20,7 @@ const spotifyArtist = z.object({
 });
 
 export const artistMetaKey = (id: string) => `artist:meta:v1:${id}`;
-export const validArtistId = (id: string) => /^[A-Za-z0-9]{10,40}$/.test(id);
+const validArtistId = (id: string) => /^[A-Za-z0-9]{10,40}$/.test(id);
 
 /**
  * Genres und Bilder eines Künstlers: zuerst Spotify (GET /v1/artists/{id}); liefert Spotify keine Genres (manche

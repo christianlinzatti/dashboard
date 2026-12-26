@@ -37,13 +37,13 @@ export function mostPlayed(list: readonly SetlistEntry[], max = 8): Array<{ titl
 }
 
 /** Ein Release gilt als „neu“, wenn es höchstens so viele Tage alt ist */
-export const NEW_RELEASE_DAYS = 90;
+const NEW_RELEASE_DAYS = 90;
 export function isNewRelease(r: { date: string }, today: string): boolean {
   if (r.date.length < 10) return false; // nur Jahr/Monat: zu ungenau
   return Date.parse(`${today}T00:00:00Z`) - Date.parse(`${r.date}T00:00:00Z`) <= NEW_RELEASE_DAYS * 86_400_000;
 }
 
-export type ExpectedSetlist = {
+type ExpectedSetlist = {
   /** aus so vielen Konzerten (mit Songs) */
   basedOn: number;
   tour?: string;

@@ -3,7 +3,7 @@
  * Bildschirms im Live-Stand auftaucht, oder als Fehler (Ablehnung des Servers, Fehler auf dem Bildschirm, keine
  * Antwort). Rein und testbar.
  */
-export type PendingState = "sendet" | "gesendet" | "ok" | "fehler";
+type PendingState = "sendet" | "gesendet" | "ok" | "fehler";
 export type Pending = { key: string; label: string; state: PendingState; detail?: string; id?: string; at: number };
 
 /** So lange wartet die Fernbedienung auf die Quittung des Bildschirms */

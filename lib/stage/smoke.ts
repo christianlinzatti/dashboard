@@ -42,7 +42,7 @@ export const SMOKE_MACHINES: Array<{ pos: [number, number, number]; dir: [number
 export const BURST_MS = 2200;
 export const PUFF_LIFE_MS = 9000;
 
-export type SmokeBurst = { atMs: number; strength: number };
+type SmokeBurst = { atMs: number; strength: number };
 
 /** Stöße bei jedem Abschnittswechsel (und zum Songstart); ruhige Abschnitte dichter */
 export function planSmoke(c: Pick<Choreography, "phrases" | "crowdStyle">): SmokeBurst[] {

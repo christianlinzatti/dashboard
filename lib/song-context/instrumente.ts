@@ -13,7 +13,7 @@
 export const INSTRUMENTE = ["klavier", "gitarre", "bass", "schlagzeug", "synth"] as const;
 export type Instrument = (typeof INSTRUMENTE)[number];
 export const INSTRUMENT_QUELLEN = ["titel", "credits", "tags"] as const;
-export type InstrumentQuelle = (typeof INSTRUMENT_QUELLEN)[number];
+type InstrumentQuelle = (typeof INSTRUMENT_QUELLEN)[number];
 export type Instrumente = { liste: Instrument[]; quelle: InstrumentQuelle };
 
 const NAME: Record<Instrument, string> = {

@@ -28,7 +28,7 @@ export { alexaRequestSchema, speak, type AlexaRequest } from "./request";
 export { eveningAnswer, similarAnswer, spokenDate, todayVienna } from "./answers";
 export { SNAPSHOT_STALE_MS as STALE_MS } from "@/lib/cache-policy";
 
-export type HandlerDeps = {
+type HandlerDeps = {
   getSnapshot: () => Promise<Snapshot | null>;
   pushCommand: (c: CommandInput) => Promise<unknown>;
   /** gemerkte Playlists des Kontos; `readable: false`: Spotify gibt die Songs nicht heraus (nur abspielen) */

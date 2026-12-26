@@ -83,7 +83,7 @@ export function lineSegments(line: LyricLine): MouthSegment[] {
 }
 
 /** Mundbewegung der Hintergrundstimme einer Zeile (TTML x-bg) */
-export function backgroundSegments(line: LyricLine): MouthSegment[] {
+function backgroundSegments(line: LyricLine): MouthSegment[] {
   const bg = line.background;
   if (!bg) return [];
   return wordsOf({ startMs: line.startMs, endMs: line.endMs, text: bg.text, ...(bg.words ? { words: bg.words } : {}) }).flatMap(
@@ -92,9 +92,9 @@ export function backgroundSegments(line: LyricLine): MouthSegment[] {
 }
 
 /** Wie weit die Crew die Hintergrundstimme mitsingt (Hauptstimme = 1, Refrain-Mitsingen = 0,45) */
-export const BACKING_OPEN = 0.75;
+const BACKING_OPEN = 0.75;
 /** Hat die Hintergrundstimme einen eigenen Sänger, singt er sie fast voll */
-export const BACKING_OWN = 0.9;
+const BACKING_OWN = 0.9;
 
 /**
  * Wer die Hintergrundstimme einer Zeile singt: der Sänger, den sie selbst nennt (`background.agent`; Gruppe = alle
@@ -210,7 +210,7 @@ export function backingAt(
 export const BACKING_STEP = 0.6;
 export const BACKING_KEEP = 1.1;
 /** Der Schritt dauert länger als die Geste (gehen statt rutschen) */
-export const BACKING_STEP_MS = 700;
+const BACKING_STEP_MS = 700;
 
 /**
  * Sänger mit eigener Hintergrundstimme rücken dafür ein Stück zur Hauptstimme (`focus`) – sanft hin und nach der Zeile

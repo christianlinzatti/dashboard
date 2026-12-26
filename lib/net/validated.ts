@@ -85,7 +85,7 @@ export async function fetchValidated<S extends z.ZodType>(
     : { ok: false, kind: "ungueltig", status: res.status, detail: v.detail };
 }
 
-export type SourceHealth = {
+type SourceHealth = {
   /** letzter Fehler (bleibt stehen, bis die Quelle wieder sauber antwortet) */
   error: { kind: FetchFailure["kind"]; detail: string; status?: number; at: number } | null;
   /** Fehler in Folge */

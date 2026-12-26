@@ -16,7 +16,7 @@ const PHASES: readonly EveningPhase[] = ["steigerung", "hoehepunkt"];
 /** so selten: Anteil der Songs in diesen Phasen (je Song fest) */
 export const STROMAUSFALL_CHANCE = 0.12;
 /** so lang ist die Bühne dunkel: mindestens / höchstens (Takte) */
-export const STROMAUSFALL_MIN_BARS = 4;
+const STROMAUSFALL_MIN_BARS = 4;
 export const STROMAUSFALL_MAX_BARS = 8;
 /** so dunkel wird das Bild (HTML-Schleier, wie im dunklen Takt des Vorspanns – die Handys leuchten durch) */
 export const STROMAUSFALL_VEIL = 0.6;
@@ -68,7 +68,7 @@ export function planStromausfall(
   return sung ? { startMs, endMs } : null;
 }
 
-export type StromausfallState = {
+type StromausfallState = {
   /** 0..1 wie weit die Bühne aus ist (im ersten Schlag flackert sie) */
   off: number;
   /** ms seit dem Ausfall */

@@ -13,7 +13,7 @@ export const MIN_RESOLUTION = 0.6;
 /** Schritt je Messung (2,5 s) */
 export const RESOLUTION_STEP = 0.2;
 /** unterhalb davon (und automatischer Qualität) eine Qualitätsstufe herunter */
-export const QUALITY_DOWN_BELOW = 0.45;
+const QUALITY_DOWN_BELOW = 0.45;
 /** nach dem Herunterschalten: Auflösung wieder ein Stück anheben (die niedrigere Stufe ist günstiger) */
 export const AFTER_QUALITY_DOWN = 0.8;
 
@@ -34,7 +34,7 @@ export function stageDpr(preset: readonly [number, number], deviceRatio: number,
 export const resolutionPercent = (factor: number) =>
   Math.round((MIN_RESOLUTION + (1 - MIN_RESOLUTION) * Math.min(1, Math.max(0, factor))) * 100);
 
-export type PerfStep = { factor: number; quality: "runter" | "hinauf" | null };
+type PerfStep = { factor: number; quality: "runter" | "hinauf" | null };
 
 /**
  * Was bei zu niedriger Bildrate passiert: Der Monitor hat den Faktor schon gesenkt. Ist er unten angekommen und die
@@ -79,7 +79,7 @@ export function fpsBounds(refreshrate: number): [number, number] {
  * Rauch). Ohne Anpassung (Tests, stehende Szene) immer 0 – das Bild bleibt reproduzierbar.
  */
 export type Load = 0 | 1 | 2;
-export const LEAN_BELOW = 0.45;
+const LEAN_BELOW = 0.45;
 export function loadLevel(factor: number, adapt: boolean): Load {
   if (!adapt) return 0;
   if (factor < LEAN_BELOW) return 2;

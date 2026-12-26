@@ -20,12 +20,12 @@ import { mixHex } from "./time-of-day";
  * - **Künstler:** wie sich die Farben auf die Lampenreihe verteilen, ist je Künstler fest – an jedem Abend, in jedem Song
  */
 export const LICHT_FAMILIEN = ["pop", "rock", "elektronik", "hiphop", "seele", "akustik"] as const;
-export type LichtFamilie = (typeof LICHT_FAMILIEN)[number];
-export const LICHT_AEREN = ["gluehlicht", "neon"] as const;
-export type LichtAera = (typeof LICHT_AEREN)[number];
+type LichtFamilie = (typeof LICHT_FAMILIEN)[number];
+const LICHT_AEREN = ["gluehlicht", "neon"] as const;
+type LichtAera = (typeof LICHT_AEREN)[number];
 /** Verteilung zweier Farben auf die Lampen: abwechselnd, linke gegen rechte Hälfte, Mitte gegen außen */
 export const LICHT_MUSTER = ["wechsel", "haelften", "mitte"] as const;
-export type LichtMuster = (typeof LICHT_MUSTER)[number];
+type LichtMuster = (typeof LICHT_MUSTER)[number];
 
 export type LichtStil = { familie: LichtFamilie; aera?: LichtAera; muster: LichtMuster };
 
@@ -128,8 +128,8 @@ export function lichtStilOf(song: SongStatic): LichtStil {
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
 /** Unter dieser Sättigung der Hauptfarbe gilt das Cover als schwarz-weiß */
-export const GRAU = 0.12;
-export const istGrau = (hex: string) => rgbToHsl(...rgb(hex)).s < GRAU;
+const GRAU = 0.12;
+const istGrau = (hex: string) => rgbToHsl(...rgb(hex)).s < GRAU;
 
 /** Bernstein (Soul, Jazz) und Neonfarben (Achtziger) */
 const BERNSTEIN = "#ffa640";

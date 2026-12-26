@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { api, LIST_SEP, type ResponseOf } from "@/lib/api/contracts";
-import { apiUrl, callApi } from "@/lib/api/client";
+import { callApi } from "@/lib/api/client";
 import { startSourceLoader, type SourceDef } from "@/lib/song-context/source-loader";
 
 const personalQuery = (song: SongStatic) => ({
@@ -14,10 +14,8 @@ const personalQuery = (song: SongStatic) => ({
   names: song.artists.map((a) => a.name).join(LIST_SEP),
 });
 
-export const personalUrl = (song: SongStatic) => apiUrl(api.personal, personalQuery(song));
-
 /** Likes, Follows und Hörstatistik als Quelle (optional: bei Fehlern bleibt es weg, die Kurzdiagnose nennt den Grund) */
-export const userSource: SourceDef<ResponseOf<typeof api.personal>> = {
+const userSource: SourceDef<ResponseOf<typeof api.personal>> = {
   status: "user",
   label: "Persönliches",
   needed: (song) => !song.user,

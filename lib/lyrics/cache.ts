@@ -1,7 +1,7 @@
 import { gunzipSync, gzipSync } from "node:zlib";
 
 /** Ab dieser Größe (Bytes JSON) wird komprimiert gespeichert – Lyrics mit Wort-Timings ~30 KB → ~8 KB. */
-export const COMPRESS_FROM = 1024;
+const COMPRESS_FROM = 1024;
 const GZ = "gz:";
 
 export function encodeValue(value: unknown): string {
@@ -53,7 +53,7 @@ export function memoryCache(max = 300): Cache {
  * So lange darf ein Redis-Befehl dauern. Der Cache ist nur ein Beschleuniger: Hängt Upstash, gilt der Eintrag als
  * nicht vorhanden (bzw. das Schreiben als verworfen) – sonst hinge jede API-Route, die den Cache nutzt, mit.
  */
-export const CACHE_TIMEOUT_MS = 1500;
+const CACHE_TIMEOUT_MS = 1500;
 
 export function upstashCache(url: string, token: string, fetchImpl: typeof fetch = fetch, timeoutMs = CACHE_TIMEOUT_MS): Cache {
   const cmd = async (args: unknown[]) => {
@@ -100,7 +100,7 @@ export function redisConfig(env: Record<string, string | undefined> = process.en
   return url && token ? { url, token } : null;
 }
 
-export type CacheBackend = "redis" | "speicher";
+type CacheBackend = "redis" | "speicher";
 export const cacheBackend = (env: Record<string, string | undefined> = process.env): CacheBackend =>
   redisConfig(env) ? "redis" : "speicher";
 
@@ -122,7 +122,7 @@ export function getCache(): Cache {
   return shared;
 }
 
-export type CacheHealth = { backend: CacheBackend; ok: boolean; latencyMs?: number; error?: string };
+type CacheHealth = { backend: CacheBackend; ok: boolean; latencyMs?: number; error?: string };
 
 /** Ist der Cache erreichbar? (Redis: PING mit Laufzeit; Speicher: immer, aber in Produktion nicht ausreichend) */
 export async function cacheHealth(cache: Cache = getCache(), backend: CacheBackend = cacheBackend()): Promise<CacheHealth> {

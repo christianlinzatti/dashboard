@@ -38,7 +38,7 @@ import { useShaderArgs } from "./shader-args";
 type V3 = [number, number, number];
 
 /** Schaumkanonen: Düse und Schussrichtung (Länge = Reichweite relativ). Vorn auf Stativen ins Publikum, hinten an der Traverse über die Tänzer. */
-export const FOAM_CANNONS: Array<{ nozzle: V3; aim: V3; stand: boolean }> = [
+const FOAM_CANNONS: Array<{ nozzle: V3; aim: V3; stand: boolean }> = [
   { nozzle: [-3.4, 1.35, 2.4], aim: [-0.25, 0.45, 1], stand: true },
   { nozzle: [3.4, 1.35, 2.4], aim: [0.25, 0.45, 1], stand: true },
   { nozzle: [-1.7, TRUSS_Y - 0.32, TRUSS_Z + 0.55], aim: [0.1, -0.05, 0.8], stand: false },

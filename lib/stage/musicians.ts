@@ -12,7 +12,7 @@ import { szeneAt } from "./dj-modus";
  * Die Werte sind Impulse 0..1, die nach dem Treffer schnell abklingen.
  */
 /** `hatOpen`: wie weit die Hi-Hat gerade offen ist (0..1; offen geschlagen, klingt länger) */
-export type DrumHits = { kick: number; snare: number; hat: number; hatOpen: number; ride: number; crash: number };
+type DrumHits = { kick: number; snare: number; hat: number; hatOpen: number; ride: number; crash: number };
 
 /** Abklingzeit eines Treffers (ms) */
 const DECAY_MS = 140;
@@ -171,7 +171,7 @@ export const KIT = {
   // Hi-Hat über dem linken Fuß des Schlagzeugers (+x), der ihr Pedal tritt
   hihat: { x: 0.8, y: 0.84, z: 0.28, r: 0.16, h: 0 },
 } as const;
-export type KitPiece = keyof typeof KIT;
+type KitPiece = keyof typeof KIT;
 
 /** Höhe des Band-Podests: die Band schaut über die Schultern der Tänzer */
 export const RISER = 0.42;
@@ -234,7 +234,7 @@ function strokeAt(c: Choreography, hand: Hand, n: number, anchorMs: number | nul
   return phrase.energy >= 1 && (s === 4 || s === 12) ? "snare" : null;
 }
 
-export type StickState = {
+type StickState = {
   /** Schlagpunkt, auf den die Hand gerade zielt (zwischen zwei Schlägen weich von einem zum nächsten) */
   at: [number, number, number];
   /** 0 = Stock auf dem Fell (Treffer), 1 = ganz ausgeholt */
@@ -251,7 +251,7 @@ export const HEARD_READY = 0.6;
  * Hand nach einem gehörten Schlag: im Moment der Erkennung auf dem Fell (lift 0), federt in einem Viertelschlag hoch und
  * wartet ausgeholt – der nächste Schlag ist nicht vorherzusehen, er zieht die Spitze dann sofort aufs Fell.
  */
-export function heardLift(sinceMs: number, beatMs: number): number {
+function heardLift(sinceMs: number, beatMs: number): number {
   return HEARD_READY * smooth(Math.min(1, Math.max(0, sinceMs / (beatMs / 4))));
 }
 
@@ -287,7 +287,7 @@ function heardStroke(
   return best;
 }
 
-export type TomHits = { tom1: number; tom2: number; floor: number };
+type TomHits = { tom1: number; tom2: number; floor: number };
 const TOMS = ["tom1", "tom2", "floor"] as const;
 
 /**
@@ -333,7 +333,7 @@ const SEARCH = 16;
  * (lift 0) – genau dann, wenn auch das Fell aufleuchtet.
  */
 /** Besen statt Stöcke: langsame Songs (höchstens so viele BPM), in denen kein Teil voll aufdreht */
-export const BRUSH_MAX_BPM = 90;
+const BRUSH_MAX_BPM = 90;
 export const brushesFor = (c: Pick<Choreography, "bpm" | "phrases">) =>
   c.bpm > 0 && c.bpm <= BRUSH_MAX_BPM && c.phrases.every((p) => p.energy < 3);
 
@@ -765,20 +765,20 @@ function finalChokeSpan(c: Choreography, joins: boolean): { from: number; until:
 /** Nicken nach dem Abstoppen: so weit (rad) dreht der Schlagzeuger den Kopf, so tief nickt er, so lange je Musiker (Schläge) */
 export const DRUMMER_NOD_TURN = 0.6;
 export const DRUMMER_NOD_DIP = 0.3;
-export const DRUMMER_NOD_BEATS = 0.75;
+const DRUMMER_NOD_BEATS = 0.75;
 /** Gitarrist und Bassist nicken zurück: so viel (Anteil eines Nickens) nach dem Schlagzeuger, so weit über die Schulter (rad) */
-export const NOD_BACK_DELAY = 0.35;
+const NOD_BACK_DELAY = 0.35;
 export const NOD_BACK_TURN = 0.9;
 /** … danach bleibt so viel Zeit (Schläge), bis sie wieder Rücken an Rücken stehen */
 const NOD_RETURN_BEATS = 0.6;
 /** Zum Abschluss des Zurücknickens: den Hals des Instruments kurz anheben – ab diesem Anteil des Nickens, so lange (Anteil) */
-export const NECK_LIFT_FROM = 0.55;
-export const NECK_LIFT_LEN = 0.7;
+const NECK_LIFT_FROM = 0.55;
+const NECK_LIFT_LEN = 0.7;
 /** … so weit (Anteil des Hochreckens beim Abschiedsgruß) */
 export const NECK_LIFT = 0.35;
 /** Antwort des Schlagzeugers auf den gehobenen Bass: Stöcke gekreuzt hoch – ab diesem Anteil des Nickens, so lange (Anteil) */
-export const STICKS_CROSS_FROM = 2.2;
-export const STICKS_CROSS_LEN = 1;
+const STICKS_CROSS_FROM = 2.2;
+const STICKS_CROSS_LEN = 1;
 /** … dabei leuchtet das abgestoppte Crash noch einmal so hell auf (Anteil des Leuchtens beim Schlag) */
 export const CROSS_CRASH_GLOW = 0.8;
 
@@ -860,16 +860,16 @@ export function sticksCrossAt(c: Choreography, t: number, joins: boolean): numbe
 }
 
 /** Stöcke ablegen: so lange (Anteil eines Nickens) nach dem Kreuzen kehrt die Hand ohne Stock zurück zum Becken */
-export const STICKS_REST_RELEASE = 0.6;
+const STICKS_REST_RELEASE = 0.6;
 /** … auf dem Rückweg klopft die rechte Hand einmal flach auf die liegenden Stöcke (das Schlussbecken klingt nicht lange
  * genug, um erst ganz zurückzukehren): ab so viel (Anteil eines Nickens) nach dem Kreuzen, so lange, die Hand liegt so
  * hoch (m) über der Kreuzung auf */
-export const STICKS_REST_TAP_FROM = 0.12;
-export const STICKS_REST_TAP_LEN = 0.36;
+const STICKS_REST_TAP_FROM = 0.12;
+const STICKS_REST_TAP_LEN = 0.36;
 export const STICKS_REST_TAP_HEIGHT = 0.05;
 /** … unter dem Klaps hüpfen die liegenden Stöcke so hoch (m), ab dem Aufliegen der Hand so lange (Anteil eines Nickens) */
 export const STICKS_HOP_HEIGHT = 0.025;
-export const STICKS_HOP_LEN = 0.16;
+const STICKS_HOP_LEN = 0.16;
 /** … so weit (m) liegen Griff und Spitze von der Snare-Mitte entfernt (quer, zum Schlagzeuger hin bzw. von ihm weg) */
 const REST_HALF = 0.125;
 
@@ -906,9 +906,9 @@ export function sticksRestAt(
 
 /** Klaps auf die liegenden Stöcke: die Snare-Teppiche rasseln mit – das Fell zittert so schnell (Hz), so weit (m), und
  * klingt in so vielen ms ab */
-export const SNARE_RATTLE_HZ = 38;
+const SNARE_RATTLE_HZ = 38;
 export const SNARE_RATTLE_DEPTH = 0.004;
-export const SNARE_RATTLE_DECAY_MS = 45;
+const SNARE_RATTLE_DECAY_MS = 45;
 
 /**
  * Unter dem Klaps der flachen Hand (`sticksRestAt`.tap am stärksten) zittert das Snare-Fell kurz, die Teppiche rasseln:
@@ -931,8 +931,8 @@ function restTapAt(c: Choreography, t: number, joins: boolean): number | null {
 
 /** … und das gehaltene Schlussbecken zittert leise nach: so weit (rad), so schnell (Hz), klingt in so vielen ms ab */
 export const CRASH_SHIVER_ANGLE = 0.035;
-export const CRASH_SHIVER_HZ = 11;
-export const CRASH_SHIVER_DECAY_MS = 110;
+const CRASH_SHIVER_HZ = 11;
+const CRASH_SHIVER_DECAY_MS = 110;
 
 /**
  * Klaps auf die liegenden Stöcke (wie `snareRattleAt`): das Crash unter der haltenden Hand zittert leise mit – Auslenkung
@@ -946,7 +946,7 @@ export function crashShiverAt(c: Choreography, t: number, joins: boolean): numbe
 
 /** Snare unter den abgelegten Stöcken: so hell glimmt das Fell auf (Anteil eines Treffers), so schnell (ms) verklingt es */
 export const SNARE_REST_GLOW = 0.55;
-export const SNARE_REST_DECAY_MS = 220;
+const SNARE_REST_DECAY_MS = 220;
 
 /**
  * Sobald die Stöcke ganz auf der Snare liegen (`sticksRestAt`, Ende des Kreuzens), glimmt das Fell kurz auf und
@@ -976,7 +976,7 @@ export function snareRestPose(side: number): { butt: [number, number, number]; t
 /** Tom-Ringe beim Kreuzen der Stöcke: so hell glimmen sie auf (Anteil des Leuchtens beim Treffer) … */
 export const CROSS_TOM_GLOW = 0.7;
 /** … nacheinander Hängetom 1, Hängetom 2, Standtom – jeder so lange (Anteil des Kreuzens), wie ein kleines Echo des Fills */
-export const CROSS_TOM_LEN = 0.5;
+const CROSS_TOM_LEN = 0.5;
 
 /**
  * Tom-Ringe glimmen beim Kreuzen der Stöcke mit: einer nach dem anderen (wie ein Fill über die Toms), gleich verteilt
@@ -997,7 +997,7 @@ export function crossTomsAt(c: Choreography, t: number, joins: boolean): [number
 
 /** Letzter leiser Puls der Bassdrum, wenn die Stöcke ganz gekreuzt sind: so stark (Anteil eines Schlags), so schnell verklingt er (ms) */
 export const FINAL_KICK = 0.45;
-export const FINAL_KICK_DECAY_MS = 160;
+const FINAL_KICK_DECAY_MS = 160;
 
 /**
  * Bassdrum zum Abschluss: im Moment, in dem die Stöcke ganz gekreuzt über dem Kopf sind (Mitte von `sticksCrossAt`),
@@ -1172,8 +1172,8 @@ export const pedalAngle = (p: number) => PEDAL.rest + (PEDAL.hit - PEDAL.rest) *
 export const GLITTER_COUNT = 48;
 export const GLITTER_AFTER_BEATS = 1;
 /** Bremsweg (s) der Luft: so schnell verliert ein Flitter seinen Schwung; danach sinkt er so schnell (m/s) */
-export const GLITTER_DRAG_S = 0.35;
-export const GLITTER_FALL = 0.45;
+const GLITTER_DRAG_S = 0.35;
+const GLITTER_FALL = 0.45;
 
 /**
  * Zum Schlussakkord wirft der Keyboarder eine Handvoll Glitzer in die Luft: einen Schlag nach Beginn des
@@ -1418,9 +1418,9 @@ export function guitarVibratoAt(c: Choreography, t: number, joins: boolean): { h
  * halber Abstand ihrer Mitten (m), so weit (rad) drehen sie sich vom Publikum weg zur Seite, so weit (rad) lehnen sie
  * sich zurück an den anderen, so viele Schläge brauchen sie für den Weg
  */
-export const BACK_TO_BACK_AT: readonly [number, number] = [0.35, -1.55];
-export const BACK_TO_BACK_GAP = 0.3;
-export const BACK_TO_BACK_TURN = 1.15;
+const BACK_TO_BACK_AT: readonly [number, number] = [0.35, -1.55];
+const BACK_TO_BACK_GAP = 0.3;
+const BACK_TO_BACK_TURN = 1.15;
 export const BACK_TO_BACK_LEAN = 0.12;
 export const BACK_TO_BACK_WALK_BEATS = 2;
 
@@ -1482,10 +1482,10 @@ export function backToBackSpot(role: "gitarre" | "bass"): { x: number; z: number
  */
 export const SHARED_MIC_AT: readonly [number, number] = [0.35, -1.42];
 export const SHARED_MIC_HEIGHT = 1.5;
-export const SHARED_MIC_GAP = 0.42;
-export const SHARED_MIC_TURN = 0.75;
+const SHARED_MIC_GAP = 0.42;
+const SHARED_MIC_TURN = 0.75;
 export const SHARED_MIC_LEAN = 0.14;
-export const SHARED_MIC_WALK_BEATS = 2;
+const SHARED_MIC_WALK_BEATS = 2;
 
 /**
  * Im Refrain treten Gitarrist und Bassist zusammen ans gemeinsame Mikrofon und singen mit (0..1: 0 am eigenen Platz,
@@ -1562,7 +1562,7 @@ export function neckGrinAt(c: Choreography, t: number): number {
 export const SYNC_STRUM_BARS = 1;
 export const SYNC_STRUM_SWING = 0.12;
 export const SYNC_STRUM_LIFT = 0.05;
-export const SYNC_STRUM_EDGE = 0.15;
+const SYNC_STRUM_EDGE = 0.15;
 
 /** Beginn des Gleichschlags zum Hälse-Stoß vor `t` (nur am gemeinsamen Mikrofon und nach echter Berührung); sonst null */
 function syncStrumFrom(c: Choreography, t: number): number | null {
@@ -1573,7 +1573,7 @@ function syncStrumFrom(c: Choreography, t: number): number | null {
 }
 
 /** Zum letzten Abschlag des Gleichschlags springen beide hoch: Luftzeit (Schläge) und Höhe (m) */
-export const SYNC_JUMP_BEATS = 0.6;
+const SYNC_JUMP_BEATS = 0.6;
 export const SYNC_JUMP_HEIGHT = 0.22;
 
 /**
@@ -1591,7 +1591,7 @@ export function syncJumpAt(c: Choreography, t: number): number {
 export const SYNC_STOMP_MS = 400;
 export const SYNC_STOMP_DIP = 0.06;
 export const SYNC_QUAKE = 0.02;
-export const SYNC_QUAKE_HZ = 14;
+const SYNC_QUAKE_HZ = 14;
 
 /** Aufstampfen nach dem Sprung (`syncJumpAt`): 0..1, bei der Landung voll, klingt über SYNC_STOMP_MS ab; sonst 0 */
 export function syncStompAt(c: Choreography, t: number): number {
@@ -1608,7 +1608,7 @@ export function syncQuakeAt(c: Choreography, t: number): number {
 
 /** … die Becken des Schlagzeugs hüpfen dabei mit: so hoch (m), wie oft (Hüpfer in SYNC_STOMP_MS), Kippen dabei (rad) */
 export const CYMBAL_HOP = 0.025;
-export const CYMBAL_HOPS = 3;
+const CYMBAL_HOPS = 3;
 export const CYMBAL_HOP_TILT = 0.08;
 
 /**
@@ -1633,9 +1633,9 @@ export function crashGrabAt(c: Choreography, t: number): boolean {
 
 /** … und schüttelt die Hand danach aus: so viele Schläge, so schnell (Hz), so weit hin und her (m), Lage neben dem Crash (m) */
 export const HAND_SHAKE_BEATS = 1;
-export const HAND_SHAKE_HZ = 9;
+const HAND_SHAKE_HZ = 9;
 export const HAND_SHAKE_AMP = 0.05;
-export const HAND_SHAKE_OUT: readonly [number, number, number] = [0.12, -0.25, -0.2];
+const HAND_SHAKE_OUT: readonly [number, number, number] = [0.12, -0.25, -0.2];
 
 /** Ausschütteln nach dem Festhalten (`crashGrabAt`): Auslenkung −1..1 (schnell hin und her, klingt ab); sonst null */
 export function crashShakeAt(c: Choreography, t: number): number | null {
@@ -1648,7 +1648,7 @@ export function crashShakeAt(c: Choreography, t: number): number | null {
 
 /** … und verzieht dabei kurz das Gesicht: so weit kneift er die Augen höchstens zu, nach diesem Anteil des Ausschüttelns */
 export const HAND_SHAKE_GRIMACE = 0.7;
-export const HAND_SHAKE_GRIMACE_RISE = 0.15;
+const HAND_SHAKE_GRIMACE_RISE = 0.15;
 
 /** Verzogenes Gesicht beim Ausschütteln (`crashShakeAt`): 0..1 – schnell da, klingt mit dem Schütteln ab */
 export function crashGrimaceAt(c: Choreography, t: number): number {
@@ -1661,7 +1661,7 @@ export function crashGrimaceAt(c: Choreography, t: number): number {
 
 /** … und pustet sich danach auf die Finger: so viele Schläge lang, so oft pustet er (die Hand zuckt jedes Mal zum Mund) */
 export const HAND_BLOW_BEATS = 1.5;
-export const HAND_BLOW_PUFFS = 2;
+const HAND_BLOW_PUFFS = 2;
 /**
  * Hand vor dem Mund, von der linken Schulter aus (Figur, +z zum Publikum): x als Anteil der Schulter-x (Mitte = 0),
  * y und z in m darüber bzw. davor; bei jedem Pusten HAND_BLOW_PUFF m näher heran
@@ -1685,7 +1685,7 @@ export function crashBlowAt(c: Choreography, t: number): { amount: number; puff:
 
 /** … und nimmt danach den Stock wieder richtig in die Hand: so viele Schläge, so weit kippt der Stock dabei hoch (lift) */
 export const HAND_REGRIP_BEATS = 0.75;
-export const HAND_REGRIP_LIFT = 0.6;
+const HAND_REGRIP_LIFT = 0.6;
 
 /** Nachgreifen nach dem Pusten (`crashBlowAt`): 0..1 (von der Ruhe am Becken zurück ins Spiel); sonst null */
 export function crashRegripAt(c: Choreography, t: number): number | null {
@@ -1698,7 +1698,7 @@ export function crashRegripAt(c: Choreography, t: number): number | null {
 /** … und wirbelt ihn danach einmal zur Probe: so viele Schläge, so viele Umdrehungen, so lange hebt die Hand an */
 export const PROBE_TWIRL_BEATS = 1;
 export const PROBE_TWIRL_TURNS = 1;
-export const PROBE_TWIRL_RAMP = 0.25;
+const PROBE_TWIRL_RAMP = 0.25;
 
 /**
  * Probewirbel nach dem Nachgreifen (`crashRegripAt`): der linke Stock dreht sich PROBE_TWIRL_TURNS-mal in der Hand
@@ -1741,7 +1741,7 @@ export function crashNodAt(c: Choreography, t: number): { nod: number; tilt: num
 export const CRASH_CHECK_BEATS = 1;
 export const CRASH_CHECK_TURN = 0.7;
 export const CRASH_CHECK_DIP = 0.25;
-export const CRASH_CHECK_EASE = 0.3;
+const CRASH_CHECK_EASE = 0.3;
 
 /** Blick zum Crash-Becken nach dem zufriedenen Nicken (`crashNodAt`): 0..1 (hin, halten, zurück); sonst null */
 export function crashCheckAt(c: Choreography, t: number): number | null {
@@ -1758,10 +1758,10 @@ export function crashCheckAt(c: Choreography, t: number): number | null {
 /** … und tippt es danach noch einmal sacht mit dem linken Stock an: so viele Schläge (hin, Tipp in der Mitte, zurück),
  * so hoch (Anteil wie `lift`) holt der Stock dabei höchstens aus */
 export const CRASH_TAP_BEATS = 1;
-export const CRASH_TAP_LIFT = 0.35;
+const CRASH_TAP_LIFT = 0.35;
 /** … das Becken zittert danach leise (wie `crashShiverAt`, Anteil von CRASH_SHIVER_ANGLE) und klingt so schnell ab (ms) */
 export const CRASH_TAP_RING = 0.6;
-export const CRASH_TAP_DECAY_MS = 140;
+const CRASH_TAP_DECAY_MS = 140;
 
 function crashTapFrom(c: Choreography): number {
   return (
@@ -1845,9 +1845,9 @@ export function okNodBackAt(c: Choreography, t: number): { look: number; nod: nu
 
 /** … und zwinkert ihm zu, während der Bassist zurücknickt (der Schlagzeuger schaut dabei zur Kamera – der Bassist nicht):
  * ab so vielen Schlägen nach Beginn seines Nickens, so lange, in diesem Anteil zu und wieder auf */
-export const OK_WINK_FROM = 0.8;
-export const OK_WINK_BEATS = 0.6;
-export const OK_WINK_EASE = 0.25;
+const OK_WINK_FROM = 0.8;
+const OK_WINK_BEATS = 0.6;
+const OK_WINK_EASE = 0.25;
 
 /** Zwinkern des Schlagzeugers zum zurücknickenden Bassisten (`okNodBackAt`): 0..1 (ein Auge zu); sonst 0 */
 export function okWinkAt(c: Choreography, t: number): number {
@@ -1860,8 +1860,8 @@ export function okWinkAt(c: Choreography, t: number): number {
 
 /** … und der Bassist grinst dabei zurück: ab so vielen Schlägen nach Beginn des Nickens des Schlagzeugers (mitten im
  * Zwinkern), so lange (Schläge), Blick über die Schulter dabei mindestens (Anteil von NOD_BACK_TURN) */
-export const OK_GRIN_FROM = 1;
-export const OK_GRIN_BEATS = 0.8;
+const OK_GRIN_FROM = 1;
+const OK_GRIN_BEATS = 0.8;
 export const OK_GRIN_LOOK = 0.6;
 
 /**
@@ -1878,7 +1878,7 @@ export function okGrinBackAt(c: Choreography, t: number): number {
 
 /** … und grüßt den Bassisten danach mit dem Stock: so viele Schläge; Hand an der Stirn (Figur-Raum ab der Schulter:
  * Anteil der Schulterbreite, m hoch, m vor), Spitze nach oben außen (m), und so weit (m) schnippt sie zum Ende nach vorn */
-export const STICK_SALUTE_BEATS = 1.2;
+const STICK_SALUTE_BEATS = 1.2;
 export const STICK_SALUTE_HAND: readonly [number, number, number] = [0.35, 0.3, 0.14];
 export const STICK_SALUTE_TIP: readonly [number, number, number] = [0.18, 0.36, 0.04];
 export const STICK_SALUTE_FLICK = 0.22;
@@ -1899,8 +1899,8 @@ export function stickSaluteAt(c: Choreography, t: number): { amount: number; fli
 
 /** … und der Bassist antwortet auf den Gruß: so viele Schläge nach Beginn des Stock-Grußes (wenn der Stock nach vorn
  * schnippt) hebt er auf dem Rückweg kurz den Hals seines Basses (wie `neckLiftAt`), so lange (Schläge) */
-export const OK_NECK_FROM = 0.6;
-export const OK_NECK_BEATS = 1;
+const OK_NECK_FROM = 0.6;
+const OK_NECK_BEATS = 1;
 
 /** Gruß des Bassisten mit dem Hals des Basses als Antwort auf den Stock-Gruß (`stickSaluteAt`): 0..1 (hoch und wieder
  * runter); sonst 0 */
@@ -1960,7 +1960,7 @@ export function syncKneeAt(beats: number): number {
 
 /** Jubel des Publikums zum Hälse-Stoß: so viele Schläge ab der Berührung, in diesem Anteil davon ganz oben */
 export const NECK_CHEER_BEATS = 2;
-export const NECK_CHEER_RISE = 0.15;
+const NECK_CHEER_RISE = 0.15;
 
 /**
  * Berühren sich die Hälse (Mitte von `neckBumpAt`), jubelt das Publikum kurz auf: 0..1, rasch oben, dann über
@@ -1980,7 +1980,7 @@ export function neckCheerAt(c: Choreography, t: number): number {
  * Mikrofon (kurz, spitzer als der Stoß selbst: Potenz NECK_FLASH_SHARP) */
 export const NECK_FLASH_EDGE = 2.5;
 export const NECK_FLASH_HALO = 0.55;
-export const NECK_FLASH_SHARP = 3;
+const NECK_FLASH_SHARP = 3;
 
 /**
  * Zum Hälse-Stoß (`neckBumpAt`) blitzt das Licht über dem Bandpodest kurz auf: 0..1, am hellsten, wenn die Hälse sich

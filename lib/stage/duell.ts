@@ -12,7 +12,7 @@ import type { LightFrame } from "./lights";
  * Nur ab dem zweiten Song des Abends (der Opener und damit alle Demos bleiben unverändert), nur im ersten
  * Instrumentalteil mit Band-Solo und wenn kein anderer Moment dort liegt. Eigener Zufall, nur an den Plan angehängt.
  */
-export type DuellRole = "gitarre" | "bass";
+type DuellRole = "gitarre" | "bass";
 export type Duell = {
   startMs: number;
   /** Ende des Wechsels = Beginn des gemeinsamen Schlusses */
@@ -32,7 +32,7 @@ export type Duell = {
 };
 
 /** gehörter Wechsel: ab `atMs` spielt `role`, vorher war `from` dran */
-export type HeardTurn = { atMs: number; role: DuellRole; from: DuellRole };
+type HeardTurn = { atMs: number; role: DuellRole; from: DuellRole };
 
 const PHASES: readonly EveningPhase[] = ["steigerung", "hoehepunkt", "durchatmen", "zugabe"];
 /** Anteil der passenden Songs (Rock-Band mit Instrumental-Solo) in diesen Phasen, je Song fest */
@@ -42,15 +42,15 @@ export const DUELL_TURN_BARS = 2;
 /** so lange spielen beide zum Schluss zusammen (mindestens, Takte) */
 export const DUELL_TOGETHER_BARS = 2;
 /** so viele Züge braucht es mindestens (je einer reicht nicht für ein Duell) */
-export const DUELL_MIN_TURNS = 2;
+const DUELL_MIN_TURNS = 2;
 /** in so vielen Schlägen gehen beide zum gemeinsamen Schluss in die Mitte */
-export const DUELL_WALK_BEATS = 2;
+const DUELL_WALK_BEATS = 2;
 /** so weit (rad) dreht sich der Wartende zum Spielenden */
-export const DUELL_WATCH_TURN = 0.45;
+const DUELL_WATCH_TURN = 0.45;
 /** Treffpunkt zum Schluss (x, z in m; vor dem Schlagzeug, an der Podestkante), halber Abstand, Drehung zueinander */
 export const DUELL_AT: readonly [number, number] = [0.35, -1.62];
-export const DUELL_GAP = 0.55;
-export const DUELL_FACE = 0.85;
+const DUELL_GAP = 0.55;
+const DUELL_FACE = 0.85;
 /** so weit drehen sich die Leute im Publikum höchstens zum Spielenden (rad; ganzer Körper, Köpfe sind von hinten rund) */
 export const DUELL_CROWD_LOOK = 0.45;
 /** … und verstärkt den echten Winkel so weit, damit man es auch hinten sieht */
@@ -92,7 +92,7 @@ export function planDuell(
   return { ...out, turnMs, first: "gitarre" };
 }
 
-export type DuellState = {
+type DuellState = {
   /** wer gerade dran ist (null im gemeinsamen Schluss) */
   turn: DuellRole | null;
   /** wie weit er vorgetreten ist 0..1 (einen Schlag hinein, einen hinaus) */
@@ -197,7 +197,7 @@ export function forcedDuell(search: string | undefined = typeof location === "un
   return !!search && new URLSearchParams(search).get("duell") === "1";
 }
 
-export type DuellLook = {
+type DuellLook = {
   /** wohin die Menge vorher schaute und wohin sie jetzt schaut (Bühne x, z) */
   from: readonly [number, number];
   to: readonly [number, number];
@@ -233,16 +233,16 @@ export function duellLookAt(c: { duell?: Duell | null; beatMs: number }, t: numb
 }
 
 /** Zuhören im Duell (Mikrofon): laufender Mittelwert der Klangfarbe, Kandidat für den nächsten Wechsel */
-export type DuellEar = { mean: number | null; sinceMs: number; lastMs: number | null; cand: DuellRole | null; candMs: number };
+type DuellEar = { mean: number | null; sinceMs: number; lastMs: number | null; cand: DuellRole | null; candMs: number };
 
 /** so weit (dB) muss die Klangfarbe vom Mittel des Duells abweichen, damit ein Instrument als vorn gilt */
-export const KLANG_SCHWELLE_DB = 2;
+const KLANG_SCHWELLE_DB = 2;
 /** so lange (ms) muss die Abweichung anhalten, bevor gewechselt wird */
 export const KLANG_BESTAETIGT_MS = 250;
 /** so lange (Takte) bleibt einer mindestens dran */
 export const KLANG_HALTEN_BARS = 1;
 /** erst nach so vielen Takten Zuhören entscheiden (der Mittelwert braucht beide Instrumente) */
-export const KLANG_ANLAUF_BARS = 0.5;
+const KLANG_ANLAUF_BARS = 0.5;
 /** Mittelwert über so viele Züge (beide Instrumente) */
 const KLANG_MITTEL_TURNS = 2;
 /** höchstens so viele gehörte Wechsel je Duell */

@@ -46,7 +46,7 @@ const indexSchema = z.object({
 
 /** so viele Booklet-Seiten werden höchstens angesehen und so viele davon auf der Wand gezeigt */
 const SEITEN_MAX = 30;
-export const BOOKLET_MAX = 6;
+const BOOKLET_MAX = 6;
 /** ganz ausgeklappte Hefte: davon bliebe auf der Wand nur ein unscharfer Rest */
 const BREIT_MAX = 3;
 /** Ausgaben, die der Reihe nach probiert werden (die mit den meisten Bildern zuerst) */

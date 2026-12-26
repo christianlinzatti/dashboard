@@ -20,7 +20,7 @@ import { commonsImage, wikidataEntity, wikipediaSummary, type WikidataInfo } fro
 
 type Http = (url: string, signal?: AbortSignal) => Promise<Response>;
 
-export type ArtistInfo = {
+type ArtistInfo = {
   name: string;
   summary: string;
   wikiUrl: string;
@@ -35,7 +35,7 @@ export type ArtistInfo = {
   failed?: string[];
 };
 
-export type SourceKeys = {
+type SourceKeys = {
   /** null = TheAudioDB aus; Standard: öffentlicher Test-Key */
   audioDb?: string | null;
   flickr?: string;

@@ -56,7 +56,7 @@ const ROADIE_OUT = 0.9;
 /** Schrittlänge (m) für die Beinbewegung */
 export const ROADIE_STRIDE = 1.1;
 /** so lang (ms) muss die Zeit vor dem Sprechchor mindestens sein, sonst rennt er nur */
-export const ROADIE_MIN_MS = 2500;
+const ROADIE_MIN_MS = 2500;
 
 export type RoadieState = {
   x: number;

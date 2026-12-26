@@ -59,18 +59,18 @@ export function clearOfFoh(pos: readonly [number, number, number]): [number, num
 export const RUNWAY_THEMES: readonly ThemeId[] = ["club", "festival", "stadion", "lagerhalle"];
 
 /** so viele Takte dauert der Weg hinaus bzw. zurück */
-export const RUNWAY_WALK_BARS = 2;
+const RUNWAY_WALK_BARS = 2;
 /** so viele Takte fährt das Hubpodest */
-export const LIFT_BARS = 2;
+const LIFT_BARS = 2;
 /** so tief unter dem Boden startet bzw. endet der Lead im Hubpodest */
 export const LIFT_DEPTH = 2.3;
 /** so viele Takte baut sich die Spannung vor einem großen Einsatz auf */
 export const BUILD_BARS = 4;
 
 export type RunwayPlan = { outStartMs: number; outEndMs: number; backStartMs: number; backEndMs: number };
-export type Lift = "hoch" | "runter";
-export type BuildUp = { startMs: number; endMs: number };
-export type DroneShow = { startMs: number; endMs: number };
+type Lift = "hoch" | "runter";
+type BuildUp = { startMs: number; endMs: number };
+type DroneShow = { startMs: number; endMs: number };
 
 export type Staging = {
   /** Laufsteg im Finale (Kameraflug, Mitsingen draußen) */
@@ -266,7 +266,7 @@ export function droneShotAt(d: DroneShow | null | undefined, t: number): boolean
   return u < 0.42 || (u >= 0.56 && u < 0.95);
 }
 
-export type DroneFormation = "schwarm" | "herz" | "wort" | "aus";
+type DroneFormation = "schwarm" | "herz" | "wort" | "aus";
 
 /** Was die Drohnen gerade zeigen und wie weit der Übergang dorthin ist (0..1) */
 export function dronesAt(d: DroneShow | null | undefined, t: number): { formation: DroneFormation; w: number; level: number } {
@@ -293,7 +293,7 @@ export function heartPoint(i: number, n: number): Vec2 {
  */
 export const runwayFor = (phase: EveningPhase | null | undefined) => phase === "hoehepunkt" || phase === "zugabe";
 /** Der kurze Gang im Instrumental gehört zum normalen Lauf – nicht zum Durchatmen */
-export const instrumentalRunwayFor = (phase: EveningPhase | null | undefined) => phase !== "durchatmen";
+const instrumentalRunwayFor = (phase: EveningPhase | null | undefined) => phase !== "durchatmen";
 export const dronesFor = (phase: EveningPhase | null | undefined) => phase === "zugabe";
 
 /** Alles zusammen für einen Song auf einer Bühne */
@@ -329,7 +329,7 @@ export function planStaging(
  * Große Momente, mit denen sich ein Signature-Moment nie überschneidet: die seltenen Momente aus dem Plan (Stromausfall,
  * Kostümwechsel, Publikumsbad, Gast, Fan auf der Bühne, Leuchtanzug, Duell), der Akustik-Moment und die Drohnen-Show.
  */
-export function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneShow | null): BusyWindow[] {
+function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneShow | null): BusyWindow[] {
   const visit = (g: { inMs: number; outMs: number } | null | undefined) => g && { startMs: g.inMs, endMs: g.outMs };
   return [
     c.stromausfall,
@@ -348,7 +348,7 @@ export function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: 
  * Die Kamera eines Signature-Moments endet, wo ein Spannungsaufbau beginnt (der hat seine eigene Fahrt auf den
  * Sänger). Die Traverse gehört selbst zum Aufbau und bleibt.
  */
-export function clipShots(list: Signature[], builds: readonly BuildUp[]): Signature[] {
+function clipShots(list: Signature[], builds: readonly BuildUp[]): Signature[] {
   return list.map((s) => {
     if (s.kind === "traverse") return s;
     const b = builds.find((x) => x.startMs < s.shot.endMs && x.endMs > s.shot.startMs);

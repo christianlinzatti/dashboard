@@ -84,7 +84,7 @@ export function gazeAt(seed: number, tMs: number, toLead: number): number {
   return Math.max(-GAZE_MAX, Math.min(GAZE_MAX, toLead)) * w;
 }
 
-export type Expression = { smile: number; squint: number; widen: number };
+type Expression = { smile: number; squint: number; widen: number };
 
 /**
  * Gesichtsausdruck aus Ruheenergie und Reaktion – stumm, deterministisch und ohne zusätzlichen Zustand.
@@ -108,7 +108,7 @@ function clamp01(v: number) {
  * - `lean`: Oberkörper leicht vor (positiv) oder zurück (rad), `tilt`: Kopf leicht schief, `shoulders`: hochgezogen
  * - `temperament`: 0 = zurückhaltend … 1 = überschwänglich – wie oft und wie groß die Figur reagiert (Jubeln)
  */
-export type Posture = { lean: number; tilt: number; shoulders: number; temperament: number };
+type Posture = { lean: number; tilt: number; shoulders: number; temperament: number };
 
 export function postureOf(seed: number): Posture {
   return {

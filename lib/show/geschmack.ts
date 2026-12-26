@@ -39,7 +39,7 @@ export type Geschmack = z.infer<typeof geschmackSchema>;
 export const leererGeschmack = (): Geschmack => geschmackSchema.parse({});
 
 /** Effekt auf Knopfdruck: mehr als so oft je Song zählt nicht (Dauerdrücken) */
-export const MAX_EFFEKT_JE_SONG = 2;
+const MAX_EFFEKT_JE_SONG = 2;
 
 export const berichtSchema = z.object({
   trackKey: z.string().min(1).max(200),
@@ -67,7 +67,7 @@ const PUNKTE = {
   abgewaehlt: -1,
 } as const;
 /** Je Song verblasst das Alte ein wenig – der Geschmack folgt etwa den letzten fünfzig Songs */
-export const VERBLASSEN = 0.98;
+const VERBLASSEN = 0.98;
 /** So viele gedachte neutrale Songs: ein einzelnes Like bewegt wenig */
 const VORSICHT = 5;
 const EFFEKT_VORSICHT = 6;
@@ -142,7 +142,7 @@ export function neigungAus(g: Geschmack): Neigung {
 export const handschriftFaktor = (n: Neigung | null, h: Handschrift) => 4 ** (n?.handschriften[h] ?? 0);
 
 /** Ab hier gilt ein Effekt als Liebling (rund zweimal gezündet) */
-export const LIEBLING_AB = 0.2;
+const LIEBLING_AB = 0.2;
 /** Ein Lieblingseffekt kommt nicht, wenn derselbe so viele Takte davor oder danach ohnehin zündet */
 const ABSTAND_BARS = 4;
 
@@ -175,7 +175,7 @@ export function mitLieblingen(
 
 /** Ab hier steht etwas in der Anzeige */
 const SICHTBAR_AB = 0.12;
-export const HANDSCHRIFT_LABEL: Record<Handschrift, string> = {
+const HANDSCHRIFT_LABEL: Record<Handschrift, string> = {
   ruhig: "Ruhige Kamera",
   dokumentarisch: "Kamera aus dem Publikum",
   wild: "Wilde Kamera",

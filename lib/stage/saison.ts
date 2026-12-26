@@ -12,7 +12,7 @@ import { OPEN_AIR } from "./weather";
  *
  * Demos haben keine Saison (feste Referenzbilder) – zum Ansehen ?saison=…
  */
-export const SAISONS = ["weihnachten", "silvester", "karneval", "sommerfestival"] as const;
+const SAISONS = ["weihnachten", "silvester", "karneval", "sommerfestival"] as const;
 export type Saison = (typeof SAISONS)[number];
 
 /** Ostersonntag (gregorianisch, Gauß/Meeus) als UTC-Zeit */

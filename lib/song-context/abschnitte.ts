@@ -19,7 +19,7 @@ function hatRefrain(sections: readonly Section[], durationMs: number): boolean {
 }
 
 /** Aufbau aus dem Klang; wo laut Lyrics niemand singt, wird aus der Strophe ein Instrumentalteil */
-export function mitGesang(struktur: Struktur, lines: readonly LyricLine[]): Section[] {
+function mitGesang(struktur: Struktur, lines: readonly LyricLine[]): Section[] {
   return struktur.sections.map((s) => {
     if (s.kind !== "verse" && s.kind !== "bridge") return s;
     const gesungen = lines.reduce((sum, l) => sum + Math.max(0, Math.min(s.endMs, l.endMs) - Math.max(s.startMs, l.startMs)), 0);

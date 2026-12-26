@@ -10,9 +10,9 @@ import type { Handschrift } from "@/lib/stage/handschrift";
 /** Schnitt-Raster bei mittlerer Energie: so viele Takte zwischen zwei Einstellungen einer Phrase */
 export const CUT_BARS = 4;
 /** … im wilden Refrain und Instrumentalteil alle zwei Takte, auf der Eins */
-export const CUT_BARS_FAST = 2;
+const CUT_BARS_FAST = 2;
 /** … in ruhigen Strophen, wenn die Phrase lang genug für zwei lange Einstellungen ist */
-export const CUT_BARS_SLOW = 8;
+const CUT_BARS_SLOW = 8;
 /** Handschrift „wild“ schneidet auf dem Höhepunkt jeden Takt – außer eine Einstellung stünde kürzer als das (ms) */
 export const MIN_SHOT_MS = 1800;
 
@@ -46,7 +46,7 @@ export function cutShotAt(p: Phrase, t: number, c: { barMs: number; handschrift?
 export const CROWD_SHOTS = ["handy", "rand"] as const satisfies readonly CameraPreset[];
 
 /** Wie oft die zweite Einstellung selbst aus der Menge kommt (sonst nur die dritte) – je Handschrift, ohne: 0,3 */
-export const CROWD_CUT_CHANCE: Record<Handschrift, number> = { ruhig: 0.2, dokumentarisch: 0.6, wild: 0.3 };
+const CROWD_CUT_CHANCE: Record<Handschrift, number> = { ruhig: 0.2, dokumentarisch: 0.6, wild: 0.3 };
 
 /**
  * Winkel aus dem Publikum für Phrasen mit Schnitten: die dritte Einstellung immer, die zweite manchmal. „Ruhig“ nur vom

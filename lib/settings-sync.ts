@@ -8,7 +8,7 @@ import { bildmodi, showProfile } from "@/lib/show/profil";
  * Geräte-Einstellungen im Konto: Was man am Pi, Handy oder Laptop einstellt, gilt überall – bis auf die Qualitätsstufe,
  * die zur Hardware gehört (der Pi braucht „niedrig“, der Laptop kann „hoch“). Es gilt die zuletzt gemachte Änderung.
  */
-export const SHARED_SETTINGS = [
+const SHARED_SETTINGS = [
   "strobe",
   "lamps",
   "secondLine",
@@ -25,7 +25,7 @@ export const SHARED_SETTINGS = [
   "lernen",
 ] as const;
 
-export const sharedSettingsSchema = z.object({
+const sharedSettingsSchema = z.object({
   strobe: z.boolean(),
   lamps: z.boolean(),
   secondLine: z.enum(secondLineModes),
@@ -52,7 +52,7 @@ export const deviceSettingsSchema = z.object({
   settings: sharedSettingsSchema,
   at: z.number().int().nonnegative(),
 });
-export type DeviceSettings = z.infer<typeof deviceSettingsSchema>;
+type DeviceSettings = z.infer<typeof deviceSettingsSchema>;
 
 export function sharedOf(s: SharedSettings): SharedSettings {
   return Object.fromEntries(SHARED_SETTINGS.map((k) => [k, s[k]])) as SharedSettings;

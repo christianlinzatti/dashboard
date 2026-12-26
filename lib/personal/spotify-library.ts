@@ -99,7 +99,7 @@ const followingSchema = z.object({
     cursors: z.object({ after: z.string().nullish() }).partial().nullish(),
   }),
 });
-export type FollowedArtist = { id: string; name: string; genres: string[] };
+type FollowedArtist = { id: string; name: string; genres: string[] };
 
 /**
  * Künstler, denen das Konto auf Spotify folgt (für den Konzertkalender), höchstens `max`. Null, wenn Spotify die

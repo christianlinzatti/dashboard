@@ -10,8 +10,8 @@ import type { SongStatic } from "@/lib/song-context/schema";
  * Titelliste des Albums auf der LED-Wand (KONZEPT Stufe 21, „Album am Stück“): läuft ein Album der Reihe nach, zeigt die
  * Wand am Ende jedes Songs, was schon gespielt ist – der laufende Titel wird dabei abgehakt – und was noch kommt.
  */
-export type AlbumZeile = { nr: number; titel: string; stand: "fertig" | "jetzt" | "kommt" };
-export type AlbumListe = { name: string; zeilen: AlbumZeile[] };
+type AlbumZeile = { nr: number; titel: string; stand: "fertig" | "jetzt" | "kommt" };
+type AlbumListe = { name: string; zeilen: AlbumZeile[] };
 
 /** so viele Titel stehen auf der Wand: mehr wären aus der Entfernung nicht zu lesen */
 export const ALBUM_ZEILEN = 5;

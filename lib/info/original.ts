@@ -5,7 +5,7 @@ import { SourceBusyError } from "./http";
 import { type Original, originalSchema } from "./original-schema";
 
 /** eine Abfrage bei MusicBrainz als JSON; null = nicht gefunden */
-export type MbAbfrage = (url: string) => Promise<unknown>;
+type MbAbfrage = (url: string) => Promise<unknown>;
 
 /** Antwort von MusicBrainz lesen: Überlast kommt teils als Status 200 mit Fehlertext */
 export async function mbJson(res: Response): Promise<unknown> {

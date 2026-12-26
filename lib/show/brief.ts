@@ -7,9 +7,9 @@ import { effectKinds, themeIds } from "@/lib/stage/themes";
  * eingebauten Regeln – Bühne, Stimmung, Genres und je Abschnitt Energie, Schrift-Effekt, Publikum, Effekte.
  * Alles optional: ohne Brief laufen die deterministischen Regeln wie bisher.
  */
-export const briefSectionKinds = ["intro", "verse", "prechorus", "chorus", "bridge", "instrumental", "outro"] as const;
-export const briefEnergies = ["ruhig", "mittel", "hoch", "hoehepunkt"] as const;
-export const crowdModes = ["handys", "wiegen", "haende", "klatschen", "springen", "moshpit", "feuerzeuge", "welle"] as const;
+const briefSectionKinds = ["intro", "verse", "prechorus", "chorus", "bridge", "instrumental", "outro"] as const;
+const briefEnergies = ["ruhig", "mittel", "hoch", "hoehepunkt"] as const;
+const crowdModes = ["handys", "wiegen", "haende", "klatschen", "springen", "moshpit", "feuerzeuge", "welle"] as const;
 export type CrowdMode = (typeof crowdModes)[number];
 export const moods = ["ruhig", "mittel", "energetisch"] as const;
 /**
@@ -36,14 +36,13 @@ const briefCore = {
 };
 
 /** Ansage des Sängers zum Songstart je Abendphase (Deutsch, ein Satz; `{s}` = Heimatort, wird ersetzt) */
-export const announcementsSchema = z.object({
+const announcementsSchema = z.object({
   auftakt: z.string(),
   steigerung: z.string(),
   hoehepunkt: z.string(),
   durchatmen: z.string(),
   zugabe: z.string(),
 });
-export type Announcements = z.infer<typeof announcementsSchema>;
 
 /** Was die KI liefern muss (strukturierte Ausgabe: alle Felder Pflicht) */
 export const showBriefSchema = z.object({
@@ -70,7 +69,7 @@ export function cleanAnnouncement(raw: string | undefined): string | undefined {
   return t.length >= 8 && t.length <= 140 ? t : undefined;
 }
 export type ShowBrief = z.infer<typeof storedBriefSchema>;
-export type BriefSection = ShowBrief["sections"][number];
+type BriefSection = ShowBrief["sections"][number];
 
 export const energyLevel = (e: BriefSection["energy"]) => briefEnergies.indexOf(e) as 0 | 1 | 2 | 3;
 

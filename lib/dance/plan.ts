@@ -132,7 +132,7 @@ export const UNISON_MAX_BARS = 8;
 export const UNISON_SLACK_BARS = 2;
 
 /** Paare: so weit (m) dürfen zwei Figuren vom genauen Spiegelplatz abweichen */
-export const PAIR_TOLERANCE = 0.3;
+const PAIR_TOLERANCE = 0.3;
 
 /** Frage–Antwort: so viele Takte tanzt eine Seite, bevor die andere antwortet */
 export const CALL_BARS = 2;
@@ -162,7 +162,7 @@ export type Move = {
 };
 
 /** Teil einer Bewegung in derselben Phrase (`clipStartMs` = `atMs`) */
-export type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" | "frage" | "welle" };
+type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" | "frage" | "welle" };
 
 /** Schlag im Clip (gerundet), den eine Bewegung zur Songzeit `atMs` erreicht hat – mit Halftime halb so schnell */
 export function clipBeatAt(m: Pick<Move, "clipStartMs" | "offsetBeats" | "half">, atMs: number, timeScale: number): number {
@@ -327,7 +327,7 @@ export type Choreography = {
 export type { CrowdStyle } from "@/lib/stage/band";
 
 /** Einstellungen, die stehen (kein Fahrt) – nur zwischen diesen wird geschnitten */
-export const STATIC_SHOTS: CameraPreset[] = ["totale", "halbnah", "untersicht", "seite", "vogel", "ueberkopf"];
+const STATIC_SHOTS: CameraPreset[] = ["totale", "halbnah", "untersicht", "seite", "vogel", "ueberkopf"];
 
 const FORMATIONS: Record<SectionKind, Formation[]> = {
   intro: ["halbkreis", "linie"],
@@ -1387,7 +1387,7 @@ export function clipSize(clip: string): number {
 export const ANLAUF_SIZE = 0.8;
 
 /** Anlauf: mindestens so viel größer als der Tanz davor */
-export const ANLAUF_STEP = 0.2;
+const ANLAUF_STEP = 0.2;
 
 /**
  * Wie gut ein Clip zum Anlauf passt, wenn bisher ein Clip der Größe from lief: nahe an ANLAUF_SIZE bzw. eine Stufe über

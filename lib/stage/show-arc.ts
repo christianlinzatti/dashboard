@@ -76,7 +76,7 @@ const ANLAUF_TO = 0.95;
 export const chorusLevel = (k: number) => Math.min(0.86 + 0.04 * k, 0.94);
 
 /** Ausklang: so viele Takte klingt das Licht ab, danach bleibt es gedämpft */
-export const FADE_BARS = 8;
+const FADE_BARS = 8;
 
 type ArcInput = Pick<Choreography, "phrases" | "climaxes"> & Partial<Pick<Choreography, "barMs">>;
 

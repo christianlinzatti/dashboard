@@ -21,7 +21,7 @@ const HAT_OPEN_DROP_DB = 18;
 
 /** Snare-Wirbel: Schläge höchstens so weit auseinander (ms), mindestens so viele hintereinander */
 export const ROLL_GAP_MS = 170;
-export const ROLL_HITS = 4;
+const ROLL_HITS = 4;
 export type SnareRoll = { start: number | null; last: number | null; hits: number };
 export const NO_ROLL: SnareRoll = { start: null, last: null, hits: 0 };
 

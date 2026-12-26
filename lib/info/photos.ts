@@ -15,7 +15,7 @@ export const PROXY_WIDTHS = [128, 640, 1280] as const;
  * Standardgrößen der Wikimedia-Vorschaubilder: die liegen fertig im Cache (andere Breiten rechnet Wikimedia erst und
  * drosselt sie eher).
  */
-export const COMMONS_STEPS = [250, 330, 500, 960, 1280, 1920] as const;
+const COMMONS_STEPS = [250, 330, 500, 960, 1280, 1920] as const;
 const COMMONS_THUMB = /^(https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\/.+\/)(\d+)px-([^/]+)$/;
 
 /** Bild-URL für Anzeige und WebGL-Textur; Fremd-Hosts ohne CORS über /_next/image, Wikimedia in passender Größe. */
@@ -46,7 +46,7 @@ export const aspect = (p: Photo) =>
  * - Wand (16:9, eingefärbt): Querformat, Bühnenbilder (Fanart) ohne Text, hohe Auflösung.
  * - Karte (Ausschnitt ~3:4): Porträt/quadratisch, echte Fotos mit klarer Lizenz.
  */
-export function photoScore(p: Photo, use: "wall" | "card"): number {
+function photoScore(p: Photo, use: "wall" | "card"): number {
   const a = aspect(p);
   const px = p.width ?? (p.kind === "fanart" ? 1280 : 700);
   let s = Math.min(px, 1920) / 1920; // 0..1 Auflösung

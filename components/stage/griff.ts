@@ -45,7 +45,7 @@ const THIRD = new Vector3();
 const P = new Vector3();
 
 /** Weltdrehung der Hand, bei der die Finger nach `dir` zeigen und die Handfläche nach `palm` (wird dazu rechtwinklig) */
-export function handDrehung(f: Pick<HandForm, "dir" | "palm">, dir: Vector3, palm: Vector3, out = new Quaternion()) {
+function handDrehung(f: Pick<HandForm, "dir" | "palm">, dir: Vector3, palm: Vector3, out = new Quaternion()) {
   P.copy(palm).addScaledVector(dir, -palm.dot(dir)).normalize();
   BASIS_W.makeBasis(dir, P, THIRD.crossVectors(dir, P));
   BASIS_L.makeBasis(f.dir, f.palm, THIRD.crossVectors(f.dir, f.palm)).transpose();
@@ -67,7 +67,7 @@ const ID = new Quaternion();
 const UNTERARM = 0.5;
 
 /** Richtung Ellbogen → Handgelenk (Welt), wenn das Handgelenk bei `wrist` liegt und der Ellbogen zu `pole` zeigt */
-export function unterarmRichtung(arm: Arm, wrist: Vector3, pole: Vector3, out = new Vector3()) {
+function unterarmRichtung(arm: Arm, wrist: Vector3, pole: Vector3, out = new Vector3()) {
   arm.upper.getWorldPosition(S);
   arm.fore.getWorldPosition(E);
   arm.hand.getWorldPosition(H);
@@ -79,7 +79,7 @@ export function unterarmRichtung(arm: Arm, wrist: Vector3, pole: Vector3, out = 
  * Handgelenk an den Weltpunkt `wrist` setzen, Hand in die Weltdrehung `drehung`, Ellbogen in Richtung `pole`; `amount`
  * blendet von der Animation über. Unerreichbare Ziele: der Arm streckt sich dorthin.
  */
-export function setArm(f: HandForm, wrist: Vector3, drehung: Quaternion, pole: Vector3, amount = 1) {
+function setArm(f: HandForm, wrist: Vector3, drehung: Quaternion, pole: Vector3, amount = 1) {
   if (amount <= 0.001) return;
   const w = Math.min(amount, 1);
   const { upper, fore, hand } = f.arm;
@@ -287,7 +287,7 @@ export function schlagSaiten(f: HandForm, space: Object3D, gitarre: Matrix4, x: 
 }
 
 /** Brust, an der ein umgehängtes Instrument hängt: Ruhelage im Raum der Figur und wie weit der Bauch davor steht (m) */
-export type Gurtung = { brust: Object3D; ort: Vector3; drehung: Quaternion; bauch: number };
+type Gurtung = { brust: Object3D; ort: Vector3; drehung: Quaternion; bauch: number };
 
 const KORPUS_HINTEN = 0.2 - 0.03;
 const BAUCH_MAX = 0.16;

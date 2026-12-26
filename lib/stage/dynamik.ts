@@ -23,7 +23,7 @@ import { vorspannAt } from "./vorspann";
  *
  * Alles rein aus dem gehörten Zustand und der Songzeit. Ohne Mikrofon (Demos) passiert nichts.
  */
-export type GehoerteDynamik = NonNullable<Live["dynamik"]>;
+type GehoerteDynamik = NonNullable<Live["dynamik"]>;
 
 /** Gehörten Zustand fortschreiben (Songzeit `at`): neuer Abschnitt, laufender (unverändert) oder gerade beendeter */
 export function dynamikSchritt(prev: GehoerteDynamik | null, art: DynamikArt | null, at: number): GehoerteDynamik | null {
@@ -188,7 +188,7 @@ export function gehoertShotAt(c: Pick<Choreography, "gehoert" | "barMs">, t: num
 }
 
 /** Fill: so viele Schläge schaut die Band höchstens zum Schlagzeuger, wenn kein Becken folgt */
-export const FILL_BEATS = 3;
+const FILL_BEATS = 3;
 /** … und so viele Schläge nach dem Becken löst sie den Blick */
 const FILL_LOESEN_BEATS = 1;
 

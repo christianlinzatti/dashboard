@@ -20,7 +20,7 @@ import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";
 import type { NameSyllable } from "./name-calls";
 import { chantName, vorspannChant } from "./vorspann-show";
 
-export type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung" | "album" | "original";
+type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung" | "album" | "original";
 export type Tafel = {
   kind: TafelKind;
   /** große Zeile */

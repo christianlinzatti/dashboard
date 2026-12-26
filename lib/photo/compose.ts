@@ -2,7 +2,7 @@
  * Erinnerungsfoto zusammensetzen: Bühnenbild (auf höchstens 1280 px Breite), unten ein Verlauf mit der Songzeile in
  * Anführungszeichen, darunter Titel · Künstler und Datum, rechts klein „Sonic Stage“. Ergebnis als JPEG.
  */
-export type PhotoText = { title: string; artist: string; line?: string; date: string };
+type PhotoText = { title: string; artist: string; line?: string; date: string };
 
 export const PHOTO_WIDTH = 1280;
 

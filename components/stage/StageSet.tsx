@@ -555,7 +555,7 @@ const WEDGE_BOXES = WEDGE_ANGLES.map((a) => mat(wedge(a), { p: [0, 0.17, 0], r: 
 /** Lautsprechergitter auf der Front (Front zeigt schräg nach oben zu den Tänzern) */
 const WEDGE_GRILLS = WEDGE_ANGLES.map((a) => mat(wedge(a), { p: [0, 0.17 + 0.52 * 0.212, 0.85 * 0.212], r: [-0.55, 0, 0] }));
 
-export function MonitorWedges() {
+function MonitorWedges() {
   return (
     <group>
       <Instances matrices={WEDGE_BOXES}>

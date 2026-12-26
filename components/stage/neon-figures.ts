@@ -10,5 +10,5 @@ export type NeonFigure = { key: string; id: string; root: Object3D };
 export const neonFigures = new Set<NeonFigure>();
 
 /** Instrumente der Musiker: Umrisse (`lib/stage/neon-props.ts`) im Raum von `obj`, in der Farbe von Figur `owner` */
-export type NeonProp = { owner: string; obj: Object3D; shapes: readonly NeonShape[] };
+type NeonProp = { owner: string; obj: Object3D; shapes: readonly NeonShape[] };
 export const neonProps = new Set<NeonProp>();

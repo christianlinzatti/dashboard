@@ -19,10 +19,10 @@ type Call = (path: string) => Promise<Response>;
  * so viele Deezer-Kandidaten prüft der Server bei Spotify (je eine Suche, gecacht), so viele schickt er dem Browser –
  * der wählt daraus die drei für die Karte (Abwechslung über den Abend, lib/discover/memory.ts)
  */
-export const DISCOVER_CANDIDATES = 10;
-export const DISCOVER_SEND = 6;
+const DISCOVER_CANDIDATES = 10;
+const DISCOVER_SEND = 6;
 /** „zuletzt gehört“ je Konto kurz merken: ändert sich höchstens um einen Song je Songwechsel */
-export const RECENT_TTL_S = 180;
+const RECENT_TTL_S = 180;
 
 type SpArtist = { id: string; imageUrl?: string; genres?: string[] };
 
@@ -233,13 +233,13 @@ export function createDiscoverService(deps: {
 }
 
 /** Startkünstler (Favoriten, sonst Gefolgte) und wer sonst nicht vorgeschlagen werden soll */
-export type SimilarQuery = { seeds: string[]; exclude: string[]; uid?: string; hidden?: readonly string[] };
-export type SimilarArtist = DiscoverArtist & { because: string[] };
-export const SIMILAR_SEEDS = 5;
-export const SIMILAR_MAX = 8;
+type SimilarQuery = { seeds: string[]; exclude: string[]; uid?: string; hidden?: readonly string[] };
+type SimilarArtist = DiscoverArtist & { because: string[] };
+const SIMILAR_SEEDS = 5;
+const SIMILAR_MAX = 8;
 
 /** isrc: Song; names: seine Künstler; uid: Konto (Cache „zuletzt gehört“); hidden: „kein Interesse“ (Einstellungen) */
-export type DiscoverQuery = { isrc: string; names: string[]; uid?: string; hidden?: readonly string[] };
+type DiscoverQuery = { isrc: string; names: string[]; uid?: string; hidden?: readonly string[] };
 
 const trackSearchSchema = z.object({
   tracks: z.object({

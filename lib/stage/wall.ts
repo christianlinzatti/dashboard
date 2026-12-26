@@ -7,7 +7,7 @@ import type { Lyrics, SongStatic } from "@/lib/song-context/schema";
  * Wellen), im Refrain blinkt dazu das Schlagwort des Refrains groß auf – wie bei echten Konzertvisuals.
  */
 export const wallPatterns = ["equalizer", "tunnel", "plasma", "wellen"] as const;
-export type WallPattern = (typeof wallPatterns)[number];
+type WallPattern = (typeof wallPatterns)[number];
 
 const GENRE_PATTERN: Array<[RegExp, WallPattern]> = [
   [/techno|house|edm|electro|trance|dubstep|drum|bass|industrial|hard ?style|minimal|acid/i, "tunnel"],

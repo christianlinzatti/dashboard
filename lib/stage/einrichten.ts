@@ -14,7 +14,7 @@ const PHASES: readonly EveningPhase[] = ["steigerung", "hoehepunkt", "durchatmen
 /** so viele Takte höchstens (lange Intros: danach läuft das Licht normal) */
 export const EINRICHTEN_MAX_BARS = 4;
 /** mindestens so viele Takte Intro braucht der Aufbau */
-export const EINRICHTEN_MIN_BARS = 2;
+const EINRICHTEN_MIN_BARS = 2;
 /** so hoch (m) hängt die Traverse zu Beginn über ihrem Platz (bleibt unter dem Dach der Festivalbühne) */
 export const RIG_LIFT = 1.0;
 /** Anteile des Aufbaus: Traverse unten, Lampen an, Laser dazu */

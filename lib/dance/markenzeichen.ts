@@ -29,7 +29,7 @@ export function markenzeichenOf(avatarId: string): Markenzeichen[] {
   return [first, r.pick(markenzeichen.filter((m) => m !== first))];
 }
 
-export type MarkSlot = { motif: Markenzeichen; atMs: number };
+type MarkSlot = { motif: Markenzeichen; atMs: number };
 
 /** freier Tanz mit Energie (kein Gleichtakt, kein Show-Moment, keine ruhigen Teile) – dort fällt ein eigener Akzent auf */
 const fits = (p: Phrase) =>

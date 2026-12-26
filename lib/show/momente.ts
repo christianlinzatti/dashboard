@@ -8,8 +8,7 @@ import type { LogEntry } from "./recap";
  */
 export const SELTENE = ["stromausfall", "kostuem", "gast", "publikumsbad", "leuchtanzug", "duell"] as const;
 export type SeltenerMoment = (typeof SELTENE)[number];
-export const momentArten = [...SELTENE, "fan", "akustik", "markiert"] as const;
-export type MomentArt = (typeof momentArten)[number];
+type MomentArt = (typeof SELTENE)[number] | "fan" | "akustik" | "markiert";
 
 export const MOMENT_LABEL: Record<MomentArt, string> = {
   stromausfall: "Stromausfall",
@@ -45,7 +44,7 @@ export function planMomente(c: Choreography): PlanMoment[] {
 }
 
 /** nur wer wirklich zusah: so kurz nach dem Beginn muss die Songzeit vorbeikommen (nicht beim Springen darüber hinweg) */
-export const MOMENT_FENSTER_MS = 5000;
+const MOMENT_FENSTER_MS = 5000;
 
 /** Momente, die zur Songzeit t gerade begonnen haben */
 export const momenteBei = (plan: readonly PlanMoment[], t: number) =>
@@ -60,7 +59,7 @@ export function gelaufeneMomente(evening: readonly LogEntry[], trackKey: string)
 export type Highlight = { at: number; art: MomentArt | "hoehepunkt" | "zugabe"; label: string; title: string };
 
 /** So viele Einträge zeigt die Zeitlinie höchstens */
-export const MAX_HIGHLIGHTS = 6;
+const MAX_HIGHLIGHTS = 6;
 
 /** Wichtigkeit, wenn nicht alles Platz hat: selbst markierte zuerst, dann seltene, dann Zugabe und Höhepunkt */
 const rang = (h: Highlight) => (h.art === "markiert" ? 0 : h.art === "zugabe" ? 2 : h.art === "hoehepunkt" ? 3 : 1);

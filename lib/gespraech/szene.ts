@@ -78,7 +78,7 @@ export function haltungAt(folge: string, i: 0 | 1, ms: number, allein = false): 
 
 export type Kamera = { pos: [number, number, number]; ziel: [number, number, number] };
 /** so lange steht eine Einstellung – das Bild soll begleiten, nicht ablenken; der Wechsel schont auch das Display */
-export const EINSTELLUNG_MS = 75_000;
+const EINSTELLUNG_MS = 75_000;
 
 /** Einstellungen; das Ziel liegt rechts der Mitte, dort steht die Kapitelliste über dem Bild */
 const EINSTELLUNGEN: Kamera[] = [

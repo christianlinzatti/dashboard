@@ -20,7 +20,7 @@ const DAUER_UNBEKANNT = 210_000;
 export type KlangWerte = { klang: Klang | null; bpm: number | null };
 /** `quelle`: aus welcher der gewählten Playlists (Nummer) */
 export type KonzertSong = PlaylistTrack & Partial<KlangWerte> & { quelle?: number };
-export type KonzertPlatz = PlaylistTrack & {
+type KonzertPlatz = PlaylistTrack & {
   phase: EveningPhase;
   /** Energie 0..1 (gemessen; ohne Messung die Mitte der Playlist) */
   energie: number;

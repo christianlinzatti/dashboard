@@ -7,8 +7,8 @@ import { favoritesStore, useFavorites } from "@/lib/favorites-store";
 import { useSongContext } from "@/lib/song-context/store";
 
 /** Zeitfenster am Songanfang (nach dem Einlauf, vor der Ansage-Sprechblase rechts oben) */
-export const FAVORITE_FROM_MS = 1500;
-export const FAVORITE_UNTIL_MS = 12_000;
+const FAVORITE_FROM_MS = 1500;
+const FAVORITE_UNTIL_MS = 12_000;
 
 /**
  * Lieblingskünstler-Moment: Läuft ein Song eines Favoriten, zeigt die Bühne kurz „★ Lieblingskünstler“ – und, falls

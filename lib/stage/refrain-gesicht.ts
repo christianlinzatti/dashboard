@@ -12,7 +12,7 @@ import type { ArcState } from "./show-arc";
  * Dazu drei Fassungen des Ausklangs (Outro) je Song: Verglimmen (alles langsam herunter), Spot (nur die Mitte bleibt,
  * warmweiß auf den Lead) und Glut (alle Lampen tief orange, schwach). Kein Zufall aus dem Planer (Hash des Songs).
  */
-export type RefrainArt = "erster" | "weiterer" | "letzter" | "zugabe";
+type RefrainArt = "erster" | "weiterer" | "letzter" | "zugabe";
 
 export function refrainArtOf(arc: ArcState, encore: boolean): RefrainArt | null {
   if (arc.step === "finale") return encore ? "zugabe" : "letzter";
@@ -25,7 +25,7 @@ export const ZUGABE_GOLD = "#ffbf3f";
 export const ZUGABE_GOLD_MIX = 0.65;
 /** Weißblitz im letzten Refrain: Anteil Weiß auf der „1“, klingt über so viele Schläge ab */
 export const FINALE_WHITE = 0.7;
-export const FINALE_WHITE_BEATS = 0.5;
+const FINALE_WHITE_BEATS = 0.5;
 
 /** Weißblitz (0..1) zur Schlagposition im Takt (0 = „1“) */
 export function finaleWhite(beatInBar: number): number {

@@ -2,7 +2,7 @@ import { CONCERT_HIDE_LAST_MS, CONCERT_WINDOW_MS } from "@/lib/concerts/display"
 import type { Derived, DiscoverArtist, SongStatic } from "@/lib/song-context/schema";
 
 /** so lange steht „Neu für dich“ vor der Konzertkarte (ohne Konzerte: an ihrer Stelle) */
-export const DISCOVER_WINDOW_MS = 14_000;
+const DISCOVER_WINDOW_MS = 14_000;
 
 /**
  * Karte „Neu für dich“ gegen Songende, solange nicht gesungen wird: direkt vor der Konzertkarte, ohne Konzerte in

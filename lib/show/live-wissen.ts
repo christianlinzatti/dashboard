@@ -9,8 +9,8 @@ import type { LiveStats, SongStatic } from "@/lib/song-context/schema";
  * - raritaet: in den letzten Konzerten höchstens einmal → Ansage („Rarität …“) und eine überraschte, jubelnde Menge
  * Ohne Statistik (kein SETLISTFM_API_KEY, Demos) bleibt alles wie bisher.
  */
-export const liveKinds = ["finale", "liebling", "raritaet"] as const;
-export type LiveKind = (typeof liveKinds)[number];
+const liveKinds = ["finale", "liebling", "raritaet"] as const;
+type LiveKind = (typeof liveKinds)[number];
 
 export type LiveWissen = {
   kind: LiveKind;
@@ -23,15 +23,15 @@ export type LiveWissen = {
 };
 
 /** so viele Konzerte mit Songs braucht es mindestens für eine Aussage */
-export const MIN_SHOWS = 5;
+const MIN_SHOWS = 5;
 /** Finale: mindestens so oft gespielt und dabei mindestens zur Hälfte als letzter Song */
-export const FINALE_MIN_PLAYED = 3;
-export const FINALE_SHARE = 0.5;
+const FINALE_MIN_PLAYED = 3;
+const FINALE_SHARE = 0.5;
 /** Fan-Liebling: in mindestens 80 % der Konzerte und unter den fünf meistgespielten */
-export const LIEBLING_SHARE = 0.8;
-export const LIEBLING_TOP = 5;
+const LIEBLING_SHARE = 0.8;
+const LIEBLING_TOP = 5;
 /** Rarität: höchstens einmal gespielt, und das bei mindestens so vielen Konzerten */
-export const RARITAET_MIN_SHOWS = 10;
+const RARITAET_MIN_SHOWS = 10;
 
 /** Schlüssel eines Songtitels für den Vergleich mit setlist.fm (ohne „- Remastered“, Klammern, Satzzeichen) */
 export function liveSongKey(title: string): string {
@@ -98,7 +98,7 @@ export function raritaetLine(w: LiveWissen, title: string): string {
 }
 
 /** Fenster, in dem die Menge beim Fan-Liebling ab der ersten Zeile mitsingt (die ersten Zeilen bis zum ersten Refrain, höchstens 8 Zeilen) */
-export const LIEBLING_LINES = 8;
+const LIEBLING_LINES = 8;
 
 export function lieblingWindow(
   lines: ReadonlyArray<{ startMs: number }> | undefined,
@@ -122,7 +122,7 @@ export type LivePlan = {
 };
 
 /** Rarität: so viele Takte Jubel ab dem Einsatz */
-export const RARITAET_CHEER_BARS = 2;
+const RARITAET_CHEER_BARS = 2;
 
 export function planLive(
   w: LiveWissen | null | undefined,

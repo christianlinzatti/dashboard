@@ -3,7 +3,7 @@
  * (`moov`) stehen vorn, damit Handys sofort abspielen. Bewusst selbst geschrieben statt einer Bibliothek: mehr braucht es nicht.
  */
 export type Mp4Bild = { daten: Uint8Array; schluessel: boolean };
-export type Mp4Spur = {
+type Mp4Spur = {
   breite: number;
   hoehe: number;
   fps: number;

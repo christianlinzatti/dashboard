@@ -4,7 +4,7 @@
  * Weitergereicht wird nur, was Spotify für diesen Track als Canvas nennt, und nur von Spotifys Medien-Servern.
  */
 /** Spotifys Medien-Server (Canvas liegt heute auf canvaz.scdn.co) */
-export const CANVAS_MEDIA_DOMAINS = ["scdn.co", "spotifycdn.com"] as const;
+const CANVAS_MEDIA_DOMAINS = ["scdn.co", "spotifycdn.com"] as const;
 
 export function isCanvasMediaUrl(url: string): boolean {
   try {

@@ -1,13 +1,5 @@
 import { z } from "zod";
-import {
-  AuthCircuitError,
-  createWebToken,
-  retryAfterMs,
-  totp,
-  totpKey,
-  UA,
-  WEB_TOKEN_COOLDOWN_MS,
-} from "@/lib/spotify/web-token";
+import { AuthCircuitError, createWebToken, retryAfterMs, totp, totpKey, UA } from "@/lib/spotify/web-token";
 import type { LyricsProvider } from "../types";
 import { sourceUrl } from "@/lib/setup/sources";
 
@@ -18,7 +10,6 @@ import { sourceUrl } from "@/lib/setup/sources";
 
 // weiterhin hier verfügbar (Tests, Abwärtskompatibilität)
 export { totp, totpKey };
-export const SPOTIFY_COLOR_COOLDOWN_MS = WEB_TOKEN_COOLDOWN_MS;
 
 const lyricsSchema = z.object({
   lyrics: z.object({

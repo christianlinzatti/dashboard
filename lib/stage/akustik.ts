@@ -17,11 +17,11 @@ import type { RunwayPlan } from "./staging";
  */
 
 /** so lang muss der ruhige Teil mindestens sein: zwei Takte hin, vier draußen, zwei zurück */
-export const AKUSTIK_MIN_BARS = 8;
+const AKUSTIK_MIN_BARS = 8;
 /** so lange bleibt der Sänger höchstens draußen (lange Outros) */
 export const AKUSTIK_MAX_BARS = 16;
 /** so dunkel bleibt das Bild ringsum (HTML-Schleier) – der Spot leuchtet selbst und kommt dagegen an */
-export const AKUSTIK_VEIL = 0.35;
+const AKUSTIK_VEIL = 0.35;
 
 const CALM = ["verse", "bridge", "outro"] as const;
 

@@ -9,9 +9,9 @@ import { programmKennung, type PlaylistStil, type Programm, type ProgrammSong } 
  * „Song 5 von 24“, was danach kommt und welcher Song der letzte ist (großes Finale). Rein; geladen wird es in
  * `components/show/useProgramm.ts`, Demos zeigen eins nur mit `?programm=…`.
  */
-export type Kurzsong = { title: string; artist: string; uri?: string; imageUrl?: string };
+type Kurzsong = { title: string; artist: string; uri?: string; imageUrl?: string };
 
-export type ProgrammStand = {
+type ProgrammStand = {
   /** Platz des laufenden Songs, ab 1; null: gehört nicht dazu (Wunsch eines Gasts) oder Liste nicht lesbar */
   nr: number | null;
   /** Anzahl der Songs, wenn bekannt */
@@ -60,7 +60,7 @@ export type Vorgabe = { phase: EveningPhase; fest: boolean };
  * Abendphase aus dem Programm: beim geplanten Konzert die Rolle des Songs, sonst wird der letzte Song zum großen Finale.
  * null: das Programm weiß nichts, der Abend entscheidet selbst (lib/show/evening.ts).
  */
-export function programmPhase(p: Programm, platz: number, stand: ProgrammStand): Vorgabe | null {
+function programmPhase(p: Programm, platz: number, stand: ProgrammStand): Vorgabe | null {
   const song = platz >= 0 ? p.songs[platz] : undefined;
   if (song?.phase) return { phase: song.phase, fest: true };
   return stand.letzter ? { phase: "hoehepunkt", fest: false } : null;

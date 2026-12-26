@@ -33,7 +33,7 @@ export function isTransientMiss(body: Pick<LyricsResponse, "lyrics" | "attempts"
 }
 
 /** Lyrics als Quelle des gemeinsamen Laders (lib/song-context/source-loader.ts) */
-export const lyricsSource: SourceDef<ResponseOf<typeof api.lyrics>> = {
+const lyricsSource: SourceDef<ResponseOf<typeof api.lyrics>> = {
   status: "lyrics",
   label: "Lyrics-Dienst",
   needed: (song) => !song.lyrics && song.status.lyrics?.state === "idle",

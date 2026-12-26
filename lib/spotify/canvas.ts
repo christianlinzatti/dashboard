@@ -78,7 +78,7 @@ class Reader {
   }
 }
 
-export type CanvasKind = "video" | "image" | "gif";
+type CanvasKind = "video" | "image" | "gif";
 export type Canvas = { url: string; kind: CanvasKind; entityUri: string };
 
 /** Canvaz.Type (Spotify): 0 Bild, 1/2/3 Video (Loop), 4 GIF */
@@ -125,7 +125,7 @@ const CANVAS_ENDPOINT = sourceUrl("spotifyClient", "/canvaz-cache/v0/canvases");
 /** Treffer dieser Instanz kurz merken (Canvas ändert sich selten; spart Anfragen) */
 const MEMO_TTL_MS = 30 * 60_000;
 
-export type CanvasConfig = WebTokenConfig;
+type CanvasConfig = WebTokenConfig;
 
 /**
  * Canvas-Quelle: `get("<trackId>")` liefert das Canvas des Tracks (Video bevorzugt) oder `null`. Nutzt das

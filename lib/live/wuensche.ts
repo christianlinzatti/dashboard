@@ -17,7 +17,7 @@ export const WUNSCH_GLEICH_MS = 60 * 60_000;
 
 export type Wunsch = Omit<Extract<CommandInput, { type: "wunsch" }>, "type">;
 type WunschZaehler = { geraet: string; song: string; at: number };
-export type WunschEintrag = WunschZaehler & {
+type WunschEintrag = WunschZaehler & {
   title: string;
   artist: string;
   name?: string;
@@ -159,7 +159,7 @@ export const karteBei = (liste: readonly WunschEintrag[], now: number) =>
 export const laufenderWunsch = (liste: readonly WunschEintrag[], trackKey: string | undefined) =>
   trackKey === undefined ? undefined : liste.findLast((e) => e.trackKey === trackKey);
 
-export type WunschZeile = NonNullable<Snapshot["wuensche"]>[number];
+type WunschZeile = NonNullable<Snapshot["wuensche"]>[number];
 
 /**
  * Wünsche des Abends für den Gastgeber: der laufende, dann die wartenden in der Reihenfolge der Warteschlange, dann die

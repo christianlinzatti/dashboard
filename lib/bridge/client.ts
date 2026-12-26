@@ -26,7 +26,7 @@ type WsLike = {
   onerror: (() => void) | null;
 };
 
-export type BridgeClientOptions = {
+type BridgeClientOptions = {
   url: string;
   /** für Tests ersetzbar */
   createSocket?: (url: string) => WsLike;
@@ -50,7 +50,7 @@ export const backoffMs = (attempt: number, random = Math.random) =>
   Math.round(BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)]! * (0.8 + 0.2 * random()));
 
 /** Lichtsignal fürs Senden; `chase` (Lauflicht) ist optional – ältere Bridges ignorieren es. */
-export type SignalFrame = { signal: Omit<LightFrame["signal"], "chase"> & { chase?: number } };
+type SignalFrame = { signal: Omit<LightFrame["signal"], "chase"> & { chase?: number } };
 
 /** Nachricht an die Pi-Bridge (Format: bridge/server.ts → lightMessage). */
 export function lightMessage(f: SignalFrame, lamps: boolean) {

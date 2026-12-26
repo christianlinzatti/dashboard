@@ -6,7 +6,7 @@
 import { EXIT_BARS } from "@/lib/dance/evaluate";
 import type { Choreography } from "@/lib/dance/plan";
 
-export type NameVowel = "u" | "a" | "e" | "o";
+type NameVowel = "u" | "a" | "e" | "o";
 export type NameSyllable = { text: string; vowel: NameVowel; atMs: number; durMs: number; last: boolean };
 export type NameCall = {
   /** Avatar des gerufenen Sängers */
@@ -67,9 +67,9 @@ export function singersOf(song: {
 }
 
 /** Silbenlänge, gedehnte letzte Silbe und Luft zwischen zwei Rufen (ms) */
-export const NAME_SYLLABLE_MS = 240;
+const NAME_SYLLABLE_MS = 240;
 export const NAME_LAST_MS = 450;
-export const NAME_GAP_MS = 300;
+const NAME_GAP_MS = 300;
 /** Die Rufe beginnen so viele Schläge vor dem Winken (die Reihe steht dann fast) */
 const NAME_LEAD_BEATS = 1;
 /** Zurückwinken: setzt eine Silbe nach Rufbeginn ein, hält höchstens einen Schlag über den Ruf, je 150 ms ein und aus */
@@ -107,7 +107,7 @@ export function nameCalls(
 }
 
 /** „Zu-ga-be!“: Silben auf den Schlägen 1, 2 und 3 (Länge in Schlägen, das „be“ gedehnt), Schlag 4 bleibt frei */
-export const ENCORE_CALL: ReadonlyArray<{ text: string; vowel: NameVowel; beats: number }> = [
+const ENCORE_CALL: ReadonlyArray<{ text: string; vowel: NameVowel; beats: number }> = [
   { text: "Zu", vowel: "u", beats: 0.7 },
   { text: "ga", vowel: "a", beats: 0.7 },
   { text: "be", vowel: "e", beats: 1.3 },
@@ -141,7 +141,7 @@ export function encoreCalls(calls: readonly NameCall[], c: Pick<Choreography, "d
 }
 
 /** Fäuste zum „Zugabe!“: so schnell (ms) sinkt die Faust nach jedem Stoß zurück, so lange blendet das Recken ein/aus */
-export const FIST_DECAY_MS = 180;
+const FIST_DECAY_MS = 180;
 export const FIST_FADE_MS = 200;
 
 /**
@@ -223,7 +223,7 @@ export function signTossAt(encore: readonly NameSyllable[], t: number, endMs: nu
 }
 
 /** Letzter Namensruf: so weit (Schläge) liegen die Silben auseinander, wenn der Name in den letzten Schlag passt */
-export const FINAL_CALL_STEP_BEATS = 0.35;
+const FINAL_CALL_STEP_BEATS = 0.35;
 
 /**
  * Zum Hochrecken der Schilder (letzter Klatscher, ein Schlag vor Songende, `signRaiseAt`) ruft die Menge den Namen des
@@ -340,8 +340,8 @@ export function signBowAt(encore: readonly NameSyllable[], t: number, endMs: num
 
 /** Dank an die klatschenden Nachbarn: so weit (rad) wippt das Schild zu jeder Seite, ab diesem Anteil des Drehens, so lange */
 export const SIGN_WIGGLE = 0.3;
-export const SIGN_WIGGLE_FROM = 0.5;
-export const SIGN_WIGGLE_LEN = 0.4;
+const SIGN_WIGGLE_FROM = 0.5;
+const SIGN_WIGGLE_LEN = 0.4;
 
 /**
  * Antwort der Schilderträger der vordersten Reihe auf das Klatschen der Nachbarn (zur Verbeugung, `signBowAt`): das
@@ -356,8 +356,8 @@ export function signWiggleAt(encore: readonly NameSyllable[], t: number, endMs: 
 }
 
 /** Daumen hoch der Nachbarn: ab diesem Anteil des Drehens (nach dem Wippen), so lange, so weit (Armwinkel) nach vorn oben */
-export const THUMBS_FROM = 0.8;
-export const THUMBS_LEN = 0.2;
+const THUMBS_FROM = 0.8;
+const THUMBS_LEN = 0.2;
 export const THUMBS_ANGLE = 2.0;
 
 /**
@@ -373,8 +373,8 @@ export function thumbsUpAt(encore: readonly NameSyllable[], t: number, endMs: nu
 }
 
 /** Dank der Schilderträger an die Nachbarn: ab diesem Anteil des Drehens (nach dem Daumen hoch), so lange … */
-export const THANKS_FROM = 1;
-export const THANKS_LEN = 0.5;
+const THANKS_FROM = 1;
+const THANKS_LEN = 0.5;
 /** … so weit (rad) dreht sich der Kopf zur Seite und so weit nickt er */
 export const THANKS_TURN = 0.6;
 export const THANKS_NOD = 0.3;
@@ -404,7 +404,7 @@ export function signThanksAt(
 }
 
 /** Schulterklopfen der Nachbarn: ab diesem Anteil eines Nickens setzt es ein (kurz nach dem Blick), so oft klopft die Hand */
-export const PAT_FROM = 0.15;
+const PAT_FROM = 0.15;
 export const PAT_TAPS = 2;
 /** … Arm so weit nach vorn (Armwinkel) und so weit zur Seite gehoben (rad), die Hand federt beim Klopfen so weit (rad) */
 export const PAT_ANGLE = 0.3;
@@ -413,8 +413,8 @@ export const PAT_TAP = 0.22;
 /** … und der Schilderträger federt bei jedem Klopfer so weit (m) in den Knien ein (mit seinem Schild) */
 export const PAT_DIP = 0.07;
 /** … das Klopfen des Nachbarn endet bei diesem Anteil eines Nickens, ab hier klopft der Schilderträger einmal zurück */
-export const PAT_TO = 0.7;
-export const PAT_BACK_FROM = 0.66;
+const PAT_TO = 0.7;
+const PAT_BACK_FROM = 0.66;
 /** … dabei hält er das Schild nur mit der anderen Hand: so weit (rad) kippt es zur freien Seite, so weit (m) sinkt es */
 export const PAT_BACK_TILT = 0.12;
 export const PAT_BACK_DROP = 0.05;
@@ -469,8 +469,8 @@ export function patBackAt(
 /** Lachen des Schilderträgers beim Zurückklopfen: so weit (rad) legt er den Kopf in den Nacken, so oft gluckst er dabei
  * (kleine Nicker), so viel davon; sein Schild kippt so weit (rad) mit nach hinten (der Kopf steckt oft dahinter) */
 export const LAUGH_BACK = 0.35;
-export const LAUGH_CHUCKLES = 3;
-export const LAUGH_CHUCKLE = 0.3;
+const LAUGH_CHUCKLES = 3;
+const LAUGH_CHUCKLE = 0.3;
 export const LAUGH_SIGN_TILT = 0.15;
 
 /**
@@ -491,7 +491,7 @@ export function signLaughAt(encore: readonly NameSyllable[], t: number, endMs: n
 
 /** Der Nachbar lacht zurück: so viel (Anteil des Zurückklopfens) nach dem Schilderträger setzt er ein, so weit (Anteil von
  * LAUGH_BACK) legt er den Kopf in den Nacken */
-export const LAUGH_REPLY_LAG = 0.3;
+const LAUGH_REPLY_LAG = 0.3;
 export const LAUGH_REPLY = 0.8;
 
 /**
@@ -541,7 +541,7 @@ export function encoreBlinkAt(encore: readonly NameSyllable[], t: number, endMs:
 }
 
 /** Ab hier winkt der Gerufene zurück: mit der zweiten Silbe seines Namens (bei einer Silbe kurz nach ihrem Beginn) */
-export const waveFromMs = (call: NameCall) => call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
+const waveFromMs = (call: NameCall) => call.atMs + Math.min(NAME_SYLLABLE_MS, call.endMs - call.atMs - WAVE_FADE_MS);
 
 /**
  * Winkt der Lead (`leadId`, der Erstgenannte in `singersOf`) zurück, johlt die Menge lauter: Zeitfenster (Songzeit) vom
@@ -589,7 +589,7 @@ export const HEART_FRONT = 0.13;
 export const NAME_BOW = 0.35;
 export const NAME_BOW_MS = 600;
 /** Dort stehen die Rufer (Mitte des Publikums vor der Bühne, x/z in m) */
-export const CALLERS_AT = [0, 6] as const;
+const CALLERS_AT = [0, 6] as const;
 
 /** Kurze Verbeugung des Gerufenen (Rad) zur gedehnten letzten Silbe seines Namens: hin und zurück */
 export function nameBowAt(calls: readonly NameCall[], id: string, t: number): number {
@@ -619,9 +619,9 @@ export const WAVE_HZ = 2.5;
 export const WAVE_SWING = 0.14;
 
 /** Die übrigen auf der Bühne drehen sich zum Gerufenen – so weit (Anteil des Winkels, offen zum Publikum) */
-export const CHEER_TURN = 0.6;
+const CHEER_TURN = 0.6;
 /** … und klatschen ihm zu: so oft je Schlag (schneller Applaus, nicht im Takt des Songs) */
-export const CHEER_CLAPS_PER_BEAT = 2;
+const CHEER_CLAPS_PER_BEAT = 2;
 
 /**
  * Wem `id` zur Zeit t zujubelt: dem gerufenen Sänger, solange sein Name gerufen wird und er zurückwinkt (`w` 0..1, mit

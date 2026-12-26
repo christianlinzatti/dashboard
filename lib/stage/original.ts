@@ -11,7 +11,7 @@ import { mixHex } from "./time-of-day";
  * Coverversion (KONZEPT Stufe 21): Kurz nach dem Songtitel nennt die LED-Wand das Original. Solange sie steht, leuchten
  * die Lampen wie zu dessen Zeit (Glühlicht bis 1979, Neon bis 1992), und die Band verneigt sich kurz.
  */
-export type OriginalFenster = { vonMs: number; bisMs: number; original: Original };
+type OriginalFenster = { vonMs: number; bisMs: number; original: Original };
 
 /** Pause nach dem Titel und Standzeit der Tafel (Takte) */
 const ABSTAND_BARS = 1;

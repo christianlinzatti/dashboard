@@ -35,7 +35,7 @@ export function missingConcertSources(
   ];
 }
 
-export type ConcertArea = { name: string; lat: number; lon: number; radiusKm: number };
+type ConcertArea = { name: string; lat: number; lon: number; radiusKm: number };
 
 /** Wie eine Quelle für einen Künstler geantwortet hat (für /debug und das Kiosk-Protokoll) */
 export type SourceReport = {
@@ -52,7 +52,7 @@ export type SourceReport = {
   error?: string;
 };
 
-export type ConcertResult = {
+type ConcertResult = {
   concerts: Concert[];
   setlists: Record<string, LastSetlist>;
   providers: string[];

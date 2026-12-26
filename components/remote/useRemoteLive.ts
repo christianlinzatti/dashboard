@@ -8,9 +8,9 @@ import { fehlerText, statusText } from "@/lib/net/fehlertext";
 import { FRIST_SCHLEIFE_MS, holen } from "@/lib/net/holen";
 
 /** Teilansicht des Stands (Gäste bekommen nur Song und Bühne) */
-export type RemoteSnapshot = Partial<Snapshot> &
+type RemoteSnapshot = Partial<Snapshot> &
   Pick<Snapshot, "trackKey" | "title" | "artists" | "isPlaying" | "positionMs" | "durationMs" | "updatedAt">;
-export type Remotes = { konto: number; gast: number };
+type Remotes = { konto: number; gast: number };
 type Live = { snapshot: RemoteSnapshot | null; role: RemoteRole; stufe?: GastStufe; remotes: Remotes };
 
 const GUEST_KEY = "ss_gast";

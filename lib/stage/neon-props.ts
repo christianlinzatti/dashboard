@@ -21,7 +21,7 @@ export function neonRing(cx: number, y: number, cz: number, r: number): NeonShap
 }
 
 /** senkrechter Kreis zum Publikum (Fell der Bassdrum) */
-export function neonDisc(cx: number, cy: number, z: number, r: number): NeonShape {
+function neonDisc(cx: number, cy: number, z: number, r: number): NeonShape {
   const pts: Vec3[] = [];
   for (let i = 0; i < RING_STEPS; i++) {
     const a = (i / RING_STEPS) * Math.PI * 2;

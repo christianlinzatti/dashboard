@@ -61,7 +61,7 @@ export function avatarForArtist(artistId: string, genres: string[], taken: Reado
   return pool[hash(artistId) % pool.length]!;
 }
 
-export type CastInput = {
+type CastInput = {
   trackKey: string;
   artists: Array<{ spotifyId: string; avatarId: string; role: "main" | "feature" }>;
   genres: string[];
@@ -70,7 +70,7 @@ export type CastInput = {
   maxSize?: number;
 };
 
-export type Cast = Array<{ avatarId: string; artistId?: string; role: "lead" | "feature" | "backup"; position: number }>;
+type Cast = Array<{ avatarId: string; artistId?: string; role: "lead" | "feature" | "backup"; position: number }>;
 
 /** Positionen von links nach rechts, Lead in der Mitte. */
 function positionsFor(n: number): number[] {
@@ -109,7 +109,7 @@ export function buildCast({ trackKey, artists, genres, size = 3, maxSize = 5 }: 
 
 // ---------------------------------------------------------------- Saison-Besetzung
 
-export type Season = "weihnachten" | "halloween";
+type Season = "weihnachten" | "halloween";
 
 /** Saison-Crews: wer in der Saison als Background-Tänzer dazukommt */
 export const SEASON_CREW: Record<Season, readonly string[]> = {

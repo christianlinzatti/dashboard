@@ -16,7 +16,7 @@ import type { StyleParams } from "./style";
  * - **Mit Mikrofon** löst die gehörte Snare den Akzent aus statt des Musters (die Crew greift ihn ebenso auf).
  * - Größe nach Tanzstil der Figur (lib/dance/style.ts) und Spannungsbogen des Songs.
  */
-export type Motif = "faust" | "zeigen" | "kreuz" | "schulter";
+type Motif = "faust" | "zeigen" | "kreuz" | "schulter";
 export type Accent = { motif: Motif; amount: number; side: 1 | -1 };
 
 const MOTIFS: Motif[] = ["faust", "zeigen", "kreuz", "schulter"];
@@ -24,7 +24,7 @@ const MOTIFS: Motif[] = ["faust", "zeigen", "kreuz", "schulter"];
 const PATTERNS: number[][] = [[1, 3], [0], [3, 3.5]];
 
 /** Hüllkurve eines Akzents (Schläge seit dem Akzent): schnell hinein, kurz halten, zurück */
-export function accentEnvelope(b: number): number {
+function accentEnvelope(b: number): number {
   if (b < 0 || b > 0.9) return 0;
   if (b < 0.15) return b / 0.15;
   if (b < 0.35) return 1;

@@ -3,7 +3,7 @@
  * Autokorrelation im Bereich 70–180 BPM, Oberton-Verstärkung und eine sanfte Vorliebe für
  * ~120 BPM gegen Oktavfehler (Halb-/Doppeltempo). Die Phase gibt an, wann der letzte Schlag war.
  */
-export type TempoEstimate = {
+type TempoEstimate = {
   bpm: number;
   /** 0..1 – wie deutlich der Puls ist */
   confidence: number;

@@ -20,7 +20,7 @@ export type AblaufOrt = Exclude<NotizOrt, "stelle">;
 
 export const MAX_NOTIZEN = 8;
 
-export const notizSchema = z
+const notizSchema = z
   .object({
     ort: z.enum(notizOrte),
     /** nur bei „stelle“: Songzeit */
@@ -56,7 +56,7 @@ export type Dunkel = { startMs: number; endMs: number };
 /** Refrain bzw. Stelle dunkel: nur so viele Takte, dann ist das Licht wieder da (die Bridge bleibt ganz dunkel) */
 export const DUNKEL_BARS = { refrain: 2, stelle: 4 } as const;
 /** „Zum Schluss“: so viele Takte vor dem Songende */
-export const ENDE_BARS = 4;
+const ENDE_BARS = 4;
 
 type Plan = Pick<Choreography, "phrases" | "barMs" | "beatMs" | "durationMs">;
 

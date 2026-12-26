@@ -34,7 +34,7 @@ type Http = (url: string, init?: RequestInit) => Promise<Response>;
 /** so viele Songs einer Deezer-Playlist sucht „Abspielen“ bei Spotify (je eine Suche, gecacht über die ISRC) */
 export const DEEZER_PLAY_MAX = 25;
 /** … und so viele Songs einer Deezer-Playlist kennt das Dashboard überhaupt */
-export const DEEZER_MAX = 100;
+const DEEZER_MAX = 100;
 /** so viele Songs zeigt die Seite je Abruf („mehr laden“) */
 export const SEITE = 50;
 const SEARCH_PARALLEL = 5;
@@ -43,7 +43,7 @@ const QUELLEN_PARALLEL = 2;
 /** Lieblingssongs: so viele Klang-Messungen bleiben gemerkt – jeden Tag kommen andere Songs aus der Sammlung dazu */
 const KLANG_MAX = 1000;
 
-export const deezerRef = (p: DeezerPlaylist): PlaylistRef => ({
+const deezerRef = (p: DeezerPlaylist): PlaylistRef => ({
   id: `deezer:playlist:${p.id}`,
   name: p.name.slice(0, 200),
   ...(p.imageUrl ? { imageUrl: p.imageUrl } : {}),

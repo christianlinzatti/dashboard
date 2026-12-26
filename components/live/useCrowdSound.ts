@@ -30,7 +30,7 @@ import { songContext } from "@/lib/song-context/store";
 import { stageInfo } from "@/lib/stage/stage-info";
 
 /** Applaus setzt so kurz vor Songende ein (Band winkt und verbeugt sich) */
-export const APPLAUSE_BEFORE_END_MS = 4500;
+const APPLAUSE_BEFORE_END_MS = 4500;
 /** Der Countdown wird so weit vorher eingeplant (die Abfrage läuft alle 250 ms Songzeit) */
 const COUNTDOWN_LEAD_MS = 600;
 

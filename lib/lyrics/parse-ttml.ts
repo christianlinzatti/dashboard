@@ -83,7 +83,7 @@ const PART: Record<string, SectionKind> = {
   outro: "outro",
 };
 
-export type TtmlDoc = {
+type TtmlDoc = {
   timing: "word" | "line";
   lines: LyricLine[];
   /** Abschnitte aus itunes:songPart, Lücken als Intro/Instrumental/Outro ergänzt; leer, wenn keine Angaben */

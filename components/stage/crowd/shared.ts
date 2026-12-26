@@ -46,8 +46,8 @@ import {
 } from "@/lib/stage/lights";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
-export const ELBOW_REACH = 1.3;
-export const ELBOW_ANGLE = 1.75;
+const ELBOW_REACH = 1.3;
+const ELBOW_ANGLE = 1.75;
 export const MAX = 520;
 /** Die Menge steht tiefer als die Bühne (Bühnenkante ≈ 1 m hoch): Köpfe knapp unter Podesthöhe, Hände darüber */
 export const BASE_Y = -1.1;
@@ -438,7 +438,7 @@ export const MOTION = /* glsl */ `
 `;
 
 /** Daumen: Größe (m) und Ansatz an der Hand (Personen-Koordinaten, rechter Arm hängend) */
-export const THUMB_SIZE = [0.035, 0.035, 0.1] as const;
+const THUMB_SIZE = [0.035, 0.035, 0.1] as const;
 export const THUMB_AT = [0.26, 0.84, 0.02] as const;
 
 /** Person aus Rumpf, Kopf und Armen; mit `thumb` (nur das Publikum, Crowd.tsx) dazu der Daumen der rechten Hand */

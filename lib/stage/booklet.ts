@@ -2,7 +2,7 @@ import { abschnitteOf } from "@/lib/song-context/abschnitte";
 import type { BookletBild, Section, SongStatic } from "@/lib/song-context/schema";
 
 /** so lange steht ein Bild in ruhigen Teilen */
-export const BOOKLET_MS = 10_000;
+const BOOKLET_MS = 10_000;
 /** jeder dritte Platz gehört dem Künstlerlogo (mit dem Künstlerfoto dahinter), der erste des Songs auch */
 const LOGO_ALLE = 3;
 const RUHIG: ReadonlySet<Section["kind"]> = new Set(["intro", "instrumental", "bridge", "outro"]);

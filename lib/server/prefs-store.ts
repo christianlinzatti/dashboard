@@ -10,7 +10,7 @@ import { MAX_PLAYLISTS, playlistRefSchema } from "@/lib/playlists/schema";
 
 export const MAX_DISCOVER_HIDDEN = 300;
 export const MAX_DISCOVERIES = 60;
-export const discoverySchema = z.object({
+const discoverySchema = z.object({
   name: z.string().min(1).max(200),
   spotifyId: z
     .string()
@@ -23,7 +23,7 @@ export const discoverySchema = z.object({
 export type Discovery = z.infer<typeof discoverySchema>;
 
 /** Einstellungen pro Spotify-Konto (geräteübergreifend, z. B. vom Handy gesetzt). */
-export const prefsSchema = z.object({
+const prefsSchema = z.object({
   home: z
     .object({ name: z.string().min(1).max(100), lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
     .optional(),

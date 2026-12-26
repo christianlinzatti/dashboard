@@ -14,7 +14,7 @@ export type Finding = {
 };
 
 /** Reihenfolge nach Dringlichkeit: Fehler zuerst, dann Warnungen, dann Hinweise und was in Ordnung ist */
-export const LEVEL_ORDER: Record<Finding["level"], number> = { fehler: 0, warnung: 1, info: 2, ok: 3 };
+const LEVEL_ORDER: Record<Finding["level"], number> = { fehler: 0, warnung: 1, info: 2, ok: 3 };
 
 /** stabil nach Dringlichkeit sortiert (innerhalb einer Stufe bleibt die Reihenfolge der Diagnose) */
 export const byUrgency = (items: readonly Finding[]) =>
@@ -177,7 +177,7 @@ export function setupFindings(setup: NonNullable<NonNullable<Ops["health"]>["set
 }
 
 /** so lange (ms) darf ein einzelnes Rendern eines Bereichs höchstens dauern, bevor es auffällt */
-export const SLOW_FEATURE_MS = 50;
+const SLOW_FEATURE_MS = 50;
 
 /** Bereiche: abgestürzte (Fehlergrenze hat gegriffen) und auffällig langsame */
 export function featureFindings(features: NonNullable<Ops["features"]>): Finding[] {

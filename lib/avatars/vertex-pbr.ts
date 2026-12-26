@@ -6,7 +6,7 @@ import type { Material, MeshStandardMaterial, Object3D } from "three";
  * kleine Erweiterung des Standard-Shaders mit. Das Bild bleibt gleich – jedes zusammengelegte Teil trägt genau die
  * Werte seines alten Materials.
  */
-export const VERTEX_PBR_KEY = "figur-werte-je-eckpunkt";
+const VERTEX_PBR_KEY = "figur-werte-je-eckpunkt";
 
 export function applyVertexPbr(m: MeshStandardMaterial) {
   if (m.userData.vertexPbrApplied) return;

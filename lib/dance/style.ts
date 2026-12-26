@@ -9,7 +9,7 @@ import { postureOf } from "./life";
  * - **verspielt**: mehr Kopf und Wiegen, Akzente auch auf dem „und“
  * - **energiegeladen**: kräftiges Federn, große Akzente, voraus auf dem Schlag
  */
-export type DanceStyle = "lässig" | "präzise" | "verspielt" | "energiegeladen";
+type DanceStyle = "lässig" | "präzise" | "verspielt" | "energiegeladen";
 
 export type StyleParams = {
   /** Vielfaches des Grundgrooves (lib/stage/groove.ts) */

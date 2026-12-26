@@ -6,14 +6,14 @@ import { z } from "zod";
  */
 export const DEBUG_MAX_BYTES = 900_000;
 
-export const debugUploadSchema = z.object({
+const debugUploadSchema = z.object({
   /** Zeitpunkt auf dem Kiosk (zur Anzeige; der Server merkt sich zusätzlich seine eigene Zeit) */
   sentAt: z.number(),
   /** Gerätename/Bildschirm, damit man mehrere Dashboards auseinanderhält */
   device: z.string().max(200).optional(),
   context: z.record(z.string(), z.unknown()),
 });
-export type DebugUpload = z.infer<typeof debugUploadSchema>;
+type DebugUpload = z.infer<typeof debugUploadSchema>;
 export type DebugEntry = DebugUpload & { receivedAt: number };
 
 /** Rohtext prüfen: Größe begrenzen, JSON und Form validieren */

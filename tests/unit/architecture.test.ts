@@ -147,6 +147,26 @@ describe("Register: Umgebungsvariablen, Funktionen, Quellen", () => {
   });
 });
 
+describe("Exporte", () => {
+  it("exportiert wird nur, was eine andere Datei braucht (sonst `export` weglassen)", () => {
+    const alle = ["app", "bridge", "components", "lib", "playwright", "scripts", "tests"].flatMap((d) =>
+      readdirSync(d, { recursive: true, encoding: "utf8" })
+        .filter((f) => /\.(tsx?|m[jt]s)$/.test(f) && !f.includes("node_modules"))
+        .map((f) => join(d, f)),
+    );
+    for (const f of readdirSync(".")) if (/\.(tsx?|m[jt]s)$/.test(f)) alle.push(f);
+    const texte = new Map(alle.map((f) => [f, readFileSync(f, "utf8")]));
+    const inDateien = new Map<string, number>();
+    for (const t of texte.values()) for (const w of new Set(t.match(/[\w$]+/g))) inDateien.set(w, (inDateien.get(w) ?? 0) + 1);
+    const unnoetig: string[] = [];
+    for (const [f, t] of texte)
+      if (/^(lib|components)\//.test(f))
+        for (const m of t.matchAll(/^export (?:async )?(?:function\*?|const|let|class|type|interface|enum) ([\w$]+)/gm))
+          if (inDateien.get(m[1]!) === 1) unnoetig.push(`${f}: ${m[1]}`);
+    expect(unnoetig).toEqual([]);
+  });
+});
+
 describe("API-Verträge", () => {
   it("Adressen aus typisierten Parametern; die Route liest sie mit demselben Schema", () => {
     const url = apiUrl(api.tempo, { isrc: "DEUM71234567", durationMs: 200_000 });

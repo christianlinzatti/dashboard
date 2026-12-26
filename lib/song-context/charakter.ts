@@ -106,7 +106,7 @@ export const GEWICHT = { regie: 2.5, klang: 2, tags: 1, genre: 1, tempo: 0.8, te
 export type Stimme = keyof typeof GEWICHT;
 const MOOD_WERT: Record<Mood, number> = { ruhig: -1, mittel: 0, energetisch: 1 };
 /** ab diesem Betrag ist ein Song ruhig bzw. energetisch */
-export const STIMMUNG_SCHWELLE = 0.25;
+const STIMMUNG_SCHWELLE = 0.25;
 /** so viel Gewicht muss abgestimmt haben (das Jahr allein reicht nicht) */
 const MIN_GEWICHT = 0.5;
 
@@ -122,7 +122,7 @@ function genreWert(genres: readonly string[]): number | null {
 }
 
 /** Wie ruhig (−1) oder energisch (1) die Aufnahme klingt; Akustisches und Trauriges wirkt ruhiger, als es laut ist */
-export function klangWert(k: Klang): number {
+function klangWert(k: Klang): number {
   return clamp((k.energie - 0.55) / 0.3 - 0.3 * k.akustisch + 0.4 * (k.heiter - 0.5));
 }
 

@@ -29,7 +29,7 @@ export function sparkImpact(vy: number, k: number, g: number): number {
   return t;
 }
 
-export type SparkState = { x: number; y: number; z: number; bounces: 0 | 1 | 2 };
+type SparkState = { x: number; y: number; z: number; bounces: 0 | 1 | 2 };
 
 /** Ort (relativ zum Start) nach t s bei Startgeschwindigkeit v = [vx, vy, vz] */
 export function sparkAt(v: readonly [number, number, number], k: number, g: number, t: number): SparkState {
@@ -101,7 +101,7 @@ export const FOUNTAIN_FLINCH_LEN = 0.7;
 
 /** Kopfschütteln danach (s), wie oft hin und her und wie weit (Rad, um den Hals) – „als wäre nichts gewesen“ */
 export const FOUNTAIN_SHAKE_LEN = 0.6;
-export const FOUNTAIN_SHAKE_TIMES = 2;
+const FOUNTAIN_SHAKE_TIMES = 2;
 export const FOUNTAIN_SHAKE_TURN = 0.3;
 /** … und wischen sich dann mit dem Handrücken über die Stirn (s) */
 export const FOUNTAIN_WIPE_LEN = 0.8;
@@ -120,7 +120,7 @@ export const THANK_NOD_DIP = 0.25;
 export const THANK_FIVE_LEN = 0.6;
 /** … und stoßen danach kurz die Fäuste in die Luft: Dauer (s), wie oft gestoßen wird */
 export const FIST_PUMP_LEN = 0.8;
-export const FIST_PUMPS = 2;
+const FIST_PUMPS = 2;
 /** … die Faust dabei (Figur-Raum: zur Seite in m, Anteil der Körpergröße, nach vorn in m) und wie weit sie stößt (m) */
 export const FIST_HAND: readonly [number, number, number] = [0.18, 1.12, 0.08];
 export const FIST_PUMP = 0.1;

@@ -20,7 +20,7 @@ import { smooth, toDb } from "./features";
  */
 export type DynamikArt = "breakdown" | "acappella" | "solo" | "schlagzeugsolo";
 
-export type DynamikFrame = {
+type DynamikFrame = {
   /** Audio-Zeit (s) und Abstand zum letzten Frame */
   t: number;
   dt: number;
@@ -73,34 +73,34 @@ export function leadOf(db: ArrayLike<number>, sampleRate: number, fftSize: numbe
 }
 
 /** Erst nach so viel Groove (s) ist bekannt, wie der Song normalerweise klingt */
-export const ANLAUF_S = 8;
+const ANLAUF_S = 8;
 /** Groove: mindestens so viele Schläge auf Bassdrum und Snare je Sekunde */
 const GROOVE_RATE = 0.6;
 /** Bass so weit unter dem Groove (dB): er fehlt; erst wenn er näher als `BASS_ZURUECK_DB` herankommt, ist er wieder da */
-export const BASS_WEG_DB = 9;
+const BASS_WEG_DB = 9;
 const BASS_ZURUECK_DB = 5;
 /** Schlagzeug höchstens so dicht wie dieser Anteil des Grooves: es setzt aus */
 const SCHLAGZEUG_WEG = 0.5;
 /** so lange (s) müssen Bass und Schlagzeug fehlen – eine Lücke im Takt ist noch kein Breakdown */
-export const BREAKDOWN_AB_S = 1.2;
+const BREAKDOWN_AB_S = 1.2;
 /** A cappella: Höhen und Bass so weit unter dem Groove (dB), Täler zwischen den Wörtern mindestens so tief (dB) */
 const HOEHEN_WEG_DB = 9;
 const BASS_STUMM_DB = 13;
-export const TAL_DB = 16;
+const TAL_DB = 16;
 const ACAPPELLA_AB_S = 2;
 /** Täler der Lautstärke über so viele Sekunden */
 const TAL_FENSTER_S = 2.5;
 /** Solo: so weit ragt die Melodie heraus (dB), so oft je Sekunde wechselt ihr Ton, so viele Takte hält das an */
-export const SOLO_LEAD_DB = 18;
+const SOLO_LEAD_DB = 18;
 const SOLO_TOENE = 1.5;
 /** … und höchstens so viel leiser als sonst die Stimme (dB), die dafür so lange (s) zu hören gewesen sein muss */
 const SOLO_LEISER_DB = 3;
 const STIMME_AB_S = 6;
-export const SOLO_AB_TAKTE = 2;
+const SOLO_AB_TAKTE = 2;
 /** zu Ende, wenn die Bedingung etwa eine Sekunde lang fehlt (die Zeitzähler bauen doppelt so schnell ab) */
 const SOLO_ENDE_S = 1.5;
 /** Schlagzeug-Solo: Mitten zwischen den Schlägen so weit unter dem Groove (dB), so lange (s) */
-export const NACHKLANG_WEG_DB = 10;
+const NACHKLANG_WEG_DB = 10;
 const TROMMEL_AB_S = 3;
 /** … und das Schlagzeug mindestens so dicht wie dieser Anteil des Grooves */
 const TROMMEL_ANTEIL = 0.6;
@@ -118,7 +118,7 @@ const FILL_DECKEL_DB = 12;
 /** Mitten so weit unter dem Groove (dB): es ist still (Break, Songende) – das ist kein Breakdown */
 const STILL_DB = 20;
 /** länger dauert kein Breakdown: dann hat sich der Song verändert, sein neuer Klang gilt */
-export const DYNAMIK_MAX_S = 45;
+const DYNAMIK_MAX_S = 45;
 
 /** Zeitzähler: wie lange eine Bedingung schon gilt (kurze Aussetzer bauen langsam ab statt zu löschen) */
 const halte = (prev: number, ok: boolean, dt: number) => (ok ? prev + dt : Math.max(0, prev - 2 * dt));

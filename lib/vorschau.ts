@@ -20,7 +20,7 @@ export const VORSCHAU_MOMENTE = {
   // „Neu für dich“, danach die Konzertkarte
   ende: { label: "Songende", von: 168_500, bis: 195_000 },
 } as const;
-export type VorschauMoment = keyof typeof VORSCHAU_MOMENTE;
+type VorschauMoment = keyof typeof VORSCHAU_MOMENTE;
 export const vorschauMomente = Object.keys(VORSCHAU_MOMENTE) as VorschauMoment[];
 
 /** Nachricht an den Rahmen; `nr` zählt hoch – auch dieselbe Stelle beginnt dann von vorn */
@@ -66,7 +66,7 @@ const ENTDECKT: DiscoverArtist[] = [
 ];
 
 /** Fakten mit `zuerst` am Anfang (die Demo hat selbst nur einen) */
-export const vorschauFakten = (zuerst: TickerKind): TickerFact[] =>
+const vorschauFakten = (zuerst: TickerKind): TickerFact[] =>
   [zuerst, ...tickerKinds.filter((k) => k !== zuerst)].map((kind) => ({ kind, text: FAKTEN[kind] }));
 
 /** Welche Kategorie im Durchlauf `runde` an der Reihe ist: reihum die eingeschalteten, ab der gewünschten */

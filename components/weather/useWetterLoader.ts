@@ -18,7 +18,7 @@ async function heimatort(signal: AbortSignal) {
  * Echtes Wetter am Heimatort als Quelle: einmal je Song, damit es nicht mitten im Song anfängt oder aufhört. Darum auch
  * kein neuer Versuch nach einem Fehler – dann gilt für diesen Song die Regel aus Song und Datum.
  */
-export const wetterSource: SourceDef<EchtesWetter | null> = {
+const wetterSource: SourceDef<EchtesWetter | null> = {
   status: "wetter",
   label: "Wetterdienst",
   needed: (song) => settings.getState().echtesWetter && !song.wetter,

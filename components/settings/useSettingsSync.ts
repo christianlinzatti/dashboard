@@ -7,7 +7,7 @@ import { deviceSettingsSchema, sharedOf } from "@/lib/settings-sync";
 import { holen } from "@/lib/net/holen";
 
 /** so oft holt ein Gerät den Stand aus dem Konto (Änderungen vom Handy erreichen den Kiosk) */
-export const SYNC_POLL_MS = 120_000;
+const SYNC_POLL_MS = 120_000;
 /** eigene Änderungen gesammelt hochladen (mehrere Klicks hintereinander = ein Aufruf) */
 const UPLOAD_DELAY_MS = 1500;
 /** … von der Einstellungsseite schneller: dort schaut man auf den Bildschirm */

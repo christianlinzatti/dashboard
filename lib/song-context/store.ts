@@ -32,7 +32,7 @@ export type SongContextActions = {
 export type SongContextStore = ReturnType<typeof createSongContextStore>;
 
 const initialPlayback: Playback = { isPlaying: false, positionMs: 0, updatedAt: 0, offsetMs: 0 };
-export const initialLive: Live = {
+const initialLive: Live = {
   bpm: 120,
   tempoLocked: false,
   bpmMeasured: 0,

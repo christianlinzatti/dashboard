@@ -54,7 +54,7 @@ export class AuthCircuitError extends Error {
 }
 
 /** Standard-Pause nach einer Ablehnung (TOTP-Wechsel, sp_dc abgelaufen) */
-export const WEB_TOKEN_COOLDOWN_MS = 15 * 60_000;
+const WEB_TOKEN_COOLDOWN_MS = 15 * 60_000;
 /** Mindestpause bei Drosselung (HTTP 429), falls Spotify kein Retry-After schickt */
 const RATE_LIMIT_MIN_MS = 60_000;
 
@@ -77,8 +77,6 @@ export type WebTokenConfig = {
   /** Uhr (Tests) */
   now?: () => number;
 };
-
-export type WebToken = ReturnType<typeof createWebToken>;
 
 /**
  * Gemeinsame Token-Quelle für die internen Spotify-Endpunkte. `token()` liefert ein gültiges Web-Player-Token oder
