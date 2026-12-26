@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BOW_JUMP_HEIGHT, bowAngleAt, bowJumpAt } from "@/lib/dance/evaluate";
-import { BOW_STYLES, planChoreography, type BowStyle } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { curtainRaiseAt } from "@/lib/dance/gestures";
 import { fixtures } from "@/lib/song-context/fixtures";
+import { BOW_STYLES, type BowStyle } from "@/lib/dance/typen";
 
 const base = planChoreography(fixtures.neonlicht!, 124);
 const as = (bow: BowStyle) => ({ ...base, bow });

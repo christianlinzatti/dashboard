@@ -1,5 +1,5 @@
 import type { SongStatic } from "@/lib/song-context/schema";
-import type { ThemeId } from "./themes";
+import type { ThemeId } from "@/lib/show/auswahl";
 import { OPEN_AIR } from "./weather";
 
 /**

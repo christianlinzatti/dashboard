@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { cameraAt, type Cam } from "@/lib/dance/evaluate";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
-import { climaxAt, danceTime, planClimaxes, QUIET_CUES, SLOWMO_BARS, type QuietCue } from "@/lib/stage/climax";
+import { climaxAt, danceTime, planClimaxes, SLOWMO_BARS } from "@/lib/stage/climax";
 import { BACKLIGHT, backlightAt, lightsAt, stillAt } from "@/lib/stage/lights";
 import { planEffects } from "@/lib/stage/effects";
 import { THEMES } from "@/lib/stage/themes";
 import { lightMessage } from "@/lib/bridge/client";
 import { deviceStateFor } from "../../bridge/mapping.ts";
+import { QUIET_CUES, type QuietCue } from "@/lib/dance/typen";
 
 const c = planChoreography(neonlicht, 124);
 const first = c.climaxes[0]!;

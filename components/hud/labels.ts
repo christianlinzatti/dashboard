@@ -1,4 +1,5 @@
-import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
+import type { SongStatic } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 
 export const sectionLabel: Record<SectionKind, string> = {
   intro: "Intro",

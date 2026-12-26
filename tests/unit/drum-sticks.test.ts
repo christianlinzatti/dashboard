@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planChoreography, type Choreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { backingClapAt, crewClapAt } from "@/lib/dance/reactions";
 import { BACKING_PHONES, CHEER, crowdAt, SING_PHONES } from "@/lib/stage/crowd";
@@ -20,6 +20,7 @@ import {
   strikePoint,
   tomHits,
 } from "@/lib/stage/musicians";
+import type { Choreography } from "@/lib/dance/typen";
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 const beat = c.beatMs;

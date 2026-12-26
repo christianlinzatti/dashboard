@@ -1,9 +1,10 @@
 import { hash } from "@/lib/avatars/casting";
-import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
+import { songtypOf } from "@/lib/song-context/charakter";
 import { instrumenteOf, type Instrument, type Instrumente } from "@/lib/song-context/instrumente";
 import { djRemix } from "@/lib/song-context/remix";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { Vec2 } from "@/lib/dance/formations";
+import type { Songtyp } from "@/lib/song-context/basis";
 
 /**
  * Band hinter den Tänzern – je nach Genre: DJ am Pult (Techno/House/EDM), Gitarrist, Bassist und Schlagzeuger (Rock),

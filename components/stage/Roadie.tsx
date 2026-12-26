@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { AdditiveBlending, DoubleSide, type Group } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { roadieAt, ROADIE_STRIDE } from "@/lib/stage/vorspann-show";
 import type { Haltung } from "@/lib/stage/soundcheck";
 import type { Frame } from "./types";

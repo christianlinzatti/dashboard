@@ -3,13 +3,13 @@ import { duellAt, duellLights, duellTogetherSinceMs } from "./duell";
 import { HANDSCHRIFT_GOBOS, monochrome } from "./handschrift";
 import { ersteFarbe, FAMILIE, lichtFarben, lichtStilOf, type LichtStil } from "./licht-stil";
 import { COUNTDOWN_MIN_BEATS, countdownAt } from "@/lib/dance/pauses";
-import type { Choreography } from "@/lib/dance/plan";
-import { EXIT_BARS, exitAt, phraseIndexAt } from "@/lib/dance/evaluate";
-import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
+import type { Choreography } from "@/lib/dance/typen";
+import { EXIT_BARS, exitAt, phraseIndexAt } from "@/lib/dance/zeit";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { climaxAt } from "./climax";
 import { crowdProfile } from "./crowd";
-import { showArcAt, type ArcStep } from "./show-arc";
-import { signatureAt, trussOffsetAt, type SignatureState } from "./signature";
+import { showArcAt } from "./show-arc";
+import { signatureAt, trussOffsetAt } from "./signature";
 import { RUHE_GLEITEN, RUHE_KEIN_STROBE } from "./zurueckhaltung";
 import { buildAt } from "./staging";
 import type { DayPhase } from "./daylight";
@@ -37,103 +37,15 @@ import {
   ZUGABE_GOLD,
   ZUGABE_GOLD_MIX,
 } from "./refrain-gesicht";
-import {
-  aimAt,
-  ease,
-  goboAt,
-  isElectronic,
-  pulseDepth,
-  temperatureTint,
-  WARM_WHITE,
-  type Gobo,
-  type Motion,
-} from "./head-motion";
-
-export type LightScene =
-  | "intro"
-  | "strophe"
-  | "refrain"
-  | "bridge"
-  | "instrumental"
-  | "drop"
-  | "outro"
-  | "applaus"
-  /** Spannungsaufbau vor einem großen Einsatz: alles zieht sich zusammen und wird schneller */
-  | "aufbau";
+import { aimAt, ease, goboAt, isElectronic, pulseDepth, temperatureTint, WARM_WHITE, type Motion } from "./head-motion";
+import type { SectionKind } from "@/lib/song-context/basis";
+import type { LightScene, HeadState, LaserFigure, LaserFigureState, LaserWriting, LightFrame } from "@/lib/stage/typen";
 
 /** Danke-Licht beim Applaus am Songende: warmes Weiß-Orange auf Bühne, Publikum und Lampen im Raum */
 export const APPLAUSE_WARM = "#ffb066";
 export const APPLAUSE_BASE = "#ff7a2e";
 /** Feuerzeug-Glut für die Lampen im Raum (Balladen) */
 const LIGHTER_GLOW = "#ffa040";
-
-export type HeadState = {
-  /** Schwenk (Rad, um Y) und Neigung (Rad, 0 = senkrecht nach unten) */
-  pan: number;
-  tilt: number;
-  color: string;
-  /** 0..1 */
-  intensity: number;
-  /**
-   * Höhe der Lampe an ihrer Hängung (m, 0 = oben an der Traverse, negativ = abgesenkt): in ruhigen Teilen hängen die
-   * Lampen tief und wogen als Welle, im Refrain und Drop schießen sie nach oben
-   */
-  y: number;
-  /** Gobo vor der Linse (0 offen) und seine Drehung (Rad) – siehe goboAt in head-motion.ts */
-  gobo?: Gobo;
-  goboSpin?: number;
-  /** mit Gobo 4 (Leitmotiv): welche Form (leitmotivIndex) */
-  goboForm?: number;
-};
-
-export type LightFrame = {
-  scene: LightScene;
-  /** im Drop: ms bis zu seinem Ende (Mikrofon-Drop zwei Takte, Höhepunkt ein Takt), sonst fehlt es */
-  dropLeftMs?: number;
-  heads: HeadState[];
-  lasers: {
-    on: boolean;
-    spread: number;
-    rotation: number;
-    color: string;
-    intensity: number;
-    /** Countdown im Break: die Laser zeichnen die Ziffer auf die Rückwand (`draw` 0..1 = wie weit gezeichnet) */
-    figure?: LaserFigureState | null;
-    /** Einsatz nach dem Break: die Laser schreiben den Songtitel auf die Rückwand (`draw` 0..1, `level` Helligkeit) */
-    title?: LaserWriting | null;
-  };
-  /** 0..1 Blitz-Helligkeit (nur bei Drops, höchstens ein Blitz pro Schlag) */
-  strobe: number;
-  wall: { colorA: string; colorB: string; level: number; mode: 0 | 1 | 2 };
-  fog: number;
-  /** Blinder (warme Fluter ins Publikum) 0..1: blitzen beim Einsatz eines Höhepunkts und bei Drops auf und klingen ab */
-  blinders: number;
-  /** Höhepunkt: 0..1 wie dunkel die Bühne ist (Blackout vor dem Einsatz) */
-  blackout: number;
-  /** Countdown auf der Wand (4, 3, 2, 1) oder null */
-  countdown: number | null;
-  /** Gegenlicht im letzten Schlag vor dem Einsatz (0..1): die Abdunklung über dem Bild weicht der hellen Wand */
-  backlight?: number;
-  /**
-   * Geräteunabhängiges Lichtsignal (z. B. für Govee). `chase` 0..1 = Lauflicht über die Lampen (Position),
-   * −1 = aus.
-   */
-  signal: { base: string; accent: string; brightness: number; pulse: number; chase: number };
-  /** Spannungsbogen des Songs (lib/stage/show-arc.ts): Schritt und Größe des Moments */
-  arc: { step: ArcStep; level: number };
-  /** Signature-Moment der Bühne (lib/stage/signature.ts) oder null */
-  signature: SignatureState | null;
-  /** Höhe der ganzen Lampen-Traverse (m, 0 = oben; Lagerhalle: senkt sich und fährt hoch) */
-  rig: number;
-  /** Saallicht 0..1 (Vorspann beim ersten Song: warmes Licht über der Halle, die Bühne dunkel) */
-  house?: number;
-  /** Umbaupause (lib/stage/umbaupause.ts): Licht von vorn und oben an, damit man das Treiben auf der Bühne sieht 0..1 */
-  arbeitslicht?: number;
-  /** Akustik-Moment (lib/stage/akustik.ts): warmer Spot von oben auf die B-Bühne 0..1 */
-  akustikSpot?: number;
-  /** Wiedereinsatz nach einer leisen Stelle: Blitz 0..1 (withSurgeFlash) – auch Signal für den Jubel der Menge */
-  surge?: number;
-};
 
 export type LightInput = {
   t: number;
@@ -859,15 +771,9 @@ export const LASER_BANG: Seg[] = [
   [0.44, 0.61, 0.5, 0.67],
 ];
 
-/** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer, das Herz, der Blitz, der Stern oder das Ausrufezeichen */
-type LaserFigure = 1 | 2 | 3 | "herz" | "blitz" | "stern" | "ausruf";
 /** Diese Figuren dürfen neben dem Namen des Leads stehen (die Strahlen teilen sich Figur und Schrift) */
 export const besideWriting = (f: LaserFigure | undefined) => f === "stern" || f === "ausruf";
-/**
- * Gezeichnete Figur: wie weit (`draw` 0..1), wie hell (`level`, ohne Angabe voll) und wie weit seitlich (`x` in
- * Metern, ohne Angabe mittig)
- */
-type LaserFigureState = { digit: LaserFigure; draw: number; level?: number; x?: number };
+
 const figureSegs = (f: LaserFigure) =>
   f === "herz"
     ? LASER_HEART
@@ -1020,33 +926,6 @@ export function laserBangAt(
     level: Math.min(1, (end - t) / (BANG_FADE_BEATS * c.beatMs)),
   };
 }
-
-/** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */
-export type LaserWriting = {
-  text: "titel" | "lead" | "gast" | "sieger";
-  draw: number;
-  level: number;
-  /** Rahmen um den Namen des Leads: wie weit gezeichnet (0..1) */
-  frame?: number;
-  /** Rahmen blitzt auf, sobald er sich schließt (0..1, klingt ab) */
-  flash?: number;
-  /** danach fächern die Strahlen zum Applaus weit übers Publikum (0..1, `LASER_FAN`) */
-  fan?: number;
-  /** … und der Fächer schwenkt langsam von links (−1) nach rechts (1) über die Menge */
-  sweep?: number;
-  /** zum letzten Ton fallen alle Strahlen auf einen Punkt im Publikum zusammen (0..1, `LASER_POINT`) … */
-  collapse?: number;
-  /** … und erlöschen (0..1 = wie weit aus) */
-  out?: number;
-  /** wo sie zusammenfallen, glimmt kurz ein heller Lichtfleck über den Händen (0..1) */
-  spot?: number;
-  /** ms seit Beginn des Zusammenfallens (vorher null): ab da steigen Funken aus den Händen (`spotSpark`) */
-  collapseMs?: number | null;
-  /** so lange (ms) dauert es vom Zusammenfallen bis zum Songende (Funken-Herz, `spotSpark`) */
-  windowMs?: number;
-  /** Herzschlag der Funken 0..1: der Lichtfleck blitzt dabei weiß (`sparkPulseAt`) */
-  pulse?: number;
-};
 
 /** Songtitel per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
 const TITLE_DRAW_BARS = 1;

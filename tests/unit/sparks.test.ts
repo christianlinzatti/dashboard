@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EMITTERS } from "@/components/stage/effects/emitters";
-import { LINGER_MS, sparkStartsFor, type Cue } from "@/lib/stage/effects";
+import { LINGER_MS, sparkStartsFor } from "@/lib/stage/effects";
 import {
   SPARK_BOUNCE,
   SPARK_EMBER_SECOND,
@@ -57,6 +57,7 @@ import {
   FIST_HAND,
   FOUNTAIN_CLAP_LEN,
 } from "@/lib/stage/sparks";
+import type { Cue } from "@/lib/stage/typen";
 
 const { speed, drag: k, gravity: g, life, spread } = EMITTERS.funken;
 

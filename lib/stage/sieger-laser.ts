@@ -1,6 +1,6 @@
-import { EXIT_BARS } from "@/lib/dance/evaluate";
+import { EXIT_BARS } from "@/lib/dance/zeit";
 import { DEMO_ID, type Vote } from "@/lib/show/zugabe-abstimmung";
-import type { LaserWriting } from "./lights";
+import type { LaserWriting } from "@/lib/stage/typen";
 
 /** Titel des Siegers per Laser: so lange (Takte) wird geschrieben, so lange steht er, so lange (Schläge) blendet er aus */
 export const VOTE_LASER_DRAW_BARS = 1;

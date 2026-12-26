@@ -1,7 +1,7 @@
-import { phraseIndexAt } from "./evaluate";
+import { phraseIndexAt } from "@/lib/dance/zeit";
 import { easeInOut } from "./formations";
 import { postureOf } from "./life";
-import type { Choreography } from "./plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { rng } from "./rng";
 
 /**

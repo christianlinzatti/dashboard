@@ -1,6 +1,6 @@
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { crowdProfile } from "./crowd";
-import type { LightScene } from "./lights";
+import type { LightScene } from "@/lib/stage/typen";
 
 /**
  * Bühnennebel – zustandslos aus Songzeit und Plan:

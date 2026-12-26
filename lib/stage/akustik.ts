@@ -1,10 +1,8 @@
 import { easeInOut } from "@/lib/dance/formations";
-import type { Choreography } from "@/lib/dance/plan";
+import type { RunwayPlan, Choreography } from "@/lib/dance/typen";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { CrowdFrame } from "./crowd";
-import type { LightFrame } from "./lights";
+import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 import { blocksOf } from "./show-arc";
-import type { RunwayPlan } from "./staging";
 
 /**
  * Akustik-Moment auf der B-Bühne: bei einer Ballade geht der Sänger im ersten ruhigen Teil nach dem ersten Refrain

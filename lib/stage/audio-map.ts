@@ -1,7 +1,6 @@
 import type { Live } from "@/lib/song-context/schema";
 import { COOL_WHITE, WARM_WHITE } from "./head-motion";
-import type { CrowdFrame } from "./crowd";
-import type { LightFrame } from "./lights";
+import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 import { mixHex } from "./time-of-day";
 
 /**

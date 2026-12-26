@@ -7,7 +7,7 @@
  * - **Sprechchor:** in den letzten zwei Takten des Wartens (ohne Roadie ab dem zweiten) ruft die Menge den Künstlernamen
  *   im Takt („Mi-ra!“), auf jede Silbe eine Faust in die Luft; Schlag 4 bleibt frei fürs Klatschen.
  */
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { nameSyllables, type NameSyllable } from "./name-calls";
 
 /** Silben des Sprechchors in Schlägen (die letzte gedehnt wie beim „Zu-ga-be!“) */

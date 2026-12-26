@@ -1,14 +1,11 @@
-import type { Choreography } from "@/lib/dance/plan";
-import type { LogEntry } from "./recap";
+import type { Choreography } from "@/lib/dance/typen";
+import { SELTENE, type LogEntry, type SeltenerMoment, type MomentArt } from "@/lib/show/protokoll";
 
 /**
  * Showmomente des Abends (KONZEPT Stufe 20, „Highlight-Zeitlinie“): seltene Momente der Bühne und von Hand markierte.
  * Der Kiosk schreibt sie ins Protokoll (`recapStore.moment`), der Rückblick zeigt sie als Zeitlinie – und ein seltener
  * Moment, der heute schon lief, kommt an diesem Abend nicht noch einmal (`gelaufeneMomente`).
  */
-export const SELTENE = ["stromausfall", "kostuem", "gast", "publikumsbad", "leuchtanzug", "duell"] as const;
-export type SeltenerMoment = (typeof SELTENE)[number];
-type MomentArt = (typeof SELTENE)[number] | "fan" | "akustik" | "markiert";
 
 export const MOMENT_LABEL: Record<MomentArt, string> = {
   stromausfall: "Stromausfall",
@@ -21,9 +18,6 @@ export const MOMENT_LABEL: Record<MomentArt, string> = {
   akustik: "Akustik-Moment",
   markiert: "Euer Moment",
 };
-
-/** Moment im Protokoll: Uhrzeit (Unix-ms) und Stelle im Song */
-export type LogMoment = { art: MomentArt; at: number; ms: number };
 
 /** Moment, der in diesem Song noch kommt */
 export type PlanMoment = { art: MomentArt; ms: number };

@@ -5,18 +5,17 @@ import {
   charakterText,
   GEWICHT,
   songtypOf,
-  SONGTYPEN,
   songtypVon,
   stimmungVon,
   textWert,
   type Merkmale,
-  type Songtyp,
 } from "@/lib/song-context/charakter";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { Lyrics, SongStatic } from "@/lib/song-context/schema";
 import { bandKindOf, crowdStyleFor, planBand } from "@/lib/stage/band";
 import { lichtStilOf } from "@/lib/stage/licht-stil";
 import { themeFor } from "@/lib/stage/themes";
+import { SONGTYPEN, type Songtyp } from "@/lib/song-context/basis";
 
 /** Songtext aus einer Zeile, `n`-mal; `sec` = Dauer je Zeile */
 const text = (line: string, sec: number, n = 12): Lyrics => ({

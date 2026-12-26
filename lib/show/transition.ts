@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import { anschluesse, type Anschluss } from "./anschluss";
+import { anschluesse, type Anschluss } from "@/lib/dance/typen";
 
 /**
  * Übergang zwischen zwei Songs: welcher Song gerade „angesagt“ wird (Umbau, Zugabe oder Anschluss) und ob das Licht schon

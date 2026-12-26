@@ -1,4 +1,4 @@
-import type { LightScene } from "./lights";
+import type { LightScene } from "@/lib/stage/typen";
 
 /** Fläche der LED-Wand (wie das Wandfoto) */
 export const WALL_W = 10;

@@ -2,7 +2,7 @@ import type { SongStatic } from "@/lib/song-context/schema";
 import { blockIndexAt, blocksOf } from "@/lib/stage/show-arc";
 import { easeInOut } from "./formations";
 import type { MouthSegment } from "./lipsync";
-import type { Choreography } from "./plan";
+import type { Choreography } from "@/lib/dance/typen";
 
 /**
  * Blicke und kleine Reaktionen zwischen den Figuren (KONZEPT Stufe 20), zustandslos aus Songzeit und Plan:

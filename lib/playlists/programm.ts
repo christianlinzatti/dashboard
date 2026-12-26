@@ -1,7 +1,7 @@
 import { createStore } from "zustand/vanilla";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { ThemeId } from "@/lib/stage/themes";
+import type { ThemeId } from "@/lib/show/auswahl";
 import { programmKennung, type PlaylistStil, type Programm, type ProgrammSong } from "./schema";
 
 /**

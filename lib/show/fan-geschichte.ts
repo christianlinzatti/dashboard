@@ -1,6 +1,6 @@
 import type { EveningPhase } from "./evening";
 import { planGast, type Gast, type GastState } from "@/lib/stage/gastauftritt";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 
 /**
  * Eine Geschichte im Publikum (KONZEPT Stufe 18): Ab dem zweiten Song des Abends hält ein Fan ein Schild hoch („DARF ICH

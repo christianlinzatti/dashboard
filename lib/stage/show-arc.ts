@@ -1,6 +1,7 @@
 import { easeInOut } from "@/lib/dance/formations";
-import type { Choreography, Phrase } from "@/lib/dance/plan";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { Choreography, Phrase } from "@/lib/dance/typen";
+import type { SectionKind } from "@/lib/song-context/basis";
+import type { ArcStep } from "@/lib/stage/typen";
 
 /**
  * Spannungsbogen eines Songs – der Song als kleine Show:
@@ -15,7 +16,6 @@ import type { SectionKind } from "@/lib/song-context/schema";
  *
  * Reine Funktion von Choreografie und Songzeit (gleiche Songzeit, gleiches Bild).
  */
-export type ArcStep = "auftritt" | "strophe" | "anlauf" | "refrain" | "kontrast" | "instrumental" | "finale" | "ausklang";
 
 export type ArcState = {
   step: ArcStep;

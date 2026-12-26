@@ -1,7 +1,7 @@
 "use client";
 
 import type { EveningPhase } from "@/lib/show/evening";
-import { HANDSCHRIFTEN, type Handschrift } from "@/lib/stage/handschrift";
+import { HANDSCHRIFTEN, type Handschrift } from "@/lib/dance/typen";
 import { geschmackFuer, handschriftFaktor, mitLieblingen, notiereBuehne, type Neigung } from "@/lib/show/geschmack";
 import { chantName, micCheckOf, vorspannChant } from "@/lib/stage/vorspann-show";
 import { useEffect, useMemo } from "react";
@@ -42,7 +42,7 @@ import {
   type AblaufOrt,
   type RegieNotiz,
 } from "@/lib/show/regie-notiz";
-import { gelaufeneMomente, type SeltenerMoment } from "@/lib/show/momente";
+import { gelaufeneMomente } from "@/lib/show/momente";
 import { currentEvening, recapStore } from "@/lib/show/recap";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
@@ -61,7 +61,9 @@ import { stageInfo } from "@/lib/stage/stage-info";
 import { dayPhaseHere } from "@/lib/stage/daylight";
 import { aufnahmeStore } from "@/lib/video/aufnahme";
 import { djRemix } from "@/lib/song-context/remix";
-import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib/stage/themes";
+import { THEMES, themedPalette, themeFor, type Theme } from "@/lib/stage/themes";
+import type { ThemeId } from "@/lib/show/auswahl";
+import type { SeltenerMoment } from "@/lib/show/protokoll";
 
 const gewichte = (n: Neigung) =>
   Object.fromEntries(HANDSCHRIFTEN.map((h) => [h, handschriftFaktor(n, h)])) as Record<Handschrift, number>;

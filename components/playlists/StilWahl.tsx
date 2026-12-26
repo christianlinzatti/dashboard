@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { MOTTO_MAX, type PlaylistRef, type PlaylistStil } from "@/lib/playlists/schema";
 import { PROFIL, showProfile } from "@/lib/show/profil";
-import { THEMES, themeIds } from "@/lib/stage/themes";
+import { THEMES } from "@/lib/stage/themes";
 import { feld, knopf, textKnopf, wahl } from "../ui/stil";
+import { themeIds } from "@/lib/show/auswahl";
 
 /** Auswahl in einer Reihe; ganz vorn „Wie eingestellt“ (nichts Eigenes) */
 function Reihe<T extends string>({

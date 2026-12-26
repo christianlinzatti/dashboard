@@ -5,12 +5,14 @@ import { abendrot } from "@/lib/song-context/fixtures/abendrot";
 import { instrumental } from "@/lib/song-context/fixtures/instrumental";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { commandSchema } from "@/lib/song-context/snapshot";
-import { BREAK_KONFETTI_MS, dropCues, effectsAt, leadConfetti, LINGER_MS, planEffects, type Cue } from "@/lib/stage/effects";
+import { BREAK_KONFETTI_MS, dropCues, effectsAt, leadConfetti, LINGER_MS, planEffects } from "@/lib/stage/effects";
 import { encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { effectsThrough, transitionAt } from "@/lib/stage/transition";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { handschriftPasst, lichtStilOf } from "@/lib/stage/licht-stil";
-import { isThemeChoice, mixHex, THEMES, themedPalette, themeFor, themeIds } from "@/lib/stage/themes";
+import { isThemeChoice, mixHex, THEMES, themedPalette, themeFor } from "@/lib/stage/themes";
+import { themeIds } from "@/lib/show/auswahl";
+import type { Cue } from "@/lib/stage/typen";
 
 const song = (genres: string[], trackKey = "t1") => ({ ...neonlicht, trackKey, music: { ...neonlicht.music, genres } });
 

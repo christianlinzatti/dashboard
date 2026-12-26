@@ -1,10 +1,10 @@
-import { EXIT_BARS } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { EXIT_BARS } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 import type { State as UpNextState } from "@/lib/show/up-next";
 import type { Palette } from "@/lib/song-context/schema";
 import { ease } from "./head-motion";
 import { leitmotivForm, leitmotivIndex } from "./leitmotiv";
-import type { LightFrame } from "./lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { mixHex } from "./time-of-day";
 
 /**

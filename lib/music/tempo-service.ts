@@ -1,7 +1,7 @@
 import "server-only";
 import { CACHE_TTL } from "@/lib/cache-policy";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
-import type { Klang } from "@/lib/song-context/charakter";
+import type { Klang } from "@/lib/song-context/basis";
 import { deezerBpm } from "./deezer";
 import { ohneDoppelzaehlung, reccoBeats, type ReccoWerte } from "./reccobeats";
 

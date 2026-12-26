@@ -13,7 +13,7 @@ import {
   type MeshBasicMaterial,
   type ShaderMaterial,
 } from "three";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import type { QualityPreset } from "@/lib/stage/quality";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
@@ -24,7 +24,7 @@ import { songContext, useSongContext } from "@/lib/song-context/store";
 import { audioDrive, pulseWithKick } from "@/lib/stage/audio-map";
 import { chorusKeyword, forcedWallPattern, keywordAmount, wallPattern, wallPatterns } from "@/lib/stage/wall";
 import { leitmotivAt, leitmotivIndex } from "@/lib/stage/leitmotiv";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 
 import { Instances, mat } from "./instances";
 import { NOT_ON_SCREENS, TRUSS_Y, TRUSS_Z } from "./layout";

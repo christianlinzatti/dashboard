@@ -1,6 +1,6 @@
-import type { Choreography } from "@/lib/dance/plan";
 import type { EveningEntry } from "./evening";
 import type { Mood } from "./brief";
+import { anschluesse, type Choreography, type Anschluss } from "@/lib/dance/typen";
 
 /**
  * Übergänge zwischen Songs (KONZEPT Stufe 20): folgt ein Song ohne lange Pause auf einen ausgespielten, setzt die Bühne
@@ -16,8 +16,6 @@ import type { Mood } from "./brief";
  * Nach einer langen Pause, einem übersprungenen Song oder beim ersten Song bleibt es beim Umbau bzw. Vorspann; die
  * Zugabe hat ihre Rufe. Nur aus dem Abend-Gedächtnis, kein Zufall – Demos (erster Song) zeigen den Umbau wie bisher.
  */
-export const anschluesse = ["fliessend", "runter", "hoch"] as const;
-export type Anschluss = (typeof anschluesse)[number];
 
 /** Längere Pause zwischen den Songs: wieder Umbau (die Bühne darf sich neu aufbauen) */
 export const ANSCHLUSS_PAUSE_MS = 20_000;

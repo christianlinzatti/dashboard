@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { EXIT_BARS, exitAt } from "@/lib/dance/evaluate";
+import { EXIT_BARS, exitAt } from "@/lib/dance/zeit";
 import { curtainRaiseAt } from "@/lib/dance/gestures";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";

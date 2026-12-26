@@ -1,4 +1,4 @@
-import type { Phrase } from "@/lib/dance/plan";
+import type { Phrase, Climax, QuietCue } from "@/lib/dance/typen";
 
 /**
  * Höhepunkte einer Show: Einsatz eines Refrains (oder eines energiegeladenen Instrumentals). Der erste und das
@@ -6,26 +6,7 @@ import type { Phrase } from "@/lib/dance/plan";
  * beim Einsatz alle Effekte, Blitz, Lauflicht über die Lampen; im Finale Zeitlupe und Kameraflug übers Publikum.
  * Reine Funktion der Phrasen – gleiche Songzeit, gleiches Bild.
  */
-export type Climax = {
-  atMs: number;
-  /** letzter Refrain: Zeitlupe und Kameraflug */
-  finale: boolean;
-  /** Blackout + Countdown einen Takt vorher */
-  countdown: boolean;
-  /**
-   * Fassung des Einsatzes ohne Countdown (Abend-Budget): stummer Blackout, Licht von hinten oder Stille-Takt – auch
-   * einen Takt vorher. Fehlt sie und `countdown` ist aus, kommt der Refrain ohne Vorbereitung.
-   */
-  cue?: QuietCue;
-};
 
-/**
- * Einsatz ohne Countdown (KONZEPT Stufe 19): „stumm“ – Blackout ohne Zahlen; „gegenlicht“ – Blackout, im letzten Schlag
- * schlägt die Wand hinter der Band weiß ein (Silhouetten); „stille“ – kein Dunkel, aber alles hält an: Licht erstarrt
- * mitten in der Bewegung, ohne Puls und Laser, die Band hält inne.
- */
-export const QUIET_CUES = ["stumm", "gegenlicht", "stille"] as const;
-export type QuietCue = (typeof QUIET_CUES)[number];
 type CueStyle = "countdown" | QuietCue;
 
 type ClimaxState = {

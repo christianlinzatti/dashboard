@@ -1,5 +1,4 @@
-import type { CameraPreset, Phrase } from "./plan";
-import type { Handschrift } from "@/lib/stage/handschrift";
+import type { Handschrift, CameraPreset, Phrase } from "@/lib/dance/typen";
 
 /**
  * Schnitt der Kamera (KONZEPT Stufe 20): wie lange eine Einstellung steht, folgt der Energie der Phrase – ruhige Teile

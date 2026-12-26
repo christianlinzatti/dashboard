@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { effectKinds } from "@/lib/stage/themes";
+import { effectKinds } from "@/lib/show/auswahl";
 import {
   bildmodi,
   bildmodusFor,

@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { layersAt, partAt, weightShiftAt } from "@/lib/dance/evaluate";
-import { THEME_MIN_BARS, clipSize, lastPart, moveClips, moveParts, planChoreography, type Move } from "@/lib/dance/plan";
+import { THEME_MIN_BARS, clipSize, lastPart, moveClips, moveParts, planChoreography } from "@/lib/dance/plan";
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
+import type { Move } from "@/lib/dance/typen";
 
 /**
  * Refrain als Thema mit Variation (KONZEPT Stufe 19): jede Refrain-Phrase beginnt mit der festen Routine (Wiedererkennung)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOW_STYLES, planChoreography, type Choreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import {
   clipTimes,
   eveningMoments,
@@ -15,6 +15,7 @@ import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { AVOID_SONGS } from "@/lib/stage/setlist";
 import { FAREWELL_CLIP, WAVE_CLIP } from "@/lib/dance/clips";
 import { farewellOf, layersAt } from "@/lib/dance/evaluate";
+import { BOW_STYLES, type Choreography } from "@/lib/dance/typen";
 
 /**
  * Abwechslung messen (KONZEPT Stufe 19): simulierte Abende mit 12 Songs eines Genres, mit demselben Abend-Gedächtnis

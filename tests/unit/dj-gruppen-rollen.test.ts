@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { moveClips, planChoreography, type Choreography } from "@/lib/dance/plan";
+import { moveClips, planChoreography } from "@/lib/dance/plan";
 import { positionsAt, shotAt } from "@/lib/dance/evaluate";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { rolePosition } from "@/lib/stage/band";
 import { crowdAt } from "@/lib/stage/crowd";
-import { SZENEN, djModus, hoereKarussell, planKarussell, szeneAt } from "@/lib/stage/dj-modus";
+import { djModus, hoereKarussell, planKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, gruppenAt, gruppenTurn, planGruppen } from "@/lib/stage/gruppen";
 import { soloAt } from "@/lib/stage/musicians";
 import { CHOR_PLAETZE, imBereich, mitGesten } from "@/lib/stage/rollen";
 import { planBuilds } from "@/lib/stage/staging";
 import { roadieAt } from "@/lib/stage/vorspann-show";
+import { SZENEN, type Choreography } from "@/lib/dance/typen";
 
 const plan = (id: keyof typeof fixtures, opts = {}, key?: string) =>
   planChoreography({ ...fixtures[id]!, ...(key && { trackKey: key }) }, fixtures[id]!.music.bpmHint ?? 120, opts);

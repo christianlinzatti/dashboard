@@ -3,7 +3,7 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { rng } from "@/lib/dance/rng";
 import { songContext } from "@/lib/song-context/store";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 
 /** Was jede Kulisse bekommt: Akzentfarbe des Themas und das aktuelle Lichtbild */
 export type VenueProps = { accent: string; lightsRef: React.RefObject<LightFrame | null> };

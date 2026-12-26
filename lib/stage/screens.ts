@@ -1,6 +1,7 @@
-import { phraseIndexAt, type Cam } from "@/lib/dance/evaluate";
+import type { Cam } from "@/lib/dance/evaluate";
 import type { Vec2 } from "@/lib/dance/formations";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
+import { phraseIndexAt } from "@/lib/dance/zeit";
 
 /**
  * Bildregie der Live-Bildschirme (wie die Kamerateams bei großen Konzerten): alle zwei Takte ein Schnitt.

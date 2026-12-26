@@ -11,9 +11,9 @@ import {
   PlaneGeometry,
   type ShaderMaterial,
 } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { rng } from "@/lib/dance/rng";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { activeBursts, BURST_MS, groundFogLevel, planSmoke, PUFF_LIFE_MS, SMOKE_MACHINES } from "@/lib/stage/smoke";
 import {
   CHORUS_DUST_BEAM,

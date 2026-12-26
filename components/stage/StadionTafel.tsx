@@ -3,7 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, type Color, type MeshBasicMaterial, SRGBColorSpace } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { programmStore } from "@/lib/playlists/programm";
 import { songContext } from "@/lib/song-context/store";
 import type { SongStatic } from "@/lib/song-context/schema";

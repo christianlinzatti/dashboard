@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { Color, DoubleSide, type InstancedMesh, type Matrix4 } from "three";
 import { rng } from "@/lib/dance/rng";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { SAISON_LOOK, type Saison } from "@/lib/stage/saison";
 import type { Theme } from "@/lib/stage/themes";
 import { Instances, mat } from "./instances";

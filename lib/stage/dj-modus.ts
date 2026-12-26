@@ -1,8 +1,8 @@
-import type { CameraPreset } from "@/lib/dance/plan";
 import { easeInOut, lerp2, slots, type Formation, type Vec2 } from "@/lib/dance/formations";
-import type { SectionKind, SongStatic } from "@/lib/song-context/schema";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { bandKindOf } from "./band";
-import type { Handschrift } from "./handschrift";
+import type { SectionKind } from "@/lib/song-context/basis";
+import { SZENEN, type Handschrift, type CameraPreset, type SzenenArt, type Szene, type Karussell } from "@/lib/dance/typen";
 
 /**
  * DJ-Modus (KONZEPT Stufe 20): elektronische Songs ohne Liedstruktur haben keinen Refrain, auf den alles zuläuft. Statt
@@ -11,23 +11,6 @@ import type { Handschrift } from "./handschrift";
  * Energie der Phrase; ob eine Szene ruhig oder wild gefilmt wird, mit Mikrofon der gehörten Lautstärke. Zum Drop geht der
  * Schnitt auf die Menge. Tänze und übrige Planung bleiben, wie sie sind.
  */
-export const SZENEN = ["pult", "tanz", "menge", "licht", "lead"] as const;
-type SzenenArt = (typeof SZENEN)[number];
-
-export type Szene = {
-  art: SzenenArt;
-  startMs: number;
-  endMs: number;
-  /** wild gefilmt (geplant nach der Energie) */
-  laut: boolean;
-  /** mit Mikrofon beim Beginn der Szene gehört – geht vor (`hoereKarussell`) */
-  gehoert?: boolean;
-};
-export type Karussell = {
-  szenen: Szene[];
-  ohr?: Ohr;
-};
-type Ohr = { szene: number; kurz: number | null; lang: number; lastMs: number; dropMs: number | null };
 
 const KAMERAS: Record<SzenenArt, { leise: [CameraPreset, CameraPreset]; laut: [CameraPreset, CameraPreset] }> = {
   pult: { leise: ["solo", "totale"], laut: ["solo", "untersicht"] },

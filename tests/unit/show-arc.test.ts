@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { planChoreography, type Choreography, type Phrase } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { cameraAt, chorusEntryShotAt, shotAt } from "@/lib/dance/evaluate";
 import { lightsAt } from "@/lib/stage/lights";
 import { blocksOf, chorusLevel, finaleBlock, showArcAt } from "@/lib/stage/show-arc";
@@ -18,8 +18,10 @@ import {
   wallIgnitionAt,
 } from "@/lib/stage/signature";
 import { planInstrumentalRunway, planStaging, runwayPlanAt } from "@/lib/stage/staging";
-import { THEMES, themeIds } from "@/lib/stage/themes";
+import { THEMES } from "@/lib/stage/themes";
 import { bandForwardAt, zoneAt } from "@/lib/stage/zones";
+import { themeIds } from "@/lib/show/auswahl";
+import type { Choreography, Phrase } from "@/lib/dance/typen";
 
 const song = fixtures.neonlicht!;
 const base = planChoreography(song, 124);

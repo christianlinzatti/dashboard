@@ -3,7 +3,7 @@
 import type { RefObject } from "react";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { useSongContext } from "@/lib/song-context/store";
-import type { SingAlong } from "@/lib/show/singalong";
+import type { SingAlong } from "@/lib/dance/typen";
 
 /** 2D-Ebenen über der 3D-Bühne: Bildnachweis, Strobo, Blinder-Schein, Blackout mit Countdown, Mitsing-Hinweis */
 

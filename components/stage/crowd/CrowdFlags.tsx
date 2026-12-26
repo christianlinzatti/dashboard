@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { Color, DoubleSide, type ShaderMaterial } from "three";
 import { Instances, mat } from "../instances";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { umgebungMs, type Frame } from "../types";
 import { squeezePoint } from "@/lib/stage/groesse";
 

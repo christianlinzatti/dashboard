@@ -1,7 +1,8 @@
 import { ENERGY_CLIPS, ENTRANCE_CLIPS, IDLE_CLIP, type Energy } from "./clips";
 import { finaleMoment, highFiveMoments } from "./gestures";
 import { mixamoById, mixamoForEnergy, mixamoOffStyle } from "./mixamo";
-import { moveParts, type Choreography, type Move, type Phrase } from "./plan";
+import { moveParts } from "./plan";
+import type { Choreography, Move, Phrase } from "@/lib/dance/typen";
 
 /**
  * Kennzahlen der Abwechslung (KONZEPT Stufe 19, „Abwechslung messen“): wie oft sich Tänze in einem Song und über

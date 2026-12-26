@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { cameraAt, shotAt } from "@/lib/dance/evaluate";
-import { planChoreography, type Phrase } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { crowdShots, CROWD_SHOTS, cutBarsFor, cutShotAt, HALT_MAX_MS, MIN_SHOT_MS, ohneStillstand } from "@/lib/dance/schnitt";
 import { rng } from "@/lib/dance/rng";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { HANDSCHRIFTEN } from "@/lib/stage/handschrift";
+import { HANDSCHRIFTEN, type Phrase } from "@/lib/dance/typen";
 import { clearOfFoh } from "@/lib/stage/staging";
 
 /** Schnittlänge nach Energie und Winkel aus dem Publikum (KONZEPT Stufe 20) */

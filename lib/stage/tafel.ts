@@ -13,7 +13,7 @@
  * Vorrang bei Überschneidung: Countdown, Antwort, Sprechchor, Titel, Songzeile.
  */
 import { countdownAt } from "@/lib/dance/pauses";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { MAX_SIGN_CHARS, signWords } from "./chorus-sign";
 import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";

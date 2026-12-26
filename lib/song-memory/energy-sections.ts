@@ -1,4 +1,4 @@
-import type { Section, SectionKind } from "@/lib/song-context/schema";
+import type { Section, SectionKind } from "@/lib/song-context/basis";
 
 /**
  * Abschnitte ohne Lyrics aus dem gemessenen Energieverlauf (Song-Gedächtnis): Techno, Instrumentals und Songs ohne

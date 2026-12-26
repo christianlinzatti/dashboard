@@ -1,7 +1,7 @@
 import { createStore } from "zustand/vanilla";
-import type { Choreography } from "@/lib/dance/plan";
-import type { Cue } from "./effects";
-import type { EffectKind } from "./themes";
+import type { Choreography } from "@/lib/dance/typen";
+import type { Cue } from "@/lib/stage/typen";
+import type { EffectKind } from "@/lib/show/auswahl";
 
 /**
  * Effekte auf Knopfdruck (Fernbedienung, Alexa): zünden zur aktuellen Songzeit, nur für den laufenden Song.

@@ -4,7 +4,7 @@ import { kapitelBei } from "@/lib/gespraech/folge";
 import { home } from "@/lib/concerts/geo";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Snapshot } from "@/lib/song-context/snapshot";
-import type { EffectKind } from "@/lib/stage/themes";
+import type { EffectKind } from "@/lib/show/auswahl";
 
 export function artistsText(s: Snapshot) {
   const main = s.artists.filter((a) => a.role === "main").map((a) => a.name);

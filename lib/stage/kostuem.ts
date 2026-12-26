@@ -1,8 +1,8 @@
 import { OUTFITS } from "@/lib/avatars/outfits";
 import type { EveningPhase } from "@/lib/show/evening";
-import type { CastMember, SectionKind } from "@/lib/song-context/schema";
-import type { CrowdFrame } from "./crowd";
-import type { LightFrame } from "./lights";
+import type { CastMember } from "@/lib/song-context/schema";
+import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
+import type { SectionKind } from "@/lib/song-context/basis";
 
 /**
  * Kostümwechsel (seltener Moment): zu Beginn der Bridge geht für zwei Takte alles aus – im Dunkeln zieht sich die

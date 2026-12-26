@@ -1,4 +1,5 @@
-import type { LyricLine, Section } from "../schema";
+import type { LyricLine } from "../schema";
+import type { Section } from "@/lib/song-context/basis";
 
 /** Grobe Silbenschätzung (Vokalgruppen) – reicht für Demo-Timings. */
 function syllables(word: string) {

@@ -1,5 +1,5 @@
-import { EXIT_BARS } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { EXIT_BARS } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 import { albumAbend, programmStore, standAus, type ProgrammSicht } from "@/lib/playlists/programm";
 import { cleanTitle } from "@/lib/lyrics/text";
 import { originalTafelAt } from "./original";

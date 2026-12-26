@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { effectKinds, themeIds } from "@/lib/stage/themes";
+import { effectKinds, themeIds } from "@/lib/show/auswahl";
 import type { SongContextState } from "./store";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { topConcerts } from "@/lib/concerts/display";
 import { mitOriginal } from "@/lib/info/display";
 import type { SongStatic } from "./schema";

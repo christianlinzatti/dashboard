@@ -3,7 +3,7 @@ import { OUTFITS } from "@/lib/avatars/outfits";
 import { shotAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 import { crowdAt } from "@/lib/stage/crowd";
 import {
   dressForKostuem,

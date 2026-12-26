@@ -1,7 +1,8 @@
-import type { Choreography } from "@/lib/dance/plan";
 import { SLOWMO_BARS } from "./climax";
 import { blockIndexAt, blocksOf, finaleBlock, type Block } from "./show-arc";
-import type { ThemeId } from "./themes";
+import type { ThemeId } from "@/lib/show/auswahl";
+import type { SignatureKind, SignatureState } from "@/lib/stage/typen";
+import type { Choreography, SignatureShot, Signature } from "@/lib/dance/typen";
 
 /**
  * Signature-Momente: Jede Bühne hat eine wiedererkennbare Szene, die sie nur hier zeigt – und nur ein- bis zweimal im
@@ -20,22 +21,6 @@ import type { ThemeId } from "./themes";
  * und auch nicht mit einem zweiten Signature-Moment: die Lichtwelle weicht in einen früheren Refrain aus, die anderen
  * entfallen in diesem Song. Reine Funktion von Choreografie und Bühne.
  */
-type SignatureKind = "lichtwelle" | "traverse" | "brise" | "buntglas" | "lichtstrahlen" | "portal";
-
-/** Kamera-Einstellungen, die einen Moment zeigen (siehe lib/dance/evaluate.ts) */
-type SignatureShot = "tribuene" | "aufblick" | "panorama" | "vogel";
-
-export type Signature = {
-  kind: SignatureKind;
-  startMs: number;
-  /** Zündung (Einsatz, Drop) – davor baut sich der Moment auf */
-  peakMs: number;
-  endMs: number;
-  /** Kamera, die den Moment zeigt, und wann */
-  shot: { preset: SignatureShot; startMs: number; endMs: number };
-  /** Traverse: oben angekommen (vor einem Countdown schon zum Blackout, sonst zur Zündung) */
-  topMs?: number;
-};
 
 /** Zeitfenster eines anderen großen Moments */
 export type BusyWindow = { startMs: number; endMs: number };
@@ -207,18 +192,6 @@ export function planSignatures(c: Choreography, themeId: ThemeId, busy: readonly
   }
   return kept.sort((a, b) => a.startMs - b.startMs);
 }
-
-export type SignatureState = {
-  kind: SignatureKind;
-  /** Hüllkurve 0..1: über einen Takt ein- und ausgeblendet */
-  level: number;
-  /** Fortschritt über den ganzen Moment 0..1 */
-  u: number;
-  /** Fortschritt bis zur Zündung 0..1 (1 ab der Zündung) */
-  rise: number;
-  /** Zeit seit der Zündung (ms, negativ davor) */
-  sincePeakMs: number;
-};
 
 /** Aktiver Moment zur Songzeit t (oder null) */
 export function signatureAt(list: readonly Signature[] | undefined, t: number, barMs: number): SignatureState | null {

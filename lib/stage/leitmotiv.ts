@@ -1,4 +1,4 @@
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { rng } from "@/lib/dance/rng";
 import { showTime } from "./vorspann";
 

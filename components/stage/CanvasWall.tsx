@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SRGBColorSpace, VideoTexture, type ShaderMaterial, type Texture } from "three";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { canvasLayout, CANVAS_VISIBILITY, WALL_H, WALL_W } from "@/lib/stage/canvas-wall";
 import { TRUSS_Z } from "./layout";
 import { useReleaseTexture } from "./release-texture";

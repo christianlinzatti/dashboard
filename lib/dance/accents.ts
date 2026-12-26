@@ -1,7 +1,7 @@
 import { climaxAt } from "@/lib/stage/climax";
 import { showArcAt } from "@/lib/stage/show-arc";
-import { phraseIndexAt } from "./evaluate";
-import type { Choreography } from "./plan";
+import { phraseIndexAt } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 import { rng } from "./rng";
 import type { StyleParams } from "./style";
 

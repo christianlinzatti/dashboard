@@ -1,8 +1,8 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
-import { phraseIndexAt } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { phraseIndexAt } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 import { songContext } from "@/lib/song-context/store";
 import { adaptive, pendingDue } from "@/lib/stage/resolution";
 

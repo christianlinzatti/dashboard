@@ -1,7 +1,7 @@
 import { hash } from "@/lib/avatars/casting";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { EchtesWetter, WetterStaerke } from "@/lib/weather/schema";
-import type { ThemeId } from "./themes";
+import type { ThemeId } from "@/lib/show/auswahl";
 
 /**
  * Wetter auf Freiluftbühnen: Regen und Schnee. Ohne echtes Wetter deterministisch aus Song, Bühne und Datum – derselbe

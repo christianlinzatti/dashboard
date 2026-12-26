@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { createStore } from "zustand/vanilla";
-import type { Choreography } from "@/lib/dance/plan";
-import type { Cue } from "@/lib/stage/effects";
+import type { Cue } from "@/lib/stage/typen";
 import { manualCue } from "@/lib/stage/manual-cues";
 import { blocksOf } from "@/lib/stage/show-arc";
-import { effectKinds, type EffectKind } from "@/lib/stage/themes";
+import { effectKinds, type EffectKind } from "@/lib/show/auswahl";
+import type { Choreography, Dunkel } from "@/lib/dance/typen";
 
 /**
  * Regie-Notizen (KONZEPT Stufe 20, „Gespeicherte Lieblingsmomente“): eigene Anweisungen zu einem Song – „beim letzten
@@ -50,8 +50,6 @@ const uhr = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms 
 export const ortLabel = (n: Pick<RegieNotiz, "ort" | "ms">) => (n.ort === "stelle" ? `Bei ${uhr(n.ms ?? 0)}` : ORT_LABEL[n.ort]);
 
 export const gleicheNotiz = (a: RegieNotiz, b: RegieNotiz) => a.ort === b.ort && a.ms === b.ms && a.aktion === b.aktion;
-
-export type Dunkel = { startMs: number; endMs: number };
 
 /** Refrain bzw. Stelle dunkel: nur so viele Takte, dann ist das Licht wieder da (die Bridge bleibt ganz dunkel) */
 export const DUNKEL_BARS = { refrain: 2, stelle: 4 } as const;

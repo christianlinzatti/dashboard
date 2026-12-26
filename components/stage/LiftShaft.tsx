@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { AdditiveBlending, Color, DoubleSide, type Group, type ShaderMaterial } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { liftGlowAt, LIFT_DEPTH } from "@/lib/stage/staging";
 import type { Frame } from "./types";
 import { useShaderArgs } from "./shader-args";

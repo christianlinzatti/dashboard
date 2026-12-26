@@ -16,12 +16,12 @@ import {
   type WebGLRenderer,
   type WebGLRenderTarget,
 } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { stromausfallAt } from "@/lib/stage/stromausfall";
 import { liveShotAt, SCREEN_ASPECT, screenEvery, screenThrottle, type LiveShot } from "@/lib/stage/screens";
 import { perf } from "@/lib/stage/perf";
 import { songContext } from "@/lib/song-context/store";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { TRUSS_Z } from "./layout";
 import type { Frame } from "./types";
 import { useShaderArgs } from "./shader-args";

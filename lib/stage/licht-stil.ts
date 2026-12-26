@@ -1,12 +1,14 @@
 import { hash } from "@/lib/avatars/casting";
 import { rgbToHsl } from "@/lib/palette/extract";
-import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
+import { songtypOf } from "@/lib/song-context/charakter";
 import { djRemix } from "@/lib/song-context/remix";
 import { instrumenteOf, type Instrumente } from "@/lib/song-context/instrumente";
 import type { SongStatic } from "@/lib/song-context/schema";
-import type { GoboSet, Handschrift } from "./handschrift";
+import type { GoboSet } from "./handschrift";
 import { COOL_WHITE, isElectronic, WARM_WHITE } from "./head-motion";
 import { mixHex } from "./time-of-day";
+import type { Songtyp } from "@/lib/song-context/basis";
+import type { Handschrift } from "@/lib/dance/typen";
 
 /**
  * Licht nach Künstler und Album (KONZEPT Stufe 20): woher die Lampen ihre Farben nehmen, wie sie sich bewegen und welche

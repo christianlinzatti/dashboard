@@ -3,7 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { AdditiveBlending, DoubleSide, type MeshBasicMaterial } from "three";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { B_STAGE_R, B_STAGE_Z, RUNWAY_FROM_Z, RUNWAY_HALF_W } from "@/lib/stage/staging";
 import type { Frame } from "./types";
 

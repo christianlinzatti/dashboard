@@ -1,5 +1,5 @@
 import type { Vec2 } from "@/lib/dance/formations";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { runwayAt, runwayDistance, runwayPoint, type RunwayState } from "./staging";
 
 /**

@@ -1,43 +1,19 @@
-import { songtypOf, type Songtyp } from "@/lib/song-context/charakter";
+import { songtypOf } from "@/lib/song-context/charakter";
 import { djRemix } from "@/lib/song-context/remix";
 import { hash } from "@/lib/avatars/casting";
 import type { Palette, SongStatic } from "@/lib/song-context/schema";
 import type { DayPhase } from "./daylight";
 import { themeForPhase } from "./time-of-day";
+import type { Songtyp } from "@/lib/song-context/basis";
+import { themeIds, type ThemeId, type EffectKind } from "@/lib/show/auswahl";
 
 /**
  * Bühnen-Themen: Kulisse, Farbstimmung und erlaubte Spezialeffekte.
  * Auswahl nach Genre (oder fest in den Einstellungen); ohne passendes Genre wechselt die Bühne
  * von Song zu Song (deterministisch nach Track) – so bleibt es abwechslungsreich.
  */
-export const themeIds = [
-  "club",
-  "festival",
-  "synthwave",
-  "jazz",
-  "weltraum",
-  "stadion",
-  "strand",
-  "lagerhalle",
-  "kathedrale",
-] as const;
-export type ThemeId = (typeof themeIds)[number];
-export type ThemeChoice = ThemeId | "auto";
 
-export const effectKinds = [
-  "pyro",
-  "funken",
-  "flammen",
-  "co2",
-  "konfetti",
-  "schaum",
-  "feuerwerk",
-  "ringe",
-  "sternschnuppen",
-  "glitzer",
-  "luftschlangen",
-] as const;
-export type EffectKind = (typeof effectKinds)[number];
+export type ThemeChoice = ThemeId | "auto";
 
 export type Theme = {
   id: ThemeId;

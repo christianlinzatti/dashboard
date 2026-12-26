@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, DoubleSide, RepeatWrapping, SRGBColorSpace, type MeshBasicMaterial } from "three";
 import { rng } from "@/lib/dance/rng";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { FOH } from "@/lib/stage/staging";
 
 /** Beine des Mischpult-Turms */

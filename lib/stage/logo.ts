@@ -1,6 +1,6 @@
 import { hash } from "@/lib/avatars/casting";
 import type { SongStatic } from "@/lib/song-context/schema";
-import type { LightFrame } from "./lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import type { Tafel } from "./tafel";
 
 /** Was als Künstlerlogo auf der LED-Wand steht: ein echtes Logo (Bild) oder ein gezeichneter Schriftzug */

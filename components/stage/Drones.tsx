@@ -4,7 +4,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, type ShaderMaterial } from "three";
 import { rng } from "@/lib/dance/rng";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { DRONE_CENTER, DRONE_SIZE, dronesAt, heartPoint } from "@/lib/stage/staging";
 import type { Frame } from "./types";
 import { useShaderArgs } from "./shader-args";

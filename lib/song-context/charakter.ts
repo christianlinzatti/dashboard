@@ -1,5 +1,5 @@
-import { z } from "zod";
 import type { Lyrics, SongStatic } from "./schema";
+import { SONGTYPEN, type Klang, type Songtyp } from "@/lib/song-context/basis";
 
 /**
  * Charakter eines Songs (KONZEPT Stufe 20): Stimmung und Songtyp aus allem, was die Quellen verraten – rein, ohne Netz.
@@ -12,19 +12,6 @@ import type { Lyrics, SongStatic } from "./schema";
  * Gesetzt wird beides mit der Regie (`showPatch`).
  */
 
-/**
- * Gemessener Klang der Aufnahme (0..1, von ReccoBeats): wie energisch, wie akustisch, wie heiter. „Heiter“ steht hier
- * für die Tonart – es misst direkt, was Dur und Moll nur andeuten.
- */
-export const klangSchema = z.object({
-  energie: z.number().min(0).max(1),
-  akustisch: z.number().min(0).max(1),
-  heiter: z.number().min(0).max(1),
-});
-export type Klang = z.infer<typeof klangSchema>;
-
-export const SONGTYPEN = ["ballade", "schlager", "disco", "metal", "latin", "hiphop", "akustik", "techno"] as const;
-export type Songtyp = (typeof SONGTYPEN)[number];
 type Mood = NonNullable<SongStatic["music"]["mood"]>;
 
 /** Name für die Anzeige und Stichwort (englisch, wie die Genres), nach dem Tänze gewählt werden */

@@ -1,5 +1,6 @@
-import type { LyricLine, Section } from "@/lib/song-context/schema";
+import type { LyricLine } from "@/lib/song-context/schema";
 import { normalizeLine } from "./text";
+import type { Section } from "@/lib/song-context/basis";
 
 const BLOCK_GAP_MS = 2500;
 const INSTRUMENTAL_GAP_MS = 8000;

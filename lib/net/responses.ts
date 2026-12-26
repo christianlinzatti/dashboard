@@ -1,6 +1,6 @@
 import { INSTRUMENTE } from "@/lib/song-context/instrumente";
 import { originalSchema } from "@/lib/info/original-schema";
-import { klangSchema } from "@/lib/song-context/charakter";
+import { klangSchema } from "@/lib/song-context/basis";
 import { z } from "zod";
 import { folgeSchema } from "@/lib/gespraech/folge";
 import {

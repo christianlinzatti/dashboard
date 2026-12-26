@@ -1,8 +1,7 @@
 import { avatarById, timeScaleFor } from "@/lib/avatars/catalog";
-import type { CastMember, Section, SectionKind, SongStatic } from "@/lib/song-context/schema";
+import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { contiguous } from "@/lib/song-context/sections";
 
-export { contiguous };
 import {
   ENERGY_CLIPS,
   ENTRANCE_CLIPS,
@@ -22,109 +21,58 @@ import {
   NUR_STIL_GEWICHT,
   nurStilClips,
 } from "./mixamo";
-import { briefFor, type CrowdMode, type ShowMoment } from "@/lib/show/brief";
+import { briefFor } from "@/lib/show/brief";
 import { energyFor, sectionEnergy } from "@/lib/show/energie";
-import type { EffectKind } from "@/lib/stage/themes";
-import { slots, type Formation, type Vec2 } from "./formations";
-import { planVorspann, type Vorspann } from "@/lib/stage/vorspann";
-import { planEinrichten, type Einrichten } from "@/lib/stage/einrichten";
-import type { Anschluss } from "@/lib/show/anschluss";
-import type { SeltenerMoment } from "@/lib/show/momente";
-import type { Dunkel } from "@/lib/show/regie-notiz";
-import { planStromausfall, type Stromausfall } from "@/lib/stage/stromausfall";
-import { planKostuem, type Kostuem } from "@/lib/stage/kostuem";
-import { planPublikumsbad, type Publikumsbad } from "@/lib/stage/publikumsbad";
-import { planRufe, type Ruf } from "@/lib/stage/rufe";
-import { planLive, type LivePlan, type LiveWissen } from "@/lib/show/live-wissen";
-import { planLeuchtanzug, type Leuchtanzug } from "@/lib/stage/leuchtanzug";
-import { planDuell, type Duell } from "@/lib/stage/duell";
-import type { Gehoert } from "@/lib/stage/dynamik";
-import { djModus, planKarussell, type Karussell } from "@/lib/stage/dj-modus";
-import { planGruppen, type Gruppen } from "@/lib/stage/gruppen";
-import { mitChor, planChor, type Chor } from "@/lib/stage/rollen";
-import { planGast, type Gast } from "@/lib/stage/gastauftritt";
-import { planFanBuehne, type FanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
-import { planClimaxes, QUIET_CUES, type Climax, type QuietCue } from "@/lib/stage/climax";
+import { slots, type Formation } from "./formations";
+import { planVorspann } from "@/lib/stage/vorspann";
+import { planEinrichten } from "@/lib/stage/einrichten";
+import type { SeltenerMoment } from "@/lib/show/protokoll";
+import { planStromausfall } from "@/lib/stage/stromausfall";
+import { planKostuem } from "@/lib/stage/kostuem";
+import { planPublikumsbad } from "@/lib/stage/publikumsbad";
+import { planRufe } from "@/lib/stage/rufe";
+import { planLive, type LiveWissen } from "@/lib/show/live-wissen";
+import { planLeuchtanzug } from "@/lib/stage/leuchtanzug";
+import { planDuell } from "@/lib/stage/duell";
+import { djModus, planKarussell } from "@/lib/stage/dj-modus";
+import { planGruppen } from "@/lib/stage/gruppen";
+import { mitChor, planChor } from "@/lib/stage/rollen";
+import { planGast } from "@/lib/stage/gastauftritt";
+import { planFanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
+import { planClimaxes } from "@/lib/stage/climax";
 import { songtypOf, TYP } from "@/lib/song-context/charakter";
 import { djRemix, REMIX_GENRES } from "@/lib/song-context/remix";
-import { bandKindOf, besetzungOf, crowdStyleFor, solistenOf, songGenres, type BandRole, type CrowdStyle } from "@/lib/stage/band";
+import { bandKindOf, besetzungOf, crowdStyleFor, solistenOf, songGenres, type CrowdStyle } from "@/lib/stage/band";
 import { rng } from "./rng";
 import { CLIP_TRAITS } from "./traits";
 import { bestEntry } from "./poses";
 import { lifeSeed } from "./life";
-import type { Staging } from "@/lib/stage/staging";
 import { crowdProfile } from "@/lib/stage/crowd";
-import { planSingAlong, type SingAlong } from "@/lib/show/singalong";
+import { planSingAlong } from "@/lib/show/singalong";
 import { countdownPhase, type EveningPhase } from "@/lib/show/evening";
 import { trustedDrops, trustedPauses } from "@/lib/song-memory/memory";
-import type { KnownPause } from "./pauses";
 import { abschnitteOf } from "@/lib/song-context/abschnitte";
 import { sectionsFromEnergy } from "@/lib/song-memory/energy-sections";
-import {
-  CUT_FROM_ENERGY,
-  FAN_CHANCE,
-  HANDSCHRIFT_CAMERAS,
-  HANDSCHRIFTEN,
-  UEBERKOPF_CHANCE,
-  chooseHandschrift,
-  type Handschrift,
-} from "@/lib/stage/handschrift";
+import { CUT_FROM_ENERGY, FAN_CHANCE, HANDSCHRIFT_CAMERAS, UEBERKOPF_CHANCE, chooseHandschrift } from "@/lib/stage/handschrift";
 import { handschriftPasst } from "@/lib/stage/licht-stil";
 import type { Ritual } from "@/lib/show/ritual";
 import { crowdShots, ohneStillstand } from "./schnitt";
-
-export type CameraPreset =
-  | "totale"
-  | "halbnah"
-  | "untersicht"
-  | "seite"
-  /** Nahaufnahme des aktiven Sängers */
-  | "nah"
-  /** Band-Solo: von schräg oben über die Köpfe der Tänzer auf den Musiker hinten auf dem Podest */
-  | "solo"
-  /** 360°-Fahrt einmal um die Bühne (über die ganze Phrase) */
-  | "kreisfahrt"
-  /** hoch von oben */
-  | "vogel"
-  /** langsame Fahrt von der Totale auf die Tänzer zu */
-  | "zoom"
-  /** aus dem Publikum: über die Köpfe auf die Bühne */
-  | "ueberkopf"
-  /** Kamerakran: steigt über die Phrase vom Publikum hoch über die Bühne (im Outro: zieht sich zurück) */
-  | "kran"
-  /** Laufsteg: von der B-Bühne auf den Lead, der zur Hauptbühne zurückgeht (lib/stage/staging.ts) */
-  | "laufsteg"
-  /** B-Bühne: von der Bühnenkante über den Lead hinweg in die Menge */
-  | "bbuehne"
-  /** Handkamera aus der ersten Reihe: tief, leicht wackelig, zwischen erhobenen Armen */
-  | "fan"
-  /** Drohnen-Show: flach über der Bühne in den Nachthimmel */
-  | "himmel"
-  /** Spannungsaufbau vor dem Einsatz: langsame Fahrt auf den Sänger zu */
-  | "aufbau"
-  /** Refrain-Einsatz: von der Bühnenkante über die Menge – man sieht das Publikum reagieren */
-  | "publikum"
-  /** Stadion-Lichtwelle: von hinten über die Band in die Ränge */
-  | "tribuene"
-  /** von unten nach oben: Traverse, Portal, Lichtstrahlen aus der Rosette */
-  | "aufblick"
-  /** weit über die Bühne hinaus (Strand: das Meer dahinter) */
-  | "panorama"
-  /** Publikumsbad: Handkamera in der Menge, folgt dem getragenen Sänger (lib/stage/publikumsbad.ts) */
-  | "handkamera"
-  /** Handy eines Fans: mitten in der Menge über die Köpfe gehalten, wackelt, zoomt langsam heran */
-  | "handy"
-  /** vom Rand der Halle: weit seitlich hinten, Tele über die Menge auf die Bühne */
-  | "rand";
-
-/**
- * Choreografie-Moment: synchron, Kanon (gleicher Tanz als Welle), Solo (Lead im Spot), frei – und Frage–Antwort: die
- * linke Seite tanzt zwei Takte, die rechte antwortet mit einer ähnlichen Figur, die Mitte tanzt durch; Kontrast: der Lead
- * tanzt seine größte Figur in vollem Tempo, die Crew dieselbe Phrase auf halber Geschwindigkeit; Paare: je zwei Figuren
- * gleich weit links und rechts der Mitte tanzen dieselbe Figur spiegelbildlich (alle drei nur aus den Regeln, nicht von
- * der KI-Regie)
- */
-export type Moment = ShowMoment | "frage" | "kontrast" | "paare";
+import type { Section, SectionKind } from "@/lib/song-context/basis";
+import {
+  BOW_STYLES,
+  QUIET_CUES,
+  HANDSCHRIFTEN,
+  type Anschluss,
+  type Handschrift,
+  type CameraPreset,
+  type Moment,
+  type Move,
+  type MoveStep,
+  type BowStyle,
+  type FinaleKind,
+  type Phrase,
+  type Choreography,
+} from "@/lib/dance/typen";
 
 /** Gleichtakt höchstens so viele Takte am Stück – danach läuft die Bewegung als Welle (Kanon) durch die Reihe */
 export const UNISON_MAX_BARS = 8;
@@ -136,33 +84,6 @@ const PAIR_TOLERANCE = 0.3;
 
 /** Frage–Antwort: so viele Takte tanzt eine Seite, bevor die andere antwortet */
 export const CALL_BARS = 2;
-
-export type Move = {
-  clip: string;
-  /** Songzeit, ab der dieser Clip läuft (bleibt über Phrasen gleich, wenn der Clip weiterläuft) */
-  clipStartMs: number;
-  /** Kanon-Versatz bzw. Einstiegsphase in Schlägen */
-  offsetBeats: number;
-  /** kleiner, fester Zeitversatz dieser Figur (ms) – im Gleichtakt tanzt nicht jede auf die Millisekunde gleich */
-  lagMs?: number;
-  /** Gruppe folgt dem Lead: beim Wechsel in eine gemeinsame Bewegung steigt diese Figur so viele Schläge später ein */
-  followBeats?: number;
-  /** Halftime (Bridge): der Clip läuft auf halber Geschwindigkeit – ein Clip-Schlag je zwei Song-Schläge, im Raster */
-  half?: true;
-  /**
-   * Seitenverkehrt (lib/dance/mirror.ts): bei Paaren das Spiegelbild der Partnerin bzw. des Partners, im zweiten Refrain
-   * die ganze Routine (MIRRORED_CHORUS)
-   */
-  mirror?: true;
-  /**
-   * Wechsel in der Phrase, nach Zeit geordnet: ab `atMs` tanzt die Figur den Clip des Schritts – Antwort in der zweiten
-   * Hälfte des Refrains (Refrain als Thema mit Variation) bzw. verwandter Clip nach vier Wiederholungen (Schleifen brechen)
-   */
-  then?: MoveStep[];
-};
-
-/** Teil einer Bewegung in derselben Phrase (`clipStartMs` = `atMs`) */
-type MoveStep = Omit<Move, "then"> & { atMs: number; why: "antwort" | "schleife" | "frage" | "welle" };
 
 /** Schlag im Clip (gerundet), den eine Bewegung zur Songzeit `atMs` erreicht hat – mit Halftime halb so schnell */
 export function clipBeatAt(m: Pick<Move, "clipStartMs" | "offsetBeats" | "half">, atMs: number, timeScale: number): number {
@@ -211,120 +132,6 @@ export const THEME_MIN_BARS = 3;
 
 /** Schleifen brechen: so oft läuft derselbe Clip höchstens am Stück, dann kommt ein verwandter (auf ganze Takte) */
 export const LOOP_MAX_REPEATS = 4;
-
-/**
- * Fassungen der Verbeugung (KONZEPT Stufe 19): alle gemeinsam, als Welle durch die Reihe (von links nach rechts), nur
- * der Lead tief – die anderen nicken mit (`bowAngleAt` in lib/dance/evaluate.ts) – oder statt der Verbeugung ein
- * gemeinsamer Sprung, an den Händen gefasst (`bowJumpAt`).
- */
-export const BOW_STYLES = ["gemeinsam", "welle", "lead", "sprung"] as const;
-/** Fassungen des Finales am Ende des letzten Refrains (lib/dance/gestures.ts): Rücken an Rücken, Umarmung, Reihe Arm in Arm */
-export const FINALE_KINDS = ["ruecken", "umarmen", "reihe"] as const;
-export type FinaleKind = (typeof FINALE_KINDS)[number];
-export type BowStyle = (typeof BOW_STYLES)[number];
-
-export type Phrase = {
-  startMs: number;
-  endMs: number;
-  section: SectionKind;
-  energy: Energy;
-  /** alle tanzen denselben Clip synchron (moment „synchron“) */
-  sync: boolean;
-  /** wie die Tänzer zusammen tanzen */
-  moment: Moment;
-  formation: Formation;
-  camera: CameraPreset;
-  /** zweite Einstellung für Schnitte (bei hoher Energie alle 4 Takte hart zwischen beiden wechseln) */
-  cut?: CameraPreset;
-  /** dritte Einstellung aus der Menge: jeder zweite Schnitt geht auf sie (lib/dance/schnitt.ts) */
-  third?: CameraPreset;
-  /** ruhige Teile: weiche Wechsel der Einstellung in dieser Phrase, damit kein Bild zu lange steht (`ohneStillstand`) */
-  wechsel?: { atMs: number; shot: CameraPreset }[];
-  /** Regieanweisung (KI): was das Publikum tut und welche Effekte beim Einsatz zünden */
-  crowd?: CrowdMode;
-  effects?: EffectKind[];
-  /** Drehbühne: Podest mit Tänzern dreht sich während der Phrase einmal um 360° */
-  turn: boolean;
-  /** Band-Solo (Instrumentalteil mit Schwung): Kamera und Spot auf diesen Musiker, er tritt nach vorn */
-  solo?: BandRole;
-  moves: Record<string, Move>;
-  positions: Record<string, Vec2>;
-  /** Anlauf: letzte Takte des Vorrefrains – gleiche Aufstellung, aber größere Tänze (siehe ANLAUF_BARS) */
-  anlauf?: true;
-};
-
-export type Choreography = {
-  trackKey: string;
-  bpm: number;
-  beatMs: number;
-  barMs: number;
-  timeScale: number;
-  phrases: Phrase[];
-  /** Avatar-IDs in Rangfolge (Lead zuerst) */
-  order: string[];
-  /** Höhepunkte (Refrain-Einsätze, Finale) – siehe lib/stage/climax.ts */
-  climaxes: Climax[];
-  /** Songlänge (Abgang: Winken und Verbeugung in den letzten Takten) */
-  durationMs: number;
-  /** Publikum: Moshpit bei Rock, Feuerzeuge bei Balladen */
-  crowdStyle: CrowdStyle;
-  /** Mitsing-Moment im letzten Refrain (lib/show/singalong.ts) */
-  singAlong?: SingAlong | null;
-  /** aus dem Song-Gedächtnis bekannte Drops (Songzeit) – wirken wie live gemessene, nur punktgenau */
-  knownDrops?: number[];
-  /** aus dem Song-Gedächtnis bekannte Breaks (lib/dance/pauses.ts) – alle frieren punktgenau ein */
-  knownPauses?: KnownPause[];
-  /** Bühnenbau und Auftritte je Bühne und Abend (Laufsteg, Hubpodest, Aufbau, Drohnen) – lib/stage/staging.ts */
-  staging?: Staging;
-  /** Fassung des Auftritts (ENTRANCE_CLIPS) – fürs Abend-Gedächtnis */
-  entrance?: string;
-  /** Fassung des Abgangs (FAREWELL_CLIPS): Geste im vorletzten Takt vor der Verbeugung */
-  farewell?: string;
-  /** Fassung der Verbeugung (BOW_STYLES); ohne Angabe alle gemeinsam */
-  bow?: BowStyle;
-  /** Fassung des Einsatzes ohne Countdown (QUIET_CUES) – fürs Abend-Gedächtnis; fehlt bei Songs mit Countdown */
-  cue?: QuietCue;
-  /** Fassung des Finales (FINALE_KINDS); ohne Angabe nach Energie Rücken an Rücken oder Umarmung (`finaleKind`) */
-  finale?: FinaleKind;
-  /** Handschrift des Songs für Kamera und Licht (lib/stage/handschrift.ts); ohne: wie bisher (erster Song, Demos) */
-  handschrift?: Handschrift;
-  /** Vorspann beim ersten Song des Abends: Saallicht, Warten, Dunkel, dann erst der Einsatz (lib/stage/vorspann.ts) */
-  vorspann?: Vorspann;
-  /** Bühnenbild im Intro späterer Songs: Traverse senkt sich, Lampen gehen nacheinander an (lib/stage/einrichten.ts) */
-  einrichten?: Einrichten;
-  /** Übergang vom vorigen Song (lib/show/anschluss.ts): fließend, runter oder hoch – ohne Angabe Umbau bzw. Vorspann */
-  anschluss?: Anschluss;
-  /** seltener Moment: die Bühne fällt in der zweiten Strophe aus, bis zum Refrain (lib/stage/stromausfall.ts) */
-  stromausfall?: Stromausfall;
-  /** seltener Moment: Kostümwechsel im Dunkel zu Beginn der Bridge (lib/stage/kostuem.ts) */
-  kostuem?: Kostuem;
-  /** seltener Moment: der Sänger lässt sich in der letzten Bridge ins Publikum fallen (lib/stage/publikumsbad.ts) */
-  publikumsbad?: Publikumsbad;
-  /** Call-and-Response im Refrain: Antworten der Menge aus den Lyrics (lib/stage/rufe.ts) */
-  rufe?: Ruf[];
-  /** seltener Moment: Gast im letzten Refrain (lib/stage/gastauftritt.ts) */
-  gast?: Gast;
-  /** Live-Wissen aus setlist.fm: Finale-Song, Fan-Liebling oder Rarität (lib/show/live-wissen.ts) */
-  live?: LivePlan;
-  /** seltener Moment: im zweiten Refrain tanzen die Figuren im Dunkeln als Neon-Strichfiguren (lib/stage/leuchtanzug.ts) */
-  leuchtanzug?: Leuchtanzug;
-  /** Duell im Instrumentalteil: Gitarrist und Bassist im Wechsel, zum Schluss zusammen (lib/stage/duell.ts) */
-  duell?: Duell;
-  /** Geschichte im Publikum: der Fan mit Schild rückt vor, zur Zugabe tanzt er auf der Bühne (lib/show/fan-geschichte.ts) */
-  fan?: { step: number; buehne?: FanBuehne };
-  /** Zuschauergruppen: die Hälften der Menge klatschen im Wechsel (lib/stage/gruppen.ts) */
-  gruppen?: Gruppen;
-  /** DJ-Modus: Karussell aus Szenen bei elektronischen Songs ohne Liedstruktur (lib/stage/dj-modus.ts) */
-  karussell?: Karussell;
-  /** Hintergrundsänger am Rand (lib/stage/rollen.ts) */
-  chor?: Chor;
-  /** gerade Gehörtes, das der Plan nicht kannte (lib/stage/dynamik.ts) – setzt der Director je Bild, nur mit Mikrofon */
-  gehoert?: Gehoert;
-  /** Regie-Notizen „dunkel“ (lib/show/regie-notiz.ts) – setzt `useStagePlan`, nicht der Planer */
-  notizDunkel?: Dunkel[];
-};
-
-export type { CrowdStyle } from "@/lib/stage/band";
 
 /** Einstellungen, die stehen (kein Fahrt) – nur zwischen diesen wird geschnitten */
 const STATIC_SHOTS: CameraPreset[] = ["totale", "halbnah", "untersicht", "seite", "vogel", "ueberkopf"];

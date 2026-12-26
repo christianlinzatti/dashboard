@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CREDITS_WINDOW_MS, creditsDurationS, creditsFor, shouldRollCredits } from "@/lib/show/credits";
-import type { LogEntry, Recap } from "@/lib/show/recap";
+import type { Recap } from "@/lib/show/recap";
+import type { LogEntry } from "@/lib/show/protokoll";
 
 const MIN = 60_000;
 const entry = (title: string, artist: string, at: number, extra: Partial<LogEntry> = {}): LogEntry => ({

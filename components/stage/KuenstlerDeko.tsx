@@ -5,7 +5,7 @@ import { useTexture } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CanvasTexture, Color, DoubleSide, type Group, type MeshBasicMaterial, SRGBColorSpace, type ShaderMaterial } from "three";
 import type { Motive } from "@/lib/stage/identitaet";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import type { Theme } from "@/lib/stage/themes";
 import { Instances, mat } from "./instances";
 import { TRUSS_Y, TRUSS_Z } from "./layout";

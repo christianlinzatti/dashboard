@@ -48,13 +48,13 @@ import {
   laserStrokes,
   leadFrameSegs,
   strokesOf,
-  type LightFrame,
 } from "@/lib/stage/lights";
 import { songContext } from "@/lib/song-context/store";
 import { Instances, mat } from "./instances";
 import { NOT_ON_SCREENS, TRUSS_Y, TRUSS_Z } from "./layout";
 import { useShaderArgs } from "./shader-args";
 import { flareStrength } from "@/lib/stage/post";
+import type { LightFrame } from "@/lib/stage/typen";
 
 const BEAM_LENGTH = 7;
 const BEAM_TOP = 0.06;

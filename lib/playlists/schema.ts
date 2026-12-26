@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { eveningPhases } from "@/lib/show/evening";
 import { showProfile } from "@/lib/show/profil";
-import { themeIds } from "@/lib/stage/themes";
+import { themeIds } from "@/lib/show/auswahl";
 
 /** gemerkte Playlists je Konto (Startbildschirm, Seite /playlists, Alexa) */
 export const MAX_PLAYLISTS = 24;

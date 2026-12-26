@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import { useMemo, useRef } from "react";
 import { Color, SRGBColorSpace, type ShaderMaterial } from "three";
-import type { LightFrame, LightScene } from "@/lib/stage/lights";
+import type { LightFrame, LightScene } from "@/lib/stage/typen";
 import type { Ausschnitt } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { TRUSS_Z } from "./layout";

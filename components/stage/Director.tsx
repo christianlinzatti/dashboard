@@ -50,18 +50,16 @@ import { Object3D, type PointLight, type SpotLight } from "three";
 import {
   REF_ASPECT,
   cameraAt,
-  EXIT_BARS,
   fitAspect,
   focusTimeline,
   headingAt,
   heightAt,
-  phraseIndexAt,
   positionsAt,
   rotateOnStage,
   shotAt,
   stageAngleAt,
 } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
@@ -87,7 +85,6 @@ import {
   withLaserTitle,
   withPause,
   withSurgeFlash,
-  type LightFrame,
 } from "@/lib/stage/lights";
 import {
   applyAudio,
@@ -129,7 +126,7 @@ import { upNextStore } from "@/lib/show/up-next";
 import { originalFenster, originalLichtAt, withOriginal } from "@/lib/stage/original";
 import { vorgriffAt, vorgriffOf, withVorgriff } from "@/lib/stage/vorgriff";
 import { ruheMarke } from "@/lib/stage/ruhelicht";
-import { sparkStartsFor, type Cue } from "@/lib/stage/effects";
+import { sparkStartsFor } from "@/lib/stage/effects";
 import { manualCues } from "@/lib/stage/manual-cues";
 import { notizDunkelAt } from "@/lib/show/regie-notiz";
 import { chorusQuakeAt } from "@/lib/stage/crowd";
@@ -153,6 +150,8 @@ import {
   patPairs,
 } from "@/lib/stage/sparks";
 import { EMITTERS } from "./effects/emitters";
+import type { Cue, LightFrame } from "@/lib/stage/typen";
+import { EXIT_BARS, phraseIndexAt } from "@/lib/dance/zeit";
 
 /** Nebelbeginn der Szene (siehe <fog> in Stage.tsx) */
 export const FOG_NEAR = 9;

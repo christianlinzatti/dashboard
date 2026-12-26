@@ -1,5 +1,6 @@
 import type { Struktur } from "@/lib/song-memory/struktur";
-import type { LyricLine, Section, SongStatic } from "./schema";
+import type { LyricLine, SongStatic } from "./schema";
+import type { Section } from "@/lib/song-context/basis";
 
 /**
  * Abschnitte des Songs: aus den Lyrics, und wo die nichts hergeben, aus den Wiederholungen im Klang (Song-Gedächtnis,

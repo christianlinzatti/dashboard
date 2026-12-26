@@ -12,7 +12,7 @@ import {
   type Mesh,
   type MeshBasicMaterial,
 } from "three";
-import type { Choreography } from "@/lib/dance/plan";
+import type { Choreography } from "@/lib/dance/typen";
 import {
   activeGuests,
   forcedGuests,

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { EXIT_BARS } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { EXIT_BARS } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 import { albumAbend, programmStore } from "@/lib/playlists/programm";
 import type { Programm } from "@/lib/playlists/schema";
 import {

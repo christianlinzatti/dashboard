@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { EXIT_BARS } from "@/lib/dance/evaluate";
-import type { Choreography } from "@/lib/dance/plan";
+import { EXIT_BARS } from "@/lib/dance/zeit";
+import type { Choreography } from "@/lib/dance/typen";
 import { leitmotivForm, leitmotivIndex } from "@/lib/stage/leitmotiv";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { setlistBlickAt, VORGRIFF_MAX_BARS, vorgriffAt, vorgriffOf, vorgriffStart, withVorgriff } from "@/lib/stage/vorgriff";
 
 const palette = { dominant: "#0000ff", accent: "#00ff00", dark: "#000011", light: "#eeeeff" };

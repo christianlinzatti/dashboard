@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { TOENE } from "@/lib/audio/klangbild";
-import type { Section, SectionKind } from "@/lib/song-context/schema";
+import type { Section, SectionKind } from "@/lib/song-context/basis";
 
 /**
  * Songstruktur ohne Lyrics: Das Mikrofon hört mit, welche Töne und Klangfarben wann klingen (`lib/audio/klangbild.ts`).

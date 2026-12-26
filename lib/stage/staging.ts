@@ -1,5 +1,4 @@
 import { easeInOut, type Vec2 } from "@/lib/dance/formations";
-import type { Choreography } from "@/lib/dance/plan";
 import type { EveningPhase } from "@/lib/show/evening";
 import { SLOWMO_BARS } from "./climax";
 import { showTime } from "./vorspann";
@@ -7,8 +6,10 @@ import { OUTDOOR_SKIES, type DayPhase } from "./daylight";
 import { blocksOf } from "./show-arc";
 import { akustikFor, planAkustik } from "./akustik";
 import { anstiege } from "./dj-modus";
-import { planSignatures, type BusyWindow, type Signature } from "./signature";
-import type { Theme, ThemeId } from "./themes";
+import { planSignatures, type BusyWindow } from "./signature";
+import type { Theme } from "./themes";
+import type { ThemeId } from "@/lib/show/auswahl";
+import type { Signature, Choreography, RunwayPlan, Lift, BuildUp, DroneShow, Staging } from "@/lib/dance/typen";
 
 /**
  * Bühnenbau und große Auftritte (zustandslos aus Songzeit und Plan – gleiche Songzeit, gleiches Bild):
@@ -66,27 +67,6 @@ const LIFT_BARS = 2;
 export const LIFT_DEPTH = 2.3;
 /** so viele Takte baut sich die Spannung vor einem großen Einsatz auf */
 export const BUILD_BARS = 4;
-
-export type RunwayPlan = { outStartMs: number; outEndMs: number; backStartMs: number; backEndMs: number };
-type Lift = "hoch" | "runter";
-type BuildUp = { startMs: number; endMs: number };
-type DroneShow = { startMs: number; endMs: number };
-
-export type Staging = {
-  /** Laufsteg im Finale (Kameraflug, Mitsingen draußen) */
-  runway: RunwayPlan | null;
-  /** Laufsteg im Instrumental: der Lead geht hinaus, während die Band spielt (ohne Band-Solo) */
-  instrumentalRunway?: RunwayPlan | null;
-  /** Akustik-Moment: bei Balladen singt der Lead im ersten ruhigen Teil nach dem Refrain auf der B-Bühne (akustik.ts) */
-  akustik?: RunwayPlan | null;
-  lift: Lift | null;
-  builds: BuildUp[];
-  drones: DroneShow | null;
-  /** Signature-Momente der Bühne (lib/stage/signature.ts) */
-  signatures?: Signature[];
-  /** Zugabe: die Band kommt zum Songbeginn von der Seite zurück an ihre Instrumente */
-  encore?: boolean;
-};
 
 export const NO_STAGING: Staging = {
   runway: null,

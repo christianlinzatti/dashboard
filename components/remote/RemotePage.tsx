@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { pendingText } from "@/lib/remote/pending";
 import type { CommandInput } from "@/lib/song-context/snapshot";
-import { THEMES, themeIds } from "@/lib/stage/themes";
+import { THEMES } from "@/lib/stage/themes";
 import { GuestSection } from "./GuestSection";
 import { HandylichtSection } from "./HandylichtSection";
 import { VoteSection } from "./VoteSection";
@@ -27,6 +27,7 @@ import { useRemoteLive } from "./useRemoteLive";
 import { Seite, Karte, Meldung, Anmelden } from "../ui/bausteine";
 import { knopf, wahl, karte, etikett } from "../ui/stil";
 import { FRIST_SCHLEIFE_MS, holen } from "@/lib/net/holen";
+import { themeIds } from "@/lib/show/auswahl";
 
 /** Meldet der Bildschirm sich so lange nicht, gilt er als nicht verbunden */
 const STALE_MS = 75_000;

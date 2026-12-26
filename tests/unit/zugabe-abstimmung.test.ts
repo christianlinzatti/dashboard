@@ -18,7 +18,7 @@ import {
   zugabeVote,
   type Vote,
 } from "@/lib/show/zugabe-abstimmung";
-import { EXIT_BARS } from "@/lib/dance/evaluate";
+import { EXIT_BARS } from "@/lib/dance/zeit";
 import { laserLeadAt } from "@/lib/stage/lights";
 import { VOTE_LASER_DRAW_BARS, VOTE_LASER_FADE_BEATS, VOTE_LASER_HOLD_BARS, voteLaserAt } from "@/lib/stage/sieger-laser";
 import { commandSchema, snapshotSchema } from "@/lib/song-context/snapshot";

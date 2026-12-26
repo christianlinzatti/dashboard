@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import type { SectionKind } from "@/lib/song-context/schema";
+import type { SectionKind } from "@/lib/song-context/basis";
 import { rolePosition } from "@/lib/stage/band";
 import {
   DUELL_AT,
@@ -23,9 +23,10 @@ import {
   type Duell,
 } from "@/lib/stage/duell";
 import { timbreStep } from "@/lib/audio/mic";
-import { lightsAt, type LightFrame, type LightInput } from "@/lib/stage/lights";
+import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { soloAt } from "@/lib/stage/musicians";
 import { zoneAt } from "@/lib/stage/zones";
+import type { LightFrame } from "@/lib/stage/typen";
 
 const song = fixtures.funkenflug!;
 const bpm = song.music.bpmHint ?? 132;

@@ -1,4 +1,4 @@
-import type { Section } from "./schema";
+import type { Section } from "@/lib/song-context/basis";
 
 /** Abschnitte lückenlos und überlappungsfrei machen (Lücken gehören zum vorherigen Abschnitt). */
 export function contiguous(sections: Section[], durationMs: number): Section[] {

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { planChoreography, type Choreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
-import { HANDSCHRIFTEN, chooseHandschrift, type Handschrift } from "@/lib/stage/handschrift";
+import { chooseHandschrift } from "@/lib/stage/handschrift";
 import { goboAt } from "@/lib/stage/head-motion";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { recentGesturesKey } from "@/lib/stage/setlist";
+import { HANDSCHRIFTEN, type Handschrift, type Choreography } from "@/lib/dance/typen";
 
 /**
  * Handschrift je Song für Kamera und Licht (KONZEPT Stufe 19): ruhig, dokumentarisch, wild – stimmig im Song, der

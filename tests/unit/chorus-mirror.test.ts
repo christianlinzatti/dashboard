@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { blendBeats, layersAt } from "@/lib/dance/evaluate";
-import { MIRRORED_CHORUS, moveParts, planChoreography, type Choreography } from "@/lib/dance/plan";
+import { MIRRORED_CHORUS, moveParts, planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
+import type { Choreography } from "@/lib/dance/typen";
 
 /**
  * Refrain als Thema mit Variation (KONZEPT Stufe 19), Teil (2): der zweite Refrain tanzt die Routine samt Antwort

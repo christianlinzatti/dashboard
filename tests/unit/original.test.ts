@@ -11,7 +11,7 @@ import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { wandTafelAt } from "@/lib/stage/albumabend";
 import { WARM_WHITE } from "@/lib/stage/head-motion";
-import type { LightFrame } from "@/lib/stage/lights";
+import type { LightFrame } from "@/lib/stage/typen";
 import { ORIGINAL_BARS, originalFenster, originalTafelAt, verneigungAt, withOriginal } from "@/lib/stage/original";
 import { TITEL_BARS } from "@/lib/stage/tafel";
 

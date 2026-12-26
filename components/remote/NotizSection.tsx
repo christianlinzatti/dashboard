@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { CommandInput, Snapshot } from "@/lib/song-context/snapshot";
-import type { EffectKind } from "@/lib/stage/themes";
+import type { EffectKind } from "@/lib/show/auswahl";
 import {
   gleicheNotiz,
   MAX_NOTIZEN,

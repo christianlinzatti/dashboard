@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { mixamoById } from "@/lib/dance/mixamo";
-import { moveParts, planChoreography, type Choreography, type Phrase } from "@/lib/dance/plan";
+import { moveParts, planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
+import type { Choreography, Phrase } from "@/lib/dance/typen";
 
 /**
  * Schleifen brechen (KONZEPT Stufe 19): nach LOOP_MAX_REPEATS Wiederholungen eines Clips tanzt die Figur eine Weile einen

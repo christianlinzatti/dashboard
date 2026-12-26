@@ -6,8 +6,8 @@ import { lookOverrideSchema } from "@/lib/avatars/look-override";
 import { storedBriefSchema } from "@/lib/show/brief";
 import { memorySchema } from "@/lib/song-memory/memory";
 import { echtesWetterSchema } from "@/lib/weather/schema";
-import { klangSchema, SONGTYPEN } from "./charakter";
 import { INSTRUMENT_QUELLEN, INSTRUMENTE } from "./instrumente";
+import { sectionSchema, klangSchema, SONGTYPEN, type SectionKind } from "@/lib/song-context/basis";
 
 /**
  * Song-Kontext: der eine Ort mit allen Informationen zum aktuellen Song.
@@ -78,16 +78,6 @@ const lineSchema = z.object({
   background: z.object({ text: z.string(), words: z.array(wordSchema).optional(), agent: z.string().optional() }).optional(),
 });
 export type LyricLine = z.infer<typeof lineSchema>;
-
-export const sectionKinds = ["intro", "verse", "prechorus", "chorus", "bridge", "instrumental", "outro"] as const;
-export type SectionKind = (typeof sectionKinds)[number];
-
-const sectionSchema = z.object({
-  kind: z.enum(sectionKinds),
-  startMs: z.number().nonnegative(),
-  endMs: z.number().nonnegative(),
-});
-export type Section = z.infer<typeof sectionSchema>;
 
 export const lyricsSchema = z.object({
   provider: z.string(),

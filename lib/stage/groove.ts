@@ -1,7 +1,8 @@
-import { isHalftime, type Choreography } from "@/lib/dance/plan";
+import { isHalftime } from "@/lib/dance/plan";
 import { grid } from "./musicians";
 import { showArcAt } from "./show-arc";
 import type { StyleParams } from "@/lib/dance/style";
+import type { Choreography } from "@/lib/dance/typen";
 
 /**
  * Groove über dem Tanz: kleine Bewegungen, die jede Figur zusätzlich zu ihrem Clip im Songtakt macht – zustandslos aus
