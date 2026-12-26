@@ -1,7 +1,7 @@
 import { ENERGY_CLIPS, ENTRANCE_CLIPS, IDLE_CLIP, type Energy } from "./clips";
 import { finaleMoment, highFiveMoments } from "./gestures";
 import { mixamoById, mixamoForEnergy, mixamoOffStyle } from "./mixamo";
-import { moveParts } from "./plan";
+import { moveParts } from "@/lib/dance/bewegung";
 import type { Choreography, Move, Phrase } from "@/lib/dance/typen";
 
 /**

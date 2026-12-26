@@ -3,7 +3,7 @@ import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, type Vec2 } from "./formations";
 import { showTime } from "@/lib/stage/vorspann";
 import { stromausfallRest } from "@/lib/stage/stromausfall";
-import { clipBeatAt, lastPart } from "./plan";
+import { clipBeatAt, lastPart } from "@/lib/dance/bewegung";
 import { CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ruhigeFahrtAt } from "./schnitt";
 import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";

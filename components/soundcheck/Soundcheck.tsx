@@ -15,7 +15,7 @@ import {
   Vector3,
 } from "three";
 import { arbeitslichtAt, kisteAt, MIKRO, pegelAt, schlagzeugerAt, soundcheckKamera, tonAt } from "@/lib/stage/soundcheck";
-import { KIT, RISER, strikePoint } from "@/lib/stage/musicians";
+import { KIT, RISER, strikePoint } from "@/lib/stage/musiker/schlagzeug-teile";
 import { PAUSE_AB_MS } from "@/lib/show/pause";
 import { probeAt } from "@/lib/stage/umbaupause";
 import { HOUSE_COLOR } from "@/lib/stage/vorspann";

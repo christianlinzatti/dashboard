@@ -9,7 +9,7 @@ import { avatars } from "@/lib/avatars/catalog";
 import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
 import { forcedPause } from "@/lib/show/pause";
 import { UMBAU_CLIPS } from "@/lib/stage/umbaupause";
-import { moveClips, planChoreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { useSettings } from "@/lib/settings";
 import { bigNightEarned } from "@/lib/show/stimmung";
 import { PROFIL, profilEffects, profilHandschrift, profilStimmung } from "@/lib/show/profil";
@@ -64,6 +64,7 @@ import { djRemix } from "@/lib/song-context/remix";
 import { THEMES, themedPalette, themeFor, type Theme } from "@/lib/stage/themes";
 import type { ThemeId } from "@/lib/show/auswahl";
 import type { SeltenerMoment } from "@/lib/show/protokoll";
+import { moveClips } from "@/lib/dance/bewegung";
 
 const gewichte = (n: Neigung) =>
   Object.fromEntries(HANDSCHRIFTEN.map((h) => [h, handschriftFaktor(n, h)])) as Record<Handschrift, number>;

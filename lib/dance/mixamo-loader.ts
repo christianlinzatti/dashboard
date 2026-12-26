@@ -3,7 +3,7 @@ import { report } from "@/lib/live/telemetry";
 import { holen } from "@/lib/net/holen";
 import { unpackClip, type PackedClip } from "./clip-pack";
 import { mixamoById, mixamoFileById } from "./mixamo";
-import { moveClips } from "./plan";
+import { moveClips } from "@/lib/dance/bewegung";
 import { STAGE_CLIPS } from "./evaluate";
 import type { Choreography } from "@/lib/dance/typen";
 

@@ -74,7 +74,7 @@ reproduzierbar (gleiche Songzeit → gleiche Pose, gleiches Licht) und die Logik
 | 20 | Kiosk lud neue Fassungen nie von selbst | mittel (monatelang alter Stand, nachgeladene Programmteile fehlen) | **behoben:** `lib/live/neue-version.ts` lädt in der nächsten langen Pause neu, fehlt die Bühne, sofort (`components/live/nachladbar.tsx`) |
 | 21 | Abfrage alle 4 s auch ohne Musik | mittel (drei Viertel des Vercel-Kontingents je Bildschirm) | **behoben:** nach 10 min alle 10 s, nach 2 h alle 20 s |
 | 22 | Kaputtes JSON der KI (Status 200) endete als 500 ohne Merken | mittel (Kosten, Fehler) | **behoben:** als „ungültig“ eine Stunde gemerkt |
-| 23 | 53 Importkreise um `lib/stage/lights.ts` und `lib/dance/evaluate.ts`, fünf Dateien über 1100 Zeilen | Wartbarkeit | Kreise behoben (Stufe 21, per Test gesichert); große Dateien **offen** |
+| 23 | 53 Importkreise um `lib/stage/lights.ts` und `lib/dance/evaluate.ts`, fünf Dateien über 1100 Zeilen | Wartbarkeit | behoben (Stufe 21, beides per Test gesichert) |
 | 24 | Git-Verlauf 8,8 GB, fast nur Referenzbilder | niedrig (nur volle Klone) | **Wachstum gestoppt;** alter Verlauf: Entscheidung des Nutzers (Stufe 21) |
 
 ### Sicherheitsprüfung der neuen Schnittstellen (2026-11-20)
@@ -239,7 +239,7 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
 - **Duett-Dialog.** `duetPlan` (`lib/dance/duet.ts`) liest aus den Lyrics, wo sich bei Feature-Songs zwei Sänger Zeile um
   Zeile abwechseln. Der Director setzt daraus `Frame.duet` (Avatar-IDs): im Dialog stehen beide links und rechts vom
   Lead-Platz (`duetPositions`), drehen sich zueinander (`duetTurn` auf `headings`) und schauen sich an; beim Sängerwechsel
-  greift die freie Hand des Bisherigen zum Nächsten (`handOver` in `Avatar.tsx`).
+  greift die freie Hand des Bisherigen zum Nächsten (`handOver` in `figur/gesten.ts`).
   Unisono: Zeilen eines Gruppen-Agenten (TTML `type="group"`, z. B. v1000 → `lyrics.together`) oder zwei Sänger, deren
   Zeilen sich zu mindestens der Hälfte überlappen, ergeben `unisons`; dort stehen beide Schulter an Schulter
   (`duetPlacement`), singen nach vorn (`facingEachOther`) und beide Münder singen die Zeile (`lipsyncTracks`).
@@ -248,7 +248,7 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Plätze dorthin (`highFivePositions`) und gibt je Figur die Nachbarn als `Frame.highFive` weiter. `reachToward`
   (`Avatar.tsx`) streckt den Arm auf der Seite des Nachbarn bis zur Mitte – dasselbe zum Zeigen auf den Sänger.
   Das Finale (`finaleAt`) holt am letzten Refrainende das Paar aus `finalePair` in die Mitte (`finalePositions`) und
-  dreht es in die Pose (`finaleHeading`); das Paar fehlt dann in der Abklatsch-Reihe. `finalePose` (`Avatar.tsx`) setzt
+  dreht es in die Pose (`finaleHeading`); das Paar fehlt dann in der Abklatsch-Reihe. `finalePose` (`figur/gesten.ts`) setzt
   die Arme nach `Frame.finale`: Faust hoch auf der Außenseite oder beide Hände um den Partner. Zum Abgang bildet
   `curtainCallAt` eine Reihe aller Tänzer (Plätze zum Beginn des Abgangs); `Frame.curtain` nennt je Figur die Nachbarn,
   deren Hände sie zur Verbeugung auf Hüfthöhe fasst (`reachToward`). Mit Band (`band`: Podestplätze im Raum der Drehbühne)
@@ -260,7 +260,7 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   je Figur die Zeitfenster fest, `backingAt` liefert die Rampe für Mikro an den Mund bzw. Hand ans Ohr; `backingPositions` (Director) rückt Sänger
   dabei zur Hauptstimme, `backingTurn` dreht sie halb zu ihr, `answerTurn` die
   Hauptstimme zum Einsatz kurz zurück.
-- **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musicians.ts`) plant je Hand Ziel und Ausholhöhe aus dem
+- **Schlagzeug mit Stöcken.** `drumSticks` (`lib/stage/musiker/schlagzeug.ts`) plant je Hand Ziel und Ausholhöhe aus dem
   Raster (Ride, Snare, Crash, Fill), `tomHits` das Aufleuchten der Tom-Felle; `KIT` hält die Maße des Kits für Band.tsx und die Stöcke gemeinsam. `playDrums`
   (`Avatar.tsx`) führt die Hand in natürlicher Armlänge Richtung Ziel und legt den Stock von der Hand bis zur Spitze –
   die Spitze sitzt beim Schlag auf dem Fell, auch wenn der Arm das Ziel knapp verfehlt.

@@ -183,7 +183,7 @@ describe("Konzertfilm: Eröffnung und Einsätze", () => {
 
 describe("Band-Solo im Instrumentalteil", () => {
   it("Rock: erst Gitarre, dann Schlagzeug; Solo-Kamera über die Köpfe; Solist tritt nach vorn und wieder zurück", async () => {
-    const { soloAt, SOLO_STEP } = await import("@/lib/stage/musicians");
+    const { soloAt, SOLO_STEP } = await import("@/lib/stage/musiker/schlagzeug");
     const plans = Object.values(fixtures).map((s) =>
       planChoreography({ ...s, music: { ...s.music, genres: ["rock"] } }, s.music.bpmHint ?? 120),
     );
@@ -206,7 +206,7 @@ describe("Band-Solo im Instrumentalteil", () => {
 
   it("Schlagzeug-Solo: Tele-Nahaufnahme aufs Kit, die über das Solo enger wird", async () => {
     const { DRUM_FOV } = await import("@/lib/dance/evaluate");
-    const { drumCymbals } = await import("@/lib/stage/musicians");
+    const { drumCymbals } = await import("@/lib/stage/musiker/schlagzeug-teile");
     const plans = Object.values(fixtures).map((s) =>
       planChoreography({ ...s, music: { ...s.music, genres: ["rock"] } }, s.music.bpmHint ?? 120),
     );
@@ -232,7 +232,7 @@ describe("Band-Solo im Instrumentalteil", () => {
 
   it("Schlagzeug-Solo: im Takt geschnitten – Kit, Crash, Kit, Ride", async () => {
     const { CYMBAL_FOV } = await import("@/lib/dance/evaluate");
-    const { drumCymbals, KIT, RISER } = await import("@/lib/stage/musicians");
+    const { drumCymbals, KIT, RISER } = await import("@/lib/stage/musiker/schlagzeug-teile");
     const k = Object.values(fixtures)
       .map((s) => planChoreography({ ...s, music: { ...s.music, genres: ["rock"] } }, s.music.bpmHint ?? 120))
       .find((x) => x.phrases.some((q) => q.solo === "schlagzeug"))!;

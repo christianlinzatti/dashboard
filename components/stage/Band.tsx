@@ -14,56 +14,7 @@ import {
   type MeshStandardMaterial,
 } from "three";
 import type { Band as BandPlan } from "@/lib/stage/band";
-import {
-  deckAngle,
-  DJ_KNOB,
-  DJ_KNOB_TURN,
-  djFinaleAt,
-  drumHits,
-  BRUSH_SWEEP,
-  brushAngle,
-  brushesFor,
-  chokeAt,
-  finalChokeAt,
-  CROSS_CRASH_GLOW,
-  sticksCrossAt,
-  HAT_PEDAL,
-  hihatPedal,
-  KIT,
-  RISER,
-  SHARED_MIC_AT,
-  SHARED_MIC_HEIGHT,
-  KEYBOARD_AHEAD,
-  keyboardLidAt,
-  keyboardTapAt,
-  keysAt,
-  kickPedal,
-  LID_HINGE_Y,
-  LID_HINGE_Z,
-  LID_LENGTH,
-  lidAngle,
-  PEDAL,
-  pedalAngle,
-  rollGlow,
-  rollSince,
-  tomHits,
-  crossTomsAt,
-  finalKickAt,
-  snareRestGlowAt,
-  snareRattleAt,
-  crashShiverAt,
-  crashTapRingAt,
-  cymbalHopAt,
-  crashGrabAt,
-  CYMBAL_HOP,
-  CYMBAL_HOP_TILT,
-  CRASH_SHIVER_ANGLE,
-  SNARE_RATTLE_DEPTH,
-  neckFlashAt,
-  NECK_FLASH_EDGE,
-  NECK_FLASH_HALO,
-  syncQuakeAt,
-} from "@/lib/stage/musicians";
+import { crashTapRingAt, crashGrabAt } from "@/lib/stage/musiker/becken-probe";
 import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/typen";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
@@ -73,6 +24,59 @@ import type { Frame } from "./types";
 import { NeonOutline } from "./NeonOutline";
 import { NEON_DJ, NEON_KEYS, NEON_KIT } from "@/lib/stage/neon-props";
 import { Guitar } from "@/components/stage/Guitar";
+import { KIT, RISER } from "@/lib/stage/musiker/schlagzeug-teile";
+import {
+  drumHits,
+  BRUSH_SWEEP,
+  brushAngle,
+  brushesFor,
+  HAT_PEDAL,
+  hihatPedal,
+  kickPedal,
+  PEDAL,
+  pedalAngle,
+  rollGlow,
+  rollSince,
+  tomHits,
+} from "@/lib/stage/musiker/schlagzeug";
+import {
+  chokeAt,
+  finalChokeAt,
+  CROSS_CRASH_GLOW,
+  sticksCrossAt,
+  crossTomsAt,
+  finalKickAt,
+  snareRestGlowAt,
+  snareRattleAt,
+  crashShiverAt,
+  CRASH_SHIVER_ANGLE,
+  SNARE_RATTLE_DEPTH,
+} from "@/lib/stage/musiker/schlussakkord";
+import {
+  deckAngle,
+  DJ_KNOB,
+  DJ_KNOB_TURN,
+  djFinaleAt,
+  KEYBOARD_AHEAD,
+  keyboardLidAt,
+  keyboardTapAt,
+  keysAt,
+  LID_HINGE_Y,
+  LID_HINGE_Z,
+  LID_LENGTH,
+  lidAngle,
+} from "@/lib/stage/musiker/tasten";
+import {
+  SHARED_MIC_AT,
+  SHARED_MIC_HEIGHT,
+  cymbalHopAt,
+  CYMBAL_HOP,
+  CYMBAL_HOP_TILT,
+  neckFlashAt,
+  NECK_FLASH_EDGE,
+  NECK_FLASH_HALO,
+  syncQuakeAt,
+} from "@/lib/stage/musiker/zusammenspiel";
 
 /**
  * Band hinter den Tänzern: Instrumente aus einfachen Formen (wie die übrige Bühne) und die Musiker als Avatare,
@@ -513,7 +517,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
           <meshStandardMaterial color="#e8e4dc" roughness={0.7} />
         </mesh>
       </group>
-      {/* Maße aus KIT (lib/stage/musicians.ts) – dort zielen auch die Stöcke des Schlagzeugers hin */}
+      {/* Maße aus KIT (lib/stage/musiker/schlagzeug-teile.ts) – dort zielen auch die Stöcke des Schlagzeugers hin */}
       {drum([KIT.snare.x, KIT.snare.y, KIT.snare.z], KIT.snare.r, KIT.snare.h, true)}
       {brushes && (
         // Funkenspur des Besens: leuchtend statt beleuchtet (kein Licht)

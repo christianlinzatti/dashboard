@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { clipBeatAt, isHalftime, moveParts, planChoreography } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { layersAt } from "@/lib/dance/evaluate";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { grooveAt } from "@/lib/stage/groove";
+import { clipBeatAt, isHalftime, moveParts } from "@/lib/dance/bewegung";
 
 // Neonlicht tanzt die Bridge als Solo (die Crew hält still, kein Halftime) – ein Song mit getanzter Bridge
 const songs = Array.from({ length: 40 }, (_, i) => planChoreography({ ...neonlicht, trackKey: `halftime-${i}` }, 124));

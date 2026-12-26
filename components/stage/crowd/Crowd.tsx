@@ -21,7 +21,7 @@ import type { Choreography } from "@/lib/dance/typen";
 import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
-import { neckCheerAt } from "@/lib/stage/musicians";
+import { neckCheerAt } from "@/lib/stage/musiker/zusammenspiel";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { squeezeSpots } from "@/lib/stage/groesse";
 import { umbauMenge } from "@/lib/stage/umbaupause";
@@ -72,17 +72,12 @@ import {
   STAR_GLITTER_SHOW_LOOK,
   STAR_GLITTER_LOOK,
   STAR_GLITTER_HEAD_RADIUS,
-  HEART_RAIN_RADIUS,
-  heartRainAt,
-  LASER_POINT,
   STAR_BURST_RAYS,
   STAR_RAY_HEIGHT,
   STAR_TINT_BANDS,
   STAR_TINT_LEN,
   STAR_TINT_SPREAD,
-  SPARK_HEART_CENTER,
-  SPOT_HAND_RADIUS,
-} from "@/lib/stage/lights";
+} from "@/lib/stage/laser-glitzer";
 import type { Theme } from "@/lib/stage/themes";
 import { umgebungMs, type Frame } from "../types";
 import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX, THUMB_AT } from "./shared";
@@ -90,6 +85,8 @@ import { FanSigns } from "./FanSigns";
 import { CrowdProps } from "./CrowdProps";
 import { useShaderArgs } from "../shader-args";
 import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
+import { SPOT_HAND_RADIUS } from "@/lib/stage/laser-name";
+import { HEART_RAIN_RADIUS, heartRainAt, LASER_POINT, SPARK_HEART_CENTER } from "@/lib/stage/laser-funken";
 
 /** Publikum ohne Wiedergabe: ruhig, Armbänder glimmen */
 const CROWD_IDLE: CrowdFrame = {

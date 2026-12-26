@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
-import { deckAngle, drumHits, headNodAt, keysAt, scratchAt } from "@/lib/stage/musicians";
+import { deckAngle, keysAt, scratchAt } from "@/lib/stage/musiker/tasten";
+import { headNodAt } from "@/lib/stage/musiker/raster";
+import { drumHits } from "@/lib/stage/musiker/schlagzeug";
 
 const c = planChoreography(neonlicht, 124);
 const beat = c.beatMs;

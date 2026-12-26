@@ -1,5 +1,5 @@
-import { isHalftime } from "@/lib/dance/plan";
-import { grid } from "./musicians";
+import { isHalftime } from "@/lib/dance/bewegung";
+import { grid } from "@/lib/stage/musiker/raster";
 import { showArcAt } from "./show-arc";
 import type { StyleParams } from "@/lib/dance/style";
 import type { Choreography } from "@/lib/dance/typen";

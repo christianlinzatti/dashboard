@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { lastPart, planChoreography, sectionFit } from "@/lib/dance/plan";
+import { planChoreography } from "@/lib/dance/plan";
 import { bestEntry, poseBeats, poseDistance } from "@/lib/dance/poses";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
+import { sectionFit } from "@/lib/dance/clip-wahl";
+import { lastPart } from "@/lib/dance/bewegung";
 
 const plans = Object.values(fixtures).map((s) => ({ s, c: planChoreography(s, s.music.bpmHint ?? 120) }));
 const size = (clip: string) => {

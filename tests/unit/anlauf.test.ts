@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ANLAUF_BARS, ANLAUF_SIZE, clipSize, planChoreography, rampFit, sectionFit } from "@/lib/dance/plan";
+import { ANLAUF_BARS, planChoreography } from "@/lib/dance/plan";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
 import {
@@ -43,6 +43,7 @@ import {
   clapThrowAt,
   crowdAt,
 } from "@/lib/stage/crowd";
+import { ANLAUF_SIZE, clipSize, rampFit, sectionFit } from "@/lib/dance/clip-wahl";
 
 const base = fixtures.neonlicht!;
 const barMs = planChoreography(base, 124).barMs;

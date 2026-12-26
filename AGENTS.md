@@ -88,6 +88,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Nachgestelltes `/api/now-playing` mit fester Stelle** (`progressMs: 20_000`): der Song springt bei jeder Abfrage (≈ 3 s) dorthin zurück.
   Was erst an einer späteren Songstelle kommt (Tafel, Einsatz), erreicht der Test dann nur manchmal – die Zeit mitlaufen lassen
   (`20_000 + Date.now() - start`, siehe `original.spec.ts`) und kurze Momente erst auslösen, wenn die Bühne läuft (`canvas[data-warmup]`).
+- **Tests, die nur Meldungen oder Abfragen prüfen, ohne 3D-Bild laufen lassen** (`getContext("webgl…")` → `null`, siehe `gespraech.spec.ts`):
+  Der Aufbau der Bühne hält die Seite in der CI bei 1920×1200 viele Sekunden auf, Fristen reißen dann ohne Fehler im Programm. Lokal
+  nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
@@ -114,6 +117,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **`export` nur, wenn eine andere Datei den Namen braucht** (auch Typen und Tests zählen) – `tests/unit/architecture.test.ts` prüft es.
 - **Keine Importkreise** (auch nicht über reine Typen; `tests/unit/architecture.test.ts` nennt den Weg): Typen der Choreografie und
   der Momente, die selbst in sie schauen, nach `lib/dance/typen.ts`, Licht/Publikum/Effekte je Bild nach `lib/stage/typen.ts`.
+- **Höchstens 900 Zeilen je Datei** (derselbe Test): nach Thema teilen, die Grenze nicht anheben. Eine Figur je Bild:
+  `components/stage/Avatar.tsx` ruft `spieleBand` (`figur/band.ts`) oder `bewegeCrew` (`figur/crew.ts`); was die Band
+  spielt, rechnet `lib/stage/musiker/`.
 - **Keine Konsolenfehler in Demos:** E2E-Tests sammeln Konsolenfehler. Was ein Konto braucht (`/api/prefs` u. a.), nur im
   Live-Betrieb abfragen – ein 401 im Demo-Modus erscheint als „Failed to load resource“ und lässt Dutzende Tests fallen.
 - **Lokaler Produktionsserver für E2E:** nach jedem `npm run build` den laufenden `next start` neu starten (sonst alte
@@ -204,7 +210,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Neue Regeln im Debug-Panel zeigen:** Was die Bühne gerade tut und als Nächstes plant, steht unter `?debug=1` im Abschnitt
   „Bühne“ (`lib/stage/buehnendaten.ts`) – beim Suchen der richtigen Songstelle zuerst dort nachsehen. Neue `data-*`-Marken
   am Canvas in `besonderes` eintragen, neue seltene Momente in `planMomente` (`lib/show/momente.ts`).
-- **Neue Choreografie-Momente (`momentFor`, `lib/dance/plan.ts`):** Jede andere Zufallsfolge im Planer verschiebt alle
+- **Neue Choreografie-Momente (`momentFor`, `lib/dance/plan-regeln.ts`):** Jede andere Zufallsfolge im Planer verschiebt alle
   späteren Entscheidungen des Songs – die Grenzwerte in `tests/unit/variety.test.ts` und Kameratests kippen dann scheinbar
   grundlos. Neue Momente verbrauchen den Zufall wie ein bestehender (Frage–Antwort nimmt die Figuren aus dem freien
   Tanz) oder bekommen einen eigenen `rng(…)`-Strom. Ruhende Figuren (`IDLE_CLIP`) zählen nicht als Tanzzeit.

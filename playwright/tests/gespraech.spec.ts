@@ -113,6 +113,14 @@ test("Kapitelliste und Titel überdecken sich nicht; ohne Kapitel steht der Begl
 
 test("Bildschirm meldet die Folge an Fernbedienung und Alexa, auch Pause und Spulen", async ({ page }) => {
   type Stand = { title: string; isPlaying: boolean; positionMs: number; gespraech?: { kapitel?: unknown[] } };
+  // Ohne 3D-Bild: hier geht es um die Meldungen. Der Aufbau der Bühne per Software-Rendering hält die Seite in der CI bei
+  // 1920×1200 so lange auf, dass sie erst nach der Frist hinausgingen.
+  await page.addInitScript(() => {
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+      return type.startsWith("webgl") ? null : Reflect.apply(orig, this, [type, ...args]);
+    } as typeof orig;
+  });
   const meldungen: Stand[] = [];
   await page.route("**/api/song-context", (r) => {
     meldungen.push(r.request().postDataJSON() as Stand);

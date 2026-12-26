@@ -15,7 +15,7 @@ import {
   planLeuchtanzug,
 } from "@/lib/stage/leuchtanzug";
 import { lightsAt, type LightInput } from "@/lib/stage/lights";
-import { KIT } from "@/lib/stage/musicians";
+import { KIT } from "@/lib/stage/musiker/schlagzeug-teile";
 import { NEON_DJ, NEON_KEYS, NEON_KIT, neonGuitar, neonRing } from "@/lib/stage/neon-props";
 
 const song = fixtures.neonlicht!;

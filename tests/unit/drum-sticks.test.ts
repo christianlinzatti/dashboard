@@ -14,13 +14,12 @@ import {
   HEARD_READY,
   hihatPedal,
   kickPedal,
-  KIT,
   PEDAL,
   pedalAngle,
-  strikePoint,
   tomHits,
-} from "@/lib/stage/musicians";
+} from "@/lib/stage/musiker/schlagzeug";
 import type { Choreography } from "@/lib/dance/typen";
+import { KIT, strikePoint } from "@/lib/stage/musiker/schlagzeug-teile";
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 const beat = c.beatMs;
@@ -399,7 +398,7 @@ describe("Snare-Wirbel aus dem Mikrofon", () => {
 
 describe("Stöcke im Snare-Wirbel", () => {
   it("beide Stöcke auf der Snare, im Wechsel aus dem Handgelenk – nur solange der Wirbel läuft", async () => {
-    const { rollSticks, ROLL_LIFT, ROLL_STROKE_MS } = await import("@/lib/stage/musicians");
+    const { rollSticks, ROLL_LIFT, ROLL_STROKE_MS } = await import("@/lib/stage/musiker/schlagzeug");
     const heard = { kick: null, snare: 5360, hat: null, snareRoll: 5000 };
     const s = drumSticks(c, 5400, null, heard);
     const [x, , z] = strikePoint("snare");
@@ -421,7 +420,7 @@ describe("Stöcke im Snare-Wirbel", () => {
 
 describe("Snare-Fell im Wirbel", () => {
   it("flackert mit jedem Stockschlag (beide Hände) und bleibt dazwischen halb hell – nur solange der Wirbel läuft", async () => {
-    const { rollGlow, rollSince, ROLL_STROKE_MS } = await import("@/lib/stage/musicians");
+    const { rollGlow, rollSince, ROLL_STROKE_MS } = await import("@/lib/stage/musiker/schlagzeug");
     const hit = ROLL_STROKE_MS / 2;
     expect(rollGlow(0)).toBeCloseTo(1);
     // der Schlag der anderen Hand: wieder voll
@@ -440,7 +439,8 @@ describe("Snare-Fell im Wirbel", () => {
 
 describe("Wirbel endet auf dem Becken", () => {
   it("ein Crash direkt nach dem Wirbel: beide Hände schlagen zusammen das Crash, danach wieder Einzelschläge", async () => {
-    const { rollCrashSince, rollSince, ROLL_CRASH_HOLD_MS, ROLL_CRASH_MS } = await import("@/lib/stage/musicians");
+    const { rollCrashSince, rollSince, ROLL_CRASH_HOLD_MS } = await import("@/lib/stage/musiker/schlagzeug");
+    const { ROLL_CRASH_MS } = await import("@/lib/dance/evaluate");
     const heard = { kick: null, snare: 5360, hat: null, snareRoll: 5000, crash: 5500 };
     // noch im Wirbel (letzter Schlag gerade gehört) – der Crash kommt erst
     expect(rollCrashSince(heard, 5450)).toBeNull();
@@ -468,7 +468,7 @@ describe("Wirbel endet auf dem Becken", () => {
 
 describe("Schluss-Crash schwingt aus", () => {
   it("ein Crash, mit dem ein Wirbel endet, schwingt zwei Takte lang – ein einzelner nur kurz", async () => {
-    const { ROLL_CRASH_RING_BARS } = await import("@/lib/stage/musicians");
+    const { ROLL_CRASH_RING_BARS } = await import("@/lib/stage/musiker/schlagzeug");
     const t0 = bar + 100;
     const single = { kick: null, snare: null, hat: null, crash: t0 };
     const ended = { kick: null, snare: t0 - 80, hat: null, snareRoll: t0 - 600, crash: t0 };
@@ -484,7 +484,7 @@ describe("Schluss-Crash schwingt aus", () => {
 
 describe("Becken abstoppen", () => {
   it("Break höchstens einen Schlag nach dem Crash: die linke Hand greift das Becken, es verstummt", async () => {
-    const { chokeAt, lastCrashMs, CHOKE_BEATS } = await import("@/lib/stage/musicians");
+    const { chokeAt, lastCrashMs, CHOKE_BEATS } = await import("@/lib/stage/musiker/schlussakkord");
     // Raster: Crash auf dem Phrasenbeginn
     expect(lastCrashMs(c, p.startMs + 100)).toBe(p.startMs);
     const from = p.startMs + 0.5 * beat;
@@ -512,7 +512,7 @@ describe("Becken abstoppen", () => {
 
 describe("Crash zum Einsatz nach dem Break", () => {
   it("bekannter Break: auf den Einsatz schlagen beide Hände das Crash, einen Schlag lang – das Becken schwingt", async () => {
-    const { entryCrashSince, ENTRY_CRASH_BEATS } = await import("@/lib/stage/musicians");
+    const { entryCrashSince, ENTRY_CRASH_BEATS } = await import("@/lib/stage/musiker/schlagzeug");
     const end = bar + 2 * c.barMs;
     const k = { ...c, knownPauses: [{ startMs: bar, endMs: end }] };
     expect(entryCrashSince(k, end - 10)).toBeNull();
@@ -536,7 +536,7 @@ describe("Crash zum Einsatz nach dem Break", () => {
 
 describe("Sprung zum Einsatz nach dem Break", () => {
   it("Gitarre und Bass springen einen halben Schlag vor dem Einsatz ab und landen auf der Eins", async () => {
-    const { entryJumpAt, ENTRY_JUMP_BEATS, ENTRY_JUMP_HEIGHT } = await import("@/lib/stage/musicians");
+    const { entryJumpAt, ENTRY_JUMP_BEATS, ENTRY_JUMP_HEIGHT } = await import("@/lib/stage/musiker/schlagzeug");
     const end = bar + 2 * c.barMs;
     const k = { ...c, knownPauses: [{ startMs: bar, endMs: end }] };
     const off = end - ENTRY_JUMP_BEATS * beat;
@@ -559,7 +559,7 @@ describe("Sprung zum Einsatz nach dem Break", () => {
 
 describe("Keyboarder zum Einsatz nach dem Break", () => {
   it("reißt im letzten Schlag die Hände hoch und ist auf der Eins zurück in den Tasten", async () => {
-    const { entryHandsUpAt } = await import("@/lib/stage/musicians");
+    const { entryHandsUpAt } = await import("@/lib/stage/musiker/schlagzeug");
     const end = bar + 2 * c.barMs;
     const k = { ...c, knownPauses: [{ startMs: bar, endMs: end }] };
     expect(entryHandsUpAt(k, end - beat - 1, "keyboard")).toBe(0);
@@ -574,7 +574,7 @@ describe("Keyboarder zum Einsatz nach dem Break", () => {
 
 describe("DJ zählt im Break mit", () => {
   it("hebt die Hand zu „3, 2, 1“ jedes Mal höher und liegt auf der Eins wieder auf der Platte", async () => {
-    const { djCountAt } = await import("@/lib/stage/musicians");
+    const { djCountAt } = await import("@/lib/stage/musiker/tasten");
     const end = bar + 2 * c.barMs;
     const k = { ...c, knownPauses: [{ startMs: bar, endMs: end }] };
     expect(djCountAt(k, end - 3 * beat - 1)).toBeNull();
@@ -596,7 +596,7 @@ describe("DJ zählt im Break mit", () => {
     expect([a.count, b.count, d.count]).toEqual([3, 2, 1]);
   });
   it("Finger zählen: Zeigefinger, dann Mittel- und Ringfinger dazu, der Rest zur Faust", async () => {
-    const { countFingers } = await import("@/lib/stage/musicians");
+    const { countFingers } = await import("@/lib/stage/musiker/saiten");
     const up = (n: 1 | 2 | 3) =>
       Object.entries(countFingers(n))
         .filter(([, v]) => v === 0)
@@ -608,11 +608,11 @@ describe("DJ zählt im Break mit", () => {
     expect(countFingers(3).Little).toBe(1);
   });
   it("„Alle zusammen!“: der Sänger zeigt mit dem Zeigefinger, die übrigen Finger zur Faust", async () => {
-    const { POINT_FINGERS } = await import("@/lib/stage/musicians");
+    const { POINT_FINGERS } = await import("@/lib/stage/musiker/saiten");
     expect(Object.entries(POINT_FINGERS).filter(([, v]) => v === 0)).toEqual([["Index", 0]]);
   });
   it("Stock wirbeln: im Takt vor dem Finale-Einsatz zwei Umdrehungen, zum Einsatz wieder gefangen", async () => {
-    const { stickTwirlAt, TWIRL_FROM_BEATS, TWIRL_RAMP_BEATS, TWIRL_TURNS } = await import("@/lib/stage/musicians");
+    const { stickTwirlAt, TWIRL_FROM_BEATS, TWIRL_RAMP_BEATS, TWIRL_TURNS } = await import("@/lib/stage/musiker/kunststuecke");
     const c = planChoreography(fixtures.funkenflug!, 132);
     const fin = c.climaxes.find((x) => x.finale)!;
     const { beatMs } = c;
@@ -629,7 +629,7 @@ describe("DJ zählt im Break mit", () => {
   });
   it("Stockwurf: zum Schlussakkord aus dem Gruß ins Publikum, im Bogen, gefangen weg bis zum Songende", async () => {
     const { stickFlight, stickThrowAt, THROW_BEFORE_BEATS, THROW_FLIGHT_BEATS, THROW_SPINS } =
-      await import("@/lib/stage/musicians");
+      await import("@/lib/stage/musiker/kunststuecke");
     const { bandSaluteAt, bandSaluteWindow } = await import("@/lib/dance/gestures");
     const c = planChoreography(fixtures.funkenflug!, 132);
     const { beatMs } = c;
@@ -657,7 +657,7 @@ describe("DJ zählt im Break mit", () => {
     expect(stickFlight([0, 2, -2], [1, 2, 6], 2, 0.5)).toEqual([0.5, 4, 2]);
   });
   it("Gefangener Stock: ein Fan reckt ihn hoch und schwenkt ihn im Takt, aufrecht wie gefangen", async () => {
-    const { fanStickAt, FAN_LIFT, FAN_RISE_MS, FAN_SWAY, THROW_SPINS } = await import("@/lib/stage/musicians");
+    const { fanStickAt, FAN_LIFT, FAN_RISE_MS, FAN_SWAY, THROW_SPINS } = await import("@/lib/stage/musiker/kunststuecke");
     // gelandet nach ganzen Überschlägen: aufrecht, ohne Sprung in die Hand des Fans
     expect((THROW_SPINS * 2 * Math.PI) % (2 * Math.PI)).toBeCloseTo(0);
     expect(fanStickAt(0, 500)).toEqual({ lift: 0, sway: 0 });
@@ -668,7 +668,8 @@ describe("DJ zählt im Break mit", () => {
     expect(fanStickAt(1250, 500).sway).toBeCloseTo(FAN_SWAY);
   });
   it("Plektrum: zum Abschiedsgruß mit hochgereckter Gitarre ins Publikum, nur im Flug zu sehen", async () => {
-    const { pickThrowAt, PICK_AFTER_BEATS, PICK_FLIGHT_BEATS, PICK_SPINS, PICK_TARGET } = await import("@/lib/stage/musicians");
+    const { pickThrowAt, PICK_AFTER_BEATS, PICK_FLIGHT_BEATS, PICK_SPINS, PICK_TARGET } =
+      await import("@/lib/stage/musiker/kunststuecke");
     const { bandSaluteAt, bandSaluteWindow } = await import("@/lib/dance/gestures");
     const c = planChoreography(fixtures.funkenflug!, 132);
     const { beatMs } = c;
@@ -690,7 +691,7 @@ describe("DJ zählt im Break mit", () => {
   });
   it("Plektrum des Bassisten: einen Schlag nach dem des Gitarristen, auf die andere Seite", async () => {
     const { BASS_PICK_LATER_BEATS, BASS_PICK_TARGET, PICK_FLIGHT_BEATS, PICK_TARGET, pickThrowAt } =
-      await import("@/lib/stage/musicians");
+      await import("@/lib/stage/musiker/kunststuecke");
     const { bandSaluteWindow } = await import("@/lib/dance/gestures");
     const c = planChoreography(fixtures.funkenflug!, 132);
     for (const joins of [false, true]) {
@@ -710,7 +711,8 @@ describe("DJ zählt im Break mit", () => {
     expect(Math.hypot(BASS_PICK_TARGET[0], BASS_PICK_TARGET[2])).toBeGreaterThan(5.4);
   });
   it("Bass: zum Schluss dreht der Bassist den Lautstärkeregler langsam auf null, die Saiten verklingen", async () => {
-    const { bassStringsAt, bassVolumeAt, BASS_PICK_LATER_BEATS, PICK_AFTER_BEATS } = await import("@/lib/stage/musicians");
+    const { bassStringsAt, bassVolumeAt } = await import("@/lib/stage/musiker/saiten");
+    const { BASS_PICK_LATER_BEATS, PICK_AFTER_BEATS } = await import("@/lib/stage/musiker/kunststuecke");
     const { bandSaluteWindow, curtainRaiseAt } = await import("@/lib/dance/gestures");
     for (const fixture of [fixtures.abendrot!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
@@ -738,7 +740,7 @@ describe("DJ zählt im Break mit", () => {
     expect(bassStringsAt(1)).toBe(0);
   });
   it("Gitarre: zum Schluss klingt die letzte Saite mit einem langen Vibrato aus, die Gitarre bebt", async () => {
-    const { guitarVibratoAt, VIBRATO_BEATS, VIBRATO_HZ } = await import("@/lib/stage/musicians");
+    const { guitarVibratoAt, VIBRATO_BEATS, VIBRATO_HZ } = await import("@/lib/stage/musiker/saiten");
     const { bandSaluteAt, bandSaluteWindow, curtainRaiseAt } = await import("@/lib/dance/gestures");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
@@ -770,8 +772,8 @@ describe("DJ zählt im Break mit", () => {
     }
   });
   it("Rücken an Rücken: Gitarrist und Bassist treffen sich zum letzten Ton vor dem Schlagzeug", async () => {
-    const { backToBackAt, backToBackSpot, BACK_TO_BACK_WALK_BEATS, guitarVibratoAt, bassVolumeAt } =
-      await import("@/lib/stage/musicians");
+    const { backToBackAt, backToBackSpot, BACK_TO_BACK_WALK_BEATS } = await import("@/lib/stage/musiker/zusammenspiel");
+    const { guitarVibratoAt, bassVolumeAt } = await import("@/lib/stage/musiker/saiten");
     const { bandSaluteAt, bandSaluteWindow } = await import("@/lib/dance/gestures");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
@@ -810,8 +812,8 @@ describe("DJ zählt im Break mit", () => {
     expect(g.z).toBe(b.z);
   });
   it("Schlussbecken: ein letzter Crash, kurz schwingen lassen, dann mit der Hand abgestoppt", async () => {
-    const { finalChokeAt, guitarVibratoAt, bassVolumeAt, FINAL_CRASH_SWING_BEATS, FINAL_CRASH_RING_BEATS, VIBRATO_BEATS } =
-      await import("@/lib/stage/musicians");
+    const { finalChokeAt, FINAL_CRASH_SWING_BEATS, FINAL_CRASH_RING_BEATS } = await import("@/lib/stage/musiker/schlussakkord");
+    const { guitarVibratoAt, bassVolumeAt, VIBRATO_BEATS } = await import("@/lib/stage/musiker/saiten");
     const { bandSaluteAt, bandSaluteWindow, curtainRaiseAt } = await import("@/lib/dance/gestures");
     const crash = strikePoint("crash");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
@@ -851,15 +853,9 @@ describe("DJ zählt im Break mit", () => {
     }
   });
   it("Schlussbecken: Gitarrist und Bassist treten einen halben Schritt zur Seite, damit man den Schlagzeuger sieht", async () => {
-    const {
-      backToBackAsideAt,
-      backToBackAt,
-      backToBackSpot,
-      BACK_TO_BACK_ASIDE,
-      finalChokeAt,
-      FINAL_CRASH_RING_BEATS,
-      FINAL_CRASH_SWING_BEATS,
-    } = await import("@/lib/stage/musicians");
+    const { backToBackAsideAt, backToBackAt, backToBackSpot, BACK_TO_BACK_ASIDE } =
+      await import("@/lib/stage/musiker/zusammenspiel");
+    const { finalChokeAt, FINAL_CRASH_RING_BEATS, FINAL_CRASH_SWING_BEATS } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       const b = c.beatMs;
@@ -893,7 +889,7 @@ describe("DJ zählt im Break mit", () => {
     expect(bs).toBeGreaterThan(0.75 + 0.3);
   });
   it("nach dem Abstoppen nickt der Schlagzeuger erst dem Gitarristen, dann dem Bassisten zu", async () => {
-    const { drummerNodAt, finalChokeAt, FINAL_CRASH_RING_BEATS } = await import("@/lib/stage/musicians");
+    const { drummerNodAt, finalChokeAt, FINAL_CRASH_RING_BEATS } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       const b = c.beatMs;
@@ -926,7 +922,8 @@ describe("DJ zählt im Break mit", () => {
     }
   });
   it("Gitarrist und Bassist nicken dem Schlagzeuger zurück, bevor sie wieder Rücken an Rücken stehen", async () => {
-    const { backToBackAsideAt, drummerNodAt, finalChokeAt, nodBackAt } = await import("@/lib/stage/musicians");
+    const { backToBackAsideAt } = await import("@/lib/stage/musiker/zusammenspiel");
+    const { drummerNodAt, finalChokeAt, nodBackAt } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       const b = c.beatMs;
@@ -964,7 +961,8 @@ describe("DJ zählt im Break mit", () => {
     }
   });
   it("zum Abschluss des Zurücknickens heben Gitarrist und Bassist kurz den Hals ihres Instruments", async () => {
-    const { backToBackAsideAt, finalChokeAt, neckLiftAt, nodBackAt } = await import("@/lib/stage/musicians");
+    const { backToBackAsideAt } = await import("@/lib/stage/musiker/zusammenspiel");
+    const { finalChokeAt, neckLiftAt, nodBackAt } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       const b = c.beatMs;
@@ -993,7 +991,7 @@ describe("DJ zählt im Break mit", () => {
     }
   });
   it("der Schlagzeuger antwortet auf den gehobenen Bass mit gekreuzten Stöcken über dem Kopf", async () => {
-    const { finalChokeAt, neckLiftAt, sticksCrossAt } = await import("@/lib/stage/musicians");
+    const { finalChokeAt, neckLiftAt, sticksCrossAt } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       const b = c.beatMs;
@@ -1015,7 +1013,7 @@ describe("DJ zählt im Break mit", () => {
     }
   });
   it("beim Kreuzen der Stöcke glimmen die Tom-Ringe nacheinander mit – nur solange gekreuzt", async () => {
-    const { CROSS_TOM_GLOW, crossTomsAt, sticksCrossAt } = await import("@/lib/stage/musicians");
+    const { CROSS_TOM_GLOW, crossTomsAt, sticksCrossAt } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       for (const joins of [false, true]) {
@@ -1040,7 +1038,7 @@ describe("DJ zählt im Break mit", () => {
     expect(crossTomsAt(c, 1000, false)).toEqual([0, 0, 0]);
   });
   it("zum Abschluss tritt der Schlagzeuger ein letztes Mal leise die Bassdrum – wenn die Stöcke ganz gekreuzt sind", async () => {
-    const { FINAL_KICK, finalKickAt, finalChokeAt, sticksCrossAt } = await import("@/lib/stage/musicians");
+    const { FINAL_KICK, finalKickAt, finalChokeAt, sticksCrossAt } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       for (const joins of [false, true]) {
@@ -1063,7 +1061,7 @@ describe("DJ zählt im Break mit", () => {
     expect(finalKickAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBe(0);
   });
   it("nach dem Kreuzen legt der Schlagzeuger die Stöcke als flaches X quer über die Snare und nimmt die Hände zurück", async () => {
-    const { finalChokeAt, snareRestPose, sticksCrossAt, sticksRestAt } = await import("@/lib/stage/musicians");
+    const { finalChokeAt, snareRestPose, sticksCrossAt, sticksRestAt } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       for (const joins of [false, true]) {
@@ -1113,7 +1111,7 @@ describe("DJ zählt im Break mit", () => {
     expect(sticksRestAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBeNull();
   });
   it("liegen die Stöcke ganz auf der Snare, glimmt das Fell kurz auf und verklingt", async () => {
-    const { SNARE_REST_GLOW, snareRestGlowAt, sticksRestAt } = await import("@/lib/stage/musicians");
+    const { SNARE_REST_GLOW, snareRestGlowAt, sticksRestAt } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       for (const joins of [false, true]) {
@@ -1133,7 +1131,7 @@ describe("DJ zählt im Break mit", () => {
     expect(snareRestGlowAt(planChoreography(fixtures.neonlicht!, 120), 1000, false)).toBe(0);
   });
   it("nach dem Ablegen klopft der Schlagzeuger einmal flach auf die liegenden Stöcke", async () => {
-    const { finalChokeAt, sticksRestAt } = await import("@/lib/stage/musicians");
+    const { finalChokeAt, sticksRestAt } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       for (const joins of [false, true]) {
@@ -1159,7 +1157,8 @@ describe("DJ zählt im Break mit", () => {
     }
   });
   it("im Refrain treten Gitarrist und Bassist zusammen ans gemeinsame Mikrofon – nicht im Finale, nicht beim Solo", async () => {
-    const { sharedMicAt, sharedMicSpot, SHARED_MIC_AT, soloAt } = await import("@/lib/stage/musicians");
+    const { sharedMicAt, sharedMicSpot, SHARED_MIC_AT } = await import("@/lib/stage/musiker/zusammenspiel");
+    const { soloAt } = await import("@/lib/stage/musiker/schlagzeug");
     const { bandForwardAt } = await import("@/lib/stage/zones");
     const { blocksOf, finaleBlock } = await import("@/lib/stage/show-arc");
     const c = planChoreography(fixtures.funkenflug!, 132);
@@ -1192,7 +1191,7 @@ describe("DJ zählt im Break mit", () => {
     expect(sharedMicAt(c, 1)).toBe(0);
   });
   it("am gemeinsamen Mikrofon stoßen Gitarre und Bass einmal je Refrain kurz die Hälse aneinander", async () => {
-    const { neckBumpAt, sharedMicAt, NECK_BUMP_BEATS } = await import("@/lib/stage/musicians");
+    const { neckBumpAt, sharedMicAt, NECK_BUMP_BEATS } = await import("@/lib/stage/musiker/zusammenspiel");
     const { blocksOf } = await import("@/lib/stage/show-arc");
     const c = planChoreography(fixtures.funkenflug!, 132);
     const peaks: number[] = [];
@@ -1214,7 +1213,7 @@ describe("DJ zählt im Break mit", () => {
   });
   it("Deckel: der Keyboarder klappt nach dem Glitzer den Deckel über die Tasten und legt die Hände darauf", async () => {
     const { GLITTER_AFTER_BEATS, keyboardLidAt, keyboardTapAt, keyboardTapMs, lidAngle, LID_OPEN, LID_TAP_FLASH_BEATS } =
-      await import("@/lib/stage/musicians");
+      await import("@/lib/stage/musiker/tasten");
     const { bandSaluteWindow } = await import("@/lib/dance/gestures");
     const c = planChoreography(fixtures.abendrot!, 84);
     for (const joins of [false, true]) {
@@ -1254,7 +1253,7 @@ describe("DJ zählt im Break mit", () => {
   });
   it("Glitzer: der Keyboarder wirft zum Abschiedsgruß eine Handvoll in die Luft, die langsam sinkt", async () => {
     const { GLITTER_AFTER_BEATS, GLITTER_COUNT, glitterFlake, glitterHandAt, glitterThrowAt } =
-      await import("@/lib/stage/musicians");
+      await import("@/lib/stage/musiker/tasten");
     const { bandSaluteWindow } = await import("@/lib/dance/gestures");
     const c = planChoreography(fixtures.abendrot!, 84);
     for (const joins of [false, true]) {
@@ -1291,7 +1290,7 @@ describe("DJ zählt im Break mit", () => {
     expect(avg).toBeGreaterThan(-0.5);
   });
   it("DJ zum Schlussakkord: beide Arme hoch, dann dreht er den Regler zu – der bleibt bis zum Songende zu", async () => {
-    const { DJ_ARMS_BEATS, DJ_KNOB, djFinaleAt } = await import("@/lib/stage/musicians");
+    const { DJ_ARMS_BEATS, DJ_KNOB, djFinaleAt } = await import("@/lib/stage/musiker/tasten");
     const { bandSaluteWindow } = await import("@/lib/dance/gestures");
     const c = planChoreography(fixtures.instrumental!, 132);
     const b = c.beatMs;
@@ -1321,7 +1320,7 @@ describe("DJ zählt im Break mit", () => {
     expect(Math.abs(DJ_KNOB[2] - 0.5)).toBeLessThan(0.2);
   });
   it("DJ setzt vor dem Abschiedsgruß die Kopfhörer ab und legt sie um den Hals", async () => {
-    const { djPhonesAt, phonesPath } = await import("@/lib/stage/musicians");
+    const { djPhonesAt, phonesPath } = await import("@/lib/stage/musiker/tasten");
     const { bandSaluteWindow } = await import("@/lib/dance/gestures");
     const c = planChoreography(fixtures.instrumental!, 132);
     const b = c.beatMs;
@@ -1347,7 +1346,7 @@ describe("DJ zählt im Break mit", () => {
     expect(phonesPath(1).tilt).toBeCloseTo(Math.PI / 2);
   });
   it("Bass zupfen: Zeige- und Mittelfinger im Wechsel, einer je Achtel", async () => {
-    const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musicians");
+    const { pluckFingersAt, PLUCK_WAIT } = await import("@/lib/stage/musiker/saiten");
     // Mitte des ersten Achtels: der Zeigefinger zieht durch, der Mittelfinger wartet – im nächsten umgekehrt
     expect(pluckFingersAt(0.25).Index).toBeGreaterThan(0.7);
     expect(pluckFingersAt(0.25).Middle).toBe(PLUCK_WAIT);
@@ -1359,7 +1358,8 @@ describe("DJ zählt im Break mit", () => {
     expect(pluckFingersAt(0.25).Ring).toBeGreaterThan(0.5);
   });
   it("Gitarrengriffe: jeder Finger einzeln gebeugt, Wechsel alle acht Schläge, kurz gleitend", async () => {
-    const { CHORD_BEATS, CHORD_CHANGE_MS, chordFingersAt, chordIndexAt, GUITAR_CHORDS } = await import("@/lib/stage/musicians");
+    const { CHORD_BEATS, CHORD_CHANGE_MS, chordFingersAt, chordIndexAt, GUITAR_CHORDS } =
+      await import("@/lib/stage/musiker/saiten");
     // in jedem Griff sind die Finger unterschiedlich tief gebeugt (kein Einheitsgriff)
     for (const g of GUITAR_CHORDS) expect(new Set([g.Index, g.Middle, g.Ring, g.Little]).size).toBeGreaterThan(1);
     expect(new Set(GUITAR_CHORDS.map((g) => JSON.stringify(g))).size).toBe(GUITAR_CHORDS.length);
@@ -1372,7 +1372,7 @@ describe("DJ zählt im Break mit", () => {
     expect(mid.Index).toBeCloseTo((GUITAR_CHORDS[0]!.Index + GUITAR_CHORDS[1]!.Index) / 2);
   });
   it("beim Hälse-Stoß blitzt das Licht über dem Bandpodest kurz auf, am hellsten, wenn die Hälse sich berühren", async () => {
-    const { neckBumpAt, neckFlashAt, NECK_FLASH_HALO } = await import("@/lib/stage/musicians");
+    const { neckBumpAt, neckFlashAt, NECK_FLASH_HALO } = await import("@/lib/stage/musiker/zusammenspiel");
     const c = planChoreography(fixtures.funkenflug!, 132);
     let lit = 0;
     for (let t = 0; t < c.durationMs; t += 5) {
@@ -1391,7 +1391,7 @@ describe("DJ zählt im Break mit", () => {
     expect(NECK_FLASH_HALO).toBeLessThan(0.8);
   });
   it("unter dem Klaps hüpfen die liegenden Stöcke einmal kurz auf dem Fell", async () => {
-    const { finalChokeAt, sticksRestAt, STICKS_HOP_HEIGHT } = await import("@/lib/stage/musicians");
+    const { finalChokeAt, sticksRestAt, STICKS_HOP_HEIGHT } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       for (const joins of [false, true]) {
@@ -1423,7 +1423,7 @@ describe("DJ zählt im Break mit", () => {
     expect(STICKS_HOP_HEIGHT).toBeLessThan(0.06);
   });
   it("berühren sich die Hälse, jubelt das Publikum kurz auf", async () => {
-    const { neckBumpAt, neckCheerAt, NECK_CHEER_BEATS } = await import("@/lib/stage/musicians");
+    const { neckBumpAt, neckCheerAt, NECK_CHEER_BEATS } = await import("@/lib/stage/musiker/zusammenspiel");
     const c = planChoreography(fixtures.funkenflug!, 132);
     let touch = 0;
     let cheerFrom = 0;
@@ -1448,7 +1448,7 @@ describe("DJ zählt im Break mit", () => {
     expect(neckCheerAt(c, 1000)).toBe(0);
   });
   it("unter dem Klaps zittert das Snare-Fell kurz, die Teppiche rasseln", async () => {
-    const { finalChokeAt, snareRattleAt, sticksRestAt, SNARE_RATTLE_DEPTH } = await import("@/lib/stage/musicians");
+    const { finalChokeAt, snareRattleAt, sticksRestAt, SNARE_RATTLE_DEPTH } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       for (const joins of [false, true]) {
@@ -1475,7 +1475,7 @@ describe("DJ zählt im Break mit", () => {
     expect(SNARE_RATTLE_DEPTH).toBeLessThan(0.01);
   });
   it("das gehaltene Schlussbecken zittert beim Klaps auf die Stöcke leise nach", async () => {
-    const { finalChokeAt, crashShiverAt, snareRattleAt, CRASH_SHIVER_ANGLE } = await import("@/lib/stage/musicians");
+    const { finalChokeAt, crashShiverAt, snareRattleAt, CRASH_SHIVER_ANGLE } = await import("@/lib/stage/musiker/schlussakkord");
     for (const fixture of [fixtures.funkenflug!, fixtures.neonlicht!]) {
       const c = planChoreography(fixture, 120);
       for (const joins of [false, true]) {
@@ -1502,7 +1502,7 @@ describe("DJ zählt im Break mit", () => {
     expect(CRASH_SHIVER_ANGLE).toBeLessThan(0.08);
   });
   it("nach dem Hälse-Stoß grinsen sich Gitarrist und Bassist kurz an, solange sie am Mikrofon stehen", async () => {
-    const { neckBumpAt, neckGrinAt, sharedMicAt, NECK_GRIN_BEATS } = await import("@/lib/stage/musicians");
+    const { neckBumpAt, neckGrinAt, sharedMicAt, NECK_GRIN_BEATS } = await import("@/lib/stage/musiker/zusammenspiel");
     const c = planChoreography(fixtures.funkenflug!, 132);
     let bumpEnd = 0;
     let first = 0;
@@ -1528,7 +1528,8 @@ describe("DJ zählt im Break mit", () => {
     expect(last - first).toBeLessThanOrEqual(NECK_GRIN_BEATS * c.beatMs);
   });
   it("nach dem Grinsen schlagen Gitarrist und Bassist einen Takt im Gleichschlag an", async () => {
-    const { neckGrinAt, sharedMicAt, syncStrumAt, syncStrokeAt, SYNC_STRUM_BARS } = await import("@/lib/stage/musicians");
+    const { neckGrinAt, sharedMicAt, syncStrumAt, syncStrokeAt, SYNC_STRUM_BARS } =
+      await import("@/lib/stage/musiker/zusammenspiel");
     const c = planChoreography(fixtures.funkenflug!, 132);
     let grinEnd = 0;
     let first = 0;
@@ -1559,14 +1560,14 @@ describe("DJ zählt im Break mit", () => {
     expect(syncStrokeAt(4.6).lift).toBeCloseTo(1);
     expect(syncStrokeAt(4.1).lift).toBe(0);
     // in den Knien: am tiefsten, wenn der Abschlag unten durch ist, oben beim Ausholen – kleine Bewegung
-    const { syncKneeAt, SYNC_KNEE_DIP } = await import("@/lib/stage/musicians");
+    const { syncKneeAt, SYNC_KNEE_DIP } = await import("@/lib/stage/musiker/zusammenspiel");
     expect(syncKneeAt(4.2)).toBeCloseTo(1);
     expect(syncKneeAt(4.7)).toBeCloseTo(0);
     for (let b = 0; b < 2; b += 0.01) expect(syncKneeAt(b)).toBeGreaterThanOrEqual(0);
     expect(SYNC_KNEE_DIP).toBeGreaterThan(0.01);
     expect(SYNC_KNEE_DIP).toBeLessThan(0.08);
     // zum letzten Abschlag springen beide hoch und landen, wenn der Gleichschlag vorbei ist
-    const { syncJumpAt, SYNC_JUMP_HEIGHT } = await import("@/lib/stage/musicians");
+    const { syncJumpAt, SYNC_JUMP_HEIGHT } = await import("@/lib/stage/musiker/zusammenspiel");
     let up = 0;
     let land = 0;
     let high = 0;
@@ -1584,7 +1585,7 @@ describe("DJ zählt im Break mit", () => {
     expect(land).toBeLessThanOrEqual(last + 10);
     for (let t = 0; t < c.durationMs; t += 50) if (syncJumpAt(c, t) > 0) expect(sharedMicAt(c, t)).toBeGreaterThan(0.999);
     // bei der Landung stampfen beide auf, das Podest bebt kurz – erst nach dem Sprung, dann klingt es ab
-    const { syncStompAt, syncQuakeAt, SYNC_STOMP_MS, SYNC_QUAKE } = await import("@/lib/stage/musicians");
+    const { syncStompAt, syncQuakeAt, SYNC_STOMP_MS, SYNC_QUAKE } = await import("@/lib/stage/musiker/zusammenspiel");
     let stompFrom = 0;
     let quakeTop = 0;
     let sign = 0;
@@ -1608,7 +1609,7 @@ describe("DJ zählt im Break mit", () => {
     // es zittert (mehrmals hin und her), nicht nur ein Stoß
     expect(swaps).toBeGreaterThanOrEqual(4);
     // die Becken hüpfen beim Aufstampfen mit: nur nach oben, mehrmals, jedes etwas später, danach ruhig
-    const { cymbalHopAt, CYMBAL_HOP } = await import("@/lib/stage/musicians");
+    const { cymbalHopAt, CYMBAL_HOP } = await import("@/lib/stage/musiker/zusammenspiel");
     for (const i of [0, 1, 2]) {
       let up = 0;
       let top = 0;
@@ -1629,7 +1630,9 @@ describe("DJ zählt im Break mit", () => {
     }
     for (let t = 0; t < first; t += 50) expect(cymbalHopAt(c, t, 0)).toBe(0);
     // danach hält der Schlagzeuger das Crash-Becken einen Schlag lang fest – linke Hand am Rand, nicht während es hüpft
-    const { crashGrabAt, CRASH_GRAB_BEATS, drumSticks, KIT } = await import("@/lib/stage/musicians");
+    const { crashGrabAt, CRASH_GRAB_BEATS } = await import("@/lib/stage/musiker/becken-probe");
+    const { drumSticks } = await import("@/lib/stage/musiker/schlagzeug");
+    const { KIT } = await import("@/lib/stage/musiker/schlagzeug-teile");
     let grabFrom = 0;
     let grabTo = 0;
     for (let t = first; t < last + 2 * c.barMs; t += 2)
@@ -1645,7 +1648,7 @@ describe("DJ zählt im Break mit", () => {
     expect(grabTo - grabFrom).toBeGreaterThan(0.9 * CRASH_GRAB_BEATS * c.beatMs);
     for (let t = 0; t < first; t += 50) expect(crashGrabAt(c, t)).toBe(false);
     // … und schüttelt die Hand danach aus: gleich nach dem Festhalten, schnell hin und her, klingt ab
-    const { crashShakeAt, HAND_SHAKE_BEATS, HAND_SHAKE_AMP } = await import("@/lib/stage/musicians");
+    const { crashShakeAt, HAND_SHAKE_BEATS, HAND_SHAKE_AMP } = await import("@/lib/stage/musiker/becken-probe");
     let shakeFrom = 0;
     let shakeTo = 0;
     let turns = 0;
@@ -1668,7 +1671,7 @@ describe("DJ zählt im Break mit", () => {
     expect(HAND_SHAKE_AMP).toBeLessThan(0.1);
     for (let t = 0; t < first; t += 50) expect(crashShakeAt(c, t)).toBeNull();
     // … und verzieht dabei kurz das Gesicht: nur solange er schüttelt, schnell da, klingt ab
-    const { crashGrimaceAt, HAND_SHAKE_GRIMACE } = await import("@/lib/stage/musicians");
+    const { crashGrimaceAt, HAND_SHAKE_GRIMACE } = await import("@/lib/stage/musiker/becken-probe");
     let peak = 0;
     for (let t = first; t < last + 2 * c.barMs; t += 2) {
       const g = crashGrimaceAt(c, t);
@@ -1682,7 +1685,7 @@ describe("DJ zählt im Break mit", () => {
     expect(HAND_SHAKE_GRIMACE).toBeLessThan(1);
     for (let t = 0; t < first; t += 50) expect(crashGrimaceAt(c, t)).toBe(0);
     // … und pustet sich danach auf die Finger: direkt nach dem Ausschütteln, mehrmals, die Hand ruht dabei am Becken
-    const { crashBlowAt, HAND_BLOW_BEATS, HAND_BLOW_MOUTH } = await import("@/lib/stage/musicians");
+    const { crashBlowAt, HAND_BLOW_BEATS, HAND_BLOW_MOUTH } = await import("@/lib/stage/musiker/becken-probe");
     let blowFrom = 0;
     let blowTo = 0;
     let puffs = 0;
@@ -1708,7 +1711,7 @@ describe("DJ zählt im Break mit", () => {
     expect(HAND_BLOW_MOUTH[2]).toBeGreaterThan(0);
     for (let t = 0; t < first; t += 50) expect(crashBlowAt(c, t)).toBeNull();
     // … und nimmt danach den Stock wieder richtig in die Hand: direkt nach dem Pusten, von der Ruhe zurück ins Spiel
-    const { crashRegripAt, HAND_REGRIP_BEATS } = await import("@/lib/stage/musicians");
+    const { crashRegripAt, HAND_REGRIP_BEATS } = await import("@/lib/stage/musiker/becken-probe");
     let gripFrom = 0;
     let gripTo = 0;
     let maxLift = 0;
@@ -1734,7 +1737,7 @@ describe("DJ zählt im Break mit", () => {
     expect(near(drumSticks(c, gripTo).links.at, drumSticks(c, gripTo + 4).links.at)).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(crashRegripAt(c, t)).toBeNull();
     // … und wirbelt den Stock danach einmal zur Probe: direkt nach dem Nachgreifen, eine ganze Umdrehung
-    const { crashTwirlAt, PROBE_TWIRL_BEATS, PROBE_TWIRL_TURNS } = await import("@/lib/stage/musicians");
+    const { crashTwirlAt, PROBE_TWIRL_BEATS, PROBE_TWIRL_TURNS } = await import("@/lib/stage/musiker/becken-probe");
     let twFrom = 0;
     let twTo = 0;
     let maxAngle = 0;
@@ -1757,7 +1760,7 @@ describe("DJ zählt im Break mit", () => {
     expect(crashTwirlAt(c, twTo)!.amount).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(crashTwirlAt(c, t)).toBeNull();
     // … und nickt sich danach selbst zufrieden zu: direkt nach dem Wirbel, zwei kleine Nicker, der Kopf leicht schief
-    const { crashNodAt, PROBE_NOD_BEATS, PROBE_NOD_TIMES } = await import("@/lib/stage/musicians");
+    const { crashNodAt, PROBE_NOD_BEATS, PROBE_NOD_TIMES } = await import("@/lib/stage/musiker/becken-probe");
     let nodFrom = 0;
     let nodTo = 0;
     let dips = 0;
@@ -1786,7 +1789,7 @@ describe("DJ zählt im Break mit", () => {
     expect(crashNodAt(c, nodTo)!.tilt).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(crashNodAt(c, t)).toBeNull();
     // … und schaut danach kurz zum Crash-Becken: direkt nach dem Nicken, hin, halten, zurück – zur Seite des Beckens
-    const { crashCheckAt, CRASH_CHECK_BEATS, CRASH_CHECK_TURN } = await import("@/lib/stage/musicians");
+    const { crashCheckAt, CRASH_CHECK_BEATS, CRASH_CHECK_TURN } = await import("@/lib/stage/musiker/becken-probe");
     let chFrom = 0;
     let chTo = 0;
     let held = 0;
@@ -1811,7 +1814,7 @@ describe("DJ zählt im Break mit", () => {
     for (let t = 0; t < first; t += 50) expect(crashCheckAt(c, t)).toBeNull();
     // … und tippt das Becken danach noch einmal sacht an: direkt nach dem Blick, der linke Stock berührt das Crash
     // einmal, ohne Sprung hin und zurück; das Becken zittert danach leise
-    const { crashTapAt, crashTapRingAt, CRASH_TAP_BEATS, CRASH_TAP_RING } = await import("@/lib/stage/musicians");
+    const { crashTapAt, crashTapRingAt, CRASH_TAP_BEATS, CRASH_TAP_RING } = await import("@/lib/stage/musiker/becken-probe");
     const crashAt = strikePoint("crash");
     let tapFrom = 0;
     let tapTo = 0;
@@ -1852,7 +1855,7 @@ describe("DJ zählt im Break mit", () => {
       expect(crashTapRingAt(c, t)).toBe(0);
     }
     // … und schaut danach auf den Stock: direkt nach dem Antippen, einen Schlag, der linke Stock kippt dabei hoch
-    const { stickLookAt, STICK_LOOK_BEATS, STICK_LOOK_LIFT } = await import("@/lib/stage/musicians");
+    const { stickLookAt, STICK_LOOK_BEATS, STICK_LOOK_LIFT } = await import("@/lib/stage/musiker/becken-probe");
     let lookFrom = 0;
     let lookTo = 0;
     let maxStickLift = 0;
@@ -1875,17 +1878,9 @@ describe("DJ zählt im Break mit", () => {
     expect(stickLookAt(c, lookTo)!).toBeLessThan(0.05);
     for (let t = 0; t < first; t += 50) expect(stickLookAt(c, t)).toBeNull();
     // … und nickt danach dem Bassisten zu, der steht am gemeinsamen Mikrofon direkt vor ihm; der nickt zurück
-    const {
-      okNodAt,
-      okNodBackAt,
-      okWinkAt,
-      okGrinBackAt,
-      stickSaluteAt,
-      okNeckLiftAt,
-      OK_NOD_BEATS,
-      OK_NOD_BACK_DELAY,
-      sharedMicSpot,
-    } = await import("@/lib/stage/musicians");
+    const { okNodAt, okNodBackAt, okWinkAt, okGrinBackAt, stickSaluteAt, okNeckLiftAt, OK_NOD_BEATS, OK_NOD_BACK_DELAY } =
+      await import("@/lib/stage/musiker/becken-probe");
+    const { sharedMicSpot } = await import("@/lib/stage/musiker/zusammenspiel");
     let okFrom = 0;
     let okTo = 0;
     let okMax = 0;

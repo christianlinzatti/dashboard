@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
-import { lightsAt, SURGE_FLASH_BEATS, withSurgeFlash, type LightInput } from "@/lib/stage/lights";
+import { lightsAt, type LightInput } from "@/lib/stage/lights";
 import { PRESETS, stepQuality } from "@/lib/stage/quality";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
+import { SURGE_FLASH_BEATS, withSurgeFlash } from "@/lib/stage/licht-momente";
 
 const plan = planChoreography(neonlicht, 124);
 const base: LightInput = { t: 0, anchorMs: null, dropMs: null, energy: 0, micActive: false, strobeAllowed: true };

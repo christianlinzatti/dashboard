@@ -1,7 +1,7 @@
 import type { Choreography } from "@/lib/dance/typen";
 import { ENTRANCE_BARS } from "@/lib/dance/evaluate";
 import { duellAt } from "./duell";
-import { soloAt } from "./musicians";
+import { soloAt } from "@/lib/stage/musiker/schlagzeug";
 import { blockIndexAt, blocksOf, finaleBlock, showArcAt, type StageZone } from "./show-arc";
 import { signatureAt } from "./signature";
 import { runwayAt, runwayPlanAt } from "./staging";

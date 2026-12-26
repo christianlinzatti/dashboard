@@ -30,8 +30,6 @@ import {
   FOUNTAIN_WHISTLE_SHARE,
 } from "@/lib/stage/sparks";
 import {
-  HEART_RAIN_RADIUS,
-  SPARK_HEART_CENTER,
   STAR_GLITTER_CATCH_ANGLE,
   STAR_GLITTER_CATCH_ROLL,
   STAR_GLITTER_SHOW_ANGLE,
@@ -43,7 +41,8 @@ import {
   STAR_GLITTER_PEEK_RISE,
   STAR_GLITTER_HEAD_RADIUS,
   STAR_GLITTER_REACH,
-} from "@/lib/stage/lights";
+} from "@/lib/stage/laser-glitzer";
+import { HEART_RAIN_RADIUS, SPARK_HEART_CENTER } from "@/lib/stage/laser-funken";
 /** so viele Fans halten höchstens ein Schild hoch (Crowd.tsx); so nah (m) steht ein Nachbar, so hoch (Armwinkel) greift er */
 export const SIGN_HOLDERS_MAX = 12;
 const ELBOW_REACH = 1.3;
