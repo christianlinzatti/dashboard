@@ -26,7 +26,7 @@ const GROESSE: Record<KnopfGroesse, string> = {
   rund: "size-11 shrink-0 rounded-full text-lg",
 };
 /** gleiches Verhalten für alles Antippbare: gibt beim Drücken nach, verblasst gesperrt, zeigt den Tastatur-Fokus */
-const DRUCK =
+export const DRUCK =
   "transition active:scale-95 disabled:opacity-40 disabled:active:scale-100 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 export const knopf = (art: KnopfArt = "neben", groesse: KnopfGroesse = "m") =>

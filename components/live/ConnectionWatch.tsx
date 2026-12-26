@@ -15,6 +15,8 @@ import {
 } from "@/lib/live/connection";
 import { netHealth } from "@/lib/net/validated";
 import { useSongContext } from "@/lib/song-context/store";
+import { tippflaeche } from "../ui/buehne";
+import { DRUCK } from "../ui/stil";
 
 /** Tab-Symbol setzen (eigenes <link>, damit Next.js' Metadaten unberührt bleiben) */
 function setFavicon(href: string) {
@@ -122,7 +124,7 @@ export function ConnectionWatch({ live, spotify }: { live: boolean; spotify: Spo
           {i.id === "bridge" && (
             <button
               type="button"
-              className="rounded-full bg-black/25 px-2 py-0.5 text-xs font-bold hover:bg-black/40"
+              className={`${tippflaeche} ${DRUCK} relative rounded-full bg-black/25 px-2 py-0.5 text-xs font-bold hover:bg-black/40`}
               onClick={reconnectBridge}
               data-testid="bridge-reconnect"
             >

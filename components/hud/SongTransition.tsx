@@ -167,19 +167,17 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
             {chant.text}
           </div>
         ) : (
-          <div className="text-[clamp(11px,1.8vmin,18px)] font-semibold uppercase tracking-[0.45em] text-white/55">
-            {LINE[kind]}
-          </div>
+          <div className="text-b-neben font-semibold uppercase tracking-[0.45em] text-white/55">{LINE[kind]}</div>
         )}
-        <div className="mt-[3vmin] text-[clamp(11px,1.8vmin,18px)] uppercase tracking-[0.3em] text-white/50">
+        <div className="mt-[3vmin] text-b-neben uppercase tracking-[0.3em] text-white/50">
           {zugabe ? "Als Zugabe" : platz || "Als Nächstes"}
         </div>
         <div className="mt-[1vmin] max-w-[85%] text-balance text-[clamp(24px,6vmin,72px)] font-black leading-tight text-white">
           {song.track.title}
         </div>
-        <div className="mt-[0.8vmin] text-[clamp(14px,2.6vmin,30px)] text-white/70">{artistLine(song)}</div>
+        <div className="mt-[0.8vmin] text-b-titel text-white/70">{artistLine(song)}</div>
         <div
-          className="mt-[2.5vmin] max-w-[80%] text-balance text-[clamp(16px,3vmin,36px)] font-bold"
+          className="mt-[2.5vmin] max-w-[80%] text-balance text-b-gross font-bold"
           style={{ color: "var(--c-light, #fff)", textShadow: "0 0 0.5em var(--c-accent, #ff4fd8)" }}
         >
           {mottoFor(song)}

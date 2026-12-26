@@ -33,15 +33,15 @@ export function FavoriteMoment({ live }: { live: boolean }) {
   if (!moment) return null;
   return (
     <div
-      className="pointer-events-none absolute right-[3vmin] top-[19vmin] max-w-[min(46vw,560px)] rounded-2xl bg-amber-300/90 px-[2vmin] py-[1vmin] text-black shadow-lg transition-all duration-(--dauer-lang)"
+      className="pointer-events-none absolute right-[3vmin] top-[19vmin] max-w-[min(46vw,560px)] rounded-2xl bg-favorit/90 px-[2vmin] py-[1vmin] text-black shadow-lg transition-all duration-(--dauer-lang)"
       style={{ opacity: visible ? 1 : 0, transform: visible ? "translateY(0)" : "translateY(-1vmin)" }}
       aria-hidden={!visible}
       data-testid="favorite-moment"
       data-visible={visible}
     >
-      <p className="text-[clamp(14px,2.4vmin,26px)] font-bold">★ Lieblingskünstler · {moment.names.join(" & ")}</p>
+      <p className="text-b-betont font-bold">★ Lieblingskünstler · {moment.names.join(" & ")}</p>
       {moment.concert && (
-        <p className="text-[clamp(12px,2vmin,20px)]">
+        <p className="text-b-text">
           Live {formatConcertDate(moment.concert.date, today)} in {moment.concert.city} · {countdown(moment.concert.date, today)}
         </p>
       )}

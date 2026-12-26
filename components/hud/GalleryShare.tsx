@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { QrCode } from "@/components/concerts/QrCode";
 import { currentEvening, loadEveningPhotos } from "@/lib/photo/evening";
 import { holen } from "@/lib/net/holen";
+import { buehnenKnopf } from "../ui/buehne";
 
 type State = { kind: "aus" } | { kind: "laden" } | { kind: "fertig"; url: string } | { kind: "fehler"; text: string };
 
@@ -35,7 +36,7 @@ export function GalleryShare() {
     return (
       <div className="flex items-center gap-[2vmin]" data-testid="gallery-share" data-url={state.url}>
         <QrCode text={state.url} size="14vmin" label="QR-Code zu den Fotos des Abends" />
-        <p className="text-[clamp(12px,2vmin,20px)] text-white/80">Scannen – alle {ids.length} Fotos des Abends.</p>
+        <p className="text-b-text text-white/80">Scannen – alle {ids.length} Fotos des Abends.</p>
       </div>
     );
   return (
@@ -44,12 +45,12 @@ export function GalleryShare() {
         type="button"
         onClick={() => void share()}
         disabled={state.kind === "laden"}
-        className="rounded-full bg-white/15 px-[2.4vmin] py-[1vmin] text-[clamp(12px,2vmin,20px)] font-semibold hover:bg-white/25 disabled:opacity-60"
+        className={buehnenKnopf()}
         data-testid="gallery-share-button"
       >
         {state.kind === "laden" ? "Einen Moment …" : `📷 Alle ${ids.length} Fotos des Abends`}
       </button>
-      {state.kind === "fehler" && <span className="text-[clamp(11px,1.8vmin,18px)] text-red-300">{state.text}</span>}
+      {state.kind === "fehler" && <span className="text-b-neben text-red-300">{state.text}</span>}
     </div>
   );
 }

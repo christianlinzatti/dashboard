@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { setFollowing } from "@/lib/personal/follow";
 import { setLiked } from "@/lib/personal/like";
 import { useSongContext } from "@/lib/song-context/store";
+import { marke, tippflaeche } from "../ui/buehne";
+import { DRUCK } from "../ui/stil";
 
 /**
  * ♥ Lieblingssong (antippen zum Entfernen) bzw. ♡ Merken (antippen zum Speichern), ★/☆ Künstlern folgen, ♥ Last.fm,
@@ -24,7 +26,7 @@ export function LikeBadges() {
   const error = failure && failure.key === trackKey ? failure.msg : null;
   if (!user) return null;
 
-  const chip = "rounded-full bg-white/10 px-[1.2vmin] py-[0.3vmin] text-[clamp(11px,1.8vmin,18px)] font-semibold backdrop-blur";
+  const chip = `${marke} relative text-b-neben font-semibold backdrop-blur`;
   const run = async (action: () => ReturnType<typeof setLiked>) => {
     if (busy) return;
     setBusy(true);
@@ -48,20 +50,20 @@ export function LikeBadges() {
       {user.trackSaved === true && (
         <button
           type="button"
-          className={`${chip} min-h-[32px]`}
+          className={`${chip} ${DRUCK} ${tippflaeche} min-h-[32px]`}
           title="In deinen Spotify-Lieblingssongs – antippen zum Entfernen"
           aria-pressed
           disabled={busy}
           onClick={tap(false)}
           data-testid="badge-saved"
         >
-          <span style={{ color: "#1ed760" }}>♥</span> Lieblingssong
+          <span className="text-spotify">♥</span> Lieblingssong
         </button>
       )}
       {user.trackSaved === false && (
         <button
           type="button"
-          className={`${chip} min-h-[32px] text-white/80`}
+          className={`${chip} ${DRUCK} ${tippflaeche} min-h-[32px] text-white/80`}
           title="In deinen Spotify-Lieblingssongs speichern"
           aria-pressed={false}
           disabled={busy}
@@ -82,7 +84,7 @@ export function LikeBadges() {
             <button
               key={a.spotifyId}
               type="button"
-              className={`${chip} min-h-[32px] ${following ? "" : "text-white/80"}`}
+              className={`${chip} ${DRUCK} ${tippflaeche} min-h-[32px] ${following ? "" : "text-white/80"}`}
               title={following ? `Du folgst ${a.name} – antippen zum Entfolgen` : `${a.name} auf Spotify folgen`}
               aria-pressed={following}
               disabled={busy}

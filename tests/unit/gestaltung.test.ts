@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { buehnenKnopf, type BuehnenKnopfArt } from "@/components/ui/buehne";
 import { knopf, linkKnopf, wahl, type KnopfArt, type KnopfGroesse } from "@/components/ui/stil";
 
 /** Bedienseiten: hier kommen Knöpfe, Karten, Felder und Meldungen aus `components/ui` */
@@ -49,6 +50,37 @@ describe("Gestaltung der Bedienseiten", () => {
     // Knopf mit runder Fläche und eigener Hintergrundfarbe direkt in der Klasse
     const eigen = /<(?:button|Link)\b(?:(?!<\/).)*?className=(?:"|\{`)[^"`]*rounded-full[^"`]*bg-/s;
     expect(seiten.filter((s) => eigen.test(s.text)).map((s) => s.name)).toEqual([]);
+  });
+
+  it("Knöpfe über der Bühne sind mindestens 44 px hoch und zeigen den Tastatur-Fokus", () => {
+    const arten: BuehnenKnopfArt[] = ["leiste", "karte", "leise", "spotify"];
+    for (const a of arten) {
+      expect(hoehe(buehnenKnopf(a)), a).toBeGreaterThanOrEqual(44);
+      expect(buehnenKnopf(a)).toContain("focus-visible:outline-2");
+    }
+  });
+
+  it("Bühnenteile bauen keine eigenen Glasflächen, Knöpfe, Farben und kleinen Schriftgrößen", () => {
+    const teile = [
+      ...["hud", "discover", "personal", "info", "live", "gespraech"].flatMap((o) =>
+        readdirSync(`components/${o}`)
+          .filter((f) => f.endsWith(".tsx"))
+          .map((f) => `${o}/${f}`),
+      ),
+      ...BUEHNE,
+      "photo/PhotoOverlay.tsx",
+    ];
+    const verboten: Array<[RegExp, string]> = [
+      [/bg-(black|grund)\/\d+[^"`]*backdrop-blur-md|rounded-(2xl|xl)[^"`]*bg-black\/\d/, "Fläche: glas oder glasPille"],
+      [/rounded-full bg-(white\/15|white\/12|spotify) px-/, "Knopf: buehnenKnopf()"],
+      [/text-\[clamp\((8|9|1[0-6])px/, "Schrift: text-b-fuss … text-b-gross (app/globals.css)"],
+      [/#1ed760|#05030a/i, "Farbe: text-spotify, bg-grund (app/globals.css)"],
+    ];
+    const treffer = teile.flatMap((name) => {
+      const text = readFileSync(`components/${name}`, "utf8");
+      return verboten.filter(([re]) => re.test(text)).map(([, hilfe]) => `${name} – ${hilfe} (components/ui/buehne.ts)`);
+    });
+    expect(treffer).toEqual([]);
   });
 
   it("feste Animationszeiten stehen nur in den Theme-Variablen", () => {

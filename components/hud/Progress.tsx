@@ -40,7 +40,7 @@ export function Progress() {
       className="burnin-drift absolute inset-x-0 bottom-0 flex items-center gap-[2vmin] px-[3vmin] pb-[2.2vmin]"
       data-testid="progress"
     >
-      <span className="w-[7ch] text-[clamp(11px,1.9vmin,20px)] tabular-nums text-white/70">{formatTime(seconds * 1000)}</span>
+      <span className="w-[7ch] text-b-neben tabular-nums text-white/70">{formatTime(seconds * 1000)}</span>
       <div className="relative h-[0.8vmin] min-h-1 flex-1 rounded-full bg-white/15">
         {structure.length > 1 && (
           <div
@@ -71,9 +71,7 @@ export function Progress() {
           />
         </div>
       </div>
-      <span className="w-[7ch] text-right text-[clamp(11px,1.9vmin,20px)] tabular-nums text-white/70">
-        {formatTime(duration)}
-      </span>
+      <span className="w-[7ch] text-right text-b-neben tabular-nums text-white/70">{formatTime(duration)}</span>
     </footer>
   );
 }

@@ -8,6 +8,8 @@ import { testBilder, type Auftrag, type Meldung } from "@/lib/video/aufnahme";
 import { ladeHoch } from "@/lib/video/hochladen";
 import { kodiererWahl, VIDEO_BREITE, VIDEO_HOEHE } from "@/lib/video/kodierer";
 import { fundVon, schliesseAb, videoStore, type Fund } from "@/lib/video/store";
+import { buehnenKnopf } from "../ui/buehne";
+import { textKnopf } from "../ui/stil";
 
 /**
  * „Video vom Höhepunkt“: 15 Sekunden ohne Ton, erst jetzt in der Pause gezeichnet (lib/video/moment.ts). Der Rahmen
@@ -37,7 +39,7 @@ export function KurzvideoShare() {
     return (
       <div className="flex items-center gap-[2vmin]" data-testid="kurzvideo" data-url={url}>
         <QrCode text={url} size="14vmin" label="QR-Code zum Video vom Höhepunkt" />
-        <p className="text-[clamp(12px,2vmin,20px)] text-white/80">Scannen – 15 Sekunden „{titel}“, 24 Stunden abrufbar.</p>
+        <p className="text-b-text text-white/80">Scannen – 15 Sekunden „{titel}“, 24 Stunden abrufbar.</p>
       </div>
     );
   }
@@ -51,13 +53,13 @@ export function KurzvideoShare() {
           if (!fundVon(beste, Date.now())) return videoStore.setState({ beste: null });
           videoStore.getState().setze({ phase: "zeichnen", anteil: 0, fehler: null });
         }}
-        className="rounded-full bg-white/15 px-[2.4vmin] py-[1vmin] text-[clamp(12px,2vmin,20px)] font-semibold hover:bg-white/25"
+        className={buehnenKnopf()}
         data-testid="kurzvideo-start"
       >
         🎬 Video vom Höhepunkt
       </button>
       {phase === "fehler" && fehler && (
-        <span className="text-[clamp(11px,1.8vmin,18px)] text-red-300" data-testid="kurzvideo-fehler">
+        <span className="text-b-neben text-red-300" data-testid="kurzvideo-fehler">
           {fehler}
         </span>
       )}
@@ -118,14 +120,14 @@ function Entsteht({ fund, laedtHoch }: { fund: Fund; laedtHoch: boolean }) {
           />
         </div>
       )}
-      <div className="flex flex-col items-start gap-[0.6vmin] text-[clamp(12px,2vmin,20px)] text-white/80">
+      <div className="flex flex-col items-start gap-[0.6vmin] text-b-text text-white/80">
         <p role="status">
           {laedtHoch ? "Video wird hochgeladen …" : prozent ? `Video entsteht: ${prozent} %` : "Die Bühne lädt …"}
         </p>
         {!laedtHoch && (
           <button
             type="button"
-            className="underline"
+            className={textKnopf}
             onClick={() => videoStore.getState().setze({ phase: "aus", anteil: 0 })}
             data-testid="kurzvideo-abbrechen"
           >

@@ -18,6 +18,7 @@ import { programmStore } from "@/lib/playlists/programm";
 import { useBuehnenWahl } from "@/lib/playlists/stil";
 import { THEMES, themeIds, type ThemeChoice } from "@/lib/stage/themes";
 import { holen } from "@/lib/net/holen";
+import { buehnenKnopf, buehnenMeldung, kante, vorhang } from "../ui/buehne";
 
 const canvasLabel: Record<CanvasMode, string> = { aus: "aus", buehne: "Leinwand", vollbild: "Vollbild" };
 const STAGE_CYCLE: ThemeChoice[] = ["auto", ...themeIds];
@@ -96,30 +97,21 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
     location.reload(); // Abmelden gibt es nur im Live-Betrieb auf „/“
   };
 
-  const btn =
-    "grid min-h-12 min-w-12 place-items-center rounded-full bg-white/12 px-4 text-[clamp(14px,2.4vmin,24px)] font-semibold backdrop-blur active:bg-white/25";
+  const btn = buehnenKnopf("leiste");
 
   return (
     <>
       {remoteQr && (
-        <button
-          type="button"
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-[2vmin] bg-black/85 text-white"
-          onClick={() => setRemoteQr(null)}
-          data-testid="remote-qr"
-        >
+        <button type="button" className={vorhang} onClick={() => setRemoteQr(null)} data-testid="remote-qr">
           <QrCode text={remoteQr} size="min(42vmin, 360px)" label="QR-Code zur Fernbedienung" />
-          <span className="text-[clamp(16px,3vmin,30px)] font-bold">Mit dem Handy scannen</span>
-          <span className="text-[clamp(12px,2vmin,20px)] text-white/60">
+          <span className="text-b-gross font-bold">Mit dem Handy scannen</span>
+          <span className="text-b-text text-white/60">
             {remoteQr.replace(/^https?:\/\//, "")} · mit demselben Spotify-Konto anmelden · antippen zum Schließen
           </span>
         </button>
       )}
       {message && (
-        <div
-          className="absolute left-1/2 top-[16vmin] z-40 -translate-x-1/2 rounded-full bg-black/80 px-5 py-2 text-[clamp(13px,2.2vmin,22px)]"
-          role="status"
-        >
+        <div className={`${buehnenMeldung} top-[16vmin]`} role="status">
           {message}
         </div>
       )}
@@ -145,11 +137,11 @@ export function Controls({ live, mic }: { live: boolean; mic?: { state: MicState
             </button>
           </>
         )}
-        <div className="flex items-center gap-2 rounded-full bg-black/40 p-1 backdrop-blur">
+        <div className={`${kante} flex items-center gap-2 rounded-full bg-grund/60 backdrop-blur`}>
           <button className={btn} onClick={() => changeOffset(-100)} aria-label="Lyrics früher">
             −
           </button>
-          <span className="min-w-[9ch] text-center text-[clamp(12px,2vmin,20px)] tabular-nums" data-testid="offset">
+          <span className="min-w-[9ch] text-center text-b-text tabular-nums" data-testid="offset">
             Lyrics {offset >= 0 ? "+" : "−"}
             {(Math.abs(offset) / 1000).toFixed(1).replace(".", ",")} s
             {auto !== 0 && (

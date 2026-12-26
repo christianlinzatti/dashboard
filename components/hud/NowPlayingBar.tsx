@@ -5,6 +5,7 @@ import { energieAt, energieWort } from "@/lib/show/energie";
 import { useSongContext } from "@/lib/song-context/store";
 import { artistLine, lyricsLabel, sectionLabel } from "./labels";
 import { LikeBadges } from "../personal/LikeBadges";
+import { marke } from "../ui/buehne";
 
 export function NowPlayingBar() {
   const song = useSongContext((s) => s.song);
@@ -29,7 +30,7 @@ export function NowPlayingBar() {
       />
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-[clamp(18px,4.2vmin,48px)] font-bold leading-tight">{song.track.title}</h1>
-        <p className="truncate text-[clamp(14px,2.8vmin,30px)] text-white/70">
+        <p className="truncate text-b-titel text-white/70">
           {artistLine(song)}
           {song.artists.some((a) => song.user?.artists[a.spotifyId]?.following) && (
             <span
@@ -44,15 +45,12 @@ export function NowPlayingBar() {
         </p>
         <LikeBadges />
       </div>
-      <div className="flex shrink-0 flex-col items-end gap-[0.8vmin] text-[clamp(11px,1.9vmin,20px)] font-medium">
-        <span
-          className="flex h-[1.95em] items-center gap-[0.8vmin] rounded-full bg-white/10 px-[1.4vmin] backdrop-blur"
-          data-testid="energie"
-        >
+      <div className="flex shrink-0 flex-col items-end gap-[0.8vmin] text-b-neben font-medium">
+        <span className={`${marke} flex h-[1.95em] items-center gap-[0.8vmin] backdrop-blur`} data-testid="energie">
           {micActive && <MicDot />}
           <Pegel wert={energie} />
         </span>
-        <span className="rounded-full bg-white/10 px-[1.4vmin] py-[0.4vmin] backdrop-blur" data-testid="lyrics-quality">
+        <span className={`${marke} backdrop-blur`} data-testid="lyrics-quality">
           {lyricsLabel(song)}
         </span>
         {section && (

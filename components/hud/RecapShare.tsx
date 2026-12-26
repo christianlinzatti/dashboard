@@ -7,6 +7,7 @@ import { photoDate } from "@/lib/photo/compose";
 import type { Recap } from "@/lib/show/recap";
 import { drawRecap, RECAP_H, RECAP_W } from "@/lib/show/recap-image";
 import { holen } from "@/lib/net/holen";
+import { buehnenKnopf } from "../ui/buehne";
 
 /** Cover laden – nur von der eigenen Adresse (Bild-Proxy), fremde Bilder sperren den Export */
 async function loadCovers(recap: Recap) {
@@ -56,7 +57,7 @@ export function RecapShare({ recap }: { recap: Recap }) {
     return (
       <div className="flex items-center gap-[2vmin]" data-testid="recap-share" data-url={state.url}>
         <QrCode text={state.url} size="14vmin" label="QR-Code zum Rückblick" />
-        <p className="text-[clamp(12px,2vmin,20px)] text-white/80">Scannen – der Rückblick als Bild, 24 Stunden abrufbar.</p>
+        <p className="text-b-text text-white/80">Scannen – der Rückblick als Bild, 24 Stunden abrufbar.</p>
       </div>
     );
   return (
@@ -65,13 +66,13 @@ export function RecapShare({ recap }: { recap: Recap }) {
         type="button"
         onClick={() => void share()}
         disabled={state.kind === "laden"}
-        className="rounded-full bg-white/15 px-[2.4vmin] py-[1vmin] text-[clamp(12px,2vmin,20px)] font-semibold hover:bg-white/25 disabled:opacity-60"
+        className={buehnenKnopf()}
         data-testid="recap-share-button"
       >
         {state.kind === "laden" ? "Einen Moment …" : "📱 Rückblick aufs Handy"}
       </button>
       {state.kind === "fehler" && (
-        <span className="text-[clamp(11px,1.8vmin,18px)] text-red-300" data-testid="recap-share-error">
+        <span className="text-b-neben text-red-300" data-testid="recap-share-error">
           {state.text}
         </span>
       )}

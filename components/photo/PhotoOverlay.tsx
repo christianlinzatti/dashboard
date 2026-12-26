@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useStore } from "zustand";
 import { QrCode } from "@/components/concerts/QrCode";
 import { photoStore } from "@/lib/photo/store";
+import { glas } from "../ui/buehne";
 
 /** So lange bleibt die Foto-Karte stehen */
 export const PHOTO_CARD_MS = 25_000;
@@ -23,7 +24,7 @@ export function PhotoOverlay() {
     <>
       {phase === "hochladen" && <div className="photo-flash pointer-events-none absolute inset-0 z-40 bg-white" />}
       <div
-        className="info-in pointer-events-none absolute right-[3vmin] top-[26vmin] z-40 flex items-center gap-[2vmin] rounded-2xl bg-black/75 p-[1.6vmin] shadow-2xl backdrop-blur-md"
+        className={`${glas} info-in pointer-events-none absolute right-[3vmin] top-[26vmin] z-40 flex items-center gap-[2vmin] p-[1.6vmin]`}
         data-testid="photo-card"
         data-phase={phase}
       >
@@ -33,20 +34,20 @@ export function PhotoOverlay() {
         )}
         <div className="flex flex-col items-center gap-[0.8vmin] text-center">
           {phase === "aufnahme" || phase === "hochladen" ? (
-            <span className="text-[clamp(12px,2vmin,20px)] font-bold">📸 Foto …</span>
+            <span className="text-b-text font-bold">📸 Foto …</span>
           ) : phase === "fehler" ? (
-            <span className="max-w-[24vmin] text-[clamp(11px,1.8vmin,18px)] text-red-300" data-testid="photo-error">
+            <span className="max-w-[24vmin] text-b-neben text-red-300" data-testid="photo-error">
               {error}
             </span>
           ) : url ? (
             <>
               <QrCode text={url} size="16vmin" label="QR-Code zum Erinnerungsfoto" />
-              <span className="text-[clamp(10px,1.6vmin,16px)] font-semibold" data-testid="photo-link" data-url={url}>
+              <span className="text-b-klein font-semibold" data-testid="photo-link" data-url={url}>
                 Foto aufs Handy
               </span>
             </>
           ) : (
-            <span className="max-w-[24vmin] text-[clamp(11px,1.8vmin,18px)] text-white/70">Demo: nicht hochgeladen</span>
+            <span className="max-w-[24vmin] text-b-neben text-white/70">Demo: nicht hochgeladen</span>
           )}
         </div>
       </div>

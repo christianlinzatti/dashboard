@@ -12,7 +12,7 @@ export function Credits({ recap, lamps, onDone }: { recap: Recap; lamps: boolean
   const seconds = creditsDurationS(lines.length);
   return (
     <div
-      className="fixed inset-0 z-30 overflow-hidden bg-[radial-gradient(ellipse_at_center,#1a0b2e_0%,#05030a_70%)] text-white"
+      className="fixed inset-0 z-30 overflow-hidden bg-[radial-gradient(ellipse_at_center,#1a0b2e_0%,var(--color-grund)_70%)] text-white"
       onPointerDown={onDone}
       data-testid="credits"
       role="dialog"
@@ -27,12 +27,12 @@ export function Credits({ recap, lamps, onDone }: { recap: Recap; lamps: boolean
           l.kind === "titel" ? (
             <div key={i} className="mb-[3vmin]">
               <div className="text-[clamp(22px,5vmin,56px)] font-black tracking-wide">{l.text}</div>
-              {l.sub && <div className="text-[clamp(13px,2.2vmin,22px)] text-white/60">{l.sub}</div>}
+              {l.sub && <div className="text-b-betont text-white/60">{l.sub}</div>}
             </div>
           ) : l.kind === "abschnitt" ? (
             <div
               key={i}
-              className="mt-[5vmin] text-[clamp(11px,1.8vmin,18px)] font-semibold uppercase tracking-[0.4em]"
+              className="mt-[5vmin] text-b-neben font-semibold uppercase tracking-[0.4em]"
               style={{ color: "var(--c-accent, #ff4fd8)" }}
             >
               {l.text}
@@ -43,15 +43,13 @@ export function Credits({ recap, lamps, onDone }: { recap: Recap; lamps: boolean
             </div>
           ) : (
             <div key={i} className="leading-tight" data-testid="credits-line">
-              <div className="text-[clamp(14px,2.6vmin,28px)] font-semibold">{l.text}</div>
-              {l.sub && <div className="text-[clamp(11px,1.8vmin,18px)] text-white/55">{l.sub}</div>}
+              <div className="text-b-titel font-semibold">{l.text}</div>
+              {l.sub && <div className="text-b-neben text-white/55">{l.sub}</div>}
             </div>
           ),
         )}
       </div>
-      <div className="absolute bottom-[2vmin] right-[3vmin] text-[clamp(10px,1.5vmin,14px)] text-white/40">
-        Antippen zum Überspringen
-      </div>
+      <div className="absolute bottom-[2vmin] right-[3vmin] text-b-fuss text-white/40">Antippen zum Überspringen</div>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { forcedVote, tally, VOTE_RESULT_MS, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { useSongContext } from "@/lib/song-context/store";
+import { glas } from "../ui/buehne";
 
 /**
  * Zugabe-Abstimmung auf dem Bildschirm (lib/show/zugabe-abstimmung.ts): drei Songs mit Balken und Stimmen, Countdown,
@@ -30,28 +31,28 @@ export function VoteCard() {
 
   return (
     <aside
-      className={`info-in absolute right-[3vmin] ${decided ? "top-[44vh]" : "top-[18vh]"} flex w-[min(36vw,420px)] flex-col gap-[1.2vmin] rounded-2xl bg-black/70 p-[2.2vmin] shadow-2xl backdrop-blur-md`}
+      className={`${glas} info-in absolute right-[3vmin] ${decided ? "top-[44vh]" : "top-[18vh]"} flex w-[min(36vw,420px)] flex-col gap-[1.2vmin] p-[2vmin]`}
       data-testid="vote-card"
       data-state={decided ? "sieger" : "laeuft"}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[clamp(14px,2.6vmin,26px)] font-black">Zugabe-Abstimmung</h2>
+        <h2 className="text-b-titel font-black">Zugabe-Abstimmung</h2>
         {!decided && (
-          <span className="text-[clamp(14px,3vmin,30px)] font-black tabular-nums" data-testid="vote-countdown">
+          <span className="text-b-gross font-black tabular-nums" data-testid="vote-countdown">
             {left} s
           </span>
         )}
       </div>
       {decided ? (
-        <p className="text-[clamp(13px,2.4vmin,24px)]">
+        <p className="text-b-betont">
           Die Zugabe: <b>„{vote.options[vote.winner!]?.title}“</b>
-          <span className="block text-[clamp(11px,1.8vmin,18px)] text-white/60">
+          <span className="block text-b-neben text-white/60">
             {vote.queued ? "kommt als Nächstes" : (vote.error ?? "wird eingereiht …")} · {counts[vote.winner!]} von {total}{" "}
             {total === 1 ? "Stimme" : "Stimmen"}
           </span>
         </p>
       ) : (
-        <p className="text-[clamp(11px,1.8vmin,18px)] text-white/60">Stimmt auf der Fernbedienung ab!</p>
+        <p className="text-b-neben text-white/60">Stimmt auf der Fernbedienung ab!</p>
       )}
       {!decided && (
         <ol className="flex flex-col gap-[0.9vmin]">
@@ -63,7 +64,7 @@ export function VoteCard() {
                   className="absolute inset-y-0 left-0 opacity-60 transition-[width] duration-(--dauer-lang)"
                   style={{ width: `${Math.round(share * 100)}%`, background: accent }}
                 />
-                <div className="relative flex items-center justify-between gap-3 px-[1.4vmin] py-[0.9vmin] text-[clamp(12px,2.1vmin,21px)]">
+                <div className="relative flex items-center justify-between gap-3 px-[1.4vmin] py-[0.9vmin] text-b-text">
                   <span className="truncate font-semibold">
                     {i + 1}. {o.title}
                   </span>
