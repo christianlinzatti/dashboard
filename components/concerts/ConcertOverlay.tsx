@@ -21,7 +21,7 @@ export function ConcertOverlay() {
 
   return (
     <aside
-      className={`${glas} info-in pointer-events-none absolute inset-x-0 bottom-[10vmin] mx-auto flex w-[min(82vw,900px)] items-stretch gap-[2vmin] p-[2vmin]`}
+      className={`${glas} info-in pointer-events-none absolute inset-x-0 bottom-[10vmin] mx-auto flex w-[min(82vw,max(900px,90vmin))] items-stretch gap-[2vmin] p-[2vmin]`}
       data-testid="concert-card"
     >
       <div className="flex min-w-0 flex-1 flex-col gap-[1vmin]">

@@ -13,6 +13,17 @@ test.describe("Konzerte", () => {
     await expect(rows.nth(0)).toContainText("in 21 Tagen");
     await expect(rows.nth(1)).toContainText("ausverkauft");
     await expect(rows.nth(2)).toContainText("Berlin");
+    // auch auf großen Bildschirmen passt die Zeile ganz hinein
+    // (mit 8 px Reserve: im CI-Container ist die Schrift etwas breiter als anderswo)
+    const zuBreit = await rows.locator(".truncate").evaluateAll(
+      (l) =>
+        l.filter((e) => {
+          const text = document.createRange();
+          text.selectNodeContents(e);
+          return text.getBoundingClientRect().width + 8 > e.getBoundingClientRect().width;
+        }).length,
+    );
+    expect(zuBreit).toBe(0);
     await expect(card.getByTestId("ticket-qr")).toContainText("Tickets Wien");
     await expect(card.getByTestId("live-hint")).toContainText("dieser Song war dabei");
     await expect(card.getByTestId("osm-credit")).toHaveCount(0); // Demo-Entfernungen ohne OpenStreetMap
