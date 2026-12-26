@@ -2,12 +2,12 @@ import { wetterParam } from "@/lib/stage/weather";
 import { transitionKinds } from "@/lib/show/transition";
 import { dayPhases } from "@/lib/stage/daylight";
 import { Dashboard } from "@/components/Dashboard";
-import { lyricsEffects, lyricsModes, type LyricsEffect, type LyricsMode } from "@/lib/lyrics/director";
+import { lyricsModes, type LyricsMode } from "@/lib/lyrics/director";
 import { qualities, type Quality } from "@/lib/stage/quality";
-import { themeIds, type ThemeId } from "@/lib/stage/themes";
+import { themeIds, lyricsEffects, type ThemeId, type LyricsEffect } from "@/lib/show/auswahl";
 import { quietHoursFromParam } from "@/lib/live/quiet-hours";
 import { eveningPhases } from "@/lib/show/evening";
-import { HANDSCHRIFTEN } from "@/lib/stage/handschrift";
+import { HANDSCHRIFTEN } from "@/lib/dance/typen";
 import { stimmungParam } from "@/lib/show/stimmung";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
