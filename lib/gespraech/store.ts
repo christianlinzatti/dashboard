@@ -9,6 +9,9 @@ export type Gespraech = {
   positionMs: number;
   /** Messzeitpunkt (performance.now()) */
   am: number;
+  /** Spotify-Gerät und Lautstärke (Fernbedienung) */
+  device?: string;
+  volume?: number;
   /** zum Ansehen eingefroren (`?gespraech=…`) */
   fest?: boolean;
 };
@@ -22,7 +25,11 @@ export const stelleVon = (g: Gespraech, now: number) =>
 export const gespraechLaeuft = () => !!gespraechStore.getState().jetzt?.laeuft;
 
 /** Antwort von /api/now-playing übernehmen */
-export function uebernimm(np: { folge: Folge; laeuft: boolean; progressMs: number }, rttMs: number, now: number) {
+export function uebernimm(
+  np: { folge: Folge; laeuft: boolean; progressMs: number; device?: string; volume?: number },
+  rttMs: number,
+  now: number,
+) {
   const alt = gespraechStore.getState().jetzt;
   const gemessen = np.laeuft ? measuredPosition(np.progressMs, rttMs) : np.progressMs;
   const gleich = alt?.folge.id === np.folge.id;
@@ -33,6 +40,8 @@ export function uebernimm(np: { folge: Folge; laeuft: boolean; progressMs: numbe
       laeuft: np.laeuft,
       positionMs: gleich && alt.laeuft === np.laeuft ? reconcilePosition(stelleVon(alt, now), gemessen) : gemessen,
       am: now,
+      device: np.device,
+      volume: np.volume,
     },
   });
 }

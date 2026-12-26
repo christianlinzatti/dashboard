@@ -12,9 +12,12 @@ import { VoteSection } from "./VoteSection";
 import { NotizSection } from "./NotizSection";
 import { WunschSection } from "./WunschSection";
 import { WunschListe } from "./WunschListe";
+import { KapitelSection } from "./KapitelSection";
 import { InstallButton } from "./InstallButton";
 import { QueueSection } from "./QueueSection";
 import { PlaylistSection } from "./PlaylistSection";
+import { zeitText as time } from "@/lib/gespraech/folge";
+import { folgeKey } from "@/lib/gespraech/snapshot";
 import { artText } from "@/lib/playlists/programm";
 import { allowed } from "@/lib/remote/permissions";
 import { STUFEN } from "@/lib/remote/stufen";
@@ -32,8 +35,6 @@ const SPOTIFY_MS = 5000;
 /** nach eigener Änderung so lange den eigenen Wert zeigen (bis Spotify/Bildschirm ihn kennen) */
 const HOLD_MS = 4000;
 
-const time = (ms: number) => `${Math.floor(ms / 60_000)}:${String(Math.floor((ms % 60_000) / 1000)).padStart(2, "0")}`;
-
 type SpotifyState = { isPlaying: boolean; positionMs: number; at: number; volume?: number; device?: string; trackKey?: string };
 
 /**
@@ -48,6 +49,8 @@ const taste = knopf("neben", "gross");
 export function RemotePage() {
   const { state, fehler, live, transport, headers, refresh, device: deviceId } = useRemoteLive();
   const snap = live?.snapshot ?? null;
+  // Podcast oder Hörbuch: alles, was einen Song braucht, ist dann weg
+  const gespraech = snap?.gespraech;
   const host = (live?.role ?? "konto") === "konto";
   const stufe = live?.stufe ?? "mitfeiern";
   const darf = (type: CommandInput["type"]) => allowed(host ? "konto" : "gast", type, stufe);
@@ -77,14 +80,16 @@ export function RemotePage() {
         volume?: number;
         device?: string;
         track?: { id: string | null };
+        laeuft?: boolean;
+        folge?: { id: string };
       };
       setSp({
-        isPlaying: b.state === "playing",
+        isPlaying: b.state === "playing" || (b.state === "gespraech" && !!b.laeuft),
         positionMs: b.progressMs ?? 0,
         at: Date.now(),
         volume: b.volume,
         device: b.device,
-        trackKey: b.track?.id ?? undefined,
+        trackKey: b.folge ? folgeKey(b.folge.id) : (b.track?.id ?? undefined),
       });
     } catch {
       /* nächster Versuch */
@@ -148,6 +153,10 @@ export function RemotePage() {
     const label = `Springe zu ${time(positionMs)}`;
     if (host) void spotify("/api/player/seek", { positionMs }, label, "springen").then(afterSpotify);
     else void command({ type: "springen", positionMs }, label, "springen");
+  };
+
+  const spule = (um: number) => {
+    if (snap) seek(Math.round(Math.min(snap.durationMs - 1000, Math.max(0, position + um))));
   };
 
   const like = () => {
@@ -239,7 +248,7 @@ export function RemotePage() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xl font-bold">{snap.title}</p>
                     <p className="truncate text-white/70">
-                      {host
+                      {host && !gespraech
                         ? snap.artists.map((a, i) => (
                             <span key={a.name}>
                               {i > 0 && ", "}
@@ -255,7 +264,7 @@ export function RemotePage() {
                         : snap.artists.map((a) => a.name).join(", ")}
                     </p>
                   </div>
-                  {host && (
+                  {host && !gespraech && (
                     <button
                       type="button"
                       className={`${knopf("neben", "rund")} ${saved ? "text-spotify!" : ""}`}
@@ -269,7 +278,7 @@ export function RemotePage() {
                   )}
                 </div>
                 <label className="block">
-                  <span className="sr-only">Position im Song</span>
+                  <span className="sr-only">{gespraech ? "Position in der Folge" : "Position im Song"}</span>
                   <input
                     disabled={!steuert}
                     type="range"
@@ -295,9 +304,15 @@ export function RemotePage() {
             {steuert && (
               <>
                 <div className="grid grid-cols-3 gap-2">
-                  <button type="button" className={taste} onClick={() => void player("previous")} aria-label="Vorheriger Song">
-                    ⏮
-                  </button>
+                  {gespraech ? (
+                    <button type="button" className={taste} onClick={() => spule(-15_000)} aria-label="15 Sekunden zurück">
+                      −15 s
+                    </button>
+                  ) : (
+                    <button type="button" className={taste} onClick={() => void player("previous")} aria-label="Vorheriger Song">
+                      ⏮
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={taste}
@@ -306,9 +321,15 @@ export function RemotePage() {
                   >
                     {isPlaying ? "⏸" : "▶"}
                   </button>
-                  <button type="button" className={taste} onClick={() => void player("next")} aria-label="Nächster Song">
-                    ⏭
-                  </button>
+                  {gespraech ? (
+                    <button type="button" className={taste} onClick={() => spule(30_000)} aria-label="30 Sekunden vor">
+                      +30 s
+                    </button>
+                  ) : (
+                    <button type="button" className={taste} onClick={() => void player("next")} aria-label="Nächster Song">
+                      ⏭
+                    </button>
+                  )}
                 </div>
                 <label className="flex items-center gap-3" title={device ? `Gerät: ${device}` : undefined}>
                   <span aria-hidden>🔈</span>
@@ -333,6 +354,10 @@ export function RemotePage() {
               </>
             )}
           </section>
+
+          {!!gespraech?.kapitel?.length && (
+            <KapitelSection kapitel={gespraech.kapitel} stelle={position} springe={steuert ? seek : undefined} />
+          )}
 
           {snap?.programm && (
             <p className={`${karte(true)} text-white/80`} data-testid="remote-programm">
@@ -363,7 +388,7 @@ export function RemotePage() {
 
           {darf("playlist") && <PlaylistSection host={host} laufend={snap?.programm?.id} headers={headers} send={send} />}
 
-          {darf("effekt") && (
+          {darf("effekt") && !gespraech && (
             <Karte id="effekte" titel="Effekt jetzt" dicht>
               {snap?.stage && connected ? (
                 <div className="grid grid-cols-2 gap-2" data-testid="remote-effects">
@@ -384,7 +409,7 @@ export function RemotePage() {
             </Karte>
           )}
 
-          {host && snap && connected && (
+          {host && snap && connected && !gespraech && (
             <NotizSection
               key={snap.trackKey}
               snap={snap}
@@ -448,20 +473,24 @@ export function RemotePage() {
                     <button type="button" className={taste} onClick={() => send({ type: "strobo", on: false }, "Stroboskop aus")}>
                       Strobo aus
                     </button>
-                    <button
-                      type="button"
-                      className={taste}
-                      onClick={() => send({ type: "versatz", deltaMs: -100 }, "Lyrics 0,1 s früher")}
-                    >
-                      Lyrics früher
-                    </button>
-                    <button
-                      type="button"
-                      className={taste}
-                      onClick={() => send({ type: "versatz", deltaMs: 100 }, "Lyrics 0,1 s später")}
-                    >
-                      Lyrics später
-                    </button>
+                    {!gespraech && (
+                      <>
+                        <button
+                          type="button"
+                          className={taste}
+                          onClick={() => send({ type: "versatz", deltaMs: -100 }, "Lyrics 0,1 s früher")}
+                        >
+                          Lyrics früher
+                        </button>
+                        <button
+                          type="button"
+                          className={taste}
+                          onClick={() => send({ type: "versatz", deltaMs: 100 }, "Lyrics 0,1 s später")}
+                        >
+                          Lyrics später
+                        </button>
+                      </>
+                    )}
                     <button
                       type="button"
                       className={taste}
@@ -478,13 +507,15 @@ export function RemotePage() {
                     </button>
                   </>
                 )}
-                <button
-                  type="button"
-                  className={taste}
-                  onClick={() => send({ type: "foto" }, "Foto! QR-Code erscheint auf dem Bildschirm")}
-                >
-                  📸 Foto
-                </button>
+                {!gespraech && (
+                  <button
+                    type="button"
+                    className={taste}
+                    onClick={() => send({ type: "foto" }, "Foto! QR-Code erscheint auf dem Bildschirm")}
+                  >
+                    📸 Foto
+                  </button>
+                )}
                 <button
                   type="button"
                   className={taste}
@@ -493,7 +524,7 @@ export function RemotePage() {
                 >
                   Zugabe!
                 </button>
-                {host && (
+                {host && !gespraech && (
                   <button
                     type="button"
                     className={taste}
@@ -518,14 +549,17 @@ export function RemotePage() {
 
           {snap?.vote && <VoteSection vote={snap.vote} now={now} send={send} device={deviceId} />}
 
-          <HandylichtSection
-            send={send}
-            device={deviceId}
-            headers={headers}
-            accent={snap?.palette?.accent}
-            wave={snap?.wave}
-            timing={waveTiming}
-          />
+          {/* ausblenden statt entfernen: das eigene Licht bleibt für die Musik danach an */}
+          <div hidden={!!gespraech}>
+            <HandylichtSection
+              send={send}
+              device={deviceId}
+              headers={headers}
+              accent={snap?.palette?.accent}
+              wave={snap?.wave}
+              timing={waveTiming}
+            />
+          </div>
 
           {host && (
             <GuestSection

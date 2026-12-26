@@ -215,7 +215,8 @@ Dafür muss das Album selbst laufen, nicht einzelne Songs daraus.
 
 **Neu: Podcasts und Hörbücher** – Läuft kein Song, sondern eine Folge, wird aus der Halle ein Wohnzimmer: zwei Sessel, eine
 Stehlampe, das Cover an der Wand, daneben die Kapitel (wenn der Begleittext Zeitmarken hat). Beim Hörbuch liest jemand vor.
-Antippen zeigt Pause, 15 Sekunden zurück und 30 vor. Zum Ansehen: `/?gespraech=podcast` oder `/?gespraech=hoerbuch`.
+Antippen zeigt Pause, 15 Sekunden zurück und 30 vor. Die Fernbedienung zeigt die Folge mit allen Kapiteln (ein Tipp springt
+hin), Alexa antwortet auf „was läuft gerade“ mit Folge, Kapitel und Restzeit. Zum Ansehen: `/?gespraech=podcast` oder `/?gespraech=hoerbuch`.
 
 **Neu: Soundcheck im Leerlauf** – Hört die Musik auf oder tippst du auf den Startbildschirm, lebt die leere Halle dahinter
 drei Minuten lang in 3D: Ein Roadie prüft das Mikrofon, einer schiebt eine Kiste herein, der Schlagzeuger stimmt die Felle.

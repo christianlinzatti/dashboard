@@ -44,7 +44,7 @@ export type NowPlaying =
   | { state: "idle" }
   | { state: "unsupported"; type: string }
   /** Podcast-Folge oder Hörbuch */
-  | { state: "gespraech"; laeuft: boolean; progressMs: number; folge: Folge }
+  | { state: "gespraech"; laeuft: boolean; progressMs: number; device?: string; volume?: number; folge: Folge }
   | {
       state: "playing" | "paused";
       progressMs: number;

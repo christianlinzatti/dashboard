@@ -697,7 +697,9 @@ nach 1,5 s hoch. Demos gleichen nicht ab.
 - **Gesprächsbühne** (`lib/gespraech/`, `components/gespraech/`): `/api/now-playing` meldet Podcast-Folgen und Hörbücher als
   `state: "gespraech"`. Sie liegen in einem eigenen Store (`gespraechStore`), nicht im Song-Kontext – alles, was an Songs hängt
   (Rückblick, Gedächtnis, Lampen), sieht sie dadurch nicht. Kapitel liest `kapitelAus` aus den Zeitmarken im Begleittext und
-  zeigt lieber keine als falsche. Abgefragt wird alle 8 s statt alle 3 s.
+  zeigt lieber keine als falsche. Abgefragt wird alle 8 s statt alle 3 s. An Fernbedienung und Alexa geht die Folge in der
+  Form eines Songs (`gespraechSnapshot`, Kennung `folge:…`) mit dem Zusatzfeld `gespraech`; wer den Stand liest und einen echten Song
+  braucht, muss dieses Feld prüfen.
 - **Kurzvideo vom Höhepunkt** (`lib/video/`, `components/video/`, `components/hud/KurzvideoShare.tsx`): Während der Show legt
   `Stage` nur Verweise ab (`merkeVorlage`: Song, Choreografie, Effekte, Bühne, Wetter, Qualität), der Abend-Tracker meldet,
   bis wohin der Song lief; beim Songwechsel gewinnt der beste (`besteStelle`). Erst in der Pause zeichnet `/aufnahme` in einem

@@ -512,3 +512,77 @@ test("Regie-Notizen: API nur mit Anmeldung", async ({ request }) => {
   expect((await request.get("/api/regie-notizen?track=t1")).status()).toBe(401);
   expect((await request.post("/api/regie-notizen", { data: { track: "t1", notizen: [] } })).status()).toBe(401);
 });
+
+test("Podcast auf der Fernbedienung: Folge, Kapitel und Spulen statt Songknöpfen", async ({ page }) => {
+  const MIN = 60_000;
+  const podcast = (now: number) => ({
+    ...snapshot(now),
+    trackKey: "folge:f1",
+    title: "Testfolge",
+    artists: [{ name: "Testpodcast", role: "main" }],
+    isPlaying: false,
+    positionMs: 12 * MIN,
+    durationMs: 90 * MIN,
+    stage: undefined,
+    gespraech: {
+      art: "podcast",
+      kapitel: [
+        { ab: 0, titel: "Anfang" },
+        { ab: 10 * MIN, titel: "Mitte" },
+        { ab: 65 * MIN, titel: "Schluss" },
+      ],
+    },
+  });
+  let stand: (now: number) => object = podcast;
+  let role = "konto";
+  const sent: unknown[] = [];
+  const spruenge: number[] = [];
+  await page.route("**/api/remote**", async (r) => {
+    if (r.request().method() === "POST") {
+      sent.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    }
+    return r.fulfill({ json: { snapshot: stand(Date.now()), role, stufe: "mitsteuern" } });
+  });
+  // Spotify nennt dieselbe Folge: die Stelle kommt dann direkt von dort
+  await page.route("**/api/now-playing", (r) =>
+    r.fulfill({ json: { state: "gespraech", laeuft: false, progressMs: 20 * MIN, volume: 35, folge: { id: "f1" } } }),
+  );
+  await page.route("**/api/player/seek", (r) => {
+    spruenge.push((r.request().postDataJSON() as { positionMs: number }).positionMs);
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/fernbedienung");
+  const karte = page.getByTestId("remote-song");
+  await expect(karte).toContainText("Testfolge");
+  await expect(karte).toContainText("Testpodcast");
+  await expect(karte).toContainText("1:30:00");
+  await expect(karte).toContainText("20:00");
+  await expect(page.getByTestId("remote-volume")).toHaveValue("35");
+  const kapitel = page.getByTestId("remote-kapitel");
+  await expect(kapitel.locator("[aria-current]")).toContainText("Mitte");
+  // nichts, was einen Song braucht
+  for (const id of ["remote-like", "remote-effects", "remote-moment", "remote-artist-link"])
+    await expect(page.getByTestId(id)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Nächster Song" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Bildschirm aus" })).toBeVisible();
+
+  await karte.getByRole("button", { name: "30 Sekunden vor" }).click();
+  await expect.poll(() => spruenge).toEqual([20.5 * MIN]);
+  await kapitel.getByRole("button", { name: /Schluss/ }).click();
+  await expect.poll(() => spruenge).toEqual([20.5 * MIN, 65 * MIN]);
+  await expect(kapitel.locator("[aria-current]")).toContainText("Schluss");
+
+  // wieder Musik: alles wie gewohnt
+  stand = snapshot;
+  await expect(karte).toContainText("Neonlicht", { timeout: 15_000 });
+  await expect(kapitel).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Nächster Song" })).toBeVisible();
+
+  // Gast: springt über den Bildschirm
+  stand = podcast;
+  role = "gast";
+  await page.reload();
+  await kapitel.getByRole("button", { name: /Schluss/ }).click();
+  await expect.poll(() => sent).toEqual([{ command: { type: "springen", positionMs: 65 * MIN } }]);
+});

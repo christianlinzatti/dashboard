@@ -6,6 +6,7 @@ und Bühnenqualität des Dashboards.
 | Beispiel | Wirkung |
 |---|---|
 | „Alexa, frag Sonic Stage, welcher Song läuft“ | Titel und Artists aus dem Dashboard |
+| „Alexa, frag Sonic Stage, welcher Podcast läuft“ | Folge, Sendung, Kapitel und wie lange sie noch dauert (auch „welches Hörbuch läuft“, „welches Kapitel läuft“) |
 | „Alexa, frag Sonic Stage, wer singt gerade“ | aktiver Sänger (bei Feature-Songs) |
 | „Alexa, frag Sonic Stage, wie heißt das Motto“ | Motto der Show zum laufenden Song (KI-Regie, sonst aus Stimmung und Titel) |
 | „Alexa, frag Sonic Stage, wann ist der Song erschienen“ | Erscheinungsjahr und Album (laut Spotify) |

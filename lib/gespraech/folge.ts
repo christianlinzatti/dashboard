@@ -118,3 +118,11 @@ export function folgeAus(item: unknown): Folge | null {
 
 /** Kapitel, das zur Stelle läuft (Platz in der Liste); −1 vor dem ersten */
 export const kapitelBei = (kapitel: readonly Kapitel[], ms: number) => kapitel.findLastIndex((k) => k.ab <= ms);
+
+/** Zeit als „m:ss“, ab einer Stunde „h:mm:ss“ */
+export function zeitText(ms: number): string {
+  const s = Math.floor(ms / 1000);
+  const zwei = (n: number) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600);
+  return h ? `${h}:${zwei(Math.floor((s % 3600) / 60))}:${zwei(s % 60)}` : `${Math.floor(s / 60)}:${zwei(s % 60)}`;
+}

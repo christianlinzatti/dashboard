@@ -60,6 +60,7 @@ export function forRole<T extends Record<string, unknown>>(snapshot: T | null, r
     "acks",
     "vote",
     "wave",
+    "gespraech",
   ];
   return Object.fromEntries(Object.entries(snapshot).filter(([k]) => keep.includes(k))) as Partial<T>;
 }
