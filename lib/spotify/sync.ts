@@ -24,7 +24,7 @@ export function applyNowPlaying(
   artistMeta: Record<string, { genres: string[]; images: Array<{ url: string; width?: number; height?: number }> }> = {},
 ): { newTrack: boolean } {
   const s = store.getState();
-  if (np.state === "idle" || np.state === "unsupported") {
+  if (np.state === "idle" || np.state === "unsupported" || np.state === "gespraech") {
     if (s.song) s.setSong(null);
     s.setPlayback({ isPlaying: false });
     return { newTrack: false };

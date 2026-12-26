@@ -14,7 +14,7 @@ const seekBody = z.object({
     .number()
     .int()
     .min(0)
-    .max(4 * 3600_000),
+    .max(24 * 3600_000),
 });
 /** einen bestimmten Titel sofort spielen (Künstlerprofil) */
 const trackBody = z.object({ uri: z.string().regex(/^spotify:track:[A-Za-z0-9]{10,40}$/) });

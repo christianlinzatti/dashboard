@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { songContext } from "@/lib/song-context/store";
 import { extractPalette } from "@/lib/palette/extract";
+import { gespraechStore, gespraechVorbei, stelleVon, uebernimm } from "@/lib/gespraech/store";
 import { applyNowPlaying } from "@/lib/spotify/sync";
 import { ensureArtistMeta, knownArtistMeta } from "@/lib/spotify/artist-meta-client";
 import { pollDelay, RUHE_MS } from "@/lib/spotify/clock";
@@ -18,6 +19,7 @@ export type SpotifyStatus =
   | { kind: "unconfigured" }
   | { kind: "idle"; user?: string }
   | { kind: "unsupported"; type: string }
+  | { kind: "gespraech"; user?: string }
   | { kind: "active"; user?: string }
   | { kind: "error"; message: string };
 
@@ -74,9 +76,12 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
         const np = parsed.data;
         const known = "track" in np ? knownArtistMeta(np.track.artists.map((a) => a.id ?? "")) : {};
         const { newTrack } = applyNowPlaying(songContext, np, t1 - t0, t1, Date.now(), known);
+        if (np.state === "gespraech") uebernimm(np, t1 - t0, t1);
+        else gespraechVorbei();
         if ("user" in np) setListenerName(np.user);
         if (np.state === "idle") setStatus({ kind: "idle", user: np.user });
         else if (np.state === "unsupported") setStatus({ kind: "unsupported", type: np.type });
+        else if (np.state === "gespraech") setStatus({ kind: "gespraech", user: np.user });
         else setStatus({ kind: "active", user: np.user });
 
         if (newTrack) {
@@ -84,6 +89,13 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
           void loadArtistMeta();
         }
 
+        const g = gespraechStore.getState().jetzt;
+        if (g?.laeuft && !g.fest) {
+          ruhigSeit = Date.now();
+          return schedule(
+            pollDelay({ isPlaying: true, remainingMs: g.folge.dauerMs - stelleVon(g, performance.now()), gespraech: true }),
+          );
+        }
         const s = songContext.getState();
         const remaining = s.song ? s.song.track.durationMs - s.positionMs : Infinity;
         if (s.playback.isPlaying) ruhigSeit = Date.now();

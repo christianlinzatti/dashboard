@@ -2,6 +2,7 @@ import { INSTRUMENTE } from "@/lib/song-context/instrumente";
 import { originalSchema } from "@/lib/info/original-schema";
 import { klangSchema } from "@/lib/song-context/charakter";
 import { z } from "zod";
+import { folgeSchema } from "@/lib/gespraech/folge";
 import {
   bookletBildSchema,
   discoverArtistSchema,
@@ -80,6 +81,13 @@ export const originalResponseSchema = z.object({ original: originalSchema.nullab
 export const nowPlayingSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("idle"), user: z.string().optional() }),
   z.object({ state: z.literal("unsupported"), type: z.string(), user: z.string().optional() }),
+  z.object({
+    state: z.literal("gespraech"),
+    laeuft: z.boolean(),
+    progressMs: z.number().nonnegative(),
+    folge: folgeSchema,
+    user: z.string().optional(),
+  }),
   z.object({
     state: z.enum(["playing", "paused"]),
     progressMs: z.number().nonnegative(),

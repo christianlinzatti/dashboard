@@ -291,3 +291,5 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   `planChoreography` und `planEffects` einer Demo), das Ergebnis mit `ffmpeg … tile=3x3` als Übersicht ansehen. Neues auf der
   Bühne, das Songtext anschreibt, muss über `zumAnschreiben` laufen. Ob zwei Aufnahmen gleich sind, an den rohen Bildern
   prüfen (`VideoFrame` überschreiben) – die fertigen Dateien unterscheiden sich immer, der Kodierer arbeitet nicht gleich.
+- Gesprächsbühne (`lib/gespraech/`): `/?gespraech=podcast|hoerbuch&t=<ms>` (ohne `demo`, auch ohne Anmeldung) friert sie an
+  dieser Stelle der Folge ein. Alle 75 s eine andere Kameraeinstellung, alle 9 s kann das Wort wechseln.
