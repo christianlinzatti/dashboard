@@ -819,7 +819,7 @@ Ganzes besser machen – keine weiteren Einzeleffekte. Grundlage ist die Neubewe
 | ✅ **Sparsam im Leerlauf** – ohne Musik wird mit der Zeit seltener gefragt | ✅ `pollDelay` (`lib/spotify/clock.ts`): 4 s, nach 10 min 10 s, nach 2 h 20 s; Antippen fragt sofort. Bei vier Stunden Musik am Tag sinken die Aufrufe von ≈ 765 000 auf ≈ 345 000 im Monat | S |
 | ✅ **Regie zum ersten Takt** – Lyrics und KI-Anweisung des nächsten Songs liegen schon bereit | ✅ `wissenVorladen` (`components/show/useUpNext.ts`): 45 s vor Songende erst die Lyrics, dann die Regie (sie liest Aufbau und Text daraus). Vorladen und Songstart teilen sich einen Aufruf | S |
 | ✅ **KI-Fehler sauber behandeln, neues Modell** | ✅ Kaputtes JSON gilt bei Claude und OpenAI, Regie und Übersetzung als „ungültig“ und wird eine Stunde gemerkt statt mit 500 zu enden. Standard für Claude ist die aktuelle Modellgeneration, die gleichbleibende Anweisung wird dort zwischengespeichert (spart ab dem zweiten Song) | S |
-| ○ **Programmteile nach einer Veröffentlichung** – läuft gerade Musik, kann ein noch nie geöffneter Teil (z. B. das Foto) aus der alten Fassung fehlen | Fehler beim Nachladen erkennen und den Knopf bis zur nächsten Pause ausblenden, statt nichts zu tun | S |
+| ✅ **Programmteile nach einer Veröffentlichung** – Bühne und Soundcheck fehlen nicht mehr, wenn während des Betriebs eine neue Fassung erscheint | ✅ Nachgeladen werden nur diese beiden (das Foto steckt fest im Programm). `components/live/nachladbar.tsx` holt sie 15 s nach dem Öffnen auf Vorrat und versucht es nach einem Fehler erneut – vorher galt ein Fehlschlag für immer, auch nach einem kurzen WLAN-Aussetzer. Fehlt die Bühne wegen einer neuen Fassung, lädt sich die Seite sofort neu (auch bei Musik und im Vollbild, höchstens einmal je Stunde, nie bei „Bildschirm aus“) | S |
 
 **Bauen und Pflegen**
 
@@ -960,7 +960,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | Bühnen-Kern entflechten (53 Importkreise) und große Dateien aufteilen (Avatar, Musiker, Lichter, Planer), danach Grenzen per Test | Bühnen-Kern entflechten, Große Dateien | M |
-| Fehlende Programmteile nach einer Veröffentlichung während laufender Musik abfangen | Programmteile nach einer Veröffentlichung | S |
 | ESLint 10, TypeScript 7, three 0.188, Playwright 1.66 – einzeln | Große Versionssprünge | M |
 | Unnötige Exporte entfernen, zwei Unit-Test-Lücken schließen | Aufräumen | S |
 | Bilder-Verlauf im Repo – Entscheidung des Nutzers | Alten Bilder-Verlauf loswerden | M |

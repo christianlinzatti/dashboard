@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   darfNeuLaden,
+  darfSofortNeuLaden,
   letzterVersuch,
   merkeVersuch,
   neueVersion,
@@ -51,5 +52,16 @@ describe("Neue Fassung: Kiosk lädt sich selbst neu", () => {
       },
     };
     expect(merkeVersuch(voll, "def", 5)).toBe(false);
+  });
+
+  it("fehlt die Bühne, sofort neu laden – aber höchstens einmal je Stunde und nie bei „Bildschirm aus“", () => {
+    const an = { neu: "def", bildschirmAus: false };
+    const now = 5 * NEUER_VERSUCH_MS;
+    expect(darfSofortNeuLaden(an, null, now)).toBe(true);
+    expect(darfSofortNeuLaden({ ...an, neu: null }, null, now)).toBe(false);
+    expect(darfSofortNeuLaden({ ...an, bildschirmAus: true }, null, now)).toBe(false);
+    expect(darfSofortNeuLaden(an, { v: "def", at: now - 60_000 }, now)).toBe(false);
+    expect(darfSofortNeuLaden(an, { v: "abc", at: now - 60_000 }, now)).toBe(true);
+    expect(darfSofortNeuLaden(an, { v: "def", at: now - NEUER_VERSUCH_MS }, now)).toBe(true);
   });
 });

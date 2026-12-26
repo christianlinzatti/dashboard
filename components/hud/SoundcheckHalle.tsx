@@ -1,14 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useStore } from "zustand";
 import { displayPower } from "@/lib/live/display-power";
 import { forcedSoundcheck, SOUNDCHECK_AUS_MS, soundcheckStore } from "@/lib/show/soundcheck";
 import { ErrorBoundary } from "../ErrorBoundary";
+import { nachladbar } from "../live/nachladbar";
 import { LeereHalle } from "./LeereHalle";
 
-const Soundcheck = dynamic(() => import("../soundcheck/Soundcheck"), { ssr: false });
+export const Soundcheck = nachladbar("Soundcheck", () => import("../soundcheck/Soundcheck").then((m) => m.default));
 
 const nie = () => () => undefined;
 const RUHIGE_BEWEGUNG = "(prefers-reduced-motion: reduce)";

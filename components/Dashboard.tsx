@@ -14,17 +14,20 @@ import { fixtures } from "@/lib/song-context/fixtures";
 import { soundcheckStore } from "@/lib/show/soundcheck";
 import { useSongContext } from "@/lib/song-context/store";
 import { IdleScreen } from "./hud/IdleScreen";
-import { SaallichtAus } from "./hud/SoundcheckHalle";
+import { SaallichtAus, Soundcheck } from "./hud/SoundcheckHalle";
 import { useIdleCursor } from "./hud/useIdleCursor";
 import type { TransitionKind } from "./hud/SongTransition";
 import { useMicAnalysis } from "./audio/useMicAnalysis";
 import { Feature } from "./dashboard/Feature";
 import { HudArea } from "./dashboard/HudArea";
-import { StageArea } from "./dashboard/StageArea";
+import { Stage, StageArea } from "./dashboard/StageArea";
 import { SystemLayer } from "./dashboard/SystemLayer";
 import { useDemoSong } from "./dashboard/useDemoSong";
 import { useKioskRuntime } from "./dashboard/useKioskRuntime";
 import { useLiveData } from "./dashboard/useLiveData";
+
+/** so lange nach dem Öffnen kommen Bühne und Soundcheck auf Vorrat – der Startbildschirm geht vor */
+const VORLADEN_NACH_MS = 15_000;
 
 type Props = {
   demo?: string;
@@ -102,6 +105,17 @@ export function Dashboard(props: Props) {
     soundcheckStore.getState().musik();
     return () => soundcheckStore.getState().beginne(performance.now());
   }, [spielt]);
+
+  // Bühne und Soundcheck auch ohne Musik schon holen: nach einer Veröffentlichung gäbe es ihre Dateien nicht mehr
+  useEffect(() => {
+    if (!live) return;
+    let ab: (() => void)[] = [];
+    const id = setTimeout(() => (ab = [Stage.vorladen(), Soundcheck.vorladen()]), VORLADEN_NACH_MS);
+    return () => {
+      clearTimeout(id);
+      ab.forEach((f) => f());
+    };
+  }, [live]);
 
   const p = song?.album.palette;
   const vars = (

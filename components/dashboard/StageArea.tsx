@@ -1,7 +1,6 @@
 "use client";
 
 import type { BuehnenWetter } from "@/lib/stage/weather";
-import dynamic from "next/dynamic";
 import { useStore } from "zustand";
 import { settings } from "@/lib/settings";
 import type { EveningPhase } from "@/lib/show/evening";
@@ -11,10 +10,11 @@ import type { Quality } from "@/lib/stage/quality";
 import type { ThemeId } from "@/lib/stage/themes";
 import { useCanvas } from "../canvas/useCanvas";
 import { CanvasBackground } from "../canvas/CanvasBackground";
+import { nachladbar } from "../live/nachladbar";
 import { Feature } from "./Feature";
 import { useShowProfil } from "@/lib/show/use-profil";
 
-const Stage = dynamic(() => import("../stage/Stage").then((m) => m.Stage), { ssr: false });
+export const Stage = nachladbar("Bühne", () => import("../stage/Stage").then((m) => m.Stage), { unentbehrlich: true });
 
 export type StageOptions = {
   quality?: Quality;

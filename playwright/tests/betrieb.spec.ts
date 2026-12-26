@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const track = {
   id: "e2e-track",
@@ -139,6 +139,100 @@ test.describe("Betrieb: Ausfälle sichtbar machen und überbrücken", () => {
     await page.clock.fastForward(11 * 60_000);
     await page.clock.fastForward(60_000);
     expect(geladen).toBe(2);
+  });
+
+  test.describe("Bühne nach einer Veröffentlichung", () => {
+    /** Startbildschirm ohne Musik; `sperre` lässt alle noch nicht geladenen Programmteile fehlen */
+    async function start(page: Page, version?: string) {
+      const stand = { spielt: false, gesperrt: false, gescheitert: 0, geladen: 0 };
+      const bekannt = new Set<string>();
+      page.on("domcontentloaded", () => stand.geladen++);
+      await page.clock.install();
+      await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+      await page.route("**/_next/static/chunks/**", (route) => {
+        // die neu geladene Seite ist die neue Fassung: dort fehlt nichts
+        const url = route.request().url();
+        if (!stand.gesperrt || stand.geladen > 1 || bekannt.has(url)) {
+          bekannt.add(url);
+          return route.fallback();
+        }
+        stand.gescheitert++;
+        return route.fulfill({ status: 404, contentType: "text/html", body: "weg" });
+      });
+      await page.route("**/api/now-playing", (route) =>
+        route.fulfill({
+          headers: version ? { "x-ss-version": version } : {},
+          json: stand.spielt
+            ? { state: "playing", progressMs: 20_000, fetchedAt: Date.now(), track, user: "Test" }
+            : { state: "idle", user: "Test" },
+        }),
+      );
+      await page.goto("/");
+      await expect(page.getByTestId("leere-halle")).toBeVisible();
+      return stand;
+    }
+    const spiele = async (page: Page, stand: { spielt: boolean }) => {
+      stand.spielt = true;
+      await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+      await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    };
+    const buehne = (page: Page) => page.locator("[data-quality]");
+
+    test("ist sie vorgeladen, fehlt nichts", async ({ page }) => {
+      const stand = await start(page);
+      const offen = new Set<unknown>();
+      let geholt = 0;
+      page.on("request", (r) => void (r.url().includes("/_next/static/chunks/") && offen.add(r)));
+      page.on("requestfinished", (r) => void (offen.delete(r) && geholt++));
+      await page.clock.fastForward(16_000);
+      // alles da: seit der letzten Nachfrage kam nichts mehr dazu
+      let vorher = -1;
+      await expect
+        .poll(
+          () => {
+            const fertig = geholt > 0 && offen.size === 0 && geholt === vorher;
+            vorher = geholt;
+            return fertig;
+          },
+          { intervals: [500] },
+        )
+        .toBe(true);
+      stand.gesperrt = true;
+      await spiele(page, stand);
+      await expect(buehne(page)).toBeAttached();
+      expect(stand).toMatchObject({ gescheitert: 0, geladen: 1 });
+    });
+
+    test("fehlt sie kurz, kommt sie von selbst nach – ohne Neuladen", async ({ page }) => {
+      const stand = await start(page);
+      stand.gesperrt = true;
+      await spiele(page, stand);
+      await page.clock.fastForward(1_000);
+      await expect.poll(() => stand.gescheitert).toBeGreaterThan(0);
+      await expect(buehne(page)).toHaveCount(0);
+      stand.gesperrt = false;
+      await expect(async () => {
+        await page.clock.fastForward(5_000);
+        await expect(buehne(page)).toBeAttached({ timeout: 1_000 });
+      }).toPass();
+      expect(stand.geladen).toBe(1);
+    });
+
+    test("gehört sie zu einer alten Fassung, lädt sich die Seite einmal neu – auch bei laufender Musik", async ({ page }) => {
+      const stand = await start(page, "neuer-commit");
+      stand.gesperrt = true;
+      await spiele(page, stand);
+      await page.clock.fastForward(1_000);
+      await expect.poll(() => stand.gescheitert).toBeGreaterThan(0);
+      await expect
+        .poll(async () => {
+          if (stand.geladen < 2) await page.clock.fastForward(1_000).catch(() => undefined);
+          return stand.geladen;
+        })
+        .toBe(2);
+      await expect(buehne(page)).toBeAttached();
+      expect(stand.geladen).toBe(2);
+    });
   });
 
   test("kaputte Antwort der Lyrics-Route: als ungültig erkannt, Kurzdiagnose zeigt Fehler zuerst", async ({ page }) => {
