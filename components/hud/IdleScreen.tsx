@@ -48,7 +48,10 @@ function texts(status: SpotifyStatus, unknownDemo?: string): { title: string; te
         text: "Auf dem Server fehlen SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET oder SESSION_SECRET.",
       };
     case "unsupported":
-      return { title: "Wird nicht unterstützt", text: "Podcasts und Hörbücher werden nicht angezeigt – starte einen Song." };
+      return {
+        title: "Wird nicht unterstützt",
+        text: "Damit kann die Bühne nichts anfangen – starte einen Song oder einen Podcast.",
+      };
     case "error":
       return { title: "Spotify nicht erreichbar", text: `${status.message} Neuer Versuch läuft …` };
     case "loading":

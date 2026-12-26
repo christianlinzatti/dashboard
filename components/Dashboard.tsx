@@ -12,7 +12,11 @@ import type { ThemeId } from "@/lib/stage/themes";
 import type { AvatarStyle } from "@/lib/avatars/overrides";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { soundcheckStore } from "@/lib/show/soundcheck";
+import { gespraechDemo } from "@/lib/gespraech/demo";
+import { gespraechStore } from "@/lib/gespraech/store";
 import { useSongContext } from "@/lib/song-context/store";
+import { useStore } from "zustand";
+import { GespraechBuehne, Gespraechsszene } from "./gespraech/GespraechBuehne";
 import { IdleScreen } from "./hud/IdleScreen";
 import { SaallichtAus, Soundcheck } from "./hud/SoundcheckHalle";
 import { useIdleCursor } from "./hud/useIdleCursor";
@@ -110,12 +114,21 @@ export function Dashboard(props: Props) {
   useEffect(() => {
     if (!live) return;
     let ab: (() => void)[] = [];
-    const id = setTimeout(() => (ab = [Stage.vorladen(), Soundcheck.vorladen()]), VORLADEN_NACH_MS);
+    const id = setTimeout(() => (ab = [Stage.vorladen(), Soundcheck.vorladen(), Gespraechsszene.vorladen()]), VORLADEN_NACH_MS);
     return () => {
       clearTimeout(id);
       ab.forEach((f) => f());
     };
   }, [live]);
+
+  // Podcast oder Hörbuch; zum Ansehen mit ?gespraech=podcast|hoerbuch
+  const gespraech = useStore(gespraechStore, (s) => s.jetzt);
+  useEffect(() => {
+    const d = gespraechDemo(window.location.search);
+    if (!d) return;
+    gespraechStore.setState({ jetzt: { folge: d.folge, laeuft: true, positionMs: d.t, am: 0, fest: true } });
+    return () => gespraechStore.setState({ jetzt: null });
+  }, []);
 
   const p = song?.album.palette;
   const vars = (
@@ -162,6 +175,10 @@ export function Dashboard(props: Props) {
             transition={props.transition}
           />
         </>
+      ) : gespraech ? (
+        <Feature name="gespraech">
+          <GespraechBuehne g={gespraech} />
+        </Feature>
       ) : (
         <Feature name="startbildschirm">
           <IdleScreen

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { darfNeuLaden, darfSofortNeuLaden, letzterVersuch, merkeVersuch, neueVersion } from "@/lib/live/neue-version";
+import { gespraechLaeuft } from "@/lib/gespraech/store";
 import { screenStore } from "@/lib/live/screen";
 import { songContext } from "@/lib/song-context/store";
 
@@ -37,7 +38,7 @@ export function useNeueVersion(live: boolean) {
     window.addEventListener("keydown", beruehrt);
     const id = setInterval(() => {
       const { song, playback } = songContext.getState();
-      if (song && playback.isPlaying) beruehrt();
+      if ((song && playback.isPlaying) || gespraechLaeuft()) beruehrt();
       const stand = {
         neu,
         ruhigSeit,

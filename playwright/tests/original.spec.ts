@@ -11,8 +11,12 @@ test("Live: Coverversion – die Tafel nennt nach dem Titel das Original", async
     artists: [{ id: "1Xyo4u8uXC1ZmMpatF05PK", name: "Band" }],
     album: { name: "Das Album", images: [{ url: "/demo/pulsar.svg", width: 300, height: 300 }] },
   };
+  // der Song läuft weiter: mit fester Stelle spränge er bei jeder Abfrage zurück und erreichte den Takt der Tafel nie
+  const start = Date.now();
   await page.route("**/api/now-playing", (r) =>
-    r.fulfill({ json: { state: "playing", progressMs: 20_000, fetchedAt: 0, track, user: "T" } }),
+    r.fulfill({
+      json: { state: "playing", progressMs: 20_000 + Date.now() - start, fetchedAt: 0, track, user: "T" },
+    }),
   );
   await page.route("**/api/lyrics?*", (r) =>
     r.fulfill({ json: { lyrics: null, instrumental: true, cached: false, attempts: [] } }),
@@ -21,7 +25,9 @@ test("Live: Coverversion – die Tafel nennt nach dem Titel das Original", async
     r.fulfill({ json: { info: { artists: {}, photos: [] }, complete: true, issues: [] } }),
   );
   let isrc: string | null = null;
-  await page.route("**/api/original?*", (r) => {
+  await page.route("**/api/original?*", async (r) => {
+    // erst wenn die Bühne läuft – die Tafel steht nur vier Takte und wäre sonst vor dem ersten Bild vorbei
+    await page.locator("canvas[data-warmup]").waitFor();
     isrc = new URL(r.request().url()).searchParams.get("isrc");
     return r.fulfill({ json: { original: { kuenstler: "Gloria Jones", jahr: 1965 } } });
   });

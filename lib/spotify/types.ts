@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Folge } from "@/lib/gespraech/folge";
 
 /**
  * Nur die Felder, die wir wirklich brauchen – alles Weitere ist optional,
@@ -42,6 +43,8 @@ export const currentlyPlayingSchema = z.object({
 export type NowPlaying =
   | { state: "idle" }
   | { state: "unsupported"; type: string }
+  /** Podcast-Folge oder Hörbuch */
+  | { state: "gespraech"; laeuft: boolean; progressMs: number; folge: Folge }
   | {
       state: "playing" | "paused";
       progressMs: number;

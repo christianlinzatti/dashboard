@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { screenOff, type QuietHours } from "@/lib/live/quiet-hours";
 import { useSongContext } from "@/lib/song-context/store";
+import { gespraechStore } from "@/lib/gespraech/store";
 import { displayPower } from "@/lib/live/display-power";
 import { screenStore } from "@/lib/live/screen";
 import { EINSTELLUNGEN_EVENT } from "../settings/useSettingsSync";
@@ -41,7 +42,10 @@ function useQuietHours(enabled: boolean, forced: QuietHours | undefined) {
  */
 export function QuietHoursOverlay({ enabled, forced }: { enabled: boolean; forced?: QuietHours }) {
   const q = useQuietHours(enabled, forced);
-  const playing = useSongContext((s) => !!s.song && s.playback.isPlaying);
+  const musik = useSongContext((s) => !!s.song && s.playback.isPlaying);
+  // auch ein Podcast hält den Bildschirm wach
+  const gespraech = useStore(gespraechStore, (s) => !!s.jetzt?.laeuft);
+  const playing = musik || gespraech;
   const [wokeAt, setWokeAt] = useState<number | null>(null);
   // Uhrzeit erst nach dem Einhängen lesen: der Server rendert mit seiner eigenen Uhr (andere Zeitzone), und React
   // gleicht abweichende Attribute beim Hydrieren nicht an
