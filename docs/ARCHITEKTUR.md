@@ -541,6 +541,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Polonaise** (`lib/stage/polonaise.ts`, `Choreography.polonaise`): wie der Kreistanz, der Weg (`gang`) und die Schritte von
   `Eigen_Polonaise` kommen aus derselben Rechnung. Jede Figur trägt je Bild ihre Schultern ein (`merkeSchultern`), der Hintermann legt
   die Hände darauf (`fasseSchultern`). Fenster im Song, Mikrofon und Ein- und Ausstieg teilen sich beide in `lib/stage/gruppentanz.ts`.
+- **Chibi-Proportionen:** Alle Figuren sind gleich groß, Chibis haben aber kurze Beine und einen großen Kopf. Nachgeladene Tänze
+  bekommen darum je Figur eine angepasste Hüfthöhe (`fuerHuefte`, `lib/dance/huefte.ts`; eingebaute Tänze passt schon
+  `scripts/avatars/build-characters.mjs` an), Nahaufnahmen und LED-Wände zielen tiefer und stehen weiter weg (`aufsGesicht`, `lib/stage/kopf.ts`).
 - **Rollen** (`lib/stage/rollen.ts`, `Choreography.chor`): `mitChor` setzt Hintergrundsänger nach der Planung an ihren Platz.
 - **Duell im Instrumentalteil** (`lib/stage/duell.ts`, `Choreography.duell`): `planDuell` legt es über den ersten Lauf
   von Band-Solo-Phrasen (nur Rock-Band). `soloAt` gibt im Duell zurück, wer dran ist – Schritt nach vorn, Kamera und
