@@ -55,8 +55,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Vorschau in den Einstellungen: nur diese Seite, nur im Rahmen der eigenen Adresse (überschreibt die Zeilen oben)
-        source: "/vorschau",
+        // Vorschau in den Einstellungen und Kurzvideo: nur diese Seiten, nur im Rahmen der eigenen Adresse (überschreibt die Zeilen oben)
+        source: "/(vorschau|aufnahme)",
         headers: [
           { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },

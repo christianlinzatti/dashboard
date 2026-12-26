@@ -59,6 +59,7 @@ import {
 } from "@/lib/stage/setlist";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { dayPhaseHere } from "@/lib/stage/daylight";
+import { aufnahmeStore } from "@/lib/video/aufnahme";
 import { djRemix } from "@/lib/song-context/remix";
 import { THEMES, themedPalette, themeFor, type Theme, type ThemeId } from "@/lib/stage/themes";
 
@@ -82,6 +83,8 @@ export function useStagePlan(
   forcePublikumsbad?: boolean,
 ) {
   const raw = useSongContext((s) => s.song);
+  // Kurzvideo (components/video): der Auftritt von vorhin noch einmal, mit demselben Plan
+  const fest = useStore(aufnahmeStore, (s) => s.vorlage);
   // Bühnen-Thema: URL > Einstellung > Genre/Track; die Cover-Palette wird in Richtung Thema verschoben
   const themeChoice = useBuehnenWahl();
   // Gedächtnis des Abends: Bühne des vorigen Songs meiden, Tänze der letzten Songs seltener
@@ -170,36 +173,39 @@ export function useStagePlan(
   const ritualKey = ritual ? Object.values(ritual).join() : "";
   const geplant = useMemo(
     () =>
-      raw
-        ? planChoreography(raw, bpm, {
-            live,
-            leuchtanzug: forcedLeuchtanzug() || undefined,
-            duell: forcedDuell() || undefined,
-            gruppen: forcedGruppen() || undefined,
-            chor: forcedChor() || undefined,
-            ritual,
-            fan,
-            avoidClips: new Set(recentKey ? recentKey.split(",") : []),
-            phase,
-            singAlong,
-            anschluss,
-            avoidEntrances: new Set(entrancesKey ? entrancesKey.split(",") : []),
-            avoidFarewells: new Set(farewellsKey ? farewellsKey.split(",") : []),
-            avoidBows: new Set(bowsKey ? bowsKey.split(",") : []),
-            avoidCues: new Set(cuesKey ? cuesKey.split(",") : []),
-            avoidFinales: new Set(finalesKey ? finalesKey.split(",") : []),
-            avoidHandschriften: new Set(handKey ? handKey.split(",") : []),
-            handschrift,
-            handschriftGewicht: neigung ? gewichte(neigung) : undefined,
-            gelaufen: gelaufenKey ? (gelaufenKey.split(",") as SeltenerMoment[]) : undefined,
-            stromausfall: forceStromausfall,
-            kostuem: forceKostuem,
-            gast: forceGast,
-            publikumsbad: forcePublikumsbad,
-          })
-        : null,
+      fest
+        ? fest.choreo
+        : raw
+          ? planChoreography(raw, bpm, {
+              live,
+              leuchtanzug: forcedLeuchtanzug() || undefined,
+              duell: forcedDuell() || undefined,
+              gruppen: forcedGruppen() || undefined,
+              chor: forcedChor() || undefined,
+              ritual,
+              fan,
+              avoidClips: new Set(recentKey ? recentKey.split(",") : []),
+              phase,
+              singAlong,
+              anschluss,
+              avoidEntrances: new Set(entrancesKey ? entrancesKey.split(",") : []),
+              avoidFarewells: new Set(farewellsKey ? farewellsKey.split(",") : []),
+              avoidBows: new Set(bowsKey ? bowsKey.split(",") : []),
+              avoidCues: new Set(cuesKey ? cuesKey.split(",") : []),
+              avoidFinales: new Set(finalesKey ? finalesKey.split(",") : []),
+              avoidHandschriften: new Set(handKey ? handKey.split(",") : []),
+              handschrift,
+              handschriftGewicht: neigung ? gewichte(neigung) : undefined,
+              gelaufen: gelaufenKey ? (gelaufenKey.split(",") as SeltenerMoment[]) : undefined,
+              stromausfall: forceStromausfall,
+              kostuem: forceKostuem,
+              gast: forceGast,
+              publikumsbad: forcePublikumsbad,
+            })
+          : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- bewusst nur bei inhaltlichen Änderungen
     [
+      fest,
       raw?.trackKey,
       sectionsKey,
       bpm,
@@ -237,7 +243,7 @@ export function useStagePlan(
   }, [geplant, notizen]);
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
-    if (!choreo || !theme) return;
+    if (!choreo || !theme || fest) return;
     programmStore.getState().steht(choreo.trackKey, theme.id);
     notiereBuehne(choreo.trackKey, theme.id, !forceTheme && themeChoice === "auto", choreo.handschrift);
     const clips = [...new Set(choreo.phrases.flatMap((p) => Object.values(p.moves).flatMap(moveClips)))];
@@ -257,7 +263,7 @@ export function useStagePlan(
       fanOnStage: choreo.fan?.buehne ? true : undefined,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Künstler gehört zum Song (choreo)
-  }, [choreo, theme]);
+  }, [choreo, theme, fest]);
   // Durchatmen nach mehreren wilden Songs: das Publikum holt die Feuerzeuge raus
   const shown = useMemo(
     () => (choreo && phase === "durchatmen" ? { ...choreo, crowdStyle: "ballade" as const } : choreo),
@@ -346,9 +352,9 @@ export function useStagePlan(
     stimmung,
     shown,
     band,
-    signs,
+    signs: fest?.signs ?? signs,
     mixamoIds,
-    cues,
+    cues: fest?.cues ?? cues,
     frozen,
     dark,
     profil,

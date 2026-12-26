@@ -692,7 +692,16 @@ nach 1,5 s hoch. Demos gleichen nicht ab.
   (`ss:einstellungen`). Heimatort, Avatare und KI gelten weiter ab dem nächsten Song.
 - **Vorschau** (`lib/vorschau.ts`, `components/settings/VorschauPanel.tsx`, `/vorschau`): ein Rahmen mit der Demo „Neonlicht“
   und den Einstellungen dieses Geräts. Sie kommen über das `storage`-Ereignis des gemeinsamen Browser-Speichers, Avatar-Stil
-  und Stelle im Song per `postMessage` (nur eigene Adresse). Nur `/vorschau` darf in einem Rahmen stehen (`next.config.ts`).
+  und Stelle im Song per `postMessage` (nur eigene Adresse). Nur `/vorschau` und `/aufnahme` dürfen in einem Rahmen stehen
+  (`next.config.ts`).
+- **Kurzvideo vom Höhepunkt** (`lib/video/`, `components/video/`, `components/hud/KurzvideoShare.tsx`): Während der Show legt
+  `Stage` nur Verweise ab (`merkeVorlage`: Song, Choreografie, Effekte, Bühne, Wetter, Qualität), der Abend-Tracker meldet,
+  bis wohin der Song lief; beim Songwechsel gewinnt der beste (`besteStelle`). Erst in der Pause zeichnet `/aufnahme` in einem
+  Rahmen mit eigenem Song-Kontext diesen festen Plan (`aufnahmeStore`: kein neuer Plan, nichts ins Gedächtnis, kein
+  Stroboskop, kein Songtext auf der Bühne). `zeichne.ts` setzt je Bild die Songzeit und ruft `advance()` mit fester Uhr
+  (`frameloop="never"`) – so sind zwei Aufnahmen Bild für Bild gleich. WebCodecs kodiert, `mp4.ts` verpackt (eine Spur, kein
+  Ton). `/api/kurzvideo` nimmt Teile bis 700 KB (angemeldet, zehn Videos je Stunde und Konto), ausgeliefert wird erst, wenn
+  alle Teile da sind; 24 Stunden unter einer nicht erratbaren Adresse wie die Erinnerungsfotos.
 
 ### Bildrate auf schwacher Grafik (Stand 2026-11-26)
 

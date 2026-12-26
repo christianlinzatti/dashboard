@@ -8,6 +8,7 @@ import { ANSCHLUSS_PAUSE_MS, anschlussFor } from "@/lib/show/anschluss";
 import { recapStore } from "@/lib/show/recap";
 import { albumAbend, programmStore } from "@/lib/playlists/programm";
 import type { SongStatic } from "@/lib/song-context/schema";
+import { gehoert } from "@/lib/video/store";
 import { momenteBei } from "@/lib/show/momente";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { isFavoriteArtist } from "@/lib/favorites";
@@ -113,6 +114,8 @@ export function useEveningTracker() {
       }
       if (real && s.playback.isPlaying && s.positionMs < song.track.durationMs)
         heard = { trackKey: song.trackKey, at: Date.now() };
+      // Kurzvideo in der Pause: nur Stellen, bis zu denen der Song lief
+      if (real && s.playback.isPlaying) gehoert(song.trackKey, s.positionMs);
       // seltene Momente der Bühne für die Highlight-Zeitlinie (lib/show/momente.ts)
       const momente = stageInfo.getState().momente;
       if (real && s.playback.isPlaying && momente?.trackKey === song.trackKey)

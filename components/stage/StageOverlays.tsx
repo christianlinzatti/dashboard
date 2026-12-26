@@ -69,11 +69,12 @@ export function StageOverlays({
       {/* Blackout vor einem großen Einsatz: Raum dunkel, Lichtkegel in der Mitte, Countdown 4-3-2-1 */}
       <div
         ref={blackout}
+        data-ebene="blackout"
         className="pointer-events-none absolute inset-0 opacity-0"
         style={{ background: "radial-gradient(ellipse 38% 55% at 50% 52%, rgba(0,0,0,0.25), rgba(0,0,0,0.92) 75%)" }}
         aria-hidden
       />
-      {neon && <canvas ref={neon} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />}
+      {neon && <canvas ref={neon} data-ebene="neon" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />}
       <div
         ref={countdown}
         data-testid="countdown"

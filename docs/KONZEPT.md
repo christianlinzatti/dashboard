@@ -843,7 +843,7 @@ Ganzes besser machen – keine weiteren Einzeleffekte. Grundlage ist die Neubewe
 | ✅ **Regie lernt deinen Geschmack** – was du per Fernbedienung auslöst, likst oder überspringst, verschiebt langsam die Gewichte von Bühnen, Effekten und Kamera | ✅ `lib/show/geschmack.ts`: ein Bericht je Song an `/api/geschmack`, nur Zähler je Konto. Likes zählen je gezeigtem Song, damit die häufigste Bühne nicht von allein gewinnt; Altes verblasst über rund fünfzig Songs. Die Bühne weicht nur auf Verwandte aus (höchstens 70 %, Balladen nie), Lieblingseffekte kommen zu Refrains dazu. Überspringen wiegt halb (gilt meist dem Song), Gäste zählen nicht. Wirkt ab dem nächsten Song; Demos nur mit `?geschmack=…`. Offen: Stärke nach einigen Abenden mit echtem Konto nachstellen | M |
 | ○ **Podcasts und Hörbücher** – heute sagt der Bildschirm nur, dass er damit nichts anfangen kann. Stattdessen eine ruhige Gesprächsbühne: zwei Sessel, Stehlampe, Cover auf der Wand, Kapitel statt Lyrics | Titel und Bild liefert Spotify, Kapitel nur teilweise | M |
 | ✅ **Coverversion erkannt** – „Im Original von …“ als Tafel, dazu Licht aus der Zeit des Originals und eine Verneigung der Band | ✅ `lib/info/original.ts`: Aufnahme (ISRC) → Werk → wer es ohne die Kennzeichnung „Cover“ gespielt hat, das Jahr aus der ersten offiziellen Ausgabe; Genius springt ein. An acht bekannten Covern stimmte jedes genannte Original. Volkslieder, Medleys und Unklares bleiben stumm, ebenso Cover, die MusicBrainz nicht als solche führt. Tafel in `lib/stage/original.ts`: vier Takte nach dem Titel, kommt die Angabe später, auf der nächsten Eins (höchstens bis 60 % des Songs). Ansehen: `?original=Künstler\|Jahr\|Titel` | S–M |
-| ○ **Höhepunkt als Kurzvideo** – die 15 besten Sekunden des Abends als Video in der Galerie, ohne Ton (Rechte) | Die Bühne ist je Songzeit reproduzierbar: das Video kann in der Pause in Ruhe gerendert werden, statt live mitzuschneiden | L |
+| ✅ **Höhepunkt als Kurzvideo** – die 15 besten Sekunden des Abends als Video aufs Handy, ohne Ton und ohne Songtext (Rechte) | ✅ `lib/video/`: Der Bildschirm merkt sich vom besten Song nur den fertigen Plan (von Hand markiert vor selten vor großem Einsatz; Zugabe und Höhepunkt zählen mehr) und zeichnet ihn erst in der Pause, wenn im Rückblick jemand „Video vom Höhepunkt“ antippt: Bild für Bild in einem eigenen Rahmen (`/aufnahme`), 1280×720 mit 30 Bildern/s, egal wie lange ein Bild dauert. H.264, sonst VP9; der Knopf fehlt, wenn der Browser keine Videos schreiben kann. Hochgeladen in Teilen, 24 Stunden abrufbar unter `/video/…` (QR-Code). Die Auswahl liegt nur im Speicher: nach einem Neustart des Bildschirms ist sie weg. Offen: Dauer auf dem Raspberry Pi messen und auf iPhone und Android ansehen | L |
 
 ### Stufe 22 – Lebendigkeit und Playlists als Konzert *(Stand 2026-12-25)*
 
@@ -913,7 +913,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 |---|---|---|
 | Stärke des gelernten Geschmacks nach einigen Abenden mit echtem Konto nachstellen | Regie lernt deinen Geschmack | S |
 | Gesprächsbühne für Podcasts und Hörbücher | Podcasts und Hörbücher | M |
-| Stummes Kurzvideo der besten 15 Sekunden | Höhepunkt als Kurzvideo | L |
+| Kurzvideo: Dauer auf dem Raspberry Pi messen, Wiedergabe auf iPhone und Android prüfen | Höhepunkt als Kurzvideo | S |
 
 ### Lebendigkeit und Playlists: Stufe 22 (Reihenfolge = Empfehlung)
 
