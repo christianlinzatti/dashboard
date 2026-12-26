@@ -34,6 +34,8 @@ const aktuell = () =>
           state: "gespraech",
           laeuft: parsed.data.is_playing,
           progressMs: parsed.data.progress_ms ?? 0,
+          device: parsed.data.device?.name,
+          volume: parsed.data.device?.volume_percent ?? undefined,
           folge,
           user: session.name,
         } satisfies NowPlaying & { user: string });

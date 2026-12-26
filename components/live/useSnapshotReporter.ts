@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import { runCommand } from "@/lib/live/run-command";
 import { buildSnapshot, type Command } from "@/lib/song-context/snapshot";
+import { gespraechSnapshot } from "@/lib/gespraech/snapshot";
+import { gespraechLaeuft, gespraechStore, stelleVon } from "@/lib/gespraech/store";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { recapStore, summarize } from "@/lib/show/recap";
 import { songContext } from "@/lib/song-context/store";
@@ -20,6 +22,8 @@ const order = (guests: readonly GuestLight[]) => guests.map((g) => g.id).join(",
 
 /** Ist eine Fernbedienung (oder die Einstellungsseite) offen, holt der Kiosk Befehle so oft ab */
 const FAST_POLL_MS = 1500;
+/** Podcast: ab diesem Sprung gilt die Stelle als gespult */
+const GESPULT_MS = 3000;
 /** so viele Quittungen gehen mit jeder Meldung mit (die Fernbedienung wartet höchstens ein paar Sekunden darauf) */
 const MAX_ACKS = 20;
 
@@ -77,16 +81,19 @@ export function useSnapshotReporter(enabled: boolean) {
 
     const report = async () => {
       if (stopped) return;
-      const snap = buildSnapshot(songContext.getState(), lightBus.latest());
+      const { jetzt } = gespraechStore.getState();
+      const song = buildSnapshot(songContext.getState(), lightBus.latest());
+      // Podcast oder Hörbuch: Bühne, Programm und nächster Titel gehören dann noch zur Musik davor
+      const snap = song ?? (jetzt && !jetzt.fest ? gespraechSnapshot(jetzt, performance.now()) : null);
       lastReport = Date.now();
       // ohne Song nichts zu melden – Befehle (z. B. „Bildschirm an“) trotzdem abholen
       if (!snap) return void poll();
-      const stage = stageInfo.getState().current;
+      const stage = song ? stageInfo.getState().current : null;
       const evening = summarize(recapStore.getState().log, Date.now());
-      const { playback } = songContext.getState();
+      const playback: { device?: string; volume?: number } = song ? songContext.getState().playback : (jetzt ?? {});
       const pr = programmStore.getState();
-      const stand = standAus(pr);
-      const danach = danachAus(pr, 1)[0];
+      const stand = song ? standAus(pr) : null;
+      const danach = song ? danachAus(pr, 1)[0] : undefined;
       const next = upNextStore.getState().forTrack === snap.trackKey ? upNextStore.getState().next : null;
       const upNext = next ? { title: next.title, artist: next.artists.join(", ") } : danach;
       const vote = voteSnapshot(zugabeVote.getState().vote, Date.now());
@@ -151,7 +158,8 @@ export function useSnapshotReporter(enabled: boolean) {
     // sparsam melden (Upstash-Kontingent): beim Abspielen alle 15 s, sonst jede Minute
     let lastReport = 0;
     const timer = setInterval(() => {
-      const every = songContext.getState().playback.isPlaying ? REPORT_INTERVAL_MS.playing : REPORT_INTERVAL_MS.idle;
+      const every =
+        songContext.getState().playback.isPlaying || gespraechLaeuft() ? REPORT_INTERVAL_MS.playing : REPORT_INTERVAL_MS.idle;
       if (Date.now() - lastReport >= every) void report();
     }, 5000);
     const offs = (["trackChanged", "sectionChanged", "paused", "resumed"] as const).map((e) =>
@@ -163,6 +171,14 @@ export function useSnapshotReporter(enabled: boolean) {
         (s) => `${!!s.song?.user}${s.song?.user?.trackSaved}${!!s.song?.concerts}${!!s.song?.info}${s.playback.volume}`,
         () => soon(),
       ),
+    );
+    // Podcast: neue Folge, Pause, Lautstärke oder gespult
+    offs.push(
+      gespraechStore.subscribe(({ jetzt: neu }, { jetzt: alt }) => {
+        if (!neu) return;
+        const gespult = !!alt && Math.abs(stelleVon(alt, neu.am) - neu.positionMs) > GESPULT_MS;
+        if (neu.folge !== alt?.folge || neu.laeuft !== alt.laeuft || neu.volume !== alt.volume || gespult) soon();
+      }),
     );
     // Zugabe-Abstimmung: Start, Stimmen und Sieger gleich an die Fernbedienungen
     offs.push(zugabeVote.subscribe((s, prev) => s.vote !== prev.vote && soon(150)));

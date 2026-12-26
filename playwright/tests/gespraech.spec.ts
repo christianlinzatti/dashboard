@@ -110,3 +110,26 @@ test("Kapitelliste und Titel überdecken sich nicht; ohne Kapitel steht der Begl
   await expect(page.getByTestId("gespraech-text")).toHaveText("Worum es geht.");
   await expect(liste).toHaveCount(0);
 });
+
+test("Bildschirm meldet die Folge an Fernbedienung und Alexa, auch Pause und Spulen", async ({ page }) => {
+  type Stand = { title: string; isPlaying: boolean; positionMs: number; gespraech?: { kapitel?: unknown[] } };
+  const meldungen: Stand[] = [];
+  await page.route("**/api/song-context", (r) => {
+    meldungen.push(r.request().postDataJSON() as Stand);
+    return r.fulfill({ json: { commands: [], remote: false } });
+  });
+  const wechsle = await mockSpotify(page);
+  await page.goto("/");
+  await expect.poll(() => meldungen.at(-1), { timeout: 20_000 }).toMatchObject({ title: "Testfolge", isPlaying: true });
+  expect(meldungen.at(-1)!.gespraech?.kapitel).toHaveLength(3);
+  // schneller als die regelmäßige Meldung (15 s bzw. 60 s)
+  await wechsle({ state: "gespraech", laeuft: true, progressMs: 40 * 60_000, folge, user: "Test" });
+  await expect.poll(() => meldungen.at(-1)!.positionMs, { timeout: 8000 }).toBeGreaterThanOrEqual(40 * 60_000);
+  await wechsle({ state: "gespraech", laeuft: false, progressMs: 41 * 60_000, folge, user: "Test" });
+  await expect.poll(() => meldungen.at(-1)!.isPlaying, { timeout: 8000 }).toBe(false);
+  await wechsle({ state: "playing", progressMs: 30_000, fetchedAt: 0, track, user: "Test" });
+  await expect.poll(() => meldungen.at(-1)!.title, { timeout: 15_000 }).toBe("Testlied");
+  expect(meldungen.at(-1)!.gespraech).toBeUndefined();
+  await wechsle({ state: "gespraech", laeuft: true, progressMs: 0, folge, user: "Test" });
+  await expect.poll(() => meldungen.at(-1)!.title, { timeout: 15_000 }).toBe("Testfolge");
+});

@@ -2,13 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStore } from "zustand";
-import { kapitelBei, type Folge } from "@/lib/gespraech/folge";
+import { kapitelBei, zeitText, type Folge } from "@/lib/gespraech/folge";
 import { gespraechStore, stelleVon, type Gespraech } from "@/lib/gespraech/store";
 import { displayPower } from "@/lib/live/display-power";
 import { fehlerText } from "@/lib/net/fehlertext";
 import { holen } from "@/lib/net/holen";
 import { ErrorBoundary } from "../ErrorBoundary";
-import { formatTime } from "../hud/labels";
 import { nachladbar } from "../live/nachladbar";
 import { POLL_NOW_EVENT } from "../spotify/useSpotifySync";
 
@@ -127,15 +126,6 @@ export function GespraechBuehne({ g }: { g: Gespraech }) {
       <Tasten g={g} zeit={zeit} />
     </section>
   );
-}
-
-/** Zeit mit Stunden, sobald es welche gibt */
-function zeitText(ms: number): string {
-  const h = Math.floor(ms / 3600_000);
-  if (!h) return formatTime(ms);
-  const m = Math.floor((ms % 3600_000) / 60_000);
-  const s = Math.floor((ms % 60_000) / 1000);
-  return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
 /** Kapitel rund um das laufende; ohne Kapitel der Anfang des Begleittexts */

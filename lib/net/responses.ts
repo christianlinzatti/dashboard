@@ -85,6 +85,8 @@ export const nowPlayingSchema = z.discriminatedUnion("state", [
     state: z.literal("gespraech"),
     laeuft: z.boolean(),
     progressMs: z.number().nonnegative(),
+    device: z.string().optional(),
+    volume: z.number().optional(),
     folge: folgeSchema,
     user: z.string().optional(),
   }),

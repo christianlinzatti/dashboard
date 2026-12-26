@@ -40,6 +40,17 @@ export const snapshotSchema = z.object({
     })
     .nullable(),
   updatedAt: z.number(),
+  /** kein Song, sondern eine Podcast-Folge oder ein Hörbuch (lib/gespraech/snapshot.ts) */
+  gespraech: z
+    .object({
+      art: z.enum(["podcast", "hoerbuch"]),
+      von: z.string().max(300).optional(),
+      kapitel: z
+        .array(z.object({ ab: z.number().nonnegative(), titel: z.string().max(120) }))
+        .max(80)
+        .optional(),
+    })
+    .optional(),
   // --- Stufe 4/5 für Alexa (optional, kompakt) ---
   /** Likes, Follows und Hörzahlen; unbekannte Werte fehlen */
   user: z
@@ -200,14 +211,14 @@ export const commandSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("wiedergabe"), action: z.enum(["play", "pause", "next", "previous"]) }),
   /** Lautstärke des Spotify-Geräts (0–100) */
   z.object({ type: z.literal("lautstaerke"), percent: z.number().int().min(0).max(100) }),
-  /** im Song springen (ms) */
+  /** im Song oder in der Podcast-Folge springen (ms) */
   z.object({
     type: z.literal("springen"),
     positionMs: z
       .number()
       .int()
       .min(0)
-      .max(4 * 3600_000),
+      .max(24 * 3600_000),
   }),
   /** Titel hinten an die Spotify-Warteschlange hängen */
   z.object({ type: z.literal("warteschlange"), uri: z.string().regex(/^spotify:track:[A-Za-z0-9]{10,40}$/) }),

@@ -1,5 +1,6 @@
 /** Gesprochene Antworten des Alexa-Skills aus dem Song-Kontext */
 import { daysUntil, YEAR_AFTER_DAYS } from "@/lib/concerts/display";
+import { kapitelBei } from "@/lib/gespraech/folge";
 import { home } from "@/lib/concerts/geo";
 import { normalizeLine } from "@/lib/lyrics/text";
 import type { Snapshot } from "@/lib/song-context/snapshot";
@@ -9,6 +10,28 @@ export function artistsText(s: Snapshot) {
   const main = s.artists.filter((a) => a.role === "main").map((a) => a.name);
   const feat = s.artists.filter((a) => a.role === "feature").map((a) => a.name);
   return feat.length ? `${main.join(" und ")} featuring ${feat.join(" und ")}` : main.join(" und ");
+}
+
+/** „Welcher Podcast läuft?“ – Folge, Kapitel und wie lange sie noch dauert */
+export function gespraechAnswer(s: Snapshot, now: number): string {
+  const g = s.gespraech!;
+  const sendung = s.artists[0]?.name ?? s.album;
+  const buch = g.art === "hoerbuch";
+  const was = buch ? `das Hörbuch ${sendung}, ${s.title}` : `${s.title} aus dem Podcast ${sendung}`;
+  const stelle = s.positionMs + (s.isPlaying ? now - s.updatedAt : 0);
+  const nr = kapitelBei(g.kapitel ?? [], stelle);
+  const kapitel = nr >= 0 ? ` Kapitel ${nr + 1}: ${g.kapitel![nr]!.titel}.` : "";
+  const rest = Math.round((s.durationMs - stelle) / 60_000);
+  const noch = rest < 1 ? " Gleich ist Schluss." : ` ${rest === 1 ? "Eine Minute ist" : `${dauerText(rest)} sind`} noch übrig.`;
+  return `${s.isPlaying ? "Gerade läuft" : "Pausiert:"} ${was}.${kapitel}${noch}`;
+}
+
+function dauerText(min: number) {
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  const stunden = h === 1 ? "Eine Stunde" : `${h} Stunden`;
+  const minuten = m === 1 ? "eine Minute" : `${m} Minuten`;
+  return h ? (m ? `${stunden} und ${minuten}` : stunden) : minuten;
 }
 
 const WEEKDAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];

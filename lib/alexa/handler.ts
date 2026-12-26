@@ -10,6 +10,7 @@ import {
   artistsText,
   concertAnswer,
   eveningAnswer,
+  gespraechAnswer,
   likeAnswer,
   onOff,
   playsAnswer,
@@ -35,6 +36,23 @@ export type HandlerDeps = {
   now?: () => number;
 };
 
+/** Fragen und Befehle, die einen laufenden Song brauchen – beim Podcast eine ehrliche Antwort statt einer falschen */
+const NUR_MIT_SONG = new Set([
+  "WerSingtIntent",
+  "MottoIntent",
+  "MerkenIntent",
+  "NichtMerkenIntent",
+  "ErscheinungsjahrIntent",
+  "KonzertIntent",
+  "GehoertIntent",
+  "MagIchIntent",
+  "SongTriviaIntent",
+  "SampleIntent",
+  "BandInfoIntent",
+  "FotoIntent",
+  "EffektIntent",
+]);
+
 export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
   const now = deps.now?.() ?? Date.now();
   const type = req.request.type;
@@ -48,10 +66,16 @@ export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
     return s && now - s.updatedAt < STALE_MS ? s : null;
   };
 
+  if (intent && NUR_MIT_SONG.has(intent)) {
+    const g = (await live())?.gespraech;
+    if (g) return speak(`Gerade läuft ${g.art === "hoerbuch" ? "ein Hörbuch" : "ein Podcast"} – das geht nur bei Musik.`);
+  }
+
   switch (intent) {
     case "WelcherSongIntent": {
       const s = await live();
       if (!s) return speak("Das Dashboard ist gerade nicht aktiv.");
+      if (s.gespraech) return speak(gespraechAnswer(s, now));
       if (!s.isPlaying) return speak(`Pausiert: ${s.title} von ${artistsText(s)}.`);
       return speak(`Gerade läuft ${s.title} von ${artistsText(s)}.`);
     }
@@ -203,6 +227,7 @@ export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
     }
     case "ProgrammIntent": {
       const s = await live();
+      if (s?.gespraech) return speak(gespraechAnswer(s, now));
       return speak(s ? programmAnswer(s) : "Das Dashboard ist gerade nicht aktiv.");
     }
     case "PlaylistIntent":
