@@ -239,6 +239,8 @@ npm run taenze && npm run clips:analyze
 - `scripts/eigene-taenze/figur.ts` rechnet daraus Knie, Ellbogen und alle Knochendrehungen aus.
 - Ein neuer Tanz braucht einen Eintrag in `EIGENE_TAENZE` und einen im Katalog (`id`, `energien`, `genres`,
   `nurStil`, `fallback`). `npm run mixamo` lässt diese Einträge in Ruhe.
+- Der Kreistanz (`Eigen_Kreistanz`) steht mit `skip` im Katalog: Er geht zur Seite und zur Mitte und passt nur zu
+  seinem Weg auf der Bühne (`lib/stage/kreistanz.ts`), der Planer wählt ihn nie von selbst.
 
 ## Wie es zur Laufzeit funktioniert
 

@@ -27,6 +27,7 @@ import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
 import { forcedLeuchtanzug } from "@/lib/stage/leuchtanzug";
 import { forcedDuell } from "@/lib/stage/duell";
 import { forcedGruppen } from "@/lib/stage/gruppen";
+import { forcedKreistanz } from "@/lib/stage/kreistanz";
 import { ritualFor } from "@/lib/show/ritual";
 import { forcedChor } from "@/lib/stage/rollen";
 import { forcedAnschluss } from "@/lib/show/anschluss";
@@ -184,6 +185,7 @@ export function useStagePlan(
               leuchtanzug: forcedLeuchtanzug() || undefined,
               duell: forcedDuell() || undefined,
               gruppen: forcedGruppen() || undefined,
+              kreistanz: forcedKreistanz() || undefined,
               chor: forcedChor() || undefined,
               ritual,
               fan,

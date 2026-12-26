@@ -144,6 +144,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
 - Zuschauergruppen (`lib/stage/gruppen.ts`): Neonlicht 60–75,5 s (links ≈ 61 500, rechts ≈ 65 500), sonst
   `?gruppen=1`.
+- Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
+  (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
+  Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.
 - Stimmungspegel (`lib/show/stimmung.ts`): Demos stehen immer auf `STIMMUNG_START` (nur der eigene Song im
   Gedächtnis), Wirkungen müssen dort genau 1 bzw. „wie bisher“ ergeben, sonst ändern sich alle Referenzbilder mit
   Publikum. Andere Pegel zum Ansehen mit `?stimmung=0.1` bzw. `=1`; das Abend-Gedächtnis hält nur 6 Songs (`KEEP`).

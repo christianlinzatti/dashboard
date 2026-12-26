@@ -1,3 +1,4 @@
+import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
 import type { Fuss, Hand, Neigung, Pose, Seite } from "./figur";
 
 /**
@@ -214,10 +215,82 @@ function discofox(b: number): Pose {
   };
 }
 
+/**
+ * Kreistanz: vier Schritte mit Nachstellen nach links, dann vier kleine Schritte zur Mitte (Hände hoch) und vier zurück.
+ * Der Weg des Körpers fehlt im Clip – ihn geht die Figur auf der Bühne (lib/stage/kreistanz.ts), darum wandert ein
+ * stehender Fuß hier genau so weit zurück.
+ */
+function kreistanz(b: number): Pose {
+  const halb = RUNDE / 2;
+  const seit = b < halb;
+  const m = b - halb;
+  const wippe = aufSchlag(b);
+  /** Fuß in der Luft 0..1 und wie weit der Schritt (Landung auf `at`) ist */
+  const schwung = (at: number) => {
+    const w = klemm((b - at) / DAUER_KREIS + 1);
+    return { w: weich(w), luft: Math.sin(Math.PI * w) };
+  };
+  const fuss = (s: Seite): Fuss & { luft: number } => {
+    const v = s === "Left" ? 1 : -1;
+    const stand = { x: v * 0.13, z: 0 };
+    if (seit) {
+      // links tritt auf 1, 3, 5, 7; rechts stellt auf 2, 4, 6, 8 nach und hebt dabei das Knie
+      let x = 0;
+      let luft = 0;
+      for (let k = 0; k < 4; k++) {
+        const n = schwung(2 * k + (s === "Left" ? 1 : 2));
+        x += SCHRITT * n.w;
+        luft = Math.max(luft, n.luft);
+      }
+      const hoch = s === "Left" ? 0.06 : 0.17;
+      return {
+        x: stand.x + x - seitweg(b),
+        z: (s === "Left" ? 0 : 0.1) * luft,
+        y: hoch * luft,
+        spitze: 0.3 * luft,
+        aus: 0.18,
+        luft,
+      };
+    }
+    // zur Mitte: rechts landet auf 1, 3, 5, 7, links auf 2, 4, 6, 8 – dort, wo der Körper bis zum nächsten Schritt ist
+    let z = 0;
+    let luft = 0;
+    for (let k = s === "Left" ? 2 : 1; k <= halb; k += 2) {
+      const n = schwung(halb + k);
+      const ziel = k >= halb - 1 ? 0 : mitteweg(k + 0.7);
+      z = misch(z, ziel, n.w);
+      luft = Math.max(luft, n.luft);
+    }
+    return { x: stand.x, z: z - mitteweg(m) + 0.08 * luft, y: 0.16 * luft, spitze: 0.35 * luft, aus: 0.18, luft };
+  };
+  const [links, rechts] = [fuss("Left"), fuss("Right")];
+  // Gewicht auf dem Bein, das steht
+  const last = rechts.luft - links.luft;
+  const hoch = zurMitte(m);
+  const arm = (v: 1 | -1): Hand => ({
+    raum: "brust",
+    ort: [v * misch(0.6, 0.5, hoch), misch(-0.3, 0.6, hoch), misch(0.18, 0.25, hoch)],
+    ellbogen: [v * 0.4, -0.8, -0.4],
+  });
+  const lehne = misch(-0.03, 0.05, hoch);
+  return {
+    huefte: { x: 0.035 * last, y: 0.925 - 0.02 * wippe, z: 0, neigung: [0.03, 0, -0.03 * last] },
+    rumpf: [lehne, 0, 0.03 * last],
+    brust: [lehne - 0.05 * hoch, 0, 0.02 * last],
+    hals: [-0.05 * hoch, seit ? 0.12 * Math.sin((Math.PI * b) / halb) : 0, 0],
+    kopf: [0.04 * wippe - 0.06 * hoch, seit ? 0.2 * Math.sin((Math.PI * b) / halb) : 0, -0.04 * last],
+    fuesse: { Left: links, Right: rechts },
+    haende: { Left: arm(1), Right: arm(-1) },
+  };
+}
+/** so lange (Schläge) ist der Fuß bei einem Schritt des Kreistanzes in der Luft */
+const DAUER_KREIS = 0.75;
+
 export type EigenerTanz = { id: string; name: string; schlaege: number; pose: (schlag: number) => Pose };
 export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Headbangen", name: "Headbangen", schlaege: 8, pose: headbangen },
   { id: "Eigen_Stampfen", name: "Stampfen und Klatschen", schlaege: 8, pose: stampfen },
   { id: "Eigen_Schunkeln", name: "Schunkeln", schlaege: 8, pose: schunkeln },
   { id: "Eigen_Discofox", name: "Discofox", schlaege: 12, pose: discofox },
+  { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
 ];

@@ -340,7 +340,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                     pause: f.pause,
                     clipsOf: () => clipSet,
                   }),
-                  f.ruhe ?? 0,
+                  // im Kreis muss jeder mitgehen
+                  (f.ruhe ?? 0) * (1 - (f.kreis?.amount ?? 0)),
                   { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
                 );
     const layers = um && pausiert ? tanzUndPause(tanz, pausiert.layers, um.ruhe) : tanz;

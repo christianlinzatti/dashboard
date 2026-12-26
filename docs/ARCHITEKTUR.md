@@ -535,6 +535,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Kamera, Plätze und Solo der Phrase; Tänze bleiben. Der Director ruft mit Mikrofon je Bild `hoereKarussell`.
 - **Zuschauergruppen** (`lib/stage/gruppen.ts`, `Choreography.gruppen`): `crowdAt` nimmt Hände und Handys herunter, der
   Shader lässt über `uTeam`/`uTeamSides` nur die Hälfte klatschen, die dran ist.
+- **Kreistanz** (`lib/stage/kreistanz.ts`, `Choreography.kreistanz`): `kreisPlaetze` und `kreisBlick` überschreiben im
+  Director zuletzt Plätze und Drehung, `layersAt` legt den Clip `Eigen_Kreistanz` darüber (zweite Runde gespiegelt), `fasseImKreis`
+  (`figur/gesten.ts`) führt die Hände zusammen. Weg und Schritte teilen sich `seitweg`/`mitteweg` mit dem Bauplan des Clips.
 - **Rollen** (`lib/stage/rollen.ts`, `Choreography.chor`): `mitChor` setzt Hintergrundsänger nach der Planung an ihren Platz.
 - **Duell im Instrumentalteil** (`lib/stage/duell.ts`, `Choreography.duell`): `planDuell` legt es über den ersten Lauf
   von Band-Solo-Phrasen (nur Rock-Band). `soloAt` gibt im Duell zurück, wer dran ist – Schritt nach vorn, Kamera und

@@ -285,17 +285,21 @@ export function planStaging(
   { akustik: forceAkustik, ruhig }: { akustik?: boolean; ruhig?: boolean } = {},
 ): Staging {
   const builds = planBuilds(c);
+  // Kreistanz: der Lead tanzt mit, statt auf den Laufsteg zu gehen
+  const kreis = c.kreistanz;
+  const nebenKreis = (r: RunwayPlan | null) =>
+    r && kreis && r.outStartMs < kreis.endMs + c.barMs && r.backEndMs > kreis.startMs - c.barMs ? null : r;
   const drones = dronesFor(phase) && dronesFit(theme, daylight) ? planDrones(c) : null;
   // Akustik-Moment: Balladen auf Bühnen mit Laufsteg, nicht im Opener (erzwingen: ?akustik=1); nicht unter den Drohnen.
   // Ballade: ruhiges Publikum oder ein ruhiger Song – auch die Rock-Ballade, dann kommt der Gitarrist mit hinaus
   const ak =
     RUNWAY_THEMES.includes(theme.id) && (forceAkustik || (akustikFor(phase) && (c.crowdStyle === "ballade" || !!ruhig)))
-      ? planAkustik(c, RUNWAY_WALK_BARS, exitStart(c))
+      ? nebenKreis(planAkustik(c, RUNWAY_WALK_BARS, exitStart(c)))
       : null;
   const akustik = ak && !(drones && drones.startMs < ak.backEndMs && drones.endMs > ak.outStartMs) ? ak : null;
   return {
-    runway: runwayFor(phase) ? planRunway(c, theme.id) : null,
-    instrumentalRunway: instrumentalRunwayFor(phase) ? planInstrumentalRunway(c, theme.id) : null,
+    runway: runwayFor(phase) ? nebenKreis(planRunway(c, theme.id)) : null,
+    instrumentalRunway: instrumentalRunwayFor(phase) ? nebenKreis(planInstrumentalRunway(c, theme.id)) : null,
     lift: liftFor(phase),
     builds,
     drones,
@@ -307,7 +311,7 @@ export function planStaging(
 
 /**
  * Große Momente, mit denen sich ein Signature-Moment nie überschneidet: die seltenen Momente aus dem Plan (Stromausfall,
- * Kostümwechsel, Publikumsbad, Gast, Fan auf der Bühne, Leuchtanzug, Duell), der Akustik-Moment und die Drohnen-Show.
+ * Kostümwechsel, Publikumsbad, Gast, Fan auf der Bühne, Leuchtanzug, Duell), der Kreistanz, der Akustik-Moment und die Drohnen-Show.
  */
 function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneShow | null): BusyWindow[] {
   const visit = (g: { inMs: number; outMs: number } | null | undefined) => g && { startMs: g.inMs, endMs: g.outMs };
@@ -319,6 +323,7 @@ function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneSh
     visit(c.fan?.buehne),
     c.leuchtanzug,
     c.duell,
+    c.kreistanz,
     akustik && { startMs: akustik.outStartMs, endMs: akustik.backEndMs },
     drones,
   ].flatMap((w) => (w ? [{ startMs: w.startMs, endMs: w.endMs }] : []));

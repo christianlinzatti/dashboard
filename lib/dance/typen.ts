@@ -16,6 +16,7 @@ import type { Leuchtanzug } from "@/lib/stage/leuchtanzug";
 import type { Duell } from "@/lib/stage/duell";
 import type { FanBuehne } from "@/lib/show/fan-geschichte";
 import type { Gruppen } from "@/lib/stage/gruppen";
+import type { Kreistanz } from "@/lib/stage/kreistanz";
 import type { SignatureKind } from "@/lib/stage/typen";
 
 /**
@@ -209,6 +210,8 @@ export type Choreography = {
   fan?: { step: number; buehne?: FanBuehne };
   /** Zuschauergruppen: die Hälften der Menge klatschen im Wechsel (lib/stage/gruppen.ts) */
   gruppen?: Gruppen;
+  /** Kreistanz der Crew in Folk-Songs (lib/stage/kreistanz.ts) */
+  kreistanz?: Kreistanz;
   /** DJ-Modus: Karussell aus Szenen bei elektronischen Songs ohne Liedstruktur (lib/stage/dj-modus.ts) */
   karussell?: Karussell;
   /** Hintergrundsänger am Rand (lib/stage/rollen.ts) */

@@ -29,7 +29,8 @@ import { planLeuchtanzug } from "@/lib/stage/leuchtanzug";
 import { planDuell } from "@/lib/stage/duell";
 import { djModus, planKarussell } from "@/lib/stage/dj-modus";
 import { planGruppen } from "@/lib/stage/gruppen";
-import { mitChor, planChor } from "@/lib/stage/rollen";
+import { planKreistanz } from "@/lib/stage/kreistanz";
+import { mitChor, mitGesten, planChor } from "@/lib/stage/rollen";
 import { planGast } from "@/lib/stage/gastauftritt";
 import { planFanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
 import { planClimaxes } from "@/lib/stage/climax";
@@ -182,6 +183,8 @@ export function planChoreography(
     fan?: FanStory | null;
     /** Zuschauergruppen erzwingen (Demos: ?gruppen=1), sonst in gut der Hälfte der Songs */
     gruppen?: boolean;
+    /** Kreistanz erzwingen (Demos: ?kreistanz=1), sonst in den meisten Folk-Songs */
+    kreistanz?: boolean;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
     ritual?: Ritual | null;
     /** Hintergrundsänger erzwingen (Demos: ?chor=1), sonst bei Songs mit Hintergrundstimmen */
@@ -625,6 +628,26 @@ export function planChoreography(
   });
   // DJ-Modus: Karussell aus Szenen, wenn der Song keine Liedstruktur hat (eigene Zufallsfolge)
   const karussell = djModus(song) ? planKarussell(phrases, barMs, rng(`${song.trackKey}:karussell${variant}`)) : null;
+  // Kreistanz in Folk-Songs: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
+  const kreistanz = planKreistanz(phrases, barMs, {
+    ids: mitGesten(order, chor ?? undefined),
+    genres: songGenres(song),
+    ruhig: crowdStyle === "ballade" || opts.phase === "durchatmen",
+    roll: rng(`${song.trackKey}:kreistanz`).next(),
+    force: opts.kreistanz,
+    busy: [
+      vorspann && { startMs: 0, endMs: vorspann.einsatzMs },
+      stromausfall,
+      kostuem,
+      singAlong,
+      publikumsbad,
+      leuchtanzug,
+      duell,
+      gast && { startMs: gast.inMs, endMs: gast.outMs },
+      // Innehalten vor dem großen Einsatz: der Kreis stünde mitten im Aufstellen still
+      ...climaxes.filter((k) => k.countdown).map((k) => ({ startMs: k.atMs - barMs, endMs: k.atMs })),
+    ],
+  });
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   // beim Durchatmen holt die Menge die Feuerzeuge raus – dort nicht
   const gruppen = planGruppen(phrases, barMs, {
@@ -640,6 +663,7 @@ export function planChoreography(
       publikumsbad,
       leuchtanzug,
       duell,
+      kreistanz,
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
@@ -678,6 +702,7 @@ export function planChoreography(
     ...(leuchtanzug && { leuchtanzug }),
     ...(duell && { duell }),
     ...(gruppen && { gruppen }),
+    ...(kreistanz && { kreistanz }),
     ...(karussell && { karussell }),
     ...(chor && { chor }),
     ...(fan && { fan }),
