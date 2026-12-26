@@ -20,10 +20,11 @@ updates:
       # Typen müssen zur Laufzeit passen: Node 22 (.nvmrc, CI, Raspberry Pi) – mit der Laufzeit gemeinsam anheben
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # TypeScript 7: typescript-eslint unterstützt bisher nur < 6.1 – erst anheben, wenn es TS 7 kann
+      # „typescript“ ist die Schnittstelle von Version 6 nur für typescript-eslint (kann bisher < 6.1); geprüft wird mit
+      # Version 7 („@typescript/native“, Befehl tsc). Kann typescript-eslint Version 7: beide Einträge zusammenlegen
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # ESLint 10: eslint-plugin-react (über eslint-config-next) unterstützt bisher nur bis ESLint 9
+      # ESLint 10: eslint-plugin-react, -import und -jsx-a11y (über eslint-config-next) unterstützen bisher nur bis ESLint 9
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions

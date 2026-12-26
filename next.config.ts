@@ -21,6 +21,9 @@ const csp = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Geprüft wird direkt davor (`npm run build` → `typecheck`) mit TypeScript 7 in ≈ 2 s; Next nähme das Paket „typescript“
+  // (Version 6, nur noch für ESLint) und bräuchte ≈ 25 s
+  typescript: { ignoreBuildErrors: true },
   // Fassung (Commit) in Browser- und Server-Code: der Kiosk erkennt daran neue Fassungen (lib/live/neue-version.ts)
   env: { NEXT_PUBLIC_APP_VERSION: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || "lokal" },
   // Eigene Lyrics-Korrekturen mit in die Serverless-Funktion packen
