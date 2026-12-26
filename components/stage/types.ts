@@ -35,6 +35,8 @@ export type Frame = {
   duet?: DuetState;
   /** Abklatschen am Refrainende (lib/dance/gestures.ts): je Tänzer Partner und Stärke */
   highFive?: Record<string, HighFive>;
+  /** Kreistanz (lib/stage/kreistanz.ts): Hände zu den Nachbarn 0..1, wie weit sie oben sind 0..1, Nachbarn links/rechts, wer sein Mikrofon am Mund hat 0..1 */
+  kreis?: { amount: number; hoch: number; nachbarn: Record<string, readonly [string, string]>; mikro: Record<string, number> };
   /** Abgang: Hände der Nachbarn in der Reihe gefasst (lib/dance/gestures.ts, `curtainCallAt`) */
   curtain?: Record<string, HighFive>;
   /** Abgang: Platz in der Reihe (0 = links … 1 = rechts) – für die Verbeugung als Welle (`bowAngleAt`) */

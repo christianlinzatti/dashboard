@@ -7103,6 +7103,19 @@
       "fallback": "Dance_Disco",
       "file": "/animations/Eigen_Discofox.json?v=d9383f11b070",
       "beats": 12
+    },
+    {
+      "id": "Eigen_Kreistanz",
+      "source": "scripts/eigene-taenze",
+      "search": "Kreistanz",
+      "energy": 2,
+      "genres": ["folk"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur im Kreis (lib/stage/kreistanz.ts)",
+      "file": "/animations/Eigen_Kreistanz.json?v=942cd379ea2e",
+      "beats": 16
     }
   ]
 }

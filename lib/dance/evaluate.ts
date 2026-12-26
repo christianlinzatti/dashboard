@@ -7,6 +7,7 @@ import { clipBeatAt, lastPart } from "@/lib/dance/bewegung";
 import { CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ruhigeFahrtAt } from "./schnitt";
 import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
+import { KREIS_CLIP, kreisAt, kreisShotAt } from "@/lib/stage/kreistanz";
 import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
@@ -276,6 +277,17 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
         { clip: peak, time: clipTime(c, { clipStartMs: drop, offsetBeats: 0 }, t, anchor), weight: pw },
       ];
     }
+  }
+  // Kreistanz: alle tanzen seine Schritte (nach dem Weg, nicht nach dem Plan der Phrase)
+  const kreis = kreisAt(c, t);
+  if (kreis?.tanz && c.kreistanz!.plaetze.some((p) => p.id === avatarId)) {
+    const schritte: Layer = {
+      clip: KREIS_CLIP,
+      time: kreis.zeit,
+      weight: kreis.tanz,
+      ...(kreis.nachRechts && { mirror: true as const }),
+    };
+    return [...layers.map((l) => ({ ...l, weight: l.weight * (1 - kreis.tanz) })).filter((l) => l.weight > 0), schritte];
   }
   return layers;
 }
@@ -694,6 +706,9 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   // Leuchtanzug: von vorn auf die ganze Bühne – die Neon-Figuren tanzen im Dunkel (kein Schnitt aufs Publikum)
   const neon = c.leuchtanzug;
   if (neon && t >= neon.startMs && t < neon.endMs) return "totale";
+  // Kreistanz: von oben und von vorn, damit man den Kreis sieht
+  const kreis = kreisShotAt(c, t);
+  if (kreis) return kreis;
   // Live-Wissen (lib/show/live-wissen.ts): beim Fan-Liebling zwei Takte über die Köpfe – die Menge singt ab der ersten
   // Zeile mit; bei einer Rarität aufs Publikum, das den Song überrascht erkennt
   const fav = c.live?.sing;

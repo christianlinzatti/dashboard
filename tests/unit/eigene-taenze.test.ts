@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { unpackClip, packClip, type PackedClip } from "@/lib/dance/clip-pack";
-import { mixamoById, mixamoForEnergy, nurStilClips } from "@/lib/dance/mixamo";
+import { mixamoFileById, mixamoById, mixamoForEnergy, nurStilClips } from "@/lib/dance/mixamo";
 import { planChoreography } from "@/lib/dance/plan";
 import { restFromGltf } from "@/lib/dance/retarget";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
@@ -10,6 +10,7 @@ import type { SongStatic } from "@/lib/song-context/schema";
 import { berechne, BILDER_JE_SCHLAG } from "../../scripts/eigene-taenze/figur";
 import { DISCOFOX, EIGENE_TAENZE } from "../../scripts/eigene-taenze/taenze";
 import { findSource } from "../../scripts/mixamo/convert";
+import { KREIS_CLIP } from "@/lib/stage/kreistanz";
 import { moveClips } from "@/lib/dance/bewegung";
 
 const grundpose = () => {
@@ -27,7 +28,7 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
   it.each(EIGENE_TAENZE)("$id: eingecheckte Datei entspricht dem Bauplan (sonst: npm run taenze)", (t) => {
     const neu = unpackClip(packClip(t.id, berechne(grundpose(), t.schlaege, t.pose)));
     const alt = unpackClip(JSON.parse(readFileSync(`public/animations/${t.id}.json`, "utf8")) as PackedClip);
-    expect(mixamoById.get(t.id)?.beats).toBe(t.schlaege);
+    expect(mixamoFileById.get(t.id)?.beats).toBe(t.schlaege);
     expect(alt.tracks.map((x) => x.name)).toEqual(neu.tracks.map((x) => x.name));
     alt.tracks.forEach((x, i) => {
       const groesste = x.values.reduce((m, v, k) => Math.max(m, Math.abs(v - neu.tracks[i]!.values[k]!)), 0);
@@ -36,7 +37,9 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
   });
 
   it.each(EIGENE_TAENZE)("$id: springt nirgends und besteht die Messung", (t) => {
-    expect(CLIP_TRAITS[t.id]?.issues).toEqual([]);
+    // der Kreistanz läuft nur im Kreis und ist darum nicht vermessen
+    if (t.id === KREIS_CLIP) expect(mixamoById.has(t.id)).toBe(false);
+    else expect(CLIP_TRAITS[t.id]?.issues).toEqual([]);
     const { rotations, frames } = berechne(grundpose(), t.schlaege, t.pose);
     expect(frames).toBe(t.schlaege * BILDER_JE_SCHLAG);
     // größte Drehung eines Knochens von Bild zu Bild, auch über die Naht der Schleife

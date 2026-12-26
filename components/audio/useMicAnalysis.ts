@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { timeScaleFor } from "@/lib/avatars/catalog";
-import { beatStride, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
+import { beatStride, rasterMs, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
 import { HAT_OPEN_CHECK_S, NO_ROLL, rollStartOf, snareRollStep, type SnareRoll } from "@/lib/audio/drums";
 import { ApplauseMeter } from "@/lib/audio/applause";
 import { startMic, type MicHandle, type MicKontext } from "@/lib/audio/mic";
@@ -141,7 +140,7 @@ export function useMicAnalysis(enabled: boolean) {
         }
 
         if (f.beat && playing) {
-          const danceBeatMs = 500 / timeScaleFor(patch.bpm ?? s.live.bpm);
+          const danceBeatMs = rasterMs(patch.bpm ?? s.live.bpm);
           if (bs.beatCount % beatStride(danceBeatMs, 60_000 / bs.bpm) === 0) {
             anchor = updateAnchor(anchor, songMs - LATENCY_MS, danceBeatMs);
             patch.gridAnchorMs = anchor;

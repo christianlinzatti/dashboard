@@ -1,6 +1,7 @@
 import { CylinderGeometry, Vector3, Object3D, type Group } from "three";
-import { findArms, sideOf, reachPartly, curlFingers, type Hand } from "@/components/stage/pose";
+import { aimAt, findArms, sideOf, reachPartly, curlFingers, type Hand } from "@/components/stage/pose";
 import { HAND, MIKRO, BLICK, OBEN, bend, bendForward } from "@/components/stage/figur/haltung";
+import { solveKnee } from "@/components/stage/feet";
 import type { Griffe } from "@/components/stage/figur/typen";
 import { micInsPublikum } from "@/components/stage/griff";
 import { grooveAt } from "@/lib/stage/groove";
@@ -264,6 +265,56 @@ export function reachToward(g: Group, arms: ReturnType<typeof findArms>, target:
   const z = (to.z / len) * d;
   for (const arm of arms) if (sideOf(g, arm) * x > 0) reachPartly(g, arm, HAND.set(x, y, Math.max(0.12, z)), amount);
 }
+
+/** Kreistanz: gefasste Hände auf Hüfthöhe, zur Mitte hin über den Köpfen (`hoch` 0..1) */
+export function fasseImKreis(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  [links, rechts]: readonly [Vec2, Vec2],
+  /** wie weit der linke und der rechte Arm folgen (Sänger halten rechts das Mikrofon am Mund) */
+  amount: readonly [number, number],
+  hoch: number,
+  /** wie weit der linke Nachbar sein Mikrofon am Mund hat: dann geht die Hand an seinen Arm */
+  linksSingt: number,
+) {
+  g.updateMatrixWorld(true);
+  const y = KREIS_HAND[0] + (KREIS_HAND[1] - KREIS_HAND[0]) * hoch;
+  for (const arm of arms) {
+    // Blick zur Mitte (+z): der linke Arm ist auf der Seite +x
+    const seite = sideOf(g, arm) > 0 ? 0 : 1;
+    const to = seite === 0 ? links : rechts;
+    // die Mitte zwischen beiden – für beide derselbe Punkt, davor bleibt Platz für die eigene Hand
+    const [dx, dz] = [to[0] - g.position.x, to[1] - g.position.z];
+    const halb = Math.hypot(dx, dz) / 2 || 1;
+    const amArm = seite === 0 ? linksSingt : 0;
+    const weit = ((halb - KREIS_FINGER) / halb / 2) * (1 - amArm) + KREIS_ARM[0] * amArm;
+    streckeZu(
+      arm,
+      KREIS_ZIEL.set(g.position.x + dx * weit, y + (KREIS_ARM[1] - y) * amArm, g.position.z + dz * weit),
+      amount[seite],
+    );
+  }
+}
+
+/** Handgelenk genau zu einem Punkt (Welt), der Ellbogen hängt nach unten – anders als `reach`, das nur in die Richtung zeigt */
+function streckeZu(arm: ReturnType<typeof findArms>[number], ziel: Vector3, amount: number) {
+  if (amount <= 0.001) return;
+  const schulter = arm.upper.getWorldPosition(new Vector3());
+  const ellbogen = arm.fore.getWorldPosition(new Vector3());
+  const hand = arm.hand.getWorldPosition(new Vector3());
+  const laenge = [schulter.distanceTo(ellbogen), ellbogen.distanceTo(hand)] as const;
+  hand.lerp(ziel, Math.min(amount, 1));
+  const unten = schulter.clone().setY(schulter.y - 1);
+  aimAt(arm.upper, arm.fore, solveKnee(schulter, hand, laenge[0], laenge[1], unten));
+  aimAt(arm.fore, arm.hand, hand);
+}
+/** Hand am Arm des Nachbarn: so weit zu ihm (Anteil des Abstands) und so hoch (m) */
+const KREIS_ARM = [0.68, 1.15] as const;
+/** vom Handgelenk bis dahin, wo sich zwei Hände fassen (m) */
+const KREIS_FINGER = 0.07;
+const KREIS_ZIEL = new Vector3();
+/** Höhe der gefassten Hände (m) unten und oben – für alle gleich, auch bei verschieden großen Figuren */
+const KREIS_HAND = [0.92, 1.58] as const;
 
 /** Reihe Arm in Arm: Hand auf der fernen Schulter des Nachbarn – so weit zu ihm (Anteil des Abstands), Höhe, hinter ihm (m) */
 const ROW_ARM = { reach: 0.8, y: 0.8, behind: 0.1 };

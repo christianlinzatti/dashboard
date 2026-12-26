@@ -197,6 +197,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   zwischenspeichern und nur den Erkenner neu laufen lassen (Sekunden statt Minuten). Im Browser: Chromium mit
   `--use-fake-device-for-media-stream --use-file-for-fake-audio-capture=datei.wav%noloop`, Demo ohne `t`, dazu
   `?mic=1&debug=1` (`data-dynamik` am Canvas).
+- **Gehörtes Schlag-Raster (`live.gridAnchorMs`):** Der Anker gilt nur zusammen mit der Schlaglänge aus `rasterMs()` (`lib/audio/lock.ts`,
+  auf ganze BPM gerundet wie der Tanzplan) und wandert mit, wenn das Tempo nicht genau stimmt – nie als feste Songstelle lesen.
+  Bewegungen erst bei `live.tempoLocked` danach ausrichten. Prüfen: `BabySlakh` hat zu jedem Song die Noten (Trommelschläge als Bezug).
+  Im Browser hört das falsche Mikrofon nur bei winzigem Fenster (200×120) genau genug, sonst fehlen Bilder und die Sicherheit bleibt unter 0,3.
 - **Instrumente aus dem Klang sind geprüft und verworfen** (Zahlen in `docs/KONZEPT.md`, „Instrumente erkennen“). Wer Klang-Erkenner
   misst: kurze beschriftete Ausschnitte (OpenMIC-2018, Zenodo) täuschen – Gitarre kam dort auf AUC 0,98, in ganzen Songs auf 0,60.
   Darum immer auch ganze Songs aus Einzelspuren prüfen und das gesuchte Instrument weglassen (BabySlakh, Zenodo). Zenodo in vier

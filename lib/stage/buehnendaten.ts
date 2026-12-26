@@ -1,3 +1,4 @@
+import { kreisText } from "@/lib/stage/kreistanz";
 import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
@@ -139,6 +140,7 @@ export function buehneAus(
       ["Gehört", m.dynamik],
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
+      ["Kreistanz", kreisText(c, t)],
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
       ["Im Original von", m.original],

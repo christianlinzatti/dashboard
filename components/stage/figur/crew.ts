@@ -33,6 +33,7 @@ import {
   handOver,
   HIP_BUMP_LEAN,
   HIGH_FIVE_HEIGHT,
+  fasseImKreis,
   reachToward,
   FIST_FINGERS,
   shieldFace,
@@ -117,8 +118,11 @@ export function bewegeCrew(bild: CrewBild) {
   if (group.current && p) {
     // Hubpodest: der Lead fährt aus dem Boden hoch bzw. versinkt am Ende der Zugabe
     // dazu beim Jubeln mit Springen und beim Sprung zum Schluss in der Luft
+    const kreis = f.playing && !f.pause ? f.kreis : undefined;
+    const imKreis = kreis?.nachbarn[member.avatarId];
+    const frei = imKreis ? 1 - kreis!.amount : 1;
     const air = f.playing ? cheerHopAt(reaction, f.t, choreo.beatMs, f.anchorMs ?? 0) + bowJumpAt(choreo, f.t) : 0;
-    group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air, p[1]);
+    group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air * frei, p[1]);
     // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
     group.current.rotation.y =
       f.stageAngle + (f.headings[member.avatarId] ?? 0) + spin + (pausiert ? pausiert.dreh * um!.ruhe : 0);
@@ -128,7 +132,8 @@ export function bewegeCrew(bild: CrewBild) {
     group.current.rotation.x = -(Math.PI / 2) * lie;
     // Solo: die Crew wendet sich dem Solisten zu (Kopf und Oberkörper, die Füße tanzen weiter)
     const solist = f.playing && !f.pause && bow <= 0.001 ? f.blick?.solo : undefined;
-    if (solist) schauZu(root, neck, spine, group.current, solist.at, soloBlickAt(choreo, f.t, seed) * (1 - reaction.jubeln));
+    if (solist)
+      schauZu(root, neck, spine, group.current, solist.at, soloBlickAt(choreo, f.t, seed) * (1 - reaction.jubeln) * frei);
     // … und nickt im Schlag vor dem Gesangseinsatz dem Sänger zu (der andere Sänger immer, sonst nach Temperament)
     const nick =
       f.playing && !f.pause && (sings || postureOf(seed).temperament > 0.35)
@@ -141,7 +146,8 @@ export function bewegeCrew(bild: CrewBild) {
       if (hands.left) curlFingers(hands.left, POINT_FINGERS, sing);
     }
     // Sänger: zum Einsatz von Vorrefrain und Refrain die freie Hand zum Publikum (nicht beim Mitsingen)
-    const gesture = sings && sing <= 0 && f.playing && choreo.order[0] === member.avatarId ? crowdGestureAt(choreo, f.t) : 0;
+    const gesture =
+      sings && sing <= 0 && frei > 0.9 && f.playing && choreo.order[0] === member.avatarId ? crowdGestureAt(choreo, f.t) : 0;
     // Lead fordert zum Klatschen auf: Hände über dem Kopf, im Takt zusammen und auseinander
     const invite = f.playing && choreo.order[0] === member.avatarId && sing <= 0 ? clapInviteAt(choreo, f.t) : 0;
     if (invite > 0.001) {
@@ -282,6 +288,13 @@ export function bewegeCrew(bild: CrewBild) {
         micZumMund(griffe.right, mund.getWorldPosition(MIKRO), BLICK, OBEN, mikro);
       }
     }
+    // Kreistanz: beide Hände zu den Nachbarn; wer singt, behält das Mikrofon am Mund
+    const nachbarn = imKreis?.map((id) => f.positions[id]);
+    if (nachbarn?.[0] && nachbarn[1]) {
+      const mikro = (id: string) => kreis!.mikro[id] ?? 0;
+      const rechts = (1 - frei) * (1 - (sings ? mikro(member.avatarId) : 0));
+      fasseImKreis(group.current, arms, [nachbarn[0], nachbarn[1]], [1 - frei, rechts], kreis!.hoch, mikro(imKreis![0]));
+    }
     // Umbaupause: ein Schluck aus der Flasche (freie linke Hand)
     const schluck = pausiert && um!.ruhe >= 1 ? pausiert.schluck : null;
     if (flasche.current) flasche.current.visible = !!schluck && schluck.hand > 0.05;
@@ -307,6 +320,7 @@ export function bewegeCrew(bild: CrewBild) {
     // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
     const free =
       f.playing &&
+      frei > 0.9 &&
       reaction.jubeln < 0.1 &&
       invite < 0.1 &&
       sing <= 0 &&
@@ -327,7 +341,7 @@ export function bewegeCrew(bild: CrewBild) {
         : null;
     if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);
     // Jubeln (Crew, leicht versetzt): beide Arme hoch, rechte Faust im Takt pumpen oder die Arme weit zum V
-    if (reaction.jubeln > 0.001) {
+    if (reaction.jubeln * frei > 0.001) {
       group.current.updateMatrixWorld(true);
       const h = TARGET_HEIGHT * look.height;
       // Springen: die Arme oben wie beim Armehochreißen, dazu die Sprünge (Höhe beim Platzieren der Figur)
@@ -336,12 +350,12 @@ export function bewegeCrew(bild: CrewBild) {
         const pump = CHEER_PUMP * Math.abs(Math.sin((Math.PI * f.t) / choreo.beatMs));
         for (const arm of arms)
           if (sideOf(group.current, arm) > 0)
-            reachPartly(group.current, arm, HAND.set(0.24, h * 1.08 + pump, 0.18), reaction.jubeln);
-        if (hands.right) curlFingers(hands.right, FIST_FINGERS, reaction.jubeln);
+            reachPartly(group.current, arm, HAND.set(0.24, h * 1.08 + pump, 0.18), reaction.jubeln * frei);
+        if (hands.right) curlFingers(hands.right, FIST_FINGERS, reaction.jubeln * frei);
       } else {
         const [x, y, z] = CHEER_HANDS[kind];
         for (const arm of arms)
-          reachPartly(group.current, arm, HAND.set(x * sideOf(group.current, arm), h * y, z), reaction.jubeln);
+          reachPartly(group.current, arm, HAND.set(x * sideOf(group.current, arm), h * y, z), reaction.jubeln * frei);
       }
     }
     if (gesture > 0.001) {
