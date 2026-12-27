@@ -2,33 +2,13 @@ import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../l
 import { drehung, LINE_CLIP, SEITE, seitwaerts, WAND } from "../../lib/stage/linedance";
 import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polonaise";
 import { vorzeichen, type Fuss, type Hand, type Neigung, type Pose, type Seite } from "./figur";
+import { klemm, weich, misch, mischHand, aufSchlag, abstand, stoss, spiegel, landeOrt, type Landung } from "./hilfen";
+import { afro, gospel, irisch, reggae, ska } from "./taenze-welt";
 
 /**
  * Selbst gebaute Tänze für Musikrichtungen, zu denen es keine freien Aufnahmen gibt (KONZEPT Stufe 19, „Lücken im
  * Repertoire“). Zeit in Schlägen; jede Bewegung wiederholt sich nach `schlaege` ohne Naht.
  */
-
-const klemm = (v: number) => Math.max(0, Math.min(1, v));
-const weich = (v: number) => klemm(v) ** 2 * (3 - 2 * klemm(v));
-const misch = (a: number, b: number, w: number) => a + (b - a) * w;
-const mischOrt = (a: readonly number[], b: readonly number[], w: number) =>
-  [misch(a[0]!, b[0]!, w), misch(a[1]!, b[1]!, w), misch(a[2]!, b[2]!, w)] as [number, number, number];
-const mischHand = (a: Hand, b: Hand, w: number): Hand => ({
-  raum: a.raum,
-  ort: mischOrt(a.ort, b.ort, w),
-  ellbogen: mischOrt(a.ellbogen, b.ellbogen, w),
-});
-/** 1 genau auf jedem Schlag, 0 dazwischen; größeres `scharf` = kürzerer Ausschlag */
-const aufSchlag = (b: number, scharf = 1) => ((1 + Math.cos(2 * Math.PI * b)) / 2) ** scharf;
-/** Abstand zum Schlag `at` im Kreis der Länge n, vorzeichenbehaftet (negativ = davor) */
-const abstand = (b: number, at: number, n: number) => ((((b - at + n / 2) % n) + n) % n) - n / 2;
-/** Ausschlag um einen Schlag: steigt über `vor` Schläge an, fällt über `nach` ab */
-const stoss = (d: number, vor: number, nach: number) => (d < 0 ? weich(1 + d / vor) : weich(1 - d / nach));
-const spiegel = (h: Hand): Hand => ({
-  raum: h.raum,
-  ort: [-h.ort[0], h.ort[1], h.ort[2]],
-  ellbogen: [-h.ellbogen[0], h.ellbogen[1], h.ellbogen[2]],
-});
 
 /**
  * Headbangen: breiter Stand, der Kopf schlägt auf jeden Schlag nach unten. Vier Schläge stützen sich beide Hände auf die
@@ -230,20 +210,6 @@ function rockstampfer(b: number): Pose {
     fuesse: { Left: fuss("Left"), Right: fuss("Right") },
     haende: { Left: hand("Left"), Right: hand("Right") },
   };
-}
-
-/** Ort eines Fußes aus einer Liste von Landungen (Kreis der Länge n): er hebt `dauer` Schläge vorher ab und landet genau auf `at` */
-type Landung = { at: number; fuss: Seite; x: number; z: number };
-function landeOrt(liste: readonly Landung[], s: Seite, b: number, n: number, dauer: number) {
-  const eigene = liste.filter((k) => k.fuss === s);
-  const i = eigene.findIndex((k) => abstand(b, k.at, n) > -dauer && abstand(b, k.at, n) <= 0);
-  if (i < 0) {
-    const steht = eigene.reduce((a, k) => ((b - k.at + n) % n < (b - a.at + n) % n ? k : a));
-    return { x: steht.x, z: steht.z, luft: 0 };
-  }
-  const [von, nach] = [eigene.at(i - 1)!, eigene[i]!];
-  const w = weich(1 + abstand(b, nach.at, n) / dauer);
-  return { x: misch(von.x, nach.x, w), z: misch(von.z, nach.z, w), luft: Math.sin(Math.PI * w) };
 }
 
 /**
@@ -672,6 +638,11 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Discofox", name: "Discofox", schlaege: 12, pose: discofox },
   { id: "Eigen_Samba", name: "Samba", schlaege: 8, pose: samba },
   { id: "Eigen_Reggaeton", name: "Reggaeton", schlaege: 8, pose: reggaeton },
+  { id: "Eigen_Reggae", name: "Reggae", schlaege: 8, pose: reggae },
+  { id: "Eigen_Ska", name: "Skanking", schlaege: 8, pose: ska },
+  { id: "Eigen_Irisch", name: "Irischer Stepptanz", schlaege: 8, pose: irisch },
+  { id: "Eigen_Afro", name: "Afrobeats", schlaege: 8, pose: afro },
+  { id: "Eigen_Gospel", name: "Gospel", schlaege: 8, pose: gospel },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
   { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },

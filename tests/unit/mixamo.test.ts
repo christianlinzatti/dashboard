@@ -340,7 +340,7 @@ describe("Mixamo-Tänze in der Choreografie", () => {
             source: "s.fbx",
             search: "Samba",
             energy: 2,
-            genres: ["latin"],
+            genres: ["latin", "salsa", "bachata", "cumbia"],
             fallback: "Dance_LatinSway",
             file: "/animations/s.json",
           },
@@ -563,7 +563,7 @@ describe("Automatisch aufgenommene Tänze", () => {
       id: "Mixamo_SalsaDancing_3",
       source: "Salsa Dancing (3).fbx",
       search: "Salsa Dancing",
-      genres: ["latin"],
+      genres: ["latin", "salsa", "bachata", "cumbia"],
       auto: true,
     });
   });

@@ -24,6 +24,7 @@ const STYLES: Array<[RegExp, string[], string]> = [
   // Robot, Tut, Popping & Co. gehören auch in den Techno-Club
   [/robot|tut|popping|locking|wave hip|animation/i, ["electro", "techno", "hip hop", "synth"], "Dance_Robot"],
   [/hip ?hop|rap|krump|twerk/i, ["hip hop", "rap", "r&b"], "Dance_HipHop"],
+  [/salsa/i, ["latin", "salsa", "bachata", "cumbia"], "Dance_LatinSway"],
   [/samba|salsa|rumba|tango|bachata|merengue|cha ?cha|latin|cumbia|capoeira|lambada/i, ["latin"], "Dance_LatinSway"],
   [/swing|charleston|lindy|jazz|tap/i, ["swing", "jazz", "soul"], "Dance_JazzSwing"],
   // Running Man = klassischer House-/Shuffle-Schritt, Arm Pump = Faust in die Luft

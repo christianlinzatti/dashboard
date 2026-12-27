@@ -168,6 +168,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   einen Stil mit `nurStil` eintragen – jeder andere neue Clip verschiebt die Auswahl in allen Songs dieser Energie. Zum Ansehen
   den Clip dem Line Dance unterschieben, dann tanzen ihn alle drei Figuren von vorn: `?demo=funkenflug&linedance=1&avatare=atlas-prism,figur-anton,chibi-kai`,
   t = 44 000–46 400, im Playwright-Skript `page.route` auf `**/animations/Eigen_LineDance.json*` mit der neuen Datei.
+  Stichwörter in `genres` treffen auch Wortteile („reggae“ in „reggaeton“, „ska“ in „skate punk“): mit Leerzeichen am Rand gilt das ganze Wort.
+  Gestreckte Beine und dicht am Körper geführte Ellbogen klappen um: Fuß im Bogen um die Hüfte führen, der Test misst den Sprung je Bild.
   Lange CMU-Aufnahmen mit gemischten Tätigkeiten (z. B. 15_04, 188 s): den Eintrag kurz auf die ganze Länge setzen
   (`start`/`end`, `bpm: 120`, dann ist Clip-Zeit gleich Aufnahmezeit), umwandeln, mit `DUMP` als Zeitleiste von
   Strichfiguren zeichnen und danach Ausschnitte als eigene Einträge mit `start`/`end` anlegen. Vorher die alte JSON und

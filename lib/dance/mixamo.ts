@@ -76,8 +76,9 @@ export const mixamoById = new Map(mixamoClips.map((c) => [c.id, c]));
  */
 export const mixamoFileById = new Map(MIXAMO.filter((c): c is MixamoEntry & { file: string } => !!c.file).map((c) => [c.id, c]));
 
+/** Stichwort mit Leerzeichen am Rand = ganzes Wort („ reggae “ meint nicht Reggaeton) */
 const passt = (c: MixamoEntry, genres: string[]) =>
-  c.genres.some((w) => genres.some((x) => x.toLowerCase().includes(w.toLowerCase())));
+  c.genres.some((w) => genres.some((x) => ` ${x.toLowerCase()} `.includes(w.toLowerCase())));
 
 /**
  * Tänze einer Energiestufe für diese Genres – ohne die, bei denen die Messung Probleme fand (lib/dance/traits.ts), und

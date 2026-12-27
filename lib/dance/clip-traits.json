@@ -1255,6 +1255,31 @@
       "issues": [],
       "slide": 0.56,
       "tags": { "armsUp": 0.89, "jump": 0, "turn": 0.05, "travel": 0.62, "bounce": 0.01, "reach": 1.27, "floor": false }
+    },
+    "Eigen_Reggae": {
+      "issues": [],
+      "slide": 0.12,
+      "tags": { "armsUp": 0.43, "jump": 0, "turn": 0.13, "travel": 0.08, "bounce": 0.03, "reach": 0.75, "floor": false }
+    },
+    "Eigen_Ska": {
+      "issues": [],
+      "slide": 0.32,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.3, "travel": 0.12, "bounce": 0.01, "reach": 1.14, "floor": false }
+    },
+    "Eigen_Irisch": {
+      "issues": [],
+      "slide": 0.23,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0, "travel": 0.1, "bounce": 0.01, "reach": 0.16, "floor": false }
+    },
+    "Eigen_Afro": {
+      "issues": [],
+      "slide": 0.01,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.2, "travel": 0.14, "bounce": 0.01, "reach": 0.91, "floor": false }
+    },
+    "Eigen_Gospel": {
+      "issues": [],
+      "slide": 0.74,
+      "tags": { "armsUp": 0.45, "jump": 0, "turn": 0.08, "travel": 0.31, "bounce": 0.01, "reach": 1.44, "floor": false }
     }
   }
 }
