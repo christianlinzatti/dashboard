@@ -875,6 +875,18 @@ nicht wie 24 einzelne Songs. Grundlage ist die Prüfung in 12.7.
 | ✅ **Konzert aus mehreren Playlists** | ✅ Auf `/playlists` „Konzert aus mehreren Playlists“: zwei bis fünf antippen, jede steuert etwa gleich viele Songs bei (`anteile` in `lib/playlists/konzert.ts`), doppelte laufen nur einmal, Spotify und Deezer gemischt. Eine nicht lesbare Playlist fehlt einfach, die Seite sagt es. Die Bühne kennt alle Quellen (`aus` im Programm), es gilt die erste eigene Handschrift | S |
 | ✅ **Konzert aus gemerkten Songs** | ✅ „♥ Deine Lieblingssongs“ auf `/playlists`: als Konzert planen und starten, auch zusammen mit Playlists. Gelesen werden die neuesten 50 und drei Seiten quer durch die Sammlung (`spotifyLieblinge`), jeden Tag andere – so kommen auch alte Lieblinge dran | S |
 
+### Stufe 23 – Spannendere Figuren *(Stand 2026-12-27)*
+
+Leitlinie: Man soll sich an eine Figur erinnern. Wer auffällig aussieht, tut auch etwas Auffälliges – selten genug, dass es ein
+Moment bleibt.
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Eigenheiten** – was nur diese Figur kann | ✅ `lib/dance/eigenheiten.ts`: 41 auffällige Figuren, 14 Arten – das Einhorn zaubert einen Regenbogen, Dino und Hai brüllen Schallwellen ins Publikum, der Roboter bekommt einen Kurzschluss, aus dem Umhang des Vampirs fliegen Fledermäuse, der Ninja verschwindet im Rauch, dem Skelett fliegt der Kopf davon, Astronauten schweben, Chibis verschenken Herzen, dazu Zauberei, Schnee, Feuerkopf, Glitzer, Noten und Goldregen. Je Song höchstens zwei Figuren, je zwei Takte, nie während sie singen und nie neben einem anderen großen Moment. Kamera und Verfolger gehen auf die Figur, das Namensschild macht Platz. Grundfiguren behalten ihre Markenzeichen | M |
+| ○ **Lebendige Kostüme** – Ohren, Schweife, Zöpfe, Capes und Hüte schwingen bei jeder Bewegung nach | aus der Songzeit rechnen (kein Physik-Zustand), sonst wackeln eingefrorene Bilder | M |
+| ○ **Auffälligere Bühnenoutfits** – Glitzerjacken, Leuchtschuhe, Schals, Umhänge und Schmuck passend zum Genre, die im Refrain im Takt leuchten | baut auf `lib/avatars/outfits.ts` und `components/stage/Accessories.ts` auf | M |
+| ○ **Neue Figuren** – ausgefallene Charaktere wie Drache, Kraken-DJ, Roboterhund oder Pharao, jede mit eigener Eigenheit | eigene Formen (`schultern()` in `parts.mjs`) oder CC0-Pakete | M |
+
 ---
 
 ## 14. Offene Fragen
@@ -894,11 +906,11 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 ---
 
-## 15. Offene Punkte – Übersicht *(Stand 2026-12-26)*
+## 15. Offene Punkte – Übersicht *(Stand 2026-12-27)*
 
 Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 bis 12.7). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
-17, 18, 19, 20, 21 und 22 und werden hier mit aufgenommen.
+17, 18, 19, 20, 21, 22 und 23 und werden hier mit aufgenommen.
 
 ### Braucht das Gerät (Raspberry Pi)
 
@@ -921,6 +933,14 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | Songwünsche an der passenden Stelle des Konzerts | Wünsche passend einreihen | M |
+
+### Spannendere Figuren: Stufe 23 (Reihenfolge = Empfehlung)
+
+| Punkt | Aufwand |
+|---|---|
+| Lebendige Kostüme: Ohren, Schweife, Zöpfe, Capes und Hüte schwingen nach | M |
+| Auffälligere Bühnenoutfits passend zum Genre, die im Refrain im Takt leuchten | M |
+| Neue Figuren (Drache, Kraken-DJ, Roboterhund, Pharao), jede mit eigener Eigenheit | M |
 
 ### Größere Bausteine
 

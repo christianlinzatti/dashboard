@@ -546,6 +546,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Tanzes, nur das Mikrofon geht noch zum Mund.
 - **Tänze der ganzen Crew** laufen über `lib/stage/gruppentaenze.ts` (Schritte, Plätze, Blick, Kamera, Debug-Zeilen). Ein neuer Tanz
   wird dort eingetragen, dazu in `plan.ts`, `useStagePlan.ts` und `lib/show/momente.ts`.
+- **Eigenheiten** (`lib/dance/eigenheiten.ts`, `Choreography.eigenheiten`): was nur diese Figur kann. Der Plan hängt höchstens zwei
+  Fenster an (eigener Zufallsstrom), `figur/eigenheit.ts` legt die Geste über den Tanz, `EigenheitTeilchen.tsx` zeichnet die Teilchen
+  aus `lib/dance/eigenheit-teilchen.ts` (nur aus der Songzeit gerechnet, kein Licht). Einstellung `figur`, der Director richtet Kamera
+  und Verfolger auf die Figur. Neue Figur: in `JE_FIGUR` eintragen; neue Art: dazu Schwarm und Geste.
 - **Chibi-Proportionen:** Alle Figuren sind gleich groß, Chibis haben aber kurze Beine und einen großen Kopf. Nachgeladene Tänze
   bekommen darum je Figur eine angepasste Hüfthöhe (`fuerHuefte`, `lib/dance/huefte.ts`; eingebaute Tänze passt schon
   `scripts/avatars/build-characters.mjs` an), Nahaufnahmen und LED-Wände zielen tiefer und stehen weiter weg (`aufsGesicht`, `lib/stage/kopf.ts`).

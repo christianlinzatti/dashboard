@@ -8,6 +8,7 @@ import { clipBeatAt, lastPart } from "@/lib/dance/bewegung";
 import { CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ruhigeFahrtAt } from "./schnitt";
 import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
+import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { gruppentanzSchritte, gruppentanzShotAt } from "@/lib/stage/gruppentaenze";
 import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
@@ -521,6 +522,10 @@ function presetAt(
       const [x, z] = focus ?? [0, 0];
       return aufsGesicht({ pos: [x * 0.6, 1.55, z + 2.3], target: [x, 1.42, z], fov: FOV }, chibi);
     }
+    case "figur": {
+      const [x, z] = focus ?? [0, 0];
+      return { pos: [x * 0.75, 1.5, z + 4.1], target: [x, 1.2, z], fov: FOV };
+    }
     case "solo": {
       // der Musiker steht hinten auf dem Podest: von schräg oben über die Köpfe der Tänzer, die davor stehen
       const [x, z] = focus ?? [0, -2.2];
@@ -706,6 +711,8 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   // Kreistanz, Polonaise, Line Dance: so, dass man den Weg sieht
   const tanz = gruppentanzShotAt(c, t);
   if (tanz) return tanz;
+  // eine Figur zeigt, was nur sie kann
+  if (eigenheitAt(c, t)) return "figur";
   // Live-Wissen (lib/show/live-wissen.ts): beim Fan-Liebling zwei Takte über die Köpfe – die Menge singt ab der ersten
   // Zeile mit; bei einer Rarität aufs Publikum, das den Song überrascht erkennt
   const fav = c.live?.sing;
@@ -778,6 +785,7 @@ function specialShotAt(c: Choreography, t: number): CameraPreset | null {
 
 /** Einstellungen, in die hart geschnitten wird (keine Überblendung aus der vorigen Phrase) */
 const HARD_SHOTS: CameraPreset[] = [
+  "figur",
   "laufsteg",
   "handkamera",
   "bbuehne",

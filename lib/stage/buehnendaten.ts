@@ -1,3 +1,4 @@
+import { EIGENHEITEN, eigenheitAt, eigenheitenOf, type EigenMoment } from "@/lib/dance/eigenheiten";
 import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
 import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/zeit";
@@ -95,6 +96,8 @@ const albumBesonderes = () => {
   return stand ? standText(stand) || "läuft" : "";
 };
 
+const eigenText = (e: EigenMoment | null) => (e ? `${EIGENHEITEN[e.art]} (${e.id})` : "");
+
 const rund = (x: number) => Math.round(x * 100) / 100;
 
 /** Woher das Tempo stammt, nach dem getanzt wird */
@@ -140,6 +143,7 @@ export function buehneAus(
       ["Gehört", m.dynamik],
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
+      ["Eigenheit", eigenText(eigenheitAt(c, t))],
       ...gruppentanzZeilen(c, t),
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
@@ -160,6 +164,7 @@ export function buehneAus(
     ...c.climaxes.map((k) => ({ was: "stelle" as const, name: k.finale ? "Finale" : "Höhepunkt", ms: k.atMs })),
     ...(c.knownDrops ?? []).map((ms) => ({ was: "stelle" as const, name: "Drop", ms })),
     ...(c.knownPauses ?? []).map((p) => ({ was: "stelle" as const, name: "Break", ms: p.startMs })),
+    ...eigenheitenOf(c).map((e) => ({ was: "stelle" as const, name: eigenText(e), ms: e.startMs })),
     ...planMomente(c).map((x) => ({ was: "stelle" as const, name: MOMENT_LABEL[x.art], ms: x.ms })),
   ]
     .filter((x) => x.ms > t)

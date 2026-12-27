@@ -40,8 +40,11 @@ import { leitmotivGesteAt, leitmotivGesten } from "@/lib/stage/leitmotiv";
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { backingWindows, CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import { ErrorBoundary } from "../ErrorBoundary";
-import { umgebungMs } from "./types";
+import { TARGET_HEIGHT, umgebungMs } from "./types";
 import { Guitar } from "@/components/stage/Guitar";
+import { EigenheitTeilchen } from "@/components/stage/EigenheitTeilchen";
+import { loestFuesse } from "@/components/stage/figur/eigenheit";
+import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { Namensschild } from "@/components/stage/Namensschild";
 import { gastAt, gastSpot } from "@/lib/stage/gastauftritt";
 import { fanAt } from "@/lib/show/fan-geschichte";
@@ -502,6 +505,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     // Leitmotiv: die Crew zeichnet die Form des Songs mit den Händen (Refrain und Finale, lib/stage/leitmotiv.ts)
     const geste =
       f.playing && !f.pause && !isBand && sing <= 0 && reaction.jubeln < 0.1 ? leitmotivGesteAt(choreo, gesten, f.t) : null;
+    // Eigenheit: was nur diese Figur kann (lib/dance/eigenheiten.ts)
+    const dran = f.playing && !f.pause && !isBand ? eigenheitAt(choreo, f.t) : null;
+    const eigen = dran?.id === member.avatarId ? dran : null;
+    // … dabei verdeckt das Namensschild nicht den Kopf
+    if (nameTag.current) nameTag.current.style.opacity = eigen ? String(1 - eigen.amount) : "";
     const spin = mark?.motif === "drehung" ? markSpin(mark.u) : 0;
     const p = f.positions[member.avatarId];
     bewegeCrew({
@@ -523,6 +531,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       reaction,
       mark,
       geste,
+      eigen,
       um,
       pausiert,
       gesang,
@@ -538,10 +547,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     if (sings && hands.right) closeFingers(hands.right, MIC_FINGERS);
     // in der Luft bzw. auf den Händen der Menge kein Bodenkontakt
     // in der Luft (Publikumsbad) oder mitten in der Drehung des Markenzeichens: Füße nicht am Boden festhalten
-    const airborne = (choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0) || (spin > 0 && spin < 2 * Math.PI);
+    const airborne =
+      (choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0) || (spin > 0 && spin < 2 * Math.PI) || loestFuesse(eigen);
     if (group.current && !airborne) planted(group.current, f.stageAngle, true);
   }, AVATAR_PRIORITY);
 
+  const eigenheiten = guest || isBand ? [] : (choreo.eigenheiten ?? []).filter((e) => e.id === member.avatarId);
+  const nameTag = useRef<HTMLSpanElement>(null);
   const guestTag = useRef<HTMLSpanElement>(null);
 
   const artist = song.track.isFeature ? song.artists.find((a) => a.spotifyId === member.artistId) : undefined;
@@ -607,13 +619,16 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
             <meshStandardMaterial color="#c9ccd2" metalness={0.6} roughness={0.35} side={DoubleSide} />
           </mesh>
         ))}
+      {eigenheiten.map((e) => (
+        <EigenheitTeilchen key={e.startMs} choreo={choreo} moment={e} frameRef={frameRef} height={TARGET_HEIGHT * look.height} />
+      ))}
       {guest && (
         <Namensschild farbe={guest.color} testId="guest-tag" schildRef={guestTag} versteckt>
           {guest.name}
         </Namensschild>
       )}
       {artist && (
-        <Namensschild farbe={artist.color} testId="name-tag">
+        <Namensschild farbe={artist.color} testId="name-tag" schildRef={nameTag}>
           {artist.name}
           {song.user?.artists[artist.spotifyId]?.following && <span className="ml-1">★</span>}
         </Namensschild>

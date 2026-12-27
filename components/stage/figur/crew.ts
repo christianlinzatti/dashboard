@@ -9,6 +9,9 @@ import { STYLES } from "@/lib/dance/style";
 import type { Vec2 } from "@/lib/dance/formations";
 import { type Reaction, cheerHopAt, clapInviteAt, backingClapAt } from "@/lib/dance/reactions";
 import { markAt } from "@/lib/dance/markenzeichen";
+import type { eigenheitAt } from "@/lib/dance/eigenheiten";
+import { verschwunden } from "@/lib/dance/eigenheit-teilchen";
+import { applyEigenheit } from "@/components/stage/figur/eigenheit";
 import type { LeitmotivGeste } from "@/lib/stage/leitmotiv";
 import { umbauFigur } from "@/lib/stage/umbaupause";
 import { gesangsFenster, type Einsatz, soloBlickAt, einsatzNickAt, mikroAt } from "@/lib/dance/blicke";
@@ -107,6 +110,8 @@ type CrewBild = {
   reaction: Reaction;
   mark: ReturnType<typeof markAt>;
   geste: LeitmotivGeste | null;
+  /** Eigenheit dieser Figur, wenn sie gerade dran ist */
+  eigen: ReturnType<typeof eigenheitAt>;
   /** Umbaupause: was diese Figur gerade tut */
   um: Frame["umbau"] | null;
   pausiert: ReturnType<typeof umbauFigur> | null;
@@ -119,8 +124,10 @@ type CrewBild = {
 /** Platz und Gesten eines Sängers oder Tänzers */
 export function bewegeCrew(bild: CrewBild) {
   const { f, choreo, member, group, flasche, look, seed, rank, style, sings, p, bow, spin, sing, reaction } = bild;
-  const { mark, geste, um, pausiert, gesang, einsaetze, backing, nameCallPlan } = bild;
+  const { mark, geste, eigen, um, pausiert, gesang, einsaetze, backing, nameCallPlan } = bild;
   const { root, neck, spine, arms, griffe, hands, mund, life } = bild.figur;
+  // Rauchbombe: im dichtesten Rauch ist die Figur weg
+  root.visible = !(eigen && verschwunden(eigen.art, eigen.b));
   if (group.current && p) {
     // Hubpodest: der Lead fährt aus dem Boden hoch bzw. versinkt am Ende der Zugabe
     // dazu beim Jubeln mit Springen und beim Sprung zum Schluss in der Luft
@@ -360,10 +367,12 @@ export function bewegeCrew(bild: CrewBild) {
       reaction.zuwenden < 0.1;
     // … das Markenzeichen der Figur hat Vorrang vor dem Akzent
     // … das Leitmotiv der ganzen Crew hat Vorrang vor beidem
-    if (free && geste) applyGeste(group.current, arms, hands, geste, sings, TARGET_HEIGHT * look.height);
+    // … und wer seine Eigenheit zeigt, macht nur das
+    if (eigen) applyEigenheit(group.current, bild.figur, eigen, sings, TARGET_HEIGHT * look.height);
+    else if (free && geste) applyGeste(group.current, arms, hands, geste, sings, TARGET_HEIGHT * look.height);
     else if (free && mark) applyMark(group.current, arms, hands, mark, sings, TARGET_HEIGHT * look.height);
     const accent =
-      free && !mark && !geste
+      free && !mark && !geste && !eigen
         ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
         : null;
     if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);
