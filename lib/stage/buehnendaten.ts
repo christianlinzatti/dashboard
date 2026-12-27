@@ -1,4 +1,5 @@
 import { EIGENHEITEN, eigenheitAt, eigenheitenOf, type EigenMoment } from "@/lib/dance/eigenheiten";
+import { garderobeText } from "@/lib/avatars/garderobe";
 import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
 import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/zeit";
@@ -144,6 +145,7 @@ export function buehneAus(
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
       ["Eigenheit", eigenText(eigenheitAt(c, t))],
+      ["Kostüme", garderobeText(song)],
       ...gruppentanzZeilen(c, t),
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],

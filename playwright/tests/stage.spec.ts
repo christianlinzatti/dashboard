@@ -515,4 +515,15 @@ test.describe("Robustheit der Bühne", () => {
     await expect(page.getByTestId("name-tag").filter({ hasText: "Kai Vento" })).toHaveCSS("opacity", "1");
     expect(errors).toEqual([]);
   });
+
+  test("Garderobe: Glitzerjacke und Umhang ohne Fehler, Kostüme zählen nicht als Figuren", async ({ page }) => {
+    const errors = collectErrors(page);
+    const canvas = page.locator("[data-testid=stage] canvas");
+    for (const stueck of ["glitzerjacke", "umhang"]) {
+      await page.goto(`/?demo=neonlicht&garderobe=${stueck}&t=48000`);
+      await ready(page);
+      await expect(canvas).toHaveAttribute("data-avatars", "3");
+    }
+    expect(errors).toEqual([]);
+  });
 });

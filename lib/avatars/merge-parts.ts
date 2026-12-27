@@ -35,13 +35,19 @@ function bakeable(m: Material): m is Std {
 const isVertexPbr = (m: Material) => !!m.userData?.vertexPBR || !!m.userData?.vertexPbrApplied;
 
 /** Werte je Eckpunkt eines Teils: aus dem Material bzw. (gemeinsames Figurenmaterial) aus den Attributen */
-type Baked = { color: Float32Array; rm: Float32Array; em: Float32Array };
+type Baked = { color: Float32Array; rm: Float32Array; em: Float32Array; ko: Float32Array };
 
-function bake(geo: BufferGeometry, materials: Std[], groups: Array<{ start: number; count: number; materialIndex: number }>): Baked {
+function bake(
+  geo: BufferGeometry,
+  materials: Std[],
+  groups: Array<{ start: number; count: number; materialIndex: number }>,
+  jacke?: (name: string) => boolean,
+): Baked {
   const n = geo.getAttribute("position").count;
   const color = new Float32Array(n * 3);
   const rm = new Float32Array(n * 2);
   const em = new Float32Array(n * 3);
+  const ko = new Float32Array(jacke ? n * 2 : 0);
   const vc = geo.getAttribute("color");
   const vrm = geo.getAttribute("_rm");
   const vem = geo.getAttribute("_em");
@@ -49,9 +55,11 @@ function bake(geo: BufferGeometry, materials: Std[], groups: Array<{ start: numb
   for (const g of groups) {
     const m = materials[g.materialIndex]!;
     const own = isVertexPbr(m);
+    const anzug = jacke?.(m.name);
     const end = Math.min(g.start + g.count, index ? index.count : n);
     for (let k = g.start; k < end; k++) {
       const i = index ? index.getX(k) : k;
+      if (anzug) ko[i * 2] = 1;
       const tint = vc && (own || m.vertexColors) ? [vc.getX(i), vc.getY(i), vc.getZ(i)] : [1, 1, 1];
       color[i * 3] = m.color.r * tint[0]!;
       color[i * 3 + 1] = m.color.g * tint[1]!;
@@ -68,7 +76,7 @@ function bake(geo: BufferGeometry, materials: Std[], groups: Array<{ start: numb
       }
     }
   }
-  return { color, rm, em };
+  return { color, rm, em, ko };
 }
 
 const groupsOf = (geo: BufferGeometry, materials: Material[]) =>
@@ -119,9 +127,10 @@ type Merged = { geometries: BufferGeometry[]; materials: Material[]; before: num
 
 /**
  * Gewichtete Teile einer Figur (gleiches Skelett, gleicher Elternknoten) zu einem Teil zusammenlegen. Die Originale
- * werden aus dem Modell genommen (ihre Geometrien gehören dem Lade-Cache und bleiben unberührt).
+ * werden aus dem Modell genommen (ihre Geometrien gehören dem Lade-Cache und bleiben unberührt). Mit `jacke` bekommt jeder
+ * Eckpunkt ein Merkmal `_ko` (x = 1: dieses Material gehört zum Anzug oder zur Rüstung) für die Kostüme (components/stage/figur/garderobe.ts).
  */
-export function mergeSkinnedParts(model: Object3D): Merged {
+export function mergeSkinnedParts(model: Object3D, jacke?: (material: string) => boolean): Merged {
   const result: Merged = { geometries: [], materials: [], before: 0, after: 0 };
   const buckets = new Map<string, SkinnedMesh[]>();
   model.traverse((o) => {
@@ -140,7 +149,7 @@ export function mergeSkinnedParts(model: Object3D): Merged {
   });
   let merged = 0;
   for (const meshes of buckets.values()) {
-    if (meshes.length < 2) continue;
+    if (meshes.length < (jacke ? 1 : 2)) continue;
     const ref = meshes[0]!;
     const bones = ref.skeleton.bones;
     const boneIndex = new Map<Bone, number>(bones.map((b, i) => [b, i]));
@@ -148,7 +157,7 @@ export function mergeSkinnedParts(model: Object3D): Merged {
     if (!meshes.every((m) => m.skeleton.bones.every((b) => boneIndex.has(b)))) continue;
     const parts = meshes.map((m) => {
       const mats = [m.material].flat() as Std[];
-      const baked = bake(m.geometry, mats, groupsOf(m.geometry, mats));
+      const baked = bake(m.geometry, mats, groupsOf(m.geometry, mats), jacke);
       // Knochen-Indizes auf das gemeinsame Skelett umrechnen
       const si = m.geometry.getAttribute("skinIndex");
       const remapped = new Uint16Array(si.count * 4);
@@ -160,11 +169,12 @@ export function mergeSkinnedParts(model: Object3D): Merged {
           color: new BufferAttribute(baked.color, 3),
           _rm: new BufferAttribute(baked.rm, 2),
           _em: new BufferAttribute(baked.em, 3),
+          ...(jacke && { _ko: new BufferAttribute(baked.ko, 2) }),
           skinIndex: new BufferAttribute(remapped, 4),
         },
       };
     });
-    const geo = concat(parts, ["position", "normal", "skinIndex", "skinWeight", "color", "_rm", "_em"]);
+    const geo = concat(parts, ["position", "normal", "skinIndex", "skinWeight", "color", "_rm", "_em", ...(jacke ? ["_ko"] : [])]);
     geo.computeBoundingSphere();
     const firstMat = [ref.material].flat()[0] as Std;
     const material = sharedMaterial(firstMat.side, firstMat.flatShading);

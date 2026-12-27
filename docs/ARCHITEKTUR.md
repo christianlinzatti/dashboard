@@ -315,7 +315,7 @@ Für das Konzert-Erlebnis wurde die Bühne in vier Schichten gegliedert. Jede Sc
   Background-Tänzer dazu (deterministisch aus Song und Tag, Künstler behalten ihren Avatar).
   Einstellungen (pro Konto): **Avatar-Stil** „gemischt“ oder „nur Chibis“ (`applyAvatarStyle`: jede Figur wird ein
   Chibi, passend zum Genre zuerst, Künstler stabil) und der **Avatar-Baukasten** je Künstler – Figur, Outfit,
-  Kopfbedeckung (auch „ohne“), Sonnenbrille, Kopfhörer, Größe, Leuchtfarbe (`look`/`trim` am Platz des Künstlers,
+  Kopfbedeckung (auch „ohne“), Kostüm (`garderobe.ts`), Sonnenbrille, Kopfhörer, Größe, Leuchtfarbe (`look`/`trim` am Platz des Künstlers,
   `applyLookOverride` legt den Wunsch über den gewürfelten Look). Demo: `?stil=chibi`.
 - **Ein Abend mit Spannungsbogen.** `eveningPhase` (lib/show/evening.ts) gibt jedem Song eine Phase aus der Setlist:
   Auftakt, Steigerung, Höhepunkt (dritter energiegeladener Song in Folge: Feuerwerk und volles Konfetti schon beim
@@ -554,6 +554,11 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   alles darin Gezeichnete an eine eigene Knochenkette (`Schwung_<art>_<kette>_<glied>`). Kein Tanz kennt diese Knochen;
   `figur/schwung.ts` lässt sie als Letztes in `Avatar.tsx` nachschwingen (Feder je Glied, Uhr ist die Songzeit, Steifheit und Ausschlag je
   Art in `ARTEN`). Hüte aus dem Look hängt `Accessories.ts` mit `schwungHut` ebenso ein.
+- **Garderobe** (`lib/avatars/garderobe.ts` wählt nach Genre, `figur/garderobe.ts` schneidert): Glitzerjacke, Leuchtstreifen und Sohlen malt
+  der Shader des Figurenmaterials nach dem Merkmal `_ko` je Eckpunkt (`mergeSkinnedParts(model, …)`); Kette, Schal, Halstuch, Boa und
+  Umhang sind ein Teil mit eigenem Skelett aus Brust und `Schwung_…`-Ketten, angepasst an `rumpfVon`. Beide teilen sich `uKoLeucht`
+  (`leuchtenAt`, im Refrain auf dem Schlag, bei schnellen Songs auf jedem zweiten) – kein Licht, höchstens ein Zeichenaufruf mehr je
+  Figur. Nicht zu verwechseln mit dem Kostümwechsel in der Bridge (`lib/stage/kostuem.ts`, `?kostuem=1`).
 - **Chibi-Proportionen:** Alle Figuren sind gleich groß, Chibis haben aber kurze Beine und einen großen Kopf. Nachgeladene Tänze
   bekommen darum je Figur eine angepasste Hüfthöhe (`fuerHuefte`, `lib/dance/huefte.ts`; eingebaute Tänze passt schon
   `scripts/avatars/build-characters.mjs` an), Nahaufnahmen und LED-Wände zielen tiefer und stehen weiter weg (`aufsGesicht`, `lib/stage/kopf.ts`).

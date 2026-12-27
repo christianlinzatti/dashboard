@@ -97,12 +97,13 @@ test("Einstellungen: eigener Avatar für einen Künstler", async ({ page }) => {
   // Baukasten: Zylinder, Sonnenbrille, groß, pinke Leuchtstreifen
   await page.getByTestId("avatar-kit").locator("summary").click();
   await page.getByTestId("hat-zylinder").click();
+  await page.getByTestId("kostuem-federboa").click();
   await section.getByRole("radiogroup", { name: "Sonnenbrille" }).getByRole("radio", { name: "Ja" }).click();
   await section.getByRole("radiogroup", { name: "Größe" }).getByRole("radio", { name: "Groß" }).click();
   await page.getByTestId("trim-ff3d7f").click();
   await page.getByTestId("artist-save").click();
   await expect(page.getByTestId("settings-message")).toContainText("Mira Sol tritt jetzt als Velvet Jazz auf.");
-  await expect(page.getByTestId("artist-avatar-list")).toContainText("Velvet Jazz · Gold · Zylinder · Brille · Groß");
+  await expect(page.getByTestId("artist-avatar-list")).toContainText("Velvet Jazz · Gold · Zylinder · Brille · Federboa · Groß");
 
   // Avatar-Stil: nur Chibis
   await expect(page.getByTestId("avatar-style-gemischt")).toHaveAttribute("aria-checked", "true");
@@ -119,7 +120,7 @@ test("Einstellungen: eigener Avatar für einen Künstler", async ({ page }) => {
         avatarId: "velvet-jazz",
         outfit: "gold",
         trim: "#ff3d7f",
-        look: { hat: "zylinder", glasses: true, height: 1.1 },
+        look: { hat: "zylinder", kostuem: "federboa", glasses: true, height: 1.1 },
       },
     },
     { avatarStyle: "chibi" },
