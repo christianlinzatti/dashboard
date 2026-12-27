@@ -8,7 +8,7 @@ import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { berechne, BILDER_JE_SCHLAG } from "../../scripts/eigene-taenze/figur";
-import { DISCOFOX, EIGENE_TAENZE } from "../../scripts/eigene-taenze/taenze";
+import { DISCOFOX, EIGENE_TAENZE, REGGAETON, SAMBA } from "../../scripts/eigene-taenze/taenze";
 import { findSource } from "../../scripts/mixamo/convert";
 import { KREIS_CLIP } from "@/lib/stage/kreistanz";
 import { POLONAISE_CLIP } from "@/lib/stage/polonaise";
@@ -61,11 +61,37 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     });
   });
 
+  it.each([
+    ["Eigen_Samba", SAMBA, 0.45],
+    ["Eigen_Reggaeton", REGGAETON, 0.7],
+  ] as const)("%s: ein Fuß steht immer, ein stehender Fuß rutscht nicht", (id, schritte, dauer) => {
+    const t = EIGENE_TAENZE.find((x) => x.id === id)!;
+    // unmittelbar vor der Landung noch in der Luft, danach am Platz
+    for (const s of schritte) {
+      const [vor, nach] = [t.pose((s.at - dauer / 2 + 8) % 8).fuesse, t.pose(s.at).fuesse];
+      expect(vor[s.fuss].y! - nach[s.fuss].y!, `${s.fuss} ${s.at}`).toBeGreaterThan(0.03);
+      expect(Math.hypot(nach[s.fuss].x - s.x, nach[s.fuss].z - s.z)).toBeLessThan(1e-6);
+    }
+    const boden = t.pose(schritte[0]!.at).fuesse[schritte[0]!.fuss].y!;
+    for (let b = 0; b < 8; b += 0.05) {
+      const [a, n] = [t.pose(b).fuesse, t.pose((b + 0.02) % 8).fuesse];
+      const steht = (["Left", "Right"] as const).filter((s) => a[s].y! <= boden + 1e-6 && n[s].y! <= boden + 1e-6);
+      for (const s of steht) expect(Math.hypot(a[s].x - n[s].x, a[s].z - n[s].z)).toBeLessThan(1e-6);
+      expect(
+        (["Left", "Right"] as const).some((s) => a[s].y! < boden + 0.02),
+        `Schlag ${b}`,
+      ).toBe(true);
+    }
+  });
+
   it("gibt es nur zur passenden Musik", () => {
     const im = (genre: string) => [...nurStilClips([genre])].sort();
     expect(im("schlager")).toEqual(["Eigen_Discofox", "Eigen_Schunkeln"]);
     expect(im("indie rock")).toEqual(["Eigen_Headbangen", "Eigen_Luftgitarre", "Eigen_Rockstampfer"]);
     expect(im("volksmusik")).toEqual(["Eigen_Schunkeln", "Eigen_Stampfen"]);
+    expect(im("samba")).toEqual(["Eigen_Samba"]);
+    expect(im("reggaeton flow")).toEqual(["Eigen_Reggaeton"]);
+    for (const g of ["reggae", "salsa", "bossa nova", "latin pop"]) expect(im(g), g).toEqual([]);
     for (const e of [0, 1, 2, 3] as const)
       expect(mixamoForEnergy(e, ["techno", "dance pop"]).filter((c) => c.startsWith("Eigen_"))).toEqual([]);
     expect(mixamoForEnergy(3, ["schlager"])).toContain("Eigen_Discofox");
