@@ -258,6 +258,17 @@ export const api = {
         .max(5),
     }),
   },
+  /** Songwunsch im laufenden Konzert: bei Spotify suchen und die Energie messen (null = keine Messung) */
+  playlistWunsch: {
+    method: "GET",
+    path: "/api/playlists/wunsch",
+    query: z.object({
+      title: z.string().trim().min(1).max(300),
+      artist: z.string().trim().min(1).max(300),
+      isrc: isrc.optional(),
+    }),
+    response: z.object({ uri: spotifyTrackUri, energie: z.number().min(0).max(1).nullable() }),
+  },
   playlistPlay: {
     method: "POST",
     path: "/api/playlists/abspielen",

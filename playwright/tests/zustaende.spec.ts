@@ -41,6 +41,8 @@ test("Absturz einer Seite: Hinweis, lädt nach 30 s von selbst neu", async ({ pa
 
 test("Einstellungen: lädt, Serverfehler mit neuem Versuch", async ({ page }) => {
   const prefs = await schalter(page, "**/api/prefs", { area });
+  // erscheint erst mit den Einstellungen und meldete sonst ohne Konto einen eigenen Fehler (401)
+  await page.route("**/api/geschmack", (r) => r.fulfill({ json: { geschmack: {} } }));
   prefs.stand = "haengt";
   await page.goto("/einstellungen");
   await expect(page.getByTestId("zustand-laedt")).toBeVisible();
@@ -52,6 +54,7 @@ test("Einstellungen: lädt, Serverfehler mit neuem Versuch", async ({ page }) =>
   prefs.stand = "ok";
   await erneut(page).click();
   await expect(page.getByTestId("current-area")).toContainText("Wien");
+  await expect(page.getByTestId("geschmack-leer")).toBeVisible();
   await expect(fehler(page)).toHaveCount(0);
 });
 

@@ -81,13 +81,14 @@ export async function spieleKonzert(
   plan: Pick<KonzertAntwort, "name" | "imageUrl" | "songs" | "quellen">,
   fetchImpl?: typeof fetch,
 ): Promise<Gespielt> {
-  const songs = plan.songs.map(({ uri, title, artist, imageUrl, durationMs, phase }) => ({
+  const songs = plan.songs.map(({ uri, title, artist, imageUrl, durationMs, phase, energie }) => ({
     uri,
     title,
     artist,
     imageUrl,
     durationMs,
     phase,
+    energie,
   }));
   const aus = plan.quellen.filter((q) => q.songs > 0).map((q) => q.id);
   const id = aus[0];

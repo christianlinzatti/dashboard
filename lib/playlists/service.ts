@@ -14,7 +14,7 @@ import {
 import { normalizeLine } from "@/lib/lyrics/text";
 import { reccoBeatsViele } from "@/lib/music/reccobeats";
 import { findOnSpotify, spotifyAlbum, spotifyLieblinge, spotifyPlaylistInfo, spotifyPlaylistTracks } from "./spotify";
-import { planeKonzert, type KlangWerte, type KonzertPlan } from "./konzert";
+import { energieOf, planeKonzert, type KlangWerte, type KonzertPlan } from "./konzert";
 import {
   isSpotifyPlaylist,
   LIEBLINGE,
@@ -268,6 +268,26 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
 
   const find = (call: Call, t: Pick<PlaylistTrack, "title" | "artist" | "isrc">) => findOnSpotify(call, t, deps.cache);
 
+  /** Songwunsch: Adresse bei Spotify und gemessene Energie; null = gibt es dort nicht. Ohne Messung geht es auch */
+  async function wunschSong(t: Pick<PlaylistTrack, "title" | "artist" | "isrc">, call: Call) {
+    const uri = await find(call, t);
+    if (!uri) return null;
+    const id = uri.slice("spotify:track:".length);
+    const key = `wunsch-klang:v1:${id}`;
+    let werte = await deps.cache.get<KlangWerte>(key);
+    if (!werte) {
+      const neu = await reccoBeatsViele([id, ...(t.isrc ? [t.isrc] : [])], deps.fetch, AbortSignal.timeout(4000)).catch(
+        () => null,
+      );
+      // eine Störung nicht als „unbekannt“ merken
+      if (neu) {
+        werte = [id, t.isrc].map((k) => k && neu.get(k)).find((w) => w && w.klang) || { klang: null, bpm: null };
+        await deps.cache.set(key, werte, CACHE_TTL.playlistKlang);
+      }
+    }
+    return { uri, energie: werte ? energieOf(werte) : null };
+  }
+
   return {
     deezerChoices,
     deezerSongs,
@@ -280,6 +300,7 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
     gemerktesProgramm,
     spotifySongsFor,
     find,
+    wunschSong,
   };
 }
 

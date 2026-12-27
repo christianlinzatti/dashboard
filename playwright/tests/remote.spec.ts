@@ -344,6 +344,83 @@ test("Bildschirm: Wunsch einreihen, einblenden, dem Gastgeber melden und abhaken
   await expect(karte).toContainText(/Wunsch von Anna.*Glut/, { timeout: 15_000 });
 });
 
+test("Bildschirm: im geplanten Konzert wartet der Wunsch auf den Song vor seiner Stelle", async ({ page }) => {
+  // nur Abfragen und Meldungen, kein 3D-Bild
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, art: string, ...rest: unknown[]) {
+      return art.startsWith("webgl") ? null : (original as (...a: unknown[]) => unknown).call(this, art, ...rest);
+    } as typeof original;
+  });
+  const id = (n: number) => String(n).padStart(22, "0");
+  const track = (n: number) => ({
+    id: id(n),
+    type: "track",
+    name: `Lied ${n}`,
+    duration_ms: 200_000,
+    explicit: false,
+    artists: [{ id: "4tZwfgrHOc3mvqYlEYSvVi", name: `Band ${n}` }],
+    album: { name: "A", images: [{ url: "/demo/pulsar.svg", width: 300, height: 300 }] },
+  });
+  let nr = 0;
+  await page.route("**/api/now-playing", (r) =>
+    r.fulfill({ json: { state: "playing", fetchedAt: 0, user: "T", track: track(nr), progressMs: 60_000 } }),
+  );
+  await page.route("**/api/lyrics?*", (r) =>
+    r.fulfill({ json: { lyrics: null, instrumental: true, cached: false, attempts: [] } }),
+  );
+  const songs = [0.7, 0.8, 0.2, 0.3, 0.9].map((energie, i) => ({
+    uri: `spotify:track:${id(i)}`,
+    title: `Lied ${i}`,
+    artist: `Band ${i}`,
+    durationMs: 200_000,
+    energie,
+  }));
+  const programm = { id: "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M", art: "konzert", name: "Sommer", total: 5, songs };
+  let geladen = false;
+  await page.route("**/api/playlists/programm*", async (r) => {
+    await r.fulfill({ json: { programm, stil: null, gemischt: null, naechste: [] } });
+    geladen = true;
+  });
+  await page.route("**/api/playlists/wunsch?*", (r) =>
+    r.fulfill({ json: { uri: "spotify:track:0VjIjW4GlUZAMYd2vXMi3f", energie: 0.25 } }),
+  );
+  const angehaengt: unknown[] = [];
+  await page.route("**/api/player/queue", (r) => {
+    if (r.request().method() === "POST") angehaengt.push(r.request().postDataJSON());
+    return r.fulfill({ json: { ok: true, queue: [], recent: [] } });
+  });
+  type Meldung = { wuensche?: Array<{ nach?: string }>; acks?: Array<{ id: string; ok: boolean; detail?: string }> };
+  let meldung: Meldung = {};
+  let geschickt = false;
+  await page.route("**/api/song-context", (r) => {
+    meldung = r.request().postDataJSON() as Meldung;
+    // erst wünschen, wenn der Bildschirm das Konzert kennt
+    const commands =
+      geladen && !geschickt
+        ? [{ type: "wunsch", title: "Glut", artist: "Mira Sol", name: "Anna", geraet: "e2egeraet01", id: "w1", createdAt: 0 }]
+        : [];
+    geschickt ||= commands.length > 0;
+    return r.fulfill({ json: { commands, remote: false } });
+  });
+  await page.goto("/");
+  await expect(page.getByTestId("wunsch-karte")).toContainText(/Anna wünscht sich.*Glut/, { timeout: 30_000 });
+  // zwischen Lied 2 (0,2) und Lied 3 (0,3)
+  await expect.poll(() => meldung.wuensche).toMatchObject([{ title: "Glut", stand: "wartet", nach: "Lied 2" }]);
+  expect(meldung.acks?.find((a) => a.id === "w1")).toMatchObject({ ok: true, detail: expect.stringMatching(/^kommt in etwa/) });
+
+  const weiter = async (n: number) => {
+    nr = n;
+    await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await expect.poll(() => page.evaluate(() => document.body.innerText), { timeout: 15_000 }).toContain(`Lied ${n}`);
+  };
+  await weiter(1);
+  expect(angehaengt).toEqual([]);
+  await weiter(2);
+  await expect.poll(() => angehaengt, { timeout: 15_000 }).toEqual([{ uri: "spotify:track:0VjIjW4GlUZAMYd2vXMi3f" }]);
+  await expect.poll(() => meldung.wuensche?.[0]?.nach, { timeout: 15_000 }).toBeUndefined();
+});
+
 test("Gast: Handylicht im Publikum – Name, Licht an, Jubeln", async ({ page }) => {
   const token = guestToken("e2e-gast-konto");
   await page.goto(`/fernbedienung?gast=${encodeURIComponent(token)}`);

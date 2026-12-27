@@ -24,9 +24,11 @@ export function WunschListe({ wuensche }: { wuensche: Wuensche }) {
               <span className="block truncate font-semibold">{w.title}</span>
               <span className="block truncate text-sm text-white/60">{w.artist}</span>
             </span>
-            <span className="shrink-0 text-right text-sm">
+            <span className="max-w-[45%] shrink-0 text-right text-sm">
               <span className="block font-semibold">{w.name ?? "Gast"}</span>
-              <span className={w.stand === "laeuft" ? "text-emerald-300" : "text-white/60"}>{STAND[w.stand]}</span>
+              <span className={w.stand === "laeuft" ? "text-emerald-300" : "text-white/60"}>
+                {w.stand === "wartet" && w.nach ? `kommt nach „${w.nach}“` : STAND[w.stand]}
+              </span>
             </span>
           </li>
         ))}

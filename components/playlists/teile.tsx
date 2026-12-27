@@ -29,11 +29,12 @@ export function Cover({ name, imageUrl, size = "size-14" }: { name: string; imag
   );
 }
 
-export const meta = (p: PlaylistRef) =>
+/** „Spotify · 22 Songs · von Tracy“; `ohneQuelle`, wo die Überschrift sie schon nennt */
+export const meta = (p: PlaylistRef, ohneQuelle = false) =>
   [
-    isSpotifyPlaylist(p.id) ? "Spotify" : p.editorial ? "Deezer-Redaktion" : "Deezer",
-    p.owner && !p.editorial ? `von ${p.owner}` : null,
+    ohneQuelle ? null : isSpotifyPlaylist(p.id) ? "Spotify" : p.editorial ? "Deezer-Redaktion" : "Deezer",
     p.tracks !== undefined ? songs(p.tracks) : null,
+    p.owner && !p.editorial ? `von ${p.owner}` : null,
   ]
     .filter(Boolean)
     .join(" · ");

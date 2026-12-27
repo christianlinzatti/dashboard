@@ -7,8 +7,9 @@ import { playPlaylist, send } from "@/lib/playlists/client";
 import { LIEBLINGE, quellenOf, type PlaylistRef } from "@/lib/playlists/schema";
 import { Fehler, Laedt, Leer } from "../Zustaende";
 import { Seite, Karte, Anmelden } from "../ui/bausteine";
-import { feld, karte, knopf, spotifyLink, textKnopf, zeile } from "../ui/stil";
+import { feld, karte, knopf, spotifyLink, textKnopf } from "../ui/stil";
 import { holen } from "@/lib/net/holen";
+import { AuswahlListe, Bibliothek } from "./Auswahl";
 import { GemeinsamesKonzert } from "./GemeinsamesKonzert";
 import { JetztLaeuft } from "./JetztLaeuft";
 import { KonzertPlaner } from "./KonzertPlaner";
@@ -125,22 +126,12 @@ export function PlaylistsPage() {
   const programm = laeuft?.programm?.programm;
   const laufende = programm ? quellenOf(programm) : [];
 
-  const choiceList = (list: readonly PlaylistRef[], testId: string) => (
-    <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-      {list.map((p) => (
-        <li key={p.id} className={zeile} data-testid={testId}>
-          <Cover {...p} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate font-semibold">{p.name}</span>
-            <span className="block truncate text-sm text-white/60">{meta(p)}</span>
-          </span>
-          <button type="button" className={btn} disabled={busy} onClick={() => void toggle(p)} aria-pressed={isSaved(p.id)}>
-            {isSaved(p.id) ? "✓ Gemerkt" : "+ Merken"}
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
+  const aktionen = {
+    gesperrt: busy,
+    gemerkt: isSaved,
+    merken: (p: PlaylistRef) => void toggle(p),
+    spielen: (p: PlaylistRef) => void playPlaylist(p.id).then((r) => say(r, `„${p.name}“`)),
+  };
 
   return (
     <Seite
@@ -432,10 +423,7 @@ export function PlaylistsPage() {
                 </button>
               </p>
             )}
-            {bibliothek && !bibliothek.needsLogin && bibliothek.library.length === 0 && (
-              <Leer>Keine Playlists in deiner Bibliothek.</Leer>
-            )}
-            {bibliothek && choiceList(bibliothek.library, "playlist-library")}
+            {bibliothek && !bibliothek.needsLogin && <Bibliothek liste={bibliothek.library} {...aktionen} />}
           </Karte>
 
           <Karte id="deezer" titel="Neues entdecken: Playlists von Deezer">
@@ -474,7 +462,7 @@ export function PlaylistsPage() {
                 ) : (
                   asked && <p className="text-sm text-white/60">Treffer für „{asked}“</p>
                 )}
-                {choiceList(deezer, "playlist-deezer")}
+                <AuswahlListe key={asked} liste={deezer} testId="playlist-deezer" {...aktionen} />
               </>
             )}
           </Karte>
