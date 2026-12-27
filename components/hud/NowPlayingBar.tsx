@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { energieAt, energieWort } from "@/lib/show/energie";
+import { schildFrei } from "@/lib/stage/schild";
 import { useSongContext } from "@/lib/song-context/store";
 import { artistLine, lyricsLabel, sectionLabel } from "./labels";
 import { LikeBadges } from "../personal/LikeBadges";
@@ -29,8 +30,10 @@ export function NowPlayingBar() {
         className="size-[clamp(48px,10vmin,112px)] rounded-xl shadow-lg shadow-black/50"
       />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[clamp(18px,4.2vmin,48px)] font-bold leading-tight">{song.track.title}</h1>
-        <p className="truncate text-b-titel text-white/70">
+        <h1 ref={schildFrei} className="w-fit max-w-full truncate text-[clamp(18px,4.2vmin,48px)] font-bold leading-tight">
+          {song.track.title}
+        </h1>
+        <p ref={schildFrei} className="w-fit max-w-full truncate text-b-titel text-white/70">
           {artistLine(song)}
           {song.artists.some((a) => song.user?.artists[a.spotifyId]?.following) && (
             <span

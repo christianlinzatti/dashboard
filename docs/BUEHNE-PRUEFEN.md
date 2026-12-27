@@ -68,6 +68,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Markenzeichen je Figur (`lib/dance/markenzeichen.ts`) liegen nur im freien Tanz – die Refrains der Demos tanzen im
   Gleichtakt; zu sehen in Neonlicht ≈ 64–72 s und im Instrumental ≈ 36,4 s (Zeiten per `planMarkenzeichen` ausgeben).
   Die Drehung dreht die ganze Figur (`rotation.y`): währenddessen hält der Fußkontakt die Füße nicht fest.
+- Namensschilder weichen der Schrift oben links aus (`lib/stage/schild.ts`; Zeilen melden sich mit `ref={schildFrei}` an): zu
+  sehen in `?demo=neonlicht&t=24000&stil=chibi`, Kais Schild stünde sonst auf „Produziert von …“.
 - Blicke und Einsätze (`lib/dance/blicke.ts`): Mikrofon am Mund in Neonlicht bei 12 450 ms (von vorn) und 109 950 ms
   (Kopf zum Partner gedreht), Blick zum Solisten in Funkenflug bei 45 600 ms (Gitarre) und 60 500 ms (Schlagzeug),
   Fill bei 43 400 ms.

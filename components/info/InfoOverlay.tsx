@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { factAt, infoCardAt } from "@/lib/info/display";
 import { displayUrl } from "@/lib/info/photos";
+import { schildFrei } from "@/lib/stage/schild";
 import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
 import { glas, glasPille } from "../ui/buehne";
@@ -24,6 +25,7 @@ export function InfoOverlay() {
       {fact && (
         <div
           key={fact}
+          ref={schildFrei}
           className={`${glasPille} info-in pointer-events-none absolute left-[3vmin] top-[max(19vmin,94px)] px-[2vmin] py-[0.8vmin] text-b-text font-semibold`}
           data-testid="fact-ticker"
         >
