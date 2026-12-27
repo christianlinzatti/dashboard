@@ -154,7 +154,9 @@ export function ring(b, mat, center, rx, rz, radius, skin, seg = 24) {
 
 /** Krempenhut: flache Krempe, Krone, Band (Cowboy, Sombrero, Trachtenhut) */
 export function brimHat(b, mat, band, { y = 0.88, brim = [0.33, 0.29], crown = [0.15, 0.1, 0.15], tilt = 0, bandColor = band } = {}) {
-  b.blob(mat, [0, y, 0], [brim[0], 0.022, brim[1]], "Head", { seg: 32, rot: [tilt, 0, 0] });
-  b.blob(mat, [0, y + crown[1] * 0.8, -0.01], crown, "Head", { exp: [0.8, 0.7], seg: 24 });
-  if (bandColor) ring(b, bandColor, [0, y + 0.02, -0.01], crown[0] + 0.003, crown[2] + 0.003, 0.014, "Head");
+  b.lose("hut", "Head", [[0, y - 0.02, 0], [0, y + crown[1] * 1.8, 0]], () => {
+    b.blob(mat, [0, y, 0], [brim[0], 0.022, brim[1]], "Head", { seg: 32, rot: [tilt, 0, 0] });
+    b.blob(mat, [0, y + crown[1] * 0.8, -0.01], crown, "Head", { exp: [0.8, 0.7], seg: 24 });
+    if (bandColor) ring(b, bandColor, [0, y + 0.02, -0.01], crown[0] + 0.003, crown[2] + 0.003, 0.014, "Head");
+  });
 }

@@ -16,6 +16,7 @@ import { dressUp, addMicrophone, type DjPhones, addDjHeadphones } from "@/compon
 import { rumpfVon } from "@/components/stage/rumpf";
 import { captureRest } from "@/components/stage/figur/haltung";
 import { findLegs } from "@/components/stage/feet";
+import { schwungVon } from "@/components/stage/figur/schwung";
 import { huefteVon } from "@/lib/dance/huefte";
 
 /**
@@ -146,6 +147,8 @@ export function baueFigur({
   const rest = captureRest(model);
   const body = { scale, minY: box.min.y, ankle };
   const huefte = huefteVon(model);
+  // Ohren, Schweife, Umhänge, Hüte …: schwingen nach
+  const schwung = schwungVon(model);
   extras.geometries.push(...merged.geometries);
   extras.materials.push(...merged.materials);
   return {
@@ -167,6 +170,7 @@ export function baueFigur({
     rest,
     body,
     huefte,
+    schwung,
     life,
     legs: findLegs(model),
     phones,

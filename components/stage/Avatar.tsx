@@ -43,6 +43,7 @@ import { ErrorBoundary } from "../ErrorBoundary";
 import { TARGET_HEIGHT, umgebungMs } from "./types";
 import { Guitar } from "@/components/stage/Guitar";
 import { EigenheitTeilchen } from "@/components/stage/EigenheitTeilchen";
+import { schwinge } from "@/components/stage/figur/schwung";
 import { loestFuesse } from "@/components/stage/figur/eigenheit";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { Namensschild } from "@/components/stage/Namensschild";
@@ -163,7 +164,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     () => baueFigur({ scene, avatarId, outfitId: outfit, trim, look, sings, accent, rolle, tuch }),
     [scene, avatarId, outfit, trim, look, sings, accent, rolle, tuch],
   );
-  const { huefte, root, mixer, leds, dyed, spine, smile, mouth, extras, hands, micGriff, neck, rest, body, life, legs } = figur;
+  const { huefte, schwung, root, mixer, leds, dyed, spine, smile, mouth, extras, hands, micGriff, neck, rest, body, life, legs } =
+    figur;
   useEffect(
     () => () => {
       extras.geometries.forEach((g) => g.dispose());
@@ -550,6 +552,8 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     const airborne =
       (choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0) || (spin > 0 && spin < 2 * Math.PI) || loestFuesse(eigen);
     if (group.current && !airborne) planted(group.current, f.stageAngle, true);
+    // zuletzt, wenn Pose und Platz stehen: Ohren, Schweife, Umhänge, Hüte schwingen nach
+    if (schwung) schwinge(schwung, root, f);
   }, AVATAR_PRIORITY);
 
   const eigenheiten = guest || isBand ? [] : (choreo.eigenheiten ?? []).filter((e) => e.id === member.avatarId);

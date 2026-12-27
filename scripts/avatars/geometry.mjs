@@ -30,6 +30,40 @@ function rotate(p, [rx, ry, rz] = [0, 0, 0]) {
   return [x, y, z];
 }
 
+/** Name eines Knochens in der Kette `nr` – daran erkennt die Bühne lose Teile */
+export const kettenName = (art, nr, i) => `Schwung_${art}_${nr}_${i}`;
+
+/** Weiche Kurve durch die Punkte (Catmull-Rom), je Abschnitt `je` Schritte */
+function geschmeidig(points, je) {
+  const at = (i) => points[Math.max(0, Math.min(points.length - 1, i))];
+  const kurve = [points[0]];
+  for (let k = 0; k < points.length - 1; k++)
+    for (let j = 1; j <= je; j++) {
+      const t = j / je;
+      const [a, b, c, d] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
+      kurve.push(
+        b.map(
+          (_, i) =>
+            0.5 *
+            (2 * b[i] + (c[i] - a[i]) * t + (2 * a[i] - 5 * b[i] + 4 * c[i] - d[i]) * t * t + (3 * (b[i] - c[i]) + d[i] - a[i]) * t ** 3),
+        ),
+      );
+    }
+  return kurve;
+}
+
+/** Wie weit liegt p entlang der Punkte? 0 = erster Punkt, 1 = zweiter … (nächste Stelle auf dem Weg) */
+function entlang(points, p) {
+  let best = [Infinity, 0];
+  for (let k = 0; k < points.length - 1; k++) {
+    const ab = sub(points[k + 1], points[k]);
+    const t = Math.max(0, Math.min(1, dot(sub(p, points[k]), ab) / dot(ab, ab)));
+    const d = len(sub(p, add(points[k], mul(ab, t))));
+    if (d < best[0] - 1e-9) best = [d, k + t];
+  }
+  return best[1];
+}
+
 /**
  * Sammelt Dreiecke je Material. `skin` ist entweder ein Knochenname oder eine Funktion (Ecke → [[Knochen, Gewicht], …]).
  */
@@ -37,6 +71,33 @@ export class Builder {
   constructor() {
     /** @type {Map<string, {positions:number[], skins:Array<Array<[string,number]>>, indices:number[]}>} */
     this.parts = new Map();
+    /** lose Teile, die nachschwingen: Knochenketten für build-characters.mjs */
+    /** @type {Array<{art:string, parent:string, points:number[][]}>} */
+    this.ketten = [];
+    this.lossein = null;
+  }
+
+  /**
+   * Loses Teil (Ohr, Schweif, Zopf, Umhang …): Alles, was `draw` zeichnet, hängt an einer eigenen Knochenkette entlang
+   * `points` (erster Punkt = Ansatz an `parent`, letzter = Spitze) statt an den dort genannten Knochen. Auf der Bühne
+   * schwingt sie nach (components/stage/figur/schwung.ts) – `art` wählt dort Steifheit und Ausschlag. „hut“ bleibt starr.
+   */
+  lose(art, parent, points, draw) {
+    const name = (i) => kettenName(art, this.ketten.length, i);
+    const knochen = points.map((_, i) => name(i));
+    this.ketten.push({ art, parent, points });
+    const vorher = this.lossein;
+    this.lossein = (p) => {
+      if (art === "hut") return [[knochen[0], 1]];
+      const s = entlang(points, p);
+      // am Ansatz weich vom Körper weg, an den Gelenken weich zum nächsten Glied
+      const j = Math.min(Math.round(s), points.length - 2);
+      const w = j === 0 ? smooth(0, 0.35, s) : smooth(j - 0.35, j + 0.35, s);
+      const [davor, hier] = [j === 0 ? parent : knochen[j - 1], knochen[j]];
+      return w < 0.001 ? [[davor, 1]] : w > 0.999 ? [[hier, 1]] : [[davor, 1 - w], [hier, w]];
+    };
+    draw();
+    this.lossein = vorher;
   }
 
   group(material) {
@@ -56,7 +117,8 @@ export class Builder {
       for (let c = 0; c < cols; c++) {
         const p = vertexAt(r, c);
         g.positions.push(p[0], p[1], p[2]);
-        g.skins.push(typeof skin === "function" ? skin(p) : [[skin, 1]]);
+        const wie = this.lossein ?? skin;
+        g.skins.push(typeof wie === "function" ? wie(p) : [[wie, 1]]);
       }
     const cc = wrap ? cols : cols - 1;
     for (let r = 0; r < rows - 1; r++)
@@ -97,6 +159,8 @@ export class Builder {
    * geschlossen. `radius` als Zahl, Funktion (t → r) oder [rx, rz] (elliptisch, rz in Richtung `up`).
    */
   tube(material, points, radius, skin, { seg = 14, caps = true, up = [0, 0, 1], arc } = {}) {
+    // was schwingt, biegt sich – lose Röhren brauchen mehr Ringe als die paar Punkte ihres Pfads
+    if (this.lossein && points.length < 9) points = geschmeidig(points, Math.ceil(12 / (points.length - 1)));
     const n = points.length;
     const frames = points.map((p, i) => {
       const t = norm(sub(points[Math.min(i + 1, n - 1)], points[Math.max(i - 1, 0)]));

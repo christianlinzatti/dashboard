@@ -15,6 +15,7 @@ import {
 } from "three";
 import type { Look } from "@/lib/avatars/looks";
 import { mergeRigidChildren } from "@/lib/avatars/merge-parts";
+import { schwungHut } from "./figur/schwung";
 import { micImGriff, type HandForm } from "./griff";
 
 /**
@@ -107,6 +108,9 @@ export function dressUp(model: Object3D, look: Look, opts: { color: string; acce
   const { top, center, radius: R } = shape;
   const cy = top - R * 0.95; // Kopfmitte (Kopf ≈ Kugel)
   const acc = new Group();
+  // steife Hüte mit Krempe wackeln nach (figur/schwung.ts) – darum nicht mit Kopfhörer und Brille verschmolzen
+  const wackelt = look.hat === "cowboyhut" || look.hat === "zylinder" || look.hat === "fischerhut";
+  const hut = wackelt ? new Group() : acc;
   const cloth = material(opts.color, built, { roughness: 0.85 });
   const band = material(opts.accent, built, { emissive: opts.accent, roughness: 0.5 });
 
@@ -124,18 +128,18 @@ export function dressUp(model: Object3D, look: Look, opts: { color: string; acce
       acc.add(part(new SphereGeometry(R * 0.3, 12, 8), band, built, [0, top + R * 0.28, 0]));
       break;
     case "cowboyhut":
-      acc.add(part(new CylinderGeometry(R * 2.05, R * 2.05, R * 0.05, 28), cloth, built, [0, top - R * 0.3, 0]));
-      acc.add(part(new CylinderGeometry(R * 0.78, R * 0.92, R * 0.8, 20), cloth, built, [0, top + R * 0.1, 0]));
-      acc.add(part(new CylinderGeometry(R * 0.93, R * 0.93, R * 0.14, 20), band, built, [0, top - R * 0.22, 0]));
+      hut.add(part(new CylinderGeometry(R * 2.05, R * 2.05, R * 0.05, 28), cloth, built, [0, top - R * 0.3, 0]));
+      hut.add(part(new CylinderGeometry(R * 0.78, R * 0.92, R * 0.8, 20), cloth, built, [0, top + R * 0.1, 0]));
+      hut.add(part(new CylinderGeometry(R * 0.93, R * 0.93, R * 0.14, 20), band, built, [0, top - R * 0.22, 0]));
       break;
     case "zylinder":
-      acc.add(part(new CylinderGeometry(R * 1.35, R * 1.35, R * 0.05, 24), cloth, built, [0, top - R * 0.25, 0]));
-      acc.add(part(new CylinderGeometry(R * 0.82, R * 0.8, R * 1.4, 20), cloth, built, [0, top + R * 0.45, 0]));
-      acc.add(part(new CylinderGeometry(R * 0.83, R * 0.83, R * 0.16, 20), band, built, [0, top - R * 0.12, 0]));
+      hut.add(part(new CylinderGeometry(R * 1.35, R * 1.35, R * 0.05, 24), cloth, built, [0, top - R * 0.25, 0]));
+      hut.add(part(new CylinderGeometry(R * 0.82, R * 0.8, R * 1.4, 20), cloth, built, [0, top + R * 0.45, 0]));
+      hut.add(part(new CylinderGeometry(R * 0.83, R * 0.83, R * 0.16, 20), band, built, [0, top - R * 0.12, 0]));
       break;
     case "fischerhut":
-      acc.add(part(new CylinderGeometry(R * 0.86, R * 1.06, R * 0.62, 20), cloth, built, [0, top - R * 0.12, 0]));
-      acc.add(part(new CylinderGeometry(R * 1.06, R * 1.45, R * 0.24, 22, 1, true), cloth, built, [0, top - R * 0.52, 0]));
+      hut.add(part(new CylinderGeometry(R * 0.86, R * 1.06, R * 0.62, 20), cloth, built, [0, top - R * 0.12, 0]));
+      hut.add(part(new CylinderGeometry(R * 1.06, R * 1.45, R * 0.24, 22, 1, true), cloth, built, [0, top - R * 0.52, 0]));
       break;
   }
   if (look.headphones) {
@@ -177,6 +181,11 @@ export function dressUp(model: Object3D, look: Look, opts: { color: string; acce
         ),
       );
     }
+  }
+  if (wackelt) {
+    hut.position.set(center.x, 0, center.z);
+    mergeInto(hut, built);
+    head.attach(schwungHut(hut, new Vector3(center.x, top - R * 0.3, center.z), R));
   }
   if (!acc.children.length) return built;
   // in Weltkoordinaten der Grundhaltung platzieren, dann an den Kopf hängen (attach behält die Weltlage)

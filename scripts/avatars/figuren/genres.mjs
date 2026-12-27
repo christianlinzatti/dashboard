@@ -1,5 +1,5 @@
 // Zweite Runde: Cowboy, Skelett, Katze, Ritter, Frack-Pinguin, Rapperin
-import { byHeight, smoothstep, vec } from "../geometry.mjs";
+import { smoothstep, vec } from "../geometry.mjs";
 import { arms, comicFace, feet, hands, L, legs, R, schultern, torsoSkin } from "../parts.mjs";
 
 const figuren = {
@@ -31,16 +31,18 @@ const figuren = {
       for (const s of [1, -1]) b.blob("Skin", [0.165 * s, 0.72, 0], [0.025, 0.04, 0.02], "Head");
       comicFace(b, F, { eye: [0.02, 0.025, 0.01], smile: [0.035, 0.012, 0.007] });
       for (const s of [1, -1]) b.blob("Mustache", [0.035 * s, 0.675, 0.165], [0.042, 0.016, 0.02], "Head", { rot: [0, 0, -0.35 * s] });
-      b.blob("Hat", [0, 0.88, 0], [0.33, 0.022, 0.29], "Head", { seg: 32 });
-      for (const s of [1, -1]) b.blob("Hat", [0.27 * s, 0.9, 0], [0.07, 0.03, 0.24], "Head", { rot: [0, 0, 0.5 * s] });
-      b.blob("Hat", [0, 0.96, -0.01], [0.15, 0.1, 0.15], "Head", { exp: [0.8, 0.7], seg: 24 });
-      b.tube("Leather armor", Array.from({ length: 25 }, (_, i) => {
-        const a = (2 * Math.PI * i) / 24;
-        return [0.152 * Math.sin(a), 0.9, 0.152 * Math.cos(a) - 0.01];
-      }), 0.014, "Head", { seg: 6, caps: false });
+      b.lose("hut", "Head", [[0, 0.86, 0], [0, 1.06, 0]], () => {
+        b.blob("Hat", [0, 0.88, 0], [0.33, 0.022, 0.29], "Head", { seg: 32 });
+        for (const s of [1, -1]) b.blob("Hat", [0.27 * s, 0.9, 0], [0.07, 0.03, 0.24], "Head", { rot: [0, 0, 0.5 * s] });
+        b.blob("Hat", [0, 0.96, -0.01], [0.15, 0.1, 0.15], "Head", { exp: [0.8, 0.7], seg: 24 });
+        b.tube("Leather armor", Array.from({ length: 25 }, (_, i) => {
+          const a = (2 * Math.PI * i) / 24;
+          return [0.152 * Math.sin(a), 0.9, 0.152 * Math.cos(a) - 0.01];
+        }), 0.014, "Head", { seg: 6, caps: false });
+      });
       // Halstuch, Karohemd mit Lederweste, Gürtelschnalle, Jeans, Stiefel mit Absatz
       b.blob("Bandana luminous trim", [0, 0.47, 0.06], [0.11, 0.04, 0.1], "Chest");
-      b.cone("Bandana luminous trim", [0, 0.46, 0.14], [0, 0.36, 0.17], 0.05, "Chest");
+      b.lose("schal", "Chest", [[0, 0.47, 0.14], [0, 0.36, 0.17]], () => b.cone("Bandana luminous trim", [0, 0.46, 0.14], [0, 0.36, 0.17], 0.05, "Chest"));
       b.blob("Leather armor", [0, 0.23, 0], [0.225, 0.27, 0.16], torsoSkin, { seg: 28 });
       b.blob("Plaid stage suit", [0, 0.26, 0.12], [0.075, 0.2, 0.06], torsoSkin, { seg: 18 });
       for (const s of [1, -1]) b.blob("Buckle", [0.06 * s, 0.24, 0.167], [0.01, 0.01, 0.006], "Chest");
@@ -146,8 +148,10 @@ const figuren = {
       // breiter Katzenkopf, spitze Ohren (innen rosa), Schnurrhaare, Näschen
       b.blob("Fur stage suit", [0, 0.74, 0], [0.2, 0.175, 0.175], "Head", { seg: 28 });
       for (const s of [1, -1]) {
-        b.cone("Fur stage suit", [0.12 * s, 0.86, -0.01], [0.17 * s, 1.0, -0.02], 0.07, "Head");
-        b.cone("Pink armor", [0.12 * s, 0.87, 0.02], [0.163 * s, 0.97, 0.005], 0.04, "Head");
+        b.lose("ohr", "Head", [[0.12 * s, 0.86, -0.01], [0.17 * s, 1.0, -0.02]], () => {
+          b.cone("Fur stage suit", [0.12 * s, 0.86, -0.01], [0.17 * s, 1.0, -0.02], 0.07, "Head");
+          b.cone("Pink armor", [0.12 * s, 0.87, 0.02], [0.163 * s, 0.97, 0.005], 0.04, "Head");
+        });
         for (const dy of [0.0, -0.022])
           b.tube("Whisker", [[0.07 * s, 0.68 + dy, 0.16], [0.2 * s, 0.69 + dy * 1.6, 0.13]], 0.0035, "Head", { seg: 5 });
       }
@@ -165,8 +169,10 @@ const figuren = {
         const t = i / 11;
         return [0.08 * Math.sin(t * 3), -0.05 + 0.5 * t, -0.15 - 0.12 * Math.sin(t * 2.2)];
       });
-      b.tube("Fur stage suit", tail, (t) => 0.035 - 0.012 * t, byHeight([[0.0, "Hips"], [0.25, "Spine"]]), { seg: 10 });
-      b.blob("Pink armor", tail.at(-1), [0.03, 0.03, 0.03], "Spine");
+      b.lose("schweif", "Hips", [tail[0], tail[4], tail[7], tail[11]], () => {
+        b.tube("Fur stage suit", tail, (t) => 0.035 - 0.012 * t, "Hips", { seg: 10 });
+        b.blob("Pink armor", tail.at(-1), [0.03, 0.03, 0.03], "Hips");
+      });
       schultern(b, J, "Fur stage suit", { hals: "Fur stage suit", r: 0.085, breit: 0.19, tief: 0.15 });
       arms(b, J, "Fur stage suit", { upper: [0.05, 0.045], lower: [0.045, 0.04], shoulder: 0.06 });
       hands(b, J, "Fur stage suit", { r: [0.045, 0.05, 0.042], drop: 0.04 });
@@ -206,7 +212,7 @@ const figuren = {
         const t = i / 8;
         return [0, 0.97 + 0.12 * Math.sin(t * 2.4), -0.02 - 0.28 * t];
       });
-      b.tube("Plume luminous trim", plume, (t) => 0.05 * (1 - t * 0.6), "Head", { seg: 12 });
+      b.lose("feder", "Head", [plume[0], plume[4], plume[8]], () => b.tube("Plume luminous trim", plume, (t) => 0.05 * (1 - t * 0.6), "Head", { seg: 12 }));
       // Brustpanzer, Schulterplatten, Kettenhemd, Gürtel, Arm- und Beinschienen
       b.blob("Chainmail stage suit", [0, 0.2, 0], [0.22, 0.3, 0.15], torsoSkin, { seg: 26 });
       b.blob("Steel armor", [0, 0.3, 0.035], [0.215, 0.18, 0.15], "Chest", { exp: [0.7, 0.6], seg: 26 });
@@ -267,7 +273,10 @@ const figuren = {
       b.blob("Belly armor", [0, -0.02, 0.08], [0.21, 0.48, 0.18], eggSkin, { seg: 28 });
       for (const s of [1, -1]) b.blob("Bow luminous trim", [0.04 * s, 0.47, 0.17], [0.042, 0.026, 0.018], "Chest", { rot: [0, 0, 0.25 * s] });
       b.blob("Bow luminous trim", [0, 0.47, 0.18], [0.015, 0.015, 0.015], "Chest");
-      for (const s of [1, -1]) b.blob("Tux stage suit", [0.08 * s, -0.45, -0.17], [0.07, 0.17, 0.04], "Hips", { rot: [0.25, 0, 0.12 * s] });
+      for (const s of [1, -1]) 
+        b.lose("schoss", "Hips", [[0.07 * s, -0.3, -0.19], [0.1 * s, -0.62, -0.2]], () =>
+          b.blob("Tux stage suit", [0.08 * s, -0.45, -0.17], [0.07, 0.17, 0.04], "Hips", { rot: [0.25, 0, 0.12 * s] }),
+        );
       schultern(b, J, "Tux stage suit", { breit: 0.25, tief: 0.2 });
       // Flossen statt Arme, kurze Beine, große orange Füße
       for (const [side] of [L, R]) {
