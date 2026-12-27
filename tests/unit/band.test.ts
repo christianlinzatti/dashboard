@@ -17,6 +17,15 @@ import { mixamoById } from "@/lib/dance/mixamo";
 const all = avatars.map((a) => a.id);
 
 describe("Band nach Genre", () => {
+  it("bei etwa jedem dritten Song legt der Kraken auf, in Demos nie", () => {
+    const djs = (prefix: string) =>
+      Array.from({ length: 300 }, (_, i) => planBand({ ...instrumental, trackKey: `${prefix}${i}` }, all)!.members[0]!.avatarId);
+    const kraken = djs("spotify:track:").filter((id) => id === "kraken-dj").length;
+    expect(kraken).toBeGreaterThan(60);
+    expect(kraken).toBeLessThan(140);
+    expect(djs("demo-")).not.toContain("kraken-dj");
+  });
+
   it("DJ bei Techno, Gitarre + Bass + Schlagzeug bei Rock, Keyboard bei Jazz/Soul, sonst keine", () => {
     expect(bandKind(["techno"])).toBe("dj");
     expect(bandKind(["deep house"])).toBe("dj");

@@ -5,17 +5,18 @@ const genreAffinity: Array<[RegExp, string[]]> = [
   // Saison zuerst: „horror punk“ ist erst Halloween, dann Punk
   [/halloween|horror|spooky|grusel/i, ["kuerbis-kopf", "vampir-vlad", "knochen-kalle"]],
   [/christmas|weihnacht|xmas|holiday|winter/i, ["weihnachtsmann", "rentier", "schneemann"]],
-  [/kinder|children|kids|nursery|kinderlied/i, ["dino-rex", "chibi-momo", "einhorn", "chibi-fuchsi", "disco-baer", "chibi-tora"]],
+  [/kinder|children|kids|nursery|kinderlied/i, ["dino-rex", "chibi-momo", "roboterhund-rex", "einhorn", "drache-drago", "chibi-fuchsi", "disco-baer", "chibi-tora"]],
   [/shanty|pirate|piraten|celtic|irish|folk punk/i, ["pirat-paula", "zauberer-zarko"]],
-  [/reggae(?!ton)|dancehall|tropical|island|surf/i, ["hai-kostuem", "mann-strand", "sol-groove"]],
-  [/visual kei|video game|chiptune|game|phonk|anime/i, ["ninja-nori", "mietz-katze"]],
+  [/arab|orient|egypt|ägypt|middle east|khaleeji|\bra[iï]\b|turkish|desert|psytrance|\bgoa\b/i, ["pharao-ramses"]],
+  [/reggae(?!ton)|dancehall|tropical|island|surf/i, ["hai-kostuem", "kraken-dj", "mann-strand", "sol-groove"]],
+  [/visual kei|video game|chiptune|game|phonk|anime/i, ["ninja-nori", "roboterhund-rex", "mietz-katze"]],
   [/schlager|volksmusik|volkstüml|austropop|oktoberfest|alpen|polka|blasmusik|ländler/i, ["lederhosn-sepp", "dirndl-vroni"]],
   [/rockabilly|rock.?n.?roll|doo.?wop|oldies|surf rock/i, ["tolle-teddy", "punk-rocker"]],
   [/mariachi|ranchera|mexican|norteño|norteno|banda|corrido|tejano/i, ["mariachi-miguel", "rio-carnival"]],
   [/punk|grunge|hardcore|ska/i, ["punk-rocker", "held-ben", "mann-punk", "frau-punk", "ember-rock"]],
   [/goth|darkwave|dark cabaret/i, ["vampir-vlad", "knochen-kalle", "frau-hexe"]],
   [/metal|emo|industrial/i, ["knochen-kalle", "eisen-ritter", "frau-soldatin", "ember-rock"]],
-  [/epic|symphonic|medieval|mittelalter|power metal|soundtrack|score|fantasy|new age/i, ["eisen-ritter", "zauberer-zarko", "mann-koenig", "frau-edeldame", "frack-pinguin"]],
+  [/epic|symphonic|medieval|mittelalter|power metal|soundtrack|score|fantasy|new age/i, ["eisen-ritter", "drache-drago", "zauberer-zarko", "mann-koenig", "frau-edeldame", "frack-pinguin"]],
   [/country|americana|bluegrass|western|honky/i, ["cowboy-joe", "mann-bauer", "sol-groove"]],
   [/folk|indie folk|singer.?songwriter|acoustic/i, ["fuchs-fritzi", "cowboy-joe", "mann-abenteurer", "frau-abenteurerin", "figur-lukas", "luna-flow"]],
   [/k-?pop|j-?pop|anime|kawaii|city pop|j-?rock|bubblegum|idol|vocaloid/i, ["chibi-pixel", "chibi-mika", "chibi-hana", "chibi-sora", "mietz-katze"]],
@@ -24,13 +25,16 @@ const genreAffinity: Array<[RegExp, string[]]> = [
   [/jazz|blues|swing/i, ["velvet-jazz", "frack-pinguin", "figur-anton", "figur-klara", "glitzer-diva", "sol-groove"]],
   [/soul|funk|disco|motown|diva|boogie/i, ["glitzer-diva", "disco-king", "sol-groove", "velvet-jazz"]],
   [/latin|reggaeton|salsa|samba|bachata|afro/i, ["rio-carnival", "sol-groove"]],
-  [/techno|house|edm|electro|trance|drum|bass/i, ["neon-pulse", "retro-bot", "roboter-rob", "frau-scifi", "quantum-bass", "chrome-beat"]],
+  [/techno|house|edm|electro|trance|drum|bass/i, ["neon-pulse", "kraken-dj", "retro-bot", "roboterhund-rex", "roboter-rob", "frau-scifi", "quantum-bass", "chrome-beat"]],
   [/synth|space|ambient|chill|lo-?fi|downtempo|kraut/i, ["astro-nova", "kosmo-alien", "mann-astronaut", "frau-scifi", "retro-bot"]],
   [/hip ?hop|rap|trap|r&b|grime|drill/i, ["mc-flow", "heldin-mia", "figur-tina", "figur-paul", "mann-swat", "atlas-prism", "quantum-bass"]],
   [/festival|dance|schlager|party|kinder|children/i, ["festival-nova", "held-max", "mann-strand", "figur-pia", "disco-baer", "aurora-synth"]],
   [/hyperpop|bedroom pop|lo-?fi|e-?girl|alt.?pop/i, ["chibi-rin", "chibi-kai", "chibi-leo", "chibi-fuchsi"]],
   [/pop|indie|singer/i, ["aurora-synth", "luna-flow", "heldin-lea", "frau-laessig", "figur-alex", "mann-laessig", "mann-laessig2", "glitzer-diva", "sol-groove"]],
 ];
+
+/** später dazugekommene Figuren – sie sollen den Künstlern, die schon eine Figur haben, diese nicht wegnehmen */
+const SPAETER: ReadonlySet<string> = new Set(["drache-drago", "kraken-dj", "roboterhund-rex", "pharao-ramses"]);
 
 /** Deterministischer Hash (FNV-1a) – gleiche Eingabe, gleiche Besetzung. */
 export function hash(str: string): number {
@@ -50,6 +54,17 @@ export function preferredAvatars(genres: string[]): string[] {
 }
 
 /**
+ * Fester Platz in der Liste je Künstler. Käme eine neue Figur einfach in die Liste, bekäme fast jeder Künstler eine andere
+ * als bisher – darum würfelt jede später dazugekommene für sich, wen sie übernimmt; alle anderen behalten ihre.
+ */
+function wahlFuer(artistId: string, liste: readonly string[]): string {
+  const alt = liste.filter((id) => !SPAETER.has(id));
+  const neu = liste.filter((id) => SPAETER.has(id) && hash(`${artistId}:${id}`) % liste.length === 0);
+  const aus = neu.length ? neu : alt.length ? alt : liste;
+  return aus[hash(artistId) % aus.length]!;
+}
+
+/**
  * Wählt einen Avatar für einen Artist: zuerst genre-passend, sonst per Hash –
  * so bekommt derselbe Artist bei jedem Song denselben Avatar.
  */
@@ -57,8 +72,7 @@ export function avatarForArtist(artistId: string, genres: string[], taken: Reado
   const free = avatars.map((a) => a.id).filter((id) => !taken.has(id));
   const pool = free.length ? free : avatars.map((a) => a.id);
   const preferred = preferredAvatars(genres).filter((id) => pool.includes(id));
-  if (preferred.length) return preferred[hash(artistId) % preferred.length]!;
-  return pool[hash(artistId) % pool.length]!;
+  return wahlFuer(artistId, preferred.length ? preferred : pool);
 }
 
 type CastInput = {

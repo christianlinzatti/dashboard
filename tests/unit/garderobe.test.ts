@@ -55,7 +55,7 @@ describe("Kostüm passend zum Genre", () => {
 
   it("die Ausnahmen nennen nur Figuren, die es gibt", () => {
     const ohne = avatars.filter((a) => !garderobeFor(song(["country"]), { avatarId: a.id }, ""));
-    expect(ohne.length).toBe(19);
+    expect(ohne.length).toBe(23);
   });
 
   it("Debug-Zeile nennt Figur und Stück", () => {

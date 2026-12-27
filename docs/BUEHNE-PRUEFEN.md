@@ -157,6 +157,7 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Referenzbilder). `?demo=neonlicht&avatare=einhorn,figur-alex,figur-klara` zeigt sie bei t ≈ 115 742–119 613 (acht Schläge, am
   schönsten bei 118 000); statt `einhorn` jede andere auffällige Figur. Wo sie sonst liegen, steht im Debug-Panel (`?debug=1`,
   Abschnitt „Bühne“) unter den geplanten Momenten.
+- Kraken am DJ-Pult (`krakeLegtAuf` in `lib/stage/band.ts`, in Demos nie von selbst): `?demo=instrumental&krake=1`, nah bei t ≈ 60 000.
 - Lose Teile (`figur/schwung.ts`: Ohren, Schweife, Umhänge, Hüte): mit `t=…` sitzen sie immer in der Ruhelage – Schwung zeigt nur die
   laufende Demo. `?demo=neonlicht&avatare=chibi-pixel,vampir-vlad,fuchs-fritzi` ohne `t` in einem kleinen Fenster (480×300, sonst liegen
   Bilder über 250 ms auseinander und alles springt zurück), nach ≈ 25 s mehrere Aufnahmen kurz hintereinander.

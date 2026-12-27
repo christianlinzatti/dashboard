@@ -24,6 +24,10 @@ export const EIGENHEITEN = {
   herzen: "Herzen",
   noten: "Notenwirbel",
   muenzen: "Goldregen",
+  feuerspeien: "Feueratem",
+  scratchen: "Plattenwirbel",
+  mondgeheul: "Mondgeheul",
+  pyramide: "Pyramide",
 } as const;
 export type Eigenheit = keyof typeof EIGENHEITEN;
 
@@ -44,6 +48,10 @@ const JE_FIGUR = new Map<string, Eigenheit>(
       ["herzen", ["chibi-mika", "chibi-fuchsi", "chibi-hana", "chibi-momo", "chibi-rin", "chibi-sora", "chibi-kai", "chibi-leo"]],
       ["noten", ["mariachi-miguel", "tolle-teddy", "lederhosn-sepp", "dirndl-vroni", "cowboy-joe"]],
       ["muenzen", ["pirat-paula", "mann-koenig"]],
+      ["feuerspeien", ["drache-drago"]],
+      ["scratchen", ["kraken-dj"]],
+      ["mondgeheul", ["roboterhund-rex"]],
+      ["pyramide", ["pharao-ramses"]],
     ] as const
   ).flatMap(([art, ids]) => ids.map((id) => [id, art] as const)),
 );

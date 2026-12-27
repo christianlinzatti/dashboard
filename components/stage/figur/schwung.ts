@@ -23,8 +23,12 @@ type Art = {
   max: number;
   /** wie weit es höchstens vor die Ruhelage schwingt (Anteil seiner Länge) – was hinten hängt, soll nicht in den Körper */
   vor?: number;
-  /** wedelt von selbst (Bogenmaß) */
+  /** wedelt von selbst (Bogenmaß) … */
   wedelt?: number;
+  /** … oder schlägt auf und ab wie ein Flügel, beide Seiten gleichzeitig */
+  schlaegt?: number;
+  /** wie schnell es wedelt oder schlägt (Bogenmaß je Sekunde) */
+  tempo?: number;
 };
 
 const ARTEN: Record<string, Art> = {
@@ -42,6 +46,9 @@ const ARTEN: Record<string, Art> = {
   feder: { hz: 2.6, daempfung: 0.16, traege: 3.5, haengt: [0, 0], max: 0.45 },
   fuehler: { hz: 2.6, daempfung: 0.12, traege: 2.5, haengt: [0, 0], max: 0.5 },
   schoss: { hz: 1.8, daempfung: 0.28, traege: 20, haengt: [0.3, 0.3], max: 0.4, vor: 0 },
+  fluegel: { hz: 2.2, daempfung: 0.35, traege: 3, haengt: [0, 0], max: 0.7, schlaegt: 0.2, tempo: 5 },
+  tentakel: { hz: 1.3, daempfung: 0.22, traege: 3.5, haengt: [0.2, 0.3], max: 0.5, wedelt: 0.14 },
+  wedel: { hz: 2.8, daempfung: 0.2, traege: 3, haengt: [0, 0], max: 0.7, wedelt: 0.4, tempo: 11 },
   hut: { hz: 3.5, daempfung: 0.25, traege: 6, haengt: [0, 0], max: 0.12 },
 };
 
@@ -161,9 +168,9 @@ function nichtVor(d: Vector3, v: Vector3, grenze: number) {
 
 /**
  * Lose Teile einen Schritt weiterschwingen lassen. Nach allem anderen aufrufen: Pose, Platz auf der Bühne und Fußkontakt
- * müssen stehen.
+ * müssen stehen. `kraft`: so viel stärker schlagen Flügel (1 = wie sonst)
  */
-export function schwinge(s: Schwung, root: Object3D, f: Pick<Frame, "t" | "playing" | "umbau">) {
+export function schwinge(s: Schwung, root: Object3D, f: Pick<Frame, "t" | "playing" | "umbau">, kraft = 1) {
   // angehaltener Song: die Figuren atmen nach der Uhr des Browsers weiter (wie in figur/leben.ts)
   const angehalten = !f.playing && !f.umbau;
   const jetzt = angehalten ? performance.now() : umgebungMs(f);
@@ -187,7 +194,9 @@ export function schwinge(s: Schwung, root: Object3D, f: Pick<Frame, "t" | "playi
     eltern.getWorldQuaternion(koerperQ);
     vorn.copy(vornLokal).applyQuaternion(koerperQ);
     const omega = 2 * Math.PI * art.hz;
-    const wedeln = art.wedelt ? art.wedelt * Math.sin((jetzt / 1000) * 3.1 + nr * 0.2) : 0;
+    const welle = Math.sin((jetzt / 1000) * (art.tempo ?? 3.1) + (art.schlaegt ? 0 : nr * 0.2));
+    const wedeln = (art.wedelt ?? 0) * welle;
+    const schlag = (art.schlaegt ?? 0) * welle * kraft * Math.sign(glieder[0]?.aufrecht.x ?? 0);
     for (const g of glieder) {
       const { bone } = g;
       bone.parent!.matrixWorld.decompose(ansatz, elternQ, folge);
@@ -200,6 +209,7 @@ export function schwinge(s: Schwung, root: Object3D, f: Pick<Frame, "t" | "playi
       richtung.copy(g.aufrecht).applyQuaternion(s.drehung);
       ziel.copy(folge).lerp(richtung, g.haengt).normalize();
       if (wedeln) ziel.applyAxisAngle(OBEN, wedeln);
+      if (schlag) ziel.applyAxisAngle(vorn, schlag);
       const grenze = art.vor === undefined ? 2 : richtung.copy(g.amKoerper).applyQuaternion(koerperQ).dot(vorn) + art.vor;
       nichtVor(ziel, vorn, grenze);
 

@@ -5,6 +5,7 @@ import { djRemix } from "@/lib/song-context/remix";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { Songtyp } from "@/lib/song-context/basis";
+import { isDemo } from "./saison";
 
 /**
  * Band hinter den Tänzern – je nach Genre: DJ am Pult (Techno/House/EDM), Gitarrist, Bassist und Schlagzeuger (Rock),
@@ -152,6 +153,12 @@ export function crowdStyleFor(song: BandSong): CrowdStyle {
   return kind === "rock" ? "rock" : kind === "keys" || song.music.mood === "ruhig" ? "ballade" : null;
 }
 
+/** Bei jedem dritten Song legt der Kraken auf (Demos behalten ihren DJ: feste Referenzbilder; zum Ansehen ?krake=1) */
+const krakeLegtAuf = (song: Pick<SongStatic, "trackKey">) =>
+  isDemo(song)
+    ? typeof location !== "undefined" && new URLSearchParams(location.search).get("krake") === "1"
+    : hash(`${song.trackKey}:krake`) % 3 === 0;
+
 /**
  * Band für einen Song: Art nach Genre (Regie-Genres zuerst), Besetzung aus Avataren, die nicht schon tanzen.
  * Ohne passendes Genre oder ohne freie Avatare: keine Band.
@@ -167,7 +174,8 @@ export function planBand(
   const taken = new Set(song.cast.map((c) => c.avatarId));
   const members: BandMember[] = [];
   for (const role of rollen) {
-    const { clip, prefer } = MUSIKER[role];
+    const { clip } = MUSIKER[role];
+    const prefer = role === "dj" && krakeLegtAuf(song) ? ["kraken-dj", ...MUSIKER.dj.prefer] : MUSIKER[role].prefer;
     const free = allAvatars.filter((a) => !taken.has(a));
     const avatarId = prefer.find((p) => free.includes(p)) ?? free[hash(`${song.trackKey}:${role}`) % Math.max(free.length, 1)];
     if (!avatarId) break;

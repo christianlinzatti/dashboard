@@ -88,6 +88,28 @@ const MALE: Record<Form, (c: CanvasRenderingContext2D) => void> = {
     c.arc(32, 32, 20, 0, 7);
     c.stroke();
   },
+  // schwarze Scheibe mit Rillen, das Etikett trägt die Farbe
+  platte: (c) => {
+    c.fillStyle = "rgb(26 26 30)";
+    c.beginPath();
+    c.arc(32, 32, 31, 0, 7);
+    c.fill();
+    c.strokeStyle = "rgb(92 92 104)";
+    c.lineWidth = 1.2;
+    for (const r of [17, 21, 25, 29]) {
+      c.beginPath();
+      c.arc(32, 32, r, 0, 7);
+      c.stroke();
+    }
+    c.fillStyle = "#fff";
+    c.beginPath();
+    c.arc(32, 32, 12, 0, 7);
+    c.fill();
+    c.fillStyle = "rgb(26 26 30)";
+    c.beginPath();
+    c.arc(32, 32, 2.5, 0, 7);
+    c.fill();
+  },
 };
 
 function verlauf(c: CanvasRenderingContext2D, stufen: readonly [number, number, number]) {
