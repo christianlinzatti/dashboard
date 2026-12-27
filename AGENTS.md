@@ -93,12 +93,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
 - **„Kein Fehler zu sehen“ im Test (`toHaveCount(0)`) braucht alle Abfragen der Seite nachgestellt:** Karten, die erst nach dem Laden erscheinen,
   fragen selbst (`/api/geschmack` auf `/einstellungen`) und melden ohne Konto ein 401 – je nach Tempo vor oder nach der Prüfung (`zustaende.spec.ts`).
+- **`page.clock.fastForward()` gleich nach dem Laden läuft manchmal ins Leere:** Was der Server fertig liefert (Startbildschirm), ist zu sehen, bevor
+  die Seite ihre Zeitgeber stellt. In `toPass()` weiterspulen, bis die Wirkung da ist (`betrieb.spec.ts`, `data-vorgeladen`).
 - **Regie im Test (`/api/show`) nur bei angehaltenem Song prüfen** (`state: "paused"`, `show.spec.ts`): nach 25 s im Song stellt sie nichts mehr
   um, und so lange kann der Bühnenaufbau die Seite in der CI anhalten – der Test scheitert dann auch im zweiten Versuch.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
 
+- **PR „blocked“, obwohl der PR-Lauf grün ist:** am selben Commit hängt dann noch ein abgebrochener Push-Lauf mit rotem „E2E gesamt“
+  (`gh api "repos/{owner}/{repo}/commits/<sha>/check-runs?per_page=100"` zeigt beide). Einmal `rerun-failed-jobs` für den Push-Lauf oder
+  ein echter Folge-Commit.
 - **Push gleich nach dem Anlegen eines PRs:** der wartende Gitleaks-Lauf des alten Commits endet mit „Invalid revision range“ – kein Fund,
   nur der neueste Commit zählt.
 - **Demo-Schalter mit Namen aus der Adresse** (`?geschmack=…`): nie als Objektschlüssel schreiben (CodeQL „Remote property injection“),
@@ -168,6 +173,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   einen Stil mit `nurStil` eintragen – jeder andere neue Clip verschiebt die Auswahl in allen Songs dieser Energie. Zum Ansehen
   den Clip dem Line Dance unterschieben, dann tanzen ihn alle drei Figuren von vorn: `?demo=funkenflug&linedance=1&avatare=atlas-prism,figur-anton,chibi-kai`,
   t = 44 000–46 400, im Playwright-Skript `page.route` auf `**/animations/Eigen_LineDance.json*` mit der neuen Datei.
+  Stichwörter in `genres` treffen auch Wortteile („reggae“ in „reggaeton“, „ska“ in „skate punk“): mit Leerzeichen am Rand gilt das ganze Wort.
+  Gestreckte Beine und dicht am Körper geführte Ellbogen klappen um: Fuß im Bogen um die Hüfte führen, der Test misst den Sprung je Bild.
   Lange CMU-Aufnahmen mit gemischten Tätigkeiten (z. B. 15_04, 188 s): den Eintrag kurz auf die ganze Länge setzen
   (`start`/`end`, `bpm: 120`, dann ist Clip-Zeit gleich Aufnahmezeit), umwandeln, mit `DUMP` als Zeitleiste von
   Strichfiguren zeichnen und danach Ausschnitte als eigene Einträge mit `start`/`end` anlegen. Vorher die alte JSON und

@@ -33,6 +33,11 @@ export function nachladbar<P extends object>(
   }
   return Object.assign(Nachladbar, {
     /** schon vor dem ersten Zeigen holen: was geladen ist, kann nach einer Veröffentlichung nicht mehr fehlen */
-    vorladen: () => ladeBisEsKlappt(teil, () => undefined),
+    vorladen: () =>
+      ladeBisEsKlappt(teil, () => {
+        // welche Teile da sind, steht am Dokument (`data-vorgeladen`) – darauf wartet betrieb.spec.ts
+        const { dataset } = document.documentElement;
+        dataset.vorgeladen = [...new Set([...(dataset.vorgeladen?.split(", ") ?? []), name])].join(", ");
+      }),
   });
 }

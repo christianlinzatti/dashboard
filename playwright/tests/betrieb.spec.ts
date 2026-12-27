@@ -184,7 +184,11 @@ test.describe("Betrieb: Ausfälle sichtbar machen und überbrücken", () => {
       let geholt = 0;
       page.on("request", (r) => void (r.url().includes("/_next/static/chunks/") && offen.add(r)));
       page.on("requestfinished", (r) => void (offen.delete(r) && geholt++));
-      await page.clock.fastForward(16_000);
+      // Die leere Halle kommt schon vom Server: wer zu früh vorspult, ist dran, bevor die Seite ihren Zeitgeber stellt
+      await expect(async () => {
+        await page.clock.fastForward(16_000);
+        await expect(page.locator("html")).toHaveAttribute("data-vorgeladen", /Bühne/, { timeout: 2_000 });
+      }).toPass();
       // alles da: seit der letzten Nachfrage kam nichts mehr dazu
       let vorher = -1;
       await expect
