@@ -485,12 +485,13 @@ sowie alle `/api`-Routen antworten mit 404 (`NOT_FOUND`), obwohl das Deployment 
   | Stufe | Gäste dürfen |
   |---|---|
   | Mitfeiern | Handylicht im Publikum, jubeln, über die Zugabe abstimmen |
-  | Songs wünschen (Standard) | dazu Songs suchen und wünschen – sie kommen hinten in die Warteschlange |
+  | Songs wünschen (Standard) | dazu Songs suchen und wünschen – sie kommen in die Warteschlange, im geplanten Konzert an die passende Stelle |
   | Show mitsteuern | dazu Wiedergabe, Lautstärke, Position, gemerkte Playlists, Effekte, Foto und Zugabe |
 
   Wünsche sind begrenzt, weil Spotify Apps nichts aus der Warteschlange entfernen lässt: drei je Handy und 15
   insgesamt in zehn Minuten, denselben Song höchstens einmal pro Stunde. Gesucht wird bei Deezer, der Bildschirm
-  findet den Song über die ISRC bei Spotify. Ein angenommener Wunsch erscheint kurz auf dem Bildschirm („Anna wünscht
+  findet den Song über die ISRC bei Spotify. Läuft ein geplantes Konzert, kommt der Wunsch dort dran, wo seine Energie
+  passt (höchstens sechs Songs später); auf dem Handy steht dann, in wie vielen Minuten etwa. Ein angenommener Wunsch erscheint kurz auf dem Bildschirm („Anna wünscht
   sich …“, der Name ist freiwillig) und noch einmal, wenn der Song läuft; unter **Wünsche des Abends** siehst du mit
   Konto, wer sich was gewünscht hat und was schon lief. Die Bildmodi „Bühne im Vordergrund“ und „Ruhige
   Hintergrundshow“ zeigen keine Einblendung. Bühne, Regie-Notizen, Licht, Lyrics, Bildschirm, Lieblingssongs und die

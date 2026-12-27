@@ -10,13 +10,16 @@ import { photoStore } from "@/lib/photo/store";
 import { creditsRequest } from "@/lib/show/credits";
 import { setlistStore } from "@/lib/stage/setlist";
 import { guestQr } from "./guest-qr";
-import { wunschStore } from "./wuensche";
+import { wunschStore, zurueckgehalten } from "./wuensche";
 import { guestLights } from "@/lib/show/gaeste-lichter";
 import { notizStore } from "@/lib/show/regie-notiz";
 import { geschmackStore, notiereEffekt } from "@/lib/show/geschmack";
 import { recapStore } from "@/lib/show/recap";
 import { zugabeVote } from "@/lib/show/zugabe-abstimmung";
-import { konzertStarten } from "@/lib/playlists/client";
+import { api } from "@/lib/api/contracts";
+import { frage, konzertStarten } from "@/lib/playlists/client";
+import { findeStelle, kannEinreihen, wartezeit } from "@/lib/playlists/einreihen";
+import { programmStore } from "@/lib/playlists/programm";
 
 /** Ergebnis eines Befehls – geht als Quittung an die Fernbedienung zurück */
 type CommandResult = { ok: true; detail?: string } | { ok: false; detail: string };
@@ -50,6 +53,53 @@ async function spotify(
   } catch {
     return { ok: false, detail: "Server nicht erreichbar" };
   }
+}
+
+const minuten = (ms: number) => {
+  const n = Math.round(ms / 60_000);
+  return n <= 1 ? "in etwa einer Minute" : `in etwa ${n} Minuten`;
+};
+
+/**
+ * Songwunsch eines Gasts: hängt an der Warteschlange – im geplanten Konzert erst, wenn seine Stelle kommt
+ * (lib/playlists/einreihen.ts). Klappt das Messen nicht, kommt er wie sonst gleich dran.
+ */
+async function wuenschen(c: Extract<Command, { type: "wunsch" }>, fetchImpl: typeof fetch): Promise<CommandResult> {
+  const w = wunschStore.getState().eintragen(c);
+  if ("grund" in w) return { ok: false, detail: w.grund };
+  const song = { title: c.title, artist: c.artist, ...(c.isrc ? { isrc: c.isrc } : {}) };
+  let uri: string | undefined;
+  if (kannEinreihen(programmStore.getState())) {
+    const r = await frage(api.playlistWunsch, song, { fetch: fetchImpl });
+    if (!r.ok && r.status === 404) {
+      w.zurueck();
+      return { ok: false, detail: r.error };
+    }
+    if (r.ok) {
+      uri = r.data.uri;
+      // erst jetzt nachsehen: während der Suche kann der Song gewechselt haben
+      const stand = programmStore.getState();
+      const andere = zurueckgehalten(wunschStore.getState().liste).filter((x) => !x.stelle.selbst);
+      const stelle = findeStelle(
+        stand,
+        { ...song, ...r.data },
+        andere.map((x) => x.stelle.uri),
+      );
+      if (stelle) {
+        w.fertig(uri, Date.now(), stelle);
+        const { song: laufend, positionMs } = songContext.getState();
+        const rest = Math.max(0, (laufend?.track.durationMs ?? 0) - positionMs);
+        const davor = andere.filter((x) => x.stelle.platz <= stelle.platz).length;
+        const wann = minuten(wartezeit(stand, stelle, rest, davor));
+        return { ok: true, detail: stelle.selbst ? `steht schon im Programm, kommt ${wann}` : `kommt ${wann}` };
+      }
+    }
+  }
+  const fertig = (d: unknown) => w.fertig((d as { uri?: string } | null)?.uri);
+  const track = { ...song, ...(uri ? { uri } : {}) };
+  const r = await spotify("/api/playlists/abspielen", { track, queue: true }, fetchImpl, fertig);
+  if (!r.ok) w.zurueck();
+  return r;
 }
 
 /**
@@ -105,16 +155,8 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
       return spotify("/api/player/seek", { positionMs: c.positionMs }, fetchImpl);
     case "warteschlange":
       return spotify("/api/player/queue", { uri: c.uri }, fetchImpl);
-    case "wunsch": {
-      const w = wunschStore.getState().eintragen(c);
-      if ("grund" in w) return Promise.resolve({ ok: false, detail: w.grund });
-      const track = { title: c.title, artist: c.artist, ...(c.isrc ? { isrc: c.isrc } : {}) };
-      const fertig = (d: unknown) => w.fertig((d as { uri?: string } | null)?.uri);
-      return spotify("/api/playlists/abspielen", { track, queue: true }, fetchImpl, fertig).then((r) => {
-        if (!r.ok) w.zurueck();
-        return r;
-      });
-    }
+    case "wunsch":
+      return wuenschen(c, fetchImpl);
     case "playlist":
       return c.konzert
         ? konzertStarten(c.playlistId, 0, fetchImpl).then((r) => (r.ok ? gestartet() : { ok: false, detail: r.text }))

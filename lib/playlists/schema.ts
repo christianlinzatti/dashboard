@@ -82,7 +82,12 @@ export const spotifyTrackUri = z.string().regex(/^spotify:track:[A-Za-z0-9]{10,4
 /** Song im Programm: bei „als Konzert“ mit seiner Rolle im Abend */
 export const programmSongSchema = playlistTrackSchema
   .pick({ title: true, artist: true, imageUrl: true, durationMs: true })
-  .extend({ uri: spotifyTrackUri, phase: z.enum(eveningPhases).optional() });
+  .extend({
+    uri: spotifyTrackUri,
+    phase: z.enum(eveningPhases).optional(),
+    /** Energie 0..1 – damit Songwünsche der Gäste an die passende Stelle kommen (lib/playlists/einreihen.ts) */
+    energie: z.number().min(0).max(1).optional(),
+  });
 export type ProgrammSong = z.infer<typeof programmSongSchema>;
 
 /**

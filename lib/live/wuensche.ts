@@ -2,12 +2,14 @@ import { create } from "zustand";
 import { WUNSCH_LISTE_MAX, wunschStaende, type CommandInput, type Snapshot } from "@/lib/song-context/snapshot";
 import { normalizeLine } from "@/lib/lyrics/text";
 import { cleanGuestName } from "@/lib/show/gaeste-lichter";
+import type { Stelle } from "@/lib/playlists/einreihen";
 
 /**
  * Songwünsche der Gäste (Befehl „wunsch“): Spotify lässt Apps nichts aus der Warteschlange entfernen, darum begrenzt
  * der Bildschirm, wie viel hineinkommt – je Handy, insgesamt, und denselben Song nicht gleich noch mal. Die Liste lebt
  * nur im Browser des Bildschirms: alle Gäste-Befehle laufen über ihn, und nur er weiß, ob ein Wunsch geklappt hat. Er
- * blendet angenommene Wünsche ein und meldet dem Gastgeber die Wünsche des Abends (`wuensche` im Schnappschuss).
+ * blendet angenommene Wünsche ein und meldet dem Gastgeber die Wünsche des Abends (`wuensche` im Schnappschuss). Läuft
+ * ein geplantes Konzert, warten sie auf die Stelle, an die sie passen (`stelle`, lib/playlists/einreihen.ts).
  */
 export const WUNSCH_FENSTER_MS = 10 * 60_000;
 export const WUNSCH_JE_HANDY = 3;
@@ -21,8 +23,10 @@ type WunschEintrag = WunschZaehler & {
   title: string;
   artist: string;
   name?: string;
-  /** hängt an der Warteschlange */
+  /** angenommen: hängt an der Warteschlange oder wartet auf seine Stelle im Konzert */
   ok?: boolean;
+  /** wartet, bis der Song vor seiner Stelle läuft (lib/playlists/einreihen.ts) */
+  stelle?: Stelle;
   /** bei Spotify gefunden als … (zum Wiedererkennen, wenn der Song läuft) */
   uri?: string;
   /** Beginn der Einblendung auf dem Bildschirm */
@@ -73,7 +77,9 @@ type WunschStore = {
   eintragen: (
     w: Wunsch,
     now?: number,
-  ) => { grund: string } | { zurueck: () => void; fertig: (uri?: string, now?: number) => void };
+  ) => { grund: string } | { zurueck: () => void; fertig: (uri?: string, now?: number, stelle?: Stelle) => void };
+  /** der zurückgehaltene Wunsch hängt jetzt an der Warteschlange */
+  angehaengt: (e: WunschEintrag) => void;
   /** Ein Song beginnt: war er gewünscht? */
   gestartet: (song: WunschSong, now?: number) => void;
 };
@@ -137,19 +143,31 @@ export const wunschStore = create<WunschStore>()((set, get) => {
       setze(frisch([...get().liste, e], now));
       return {
         zurueck: () => setze(get().liste.filter((x) => !(x.at === e.at && x.song === e.song))),
-        fertig: (uri, jetzt = Date.now()) => {
+        fertig: (uri, jetzt = Date.now(), stelle) => {
           // die nächste freie Zeit nach den schon eingeplanten Einblendungen
           const frei = Math.max(jetzt, ...get().liste.map((x) => (x.karteAt ?? 0) + WUNSCH_KARTE_MS));
-          aendern(e, { ok: true, ...(uri ? { uri } : {}), ...(frei - jetzt < WUNSCH_KARTE_WARTEN_MS ? { karteAt: frei } : {}) });
+          aendern(e, {
+            ok: true,
+            ...(uri ? { uri } : {}),
+            ...(stelle ? { stelle } : {}),
+            ...(frei - jetzt < WUNSCH_KARTE_WARTEN_MS ? { karteAt: frei } : {}),
+          });
         },
       };
     },
+    angehaengt: (e) => aendern(e, { stelle: undefined }),
     gestartet: (song, now = Date.now()) => {
       const e = get().liste.find((x) => x.ok && !x.trackKey && wunschPasst(x, song));
       if (e) aendern(e, { trackKey: song.trackKey, gespieltAt: now });
     },
   };
 });
+
+/** Wünsche, die noch auf ihre Stelle im Konzert warten (in der Reihenfolge, in der sie kommen) */
+export const zurueckgehalten = (liste: readonly WunschEintrag[]) =>
+  liste
+    .flatMap((e) => (e.ok && !e.trackKey && e.uri && e.stelle ? [{ e, uri: e.uri, stelle: e.stelle }] : []))
+    .sort((a, b) => a.stelle.platz - b.stelle.platz || a.e.at - b.e.at);
 
 /** Wunsch, der gerade eingeblendet wird */
 export const karteBei = (liste: readonly WunschEintrag[], now: number) =>
@@ -174,10 +192,19 @@ export function wunschListe(liste: readonly WunschEintrag[], trackKey: string | 
     .sort(
       (a, b) =>
         wunschStaende.indexOf(a.stand) - wunschStaende.indexOf(b.stand) ||
-        (a.stand === "gespielt" ? (b.e.gespieltAt ?? 0) - (a.e.gespieltAt ?? 0) : a.e.at - b.e.at),
+        (a.stand === "gespielt"
+          ? (b.e.gespieltAt ?? 0) - (a.e.gespieltAt ?? 0)
+          : (a.e.stelle?.platz ?? -1) - (b.e.stelle?.platz ?? -1) || a.e.at - b.e.at),
     )
     .slice(0, WUNSCH_LISTE_MAX)
-    .map(({ e, stand }) => ({ title: e.title, artist: e.artist, ...(e.name ? { name: e.name } : {}), at: e.at, stand }));
+    .map(({ e, stand }) => ({
+      title: e.title,
+      artist: e.artist,
+      ...(e.name ? { name: e.name } : {}),
+      at: e.at,
+      stand,
+      ...(stand === "wartet" && e.stelle ? { nach: e.stelle.nach } : {}),
+    }));
 }
 
 /** Zum Ansehen in Demos: `?wunsch=Anna` (gerade gewünscht) bzw. `?wunsch=laeuft:Anna` (der Song läuft) */

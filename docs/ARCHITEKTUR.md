@@ -693,6 +693,11 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
   (localStorage `ss_wuensche`, 12 h): `karteAt` plant die Einblendungen nacheinander (`components/hud/WunschKarte.tsx`),
   `gestartet` hakt beim Songwechsel ab (Spotify-Kennung, sonst Titel und Künstler – Spotify tauscht Ausgaben). Der
   Schnappschuss trägt sie als `wuensche` ohne Geräte-IDs; `forRole` lässt sie bei Gästen weg.
+- **Wünsche im geplanten Konzert** (`lib/playlists/einreihen.ts`): `/api/playlists/wunsch` sucht den Song und misst seine
+  Energie, `findeStelle` wählt die Lücke unter den nächsten Songs (`energie` je Song steht im gemerkten Programm). Spotifys
+  Warteschlange lässt sich nicht ändern, spielt aber immer gleich nach dem laufenden Song – der Wunsch bleibt darum als
+  `stelle` im `wunschStore`, bis `useWunschliste` ihn beim Song davor anhängt (`istFaellig`). Läuft das Konzert 20 s nicht
+  mehr, kommt er sofort dran.
 - **Gäste-Handys im Publikum** (`lib/show/gaeste-lichter.ts`, `components/stage/GuestPhones.tsx`,
   `components/remote/HandylichtSection.tsx`): Befehle `handylicht` (an/aus, Name, Schwenk-Stufe) und `jubeln` mit der
   Geräte-ID der Fernbedienung – sparsam (Stufenwechsel, sonst jede Minute; nach 150 s ohne Meldung geht der Gast).

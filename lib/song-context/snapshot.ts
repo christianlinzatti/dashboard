@@ -143,6 +143,8 @@ export const snapshotSchema = z.object({
         name: z.string().max(40).optional(),
         at: z.number(),
         stand: z.enum(wunschStaende),
+        /** wartet auf seine Stelle im Konzert: kommt nach diesem Song */
+        nach: z.string().max(300).optional(),
       }),
     )
     .max(WUNSCH_LISTE_MAX)

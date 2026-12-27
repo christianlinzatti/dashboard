@@ -871,7 +871,7 @@ nicht wie 24 einzelne Songs. Grundlage ist die Prüfung in 12.7.
 | ✅ **Playlist-Seite neu** | ✅ Oben läuft der aktuelle Song mit Platz und den nächsten drei. Playlists als Karten mit Bild, die laufende markiert; Songs mit Cover und Dauer, durchsuchbar, bis 200 statt 50; „Mischen“, „Als Konzert“ mit Vorschau des Bogens. Fernbedienung: 🎤 startet eine Playlist als Konzert | M |
 | ✅ **Alexa: „Spiel … als Konzert“** und „Wie viele Songs kommen noch?“ | ✅ `PlaylistKonzertIntent` und `ProgrammIntent` (`lib/alexa/handler.ts`, `programmAnswer`); gibt Spotify die Songs nicht heraus, läuft die Playlist normal und Alexa sagt das dazu. Sprachmodell in der Alexa-Konsole neu einfügen | S |
 | ✅ **Eigene Handschrift je Playlist** – feste Bühne, Show-Profil und Motto je gemerkter Playlist | ✅ `lib/playlists/stil.ts`, Knopf „Handschrift“ auf `/playlists`: im Konto neben der Playlist gespeichert, gilt, solange sie (oder ein Konzert daraus) läuft, und geht vor die Einstellungen – außer jemand stellt währenddessen von Hand um. Das Motto steht beim ersten Song groß, danach und in der Pause statt des Playlist-Namens; es kann Namen enthalten und geht darum nie an KI, Alexa oder `/debug`. Zum Ansehen `?programm=1&stil=festival,karaoke,Omas 80.` | S–M |
-| ○ **Wünsche passend einreihen** – Songwünsche der Gäste landen im laufenden Konzert dort, wo ihre Energie passt | Spotify kann nur hinten anhängen: das Konzert müsste ab der nächsten Stelle neu gestartet werden | M |
+| ✅ **Wünsche passend einreihen** – Songwünsche der Gäste landen im laufenden Konzert dort, wo ihre Energie passt | ✅ `lib/playlists/einreihen.ts`: Das Konzert läuft dafür ohne Unterbrechung weiter – der Bildschirm hält den Wunsch zurück und hängt ihn erst an, wenn der Song vor der passenden Lücke läuft (was in Spotifys Warteschlange steht, kommt immer gleich nach dem laufenden Song). Höchstens sechs Songs voraus, nicht neben denselben Künstler, nicht alle in dieselbe Lücke; steht der Song noch im Programm, kommt er nicht zweimal. Der Gast liest „kommt in etwa 12 Minuten“, der Gastgeber „kommt nach …“. Ohne Messung und außerhalb eines geplanten Konzerts wie bisher gleich als Nächstes | M |
 | ✅ **Konzert aus mehreren Playlists** | ✅ Auf `/playlists` „Konzert aus mehreren Playlists“: zwei bis fünf antippen, jede steuert etwa gleich viele Songs bei (`anteile` in `lib/playlists/konzert.ts`), doppelte laufen nur einmal, Spotify und Deezer gemischt. Eine nicht lesbare Playlist fehlt einfach, die Seite sagt es. Die Bühne kennt alle Quellen (`aus` im Programm), es gilt die erste eigene Handschrift | S |
 | ✅ **Konzert aus gemerkten Songs** | ✅ „♥ Deine Lieblingssongs“ auf `/playlists`: als Konzert planen und starten, auch zusammen mit Playlists. Gelesen werden die neuesten 50 und drei Seiten quer durch die Sammlung (`spotifyLieblinge`), jeden Tag andere – so kommen auch alte Lieblinge dran | S |
 
@@ -927,12 +927,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Stärke des gelernten Geschmacks nach einigen Abenden mit echtem Konto nachstellen | Regie lernt deinen Geschmack | S |
 | Gesprächsbühne mit echtem Konto prüfen (Podcast, Hörbuch, Kapitel aus dem Begleittext) | Podcasts und Hörbücher | S |
 | Kurzvideo: Dauer auf dem Raspberry Pi messen, Wiedergabe auf iPhone und Android prüfen | Höhepunkt als Kurzvideo | S |
-
-### Lebendigkeit und Playlists: Stufe 22 (Reihenfolge = Empfehlung)
-
-| Punkt | steht in der Zeile | Aufwand |
-|---|---|---|
-| Songwünsche an der passenden Stelle des Konzerts | Wünsche passend einreihen | M |
 
 ### Größere Bausteine
 
