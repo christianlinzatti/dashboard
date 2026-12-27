@@ -93,12 +93,17 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
 - **„Kein Fehler zu sehen“ im Test (`toHaveCount(0)`) braucht alle Abfragen der Seite nachgestellt:** Karten, die erst nach dem Laden erscheinen,
   fragen selbst (`/api/geschmack` auf `/einstellungen`) und melden ohne Konto ein 401 – je nach Tempo vor oder nach der Prüfung (`zustaende.spec.ts`).
+- **`page.clock.fastForward()` gleich nach dem Laden läuft manchmal ins Leere:** Was der Server fertig liefert (Startbildschirm), ist zu sehen, bevor
+  die Seite ihre Zeitgeber stellt. In `toPass()` weiterspulen, bis die Wirkung da ist (`betrieb.spec.ts`, `data-vorgeladen`).
 - **Regie im Test (`/api/show`) nur bei angehaltenem Song prüfen** (`state: "paused"`, `show.spec.ts`): nach 25 s im Song stellt sie nichts mehr
   um, und so lange kann der Bühnenaufbau die Seite in der CI anhalten – der Test scheitert dann auch im zweiten Versuch.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
 
+- **PR „blocked“, obwohl der PR-Lauf grün ist:** am selben Commit hängt dann noch ein abgebrochener Push-Lauf mit rotem „E2E gesamt“
+  (`gh api "repos/{owner}/{repo}/commits/<sha>/check-runs?per_page=100"` zeigt beide). Einmal `rerun-failed-jobs` für den Push-Lauf oder
+  ein echter Folge-Commit.
 - **Push gleich nach dem Anlegen eines PRs:** der wartende Gitleaks-Lauf des alten Commits endet mit „Invalid revision range“ – kein Fund,
   nur der neueste Commit zählt.
 - **Demo-Schalter mit Namen aus der Adresse** (`?geschmack=…`): nie als Objektschlüssel schreiben (CodeQL „Remote property injection“),
