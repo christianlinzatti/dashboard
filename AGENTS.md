@@ -144,6 +144,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`render-previews.mjs --pose Dance_Disco --time 0.8 --out <ordner> <id>`), in der Ruhehaltung fällt es kaum auf –
   und auf der Bühne als Sänger (`?demo=neonlicht&t=24000&avatare=<id>,chibi-kai`): die Kamera schaut von schräg oben,
   offene Röhren sieht man nur dort.
+  Neue Figur eintragen: `SPAETER` und Genres in `lib/avatars/casting.ts` (ohne `SPAETER` bekämen fast alle Künstler eine andere
+  Figur), `OWN_HEADWEAR` (`looks.ts`), `VOLLES_KOSTUEM` (`garderobe.ts`), Eigenheit (`lib/dance/eigenheiten.ts`), Anzahl in
+  `tests/unit/avatars.test.ts`, Vorschaubild (`render-previews.mjs <id>`), dann `npm run avatars`.
 - **Fremde 3D-Pakete laden:** Google-Drive-Ordner (z. B. Quaternius) liefern aus der Cloud oft „Quota exceeded“; die
   kostenlosen Pakete gibt es auch auf itch.io. Lizenz (CC0) prüfen und in `avatars/LICENSE.txt` eintragen.
 - **Importierte Figuren haben die Gesichtsknochen des Spenders** (`FaceSmile`, `FaceEye…` an falscher Stelle, ohne Gewichte im

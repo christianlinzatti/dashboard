@@ -65,6 +65,10 @@ const VOLLES_KOSTUEM: ReadonlySet<string> = new Set([
   "hai-kostuem",
   "zauberer-zarko",
   "ninja-nori",
+  "drache-drago",
+  "kraken-dj",
+  "roboterhund-rex",
+  "pharao-ramses",
 ]);
 /** … und was einzelne Figuren schon um den Hals tragen */
 const HALS_BELEGT: ReadonlySet<string> = new Set([

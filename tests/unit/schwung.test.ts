@@ -102,6 +102,45 @@ describe("Lose Teile schwingen nach", () => {
   });
 });
 
+describe("Flügel und Schwanz bewegen sich von selbst", () => {
+  /** Kette `art` waagrecht nach links und nach rechts am Körper; liefert den Weg der Spitzen über drei Sekunden */
+  function wege(art: string, kraft?: number) {
+    const root = new Object3D();
+    const spitzen = [1, -1].map((seite, nr) => {
+      const [ansatz, spitze] = [0, 1].map((i) => {
+        const b = new Object3D();
+        b.name = `Schwung_${art}_${nr}_${i}`;
+        b.position.set(i ? 0.4 * seite : 0.1 * seite, i ? 0 : 1, 0);
+        return b;
+      }) as [Object3D, Object3D];
+      root.add(ansatz);
+      ansatz.add(spitze);
+      return spitze;
+    });
+    const s = schwungVon(root)!;
+    return Array.from({ length: 180 }, (_, i) => {
+      schwinge(s, root, { t: (i * 1000) / 60, playing: true }, kraft);
+      root.updateMatrixWorld(true);
+      return spitzen.map((x) => x.getWorldPosition(new Vector3()));
+    });
+  }
+  const hub = (w: Vector3[][]) => Math.max(...w.map(([l]) => l!.y)) - Math.min(...w.map(([l]) => l!.y));
+
+  it("beide Flügel schlagen gleichzeitig auf und ab, mit mehr Kraft weiter", () => {
+    const w = wege("fluegel");
+    expect(hub(w)).toBeGreaterThan(0.1);
+    for (const [l, r] of w) expect(l!.y).toBeCloseTo(r!.y, 5);
+    expect(hub(wege("fluegel", 2.5))).toBeGreaterThan(1.8 * hub(w));
+  });
+
+  it("der Roboterhund wedelt zur Seite, nicht nach oben", () => {
+    const w = wege("wedel");
+    const z = w.map(([l]) => l!.z);
+    expect(Math.max(...z) - Math.min(...z)).toBeGreaterThan(0.2);
+    expect(hub(w)).toBeLessThan(0.02);
+  });
+});
+
 describe("Lose Teile bauen (scripts/avatars/geometry.mjs)", () => {
   it("bindet den Ansatz an den Körper und die Spitze an die Kette", () => {
     const b = new Builder();

@@ -108,6 +108,9 @@ export const OWN_HEADWEAR: ReadonlySet<string> = new Set([
   "zauberer-zarko",
   "pirat-paula",
   "ninja-nori",
+  "drache-drago",
+  "roboterhund-rex",
+  "pharao-ramses",
   // Chibis mit Ohren, Kapuze, Mütze, Zöpfen oder Haarknoten
   "chibi-mika",
   "chibi-fuchsi",
@@ -125,6 +128,8 @@ export const OWN_HEADWEAR: ReadonlySet<string> = new Set([
  */
 export function lookForAvatar(avatarId: string, seed: string, style?: LookStyle): Look {
   const look = lookFor(seed, style);
+  // der Kraken ist DJ: immer Kopfhörer, dazu passt weder Hut noch Brille
+  if (avatarId === "kraken-dj") return { ...look, hat: undefined, headphones: true, glasses: false };
   // Chibis: keine Sonnenbrille über den großen Augen
   const own = avatarId.startsWith("chibi-") ? { ...look, glasses: false } : look;
   return OWN_HEADWEAR.has(avatarId) ? { ...own, hat: undefined, headphones: false } : own;

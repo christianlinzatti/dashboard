@@ -32,7 +32,7 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | 8 | Interaktion: Fernbedienung am Handy, Gäste-Link mit Rechten, Alexa, Fotos, Benachrichtigungen | ✅ (offen: Alexa-Party-Modus) |
 | 9, 13 | Show: mehr Effekte, Wetter, Pyro, Jahreszeiten, Bühnenbilder | ✅ |
 | 11 | Songanalyse live: Drops, Song-Gedächtnis, Songstruktur aus dem Klang, Live-Dynamik | ✅ |
-| 12 | Avatare: 84 Figuren (15 fertige, 39 selbst gebaute, 30 importierte) | ◐ (weitere Pakete möglich) |
+| 12 | Avatare: 88 Figuren (15 fertige, 43 selbst gebaute, 30 importierte) | ◐ (weitere Pakete möglich) |
 | 14 | KI: Regieanweisung je Song, deutsche Übersetzung | ✅ (offen: Wandbilder) |
 | 15 | Konzerte und Künstler: Kalender, Karte, Erinnerungen, Künstlerseiten, Entdecken | ✅ |
 | 16, 17 | Realismus und Tanz: Gehen ohne Rutschen, Mikrofon- und Instrumentenhaltung, Gruppen-Choreografie | ✅ (vier kleine Gesten passen in keinen Song) |
@@ -66,7 +66,7 @@ Eine Web-App (Next.js/React) im Vollbild auf einem 10-Zoll-Display, die
 
 | Eigenschaft | Wert |
 |---|---|
-| Anzahl | 84: 15 fertige Grundmodelle, 39 aus Formen gebaute (`scripts/avatars/`), 30 importierte (`scripts/import-*.mjs`); Lizenzen in `avatars/LICENSE.txt` |
+| Anzahl | 88: 15 fertige Grundmodelle, 43 aus Formen gebaute (`scripts/avatars/`), 30 importierte (`scripts/import-*.mjs`); Lizenzen in `avatars/LICENSE.txt` |
 | Format | GLB, humanoides Skelett (Mixamo-Namen), 13–16k Dreiecke, keine Texturen |
 | Besonderheit | **LED-Gesichts-Bones** (`FaceLedEye*`, `FaceLedBar0–4`) – leuchten mit Stimme und Beat ✅ |
 | Clips | 22–32 je Avatar, 20 gemeinsame (`Idle_Breathe`, `Gesture_Wave`, `Dance_*`), dazu über 300 nachladbare Tänze (`public/animations/`) |
@@ -882,10 +882,10 @@ Moment bleibt.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ✅ **Eigenheiten** – was nur diese Figur kann | ✅ `lib/dance/eigenheiten.ts`: 41 auffällige Figuren, 14 Arten – das Einhorn zaubert einen Regenbogen, Dino und Hai brüllen Schallwellen ins Publikum, der Roboter bekommt einen Kurzschluss, aus dem Umhang des Vampirs fliegen Fledermäuse, der Ninja verschwindet im Rauch, dem Skelett fliegt der Kopf davon, Astronauten schweben, Chibis verschenken Herzen, dazu Zauberei, Schnee, Feuerkopf, Glitzer, Noten und Goldregen. Je Song höchstens zwei Figuren, je zwei Takte, nie während sie singen und nie neben einem anderen großen Moment. Kamera und Verfolger gehen auf die Figur, das Namensschild macht Platz. Grundfiguren behalten ihre Markenzeichen | M |
-| ✅ **Lebendige Kostüme** – Ohren, Schweife, Zöpfe, Capes und Hüte schwingen bei jeder Bewegung nach | ✅ `components/stage/figur/schwung.ts`: 27 Figuren tragen lose Teile an eigenen Knochenketten (15 Arten, von Schlappohr bis Frackschoß), eine gedämpfte Feder je Glied lässt sie nachschwingen; Schweife wedeln von selbst. Cowboyhut, Zylinder und Fischerhut wackeln bei jeder Figur. Springt oder steht die Songzeit, sitzt alles in der Ruhelage – eingefrorene Bilder bleiben gleich. Die Haare und Röcke der fertigen Figuren (Quaternius u. ä.) sind mit dem Körper verwachsen und bleiben starr | M |
+| ✅ **Eigenheiten** – was nur diese Figur kann | ✅ `lib/dance/eigenheiten.ts`: 45 auffällige Figuren, 18 Arten – das Einhorn zaubert einen Regenbogen, Dino und Hai brüllen Schallwellen ins Publikum, der Roboter bekommt einen Kurzschluss, aus dem Umhang des Vampirs fliegen Fledermäuse, der Ninja verschwindet im Rauch, dem Skelett fliegt der Kopf davon, Astronauten schweben, Chibis verschenken Herzen, dazu Zauberei, Schnee, Feuerkopf, Glitzer, Noten und Goldregen. Je Song höchstens zwei Figuren, je zwei Takte, nie während sie singen und nie neben einem anderen großen Moment. Kamera und Verfolger gehen auf die Figur, das Namensschild macht Platz. Grundfiguren behalten ihre Markenzeichen | M |
+| ✅ **Lebendige Kostüme** – Ohren, Schweife, Zöpfe, Capes und Hüte schwingen bei jeder Bewegung nach | ✅ `components/stage/figur/schwung.ts`: 31 Figuren tragen lose Teile an eigenen Knochenketten (18 Arten, von Schlappohr bis Frackschoß), eine gedämpfte Feder je Glied lässt sie nachschwingen; Schweife wedeln von selbst. Cowboyhut, Zylinder und Fischerhut wackeln bei jeder Figur. Springt oder steht die Songzeit, sitzt alles in der Ruhelage – eingefrorene Bilder bleiben gleich. Die Haare und Röcke der fertigen Figuren (Quaternius u. ä.) sind mit dem Körper verwachsen und bleiben starr | M |
 | ✅ **Auffälligere Bühnenoutfits** – Glitzerjacken, Leuchtschuhe, Schals, Umhänge und Schmuck passend zum Genre, die im Refrain im Takt leuchten | ✅ `lib/avatars/garderobe.ts` wählt nach Genre, `components/stage/figur/garderobe.ts` schneidert: Glitzerjacke (Pop, Disco), Leuchtstreifen (Techno), Goldkette (Hip-Hop), Halstuch (Country), Federboa (Karneval, Jazz), Schal und Umhang (Rock, Metal, Klassik), dazu leuchtende Sohlen. Die Stücke werden am gemessenen Rumpf jeder Figur angepasst und schwingen nach. Künstler tragen immer dasselbe Stück, die Crew einheitlich, im Refrain leuchtet alles auf dem Schlag auf. Wer schon ganz im Kostüm steckt (Vampir, Schneemann …), bekommt nur Leuchtschuhe. Im Avatar-Baukasten je Künstler wählbar | M |
-| ○ **Neue Figuren** – ausgefallene Charaktere wie Drache, Kraken-DJ, Roboterhund oder Pharao, jede mit eigener Eigenheit | eigene Formen (`schultern()` in `parts.mjs`) oder CC0-Pakete | M |
+| ✅ **Neue Figuren** – ausgefallene Charaktere, jede mit eigener Eigenheit | ✅ `scripts/avatars/figuren/fabelwesen.mjs`: Drache (schlägt mit den Flügeln, hebt ab und speit Feuer über die Menge), Kraken-DJ (acht Fangarme, immer mit Kopfhörern, lässt Schallplatten kreisen und legt bei jedem dritten Song mit DJ auf), Roboterhund (wedelt, heult einen Hologramm-Mond an) und Pharao (Nemes-Tuch und Schurz, aus Goldsand wächst hinter ihm eine Pyramide). Künstler, die schon eine Figur haben, behalten sie: Neue übernehmen nur einzelne (`SPAETER` in `lib/avatars/casting.ts`) | M |
 
 ---
 
@@ -933,12 +933,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | Songwünsche an der passenden Stelle des Konzerts | Wünsche passend einreihen | M |
-
-### Spannendere Figuren: Stufe 23 (Reihenfolge = Empfehlung)
-
-| Punkt | Aufwand |
-|---|---|
-| Neue Figuren (Drache, Kraken-DJ, Roboterhund, Pharao), jede mit eigener Eigenheit | M |
 
 ### Größere Bausteine
 

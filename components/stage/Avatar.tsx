@@ -556,7 +556,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       (choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0) || (spin > 0 && spin < 2 * Math.PI) || loestFuesse(eigen);
     if (group.current && !airborne) planted(group.current, f.stageAngle, true);
     // zuletzt, wenn Pose und Platz stehen: Ohren, Schweife, Umhänge, Hüte schwingen nach
-    if (schwung) schwinge(schwung, root, f);
+    if (schwung) schwinge(schwung, root, f, eigen?.art === "feuerspeien" ? 1 + 2 * eigen.amount : 1);
     figur.kostuem?.leuchte(leuchtenAt(choreo, f.t, f.anchorMs), f.t);
   }, AVATAR_PRIORITY);
 

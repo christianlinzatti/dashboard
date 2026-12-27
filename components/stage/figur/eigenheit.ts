@@ -4,6 +4,7 @@ import type { Figur } from "@/components/stage/figur/bau";
 import { FIST_FINGERS } from "@/components/stage/figur/gesten";
 import { HAND, bend, bendForward } from "@/components/stage/figur/haltung";
 import { curlFingers, reachPartly, sideOf } from "@/components/stage/pose";
+import { feuerSchwenk, SCHWENK } from "@/lib/dance/eigenheit-teilchen";
 import type { eigenheitAt } from "@/lib/dance/eigenheiten";
 
 /**
@@ -170,8 +171,44 @@ export function applyEigenheit(
       greife((seite) => [0.4 + 0.1 * Math.cos(w), 0.86 + 0.12 * Math.sin(w + (seite > 0 ? 0 : Math.PI)), 0.34]);
       break;
     }
+    case "feuerspeien": {
+      // hebt mit schlagenden Flügeln ab, holt Luft und speit Feuer über die Menge
+      const hoch = weich((b - 0.4) / 1.4) * weich((7.8 - b) / 1.2);
+      const los = weich((b - 1.9) / 0.4) * weich((6.8 - b) / 0.6);
+      g.position.y += (0.32 + 0.05 * Math.sin(b * 2.4)) * hoch;
+      kippe(-0.24 * weich(b / 1.6) + 0.42 * los);
+      if (kopf) bend(root, [kopf], "x", (-0.12 - 0.12 * los) * amount);
+      if (kopf) bend(root, [kopf], "y", SCHWENK * feuerSchwenk(b) * los);
+      greife(() => misch([0.44, 0.86, -0.02], [0.54, 0.62, -0.08], los));
+      break;
+    }
+    case "scratchen": {
+      // eine Hand am Ohr, die andere scratcht im Sechzehntel-Wechsel
+      const ruck = Math.sin(2 * Math.PI * b) + 0.5 * Math.sin(4 * Math.PI * b);
+      kippe(0.12 + 0.05 * Math.sin(Math.PI * b));
+      greife((_, haupt) => (haupt ? [0.2 + 0.08 * ruck, 0.62, 0.42 + 0.04 * ruck] : [0.3, 0.9, 0.06]));
+      if (kopf) bend(root, [kopf], "z", 0.12 * Math.sin(Math.PI * b) * amount);
+      break;
+    }
+    case "mondgeheul": {
+      // Kopf in den Nacken und den Mond anheulen, Pfoten neben der Brust, die Stimme zittert
+      const heult = weich((b - 1.6) / 0.8) * weich((7 - b) / 0.8);
+      kippe(-0.1 - 0.16 * heult);
+      if (kopf) bend(root, [kopf], "x", (-0.2 - 0.45 * heult) * amount);
+      if (kopf) bend(root, [kopf], "z", 0.03 * Math.sin(b * 16) * heult);
+      greife(() => misch([0.2, 0.62, 0.32], [0.34, 0.6, 0.22], heult));
+      break;
+    }
+    case "pyramide": {
+      // Tanz wie auf den Wandbildern: ein Arm oben, einer unten angewinkelt, alle zwei Schläge getauscht
+      const seitenwechsel = weich((b % 4) / 0.5) - weich(((b % 4) - 2) / 0.5);
+      greife((seite) => misch([0.5, 0.56, -0.02], [0.44, 1, 0.06], seite > 0 ? seitenwechsel : 1 - seitenwechsel));
+      if (kopf) bend(root, [kopf], "y", 0.5 * (2 * seitenwechsel - 1) * amount);
+      break;
+    }
   }
 }
 
 /** in der Luft oder in der Drehung: Füße nicht am Boden festhalten */
-export const loestFuesse = (e: ReturnType<typeof eigenheitAt>) => e?.art === "schweben" || e?.art === "glitzer";
+export const loestFuesse = (e: ReturnType<typeof eigenheitAt>) =>
+  e?.art === "schweben" || e?.art === "glitzer" || e?.art === "feuerspeien";

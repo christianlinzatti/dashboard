@@ -3,8 +3,8 @@ import { avatars, commonClips, timeScaleFor } from "@/lib/avatars/catalog";
 import { avatarForArtist, buildCast, preferredAvatars } from "@/lib/avatars/casting";
 
 describe("Avatar-Katalog", () => {
-  it("kennt alle 84 Avatare und die 20 gemeinsamen Clips", () => {
-    expect(avatars).toHaveLength(84);
+  it("kennt alle 88 Avatare und die 20 gemeinsamen Clips", () => {
+    expect(avatars).toHaveLength(88);
     expect(commonClips).toHaveLength(20);
     expect(commonClips).toContain("Dance_Groove");
     expect(commonClips).toContain("Idle_Breathe");
@@ -61,6 +61,20 @@ describe("Casting", () => {
     genres.push("space ambient", "goth", "epic", "country", "surf");
     const cast = new Set(genres.flatMap((g) => preferredAvatars([g])));
     expect([...imported, ...quaternius].filter((id) => !cast.has(id))).toEqual([]);
+  });
+
+  it("neue Figuren übernehmen nur einzelne Künstler, alle anderen behalten ihre", () => {
+    const neu = new Set(["drache-drago", "kraken-dj", "roboterhund-rex", "pharao-ramses"]);
+    const artists = Array.from({ length: 2000 }, (_, i) => `artist-${i}`);
+    for (const genres of [[], ["techno"], ["fantasy"]]) {
+      const jetzt = artists.map((a) => avatarForArtist(a, genres));
+      const bisher = artists.map((a) => avatarForArtist(a, genres, neu));
+      const gewechselt = jetzt.filter((id, i) => id !== bisher[i]);
+      expect(gewechselt.every((id) => neu.has(id))).toBe(true);
+      expect(gewechselt.length).toBeGreaterThan(50);
+      expect(gewechselt.length).toBeLessThan(700);
+    }
+    expect(avatarForArtist("x", ["egyptian"])).toBe("pharao-ramses");
   });
 
   it("gibt einem Artist immer denselben Avatar", () => {
