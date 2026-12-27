@@ -46,12 +46,15 @@ const announcementsSchema = z.object({
 /** Was die KI liefern muss (strukturierte Ausgabe: alle Felder Pflicht) */
 export const showBriefSchema = z.object({
   ...briefCore,
+  dreiviertel: z.boolean(),
   sections: z.array(sectionCore.extend({ moment: z.enum(showMoments) })),
   announcements: announcementsSchema,
 });
-/** Was gespeichert/gelesen wird: ältere Briefs (Cache) haben noch keinen Moment und keine Ansagen – dann die Regeln */
+/** Was gespeichert/gelesen wird: ältere Briefs (Cache) haben noch keinen Moment, keine Taktart und keine Ansagen – dann die Regeln */
 export const storedBriefSchema = z.object({
   ...briefCore,
+  /** Walzer (lib/song-context/takt.ts) */
+  dreiviertel: z.boolean().optional(),
   sections: z.array(sectionCore.extend({ moment: z.enum(showMoments).optional() })),
   announcements: announcementsSchema.partial().optional(),
 });

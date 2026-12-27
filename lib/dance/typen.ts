@@ -287,6 +287,8 @@ export type Climax = {
    * einen Takt vorher. Fehlt sie und `countdown` ist aus, kommt der Refrain ohne Vorbereitung.
    */
   cue?: QuietCue;
+  /** Schläge je Takt, nur im Walzer (sonst 4) */
+  takt?: 3;
 };
 
 /**

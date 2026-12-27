@@ -3,7 +3,7 @@ import { EIGENHEITEN, eigenheitAt, eigenheitenOf, type EigenMoment } from "@/lib
 import { garderobeText } from "@/lib/avatars/garderobe";
 import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
 import { z } from "zod";
-import { phraseIndexAt } from "@/lib/dance/zeit";
+import { phraseIndexAt, taktVon } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
 import { geschmackFuer, neigungText } from "@/lib/show/geschmack";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
@@ -152,6 +152,7 @@ export function buehneAus(
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
       ["Eigenheit", eigenText(eigenheitAt(c, t))],
+      ["Takt", taktVon(c) === 3 ? "Walzer (3/4)" : ""],
       ["Tanzart", tanzartenText(c)],
       ["Kostüme", garderobeText(song)],
       ...gruppentanzZeilen(c, t),

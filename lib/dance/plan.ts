@@ -1,4 +1,4 @@
-import { phrasenWerkzeug } from "@/lib/dance/plan-phrase";
+import { kanonSchritt, phrasenWerkzeug } from "@/lib/dance/plan-phrase";
 import { avatarById, timeScaleFor } from "@/lib/avatars/catalog";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { contiguous } from "@/lib/song-context/sections";
@@ -39,6 +39,7 @@ import { planFanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
 import { planClimaxes } from "@/lib/stage/climax";
 import { songtypOf, TYP } from "@/lib/song-context/charakter";
 import { djRemix, REMIX_GENRES } from "@/lib/song-context/remix";
+import { taktOf } from "@/lib/song-context/takt";
 import { bandKindOf, besetzungOf, crowdStyleFor, solistenOf, songGenres } from "@/lib/stage/band";
 import { rng } from "./rng";
 import { CLIP_TRAITS } from "./traits";
@@ -186,7 +187,7 @@ export function planChoreography(
     fan?: FanStory | null;
     /** Zuschauergruppen erzwingen (Demos: ?gruppen=1), sonst in gut der Hälfte der Songs */
     gruppen?: boolean;
-    /** Kreistanz erzwingen (Demos: ?kreistanz=1), sonst in den meisten Folk-Songs */
+    /** Kreistanz erzwingen (Demos: ?kreistanz=1; nicht im Walzer), sonst in den meisten Folk-Songs */
     kreistanz?: boolean;
     /** Polonaise erzwingen (Demos: ?polonaise=1), sonst in gut der Hälfte der Schlager */
     polonaise?: boolean;
@@ -198,9 +199,11 @@ export function planChoreography(
     chor?: boolean;
   } = {},
 ): Choreography {
-  const timeScale = timeScaleFor(bpm);
+  // Walzer: drei Schläge je Takt, eigene Tänze, keine halbe Geschwindigkeit
+  const takt = taktOf(song);
+  const timeScale = timeScaleFor(bpm, takt);
   const beatMs = 500 / timeScale; // ein Tanz-Schlag (Clips: 1 Schlag = 0,5 s bei 120 BPM)
-  const barMs = beatMs * 4;
+  const barMs = beatMs * takt;
   // Tagesform (variant): gleicher Song, an einem anderen Tag andere Auswahl
   const variant = song.variant ? `:${song.variant}` : "";
   const r = rng(`${song.trackKey}:${Math.round(bpm)}${variant}`);
@@ -263,7 +266,9 @@ export function planChoreography(
     (avoid?.has(c) ? 0.25 : 1) *
     (kind ? sectionFit(c, kind, genres) : 1);
   // Mixamo-Tänze passen auf alle Avatare (gemeinsames Skelett) und kommen zu den eingebauten Clips dazu
-  const clipsFor = (e: Energy) => [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)];
+  const clipsFor = (e: Energy) =>
+    takt === 3 ? mixamoForEnergy(e, genres, takt) : [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)];
+  const einstieg = (alt: string, beatOld: number, neu: string) => bestEntry(alt, beatOld, neu, takt === 3 ? 3 : 2);
 
   const cast = [...song.cast].sort((a, b) => rankOf(a) - rankOf(b) || Math.abs(a.position) - Math.abs(b.position));
   const order = cast.map((c) => c.avatarId);
@@ -298,6 +303,8 @@ export function planChoreography(
     beatMs,
     barMs,
     timeScale,
+    takt,
+    einstieg,
     clipsFor,
     weightOf,
     rRamp,
@@ -359,7 +366,7 @@ export function planChoreography(
       inSection++;
       const sync: boolean = moment === "synchron";
       // Halftime: in der Bridge tanzt die Gruppe ihre Clips auf halber Geschwindigkeit (nicht im Solo – die Crew hält still)
-      const halftime = sec.kind === "bridge" && moment !== "solo";
+      const halftime = sec.kind === "bridge" && moment !== "solo" && takt === 4;
       // Thema mit Variation: im zweiten Refrain tanzt die Gruppe die Routine (samt Antwort) seitenverkehrt
       const mirrored =
         sec.kind === "chorus" && chorusNo === MIRRORED_CHORUS && !finalChorus(secIndex) && (sync || moment === "kanon");
@@ -454,7 +461,7 @@ export function planChoreography(
       const s = slots(formation, order.length);
       // Kanon: Welle von links nach rechts – je Platz einen Schlag später
       const leftToRight = order.map((_, i) => i).sort((a, b) => s[a]![0] - s[b]![0]);
-      const kanonBeats = (i: number) => leftToRight.indexOf(i);
+      const kanonBeats = (i: number) => leftToRight.indexOf(i) * kanonSchritt(takt);
       phrases.push({
         startMs: t,
         endMs: rampFrom ?? end,
@@ -484,7 +491,7 @@ export function planChoreography(
             const beforeMove = prev?.moves[id];
             const before = beforeMove && lastPart(beforeMove);
             // Kontrast: die Crew tanzt auf halber Geschwindigkeit, der Lead in vollem Tempo
-            const half = halftime || (moment === "kontrast" && i > 0);
+            const half = halftime || (moment === "kontrast" && i > 0 && takt === 4);
             // läuft der Clip weiter, bleibt alles, wie es ist
             if (
               before?.clip === clip &&
@@ -500,7 +507,7 @@ export function planChoreography(
               const m = pm && lastPart(pm);
               if (!m) return 0;
               const beatOld = clipBeatAt(m, t, timeScale);
-              return bestEntry(m.clip, beatOld, moves[who]!);
+              return einstieg(m.clip, beatOld, moves[who]!);
             };
             const together = sync || moment === "kanon";
             const entry = together ? entryOf(order[0]!) : entryOf(id);
@@ -558,7 +565,7 @@ export function planChoreography(
   const cue = countdowns
     ? undefined
     : rng(`${song.trackKey}:einsatz${variant}`).pick(cueOptions.length ? cueOptions : QUIET_CUES);
-  const climaxes = planClimaxes(phrases, barMs, countdowns, cue);
+  const climaxes = planClimaxes(phrases, barMs, countdowns, cue, takt);
   // Finale: ohne Gedächtnis, beim Opener und bei der Zugabe nach Energie (Rücken an Rücken oder Umarmung); sonst die
   // Reihe Arm in Arm oder die zur Energie passende Fassung des Paars – nie wie in den letzten zwei Songs
   const calm = (phrases.findLast((p) => p.section === "chorus")?.energy ?? 2) <= 1;
@@ -652,24 +659,29 @@ export function planChoreography(
       ...climaxes.filter((k) => k.countdown).map((k) => ({ startMs: k.atMs - barMs, endMs: k.atMs })),
     ],
   };
-  const kreistanz = planKreistanz(phrases, barMs, {
-    ...gruppentanz,
-    genres: songGenres(song),
-    roll: rng(`${song.trackKey}:kreistanz`).next(),
-    force: opts.kreistanz,
-  });
+  // (alle drei laufen in Vierern: nicht im Walzer)
+  const kreistanz =
+    takt === 3
+      ? null
+      : planKreistanz(phrases, barMs, {
+          ...gruppentanz,
+          genres: songGenres(song),
+          roll: rng(`${song.trackKey}:kreistanz`).next(),
+          force: opts.kreistanz,
+        });
   // Polonaise in Schlagern (auch nach dem Songtyp), wenn sie nicht schon im Kreis tanzen
-  const polonaise = kreistanz
-    ? null
-    : planPolonaise(phrases, barMs, {
-        ...gruppentanz,
-        genres,
-        roll: rng(`${song.trackKey}:polonaise`).next(),
-        force: opts.polonaise,
-      });
+  const polonaise =
+    kreistanz || takt === 3
+      ? null
+      : planPolonaise(phrases, barMs, {
+          ...gruppentanz,
+          genres,
+          roll: rng(`${song.trackKey}:polonaise`).next(),
+          force: opts.polonaise,
+        });
   // Line Dance in Countrysongs
   const linedance =
-    kreistanz || polonaise
+    kreistanz || polonaise || takt === 3
       ? null
       : planLineDance(phrases, barMs, {
           ...gruppentanz,

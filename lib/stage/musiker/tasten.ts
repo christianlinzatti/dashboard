@@ -1,6 +1,7 @@
 import type { Choreography } from "@/lib/dance/typen";
 import { grid, pulse } from "@/lib/stage/musiker/raster";
 import { countdownAt } from "@/lib/dance/pauses";
+import { taktVon } from "@/lib/dance/zeit";
 import { bandSaluteWindow } from "@/lib/dance/gestures";
 
 /**
@@ -19,10 +20,14 @@ export function scratchAt(c: Choreography, t: number, anchorMs: number | null = 
 
 /** Keyboard: Akkord je Takt (welche von vier Tastengruppen gedrückt sind) und Anschlag auf jedem Schlag */
 export function keysAt(c: Choreography, t: number, anchorMs: number | null = null): { zones: boolean[]; press: number } {
-  const { since, phrase, beats } = grid(c, t, anchorMs);
-  const bar = Math.floor(beats / 4);
+  const { since, phrase, beats, beatInBar } = grid(c, t, anchorMs);
+  const takt = taktVon(c);
+  const bar = Math.floor(beats / takt);
   const root = ((bar % 4) + 4) % 4;
-  const zones = [0, 1, 2, 3].map((z) => z === root || z === (root + 2) % 4);
+  // Walzer: der Basston auf der Eins, der Akkord auf Zwei und Drei
+  const zones = [0, 1, 2, 3].map((z) =>
+    takt === 3 ? (beatInBar === 0 ? z === root : z !== root) : z === root || z === (root + 2) % 4,
+  );
   const press = phrase && phrase.energy > 0 ? pulse(since, 220) : pulse(since, 400) * 0.4;
   return { zones, press };
 }

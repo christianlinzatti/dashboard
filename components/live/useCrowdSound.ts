@@ -18,6 +18,7 @@ import {
   playVorspann,
 } from "@/lib/live/crowd-sound";
 import { timeScaleFor } from "@/lib/avatars/catalog";
+import { taktOf } from "@/lib/song-context/takt";
 import { lightBus } from "@/lib/stage/light-bus";
 import { encoreCalls, finalNameCall, leadCheerWindow, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { trustedPauses } from "@/lib/song-memory/memory";
@@ -86,8 +87,9 @@ export function useCrowdSound(enabled: boolean) {
         }
         // Abgang: im Winken ruft die Menge die Namen der Sänger – im Takt der Bühne (dasselbe Raster wie planChoreography)
         if (!named.has(song.trackKey)) {
-          const beatMs = 500 / timeScaleFor(Math.round(live.bpm));
-          const grid = { durationMs: song.track.durationMs, beatMs, barMs: 4 * beatMs };
+          const takt = taktOf(song);
+          const beatMs = 500 / timeScaleFor(Math.round(live.bpm), takt);
+          const grid = { durationMs: song.track.durationMs, beatMs, barMs: takt * beatMs };
           const calls = nameCalls(grid, singersOf(song));
           const first = calls[0];
           if (first && first.atMs >= positionMs && first.atMs - positionMs <= COUNTDOWN_LEAD_MS) {

@@ -239,6 +239,8 @@ npm run taenze && npm run clips:analyze
 - `scripts/eigene-taenze/figur.ts` rechnet daraus Knie, Ellbogen und alle Knochendrehungen aus.
 - Ein neuer Tanz braucht einen Eintrag in `EIGENE_TAENZE` und einen im Katalog (`id`, `energien`, `genres`,
   `nurStil`, `fallback`). `npm run mixamo` lässt diese Einträge in Ruhe.
+- Walzer (`taenze-walzer.ts`, `Eigen_Walzer…`) haben sechs Schläge und stehen mit `"takt": 3` im Katalog: Der Planer nimmt sie nur
+  für Songs im Dreivierteltakt (`lib/song-context/takt.ts`) und dort keine anderen.
 - Kreistanz, Polonaise und Line Dance (`Eigen_Kreistanz`, `Eigen_Polonaise`, `Eigen_LineDance`) stehen mit `skip` im Katalog: Ihre Schritte passen nur
   zu ihrem Weg auf der Bühne (`lib/stage/kreistanz.ts`, `lib/stage/polonaise.ts`, `lib/stage/linedance.ts`), der Planer wählt sie nie von selbst.
 

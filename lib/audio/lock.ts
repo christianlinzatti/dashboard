@@ -1,4 +1,5 @@
 import { timeScaleFor } from "@/lib/avatars/catalog";
+import type { Takt } from "@/lib/song-context/takt";
 
 /**
  * Tempo-Einrasten für die Tanz-Planung: erst wenn das gemessene Tempo einige Sekunden stabil ist,
@@ -49,7 +50,7 @@ export class TempoLock {
  * (`useStagePlan`). Mit dem eingerasteten halben (125,5) liefen Raster und Tanz auseinander, nach einer Minute um einen
  * halben Schlag.
  */
-export const rasterMs = (bpm: number) => 500 / timeScaleFor(Math.round(bpm));
+export const rasterMs = (bpm: number, takt: Takt = 4) => 500 / timeScaleFor(Math.round(bpm), takt);
 
 /**
  * Raster-Anker in Songzeit: wird bei jedem erkannten Schlag sanft nachgeführt.

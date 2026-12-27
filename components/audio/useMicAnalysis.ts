@@ -9,6 +9,7 @@ import { LIVE_DETECT_MS } from "@/lib/dance/pauses";
 import { positionAt } from "@/lib/song-context/derive";
 import type { Live, MicState } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
+import { taktOf } from "@/lib/song-context/takt";
 import { dynamikSchritt } from "@/lib/stage/dynamik";
 
 const PREF_KEY = "ss_mic";
@@ -140,7 +141,7 @@ export function useMicAnalysis(enabled: boolean) {
         }
 
         if (f.beat && playing) {
-          const danceBeatMs = rasterMs(patch.bpm ?? s.live.bpm);
+          const danceBeatMs = rasterMs(patch.bpm ?? s.live.bpm, s.song ? taktOf(s.song) : 4);
           if (bs.beatCount % beatStride(danceBeatMs, 60_000 / bs.bpm) === 0) {
             anchor = updateAnchor(anchor, songMs - LATENCY_MS, danceBeatMs);
             patch.gridAnchorMs = anchor;

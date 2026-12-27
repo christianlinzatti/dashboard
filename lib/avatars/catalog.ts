@@ -1,3 +1,4 @@
+import type { Takt } from "@/lib/song-context/takt";
 import catalog from "./catalog.json";
 
 type AvatarInfo = {
@@ -40,8 +41,17 @@ export const commonClips: string[] = avatars.reduce<string[]>(
 /** Clips sind auf 120 BPM ausgelegt (2 s / 4 s = 4 / 8 Schläge). */
 const CLIP_BPM = 120;
 
-export function timeScaleFor(bpm: number) {
+/**
+ * Tempo der Clips zum Tempo des Songs. Im Walzer (`takt` 3) zählt jeder Schlag als Schritt: halbiert liefe der Tanz über den
+ * Takt hinweg, darum erst weit oben. Sehr langsam gemessen ist dort meist nur die Eins – dann das Dreifache.
+ */
+export function timeScaleFor(bpm: number, takt: Takt = 4) {
   let s = bpm / CLIP_BPM;
+  if (takt === 3) {
+    while (s < 0.6) s *= 3;
+    while (s > 2) s /= 2;
+    return s;
+  }
   // Sehr schnelle/langsame Songs auf halbes/doppeltes Tempo falten
   while (s > 1.6) s /= 2;
   while (s < 0.6) s *= 2;

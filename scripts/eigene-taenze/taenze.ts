@@ -1,3 +1,4 @@
+import { WALZER_SCHLAEGE, walzer, walzerDrehung, walzerKlatschen, walzerSchwung, walzerWiegen } from "./taenze-walzer";
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
 import { drehung, LINE_CLIP, SEITE, seitwaerts, WAND } from "../../lib/stage/linedance";
 import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polonaise";
@@ -650,6 +651,11 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Boxfuss", name: "Fuß auf der Box", schlaege: 8, pose: boxfuss },
   { id: "Eigen_Pogo", name: "Pogo", schlaege: 8, pose: pogo },
   { id: "Eigen_Hymne", name: "Hymne", schlaege: 8, pose: hymne },
+  { id: "Eigen_Walzer", name: "Walzer", schlaege: WALZER_SCHLAEGE, pose: walzer },
+  { id: "Eigen_WalzerWiegen", name: "Walzer, Wiegeschritt", schlaege: WALZER_SCHLAEGE, pose: walzerWiegen },
+  { id: "Eigen_WalzerDrehung", name: "Walzer, Drehung", schlaege: WALZER_SCHLAEGE, pose: walzerDrehung },
+  { id: "Eigen_WalzerKlatschen", name: "Walzer, Hm-klatsch-klatsch", schlaege: WALZER_SCHLAEGE, pose: walzerKlatschen },
+  { id: "Eigen_WalzerSchwung", name: "Walzer, Schwung", schlaege: WALZER_SCHLAEGE, pose: walzerSchwung },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
   { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },

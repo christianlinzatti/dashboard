@@ -1,5 +1,6 @@
 "use client";
 
+import { taktVon } from "@/lib/dance/zeit";
 import { duellLookAt } from "@/lib/stage/duell";
 import { gruppenAt } from "@/lib/stage/gruppen";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -270,6 +271,7 @@ export function Crowd({
       uDuelBeats: { value: 0 },
       uDuelLook: { value: 0 },
       uBeats: { value: 0 },
+      uTakt: { value: 4 },
       uTime: { value: 0 },
       uHands: { value: 0 },
       uJump: { value: 0 },
@@ -413,6 +415,7 @@ export function Crowd({
     const u = people.current?.uniforms;
     if (!u) return;
     u.uBeats!.value = (umgebungMs(f) - (f.anchorMs ?? 0)) / choreo.beatMs;
+    u.uTakt!.value = taktVon(choreo);
     u.uTime!.value = umgebungMs(f) / 1000;
     u.uHands!.value = c.hands;
     u.uJump!.value = Math.min(1, c.jump * jumpScale);
@@ -729,7 +732,7 @@ export function Crowd({
                     // Ringe: laufen auf jedem Schlag von der Bühne nach hinten durch die Halle
                     float rings = 0.12 + 0.88 * pow(0.5 + 0.5 * cos((length(aSpot.xy) * 0.55 - fract(uBeats)) * 2.0 * PI), 8.0);
                     // Farbfelder: die Menge in drei Keile geteilt, die Farben wandern jeden Takt einen Keil weiter
-                    float slice = mod(floor((atan(aSpot.x, aSpot.y) / 2.0 + 0.5) * 3.0) + floor(uBeats / 4.0), 3.0);
+                    float slice = mod(floor((atan(aSpot.x, aSpot.y) / 2.0 + 0.5) * 3.0) + floor(uBeats / uTakt), 3.0);
                     level = uBands * (uBandMode < 0.5 ? sparkle : uBandMode < 1.5 ? pulse : uBandMode < 2.5 ? wave
                       : uBandMode < 3.5 ? 0.75 + 0.25 * pow(1.0 - fract(uBeats), 2.0) : rings);
                     // Zuschauergruppen: die Armbänder leuchten auf der Seite, die dran ist

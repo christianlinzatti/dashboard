@@ -1,3 +1,4 @@
+import { taktVon } from "@/lib/dance/zeit";
 import { isHalftime } from "@/lib/dance/bewegung";
 import { grid } from "@/lib/stage/musiker/raster";
 import { showArcAt } from "./show-arc";
@@ -42,7 +43,7 @@ export function grooveAt(
 ): Groove {
   const st = opts.style;
   // Stil: lässig etwas hinter dem Schlag, energiegeladen leicht davor
-  const { since: rawSince, phrase, beats: rawBeats } = grid(c, t - (st?.lag ?? 0) * c.beatMs, opts.anchorMs ?? null);
+  const { since: rawSince, phrase, beats: rawBeats, beatInBar } = grid(c, t - (st?.lag ?? 0) * c.beatMs, opts.anchorMs ?? null);
   if (!phrase) return NO_GROOVE;
   const level = grooveStaerke(c, t, phrase);
   const a = GROOVE_AMOUNT[opts.chibi ? "chibi" : "normal"];
@@ -53,11 +54,14 @@ export function grooveAt(
   const beats = rawBeats / period;
   const since = period === 2 ? (((rawBeats % 2) + 2) % 2) * c.beatMs : rawSince;
   const u = Math.min(Math.max(since / (period * c.beatMs), 0), 1);
+  // Walzer: schwer auf der Eins, leicht auf Zwei und Drei; gewiegt wird je Takt zu einer Seite
+  const walzer = taktVon(c) === 3;
+  const schwer = walzer && beatInBar > 0 ? 0.4 : 1;
   return {
     // scharf auf dem Schlag, federt bis zum nächsten zurück
-    squash: (1 - u) ** 2 * level * a.squash * (st?.squash ?? 1),
-    nod: Math.sin(Math.PI * u) * level * a.nod * (st?.nod ?? 1),
+    squash: schwer * (1 - u) ** 2 * level * a.squash * (st?.squash ?? 1),
+    nod: schwer * Math.sin(Math.PI * u) * level * a.nod * (st?.nod ?? 1),
     // eine volle Wiege-Bewegung dauert zwei Schläge; Nachbarn wiegen gespiegelt
-    sway: Math.sin(Math.PI * beats) * level * a.sway * (opts.mirror ? -1 : 1) * (st?.sway ?? 1),
+    sway: Math.sin(walzer ? (Math.PI * beats) / 3 : Math.PI * beats) * level * a.sway * (opts.mirror ? -1 : 1) * (st?.sway ?? 1),
   };
 }

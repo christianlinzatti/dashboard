@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { timeScaleFor } from "@/lib/avatars/catalog";
+import type { Takt } from "@/lib/song-context/takt";
 
 /**
  * Gäste-Handys im Publikum (KONZEPT Stufe 18): wer über `/fernbedienung` verbunden ist und sein Handylicht einschaltet,
@@ -141,11 +142,12 @@ export function waveSnapshot(
   now: number,
   bpm: number,
   anchorMs: number | null,
+  takt: Takt = 4,
 ): GuestWave | undefined {
   const here = activeGuests(guests, now);
   if (here.length < 2) return undefined;
   // wie der Plan der Bühne (lib/dance/plan.ts): ein Tanz-Schlag bei gerundetem Tempo
-  const beatMs = 500 / timeScaleFor(Math.round(bpm));
+  const beatMs = 500 / timeScaleFor(Math.round(bpm), takt);
   return { slots: here.map((g) => guestTag(g.id)), beatMs, anchorMs: anchorMs === null ? null : Math.round(anchorMs) };
 }
 

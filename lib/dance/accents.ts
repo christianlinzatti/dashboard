@@ -1,6 +1,6 @@
 import { climaxAt } from "@/lib/stage/climax";
 import { showArcAt } from "@/lib/stage/show-arc";
-import { phraseIndexAt } from "@/lib/dance/zeit";
+import { phraseIndexAt, taktVon } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
 import { rng } from "./rng";
 import type { StyleParams } from "./style";
@@ -70,8 +70,10 @@ export function accentAt(
   } else {
     const bar = Math.floor((local - p.startMs) / c.barMs);
     if (bar % 2 === 1 && local >= p.startMs) {
-      const inBar = ((local - p.startMs) / c.beatMs) % 4;
-      for (const hit of plan.pattern) {
+      const inBar = ((local - p.startMs) / c.beatMs) % taktVon(c);
+      for (const wo of plan.pattern) {
+        // im Walzer rückt die Vier auf die Drei
+        const hit = wo >= taktVon(c) ? wo - 1 : wo;
         if (hit % 1 !== 0 && !style.offbeat) continue;
         const b = inBar - hit;
         if (b >= 0 && b <= 0.9) since = b;

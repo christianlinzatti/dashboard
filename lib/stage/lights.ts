@@ -4,7 +4,7 @@ import { HANDSCHRIFT_GOBOS, monochrome } from "./handschrift";
 import { ersteFarbe, FAMILIE, lichtFarben, lichtStilOf, type LichtStil } from "./licht-stil";
 import { countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/typen";
-import { exitAt, phraseIndexAt } from "@/lib/dance/zeit";
+import { exitAt, phraseIndexAt, taktVon } from "@/lib/dance/zeit";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { climaxAt } from "./climax";
 import { crowdProfile } from "./crowd";
@@ -294,10 +294,11 @@ const BACKLIGHT_LEVEL = 3;
 export const BACKLIGHT_VEIL = 0.45;
 
 /** Gegenlicht im Takt vor dem Einsatz: im letzten Schlag schlägt die Wand voll ein und klingt leicht ab (0..1), sonst 0 */
-export function backlightAt(c: Pick<Choreography, "climaxes" | "barMs">, t: number): number {
+export function backlightAt(c: Pick<Choreography, "climaxes" | "barMs" | "beatMs">, t: number): number {
   const k = climaxAt(c.climaxes ?? [], t, c.barMs);
-  if (k?.phase !== "blackout" || k.cue !== "gegenlicht" || k.beats < 3) return 0;
-  return 1 - 0.25 * (k.beats - 3);
+  const letzter = taktVon(c) - 1;
+  if (k?.phase !== "blackout" || k.cue !== "gegenlicht" || k.beats < letzter) return 0;
+  return 1 - 0.25 * (k.beats - letzter);
 }
 
 /** Szenen, in denen das Leitmotiv-Gobo die Lampen übernimmt (nicht Danke-Licht, Aufbau, ruhige Teile) */
@@ -316,7 +317,8 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
 
   const beats = (t - (input.anchorMs ?? 0)) / c.beatMs;
   const beatPhase = ((beats % 1) + 1) % 1;
-  const bar = Math.floor(beats / 4);
+  const takt = taktVon(c);
+  const bar = Math.floor(beats / takt);
   // Zurückhaltung: der Puls auf dem (unsicheren) Schlag wird flacher
   const ruhe = input.ruhe ?? 0;
   const pulse = pulseAt(beatPhase) * (1 - ruhe);
@@ -329,7 +331,7 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   const colors = lichtFarben(stil, pal, artistColors);
   const colorOf = (b: number) => colors[((b % colors.length) + colors.length) % colors.length]!;
   // Farbwechsel auf dem Taktanfang, aber wie echte LED-Mischung in ~ 1/12 Takt herübergeblendet statt umgeschaltet
-  const inBar = beats / 4 - bar;
+  const inBar = beats / takt - bar;
   const fade = ease(inBar / COLOR_FADE);
   const barColor = fade >= 1 ? colorOf(bar) : mixHex(colorOf(bar - 1), colorOf(bar), fade);
   // Handschrift „ruhig“: alle Köpfe in derselben Farbe
@@ -464,9 +466,9 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
     }
   }
 
-  // Strobe: nur bei Drops, ein Blitz pro Schlag, bei sehr schnellen Songs jeder zweite (Fotosensitivität)
+  // Strobe: nur bei Drops, ein Blitz pro Schlag, bei sehr schnellen Songs jeder zweite, im Walzer nur die Eins (Fotosensitivität)
   const fast = 60_000 / c.beatMs > 150;
-  const flashBeat = !fast || Math.floor(beats) % 2 === 0;
+  const flashBeat = !fast || Math.floor(beats) % (takt === 3 ? 3 : 2) === 0;
   // beim geplanten Einsatz zählen die Schläge ab dem Einsatz (Blitz genau auf „1“)
   const flashPhase = climax?.phase === "hit" ? climax.beats % 1 : beatPhase;
   const strobe =

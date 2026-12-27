@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { runCommand } from "@/lib/live/run-command";
 import { buildSnapshot, type Command } from "@/lib/song-context/snapshot";
+import { taktOf } from "@/lib/song-context/takt";
 import { gespraechSnapshot } from "@/lib/gespraech/snapshot";
 import { gespraechLaeuft, gespraechStore, stelleVon } from "@/lib/gespraech/store";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -97,8 +98,14 @@ export function useSnapshotReporter(enabled: boolean) {
       const next = upNextStore.getState().forTrack === snap.trackKey ? upNextStore.getState().next : null;
       const upNext = next ? { title: next.title, artist: next.artists.join(", ") } : danach;
       const vote = voteSnapshot(zugabeVote.getState().vote, Date.now());
-      const { live } = songContext.getState();
-      const wave = waveSnapshot(guestLights.getState().guests, Date.now(), live.bpm, live.micActive ? live.gridAnchorMs : null);
+      const { live, song: laeuft } = songContext.getState();
+      const wave = waveSnapshot(
+        guestLights.getState().guests,
+        Date.now(),
+        live.bpm,
+        live.micActive ? live.gridAnchorMs : null,
+        laeuft ? taktOf(laeuft) : 4,
+      );
       const wuensche = wunschListe(wunschStore.getState().liste, snap.trackKey, Date.now());
       try {
         const res = await holen("/api/song-context", {
