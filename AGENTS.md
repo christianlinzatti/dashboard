@@ -91,6 +91,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Tests, die nur Meldungen oder Abfragen prüfen, ohne 3D-Bild laufen lassen** (`getContext("webgl…")` → `null`, siehe `gespraech.spec.ts`):
   Der Aufbau der Bühne hält die Seite in der CI bei 1920×1200 viele Sekunden auf, Fristen reißen dann ohne Fehler im Programm. Lokal
   nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
+- **„Kein Fehler zu sehen“ im Test (`toHaveCount(0)`) braucht alle Abfragen der Seite nachgestellt:** Karten, die erst nach dem Laden erscheinen,
+  fragen selbst (`/api/geschmack` auf `/einstellungen`) und melden ohne Konto ein 401 – je nach Tempo vor oder nach der Prüfung (`zustaende.spec.ts`).
 - **Regie im Test (`/api/show`) nur bei angehaltenem Song prüfen** (`state: "paused"`, `show.spec.ts`): nach 25 s im Song stellt sie nichts mehr
   um, und so lange kann der Bühnenaufbau die Seite in der CI anhalten – der Test scheitert dann auch im zweiten Versuch.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
