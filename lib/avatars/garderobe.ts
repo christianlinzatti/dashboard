@@ -74,8 +74,6 @@ const HALS_BELEGT: ReadonlySet<string> = new Set([
   "rentier",
   "mietz-katze",
   "mariachi-miguel",
-  // dicker Mantel: Schal und Kette verschwänden darin
-  "chibi-tora",
 ]);
 const AUF_DEM_STOFF: ReadonlySet<KostuemStueck> = new Set(["glitzerjacke", "leuchtstreifen"]);
 

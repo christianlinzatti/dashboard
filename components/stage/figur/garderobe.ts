@@ -261,6 +261,60 @@ function roehre(weg: Vector3[], breit: (t: number) => number, dick: (t: number) 
   return geo;
 }
 
+/** Rasterweite der vermessenen Vorderseite (m) */
+const RASTER = 0.01;
+const VORDERSEITE = /^(Hips|Spine|Chest|Neck|(Left|Right)Shoulder)$/;
+
+/**
+ * Vorderseite des Oberkörpers als Höhenkarte: je Zentimeter (x, y) das vorderste z der Dreiecke. Genauer als die Ellipsen
+ * des Rumpfs – fertige Figuren haben Brust, Kragen und Gürtel, in denen Kette und Boa sonst verschwänden.
+ */
+function vorderseite(model: Object3D): (x: number, y: number) => number {
+  const karte = new Map<number, number>();
+  const feld = (i: number, j: number) => i * 4096 + j;
+  const ecken = [new Vector3(), new Vector3(), new Vector3()];
+  const [a, b, c] = ecken as [Vector3, Vector3, Vector3];
+  model.traverse((o) => {
+    const m = o as SkinnedMesh;
+    if (!m.isSkinnedMesh) return;
+    const { position, skinIndex, skinWeight } = m.geometry.attributes;
+    const index = m.geometry.getIndex();
+    const vorne = m.skeleton.bones.map((k) => VORDERSEITE.test(k.name));
+    const dabei = (i: number) => {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (vorne[skinIndex!.getComponent(i, k)]) w += skinWeight!.getComponent(i, k);
+      return w > 0.5;
+    };
+    const n = index?.count ?? position!.count;
+    for (let t = 0; t + 2 < n; t += 3) {
+      const ids = [t, t + 1, t + 2].map((k) => (index ? index.getX(k) : k));
+      if (!ids.every(dabei)) continue;
+      ids.forEach((id, k) => m.getVertexPosition(id, ecken[k]!).applyMatrix4(m.matrixWorld));
+      const flaeche = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+      if (Math.abs(flaeche) < 1e-9) continue;
+      const von = (k: "x" | "y") => Math.ceil(Math.min(a[k], b[k], c[k]) / RASTER);
+      const bis = (k: "x" | "y") => Math.floor(Math.max(a[k], b[k], c[k]) / RASTER);
+      for (let i = von("x"); i <= bis("x"); i++)
+        for (let j = von("y"); j <= bis("y"); j++) {
+          const [x, y] = [i * RASTER, j * RASTER];
+          const u = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / flaeche;
+          const v = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / flaeche;
+          if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+          const z = a.z + (b.z - a.z) * u + (c.z - a.z) * v;
+          const k = feld(i, j);
+          if (z > (karte.get(k) ?? -Infinity)) karte.set(k, z);
+        }
+    }
+  });
+  return (x, y) => {
+    let z = -Infinity;
+    const [i, j] = [Math.round(x / RASTER), Math.round(y / RASTER)];
+    for (let di = -1; di <= 1; di++)
+      for (let dj = -1; dj <= 1; dj++) z = Math.max(z, karte.get(feld(i + di, j + dj)) ?? -Infinity);
+    return z;
+  };
+}
+
 /** Maße des Oberkörpers in der Grundhaltung (Welt, m) */
 function masse(model: Object3D, rumpf: Rumpf, minY: number) {
   const ort = (n: string) => model.getObjectByName(n)?.getWorldPosition(new Vector3());
@@ -273,11 +327,12 @@ function masse(model: Object3D, rumpf: Rumpf, minY: number) {
     const [a, b] = [rumpf.scheiben[i]!, rumpf.scheiben[i + 1] ?? rumpf.scheiben[i]!];
     return [0, 1, 2].map((k) => a[k]! + (b[k]! - a[k]!) * (s - i)) as [number, number, number];
   };
+  const vorderste = vorderseite(model);
   /** Vorderseite des Oberkörpers an der Stelle (x, y) */
   const vorn = (x: number, y: number) => {
     const [rx, v] = scheibe(y);
     const u = Math.min(Math.abs(x - hx) / Math.max(rx, 0.05), 0.95);
-    return hz + v * Math.sqrt(1 - u * u);
+    return Math.max(hz + v * Math.sqrt(1 - u * u), vorderste(x, y));
   };
   // Hals und Schultern: Umfang knapp über dem Ansatz, dann wie hoch der Körper gleich daneben ist (dort liegt alles auf)
   const r: number[] = [];
@@ -298,7 +353,7 @@ function masse(model: Object3D, rumpf: Rumpf, minY: number) {
   // nur seitlich neben dem Hals: Brust und Rücken liegen dort tiefer
   const neben = punkte.filter((p) => Math.abs(p.z - hals.z) < 0.045 && Math.abs(Math.abs(p.x - hx) - halsR - 0.02) < 0.03);
   hals.y = Math.min(hals.y, Math.max(...neben.map((p) => p.y), hals.y - 0.08));
-  return { hals, halsR, schulter: Math.abs(schulter.x - hx), hx, hy, hz, minY, laenge: hals.y - hy, scheibe, vorn };
+  return { hals, halsR, vorderste, schulter: Math.abs(schulter.x - hx), hx, hy, hz, minY, laenge: hals.y - hy, scheibe, vorn };
 }
 type Masse = ReturnType<typeof masse>;
 
@@ -317,7 +372,7 @@ function umDenHals(m: Masse, unten: number, luft: number, innen: number, n = 40)
       const y = oben - (oben - unten) * u;
       const x = m.hx + s * (r + (innen - r) * stufe(0, 1, u));
       // oben neben dem Hals, dann über die Schulter nach vorn auf die Brust
-      const z = m.hals.z + (m.vorn(x, y) + luft - m.hals.z) * stufe(0, 0.22, u);
+      const z = Math.max(m.hals.z + (m.vorn(x, y) + luft - m.hals.z) * stufe(0, 0.22, u), m.vorderste(x, y) + luft);
       return new Vector3(x, y, z);
     });
   const ring = Array.from({ length: 15 }, (_, i) => {
@@ -432,7 +487,8 @@ function halstuch(s: Schneider, m: Masse, { haupt }: Farben) {
   const kette = s.kette("schal", [at, at.clone().lerp(spitze, 0.5), spitze]);
   const weg = Array.from({ length: 9 }, (_, i) => {
     const p = at.clone().lerp(spitze, i / 8);
-    return p.setZ(Math.max(p.z, m.vorn(p.x, p.y) + 0.022));
+    const breit = 0.09 * (1 - i / 8);
+    return p.setZ(Math.max(p.z, ...[-breit, 0, breit].map((dx) => m.vorn(p.x + dx, p.y) + 0.022)));
   });
   s.add(
     roehre(

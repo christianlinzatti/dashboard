@@ -163,7 +163,7 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Garderobe (`lib/avatars/garderobe.ts`): Demos tragen keine Kostüme. `?garderobe=1` wählt nach Genre, `?garderobe=umhang` (oder
   `glitzerjacke`, `leuchtstreifen`, `federboa`, `goldkette`, `schal`, `halstuch`) erzwingt ein Stück; Strophe z. B. Neonlicht t = 24 000,
   Refrain t = 48 000 (auf dem Schlag am hellsten). Neue Stücke an allen Körpern ansehen: die Helden haben tiefe Schultern, Chibis
-  keinen Hals, Mäntel stehen weit ab.
+  keinen Hals, Mäntel stehen weit ab. Von nah schräg von vorn ansehen – von weitem fällt nicht auf, wenn eine Kette stückweise in der Brust steckt.
 - Line Dance (`lib/stage/linedance.ts`): nur bei Country u. ä., das hat keine Demo – `?demo=funkenflug&linedance=1&avatare=cowboy-joe`,
   44–58,5 s (kreuzen ≈ 44 500, klatschen ≈ 45 400, Hut ≈ 46 400, Drehung ≈ 46 800, von oben ≈ 52 000), mit Gesang
   `?demo=neonlicht&linedance=1`, 88–103,5 s. Wer Weg, Drehung oder Schritte ändert: danach `npm run taenze`.
