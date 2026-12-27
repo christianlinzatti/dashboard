@@ -2,7 +2,7 @@ import { isHalftime } from "@/lib/dance/bewegung";
 import { grid } from "@/lib/stage/musiker/raster";
 import { showArcAt } from "./show-arc";
 import type { StyleParams } from "@/lib/dance/style";
-import type { Choreography } from "@/lib/dance/typen";
+import type { Choreography, Phrase } from "@/lib/dance/typen";
 
 /**
  * Groove über dem Tanz: kleine Bewegungen, die jede Figur zusätzlich zu ihrem Clip im Songtakt macht – zustandslos aus
@@ -28,6 +28,13 @@ export const GROOVE_AMOUNT = {
 /** Energie 0..3 → Anteil des vollen Ausschlags */
 const LEVEL = [0.25, 0.55, 0.8, 1] as const;
 
+/** Anteil des vollen Ausschlags 0..1 zur Songzeit, aus Energie und Abschnitt der Phrase */
+export function grooveStaerke(c: Choreography, t: number, phrase: Phrase): number {
+  // Spannungsbogen über den Song (lib/stage/show-arc.ts): anfangs klein, im Refrain größer, Bridge ruhig, Finale maximal
+  const arc = 0.6 + 0.5 * showArcAt(c, t).level;
+  return Math.min(1, (LEVEL[phrase.energy] ?? 1) * (phrase.section === "chorus" ? 1.15 : 1) * arc);
+}
+
 export function grooveAt(
   c: Choreography,
   t: number,
@@ -37,9 +44,7 @@ export function grooveAt(
   // Stil: lässig etwas hinter dem Schlag, energiegeladen leicht davor
   const { since: rawSince, phrase, beats: rawBeats } = grid(c, t - (st?.lag ?? 0) * c.beatMs, opts.anchorMs ?? null);
   if (!phrase) return NO_GROOVE;
-  // Spannungsbogen über den Song (lib/stage/show-arc.ts): anfangs klein, im Refrain größer, Bridge ruhig, Finale maximal
-  const arc = 0.6 + 0.5 * showArcAt(c, t).level;
-  const level = Math.min(1, (LEVEL[phrase.energy] ?? 1) * (phrase.section === "chorus" ? 1.15 : 1) * arc);
+  const level = grooveStaerke(c, t, phrase);
   const a = GROOVE_AMOUNT[opts.chibi ? "chibi" : "normal"];
   // Halftime (Bridge, die Clips laufen halb so schnell): federn, nicken und wiegen nur auf jedem zweiten Schlag – im
   // Kontrast nur die Crew (die Figur `id`), der Lead groovt im vollen Tempo

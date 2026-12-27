@@ -55,7 +55,10 @@ import { FOUNTAIN_BOW_ANGLE, SHIELD_SQUINT } from "@/lib/stage/sparks";
 import { grooveAt } from "@/lib/stage/groove";
 import { nameBowAt, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { closeFingers } from "./pose";
+import { armeAusDemKopf, zeigGesicht } from "./grosskopf";
 import { micAusDemRumpf } from "./rumpf";
+import { aufIhreArt, tanzAnteil, tanzartOf, tanzStaerke } from "@/lib/dance/tanzart";
+import { tanzeAufIhreArt } from "@/components/stage/figur/tanzart";
 import { settleFeet, type FeetState } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
@@ -167,8 +170,27 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     () => baueFigur({ scene, avatarId, outfitId: outfit, trim, look, sings, accent, rolle, tuch, kostuem }),
     [scene, avatarId, outfit, trim, look, sings, accent, rolle, tuch, kostuem],
   );
-  const { huefte, schwung, root, mixer, leds, dyed, spine, smile, mouth, extras, hands, micGriff, neck, rest, body, life, legs } =
-    figur;
+  const {
+    huefte,
+    schwung,
+    root,
+    mixer,
+    leds,
+    dyed,
+    spine,
+    smile,
+    mouth,
+    extras,
+    arms,
+    hands,
+    micGriff,
+    grosskopf,
+    neck,
+    rest,
+    body,
+    life,
+    legs,
+  } = figur;
   useEffect(
     () => () => {
       extras.geometries.forEach((g) => g.dispose());
@@ -253,6 +275,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
 
   // Clip-Ebenen aus dem Plan setzen (zustandslos: gleiche Songzeit → gleiche Pose)
   const chibi = istChibi(member.avatarId);
+  const tanzart = tanzartOf(member.avatarId);
   // Körperpersönlichkeit nutzt dieselbe Identität wie der Look: Künstler stabil, Crew je Song, Band je Musiker.
   const seed = useMemo(
     () => lifeSeed(lookSeed({ avatarId: member.avatarId, artistId: member.artistId }, song.trackKey, isBand)),
@@ -350,7 +373,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                   (f.ruhe ?? 0) * (1 - (f.kreis?.amount ?? f.polonaise?.amount ?? f.linedance ?? 0)),
                   { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
                 );
-    const layers = um && pausiert ? tanzUndPause(tanz, pausiert.layers, um.ruhe) : tanz;
+    // jede Figur auf ihre Art; ist der Schlag unsicher, tanzt sie eher wie aufgenommen
+    const staerke = band || !f.playing ? 0 : tanzStaerke(choreo, f.t) * (1 - (f.ruhe ?? 0));
+    const eigenerTanz = aufIhreArt(tanz, tanzart, staerke);
+    const layers = um && pausiert ? tanzUndPause(eigenerTanz, pausiert.layers, um.ruhe) : eigenerTanz;
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
     const halt = band && f.playing ? bandRuht(f.dynamik, band.role) : 0;
     const haltS = Math.max(0, ((f.dynamik?.seitMs ?? 0) / 1000) * choreo.timeScale + (band?.offset ?? 0));
@@ -515,6 +541,16 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     const eigen = dran?.id === member.avatarId ? dran : null;
     // … dabei verdeckt das Namensschild nicht den Kopf
     if (nameTag.current) nameTag.current.style.opacity = eigen ? String(1 - eigen.amount) : "";
+    if (tanzart)
+      tanzeAufIhreArt(figur, tanzart, {
+        c: choreo,
+        t: f.t,
+        anchorMs: f.anchorMs,
+        id: member.avatarId,
+        mirror,
+        staerke: bow > 0.001 || um ? 0 : staerke * tanzAnteil(tanz) * (1 - hold) * (1 - (eigen?.amount ?? 0)),
+      });
+    if (grosskopf && f.playing && bow <= 0.001 && !((f.lie ?? 0) > 0)) zeigGesicht(grosskopf);
     const spin = mark?.motif === "drehung" ? markSpin(mark.u) : 0;
     const p = f.positions[member.avatarId];
     bewegeCrew({
@@ -544,10 +580,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       backing,
       nameCallPlan,
     });
-    if (micGriff && group.current) {
-      group.current.updateMatrixWorld(true);
-      micAusDemRumpf(micGriff.rumpf, micGriff.griff, micGriff.lage);
-    }
+    if ((micGriff || grosskopf) && group.current) group.current.updateMatrixWorld(true);
+    if (micGriff) micAusDemRumpf(micGriff.rumpf, micGriff.griff, micGriff.lage);
+    if (grosskopf) armeAusDemKopf(grosskopf, arms);
     // die Faust bleibt um das Mikrofon geschlossen, egal was der Tanz mit den Fingern macht
     if (sings && hands.right) closeFingers(hands.right, MIC_FINGERS);
     // in der Luft bzw. auf den Händen der Menge kein Bodenkontakt

@@ -550,6 +550,11 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Fenster an (eigener Zufallsstrom), `figur/eigenheit.ts` legt die Geste über den Tanz, `EigenheitTeilchen.tsx` zeichnet die Teilchen
   aus `lib/dance/eigenheit-teilchen.ts` (nur aus der Songzeit gerechnet, kein Licht). Einstellung `figur`, der Director richtet Kamera
   und Verfolger auf die Figur. Neue Figur: in `JE_FIGUR` eintragen; neue Art: dazu Schwarm und Geste.
+- **Tanzart** (`lib/dance/tanzart.ts`): liegt über dem Plan, nicht darin – `aufIhreArt` verbiegt die Clip-Zeit zwischen den Schlägen (auf dem
+  Schlag stimmt sie immer), `figur/tanzart.ts` bewegt danach den Körper. Neue Figur: in `TANZARTEN` eintragen. Gehen, Gesten und die
+  Tänze der ganzen Crew bleiben unberührt (`KEIN_TANZ`), sonst rutschen die Füße.
+- **Große Köpfe** (`components/stage/grosskopf.ts`): beim Bau der Figur gemessen, `null` bei normalen. `zeigGesicht` vor den Gesten,
+  `armeAusDemKopf` danach.
 - **Lose Teile** (Ohren, Schweife, Zöpfe, Umhänge, Hüte): `Builder.lose(art, eltern, punkte, zeichnen)` (`scripts/avatars/geometry.mjs`) hängt
   alles darin Gezeichnete an eine eigene Knochenkette (`Schwung_<art>_<kette>_<glied>`). Kein Tanz kennt diese Knochen;
   `figur/schwung.ts` lässt sie als Letztes in `Avatar.tsx` nachschwingen (Feder je Glied, Uhr ist die Songzeit, Steifheit und Ausschlag je

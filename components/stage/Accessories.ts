@@ -99,8 +99,15 @@ class Haengend extends Group {
   }
 }
 
+/** so weit (Rad) kippt der Hut bei großen Köpfen nach hinten */
+const HUT_IM_NACKEN = 0.35;
+
 /** Hut, Kopfhörer, Brille nach dem Look; gibt Geometrien/Materialien zum Aufräumen zurück. */
-export function dressUp(model: Object3D, look: Look, opts: { color: string; accent: string; comic: boolean }): Built {
+export function dressUp(
+  model: Object3D,
+  look: Look,
+  opts: { color: string; accent: string; comic: boolean; grosskopf: boolean },
+): Built {
   const built: Built = { geometries: [], materials: [] };
   const head = model.getObjectByName("Head");
   const shape = head ? measureHead(model) : null;
@@ -141,6 +148,17 @@ export function dressUp(model: Object3D, look: Look, opts: { color: string; acce
       hut.add(part(new CylinderGeometry(R * 0.86, R * 1.06, R * 0.62, 20), cloth, built, [0, top - R * 0.12, 0]));
       hut.add(part(new CylinderGeometry(R * 1.06, R * 1.45, R * 0.24, 22, 1, true), cloth, built, [0, top - R * 0.52, 0]));
       break;
+  }
+  if (opts.grosskopf && hut.children.length) {
+    // große Köpfe (Chibis) haben die Augen tief im Gesicht und nicken es weg – ihr Hut sitzt im Nacken
+    const nacken = new Group();
+    nacken.position.y = cy;
+    nacken.rotation.x = -HUT_IM_NACKEN;
+    for (const teil of [...hut.children]) {
+      teil.position.y -= cy;
+      nacken.add(teil);
+    }
+    hut.add(nacken);
   }
   if (look.headphones) {
     const shell = material("#1a1a20", built, { metalness: 0.5, roughness: 0.35 });
