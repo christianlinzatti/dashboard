@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { schildFrei } from "@/lib/stage/schild";
 import { setFollowing } from "@/lib/personal/follow";
 import { setLiked } from "@/lib/personal/like";
 import { useSongContext } from "@/lib/song-context/store";
@@ -46,7 +47,11 @@ export function LikeBadges() {
   };
 
   return (
-    <div className="mt-[0.6vmin] flex flex-wrap items-center gap-[0.8vmin]" data-testid="like-badges">
+    <div
+      ref={schildFrei}
+      className="mt-[0.6vmin] flex w-fit max-w-full flex-wrap items-center gap-[0.8vmin]"
+      data-testid="like-badges"
+    >
       {user.trackSaved === true && (
         <button
           type="button"

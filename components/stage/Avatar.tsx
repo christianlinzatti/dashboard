@@ -6,8 +6,8 @@ import { spieleBand } from "@/components/stage/figur/band";
 import { bewegeCrew } from "@/components/stage/figur/crew";
 import { akustikGuitarAt, akustikGuitarMeters } from "@/lib/stage/akustik-gitarre";
 import { tanzUndPause, umbauFigur } from "@/lib/stage/umbaupause";
-import { useFrame, useThree } from "@react-three/fiber";
-import { Html, useGLTF } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { useGLTF } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
 import {
   AdditiveBlending,
@@ -40,8 +40,9 @@ import { leitmotivGesteAt, leitmotivGesten } from "@/lib/stage/leitmotiv";
 import { styleOf, STYLES } from "@/lib/dance/style";
 import { backingWindows, CLOSED, lipsyncTracks, mouthAt } from "@/lib/dance/lipsync";
 import { ErrorBoundary } from "../ErrorBoundary";
-import { TARGET_HEIGHT, umgebungMs } from "./types";
+import { umgebungMs } from "./types";
 import { Guitar } from "@/components/stage/Guitar";
+import { Namensschild } from "@/components/stage/Namensschild";
 import { gastAt, gastSpot } from "@/lib/stage/gastauftritt";
 import { fanAt } from "@/lib/show/fan-geschichte";
 import { okWinkAt, crashGrimaceAt, HAND_SHAKE_GRIMACE } from "@/lib/stage/musiker/becken-probe";
@@ -73,12 +74,6 @@ import {
   bandReturnLayers,
   offstageOf,
 } from "@/components/stage/figur/ebenen";
-
-/** ruft `run` einmal auf, sobald es eingehängt ist */
-function OnMount({ run }: { run: () => void }) {
-  useEffect(() => run(), [run]);
-  return null;
-}
 
 /**
  * Reihenfolge im Bild: Regie (−1) füllt den Frame, dann die Avatare, dann alles mit 0 (u. a. die Live-Bildschirme,
@@ -548,7 +543,6 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   }, AVATAR_PRIORITY);
 
   const guestTag = useRef<HTMLSpanElement>(null);
-  const invalidate = useThree((s) => s.invalidate);
 
   const artist = song.track.isFeature ? song.artists.find((a) => a.spotifyId === member.artistId) : undefined;
 
@@ -614,30 +608,15 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           </mesh>
         ))}
       {guest && (
-        <Html position={[0, TARGET_HEIGHT + 0.05, 0]} center zIndexRange={[10, 0]} pointerEvents="none">
-          <span
-            ref={guestTag}
-            className="whitespace-nowrap rounded-full px-3 py-1 text-[clamp(11px,1.8vmin,18px)] font-bold text-black shadow"
-            style={{ background: guest.color, display: "none" }}
-            data-testid="guest-tag"
-          >
-            {guest.name}
-          </span>
-          {/* das Schild hängt erst nach dem Rendern ein – bei angehaltener Szene käme danach kein Bild mehr, das es zeigt */}
-          <OnMount run={invalidate} />
-        </Html>
+        <Namensschild farbe={guest.color} testId="guest-tag" schildRef={guestTag} versteckt>
+          {guest.name}
+        </Namensschild>
       )}
       {artist && (
-        <Html position={[0, TARGET_HEIGHT + 0.05, 0]} center zIndexRange={[10, 0]} pointerEvents="none">
-          <span
-            className="whitespace-nowrap rounded-full px-3 py-1 text-[clamp(11px,1.8vmin,18px)] font-bold text-black shadow"
-            style={{ background: artist.color }}
-            data-testid="name-tag"
-          >
-            {artist.name}
-            {song.user?.artists[artist.spotifyId]?.following && <span className="ml-1">★</span>}
-          </span>
-        </Html>
+        <Namensschild farbe={artist.color} testId="name-tag">
+          {artist.name}
+          {song.user?.artists[artist.spotifyId]?.following && <span className="ml-1">★</span>}
+        </Namensschild>
       )}
     </group>
   );

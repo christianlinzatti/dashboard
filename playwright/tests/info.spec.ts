@@ -40,6 +40,22 @@ test.describe("Band-Infos", () => {
       expect(oben.y).toBeGreaterThanOrEqual(unten.y + unten.height);
     });
 
+  test("Namensschilder der Figuren verdecken den Fakten-Ticker nicht", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&t=24000&stil=chibi&qualitaet=niedrig");
+    const ticker = page.getByTestId("fact-ticker");
+    const schild = page.getByTestId("name-tag").filter({ hasText: "Kai Vento" });
+    await expect(ticker).toBeVisible();
+    await expect(schild).toBeVisible({ timeout: 30_000 });
+    // die Figur steht hinter der Zeile: ohne Ausweichen läge das Schild darauf
+    const zeile = (await ticker.boundingBox())!;
+    await expect
+      .poll(async () => {
+        const b = (await schild.boundingBox())!;
+        return b.x < zeile.x + zeile.width && b.y >= zeile.y + zeile.height;
+      })
+      .toBe(true);
+  });
+
   test("Live: Infos werden nach Songwechsel geladen", async ({ page }) => {
     const track = {
       id: "e2e-info",
