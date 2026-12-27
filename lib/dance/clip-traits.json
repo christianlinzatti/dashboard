@@ -1245,6 +1245,16 @@
       "issues": [],
       "slide": 0.21,
       "tags": { "armsUp": 0, "jump": 0, "turn": 0.13, "travel": 0.55, "bounce": 0.01, "reach": 0.45, "floor": false }
+    },
+    "Eigen_Samba": {
+      "issues": [],
+      "slide": 0.34,
+      "tags": { "armsUp": 0.44, "jump": 0, "turn": 0.31, "travel": 0.11, "bounce": 0.01, "reach": 0.87, "floor": false }
+    },
+    "Eigen_Reggaeton": {
+      "issues": [],
+      "slide": 0.56,
+      "tags": { "armsUp": 0.89, "jump": 0, "turn": 0.05, "travel": 0.62, "bounce": 0.01, "reach": 1.27, "floor": false }
     }
   }
 }

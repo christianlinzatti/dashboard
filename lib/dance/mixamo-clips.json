@@ -7129,6 +7129,30 @@
       "beats": 12
     },
     {
+      "id": "Eigen_Samba",
+      "source": "scripts/eigene-taenze",
+      "search": "Samba",
+      "energy": 2,
+      "energien": [2, 3],
+      "genres": ["samba", "pagode", "carnaval"],
+      "nurStil": true,
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_Samba.json?v=43403293c049",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_Reggaeton",
+      "source": "scripts/eigene-taenze",
+      "search": "Reggaeton",
+      "energy": 2,
+      "energien": [2, 3],
+      "genres": ["reggaeton", "dembow", "perreo", "urbano latino", "latin trap", "trap latino"],
+      "nurStil": true,
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_Reggaeton.json?v=b52c43b617fd",
+      "beats": 8
+    },
+    {
       "id": "Eigen_Kreistanz",
       "source": "scripts/eigene-taenze",
       "search": "Kreistanz",

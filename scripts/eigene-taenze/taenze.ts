@@ -232,6 +232,131 @@ function rockstampfer(b: number): Pose {
   };
 }
 
+/** Ort eines Fußes aus einer Liste von Landungen (Kreis der Länge n): er hebt `dauer` Schläge vorher ab und landet genau auf `at` */
+type Landung = { at: number; fuss: Seite; x: number; z: number };
+function landeOrt(liste: readonly Landung[], s: Seite, b: number, n: number, dauer: number) {
+  const eigene = liste.filter((k) => k.fuss === s);
+  const i = eigene.findIndex((k) => abstand(b, k.at, n) > -dauer && abstand(b, k.at, n) <= 0);
+  if (i < 0) {
+    const steht = eigene.reduce((a, k) => ((b - k.at + n) % n < (b - a.at + n) % n ? k : a));
+    return { x: steht.x, z: steht.z, luft: 0 };
+  }
+  const [von, nach] = [eigene.at(i - 1)!, eigene[i]!];
+  const w = weich(1 + abstand(b, nach.at, n) / dauer);
+  return { x: misch(von.x, nach.x, w), z: misch(von.z, nach.z, w), luft: Math.sin(Math.PI * w) };
+}
+
+/**
+ * Samba: drei schnelle Schritte je zwei Schläge – ein Fuß tritt nach hinten, der andere und wieder der erste auf der
+ * Stelle, dann seitenverkehrt. Die Hüfte schwingt gegen die Schultern; vier Schläge gehen die Arme tief, vier hoch.
+ */
+export const SAMBA: readonly Landung[] = [0, 4].flatMap((v) => [
+  { at: v, fuss: "Right", x: -0.1, z: -0.2 },
+  { at: v + 0.5, fuss: "Left", x: 0.12, z: 0.08 },
+  { at: v + 1, fuss: "Right", x: -0.12, z: 0 },
+  { at: v + 2, fuss: "Left", x: 0.1, z: -0.2 },
+  { at: v + 2.5, fuss: "Right", x: -0.12, z: 0.08 },
+  { at: v + 3, fuss: "Left", x: 0.12, z: 0 },
+]);
+function samba(b: number): Pose {
+  const n = 8;
+  const [links, rechts] = [landeOrt(SAMBA, "Left", b, n, 0.45), landeOrt(SAMBA, "Right", b, n, 0.45)];
+  // eine große Hüftbewegung je zwei Schläge, darüber das schnelle Zittern der drei Schritte
+  const seite = Math.cos((Math.PI * b) / 2);
+  const flink = Math.sin(2 * Math.PI * b);
+  const wippe = aufSchlag(b);
+  const hoch = weich((b - 3.4) / 1.2) * (1 - weich((b - 7) / 1));
+  const fuss = (o: typeof links): Fuss => ({ x: o.x, z: o.z, y: 0.02 + 0.06 * o.luft, spitze: 0.18 + 0.3 * o.luft, aus: 0.28 });
+  const arm = (v: 1 | -1): Hand => {
+    const tief: Hand = {
+      raum: "brust",
+      ort: [v * 0.42, -0.1 + 0.06 * v * seite, 0.26 - 0.12 * v * seite],
+      ellbogen: [v * 0.9, -0.3, -0.6],
+    };
+    const oben: Hand = {
+      raum: "brust",
+      ort: [v * (0.4 + 0.05 * flink), 0.56 + 0.08 * v * seite, 0.24],
+      ellbogen: [v, -0.5, 0],
+    };
+    const h = mischHand(tief, oben, hoch);
+    // im Bogen vorn außen hoch und herunter
+    const bogen = Math.sin(Math.PI * hoch);
+    return { ...h, ort: [h.ort[0] + v * 0.16 * bogen, h.ort[1], h.ort[2] + 0.22 * bogen] };
+  };
+  return {
+    huefte: {
+      x: 0.045 * seite,
+      y: 0.9 - 0.018 * wippe,
+      z: -0.03,
+      neigung: [0.06, 0.24 * seite, -0.13 * seite - 0.04 * flink],
+    },
+    rumpf: [0.02, -0.16 * seite, 0.08 * seite + 0.02 * flink],
+    brust: [-0.02 - 0.05 * hoch, -0.16 * seite, 0.07 * seite],
+    hals: [0, 0.04 * seite, 0],
+    kopf: [-0.03 + 0.04 * wippe - 0.04 * hoch, 0.06 * seite, -0.05 * seite],
+    fuesse: { Left: fuss(links), Right: fuss(rechts) },
+    haende: { Left: arm(1), Right: arm(-1) },
+  };
+}
+
+/** Reggaeton: Schritt zur Seite und heran, zweimal nach links, zweimal nach rechts */
+export const REGGAETON: readonly Landung[] = [
+  { at: 0, fuss: "Left", x: 0.1, z: 0.03 },
+  { at: 1, fuss: "Right", x: -0.16, z: 0 },
+  { at: 2, fuss: "Left", x: 0.42, z: 0.03 },
+  { at: 3, fuss: "Right", x: 0.16, z: 0 },
+  { at: 4, fuss: "Right", x: -0.1, z: 0.03 },
+  { at: 5, fuss: "Left", x: 0.16, z: 0 },
+  { at: 6, fuss: "Right", x: -0.42, z: 0.03 },
+  { at: 7, fuss: "Left", x: -0.16, z: 0 },
+];
+/** Betonungen des Dembow je zwei Schläge: „bumm – tscha – bumm tscha“ */
+const DEMBOW = [0, 0.75, 1, 1.5];
+/**
+ * Reggaeton: tief in den Knien, die Schultern federn im Dembow. Beim Weg zur Seite zeigt die Hand dieser Seite locker nach
+ * oben und winkt mit, die andere schwingt unten.
+ */
+function reggaeton(b: number): Pose {
+  const n = 8;
+  const [links, rechts] = [landeOrt(REGGAETON, "Left", b, n, 0.7), landeOrt(REGGAETON, "Right", b, n, 0.7)];
+  const mitte = (t: number) => {
+    const m = (t + n) % n;
+    return (landeOrt(REGGAETON, "Left", m, n, 0.7).x + landeOrt(REGGAETON, "Right", m, n, 0.7).x) / 2;
+  };
+  // über einen Schlag gemittelt, damit die Hüfte gleitet
+  const x = [-0.5, -0.33, -0.17, 0, 0.17, 0.33, 0.5].reduce((s, d) => s + mitte(b + d), 0) / 7;
+  const feder = Math.max(...DEMBOW.map((at) => stoss(abstand(b, at, 2), 0.22, 0.4)));
+  // Seite, zu der es gerade geht: links +1, rechts −1
+  const zu = [-n, 0, n].reduce((s, v) => s + 2 * weich((b - v + 0.6) / 1.1) - 2 * weich((b - v - 3.4) / 1.1), -1);
+  const wiege = Math.cos(Math.PI * b);
+  const fuss = (o: typeof links): Fuss => ({ x: o.x, z: o.z, y: 0.07 * o.luft, spitze: 0.22 * o.luft, aus: 0.3 });
+  const arm = (v: 1 | -1): Hand => {
+    const hoch = klemm((1 + v * zu) / 2);
+    const unten: Hand = {
+      raum: "brust",
+      ort: [v * 0.4, -0.24 + 0.05 * feder, 0.22 + 0.06 * wiege],
+      ellbogen: [v * 0.9, -0.1, -0.6],
+    };
+    const oben: Hand = {
+      raum: "brust",
+      ort: [v * (0.42 + 0.06 * wiege), 0.6 - 0.07 * feder, 0.3],
+      ellbogen: [v, -0.4, 0],
+    };
+    const h = mischHand(unten, oben, hoch);
+    const bogen = Math.sin(Math.PI * hoch);
+    return { ...h, ort: [h.ort[0] + v * 0.18 * bogen, h.ort[1], h.ort[2] + 0.25 * bogen] };
+  };
+  return {
+    huefte: { x, y: 0.855 - 0.03 * feder, z: -0.05, neigung: [0.1, 0.08 * zu, -0.07 * wiege] },
+    rumpf: [0.08 + 0.05 * feder, 0, 0.05 * wiege],
+    brust: [0.04 + 0.08 * feder, 0.1 * zu, 0.05 * wiege],
+    hals: [-0.06 + 0.05 * feder, -0.05 * zu, 0],
+    kopf: [-0.06 + 0.1 * feder, 0.08 * zu, -0.05 * wiege],
+    fuesse: { Left: fuss(links), Right: fuss(rechts) },
+    haende: { Left: arm(1), Right: arm(-1) },
+  };
+}
+
 /** Schunkeln: Arme wie um die Schultern der Nachbarn gelegt, zwei Schläge nach links, zwei nach rechts */
 function schunkeln(b: number): Pose {
   // an den Enden etwas verweilen: das Wiegen bekommt Gewicht
@@ -545,6 +670,8 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Stampfen", name: "Stampfen und Klatschen", schlaege: 8, pose: stampfen },
   { id: "Eigen_Schunkeln", name: "Schunkeln", schlaege: 8, pose: schunkeln },
   { id: "Eigen_Discofox", name: "Discofox", schlaege: 12, pose: discofox },
+  { id: "Eigen_Samba", name: "Samba", schlaege: 8, pose: samba },
+  { id: "Eigen_Reggaeton", name: "Reggaeton", schlaege: 8, pose: reggaeton },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
   { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },
