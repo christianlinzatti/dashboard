@@ -311,6 +311,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `knopf()` hinweg braucht das Ausrufezeichen (`text-spotify!`), sonst gewinnt je nach CSS-Reihenfolge die des Knopfs.
   Über der Bühne und auf dem Startbildschirm stattdessen `components/ui/buehne.ts` (`glas`, `buehnenKnopf`, `marke`, `vorhang`, `tippflaeche` …) und die
   Schriftstufen `text-b-fuss` bis `text-b-gross`. Vorher und nachher vergleichen: die veröffentlichte Seite zeigt den alten Stand.
+- **Neuer Name für Datei, Test oder Demo-Schalter:** vorher `git ls-files | grep -i <name>` und `grep -n "sp\." app/page.tsx` – „Kostüm“ z. B. gehört
+  schon dem Kostümwechsel in der Bridge (`lib/stage/kostuem.ts`, `tests/unit/kostuem.test.ts`, `?kostuem=1`), die Kostüme nach Genre heißen darum „Garderobe“.
 - **Neue API-Route:** vorher `ls app/api/<name>` – `/api/discover` gehört z. B. schon der Konzert-Entdecken-Seite. Dasselbe gilt für Cache-Schlüssel: `discover:v1:` nutzt die Genre-Suche, „Neu für dich“ hat
   darum `neu-fuer-dich:` – vor einem neuen Präfix `grep -rn "cache.set\|cache.get" lib app`.
 - **Neuer Befehl an den Kiosk** (`commandSchema` in `lib/song-context/snapshot.ts`): kein Feld `id` – jeder Befehl

@@ -30,7 +30,7 @@ function publish(gl: WebGLRenderer) {
 
 /**
  * Lichtquellen und Figuren in der Szene: Jedes Licht kostet in jedem beleuchteten Pixel (three rechnet alle Lichter im
- * Shader), jede Figur Animation und Zeichenaufrufe. Gezählt werden sichtbare Lichter und Figuren (je Skelett eine).
+ * Shader), jede Figur Animation und Zeichenaufrufe. Gezählt werden sichtbare Lichter und Figuren (je Skelett eine, Kostüme zählen nicht mit).
  */
 function sceneCounts(scene: Object3D) {
   let lights = 0;
@@ -38,7 +38,7 @@ function sceneCounts(scene: Object3D) {
   scene.traverseVisible((o) => {
     if ((o as Light).isLight) lights++;
     const m = o as SkinnedMesh;
-    if (m.isSkinnedMesh) skeletons.add(m.skeleton);
+    if (m.isSkinnedMesh && !m.userData.kostuem) skeletons.add(m.skeleton);
   });
   return { lights, avatars: skeletons.size };
 }

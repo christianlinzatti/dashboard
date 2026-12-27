@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { avatars } from "@/lib/avatars/catalog";
 import { OUTFITS, outfitById } from "@/lib/avatars/outfits";
 import { artistKey, type ArtistAvatars as Map } from "@/lib/avatars/overrides";
-import { hats, type LookOverride } from "@/lib/avatars/look-override";
+import { KOSTUEM_LABEL } from "@/lib/avatars/garderobe";
+import { hats, kostuemStuecke, type LookOverride } from "@/lib/avatars/look-override";
 import { Karte } from "../ui/bausteine";
 import { knopf, wahl, kachel, textKnopf, feld, zeile } from "../ui/stil";
 import { holen } from "@/lib/net/holen";
@@ -37,6 +38,7 @@ function lookText(a: Map[string]) {
   if (a.look?.hat) parts.push(HAT_LABEL[a.look.hat] === "Ohne" ? "ohne Hut" : HAT_LABEL[a.look.hat]);
   if (a.look?.glasses !== undefined) parts.push(a.look.glasses ? "Brille" : "ohne Brille");
   if (a.look?.headphones !== undefined) parts.push(a.look.headphones ? "Kopfhörer" : "ohne Kopfhörer");
+  if (a.look?.kostuem) parts.push(a.look.kostuem === "keins" ? "ohne Kostüm" : KOSTUEM_LABEL[a.look.kostuem]);
   if (a.look?.height !== undefined) parts.push(SIZES.find((s) => s.value === a.look!.height)?.label ?? "");
   return parts.filter(Boolean).join(" · ");
 }
@@ -234,7 +236,7 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
         </div>
 
         <details className="rounded-xl bg-white/5 p-3" data-testid="avatar-kit">
-          <summary className="cursor-pointer text-base font-semibold">Baukasten: Hut, Brille, Größe, Leuchtfarbe</summary>
+          <summary className="cursor-pointer text-base font-semibold">Baukasten: Hut, Kostüm, Brille, Größe, Leuchtfarbe</summary>
           <div className="mt-3 flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Kopfbedeckung">
               <span className="w-28 text-sm text-white/70">Kopfbedeckung</span>
@@ -258,6 +260,22 @@ export function ArtistAvatars({ map, busy, save }: { map: Map; busy: boolean; sa
                   data-testid={`hat-${h}`}
                 >
                   {HAT_LABEL[h]}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label="Kostüm">
+              <span className="w-28 text-sm text-white/70">Kostüm</span>
+              {([undefined, "keins", ...kostuemStuecke] as const).map((k) => (
+                <button
+                  key={k ?? "auto"}
+                  type="button"
+                  role="radio"
+                  aria-checked={look.kostuem === k}
+                  className={wahl(look.kostuem === k, "s")}
+                  onClick={() => change({ kostuem: k })}
+                  data-testid={`kostuem-${k ?? "auto"}`}
+                >
+                  {k ? KOSTUEM_LABEL[k] : "Nach Genre"}
                 </button>
               ))}
             </div>

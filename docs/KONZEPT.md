@@ -884,7 +884,7 @@ Moment bleibt.
 |---|---|---|
 | ✅ **Eigenheiten** – was nur diese Figur kann | ✅ `lib/dance/eigenheiten.ts`: 41 auffällige Figuren, 14 Arten – das Einhorn zaubert einen Regenbogen, Dino und Hai brüllen Schallwellen ins Publikum, der Roboter bekommt einen Kurzschluss, aus dem Umhang des Vampirs fliegen Fledermäuse, der Ninja verschwindet im Rauch, dem Skelett fliegt der Kopf davon, Astronauten schweben, Chibis verschenken Herzen, dazu Zauberei, Schnee, Feuerkopf, Glitzer, Noten und Goldregen. Je Song höchstens zwei Figuren, je zwei Takte, nie während sie singen und nie neben einem anderen großen Moment. Kamera und Verfolger gehen auf die Figur, das Namensschild macht Platz. Grundfiguren behalten ihre Markenzeichen | M |
 | ✅ **Lebendige Kostüme** – Ohren, Schweife, Zöpfe, Capes und Hüte schwingen bei jeder Bewegung nach | ✅ `components/stage/figur/schwung.ts`: 27 Figuren tragen lose Teile an eigenen Knochenketten (15 Arten, von Schlappohr bis Frackschoß), eine gedämpfte Feder je Glied lässt sie nachschwingen; Schweife wedeln von selbst. Cowboyhut, Zylinder und Fischerhut wackeln bei jeder Figur. Springt oder steht die Songzeit, sitzt alles in der Ruhelage – eingefrorene Bilder bleiben gleich. Die Haare und Röcke der fertigen Figuren (Quaternius u. ä.) sind mit dem Körper verwachsen und bleiben starr | M |
-| ○ **Auffälligere Bühnenoutfits** – Glitzerjacken, Leuchtschuhe, Schals, Umhänge und Schmuck passend zum Genre, die im Refrain im Takt leuchten | baut auf `lib/avatars/outfits.ts` und `components/stage/Accessories.ts` auf | M |
+| ✅ **Auffälligere Bühnenoutfits** – Glitzerjacken, Leuchtschuhe, Schals, Umhänge und Schmuck passend zum Genre, die im Refrain im Takt leuchten | ✅ `lib/avatars/garderobe.ts` wählt nach Genre, `components/stage/figur/garderobe.ts` schneidert: Glitzerjacke (Pop, Disco), Leuchtstreifen (Techno), Goldkette (Hip-Hop), Halstuch (Country), Federboa (Karneval, Jazz), Schal und Umhang (Rock, Metal, Klassik), dazu leuchtende Sohlen. Die Stücke werden am gemessenen Rumpf jeder Figur angepasst und schwingen nach. Künstler tragen immer dasselbe Stück, die Crew einheitlich, im Refrain leuchtet alles auf dem Schlag auf. Wer schon ganz im Kostüm steckt (Vampir, Schneemann …), bekommt nur Leuchtschuhe. Im Avatar-Baukasten je Künstler wählbar | M |
 | ○ **Neue Figuren** – ausgefallene Charaktere wie Drache, Kraken-DJ, Roboterhund oder Pharao, jede mit eigener Eigenheit | eigene Formen (`schultern()` in `parts.mjs`) oder CC0-Pakete | M |
 
 ---
@@ -938,7 +938,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | Aufwand |
 |---|---|
-| Auffälligere Bühnenoutfits passend zum Genre, die im Refrain im Takt leuchten | M |
 | Neue Figuren (Drache, Kraken-DJ, Roboterhund, Pharao), jede mit eigener Eigenheit | M |
 
 ### Größere Bausteine

@@ -43,6 +43,7 @@ import { ErrorBoundary } from "../ErrorBoundary";
 import { TARGET_HEIGHT, umgebungMs } from "./types";
 import { Guitar } from "@/components/stage/Guitar";
 import { EigenheitTeilchen } from "@/components/stage/EigenheitTeilchen";
+import { garderobeFor, leuchtenAt } from "@/lib/avatars/garderobe";
 import { schwinge } from "@/components/stage/figur/schwung";
 import { loestFuesse } from "@/components/stage/figur/eigenheit";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
@@ -160,9 +161,11 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   const accent = song.album.palette.accent;
   const rolle = band?.role;
   const { avatarId, outfit, trim } = member;
+  // Kostüm passend zum Genre (Sänger und Crew); leuchtet im Refrain im Takt
+  const kostuem = useMemo(() => (isBand || guest ? null : garderobeFor(song, member)), [isBand, guest, song, member]);
   const figur = useMemo(
-    () => baueFigur({ scene, avatarId, outfitId: outfit, trim, look, sings, accent, rolle, tuch }),
-    [scene, avatarId, outfit, trim, look, sings, accent, rolle, tuch],
+    () => baueFigur({ scene, avatarId, outfitId: outfit, trim, look, sings, accent, rolle, tuch, kostuem }),
+    [scene, avatarId, outfit, trim, look, sings, accent, rolle, tuch, kostuem],
   );
   const { huefte, schwung, root, mixer, leds, dyed, spine, smile, mouth, extras, hands, micGriff, neck, rest, body, life, legs } =
     figur;
@@ -554,6 +557,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     if (group.current && !airborne) planted(group.current, f.stageAngle, true);
     // zuletzt, wenn Pose und Platz stehen: Ohren, Schweife, Umhänge, Hüte schwingen nach
     if (schwung) schwinge(schwung, root, f);
+    figur.kostuem?.leuchte(leuchtenAt(choreo, f.t, f.anchorMs), f.t);
   }, AVATAR_PRIORITY);
 
   const eigenheiten = guest || isBand ? [] : (choreo.eigenheiten ?? []).filter((e) => e.id === member.avatarId);

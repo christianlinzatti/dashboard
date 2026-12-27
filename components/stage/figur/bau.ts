@@ -14,6 +14,8 @@ import { handForm, gurtung, micImGriff } from "@/components/stage/griff";
 import type { Griffe } from "@/components/stage/figur/typen";
 import { dressUp, addMicrophone, type DjPhones, addDjHeadphones } from "@/components/stage/Accessories";
 import { rumpfVon } from "@/components/stage/rumpf";
+import { legeGarderobeAn } from "@/components/stage/figur/garderobe";
+import type { Garderobe } from "@/lib/avatars/garderobe";
 import { captureRest } from "@/components/stage/figur/haltung";
 import { findLegs } from "@/components/stage/feet";
 import { schwungVon } from "@/components/stage/figur/schwung";
@@ -33,6 +35,7 @@ export function baueFigur({
   accent,
   rolle,
   tuch,
+  kostuem,
 }: {
   scene: Group;
   avatarId: string;
@@ -48,6 +51,8 @@ export function baueFigur({
   rolle: BandRole | undefined;
   /** Tuch am Mikrofon: zwei Farben, mit Komma getrennt (leer = keins) */
   tuch: string;
+  /** Bühnenkostüm (lib/avatars/garderobe.ts) */
+  kostuem: Garderobe | null;
 }) {
   const model = cloneSkinned(scene) as Group;
   // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
@@ -75,7 +80,7 @@ export function baueFigur({
   }
   // Teile (Anzug, Rüstung, Leuchtstreifen, Haut …) zu einem Teil zusammenlegen – Farben stehen jetzt fest und wandern
   // in die Eckpunkte: ein Zeichenaufruf statt vier bis fünf (lib/avatars/merge-parts.ts)
-  const merged = mergeSkinnedParts(model);
+  const merged = mergeSkinnedParts(model, kostuem ? (name) => ["suit", "armor"].includes(materialRole(name) ?? "") : undefined);
   model.updateMatrixWorld(true); // Bone-Matrizen aktualisieren, sonst ist die Skinned-Bounding-Box falsch
   const box = new Box3().setFromObject(model, true);
   const size = box.getSize(new Vector3());
@@ -141,6 +146,14 @@ export function baueFigur({
   const rumpf = sings && griffe.right ? rumpfVon(model) : null;
   const micGriff = rumpf && griffe.right ? { rumpf, griff: griffe.right, lage: micImGriff(griffe.right) } : null;
   if (sings && griffe.right) addMicrophone(griffe.right, extras, tuch ? (tuch.split(",") as [string, string]) : undefined);
+  const kostuemTeil =
+    kostuem &&
+    legeGarderobeAn(
+      model,
+      kostuem,
+      { rumpf: rumpf ?? rumpfVon(model), farbe: trim ?? accent, zweit: outfit?.suit ?? palette[1] ?? "#1d1d24" },
+      extras,
+    );
   const phones: DjPhones | null = dj ? addDjHeadphones(model, trim ?? accent, extras) : null;
   // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
   // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
@@ -171,6 +184,7 @@ export function baueFigur({
     body,
     huefte,
     schwung,
+    kostuem: kostuemTeil,
     life,
     legs: findLegs(model),
     phones,
