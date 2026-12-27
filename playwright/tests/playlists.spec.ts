@@ -108,10 +108,10 @@ test("Playlists: abspielen, Songs anhängen, aus Bibliothek und per Link merken"
   // aus der Bibliothek merken; die Deezer-Vorschläge kennen die schon gemerkte
   const lib = page.getByTestId("playlist-library");
   await expect(lib).toContainText("Sommer 2026");
-  await lib.getByRole("button", { name: "+ Merken" }).click();
-  await expect(lib.getByRole("button", { name: "✓ Gemerkt" })).toBeVisible();
+  await lib.getByRole("button", { name: "Sommer 2026 merken" }).click();
+  await expect(lib.getByTestId("playlist-library-merken")).toHaveAttribute("aria-pressed", "true");
   await expect(items).toHaveCount(3);
-  await expect(page.getByTestId("playlist-deezer").getByRole("button")).toHaveText("✓ Gemerkt");
+  await expect(page.getByTestId("playlist-deezer-merken")).toHaveText("✓");
 
   // per Link mit eigenem Namen
   await page.getByTestId("playlist-link").fill("https://open.spotify.com/playlist/37i9dQZEVXcJZyENOWUFo7?si=x");
@@ -132,6 +132,52 @@ test("Playlists: abspielen, Songs anhängen, aus Bibliothek und per Link merken"
   await expect(page.getByTestId("playlists-message")).toHaveText("„Radar Weekly“ entfernt.");
   // erwartete Fehlerantwort (404 ohne Gerät) zählt nicht
   expect(errors.filter((e) => !e.includes("404"))).toEqual([]);
+});
+
+test("Playlists: Bibliothek zeigt ganze Namen, sucht, trennt eigene von gefolgten und spielt ab", async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const { plays } = await mockPlaylists(page, []);
+  const key = (n: number) => `spotify:playlist:bbbbbbbbbbbbbbbbbbbb${n + 10}`;
+  const tour = { id: key(0), name: "Mehnersmoos Tour de Arsch Setlist (2026)", owner: "Tracy", tracks: 22, readable: false };
+  const library = [
+    ...Array.from({ length: 9 }, (_, i) => ({ ...MINE, id: key(i + 1), name: `Meine Liste ${i + 1}` })),
+    tour,
+    { ...tour, id: key(11), name: "Mehnersmoos Tour de Arsch Leipzig", owner: "carolinbudt" },
+  ];
+  await page.route("**/api/playlists/auswahl*", (r) => r.fulfill({ json: { library, needsLogin: false, deezer: [] } }));
+  await page.goto("/playlists");
+  const lib = page.getByTestId("playlist-library");
+
+  // zuerst ein paar, auf Wunsch alle
+  await expect(lib).toHaveCount(8);
+  await page.getByTestId("playlist-library-mehr").click();
+  await expect(lib).toHaveCount(11);
+
+  // eigene und gefolgte
+  await expect(page.getByTestId("bibliothek-eigene")).toHaveText("Eigene 9");
+  await page.getByTestId("bibliothek-gefolgte").click();
+  await expect(lib).toHaveCount(2);
+  await expect(lib.first()).toContainText("22 Songs · von Tracy");
+  // auf dem Handy steht der ganze Name da, nichts ist abgeschnitten
+  const name = lib.first().getByText(tour.name);
+  expect(await name.evaluate((e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth)).toBe(true);
+
+  // Suche findet auch, was in Klammern steht, und wem die Playlist gehört
+  await page.getByTestId("bibliothek-suche").fill("2026");
+  await expect(lib).toHaveCount(1);
+  await page.getByTestId("bibliothek-suche").fill("Carolin");
+  await expect(lib).toHaveCount(1);
+  await expect(lib).toContainText("Leipzig");
+
+  // Antippen spielt ab, ohne die Playlist zu merken
+  await page.getByTestId("playlist-library-play").click();
+  await expect.poll(() => plays).toEqual([{ id: key(11) }]);
+  await expect(page.getByTestId("playlist-library-merken")).toHaveAttribute("aria-pressed", "false");
+
+  await page.getByTestId("bibliothek-suche").fill("gibt es nicht");
+  await expect(page.getByTestId("zustand-leer").first()).toContainText("Keine Playlist passt zu „gibt es nicht“");
+  expect(errors).toEqual([]);
 });
 
 const SONG = (n: number) => ({

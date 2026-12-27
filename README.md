@@ -236,7 +236,8 @@ Konzert. Stellst du dabei die Bühne von Hand um, gilt deine Wahl. Das Motto ers
 
 **Neu: Playlists** – Auf der Seite `/playlists` (Link auf dem Startbildschirm) merkst du dir Playlists: aus deiner
 Spotify-Bibliothek, per Link (Spotify oder Deezer, „Teilen → Link kopieren“) oder von Deezer – dort gibt es beliebte
-Redaktions-Playlists und eine Suche (z. B. „Neuheiten“, „Indie“), zum Neues-Entdecken mit voller Songliste. „▶ Abspielen“
+Redaktions-Playlists und eine Suche (z. B. „Neuheiten“, „Indie“), zum Neues-Entdecken mit voller Songliste. Die Bibliothek
+lässt sich durchsuchen und nach eigenen und gefolgten trennen; Antippen spielt eine Playlist, + merkt sie. „▶ Abspielen“
 startet eine Playlist auf dem aktiven Spotify-Gerät, „Mischen“ in zufälliger Reihenfolge, „Songs“ klappt die Liste auf
 (mit Suche, bis zu 200 Songs): einzelne Songs spielen oder an die Warteschlange hängen. Oben steht, was gerade läuft, an
 welcher Stelle der Playlist und was als Nächstes kommt. „🎤 Als Konzert“ stellt aus den Songs eine **Setlist mit
