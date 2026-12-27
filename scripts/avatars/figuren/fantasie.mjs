@@ -16,10 +16,12 @@ const humanFace = {
   FaceSmile: [0, -0.015, 0.04],
 };
 
-/** Schwanz: Röhre vom Becken nach hinten, am Becken gebunden (wackelt mit der Hüfte) */
-function tail(b, mat, points, radius, tip) {
-  b.tube(mat, points, radius, "Hips", { seg: 14 });
-  if (tip) b.blob(tip.mat, points.at(-1), tip.r, "Hips");
+/** Schwanz: Röhre vom Becken nach hinten; schwingt nach (`mehr` zeichnet, was daran hängt) */
+function tail(b, mat, points, radius, { art = "schweif", mehr } = {}) {
+  b.lose(art, "Hips", points, () => {
+    b.tube(mat, points, radius, "Hips", { seg: 14 });
+    mehr?.();
+  });
 }
 
 const figuren = {
@@ -69,7 +71,7 @@ const figuren = {
         const z = k < 2 ? -0.13 : -0.2;
         b.cone("Spike luminous trim", [0, y, z], [0, y + 0.02, z - 0.08], 0.035, k < 2 ? "Head" : torsoSkin);
       }
-      tail(b, "Scale stage suit", [[0, -0.05, -0.15], [0, -0.25, -0.35], [0, -0.45, -0.55], [0, -0.55, -0.72]], (t) => 0.14 * (1 - t) + 0.02);
+      tail(b, "Scale stage suit", [[0, -0.05, -0.15], [0, -0.25, -0.35], [0, -0.45, -0.55], [0, -0.55, -0.72]], (t) => 0.14 * (1 - t) + 0.02, { art: "echsenschwanz" });
       // winzige Ärmchen mit Krallen an den echten Handknochen (proportions.arms) – das Mikrofon liegt in der Pfote
       arms(b, J, "Scale stage suit", { upper: [0.055, 0.045], lower: [0.045, 0.036], shoulder: 0.065 });
       hands(b, J, "Scale stage suit", { r: [0.04, 0.05, 0.038], drop: 0.045 });
@@ -116,7 +118,9 @@ const figuren = {
       b.blob("Muzzle", [0, 0.66, 0.13], [0.11, 0.085, 0.11], "Head", { seg: 22 });
       for (const s of [1, -1]) {
         b.blob("Ink", [0.04 * s, 0.665, 0.235], [0.012, 0.008, 0.006], "Head");
-        b.cone("Unicorn stage suit", [0.1 * s, 0.9, -0.03], [0.13 * s, 1.0, -0.05], 0.04, "Head");
+        b.lose("ohr", "Head", [[0.1 * s, 0.89, -0.03], [0.13 * s, 1.0, -0.05]], () =>
+          b.cone("Unicorn stage suit", [0.1 * s, 0.9, -0.03], [0.13 * s, 1.0, -0.05], 0.04, "Head"),
+        );
       }
       const horn = Array.from({ length: 13 }, (_, i) => {
         const t = i / 12;
@@ -165,17 +169,20 @@ const figuren = {
       b.cone("Fox stage suit", [0, 0.7, 0.12], [0, 0.67, 0.28], 0.075, "Head");
       b.blob("Dark", [0, 0.675, 0.28], [0.022, 0.018, 0.018], "Head");
       for (const s of [1, -1]) {
-        b.cone("Fox stage suit", [0.11 * s, 0.86, -0.02], [0.17 * s, 1.04, -0.04], 0.07, "Head");
-        b.cone("Dark", [0.155 * s, 0.98, -0.035], [0.17 * s, 1.04, -0.04], 0.026, "Head");
-        b.cone("White armor", [0.11 * s, 0.87, 0.012], [0.155 * s, 0.99, -0.01], 0.04, "Head");
+        b.lose("ohr", "Head", [[0.11 * s, 0.86, -0.02], [0.17 * s, 1.04, -0.04]], () => {
+          b.cone("Fox stage suit", [0.11 * s, 0.86, -0.02], [0.17 * s, 1.04, -0.04], 0.07, "Head");
+          b.cone("Dark", [0.155 * s, 0.98, -0.035], [0.17 * s, 1.04, -0.04], 0.026, "Head");
+          b.cone("White armor", [0.11 * s, 0.87, 0.012], [0.155 * s, 0.99, -0.01], 0.04, "Head");
+        });
       }
       comicFace(b, F, { eye: [0.024, 0.03, 0.012], smile: [0.026, 0.008, 0.005] });
       // Halstuch, weiße Brust, buschiger Schwanz mit weißer Spitze, dunkle „Socken“
       ring(b, "Scarf luminous trim", [0, 0.5, 0], 0.12, 0.11, 0.03, "Neck");
       b.blob("Fox stage suit", [0, 0.2, 0], [0.2, 0.29, 0.16], torsoSkin, { seg: 26 });
       b.blob("White armor", [0, 0.28, 0.1], [0.11, 0.17, 0.08], "Chest");
-      tail(b, "Fox stage suit", [[0, -0.05, -0.15], [0.05, -0.2, -0.32], [0.12, -0.32, -0.42]], (t) => 0.06 + 0.07 * Math.sin(t * Math.PI));
-      b.blob("White armor", [0.14, -0.36, -0.45], [0.06, 0.06, 0.06], "Hips");
+      tail(b, "Fox stage suit", [[0, -0.05, -0.15], [0.05, -0.2, -0.32], [0.12, -0.32, -0.42]], (t) => 0.06 + 0.07 * Math.sin(t * Math.PI), {
+        mehr: () => b.blob("White armor", [0.14, -0.36, -0.45], [0.06, 0.06, 0.06], "Hips"),
+      });
       schultern(b, J, "Fox stage suit", { hals: "Fox stage suit", r: 0.085, breit: 0.2 });
       arms(b, J, "Fox stage suit", { upper: [0.052, 0.046], lower: [0.046, 0.042], shoulder: 0.062 });
       for (const [side] of [L, R]) b.limb("Dark", vec.lerp(J[`${side}ForeArm`], J[`${side}Hand`], 0.4), J[`${side}Hand`], 0.045, 0.043, `${side}ForeArm`, null, { caps: false });
@@ -228,9 +235,13 @@ const figuren = {
       b.blob("Belly armor", [0, 0.17, 0.1], [0.15, 0.24, 0.09], torsoSkin);
       for (const s of [1, -1]) for (let k = 0; k < 3; k++) b.blob("Gill luminous trim", [0.2 * s, 0.38 - k * 0.04, 0.06], [0.006, 0.025, 0.015], "Chest");
       for (const [side, s] of [L, R]) b.cone("Shark stage suit", vec.lerp(J[`${side}Arm`], J[`${side}ForeArm`], 0.5), vec.add(vec.lerp(J[`${side}Arm`], J[`${side}ForeArm`], 0.5), [0.02 * s, 0.03, -0.12]), 0.05, `${side}Arm`);
-      tail(b, "Shark stage suit", [[0, -0.05, -0.15], [0, -0.18, -0.3], [0, -0.28, -0.42]], (t) => 0.09 * (1 - t) + 0.03);
-      b.cone("Shark stage suit", [0, -0.28, -0.42], [0, -0.05, -0.55], 0.05, "Hips");
-      b.cone("Shark stage suit", [0, -0.28, -0.42], [0, -0.45, -0.55], 0.04, "Hips");
+      tail(b, "Shark stage suit", [[0, -0.05, -0.15], [0, -0.18, -0.3], [0, -0.28, -0.42]], (t) => 0.09 * (1 - t) + 0.03, {
+        art: "echsenschwanz",
+        mehr() {
+          b.cone("Shark stage suit", [0, -0.28, -0.42], [0, -0.05, -0.55], 0.05, "Hips");
+          b.cone("Shark stage suit", [0, -0.28, -0.42], [0, -0.45, -0.55], 0.04, "Hips");
+        },
+      });
       schultern(b, J, "Shark stage suit", { hals: "Shark stage suit", r: 0.1, breit: 0.23, tief: 0.17 });
       arms(b, J, "Shark stage suit", { upper: [0.06, 0.054], lower: [0.052, 0.048], shoulder: 0.07 });
       hands(b, J, "Belly armor", { r: [0.045, 0.055, 0.04], drop: 0.045 });
@@ -254,12 +265,17 @@ const figuren = {
     body(b, J, F) {
       b.blob("Skin", [0, 0.73, 0], [0.16, 0.185, 0.16], "Head", { seg: 26 });
       comicFace(b, F, { eye: [0.02, 0.024, 0.01], smile: [0.028, 0.01, 0.007] });
-      b.cone("Beard", [0, 0.64, 0.12], [0, 0.33, 0.17], 0.13, "Head");
+      b.lose("bart", "Head", [[0, 0.62, 0.12], [0, 0.33, 0.17]], () => {
+        b.tube("Beard", [[0, 0.64, 0.12], [0, 0.33, 0.17]], (t) => Math.max(0.13 * (1 - t), 0.0005), "Head", { seg: 12, caps: false });
+        b.blob("Beard", [0, 0.64, 0.12], [0.13, 0.002, 0.13], "Head", { seg: 12 });
+      });
       for (const s of [1, -1]) b.blob("Beard", [0.04 * s, 0.67, 0.162], [0.05, 0.018, 0.022], "Head", { rot: [0, 0, -0.3 * s] });
       for (const s of [1, -1]) b.blob("Beard", [0.05 * s, 0.81, 0.15], [0.035, 0.012, 0.02], "Head");
       // Spitzhut mit Sternen und breiter Krempe (Spitze knickt nach hinten)
       b.blob("Robe stage suit", [0, 0.87, 0], [0.27, 0.02, 0.26], "Head", { seg: 30 });
-      b.tube("Robe stage suit", [[0, 0.87, 0], [0, 1.0, -0.01], [0, 1.12, -0.04], [-0.04, 1.22, -0.12]], (t) => 0.17 * (1 - t) + 0.008, "Head", { seg: 20 });
+      b.lose("zipfel", "Head", [[0, 0.98, -0.01], [0, 1.12, -0.04], [-0.04, 1.22, -0.12]], () =>
+        b.tube("Robe stage suit", [[0, 0.87, 0], [0, 1.0, -0.01], [0, 1.06, -0.02], [0, 1.12, -0.04], [-0.02, 1.18, -0.08], [-0.04, 1.22, -0.12]], (t) => 0.17 * (1 - t) + 0.008, "Head", { seg: 20 }),
+      );
       for (const [x, y, z] of [[0.08, 0.95, 0.12], [-0.06, 1.04, 0.09], [0.03, 1.12, 0.06]]) b.blob("Star luminous trim", [x, y, z], [0.018, 0.018, 0.01], "Head");
       // langes Gewand mit weiten Ärmeln, Schärpe, Sterne
       b.blob("Robe stage suit", [0, 0.22, 0], [0.21, 0.28, 0.16], torsoSkin, { seg: 26 });
@@ -303,14 +319,19 @@ const figuren = {
       b.blob("Hat", vec.add(F.FaceEyeRight, [0, 0, 0.008]), [0.034, 0.03, 0.012], "Head");
       b.tube("Hat", [[-0.16, 0.8, 0.02], vec.add(F.FaceEyeRight, [0, 0.01, 0.01]), [0.16, 0.71, 0.04]], 0.006, "Head", { seg: 6 });
       b.blob("Hair", [0, 0.8, -0.06], [0.17, 0.13, 0.14], "Head", { seg: 22 });
-      for (const s of [1, -1]) b.tube("Hair", [[0.15 * s, 0.75, -0.04], [0.17 * s, 0.6, -0.05], [0.15 * s, 0.47, -0.06]], (t) => 0.045 - 0.015 * t, "Head", { seg: 10 });
-      b.blob("Hat", [0, 0.88, 0], [0.24, 0.025, 0.22], "Head", { seg: 30 });
-      for (let k = 0; k < 3; k++) {
-        const a = (2 * Math.PI * k) / 3 + Math.PI / 3;
-        b.blob("Hat", [0.21 * Math.sin(a), 0.93, 0.2 * Math.cos(a)], [0.12, 0.07, 0.03], "Head", { rot: [0, a, 0] });
+      for (const s of [1, -1]) {
+        const locke = [[0.15 * s, 0.75, -0.04], [0.17 * s, 0.6, -0.05], [0.15 * s, 0.47, -0.06]];
+        b.lose("straehne", "Head", [locke[0], locke[2]], () => b.tube("Hair", locke, (t) => 0.045 - 0.015 * t, "Head", { seg: 10 }));
       }
-      b.blob("Hat", [0, 0.95, -0.01], [0.15, 0.08, 0.14], "Head", { seg: 22 });
-      b.blob("Skull luminous trim", [0, 0.94, 0.15], [0.024, 0.024, 0.01], "Head");
+      b.lose("hut", "Head", [[0, 0.86, 0], [0, 1.03, 0]], () => {
+        b.blob("Hat", [0, 0.88, 0], [0.24, 0.025, 0.22], "Head", { seg: 30 });
+        for (let k = 0; k < 3; k++) {
+          const a = (2 * Math.PI * k) / 3 + Math.PI / 3;
+          b.blob("Hat", [0.21 * Math.sin(a), 0.93, 0.2 * Math.cos(a)], [0.12, 0.07, 0.03], "Head", { rot: [0, a, 0] });
+        }
+        b.blob("Hat", [0, 0.95, -0.01], [0.15, 0.08, 0.14], "Head", { seg: 22 });
+        b.blob("Skull luminous trim", [0, 0.94, 0.15], [0.024, 0.024, 0.01], "Head");
+      });
       // langer roter Gehrock mit Goldknöpfen, Hemd, Gürtel, Pluderhose, Stulpenstiefel
       b.blob("Shirt", [0, 0.3, 0.05], [0.15, 0.17, 0.12], "Chest");
       for (const s of [1, -1]) b.blob("Coat stage suit", [0.11 * s, 0.24, 0], [0.13, 0.27, 0.165], torsoSkin, { seg: 22 });
@@ -352,7 +373,10 @@ const figuren = {
       b.blob("Skin", [0, 0.745, 0.04], [0.135, 0.045, 0.14], "Head", { exp: [1, 0.6], seg: 24 });
       comicFace(b, F, { eye: [0.02, 0.025, 0.01], smile: [0.001, 0.001, 0.001] });
       ring(b, "Band luminous trim", [0, 0.82, 0], 0.167, 0.167, 0.018, "Head");
-      for (const dy of [0, -0.04]) b.tube("Band luminous trim", [[0, 0.82, -0.16], [0.04, 0.8 + dy, -0.28], [0.1, 0.77 + dy * 2, -0.38]], [0.022, 0.006], "Head", { seg: 8 });
+      for (const dy of [0, -0.04]) {
+        const ende = [[0, 0.82, -0.16], [0.04, 0.8 + dy, -0.28], [0.1, 0.77 + dy * 2, -0.38]];
+        b.lose("band", "Head", ende, () => b.tube("Band luminous trim", ende, [0.022, 0.006], "Head", { seg: 8 }));
+      }
       // Anzug, Gürtel, gewickelte Unterarme und Schienbeine, Schwert auf dem Rücken
       b.blob("Ninja stage suit", [0, 0.22, 0], [0.21, 0.28, 0.16], torsoSkin, { seg: 26 });
       for (const s of [1, -1]) b.tube("Ninja stage suit", [[0.12 * s, 0.45, 0.12], [0.0, 0.25, 0.168], [-0.08 * s, 0.05, 0.155]], 0.012, torsoSkin, { seg: 6 });

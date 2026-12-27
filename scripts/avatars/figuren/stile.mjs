@@ -91,7 +91,8 @@ const figuren = {
       b.blob("Hair", [0, 0.79, -0.05], [0.168, 0.13, 0.14], "Head", { seg: 22 });
       // Trachtenhut mit Feder (Gamsbart)
       brimHat(b, "Hat", "Edelweiss luminous trim", { y: 0.88, brim: [0.22, 0.2], crown: [0.13, 0.1, 0.13] });
-      b.tube("Feather", [[0.1, 0.9, -0.08], [0.15, 1.03, -0.12], [0.17, 1.1, -0.1]], (t) => 0.02 * (1 - t * 0.7), "Head", { seg: 8 });
+      const feder = [[0.1, 0.9, -0.08], [0.15, 1.03, -0.12], [0.17, 1.1, -0.1]];
+      b.lose("feder", "Head", [feder[0], feder[2]], () => b.tube("Feather", feder, (t) => 0.02 * (1 - t * 0.7), "Head", { seg: 8 }));
       // Hemd, Hosenträger mit Brustlatz und Edelweiß, kurze Lederhose, Wadenstutzen, Haferlschuhe
       b.blob("Checked stage suit", [0, 0.23, 0], [0.22, 0.27, 0.16], torsoSkin, { seg: 28 });
       for (const s of [1, -1])
@@ -217,10 +218,12 @@ const figuren = {
       b.blob("Hair", [0, 0.79, -0.05], [0.168, 0.12, 0.14], "Head", { seg: 22 });
       for (const s of [1, -1]) b.blob("Mustache", [0.035 * s, 0.675, 0.165], [0.042, 0.016, 0.02], "Head", { rot: [0, 0, -0.35 * s] });
       // Sombrero: breite, aufgebogene Krempe, hohe Krone, verziertes Band
-      b.blob("Sombrero", [0, 0.88, 0], [0.42, 0.022, 0.4], "Head", { seg: 36 });
-      ring(b, "Sombrero", [0, 0.9, 0], 0.42, 0.4, 0.03, "Head", 36);
-      b.blob("Sombrero", [0, 1.0, -0.01], [0.14, 0.14, 0.14], "Head", { exp: [0.9, 0.8], seg: 24 });
-      ring(b, "Silver armor", [0, 0.9, -0.01], 0.145, 0.145, 0.016, "Head");
+      b.lose("hut", "Head", [[0, 0.86, 0], [0, 1.14, 0]], () => {
+        b.blob("Sombrero", [0, 0.88, 0], [0.42, 0.022, 0.4], "Head", { seg: 36 });
+        ring(b, "Sombrero", [0, 0.9, 0], 0.42, 0.4, 0.03, "Head", 36);
+        b.blob("Sombrero", [0, 1.0, -0.01], [0.14, 0.14, 0.14], "Head", { exp: [0.9, 0.8], seg: 24 });
+        ring(b, "Silver armor", [0, 0.9, -0.01], 0.145, 0.145, 0.016, "Head");
+      });
       // kurze Charro-Jacke mit Silberstickerei, großer roter Moño, Hose mit Silberknöpfen an der Seite, Stiefel
       b.blob("Shirt", [0, 0.25, 0.02], [0.2, 0.24, 0.15], torsoSkin, { seg: 24 });
       for (const s of [1, -1]) b.blob("Charro stage suit", [0.12 * s, 0.28, 0], [0.12, 0.2, 0.165], torsoSkin, { seg: 22 });

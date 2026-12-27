@@ -40,8 +40,10 @@ const figuren = {
       for (const s of [1, -1]) b.blob("Fur", [0.045 * s, 0.665, 0.165], [0.05, 0.02, 0.025], "Head", { rot: [0, 0, -0.3 * s] });
       // Zipfelmütze mit Pelzrand und Bommel (nach hinten gekippt)
       ring(b, "Fur", [0, 0.86, -0.01], 0.16, 0.16, 0.035, "Head");
-      b.tube("Santa stage suit", [[0, 0.86, -0.01], [0, 0.98, -0.03], [-0.04, 1.06, -0.1], [-0.1, 1.08, -0.18]], (t) => 0.16 * (1 - t) + 0.02, "Head", { seg: 18 });
-      b.blob("Fur", [-0.11, 1.08, -0.2], [0.04, 0.04, 0.04], "Head");
+      b.lose("zipfel", "Head", [[0, 0.95, -0.025], [-0.04, 1.06, -0.1], [-0.11, 1.08, -0.2]], () => {
+        b.tube("Santa stage suit", [[0, 0.86, -0.01], [0, 0.98, -0.03], [-0.04, 1.06, -0.1], [-0.1, 1.08, -0.18]], (t) => 0.16 * (1 - t) + 0.02, "Head", { seg: 18 });
+        b.blob("Fur", [-0.11, 1.08, -0.2], [0.04, 0.04, 0.04], "Head");
+      });
       // runder Bauch, Pelzbesatz vorn, Gürtel mit Schnalle, Stiefel
       b.blob("Santa stage suit", [0, 0.18, 0.02], [0.27, 0.33, 0.23], torsoSkin, { seg: 30 });
       b.blob("Fur", [0, 0.2, 0.2], [0.04, 0.26, 0.06], torsoSkin);
@@ -86,7 +88,9 @@ const figuren = {
       b.blob("Nose glow", [0, 0.665, 0.26], [0.04, 0.035, 0.035], "Head");
       comicFace(b, F, { eye: [0.024, 0.03, 0.012], smile: [0.03, 0.01, 0.006] });
       for (const s of [1, -1]) {
-        b.blob("Deer stage suit", [0.17 * s, 0.82, -0.01], [0.07, 0.025, 0.035], "Head", { rot: [0, 0, -0.5 * s] });
+        b.lose("ohr", "Head", [[0.12 * s, 0.84, -0.01], [0.23 * s, 0.79, -0.01]], () =>
+          b.blob("Deer stage suit", [0.17 * s, 0.82, -0.01], [0.07, 0.025, 0.035], "Head", { rot: [0, 0, -0.5 * s] }),
+        );
         const base = [0.08 * s, 0.9, -0.02];
         const tip = [0.22 * s, 1.12, -0.08];
         b.tube("Antler", [base, [0.13 * s, 1.0, -0.04], tip], (t) => 0.022 - 0.01 * t, "Head", { seg: 8 });
@@ -132,12 +136,15 @@ const figuren = {
       for (const side of ["Left", "Right"]) b.blob("Coal", F[`FaceEye${side}`], [0.022, 0.022, 0.014], `FaceEye${side}`);
       b.cone("Carrot", [0, 0.7, 0.18], [0, 0.69, 0.33], 0.032, "Head");
       for (let i = -2; i <= 2; i++) b.blob("Coal", vec.add(F.FaceSmile, [i * 0.024, -0.012 * (1 - (i * i) / 4), 0]), [0.011, 0.011, 0.009], "FaceSmile");
-      b.blob("Top hat armor", [0, 0.88, -0.01], [0.2, 0.014, 0.19], "Head", { seg: 28 });
-      b.tube("Top hat armor", [[0, 0.88, -0.01], [0, 1.06, -0.01]], 0.12, "Head", { seg: 24 });
-      ring(b, "Scarf luminous trim", [0, 0.92, -0.01], 0.122, 0.122, 0.018, "Head");
+      b.lose("hut", "Head", [[0, 0.87, -0.01], [0, 1.06, -0.01]], () => {
+        b.blob("Top hat armor", [0, 0.88, -0.01], [0.2, 0.014, 0.19], "Head", { seg: 28 });
+        b.tube("Top hat armor", [[0, 0.88, -0.01], [0, 1.06, -0.01]], 0.12, "Head", { seg: 24 });
+        ring(b, "Scarf luminous trim", [0, 0.92, -0.01], 0.122, 0.122, 0.018, "Head");
+      });
       // Schal mit Ende, Bauchkugel mit Kohleknöpfen, große Unterkugel (folgt den Beinen), Stockarme
       ring(b, "Scarf luminous trim", [0, 0.53, 0], 0.15, 0.14, 0.04, "Neck");
-      b.tube("Scarf luminous trim", [[0.08, 0.5, 0.13], [0.11, 0.38, 0.18], [0.12, 0.28, 0.2]], [0.04, 0.012], "Chest", { seg: 10 });
+      const schal = [[0.08, 0.5, 0.13], [0.11, 0.38, 0.18], [0.12, 0.28, 0.2]];
+      b.lose("schal", "Chest", schal, () => b.tube("Scarf luminous trim", schal, [0.04, 0.012], "Chest", { seg: 10 }));
       b.blob("Snow stage suit", [0, 0.3, 0], [0.24, 0.22, 0.22], torsoSkin, { seg: 28 });
       for (const y of [0.4, 0.3, 0.2]) b.blob("Coal", [0, y, 0.215], [0.02, 0.02, 0.015], "Chest");
       const bottom = skirtSkin(0.0, -0.8);
@@ -236,11 +243,13 @@ const figuren = {
         b.blob("Cape stage suit", [0.15 * s, 0.6, -0.06], [0.11, 0.17, 0.03], "Chest", { rot: [0.25, 0.5 * s, 0.25 * s] });
         b.blob("Lining luminous trim", [0.145 * s, 0.6, -0.04], [0.095, 0.15, 0.02], "Chest", { rot: [0.25, 0.5 * s, 0.25 * s] });
       }
-      const capeSkin = (p) => (p[1] > 0.25 ? [["Chest", 1]] : p[1] > 0.0 ? [["Spine", 1]] : [["Hips", 1]]);
-      const capePath = Array.from({ length: 10 }, (_, i) => [0, 0.45 - (1.3 * i) / 9, -0.04]);
-      // außen schwarz, innen rot (etwas kleiner) – offen nach vorn
-      b.tube("Cape", capePath, (t) => [0.27 + 0.11 * t, 0.2 + 0.07 * t], capeSkin, { seg: 22, caps: false, arc: [-0.25, Math.PI + 0.25] });
-      b.tube("Lining luminous trim", capePath, (t) => [0.262 + 0.11 * t, 0.192 + 0.07 * t], capeSkin, { seg: 22, caps: false, arc: [-0.25, Math.PI + 0.25] });
+      const capePath = Array.from({ length: 13 }, (_, i) => [0, 0.45 - (1.3 * i) / 12, -0.04]);
+      // außen schwarz, innen rot (etwas kleiner) – offen nach vorn; der Stoff hängt an den Schultern und schwingt nach
+      b.lose("umhang", "Chest", [0.42, 0.05, -0.4, -0.85].map((y) => [0, y, -0.2]), () => {
+        const opts = { seg: 22, caps: false, arc: [-0.25, Math.PI + 0.25] };
+        b.tube("Cape", capePath, (t) => [0.27 + 0.11 * t, 0.2 + 0.07 * t], "Chest", opts);
+        b.tube("Lining luminous trim", capePath, (t) => [0.262 + 0.11 * t, 0.192 + 0.07 * t], "Chest", opts);
+      });
       schultern(b, J, "Cape stage suit", { hals: "Skin", r: 0.055, breit: 0.2, tief: 0.15 });
       arms(b, J, "Cape stage suit", { upper: [0.058, 0.052], lower: [0.05, 0.045], shoulder: 0.066 });
       hands(b, J, "Skin", { r: [0.038, 0.06, 0.032], drop: 0.05 });

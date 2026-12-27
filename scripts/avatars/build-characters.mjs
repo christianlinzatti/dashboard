@@ -17,7 +17,7 @@ import path from "node:path";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { prune } from "@gltf-transform/functions";
-import { Builder, vec } from "./geometry.mjs";
+import { Builder, kettenName, vec } from "./geometry.mjs";
 
 const root = path.resolve(import.meta.dirname, "..", "..");
 const dir = path.join(root, "avatars");
@@ -62,6 +62,10 @@ function invert(m) {
     (a20 * b03 - a21 * b01 + a22 * b00) * det,
   ];
 }
+
+/** Produkt zweier 4×4-Matrizen (Spalten-Major) */
+const mal = (a, b) =>
+  Array.from({ length: 16 }, (_, i) => [0, 1, 2, 3].reduce((s, k) => s + a[(i % 4) + 4 * k] * b[4 * Math.floor(i / 4) + k], 0));
 
 /** Glatte Normalen je Material-Gruppe */
 function normals(positions, indices) {
@@ -150,6 +154,28 @@ async function build(id, spec) {
   for (const [name, delta] of Object.entries(shift))
     moveTranslation(bone(name), (v) => [v[0] + delta[0], v[1] + delta[1], v[2] + delta[2]]);
 
+  // Gelenkpositionen in der Grundhaltung
+  const world = (name) => byName.get(name).getWorldTranslation();
+  const J = Object.fromEntries(joints.map((j) => [j.getName(), world(j.getName())]));
+
+  const b = new Builder();
+  spec.body(b, J, J);
+
+  // lose Teile: eigene Knochenketten (die Tänze kennen sie nicht, sie schwingen erst auf der Bühne)
+  b.ketten.forEach(({ art, parent, points }, nr) => {
+    let davor = bone(parent);
+    points.forEach(([x, y, z], i) => {
+      const node = doc.createNode(kettenName(art, nr, i));
+      davor.addChild(node);
+      // Ruhelage: an der Stelle im Raum, ohne eigene Drehung
+      node.setMatrix(mal(invert(davor.getWorldMatrix()), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1]));
+      skin.addJoint(node);
+      index.set(node.getName(), joints.length);
+      joints.push(node);
+      davor = node;
+    });
+  });
+
   // Bind-Matrizen neu aus der Ruhelage (Bind-Pose = Ruhelage, siehe Grundmodelle)
   skin.setInverseBindMatrices(
     doc
@@ -159,12 +185,6 @@ async function build(id, spec) {
       .setBuffer(buffer),
   );
 
-  // Gelenkpositionen in der Grundhaltung
-  const world = (name) => byName.get(name).getWorldTranslation();
-  const J = Object.fromEntries(joints.map((j) => [j.getName(), world(j.getName())]));
-
-  const b = new Builder();
-  spec.body(b, J, J);
 
   // alten Körper entfernen, neuen anhängen
   const meshNode = r.listNodes().find((n) => n.getMesh() && n.getSkin());

@@ -157,6 +157,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Referenzbilder). `?demo=neonlicht&avatare=einhorn,figur-alex,figur-klara` zeigt sie bei t ≈ 115 742–119 613 (acht Schläge, am
   schönsten bei 118 000); statt `einhorn` jede andere auffällige Figur. Wo sie sonst liegen, steht im Debug-Panel (`?debug=1`,
   Abschnitt „Bühne“) unter den geplanten Momenten.
+- Lose Teile (`figur/schwung.ts`: Ohren, Schweife, Umhänge, Hüte): mit `t=…` sitzen sie immer in der Ruhelage – Schwung zeigt nur die
+  laufende Demo. `?demo=neonlicht&avatare=chibi-pixel,vampir-vlad,fuchs-fritzi` ohne `t` in einem kleinen Fenster (480×300, sonst liegen
+  Bilder über 250 ms auseinander und alles springt zurück), nach ≈ 25 s mehrere Aufnahmen kurz hintereinander.
 - Line Dance (`lib/stage/linedance.ts`): nur bei Country u. ä., das hat keine Demo – `?demo=funkenflug&linedance=1&avatare=cowboy-joe`,
   44–58,5 s (kreuzen ≈ 44 500, klatschen ≈ 45 400, Hut ≈ 46 400, Drehung ≈ 46 800, von oben ≈ 52 000), mit Gesang
   `?demo=neonlicht&linedance=1`, 88–103,5 s. Wer Weg, Drehung oder Schritte ändert: danach `npm run taenze`.

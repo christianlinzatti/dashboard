@@ -30,8 +30,10 @@ const chibi = (title, iris, materials, body, base = "aurora-synth") => ({
 function tail(b, mat, J, { curl = 1, size = 0.035, tip } = {}) {
   const h = J.Hips;
   const pts = [vec.add(h, [0, -0.04, -0.12]), vec.add(h, [0.06 * curl, -0.02, -0.26]), vec.add(h, [0.14 * curl, 0.12, -0.3]), vec.add(h, [0.12 * curl, 0.26, -0.26])];
-  b.tube(mat, pts, (t) => size * (1 + 0.6 * Math.sin(t * Math.PI)), "Hips", { seg: 12 });
-  if (tip) b.blob(tip, pts.at(-1), [size * 1.3, size * 1.3, size * 1.3], "Hips");
+  b.lose("schweif", "Hips", pts, () => {
+    b.tube(mat, pts, (t) => size * (1 + 0.6 * Math.sin(t * Math.PI)), "Hips", { seg: 12 });
+    if (tip) b.blob(tip, pts.at(-1), [size * 1.3, size * 1.3, size * 1.3], "Hips");
+  });
 }
 
 /** Rock um die Hüfte (relativ zur Hüfthöhe der Chibi-Figur) */
@@ -111,7 +113,8 @@ const figuren = {
       for (let k = 0; k < 7; k++) {
         const a = -1.3 + (2.6 * k) / 6;
         const top = vec.add(head.c, [head.r[0] * Math.sin(a), 0.0, head.r[2] * 0.6 * Math.cos(a) - 0.1]);
-        b.tube("Hair", [top, vec.add(top, [0.03 * Math.sin(a), -0.2, -0.03]), vec.add(top, [-0.02 * Math.sin(a), -0.42, -0.02])], (t) => 0.075 * (1 - 0.4 * t), "Head", { seg: 10 });
+        const locke = [top, vec.add(top, [0.03 * Math.sin(a), -0.2, -0.03]), vec.add(top, [-0.02 * Math.sin(a), -0.42, -0.02])];
+        b.lose("straehne", "Head", [top, locke[2]], () => b.tube("Hair", locke, (t) => 0.075 * (1 - 0.4 * t), "Head", { seg: 10 }));
       }
       // Mütze mit zwei Bommel-Ohren
       b.blob("Beanie armor", vec.add(head.c, [0, 0.14, -0.02]), [head.r[0] * 1.04, head.r[1] * 0.62, head.r[2] * 1.04], "Head", { seg: 28 });
@@ -166,7 +169,10 @@ const figuren = {
       for (const s of [1, -1]) {
         const bun = vec.add(head.c, [0.22 * s, 0.24, -0.05]);
         b.blob("Hair", bun, [0.09, 0.09, 0.09], "Head");
-        for (let k = 0; k < 6; k++) b.blob("Hair", vec.add(head.c, [0.29 * s, -0.08 - k * 0.075, -0.06]), [0.045, 0.045, 0.045], "Head", { seg: 12 });
+        const flechte = (k) => vec.add(head.c, [0.29 * s, -0.08 - k * 0.075, -0.06]);
+        b.lose("zopf", "Head", [flechte(-0.6), flechte(2.2), flechte(5.6)], () => {
+          for (let k = 0; k < 6; k++) b.blob("Hair", flechte(k), [0.045, 0.045, 0.045], "Head", { seg: 12 });
+        });
       }
       b.blob("Hoop luminous trim", onCheek(head, 1), [0.022, 0.022, 0.022], "Head");
       // bauchfreies Top: Haut unten, schwarzes Top oben an der Brust

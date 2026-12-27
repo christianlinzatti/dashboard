@@ -25,8 +25,10 @@ const figuren = {
       // Kopf, Ohren, Schnauze, Nase
       b.blob("Plush stage suit", [0, 0.74, 0], [0.205, 0.19, 0.185], "Head", { seg: 28 });
       for (const s of [1, -1]) {
-        b.blob("Plush stage suit", [0.15 * s, 0.9, -0.02], [0.07, 0.07, 0.045], "Head");
-        b.blob("Honey armor", [0.15 * s, 0.9, 0.015], [0.042, 0.042, 0.02], "Head");
+        b.lose("ohr", "Head", [[0.13 * s, 0.85, -0.01], [0.17 * s, 0.97, -0.01]], () => {
+          b.blob("Plush stage suit", [0.15 * s, 0.9, -0.02], [0.07, 0.07, 0.045], "Head");
+          b.blob("Honey armor", [0.15 * s, 0.9, 0.015], [0.042, 0.042, 0.02], "Head");
+        });
       }
       b.blob("Honey armor", [0, 0.665, 0.155], [0.095, 0.07, 0.065], "Head", { seg: 22 });
       b.blob("Ink", [0, 0.69, 0.215], [0.032, 0.022, 0.02], "Head");
@@ -167,8 +169,11 @@ const figuren = {
         const e = F[`FaceEye${side}`];
         b.blob("Ink", e, [0.05, 0.072, 0.03], `FaceEye${side}`, { rot: [0, 0.35 * s, -0.5 * s] });
         b.blob("Eye sparkle", vec.add(e, [0.012 * s, 0.03, 0.022]), [0.012, 0.012, 0.008], `FaceEye${side}`);
-        b.tube("Alien stage suit", [[0.05 * s, 0.98, 0], [0.09 * s, 1.07, -0.02], [0.13 * s, 1.12, -0.01]], 0.012, "Head", { seg: 8 });
-        b.blob("Antenna luminous trim", [0.135 * s, 1.135, -0.01], [0.032, 0.032, 0.032], "Head");
+        const fuehler = [[0.05 * s, 0.98, 0], [0.09 * s, 1.07, -0.02], [0.13 * s, 1.12, -0.01]];
+        b.lose("fuehler", "Head", fuehler, () => {
+          b.tube("Alien stage suit", fuehler, 0.012, "Head", { seg: 8 });
+          b.blob("Antenna luminous trim", [0.135 * s, 1.135, -0.01], [0.032, 0.032, 0.032], "Head");
+        });
       }
       b.arc("Ink", F.FaceSmile, 0.03, 0.012, 0.006, "FaceSmile");
       // dünner Hals, Silber-Overall mit Leuchtgürtel

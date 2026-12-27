@@ -105,7 +105,8 @@ export function hairCap(b, mat, head, { volume = 1.06, back = 0.05, fringe = 8, 
 export function sideLocks(b, mat, head, { length = 0.32, width = 0.07 } = {}) {
   for (const s of [1, -1]) {
     const top = [head.r[0] * 0.92 * s, head.c[1] + 0.05, head.c[2] + 0.06];
-    b.tube(mat, [top, vec.add(top, [0.02 * s, -length * 0.5, -0.01]), vec.add(top, [0.01 * s, -length, -0.03])], (t) => width * (1 - 0.6 * t), "Head", { seg: 10 });
+    const pts = [top, vec.add(top, [0.02 * s, -length * 0.5, -0.01]), vec.add(top, [0.01 * s, -length, -0.03])];
+    b.lose("straehne", "Head", [pts[0], pts[2]], () => b.tube(mat, pts, (t) => width * (1 - 0.6 * t), "Head", { seg: 10 }));
   }
 }
 
@@ -114,7 +115,7 @@ export function twinTails(b, mat, head, { length = 0.45, size = 0.09, tie } = {}
   for (const s of [1, -1]) {
     const root = [head.r[0] * 0.85 * s, head.c[1] + head.r[1] * 0.45, head.c[2] - 0.08];
     const pts = [root, vec.add(root, [0.12 * s, -0.08, -0.04]), vec.add(root, [0.16 * s, -length * 0.55, -0.06]), vec.add(root, [0.12 * s, -length, -0.04])];
-    b.tube(mat, pts, (t) => size * (0.7 + 0.5 * Math.sin(t * Math.PI)) * (1 - 0.5 * t), "Head", { seg: 12 });
+    b.lose("zopf", "Head", pts, () => b.tube(mat, pts, (t) => size * (0.7 + 0.5 * Math.sin(t * Math.PI)) * (1 - 0.5 * t), "Head", { seg: 12 }));
     if (tie) b.blob(tie, root, [0.04, 0.04, 0.04], "Head");
   }
 }
@@ -124,16 +125,22 @@ export function animalEars(b, outer, inner, head, { kind = "spitz", spread = 0.6
   for (const s of [1, -1]) {
     const base = [head.r[0] * spread * s, head.c[1] + head.r[1] * 0.8 + lift, head.c[2] - 0.02];
     if (kind === "rund") {
-      b.blob(outer, vec.add(base, [0.04 * s, 0.05, 0]), [0.085, 0.085, 0.05], "Head");
-      if (inner) b.blob(inner, vec.add(base, [0.04 * s, 0.05, 0.03]), [0.05, 0.05, 0.03], "Head");
+      b.lose("ohr", "Head", [vec.add(base, [0.01 * s, -0.03, 0]), vec.add(base, [0.07 * s, 0.13, 0])], () => {
+        b.blob(outer, vec.add(base, [0.04 * s, 0.05, 0]), [0.085, 0.085, 0.05], "Head");
+        if (inner) b.blob(inner, vec.add(base, [0.04 * s, 0.05, 0.03]), [0.05, 0.05, 0.03], "Head");
+      });
     } else if (kind === "lang") {
       const tip = vec.add(base, [0.05 * s, 0.34, -0.04]);
-      b.tube(outer, [base, vec.lerp(base, tip, 0.5), tip], (t) => [0.06 * (1 - 0.3 * t), 0.03], "Head", { seg: 12 });
-      if (inner) b.tube(inner, [vec.add(base, [0, 0.03, 0.022]), vec.add(tip, [0, -0.04, 0.02])], [0.035, 0.012], "Head", { seg: 10 });
+      b.lose("schlappohr", "Head", [base, vec.lerp(base, tip, 0.5), tip], () => {
+        b.tube(outer, [base, vec.lerp(base, tip, 0.5), tip], (t) => [0.06 * (1 - 0.3 * t), 0.03], "Head", { seg: 12 });
+        if (inner) b.tube(inner, [vec.add(base, [0, 0.03, 0.022]), vec.add(tip, [0, -0.04, 0.02])], [0.035, 0.012], "Head", { seg: 10 });
+      });
     } else {
       const tip = vec.add(base, [0.08 * s, 0.2, -0.02]);
-      b.cone(outer, base, tip, 0.09, "Head");
-      if (inner) b.cone(inner, vec.add(base, [0, 0.02, 0.03]), vec.add(tip, [-0.01 * s, -0.04, 0.025]), 0.055, "Head");
+      b.lose("ohr", "Head", [base, tip], () => {
+        b.cone(outer, base, tip, 0.09, "Head");
+        if (inner) b.cone(inner, vec.add(base, [0, 0.02, 0.03]), vec.add(tip, [-0.01 * s, -0.04, 0.025]), 0.055, "Head");
+      });
     }
   }
 }
