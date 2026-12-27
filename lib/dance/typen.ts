@@ -19,6 +19,7 @@ import type { Gruppen } from "@/lib/stage/gruppen";
 import type { Kreistanz } from "@/lib/stage/kreistanz";
 import type { Polonaise } from "@/lib/stage/polonaise";
 import type { LineDance } from "@/lib/stage/linedance";
+import type { EigenMoment } from "@/lib/dance/eigenheiten";
 import type { SignatureKind } from "@/lib/stage/typen";
 
 /**
@@ -34,6 +35,8 @@ export type CameraPreset =
   | "seite"
   /** Nahaufnahme des aktiven Sängers */
   | "nah"
+  /** eine Figur ganz im Bild, mit Platz für das, was sie zeigt (lib/dance/eigenheiten.ts) */
+  | "figur"
   /** Band-Solo: von schräg oben über die Köpfe der Tänzer auf den Musiker hinten auf dem Podest */
   | "solo"
   /** 360°-Fahrt einmal um die Bühne (über die ganze Phrase) */
@@ -218,6 +221,8 @@ export type Choreography = {
   polonaise?: Polonaise;
   /** Line Dance der Crew in Countrysongs (lib/stage/linedance.ts), nur ohne Kreistanz und Polonaise */
   linedance?: LineDance;
+  /** auffällige Figuren zeigen einmal im Song, was nur sie können (lib/dance/eigenheiten.ts) */
+  eigenheiten?: EigenMoment[];
   /** DJ-Modus: Karussell aus Szenen bei elektronischen Songs ohne Liedstruktur (lib/stage/dj-modus.ts) */
   karussell?: Karussell;
   /** Hintergrundsänger am Rand (lib/stage/rollen.ts) */

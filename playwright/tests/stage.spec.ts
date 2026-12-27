@@ -503,4 +503,16 @@ test.describe("Robustheit der Bühne", () => {
     await expect(canvas).toHaveAttribute("data-arc", "refrain");
     await expect(canvas).toHaveAttribute("data-camera", /^publikum/);
   });
+
+  test("Eigenheit: das Einhorn zeigt seinen Regenbogen, das Namensschild macht Platz", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/?demo=neonlicht&avatare=einhorn,figur-alex,figur-klara&t=118000");
+    await ready(page);
+    await expect(page.locator("canvas[data-eigenheit=regenbogen]")).toHaveCount(1);
+    await expect(page.locator("canvas[data-camera=figur]")).toHaveCount(1);
+    await expect(page.getByTestId("name-tag").filter({ hasText: "Mira Sol" })).toHaveCSS("opacity", "0");
+    // die anderen behalten ihres
+    await expect(page.getByTestId("name-tag").filter({ hasText: "Kai Vento" })).toHaveCSS("opacity", "1");
+    expect(errors).toEqual([]);
+  });
 });

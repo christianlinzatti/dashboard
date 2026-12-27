@@ -153,6 +153,10 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Polonaise (`lib/stage/polonaise.ts`): nur bei Schlager, Karneval u. ä., das hat keine Demo – `?demo=funkenflug&polonaise=1`, 44–58,5 s
   (vorn vorbei ≈ 44 500, Kurve ≈ 47 000, hinten ≈ 50 500), mit Gesang `?demo=neonlicht&polonaise=1`, 88–103,5 s. Kleine und große Figuren
   zusammen: `&avatare=chibi-kai,frack-pinguin,atlas-prism`. Wer Weg oder Schritte ändert: danach `npm run taenze`.
+- Eigenheiten der Figuren (`lib/dance/eigenheiten.ts`): die Figuren der Demos haben keine (sonst änderten sich die
+  Referenzbilder). `?demo=neonlicht&avatare=einhorn,figur-alex,figur-klara` zeigt sie bei t ≈ 115 742–119 613 (acht Schläge, am
+  schönsten bei 118 000); statt `einhorn` jede andere auffällige Figur. Wo sie sonst liegen, steht im Debug-Panel (`?debug=1`,
+  Abschnitt „Bühne“) unter den geplanten Momenten.
 - Line Dance (`lib/stage/linedance.ts`): nur bei Country u. ä., das hat keine Demo – `?demo=funkenflug&linedance=1&avatare=cowboy-joe`,
   44–58,5 s (kreuzen ≈ 44 500, klatschen ≈ 45 400, Hut ≈ 46 400, Drehung ≈ 46 800, von oben ≈ 52 000), mit Gesang
   `?demo=neonlicht&linedance=1`, 88–103,5 s. Wer Weg, Drehung oder Schritte ändert: danach `npm run taenze`.

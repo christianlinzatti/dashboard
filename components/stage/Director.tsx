@@ -6,6 +6,7 @@ import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
+import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { hoereTanz } from "@/lib/stage/gruppentanz";
 import { polonaiseAt, vordermann } from "@/lib/stage/polonaise";
 import { gruppentanzBlick, gruppentanzOf, gruppentanzPlaetze } from "@/lib/stage/gruppentaenze";
@@ -766,7 +767,9 @@ export function Director({
 
     // Handy hochkant: zurücktreten, bis dieselbe Bühnenbreite im Bild ist; Nebel rückt mit
     // Band-Solo: Kamera (Nahaufnahme) und Verfolger auf den Musiker statt auf den Sänger
-    const solo = soloAt(choreo, t);
+    // eine Figur zeigt ihre Eigenheit: Kamera und Verfolger auf sie (auch wenn gerade ein Solo zu hören ist)
+    const eigen = playing ? eigenheitAt(choreo, t) : null;
+    const solo = eigen ? null : soloAt(choreo, t);
     const soloist = solo && band?.members.find((m) => m.role === solo.role);
     // Duell: im gemeinsamen Schluss auf die Mitte zwischen beiden
     const duo = duellAt(choreo, t);
@@ -775,6 +778,7 @@ export function Director({
       : duo && duo.together > 0 && band
         ? ([DUELL_AT[0], DUELL_AT[1]] as [number, number])
         : undefined;
+    const imBild = eigen?.id ?? focus;
     const aspect = "aspect" in camera ? (camera.aspect as number) : REF_ASPECT;
     // Umbaupause: die Kamera wandert langsam um die Bühne (Gespräch, Lead, Menge)
     const redner = umbau ? choreo.order.find((id) => aufgabenRef.current.by[id]?.tat === "reden") : undefined;
@@ -784,7 +788,7 @@ export function Director({
     const wandern = umbau && umbau.w > 0 ? umbauKamera(umbau.ms, lead ? positions[lead] : undefined, paar) : null;
     const { cam, distance } = fitAspect(
       kameraMix(
-        cameraAt(choreo, t, soloPos ?? (focus ? positions[focus] : undefined), {
+        cameraAt(choreo, t, soloPos ?? (imBild ? positions[imBild] : undefined), {
           drums:
             soloist?.role === "schlagzeug"
               ? {
@@ -797,7 +801,7 @@ export function Director({
                 }
               : undefined,
           crowdCut,
-          chibi: !soloPos && istChibi(focus),
+          chibi: !soloPos && istChibi(imBild),
         }),
         wandern ? nebenSetlist(wandern.cam, aspect) : OHNE_FAHRT,
         wandern ? umbau!.w : 0,
@@ -844,7 +848,7 @@ export function Director({
     if ((ds.dynamik ?? "") !== gehoert) ds.dynamik = gehoert;
 
     // Spotlight folgt dem aktiven Sänger (sonst dem Lead), beim Band-Solo dem Musiker (warmweiß, heller)
-    const p = soloPos ?? (focus ? positions[focus] : undefined);
+    const p = soloPos ?? (imBild ? positions[imBild] : undefined);
     if (spot.current && p) {
       target.position.set(p[0], 0.9, p[1]);
       spot.current.position.set(p[0] * 0.6, 5.5, p[1] + 2.5);
@@ -867,6 +871,8 @@ export function Director({
     if ((ds.vorgriff ?? "") !== vorgriff) ds.vorgriff = vorgriff;
     const originalMarke = original && originalLichtAt(original, choreo, t) > 0 ? original.original.kuenstler : "";
     if ((ds.original ?? "") !== originalMarke) ds.original = originalMarke;
+    const eigenMarke = eigen?.art ?? "";
+    if ((ds.eigenheit ?? "") !== eigenMarke) ds.eigenheit = eigenMarke;
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
     const szene = szeneAt(choreo, t)?.art ?? "";
     if (ds.szene !== szene) ds.szene = szene;

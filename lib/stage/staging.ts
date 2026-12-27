@@ -312,7 +312,7 @@ export function planStaging(
 
 /**
  * Große Momente, mit denen sich ein Signature-Moment nie überschneidet: die seltenen Momente aus dem Plan (Stromausfall,
- * Kostümwechsel, Publikumsbad, Gast, Fan auf der Bühne, Leuchtanzug, Duell), der Tanz der ganzen Crew, der Akustik-Moment und die Drohnen-Show.
+ * Kostümwechsel, Publikumsbad, Gast, Fan auf der Bühne, Leuchtanzug, Duell), der Tanz der ganzen Crew, die Eigenheiten der Figuren, der Akustik-Moment und die Drohnen-Show.
  */
 function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneShow | null): BusyWindow[] {
   const visit = (g: { inMs: number; outMs: number } | null | undefined) => g && { startMs: g.inMs, endMs: g.outMs };
@@ -325,6 +325,7 @@ function bigMoments(c: Choreography, akustik: RunwayPlan | null, drones: DroneSh
     c.leuchtanzug,
     c.duell,
     gruppentanzOf(c),
+    ...(c.eigenheiten ?? []),
     akustik && { startMs: akustik.outStartMs, endMs: akustik.backEndMs },
     drones,
   ].flatMap((w) => (w ? [{ startMs: w.startMs, endMs: w.endMs }] : []));

@@ -32,6 +32,7 @@ import { planGruppen } from "@/lib/stage/gruppen";
 import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planPolonaise } from "@/lib/stage/polonaise";
 import { planLineDance } from "@/lib/stage/linedance";
+import { planEigenheiten } from "@/lib/dance/eigenheiten";
 import { mitChor, mitGesten, planChor } from "@/lib/stage/rollen";
 import { planGast } from "@/lib/stage/gastauftritt";
 import { planFanBuehne, type FanStory } from "@/lib/show/fan-geschichte";
@@ -697,6 +698,22 @@ export function planChoreography(
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
+  // Eigenheiten der Figuren: eigene Zufallsfolge, nie neben einem anderen Moment und nicht, während die Figur singt
+  const eigenheiten = planEigenheiten(phrases, {
+    barMs,
+    order,
+    singt: (id) => {
+      const wer = song.cast.find((c) => c.avatarId === id && c.role !== "backup")?.artistId;
+      const zeilen = wer && song.lyrics && song.lyrics.quality !== "plain" ? song.lyrics.lines : [];
+      return zeilen.filter((l) => !l.agent || !song.lyrics?.singers?.[l.agent] || song.lyrics.singers[l.agent] === wer);
+    },
+    busy: [
+      ...gruppentanz.busy,
+      ...[kreistanz, polonaise, linedance, gruppen],
+      ...(karussell?.szenen.filter((s) => s.art === "pult") ?? []),
+    ],
+    seed: song.trackKey,
+  });
   // Fan mit Schild: zur Zugabe im letzten Refrain auf der Bühne (nicht neben einem Gast)
   const fanBuehne = opts.fan?.buehne && !gast ? planFanBuehne(phrases, barMs, song.track.durationMs) : null;
   const fan = opts.fan ? { step: opts.fan.step, ...(fanBuehne && { buehne: fanBuehne }) } : null;
@@ -735,6 +752,7 @@ export function planChoreography(
     ...(kreistanz && { kreistanz }),
     ...(polonaise && { polonaise }),
     ...(linedance && { linedance }),
+    ...(eigenheiten.length && { eigenheiten }),
     ...(karussell && { karussell }),
     ...(chor && { chor }),
     ...(fan && { fan }),
