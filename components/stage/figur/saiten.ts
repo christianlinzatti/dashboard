@@ -1,3 +1,4 @@
+import { taktVon } from "@/lib/dance/zeit";
 import { Matrix4, Vector3, Quaternion, Euler, type Group } from "three";
 import { VIBRATO_SHAKE, chordIndexAt, VIBRATO_BEND, chordFingersAt, pluckFingersAt } from "@/lib/stage/musiker/saiten";
 import { findArms, reach, closeFingers, type Hand } from "@/components/stage/pose";
@@ -89,7 +90,7 @@ export function holdGuitar(
   if (arms.length !== 2) return;
   const neckLen = bass ? 0.7 : 0.55;
   const beats = (t - (anchorMs ?? 0)) / choreo.beatMs;
-  const lage = [0.25, 0.45, 0.35, 0.6][chordIndexAt(beats)]!;
+  const lage = [0.25, 0.45, 0.35, 0.6][chordIndexAt(beats, taktVon(choreo))]!;
   // hochgereckt: Hände am Instrument, wo es gerade ist; angeschlagen wird dann nicht
   const at = HELD.multiplyMatrices(instrument, GUITAR);
   // Vibrato zum Schluss: hohe Lage, die Greifhand bebt quer zur Saite
@@ -114,7 +115,7 @@ export function holdGuitar(
     else if (fret) {
       greifHals(griff, g, at, neck.x, neck.y, 0.24);
       // jeder Finger einzeln gebeugt, je nach Griff (Bass: alle Finger gleich auf einer Saite)
-      closeFingers(hand, bass ? BASS_FINGERS : chordFingersAt(beats, choreo.beatMs));
+      closeFingers(hand, bass ? BASS_FINGERS : chordFingersAt(beats, choreo.beatMs, taktVon(choreo)));
     } else {
       schlagSaiten(griff, g, at, strum.x, strum.y, strum.z);
       // Bass: Zeige- und Mittelfinger zupfen im Wechsel (hochgereckt nicht), Gitarre: Plektrum zwischen Daumen und Zeigefinger

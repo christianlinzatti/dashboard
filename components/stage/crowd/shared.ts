@@ -53,7 +53,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind;
+  uniform float uBeats, uTakt, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -64,12 +64,15 @@ export const MOTION = /* glsl */ `
   const float ARM = 0.58;
   const vec2 SHOULDER = vec2(0.26, 1.38);
 
+  /** Schwenken und Wiegen je Schlag (Anteil von PI): in vier Schlägen hin und her, im Walzer je Takt zu einer Seite */
+  float wiege() { return uTakt < 3.5 ? 1.0 / 3.0 : 0.5; }
+
   /** La-Ola dieser Person (je Vertex in main() gesetzt): die Welle läuft alle zwei Takte von links nach rechts */
   float gOla = 0.0;
   float ola(vec3 spot) {
     if (uWave <= 0.001) return 0.0;
     float across = atan(spot.x, spot.y) / 4.0 + 0.5;
-    float ph = fract(uBeats / 8.0 - across);
+    float ph = fract(uBeats / (2.0 * uTakt) - across);
     return uWave * smoothstep(0.0, 0.05, ph) * smoothstep(0.17, 0.06, ph);
   }
   /**
@@ -276,15 +279,17 @@ export const MOTION = /* glsl */ `
     // doppelt auf 2 und 4: zwei kurze Klatscher kurz hintereinander (nicht im schnellen Anlauf-Takt)
     float f2 = fract((uBeats - gLag) * 0.5);
     float twice = max(exp(-pow((f2 - 0.5) / 0.035, 2.0)), exp(-pow((f2 - 0.62) / 0.035, 2.0)));
-    hit = mix(hit, twice, isKind(gClapK, 2.0) * step(uClapRate, 1.5));
+    hit = mix(hit, twice, isKind(gClapK, 2.0) * step(uClapRate, 1.5) * step(3.5, uTakt));
+    // Walzer: auf der Eins wiegen, geklatscht wird auf Zwei und Drei
+    if (uTakt < 3.5 && uClapRate < 1.5) hit *= step(0.5, mod(floor(uBeats + 0.5), 3.0));
     float clap = side * clapper(r) * (1.0 - hasPhone(r)) * (0.12 + 0.5 * hit) * (1.0 - gOla);
     // Wellen: wer die Hände oben hat, schwenkt beide Arme gemeinsam von Seite zu Seite (über zwei Schläge)
-    float waveArms = handsUp(r) * isKind(gHandsK, 2.0) * (1.0 - hasPhone(r)) * 0.38 * sin(PI * 0.5 * (uBeats - gLag));
+    float waveArms = handsUp(r) * isKind(gHandsK, 2.0) * (1.0 - hasPhone(r)) * 0.38 * sin(PI * wiege() * (uBeats - gLag));
     // Beifall für die Tänzer an den Funkenfontänen: schnelles Klatschen, unabhängig vom Takt (Songzeit, je Person versetzt)
     float fastHit = pow(1.0 - abs(sin(PI * (uTime * ${FOUNTAIN_CLAP_HZ.toFixed(2)} + r.z))), 3.0);
     clap = mix(clap, side * (0.12 + 0.5 * fastHit), gFountClap * (1.0 - gSign) * (1.0 - hasPhone(r)));
     // Ballade: Feuerzeuge und Handy-Taschenlampen schwenken gemeinsam im Takt (links auf 1, rechts auf 3)
-    float swing = step(0.0, side) * hasPhone(r) * uSwing * 0.38 * sin(PI * 0.5 * (uBeats - 0.3 * gLag));
+    float swing = step(0.0, side) * hasPhone(r) * uSwing * 0.38 * sin(PI * wiege() * (uBeats - 0.3 * gLag));
     // gefasste Hände der vordersten Reihe: beide Arme zur Seite, zu den Nachbarn
     float hold = mix(-side * mix(0.95, 0.55, uFrontUp), side * 0.16, gSign);
     // über dem Kopf: die Hände treffen sich genau, wenn das Schild am tiefsten verneigt ist
@@ -354,7 +359,7 @@ export const MOTION = /* glsl */ `
   float swayX(vec4 r, vec3 spot, float y) {
     // Mitsingen: alle schwenken gemeinsam im Takt (ein Schwung über zwei Schläge), weiter ausholend
     float own = uTime * 1.25 + r.z * 2.0 + spot.x * 0.3;
-    float together = uBeats * PI * 0.5;
+    float together = uBeats * PI * wiege();
     return sin(mix(own, together, uSing)) * (0.07 + 0.08 * uSing) * uSway * max(y - 0.8, 0.0);
   }
   /** Mitte des Circle-Pits (links vor der Bühne, neben dem Laufsteg) */

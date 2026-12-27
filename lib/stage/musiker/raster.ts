@@ -1,5 +1,5 @@
 import type { Choreography } from "@/lib/dance/typen";
-import { phraseIndexAt } from "@/lib/dance/zeit";
+import { phraseIndexAt, taktVon } from "@/lib/dance/zeit";
 
 /**
  * Grundbausteine der Band: Schlag-Raster, Impulse nach einem Treffer, gehörte Schläge und Nicken.
@@ -11,7 +11,7 @@ const DECAY_MS = 140;
 
 export const pulse = (sinceMs: number, decay = DECAY_MS) => (sinceMs < 0 ? 0 : Math.exp(-sinceMs / decay));
 
-/** Schlag-Raster: Schlag im Takt (0..3), Zeit seit dem Schlag und Takt seit Phrasenbeginn */
+/** Schlag-Raster: Schlag im Takt (0..3, im Walzer 0..2), Zeit seit dem Schlag und Takt seit Phrasenbeginn */
 export function grid(c: Choreography, t: number, anchorMs: number | null) {
   const base = anchorMs ?? 0;
   const beats = (t - base) / c.beatMs;
@@ -19,7 +19,8 @@ export function grid(c: Choreography, t: number, anchorMs: number | null) {
   const since = (beats - beat) * c.beatMs;
   const p = c.phrases[phraseIndexAt(c, t)];
   const barInPhrase = p ? Math.floor((t - p.startMs) / c.barMs) : 0;
-  return { beatInBar: ((beat % 4) + 4) % 4, since, phrase: p, barInPhrase, beats };
+  const takt = taktVon(c);
+  return { beatInBar: ((beat % takt) + takt) % takt, since, phrase: p, barInPhrase, beats };
 }
 
 /** Gehörte Schläge (Mikrofon): Songzeit des letzten Treffers je Trommel (Toms und Becken nicht immer gemessen) */

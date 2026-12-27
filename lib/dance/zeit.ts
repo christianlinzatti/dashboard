@@ -1,5 +1,6 @@
 import type { Choreography } from "@/lib/dance/typen";
 import { lastStartedIndex } from "@/lib/song-context/derive";
+import type { Takt } from "@/lib/song-context/takt";
 
 /**
  * Wo im Song: laufende Phrase und Abgang. Klein und ohne die Bewegungen, damit Licht, Publikum und Übergänge nicht die
@@ -9,6 +10,9 @@ import { lastStartedIndex } from "@/lib/song-context/derive";
 export function phraseIndexAt(c: Choreography, t: number) {
   return Math.max(lastStartedIndex(c.phrases, t), 0);
 }
+
+/** Schläge je Takt: 4, im Walzer 3 (lib/song-context/takt.ts) */
+export const taktVon = (c: Pick<Choreography, "barMs" | "beatMs">): Takt => (Math.round(c.barMs / c.beatMs) === 3 ? 3 : 4);
 
 /** Abgang: Winken und Verbeugung in den letzten Takten */
 export const EXIT_BARS = 2;

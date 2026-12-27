@@ -37,15 +37,15 @@ export function poseDistance(a: string, beatA: number, b: string, beatB: number)
 }
 
 /**
- * Phase (in Schlägen, gerade Zahl – der Tanz bleibt im Zweier-Raster) des neuen Clips, die am besten an die Pose des
+ * Phase (in Schlägen, gerade Zahl – der Tanz bleibt im Zweier-Raster; im Walzer ganze Takte, `raster` 3) des neuen Clips, die am besten an die Pose des
  * alten Clips auf Schlag `beatOld` anschließt. Ohne Messung: 0 (von vorn).
  */
-export function bestEntry(oldClip: string, beatOld: number, newClip: string): number {
+export function bestEntry(oldClip: string, beatOld: number, newClip: string, raster = 2): number {
   const n = poseBeats(newClip);
   if (!n || !poseBeats(oldClip)) return 0;
   let best = 0;
   let bestD = Infinity;
-  for (let k = 0; k < n; k += 2) {
+  for (let k = 0; k < n; k += raster) {
     const d = poseDistance(oldClip, beatOld, newClip, k);
     if (d < bestD - 1e-9) {
       bestD = d;

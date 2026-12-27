@@ -7,7 +7,7 @@ import type { Phrase, MoveStep, Move } from "@/lib/dance/typen";
 import { clipSize, rampFit } from "@/lib/dance/clip-wahl";
 import { lastPart, clipBeatAt, moveParts, withSide } from "@/lib/dance/bewegung";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
-import { bestEntry } from "@/lib/dance/poses";
+import type { Takt } from "@/lib/song-context/takt";
 import { lifeSeed } from "@/lib/dance/life";
 import { mixamoById } from "@/lib/dance/mixamo";
 
@@ -31,6 +31,9 @@ export const CALL_BARS = 2;
 /** Schleifen brechen: so oft läuft derselbe Clip höchstens am Stück, dann kommt ein verwandter (auf ganze Takte) */
 export const LOOP_MAX_REPEATS = 4;
 
+/** Kanon: so viele Schläge setzt der nächste Platz später ein – im Walzer einen ganzen Takt, sonst stünde seine Eins quer */
+export const kanonSchritt = (takt: Takt) => (takt === 3 ? 3 : 1);
+
 /** Vorgaben des Songs für alle Phrasen (planChoreography in lib/dance/plan.ts) */
 type PhrasenVorgabe = {
   song: SongStatic;
@@ -43,6 +46,9 @@ type PhrasenVorgabe = {
   beatMs: number;
   barMs: number;
   timeScale: number;
+  takt: Takt;
+  /** Phase im neuen Clip beim Wechsel (lib/dance/poses.ts, im Raster der Taktart) */
+  einstieg: (alt: string, beatOld: number, neu: string) => number;
   clipsFor: (e: Energy) => string[];
   weightOf: (clip: string, kind?: SectionKind) => number;
   /** eigener Zufall für den Anlauf */
@@ -60,6 +66,8 @@ export function phrasenWerkzeug({
   beatMs,
   barMs,
   timeScale,
+  takt,
+  einstieg,
   clipsFor,
   weightOf,
   rRamp,
@@ -99,7 +107,7 @@ export function phrasenWerkzeug({
     const entryOf = (who: string) => {
       const m = lastPart(base.moves[who]!);
       const beatOld = clipBeatAt(m, from, timeScale);
-      return bestEntry(m.clip, beatOld, picks[who]!);
+      return einstieg(m.clip, beatOld, picks[who]!);
     };
     return {
       ...base,
@@ -117,7 +125,7 @@ export function phrasenWerkzeug({
           const clip = picks[id]!;
           if (before.clip === clip && !before.half && !before.mirror) return [id, { ...before }];
           const entry = together ? entryOf(order[0]!) : entryOf(id);
-          const offsetBeats = entry + (base.moment === "kanon" ? leftToRight.indexOf(i) : 0);
+          const offsetBeats = entry + (base.moment === "kanon" ? leftToRight.indexOf(i) * kanonSchritt(takt) : 0);
           const followBeats = base.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
           return [
             id,
@@ -139,7 +147,7 @@ export function phrasenWerkzeug({
   const addAnswer = (p: Phrase, a: { clip: string; atMs: number }, kanonBeats: (i: number) => number) => {
     const lead = p.moves[order[0]!]!;
     const beatOld = clipBeatAt(lead, a.atMs, timeScale);
-    const entry = bestEntry(lead.clip, beatOld, a.clip);
+    const entry = einstieg(lead.clip, beatOld, a.clip);
     order.forEach((id, i) => {
       const m = p.moves[id]!;
       const followBeats = p.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
@@ -321,7 +329,7 @@ export function phrasenWerkzeug({
           why: x.why,
           ...(x.flip ? { mirror: true as const } : {}),
           clipStartMs: x.atMs,
-          offsetBeats: bestEntry(before.clip, beatOld, x.clip),
+          offsetBeats: einstieg(before.clip, beatOld, x.clip),
           ...(base.half ? { half: true as const } : {}),
         });
       }
@@ -368,7 +376,7 @@ export function phrasenWerkzeug({
         atMs: at,
         why: "welle",
         clipStartMs: at,
-        offsetBeats: bestEntry(before.clip, clipBeatAt(before, at, timeScale), clip),
+        offsetBeats: einstieg(before.clip, clipBeatAt(before, at, timeScale), clip),
         ...(before.half ? { half: true as const } : {}),
       };
       for (const id of order) {

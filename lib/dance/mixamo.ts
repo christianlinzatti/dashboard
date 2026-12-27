@@ -1,5 +1,6 @@
 import catalog from "./mixamo-clips.json";
 import type { Energy } from "./clips";
+import type { Takt } from "@/lib/song-context/takt";
 import { clipOk } from "./traits";
 
 /**
@@ -17,6 +18,8 @@ export type MixamoEntry = {
   energien?: Energy[];
   /** nur bei passendem Genre tanzen (Schunkeln im Techno-Set wäre fehl am Platz) – dort dafür deutlich öfter */
   nurStil?: boolean;
+  /** Schritte im Dreivierteltakt: nur im Walzer (lib/song-context/takt.ts), dort laufen nur diese */
+  takt?: 3;
   /** Genre-Stichwörter (Teilwort, ohne Groß-/Kleinschreibung), bei denen der Tanz bevorzugt wird */
   genres: string[];
   /** eingebauter Clip, solange der Mixamo-Clip lädt oder fehlt */
@@ -94,11 +97,13 @@ const passt = (c: MixamoEntry, genres: string[]) =>
 
 /**
  * Tänze einer Energiestufe für diese Genres – ohne die, bei denen die Messung Probleme fand (lib/dance/traits.ts), und
- * ohne Tänze, die nur zu einem anderen Stil gehören (`nurStil`)
+ * ohne Tänze, die nur zu einem anderen Stil (`nurStil`) oder in eine andere Taktart gehören
  */
-export function mixamoForEnergy(e: Energy, genres: string[]): string[] {
+export function mixamoForEnergy(e: Energy, genres: string[], takt: Takt = 4): string[] {
   return mixamoClips
-    .filter((c) => (c.energien ?? [c.energy]).includes(e) && clipOk(c.id) && (!c.nurStil || passt(c, genres)))
+    .filter(
+      (c) => (c.takt ?? 4) === takt && (c.energien ?? [c.energy]).includes(e) && clipOk(c.id) && (!c.nurStil || passt(c, genres)),
+    )
     .map((c) => c.id);
 }
 

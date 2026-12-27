@@ -3,7 +3,7 @@ import { grid, pulse, smooth, type HeardDrums } from "@/lib/stage/musiker/raster
 import { rollEndCrash, snareRollAt } from "@/lib/dance/evaluate";
 import { duellAt } from "@/lib/stage/duell";
 import { szeneAt } from "@/lib/stage/dj-modus";
-import { phraseIndexAt } from "@/lib/dance/zeit";
+import { phraseIndexAt, taktVon } from "@/lib/dance/zeit";
 import { strikePoint, type KitPiece } from "@/lib/stage/musiker/schlagzeug-teile";
 import {
   crashGrabAt,
@@ -68,11 +68,12 @@ export function drumHits(c: Choreography, t: number, anchorMs: number | null = n
   // bleibt geschlossen
   if (!phrase || phrase.energy <= 0) return { kick: 0, snare: 0, hat: 0, hatOpen: 0, ride: pulse(since, 200) * 0.3, crash: 0 };
   const loud = phrase.energy >= 2;
-  // Bassdrum auf 1 und 3 (laut: auf jedem Schlag), Snare auf 2 und 4, Hi-Hat in Achteln
-  const kick = loud || beatInBar % 2 === 0 ? pulse(since) : 0;
-  const snare = beatInBar % 2 === 1 ? pulse(since) : 0;
+  const walzer = taktVon(c) === 3;
+  // Bassdrum auf 1 und 3 (laut: auf jedem Schlag), Snare auf 2 und 4, Hi-Hat in Achteln; im Walzer „hm-ta-ta“
+  const kick = (walzer ? beatInBar === 0 : loud || beatInBar % 2 === 0) ? pulse(since) : 0;
+  const snare = (walzer ? beatInBar > 0 : beatInBar % 2 === 1) ? pulse(since) : 0;
   const eighth = (beats * 2 - Math.floor(beats * 2)) * (c.beatMs / 2);
-  const ride = pulse(eighth, 200) * (loud ? 0.8 : 0.5);
+  const ride = pulse(walzer ? since : eighth, 200) * (loud ? 0.8 : 0.5);
   // Becken: auf der Eins jeder Phrase, im Refrain alle vier Takte; klingt lange nach
   // (gezählt ab Phrasenbeginn – Phrasen beginnen auf ihrer eigenen Eins)
   const crashBar = barInPhrase === 0 || (phrase.section === "chorus" && barInPhrase % 4 === 0);
@@ -126,7 +127,9 @@ function strokeAt(c: Choreography, hand: Hand, n: number, anchorMs: number | nul
   const t = (anchorMs ?? 0) + n * sixteenth;
   const { phrase } = grid(c, t + 1, anchorMs);
   if (!phrase) return null;
-  const s = ((n % 16) + 16) % 16;
+  const walzer = taktVon(c) === 3;
+  const je = walzer ? 12 : 16;
+  const s = ((n % je) + je) % je;
   // Fill in den letzten zwei Schlägen der Phrase: Sechzehntel im Wechsel über die Toms
   const fillFrom = phrase.endMs - 2 * c.beatMs;
   if (phrase.energy >= 1 && phrase.endMs - phrase.startMs >= 2 * c.barMs && t >= fillFrom) {
@@ -135,15 +138,15 @@ function strokeAt(c: Choreography, hand: Hand, n: number, anchorMs: number | nul
     return n % 2 !== 0 ? FILL_L[piece]! : null;
   }
   if (hand === "rechts") {
-    // Ride: in ruhigen Teilen Viertel, sonst Achtel
-    if (phrase.energy <= 0) return s % 4 === 0 ? "ride" : null;
+    // Ride: in ruhigen Teilen und im Walzer Viertel, sonst Achtel
+    if (phrase.energy <= 0 || walzer) return s % 4 === 0 ? "ride" : null;
     return s % 2 === 0 ? "ride" : null;
   }
   // Crash: erste Sechzehntel der Phrase, im Refrain alle vier Takte
   const since = t - phrase.startMs;
   const every = phrase.section === "chorus" ? 4 * c.barMs : Infinity;
   if (phrase.energy >= 1 && since >= 0 && (since < sixteenth || since % every < sixteenth)) return "crash";
-  return phrase.energy >= 1 && (s === 4 || s === 12) ? "snare" : null;
+  return phrase.energy >= 1 && (s === 4 || s === (walzer ? 8 : 12)) ? "snare" : null;
 }
 
 type StickState = {
@@ -512,10 +515,14 @@ function sticksFor(
   return out;
 }
 
-/** Bassdrum-Schlag nach dem Raster auf Schlag n (gezählt ab dem Anker): 1 und 3, laute Teile auf jedem Schlag */
+/**
+ * Bassdrum-Schlag nach dem Raster auf Schlag n (gezählt ab dem Anker): 1 und 3, laute Teile auf jedem Schlag; im Walzer nur
+ * auf der Eins
+ */
 function kickOnBeat(c: Choreography, n: number, anchorMs: number | null): boolean {
   const p = c.phrases[phraseIndexAt(c, (anchorMs ?? 0) + n * c.beatMs + 1)];
   if (!p || p.energy <= 0) return false;
+  if (taktVon(c) === 3) return n % 3 === 0;
   return p.energy >= 2 || (((n % 4) + 4) % 4) % 2 === 0;
 }
 
@@ -534,7 +541,8 @@ export function hihatPedal(c: Choreography, t: number, anchorMs: number | null =
   const beats = (t - (anchorMs ?? 0)) / c.beatMs;
   // nächster Schlag 2 bzw. 4 (ungerade Zählzeit ab der Eins) und wie weit davor
   const n = Math.ceil(beats - 1e-9);
-  const next = ((n % 2) + 2) % 2 === 1 ? n : n + 1;
+  // (im Walzer 2 und 3)
+  const next = (taktVon(c) === 3 ? n % 3 !== 0 : ((n % 2) + 2) % 2 === 1) ? n : n + 1;
   const before = (next - beats) * 2; // in Achteln
   return before >= 1 ? 1 : before <= 0 ? 1 : 1 - Math.sin(Math.PI * (1 - before));
 }

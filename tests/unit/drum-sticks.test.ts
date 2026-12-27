@@ -1363,7 +1363,7 @@ describe("DJ zählt im Break mit", () => {
     // in jedem Griff sind die Finger unterschiedlich tief gebeugt (kein Einheitsgriff)
     for (const g of GUITAR_CHORDS) expect(new Set([g.Index, g.Middle, g.Ring, g.Little]).size).toBeGreaterThan(1);
     expect(new Set(GUITAR_CHORDS.map((g) => JSON.stringify(g))).size).toBe(GUITAR_CHORDS.length);
-    expect([0, 8, 16, 24, 32, -1].map(chordIndexAt)).toEqual([0, 1, 2, 3, 0, 3]);
+    expect([0, 8, 16, 24, 32, -1].map((b) => chordIndexAt(b))).toEqual([0, 1, 2, 3, 0, 3]);
     const beatMs = 500;
     expect(chordFingersAt(CHORD_BEATS + 4, beatMs)).toEqual(GUITAR_CHORDS[1]);
     // direkt nach dem Wechsel noch der alte Griff, nach CHORD_CHANGE_MS der neue

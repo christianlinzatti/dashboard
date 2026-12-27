@@ -7322,6 +7322,66 @@
       "skipReason": "nur in der Reihe (lib/stage/linedance.ts)",
       "file": "/animations/Eigen_LineDance.json?v=45d795149b43",
       "beats": 8
+    },
+    {
+      "id": "Eigen_Walzer",
+      "source": "scripts/eigene-taenze",
+      "search": "Walzer",
+      "energy": 1,
+      "energien": [0, 1, 2],
+      "genres": ["walzer", "waltz"],
+      "takt": 3,
+      "fallback": "Dance_Waltz",
+      "file": "/animations/Eigen_Walzer.json?v=1e1cef5fa698",
+      "beats": 6
+    },
+    {
+      "id": "Eigen_WalzerWiegen",
+      "source": "scripts/eigene-taenze",
+      "search": "WalzerWiegen",
+      "energy": 0,
+      "energien": [0, 1, 2],
+      "genres": ["walzer", "waltz"],
+      "takt": 3,
+      "fallback": "Dance_Waltz",
+      "file": "/animations/Eigen_WalzerWiegen.json?v=e48db6090f17",
+      "beats": 6
+    },
+    {
+      "id": "Eigen_WalzerDrehung",
+      "source": "scripts/eigene-taenze",
+      "search": "WalzerDrehung",
+      "energy": 2,
+      "energien": [1, 2, 3],
+      "genres": ["walzer", "waltz"],
+      "takt": 3,
+      "fallback": "Dance_Waltz",
+      "file": "/animations/Eigen_WalzerDrehung.json?v=a20b999a9e11",
+      "beats": 6
+    },
+    {
+      "id": "Eigen_WalzerKlatschen",
+      "source": "scripts/eigene-taenze",
+      "search": "WalzerKlatschen",
+      "energy": 1,
+      "energien": [1, 2, 3],
+      "genres": ["walzer", "waltz"],
+      "takt": 3,
+      "fallback": "Dance_Waltz",
+      "file": "/animations/Eigen_WalzerKlatschen.json?v=934ae1a5b52b",
+      "beats": 6
+    },
+    {
+      "id": "Eigen_WalzerSchwung",
+      "source": "scripts/eigene-taenze",
+      "search": "WalzerSchwung",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["walzer", "waltz"],
+      "takt": 3,
+      "fallback": "Dance_Waltz",
+      "file": "/animations/Eigen_WalzerSchwung.json?v=f96afbc71766",
+      "beats": 6
     }
   ]
 }

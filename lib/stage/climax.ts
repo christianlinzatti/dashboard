@@ -1,4 +1,5 @@
 import type { Phrase, Climax, QuietCue } from "@/lib/dance/typen";
+import type { Takt } from "@/lib/song-context/takt";
 
 /**
  * Höhepunkte einer Show: Einsatz eines Refrains (oder eines energiegeladenen Instrumentals). Der erste und das
@@ -13,7 +14,7 @@ type ClimaxState = {
   phase: "blackout" | "hit";
   /** Fassung des Takts davor; beim Einschlag die, die ihn vorbereitet hat (null: ohne Vorbereitung) */
   cue: CueStyle | null;
-  /** 4, 3, 2, 1 während des Blackouts */
+  /** 4, 3, 2, 1 während des Blackouts (im Walzer 3, 2, 1) */
   countdown: number | null;
   finale: boolean;
   /** großer Höhepunkt (mit Countdown): Lauflicht über die Lampen beim Einsatz */
@@ -30,6 +31,7 @@ export function planClimaxes(
   countdowns = true,
   /** ohne Countdown: diese Fassung vor dem ersten großen Einsatz und dem Finale */
   quiet?: QuietCue,
+  takt: Takt = 4,
 ): Climax[] {
   const starts = phrases.filter(
     (p, i) =>
@@ -48,6 +50,7 @@ export function planClimaxes(
       finale: p === finale,
       countdown: countdowns && big,
       ...(big && !countdowns && quiet && { cue: quiet }),
+      ...(takt === 3 && { takt }),
     };
   });
 }
@@ -60,15 +63,16 @@ const cueOf = (c: Climax): CueStyle | null => (c.countdown ? "countdown" : (c.cu
  * danach).
  */
 export function climaxAt(climaxes: readonly Climax[], t: number, barMs: number): ClimaxState {
-  const beatMs = barMs / 4;
   for (const c of climaxes) {
+    const takt = c.takt ?? 4;
+    const beatMs = barMs / takt;
     const cue = cueOf(c);
     if (cue && t >= c.atMs - barMs && t < c.atMs) {
       const since = t - (c.atMs - barMs);
       return {
         phase: "blackout",
         cue,
-        countdown: c.countdown ? 4 - Math.min(3, Math.floor(since / beatMs)) : null,
+        countdown: c.countdown ? takt - Math.min(takt - 1, Math.floor(since / beatMs)) : null,
         finale: c.finale,
         big: true,
         progress: since / barMs,

@@ -1,3 +1,4 @@
+import type { Takt } from "@/lib/song-context/takt";
 import type { Choreography } from "@/lib/dance/typen";
 import { bandSaluteWindow } from "@/lib/dance/gestures";
 
@@ -32,17 +33,20 @@ export const GUITAR_CHORDS: ReadonlyArray<Readonly<Record<FingerName, number>>> 
 /** Griffwechsel: so lange (ms) gleiten die Finger vom alten in den neuen Griff */
 export const CHORD_CHANGE_MS = 140;
 
-/** so viele Schläge hält die Greifhand eine Lage und einen Griff */
+/** so viele Schläge hält die Greifhand eine Lage und einen Griff (zwei Takte, im Walzer 6) */
 export const CHORD_BEATS = 8;
+const griffBeats = (takt: Takt) => (CHORD_BEATS * takt) / 4;
 
 /** Lage am Hals (0..1, Anteil der Halslänge) und Griff (Index in GUITAR_CHORDS) zum Schlag `beats` */
-export const chordIndexAt = (beats: number) => (((Math.floor(beats / CHORD_BEATS) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
+export const chordIndexAt = (beats: number, takt: Takt = 4) =>
+  (((Math.floor(beats / griffBeats(takt)) % 4) + 4) % 4) as 0 | 1 | 2 | 3;
 
 /** Fingerbeugung der Greifhand zum Schlag `beats` – beim Griffwechsel gleitend vom vorigen Griff */
-export function chordFingersAt(beats: number, beatMs: number): Record<FingerName, number> {
-  const i = chordIndexAt(beats);
+export function chordFingersAt(beats: number, beatMs: number, takt: Takt = 4): Record<FingerName, number> {
+  const i = chordIndexAt(beats, takt);
+  const n = griffBeats(takt);
   const to = GUITAR_CHORDS[i]!;
-  const sinceMs = (beats - Math.floor(beats / CHORD_BEATS) * CHORD_BEATS) * beatMs;
+  const sinceMs = (beats - Math.floor(beats / n) * n) * beatMs;
   const w = Math.min(1, sinceMs / CHORD_CHANGE_MS);
   const from = GUITAR_CHORDS[(i + 3) % 4]!;
   const out = {} as Record<FingerName, number>;

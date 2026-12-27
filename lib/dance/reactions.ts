@@ -1,4 +1,4 @@
-import { phraseIndexAt } from "@/lib/dance/zeit";
+import { phraseIndexAt, taktVon } from "@/lib/dance/zeit";
 import { easeInOut } from "./formations";
 import { postureOf } from "./life";
 import type { Choreography } from "@/lib/dance/typen";
@@ -111,7 +111,8 @@ export function backingClapAt(c: Choreography, t: number, anchorMs: number | nul
   const p = c.phrases[phraseIndexAt(c, t)];
   if (p?.section !== "chorus") return null;
   const beats = (t - (anchorMs ?? 0)) / c.beatMs;
-  // Abstand zum nächsten Schlag 2 oder 4 (ungerade Schläge ab 0 gezählt)
-  const d = Math.abs(beats - (2 * Math.round((beats - 1) / 2) + 1));
+  // Abstand zum nächsten Schlag 2 oder 4 (ungerade Schläge ab 0 gezählt), im Walzer 2 oder 3
+  const auf = (n: number, je: number) => Math.abs(beats - (je * Math.round((beats - n) / je) + n));
+  const d = taktVon(c) === 3 ? Math.min(auf(1, 3), auf(2, 3)) : auf(1, 2);
   return Math.sin((Math.PI / 2) * Math.min(1, d * 1.5));
 }

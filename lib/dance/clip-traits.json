@@ -1310,6 +1310,31 @@
       "issues": [],
       "slide": 0,
       "tags": { "armsUp": 0.34, "jump": 0, "turn": 0.05, "travel": 0.24, "bounce": 0, "reach": 0.7, "floor": false }
+    },
+    "Eigen_Walzer": {
+      "issues": [],
+      "slide": 1.1,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.06, "travel": 0.58, "bounce": 0.05, "reach": 0.47, "floor": false }
+    },
+    "Eigen_WalzerWiegen": {
+      "issues": [],
+      "slide": 1.04,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.05, "travel": 0.43, "bounce": 0.04, "reach": 1.02, "floor": false }
+    },
+    "Eigen_WalzerDrehung": {
+      "issues": [],
+      "slide": 0.25,
+      "tags": { "armsUp": 0.59, "jump": 0, "turn": 0.99, "travel": 0, "bounce": 0.04, "reach": 1.44, "floor": false }
+    },
+    "Eigen_WalzerKlatschen": {
+      "issues": [],
+      "slide": 0.32,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.06, "travel": 0.45, "bounce": 0.02, "reach": 1.44, "floor": false }
+    },
+    "Eigen_WalzerSchwung": {
+      "issues": [],
+      "slide": 1.42,
+      "tags": { "armsUp": 0.36, "jump": 0, "turn": 0.08, "travel": 0.22, "bounce": 0.03, "reach": 1.5, "floor": false }
     }
   }
 }
