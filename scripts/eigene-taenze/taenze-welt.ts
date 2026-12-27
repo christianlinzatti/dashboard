@@ -1,22 +1,10 @@
 import { vorzeichen, type Fuss, type Hand, type Pose, type Seite } from "./figur";
-import { abstand, aufSchlag, klemm, landeOrt, misch, mischHand, stoss, weich, type Landung } from "./hilfen";
+import { abstand, aufSchlag, imBogen, klemm, landeOrt, lastVon, misch, mischHand, stoss, weich, type Landung } from "./hilfen";
 
 /**
  * Tänze für Musikrichtungen, zu denen im Katalog nichts lag (gezählt, docs/KONZEPT.md, „Lücken im Repertoire“): Reggae, Ska, irische Musik,
  * Afrobeats und Gospel. Gebaut wie die übrigen in taenze.ts.
  */
-
-/** Hand im Bogen vorn außen herum statt dicht an der Schulter vorbei (dort schlüge der Unterarm um) */
-const imBogen = (h: Hand, v: number, w: number, weite = 0.2): Hand => {
-  const bogen = Math.sin(Math.PI * w);
-  return { ...h, ort: [h.ort[0] + v * weite * bogen, h.ort[1], h.ort[2] + (weite + 0.05) * bogen] };
-};
-/** Gewicht −1..1 (links +1): auf dem Bein, das steht */
-const lastVon = (schritte: readonly Landung[], b: number, n: number, dauer: number) => {
-  const bei = (t: number) =>
-    landeOrt(schritte, "Right", (t + n) % n, n, dauer).luft - landeOrt(schritte, "Left", (t + n) % n, n, dauer).luft;
-  return [-0.3, -0.15, 0, 0.15, 0.3].reduce((s, d) => s + bei(b + d), 0) / 5;
-};
 
 /** Reggae: gemächlich auf der Stelle, jeder Schritt auf dem Schlag */
 export const REGGAE: readonly Landung[] = [0, 2, 4, 6].flatMap((v) => [

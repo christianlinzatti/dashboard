@@ -70,11 +70,12 @@ export function phrasenWerkzeug({
     const energy = Math.max(base.energy, Math.min(base.energy + 1, chorusEnergy)) as Energy;
     const together = base.moment === "synchron" || base.moment === "kanon";
     const picks: Record<string, string> = {};
-    // nur Clips, die größer sind als der bisherige (gibt es keinen, bleibt die Auswahl offen)
+    // nur Clips, die größer sind als der bisherige; ist der schon ganz groß, mindestens gleich große
     const options = (list: string[], current: string) => {
       const from = clipSize(current);
       const bigger = list.filter((c) => clipSize(c) > from);
-      return (bigger.length ? bigger : list).map((c) => [c, weightOf(c) * rampFit(c, from, genres)] as const);
+      const asBig = bigger.length ? bigger : list.filter((c) => clipSize(c) >= from);
+      return (asBig.length ? asBig : list).map((c) => [c, weightOf(c) * rampFit(c, from, genres)] as const);
     };
     if (together) {
       const lead = lastPart(base.moves[order[0]!]!).clip;

@@ -92,12 +92,24 @@ describe("Anlauf am Ende des Vorrefrains (lib/dance/plan.ts)", () => {
     expect(size(ramp)).toBeGreaterThan(size(before));
   });
 
+  it("niemand tanzt im Anlauf kleiner als davor, auch wer schon ganz groß tanzt", () => {
+    for (const k of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      const phrasen = planChoreography({ ...song, trackKey: k }, 124).phrases;
+      const i = phrasen.findIndex((p) => p.anlauf);
+      for (const id of c.order) {
+        const [vor, jetzt] = [phrasen[i - 1]!.moves[id]!, phrasen[i]!.moves[id]!];
+        expect(clipSize(jetzt.clip), `${k} ${id}: ${vor.clip} → ${jetzt.clip}`).toBeGreaterThanOrEqual(clipSize(vor.clip));
+      }
+    }
+  });
+
   it("neue Clips im Anlauf setzen an seinem Beginn ein", () => {
     const ramp = pre.at(-1)!;
     const before = pre.at(-2)!;
     for (const id of c.order) {
       const m = ramp.moves[id]!;
-      if (m.clip === before.moves[id]!.clip) expect(m).toEqual(before.moves[id]);
+      // derselbe Tanz läuft ohne neuen Einsatz weiter (nach langer Zeit darf ihn eine Abwechslung ablösen: `then`)
+      if (m.clip === before.moves[id]!.clip) expect(m).toMatchObject(before.moves[id]!);
       else expect(m.clipStartMs).toBe(ramp.startMs);
     }
   });

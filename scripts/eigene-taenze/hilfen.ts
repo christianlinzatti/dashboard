@@ -43,3 +43,15 @@ export function landeOrt(liste: readonly Landung[], s: Seite, b: number, n: numb
   const w = weich(1 + abstand(b, nach.at, n) / (nach.dauer ?? dauer));
   return { x: misch(von.x, nach.x, w), z: misch(von.z, nach.z, w), luft: Math.sin(Math.PI * w) };
 }
+
+/** Hand im Bogen vorn außen herum statt dicht an der Schulter vorbei (dort schlüge der Unterarm um) */
+export const imBogen = (h: Hand, v: number, w: number, weite = 0.2): Hand => {
+  const bogen = Math.sin(Math.PI * w);
+  return { ...h, ort: [h.ort[0] + v * weite * bogen, h.ort[1], h.ort[2] + (weite + 0.05) * bogen] };
+};
+/** Gewicht −1..1 (links +1): auf dem Bein, das steht */
+export const lastVon = (schritte: readonly Landung[], b: number, n: number, dauer: number) => {
+  const bei = (t: number) =>
+    landeOrt(schritte, "Right", (t + n) % n, n, dauer).luft - landeOrt(schritte, "Left", (t + n) % n, n, dauer).luft;
+  return [-0.3, -0.15, 0, 0.15, 0.3].reduce((s, d) => s + bei(b + d), 0) / 5;
+};

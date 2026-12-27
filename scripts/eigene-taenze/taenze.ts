@@ -4,6 +4,7 @@ import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polona
 import { vorzeichen, type Fuss, type Hand, type Neigung, type Pose, type Seite } from "./figur";
 import { klemm, weich, misch, mischHand, aufSchlag, abstand, stoss, spiegel, landeOrt, type Landung } from "./hilfen";
 import { afro, gospel, irisch, reggae, ska } from "./taenze-welt";
+import { boxfuss, hymne, millyRock, pogo, rapGeste, twoStep } from "./taenze-rap-rock";
 
 /**
  * Selbst gebaute Tänze für Musikrichtungen, zu denen es keine freien Aufnahmen gibt (KONZEPT Stufe 19, „Lücken im
@@ -643,6 +644,12 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Irisch", name: "Irischer Stepptanz", schlaege: 8, pose: irisch },
   { id: "Eigen_Afro", name: "Afrobeats", schlaege: 8, pose: afro },
   { id: "Eigen_Gospel", name: "Gospel", schlaege: 8, pose: gospel },
+  { id: "Eigen_Rap", name: "Rap-Geste", schlaege: 8, pose: rapGeste },
+  { id: "Eigen_TwoStep", name: "Two-Step", schlaege: 8, pose: twoStep },
+  { id: "Eigen_MillyRock", name: "Milly Rock", schlaege: 8, pose: millyRock },
+  { id: "Eigen_Boxfuss", name: "Fuß auf der Box", schlaege: 8, pose: boxfuss },
+  { id: "Eigen_Pogo", name: "Pogo", schlaege: 8, pose: pogo },
+  { id: "Eigen_Hymne", name: "Hymne", schlaege: 8, pose: hymne },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
   { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },
