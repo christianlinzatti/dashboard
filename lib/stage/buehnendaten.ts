@@ -1,3 +1,4 @@
+import { tanzartText } from "@/lib/dance/tanzart";
 import { EIGENHEITEN, eigenheitAt, eigenheitenOf, type EigenMoment } from "@/lib/dance/eigenheiten";
 import { garderobeText } from "@/lib/avatars/garderobe";
 import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
@@ -99,6 +100,12 @@ const albumBesonderes = () => {
 
 const eigenText = (e: EigenMoment | null) => (e ? `${EIGENHEITEN[e.art]} (${e.id})` : "");
 
+/** wer hier auf seine eigene Art tanzt */
+const tanzartenText = (c: Choreography) =>
+  c.order.flatMap((id) => tanzartText(id) ?? []).length
+    ? c.order.map((id) => `${id} ${tanzartText(id) ?? "wie aufgenommen"}`).join(", ")
+    : "";
+
 const rund = (x: number) => Math.round(x * 100) / 100;
 
 /** Woher das Tempo stammt, nach dem getanzt wird */
@@ -145,6 +152,7 @@ export function buehneAus(
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
       ["Eigenheit", eigenText(eigenheitAt(c, t))],
+      ["Tanzart", tanzartenText(c)],
       ["Kostüme", garderobeText(song)],
       ...gruppentanzZeilen(c, t),
       ["Ruhelicht", m.ruhelicht],

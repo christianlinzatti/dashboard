@@ -13,6 +13,7 @@ import { MOUTH_GEOMETRY, MOUTH_MATERIAL } from "@/components/stage/figur/leben";
 import { handForm, gurtung, micImGriff } from "@/components/stage/griff";
 import type { Griffe } from "@/components/stage/figur/typen";
 import { dressUp, addMicrophone, type DjPhones, addDjHeadphones } from "@/components/stage/Accessories";
+import { grosskopfVon } from "@/components/stage/grosskopf";
 import { rumpfVon } from "@/components/stage/rumpf";
 import { legeGarderobeAn } from "@/components/stage/figur/garderobe";
 import type { Garderobe } from "@/lib/avatars/garderobe";
@@ -132,6 +133,7 @@ export function baueFigur({
     shoulders: ["LeftShoulder", "RightShoulder"].map((n) => model.getObjectByName(n)).filter((b): b is Object3D => !!b),
     smile,
   };
+  const grosskopf = grosskopfVon(model);
   // Zubehör nach dem Look (Hut, Kopfhörer, Brille) und das Mikrofon für Sänger – in der Grundhaltung angepasst
   const outfitColors = outfit ? [outfit.suit, outfit.armor] : [];
   const palette = [trim, ...outfitColors, "#1d1d24", "#e9e3d6", accent].filter((c): c is string => !!c);
@@ -141,6 +143,7 @@ export function baueFigur({
     color: palette[Math.floor(look.tint * palette.length)] ?? "#1d1d24",
     accent: trim ?? accent,
     comic: !!smile,
+    grosskopf: !!grosskopf,
   });
   // … und wo der Rumpf ist: in runden Bäuchen steckte das gesenkte Mikrofon sonst fest
   const rumpf = sings && griffe.right ? rumpfVon(model) : null;
@@ -177,6 +180,7 @@ export function baueFigur({
     hands,
     griffe,
     micGriff,
+    grosskopf,
     gurt,
     mund: mouth ?? leds.bars[Math.floor(leds.bars.length / 2)] ?? null,
     neck,

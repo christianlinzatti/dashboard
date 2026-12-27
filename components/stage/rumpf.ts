@@ -1,7 +1,7 @@
 import { Quaternion, Vector3, type Object3D, type SkinnedMesh } from "three";
 import { solveKnee } from "./feet";
 import { MIC_KORB, type HandForm, type micImGriff } from "./griff";
-import { aimAt } from "./pose";
+import { aimAt, type Arm } from "./pose";
 
 /**
  * Rumpf der Figur als Stapel von Ellipsen (Höhe für Höhe gemessen, Ruhehaltung). Die Tänze sind für schlanke Körper
@@ -155,7 +155,7 @@ const HANDDREHUNG = new Quaternion();
  * bleibt, der Ellbogen gibt nach. Außerhalb ändert sich nichts, an der Oberfläche beginnt die Verschiebung bei 0.
  */
 export function micAusDemRumpf(u: Rumpf, f: HandForm, mic: ReturnType<typeof micImGriff>) {
-  const { upper, fore, hand } = f.arm;
+  const { hand } = f.arm;
   const s = hand.getWorldScale(M).x || 1;
   SCHUB.set(0, 0, 0);
   // nacheinander: jeder Punkt rechnet mit der Verschiebung der vorigen – so bleibt der Übergang ohne Sprung. Mehrmals, weil
@@ -166,15 +166,19 @@ export function micAusDemRumpf(u: Rumpf, f: HandForm, mic: ReturnType<typeof mic
       SCHUB.add(ausDemRumpf(u, hand.localToWorld(M).add(SCHUB), r, D));
     }
   if (SCHUB.lengthSq() < 1e-8) return;
-  SCHUB.clampLength(0, SCHUB_MAX);
+  rueckeHand(f.arm, SCHUB.clampLength(0, SCHUB_MAX));
+}
+
+/** Hand um `schub` (Welt) verschieben: Ihre Drehung bleibt, der Ellbogen gibt nach */
+export function rueckeHand({ upper, fore, hand }: Arm, schub: Vector3) {
   hand.getWorldQuaternion(HANDDREHUNG);
   upper.getWorldPosition(S);
   fore.getWorldPosition(E);
   hand.getWorldPosition(H);
   const a = S.distanceTo(E);
   const b = E.distanceTo(H);
-  H.add(SCHUB);
-  aimAt(upper, fore, solveKnee(S, H, a, b, D.copy(E).add(SCHUB), M).clone());
+  H.add(schub);
+  aimAt(upper, fore, solveKnee(S, H, a, b, D.copy(E).add(schub), M).clone());
   aimAt(fore, hand, H);
   hand.quaternion.copy(fore.getWorldQuaternion(Q).invert().multiply(HANDDREHUNG));
   hand.updateMatrixWorld(true);
