@@ -32,7 +32,7 @@ import { planGruppen } from "@/lib/stage/gruppen";
 import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planPolonaise } from "@/lib/stage/polonaise";
 import { planLineDance } from "@/lib/stage/linedance";
-import { paarFox, planPaartanz } from "@/lib/stage/paartanz";
+import { paarArtOf, planPaartanz, type PaarArt } from "@/lib/stage/paartanz";
 import { planEigenheiten } from "@/lib/dance/eigenheiten";
 import { mitChor, mitGesten, planChor } from "@/lib/stage/rollen";
 import { planGast } from "@/lib/stage/gastauftritt";
@@ -195,8 +195,8 @@ export function planChoreography(
     polonaise?: boolean;
     /** Line Dance erzwingen (Demos: ?linedance=1), sonst in den meisten Countrysongs */
     linedance?: boolean;
-    /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager), sonst nach Musikrichtung und Zufall */
-    paartanz?: boolean;
+    /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager; ?paartanz=rocknroll), sonst nach Musikrichtung und Zufall */
+    paartanz?: boolean | PaarArt;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
     ritual?: Ritual | null;
     /** Hintergrundsänger erzwingen (Demos: ?chor=1), sonst bei Songs mit Hintergrundstimmen */
@@ -674,7 +674,7 @@ export function planChoreography(
       });
   // Polonaise in Schlagern (auch nach dem Songtyp), wenn sie nicht schon im Kreis tanzen
   const polonaise =
-    // zum Ansehen des Discofox zu zweit
+    // zum Ansehen des Paartanzes
     kreistanz || stil || (opts.paartanz && !opts.polonaise)
       ? null
       : planPolonaise(phrases, barMs, {
@@ -693,17 +693,19 @@ export function planChoreography(
           roll: rng(`${song.trackKey}:linedance`).next(),
           force: opts.linedance,
         });
-  // Paartanz im Walzer und im Tango, auch in ruhigen – und Discofox im Schlager, wenn die Crew dort nichts anderes tanzt
-  const paarArt = stil === "tango" ? "tango" : paarFox(genres, barMs, gruppentanz.ruhig) ? "discofox" : undefined;
+  // Paartanz im Walzer und im Tango, auch in ruhigen – und Discofox im Schlager, Rock’n’Roll in seinem Genre, wenn die Crew dort nichts
+  // anderes tanzt
+  const paarArt =
+    stil === "tango" ? "tango" : typeof opts.paartanz === "string" ? opts.paartanz : paarArtOf(genres, barMs, gruppentanz.ruhig);
   const paartanz =
     stil === "walzer" || stil === "tango" || (!stil && paarArt && !kreistanz && !polonaise && !linedance)
       ? planPaartanz(phrases, barMs, {
           ...gruppentanz,
-          art: paarArt,
+          art: stil === "walzer" ? undefined : paarArt,
           // mitten im Song in den Walzer gewechselt: davor ist es zu spät, und gleich danach stünde das Paar schon auf seinem Platz
           busy: [...gruppentanz.busy, { startMs: 0, endMs: song.memory?.dreier?.abMs ?? 0 }],
           roll: rng(`${song.trackKey}:paartanz`).next(),
-          force: opts.paartanz,
+          force: !!opts.paartanz,
         })
       : null;
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment

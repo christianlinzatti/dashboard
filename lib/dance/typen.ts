@@ -225,7 +225,7 @@ export type Choreography = {
   polonaise?: Polonaise;
   /** Line Dance der Crew in Countrysongs (lib/stage/linedance.ts), nur ohne Kreistanz und Polonaise */
   linedance?: LineDance;
-  /** Paartanz der Crew in Walzer, Tango und Schlager (lib/stage/paartanz.ts) */
+  /** Paartanz der Crew in Walzer, Tango, Schlager und Rock’n’Roll (lib/stage/paartanz.ts) */
   paartanz?: Paartanz;
   /** auffällige Figuren zeigen einmal im Song, was nur sie können (lib/dance/eigenheiten.ts) */
   eigenheiten?: EigenMoment[];

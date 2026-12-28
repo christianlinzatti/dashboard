@@ -1,9 +1,11 @@
 import { figurOrt, platzIm, standNach, type PaarFigur, type Rolle } from "../../lib/stage/paarfigur";
 import { SEITEN, vorzeichen, type Fuss, type Hand, type Pose, type Seite } from "./figur";
-import { misch, weich } from "./hilfen";
+import { misch, stoss, weich } from "./hilfen";
 
 /** Füße der Paarfiguren aus ihrer Schrittliste (lib/stage/paarfigur.ts) */
 
+/** Kick: gestrecktes Bein (m), so hoch schwingt es und so weit zur Seite, am Partner vorbei (Rad) */
+const KICK = { bein: 0.8, hoch: 0.92, aussen: 1.02, vor: 0.55, nach: 0.75 } as const;
 /** weiter verdreht sich ein stehender Fuß nicht gegen den Körper, dann dreht er auf dem Ballen mit (Rad) */
 const BALLEN = 0.6;
 /** so weit folgt die Hüfte der Mitte zwischen beiden Füßen (je Fuß) – sonst reichen die Beine nicht, und der Fuß rutscht */
@@ -17,7 +19,7 @@ export const haendeVorn = { Left: vorn(1), Right: vorn(-1) };
 function landung(figur: PaarFigur, i: number, spur: number, abstand: number, rolle: Rolle) {
   const n = figur.schritte.length;
   const k = figur.schritte[((i % n) + n) % n]!;
-  const { ort, blick } = platzIm(standNach(figur, i), 0, abstand, rolle);
+  const { ort, blick } = platzIm(figur, standNach(figur, i), 0, abstand, rolle);
   const z = (k.vor ?? 0) + rolle * (k.ausfall ?? 0);
   return {
     x: ort[0] + spur * Math.cos(blick) + z * Math.sin(blick),
@@ -37,7 +39,7 @@ export type Gang = {
   spitze: number;
 };
 
-/** Füße (im Raum der Figur), wie hoch sie gerade sind und wie sehr sie nur tippen 0..1 */
+/** Füße (im Raum der Figur), wie hoch sie gerade sind, wie sehr sie nur tippen und wie weit sie kicken 0..1 */
 export function paarFuesse(figur: PaarFigur, b: number, abstand: number, rolle: Rolle, gang: Gang) {
   const { schritte, schlaege } = figur;
   const n = schritte.length;
@@ -46,6 +48,7 @@ export function paarFuesse(figur: PaarFigur, b: number, abstand: number, rolle: 
   const wann = (i: number) => schritte[(i + n) % n]!.at + Math.floor(i / n) * schlaege;
   const luft = { Left: 0, Right: 0 };
   const tipp = { Left: 0, Right: 0 };
+  const kick = { Left: 0, Right: 0 };
   const fuss = (s: Seite): Fuss => {
     // der Folgende steht spiegelbildlich: sein rechter Fuß geht mit dem linken dessen, der führt
     const eigener = rolle > 0 ? s : s === "Left" ? "Right" : "Left";
@@ -61,18 +64,24 @@ export function paarFuesse(figur: PaarFigur, b: number, abstand: number, rolle: 
     ];
     luft[s] = Math.sin(Math.PI * w);
     tipp[s] = misch(von.tipp, zu.tipp, w);
+    // einen Schlag vor dem Aufsetzen ist das Bein oben; auch gleich nach dem Aufsetzen gilt noch der Schritt davor
+    kick[s] = schritte[(nachher + n) % n]!.kick ? stoss(b - wann(nachher) + 1, KICK.vor, KICK.nach) : 0;
+    const schwung = KICK.hoch * kick[s];
+    const weite = KICK.bein * Math.sin(schwung);
     const [x, z] = [misch(von.x, zu.x, w) - ort[0], misch(von.z, zu.z, w) - ort[1]];
+    // im Kick schwingt das Bein unter der Hüfte hervor, egal wo der Fuß stand
+    const unter = 1 - kick[s];
     const dreh = Math.max(-BALLEN, Math.min(BALLEN, misch(von.blick, zu.blick, w) - blick));
     return {
-      x: x * cos - z * sin,
-      z: x * sin + z * cos,
-      y: 0.045 * luft[s] + 0.05 * tipp[s],
-      spitze: gang.spitze * luft[s] + 0.35 * tipp[s],
-      aus: vorzeichen(s) * dreh + 0.14,
+      x: (x * cos - z * sin) * unter + spur * kick[s] + vorzeichen(s) * Math.sin(KICK.aussen) * weite,
+      z: (x * sin + z * cos) * unter + Math.cos(KICK.aussen) * weite,
+      y: 0.045 * luft[s] + 0.05 * tipp[s] + KICK.bein * (1 - Math.cos(schwung)),
+      spitze: gang.spitze * luft[s] + 0.35 * tipp[s] + 0.3 * kick[s],
+      aus: vorzeichen(s) * dreh + 0.14 + 0.5 * kick[s],
     };
   };
   const fuesse = { Left: fuss("Left"), Right: fuss("Right") };
-  return { fuesse, luft, tipp };
+  return { fuesse, luft, tipp, kick };
 }
 
 /** fürs Prüfen: Füße im Raum des Tanzes, aus der fertigen Pose zurückgerechnet (dort steht ein stehender Fuß still) */

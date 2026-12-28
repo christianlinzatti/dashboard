@@ -10,7 +10,9 @@ const GRIFF = { weit: 0.46, tief: 0.03, finger: 0.05 } as const;
 const AUSFALL = 0.12;
 /** … und vorn an beiden Händen, wenn sie weiter auseinander stehen */
 const GRIFF_VORN = { weit: 0.17, tief: 0.06, finger: 0.06 } as const;
-/** Discofox: gefasste Hände über dem Kopf dessen, der sich dreht – über den Schultern, von ihm aus zum Partner hin (m) */
+/** Rock’n’Roll: nur eine Hand gefasst, tief zwischen beiden */
+const GRIFF_OFFEN = { weit: 0.08, tief: 0.24, finger: 0.05 } as const;
+/** Discofox, Rock’n’Roll: gefasste Hände über dem Kopf dessen, der sich dreht – über den Schultern, von ihm aus zum Partner hin (m) */
 const BOGEN = { hoch: 0.46, vor: 0.24 } as const;
 /** Hand am Rücken: unter der Schulter des Partners, außen an ihm vorbei und um ihn herum (m) */
 const RUECKEN = { tief: 0.2, aussen: 0.05, herum: 0.02 } as const;
@@ -27,14 +29,15 @@ const AUSSEN = new Vector3();
 /**
  * Tanzhaltung im Paartanz (lib/stage/paartanz.ts): Wer führt, hält mit der linken Hand die rechte des Partners zur Seite und legt
  * die rechte an seinen Rücken; der Partner legt die linke auf dessen Schulter. Mit Abstand fassen sich beide vorn an beiden Händen.
- * Im Discofox dreht sich der Partner unter den gefassten Händen hindurch, die beiden anderen Hände lassen so lange los.
+ * Im Discofox dreht sich der Partner unter den gefassten Händen hindurch, die beiden anderen Hände lassen so lange los. Im
+ * Rock’n’Roll ist überhaupt nur eine Hand gefasst, die andere schwingt mit dem Tanz – mit Abstand schwingen beide.
  * Mikrofone sind rechts – wer singt, behält es am Mund.
  */
 export function haltePaar(
   g: Group,
   arms: ReturnType<typeof findArms>,
   id: string,
-  { amount, partner, weit, tief, bogen, mikro, schultern }: NonNullable<Frame["paartanz"]>,
+  { amount, partner, weit, offen, tief, bogen, mikro, schultern }: NonNullable<Frame["paartanz"]>,
   positions: Record<string, Vec2>,
 ) {
   merkeSchultern(arms, g, id, schultern);
@@ -49,14 +52,15 @@ export function haltePaar(
     const links = sideOf(g, arm) > 0;
     const seite = links ? 1 : -1;
     const gefasst = links === fuehrt;
+    if (offen && (weit || !gefasst)) continue;
     const wie = amount * (links ? 1 : 1 - (mikro[id] ?? 0)) * (gefasst && !weit ? 1 : 1 - bogen);
     if (weit || gefasst) {
-      const griff = weit ? GRIFF_VORN : GRIFF;
+      const griff = offen ? GRIFF_OFFEN : weit ? GRIFF_VORN : GRIFF;
       // für beide derselbe Punkt, jeder bleibt eine Handlänge davor
       const y = (hier.links.y + hier.rechts.y + dort.links.y + dort.rechts.y) / 4 - griff.tief;
       ZIEL.set(g.position.x, y, g.position.z)
         .addScaledVector(VOR, abstand / 2 - griff.finger)
-        .addScaledVector(LINKS, seite * (griff.weit + (weit ? 0 : AUSFALL * tief)));
+        .addScaledVector(LINKS, seite * (griff.weit + AUSFALL * tief * (weit ? 0 : 1)));
       BEUGE.copy(LINKS)
         .multiplyScalar(0.3 * seite)
         .setY(-1);

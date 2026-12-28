@@ -7441,6 +7441,58 @@
       "beats": 16
     },
     {
+      "id": "Eigen_PaarrockFuehrt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarrockFuehrt",
+      "energy": 3,
+      "genres": ["rock'n'roll", "swing"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarrock.ts)",
+      "file": "/animations/Eigen_PaarrockFuehrt.json?v=cd552dd217c2",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarrockFolgt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarrockFolgt",
+      "energy": 3,
+      "genres": ["rock'n'roll", "swing"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarrock.ts)",
+      "file": "/animations/Eigen_PaarrockFolgt.json?v=0f062647ab24",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarrockWeitFuehrt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarrockWeitFuehrt",
+      "energy": 3,
+      "genres": ["rock'n'roll", "swing"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarrock.ts)",
+      "file": "/animations/Eigen_PaarrockWeitFuehrt.json?v=556cbedcb872",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarrockWeitFolgt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarrockWeitFolgt",
+      "energy": 3,
+      "genres": ["rock'n'roll", "swing"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarrock.ts)",
+      "file": "/animations/Eigen_PaarrockWeitFolgt.json?v=f6c0cab7ad03",
+      "beats": 16
+    },
+    {
       "id": "Eigen_LineDance",
       "source": "scripts/eigene-taenze",
       "search": "LineDance",

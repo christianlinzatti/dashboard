@@ -244,7 +244,7 @@ npm run taenze && npm run clips:analyze
 - Walzer (`taenze-walzer.ts`, sechs Schläge), Tango (`taenze-tango.ts`) und Flamenco (`taenze-flamenco.ts`) stehen mit `"stil"` im Katalog: Der Planer nimmt sie nur
   für Songs mit diesem Tanzstil (`lib/song-context/tanzstil.ts`) und dort keine anderen. Ein neuer Stil braucht für jede Energie
   (0–3) mindestens zwei Tänze.
-- Kreistanz, Polonaise, Line Dance und Paartanz (`Eigen_Kreistanz`, `Eigen_Polonaise`, `Eigen_LineDance`, `Eigen_Paartanz…`, `Eigen_Paartango…`, `Eigen_Paarfox…`) stehen mit `skip` im Katalog: Ihre Schritte passen nur
+- Kreistanz, Polonaise, Line Dance und Paartanz (`Eigen_Kreistanz`, `Eigen_Polonaise`, `Eigen_LineDance`, `Eigen_Paartanz…`, `Eigen_Paartango…`, `Eigen_Paarfox…`, `Eigen_Paarrock…`) stehen mit `skip` im Katalog: Ihre Schritte passen nur
   zu ihrem Weg auf der Bühne (`lib/stage/kreistanz.ts`, `lib/stage/polonaise.ts`, `lib/stage/linedance.ts`, `lib/stage/paartanz.ts`), der Planer wählt sie nie von selbst.
 
 ## Wie es zur Laufzeit funktioniert

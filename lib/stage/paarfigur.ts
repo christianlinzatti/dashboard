@@ -1,7 +1,7 @@
 import { easeInOut, type Vec2 } from "@/lib/dance/formations";
 
 /**
- * Paarfiguren aus einer Schrittliste (Tango, Discofox – lib/stage/paartanz.ts). Weg und Schritte stehen nur in der Liste; die
+ * Paarfiguren aus einer Schrittliste (Tango, Discofox, Rock’n’Roll – lib/stage/paartanz.ts). Weg und Schritte stehen nur in der Liste; die
  * Clips (scripts/eigene-taenze/paarfuesse.ts) lesen sie auch, damit die Füße nicht rutschen. Der Folgende macht jeden Schritt
  * mit dem anderen Fuß, darum gibt es je Rolle einen Clip.
  */
@@ -22,7 +22,9 @@ type PaarSchritt = {
   langsam?: true;
   /** nur angetippt, ohne Gewicht */
   tipp?: true;
-  /** der freie Fuß kreuzt bei beiden vorn, zum Partner hin (m) */
+  /** erst schwingt das Bein nach vorn außen (einen Schlag vorher ganz oben), dann setzt es auf */
+  kick?: true;
+  /** der Fuß tritt bei beiden so weit vor, zum Partner hin (m, negativ: zurück) */
   vor?: number;
   /** Ausfallschritt: wer führt, tritt so weit nach vorn, wer folgt, so weit zurück (m) */
   ausfall?: number;
@@ -34,6 +36,8 @@ export type PaarFigur = {
   schritte: readonly PaarSchritt[];
   /** Abstand der beiden zueinander (m), eng und mit großen Köpfen */
   abstand: { eng: number; weit: number };
+  /** Weg des Paars um die Mitte (m), sonst `RADIUS` */
+  radius?: number;
 };
 
 /** 1 führt, −1 folgt */
@@ -66,20 +70,26 @@ function standBei({ schlaege, schritte }: PaarFigur, b: number): Stand {
 }
 
 /** Ort und Blickrichtung (rotation.y) in einem Stand; das Paar fängt bei `winkel` an */
-export function platzIm(stand: Stand, winkel: number, abstand: number, rolle: Rolle): { ort: Vec2; blick: number } {
+export function platzIm(
+  { radius = RADIUS }: PaarFigur,
+  stand: Stand,
+  winkel: number,
+  abstand: number,
+  rolle: Rolle,
+): { ort: Vec2; blick: number } {
   const a = winkel + stand.weg * RAD;
   // ohne Drehung: der Führende mit dem Rücken zur Mitte, die gefasste Hand in Laufrichtung
   const blick = a + stand.dreh * RAD;
   const halb = (rolle * (abstand + stand.auf)) / 2;
   return {
-    ort: [RADIUS * Math.sin(a) - halb * Math.sin(blick), RADIUS * Math.cos(a) - halb * Math.cos(blick)],
+    ort: [radius * Math.sin(a) - halb * Math.sin(blick), radius * Math.cos(a) - halb * Math.cos(blick)],
     blick: rolle > 0 ? blick : blick + Math.PI - stand.solo * RAD,
   };
 }
 
 /** Ort und Blickrichtung nach b Schlägen – um die Mitte (0, 0) */
 export const figurOrt = (figur: PaarFigur, b: number, winkel: number, abstand: number, rolle: Rolle) =>
-  platzIm(standBei(figur, b), winkel, abstand, rolle);
+  platzIm(figur, standBei(figur, b), winkel, abstand, rolle);
 
 /** 0..1..0 je Runde: steigt ab `von` und fällt ab `bis` (Schläge) */
 export function zwischen({ schlaege }: PaarFigur, b: number, [von, auf]: [number, number], [bis, ab]: [number, number]): number {
