@@ -175,6 +175,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   t = 44 000–46 400, im Playwright-Skript `page.route` auf `**/animations/Eigen_LineDance.json*` mit der neuen Datei.
   Stichwörter in `genres` treffen auch Wortteile („reggae“ in „reggaeton“, „ska“ in „skate punk“): mit Leerzeichen am Rand gilt das ganze Wort.
   Gestreckte Beine und dicht am Körper geführte Ellbogen klappen um: Fuß im Bogen um die Hüfte führen, der Test misst den Sprung je Bild.
+  Hände vor der Brust: `ellbogen` nach vorn unten (z. B. `[v, -0.4, 0.7]`); nur zur Seite liegt er auf einer Linie mit dem Unterarm, und
+  der dreht sich um 180°. Hände in der Taille bei x ≥ 0,37, sonst liegen sie bei den schmalen `figur-…` vor dem Bauch.
   Lange CMU-Aufnahmen mit gemischten Tätigkeiten (z. B. 15_04, 188 s): den Eintrag kurz auf die ganze Länge setzen
   (`start`/`end`, `bpm: 120`, dann ist Clip-Zeit gleich Aufnahmezeit), umwandeln, mit `DUMP` als Zeitleiste von
   Strichfiguren zeichnen und danach Ausschnitte als eigene Einträge mit `start`/`end` anlegen. Vorher die alte JSON und

@@ -4,6 +4,8 @@ import { WALZER_SCHLAEGE, walzer, walzerDrehung, walzerKlatschen, walzerSchwung,
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
 import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_ARTEN, PAAR_SCHLAEGE, type PaarArt } from "../../lib/stage/paartanz";
 import type { Rolle } from "../../lib/stage/paarfigur";
+import { disco, dnb, jumpstyle, rocknroll, wiegen } from "./taenze-club";
+import { bhangra, country, polka, seemann, sirtaki } from "./taenze-regionen";
 import { paartanz } from "./taenze-paar";
 import { paarfox } from "./taenze-paarfox";
 import { paartango } from "./taenze-paartango";
@@ -669,6 +671,16 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Boxfuss", name: "Fuß auf der Box", schlaege: 8, pose: boxfuss },
   { id: "Eigen_Pogo", name: "Pogo", schlaege: 8, pose: pogo },
   { id: "Eigen_Hymne", name: "Hymne", schlaege: 8, pose: hymne },
+  { id: "Eigen_Polka", name: "Polka", schlaege: 8, pose: polka },
+  { id: "Eigen_Sirtaki", name: "Sirtaki", schlaege: 8, pose: sirtaki },
+  { id: "Eigen_Seemann", name: "Seemannstanz", schlaege: 8, pose: seemann },
+  { id: "Eigen_Bhangra", name: "Bhangra", schlaege: 8, pose: bhangra },
+  { id: "Eigen_Country", name: "Country", schlaege: 8, pose: country },
+  { id: "Eigen_RockNRoll", name: "Rock’n’Roll", schlaege: 8, pose: rocknroll },
+  { id: "Eigen_Disco", name: "Disco", schlaege: 8, pose: disco },
+  { id: "Eigen_DrumAndBass", name: "Drum’n’Bass", schlaege: 8, pose: dnb },
+  { id: "Eigen_Jumpstyle", name: "Jumpstyle", schlaege: 8, pose: jumpstyle },
+  { id: "Eigen_Wiegen", name: "Wiegen und Schnipsen", schlaege: 8, pose: wiegen },
   { id: "Eigen_Walzer", name: "Walzer", schlaege: WALZER_SCHLAEGE, pose: walzer },
   { id: "Eigen_WalzerWiegen", name: "Walzer, Wiegeschritt", schlaege: WALZER_SCHLAEGE, pose: walzerWiegen },
   { id: "Eigen_WalzerDrehung", name: "Walzer, Drehung", schlaege: WALZER_SCHLAEGE, pose: walzerDrehung },

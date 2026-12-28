@@ -1311,6 +1311,56 @@
       "slide": 0,
       "tags": { "armsUp": 0.34, "jump": 0, "turn": 0.05, "travel": 0.24, "bounce": 0, "reach": 0.7, "floor": false }
     },
+    "Eigen_Polka": {
+      "issues": [],
+      "slide": 0.25,
+      "tags": { "armsUp": 0.44, "jump": 0, "turn": 0.18, "travel": 0.47, "bounce": 0.03, "reach": 0.89, "floor": false }
+    },
+    "Eigen_Sirtaki": {
+      "issues": [],
+      "slide": 0.52,
+      "tags": { "armsUp": 0.51, "jump": 0, "turn": 0.06, "travel": 0.72, "bounce": 0.03, "reach": 0.6, "floor": false }
+    },
+    "Eigen_Seemann": {
+      "issues": [],
+      "slide": 0.18,
+      "tags": { "armsUp": 0.43, "jump": 0, "turn": 0.06, "travel": 0.23, "bounce": 0.02, "reach": 0.83, "floor": false }
+    },
+    "Eigen_Bhangra": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.1, "travel": 0.08, "bounce": 0.02, "reach": 1.05, "floor": false }
+    },
+    "Eigen_Country": {
+      "issues": [],
+      "slide": 0.05,
+      "tags": { "armsUp": 0.43, "jump": 0, "turn": 0, "travel": 0.21, "bounce": 0.01, "reach": 0.9, "floor": false }
+    },
+    "Eigen_RockNRoll": {
+      "issues": [],
+      "slide": 0.09,
+      "tags": { "armsUp": 0.33, "jump": 0, "turn": 0.29, "travel": 0.24, "bounce": 0.04, "reach": 0.89, "floor": false }
+    },
+    "Eigen_Disco": {
+      "issues": [],
+      "slide": 0.15,
+      "tags": { "armsUp": 0.31, "jump": 0, "turn": 0.2, "travel": 0.37, "bounce": 0.01, "reach": 1.73, "floor": false }
+    },
+    "Eigen_DrumAndBass": {
+      "issues": [],
+      "slide": 0.19,
+      "tags": { "armsUp": 0.41, "jump": 0, "turn": 0.13, "travel": 0.04, "bounce": 0.01, "reach": 0.63, "floor": false }
+    },
+    "Eigen_Jumpstyle": {
+      "issues": [],
+      "slide": 0.55,
+      "tags": { "armsUp": 0.43, "jump": 0.32, "turn": 0.13, "travel": 0, "bounce": 0.05, "reach": 1.2, "floor": false }
+    },
+    "Eigen_Wiegen": {
+      "issues": [],
+      "slide": 0.25,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.03, "travel": 0.22, "bounce": 0.01, "reach": 0.54, "floor": false }
+    },
     "Eigen_Walzer": {
       "issues": [],
       "slide": 1.1,
