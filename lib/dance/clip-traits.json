@@ -1360,6 +1360,36 @@
       "issues": [],
       "slide": 0.46,
       "tags": { "armsUp": 1, "jump": 0, "turn": 0.19, "travel": 0.13, "bounce": 0.01, "reach": 0.65, "floor": false }
+    },
+    "Eigen_Flamenco": {
+      "issues": [],
+      "slide": 0.19,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.07, "travel": 0.1, "bounce": 0, "reach": 0.99, "floor": false }
+    },
+    "Eigen_FlamencoPalmas": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.09, "travel": 0.12, "bounce": 0.01, "reach": 0.88, "floor": false }
+    },
+    "Eigen_FlamencoMarcaje": {
+      "issues": [],
+      "slide": 0.08,
+      "tags": { "armsUp": 0.98, "jump": 0, "turn": 0.25, "travel": 0.69, "bounce": 0.01, "reach": 1.06, "floor": false }
+    },
+    "Eigen_FlamencoZapateado": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.08, "travel": 0, "bounce": 0.01, "reach": 0.18, "floor": false }
+    },
+    "Eigen_FlamencoLlamada": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.5, "jump": 0, "turn": 0.16, "travel": 0.28, "bounce": 0.02, "reach": 1.22, "floor": false }
+    },
+    "Eigen_FlamencoVuelta": {
+      "issues": [],
+      "slide": 0.3,
+      "tags": { "armsUp": 0.76, "jump": 0, "turn": 1, "travel": 0, "bounce": 0.01, "reach": 1.16, "floor": false }
     }
   }
 }

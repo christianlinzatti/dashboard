@@ -619,6 +619,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         <group ref={heldGuitar}>
           <Guitar
             bass={band.role === "bass"}
+            holz={band.konzertgitarre}
             knob={bassKnob}
             strings={strings}
             gurt={motive?.farbe}

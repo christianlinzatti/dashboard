@@ -1,3 +1,4 @@
+import { flamenco, flamencoLlamada, flamencoMarcaje, flamencoPalmas, flamencoVuelta, flamencoZapateado } from "./taenze-flamenco";
 import { TANGO_WEG, tango, tangoBoleo, tangoCorte, tangoOcho, tangoPromenade } from "./taenze-tango";
 import { WALZER_SCHLAEGE, walzer, walzerDrehung, walzerKlatschen, walzerSchwung, walzerWiegen } from "./taenze-walzer";
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
@@ -662,6 +663,12 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_TangoPromenade", name: "Tango, Promenade", schlaege: 8, pose: tangoPromenade },
   { id: "Eigen_TangoCorte", name: "Tango, Ausfallschritt", schlaege: 8, pose: tangoCorte },
   { id: "Eigen_TangoBoleo", name: "Tango, Beinschwung", schlaege: 8, pose: tangoBoleo },
+  { id: "Eigen_Flamenco", name: "Flamenco", schlaege: 8, pose: flamenco },
+  { id: "Eigen_FlamencoPalmas", name: "Flamenco, Palmas", schlaege: 8, pose: flamencoPalmas },
+  { id: "Eigen_FlamencoMarcaje", name: "Flamenco, Seitschritt", schlaege: 8, pose: flamencoMarcaje },
+  { id: "Eigen_FlamencoZapateado", name: "Flamenco, Fußwerk", schlaege: 8, pose: flamencoZapateado },
+  { id: "Eigen_FlamencoLlamada", name: "Flamenco, Ruf und Pose", schlaege: 8, pose: flamencoLlamada },
+  { id: "Eigen_FlamencoVuelta", name: "Flamenco, Drehung", schlaege: 8, pose: flamencoVuelta },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
   { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },

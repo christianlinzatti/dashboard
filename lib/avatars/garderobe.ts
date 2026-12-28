@@ -33,7 +33,7 @@ const GENRES: ReadonlyArray<readonly [RegExp, Fundus]> = [
   [/hip ?hop|rap|trap|r&b|grime|drill|reggaeton/i, { kuenstler: ["goldkette"], crew: "goldkette", schuhe: true }],
   [/country|folk|bluegrass|americana|western/i, { kuenstler: ["halstuch"], crew: "halstuch", schuhe: false }],
   [/klassik|classical|oper|orchest|ambient|soundtrack/i, { kuenstler: ["umhang"], schuhe: false }],
-  [/jazz|swing|soul|blues|chanson|lounge|tango/i, { kuenstler: ["federboa", "schal"], schuhe: false }],
+  [/jazz|swing|soul|blues|chanson|lounge|tango|flamenc/i, { kuenstler: ["federboa", "schal"], schuhe: false }],
   [/disco|funk|schlager|glam/i, { kuenstler: ["glitzerjacke", "federboa"], crew: "glitzerjacke", schuhe: true }],
   [
     /techno|house|edm|electro|trance|drum|dubstep|rave|synth|hardstyle/i,

@@ -138,6 +138,7 @@ export function Band({
                 position: m.position,
                 lift: RISER,
                 role: m.role,
+                konzertgitarre: m.konzertgitarre,
                 offset: m.role === "bass" ? 1.3 : 0,
                 rock: band.kind === "rock",
                 stage: [x0, x1],
@@ -151,6 +152,7 @@ export function Band({
                   x={x}
                   z={z}
                   bass={m.role === "bass"}
+                  holz={m.konzertgitarre}
                   id={m.avatarId}
                   frameRef={frameRef}
                   neon={choreo.leuchtanzug ? m.avatarId : undefined}
@@ -689,6 +691,7 @@ function GuitarStand({
   x,
   z,
   bass,
+  holz,
   id,
   frameRef,
   neon,
@@ -696,6 +699,7 @@ function GuitarStand({
   x: number;
   z: number;
   bass: boolean;
+  holz?: boolean;
   id: string;
   frameRef: React.RefObject<Frame>;
   /** Leuchtanzug-Moment: Neon-Umriss in der Farbe dieses Musikers */
@@ -722,7 +726,7 @@ function GuitarStand({
       </mesh>
       {/* Instrument aufrecht im Ständer (der Korpus steht im Fuß) */}
       <group position={[0, 0.27, 0.02]} rotation-x={-0.18}>
-        <Guitar bass={bass} held={false} neon={neon} />
+        <Guitar bass={bass} holz={holz} held={false} neon={neon} />
       </group>
     </group>
   );

@@ -152,7 +152,7 @@ export function buehneAus(
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
       ["Eigenheit", eigenText(eigenheitAt(c, t))],
-      ["Tanzstil", c.stil ? { walzer: "Walzer (3/4)", tango: "Tango" }[c.stil] : ""],
+      ["Tanzstil", c.stil ? { walzer: "Walzer (3/4)", tango: "Tango", flamenco: "Flamenco" }[c.stil] : ""],
       ["Tanzart", tanzartenText(c)],
       ["Kostüme", garderobeText(song)],
       ...gruppentanzZeilen(c, t),
