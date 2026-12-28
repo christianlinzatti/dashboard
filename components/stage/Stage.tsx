@@ -574,6 +574,7 @@ function Scene({
           foh={runway && quality !== "niedrig"}
           daytime={daytimeLight ? clockPhase : undefined}
           cues={cues}
+          bild={theme.wall === "led" && !onWall}
         />
         {choreo.leuchtanzug && <NeonSuits choreo={choreo} frameRef={frame} canvasRef={neon} />}
         {saison && quality !== "niedrig" && <SaisonDeko saison={saison} theme={theme} frameRef={frame} lightsRef={lights} />}

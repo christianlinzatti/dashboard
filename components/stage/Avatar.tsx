@@ -45,6 +45,9 @@ import { Guitar } from "@/components/stage/Guitar";
 import { EigenheitTeilchen } from "@/components/stage/EigenheitTeilchen";
 import { garderobeFor, leuchtenAt } from "@/lib/avatars/garderobe";
 import { schwinge } from "@/components/stage/figur/schwung";
+import { drehtUm, regenschirm } from "@/components/stage/figur/bild";
+import { setzeStrandbrille } from "@/components/stage/Accessories";
+import { einlagen } from "@/lib/stage/bild-crew";
 import { loestFuesse } from "@/components/stage/figur/eigenheit";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { Namensschild } from "@/components/stage/Namensschild";
@@ -166,9 +169,17 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   const { avatarId, outfit, trim } = member;
   // Kostüm passend zum Genre (Sänger und Crew); leuchtet im Refrain im Takt
   const kostuem = useMemo(() => (isBand || guest ? null : garderobeFor(song, member)), [isBand, guest, song, member]);
+  // Wandbild (lib/stage/bild-crew.ts): was die Crew in diesem Song dafür braucht
+  const requisiten = useMemo(() => {
+    const arten = new Set(isBand || guest ? [] : einlagen(song, choreo).map((e) => e.art));
+    return { schirm: arten.has("schirm"), brille: arten.has("brille") };
+  }, [song, choreo, isBand, guest]);
+  const strand = requisiten.brille;
+  const schirmGeo = useMemo(() => (requisiten.schirm ? regenschirm(trim ?? accent) : null), [requisiten.schirm, trim, accent]);
+  useEffect(() => () => schirmGeo?.dispose(), [schirmGeo]);
   const figur = useMemo(
-    () => baueFigur({ scene, avatarId, outfitId: outfit, trim, look, sings, accent, rolle, tuch, kostuem }),
-    [scene, avatarId, outfit, trim, look, sings, accent, rolle, tuch, kostuem],
+    () => baueFigur({ scene, avatarId, outfitId: outfit, trim, look, sings, accent, rolle, tuch, kostuem, strand }),
+    [scene, avatarId, outfit, trim, look, sings, accent, rolle, tuch, kostuem, strand],
   );
   const {
     huefte,
@@ -283,6 +294,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
   );
   // Umbaupause: Wasserflasche in der linken Hand; ihre Clips laden erst, wenn jemand auf Pause drückt
   const flasche = useRef<Group>(null);
+  const schirm = useRef<Group>(null);
   // Pose jedes Bildes (Priorität: nach der Regie, vor den Live-Bildschirmen – die filmen so die aktuelle Pose)
   const mirror = choreo.order.indexOf(member.avatarId) % 2 === 1;
   const rank = Math.max(0, choreo.order.indexOf(member.avatarId));
@@ -559,6 +571,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       member,
       group,
       flasche,
+      schirm,
       figur,
       look,
       seed,
@@ -588,10 +601,14 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     // in der Luft bzw. auf den Händen der Menge kein Bodenkontakt
     // in der Luft (Publikumsbad) oder mitten in der Drehung des Markenzeichens: Füße nicht am Boden festhalten
     const airborne =
-      (choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0) || (spin > 0 && spin < 2 * Math.PI) || loestFuesse(eigen);
+      (choreo.order[0] === member.avatarId && (f.lie ?? 0) > 0) ||
+      (spin > 0 && spin < 2 * Math.PI) ||
+      loestFuesse(eigen) ||
+      drehtUm(f.bild?.einlage);
     if (group.current && !airborne) planted(group.current, f.stageAngle, true);
     // zuletzt, wenn Pose und Platz stehen: Ohren, Schweife, Umhänge, Hüte schwingen nach
     if (schwung) schwinge(schwung, root, f, eigen?.art === "feuerspeien" ? 1 + 2 * eigen.amount : 1);
+    if (figur.strandbrille) setzeStrandbrille(figur.strandbrille, f.playing ? (f.bild?.brille ?? null) : null);
     figur.kostuem?.leuchte(leuchtenAt(choreo, f.t, f.anchorMs), f.t);
   }, AVATAR_PRIORITY);
 
@@ -612,6 +629,13 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           </mesh>
           <mesh geometry={DECKEL}>
             <meshStandardMaterial color="#2f7de1" roughness={0.5} />
+          </mesh>
+        </group>
+      )}
+      {schirmGeo && (
+        <group ref={schirm} visible={false}>
+          <mesh geometry={schirmGeo}>
+            <meshStandardMaterial vertexColors roughness={0.55} side={DoubleSide} emissive="#ffffff" emissiveIntensity={0.05} />
           </mesh>
         </group>
       )}

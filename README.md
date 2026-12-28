@@ -96,6 +96,9 @@ zwei Takte im Wechsel mit Muster und Schlagwort. Singt ein Song von nichts Malba
 auf der Freiluftbühne regnet). Am Strand fliegen Wasserbälle und aufblasbare Flamingos, unter Sternen leuchten Handys, beim Feuerwerk
 Wunderkerzen, und zu Luftballons steigen welche aus der Menge auf.
 
+**Neu: Die Crew spielt mit** – Auch Sänger und Tänzer reagieren auf das Bild hinter ihnen: Im Regen tanzen sie mit Regenschirmen, am Strand
+setzen sie Sonnenbrillen auf, beim Feuerwerk drehen sie sich zur Wand um und jubeln, und unter Sternen zeigen sie in den Himmel.
+
 **Neu: Booklet-Fotos auf der LED-Wand** – In ruhigen Teilen (Intro, Instrumental, Bridge, Outro) zeigt die Wand im Wechsel mit
 dem Logo Fotos aus dem Booklet des Albums, gescannt von Freiwilligen im [Cover Art Archive](https://coverartarchive.org/)
 (kostenlos, ohne Schlüssel). Textseiten werden aussortiert, von gemischten Seiten bleibt der Ausschnitt mit dem Foto. Nicht

@@ -1,5 +1,6 @@
 import type { Vector3 } from "three";
 import type { Aufgabe, Umbau } from "@/lib/stage/umbaupause";
+import type { LaufendeEinlage } from "@/lib/stage/bild-crew";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { DuetState } from "@/lib/dance/duet";
 import type { FinaleKind, HighFive } from "@/lib/dance/gestures";
@@ -53,6 +54,8 @@ export type Frame = {
     mikro: Record<string, number>;
     schultern: Schultern;
   };
+  /** Einlage der Crew zum Wandbild und wo ihre Sonnenbrille sitzt (lib/stage/bild-crew.ts) */
+  bild?: { einlage: LaufendeEinlage | null; brille: number | null };
   /** Abgang: Hände der Nachbarn in der Reihe gefasst (lib/dance/gestures.ts, `curtainCallAt`) */
   curtain?: Record<string, HighFive>;
   /** Abgang: Platz in der Reihe (0 = links … 1 = rechts) – für die Verbeugung als Welle (`bowAngleAt`) */

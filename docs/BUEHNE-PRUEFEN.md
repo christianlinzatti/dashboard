@@ -292,6 +292,11 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   (Bälle, Flamingos), `stadt,feuerwerk,ballons` (Wunderkerzen, Ballons), `huegel,sterne` (Handylichter). Menge von vorn t = 43 000, von der
   Bühne aus 47 000, von hinten 129 000; bei 63 000 sind die Zuschauergruppen dran, da bleiben Handys und Wunderkerzen unten. Marke am Canvas:
   `data-crowd-bild`. Schirme klappen in `Schirme.tsx` zu, wo sie der Kamera die Tänzer verdecken – neue Dinge über der Menge ebenso prüfen.
+- **Crew reagiert auf das Wandbild** (`lib/stage/bild-crew.ts`): `songbild=stadt,regen` in Neonlicht t = 12 000–19 700 (nah) und 47 700–55 400
+  (Publikum im Rücken), am besten in Funkenflug t = 8000–15 200 (alle drei von vorn: 9500 über dem Kopf, 11 300 drehen, 13 000 Schulter).
+  Neonlicht `strand,sonne`: 12 900 (im Haar), ab 14 500 auf; `stadt,feuerwerk`: 33 300; `huegel,sterne`: 34 000. Marke `data-crew-bild`. Immer
+  auch mit Chibis ansehen (`avatare=chibi-mika,chibi-fuchsi,mietz-katze`): ihr Schirm hat einen längeren Stiel, sonst steckt das Dach im Kopf.
+  Drehungen der ganzen Figur (`g.rotation.y`) um die Hüfte ausgleichen: im Tanz steht sie oft neben ihrem Platz und schwenkte sonst weg.
 - **Albumabend** (`lib/stage/albumabend.ts`): `?demo=neonlicht&t=194000&programm=album` (Song 3 von 5, Titel schon abgehakt),
   `programm=albumende` (letzter Song). Die Liste steht nur auf Bühnen mit LED-Wand, vor dem Abgang (danach Laser-Schrift).
 - **Handschrift einer Playlist** (`lib/playlists/stil.ts`): `?programm=1&stil=<bühne>,<profil>,<motto>`, Teile dürfen leer

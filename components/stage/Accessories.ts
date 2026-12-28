@@ -99,6 +99,74 @@ class Haengend extends Group {
   }
 }
 
+/** Augen vor dem Gesicht, als Abstand von der Kopfmitte (x, z) bzw. über dem Boden (y) */
+function augenMitte(model: Object3D, center: Vector3, R: number) {
+  const [l, r] = ["FaceEyeLeft", "FaceEyeRight"].map((n) => model.getObjectByName(n)?.getWorldPosition(new Vector3()));
+  if (!l || !r) return null;
+  return {
+    x: (l.x + r.x) / 2 - center.x,
+    y: (l.y + r.y) / 2,
+    z: Math.max(l.z, r.z) - center.z + R * 0.06,
+    halb: Math.abs(l.x - r.x) / 2,
+  };
+}
+
+/** Runde Sonnenbrille; `rand`: bunte Fassung (Strandbrille) */
+function brille(
+  acc: Group,
+  at: NonNullable<ReturnType<typeof augenMitte>>,
+  R: number,
+  glas: Material,
+  rand: Material | null,
+  built: Built,
+) {
+  const { x, y, z, halb } = at;
+  // eng stehende Augen: mit Fassung liefen die Gläser sonst ineinander
+  const r = rand ? Math.min(R * 0.3, halb * 0.94) : R * 0.3;
+  for (const s of [-1, 1]) {
+    acc.add(part(new CylinderGeometry(r, r, R * 0.05, 20), glas, built, [x + s * halb, y, z], [Math.PI / 2, 0, 0]));
+    if (rand) acc.add(part(new TorusGeometry(r, R * 0.05, 6, 20), rand, built, [x + s * halb, y, z]));
+  }
+  acc.add(
+    part(new CylinderGeometry(R * 0.04, R * 0.04, halb, 6), rand ?? glas, built, [x, y + R * 0.06, z], [0, 0, Math.PI / 2]),
+  );
+}
+
+/** Sonnenbrille zum Strandbild (lib/stage/bild-crew.ts): sitzt vor den Augen oder steckt im Haar */
+type Strandbrille = { group: Group; augen: Vector3; haar: Vector3; augenQ: Quaternion; haarQ: Quaternion };
+
+export function addStrandbrille(model: Object3D, farbe: string, built: Built): Strandbrille | null {
+  const head = model.getObjectByName("Head");
+  const shape = head && measureHead(model);
+  const at = shape && augenMitte(model, shape.center, shape.radius);
+  if (!head || !shape || !at) return null;
+  const { center, radius: R, top } = shape;
+  const group = new Group();
+  // um ihre eigene Mitte gebaut, damit sie auf der Stirn kippen kann
+  const glas = material("#0a0a10", built, { metalness: 0.6, roughness: 0.15 });
+  brille(group, { ...at, x: 0, y: 0, z: 0 }, R, glas, material(farbe, built, { emissive: farbe, roughness: 0.4 }), built);
+  mergeInto(group, built);
+  const lage = (x: number, y: number, z: number, kippt: number) => {
+    group.position.set(center.x + x, y, center.z + z);
+    group.rotation.set(kippt, 0, 0);
+    head.attach(group);
+    return [group.position.clone(), group.quaternion.clone()] as const;
+  };
+  const [haar, haarQ] = lage(at.x, top - R * 0.12, R * 0.72, -0.75);
+  group.removeFromParent();
+  const [augen, augenQ] = lage(at.x, at.y, at.z, 0);
+  group.visible = false;
+  return { group, augen, haar, augenQ, haarQ };
+}
+
+/** `u`: 1 vor den Augen, 0 im Haar, null = nicht dabei */
+export function setzeStrandbrille(b: Strandbrille, u: number | null) {
+  b.group.visible = u !== null;
+  if (u === null) return;
+  b.group.position.lerpVectors(b.haar, b.augen, u);
+  b.group.quaternion.slerpQuaternions(b.haarQ, b.augenQ, u);
+}
+
 /** so weit (Rad) kippt der Hut bei großen Köpfen nach hinten */
 const HUT_IM_NACKEN = 0.35;
 
@@ -173,32 +241,9 @@ export function dressUp(
     }
   }
   if (look.glasses && opts.comic) {
-    const eyes = ["FaceEyeLeft", "FaceEyeRight"].map((n) => model.getObjectByName(n)?.getWorldPosition(new Vector3()));
-    if (eyes[0] && eyes[1]) {
-      const lens = material("#0a0a10", built, { metalness: 0.6, roughness: 0.15 });
-      const eyeY = (eyes[0].y + eyes[1].y) / 2;
-      const front = Math.max(eyes[0].z, eyes[1].z) - center.z + R * 0.06;
-      for (const e of eyes)
-        acc.add(
-          part(
-            new CylinderGeometry(R * 0.3, R * 0.3, R * 0.05, 20),
-            lens,
-            built,
-            [e!.x - center.x, eyeY, front],
-            [Math.PI / 2, 0, 0],
-          ),
-        );
-      const gap = Math.abs(eyes[0].x - eyes[1].x);
-      acc.add(
-        part(
-          new CylinderGeometry(R * 0.04, R * 0.04, gap * 0.5, 6),
-          lens,
-          built,
-          [(eyes[0].x + eyes[1].x) / 2 - center.x, eyeY + R * 0.06, front],
-          [0, 0, Math.PI / 2],
-        ),
-      );
-    }
+    const lens = material("#0a0a10", built, { metalness: 0.6, roughness: 0.15 });
+    const at = augenMitte(model, center, R);
+    if (at) brille(acc, at, R, lens, null, built);
   }
   if (wackelt) {
     hut.position.set(center.x, 0, center.z);

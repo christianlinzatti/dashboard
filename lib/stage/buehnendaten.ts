@@ -1,4 +1,5 @@
 import { tanzartText } from "@/lib/dance/tanzart";
+import { einlageName } from "./bild-crew";
 import { EIGENHEITEN, eigenheitAt, eigenheitenOf, type EigenMoment } from "@/lib/dance/eigenheiten";
 import { garderobeText } from "@/lib/avatars/garderobe";
 import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
@@ -178,6 +179,7 @@ export function buehneAus(
       ["Booklet", bookletAt(song, t) ? "Foto" : ""],
       ["Wandbild", songbildText(song, t)],
       ["Publikum zum Bild", m.crowdBild],
+      ["Crew zum Bild", einlageName(m.crewBild)],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));
   // Laufende Einsätze: je Art einmal, „zündet“ schlägt „klingt nach“
