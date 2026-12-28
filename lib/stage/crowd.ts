@@ -8,6 +8,7 @@ import { singAlongAt } from "@/lib/show/singalong";
 import { buildAt } from "./staging";
 import { vorspannAt, type VorspannState } from "./vorspann";
 import { stromausfallRest } from "./stromausfall";
+import { crowdMitBild, type BildPublikum } from "./bild-publikum";
 import { badHandsAt } from "./publikumsbad";
 import { akustikAt, akustikCrowd } from "./akustik";
 import { rufAt } from "./rufe";
@@ -40,6 +41,8 @@ type CrowdInput = {
   crewClap?: number;
   /** die Menge singt eine Hintergrundstimme mit (0..1) – ein Teil hebt dabei die Handys */
   backing?: number;
+  /** was das Wandbild in der Menge auslöst (lib/stage/bild-publikum.ts) */
+  bild?: BildPublikum;
 };
 
 /** Anteil der Menge mit erhobenem Handy beim Mitsingen (knapp unter der Schwelle, ab der sie als „handys“ gilt) */
@@ -607,6 +610,8 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
     frame = mix(was, refrainCrowd(crowdProfile(p, style), art), prevArt === art ? 1 : w);
   }
   if (c.stil === "flamenco") frame = palmasCrowd(frame);
+  // Wandbild: Handylichter unter Sternen, Jubel beim Feuerwerk – alle besonderen Momente darunter gehen vor
+  if (input.bild) frame = crowdMitBild(frame, input.bild);
   // Übergang vom vorigen Song (lib/show/anschluss.ts): die Menge feiert weiter, beruhigt sich oder wird ungeduldig
   const an = c.anschluss ? anschlussWeight(c, t) : 0;
   if (an > 0) frame = mix(frame, anschlussCrowd(c.anschluss!, frame), an);

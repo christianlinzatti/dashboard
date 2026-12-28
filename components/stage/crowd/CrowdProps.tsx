@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, Matrix4, Object3D, RepeatWrapping, SRGBColorSpace, type InstancedMesh } from "three";
 import type { Choreography } from "@/lib/dance/typen";
 import { crowdAt } from "@/lib/stage/crowd";
-import { BALL_R, BALLS, SURFERS, ballAt, surferAt } from "@/lib/stage/crowd-props";
+import { BALL_R, BALLS, SURFERS, ballMitFlamingos, surferAt } from "@/lib/stage/crowd-props";
+import { anlaesse, bildPublikumAt } from "@/lib/stage/bild-publikum";
+import { songContext, useSongContext } from "@/lib/song-context/store";
 import type { Frame } from "../types";
 import { personGeometry } from "./shared";
 
@@ -33,8 +35,11 @@ export function CrowdProps({
   choreo,
   frameRef,
   balls,
+  bild,
   color,
 }: {
+  /** die Menge reagiert aufs Wandbild: am Strand fliegen Bälle auf jeder Bühne, auch in der Strophe */
+  bild: boolean;
   choreo: Choreography;
   frameRef: React.RefObject<Frame>;
   /** Bühne mit Wasserbällen */
@@ -44,7 +49,9 @@ export function CrowdProps({
 }) {
   const ballMesh = useRef<InstancedMesh>(null);
   const surfMesh = useRef<InstancedMesh>(null);
-  const tex = useMemo(() => (balls ? ballTexture() : null), [balls]);
+  const strand = useSongContext((s) => bild && !!s.song && anlaesse(s.song).strand.length > 0);
+  const mitBaellen = balls || strand;
+  const tex = useMemo(() => (mitBaellen ? ballTexture() : null), [mitBaellen]);
   const surfer = useMemo(() => personGeometry(), []);
   useEffect(() => () => (tex?.dispose(), surfer.dispose()), [tex, surfer]);
   const o = useMemo(() => new Object3D(), []);
@@ -59,7 +66,11 @@ export function CrowdProps({
     const jump = shown.current.t === null || Math.abs(f.t - shown.current.t) > 1000;
     const k = jump ? 1 : 0.08;
     shown.current.t = f.t;
-    shown.current.balls += ((balls ? (c?.balls ?? 0) : 0) - shown.current.balls) * k;
+    const { song } = songContext.getState();
+    const b = bild && song && f.playing ? bildPublikumAt(song, f.t) : null;
+    // singt der Song vom Regen, bleiben die Bälle am Boden
+    const ziel = Math.max(balls ? (c?.balls ?? 0) : 0, b?.strand ?? 0) * (1 - (b?.regen ?? 0));
+    shown.current.balls += (ziel - shown.current.balls) * k;
     shown.current.surf += ((c?.surf ?? 0) - shown.current.surf) * k;
     const bm = ballMesh.current;
     if (bm) {
@@ -69,7 +80,7 @@ export function CrowdProps({
           bm.setMatrixAt(i, HIDDEN);
           continue;
         }
-        const [x, y, z] = ballAt(i, f.t);
+        const [x, y, z] = ballMitFlamingos(i, f.t, b?.strand ?? 0);
         o.position.set(x, y, z);
         o.rotation.set(f.t / 900 + i, f.t / 1300, 0);
         o.scale.setScalar(BALL_R * k);
@@ -103,7 +114,7 @@ export function CrowdProps({
 
   return (
     <group>
-      {balls && tex && (
+      {tex && (
         <instancedMesh ref={ballMesh} args={[undefined, undefined, BALLS]} frustumCulled={false}>
           <sphereGeometry args={[1, 20, 14]} />
           <meshStandardMaterial map={tex} roughness={0.35} metalness={0} />

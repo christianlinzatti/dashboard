@@ -510,6 +510,8 @@ function Scene({
             signs={quality !== "niedrig" ? signs : undefined}
             runway={runway}
             balls={BALL_THEMES.includes(theme.id)}
+            regen={wetter?.art === "regen" ? wetter.menge : 0}
+            bild={theme.wall === "led" && !onWall}
             laserSpot={!!theme.lasers && preset.lasers > 0}
             micPair={
               !!stagedBand?.members.some((m) => m.role === "gitarre") && !!stagedBand?.members.some((m) => m.role === "bass")

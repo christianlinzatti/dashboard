@@ -32,4 +32,19 @@ test.describe("Wandbild zum Songthema", () => {
       await expect(page).toHaveScreenshot(`wandbild-${name}.png`);
       expect(errors).toEqual([]);
     });
+
+  // die Menge reagiert auf das Bild (lib/stage/bild-publikum.ts)
+  for (const [name, bild, t, marke] of [
+    ["schirme", "stadt,regen", 47_000, "schirme"],
+    ["strand", "strand,sonne", 43_000, "strand"],
+    ["feuerwerk", "stadt,feuerwerk,ballons", 43_000, "wunderkerzen ballons"],
+  ] as const)
+    test(`Publikum zum Wandbild ${name}`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto(`/?demo=neonlicht&t=${t}&songbild=${bild}&qualitaet=mittel`);
+      await ready(page);
+      await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-crowd-bild", marke);
+      await expect(page).toHaveScreenshot(`publikum-${name}.png`);
+      expect(errors).toEqual([]);
+    });
 });

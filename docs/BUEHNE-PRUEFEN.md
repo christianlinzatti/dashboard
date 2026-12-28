@@ -288,6 +288,10 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   prüfen, ob eine Abweichung vom Wandbild kommt. Die Live-Bildschirme verdecken links und rechts je ein Fünftel, unter dem Horizont stehen
   Band und Tänzer: Wichtiges in die Mitte, oben. Unter `?debug=1` steht „Wandbild: …“. Nur Bühnen mit LED-Wand (Club, Festival, Stadion).
   Neue deckende Flächen auf der Wand brauchen `renderOrder={-1}`, sonst verschwinden Lichtkegel und Dunst dahinter.
+- **Publikum reagiert auf das Wandbild** (`lib/stage/bild-publikum.ts`): Neonlicht mit `songbild=stadt,regen` (Schirme, Capes), `strand,sonne`
+  (Bälle, Flamingos), `stadt,feuerwerk,ballons` (Wunderkerzen, Ballons), `huegel,sterne` (Handylichter). Menge von vorn t = 43 000, von der
+  Bühne aus 47 000, von hinten 129 000; bei 63 000 sind die Zuschauergruppen dran, da bleiben Handys und Wunderkerzen unten. Marke am Canvas:
+  `data-crowd-bild`. Schirme klappen in `Schirme.tsx` zu, wo sie der Kamera die Tänzer verdecken – neue Dinge über der Menge ebenso prüfen.
 - **Albumabend** (`lib/stage/albumabend.ts`): `?demo=neonlicht&t=194000&programm=album` (Song 3 von 5, Titel schon abgehakt),
   `programm=albumende` (letzter Song). Die Liste steht nur auf Bühnen mit LED-Wand, vor dem Abgang (danach Laser-Schrift).
 - **Handschrift einer Playlist** (`lib/playlists/stil.ts`): `?programm=1&stil=<bühne>,<profil>,<motto>`, Teile dürfen leer

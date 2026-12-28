@@ -84,6 +84,9 @@ import { umgebungMs, type Frame } from "../types";
 import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX, THUMB_AT } from "./shared";
 import { FanSigns } from "./FanSigns";
 import { CrowdProps } from "./CrowdProps";
+import { BildProps } from "./BildProps";
+import { Schirme } from "./Schirme";
+import { bildPublikumAt, schirmTraeger } from "@/lib/stage/bild-publikum";
 import { useShaderArgs } from "../shader-args";
 import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 import { SPOT_HAND_RADIUS } from "@/lib/stage/laser-name";
@@ -128,7 +131,13 @@ export function Crowd({
   laserSpot = false,
   micPair = false,
   depth = 1,
+  regen = 0,
+  bild = false,
 }: {
+  /** Regen auf der Freiluftbühne (0..1): Schirme und Capes */
+  regen?: number;
+  /** die LED-Wand malt Bilder zum Songthema: die Menge reagiert darauf (lib/stage/bild-publikum.ts) */
+  bild?: boolean;
   /** Tiefe des Publikumsbereichs 0..1 (Größe der Bühne, lib/stage/groesse.ts): kleiner = näher an der Bühne */
   depth?: number;
   /** Gitarre und Bass in der Band (gemeinsames Mikrofon): zum Hälse-Stoß jubelt das Publikum kurz auf */
@@ -156,7 +165,7 @@ export function Crowd({
   const people = useRef<ShaderMaterial>(null);
   const lights = useRef<ShaderMaterial>(null);
 
-  const { bodies, points, holders } = useMemo(() => {
+  const { bodies, points, holders, schirme } = useMemo(() => {
     const spots = crowdSpots(MAX, rng("publikum").next);
     const spot = new Float32Array(MAX * 3);
     const rand = new Float32Array(MAX * 4);
@@ -206,7 +215,11 @@ export function Crowd({
       rand: Float32Array.from(holderIdx.flatMap((i) => [...rand.subarray(i * 4, i * 4 + 4)])),
       idx: holderIdx,
     };
-    return { bodies, points, holders };
+    // wer einen Schirm dabeihat: Silhouetten und Lichter wissen es (der Arm geht hoch), die Schirme selbst stehen in Schirme.tsx
+    const schirm = schirmTraeger(spot, holderIdx);
+    bodies.setAttribute("aSchirm", new InstancedBufferAttribute(schirm, 1));
+    points.setAttribute("aSchirm", new BufferAttribute(dup(schirm, 1), 1));
+    return { bodies, points, holders, schirme: { spot, rand, schirm } };
   }, [depth]);
   // nur Träger, die in dieser Qualitätsstufe auch im Publikum stehen; weniger bei kleinem Publikum
   const signHolders = useMemo(() => {
@@ -325,6 +338,8 @@ export function Crowd({
       uClapKind: { value: 0 },
       uJumpKind: { value: 0 },
       uHandsKind: { value: 0 },
+      // Regenschirme (schirmAuf in main)
+      uSchirme: { value: 0 },
       uPunch: { value: 0 },
       uBaseY: { value: BASE_Y },
       uCam: { value: new Vector3() },
@@ -355,6 +370,7 @@ export function Crowd({
       // Fan der Geschichte im Publikum: Nummer seines Trägers (ab 1, 0 = keiner) und ob er auf der Bühne ist
       uFanSign: { value: 0 },
       uFanGone: { value: 0 },
+      uRegen: { value: 0 },
       uThanksLook: { value: 0 },
       uThanksNod: { value: 0 },
       // Flitter aus dem Stern landen auf den Köpfen darunter: Haare und Kappen funkeln in den Farben der Strahlen
@@ -376,6 +392,7 @@ export function Crowd({
       uC: { value: new Color(accent) },
       uPhoneColor: { value: new Color(theme.id === "jazz" || theme.id === "kathedrale" ? "#ffcf8a" : "#f2f6ff") },
       uLighter: { value: 0 },
+      uFunkeln: { value: 0 },
       uLead: { value: new Color(leadColor ?? accent) },
       uBlink: { value: 0 },
       uStarBurst: { value: 0 },
@@ -387,10 +404,12 @@ export function Crowd({
   useFrame(({ camera, gl }) => {
     const f = frameRef.current;
     // Audio-Mapping: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder (nur mit Mikrofon)
-    const drive = audioDrive(songContext.getState().live, f.t);
+    const live = songContext.getState();
+    const drive = audioDrive(live.live, f.t);
+    const b = bild && live.song && f.playing ? bildPublikumAt(live.song, f.t) : undefined;
     const { crowd, sing } = crowdWithAudio(
       f.playing
-        ? crowdAt(choreo, f.t, { dropMs: f.dropMs, pause: f.pause, crewClap: f.crewClap, backing: f.crowdBacking })
+        ? crowdAt(choreo, f.t, { dropMs: f.dropMs, pause: f.pause, crewClap: f.crewClap, backing: f.crowdBacking, bild: b })
         : f.umbau && f.umbau.w > 0
           ? umbauMenge(f.umbau.ms, CROWD_IDLE)
           : CROWD_IDLE,
@@ -421,6 +440,7 @@ export function Crowd({
     u.uJump!.value = Math.min(1, c.jump * jumpScale);
     u.uPhones!.value = c.phones;
     u.uSway!.value = c.sway;
+    u.uSchirme!.value = u.uRegen!.value = Math.max(regen, b?.regen ?? 0);
     u.uMosh!.value = c.mosh;
     u.uClap!.value = c.clap;
     const team = f.playing ? gruppenAt(choreo, f.t) : null;
@@ -543,6 +563,7 @@ export function Crowd({
       l.uBands!.value = c.bands;
       l.uBandMode!.value = c.bandMode;
       l.uLighter!.value = c.lighter;
+      l.uFunkeln!.value = b?.feuerwerk ?? 0;
       l.uBlink!.value = f.playing ? encoreBlinkAt(encore, f.t, choreo.durationMs ?? 0) : 0;
       if (lf) {
         (l.uA!.value as Color).set(lf.wall.colorB);
@@ -570,14 +591,24 @@ export function Crowd({
                   ? "haende"
                   : "ruhig";
     if (gl.domElement.dataset.crowd !== label) gl.domElement.dataset.crowd = label;
+    const reagiert = [
+      u.uSchirme!.value > 0.3 && "schirme",
+      (b?.feuerwerk ?? 0) > 0.3 && "wunderkerzen",
+      (b?.sterne ?? 0) > 0.3 && "sternenlichter",
+      (b?.strand ?? 0) > 0.3 && "strand",
+      (b?.ballons ?? 0) > 0.3 && "ballons",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    if (gl.domElement.dataset.crowdBild !== reagiert) gl.domElement.dataset.crowdBild = reagiert;
   });
 
   const shaderArgs1 = useShaderArgs({
     uniforms: peopleUniforms,
     vertexShader: /* glsl */ `
-                attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign;
+                attribute vec3 aSpot; attribute vec4 aRand; attribute float aPart; attribute float aSign, aSchirm;
                 ${MOTION}
-                uniform float uSignCount, uThanksLook, uThanksNod, uLaugh, uLaughReply, uFanSign, uFanGone;
+                uniform float uSignCount, uThanksLook, uThanksNod, uLaugh, uLaughReply, uFanSign, uFanGone, uRegen;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 float hv(float x) { return fract(sin(x) * 43758.5453); }
                 vec3 pick8(float k, vec3 a, vec3 b, vec3 c, vec3 d, vec3 e, vec3 f, vec3 g, vec3 i) {
@@ -602,10 +633,17 @@ export function Crowd({
                   } else if (aPart > 0.5 && position.y < 1.12) {
                     vAlbedo = skin; // Unterarme und Hände
                   }
+                  // Regencape mit Kapuze: knapp jeder Dritte ohne Schirm
+                  float k3 = hv(aRand.y * 41.7 + aRand.z * 23.9);
+                  if (aSchirm <= 0.0 && k3 < 0.32 * uRegen && vAlbedo != skin) {
+                    float k4 = k3 / 0.32;
+                    vAlbedo = k4 < 0.4 ? vec3(0.85, 0.66, 0.08) : k4 < 0.6 ? vec3(0.62, 0.72, 0.8) : k4 < 0.8 ? vec3(0.1, 0.32, 0.6) : vec3(0.7, 0.12, 0.12);
+                  }
                   vHand = aPart > 0.5 && position.y < 1.12 ? 1.0 : 0.0;
                   vHead = aPart < 0.5 && position.y > 1.45 ? 1.0 : 0.0;
                   gSign = step(0.5, aSign) * step(aSign, uSignCount + 0.5);
                   prep(aSpot, aRand);
+                  gSchirm = schirmAuf(aSchirm);
                   // Daumen: nur beim Daumen hoch zu sehen, sonst auf seinen Ansatz in der Hand zusammengezogen
                   if (aPart > 2.5) p = mix(vec3(${THUMB_AT.map((v) => v.toFixed(3)).join(", ")}), p, thumbShow());
                   if (aPart > 0.5) p = armXform(p, aPart < 1.5 ? -1.0 : 1.0, aRand);
@@ -688,17 +726,19 @@ export function Crowd({
   const shaderArgs2 = useShaderArgs({
     uniforms: lightUniforms,
     vertexShader: /* glsl */ `
-                attribute vec3 aSpot; attribute vec4 aRand; attribute float aKind;
+                attribute vec3 aSpot; attribute vec4 aRand; attribute float aKind, aSchirm;
                 ${MOTION}
-                uniform float uBands, uBandMode, uPx, uFogFar, uLighter, uBlink, uStarBurst;
+                uniform float uBands, uBandMode, uPx, uFogFar, uLighter, uBlink, uStarBurst, uFunkeln;
                 uniform vec3 uA, uB, uC, uPhoneColor, uLead;
-                varying vec3 vColor;
+                varying vec3 vColor; varying float vStern;
                 float h(float x) { return fract(sin(x) * 43758.5453); }
                 void main() {
                   float side = aKind < 0.5 ? 1.0 : -1.0;
                   // Handy an der Hand, Armband am Handgelenk
                   float len = aKind < 0.5 ? ARM + 0.06 : ARM * 0.86;
                   prep(aSpot, aRand);
+                  gSchirm = schirmAuf(aSchirm);
+                  vStern = 0.0;
                   vec3 p = armXform(vec3(side * SHOULDER.x, SHOULDER.y - len, 0.0), side, aRand);
                   vec3 w = toWorld(p, aSpot, aRand);
                   float level; vec3 col; float size;
@@ -712,10 +752,21 @@ export function Crowd({
                     level = hasPhone(aRand) * screen * mix(0.75 + 0.25 * sin(uTime * 2.0 + aRand.x * 40.0), mix(flicker, 1.1, torch), uLighter);
                     col = mix(mix(uPhoneColor, vec3(1.0, 0.62, 0.22), uLighter), vec3(0.92, 0.96, 1.0), torch);
                     size = mix(mix(0.075, 0.095, uLighter), 0.115, torch);
+                    // wer den Schirm hält, hält kein Handy
+                    level *= 1.0 - gSchirm;
+                    // Feuerwerk auf der Wand: Wunderkerze statt Handy – sprüht zwölfmal je Sekunde neue Funken
+                    float kerze = hasPhone(aRand) * step(aRand.x, uFunkeln) * (1.0 - gSchirm);
+                    if (kerze > 0.5) {
+                      float bild = floor(uTime * 12.0) + aRand.z * 91.0;
+                      level = 0.95 + 0.35 * h(bild);
+                      col = vec3(1.0, 0.82, 0.5);
+                      size = 0.34;
+                      vStern = 1.0 + h(bild * 1.7);
+                    }
                     // Fotoblitz: selten, kurz (1/6 s), nur wer eine Hand oben hat, nur in energiereichen Teilen
                     float up = max(hasPhone(aRand), handsUp(aRand));
                     float busy = smoothstep(0.4, 0.8, max(uHands, uJump)) * (1.0 - uLighter);
-                    float flash = up * busy * step(0.9993, h(floor(uTime * 6.0) * 1.13 + aRand.x * 131.0 + aRand.z * 17.0));
+                    float flash = up * busy * (1.0 - kerze) * step(0.9993, h(floor(uTime * 6.0) * 1.13 + aRand.x * 131.0 + aRand.z * 17.0));
                     if (flash > 0.0) { level = 1.8; col = vec3(1.0); size = 0.17; }
                     // zur Glitzer-Flocke vorgebeugt: jeder fotografiert sie einmal, zu seinem eigenen Zeitpunkt (glitterSnapFlash)
                     if (uGlitterSnap > 0.0) {
@@ -772,9 +823,19 @@ export function Crowd({
                 }
               `,
     fragmentShader: /* glsl */ `
-                varying vec3 vColor;
+                varying vec3 vColor; varying float vStern;
                 void main() {
-                  float d = length(gl_PointCoord - 0.5);
+                  vec2 q = gl_PointCoord - 0.5;
+                  float d = length(q);
+                  if (vStern > 0.5) {
+                    // Wunderkerze: heller Kern, davon weg fliegen Funken auf 13 Strahlen verschieden weit
+                    float a = (atan(q.y, q.x + 0.0001) / 6.28318 + 0.5) * 13.0 + vStern * 7.0;
+                    float weit = 0.16 + 0.32 * fract(sin(floor(a) * 12.9898 + floor(vStern * 90.0)) * 43758.5453);
+                    float strahl = smoothstep(0.5, 0.1, abs(fract(a) - 0.5) * (1.0 + 9.0 * d)) * smoothstep(weit, weit * 0.4, d);
+                    float kern = smoothstep(0.12, 0.0, d);
+                    gl_FragColor = vec4(vColor * (0.75 * strahl + 1.6 * kern), 1.0);
+                    return;
+                  }
                   gl_FragColor = vec4(vColor * smoothstep(0.5, 0.05, d), 1.0);
                 }
               `,
@@ -789,7 +850,9 @@ export function Crowd({
       <mesh ref={bodyMesh} geometry={bodies} frustumCulled={false}>
         <shaderMaterial ref={people} args={shaderArgs1} />
       </mesh>
-      <CrowdProps choreo={choreo} frameRef={frameRef} balls={balls} color={accent} />
+      <CrowdProps choreo={choreo} frameRef={frameRef} balls={balls} bild={bild} color={accent} />
+      <Schirme traeger={schirme} count={n} accent={accent} uniforms={peopleUniforms} />
+      {bild && <BildProps frameRef={frameRef} accent={accent} />}
       {signs.length > 0 && <FanSigns texts={signs} accent={accent} holders={signHolders} uniforms={peopleUniforms} fan={fan} />}
       <points ref={lightPoints} geometry={points} frustumCulled={false}>
         <shaderMaterial

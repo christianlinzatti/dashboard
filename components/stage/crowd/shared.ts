@@ -53,7 +53,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTakt, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind;
+  uniform float uBeats, uTakt, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind, uSchirme;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -62,6 +62,8 @@ export const MOTION = /* glsl */ `
   uniform float uTeam; uniform vec2 uTeamSides;
   const float PI = 3.14159265;
   const float ARM = 0.58;
+  /** Arm mit Regenschirm: Hand vor dem Gesicht */
+  const float SCHIRM_ARM = 2.05;
   const vec2 SHOULDER = vec2(0.26, 1.38);
 
   /** Schwenken und Wiegen je Schlag (Anteil von PI): in vier Schlägen hin und her, im Walzer je Takt zu einer Seite */
@@ -110,6 +112,10 @@ export const MOTION = /* glsl */ `
    */
   /** Zuschauergruppen: diese Person ist gerade dran (0..1, sonst wartet sie) */
   float gTeam = 0.0;
+  /** hält einen offenen Regenschirm (0..1): main() setzt es aus dem Attribut aSchirm */
+  float gSchirm = 0.0;
+  /** wie weit der Schirm auf ist; a: Platz in der Reihe des Öffnens (0 = hat keinen, schirmTraeger) */
+  float schirmAuf(float a) { return a > 0.0 ? smoothstep(a * 0.85, a * 0.85 + 0.15, uSchirme) : 0.0; }
   float gClapK = 0.0;
   float gJumpK = 0.0;
   float gHandsK = 0.0;
@@ -270,6 +276,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, pat(side));
     // … und der Schilderträger klopft zurück: eine Hand vom Stiel, seitlich hoch zur Schulter des Nachbarn
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, patBack(side));
+    // Regenschirm in der rechten Hand: sonst nichts
+    if (side > 0.0) up = mix(up, SCHIRM_ARM, gSchirm);
     return max(up, 0.12);
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */
@@ -313,7 +321,8 @@ export const MOTION = /* glsl */ `
     roll = mix(roll, side > 0.0 ? side * ${FOUNTAIN_WHISTLE_ROLL.toFixed(2)} : 0.0, whistler(r));
     // Schulterklopfen: Arm seitlich hoch zur Schulter des Schilderträgers, die Hand federt zu jedem Klopfen herunter
     roll = mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatTap), pat(side));
-    return mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatBackTap), patBack(side));
+    roll = mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatBackTap), patBack(side));
+    return mix(roll, side * 0.2, gSchirm * step(0.0, side));
   }
   /** Armpunkt (Grundhaltung: hängend) an die aktuelle Armhaltung: erst heben (um x), dann zur Mitte schwingen (um z) */
   vec3 armXform(vec3 p, float side, vec4 r) {
