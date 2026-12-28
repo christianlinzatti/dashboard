@@ -259,7 +259,8 @@ export function SongbildWall({
   });
   const args = useShaderArgs({ uniforms, vertexShader, fragmentShader });
   return (
-    <mesh ref={mesh} position={[0, 2.3, TRUSS_Z - 0.47]} visible={false}>
+    // vor allem anderen Durchsichtigen zeichnen: sonst deckt das Bild Lichtkegel und Dunst zu, die davor stehen
+    <mesh ref={mesh} position={[0, 2.3, TRUSS_Z - 0.47]} renderOrder={-1} visible={false}>
       <planeGeometry args={[10, 4.4]} />
       <shaderMaterial ref={mat} transparent depthWrite={false} toneMapped={false} args={args} />
     </mesh>
