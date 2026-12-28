@@ -31,7 +31,8 @@ export function useGruppentanz(
       const schlange = polonaiseAt(choreo, t);
       if (zug && schlange?.tanz) return { polonaise: { amount: schlange.tanz, mikro: mikro(), ...zug } };
       const paar = paarAt(choreo, t);
-      if (paare && paar?.tanz) return { paartanz: { amount: paar.tanz, tief: paar.tief, mikro: mikro(), ...paare } };
+      if (paare && paar?.tanz)
+        return { paartanz: { amount: paar.tanz, tief: paar.tief, bogen: paar.bogen, mikro: mikro(), ...paare } };
       return { linedance: lineDanceAt(choreo, t)?.tanz || undefined };
     };
   }, [song, choreo, avatarOf]);

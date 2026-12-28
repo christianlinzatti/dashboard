@@ -10,7 +10,9 @@ import {
   type Zeitmass,
 } from "./gruppentanz";
 import { istChibi } from "./kopf";
-import { TANGO_ABSTAND, TANGO_SCHLAEGE, tangoOrt, tangoTief } from "./paartango";
+import { DISCOFOX, foxBogen } from "./paarfox";
+import { figurOrt, type PaarFigur } from "./paarfigur";
+import { TANGO, tangoTief } from "./paartango";
 
 /**
  * Paartanz (KONZEPT Stufe 19, „Lücken im Repertoire“): Im Walzer fasst sich die Crew einmal im Song zu Paaren – die eine
@@ -21,7 +23,8 @@ import { TANGO_ABSTAND, TANGO_SCHLAEGE, tangoOrt, tangoTief } from "./paartango"
  * der andere rückwärts. Der Weg (`paarOrt`) und die Schritte (scripts/eigene-taenze) kommen aus derselben Rechnung,
  * damit die Füße nicht rutschen. Eigener Zufall, nur an den Plan angehängt.
  *
- * Im Tango geht es genauso einmal um den Lead herum, mit eigenen Schritten und einem Clip je Rolle (`paartango.ts`).
+ * Im Tango und im Discofox (Schlager) geht es genauso einmal um den Lead herum, mit eigenen Schritten und einem Clip je Rolle
+ * (`paarfigur.ts`, `paartango.ts`, `paarfox.ts`).
  */
 export type Paartanz = Gruppentanz & {
   /** wer mit wem: der Erste führt; `winkel` (Rad, 0 = vorn beim Publikum): dort fängt das Paar an */
@@ -30,25 +33,43 @@ export type Paartanz = Gruppentanz & {
   mitte?: string;
   /** große Köpfe oder kurze Arme: weiter auseinander, beide Hände vorn gefasst */
   weit?: true;
-  /** Tango statt Walzer */
-  tango?: true;
+  /** statt Walzer */
+  art?: PaarArt;
 };
+
+export type PaarArt = "tango" | "discofox";
+/** Schritte und Clips je Rolle, [führt, folgt] */
+export const PAAR_ARTEN = {
+  tango: {
+    figur: TANGO,
+    clips: {
+      eng: ["Eigen_PaartangoFuehrt", "Eigen_PaartangoFolgt"],
+      weit: ["Eigen_PaartangoWeitFuehrt", "Eigen_PaartangoWeitFolgt"],
+    },
+  },
+  discofox: {
+    figur: DISCOFOX,
+    clips: {
+      eng: ["Eigen_PaarfoxFuehrt", "Eigen_PaarfoxFolgt"],
+      weit: ["Eigen_PaarfoxWeitFuehrt", "Eigen_PaarfoxWeitFolgt"],
+    },
+  },
+} as const satisfies Record<PaarArt, { figur: PaarFigur; clips: Record<"eng" | "weit", readonly [string, string]> }>;
 
 export const PAAR_CLIP = "Eigen_Paartanz";
 export const PAAR_CLIP_WEIT = "Eigen_PaartanzWeit";
-/** Tango: je Rolle ein Clip, [führt, folgt] */
-export const TANGO_CLIPS = {
-  eng: ["Eigen_PaartangoFuehrt", "Eigen_PaartangoFolgt"],
-  weit: ["Eigen_PaartangoWeitFuehrt", "Eigen_PaartangoWeitFolgt"],
-} as const;
+export const PAAR_CLIPS: readonly string[] = [
+  PAAR_CLIP,
+  PAAR_CLIP_WEIT,
+  ...Object.values(PAAR_ARTEN).flatMap(({ clips }) => [...clips.eng, ...clips.weit]),
+];
 /** Clips dieses Tanzes, [führt, folgt] */
 export const paarClips = (k: Paartanz): readonly [string, string] => {
-  const abstand = k.weit ? "weit" : "eng";
-  if (k.tango) return TANGO_CLIPS[abstand];
+  if (k.art) return PAAR_ARTEN[k.art].clips[k.weit ? "weit" : "eng"];
   const clip = k.weit ? PAAR_CLIP_WEIT : PAAR_CLIP;
   return [clip, clip];
 };
-/** Anteil der Walzer und Tangos, je Song fest */
+/** Anteil der passenden Songs, je Song fest */
 const CHANCE = 0.8;
 const TAKT = 3;
 const BARS = 8;
@@ -86,6 +107,15 @@ export function paarOrt(b: number, winkel: number, abstand: number): { ort: Vec2
   return { ort: [RADIUS * Math.sin(a) - halb * Math.sin(blick), RADIUS * Math.cos(a) - halb * Math.cos(blick)], blick };
 }
 
+const FOX = /schlager|disco[ -]?fox/i;
+/** Tempo, in dem sich Schritt-Schritt-Tipp gut tanzt (Tanzschläge je Minute) */
+const FOX_BPM = [96, 150] as const;
+/** Discofox zu zweit: in Schlagern mit passendem Tempo, nicht in ruhigen */
+export const paarFox = (genres: readonly string[], barMs: number, ruhig: boolean) => {
+  const bpm = 240_000 / barMs;
+  return !ruhig && bpm >= FOX_BPM[0] && bpm <= FOX_BPM[1] && genres.some((g) => FOX.test(g));
+};
+
 /** Paartanz im Song; `roll` 0..1 ist der Zufall des Songs, `force` (Demo) übergeht ihn */
 export function planPaartanz(
   phrases: readonly PhraseLike[],
@@ -94,13 +124,13 @@ export function planPaartanz(
     ids,
     roll,
     force,
-    tango,
+    art,
     busy = [],
   }: {
     ids: readonly string[];
     roll: number;
     force?: boolean;
-    tango?: boolean;
+    art?: PaarArt;
     busy?: readonly Window[];
   },
 ): Paartanz | null {
@@ -121,7 +151,7 @@ export function planPaartanz(
     })),
     ...(mitte && { mitte }),
     ...(reihe.some(brauchtPlatz) && { weit: true as const }),
-    ...(tango && { tango: true as const }),
+    ...(art && { art }),
   };
 }
 
@@ -134,6 +164,8 @@ type PaarState = {
   tanz: number;
   /** Tango: wie tief der Ausfallschritt ist 0..1 – die gefassten Hände gehen dann weiter hinaus */
   tief: number;
+  /** Discofox: wie hoch die gefassten Hände über dem Kopf des Folgenden sind 0..1, solange er sich dreht */
+  bogen: number;
   /** je Figur: Platz, Blickrichtung, Clip und Zeit darin (s) */
   figuren: Record<string, { ort: Vec2; blick: number; clip: string; zeit: number }>;
 };
@@ -146,19 +178,21 @@ export function paarAt(c: MitPaaren, songMs: number): PaarState | null {
   const b = Math.max(0, Math.min((k.endMs - k.startMs) / c.beatMs, (t - k.startMs) / c.beatMs));
   const weite = k.weit ? "weit" : "eng";
   const clips = paarClips(k);
+  const figur = k.art && PAAR_ARTEN[k.art].figur;
   const figuren: PaarState["figuren"] = {};
   for (const { ids, winkel } of k.paare)
     ids.forEach((id, i) => {
-      const { ort, blick } = k.tango
-        ? tangoOrt(b, winkel, TANGO_ABSTAND[weite], i ? -1 : 1)
+      const { ort, blick } = figur
+        ? figurOrt(figur, b, winkel, figur.abstand[weite], i ? -1 : 1)
         : paarOrt(b + i * TAKT, winkel - i * JE_TAKT, PAAR_ABSTAND[weite]);
-      const zeit = (k.tango ? b % TANGO_SCHLAEGE : (b + i * TAKT) % PAAR_SCHLAEGE) / 2;
+      const zeit = (figur ? b % figur.schlaege : (b + i * TAKT) % PAAR_SCHLAEGE) / 2;
       figuren[id] = { ort: [MITTE[0] + ort[0], MITTE[1] + ort[1]], blick, clip: clips[i]!, zeit };
     });
   return {
     platz: easeInOut(tanzRand(k, t, c.barMs)),
     tanz: easeInOut(tanzRand(k, t, c.beatMs)),
-    tief: k.tango ? tangoTief(b) : 0,
+    tief: k.art === "tango" ? tangoTief(b) : 0,
+    bogen: k.art === "discofox" ? foxBogen(b) : 0,
     figuren,
   };
 }
@@ -196,11 +230,11 @@ export function paarShotAt(c: MitPaaren, t: number): "vogel" | "totale" | "halbn
   if (!k || t < k.startMs - c.barMs || t >= k.endMs) return null;
   const bars = (t - k.startMs) / c.barMs;
   // im Tango-Bühnenbild hängt die Spiegelkugel zwischen Kamera und Paar
-  if (k.tango) return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "totale" : bars < 6 ? "halbnah" : "seite";
+  if (k.art === "tango") return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "totale" : bars < 6 ? "halbnah" : "seite";
   return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "vogel" : bars < 6 ? "halbnah" : "vogel";
 }
 
-/** Demo und Sichtprüfung: ?takt=3&paartanz=1 oder ?tanzstil=tango&paartanz=1 */
+/** Demo und Sichtprüfung: ?takt=3&paartanz=1 oder ?tanzstil=tango&paartanz=1 oder ?typ=schlager&paartanz=1 */
 export function forcedPaartanz(
   search: string | undefined = typeof location === "undefined" ? undefined : location.search,
 ): boolean {

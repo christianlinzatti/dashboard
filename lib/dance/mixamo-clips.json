@@ -7389,6 +7389,58 @@
       "beats": 16
     },
     {
+      "id": "Eigen_PaarfoxFuehrt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarfoxFuehrt",
+      "energy": 2,
+      "genres": ["schlager", "discofox"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarfox.ts)",
+      "file": "/animations/Eigen_PaarfoxFuehrt.json?v=06f9e25924ab",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarfoxFolgt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarfoxFolgt",
+      "energy": 2,
+      "genres": ["schlager", "discofox"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarfox.ts)",
+      "file": "/animations/Eigen_PaarfoxFolgt.json?v=9fbf7e4fed2b",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarfoxWeitFuehrt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarfoxWeitFuehrt",
+      "energy": 2,
+      "genres": ["schlager", "discofox"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarfox.ts)",
+      "file": "/animations/Eigen_PaarfoxWeitFuehrt.json?v=9939c7fcf0b3",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarfoxWeitFolgt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarfoxWeitFolgt",
+      "energy": 2,
+      "genres": ["schlager", "discofox"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarfox.ts)",
+      "file": "/animations/Eigen_PaarfoxWeitFolgt.json?v=15775ce280b1",
+      "beats": 16
+    },
+    {
       "id": "Eigen_LineDance",
       "source": "scripts/eigene-taenze",
       "search": "LineDance",
