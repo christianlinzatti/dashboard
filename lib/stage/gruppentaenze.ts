@@ -1,6 +1,6 @@
 import type { Vec2 } from "@/lib/dance/formations";
 import { tanzText, type Zeitmass } from "./gruppentanz";
-import { paarAt, paarBlick, paarClip, paarPlaetze, paarShotAt, type Paartanz } from "./paartanz";
+import { paarAt, paarBlick, paarClips, paarPlaetze, paarShotAt, type Paartanz } from "./paartanz";
 import { KREIS_CLIP, kreisAt, kreisBlick, kreisPlaetze, kreisShotAt, type Kreistanz } from "./kreistanz";
 import { LINE_CLIP, lineDanceAt, lineDanceBlick, lineDancePlaetze, lineDanceShotAt, type LineDance } from "./linedance";
 import { POLONAISE_CLIP, polonaiseAt, polonaiseBlick, polonaisePlaetze, polonaiseShotAt, type Polonaise } from "./polonaise";
@@ -10,17 +10,17 @@ type MitTanz = Zeitmass & { kreistanz?: Kreistanz; polonaise?: Polonaise; lineda
 
 export const gruppentanzOf = (c: Omit<MitTanz, keyof Zeitmass>) => c.kreistanz ?? c.polonaise ?? c.linedance ?? c.paartanz;
 
-/** Clip des Tanzes, den dieser Song hat (zum Vorladen) */
-export const gruppentanzClip = (c: Omit<MitTanz, keyof Zeitmass>) =>
+/** Clips des Tanzes, den dieser Song hat (zum Vorladen) */
+export const gruppentanzClips = (c: Omit<MitTanz, keyof Zeitmass>): readonly string[] =>
   c.kreistanz
-    ? KREIS_CLIP
+    ? [KREIS_CLIP]
     : c.polonaise
-      ? POLONAISE_CLIP
+      ? [POLONAISE_CLIP]
       : c.linedance
-        ? LINE_CLIP
+        ? [LINE_CLIP]
         : c.paartanz
-          ? paarClip(c.paartanz)
-          : undefined;
+          ? paarClips(c.paartanz)
+          : [];
 
 /** Schritte einer Figur (nach dem Weg, nicht nach dem Plan der Phrase); null, wenn sie gerade nicht mittanzt */
 export function gruppentanzSchritte(
@@ -36,7 +36,8 @@ export function gruppentanzSchritte(
   const line = lineDanceAt(c, t);
   if (line?.tanz && line.plaetze[id]) return { clip: LINE_CLIP, time: line.zeit, weight: line.tanz };
   const paar = paarAt(c, t);
-  if (paar?.tanz && paar.figuren[id]) return { clip: paarClip(c.paartanz!), time: paar.figuren[id].zeit, weight: paar.tanz };
+  const figur = paar?.tanz && paar.figuren[id];
+  if (figur) return { clip: figur.clip, time: figur.zeit, weight: paar.tanz };
   return null;
 }
 

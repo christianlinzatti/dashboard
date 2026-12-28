@@ -195,7 +195,7 @@ export function planChoreography(
     polonaise?: boolean;
     /** Line Dance erzwingen (Demos: ?linedance=1), sonst in den meisten Countrysongs */
     linedance?: boolean;
-    /** Paartanz erzwingen (Demos: ?takt=3&paartanz=1), sonst in den meisten Walzern */
+    /** Paartanz erzwingen (Demos: ?takt=3&paartanz=1, ?tanzstil=tango&paartanz=1), sonst in den meisten Walzern und Tangos */
     paartanz?: boolean;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
     ritual?: Ritual | null;
@@ -205,7 +205,7 @@ export function planChoreography(
 ): Choreography {
   // Walzer: drei Schläge je Takt, eigene Tänze, keine halbe Geschwindigkeit
   const takt = taktOf(song);
-  // Walzer und Tango: nur die eigenen Tänze, keine anderen und keine Gruppentänze (im Walzer den Paartanz)
+  // Walzer und Tango: nur die eigenen Tänze, keine anderen und keine Gruppentänze (nur den Paartanz)
   const stil = tanzstilOf(song);
   const timeScale = timeScaleFor(bpm, takt);
   const beatMs = 500 / timeScale; // ein Tanz-Schlag (Clips: 1 Schlag = 0,5 s bei 120 BPM)
@@ -692,11 +692,12 @@ export function planChoreography(
           roll: rng(`${song.trackKey}:linedance`).next(),
           force: opts.linedance,
         });
-  // Paartanz im Walzer, auch in ruhigen
+  // Paartanz im Walzer und im Tango, auch in ruhigen
   const paartanz =
-    stil === "walzer"
+    stil === "walzer" || stil === "tango"
       ? planPaartanz(phrases, barMs, {
           ...gruppentanz,
+          tango: stil === "tango",
           // mitten im Song in den Walzer gewechselt: davor ist es zu spät, und gleich danach stünde das Paar schon auf seinem Platz
           busy: [...gruppentanz.busy, { startMs: 0, endMs: song.memory?.dreier?.abMs ?? 0 }],
           roll: rng(`${song.trackKey}:paartanz`).next(),

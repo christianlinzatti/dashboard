@@ -10,6 +10,8 @@ import { misch, weich } from "./hilfen";
 const DAUER = 0.75;
 /** halbe Spurbreite (m) */
 const SPUR = 0.1;
+/** so weit folgt die Hüfte der Mitte zwischen beiden Füßen (je Fuß) – sonst reichen die Beine nicht, und der Fuß rutscht */
+export const MITTE = 0.26;
 
 const heben = (b: number) => {
   const u = ((b % 3) + 3) % 3;
@@ -52,7 +54,12 @@ export function paartanz(b: number, abstand: number): Pose {
   const last = luft.Right - luft.Left;
   const neige = Math.sin((Math.PI * (b - 0.4)) / 3);
   return {
-    huefte: { x: 0.035 * last, y: 0.895 + 0.07 * hub, z: 0.02, neigung: [0, 0, -0.03 * neige] },
+    huefte: {
+      x: 0.035 * last + MITTE * (Left.x + Right.x),
+      y: 0.895 + 0.07 * hub,
+      z: 0.02 + MITTE * (Left.z + Right.z),
+      neigung: [0, 0, -0.03 * neige],
+    },
     rumpf: [-0.04, 0, 0.03 * neige],
     brust: [-0.07 - 0.03 * hub, 0.05, 0.05 * neige],
     hals: [-0.03, 0.12, 0],

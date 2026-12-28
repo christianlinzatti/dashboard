@@ -15,7 +15,7 @@ import { findSource } from "../../scripts/mixamo/convert";
 import { KREIS_CLIP } from "@/lib/stage/kreistanz";
 import { POLONAISE_CLIP } from "@/lib/stage/polonaise";
 import { LINE_CLIP } from "@/lib/stage/linedance";
-import { PAAR_CLIP, PAAR_CLIP_WEIT } from "@/lib/stage/paartanz";
+import { PAAR_CLIP, PAAR_CLIP_WEIT, TANGO_CLIPS } from "@/lib/stage/paartanz";
 import { moveClips } from "@/lib/dance/bewegung";
 
 const grundpose = () => {
@@ -43,7 +43,9 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
 
   it.each(EIGENE_TAENZE)("$id: springt nirgends und besteht die Messung", (t) => {
     // Kreistanz, Polonaise, Line Dance und Paartanz laufen nur auf ihrem Weg und sind darum nicht vermessen
-    if ([KREIS_CLIP, POLONAISE_CLIP, LINE_CLIP, PAAR_CLIP, PAAR_CLIP_WEIT].includes(t.id))
+    if (
+      [KREIS_CLIP, POLONAISE_CLIP, LINE_CLIP, PAAR_CLIP, PAAR_CLIP_WEIT, ...TANGO_CLIPS.eng, ...TANGO_CLIPS.weit].includes(t.id)
+    )
       expect(mixamoById.has(t.id)).toBe(false);
     else expect(CLIP_TRAITS[t.id]?.issues).toEqual([]);
     const { rotations, frames } = berechne(grundpose(), t.schlaege, t.pose);
