@@ -62,7 +62,7 @@ function schirmLage(b: number, platz: number, chibi: boolean): { hand: V3; stiel
   return {
     hand: misch(misch(oben, [chibi ? 0.5 : 0.38, chibi ? 0.45 : 0.6, 0.4], nachVorn), aufSchulter, schulter),
     stiel: misch(
-      misch([(chibi ? -0.05 : -0.12) + 0.5 * wiegen, 1, -0.12], [0.5, 0.25, 1], nachVorn),
+      misch([(chibi ? -0.05 : -0.12) + 0.5 * wiegen, 1, -0.12], [0.75, 0.25, 1], nachVorn),
       chibi ? [0.5, 1, -0.3] : [0.35, 1, -0.75],
       schulter,
     ),
@@ -120,7 +120,9 @@ export function applyBild(
     case "schirm": {
       const { hand, stiel, dreh } = schirmLage(b, platz, chibi);
       g.updateMatrixWorld(true);
-      fuehre(links, hand);
+      // neben dem Kopf, nicht neben dem Standplatz: lehnt sich die Figur im Tanz hinüber, stünde das Dach sonst vor dem Gesicht
+      const neben = kopf ? g.worldToLocal(kopf.getWorldPosition(HAND)).x * sideOf(g, links) : 0;
+      fuehre(links, [hand[0] + Math.max(-0.1, Math.min(0.4, neben)), hand[1], hand[2]]);
       if (hands.left) curlFingers(hands.left, FIST_FINGERS, w);
       if (!schirm) return;
       g.updateMatrixWorld(true);
