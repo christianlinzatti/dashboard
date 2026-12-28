@@ -1,6 +1,6 @@
 import { figurOrt, platzIm, standNach, type PaarFigur, type Rolle } from "../../lib/stage/paarfigur";
 import { SEITEN, vorzeichen, type Fuss, type Hand, type Pose, type Seite } from "./figur";
-import { misch, stoss, weich } from "./hilfen";
+import { misch, mischHand, stoss, weich } from "./hilfen";
 
 /** Füße der Paarfiguren aus ihrer Schrittliste (lib/stage/paarfigur.ts) */
 
@@ -14,6 +14,30 @@ export const MITTE = 0.26;
 const vorn = (v: 1 | -1): Hand => ({ raum: "brust", ort: [v * 0.17, 0.04, 0.46], ellbogen: [v * 0.4, -1, 0] });
 /** Paare mit Abstand: beide Hände vorn auf Brusthöhe */
 export const haendeVorn = { Left: vorn(1), Right: vorn(-1) };
+
+/** Arme in Tanzhaltung (Discofox, Salsa); `bogen` 0..1: der Folgende dreht sich unter dem Arm */
+export function tanzhaltung(rolle: Rolle, weit: boolean, bogen: number, wippe: number): Record<Seite, Hand> {
+  const hand = (v: 1 | -1): Hand => {
+    // die gefasste Hand: links bei dem, der führt, rechts beim Partner
+    const gefasst = v === rolle;
+    if (weit) {
+      // zu weit für den Bogen: loslassen, der Partner dreht mit den Händen vor der Brust, der andere klatscht den Takt mit
+      const frei: Hand =
+        rolle > 0
+          ? { raum: "brust", ort: [v * (0.05 + 0.1 * (1 - wippe)), 0.02, 0.34], ellbogen: [v, -0.6, -0.1] }
+          : { raum: "brust", ort: [v * 0.12, -0.02, 0.26], ellbogen: [v, -0.7, -0.2] };
+      return mischHand(haendeVorn[v > 0 ? "Left" : "Right"], frei, bogen);
+    }
+    const halten: Hand = gefasst
+      ? { raum: "brust", ort: [v * 0.46, 0.04, 0.28], ellbogen: [v * 0.4, -1, -0.3] }
+      : { raum: "brust", ort: [v * 0.16, rolle > 0 ? -0.06 : 0.08, 0.36], ellbogen: [v, -0.3, 0.1] };
+    const drehen: Hand = gefasst
+      ? { raum: "brust", ort: [v * 0.2, 0.42, 0.26], ellbogen: [v, 0, 0.2] }
+      : { raum: "brust", ort: [v * 0.42, -0.12, 0.22], ellbogen: [v * 0.5, -0.8, -0.5] };
+    return mischHand(halten, drehen, bogen);
+  };
+  return { Left: hand(1), Right: hand(-1) };
+}
 
 /** Ort und Richtung des Fußes nach Schritt `i` (Raum des Tanzes); `spur` ist die halbe Spurbreite mit Vorzeichen */
 function landung(figur: PaarFigur, i: number, spur: number, abstand: number, rolle: Rolle) {
