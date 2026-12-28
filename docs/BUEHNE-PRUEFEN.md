@@ -182,9 +182,12 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Line Dance (`lib/stage/linedance.ts`): nur bei Country u. ä., das hat keine Demo – `?demo=funkenflug&linedance=1&avatare=cowboy-joe`,
   44–58,5 s (kreuzen ≈ 44 500, klatschen ≈ 45 400, Hut ≈ 46 400, Drehung ≈ 46 800, von oben ≈ 52 000), mit Gesang
   `?demo=neonlicht&linedance=1`, 88–103,5 s. Wer Weg, Drehung oder Schritte ändert: danach `npm run taenze`.
-- Paartanz (`lib/stage/paartanz.ts`): nur im Walzer – `?demo=funkenflug&takt=3&paartanz=1`, 44–54,9 s (rechts vorn ≈ 45 000,
+- Paartanz (`lib/stage/paartanz.ts`): im Walzer – `?demo=funkenflug&takt=3&paartanz=1`, 44–54,9 s (rechts vorn ≈ 45 000,
   von oben ≈ 48 000, links ≈ 51 000), mit Gesang `?demo=neonlicht&takt=3&paartanz=1`, 88–99,6 s. Weiter auseinander, beide Hände vorn:
-  `&avatare=atlas-prism,chibi-kai,chibi-pixel` (oder `dino-rex`). Wer Weg, Drehung oder Abstand ändert: danach `npm run taenze`.
+  `&avatare=atlas-prism,chibi-kai,chibi-pixel` (oder `dino-rex`). Wer Weg, Drehung oder Abstand ändert: danach `npm run taenze`. Im Tango:
+  `?demo=funkenflug&tanzstil=tango&paartanz=1`, 44–58,5 s (Ausfallschritt ≈ 45 300 rechts und ≈ 52 800 links, hinter dem Lead ≈ 50 800),
+  mit Gesang `?demo=neonlicht&tanzstil=tango&paartanz=1`, 88–103 s. Ob die Beine bis zu den Füßen reichen, misst nur
+  `tests/unit/paartango.test.ts` – im Bild fällt ein rutschender Fuß kaum auf.
 - Nahaufnahmen von Chibis (`lib/stage/kopf.ts`): `?demo=neonlicht&avatare=chibi-pixel,chibi-fuchsi,chibi-kai` bei 14 000 (geduckt),
   24 000 und 41 500 (aufrecht), Kamera und LED-Wände; zum Vergleich eine normale Figur als erste (`atlas-prism`).
 - Stimmungspegel (`lib/show/stimmung.ts`): Demos stehen immer auf `STIMMUNG_START` (nur der eigene Song im

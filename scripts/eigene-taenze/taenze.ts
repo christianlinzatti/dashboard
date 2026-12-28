@@ -2,8 +2,10 @@ import { flamenco, flamencoLlamada, flamencoMarcaje, flamencoPalmas, flamencoVue
 import { TANGO_WEG, tango, tangoBoleo, tangoCorte, tangoOcho, tangoPromenade } from "./taenze-tango";
 import { WALZER_SCHLAEGE, walzer, walzerDrehung, walzerKlatschen, walzerSchwung, walzerWiegen } from "./taenze-walzer";
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
-import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_SCHLAEGE } from "../../lib/stage/paartanz";
+import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_SCHLAEGE, TANGO_CLIPS } from "../../lib/stage/paartanz";
+import { TANGO_ABSTAND, TANGO_SCHLAEGE } from "../../lib/stage/paartango";
 import { paartanz } from "./taenze-paar";
+import { paartango } from "./taenze-paartango";
 import { drehung, LINE_CLIP, SEITE, seitwaerts, WAND } from "../../lib/stage/linedance";
 import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polonaise";
 import { vorzeichen, type Fuss, type Hand, type Neigung, type Pose, type Seite } from "./figur";
@@ -680,5 +682,13 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
     schlaege: PAAR_SCHLAEGE,
     pose: (b) => paartanz(b, PAAR_ABSTAND.weit),
   },
+  ...(["eng", "weit"] as const).flatMap((weite) =>
+    ([1, -1] as const).map((rolle, i) => ({
+      id: TANGO_CLIPS[weite][i]!,
+      name: `Tango zu zweit, ${i ? "folgt" : "führt"}${weite === "weit" ? ", mit Abstand" : ""}`,
+      schlaege: TANGO_SCHLAEGE,
+      pose: (b: number) => paartango(b, TANGO_ABSTAND[weite], rolle),
+    })),
+  ),
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },
 ];

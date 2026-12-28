@@ -7320,7 +7320,7 @@
       "fallback": "Dance_Waltz",
       "skip": true,
       "skipReason": "nur zu zweit (lib/stage/paartanz.ts)",
-      "file": "/animations/Eigen_Paartanz.json?v=178b7e4aff21",
+      "file": "/animations/Eigen_Paartanz.json?v=a78bcf267145",
       "beats": 6
     },
     {
@@ -7333,8 +7333,60 @@
       "fallback": "Dance_Waltz",
       "skip": true,
       "skipReason": "nur zu zweit (lib/stage/paartanz.ts)",
-      "file": "/animations/Eigen_PaartanzWeit.json?v=61518f0853cd",
+      "file": "/animations/Eigen_PaartanzWeit.json?v=be1730912c1b",
       "beats": 6
+    },
+    {
+      "id": "Eigen_PaartangoFuehrt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaartangoFuehrt",
+      "energy": 2,
+      "genres": ["tango"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paartango.ts)",
+      "file": "/animations/Eigen_PaartangoFuehrt.json?v=4b2c4ff42ddc",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaartangoFolgt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaartangoFolgt",
+      "energy": 2,
+      "genres": ["tango"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paartango.ts)",
+      "file": "/animations/Eigen_PaartangoFolgt.json?v=2cdf2989c27a",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaartangoWeitFuehrt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaartangoWeitFuehrt",
+      "energy": 2,
+      "genres": ["tango"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paartango.ts)",
+      "file": "/animations/Eigen_PaartangoWeitFuehrt.json?v=0258fd30d153",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaartangoWeitFolgt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaartangoWeitFolgt",
+      "energy": 2,
+      "genres": ["tango"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paartango.ts)",
+      "file": "/animations/Eigen_PaartangoWeitFolgt.json?v=4f0471197dbd",
+      "beats": 16
     },
     {
       "id": "Eigen_LineDance",

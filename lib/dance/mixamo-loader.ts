@@ -5,7 +5,7 @@ import { unpackClip, type PackedClip } from "./clip-pack";
 import { mixamoById, mixamoFileById } from "./mixamo";
 import { moveClips } from "@/lib/dance/bewegung";
 import { STAGE_CLIPS } from "./evaluate";
-import { gruppentanzClip } from "@/lib/stage/gruppentaenze";
+import { gruppentanzClips } from "@/lib/stage/gruppentaenze";
 import type { Choreography } from "@/lib/dance/typen";
 
 /**
@@ -23,7 +23,7 @@ export function mixamoIdsIn(c: Choreography): string[] {
   for (const p of c.phrases)
     for (const m of Object.values(p.moves)) for (const clip of moveClips(m)) if (mixamoById.has(clip)) ids.add(clip);
   // Auftritt und Abgang (Gehen, Winken bzw. die Abschiedsgeste des Songs)
-  for (const id of [...STAGE_CLIPS, c.farewell, gruppentanzClip(c)]) if (id && mixamoFileById.has(id)) ids.add(id);
+  for (const id of [...STAGE_CLIPS, c.farewell, ...gruppentanzClips(c)]) if (id && mixamoFileById.has(id)) ids.add(id);
   return [...ids].sort();
 }
 

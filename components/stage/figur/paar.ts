@@ -6,6 +6,8 @@ import type { Vec2 } from "@/lib/dance/formations";
 
 /** gefasste Hände: so weit zur Seite der Mitte zwischen beiden, so weit unter ihren Schultern, vom Handgelenk bis zum Griff (m) */
 const GRIFF = { weit: 0.46, tief: 0.03, finger: 0.05 } as const;
+/** Tango: im Ausfallschritt gehen die gefassten Hände so viel weiter hinaus (m) */
+const AUSFALL = 0.12;
 /** … und vorn an beiden Händen, wenn sie weiter auseinander stehen */
 const GRIFF_VORN = { weit: 0.17, tief: 0.06, finger: 0.06 } as const;
 /** Hand am Rücken: unter der Schulter des Partners, außen an ihm vorbei und um ihn herum (m) */
@@ -19,14 +21,14 @@ const LINKS = new Vector3();
 const BEUGE = new Vector3();
 
 /**
- * Tanzhaltung im Walzer (lib/stage/paartanz.ts): Wer führt, hält mit der linken Hand die rechte des Partners zur Seite und legt die
+ * Tanzhaltung im Walzer und Tango (lib/stage/paartanz.ts): Wer führt, hält mit der linken Hand die rechte des Partners zur Seite und legt die
  * rechte an seinen Rücken; der Partner legt die linke auf dessen Schulter. Mit Abstand fassen sich beide vorn an beiden Händen. Mikrofone sind rechts – wer singt, behält es am Mund.
  */
 export function haltePaar(
   g: Group,
   arms: ReturnType<typeof findArms>,
   id: string,
-  { amount, partner, weit, mikro, schultern }: NonNullable<Frame["paartanz"]>,
+  { amount, partner, weit, tief, mikro, schultern }: NonNullable<Frame["paartanz"]>,
   positions: Record<string, Vec2>,
 ) {
   merkeSchultern(arms, g, id, schultern);
@@ -47,7 +49,7 @@ export function haltePaar(
       const y = (hier.links.y + hier.rechts.y + dort.links.y + dort.rechts.y) / 4 - griff.tief;
       ZIEL.set(g.position.x, y, g.position.z)
         .addScaledVector(VOR, abstand / 2 - griff.finger)
-        .addScaledVector(LINKS, seite * griff.weit);
+        .addScaledVector(LINKS, seite * (griff.weit + (weit ? 0 : AUSFALL * tief)));
       streckeZu(
         arm,
         ZIEL,

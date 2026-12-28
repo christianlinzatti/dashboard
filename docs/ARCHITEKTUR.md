@@ -544,9 +544,10 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Line Dance** (`lib/stage/linedance.ts`, `Choreography.linedance`): wie die Polonaise, dazu eine Vierteldrehung je acht Schläge
   (`drehung`), die auch im Bauplan des Clips steckt. `figur/crew.ts` legt die Arme nach den Einzelgesten zurück auf die Haltung des
   Tanzes, nur das Mikrofon geht noch zum Mund.
-- **Paartanz** (`lib/stage/paartanz.ts`, `Choreography.paartanz`, nur im Walzer): Beide tanzen denselben Clip, um einen Takt
+- **Paartanz** (`lib/stage/paartanz.ts`, `Choreography.paartanz`, nur in Walzer und Tango): Im Walzer tanzen beide denselben Clip, um einen Takt
   versetzt. Weg und Drehung (`paarOrt`) stecken auch im Bauplan (`scripts/eigene-taenze/taenze-paar.ts`). Je Abstand gibt es einen
   Clip: eng (`Eigen_Paartanz`), für Chibis und Dino weiter (`Eigen_PaartanzWeit`). Die Hände legt `figur/paar.ts` zusammen.
+  Im Tango (`paartango.ts`, eine Schrittliste für Weg und Clips) hat jede Rolle ihren Clip: Der Folgende geht mit dem anderen Fuß.
 - **Tänze der ganzen Crew** laufen über `lib/stage/gruppentaenze.ts` (Schritte, Plätze, Blick, Kamera, Debug-Zeilen). Ein neuer Tanz
   wird dort eingetragen, dazu in `plan.ts`, `useStagePlan.ts` und `lib/show/momente.ts`; wer wen anfasst, liefert `components/stage/useGruppentanz.ts`.
 - **Eigenheiten** (`lib/dance/eigenheiten.ts`, `Choreography.eigenheiten`): was nur diese Figur kann. Der Plan hängt höchstens zwei
