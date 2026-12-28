@@ -143,7 +143,8 @@ greifen in die Tasten, der DJ scratcht, Felle und Becken leuchten bei Treffern, 
 Unter `/einstellungen` legst du für jeden Künstler einen eigenen Avatar und ein Outfit fest und stellst eine Ruhezeit
 ein: Nachts wird der Bildschirm schwarz, solange keine Musik läuft (Antippen weckt ihn für fünf Minuten).
 Mit eingeschaltetem Mikrofon merkt sich das Dashboard je Song die Drops und das Tempo (**Song-Gedächtnis**): Beim
-nächsten Mal zünden die Effekte punktgenau auf dem Drop – auch ohne Mikrofon. Songs ohne Lyrics (Techno, Instrumentals)
+nächsten Mal zünden die Effekte punktgenau auf dem Drop – auch ohne Mikrofon. Hört es einen Dreiertakt (Walzer, langsamer
+6/8), wechselt die Crew zum nächsten Abschnitt in den Walzer und tanzt ihn beim nächsten Mal von Anfang an. Songs ohne Lyrics (Techno, Instrumentals)
 bekommen echte Abschnitte: aus Wiederholungen im Klang (Strophe, Refrain, Bridge) oder aus dem Energieverlauf (Intro,
 Aufbau, Drop, Breakdown, Outro). Ist die Musik aus, zeigt der Startbildschirm
 den **Rückblick auf den Abend** (Songs, Dauer, Höhepunkte, Zugabe, meistgespielter Künstler). Von dort holst du dir mit

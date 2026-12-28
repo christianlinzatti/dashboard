@@ -71,6 +71,20 @@ for (const zuerst of ["Gedächtnis", "Quelle"]) {
   });
 }
 
+test("Live: ein früher gehörter Dreiertakt gilt von Anfang an, mit seinem Tempo", async ({ page }) => {
+  await live(page);
+  await page.route("**/api/song-memory?*", (r) =>
+    r.fulfill({ json: { memory: { drops: [], plays: 1, bpm: 118.5, dreier: { bpm: 98, seen: 2 } } } }),
+  );
+  // Quellen nennen im Dreiertakt oft punktierte Schläge
+  await page.route("**/api/tempo?*", (r) => r.fulfill({ json: { bpm: 65.3, source: "deezer" } }));
+  await page.goto("/?debug=1");
+  type Song = { music?: { bpmHint?: number; bpmNetz?: number } };
+  const song = async () => (await debugContext<{ song?: Song }>(page).catch(() => null))?.song;
+  await expect.poll(async () => (await song())?.music, { timeout: 20_000 }).toMatchObject({ bpmHint: 98, bpmNetz: 65.3 });
+  await expect(page.getByTestId("debug-buehne")).toContainText("Walzer (3/4, gehört)", { timeout: 60_000 });
+});
+
 test("Tempo-API nur mit Anmeldung", async ({ request }) => {
   expect((await request.get("/api/tempo?isrc=USUG11904206")).status()).toBe(401);
 });

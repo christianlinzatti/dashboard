@@ -3,6 +3,7 @@ import { BreakDetector, DropDetector, EnergyMeter } from "./dynamics";
 import { bandPowers, clamp01, smooth, spectralFlux, toDb } from "./features";
 import { DrumDetector, type DrumOnsets } from "./drums";
 import { applauseSpectrum } from "./applause";
+import { DreierOhr } from "./dreier";
 import { klangbild, KLANGBILD_FFT, KLANGBILD_MS } from "./klangbild";
 import { DynamikDetector, leadOf, type DynamikArt } from "./live-dynamik";
 
@@ -27,6 +28,8 @@ type MicFrame = {
   klang: number;
   /** Live-Dynamik: Breakdown, A cappella, Solo – null im normalen Groove; `fill`: gerade beginnt ein Fill */
   dynamik: { art: DynamikArt | null; fill: boolean };
+  /** Tempo der Schläge, wenn in den letzten 30 s ein Dreiertakt zu hören war (geprüft alle 10 s), sonst null */
+  dreier: number | null;
   /** Töne und Klangfarbe für die Songstruktur (alle `KLANGBILD_MS`), gemessen über das lange Fenster vor `t` */
   klangbild?: { werte: number[]; fensterMs: number };
 };
@@ -68,6 +71,7 @@ export class MicAnalyse {
   private readonly breaks = new BreakDetector();
   private readonly kit = new DrumDetector();
   private readonly dynamik = new DynamikDetector();
+  private readonly takt = new DreierOhr();
   private readonly bandMax = new Array(6).fill(1e-10) as number[];
   private fluxMean = 1;
   private vocal = 0;
@@ -78,6 +82,7 @@ export class MicAnalyse {
   /** Songwechsel: was der neue Song im Groove tut, ist noch unbekannt */
   neuerSong() {
     this.dynamik.reset();
+    this.takt.reset();
   }
 
   push(db: Float32Array, t: number, dt: number, kontext: MicKontext = OHNE_KONTEXT): MicFrame {
@@ -116,6 +121,7 @@ export class MicAnalyse {
       drums,
       applause: applauseSpectrum(db, rate, FFT),
       klang: this.klang,
+      dreier: this.takt.push(db, rate, FFT, t),
       dynamik: this.dynamik.push({
         t,
         dt,

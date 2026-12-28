@@ -193,6 +193,8 @@ export function useMicAnalysis(enabled: boolean) {
           songContext.events.emit("drop", { songMs });
         }
 
+        if (f.dreier && playing && !s.frozen) songContext.events.emit("dreiertakt", { bpm: f.dreier });
+
         // Songstruktur: das Klangbild gilt für die Mitte seines Fensters
         if (f.klangbild && playing && !s.frozen)
           songContext.events.emit("klangbild", {
