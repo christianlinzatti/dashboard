@@ -1,0 +1,175 @@
+import { easeInOut, lerp2, type Vec2 } from "@/lib/dance/formations";
+import {
+  kurz,
+  tanzFenster,
+  tanzRand,
+  tanzZeit,
+  type Gruppentanz,
+  type PhraseLike,
+  type Window,
+  type Zeitmass,
+} from "./gruppentanz";
+import { istChibi } from "./kopf";
+
+/**
+ * Paartanz (KONZEPT Stufe 19, „Lücken im Repertoire“): Im Walzer fasst sich die Crew einmal im Song zu Paaren – die eine
+ * Hand zur Seite, die andere am Rücken und auf der Schulter – und dreht sich acht Takte lang einmal um den Lead herum.
+ * Bei gerader Zahl tanzt er selbst mit.
+ *
+ * Beide tanzen denselben Clip (`Eigen_Paartanz`), um einen Takt versetzt: Was der eine im ersten Takt vorwärts geht, geht
+ * der andere rückwärts. Der Weg (`paarOrt`) und die Schritte (scripts/eigene-taenze) kommen aus derselben Rechnung,
+ * damit die Füße nicht rutschen. Eigener Zufall, nur an den Plan angehängt.
+ */
+export type Paartanz = Gruppentanz & {
+  /** wer mit wem: der Erste führt; `winkel` (Rad, 0 = vorn beim Publikum): dort fängt das Paar an */
+  paare: ReadonlyArray<{ ids: readonly [string, string]; winkel: number }>;
+  /** wer ohne Partner in der Mitte bleibt (der Lead) */
+  mitte?: string;
+  /** große Köpfe oder kurze Arme: weiter auseinander, beide Hände vorn gefasst */
+  weit?: true;
+};
+
+export const PAAR_CLIP = "Eigen_Paartanz";
+export const PAAR_CLIP_WEIT = "Eigen_PaartanzWeit";
+export const paarClip = (k: Paartanz) => (k.weit ? PAAR_CLIP_WEIT : PAAR_CLIP);
+/** Anteil der Walzer, je Song fest */
+const CHANCE = 0.8;
+const TAKT = 3;
+const BARS = 8;
+/** in zwei Takten dreht sich ein Paar einmal um sich selbst – so lang ist der Clip */
+export const PAAR_SCHLAEGE = 2 * TAKT;
+/** Weg des Paars um die Mitte (m) */
+const RADIUS = 1.2;
+const MITTE: Vec2 = [0, 0.25];
+/** Abstand der beiden zueinander (m), eng und mit großen Köpfen */
+export const PAAR_ABSTAND = { eng: 0.62, weit: 0.84 } as const;
+/** Chibi-Köpfe stießen eng zusammen, die Arme des Dinos reichen nicht um den Partner */
+const brauchtPlatz = (id: string) => istChibi(id) || id === "dino-rex";
+/** je Takt so weit herum (Rad) */
+const JE_TAKT = (2 * Math.PI) / BARS;
+/** auf Eins und Zwei geht es weit, auf Drei schließen die Füße: so stark schwankt das Tempo von Weg und Drehung (0..1) */
+const SCHWUNG = 0.35;
+/** das erste Paar fängt rechts vorn an und geht hinten herum – sonst verdeckte es den Lead gerade, wenn sein Refrain beginnt */
+const START = Math.PI / 4;
+
+/** Schläge, im Takt ungleich verteilt; ganze Takte bleiben, wo sie sind */
+const schwung = (b: number) => {
+  const w = (2 * Math.PI) / TAKT;
+  return b + (SCHWUNG / w) * (Math.sin(w * (b - 0.6)) + Math.sin(w * 0.6));
+};
+
+/**
+ * Ort und Blickrichtung (rotation.y) dessen, der führt, nach b Schlägen – um die Mitte (0, 0), das Paar fängt bei `winkel` an. Von
+ * oben gesehen geht es gegen den Uhrzeigersinn herum, das Paar dreht sich im Uhrzeigersinn. Der Partner ist einen Takt voraus.
+ */
+export function paarOrt(b: number, winkel: number, abstand: number): { ort: Vec2; blick: number } {
+  const u = schwung(b) / TAKT;
+  const a = winkel + JE_TAKT * u;
+  const blick = a + Math.PI / 2 - Math.PI * u;
+  const halb = abstand / 2;
+  return { ort: [RADIUS * Math.sin(a) - halb * Math.sin(blick), RADIUS * Math.cos(a) - halb * Math.cos(blick)], blick };
+}
+
+/** Paartanz im Song; `roll` 0..1 ist der Zufall des Songs, `force` (Demo) übergeht ihn */
+export function planPaartanz(
+  phrases: readonly PhraseLike[],
+  barMs: number,
+  {
+    ids,
+    roll,
+    force,
+    busy = [],
+  }: {
+    ids: readonly string[];
+    roll: number;
+    force?: boolean;
+    busy?: readonly Window[];
+  },
+): Paartanz | null {
+  if (ids.length < 2 || (!force && roll >= CHANCE)) return null;
+  const w = tanzFenster(phrases, barMs, BARS, busy);
+  if (!w) return null;
+  const mitte = ids.length % 2 ? ids[0] : undefined;
+  // wer nebeneinander steht, findet sich
+  const x = (id: string) => w.davor.positions[id]?.[0] ?? 0;
+  const reihe = ids.slice(mitte ? 1 : 0).sort((a, b) => x(a) - x(b));
+  const n = reihe.length / 2;
+  return {
+    startMs: w.startMs,
+    endMs: w.endMs,
+    paare: Array.from({ length: n }, (_, i) => ({
+      ids: [reihe[2 * i]!, reihe[2 * i + 1]!] as const,
+      winkel: START + (2 * Math.PI * i) / n,
+    })),
+    ...(mitte && { mitte }),
+    ...(reihe.some(brauchtPlatz) && { weit: true as const }),
+  };
+}
+
+type MitPaaren = Zeitmass & { paartanz?: Paartanz };
+
+type PaarState = {
+  /** wie weit alle auf ihrem Weg sind 0..1 (einen Takt hinein, einen hinaus) */
+  platz: number;
+  /** wie weit die Schritte laufen 0..1 (einen Schlag) – und sich die Paare halten */
+  tanz: number;
+  /** je Figur: Platz, Blickrichtung und Zeit im Clip (s) */
+  figuren: Record<string, { ort: Vec2; blick: number; zeit: number }>;
+};
+
+/** Paartanz zur Songzeit t; null außerhalb */
+export function paarAt(c: MitPaaren, songMs: number): PaarState | null {
+  const k = c.paartanz;
+  const t = tanzZeit(k, c, songMs);
+  if (!k || t === null) return null;
+  const b = Math.max(0, Math.min(BARS * TAKT, (t - k.startMs) / c.beatMs));
+  const figuren: PaarState["figuren"] = {};
+  for (const { ids, winkel } of k.paare)
+    ids.forEach((id, i) => {
+      const { ort, blick } = paarOrt(b + i * TAKT, winkel - i * JE_TAKT, PAAR_ABSTAND[k.weit ? "weit" : "eng"]);
+      figuren[id] = { ort: [MITTE[0] + ort[0], MITTE[1] + ort[1]], blick, zeit: ((b + i * TAKT) % PAAR_SCHLAEGE) / 2 };
+    });
+  return { platz: easeInOut(tanzRand(k, t, c.barMs)), tanz: easeInOut(tanzRand(k, t, c.beatMs)), figuren };
+}
+
+/** Plätze (Bühnenraum) der Paare und des Leads in ihrer Mitte – ersetzt alle anderen Aufstellungen, solange sie tanzen */
+export function paarPlaetze(c: MitPaaren, t: number, base: Record<string, Vec2>): Record<string, Vec2> {
+  const s = paarAt(c, t);
+  if (!s) return base;
+  const out = { ...base };
+  for (const [id, { ort }] of Object.entries(s.figuren)) if (base[id]) out[id] = lerp2(base[id], ort, s.platz);
+  const { mitte } = c.paartanz!;
+  if (mitte && base[mitte]) out[mitte] = lerp2(base[mitte], MITTE, s.platz);
+  return out;
+}
+
+/** Blickrichtung (rotation.y) zum Partner; `sonst` ist die Drehung ohne den Tanz */
+export function paarBlick(c: MitPaaren, id: string, t: number, sonst: number): number {
+  const s = paarAt(c, t);
+  const figur = s?.figuren[id];
+  return figur ? sonst + kurz(figur.blick - sonst) * s!.platz : sonst;
+}
+
+/** Partner je Figur, und ob sie führt */
+export const paarPartner = ({ paare }: Paartanz): Record<string, { mit: string; fuehrt: boolean }> =>
+  Object.fromEntries(
+    paare.flatMap(({ ids: [a, b] }) => [
+      [a, { mit: b, fuehrt: true }],
+      [b, { mit: a, fuehrt: false }],
+    ]),
+  );
+
+/** Kamera: nah, solange das Paar neben dem Lead tanzt, von oben, wenn es hinter ihm oder zum Schluss vor ihm vorbeizieht */
+export function paarShotAt(c: MitPaaren, t: number): "vogel" | "totale" | "halbnah" | null {
+  const k = c.paartanz;
+  if (!k || t < k.startMs - c.barMs || t >= k.endMs) return null;
+  const bars = (t - k.startMs) / c.barMs;
+  return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "vogel" : bars < 6 ? "halbnah" : "vogel";
+}
+
+/** Demo und Sichtprüfung: ?takt=3&paartanz=1 */
+export function forcedPaartanz(
+  search: string | undefined = typeof location === "undefined" ? undefined : location.search,
+): boolean {
+  return !!search && new URLSearchParams(search).get("paartanz") === "1";
+}

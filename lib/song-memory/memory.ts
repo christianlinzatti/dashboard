@@ -33,8 +33,13 @@ export const memorySchema = z.object({
   energySeen: z.number().int().positive().optional(),
   /** Aufbau aus Wiederholungen im Klang (Strophe, Refrain …) – nur, wenn ein Refrain sicher zu hören war */
   struktur: strukturSchema.optional(),
-  /** Dreiertakt gehört (lib/audio/dreier.ts): Tempo der Schläge und wie sicher (`mergeDreier`) */
-  dreier: z.object({ bpm: z.number().min(40).max(250), seen: z.number().int().positive() }).optional(),
+  /**
+   * Dreiertakt gehört (lib/audio/dreier.ts): Tempo der Schläge und wie sicher (`mergeDreier`). `abMs` nur im laufenden Song
+   * (nie gespeichert): erst dort hat die Crew in den Walzer gewechselt
+   */
+  dreier: z
+    .object({ bpm: z.number().min(40).max(250), seen: z.number().int().positive(), abMs: z.number().optional() })
+    .optional(),
 });
 export type SongMemory = z.infer<typeof memorySchema>;
 

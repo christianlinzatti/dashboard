@@ -8,10 +8,8 @@ import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { hoereTanz } from "@/lib/stage/gruppentanz";
-import { polonaiseAt, vordermann } from "@/lib/stage/polonaise";
 import { gruppentanzBlick, gruppentanzOf, gruppentanzPlaetze } from "@/lib/stage/gruppentaenze";
-import { lineDanceAt } from "@/lib/stage/linedance";
-import { kreisAt, kreisNachbarn } from "@/lib/stage/kreistanz";
+import { useGruppentanz } from "./useGruppentanz";
 import { mitGesten } from "@/lib/stage/rollen";
 import { gastLaserAt } from "@/lib/stage/gastauftritt";
 import { voteLaserAt } from "@/lib/stage/sieger-laser";
@@ -33,18 +31,9 @@ import {
   highFiveCast,
   highFivePositions,
 } from "@/lib/dance/gestures";
-import {
-  answerTurn,
-  backingAt,
-  backingPositions,
-  backingTurn,
-  backingWindows,
-  crowdBackingAt,
-  lipsyncTracks,
-} from "@/lib/dance/lipsync";
+import { answerTurn, backingAt, backingPositions, backingTurn, backingWindows, crowdBackingAt } from "@/lib/dance/lipsync";
 import { crewClapAt } from "@/lib/dance/reactions";
 import { countdownAt, pauseAt } from "@/lib/dance/pauses";
-import { gesangsFenster, mikroAt } from "@/lib/dance/blicke";
 import { beatSicherheit, ruheAus, ruheNach } from "@/lib/stage/zurueckhaltung";
 import {
   dynamikAt,
@@ -366,12 +355,7 @@ export function Director({
   useEffect(() => () => buehnenBus.weg(), []);
 
   const drummerAt = band?.members.find((m) => m.role === "schlagzeug")?.position;
-  const kreisHaende = useMemo(() => (choreo.kreistanz ? kreisNachbarn(choreo.kreistanz) : {}), [choreo]);
-  const zugOrdnung = useMemo(() => ({ vor: choreo.polonaise ? vordermann(choreo.polonaise) : {}, schultern: {} }), [choreo]);
-  const kreisGesang = useMemo(() => {
-    if (!choreo.kreistanz && !choreo.polonaise) return [];
-    return [...lipsyncTracks(song, avatarOf)].map(([id, spur]) => [id, gesangsFenster(spur)] as const);
-  }, [song, choreo, avatarOf]);
+  const gruppentanzBild = useGruppentanz(song, choreo, avatarOf);
   useFrame(({ gl, camera, scene }, delta) => {
     const { positionMs, playback, frozen, derived, live } = songContext.getState();
     // Zurückhaltung: unsicherer Schlag → ruhigeres Licht und ruhigerer Tanz (geglättet, kein Flackern)
@@ -427,7 +411,7 @@ export function Director({
     // DJ-Modus mit Mikrofon: die Lautstärke entscheidet, wie die nächste Szene gefilmt wird
     if (choreo.karussell && live.micActive && playback.isPlaying && !frozen)
       hoereKarussell(choreo.karussell, t, live.energy, live.lastDropMs);
-    // Kreistanz, Polonaise, Line Dance mit Mikrofon: die Schritte landen auf dem gehörten Schlag, sobald das Tempo sicher ist
+    // Tänze der ganzen Crew mit Mikrofon: die Schritte landen auf dem gehörten Schlag, sobald das Tempo sicher ist
     if (playback.isPlaying && !frozen)
       hoereTanz(gruppentanzOf(choreo), choreo, t, live.micActive && live.tempoLocked ? live.gridAnchorMs : null);
     // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
@@ -605,9 +589,6 @@ export function Director({
         aufgabenRef.current = { key, by };
       }
     }
-    const kreis = playing ? kreisAt(choreo, t) : null;
-    const zug = playing ? polonaiseAt(choreo, t) : null;
-    const mikro = kreis?.tanz || zug?.tanz ? Object.fromEntries(kreisGesang.map(([id, g]) => [id, mikroAt(g, t)])) : {};
     frameRef.current = {
       t,
       playing,
@@ -638,16 +619,7 @@ export function Director({
       vorgriff: (playing && vorgriffRef.current !== null) || undefined,
       originalMs: playing ? original?.vonMs : undefined,
       highFive: hands,
-      kreis: kreis?.tanz
-        ? {
-            amount: kreis.tanz,
-            hoch: kreis.hoch,
-            nachbarn: kreisHaende,
-            mikro,
-          }
-        : undefined,
-      polonaise: zug?.tanz ? { amount: zug.tanz, mikro, ...zugOrdnung } : undefined,
-      linedance: (playing && lineDanceAt(choreo, t)?.tanz) || undefined,
+      ...gruppentanzBild(t, playing),
       // die Crew fasst die Band schon auf dem Weg in die Reihe an der Hand
       curtain: after ? undefined : pickUpHands(curtain, bandIds, positions),
       bandRow: bandTo,

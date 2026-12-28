@@ -55,6 +55,7 @@ import {
   TO_CROWD,
   finalePose,
 } from "@/components/stage/figur/gesten";
+import { haltePaar } from "@/components/stage/figur/paar";
 import { curlFingers, reachPartly, sideOf } from "@/components/stage/pose";
 import { POINT_FINGERS } from "@/lib/stage/musiker/saiten";
 import {
@@ -136,7 +137,8 @@ export function bewegeCrew(bild: CrewBild) {
     const zug = f.playing && !f.pause ? f.polonaise : undefined;
     const imZug = !!zug && (member.avatarId in zug.vor || member.avatarId === choreo.order[0]);
     const imLine = f.playing && !f.pause && !!f.linedance && !!choreo.linedance?.reihe.includes(member.avatarId);
-    const frei = imKreis ? 1 - kreis!.amount : imZug ? 1 - zug.amount : imLine ? 1 - f.linedance! : 1;
+    const paar = f.playing && !f.pause && f.paartanz?.partner[member.avatarId] ? f.paartanz : undefined;
+    const frei = paar ? 1 - paar.amount : imKreis ? 1 - kreis!.amount : imZug ? 1 - zug.amount : imLine ? 1 - f.linedance! : 1;
     const air = f.playing ? cheerHopAt(reaction, f.t, choreo.beatMs, f.anchorMs ?? 0) + bowJumpAt(choreo, f.t) : 0;
     group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air * frei, p[1]);
     // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
@@ -321,6 +323,8 @@ export function bewegeCrew(bild: CrewBild) {
       if (vorn)
         fasseSchultern(group.current, arms, vorn, [1 - frei, (1 - frei) * (1 - (sings ? (zug.mikro[member.avatarId] ?? 0) : 0))]);
     }
+    // Paartanz: Hand in Hand zur Seite, die andere am Rücken bzw. auf der Schulter; wer singt, behält das Mikrofon am Mund
+    if (paar) haltePaar(group.current, arms, member.avatarId, paar, f.positions);
     // Umbaupause: ein Schluck aus der Flasche (freie linke Hand)
     const schluck = pausiert && um!.ruhe >= 1 ? pausiert.schluck : null;
     if (flasche.current) flasche.current.visible = !!schluck && schluck.hand > 0.05;

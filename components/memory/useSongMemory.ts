@@ -215,7 +215,7 @@ export function useSongMemory(enabled: boolean) {
         d.abMs = null;
         const s = songContext.getState();
         if (!s.song || s.song.trackKey !== current?.trackKey) return;
-        const { memory, music } = mitDreier(s.song, d.bpm);
+        const { memory, music } = mitDreier(s.song, d.bpm, t);
         s.mergeSong({ memory, music });
         s.setLive({ bpm: d.bpm });
       },

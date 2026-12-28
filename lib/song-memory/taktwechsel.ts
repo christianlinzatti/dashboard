@@ -9,11 +9,11 @@ const REST_MS = 45_000;
 
 type Song = Pick<SongStatic, "track" | "music" | "show" | "memory" | "lyrics">;
 
-/** Der Song, wie ihn das Mikrofon hört: im Dreiertakt mit diesem Schlagtempo */
-export const mitDreier = <T extends Song>(song: T, bpm: number): T => ({
+/** Der Song, wie ihn das Mikrofon hört: im Dreiertakt mit diesem Schlagtempo, getanzt ab der Songzeit `abMs` */
+export const mitDreier = <T extends Song>(song: T, bpm: number, abMs?: number): T => ({
   ...song,
   music: { ...song.music, bpmHint: bpm },
-  memory: { drops: [], plays: 0, ...song.memory, dreier: { bpm, seen: 1 } },
+  memory: { drops: [], plays: 0, ...song.memory, dreier: { bpm, seen: 1, ...(abMs !== undefined && { abMs }) } },
 });
 
 /** Zählt das Gehörte hier? Ein Marsch, ein Remix oder Hip-Hop bleibt im geraden Takt */
