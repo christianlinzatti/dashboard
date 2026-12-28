@@ -222,6 +222,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   misst: kurze beschriftete Ausschnitte (OpenMIC-2018, Zenodo) täuschen – Gitarre kam dort auf AUC 0,98, in ganzen Songs auf 0,60.
   Darum immer auch ganze Songs aus Einzelspuren prüfen und das gesuchte Instrument weglassen (BabySlakh, Zenodo). Zenodo in vier
   Teilen laden (`curl -r`, `md5sum`), eine Verbindung allein bringt nur ≈ 1 MB/s.
+- **Taktart messen** (`lib/audio/dreier.ts`): Beschriftete Ausschnitte (3/4, 4/4, 5, 7) hat `pianistprogrammer/meter2800` auf Hugging Face. Zu den
+  FMA-Nummern darin gibt es ganze Songs: `fma_full.zip` (os.unil.cloud.switch.ch, 879 GiB) erlaubt Teilabrufe – Verzeichnis am Ende lesen, dann
+  einzelne MP3s per `curl -r` holen (Verfahren 12 = bzip2). Bei seltenen Dingen zählt der Fehlalarm, nicht die Trefferquote: höchstens
+  drei von hundert Songs sind Walzer, schon 1 % Fehlalarm macht jeden zweiten Fund falsch – darum Hunderte Gegenbeispiele prüfen, nicht Dutzende.
 - **Songstruktur prüfen:** Songs mit bekanntem Aufbau als MIDI erzeugen und mit `fluidsynth` + `fluid-soundfont-gm` (Ubuntu)
   rendern, dazu eine Fassung mit Nachhall, Rauschen und beschnittenen Höhen (`ffmpeg` `aecho`, `lowpass`); die Titel aus
   `fretsonfire-songs-*` haben in `notes.mid` echte Noten zum Vergleichen. Schwellen nicht per Suche auf diese Songs

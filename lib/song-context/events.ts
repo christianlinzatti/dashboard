@@ -15,6 +15,8 @@ export type SongEvents = {
   drop: { songMs: number };
   /** Break gehört (Mikrofon): Songzeit von Beginn und Ende */
   pause: { startMs: number; endMs: number };
+  /** Dreiertakt gehört (Mikrofon, `lib/audio/dreier.ts`): Tempo der Schläge – meldet sich alle 10 s, solange er zu hören ist */
+  dreiertakt: { bpm: number };
   /** Töne und Klangfarbe um diese Songzeit (Mikrofon, `lib/audio/klangbild.ts`) – für die Songstruktur */
   klangbild: { songMs: number; werte: number[] };
 };

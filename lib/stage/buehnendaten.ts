@@ -116,7 +116,7 @@ export function tempoQuelle(
   if (live.micActive && live.tempoLocked) return "Mikrofon";
   const bpm = song.music.bpmHint;
   if (!bpm) return song.memory?.bpm ? "Song-Gedächtnis, einmal gemessen" : "geschätzt";
-  if (song.memory?.bpm === bpm) return "Song-Gedächtnis";
+  if (song.memory?.bpm === bpm || song.memory?.dreier?.bpm === bpm) return "Song-Gedächtnis";
   return song.status.tempo?.state === "ok" ? (song.status.tempo.provider ?? "Quelle") : "Songdaten";
 }
 
@@ -152,7 +152,12 @@ export function buehneAus(
       ["Gäste", m.gaeste],
       ["Umbaupause", m.umbau],
       ["Eigenheit", eigenText(eigenheitAt(c, t))],
-      ["Tanzstil", c.stil ? { walzer: "Walzer (3/4)", tango: "Tango", flamenco: "Flamenco" }[c.stil] : ""],
+      [
+        "Tanzstil",
+        c.stil
+          ? { walzer: `Walzer (3/4${song.memory?.dreier ? ", gehört" : ""})`, tango: "Tango", flamenco: "Flamenco" }[c.stil]
+          : "",
+      ],
       ["Tanzart", tanzartenText(c)],
       ["Kostüme", garderobeText(song)],
       ...gruppentanzZeilen(c, t),

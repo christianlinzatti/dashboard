@@ -33,6 +33,8 @@ export const memorySchema = z.object({
   energySeen: z.number().int().positive().optional(),
   /** Aufbau aus Wiederholungen im Klang (Strophe, Refrain …) – nur, wenn ein Refrain sicher zu hören war */
   struktur: strukturSchema.optional(),
+  /** Dreiertakt gehört (lib/audio/dreier.ts): Tempo der Schläge und wie sicher (`mergeDreier`) */
+  dreier: z.object({ bpm: z.number().min(40).max(250), seen: z.number().int().positive() }).optional(),
 });
 export type SongMemory = z.infer<typeof memorySchema>;
 
@@ -63,6 +65,7 @@ export const observationSchema = z.object({
   lyricsShiftMs: z.number().min(-15_000).max(15_000).optional(),
   energy: z.array(z.number().min(0).max(100)).max(MAX_ENERGY_BINS).optional(),
   struktur: strukturSchema.optional(),
+  dreier: z.number().min(40).max(250).optional(),
 });
 export type Observation = z.infer<typeof observationSchema>;
 
@@ -73,7 +76,7 @@ const MAX_DROPS = 64;
 /** Neue Messung einrechnen: nahe Drops zusammenfassen (gewichteter Mittelwert), neue anhängen */
 export function mergeObservation(
   mem: SongMemory | null,
-  obs: Pick<Observation, "drops" | "bpm" | "lyricsShiftMs" | "energy" | "pauses" | "struktur">,
+  obs: Pick<Observation, "drops" | "bpm" | "lyricsShiftMs" | "energy" | "pauses" | "struktur" | "dreier">,
 ): SongMemory {
   const drops = (mem?.drops ?? []).map((d) => ({ ...d }));
   for (const ms of obs.drops) {
@@ -86,6 +89,7 @@ export function mergeObservation(
   drops.sort((a, b) => a.ms - b.ms);
   const pauses = mergePauses(mem?.pauses ?? [], obs.pauses ?? []);
   const struktur = mergeStruktur(mem?.struktur, obs.struktur);
+  const dreier = mergeDreier(mem?.dreier, obs);
   return {
     drops: drops.slice(0, MAX_DROPS).map((d) => ({ ms: Math.round(d.ms), seen: d.seen })),
     ...(pauses.length ? { pauses } : {}),
@@ -102,7 +106,21 @@ export function mergeObservation(
         ? { energy: mem.energy, energySeen: mem.energySeen ?? 1 }
         : {}),
     ...(struktur ? { struktur } : {}),
+    ...(dreier ? { dreier } : {}),
   };
+}
+
+/** Mehr als so viele Stimmen sammelt der Dreiertakt nicht */
+const DREIER_MAX = 6;
+
+/**
+ * Dreiertakt einrechnen: Gehört zählt doppelt, überhört nimmt eine Stimme weg – das Ohr überhört ihn oft, irrt sich aber
+ * selten. Als überhört gilt nur ein Song, der weitgehend gemessen wurde (mit Energieverlauf).
+ */
+function mergeDreier(alt: SongMemory["dreier"], obs: Pick<Observation, "dreier" | "energy">): SongMemory["dreier"] {
+  if (obs.dreier) return { bpm: obs.dreier, seen: Math.min(DREIER_MAX, (alt?.seen ?? 0) + 2) };
+  if (!alt || !obs.energy?.length) return alt;
+  return alt.seen > 1 ? { ...alt, seen: alt.seen - 1 } : undefined;
 }
 
 /** Messungen, die so nah beieinanderliegen, sind dasselbe Tempo (eingerastet wird auf halbe BPM) */

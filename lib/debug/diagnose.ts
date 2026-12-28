@@ -90,6 +90,7 @@ type Ctx = {
       bpmSeen?: number;
       plays?: number;
       struktur?: { sections?: unknown[] };
+      dreier?: { bpm?: number };
     };
   } | null;
   playback?: { isPlaying?: boolean };
@@ -349,7 +350,7 @@ export function diagnose(ctx: Ctx): Finding[] {
   out.push({
     label: "Song-Gedächtnis",
     value: mem
-      ? `${mem.plays ?? 0}× mit Mikrofon gehört · ${mem.drops?.length ?? 0} Drops bekannt${mem.bpm ? ` · ${mem.bpm} BPM ${mem.bpmSeen ?? 1}× gemessen` : ""}${mem.struktur?.sections ? ` · Aufbau aus dem Klang (${mem.struktur.sections.length} Abschnitte)` : ""}`
+      ? `${mem.plays ?? 0}× mit Mikrofon gehört · ${mem.drops?.length ?? 0} Drops bekannt${mem.bpm ? ` · ${mem.bpm} BPM ${mem.bpmSeen ?? 1}× gemessen` : ""}${mem.struktur?.sections ? ` · Aufbau aus dem Klang (${mem.struktur.sections.length} Abschnitte)` : ""}${mem.dreier ? ` · Dreiertakt gehört (${mem.dreier.bpm} BPM)` : ""}`
       : "noch nichts gemessen – mit eingeschaltetem Mikrofon merkt sich das Dashboard Drops, Tempo und Aufbau",
     level: mem?.drops?.length ? "ok" : "info",
   });

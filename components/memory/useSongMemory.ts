@@ -6,6 +6,7 @@ import { songContext } from "@/lib/song-context/store";
 import { offsetStore } from "@/lib/lyrics/offset-store";
 import { ENERGY_BIN_MS, MAX_ENERGY_BINS } from "@/lib/song-memory/energy-sections";
 import { MAX_STRUKTUR_BINS, STRUKTUR_BIN_MS, strukturAus } from "@/lib/song-memory/struktur";
+import { dreierPasst, mitDreier, taktwechselAb } from "@/lib/song-memory/taktwechsel";
 import { tempoVorab } from "@/lib/song-memory/tempo";
 import { holen } from "@/lib/net/holen";
 
@@ -65,6 +66,8 @@ export function useSongMemory(enabled: boolean) {
       count: number[];
       /** Töne und Klangfarbe je STRUKTUR_BIN_MS */
       klang: KlangSumme[];
+      /** gehörter Dreiertakt: Tempo der Schläge und ab welcher Songzeit die Crew ihn tanzt (null: erst beim nächsten Mal) */
+      dreier?: { bpm: number; abMs: number | null };
     } | null = null;
     let ctrl: AbortController | undefined;
     /** noch nicht gemeldeter voriger Song */
@@ -88,7 +91,8 @@ export function useSongMemory(enabled: boolean) {
         const struktur = strukturAus(
           Array.from(c.klang, (b) => b && b.werte.map((v) => v / b.zahl)),
           c.durationMs,
-          c.bpm ? 240_000 / c.bpm : undefined,
+          // Länge eines Takts
+          c.dreier ? 180_000 / c.dreier.bpm : c.bpm ? 240_000 / c.bpm : undefined,
         );
         const body = JSON.stringify({
           trackKey: c.trackKey,
@@ -98,6 +102,7 @@ export function useSongMemory(enabled: boolean) {
           ...(shift !== undefined ? { lyricsShiftMs: shift } : {}),
           ...(energy ? { energy } : {}),
           ...(struktur ? { struktur } : {}),
+          ...(c.dreier ? { dreier: c.dreier.bpm } : {}),
         });
         if (jetzt && navigator.sendBeacon)
           navigator.sendBeacon("/api/song-memory", new Blob([body], { type: "application/json" }));
@@ -133,8 +138,8 @@ export function useSongMemory(enabled: boolean) {
         const s = songContext.getState();
         if (!memory || s.song?.trackKey !== trackKey) return;
         const { hint, start } = tempoVorab(s.song.music.bpmNetz, memory);
-        s.mergeSong({ memory, ...(memory.bpm ? { music: { ...s.song.music, bpmHint: hint } } : {}) });
-        if (memory.bpm && start && !s.live.tempoLocked) s.setLive({ bpm: start });
+        s.mergeSong({ memory, ...(start ? { music: { ...s.song.music, bpmHint: hint } } : {}) });
+        if (start && !s.live.tempoLocked) s.setLive({ bpm: start });
       } catch {
         /* Gedächtnis ist optional */
       }
@@ -195,6 +200,26 @@ export function useSongMemory(enabled: boolean) {
       if (!current || songContext.getState().song?.trackKey !== current.trackKey) return;
       klangDazu(current.klang, songMs, werte);
     });
+    // Dreiertakt gehört: zum nächsten Abschnitt in den Walzer wechseln und nach dem Song merken
+    const offDreier = songContext.events.on("dreiertakt", ({ bpm }) => {
+      const { song, positionMs } = songContext.getState();
+      if (!current || song?.trackKey !== current.trackKey || !dreierPasst(song, bpm)) return;
+      const schlag = Math.round(bpm * 2) / 2;
+      current.dreier = { bpm: schlag, abMs: current.dreier ? current.dreier.abMs : taktwechselAb(song, positionMs) };
+    });
+    const offTakt = songContext.subscribe(
+      (s) => s.positionMs,
+      (t) => {
+        const d = current?.dreier;
+        if (!d || d.abMs === null || t < d.abMs) return;
+        d.abMs = null;
+        const s = songContext.getState();
+        if (!s.song || s.song.trackKey !== current?.trackKey) return;
+        const { memory, music } = mitDreier(s.song, d.bpm);
+        s.mergeSong({ memory, music });
+        s.setLive({ bpm: d.bpm });
+      },
+    );
     const onHide = () => {
       offen?.(true);
       flush(true);
@@ -207,6 +232,8 @@ export function useSongMemory(enabled: boolean) {
       offTempo();
       offEnergy();
       offKlang();
+      offDreier();
+      offTakt();
       offen?.(true);
       window.removeEventListener("pagehide", onHide);
       ctrl?.abort();

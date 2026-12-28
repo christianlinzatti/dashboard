@@ -155,6 +155,10 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   zusammen: `&avatare=chibi-kai,frack-pinguin,atlas-prism`. Wer Weg oder Schritte ändert: danach `npm run taenze`.
 - Dreivierteltakt (`lib/song-context/takt.ts`): hat keine Demo – `?demo=funkenflug&takt=3` (oder jede andere), Hm-klatsch-klatsch
   28–41 s, Schwung mit Beinen 41–44 s (hoch ≈ 41 000), Drehung ab 44 s. Mit `&debug=1` steht unter „Bühne“ „Tanzstil: Walzer (3/4)“.
+- Gehörter Dreiertakt (`lib/audio/dreier.ts`): nur live, nicht in Demos. Playwright mit falschem Mikrofon (WAV eines Walzers, winziges
+  Fenster), `page.route` auf `/api/now-playing` und `/api/song-memory`, `ss_mic = "an"` – nach 50–60 s Musik wechselt „Tanzstil“ zum
+  nächsten Abschnitt auf „Walzer (3/4, gehört)“, am Songende meldet der Kiosk `dreier`. Ohne Mikrofon: `dreier` im Gedächtnis vorgeben
+  (`tempo.spec.ts`).
   Einzelne Tänze von vorn: dem Line Dance unterschieben wie jeden selbst gebauten Tanz (AGENTS.md, „Neue Tanz-Clips messen“).
 - Tango (`lib/song-context/tanzstil.ts`): hat keine Demo – `?demo=funkenflug&tanzstil=tango`, Ausfallschritt ≈ 36 000, Beinschwung und
   Promenade 46 000–48 000, vor dem roten Vorhang.

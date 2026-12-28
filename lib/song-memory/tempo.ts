@@ -14,8 +14,10 @@ const BESTAETIGT = 2;
  */
 export function tempoVorab(
   netz: number | undefined,
-  mem: Pick<SongMemory, "bpm" | "bpmSeen"> | null | undefined,
+  mem: Pick<SongMemory, "bpm" | "bpmSeen" | "dreier"> | null | undefined,
 ): { hint?: number; start?: number } {
+  // im gehörten Dreiertakt zählt der Schlag, auf den drei gehen – Quellen nennen dort oft punktierte Viertel oder Halbe
+  if (mem?.dreier) return { hint: mem.dreier.bpm, start: mem.dreier.bpm };
   const sicher = (mem?.bpmSeen ?? 1) >= BESTAETIGT;
   if (!mem?.bpm) return { hint: netz, start: netz };
   if (!netz) return { hint: sicher ? mem.bpm : undefined, start: mem.bpm };
