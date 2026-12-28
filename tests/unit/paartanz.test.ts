@@ -133,6 +133,10 @@ describe("Paartanz", () => {
   it("die Paare tanzen ihren Clip, der Lead seinen eigenen Tanz; die Kamera zeigt sie", () => {
     for (const id of k.paare[0]!.ids) expect(layersAt(c, id, beat(4)).map((l) => l.clip)).toEqual([PAAR_CLIP]);
     expect(layersAt(c, k.mitte!, beat(4)).map((l) => l.clip)).not.toContain(PAAR_CLIP);
-    expect(["halbnah", "vogel", "totale"]).toContain(shotAt(c, beat(4)));
+    // zieht das Paar vorn am Lead vorbei, schaut die Kamera von oben – sonst wäre er verdeckt
+    const paar = paarAt(c, beat(21))!.figuren[k.paare[0]!.ids[0]]!.ort;
+    expect(Math.abs(paar[0])).toBeLessThan(0.5);
+    expect(paar[1]).toBeGreaterThan(1);
+    expect([0, 21].map((n) => shotAt(c, beat(n)))).toEqual(["halbnah", "vogel"]);
   });
 });

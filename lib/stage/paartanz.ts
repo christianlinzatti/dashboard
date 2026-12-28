@@ -49,7 +49,8 @@ const brauchtPlatz = (id: string) => istChibi(id) || id === "dino-rex";
 const JE_TAKT = (2 * Math.PI) / BARS;
 /** auf Eins und Zwei geht es weit, auf Drei schließen die Füße: so stark schwankt das Tempo von Weg und Drehung (0..1) */
 const SCHWUNG = 0.35;
-const START = -Math.PI / 4;
+/** das erste Paar fängt rechts vorn an und geht hinten herum – sonst verdeckte es den Lead gerade, wenn sein Refrain beginnt */
+const START = Math.PI / 4;
 
 /** Schläge, im Takt ungleich verteilt; ganze Takte bleiben, wo sie sind */
 const schwung = (b: number) => {
@@ -158,12 +159,12 @@ export const paarPartner = ({ paare }: Paartanz): Record<string, { mit: string; 
     ]),
   );
 
-/** Kamera: nah, solange das Paar vorn vorbeizieht, von oben, wenn es hinter dem Lead tanzt */
+/** Kamera: nah, solange das Paar neben dem Lead tanzt, von oben, wenn es hinter ihm oder zum Schluss vor ihm vorbeizieht */
 export function paarShotAt(c: MitPaaren, t: number): "vogel" | "totale" | "halbnah" | null {
   const k = c.paartanz;
   if (!k || t < k.startMs - c.barMs || t >= k.endMs) return null;
   const bars = (t - k.startMs) / c.barMs;
-  return bars < 0 ? "totale" : bars < 3 ? "halbnah" : bars < 6 ? "vogel" : "totale";
+  return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "vogel" : bars < 6 ? "halbnah" : "vogel";
 }
 
 /** Demo und Sichtprüfung: ?takt=3&paartanz=1 */
