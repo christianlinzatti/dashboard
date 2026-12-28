@@ -7330,10 +7330,10 @@
       "energy": 1,
       "energien": [0, 1, 2],
       "genres": ["walzer", "waltz"],
-      "takt": 3,
       "fallback": "Dance_Waltz",
       "file": "/animations/Eigen_Walzer.json?v=1e1cef5fa698",
-      "beats": 6
+      "beats": 6,
+      "stil": "walzer"
     },
     {
       "id": "Eigen_WalzerWiegen",
@@ -7342,10 +7342,10 @@
       "energy": 0,
       "energien": [0, 1, 2],
       "genres": ["walzer", "waltz"],
-      "takt": 3,
       "fallback": "Dance_Waltz",
       "file": "/animations/Eigen_WalzerWiegen.json?v=e48db6090f17",
-      "beats": 6
+      "beats": 6,
+      "stil": "walzer"
     },
     {
       "id": "Eigen_WalzerDrehung",
@@ -7354,10 +7354,10 @@
       "energy": 2,
       "energien": [1, 2, 3],
       "genres": ["walzer", "waltz"],
-      "takt": 3,
       "fallback": "Dance_Waltz",
       "file": "/animations/Eigen_WalzerDrehung.json?v=a20b999a9e11",
-      "beats": 6
+      "beats": 6,
+      "stil": "walzer"
     },
     {
       "id": "Eigen_WalzerKlatschen",
@@ -7366,10 +7366,10 @@
       "energy": 1,
       "energien": [1, 2, 3],
       "genres": ["walzer", "waltz"],
-      "takt": 3,
       "fallback": "Dance_Waltz",
       "file": "/animations/Eigen_WalzerKlatschen.json?v=934ae1a5b52b",
-      "beats": 6
+      "beats": 6,
+      "stil": "walzer"
     },
     {
       "id": "Eigen_WalzerSchwung",
@@ -7378,10 +7378,70 @@
       "energy": 3,
       "energien": [2, 3],
       "genres": ["walzer", "waltz"],
-      "takt": 3,
       "fallback": "Dance_Waltz",
       "file": "/animations/Eigen_WalzerSchwung.json?v=f96afbc71766",
-      "beats": 6
+      "beats": 6,
+      "stil": "walzer"
+    },
+    {
+      "id": "Eigen_Tango",
+      "source": "scripts/eigene-taenze",
+      "search": "Tango",
+      "energy": 1,
+      "energien": [0, 1, 2],
+      "genres": ["tango"],
+      "stil": "tango",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_Tango.json?v=ebf7f07606d2",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_TangoOcho",
+      "source": "scripts/eigene-taenze",
+      "search": "TangoOcho",
+      "energy": 0,
+      "energien": [0, 1, 2],
+      "genres": ["tango"],
+      "stil": "tango",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_TangoOcho.json?v=4d6647062809",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_TangoPromenade",
+      "source": "scripts/eigene-taenze",
+      "search": "TangoPromenade",
+      "energy": 2,
+      "energien": [1, 2, 3],
+      "genres": ["tango"],
+      "stil": "tango",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_TangoPromenade.json?v=359efec68849",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_TangoCorte",
+      "source": "scripts/eigene-taenze",
+      "search": "TangoCorte",
+      "energy": 3,
+      "energien": [1, 2, 3],
+      "genres": ["tango"],
+      "stil": "tango",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_TangoCorte.json?v=436227954786",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_TangoBoleo",
+      "source": "scripts/eigene-taenze",
+      "search": "TangoBoleo",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["tango"],
+      "stil": "tango",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_TangoBoleo.json?v=fbd22a8efab0",
+      "beats": 8
     }
   ]
 }

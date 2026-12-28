@@ -119,8 +119,8 @@ describe("Walzer im Tanzplan", () => {
 
   it("im Viervierteltakt tanzt niemand Walzer", () => {
     for (const e of [0, 1, 2, 3] as const) {
-      expect(mixamoForEnergy(e, ["walzer", "pop"]).filter((c) => mixamoById.get(c)!.takt)).toEqual([]);
-      expect(mixamoForEnergy(e, ["pop"], 3).length).toBeGreaterThanOrEqual(2);
+      expect(mixamoForEnergy(e, ["walzer", "pop"]).filter((c) => mixamoById.get(c)!.stil)).toEqual([]);
+      expect(mixamoForEnergy(e, ["pop"], "walzer").length).toBeGreaterThanOrEqual(2);
     }
     for (const s of Object.values(fixtures)) expect(taktVon(plan(s))).toBe(4);
   });

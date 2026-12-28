@@ -1,3 +1,4 @@
+import type { Tanzstil } from "@/lib/song-context/tanzstil";
 import type { ShowMoment, CrowdMode } from "@/lib/show/brief";
 import type { SectionKind } from "@/lib/song-context/basis";
 import type { Energy } from "@/lib/dance/clips";
@@ -169,6 +170,8 @@ export type Choreography = {
   durationMs: number;
   /** Publikum: Moshpit bei Rock, Feuerzeuge bei Balladen */
   crowdStyle: CrowdStyle;
+  /** Walzer oder Tango: eigene Tänze (lib/song-context/tanzstil.ts) */
+  stil?: Tanzstil;
   /** Mitsing-Moment im letzten Refrain (lib/show/singalong.ts) */
   singAlong?: SingAlong | null;
   /** aus dem Song-Gedächtnis bekannte Drops (Songzeit) – wirken wie live gemessene, nur punktgenau */

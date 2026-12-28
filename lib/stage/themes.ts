@@ -1,4 +1,5 @@
 import { songtypOf } from "@/lib/song-context/charakter";
+import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import { djRemix } from "@/lib/song-context/remix";
 import { hash } from "@/lib/avatars/casting";
 import type { Palette, SongStatic } from "@/lib/song-context/schema";
@@ -287,6 +288,8 @@ function baseTheme(song: ThemeSong): ThemeId {
   const genres = [...song.music.genres, ...song.artists.flatMap((a) => a.genres ?? [])];
   const byGenre = GENRE_THEME.find(([re]) => genres.some((g) => re.test(g)))?.[1];
   if (remix) return byGenre && DJ_BUEHNEN.has(byGenre) ? byGenre : "club";
+  // Tango gehört vor den roten Vorhang, nicht als „Latin“ an den Strand
+  if (song.track && tanzstilOf({ ...song, track: song.track }) === "tango") return "jazz";
   // der Songtyp kennt den Song, das Genre nur den Künstler: eine Ballade gehört nicht aufs Festival oder in die Fabrik
   const typ = songtypOf(song);
   if (typ === "ballade") return byGenre && !LAUTE_BUEHNEN.has(byGenre) ? byGenre : "weltraum";

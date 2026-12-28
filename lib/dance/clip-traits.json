@@ -1335,6 +1335,31 @@
       "issues": [],
       "slide": 1.42,
       "tags": { "armsUp": 0.36, "jump": 0, "turn": 0.08, "travel": 0.22, "bounce": 0.03, "reach": 1.5, "floor": false }
+    },
+    "Eigen_Tango": {
+      "issues": [],
+      "slide": 0.48,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.08, "travel": 0.84, "bounce": 0, "reach": 0.34, "floor": false }
+    },
+    "Eigen_TangoOcho": {
+      "issues": [],
+      "slide": 0.84,
+      "tags": { "armsUp": 0.48, "jump": 0, "turn": 0.64, "travel": 0.2, "bounce": 0.01, "reach": 0.47, "floor": false }
+    },
+    "Eigen_TangoPromenade": {
+      "issues": [],
+      "slide": 0.93,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.19, "travel": 0.85, "bounce": 0, "reach": 1.13, "floor": false }
+    },
+    "Eigen_TangoCorte": {
+      "issues": [],
+      "slide": 0.67,
+      "tags": { "armsUp": 0.75, "jump": 0, "turn": 0.11, "travel": 0.84, "bounce": 0.05, "reach": 0.87, "floor": false }
+    },
+    "Eigen_TangoBoleo": {
+      "issues": [],
+      "slide": 0.46,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.19, "travel": 0.13, "bounce": 0.01, "reach": 0.65, "floor": false }
     }
   }
 }
