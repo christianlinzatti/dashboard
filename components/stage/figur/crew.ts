@@ -55,6 +55,8 @@ import {
   TO_CROWD,
   finalePose,
 } from "@/components/stage/figur/gesten";
+import { istChibi } from "@/lib/stage/kopf";
+import { applyBild } from "@/components/stage/figur/bild";
 import { haltePaar } from "@/components/stage/figur/paar";
 import { curlFingers, reachPartly, sideOf } from "@/components/stage/pose";
 import { POINT_FINGERS } from "@/lib/stage/musiker/saiten";
@@ -94,6 +96,8 @@ type CrewBild = {
   member: AvatarProps["member"];
   group: RefObject<Group | null>;
   flasche: RefObject<Group | null>;
+  /** Regenschirm (nur in Songs mit Regenbild) */
+  schirm: RefObject<Group | null>;
   figur: Figur;
   look: Look;
   seed: number;
@@ -124,7 +128,7 @@ type CrewBild = {
 
 /** Platz und Gesten eines Sängers oder Tänzers */
 export function bewegeCrew(bild: CrewBild) {
-  const { f, choreo, member, group, flasche, look, seed, rank, style, sings, p, bow, spin, sing, reaction } = bild;
+  const { f, choreo, member, group, flasche, schirm, look, seed, rank, style, sings, p, bow, spin, sing, reaction } = bild;
   const { mark, geste, eigen, um, pausiert, gesang, einsaetze, backing, nameCallPlan } = bild;
   const { root, neck, spine, arms, griffe, hands, mund, life } = bild.figur;
   // Rauchbombe: im dichtesten Rauch ist die Figur weg
@@ -356,8 +360,11 @@ export function bewegeCrew(bild: CrewBild) {
         0.55,
       );
     // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
+    // … eine Einlage zum Wandbild geht vor (unten, nach den übrigen Gesten)
+    const einlage = f.playing && !f.pause ? f.bild?.einlage : null;
     const free =
       f.playing &&
+      !einlage &&
       frei > 0.9 &&
       reaction.jubeln < 0.1 &&
       invite < 0.1 &&
@@ -409,6 +416,24 @@ export function bewegeCrew(bild: CrewBild) {
             gesture,
           );
     }
+    // Einlage zum Wandbild (lib/stage/bild-crew.ts): Schirm, Sonnenbrille, Blick zum Feuerwerk oder zu den Sternen
+    if (schirm.current) schirm.current.visible = false;
+    if (einlage)
+      applyBild(group.current, bild.figur, einlage, {
+        weit:
+          1 -
+          Math.min(
+            1,
+            Math.max(reaction.jubeln, sing, invite, hand, fin, shield?.amount ?? 0, five?.amount ?? 0, holdMax(joined)),
+          ),
+        rank,
+        sings,
+        singt: gesang.some(([von, bis]) => von < f.t + 4000 && bis > f.t - 4000),
+        schirm: schirm.current,
+        chibi: istChibi(member.avatarId),
+        platz: f.camPos ? Math.min(1, Math.max(0, (Math.hypot(f.camPos[0] - p[0], f.camPos[2] - p[1]) - 3.6) / 1.2)) : 1,
+        height: TARGET_HEIGHT * look.height,
+      });
     if (fin > 0.001 && finale)
       finalePose(group.current, arms, finale, member.avatarId, fin, TARGET_HEIGHT * look.height, f.positions);
     // Abgang: ruft die Menge einen anderen Namen, klatscht die Crew dem Gerufenen zu (Sänger halten das Mikrofon)

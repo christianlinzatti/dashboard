@@ -619,6 +619,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Publikum zum Wandbild** (`lib/stage/bild-publikum.ts`): `anlaesse` fasst gleiche Bilder zu Strecken zusammen (Pausen bis 6 s zählen mit),
   `bildPublikumAt` gibt je Anlass 0–1. Handys und Jubel gehen über `crowdAt` (besondere Momente gehen vor), Schirme (`Schirme.tsx`), Ballons
   und Flamingos (`BildProps.tsx`) sind je ein Zeichenaufruf, nur solange sie zu sehen sind.
+- **Crew zum Wandbild** (`lib/stage/bild-crew.ts`): `einlagen` legt aus denselben Strecken höchstens drei Einlagen je Art fest (zwei oder vier
+  Takte, auf dem Takt des Tanzplans, ohne Zufall) und weicht allem aus, was die Crew schon Besonderes tut. Der Director schreibt `frame.bild`,
+  `figur/bild.ts` legt die Geste über den Tanz (immer links, rechts ist das Mikrofon). Schirm und Brille entstehen nur für Songs, die sie brauchen.
 - **Booklet-Fotos** (`lib/info/cover-art.ts`, `lib/info/ausschnitt.ts`, `lib/stage/booklet.ts`): `/api/booklet` sucht über
   MusicBrainz die Ausgabe des Albums mit den meisten Bildern und misst ihre Booklet-Seiten (sharp, 32 Spalten breit: Text
   wird dort gleichmäßig grau, ein Foto nicht). Zurück kommen Adresse und Ausschnitt, je Album 30 Tage gemerkt. Der Browser fragt

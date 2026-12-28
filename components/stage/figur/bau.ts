@@ -12,7 +12,7 @@ import { setzeGesicht, findArms, findHand } from "@/components/stage/pose";
 import { MOUTH_GEOMETRY, MOUTH_MATERIAL } from "@/components/stage/figur/leben";
 import { handForm, gurtung, micImGriff } from "@/components/stage/griff";
 import type { Griffe } from "@/components/stage/figur/typen";
-import { dressUp, addMicrophone, type DjPhones, addDjHeadphones } from "@/components/stage/Accessories";
+import { dressUp, addMicrophone, type DjPhones, addDjHeadphones, addStrandbrille } from "@/components/stage/Accessories";
 import { grosskopfVon } from "@/components/stage/grosskopf";
 import { rumpfVon } from "@/components/stage/rumpf";
 import { legeGarderobeAn } from "@/components/stage/figur/garderobe";
@@ -20,6 +20,7 @@ import type { Garderobe } from "@/lib/avatars/garderobe";
 import { captureRest } from "@/components/stage/figur/haltung";
 import { findLegs } from "@/components/stage/feet";
 import { schwungVon } from "@/components/stage/figur/schwung";
+import { istChibi } from "@/lib/stage/kopf";
 import { huefteVon } from "@/lib/dance/huefte";
 
 /**
@@ -37,6 +38,7 @@ export function baueFigur({
   rolle,
   tuch,
   kostuem,
+  strand,
 }: {
   scene: Group;
   avatarId: string;
@@ -54,6 +56,8 @@ export function baueFigur({
   tuch: string;
   /** Bühnenkostüm (lib/avatars/garderobe.ts) */
   kostuem: Garderobe | null;
+  /** der Song spielt am Strand: Sonnenbrille zum Aufsetzen (lib/stage/bild-crew.ts) */
+  strand: boolean;
 }) {
   const model = cloneSkinned(scene) as Group;
   // zusammengelegte Figurenteile: Farbe/Rauheit/Metall/Leuchten je Eckpunkt (Materialien sind geteilt → nur einmal)
@@ -157,6 +161,9 @@ export function baueFigur({
       { rumpf: rumpf ?? rumpfVon(model), farbe: trim ?? accent, zweit: outfit?.suit ?? palette[1] ?? "#1d1d24" },
       extras,
     );
+  // wer schon eine Brille trägt oder kein Comic-Gesicht hat, braucht keine; Chibis verdeckte sie die großen Augen
+  const strandbrille =
+    strand && smile && !look.glasses && !istChibi(avatarId) ? addStrandbrille(model, trim ?? accent, extras) : null;
   const phones: DjPhones | null = dj ? addDjHeadphones(model, trim ?? accent, extras) : null;
   // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
   // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
@@ -192,6 +199,7 @@ export function baueFigur({
     life,
     legs: findLegs(model),
     phones,
+    strandbrille,
   };
 }
 

@@ -47,4 +47,19 @@ test.describe("Wandbild zum Songthema", () => {
       await expect(page).toHaveScreenshot(`publikum-${name}.png`);
       expect(errors).toEqual([]);
     });
+
+  // Einlagen der Crew (lib/stage/bild-crew.ts); die Sonnenbrille bleibt nach ihrer Einlage auf
+  for (const [name, demo, bild, t, marke] of [
+    ["schirme", "funkenflug", "stadt,regen", 13_000, "schirm"],
+    ["brille", "neonlicht", "strand,sonne", 20_000, ""],
+    ["feuerwerk", "neonlicht", "stadt,feuerwerk", 33_300, "feuerwerk"],
+  ] as const)
+    test(`Crew zum Wandbild ${name}`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto(`/?demo=${demo}&t=${t}&songbild=${bild}&qualitaet=mittel`);
+      await ready(page);
+      if (marke) await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-crew-bild", marke);
+      await expect(page).toHaveScreenshot(`crew-${name}.png`);
+      expect(errors).toEqual([]);
+    });
 });

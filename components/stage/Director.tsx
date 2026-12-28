@@ -6,6 +6,8 @@ import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
+import { brilleAt, einlageAt, einlagen } from "@/lib/stage/bild-crew";
+import { anlaesse } from "@/lib/stage/bild-publikum";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { hoereTanz } from "@/lib/stage/gruppentanz";
 import { gruppentanzBlick, gruppentanzOf, gruppentanzPlaetze } from "@/lib/stage/gruppentaenze";
@@ -183,6 +185,8 @@ type DirectorProps = {
   daytime?: DayPhase;
   /** geplante Effekt-Einsätze: wer nah an einem Funkenbrunnen steht, weicht beim Aufprall der Funken zurück */
   cues?: readonly Cue[];
+  /** die LED-Wand malt Bilder zum Songthema: die Crew reagiert darauf (lib/stage/bild-crew.ts) */
+  bild?: boolean;
 };
 
 /** Solist, zu dem Crew und Band schauen (nicht im Duell: dort dreht der Wartende sich selbst zum Spielenden) */
@@ -221,6 +225,7 @@ export function Director({
   foh = false,
   daytime,
   cues,
+  bild = false,
 }: DirectorProps) {
   const spot = useRef<SpotLight>(null);
   // Umbaupause: Stand und die Aufgaben des laufenden Abschnitts
@@ -267,6 +272,10 @@ export function Director({
 
   // Coverversion: Licht aus der Zeit des Originals, solange die Tafel es nennt
   const original = useMemo(() => originalFenster(choreo, song), [choreo, song]);
+
+  // Einlagen der Crew zum Wandbild
+  const crewBilder = useMemo(() => einlagen(song, choreo), [song, choreo]);
+  const strand = useMemo(() => anlaesse(song).strand, [song]);
 
   // Vorgriff auf den nächsten Song: dessen Farben wie die des laufenden zum Bühnen-Thema hin getönt
   const vorgriffRef = useRef<ReturnType<typeof vorgriffOf>>(null);
@@ -845,6 +854,10 @@ export function Director({
     if ((ds.original ?? "") !== originalMarke) ds.original = originalMarke;
     const eigenMarke = eigen?.art ?? "";
     if ((ds.eigenheit ?? "") !== eigenMarke) ds.eigenheit = eigenMarke;
+    const crewBild = bild && playing ? { einlage: einlageAt(crewBilder, t), brille: brilleAt(crewBilder, strand, t) } : undefined;
+    frameRef.current.bild = crewBild;
+    const crewMarke = crewBild?.einlage?.art ?? "";
+    if ((ds.crewBild ?? "") !== crewMarke) ds.crewBild = crewMarke;
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
     const szene = szeneAt(choreo, t)?.art ?? "";
     if (ds.szene !== szene) ds.szene = szene;
