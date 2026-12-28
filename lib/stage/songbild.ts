@@ -188,11 +188,15 @@ function nahtlos(teile: Teil[]): Teil[] {
 }
 
 const gemerkt = new WeakMap<object, Teil[]>();
-/** Bild zur Songzeit; der Teil bleibt dasselbe Objekt, solange er läuft */
-export function songbildAt(song: SongStatic, t: number): Teil | null {
+/** alle Bilder, je Song einmal gerechnet */
+export function songbildTeile(song: SongStatic): readonly Teil[] {
   let teile = gemerkt.get(song);
   if (!teile) gemerkt.set(song, (teile = songbilder(song)));
-  return teile.find((b) => t >= b.startMs && t < b.endMs) ?? null;
+  return teile;
+}
+/** Bild zur Songzeit; der Teil bleibt dasselbe Objekt, solange er läuft */
+export function songbildAt(song: SongStatic, t: number): Teil | null {
+  return songbildTeile(song).find((b) => t >= b.startMs && t < b.endMs) ?? null;
 }
 
 /** Deckkraft 0–1, rein aus der Songzeit */

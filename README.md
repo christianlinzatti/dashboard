@@ -92,6 +92,10 @@ beim Namen nennt. Im Refrain kommt das Bild näher und leuchtet im Takt: Strahle
 zwei Takte im Wechsel mit Muster und Schlagwort. Singt ein Song von nichts Malbarem, bleibt das Künstlerfoto. Ansehen: `?demo=neonlicht&t=33000`, Refrain `&t=129000`, frei wählbar mit
 `&songbild=strand,sonne,voegel`, aus mit `&songbild=0`.
 
+**Neu: Das Publikum spielt mit** – Singt der Song vom Regen, gehen in der Menge Schirme auf, und manche ziehen Regencapes über (auch, wenn es
+auf der Freiluftbühne regnet). Am Strand fliegen Wasserbälle und aufblasbare Flamingos, unter Sternen leuchten Handys, beim Feuerwerk
+Wunderkerzen, und zu Luftballons steigen welche aus der Menge auf.
+
 **Neu: Booklet-Fotos auf der LED-Wand** – In ruhigen Teilen (Intro, Instrumental, Bridge, Outro) zeigt die Wand im Wechsel mit
 dem Logo Fotos aus dem Booklet des Albums, gescannt von Freiwilligen im [Cover Art Archive](https://coverartarchive.org/)
 (kostenlos, ohne Schlüssel). Textseiten werden aussortiert, von gemischten Seiten bleibt der Ausschnitt mit dem Foto. Nicht

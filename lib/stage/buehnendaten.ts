@@ -177,6 +177,7 @@ export function buehneAus(
       ["Albumabend", albumBesonderes()],
       ["Booklet", bookletAt(song, t) ? "Foto" : ""],
       ["Wandbild", songbildText(song, t)],
+      ["Publikum zum Bild", m.crowdBild],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));
   // Laufende Einsätze: je Art einmal, „zündet“ schlägt „klingt nach“

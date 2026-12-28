@@ -616,6 +616,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   sich alle zwei Takte mit Muster und Schlagwort ab (`songbildDeckung`) und kommt näher (`songbildNaehe`). Das Bild selbst ist immer
   deckend; überblendet wird mit der LED-Wand, die dann durchscheinend darüber zeichnet (`wandDeckung`) und so das Leitmotiv
   davor stehen lässt. Gibt es davon nichts zu sehen, zeichnet sie gar nicht – das spart auf „niedrig“. Ein Booklet-Foto und das Spotify Canvas gehen vor.
+- **Publikum zum Wandbild** (`lib/stage/bild-publikum.ts`): `anlaesse` fasst gleiche Bilder zu Strecken zusammen (Pausen bis 6 s zählen mit),
+  `bildPublikumAt` gibt je Anlass 0–1. Handys und Jubel gehen über `crowdAt` (besondere Momente gehen vor), Schirme (`Schirme.tsx`), Ballons
+  und Flamingos (`BildProps.tsx`) sind je ein Zeichenaufruf, nur solange sie zu sehen sind.
 - **Booklet-Fotos** (`lib/info/cover-art.ts`, `lib/info/ausschnitt.ts`, `lib/stage/booklet.ts`): `/api/booklet` sucht über
   MusicBrainz die Ausgabe des Albums mit den meisten Bildern und misst ihre Booklet-Seiten (sharp, 32 Spalten breit: Text
   wird dort gleichmäßig grau, ein Foto nicht). Zurück kommen Adresse und Ausschnitt, je Album 30 Tage gemerkt. Der Browser fragt

@@ -25,6 +25,34 @@ export function ballAt(i: number, t: number): [number, number, number] {
   return [x, y, z];
 }
 
+export const FLAMINGOS = 2;
+/** Aufblasbarer Flamingo i (Wandbild „Strand“): wird von Händen zu Händen über die Menge gereicht, links und rechts der Mitte */
+export function flamingoAt(i: number, t: number): { pos: [number, number, number]; dreh: number; kipp: number } {
+  const s = t / 1000 + i * 17;
+  const seite = i % 2 ? 1 : -1;
+  return {
+    pos: [
+      seite * 2.9 + 1.1 * Math.sin(s * 0.27),
+      HEAD_Y + 0.62 + 0.16 * Math.abs(Math.sin(s * 2.1)),
+      7.4 + i * 0.9 + 1.2 * Math.sin(s * 0.19 + 1),
+    ],
+    dreh: s * 0.35,
+    kipp: 0.16 * Math.sin(s * 2.1),
+  };
+}
+
+/** Der Ball i, solange auch Flamingos unterwegs sind (`da` 0–1): treffen sie sich, fliegt er über den Flamingo hinweg statt hindurch */
+export function ballMitFlamingos(i: number, t: number, da = 1): [number, number, number] {
+  const [x, y, z] = ballAt(i, t);
+  let hoch = y;
+  for (let f = 0; f < FLAMINGOS; f++) {
+    const [a, b, c] = flamingoAt(f, t).pos;
+    const nah = Math.min(1, Math.max(0, (1.7 - Math.hypot(a - x, c - z)) / 0.5));
+    hoch = Math.max(hoch, y + (b + 1.05 - y) * nah * nah * (3 - 2 * nah));
+  }
+  return [x, y + (hoch - y) * da, z];
+}
+
 export type Surfer = { pos: [number, number, number]; heading: number; visible: number };
 
 /** Crowdsurfer i: von hinten zur Bühne getragen (wippt dabei), am Ende hilft die Security herunter */
