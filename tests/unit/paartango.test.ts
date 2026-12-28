@@ -8,11 +8,13 @@ import { planChoreography } from "@/lib/dance/plan";
 import { buildRig, restFromGltf } from "@/lib/dance/retarget";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
-import { TANGO_ABSTAND, TANGO_SCHLAEGE, TANGO_SCHRITTE, tangoTief } from "@/lib/stage/paartango";
-import { paarAt, paarPlaetze, planPaartanz, TANGO_CLIPS } from "@/lib/stage/paartanz";
+import type { Rolle } from "@/lib/stage/paarfigur";
+import { TANGO, tangoTief } from "@/lib/stage/paartango";
+import { paarAt, paarPlaetze, PAAR_ARTEN, planPaartanz } from "@/lib/stage/paartanz";
 import { berechne, BILDER_JE_SCHLAG } from "../../scripts/eigene-taenze/figur";
 import { EIGENE_TAENZE } from "../../scripts/eigene-taenze/taenze";
-import { paartango, tangoFuesseImRaum } from "../../scripts/eigene-taenze/taenze-paartango";
+import { imRaum } from "../../scripts/eigene-taenze/paarfuesse";
+import { paartango } from "../../scripts/eigene-taenze/taenze-paartango";
 
 const tango = (song: SongStatic, trackKey = song.trackKey): SongStatic => ({
   ...song,
@@ -28,6 +30,8 @@ const beat = (n: number) => k.startMs + n * c.beatMs;
 const [fuehrt, folgt] = k.paare[0]!.ids;
 const weit = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const ROLLEN = [1, -1] as const;
+const { clips } = PAAR_ARTEN.tango;
+const fuesse = (b: number, abstand: number, rolle: Rolle) => imRaum(TANGO, paartango(b, abstand, rolle), b, abstand, rolle);
 
 describe("Paartanz im Tango", () => {
   it("in den meisten Tangos, sonst bleibt der Plan gleich", () => {
@@ -38,24 +42,24 @@ describe("Paartanz im Tango", () => {
     const ohne = (x: typeof c) => ({ ...x, paartanz: undefined, gruppen: undefined, eigenheiten: undefined });
     const t = songs.find((s) => !plan(s).paartanz)!;
     expect(ohne(plan(t, { paartanz: true }))).toEqual(ohne(plan(t)));
-    expect(k.tango).toBe(true);
+    expect(k.art).toBe("tango");
   });
 
   it("je Rolle ein eigener Clip, beide im selben Augenblick; mit Chibis die Fassung mit Abstand", () => {
-    expect([fuehrt, folgt].map((id) => layersAt(c, id, beat(4)).map((l) => l.clip))).toEqual(TANGO_CLIPS.eng.map((x) => [x]));
+    expect([fuehrt, folgt].map((id) => layersAt(c, id, beat(4)).map((l) => l.clip))).toEqual(clips.eng.map((x) => [x]));
     const { figuren } = paarAt(c, beat(5))!;
     expect(figuren[fuehrt]!.zeit).toBe(figuren[folgt]!.zeit);
-    expect(mixamoIdsIn(c)).toEqual(expect.arrayContaining([...TANGO_CLIPS.eng]));
-    const mit = planPaartanz(c.phrases, c.barMs, { ids: ["atlas-prism", "chibi-kai", "disco-baer"], roll: 0, tango: true })!;
+    expect(mixamoIdsIn(c)).toEqual(expect.arrayContaining([...clips.eng]));
+    const mit = planPaartanz(c.phrases, c.barMs, { ids: ["atlas-prism", "chibi-kai", "disco-baer"], roll: 0, art: "tango" })!;
     const s = paarAt({ ...c, paartanz: mit }, beat(5))!.figuren;
-    expect([s["chibi-kai"]!.clip, s["disco-baer"]!.clip].sort()).toEqual([...TANGO_CLIPS.weit].sort());
-    expect(weit(s["chibi-kai"]!.ort, s["disco-baer"]!.ort)).toBeCloseTo(TANGO_ABSTAND.weit, 5);
+    expect([s["chibi-kai"]!.clip, s["disco-baer"]!.clip].sort()).toEqual([...clips.weit].sort());
+    expect(weit(s["chibi-kai"]!.ort, s["disco-baer"]!.ort)).toBeCloseTo(TANGO.abstand.weit, 5);
   });
 
   it("die beiden schauen sich an, bleiben gleich nah und gehen einmal um den Lead herum", () => {
     for (let n = 0; n <= 32; n += 0.25) {
       const { [fuehrt]: a, [folgt]: b } = paarAt(c, beat(n))!.figuren;
-      expect(weit(a!.ort, b!.ort)).toBeCloseTo(TANGO_ABSTAND.eng, 5);
+      expect(weit(a!.ort, b!.ort)).toBeCloseTo(TANGO.abstand.eng, 5);
       const zum = Math.atan2(b!.ort[0] - a!.ort[0], b!.ort[1] - a!.ort[1]);
       expect(Math.cos(a!.blick - zum)).toBeCloseTo(1, 5);
       expect(Math.cos(b!.blick - zum)).toBeCloseTo(-1, 5);
@@ -67,23 +71,23 @@ describe("Paartanz im Tango", () => {
     // ohne Ruck, auch wo die Schritte von vorn beginnen
     for (let n = 0; n < 32; n += 0.05) expect(weit(s(n).ort, s(n + 0.05).ort), `Schlag ${n}`).toBeLessThan(0.07);
     for (const was of ["weg", "dreh"] as const)
-      expect(TANGO_SCHRITTE.reduce((x, y) => x + (y[was] ?? 0), 0)).toBe(was === "weg" ? 180 : 0);
+      expect(TANGO.schritte.reduce((x, y) => x + (y[was] ?? 0), 0)).toBe(was === "weg" ? 180 : 0);
     // nach vier Takten genau gegenüber
     expect(s(3).ort[0] + s(19).ort[0]).toBeCloseTo(0, 5);
   });
 
   it("die Füße rutschen nicht und sitzen auf dem Schlag, einer steht immer", () => {
     for (const rolle of ROLLEN)
-      for (const abstand of Object.values(TANGO_ABSTAND)) {
-        for (let b = 0; b < TANGO_SCHLAEGE; b += 0.05) {
-          const [vor, nach] = [tangoFuesseImRaum(b, abstand, rolle), tangoFuesseImRaum(b + 0.02, abstand, rolle)];
+      for (const abstand of Object.values(TANGO.abstand)) {
+        for (let b = 0; b < TANGO.schlaege; b += 0.05) {
+          const [vor, nach] = [fuesse(b, abstand, rolle), fuesse(b + 0.02, abstand, rolle)];
           expect(Math.min(...vor.map((f) => f.y)), `Schlag ${b}`).toBeLessThan(1e-6);
           vor.forEach((f, i) => {
             if (f.y > 1e-9 || nach[i]!.y > 1e-9) return;
             expect(Math.hypot(f.x - nach[i]!.x, f.z - nach[i]!.z), `Schlag ${b}`).toBeLessThan(1e-6);
           });
         }
-        for (const { at, fuss } of TANGO_SCHRITTE) {
+        for (const { at, fuss } of TANGO.schritte) {
           const eigener = rolle > 0 ? fuss : fuss === "Left" ? "Right" : "Left";
           expect(paartango(at, abstand, rolle).fuesse[eigener].y!, `${eigener} ${at}`).toBeLessThan(1e-6);
           expect(paartango(at - 0.35, abstand, rolle).fuesse[eigener].y!, `${eigener} ${at}`).toBeGreaterThan(0.01);
@@ -113,8 +117,8 @@ describe("Paartanz im Tango", () => {
   );
 
   it("Ausfallschritt: beide tief, wer führt, geht vor, wer folgt, legt sich zurück – seitlich vom Lead, im Profil", () => {
-    const [vorne, hinten] = ROLLEN.map((r) => paartango(3, TANGO_ABSTAND.eng, r));
-    const [gehtVor, gehtZurueck] = ROLLEN.map((r) => paartango(10, TANGO_ABSTAND.eng, r));
+    const [vorne, hinten] = ROLLEN.map((r) => paartango(3, TANGO.abstand.eng, r));
+    const [gehtVor, gehtZurueck] = ROLLEN.map((r) => paartango(10, TANGO.abstand.eng, r));
     expect(vorne!.huefte.y).toBeLessThan(gehtVor!.huefte.y - 0.1);
     expect(hinten!.huefte.y).toBeLessThan(gehtZurueck!.huefte.y - 0.1);
     expect(vorne!.fuesse.Left.z).toBeGreaterThan(0.2);

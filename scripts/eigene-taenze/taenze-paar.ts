@@ -1,6 +1,7 @@
 import { PAAR_ABSTAND, paarOrt } from "../../lib/stage/paartanz";
-import { SEITEN, vorzeichen, type Fuss, type Hand, type Pose, type Seite } from "./figur";
+import { SEITEN, vorzeichen, type Fuss, type Pose, type Seite } from "./figur";
 import { misch, weich } from "./hilfen";
+import { haendeVorn, MITTE } from "./paarfuesse";
 
 /**
  * Walzer zu zweit: Rechtsdrehung, auf jedem Schlag ein Schritt – der rechte Fuß auf Eins, im nächsten Takt der linke. Die
@@ -10,8 +11,6 @@ import { misch, weich } from "./hilfen";
 const DAUER = 0.75;
 /** halbe Spurbreite (m) */
 const SPUR = 0.1;
-/** so weit folgt die Hüfte der Mitte zwischen beiden Füßen (je Fuß) – sonst reichen die Beine nicht, und der Fuß rutscht */
-export const MITTE = 0.26;
 
 const heben = (b: number) => {
   const u = ((b % 3) + 3) % 3;
@@ -23,9 +22,6 @@ function landung(at: number, v: number, abstand: number) {
   const { ort, blick } = paarOrt(at + 0.5, 0, abstand);
   return { x: ort[0] + v * SPUR * Math.cos(blick), z: ort[1] - v * SPUR * Math.sin(blick), blick };
 }
-
-/** mit Abstand: beide Hände vorn auf Brusthöhe */
-const vorn = (v: 1 | -1): Hand => ({ raum: "brust", ort: [v * 0.17, 0.04, 0.46], ellbogen: [v * 0.4, -1, 0] });
 
 export function paartanz(b: number, abstand: number): Pose {
   const hub = heben(b);
@@ -68,7 +64,7 @@ export function paartanz(b: number, abstand: number): Pose {
     fuesse: { Left, Right },
     haende:
       abstand > PAAR_ABSTAND.eng
-        ? { Left: vorn(1), Right: vorn(-1) }
+        ? haendeVorn
         : {
             Left: { raum: "brust", ort: [0.44, 0.1, 0.3], ellbogen: [0.4, -1, -0.3] },
             Right: { raum: "brust", ort: [-0.16, 0.0, 0.4], ellbogen: [-1, -0.1, 0.1] },

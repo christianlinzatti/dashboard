@@ -2,9 +2,10 @@ import { flamenco, flamencoLlamada, flamencoMarcaje, flamencoPalmas, flamencoVue
 import { TANGO_WEG, tango, tangoBoleo, tangoCorte, tangoOcho, tangoPromenade } from "./taenze-tango";
 import { WALZER_SCHLAEGE, walzer, walzerDrehung, walzerKlatschen, walzerSchwung, walzerWiegen } from "./taenze-walzer";
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
-import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_SCHLAEGE, TANGO_CLIPS } from "../../lib/stage/paartanz";
-import { TANGO_ABSTAND, TANGO_SCHLAEGE } from "../../lib/stage/paartango";
+import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_ARTEN, PAAR_SCHLAEGE, type PaarArt } from "../../lib/stage/paartanz";
+import type { Rolle } from "../../lib/stage/paarfigur";
 import { paartanz } from "./taenze-paar";
+import { paarfox } from "./taenze-paarfox";
 import { paartango } from "./taenze-paartango";
 import { drehung, LINE_CLIP, SEITE, seitwaerts, WAND } from "../../lib/stage/linedance";
 import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polonaise";
@@ -636,6 +637,17 @@ function lineDance(b: number): Pose {
   };
 }
 
+/** Clips einer Paarfigur: führt und folgt, eng und mit Abstand */
+const paarfigur = (art: PaarArt, name: string, pose: (b: number, abstand: number, rolle: Rolle) => Pose) =>
+  (["eng", "weit"] as const).flatMap((weite) =>
+    ([1, -1] as const).map((rolle, i) => ({
+      id: PAAR_ARTEN[art].clips[weite][i]!,
+      name: `${name} zu zweit, ${i ? "folgt" : "führt"}${weite === "weit" ? ", mit Abstand" : ""}`,
+      schlaege: PAAR_ARTEN[art].figur.schlaege,
+      pose: (b: number) => pose(b, PAAR_ARTEN[art].figur.abstand[weite], rolle),
+    })),
+  );
+
 export type EigenerTanz = { id: string; name: string; schlaege: number; pose: (schlag: number) => Pose };
 export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Headbangen", name: "Headbangen", schlaege: 8, pose: headbangen },
@@ -682,13 +694,7 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
     schlaege: PAAR_SCHLAEGE,
     pose: (b) => paartanz(b, PAAR_ABSTAND.weit),
   },
-  ...(["eng", "weit"] as const).flatMap((weite) =>
-    ([1, -1] as const).map((rolle, i) => ({
-      id: TANGO_CLIPS[weite][i]!,
-      name: `Tango zu zweit, ${i ? "folgt" : "führt"}${weite === "weit" ? ", mit Abstand" : ""}`,
-      schlaege: TANGO_SCHLAEGE,
-      pose: (b: number) => paartango(b, TANGO_ABSTAND[weite], rolle),
-    })),
-  ),
+  ...paarfigur("tango", "Tango", paartango),
+  ...paarfigur("discofox", "Discofox", paarfox),
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },
 ];

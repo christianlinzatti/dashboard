@@ -1,6 +1,6 @@
 import { KREIS_CLIP } from "@/lib/stage/kreistanz";
 import { LINE_CLIP } from "@/lib/stage/linedance";
-import { PAAR_CLIP, PAAR_CLIP_WEIT, TANGO_CLIPS } from "@/lib/stage/paartanz";
+import { PAAR_CLIPS } from "@/lib/stage/paartanz";
 import { grid } from "@/lib/stage/musiker/raster";
 import { POLONAISE_CLIP } from "@/lib/stage/polonaise";
 import { grooveStaerke } from "@/lib/stage/groove";
@@ -68,10 +68,7 @@ const KEIN_TANZ = new Set<string>([
   KREIS_CLIP,
   POLONAISE_CLIP,
   LINE_CLIP,
-  PAAR_CLIP,
-  PAAR_CLIP_WEIT,
-  ...TANGO_CLIPS.eng,
-  ...TANGO_CLIPS.weit,
+  ...PAAR_CLIPS,
 ]);
 
 /** wie viel der Figur gerade tanzt (0..1) */

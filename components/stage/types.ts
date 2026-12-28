@@ -42,12 +42,13 @@ export type Frame = {
   polonaise?: { amount: number; vor: Record<string, string>; mikro: Record<string, number>; schultern: Schultern };
   /** Line Dance (lib/stage/linedance.ts): wie weit die Schritte laufen 0..1 */
   linedance?: number;
-  /** Paartanz (lib/stage/paartanz.ts): wie weit sich die Paare halten 0..1, Partner, ob sie sich vorn an beiden Händen fassen, wie weit die gefassten Hände hinausgehen (Ausfallschritt) 0..1, wer sein Mikrofon am Mund hat 0..1, Schultern */
+  /** Paartanz (lib/stage/paartanz.ts): wie weit sich die Paare halten 0..1, Partner, ob sie sich vorn an beiden Händen fassen, wie weit die gefassten Hände hinausgehen (Ausfallschritt) und wie hoch sie über dem Kopf des Partners sind (Drehung) 0..1, wer sein Mikrofon am Mund hat 0..1, Schultern */
   paartanz?: {
     amount: number;
     partner: Record<string, { mit: string; fuehrt: boolean }>;
     weit?: true;
     tief: number;
+    bogen: number;
     mikro: Record<string, number>;
     schultern: Schultern;
   };

@@ -186,7 +186,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   von oben ≈ 48 000, links ≈ 51 000), mit Gesang `?demo=neonlicht&takt=3&paartanz=1`, 88–99,6 s. Weiter auseinander, beide Hände vorn:
   `&avatare=atlas-prism,chibi-kai,chibi-pixel` (oder `dino-rex`). Wer Weg, Drehung oder Abstand ändert: danach `npm run taenze`. Im Tango:
   `?demo=funkenflug&tanzstil=tango&paartanz=1`, 44–58,5 s (Ausfallschritt ≈ 45 300 rechts und ≈ 52 800 links, hinter dem Lead ≈ 50 800),
-  mit Gesang `?demo=neonlicht&tanzstil=tango&paartanz=1`, 88–103 s. Ob die Beine bis zu den Füßen reichen, misst nur
+  mit Gesang `?demo=neonlicht&tanzstil=tango&paartanz=1`, 88–103 s. Im Discofox `?demo=funkenflug&typ=schlager&paartanz=1`, 44–58,5 s
+  (Drehung unter dem Arm ≈ 45 300–46 200 rechts und ≈ 52 600–53 500 links), mit Gesang `?demo=neonlicht&typ=schlager&paartanz=1`, 88–103 s
+  (Drehung ≈ 89 400–90 400). Ob die Beine bis zu den Füßen reichen, misst nur
   `tests/unit/paartango.test.ts` – im Bild fällt ein rutschender Fuß kaum auf.
 - Nahaufnahmen von Chibis (`lib/stage/kopf.ts`): `?demo=neonlicht&avatare=chibi-pixel,chibi-fuchsi,chibi-kai` bei 14 000 (geduckt),
   24 000 und 41 500 (aufrecht), Kamera und LED-Wände; zum Vergleich eine normale Figur als erste (`atlas-prism`).
