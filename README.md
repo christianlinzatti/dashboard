@@ -87,7 +87,8 @@ Ansehen: `?demo=neonlicht&t=11000&buehne=club&logo=1` bzw. `logo=block|kontur|sc
 **Neu: Wandbild zum Songthema** – In Strophe, Pre-Chorus und Bridge malt die LED-Wand, wovon der Text gerade singt: Meer, Stadt,
 Straße oder Berge, dazu Sterne, Regen oder Sonnenuntergang, und mal ein Schiff, ein Zug oder ein Herz – in den Farben des Covers
 und in Bewegung. Das geht ohne Schlüssel und ohne Kosten; mit KI-Regie kennt die Bühne auch das Thema, wenn der Text es nicht
-beim Namen nennt. Singt ein Song von nichts Malbarem, bleibt das Künstlerfoto. Ansehen: `?demo=neonlicht&t=33000`, frei wählbar mit
+beim Namen nennt. Im Refrain kommt das Bild näher und leuchtet im Takt: Strahlen drehen sich, Lichter gehen abwechselnd an, alle
+zwei Takte im Wechsel mit Muster und Schlagwort. Singt ein Song von nichts Malbarem, bleibt das Künstlerfoto. Ansehen: `?demo=neonlicht&t=33000`, Refrain `&t=129000`, frei wählbar mit
 `&songbild=strand,sonne,voegel`, aus mit `&songbild=0`.
 
 **Neu: Booklet-Fotos auf der LED-Wand** – In ruhigen Teilen (Intro, Instrumental, Bridge, Outro) zeigt die Wand im Wechsel mit
