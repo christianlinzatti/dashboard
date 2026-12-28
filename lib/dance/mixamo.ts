@@ -108,24 +108,28 @@ const GEHOERT_ZU: ReadonlyArray<readonly [RegExp, string]> = [
 ];
 const vollerName = (genre: string) => GEHOERT_ZU.reduce((g, [re, dazu]) => (re.test(g) ? g + dazu : g), schlicht(genre));
 /** Stichwort mit Leerzeichen am Rand = ganzes Wort („ reggae “ meint nicht Reggaeton) */
-const passt = (c: MixamoEntry, genres: string[]) =>
-  c.genres.some((w) => genres.some((x) => vollerName(x).includes(w.toLowerCase().replace(/-/g, " "))));
+const stichworte = new Map(MIXAMO.map((c) => [c.id, c.genres.map((w) => w.toLowerCase().replace(/-/g, " "))]));
+/** Prüfer für diese Genres: die Namen nur einmal aufbereiten, nicht für jedes Stichwort jedes Tanzes neu */
+function passend(genres: string[]): (c: MixamoEntry) => boolean {
+  const namen = genres.map(vollerName);
+  return (c) => stichworte.get(c.id)!.some((w) => namen.some((n) => n.includes(w)));
+}
 
 /**
  * Tänze einer Energiestufe für diese Genres – ohne die, bei denen die Messung Probleme fand (lib/dance/traits.ts), und
  * ohne Tänze, die nur zu einem anderen Stil (`nurStil`, `stil`) gehören
  */
 export function mixamoForEnergy(e: Energy, genres: string[], stil: Tanzstil | null = null): string[] {
+  const passt = passend(genres);
   return mixamoClips
     .filter(
-      (c) =>
-        (c.stil ?? null) === stil && (c.energien ?? [c.energy]).includes(e) && clipOk(c.id) && (!c.nurStil || passt(c, genres)),
+      (c) => (c.stil ?? null) === stil && (c.energien ?? [c.energy]).includes(e) && clipOk(c.id) && (!c.nurStil || passt(c)),
     )
     .map((c) => c.id);
 }
 
 export function mixamoGenreBias(genres: string[]): string[] {
-  return mixamoClips.filter((c) => passt(c, genres)).map((c) => c.id);
+  return mixamoClips.filter(passend(genres)).map((c) => c.id);
 }
 
 /**
@@ -134,8 +138,10 @@ export function mixamoGenreBias(genres: string[]): string[] {
  */
 export const NUR_STIL_GEWICHT = 4;
 /** Tänze nur für diese Genres (Schunkeln, Discofox, Headbangen, Samba, Stampfen … – `npm run taenze`) */
-export const nurStilClips = (genres: string[]) =>
-  new Set(mixamoClips.filter((c) => c.nurStil && passt(c, genres)).map((c) => c.id));
+export function nurStilClips(genres: string[]) {
+  const passt = passend(genres);
+  return new Set(mixamoClips.filter((c) => c.nurStil && passt(c)).map((c) => c.id));
+}
 
 /** Eingebauter Ersatz für einen Clip-Namen (Mixamo-Clip noch nicht geladen). */
 export function fallbackFor(clip: string): string | undefined {
