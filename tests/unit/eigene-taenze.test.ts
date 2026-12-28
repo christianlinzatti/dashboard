@@ -6,10 +6,13 @@ import { planChoreography } from "@/lib/dance/plan";
 import { restFromGltf } from "@/lib/dance/retarget";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
+import { istWeihnachtslied } from "@/lib/song-context/weihnachtslied";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { berechne, BILDER_JE_SCHLAG } from "../../scripts/eigene-taenze/figur";
 import { DISCOFOX, EIGENE_TAENZE, REGGAETON, SAMBA } from "../../scripts/eigene-taenze/taenze";
 import { DISCO, DNB, ROCKNROLL, WIEGEN } from "../../scripts/eigene-taenze/taenze-club";
+import { GOTHIC, INDIE, INDUSTRIAL } from "../../scripts/eigene-taenze/taenze-dunkel";
+import { DIRIGENT, HULA, MARSCH, MUSICAL, WEIHNACHT } from "../../scripts/eigene-taenze/taenze-schau";
 import { BHANGRA, COUNTRY, SEEMANN, SIRTAKI } from "../../scripts/eigene-taenze/taenze-regionen";
 import { AFRO, GOSPEL, REGGAE, SKA } from "../../scripts/eigene-taenze/taenze-welt";
 import { BOXFUSS, MILLY, TWOSTEP } from "../../scripts/eigene-taenze/taenze-rap-rock";
@@ -84,6 +87,14 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_Disco", DISCO, 0.68],
     ["Eigen_DrumAndBass", DNB, 0.42],
     ["Eigen_Wiegen", WIEGEN, 1],
+    ["Eigen_Weihnacht", WEIHNACHT, 0.7],
+    ["Eigen_Dirigent", DIRIGENT, 1],
+    ["Eigen_Musical", MUSICAL, 0.72],
+    ["Eigen_Marsch", MARSCH, 0.95],
+    ["Eigen_Hula", HULA, 0.6],
+    ["Eigen_Gothic", GOTHIC, 0.75],
+    ["Eigen_Industrial", INDUSTRIAL, 0.62],
+    ["Eigen_Indie", INDIE, 0.65],
   ] as const)("%s: ein Fuß steht immer, ein stehender Fuß rutscht nicht", (id, schritte, dauer) => {
     const t = EIGENE_TAENZE.find((x) => x.id === id)!;
     // unmittelbar vor der Landung noch in der Luft, danach am Platz
@@ -181,7 +192,8 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
       "polka|oberkrainer|volkstümliche musik|kölsch|balkan|klezmer|greek|gypsy|bollywood|bhangra|punjabi|hindi|sea shanty|shanty|" +
       "bluegrass|americana|blues|acoustic|singer-songwriter|chanson|bossa nova|lo-fi|boogie woogie|doo-wop|motown|big band|charleston|" +
       "drum and bass|dnb|jungle|dubstep|trance|psytrance|hardstyle|hands up|new wave|neue deutsche welle|ndw|darkwave|" +
-      "cha cha|mambo|merengue|kizomba|zouk|soca|calypso|kuduro|opera|children's music|kinderlieder";
+      "cha cha|mambo|merengue|kizomba|zouk|soca|calypso|kuduro|opera|children's music|kinderlieder|" +
+      "christmas|weihnachtslieder|soundtrack|filmmusik|musical|marching band|hawaiian|mpb|gothic|industrial|ambient|alternative|80s";
     const ohne = genres
       .split("|")
       .filter(
@@ -248,9 +260,96 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     expect(mixamoForEnergy(3, ["schlager"])).toContain("Eigen_Discofox");
   });
 
+  it("Filmmusik: die rechte Hand schlägt den Vierertakt – ab, zur Mitte, nach außen, auf; die linke hebt die Streicher", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Dirigent")!;
+    const [ab, mitte, aussen, auf] = [0, 1, 2, 3].map((b) => pose(b).haende.Right.ort);
+    expect(Math.min(mitte![1], aussen![1], auf![1])).toBeGreaterThan(ab![1] + 0.1);
+    expect(mitte![0]).toBeGreaterThan(ab![0] + 0.1);
+    expect(aussen![0]).toBeLessThan(ab![0] - 0.2);
+    expect(auf![1]).toBeGreaterThan(aussen![1] + 0.3);
+    // zweiter Takt wie der erste
+    for (let b = 0; b < 4; b += 0.25)
+      pose(b).haende.Right.ort.forEach((v, i) => expect(pose(b + 4).haende.Right.ort[i]).toBeCloseTo(v, 9));
+    expect(pose(6.5).haende.Left.ort[1]).toBeGreaterThan(pose(1).haende.Left.ort[1] + 0.6);
+  });
+
+  it("Musical: zwei hohe Kicks auf eins und drei; Marsch: auf jedem halben Schlag ist ein Knie oben", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Musical")!;
+    for (const [b, s] of [
+      [0, "Right"],
+      [2, "Left"],
+    ] as const) {
+      expect(pose(b).fuesse[s].y!, s).toBeGreaterThan(0.4);
+      expect(pose(b).fuesse[s].z, s).toBeGreaterThan(0.6);
+    }
+    const m = EIGENE_TAENZE.find((x) => x.id === "Eigen_Marsch")!;
+    for (let b = 0; b < 8; b++) expect(m.pose(b + 0.5).fuesse[b % 2 ? "Left" : "Right"].y!, `Schlag ${b}`).toBeGreaterThan(0.24);
+  });
+
+  it("Ambient: beide Füße bleiben stehen, eine Hand steigt, während die andere sinkt", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Schweben")!;
+    const mitte = pose(1).haende;
+    for (let b = 0; b < 8; b += 0.25) {
+      const { fuesse, haende } = pose(b);
+      expect(fuesse).toEqual(pose(0).fuesse);
+      expect(haende.Left.ort[1] + haende.Right.ort[1]).toBeCloseTo(mitte.Left.ort[1] + mitte.Right.ort[1], 9);
+    }
+  });
+
+  it("Weihnachten, Filmmusik, Gothic und die übrigen: nur bei ihrer Musik", () => {
+    const im = (genre: string) => [...nurStilClips([genre])].sort();
+    for (const [id, namen] of [
+      ["Weihnacht", "christmas|Christmas Music|weihnachtslieder|xmas"],
+      ["Dirigent", "soundtrack|Movie Soundtrack|filmmusik|film score"],
+      ["Musical", "musical|Broadway|show tunes"],
+      ["Marsch", "marching band|marschmusik|brass band"],
+      ["Hula", "hawaiian|hula"],
+      ["Gothic", "gothic|goth|darkwave|dark wave"],
+      ["Industrial", "industrial|EBM|aggrotech"],
+      ["Schweben", "ambient|dark ambient|new age"],
+      ["Indie", "alternative|Alternative & Indie|indie pop|shoegaze"],
+      ["Wiegen", "mpb"],
+    ] as const)
+      for (const g of namen.split("|")) expect(im(g), g).toEqual([`Eigen_${id}`]);
+    expect(im("alternative rock")).toEqual(["Eigen_Headbangen", "Eigen_Indie", "Eigen_Luftgitarre", "Eigen_Rockstampfer"]);
+    // tanzen wie ihre große Schwester
+    expect(im("alternative hip hop")).toEqual(im("hip hop"));
+    expect(im("alternative metal")).toEqual(im("metal"));
+    expect(im("filmi")).toEqual(im("bollywood"));
+    expect(mixamoGenreBias(["80s"])).toEqual(mixamoGenreBias(["synth"]));
+  });
+
+  it("Weihnachtslieder zählen auch am Titel, wenn die Quelle nur Pop nennt", () => {
+    for (const title of [
+      "Last Christmas",
+      "Santa Tell Me",
+      "Santa’s Coming for Us",
+      "Stille Nacht",
+      "Let It Snow!",
+      "Feliz Navidad",
+    ])
+      expect(istWeihnachtslied({ title, genres: ["pop"] }), title).toBe(true);
+    for (const title of [
+      "Santa Maria",
+      "Santa Fe",
+      "Santa Monica Dream",
+      "Smooth (Santana)",
+      "Snow (Hey Oh)",
+      "Königin der Nacht",
+    ])
+      expect(istWeihnachtslied({ title, genres: ["pop"] }), title).toBe(false);
+    const pop = Object.values(fixtures).map((s) => ({ ...s, music: { ...s.music, genres: ["pop"] } }));
+    const mit = (title: string) => pop.map((s) => eigene({ ...s, track: { ...s.track, title } }));
+    expect(mit("Last Christmas").filter((s) => s.has("Eigen_Weihnacht")).length).toBeGreaterThanOrEqual(3);
+    expect(mit("Santa Maria").some((s) => s.has("Eigen_Weihnacht"))).toBe(false);
+  });
+
   it.each([
     ..."reggae|ska|irish folk|afrobeats|gospel|deutschrap|deutschrock".split("|").map((g) => [g, 3] as const),
     ..."polka|greek|sea shanty|country|rockabilly|disco|dnb|blues".split("|").map((g) => [g, 3] as const),
+    ..."christmas|soundtrack|musical|marching band|hawaiian|gothic|industrial|ambient|alternative"
+      .split("|")
+      .map((g) => [g, 3] as const),
     // nur in den lauten Teilen, neben vielen anderen passenden Tänzen
     ["bollywood", 2],
     ["hardstyle", 2],

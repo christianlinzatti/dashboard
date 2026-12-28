@@ -97,6 +97,10 @@ const GEHOERT_ZU: ReadonlyArray<readonly [RegExp, string]> = [
   [/ soca | calypso /, "samba "],
   [/ kuduro | coup[eé] d[eé]cal[eé] /, "afrobeat "],
   [/ big band | charleston | dixieland | ragtime | lindy hop | boogie woogie /, "swing "],
+  [/ 80s | 80er | eighties /, "synth "],
+  [/ mpb /, "bossa nova "],
+  // „alternative hip hop“ und „alternative metal“ tanzen dagegen wie Hip-Hop und Metal
+  [/^ alternative( & indie| indie| rock| pop)? $/, "indie pop "],
   [/ motown | doo wop | rhythm and blues /, "soul "],
   [/ bollywood | bhangra | punjabi | hindi | filmi | desi | tamil | telugu /, "bollywood oriental "],
   [/ opera | oper | operette | classical | orchestral /, "klassik "],

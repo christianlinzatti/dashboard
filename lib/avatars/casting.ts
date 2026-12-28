@@ -1,3 +1,4 @@
+import { istWeihnachtslied } from "@/lib/song-context/weihnachtslied";
 import { avatars } from "./catalog";
 
 /** Genre-Stichwort → bevorzugte Avatare (Reihenfolge = Priorität). */
@@ -131,10 +132,7 @@ export const SEASON_CREW: Record<Season, readonly string[]> = {
   halloween: ["kuerbis-kopf", "vampir-vlad", "knochen-kalle"],
 };
 
-const SEASON_WORDS: Record<Season, RegExp> = {
-  weihnachten: /christmas|xmas|weihnacht|jingle|sleigh|santa|nikolaus|christkind|rudolph|silent night|stille nacht|feliz navidad/i,
-  halloween: /halloween|spooky|horror|zombie|vampire?|vampir|ghost|gespenst|monster mash|witch|hexe|thriller/i,
-};
+const HALLOWEEN = /halloween|spooky|horror|zombie|vampire?|vampir|ghost|gespenst|monster mash|witch|hexe|thriller/i;
 
 /** Saison am Tag (JJJJ-MM-TT): Advent bis Weihnachten, die zwei Wochen vor Halloween */
 export function seasonOn(today: string): Season | null {
@@ -154,8 +152,11 @@ export function withSeasonalCrew<T extends Cast[number]>(
   song: { trackKey: string; title: string; genres: readonly string[] },
   today: string,
 ): T[] {
-  const text = [song.title, ...song.genres].join(" ");
-  const themed = (Object.keys(SEASON_WORDS) as Season[]).find((s) => SEASON_WORDS[s].test(text));
+  const themed: Season | undefined = istWeihnachtslied(song)
+    ? "weihnachten"
+    : [song.title, ...song.genres].some((x) => HALLOWEEN.test(x))
+      ? "halloween"
+      : undefined;
   const season = themed ?? seasonOn(today);
   if (!season) return cast;
   const seed = hash(`${song.trackKey}:saison:${today}`);

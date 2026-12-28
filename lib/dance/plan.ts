@@ -2,6 +2,7 @@ import { kanonSchritt, phrasenWerkzeug } from "@/lib/dance/plan-phrase";
 import { avatarById, timeScaleFor } from "@/lib/avatars/catalog";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { contiguous } from "@/lib/song-context/sections";
+import { istWeihnachtslied } from "@/lib/song-context/weihnachtslied";
 
 import {
   ENERGY_CLIPS,
@@ -261,7 +262,10 @@ export function planChoreography(
       : rng(`${song.trackKey}:verbeugung${variant}`).pick(bowOptions.length ? bowOptions : BOW_STYLES));
   // der Songtyp zählt bei der Wahl der Tänze wie ein Genre; zum Remix tanzt die Crew House statt des Originals
   const typ = songtypOf(song);
-  const genres = djRemix(song) ? REMIX_GENRES : [...(typ ? [TYP[typ].genre] : []), ...songGenres(song)];
+  const weihnachten = istWeihnachtslied({ title: song.track.title, genres: songGenres(song) });
+  const genres = djRemix(song)
+    ? REMIX_GENRES
+    : [...(typ ? [TYP[typ].genre] : []), ...(weihnachten ? ["christmas"] : []), ...songGenres(song)];
   const bias = genreBias(genres);
   mixamoGenreBias(genres).forEach((c) => bias.add(c));
   // passender Stil doppelt so oft, fremder Stil (z. B. Breakdance bei Swing) seltener

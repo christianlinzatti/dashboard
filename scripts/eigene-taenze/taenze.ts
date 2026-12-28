@@ -5,6 +5,8 @@ import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../l
 import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_ARTEN, PAAR_SCHLAEGE, type PaarArt } from "../../lib/stage/paartanz";
 import type { Rolle } from "../../lib/stage/paarfigur";
 import { disco, dnb, jumpstyle, rocknroll, wiegen } from "./taenze-club";
+import { gothic, indie, industrial, schweben } from "./taenze-dunkel";
+import { dirigent, hula, marsch, musical, weihnacht } from "./taenze-schau";
 import { bhangra, country, polka, seemann, sirtaki } from "./taenze-regionen";
 import { paartanz } from "./taenze-paar";
 import { paarfox } from "./taenze-paarfox";
@@ -683,6 +685,15 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_DrumAndBass", name: "Drum’n’Bass", schlaege: 8, pose: dnb },
   { id: "Eigen_Jumpstyle", name: "Jumpstyle", schlaege: 8, pose: jumpstyle },
   { id: "Eigen_Wiegen", name: "Wiegen und Schnipsen", schlaege: 8, pose: wiegen },
+  { id: "Eigen_Weihnacht", name: "Weihnachtsglocken", schlaege: 8, pose: weihnacht },
+  { id: "Eigen_Dirigent", name: "Dirigent", schlaege: 8, pose: dirigent },
+  { id: "Eigen_Musical", name: "Revue", schlaege: 8, pose: musical },
+  { id: "Eigen_Marsch", name: "Marsch", schlaege: 8, pose: marsch },
+  { id: "Eigen_Hula", name: "Hula", schlaege: 8, pose: hula },
+  { id: "Eigen_Gothic", name: "Gothic", schlaege: 8, pose: gothic },
+  { id: "Eigen_Industrial", name: "Industrial", schlaege: 8, pose: industrial },
+  { id: "Eigen_Schweben", name: "Schweben", schlaege: 8, pose: schweben },
+  { id: "Eigen_Indie", name: "Indie", schlaege: 8, pose: indie },
   { id: "Eigen_Walzer", name: "Walzer", schlaege: WALZER_SCHLAEGE, pose: walzer },
   { id: "Eigen_WalzerWiegen", name: "Walzer, Wiegeschritt", schlaege: WALZER_SCHLAEGE, pose: walzerWiegen },
   { id: "Eigen_WalzerDrehung", name: "Walzer, Drehung", schlaege: WALZER_SCHLAEGE, pose: walzerDrehung },
