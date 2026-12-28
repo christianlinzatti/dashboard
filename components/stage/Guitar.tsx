@@ -1,5 +1,5 @@
 import { neonGuitar } from "@/lib/stage/neon-props";
-import { AdditiveBlending, CatmullRomCurve3, Vector3, type Group, type Mesh } from "three";
+import { AdditiveBlending, CatmullRomCurve3, Shape, Vector3, type Group, type Mesh } from "three";
 import { NeonOutline } from "@/components/stage/NeonOutline";
 import { BASS_KNOB } from "@/lib/stage/musiker/saiten";
 
@@ -9,6 +9,44 @@ const NEON_BASS = neonGuitar(true);
 
 /** Saiten des Basses: von hier (Korpus-Raum, m) bis zum Kopf */
 const BASS_STRINGS_FROM = -0.12;
+
+/** Korpus der Konzertgitarre: unten breit, tailliert, oben schmaler (Ursprung wie bei der E-Gitarre in der Mitte) */
+const KORPUS = new Shape()
+  .moveTo(0, -0.24)
+  .bezierCurveTo(0.13, -0.24, 0.2, -0.18, 0.2, -0.08)
+  .bezierCurveTo(0.2, 0.0, 0.125, 0.02, 0.125, 0.07)
+  .bezierCurveTo(0.125, 0.11, 0.155, 0.12, 0.155, 0.17)
+  .bezierCurveTo(0.155, 0.22, 0.1, 0.24, 0, 0.24)
+  .bezierCurveTo(-0.1, 0.24, -0.155, 0.22, -0.155, 0.17)
+  .bezierCurveTo(-0.155, 0.12, -0.125, 0.11, -0.125, 0.07)
+  .bezierCurveTo(-0.125, 0.02, -0.2, 0.0, -0.2, -0.08)
+  .bezierCurveTo(-0.2, -0.18, -0.13, -0.24, 0, -0.24);
+const KORPUS_FORM = { depth: 0.07, bevelEnabled: false, curveSegments: 10 };
+
+/** Konzertgitarre: helle Decke, dunkle Zargen, Schallloch mit Ring und Steg; vorn auf derselben Ebene wie die E-Gitarre */
+function Konzertkorpus() {
+  return (
+    <>
+      <mesh position-z={-0.042}>
+        <extrudeGeometry args={[KORPUS, KORPUS_FORM]} />
+        <meshStandardMaterial attach="material-0" color="#d9923f" roughness={0.45} />
+        <meshStandardMaterial attach="material-1" color="#5a2d14" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0.07, 0.029]}>
+        <circleGeometry args={[0.062, 24]} />
+        <meshStandardMaterial color="#6b2f14" roughness={0.6} />
+      </mesh>
+      <mesh position={[0, 0.07, 0.03]}>
+        <circleGeometry args={[0.048, 24]} />
+        <meshStandardMaterial color="#120a06" roughness={0.9} />
+      </mesh>
+      <mesh position={[0, -0.12, 0.032]}>
+        <boxGeometry args={[0.13, 0.022, 0.01]} />
+        <meshStandardMaterial color="#2b1509" roughness={0.6} />
+      </mesh>
+    </>
+  );
+}
 
 /**
  * E-Gitarre (oder Bass: dunkler, längerer Hals) vor dem Körper des Musikers (im Avatar-Raum, schräg gehalten);
@@ -23,7 +61,10 @@ export function Guitar({
   strings,
   neon,
   gurt,
+  holz = false,
 }: {
+  /** Konzertgitarre aus Holz statt E-Gitarre (Flamenco, Akustik) */
+  holz?: boolean;
   /** Gurt in der festen Farbe des Künstlers (lib/stage/identitaet.ts) */
   gurt?: string;
   bass?: boolean;
@@ -40,10 +81,14 @@ export function Guitar({
       <group position={held ? [0.02, 0.98, 0.2] : [0, 0, 0]} rotation={held ? [0.1, 0, 0.95] : [0, 0, 0]}>
         {neon && <NeonOutline owner={neon} shapes={bass ? NEON_BASS : NEON_GUITAR} />}
         {/* Korpus */}
-        <mesh>
-          <boxGeometry args={[bass ? 0.38 : 0.36, bass ? 0.46 : 0.42, 0.06]} />
-          <meshStandardMaterial color={bass ? "#1b2a4a" : "#b3122e"} metalness={0.3} roughness={0.35} />
-        </mesh>
+        {holz ? (
+          <Konzertkorpus />
+        ) : (
+          <mesh>
+            <boxGeometry args={[bass ? 0.38 : 0.36, bass ? 0.46 : 0.42, 0.06]} />
+            <meshStandardMaterial color={bass ? "#1b2a4a" : "#b3122e"} metalness={0.3} roughness={0.35} />
+          </mesh>
+        )}
         {/* Hals und Kopf */}
         <mesh position-y={0.2 + neck / 2}>
           <boxGeometry args={[0.06, neck, 0.035]} />

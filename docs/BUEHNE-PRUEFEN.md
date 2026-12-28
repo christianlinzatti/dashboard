@@ -158,6 +158,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Einzelne Tänze von vorn: dem Line Dance unterschieben wie jeden selbst gebauten Tanz (AGENTS.md, „Neue Tanz-Clips messen“).
 - Tango (`lib/song-context/tanzstil.ts`): hat keine Demo – `?demo=funkenflug&tanzstil=tango`, Ausfallschritt ≈ 36 000, Beinschwung und
   Promenade 46 000–48 000, vor dem roten Vorhang.
+- Flamenco (wie Tango): `?demo=funkenflug&tanzstil=flamenco`, Pose und Konzertgitarre 46 000–48 000. Nur mit Gitarre, ohne Rockband:
+  `?demo=neonlicht&tanzstil=flamenco`.
 - Eigenheiten der Figuren (`lib/dance/eigenheiten.ts`): die Figuren der Demos haben keine (sonst änderten sich die
   Referenzbilder). `?demo=neonlicht&avatare=einhorn,figur-alex,figur-klara` zeigt sie bei t ≈ 115 742–119 613 (acht Schläge, am
   schönsten bei 118 000); statt `einhorn` jede andere auffällige Figur. Wo sie sonst liegen, steht im Debug-Panel (`?debug=1`,

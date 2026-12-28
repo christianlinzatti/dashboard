@@ -576,6 +576,17 @@ export function chorusDustAt(c: Choreography, t: number): { amount: number; ageM
   return { amount, ageMs: t - land };
 }
 
+/** Flamenco: statt Armen in der Luft und Moshpit klatscht die Menge Palmas – je lauter der Teil, desto mehr */
+const palmasCrowd = (f: CrowdFrame): CrowdFrame => ({
+  ...f,
+  clap: Math.max(f.clap, 0.3 + 0.6 * f.hands),
+  hands: Math.min(f.hands, 0.2),
+  mosh: 0,
+  circle: 0,
+  wave: 0,
+  surf: 0,
+});
+
 /** Publikum zur Songzeit t: weicher Übergang über zwei Takte, Drops (Mikrofon) überlagern für zwei Takte. */
 export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): CrowdFrame {
   const v = vorspannAt(c, t);
@@ -595,6 +606,7 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
     const was = refrainCrowd(prev ? crowdProfile(prev, style) : frame, prevArt);
     frame = mix(was, refrainCrowd(crowdProfile(p, style), art), prevArt === art ? 1 : w);
   }
+  if (c.stil === "flamenco") frame = palmasCrowd(frame);
   // Übergang vom vorigen Song (lib/show/anschluss.ts): die Menge feiert weiter, beruhigt sich oder wird ungeduldig
   const an = c.anschluss ? anschlussWeight(c, t) : 0;
   if (an > 0) frame = mix(frame, anschlussCrowd(c.anschluss!, frame), an);
@@ -725,7 +737,7 @@ export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "cro
   const key = `${c.trackKey}:${p?.section ?? "intro"}`;
   // Wippen nur in ruhigen Teilen – wo es hoch hergeht (Refrain, ab Energie 2), wird gehüpft oder gepogt
   const jumpRoll = kindHash(`${key}:springen`);
-  // Walzer und Tango: niemand hüpft, alle wippen
+  // Walzer, Tango und Flamenco: niemand hüpft, alle wippen
   const jump = c.stil
     ? 2
     : c.crowdStyle === "rock"
@@ -736,7 +748,8 @@ export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "cro
           ? ((jumpRoll % 2) as 0 | 1)
           : jumpRoll;
   return {
-    clap: kindHash(`${key}:klatschen`),
+    // Palmas klatscht man vor der Brust
+    clap: c.stil === "flamenco" ? 1 : kindHash(`${key}:klatschen`),
     jump,
     hands: kindHash(`${key}:haende`, HANDS_KINDS.length) as CrowdKinds["hands"],
   };

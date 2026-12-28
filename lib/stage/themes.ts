@@ -288,8 +288,9 @@ function baseTheme(song: ThemeSong): ThemeId {
   const genres = [...song.music.genres, ...song.artists.flatMap((a) => a.genres ?? [])];
   const byGenre = GENRE_THEME.find(([re]) => genres.some((g) => re.test(g)))?.[1];
   if (remix) return byGenre && DJ_BUEHNEN.has(byGenre) ? byGenre : "club";
-  // Tango gehört vor den roten Vorhang, nicht als „Latin“ an den Strand
-  if (song.track && tanzstilOf({ ...song, track: song.track }) === "tango") return "jazz";
+  // Tango und Flamenco gehören vor den roten Vorhang, nicht als „Latin“ an den Strand
+  const stil = song.track && tanzstilOf({ ...song, track: song.track });
+  if (stil === "tango" || stil === "flamenco") return "jazz";
   // der Songtyp kennt den Song, das Genre nur den Künstler: eine Ballade gehört nicht aufs Festival oder in die Fabrik
   const typ = songtypOf(song);
   if (typ === "ballade") return byGenre && !LAUTE_BUEHNEN.has(byGenre) ? byGenre : "weltraum";

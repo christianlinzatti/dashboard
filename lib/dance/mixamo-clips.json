@@ -7442,6 +7442,78 @@
       "fallback": "Dance_LatinSway",
       "file": "/animations/Eigen_TangoBoleo.json?v=fbd22a8efab0",
       "beats": 8
+    },
+    {
+      "id": "Eigen_Flamenco",
+      "source": "scripts/eigene-taenze",
+      "search": "Flamenco",
+      "energy": 0,
+      "energien": [0, 1],
+      "genres": ["flamenco"],
+      "stil": "flamenco",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_Flamenco.json?v=823643157be8",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_FlamencoPalmas",
+      "source": "scripts/eigene-taenze",
+      "search": "FlamencoPalmas",
+      "energy": 1,
+      "energien": [0, 1, 2],
+      "genres": ["flamenco"],
+      "stil": "flamenco",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_FlamencoPalmas.json?v=c2c39a91adee",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_FlamencoMarcaje",
+      "source": "scripts/eigene-taenze",
+      "search": "FlamencoMarcaje",
+      "energy": 1,
+      "energien": [1, 2],
+      "genres": ["flamenco"],
+      "stil": "flamenco",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_FlamencoMarcaje.json?v=03316e34788e",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_FlamencoZapateado",
+      "source": "scripts/eigene-taenze",
+      "search": "FlamencoZapateado",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["flamenco"],
+      "stil": "flamenco",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_FlamencoZapateado.json?v=432a18149ae4",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_FlamencoLlamada",
+      "source": "scripts/eigene-taenze",
+      "search": "FlamencoLlamada",
+      "energy": 2,
+      "energien": [1, 2, 3],
+      "genres": ["flamenco"],
+      "stil": "flamenco",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_FlamencoLlamada.json?v=8eb2a70e82dd",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_FlamencoVuelta",
+      "source": "scripts/eigene-taenze",
+      "search": "FlamencoVuelta",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["flamenco"],
+      "stil": "flamenco",
+      "fallback": "Dance_LatinSway",
+      "file": "/animations/Eigen_FlamencoVuelta.json?v=4fd50494369c",
+      "beats": 8
     }
   ]
 }

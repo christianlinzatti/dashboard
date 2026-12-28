@@ -2,6 +2,7 @@ import { hash } from "@/lib/avatars/casting";
 import { songtypOf } from "@/lib/song-context/charakter";
 import { instrumenteOf, type Instrument, type Instrumente } from "@/lib/song-context/instrumente";
 import { djRemix } from "@/lib/song-context/remix";
+import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { Songtyp } from "@/lib/song-context/basis";
@@ -24,6 +25,8 @@ type BandMember = {
   position: Vec2;
   /** Keyboard als Klavier (Gehäuse statt Ständer) */
   klavier?: true;
+  /** Gitarre als Konzertgitarre aus Holz (Flamenco, Akustik) */
+  konzertgitarre?: true;
 };
 
 /** `live`: Band nur aus den Credits, das Genre verlangt keine (Pop mit echtem Schlagzeug) */
@@ -127,9 +130,21 @@ export function besetzung(kind: BandKind | null, inst: Instrumente | undefined, 
   return live || tasten || genannt.has("gitarre") ? nur(genannt) : [...grund];
 }
 
-/** Besetzung für den Song (leer: keine Band); beim Remix steht der DJ allein – die Credits nennen oft noch die alte Band */
-export const besetzungOf = (song: BandSong, genres: readonly string[] = songGenres(song)): BandRole[] =>
-  djRemix(song) ? ["dj"] : besetzung(bandKindOf(song, genres), instrumenteOf(song), songtypOf(song));
+/**
+ * Besetzung für den Song (leer: keine Band); beim Remix steht der DJ allein – die Credits nennen oft noch die alte Band.
+ * Flamenco lebt von der Gitarre: sie fehlt nur, wenn der Titel eine andere Fassung nennt.
+ */
+export function besetzungOf(song: BandSong, genres: readonly string[] = songGenres(song)): BandRole[] {
+  if (djRemix(song)) return ["dj"];
+  const inst = instrumenteOf(song);
+  const rollen = besetzung(bandKindOf(song, genres), inst, songtypOf(song));
+  if (tanzstilOf(song) !== "flamenco" || inst?.quelle === "titel") return rollen;
+  return REIHENFOLGE.filter((r) => r === "gitarre" || rollen.includes(r));
+}
+
+/** Konzertgitarre statt E-Gitarre */
+const mitKonzertgitarre = (song: BandSong) =>
+  tanzstilOf(song) === "flamenco" || songtypOf(song) === "akustik" || instrumenteOf(song)?.quelle === "titel";
 
 /** Wer die Soli spielt, reihum: Gitarre und Schlagzeug vor Keyboard und DJ; bei Jazz und Soul zuerst das Klavier */
 export function solistenOf(rollen: readonly BandRole[], kind: BandKind | null): BandRole[] {
@@ -186,6 +201,7 @@ export function planBand(
       clip,
       position: platz(role, rollen),
       ...(role === "keyboard" && klavier ? { klavier: true as const } : {}),
+      ...(role === "gitarre" && mitKonzertgitarre(song) ? { konzertgitarre: true as const } : {}),
     });
   }
   return members.length ? { kind: rollen.includes("dj") ? "dj" : (kind ?? "live"), members } : null;

@@ -170,7 +170,7 @@ export type Choreography = {
   durationMs: number;
   /** Publikum: Moshpit bei Rock, Feuerzeuge bei Balladen */
   crowdStyle: CrowdStyle;
-  /** Walzer oder Tango: eigene Tänze (lib/song-context/tanzstil.ts) */
+  /** Walzer, Tango oder Flamenco: eigene Tänze (lib/song-context/tanzstil.ts) */
   stil?: Tanzstil;
   /** Mitsing-Moment im letzten Refrain (lib/show/singalong.ts) */
   singAlong?: SingAlong | null;

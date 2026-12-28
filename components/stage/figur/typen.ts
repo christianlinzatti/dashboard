@@ -17,6 +17,8 @@ export type BandPart = {
   role: BandRole;
   /** Clip-Versatz (s), damit zwei Musiker mit demselben Clip nicht im Gleichschritt spielen */
   offset?: number;
+  /** Gitarre aus Holz statt E-Gitarre */
+  konzertgitarre?: boolean;
   /** Rock-Band: im Refrain wird geheadbangt */
   rock?: boolean;
   /** Podest von x bis x (Zugabe: hier steigt der Musiker hinauf) */
