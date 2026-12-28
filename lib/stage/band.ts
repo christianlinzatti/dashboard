@@ -32,7 +32,7 @@ export type Band = { kind: BandKind | "live"; members: BandMember[] } | null;
 const KIND_RULES: Array<[RegExp, BandKind]> = [
   [/techno|house|edm|electro|trance|dubstep|drum ?(and|&|n) ?bass|hardstyle|club|rave/i, "dj"],
   [/rock|metal|punk|grunge|indie|garage|grunge|hardcore/i, "rock"],
-  [/jazz|soul|blues|swing|klassik|classical|ballad|piano|singer.?songwriter|chanson|bossa/i, "keys"],
+  [/jazz|soul|blues|swing|klassik|classical|ballad|piano|singer.?songwriter|chanson|bossa|tango/i, "keys"],
 ];
 
 /** Wer spielt was, wo, mit welcher Animation; bevorzugte Avatare (passend zum Typ) zuerst */

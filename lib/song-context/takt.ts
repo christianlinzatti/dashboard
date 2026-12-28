@@ -10,9 +10,9 @@ const WALZER = /walzer|\bwaltz(es)?\b|\bvalse\b|\bvals\b|\bl(ä|ae)ndler\b/i;
 /** Strauss hat das Genre „Walzer“, der Radetzkymarsch steht trotzdem im geraden Takt */
 const GERADE = /marsch|\bmarch\b|polka|galopp?\b|quadrille|tango|foxtrott?\b/i;
 /** „Christoph Waltz“ im Rap ist kein Tanz */
-const NIE = /hip.?hop|rap\b|techno|\bhouse\b|\bedm\b|\bdrill\b/i;
+export const OHNE_PAARTANZ = /hip.?hop|rap\b|techno|\bhouse\b|\bedm\b|\bdrill\b/i;
 
-type TaktSong = {
+export type TaktSong = {
   track: { title: string };
   music: { genres: string[] };
   show?: { genres: string[]; dreiviertel?: boolean };
@@ -26,7 +26,7 @@ export function taktOf(
   if (search && new URLSearchParams(search).get("takt") === "3") return 3;
   const genres = [...song.music.genres, ...(song.show?.genres ?? [])];
   // zum Remix tanzt die Crew House (lib/song-context/remix.ts)
-  if (djRemix(song, search) || genres.some((g) => NIE.test(g))) return 4;
+  if (djRemix(song, search) || genres.some((g) => OHNE_PAARTANZ.test(g))) return 4;
   if (song.show?.dreiviertel) return 3;
   const { title } = song.track;
   if (WALZER.test(title)) return 3;

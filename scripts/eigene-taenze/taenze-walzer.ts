@@ -1,5 +1,5 @@
 import { vorzeichen, type Fuss, type Hand, type Pose, type Seite } from "./figur";
-import { abstand, aufSchlag, klemm, landeOrt, misch, mischHand, stoss, weich, type Landung } from "./hilfen";
+import { abstand, aufSchlag, gewicht, klemm, landeOrt, misch, mischHand, stoss, weich, type Landung } from "./hilfen";
 
 /**
  * Tänze im Dreivierteltakt (lib/song-context/takt.ts), je zwei Takte = sechs Schläge: im ersten Takt führt der linke Fuß,
@@ -17,17 +17,6 @@ const heben = (b: number) => {
 /** hin und her: links (+1) im ersten Takt, rechts (−1) im zweiten, weich dazwischen */
 const pendel = (b: number, spaeter = 0) => Math.sin((Math.PI * (b + 0.7 - spaeter)) / 3);
 
-/** wo der Körper steht: über den Füßen, die Gewicht tragen, gut einen Schlag lang gemittelt – so gleitet er */
-function koerper(schritte: readonly Landung[], b: number, dauer: number) {
-  const proben = [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6].map((d) => {
-    const t = (b + d + N) % N;
-    const [l, r] = (["Left", "Right"] as const).map((s) => landeOrt(schritte, s, t, N, dauer)) as [Ort, Ort];
-    const [gl, gr] = [1 - 0.85 * l.luft, 1 - 0.85 * r.luft];
-    return { x: (l.x * gl + r.x * gr) / (gl + gr), z: (l.z * gl + r.z * gr) / (gl + gr) };
-  });
-  const mittel = (k: "x" | "z") => proben.reduce((s, p) => s + p[k], 0) / proben.length;
-  return { x: mittel("x"), z: mittel("z") };
-}
 type Ort = { x: number; z: number; luft: number };
 /** gleitet flach über den Boden; auf Zwei und Drei steht die Figur auf den Ballen */
 const gleitfuss = (o: Ort, hub: number): Fuss => ({
@@ -50,7 +39,7 @@ export const WALZER: readonly Landung[] = [
 /** Grundschritt in Tanzhaltung: die linke Hand führt zur Seite, die rechte liegt im Rücken der gedachten Partnerin */
 export function walzer(b: number): Pose {
   const hub = heben(b);
-  const k = koerper(WALZER, b, DAUER);
+  const k = gewicht(WALZER, b, N, DAUER);
   // im Schwung neigt sich der Körper in die Bewegung, der Kopf bleibt über der linken Hand
   const neige = pendel(b, 1.2);
   const fuss = (s: Seite) => gleitfuss(landeOrt(WALZER, s, b, N, DAUER), hub);
@@ -80,7 +69,7 @@ export const WIEGEN: readonly Landung[] = [
 /** Wiegeschritt: der Arm auf der Seite, zu der es geht, öffnet sich weit, der andere rundet sich vor der Brust */
 export function walzerWiegen(b: number): Pose {
   const hub = heben(b);
-  const k = koerper(WIEGEN, b, DAUER);
+  const k = gewicht(WIEGEN, b, N, DAUER);
   const seite = pendel(b);
   const spaet = pendel(b, 0.45);
   const fuss = (s: Seite) => gleitfuss(landeOrt(WIEGEN, s, b, N, DAUER), hub);
@@ -158,7 +147,7 @@ export const KLATSCHEN: readonly Landung[] = [
 ];
 /** Hm-klatsch-klatsch: auf die Eins schwingen die Arme auf, auf Zwei und Drei wird neben dem Kopf geklatscht */
 export function walzerKlatschen(b: number): Pose {
-  const k = koerper(KLATSCHEN, b, DAUER);
+  const k = gewicht(KLATSCHEN, b, N, DAUER);
   const seite = pendel(b, 0.2);
   const eins = stoss(abstand(b, 0, 3), 0.7, 0.8);
   const zu = Math.max(stoss(abstand(b, 1, 3), 0.55, 0.45), stoss(abstand(b, 2, 3), 0.45, 0.5));

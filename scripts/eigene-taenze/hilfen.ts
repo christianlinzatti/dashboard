@@ -55,3 +55,14 @@ export const lastVon = (schritte: readonly Landung[], b: number, n: number, daue
     landeOrt(schritte, "Right", (t + n) % n, n, dauer).luft - landeOrt(schritte, "Left", (t + n) % n, n, dauer).luft;
   return [-0.3, -0.15, 0, 0.15, 0.3].reduce((s, d) => s + bei(b + d), 0) / 5;
 };
+/** wo der Körper steht: über den Füßen, die Gewicht tragen, über ± `breite` Schläge gemittelt – so gleitet er */
+export function gewicht(schritte: readonly Landung[], b: number, n: number, dauer: number, breite = 0.6) {
+  const proben = [-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6].map((d) => {
+    const t = (b + (d * breite) / 0.6 + n) % n;
+    const [l, r] = [landeOrt(schritte, "Left", t, n, dauer), landeOrt(schritte, "Right", t, n, dauer)];
+    const [gl, gr] = [1 - 0.85 * l.luft, 1 - 0.85 * r.luft];
+    return { x: (l.x * gl + r.x * gr) / (gl + gr), z: (l.z * gl + r.z * gr) / (gl + gr) };
+  });
+  const mittel = (k: "x" | "z") => proben.reduce((s, p) => s + p[k], 0) / proben.length;
+  return { x: mittel("x"), z: mittel("z") };
+}

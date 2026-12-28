@@ -1,5 +1,5 @@
 import { anschlussWeight } from "@/lib/show/anschluss";
-import { exitAt, phraseIndexAt, taktVon } from "@/lib/dance/zeit";
+import { exitAt, phraseIndexAt } from "@/lib/dance/zeit";
 import { countdownAt, type PauseState } from "@/lib/dance/pauses";
 import { curtainRaiseAt } from "@/lib/dance/gestures";
 import { clapInviteAt } from "@/lib/dance/reactions";
@@ -720,25 +720,21 @@ const kindHash = (s: string, n = 3) => {
 };
 
 /** Fassungen zur Songzeit t (aus Song und Abschnittsart der Phrase) */
-export function crowdKindsAt(
-  c: Pick<Choreography, "trackKey" | "phrases" | "crowdStyle" | "barMs" | "beatMs">,
-  t: number,
-): CrowdKinds {
+export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "crowdStyle" | "stil">, t: number): CrowdKinds {
   const p = c.phrases.findLast((x) => x.startMs <= t) ?? c.phrases[0];
   const key = `${c.trackKey}:${p?.section ?? "intro"}`;
   // Wippen nur in ruhigen Teilen – wo es hoch hergeht (Refrain, ab Energie 2), wird gehüpft oder gepogt
   const jumpRoll = kindHash(`${key}:springen`);
-  // Walzer: niemand hüpft, alle wippen
-  const jump =
-    taktVon(c) === 3
-      ? 2
-      : c.crowdStyle === "rock"
-        ? 1
-        : c.crowdStyle === "ballade"
-          ? 2
-          : (p?.energy ?? 0) >= 2
-            ? ((jumpRoll % 2) as 0 | 1)
-            : jumpRoll;
+  // Walzer und Tango: niemand hüpft, alle wippen
+  const jump = c.stil
+    ? 2
+    : c.crowdStyle === "rock"
+      ? 1
+      : c.crowdStyle === "ballade"
+        ? 2
+        : (p?.energy ?? 0) >= 2
+          ? ((jumpRoll % 2) as 0 | 1)
+          : jumpRoll;
   return {
     clap: kindHash(`${key}:klatschen`),
     jump,

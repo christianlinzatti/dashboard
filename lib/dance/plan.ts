@@ -40,6 +40,7 @@ import { planClimaxes } from "@/lib/stage/climax";
 import { songtypOf, TYP } from "@/lib/song-context/charakter";
 import { djRemix, REMIX_GENRES } from "@/lib/song-context/remix";
 import { taktOf } from "@/lib/song-context/takt";
+import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import { bandKindOf, besetzungOf, crowdStyleFor, solistenOf, songGenres } from "@/lib/stage/band";
 import { rng } from "./rng";
 import { CLIP_TRAITS } from "./traits";
@@ -201,6 +202,8 @@ export function planChoreography(
 ): Choreography {
   // Walzer: drei Schläge je Takt, eigene Tänze, keine halbe Geschwindigkeit
   const takt = taktOf(song);
+  // Walzer und Tango: nur die eigenen Tänze, keine anderen und keine Gruppentänze
+  const stil = tanzstilOf(song);
   const timeScale = timeScaleFor(bpm, takt);
   const beatMs = 500 / timeScale; // ein Tanz-Schlag (Clips: 1 Schlag = 0,5 s bei 120 BPM)
   const barMs = beatMs * takt;
@@ -266,8 +269,7 @@ export function planChoreography(
     (avoid?.has(c) ? 0.25 : 1) *
     (kind ? sectionFit(c, kind, genres) : 1);
   // Mixamo-Tänze passen auf alle Avatare (gemeinsames Skelett) und kommen zu den eingebauten Clips dazu
-  const clipsFor = (e: Energy) =>
-    takt === 3 ? mixamoForEnergy(e, genres, takt) : [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)];
+  const clipsFor = (e: Energy) => (stil ? mixamoForEnergy(e, genres, stil) : [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)]);
   const einstieg = (alt: string, beatOld: number, neu: string) => bestEntry(alt, beatOld, neu, takt === 3 ? 3 : 2);
 
   const cast = [...song.cast].sort((a, b) => rankOf(a) - rankOf(b) || Math.abs(a.position) - Math.abs(b.position));
@@ -659,19 +661,17 @@ export function planChoreography(
       ...climaxes.filter((k) => k.countdown).map((k) => ({ startMs: k.atMs - barMs, endMs: k.atMs })),
     ],
   };
-  // (alle drei laufen in Vierern: nicht im Walzer)
-  const kreistanz =
-    takt === 3
-      ? null
-      : planKreistanz(phrases, barMs, {
-          ...gruppentanz,
-          genres: songGenres(song),
-          roll: rng(`${song.trackKey}:kreistanz`).next(),
-          force: opts.kreistanz,
-        });
+  const kreistanz = stil
+    ? null
+    : planKreistanz(phrases, barMs, {
+        ...gruppentanz,
+        genres: songGenres(song),
+        roll: rng(`${song.trackKey}:kreistanz`).next(),
+        force: opts.kreistanz,
+      });
   // Polonaise in Schlagern (auch nach dem Songtyp), wenn sie nicht schon im Kreis tanzen
   const polonaise =
-    kreistanz || takt === 3
+    kreistanz || stil
       ? null
       : planPolonaise(phrases, barMs, {
           ...gruppentanz,
@@ -681,7 +681,7 @@ export function planChoreography(
         });
   // Line Dance in Countrysongs
   const linedance =
-    kreistanz || polonaise || takt === 3
+    kreistanz || polonaise || stil
       ? null
       : planLineDance(phrases, barMs, {
           ...gruppentanz,
@@ -777,6 +777,7 @@ export function planChoreography(
     climaxes,
     durationMs: song.track.durationMs,
     crowdStyle,
+    ...(stil && { stil }),
     singAlong,
     knownDrops: trustedDrops(song.memory),
     knownPauses: trustedPauses(song.memory),

@@ -1,3 +1,4 @@
+import { TANGO_WEG, tango, tangoBoleo, tangoCorte, tangoOcho, tangoPromenade } from "./taenze-tango";
 import { WALZER_SCHLAEGE, walzer, walzerDrehung, walzerKlatschen, walzerSchwung, walzerWiegen } from "./taenze-walzer";
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
 import { drehung, LINE_CLIP, SEITE, seitwaerts, WAND } from "../../lib/stage/linedance";
@@ -656,6 +657,11 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_WalzerDrehung", name: "Walzer, Drehung", schlaege: WALZER_SCHLAEGE, pose: walzerDrehung },
   { id: "Eigen_WalzerKlatschen", name: "Walzer, Hm-klatsch-klatsch", schlaege: WALZER_SCHLAEGE, pose: walzerKlatschen },
   { id: "Eigen_WalzerSchwung", name: "Walzer, Schwung", schlaege: WALZER_SCHLAEGE, pose: walzerSchwung },
+  { id: "Eigen_Tango", name: "Tango", schlaege: TANGO_WEG, pose: tango },
+  { id: "Eigen_TangoOcho", name: "Tango, Achter", schlaege: 8, pose: tangoOcho },
+  { id: "Eigen_TangoPromenade", name: "Tango, Promenade", schlaege: 8, pose: tangoPromenade },
+  { id: "Eigen_TangoCorte", name: "Tango, Ausfallschritt", schlaege: 8, pose: tangoCorte },
+  { id: "Eigen_TangoBoleo", name: "Tango, Beinschwung", schlaege: 8, pose: tangoBoleo },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
   { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },

@@ -154,8 +154,10 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   (vorn vorbei ≈ 44 500, Kurve ≈ 47 000, hinten ≈ 50 500), mit Gesang `?demo=neonlicht&polonaise=1`, 88–103,5 s. Kleine und große Figuren
   zusammen: `&avatare=chibi-kai,frack-pinguin,atlas-prism`. Wer Weg oder Schritte ändert: danach `npm run taenze`.
 - Dreivierteltakt (`lib/song-context/takt.ts`): hat keine Demo – `?demo=funkenflug&takt=3` (oder jede andere), Hm-klatsch-klatsch
-  28–41 s, Schwung mit Beinen 41–44 s (hoch ≈ 41 000), Drehung ab 44 s. Mit `&debug=1` steht unter „Bühne“ „Takt: Walzer (3/4)“.
+  28–41 s, Schwung mit Beinen 41–44 s (hoch ≈ 41 000), Drehung ab 44 s. Mit `&debug=1` steht unter „Bühne“ „Tanzstil: Walzer (3/4)“.
   Einzelne Tänze von vorn: dem Line Dance unterschieben wie jeden selbst gebauten Tanz (AGENTS.md, „Neue Tanz-Clips messen“).
+- Tango (`lib/song-context/tanzstil.ts`): hat keine Demo – `?demo=funkenflug&tanzstil=tango`, Ausfallschritt ≈ 36 000, Beinschwung und
+  Promenade 46 000–48 000, vor dem roten Vorhang.
 - Eigenheiten der Figuren (`lib/dance/eigenheiten.ts`): die Figuren der Demos haben keine (sonst änderten sich die
   Referenzbilder). `?demo=neonlicht&avatare=einhorn,figur-alex,figur-klara` zeigt sie bei t ≈ 115 742–119 613 (acht Schläge, am
   schönsten bei 118 000); statt `einhorn` jede andere auffällige Figur. Wo sie sonst liegen, steht im Debug-Panel (`?debug=1`,
