@@ -2,7 +2,8 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { CanvasTexture, Color, LinearFilter, type Mesh, type ShaderMaterial } from "three";
+import { CanvasTexture, Color, LinearFilter, type Mesh, type ShaderMaterial, Vector4 } from "three";
+import { rng } from "@/lib/dance/rng";
 import { useSongContext, songContext } from "@/lib/song-context/store";
 import { songbildAt, songbildDeckung, songbildNaehe, type Songbild } from "@/lib/stage/songbild";
 import { himmelArten } from "@/lib/stage/songbild-worte";
@@ -27,7 +28,18 @@ const PLATZ: Record<Songbild["zeichen"], { x: number; y: number; b: number; temp
   schiff: { x: 0.3, y: 0.38, b: 0.2, tempo: 0.006 },
   auto: { x: 0.2, y: 0.33, b: 0.2, tempo: 0.05 },
   paar: { x: 0.37, y: 0.47, b: 0.28, tempo: 0 },
+  uhr: { x: 0.5, y: 0.71, b: 0.23, tempo: 0 },
+  telefon: { x: 0.5, y: 0.7, b: 0.25, tempo: 0 },
+  krone: { x: 0.5, y: 0.71, b: 0.25, tempo: 0 },
+  // steigen auf statt zu fahren (siehe useFrame)
+  ballons: { x: 0.42, y: 0.7, b: 0.27, tempo: 0 },
+  diamant: { x: 0.5, y: 0.7, b: 0.25, tempo: 0 },
+  glaeser: { x: 0.5, y: 0.69, b: 0.27, tempo: 0 },
+  schmetterling: { x: 0.35, y: 0.7, b: 0.17, tempo: 0.018 },
 };
+/** Leuchtzeichen, die am Himmel stehen, atmen mit dem Schlag */
+const ATMET: ReadonlySet<Songbild["zeichen"]> = new Set(["herz", "krone", "diamant", "glaeser"]);
+const TAU = Math.PI * 2;
 
 /** Farbton des Himmels über den Cover-Farben */
 const TON: Record<Songbild["himmel"], [farbe: string, menge: number]> = {
@@ -40,6 +52,8 @@ const TON: Record<Songbild["himmel"], [farbe: string, menge: number]> = {
   gewitter: ["#39406a", 0.5],
   feuer: ["#ff3a12", 0.6],
   wolken: ["#8fb0d8", 0.35],
+  feuerwerk: ["#1a1e5a", 0.4],
+  regenbogen: ["#6fb4ec", 0.55],
 };
 
 const vertexShader = /* glsl */ `
@@ -50,7 +64,7 @@ const fragmentShader = /* glsl */ `
   uniform sampler2D uLand; uniform sampler2D uZeichen;
   uniform vec3 uDark; uniform vec3 uAccent; uniform vec3 uTon; uniform float uTonMenge;
   uniform float uZeit; uniform float uPuls; uniform float uHell; uniform float uNah; uniform float uFahrt; uniform float uSchlag;
-  uniform float uWasser; uniform float uStrasse; uniform int uHimmel;
+  uniform float uWasser; uniform float uStrasse; uniform float uTanz; uniform vec2 uZeiger; uniform vec4 uRaketen[4]; uniform vec4 uFarben[4]; uniform int uHimmel;
   uniform vec4 uPlatz;
   varying vec2 vUv;
   const float HORIZONT = 0.351;
@@ -66,6 +80,26 @@ const fragmentShader = /* glsl */ `
     vec2 o = vec2(hash(i + 7.1), hash(i + 3.7)) * 0.6 - 0.3;
     return step(1.0 - dichte, h) * smoothstep(0.12, 0.02, length(f - o)) * (0.6 + 0.4 * sin(uZeit * (1.0 + h * 2.0) + h * 40.0));
   }
+  // Raketen (Mitte, Weite, Alter aus raketen unten): Funken fliegen auf eigenen Strahlen nach außen und verglühen
+  vec3 feuerwerk(vec2 p) {
+    vec3 col = vec3(0.0);
+    for (int k = 0; k < 4; k++) {
+      vec4 r = uRaketen[k];
+      vec2 q = p - r.xy;
+      float d = length(q);
+      if (d > r.z + 0.02) continue;
+      float a = (atan(q.y, q.x + 0.0001) / 6.28318 + 0.5) * 30.0;
+      float eigen = hash(vec2(floor(a), uFarben[k].w));
+      float kopf = r.z * (0.62 + 0.38 * eigen);
+      float quer = abs(fract(a) - 0.5) * 0.2094 * d;
+      float schweif = smoothstep(0.0055, 0.0015, quer) * smoothstep(kopf * 0.45, kopf, d) * smoothstep(kopf * 1.02, kopf, d);
+      float punkt = smoothstep(0.009, 0.003, length(vec2(quer, d - kopf)));
+      float glitzern = 0.55 + 0.45 * sin(uZeit * 17.0 + eigen * 40.0);
+      float funken = (0.55 * schweif + 1.3 * punkt) * mix(1.0, glitzern, r.w);
+      col += uFarben[k].rgb * (funken * (1.0 - r.w * r.w) + 2.0 * exp(-d * 24.0 - r.w * 14.0) * (1.0 - d / (r.z + 0.02)));
+    }
+    return col;
+  }
   vec3 himmel(vec2 uv) {
     vec2 p = vec2(uv.x * 2.2727, uv.y);
     float hoch = clamp((uv.y - HORIZONT) / (1.0 - HORIZONT), 0.0, 1.0);
@@ -73,7 +107,7 @@ const fragmentShader = /* glsl */ `
     vec3 unten = mix(uAccent, uTon, uTonMenge);
     float glut = pow(clamp(1.0 - hoch, 0.0, 1.0), 2.0);
     vec3 col = mix(oben, unten, glut * 0.75);
-    if (uHimmel == 0 || uHimmel == 2 || uHimmel == 3) {
+    if (uHimmel == 0 || uHimmel == 2 || uHimmel == 3 || uHimmel == 9) {
       float viel = uHimmel == 3 ? 0.42 : 0.16;
       col += vec3(0.9, 0.95, 1.0) * sterne(p * 16.0, viel) * smoothstep(0.05, 0.4, hoch);
       if (uHimmel == 3) {
@@ -101,10 +135,17 @@ const fragmentShader = /* glsl */ `
       float strahl = smoothstep(0.35, 0.75, 0.5 + 0.5 * sin(atan(q.y, q.x + 0.0001) * 12.0 + uZeit * 0.5));
       col += mix(uAccent, vec3(1.0), 0.2) * strahl * smoothstep(0.1, 0.3, d) * exp(-d * 0.9) * uNah * (0.16 + 0.34 * uPuls);
     }
-    if (uHimmel == 4 || uHimmel == 6 || uHimmel == 8 || uHimmel == 5) {
+    if (uHimmel == 4 || uHimmel == 6 || uHimmel == 8 || uHimmel == 5 || uHimmel == 10) {
       float w = noise(vec2(p.x * 2.6 - uZeit * 0.05, p.y * 6.0)) * 0.65 + noise(vec2(p.x * 6.0 - uZeit * 0.08, p.y * 13.0)) * 0.35;
       float wolke = smoothstep(0.42, 0.75, w) * smoothstep(0.1, 0.5, hoch);
-      col = mix(col, uHimmel == 8 ? mix(vec3(0.95), unten, 0.35) : uTon * 0.75, wolke * (uHimmel == 5 ? 0.35 : 0.7));
+      col = mix(col, uHimmel == 8 || uHimmel == 10 ? mix(vec3(0.95), unten, 0.35) : uTon * 0.75, wolke * (uHimmel == 5 ? 0.35 : 0.7));
+    }
+    if (uHimmel == 9) col += feuerwerk(p);
+    if (uHimmel == 10) {
+      float d = length(p - vec2(1.136, HORIZONT - 0.12));
+      float bunt = (d - 0.44) / 0.15;
+      vec3 farben = 0.55 + 0.45 * cos(6.28318 * (vec3(0.0, 0.67, 0.33) + (1.0 - bunt) * 0.8));
+      col = mix(col, farben, smoothstep(0.0, 0.12, bunt) * smoothstep(1.0, 0.88, bunt) * (0.62 + 0.2 * uPuls));
     }
     if (uHimmel == 7) {
       float flamme = noise(vec2(p.x * 5.0, p.y * 4.0 - uZeit * 0.9)) * noise(vec2(p.x * 11.0, p.y * 7.0 - uZeit * 1.6));
@@ -117,7 +158,9 @@ const fragmentShader = /* glsl */ `
     vec2 mitte0 = vec2(0.5, HORIZONT);
     vec2 uv = (vUv - mitte0) / (1.0 + uNah * (0.18 + 0.035 * uPuls)) + mitte0;
     float treiben = sin(uZeit * 0.12);
-    vec3 col = himmel(uv);
+    // Wasser, Fahrbahn und Tanzboden decken den Himmel unter dem Horizont zu
+    vec3 col = vec3(0.0);
+    if (uv.y >= HORIZONT || uWasser + uStrasse + uTanz < 0.5) col = himmel(uv);
     vec3 fernFarbe = mix(uDark * 0.5, mix(uAccent, uTon, uTonMenge), 0.3) * 0.55;
     if (uv.y < HORIZONT) {
       float tief = (HORIZONT - uv.y) / HORIZONT;
@@ -136,6 +179,24 @@ const fragmentShader = /* glsl */ `
         col += mix(uAccent, vec3(1.0), 0.6) * step(mitte, 0.035) * step(0.5, fract(weg * 1.1 + uFahrt)) * 0.9;
         col += uAccent * smoothstep(0.05, 0.0, abs(mitte - 0.93)) * 0.8;
       }
+      if (uTanz > 0.5) {
+        // Kacheln leuchten abwechselnd, alle zwei Schläge andere
+        vec2 k = vec2((uv.x - 0.5) * 7.0 / (tief + 0.22), 2.4 / (tief + 0.22));
+        vec2 i = floor(k);
+        vec2 f = abs(fract(k) - 0.5);
+        float h = hash(i + uSchlag * 0.37);
+        float fuge = smoothstep(0.5, 0.42, max(f.x, f.y));
+        vec3 kachel = h < 0.5 ? uAccent : h < 0.75 ? mix(uAccent, vec3(1.0), 0.5) : mix(uTon, uAccent, 0.4);
+        col = mix(uDark * 0.2, kachel * (0.16 + 0.75 * step(0.55, fract(h * 7.0)) * (0.7 + 0.3 * uPuls)), fuge);
+      }
+    }
+    vec2 kugel = vec2((uv.x - 0.33) * 2.2727, uv.y - 0.77);
+    float kr = length(kugel) / 0.085;
+    if (uTanz > 0.5) {
+      // Lichtflecken der Discokugel wandern über Himmel und Boden
+      vec2 fleck = vec2(atan(kugel.y, kugel.x + 0.0001) * 5.0 + uZeit * 0.35, 1.1 / (length(kugel) + 0.12));
+      vec2 g = fract(fleck * vec2(1.0, 2.0)) - 0.5;
+      col += mix(uAccent, vec3(1.0), 0.6) * smoothstep(0.24, 0.08, length(g)) * step(0.45, hash(floor(fleck * vec2(1.0, 2.0)))) * smoothstep(1.2, 3.0, kr) * (0.22 + 0.15 * uPuls);
     }
     vec3 fern = texture2D(uLand, clamp(uv + vec2(treiben * 0.004, 0.0), 0.0, 1.0)).rgb;
     vec3 nah = texture2D(uLand, clamp(uv + vec2(treiben * 0.011, 0.0), 0.0, 1.0)).rgb;
@@ -144,6 +205,15 @@ const fragmentShader = /* glsl */ `
     vec2 z = (uv - uPlatz.xy) / uPlatz.zw + 0.5;
     if (z.x > 0.0 && z.x < 1.0 && z.y > 0.0 && z.y < 1.0) {
       vec3 s = texture2D(uZeichen, z).rgb;
+      if (uZeiger.x >= 0.0) {
+        // Uhr: Minuten- und Stundenzeiger
+        vec2 q = (z - 0.5) * vec2(2.0, 1.0);
+        vec2 m = vec2(sin(uZeiger.x), cos(uZeiger.x));
+        vec2 st = vec2(sin(uZeiger.y), cos(uZeiger.y));
+        s.b += smoothstep(0.026, 0.014, length(q - m * clamp(dot(q, m), 0.0, 0.3)));
+        s.b += smoothstep(0.036, 0.022, length(q - st * clamp(dot(q, st), 0.0, 0.19)));
+        s.b = min(s.b, 1.0);
+      }
       col = mix(col, uDark * 0.12, s.r);
       col += mix(uAccent, vec3(1.0), 0.45) * s.b * (0.85 + 0.35 * uPuls);
     }
@@ -152,6 +222,20 @@ const fragmentShader = /* glsl */ `
     // Refrain: Lichter und Fenster gehen abwechselnd an, alle zwei Schläge andere
     float an = mix(1.0, 0.45 + 1.1 * step(0.45, hash(vec2(floor(uv.x * 34.0), uSchlag))), uNah);
     col += warm * nah.b * an * (0.75 + 0.3 * uPuls);
+    if (uTanz > 0.5) {
+      // Discokugel mit Aufhängung: Spiegel blitzen reihum auf
+      col = mix(col, uDark * 0.2, smoothstep(0.004, 0.002, abs(kugel.x)) * step(0.0, kugel.y));
+      if (kr < 1.0) {
+        vec2 k = kugel / 0.085;
+        float tiefe = sqrt(max(1.0 - kr * kr, 0.0));
+        vec2 netz = vec2(atan(k.x, tiefe + 0.0001) * 4.0 + uZeit * 0.5, asin(clamp(k.y, -1.0, 1.0)) * 4.0);
+        vec2 f = abs(fract(netz) - 0.5);
+        float glanz = hash(floor(netz) + 2.0);
+        vec3 spiegel = mix(uDark, mix(uAccent, vec3(1.0), 0.6), 0.25 + 0.5 * glanz * tiefe);
+        spiegel += vec3(1.0) * step(0.8, glanz) * (0.4 + 0.6 * uPuls);
+        col = mix(uDark * 0.25, spiegel, smoothstep(0.5, 0.4, max(f.x, f.y)));
+      }
+    }
     if (uHimmel == 4 || uHimmel == 6) {
       vec2 r = vec2(uv.x * 90.0 + uv.y * 9.0, uv.y * 5.0 + uZeit * 3.2);
       r.y += hash(vec2(floor(r.x), 1.0)) * 9.0;
@@ -185,6 +269,30 @@ const fragmentShader = /* glsl */ `
     gl_FragColor = vec4(min(col, vec3(1.0)) * uHell * rand, 1.0);
   }
 `;
+
+/** Horizont der Bilder (0–1 von unten), wie im Shader */
+const HORIZONT = 0.351;
+const FUNKEN = [new Color(1, 0.78, 0.4), new Color(0.65, 0.85, 1)];
+const WEISS = new Color(1, 1, 1);
+/** Vier Raketen im Wechsel, rein aus der Songzeit – hier statt im Shader, der es für jeden Pixel neu rechnen müsste */
+function raketen(t: number, accent: Color, orte: Vector4[], farben: Vector4[]) {
+  orte.forEach((o, k) => {
+    const lauf = t / 2.8 + k * 0.27;
+    const nr = Math.floor(lauf);
+    const ab = lauf - nr;
+    const r = rng(`rakete:${k}:${nr}`);
+    // steht nach dem Aufgehen noch und sinkt dann langsam
+    o.set(
+      0.55 + 1.2 * r.next(),
+      HORIZONT + 0.24 + 0.28 * r.next() - ab * ab * 0.07,
+      (0.17 + 0.1 * r.next()) * (1 - Math.exp(-ab * 5)),
+      ab,
+    );
+    const wahl = r.next();
+    const farbe = wahl < 0.4 ? accent.clone().lerp(WEISS, 0.25) : FUNKEN[wahl < 0.7 ? 0 : 1]!;
+    farben[k]!.set(farbe.r, farbe.g, farbe.b, (nr % 50) + k * 9);
+  });
+}
 
 const textur = (c: HTMLCanvasElement) => {
   const t = new CanvasTexture(c);
@@ -235,6 +343,10 @@ export function SongbildWall({
       uSchlag: { value: 0 },
       uWasser: { value: 0 },
       uStrasse: { value: 0 },
+      uTanz: { value: 0 },
+      uZeiger: { value: [-1, 0] },
+      uRaketen: { value: Array.from({ length: 4 }, () => new Vector4()) },
+      uFarben: { value: Array.from({ length: 4 }, () => new Vector4()) },
       uHimmel: { value: 0 },
       uPlatz: { value: [0, 0, 1, 1] },
     }),
@@ -269,13 +381,32 @@ export function SongbildWall({
     u.uSchlag!.value = Math.floor((positionMs * live.bpm) / 120_000);
     u.uWasser!.value = b.ort === "meer" || b.ort === "strand" ? 1 : 0;
     u.uStrasse!.value = b.ort === "strasse" ? 1 : 0;
+    u.uTanz!.value = b.ort === "tanzflaeche" ? 1 : 0;
+    // die Zeiger laufen mit dem Song, als vergingen die Stunden: um Mitternacht geht es los
+    u.uZeiger!.value = b.zeichen === "uhr" ? [(t * 0.5) % TAU, (t * 0.5) / 12] : [-1, 0];
+    if (b.himmel === "feuerwerk")
+      raketen(t, u.uAccent!.value as Color, u.uRaketen!.value as Vector4[], u.uFarben!.value as Vector4[]);
     u.uHimmel!.value = himmelArten.indexOf(b.himmel);
     // fährt durchs Bild und kommt links wieder herein; Stehendes atmet mit dem Schlag
     const weg = 1 + p.b;
     const x = p.tempo ? ((p.x + p.b / 2 + seit * p.tempo * (b.refrain ? 2 : 1)) % weg) - p.b / 2 : p.x;
-    const gross = p.b * (b.zeichen === "herz" ? 1 + (0.07 + 0.06 * nah) * f.signal.pulse : 1);
-    const wippt = b.zeichen === "schiff" ? 0.008 * Math.sin(t * 1.3) : 0;
-    u.uPlatz!.value = [x, p.y + wippt, gross, gross * 0.5 * (10 / 4.4)];
+    const gross = p.b * (ATMET.has(b.zeichen) ? 1 + (0.07 + 0.06 * nah) * f.signal.pulse : 1);
+    let y = p.y;
+    let breit = gross;
+    let dx = 0;
+    if (b.zeichen === "schiff") y += 0.008 * Math.sin(t * 1.3);
+    // Ballons steigen vom Horizont auf und oben aus dem Bild, dann kommen die nächsten
+    if (b.zeichen === "ballons") {
+      y = 0.4 + ((0.24 + seit * 0.035) % 0.8);
+      dx = 0.02 * Math.sin(t * 0.7);
+    }
+    if (b.zeichen === "schmetterling") {
+      y += 0.05 * Math.sin(t * 0.9);
+      breit *= 0.65 + 0.35 * Math.cos(t * 7);
+    }
+    // das Telefon rüttelt beim Klingeln: zwei Sekunden an, eine Sekunde Ruhe
+    if (b.zeichen === "telefon" && t % 3 < 2) dx = 0.003 * Math.sin(t * 60);
+    u.uPlatz!.value = [x + dx, y, breit, gross * 0.5 * (10 / 4.4)];
   });
   const args = useShaderArgs({ uniforms, vertexShader, fragmentShader });
   return (

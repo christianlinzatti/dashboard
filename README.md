@@ -85,7 +85,8 @@ der Crew. Fehlt ein Logo, erscheint der Name als Schriftzug in einer von drei Ma
 Ansehen: `?demo=neonlicht&t=11000&buehne=club&logo=1` bzw. `logo=block|kontur|schwung`.
 
 **Neu: Wandbild zum Songthema** – In Strophe, Pre-Chorus und Bridge malt die LED-Wand, wovon der Text gerade singt: Meer, Stadt,
-Straße oder Berge, dazu Sterne, Regen oder Sonnenuntergang, und mal ein Schiff, ein Zug oder ein Herz – in den Farben des Covers
+Straße, Berge oder eine Tanzfläche mit Discokugel, dazu Sterne, Regen, Feuerwerk oder ein Regenbogen, und mal ein Schiff, ein Herz,
+eine Uhr, eine Krone oder Luftballons – in den Farben des Covers
 und in Bewegung. Das geht ohne Schlüssel und ohne Kosten; mit KI-Regie kennt die Bühne auch das Thema, wenn der Text es nicht
 beim Namen nennt. Im Refrain kommt das Bild näher und leuchtet im Takt: Strahlen drehen sich, Lichter gehen abwechselnd an, alle
 zwei Takte im Wechsel mit Muster und Schlagwort. Singt ein Song von nichts Malbarem, bleibt das Künstlerfoto. Ansehen: `?demo=neonlicht&t=33000`, Refrain `&t=129000`, frei wählbar mit

@@ -609,7 +609,8 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Laser oder Stadion-Tafel an derselben Stelle schreiben. Ein dunkler Hof trennt es von Foto und Wandmuster.
 - **Wandbild zum Songthema** (`lib/stage/songbild.ts`, Wörter in `songbild-worte.ts`): `songbilder` teilt Strophe, Pre-Chorus und
   Bridge in Stücke zu vier Zeilen (mindestens 8 s) und sucht je Stück Ort, Himmel und Zeichen. Was fehlt, kommt aus dem Thema des
-  Songs: KI-Regie (`brief.bild`; ältere Briefe haben es nicht), sonst Titel und Text ab zwei Treffern. Umrisse und Lichter zeichnet
+  Songs: KI-Regie (`brief.bild`; ältere Briefe haben es nicht), sonst Titel und Text ab zwei Treffern. Je Wort zählt nur die genaueste
+  Liste („Feuerwerk“ ist kein Feuer), bei Gleichstand die vordere. Umrisse und Lichter zeichnet
   `components/stage/songbild-malen.ts` als Masken, Himmel, Wasser, Wetter und Bewegung macht der Shader in `SongbildWall.tsx`, alles
   aus der Songzeit. Im Refrain gilt ein Bild für den ganzen Abschnitt: seine eigenen Wörter, ergänzt um das Bild davor. Es wechselt
   sich alle zwei Takte mit Muster und Schlagwort ab (`songbildDeckung`) und kommt näher (`songbildNaehe`). Das Bild selbst ist immer
