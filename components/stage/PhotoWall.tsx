@@ -46,12 +46,15 @@ export function PhotoWall({
   accent,
   lightsRef,
   ausschnitt,
+  belegt = false,
 }: {
   url: string;
   dark: string;
   accent: string;
   lightsRef: React.RefObject<LightFrame | null>;
   ausschnitt?: Ausschnitt;
+  /** ein Bild zum Songthema steht davor */
+  belegt?: boolean;
 }) {
   const tex = useTexture(url, (t) => {
     t.colorSpace = SRGBColorSpace;
@@ -82,12 +85,16 @@ export function PhotoWall({
     const f = lightsRef.current;
     const u = mat.current?.uniforms;
     if (!u || !f) return;
-    const target = ausschnitt
-      ? BOOKLET[f.scene] * (0.88 + 0.12 * f.signal.pulse)
-      : VISIBILITY[f.scene] * (0.7 + 0.3 * f.signal.pulse);
+    const target = belegt
+      ? 0
+      : ausschnitt
+        ? BOOKLET[f.scene] * (0.88 + 0.12 * f.signal.pulse)
+        : VISIBILITY[f.scene] * (0.7 + 0.3 * f.signal.pulse);
     // steht die Zeit (Demo mit ?t=), gleich ganz: zum Einblenden liefen dort zu wenige Bilder
     const schritt = ausschnitt && songContext.getState().frozen ? 1 : 0.08;
     u.uOpacity!.value += (target - (u.uOpacity!.value as number)) * schritt;
+    // ganz durchsichtig: gar nicht erst zeichnen
+    mat.current!.visible = u.uOpacity!.value > 0.004;
   });
 
   const photoUniforms = useMemo(

@@ -13,6 +13,7 @@ import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { djRemix } from "@/lib/song-context/remix";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
+import { songbildAt, songbildId } from "./songbild";
 import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
 import type { ThemeId } from "@/lib/show/auswahl";
 
@@ -98,6 +99,12 @@ const albumBesonderes = () => {
   return stand ? standText(stand) || "läuft" : "";
 };
 
+const songbildText = (song: SongStatic, t: number) => {
+  // ein Booklet-Foto geht vor
+  const b = bookletAt(song, t) ? null : songbildAt(song, t);
+  return b ? songbildId(b) : "";
+};
+
 const eigenText = (e: EigenMoment | null) => (e ? `${EIGENHEITEN[e.art]} (${e.id})` : "");
 
 /** wer hier auf seine eigene Art tanzt */
@@ -169,6 +176,7 @@ export function buehneAus(
       ["Geschmack", neigungText(geschmackFuer(song.trackKey))],
       ["Albumabend", albumBesonderes()],
       ["Booklet", bookletAt(song, t) ? "Foto" : ""],
+      ["Wandbild", songbildText(song, t)],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));
   // Laufende Einsätze: je Art einmal, „zündet“ schlägt „klingt nach“

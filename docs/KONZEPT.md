@@ -33,7 +33,7 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | 9, 13 | Show: mehr Effekte, Wetter, Pyro, Jahreszeiten, Bühnenbilder | ✅ |
 | 11 | Songanalyse live: Drops, Song-Gedächtnis, Songstruktur aus dem Klang, Live-Dynamik | ✅ |
 | 12 | Avatare: 88 Figuren (15 fertige, 43 selbst gebaute, 30 importierte) | ◐ (weitere Pakete möglich) |
-| 14 | KI: Regieanweisung je Song, deutsche Übersetzung | ✅ (offen: Wandbilder) |
+| 14 | KI: Regieanweisung je Song, deutsche Übersetzung, Wandbilder zum Songthema | ✅ |
 | 15 | Konzerte und Künstler: Kalender, Karte, Erinnerungen, Künstlerseiten, Entdecken | ✅ |
 | 16, 17 | Realismus und Tanz: Gehen ohne Rutschen, Mikrofon- und Instrumentenhaltung, Gruppen-Choreografie | ✅ (vier kleine Gesten passen in keinen Song) |
 | 18 | Spannung: Vorspann, Abendbogen, Stimmungspegel, seltene Momente, Zugabe auf Zuruf | ✅ |
@@ -563,7 +563,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 |---|---|
 | ✅ Motto der Show anzeigen (Songstart) und per Alexa abfragen | S |
 | ✅ Dramaturgie über mehrere Songs: Phasen aus der Setlist (Steigerung, Höhepunkt, Durchatmen, Zugabe), Umbau zwischen den Songs | M |
-| KI-generierte Wandbilder zum Songthema (Bildmodell, gecacht je Song) | L |
+| ✅ Wandbilder zum Songthema: selbst gemalt aus den Wörtern der Strophe und dem Thema laut KI-Regie (`lib/stage/songbild.ts`). Bewusst ohne Bildmodell – das kostete je Song, brauchte einen weiteren Schlüssel und lieferte ein einziges starres Bild | L |
 
 ### Stufe 15 – Konzerte & Künstler *(umgesetzt)*
 
@@ -909,7 +909,7 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 ---
 
-## 15. Offene Punkte – Übersicht *(Stand 2026-12-27)*
+## 15. Offene Punkte – Übersicht *(Stand 2026-12-28)*
 
 Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 bis 12.7). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
@@ -937,7 +937,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 |---|---|---|
 | Alexa-Smart-Home-Gerät „Party-Modus“ (OAuth, eigener Smart-Home-Skill): Routine startet Playlist, mehr Tänzer, volle Lichtshow, Lampen auf Szene | Stufe 3, Stufe 8, 12.3 | L |
 | Neue Grundmodelle (halb fertig): Die Quaternius- und FBX-Figuren sind importiert. Offen ist, sie auszubauen und weitere Pakete einzubinden | Stufe 12 | L |
-| KI-generierte Wandbilder zum Songthema (Bildmodell, gecacht je Song) | Stufe 14 | L |
 | Deutsche Übersetzung der Lyrics über einen Übersetzungsdienst – nur auf Wunsch (Kosten, Qualität) | 12.3 | M |
 | Alexa startet Playlists sofort statt mit der nächsten Meldung des Dashboards (bis zu 1 min): Spotify-Anmeldung zusätzlich verschlüsselt auf dem Server halten – Sicherheitsfrage, nur auf Wunsch | Stufe 5, 12.3 | M |
 

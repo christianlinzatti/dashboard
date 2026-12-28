@@ -281,6 +281,11 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Canvas: `data-original`.
 - **Vorgriff auf den nächsten Song** (`lib/stage/vorgriff.ts`): Demos nur mit `?vorgriff=1` – Neonlicht t = 192 500 (Farben von
   Abendrot), 199 000 (halb Danke-Licht), Funkenflug t = 94 500 (lila statt orange). Marke am Canvas: `data-vorgriff`.
+- **Wandbild zum Songthema** (`lib/stage/songbild.ts`): Neonlicht t = 14 000 (Straße, Herz), 33 000 und 111 000 (Stadt), Funkenflug 10 000–26 000
+  (Straße, Sonne, Auto). Frei wählbar: `songbild=<ort>,<himmel>,<zeichen>` (Listen in `songbild-worte.ts`), `songbild=0` aus – so auch
+  prüfen, ob eine Abweichung vom Wandbild kommt. Die Live-Bildschirme verdecken links und rechts je ein Fünftel, unter dem Horizont stehen
+  Band und Tänzer: Wichtiges in die Mitte, oben. Unter `?debug=1` steht „Wandbild: …“. Nur Bühnen mit LED-Wand (Club, Festival, Stadion).
+  Neue deckende Flächen auf der Wand brauchen `renderOrder={-1}`, sonst verschwinden Lichtkegel und Dunst dahinter.
 - **Albumabend** (`lib/stage/albumabend.ts`): `?demo=neonlicht&t=194000&programm=album` (Song 3 von 5, Titel schon abgehakt),
   `programm=albumende` (letzter Song). Die Liste steht nur auf Bühnen mit LED-Wand, vor dem Abgang (danach Laser-Schrift).
 - **Handschrift einer Playlist** (`lib/playlists/stil.ts`): `?programm=1&stil=<bühne>,<profil>,<motto>`, Teile dürfen leer

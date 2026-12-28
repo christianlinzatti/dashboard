@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { effectKinds, themeIds, lyricsEffects } from "@/lib/show/auswahl";
+import { himmelArten, orte, zeichenArten } from "@/lib/stage/songbild-worte";
 
 /**
  * Regieanweisung für einen Song („Show-Brief“): kommt von der KI-Regie (/api/show) und überlagert die
@@ -34,6 +35,9 @@ const briefCore = {
   motto: z.string(),
 };
 
+/** Wandbild zum Thema des Songs (lib/stage/songbild.ts) */
+const bildSchema = z.object({ ort: z.enum(orte), himmel: z.enum(himmelArten), zeichen: z.enum(zeichenArten) });
+
 /** Ansage des Sängers zum Songstart je Abendphase (Deutsch, ein Satz; `{s}` = Heimatort, wird ersetzt) */
 const announcementsSchema = z.object({
   auftakt: z.string(),
@@ -47,14 +51,16 @@ const announcementsSchema = z.object({
 export const showBriefSchema = z.object({
   ...briefCore,
   dreiviertel: z.boolean(),
+  bild: bildSchema,
   sections: z.array(sectionCore.extend({ moment: z.enum(showMoments) })),
   announcements: announcementsSchema,
 });
-/** Was gespeichert/gelesen wird: ältere Briefs (Cache) haben noch keinen Moment, keine Taktart und keine Ansagen – dann die Regeln */
+/** Was gespeichert/gelesen wird: ältere Briefs (Cache) haben noch keinen Moment, keine Taktart, kein Bild und keine Ansagen – dann die Regeln */
 export const storedBriefSchema = z.object({
   ...briefCore,
   /** Walzer (lib/song-context/takt.ts) */
   dreiviertel: z.boolean().optional(),
+  bild: bildSchema.optional(),
   sections: z.array(sectionCore.extend({ moment: z.enum(showMoments).optional() })),
   announcements: announcementsSchema.partial().optional(),
 });

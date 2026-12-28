@@ -84,6 +84,12 @@ schickt nur den auf etwa 10 km gerundeten Ort. Abschaltbar unter `/einstellungen
 der Crew. Fehlt ein Logo, erscheint der Name als Schriftzug in einer von drei Macharten, je Künstler immer derselben.
 Ansehen: `?demo=neonlicht&t=11000&buehne=club&logo=1` bzw. `logo=block|kontur|schwung`.
 
+**Neu: Wandbild zum Songthema** – In Strophe, Pre-Chorus und Bridge malt die LED-Wand, wovon der Text gerade singt: Meer, Stadt,
+Straße oder Berge, dazu Sterne, Regen oder Sonnenuntergang, und mal ein Schiff, ein Zug oder ein Herz – in den Farben des Covers
+und in Bewegung. Das geht ohne Schlüssel und ohne Kosten; mit KI-Regie kennt die Bühne auch das Thema, wenn der Text es nicht
+beim Namen nennt. Singt ein Song von nichts Malbarem, bleibt das Künstlerfoto. Ansehen: `?demo=neonlicht&t=33000`, frei wählbar mit
+`&songbild=strand,sonne,voegel`, aus mit `&songbild=0`.
+
 **Neu: Booklet-Fotos auf der LED-Wand** – In ruhigen Teilen (Intro, Instrumental, Bridge, Outro) zeigt die Wand im Wechsel mit
 dem Logo Fotos aus dem Booklet des Albums, gescannt von Freiwilligen im [Cover Art Archive](https://coverartarchive.org/)
 (kostenlos, ohne Schlüssel). Textseiten werden aussortiert, von gemischten Seiten bleibt der Ausschnitt mit dem Foto. Nicht
