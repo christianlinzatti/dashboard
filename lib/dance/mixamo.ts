@@ -84,11 +84,23 @@ const schlicht = (genre: string) =>
   ` ${genre
     .toLowerCase()
     .replace(/[-/]/g, " ")
+    .replace(/’/g, "'")
     .replace(/hiphop/g, "hip hop")} `;
 /** Spielarten, die ihr Genre nicht im Namen tragen, tanzen wie dieses */
 const GEHOERT_ZU: ReadonlyArray<readonly [RegExp, string]> = [
   [/ drill | grime | phonk | boom bap /, "rap hip hop "],
   [/ neue deutsche härte | ndh /, "neue deutsche härte metal "],
+  [/ dnb | d&b | drum ?(&|n|'n') ?bass /, "drum and bass "],
+  [/ drum and bass | jungle | neurofunk | breakcore | dubstep |trance | hardstyle | hands up | rave | gabber /, "techno "],
+  [/ new wave | neue deutsche welle | ndw | darkwave | italo disco | hi nrg /, "synth "],
+  [/ mambo | merengue | cha cha | son cubano | timba | kizomba | zouk /, "salsa "],
+  [/ soca | calypso /, "samba "],
+  [/ kuduro | coup[eé] d[eé]cal[eé] /, "afrobeat "],
+  [/ big band | charleston | dixieland | ragtime | lindy hop | boogie woogie /, "swing "],
+  [/ motown | doo wop | rhythm and blues /, "soul "],
+  [/ bollywood | bhangra | punjabi | hindi | filmi | desi | tamil | telugu /, "bollywood oriental "],
+  [/ opera | oper | operette | classical | orchestral /, "klassik "],
+  [/ children.?s music | kinderlieder | kindermusik | kids /, "party "],
 ];
 const vollerName = (genre: string) => GEHOERT_ZU.reduce((g, [re, dazu]) => (re.test(g) ? g + dazu : g), schlicht(genre));
 /** Stichwort mit Leerzeichen am Rand = ganzes Wort („ reggae “ meint nicht Reggaeton) */

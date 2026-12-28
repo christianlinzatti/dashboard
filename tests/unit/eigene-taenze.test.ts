@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { unpackClip, packClip, type PackedClip } from "@/lib/dance/clip-pack";
-import { mixamoFileById, mixamoById, mixamoForEnergy, nurStilClips } from "@/lib/dance/mixamo";
+import { mixamoFileById, mixamoById, mixamoForEnergy, mixamoGenreBias, nurStilClips } from "@/lib/dance/mixamo";
 import { planChoreography } from "@/lib/dance/plan";
 import { restFromGltf } from "@/lib/dance/retarget";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
@@ -9,6 +9,8 @@ import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { berechne, BILDER_JE_SCHLAG } from "../../scripts/eigene-taenze/figur";
 import { DISCOFOX, EIGENE_TAENZE, REGGAETON, SAMBA } from "../../scripts/eigene-taenze/taenze";
+import { DISCO, DNB, ROCKNROLL, WIEGEN } from "../../scripts/eigene-taenze/taenze-club";
+import { BHANGRA, COUNTRY, SEEMANN, SIRTAKI } from "../../scripts/eigene-taenze/taenze-regionen";
 import { AFRO, GOSPEL, REGGAE, SKA } from "../../scripts/eigene-taenze/taenze-welt";
 import { BOXFUSS, MILLY, TWOSTEP } from "../../scripts/eigene-taenze/taenze-rap-rock";
 import { findSource } from "../../scripts/mixamo/convert";
@@ -74,11 +76,19 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_TwoStep", TWOSTEP, 0.6],
     ["Eigen_MillyRock", MILLY, 0.5],
     ["Eigen_Boxfuss", BOXFUSS, 0.75],
+    ["Eigen_Sirtaki", SIRTAKI, 0.72],
+    ["Eigen_Seemann", SEEMANN, 0.75],
+    ["Eigen_Bhangra", BHANGRA, 0.72],
+    ["Eigen_Country", COUNTRY, 0.7],
+    ["Eigen_RockNRoll", ROCKNROLL, 0.72],
+    ["Eigen_Disco", DISCO, 0.68],
+    ["Eigen_DrumAndBass", DNB, 0.42],
+    ["Eigen_Wiegen", WIEGEN, 1],
   ] as const)("%s: ein Fuß steht immer, ein stehender Fuß rutscht nicht", (id, schritte, dauer) => {
     const t = EIGENE_TAENZE.find((x) => x.id === id)!;
     // unmittelbar vor der Landung noch in der Luft, danach am Platz
     for (const s of schritte) {
-      const [vor, nach] = [t.pose((s.at - dauer / 2 + 8) % 8).fuesse, t.pose(s.at).fuesse];
+      const [vor, nach] = [t.pose((s.at - (s.dauer ?? dauer) / 2 + 8) % 8).fuesse, t.pose(s.at).fuesse];
       expect(vor[s.fuss].y! - nach[s.fuss].y!, `${s.fuss} ${s.at}`).toBeGreaterThan(0.03);
       expect(Math.hypot(nach[s.fuss].x - s.x, nach[s.fuss].z - s.z)).toBeLessThan(1e-6);
     }
@@ -122,6 +132,64 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
       }
   });
 
+  it("Jumpstyle: auf jedem Schlag trägt genau ein Bein, das andere schwingt; dazwischen sind beide in der Luft", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Jumpstyle")!;
+    for (let b = 0; b < 8; b++) {
+      const [unten, oben] = [pose(b).fuesse.Left, pose(b).fuesse.Right].sort((a, c) => a.y! - c.y!);
+      expect(unten!.y!, `Schlag ${b}`).toBeLessThan(1e-6);
+      expect(oben!.y!, `Schlag ${b}`).toBeGreaterThan(0.25);
+      expect(Math.abs(oben!.z), `Schlag ${b}`).toBeGreaterThan(0.4);
+      expect(Math.min(pose(b + 0.6).fuesse.Left.y!, pose(b + 0.6).fuesse.Right.y!), `nach Schlag ${b}`).toBeGreaterThan(0.05);
+    }
+  });
+
+  it("Polka: hüpft nach jedem dritten Schritt mit hohem Knie und wandert dabei hin und her", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Polka")!;
+    for (const [at, frei, traegt, seite] of [
+      [1.5, "Right", "Left", 1],
+      [3.5, "Left", "Right", -1],
+    ] as const)
+      for (const b of [at, at + 4]) {
+        expect(pose(b).fuesse[traegt].y!, `Schlag ${b}`).toBeGreaterThan(0.05);
+        expect(pose(b).fuesse[frei].y!, `Schlag ${b}`).toBeGreaterThan(0.2);
+        expect(pose(b).huefte.x * seite, `Schlag ${b}`).toBeGreaterThan(0.1);
+      }
+    // sonst steht immer ein Fuß
+    for (const b of [0, 0.5, 1, 2, 2.5, 3]) expect(Math.min(pose(b).fuesse.Left.y!, pose(b).fuesse.Right.y!)).toBeLessThan(0.01);
+  });
+
+  it.each([
+    ["Eigen_Polka", ["polka", "oberkrainer", "Volkstümliche Musik", "kölsch", "klezmer"]],
+    ["Eigen_Sirtaki", ["greek pop", "laiko", "balkan brass", "Turkish Pop", "klezmer"]],
+    ["Eigen_Seemann", ["sea shanty", "shanties", "pirate metal"]],
+    ["Eigen_Bhangra", ["bhangra", "bollywood", "punjabi pop", "hindi"]],
+    ["Eigen_Country", ["country", "bluegrass", "americana", "honky-tonk"]],
+    ["Eigen_RockNRoll", ["rock'n'roll", "Rock ’n’ Roll", "rock-n-roll", "Rock & Roll", "rockabilly", "boogie woogie", "doo-wop"]],
+    ["Eigen_Disco", ["disco", "nu-disco", "italo disco"]],
+    ["Eigen_DrumAndBass", ["drum and bass", "Drum & Bass", "drum'n'bass", "dnb", "liquid dnb", "jungle"]],
+    ["Eigen_Jumpstyle", ["hardstyle", "gabber", "hands up"]],
+    ["Eigen_Wiegen", ["blues", "acoustic", "singer-songwriter", "chanson", "bossa nova", "lo-fi"]],
+  ] as const)("%s in jeder Schreibweise seiner Musik, sonst nicht", (id, genres) => {
+    for (const g of genres) expect([...nurStilClips([g])], g).toContain(id);
+    for (const g of ["pop", "rock", "indie rock", "schlager", "discofox", "jazz", "soul", "techno", "hip hop", "j-pop", "house"])
+      expect([...nurStilClips([g])], g).not.toContain(id);
+  });
+
+  // gezählt: zu diesen Musikrichtungen fand der Katalog früher keinen einzigen passenden Tanz
+  it("kein Genre ohne passenden Tanz", () => {
+    const genres =
+      "polka|oberkrainer|volkstümliche musik|kölsch|balkan|klezmer|greek|gypsy|bollywood|bhangra|punjabi|hindi|sea shanty|shanty|" +
+      "bluegrass|americana|blues|acoustic|singer-songwriter|chanson|bossa nova|lo-fi|boogie woogie|doo-wop|motown|big band|charleston|" +
+      "drum and bass|dnb|jungle|dubstep|trance|psytrance|hardstyle|hands up|new wave|neue deutsche welle|ndw|darkwave|" +
+      "cha cha|mambo|merengue|kizomba|zouk|soca|calypso|kuduro|opera|children's music|kinderlieder";
+    const ohne = genres
+      .split("|")
+      .filter(
+        (g) => !mixamoGenreBias([g]).some((id) => mixamoForEnergy(2, [g]).includes(id) || mixamoForEnergy(1, [g]).includes(id)),
+      );
+    expect(ohne).toEqual([]);
+  });
+
   it("Rap und Deutschrock: eigene Tänze in jeder Schreibweise", () => {
     const im = (genre: string) => [...nurStilClips([genre])].sort();
     const rap = ["Eigen_MillyRock", "Eigen_Rap", "Eigen_TwoStep"];
@@ -161,7 +229,7 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     const im = (genre: string) => [...nurStilClips([genre])].sort();
     expect(im("schlager")).toEqual(["Eigen_Discofox", "Eigen_Schunkeln"]);
     expect(im("indie rock")).toEqual(["Eigen_Headbangen", "Eigen_Luftgitarre", "Eigen_Rockstampfer"]);
-    expect(im("volksmusik")).toEqual(["Eigen_Schunkeln", "Eigen_Stampfen"]);
+    expect(im("volksmusik")).toEqual(["Eigen_Polka", "Eigen_Schunkeln", "Eigen_Stampfen"]);
     expect(im("samba")).toEqual(["Eigen_Samba"]);
     expect(im("reggaeton flow")).toEqual(["Eigen_Reggaeton"]);
     // ganze Wörter: Reggaeton ist kein Reggae, Skate Punk kein Ska, Dubstep kein Dub
@@ -174,20 +242,23 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     expect(im("afrobeats")).toEqual(["Eigen_Afro"]);
     expect(im("amapiano")).toEqual(["Eigen_Afro"]);
     expect(im("gospel")).toEqual(["Eigen_Gospel"]);
-    for (const g of ["dubstep", "salsa", "bossa nova", "latin pop"]) expect(im(g), g).toEqual([]);
+    for (const g of ["dubstep", "salsa", "mambo", "latin pop"]) expect(im(g), g).toEqual([]);
     for (const e of [0, 1, 2, 3] as const)
       expect(mixamoForEnergy(e, ["techno", "dance pop"]).filter((c) => c.startsWith("Eigen_"))).toEqual([]);
     expect(mixamoForEnergy(3, ["schlager"])).toContain("Eigen_Discofox");
   });
 
-  it.each(["reggae", "ska", "irish folk", "afrobeats", "gospel", "deutschrap", "deutschrock"])(
-    "ein Song mit %s tanzt ihn auch",
-    (genre) => {
-      const neu = nurStilClips([genre]);
-      const songs = Object.values(fixtures).map((s) => eigene({ ...s, music: { ...s.music, genres: [genre] } }));
-      expect(songs.filter((s) => [...s].some((c) => neu.has(c))).length).toBeGreaterThanOrEqual(3);
-    },
-  );
+  it.each([
+    ..."reggae|ska|irish folk|afrobeats|gospel|deutschrap|deutschrock".split("|").map((g) => [g, 3] as const),
+    ..."polka|greek|sea shanty|country|rockabilly|disco|dnb|blues".split("|").map((g) => [g, 3] as const),
+    // nur in den lauten Teilen, neben vielen anderen passenden Tänzen
+    ["bollywood", 2],
+    ["hardstyle", 2],
+  ] as const)("ein Song mit %s tanzt ihn auch", (genre, mindestens) => {
+    const neu = nurStilClips([genre]);
+    const songs = Object.values(fixtures).map((s) => eigene({ ...s, music: { ...s.music, genres: [genre] } }));
+    expect(songs.filter((s) => [...s].some((c) => neu.has(c))).length).toBeGreaterThanOrEqual(mindestens);
+  });
 
   it("Demos: nur der Rocksong und der deutsche Hip-Hop kennen sie; mit Songtyp Schlager wird geschunkelt oder gefoxt", () => {
     for (const [name, song] of Object.entries(fixtures))
