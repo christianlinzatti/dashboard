@@ -607,6 +607,12 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Künstlerlogo** (`lib/stage/logo.ts`, `components/stage/LogoWall.tsx`): `wandLogo` nimmt das Logo aus den Band-Infos, sonst den
   Namen als Schriftzug (drei Macharten, fest je Künstler) – erst wenn die Infos da sind. `wandFrei` blendet es aus, solange
   Laser oder Stadion-Tafel an derselben Stelle schreiben. Ein dunkler Hof trennt es von Foto und Wandmuster.
+- **Wandbild zum Songthema** (`lib/stage/songbild.ts`, Wörter in `songbild-worte.ts`): `songbilder` teilt Strophe, Pre-Chorus und
+  Bridge in Stücke zu vier Zeilen (mindestens 8 s) und sucht je Stück Ort, Himmel und Zeichen. Was fehlt, kommt aus dem Thema des
+  Songs: KI-Regie (`brief.bild`; ältere Briefe haben es nicht), sonst Titel und Text ab zwei Treffern. Umrisse und Lichter zeichnet
+  `components/stage/songbild-malen.ts` als Masken, Himmel, Wasser, Wetter und Bewegung macht der Shader in `SongbildWall.tsx`, alles
+  aus der Songzeit. Steht das Bild ganz da, zeichnet sich die LED-Wand dahinter nicht (`wandVerdeckt`) – so kostet es auf „niedrig“
+  nichts extra. Ein Booklet-Foto und das Spotify Canvas gehen vor.
 - **Booklet-Fotos** (`lib/info/cover-art.ts`, `lib/info/ausschnitt.ts`, `lib/stage/booklet.ts`): `/api/booklet` sucht über
   MusicBrainz die Ausgabe des Albums mit den meisten Bildern und misst ihre Booklet-Seiten (sharp, 32 Spalten breit: Text
   wird dort gleichmäßig grau, ein Foto nicht). Zurück kommen Adresse und Ausschnitt, je Album 30 Tage gemerkt. Der Browser fragt

@@ -51,6 +51,8 @@ import { chorusKeyword, forcedWallPattern, wallPattern } from "@/lib/stage/wall"
 import { LogoWall } from "./LogoWall";
 import { forcedLogo, wandLogo } from "@/lib/stage/logo";
 import { bookletAt, bookletCredit } from "@/lib/stage/booklet";
+import { SongbildWall } from "./SongbildWall";
+import { songbildAt } from "@/lib/stage/songbild";
 import { StadionTafel } from "./StadionTafel";
 import { forcedGroesse, GROESSE, groesseFor } from "@/lib/stage/groesse";
 import { PROFIL } from "@/lib/show/profil";
@@ -286,6 +288,7 @@ function Scene({
   const leadName = useMemo(() => (song ? (singersOf(song)[0]?.name ?? "") : ""), [song]);
   const frame = useRef<Frame>(initialFrame);
   const lights = useRef<LightFrame | null>(null);
+  const wandVerdeckt = useRef(false);
   const strobe = useRef<HTMLDivElement>(null);
   const blackout = useRef<HTMLDivElement>(null);
   const neon = useRef<HTMLCanvasElement>(null);
@@ -302,8 +305,10 @@ function Scene({
   const [ausgefallen, setAusgefallen] = useState<ReadonlySet<string>>(() => new Set());
   const booklet = bookletJetzt && !ausgefallen.has(bookletJetzt.url) ? bookletJetzt : null;
   const bookletNext = useSongContext((s) => (s.song ? (bookletAt(s.song, s.positionMs)?.danach.url ?? null) : null));
+  // Bild zum Songthema: Strophe, Pre-Chorus, Bridge – ein Booklet-Foto geht vor
+  const songbild = useSongContext((s) => !!s.song && !!songbildAt(s.song, s.positionMs)) && !booklet;
   const photoUrl = booklet?.url ?? artistPhoto;
-  const photoCredit = booklet ? bookletCredit(booklet, song?.album.name) : artistCredit;
+  const photoCredit = booklet ? bookletCredit(booklet, song?.album.name) : songbild ? null : artistCredit;
   const chosen = useSettings((s) => s.quality);
   // Anpassung an die Bildrate (bleibt über Songwechsel erhalten): erst Auflösung, dann – bei „auto“ – die Qualität
   // Zugabe-Abstimmung: Titel des Siegers für die Laser-Schrift (Demo: ?abstimmung=sieger)
@@ -471,6 +476,7 @@ function Scene({
           lightsRef={lights}
           daylight={daylight}
           choreo={choreo}
+          wandVerdeckt={wandVerdeckt}
         />
         <TurntableMarks frameRef={frame} color={song.album.palette.accent} />
         {runway && <Runway dark={dark} accent={song.album.palette.accent} frameRef={frame} lightsRef={lights} />}
@@ -605,10 +611,11 @@ function Scene({
                       <PhotoWall url={photoSrc(photoUrl)} ausschnitt={booklet.ausschnitt} {...wallProps} />
                     </Suspense>
                   ) : (
-                    <PhotoWall key={photoUrl} url={photoSrc(photoUrl)} {...wallProps} />
+                    <PhotoWall key={photoUrl} url={photoSrc(photoUrl)} {...wallProps} belegt={songbild} />
                   )}
                 </ErrorBoundary>
               )}
+              {!onWall && !booklet && <SongbildWall {...wallProps} verdecktRef={wandVerdeckt} />}
               {logo && !onWall && (
                 <ErrorBoundary key={logoId} fallback={null} label="Logo">
                   <LogoWall
@@ -617,7 +624,7 @@ function Scene({
                     song={song}
                     accent={song.album.palette.accent}
                     lightsRef={lights}
-                    belegt={!!booklet}
+                    belegt={!!booklet || songbild}
                   />
                 </ErrorBoundary>
               )}

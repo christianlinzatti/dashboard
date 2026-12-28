@@ -43,6 +43,7 @@ export function StageSet({
   lightsRef,
   daylight,
   choreo,
+  wandVerdeckt,
   reflectorResolution = 512,
 }: {
   preset: QualityPreset;
@@ -57,6 +58,8 @@ export function StageSet({
   daylight?: DayPhase;
   /** Plan des Songs – für das Leitmotiv auf der LED-Wand (lib/stage/leitmotiv.ts) */
   choreo?: Choreography;
+  /** true, solange ein deckendes Bild vor der LED-Wand steht (SongbildWall) – dann spart sie sich das Zeichnen */
+  wandVerdeckt?: React.RefObject<boolean>;
 }) {
   const floorTex = useFloorTexture(theme.floor);
   return (
@@ -114,7 +117,7 @@ export function StageSet({
       {theme.wall === "kirche" && <Cathedral accent={theme.colors.accent} lightsRef={lightsRef} />}
       {theme.wall === "led" && (
         <WallFrame scale={wallScale(theme)}>
-          <LedWall lightsRef={lightsRef} choreo={choreo} />
+          <LedWall lightsRef={lightsRef} choreo={choreo} verdeckt={wandVerdeckt} />
         </WallFrame>
       )}
       {theme.wall === "sonne" && <RetroSun top="#ffd84a" bottom={theme.colors.accent} edge={theme.colors.dominant} />}
@@ -378,7 +381,15 @@ function useWallContent() {
   return { pattern: wallPatterns.indexOf(pattern), keyword };
 }
 
-function LedWall({ lightsRef, choreo }: { lightsRef: React.RefObject<LightFrame | null>; choreo?: Choreography }) {
+function LedWall({
+  lightsRef,
+  choreo,
+  verdeckt,
+}: {
+  lightsRef: React.RefObject<LightFrame | null>;
+  choreo?: Choreography;
+  verdeckt?: React.RefObject<boolean>;
+}) {
   const mat = useRef<ShaderMaterial>(null);
   const { pattern, keyword } = useWallContent();
   const tex = useMemo(() => wordTexture(keyword), [keyword]);
@@ -406,6 +417,8 @@ function LedWall({ lightsRef, choreo }: { lightsRef: React.RefObject<LightFrame 
     const f = lightsRef.current;
     const m = mat.current;
     if (!f || !m) return;
+    m.visible = !verdeckt?.current;
+    if (!m.visible) return;
     const { positionMs, live, derived } = songContext.getState();
     const t = positionMs / 1000;
     m.uniforms.uTime!.value = t;
