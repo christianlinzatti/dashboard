@@ -136,6 +136,7 @@ describe("Wandbild zum Songthema", () => {
     expect(ids(lied("x", ["Komm in mein Auto", ...leise.slice(1)]))).toEqual(["strasse-nacht-auto"]);
     expect(ids(lied("x", ["Ein Boot in der Wüste", ...leise.slice(1)]))).toEqual(["wueste-nacht-keins"]);
     expect(ids(lied("x", ["Mit dem Auto ans Meer", ...leise.slice(1)]))).toEqual(["meer-nacht-keins"]);
+    expect(ids(lied("x", ["Mit dem Auto in den Club", ...leise.slice(1)]))).toEqual(["tanzflaeche-nacht-keins"]);
   });
 
   it.each([
@@ -143,6 +144,22 @@ describe("Wandbild zum Songthema", () => {
     ["Sternenhimmel über der Großstadt", "stadt-sterne-keins"],
     ["la luna y el corazón", "huegel-mond-herz"],
     ["星空 と 海", "meer-sterne-keins"],
+    ["Wir tanzen, bis die Disco schließt", "tanzflaeche-nacht-keins"],
+    ["Komm, wir tanzen am Strand", "strand-nacht-keins"],
+    ["Feuerwerk über der Stadt", "stadt-feuerwerk-keins"],
+    ["baby you're a firework", "huegel-feuerwerk-keins"],
+    ["花火 が 見える", "huegel-feuerwerk-keins"],
+    ["somewhere over the rainbow", "huegel-regenbogen-keins"],
+    ["Es ist kurz nach Mitternacht", "huegel-nacht-uhr"],
+    ["Dein Anruf auf dem Handy", "huegel-nacht-telefon"],
+    ["I will be king and you will be queen", "huegel-nacht-krone"],
+    ["Neunundneunzig Luftballons", "huegel-nacht-ballons"],
+    ["shine bright like a diamond", "huegel-nacht-diamant"],
+    ["Noch ein Bier an der Theke", "huegel-nacht-glaeser"],
+    ["float like a butterfly", "huegel-nacht-schmetterling"],
+    // Fallen: weinen, herum, zerbrechlich, nennen, rein
+    ["Ich wein' und dreh mich rum, Herzen aus Glas", "huegel-nacht-herz"],
+    ["call it what you want, reine Liebe", ""],
     // Fallen: sehen, was auch immer, Rockstar, Donnerstag, im Namen des Hundes
     ["I see you, lo que sea, superstar", ""],
     ["Donnerstag bin ich wieder da", ""],

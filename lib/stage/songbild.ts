@@ -61,6 +61,16 @@ const ORTE = liste(ORT_WORTE);
 const HIMMEL = liste(HIMMEL_WORTE);
 const ZEICHEN = liste(ZEICHEN_WORTE);
 
+function genaueste<T extends string>(listen: ReadonlyArray<Liste<T>>, wort: string): T | undefined {
+  let laenge = 0;
+  let art: T | undefined;
+  for (const l of listen) {
+    if (l.ganz.has(wort)) return l.art;
+    for (const a of l.anfang) if (a.length > laenge && wort.startsWith(a)) [laenge, art] = [a.length, l.art];
+  }
+  return art;
+}
+
 function zaehle<T extends string>(listen: ReadonlyArray<Liste<T>>, texte: readonly string[]): Map<T, number> {
   const out = new Map<T, number>();
   for (const roh of texte) {
@@ -68,12 +78,14 @@ function zaehle<T extends string>(listen: ReadonlyArray<Liste<T>>, texte: readon
     const text = roh
       .normalize("NFC")
       .toLowerCase()
-      .replace(/\bque sean?\b/g, " ");
+      .replace(/\bque sean?\b/g, " ")
+      // sonst wäre das japanische Feuerwerk eine Blume und ein Feuer
+      .replace(/花火/g, " feuerwerk ");
     const woerter = text.match(/\p{L}+/gu) ?? [];
+    // je Wort zählt nur der genaueste Treffer: „Feuerwerk“ ist kein Feuer
+    const treffer = woerter.map((w) => genaueste(listen, w));
     for (const l of listen) {
-      const n =
-        woerter.filter((w) => l.ganz.has(w) || l.anfang.some((a) => w.startsWith(a))).length +
-        l.zeichen.filter((z) => text.includes(z)).length;
+      const n = treffer.filter((art) => art === l.art).length + l.zeichen.filter((z) => text.includes(z)).length;
       if (n) out.set(l.art, (out.get(l.art) ?? 0) + n);
     }
   }
@@ -112,13 +124,14 @@ function thema(song: Lied): Fund {
     : text;
 }
 
+const AM_BODEN: ReadonlySet<Zeichen> = new Set(["auto", "zug", "blumen"]);
+
 /** Fehlendes ergänzen und zusammenbringen, was zusammengehört: Schiffe brauchen Wasser, Autos eine Straße */
 function fertig(f: Fund): Songbild {
   let { ort, zeichen = "keins" } = f;
   if (!ort) ort = zeichen === "schiff" ? "meer" : zeichen === "auto" ? "strasse" : "huegel";
   const wasser = ort === "meer" || ort === "strand";
-  if (zeichen === "schiff" ? !wasser : wasser && (zeichen === "auto" || zeichen === "zug" || zeichen === "blumen"))
-    zeichen = "keins";
+  if (zeichen === "schiff" ? !wasser : AM_BODEN.has(zeichen) && (wasser || ort === "tanzflaeche")) zeichen = "keins";
   return { ort, himmel: f.himmel ?? "nacht", zeichen };
 }
 

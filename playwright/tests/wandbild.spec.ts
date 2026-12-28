@@ -20,6 +20,8 @@ test.describe("Wandbild zum Songthema", () => {
   for (const [name, bild, t] of [
     ["strand", "strand,sonne,voegel", 33_000],
     ["gewitter", "meer,gewitter,schiff", 33_000],
+    ["tanzflaeche", "tanzflaeche,nacht,krone", 33_000],
+    ["feuerwerk", "strand,feuerwerk,ballons", 33_000],
     // näher, mit Strahlen, davor das Leitmotiv
     ["refrain", "meer,sonne,schiff", 129_000],
   ] as const)

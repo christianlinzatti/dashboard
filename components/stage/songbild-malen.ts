@@ -269,6 +269,45 @@ const MALE: Record<Songbild["ort"], (g: G, r: ReturnType<typeof rng>) => void> =
     g.fillRect(338, y - 90, 14, 120);
     kreis(g, NAH, 345, y - 118, 56, 48);
   },
+  // Kacheln und Discokugel malt der Shader; hier die Tanzenden und zwei Boxentürme
+  tanzflaeche(g, r) {
+    for (let x = 330; x < 700; x += 26 + r.next() * 20) {
+      const s = 0.8 + 0.35 * r.next();
+      const y = BODEN + 14;
+      kreis(g, FERN, x, y - 62 * s, 8 * s);
+      flaeche(g, FERN, [
+        [x - 10 * s, y - 52 * s],
+        [x + 10 * s, y - 52 * s],
+        [x + 8 * s, y],
+        [x - 8 * s, y],
+      ]);
+      g.strokeStyle = FERN;
+      g.lineWidth = 5 * s;
+      for (const seite of [-1, 1]) {
+        const hoch = r.next() > 0.4;
+        g.beginPath();
+        g.moveTo(x + seite * 8 * s, y - 48 * s);
+        g.lineTo(x + seite * 17 * s, y - (hoch ? 66 : 34) * s);
+        g.lineTo(x + seite * 15 * s, y - (hoch ? 86 : 22) * s);
+        g.stroke();
+      }
+    }
+    for (const x of [272, 752]) {
+      g.fillStyle = NAH;
+      g.fillRect(x - 36, BODEN - 118, 72, 150);
+      for (const [dy, rad] of [
+        [-86, 15],
+        [-34, 25],
+      ] as const) {
+        g.strokeStyle = LICHT;
+        g.lineWidth = 4;
+        g.beginPath();
+        g.arc(x, BODEN + dy, rad, 0, Math.PI * 2);
+        g.stroke();
+        kreis(g, "#009", x, BODEN + dy, rad * 0.35);
+      }
+    }
+  },
 };
 
 export function maleLandschaft(ort: Songbild["ort"]): HTMLCanvasElement {
@@ -440,6 +479,194 @@ const MALE_ZEICHEN: Record<Songbild["zeichen"], (g: G) => void> = {
     g.lineTo(128, 74);
     g.lineTo(143, 50);
     g.stroke();
+  },
+  // die Zeiger laufen im Shader
+  uhr(g) {
+    kreis(g, "#003", 128, 64, 56);
+    g.strokeStyle = LICHT;
+    g.lineWidth = 6;
+    g.beginPath();
+    g.arc(128, 64, 56, 0, Math.PI * 2);
+    g.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const lang = i % 3 ? 5 : 11;
+      g.lineWidth = i % 3 ? 3 : 5;
+      g.beginPath();
+      g.moveTo(128 + Math.cos(a) * 47, 64 + Math.sin(a) * 47);
+      g.lineTo(128 + Math.cos(a) * (47 - lang), 64 + Math.sin(a) * (47 - lang));
+      g.stroke();
+    }
+  },
+  telefon(g) {
+    // Hörer, daneben klingelt es
+    g.save();
+    g.translate(128, 66);
+    g.rotate(-0.6);
+    g.strokeStyle = LICHT;
+    g.lineWidth = 17;
+    g.beginPath();
+    g.moveTo(-36, 6);
+    g.quadraticCurveTo(0, -26, 36, 6);
+    g.stroke();
+    g.fillStyle = LICHT;
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.roundRect(s * 38 - 14, -2, 28, 26, 7);
+      g.fill();
+    }
+    g.restore();
+    g.strokeStyle = "#00a";
+    g.lineWidth = 5;
+    for (const rad of [26, 40, 54])
+      for (const [x, y, a] of [
+        [172, 34, -0.6],
+        [84, 94, Math.PI - 0.6],
+      ] as const) {
+        g.beginPath();
+        g.arc(x, y, rad, a - 0.55, a + 0.55);
+        g.stroke();
+      }
+  },
+  krone(g) {
+    const umriss: Punkte = [
+      [72, 98],
+      [60, 40],
+      [94, 66],
+      [128, 22],
+      [162, 66],
+      [196, 40],
+      [184, 98],
+    ];
+    flaeche(g, "#006", umriss);
+    g.strokeStyle = LICHT;
+    g.lineWidth = 6;
+    g.beginPath();
+    umriss.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(74, 112);
+    g.lineTo(182, 112);
+    g.stroke();
+    for (const [x, y] of [
+      [60, 34],
+      [128, 15],
+      [196, 34],
+    ] as const)
+      kreis(g, LICHT, x, y, 8);
+    for (const x of [100, 128, 156]) kreis(g, LICHT, x, 84, 5);
+  },
+  ballons(g) {
+    for (const [x, y, s] of [
+      [92, 40, 1],
+      [132, 28, 1.1],
+      [168, 48, 0.95],
+    ] as const) {
+      g.strokeStyle = "#006";
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(x, y + 24 * s);
+      g.quadraticCurveTo(x + 6, 96, 130, 127);
+      g.stroke();
+      kreis(g, "#00a", x, y, 20 * s, 24 * s);
+      kreis(g, "#005", x - 7 * s, y - 9 * s, 5 * s, 7 * s);
+      flaeche(g, "#00a", [
+        [x - 5, y + 29 * s],
+        [x, y + 23 * s],
+        [x + 5, y + 29 * s],
+      ]);
+    }
+  },
+  diamant(g) {
+    const oben = 26;
+    const kante = 54;
+    flaeche(g, "#004", [
+      [92, oben],
+      [164, oben],
+      [190, kante],
+      [128, 118],
+      [66, kante],
+    ]);
+    flaeche(g, "#005", [
+      [106, kante],
+      [150, kante],
+      [128, 118],
+    ]);
+    g.strokeStyle = LICHT;
+    g.lineWidth = 4;
+    for (const linie of [
+      [92, oben, 164, oben, 190, kante, 128, 118, 66, kante, 92, oben],
+      [66, kante, 190, kante],
+      [92, oben, 106, kante, 128, 118, 150, kante, 164, oben],
+      [106, kante, 128, oben, 150, kante],
+    ]) {
+      g.beginPath();
+      for (let i = 0; i < linie.length; i += 2) g.lineTo(linie[i]!, linie[i + 1]!);
+      g.stroke();
+    }
+  },
+  glaeser(g) {
+    // zwei Gläser stoßen an
+    for (const s of [-1, 1]) {
+      g.save();
+      g.translate(128 + s * 36, 66);
+      g.rotate(-s * 0.3);
+      flaeche(g, "#008", [
+        [-17, -20],
+        [17, -20],
+        [6, 12],
+        [-6, 12],
+      ]);
+      g.strokeStyle = LICHT;
+      g.lineWidth = 5;
+      g.beginPath();
+      g.moveTo(-22, -38);
+      g.quadraticCurveTo(-18, 6, 0, 14);
+      g.quadraticCurveTo(18, 6, 22, -38);
+      g.moveTo(0, 14);
+      g.lineTo(0, 46);
+      g.moveTo(-15, 47);
+      g.lineTo(15, 47);
+      g.stroke();
+      g.restore();
+    }
+    g.strokeStyle = LICHT;
+    g.lineWidth = 4;
+    for (const [dx, dy] of [
+      [0, -1],
+      [-0.6, -0.8],
+      [0.6, -0.8],
+    ] as const) {
+      g.beginPath();
+      g.moveTo(128 + dx * 10, 22 + dy * 6);
+      g.lineTo(128 + dx * 24, 22 + dy * 18);
+      g.stroke();
+    }
+  },
+  schmetterling(g) {
+    for (const s of [-1, 1]) {
+      g.fillStyle = "#008";
+      g.strokeStyle = LICHT;
+      g.lineWidth = 4;
+      g.beginPath();
+      g.moveTo(128 + s * 3, 62);
+      g.bezierCurveTo(128 + s * 26, 4, 128 + s * 84, 4, 128 + s * 70, 46);
+      g.bezierCurveTo(128 + s * 62, 66, 128 + s * 26, 66, 128 + s * 3, 64);
+      g.moveTo(128 + s * 3, 68);
+      g.bezierCurveTo(128 + s * 40, 66, 128 + s * 68, 84, 128 + s * 46, 108);
+      g.bezierCurveTo(128 + s * 26, 118, 128 + s * 8, 92, 128 + s * 3, 72);
+      g.fill();
+      g.stroke();
+      kreis(g, LICHT, 128 + s * 50, 34, 6);
+      g.strokeStyle = FERN;
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(128, 44);
+      g.quadraticCurveTo(128 + s * 4, 26, 128 + s * 16, 16);
+      g.stroke();
+    }
+    kreis(g, FERN, 128, 70, 5, 30);
   },
 };
 
