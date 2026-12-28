@@ -13,6 +13,7 @@ import { istChibi } from "./kopf";
 import { DISCOFOX, foxBogen } from "./paarfox";
 import { figurOrt, type PaarFigur } from "./paarfigur";
 import { ROCKNROLL, rockBogen } from "./paarrock";
+import { BACHATA, bachataBogen, SALSA, salsaBogen } from "./paarsalsa";
 import { TANGO, tangoTief } from "./paartango";
 
 /**
@@ -24,8 +25,8 @@ import { TANGO, tangoTief } from "./paartango";
  * der andere rückwärts. Der Weg (`paarOrt`) und die Schritte (scripts/eigene-taenze) kommen aus derselben Rechnung,
  * damit die Füße nicht rutschen. Eigener Zufall, nur an den Plan angehängt.
  *
- * Im Tango, im Discofox (Schlager) und im Rock’n’Roll geht es genauso einmal um den Lead herum, mit eigenen Schritten und einem
- * Clip je Rolle (`paarfigur.ts`, `paartango.ts`, `paarfox.ts`, `paarrock.ts`).
+ * Im Tango, im Discofox (Schlager), im Rock’n’Roll, in Salsa und Bachata geht es genauso einmal um den Lead herum, mit eigenen Schritten und einem
+ * Clip je Rolle (`paarfigur.ts`, `paartango.ts`, `paarfox.ts`, `paarrock.ts`, `paarsalsa.ts`).
  */
 export type Paartanz = Gruppentanz & {
   /** wer mit wem: der Erste führt; `winkel` (Rad, 0 = vorn beim Publikum): dort fängt das Paar an */
@@ -38,7 +39,7 @@ export type Paartanz = Gruppentanz & {
   art?: PaarArt;
 };
 
-export type PaarArt = "tango" | "discofox" | "rocknroll";
+export type PaarArt = "tango" | "discofox" | "rocknroll" | "salsa" | "bachata";
 type Rollen = readonly [string, string];
 /** Schritte und Clips je Rolle, [führt, folgt] */
 export const PAAR_ARTEN: Record<
@@ -76,6 +77,22 @@ export const PAAR_ARTEN: Record<
     clips: {
       eng: ["Eigen_PaarrockFuehrt", "Eigen_PaarrockFolgt"],
       weit: ["Eigen_PaarrockWeitFuehrt", "Eigen_PaarrockWeitFolgt"],
+    },
+  },
+  salsa: {
+    figur: SALSA,
+    bogen: salsaBogen,
+    clips: {
+      eng: ["Eigen_PaarsalsaFuehrt", "Eigen_PaarsalsaFolgt"],
+      weit: ["Eigen_PaarsalsaWeitFuehrt", "Eigen_PaarsalsaWeitFolgt"],
+    },
+  },
+  bachata: {
+    figur: BACHATA,
+    bogen: bachataBogen,
+    clips: {
+      eng: ["Eigen_PaarbachataFuehrt", "Eigen_PaarbachataFolgt"],
+      weit: ["Eigen_PaarbachataWeitFuehrt", "Eigen_PaarbachataWeitFolgt"],
     },
   },
 };
@@ -140,9 +157,12 @@ const JE_GENRE: ReadonlyArray<{ art: PaarArt; genre: RegExp; nicht?: RegExp; bpm
     nicht: /metal|hard ?rock|hardcore|punk|grunge/i,
     bpm: [100, 192],
   },
+  { art: "bachata", genre: /\bbachata\b/i, bpm: [100, 160] },
+  // die Quellen nennen Salsa mal im vollen, mal im halben Tempo
+  { art: "salsa", genre: /\b(salsa|mambo|timba|son cubano|guaracha|pachanga)\b/i, bpm: [88, 192] },
   { art: "discofox", genre: /schlager|disco[ -]?fox/i, bpm: [96, 150] },
 ];
-/** Discofox im Schlager, Rock’n’Roll in Rock’n’Roll und Swing: nur im passenden Tempo, nicht in ruhigen Songs */
+/** Discofox im Schlager, Rock’n’Roll in Rock’n’Roll und Swing, Salsa und Bachata in ihrer Musik: nur im passenden Tempo, nicht in ruhigen Songs */
 export const paarArtOf = (genres: readonly string[], barMs: number, ruhig: boolean): PaarArt | undefined => {
   const bpm = 240_000 / barMs;
   const passt = (re?: RegExp) => genres.some((g) => re?.test(g));
@@ -197,7 +217,7 @@ type PaarState = {
   tanz: number;
   /** Tango: wie tief der Ausfallschritt ist 0..1 – die gefassten Hände gehen dann weiter hinaus */
   tief: number;
-  /** Discofox, Rock’n’Roll: wie hoch die gefassten Hände über dem Kopf des Folgenden sind 0..1, solange er sich dreht */
+  /** Drehung unter dem Arm: wie hoch die gefassten Hände über dem Kopf des Folgenden sind 0..1, solange er sich dreht */
   bogen: number;
   /** Rock’n’Roll: nur eine Hand gefasst */
   offen?: true;
@@ -267,11 +287,12 @@ export function paarShotAt(c: MitPaaren, t: number): "vogel" | "totale" | "halbn
   const bars = (t - k.startMs) / c.barMs;
   // im Tango-Bühnenbild hängt die Spiegelkugel zwischen Kamera und Paar
   if (k.art === "tango") return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "totale" : bars < 6 ? "halbnah" : "seite";
-  if (k.art === "rocknroll" && bars >= 6) return bars < 7 ? "totale" : "seite";
+  // vorn verschwände das Paar von oben gesehen im Dunkeln hinter dem Text
+  if (k.art && k.art !== "discofox" && bars >= 6) return bars < 7 ? "totale" : "seite";
   return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "vogel" : bars < 6 ? "halbnah" : "vogel";
 }
 
-/** Demo und Sichtprüfung: ?takt=3&paartanz=1, ?tanzstil=tango&paartanz=1, ?typ=schlager&paartanz=1 oder ?paartanz=rocknroll */
+/** Demo und Sichtprüfung: ?takt=3&paartanz=1, ?tanzstil=tango&paartanz=1, ?typ=schlager&paartanz=1 oder ?paartanz=rocknroll, salsa, bachata, discofox */
 export function forcedPaartanz(
   search: string | undefined = typeof location === "undefined" ? undefined : location.search,
 ): boolean | PaarArt {
