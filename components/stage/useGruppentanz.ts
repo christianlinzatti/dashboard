@@ -1,0 +1,38 @@
+import { useMemo } from "react";
+import { gesangsFenster, mikroAt } from "@/lib/dance/blicke";
+import { lipsyncTracks } from "@/lib/dance/lipsync";
+import type { Choreography } from "@/lib/dance/typen";
+import type { SongStatic } from "@/lib/song-context/schema";
+import { kreisAt, kreisNachbarn } from "@/lib/stage/kreistanz";
+import { lineDanceAt } from "@/lib/stage/linedance";
+import { paarAt, paarPartner } from "@/lib/stage/paartanz";
+import { polonaiseAt, vordermann } from "@/lib/stage/polonaise";
+import type { Frame } from "./types";
+
+/** Kreistanz, Polonaise, Line Dance und Paartanz fürs Bild: wer wen anfasst und wer gerade sein Mikrofon am Mund hat */
+export function useGruppentanz(
+  song: SongStatic,
+  choreo: Choreography,
+  avatarOf: (artistId: string | undefined) => string | undefined,
+): (t: number, playing: boolean) => Pick<Frame, "kreis" | "polonaise" | "linedance" | "paartanz"> {
+  return useMemo(() => {
+    const { kreistanz, polonaise, paartanz } = choreo;
+    const nachbarn = kreistanz && kreisNachbarn(kreistanz);
+    // die Schultern trägt jede Figur selbst ein, sie bleiben über die Bilder bestehen
+    const zug = polonaise && { vor: vordermann(polonaise), schultern: {} };
+    const paare = paartanz && { partner: paarPartner(paartanz), weit: paartanz.weit, schultern: {} };
+    const gesang =
+      nachbarn || zug || paare ? [...lipsyncTracks(song, avatarOf)].map(([id, spur]) => [id, gesangsFenster(spur)] as const) : [];
+    return (t, playing) => {
+      if (!playing) return {};
+      const mikro = () => Object.fromEntries(gesang.map(([id, g]) => [id, mikroAt(g, t)]));
+      const kreis = kreisAt(choreo, t);
+      if (nachbarn && kreis?.tanz) return { kreis: { amount: kreis.tanz, hoch: kreis.hoch, nachbarn, mikro: mikro() } };
+      const schlange = polonaiseAt(choreo, t);
+      if (zug && schlange?.tanz) return { polonaise: { amount: schlange.tanz, mikro: mikro(), ...zug } };
+      const paar = paarAt(choreo, t);
+      if (paare && paar?.tanz) return { paartanz: { amount: paar.tanz, mikro: mikro(), ...paare } };
+      return { linedance: lineDanceAt(choreo, t)?.tanz || undefined };
+    };
+  }, [song, choreo, avatarOf]);
+}

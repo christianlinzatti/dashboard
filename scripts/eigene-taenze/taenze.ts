@@ -2,6 +2,8 @@ import { flamenco, flamencoLlamada, flamencoMarcaje, flamencoPalmas, flamencoVue
 import { TANGO_WEG, tango, tangoBoleo, tangoCorte, tangoOcho, tangoPromenade } from "./taenze-tango";
 import { WALZER_SCHLAEGE, walzer, walzerDrehung, walzerKlatschen, walzerSchwung, walzerWiegen } from "./taenze-walzer";
 import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../lib/stage/kreistanz";
+import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_SCHLAEGE } from "../../lib/stage/paartanz";
+import { paartanz } from "./taenze-paar";
 import { drehung, LINE_CLIP, SEITE, seitwaerts, WAND } from "../../lib/stage/linedance";
 import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polonaise";
 import { vorzeichen, type Fuss, type Hand, type Neigung, type Pose, type Seite } from "./figur";
@@ -671,5 +673,12 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_FlamencoVuelta", name: "Flamenco, Drehung", schlaege: 8, pose: flamencoVuelta },
   { id: KREIS_CLIP, name: "Kreistanz", schlaege: RUNDE, pose: kreistanz },
   { id: POLONAISE_CLIP, name: "Polonaise", schlaege: POLONAISE_SCHLAEGE, pose: polonaise },
+  { id: PAAR_CLIP, name: "Walzer zu zweit", schlaege: PAAR_SCHLAEGE, pose: (b) => paartanz(b, PAAR_ABSTAND.eng) },
+  {
+    id: PAAR_CLIP_WEIT,
+    name: "Walzer zu zweit, mit Abstand",
+    schlaege: PAAR_SCHLAEGE,
+    pose: (b) => paartanz(b, PAAR_ABSTAND.weit),
+  },
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },
 ];

@@ -1,17 +1,26 @@
 import type { Vec2 } from "@/lib/dance/formations";
 import { tanzText, type Zeitmass } from "./gruppentanz";
+import { paarAt, paarBlick, paarClip, paarPlaetze, paarShotAt, type Paartanz } from "./paartanz";
 import { KREIS_CLIP, kreisAt, kreisBlick, kreisPlaetze, kreisShotAt, type Kreistanz } from "./kreistanz";
 import { LINE_CLIP, lineDanceAt, lineDanceBlick, lineDancePlaetze, lineDanceShotAt, type LineDance } from "./linedance";
 import { POLONAISE_CLIP, polonaiseAt, polonaiseBlick, polonaisePlaetze, polonaiseShotAt, type Polonaise } from "./polonaise";
 
-/** Die Tänze der ganzen Crew an einer Stelle: Kreistanz, Polonaise, Line Dance – je Song höchstens einer. */
-type MitTanz = Zeitmass & { kreistanz?: Kreistanz; polonaise?: Polonaise; linedance?: LineDance };
+/** Die Tänze der ganzen Crew an einer Stelle: Kreistanz, Polonaise, Line Dance, Paartanz – je Song höchstens einer. */
+type MitTanz = Zeitmass & { kreistanz?: Kreistanz; polonaise?: Polonaise; linedance?: LineDance; paartanz?: Paartanz };
 
-export const gruppentanzOf = (c: Omit<MitTanz, keyof Zeitmass>) => c.kreistanz ?? c.polonaise ?? c.linedance;
+export const gruppentanzOf = (c: Omit<MitTanz, keyof Zeitmass>) => c.kreistanz ?? c.polonaise ?? c.linedance ?? c.paartanz;
 
 /** Clip des Tanzes, den dieser Song hat (zum Vorladen) */
 export const gruppentanzClip = (c: Omit<MitTanz, keyof Zeitmass>) =>
-  c.kreistanz ? KREIS_CLIP : c.polonaise ? POLONAISE_CLIP : c.linedance ? LINE_CLIP : undefined;
+  c.kreistanz
+    ? KREIS_CLIP
+    : c.polonaise
+      ? POLONAISE_CLIP
+      : c.linedance
+        ? LINE_CLIP
+        : c.paartanz
+          ? paarClip(c.paartanz)
+          : undefined;
 
 /** Schritte einer Figur (nach dem Weg, nicht nach dem Plan der Phrase); null, wenn sie gerade nicht mittanzt */
 export function gruppentanzSchritte(
@@ -26,20 +35,24 @@ export function gruppentanzSchritte(
   if (zug?.tanz && zug.schlange[id]) return { clip: POLONAISE_CLIP, time: zug.zeit, weight: zug.tanz };
   const line = lineDanceAt(c, t);
   if (line?.tanz && line.plaetze[id]) return { clip: LINE_CLIP, time: line.zeit, weight: line.tanz };
+  const paar = paarAt(c, t);
+  if (paar?.tanz && paar.figuren[id]) return { clip: paarClip(c.paartanz!), time: paar.figuren[id].zeit, weight: paar.tanz };
   return null;
 }
 
 export const gruppentanzPlaetze = (c: MitTanz, t: number, base: Record<string, Vec2>) =>
-  lineDancePlaetze(c, t, polonaisePlaetze(c, t, kreisPlaetze(c, t, base)));
+  paarPlaetze(c, t, lineDancePlaetze(c, t, polonaisePlaetze(c, t, kreisPlaetze(c, t, base))));
 
 export const gruppentanzBlick = (c: MitTanz, id: string, t: number, sonst: number) =>
-  lineDanceBlick(c, id, t, polonaiseBlick(c, id, t, kreisBlick(c, id, t, sonst)));
+  paarBlick(c, id, t, lineDanceBlick(c, id, t, polonaiseBlick(c, id, t, kreisBlick(c, id, t, sonst))));
 
-export const gruppentanzShotAt = (c: MitTanz, t: number) => kreisShotAt(c, t) ?? polonaiseShotAt(c, t) ?? lineDanceShotAt(c, t);
+export const gruppentanzShotAt = (c: MitTanz, t: number) =>
+  kreisShotAt(c, t) ?? polonaiseShotAt(c, t) ?? lineDanceShotAt(c, t) ?? paarShotAt(c, t);
 
 /** Zeilen fürs Debug-Panel */
 export const gruppentanzZeilen = (c: MitTanz, t: number): Array<[string, string]> => [
   ["Kreistanz", tanzText(c.kreistanz, c, t)],
   ["Polonaise", tanzText(c.polonaise, c, t)],
   ["Line Dance", tanzText(c.linedance, c, t)],
+  ["Paartanz", tanzText(c.paartanz, c, t)],
 ];

@@ -327,16 +327,19 @@ export function fasseSchultern(
 const ZUG_HAND = [0.08, 0.07] as const;
 const ZUG_ZIEL = new Vector3();
 
-/** Handgelenk genau zu einem Punkt (Welt), der Ellbogen hängt nach unten – anders als `reach`, das nur in die Richtung zeigt */
-function streckeZu(arm: ReturnType<typeof findArms>[number], ziel: Vector3, amount: number) {
+/**
+ * Handgelenk genau zu einem Punkt (Welt) – anders als `reach`, das nur in die Richtung zeigt. Der Ellbogen hängt nach unten
+ * oder zeigt in die angegebene Richtung (Welt).
+ */
+export function streckeZu(arm: ReturnType<typeof findArms>[number], ziel: Vector3, amount: number, richtung?: Vector3) {
   if (amount <= 0.001) return;
   const schulter = arm.upper.getWorldPosition(new Vector3());
   const ellbogen = arm.fore.getWorldPosition(new Vector3());
   const hand = arm.hand.getWorldPosition(new Vector3());
   const laenge = [schulter.distanceTo(ellbogen), ellbogen.distanceTo(hand)] as const;
   hand.lerp(ziel, Math.min(amount, 1));
-  const unten = schulter.clone().setY(schulter.y - 1);
-  aimAt(arm.upper, arm.fore, solveKnee(schulter, hand, laenge[0], laenge[1], unten));
+  const beuge = richtung ? schulter.clone().add(richtung) : schulter.clone().setY(schulter.y - 1);
+  aimAt(arm.upper, arm.fore, solveKnee(schulter, hand, laenge[0], laenge[1], beuge));
   aimAt(arm.fore, arm.hand, hand);
 }
 /** Hand am Arm des Nachbarn: so weit zu ihm (Anteil des Abstands) und so hoch (m) */

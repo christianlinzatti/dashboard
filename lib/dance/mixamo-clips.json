@@ -7311,6 +7311,32 @@
       "beats": 8
     },
     {
+      "id": "Eigen_Paartanz",
+      "source": "scripts/eigene-taenze",
+      "search": "Paartanz",
+      "energy": 2,
+      "genres": ["walzer"],
+      "nurStil": true,
+      "fallback": "Dance_Waltz",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paartanz.ts)",
+      "file": "/animations/Eigen_Paartanz.json?v=178b7e4aff21",
+      "beats": 6
+    },
+    {
+      "id": "Eigen_PaartanzWeit",
+      "source": "scripts/eigene-taenze",
+      "search": "PaartanzWeit",
+      "energy": 2,
+      "genres": ["walzer"],
+      "nurStil": true,
+      "fallback": "Dance_Waltz",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paartanz.ts)",
+      "file": "/animations/Eigen_PaartanzWeit.json?v=61518f0853cd",
+      "beats": 6
+    },
+    {
       "id": "Eigen_LineDance",
       "source": "scripts/eigene-taenze",
       "search": "LineDance",

@@ -1,0 +1,72 @@
+import { Vector3, type Group } from "three";
+import { merkeSchultern, streckeZu } from "@/components/stage/figur/gesten";
+import { sideOf, type findArms } from "@/components/stage/pose";
+import type { Frame } from "@/components/stage/types";
+import type { Vec2 } from "@/lib/dance/formations";
+
+/** gefasste Hände: so weit zur Seite der Mitte zwischen beiden, so weit unter ihren Schultern, vom Handgelenk bis zum Griff (m) */
+const GRIFF = { weit: 0.46, tief: 0.03, finger: 0.05 } as const;
+/** … und vorn an beiden Händen, wenn sie weiter auseinander stehen */
+const GRIFF_VORN = { weit: 0.17, tief: 0.06, finger: 0.06 } as const;
+/** Hand am Rücken: unter der Schulter des Partners, außen an ihm vorbei und um ihn herum (m) */
+const RUECKEN = { tief: 0.2, aussen: 0.05, herum: 0.02 } as const;
+/** Hand auf der Schulter: darüber und davor (m) */
+const SCHULTER = { hoch: 0.06, davor: 0.06 } as const;
+
+const ZIEL = new Vector3();
+const VOR = new Vector3();
+const LINKS = new Vector3();
+const BEUGE = new Vector3();
+
+/**
+ * Tanzhaltung im Walzer (lib/stage/paartanz.ts): Wer führt, hält mit der linken Hand die rechte des Partners zur Seite und legt die
+ * rechte an seinen Rücken; der Partner legt die linke auf dessen Schulter. Mit Abstand fassen sich beide vorn an beiden Händen. Mikrofone sind rechts – wer singt, behält es am Mund.
+ */
+export function haltePaar(
+  g: Group,
+  arms: ReturnType<typeof findArms>,
+  id: string,
+  { amount, partner, weit, mikro, schultern }: NonNullable<Frame["paartanz"]>,
+  positions: Record<string, Vec2>,
+) {
+  merkeSchultern(arms, g, id, schultern);
+  const { mit, fuehrt } = partner[id]!;
+  const [hier, dort, platz] = [schultern[id]!, schultern[mit], positions[mit]];
+  if (!dort || !platz) return;
+  VOR.set(platz[0] - g.position.x, 0, platz[1] - g.position.z);
+  const abstand = VOR.length() || 1;
+  VOR.divideScalar(abstand);
+  LINKS.set(VOR.z, 0, -VOR.x);
+  for (const arm of arms) {
+    const links = sideOf(g, arm) > 0;
+    const seite = links ? 1 : -1;
+    const wie = amount * (links ? 1 : 1 - (mikro[id] ?? 0));
+    if (weit || links === fuehrt) {
+      const griff = weit ? GRIFF_VORN : GRIFF;
+      // für beide derselbe Punkt, jeder bleibt eine Handlänge davor
+      const y = (hier.links.y + hier.rechts.y + dort.links.y + dort.rechts.y) / 4 - griff.tief;
+      ZIEL.set(g.position.x, y, g.position.z)
+        .addScaledVector(VOR, abstand / 2 - griff.finger)
+        .addScaledVector(LINKS, seite * griff.weit);
+      streckeZu(
+        arm,
+        ZIEL,
+        wie,
+        BEUGE.copy(LINKS)
+          .multiplyScalar(0.3 * seite)
+          .setY(-1),
+      );
+    } else if (fuehrt) {
+      // seine linke Schulter steht meiner rechten gegenüber
+      ZIEL.copy(dort.links)
+        .addScaledVector(LINKS, seite * RUECKEN.aussen)
+        .addScaledVector(VOR, RUECKEN.herum);
+      ZIEL.y -= RUECKEN.tief;
+      streckeZu(arm, ZIEL, wie, BEUGE.copy(LINKS).multiplyScalar(seite).setY(-0.4));
+    } else {
+      ZIEL.copy(dort.rechts).addScaledVector(VOR, -SCHULTER.davor);
+      ZIEL.y += SCHULTER.hoch;
+      streckeZu(arm, ZIEL, wie, BEUGE.copy(LINKS).multiplyScalar(seite).setY(-0.6));
+    }
+  }
+}

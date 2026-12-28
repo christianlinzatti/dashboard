@@ -32,6 +32,7 @@ import { planGruppen } from "@/lib/stage/gruppen";
 import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planPolonaise } from "@/lib/stage/polonaise";
 import { planLineDance } from "@/lib/stage/linedance";
+import { planPaartanz } from "@/lib/stage/paartanz";
 import { planEigenheiten } from "@/lib/dance/eigenheiten";
 import { mitChor, mitGesten, planChor } from "@/lib/stage/rollen";
 import { planGast } from "@/lib/stage/gastauftritt";
@@ -194,6 +195,8 @@ export function planChoreography(
     polonaise?: boolean;
     /** Line Dance erzwingen (Demos: ?linedance=1), sonst in den meisten Countrysongs */
     linedance?: boolean;
+    /** Paartanz erzwingen (Demos: ?takt=3&paartanz=1), sonst in den meisten Walzern */
+    paartanz?: boolean;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
     ritual?: Ritual | null;
     /** Hintergrundsänger erzwingen (Demos: ?chor=1), sonst bei Songs mit Hintergrundstimmen */
@@ -202,7 +205,7 @@ export function planChoreography(
 ): Choreography {
   // Walzer: drei Schläge je Takt, eigene Tänze, keine halbe Geschwindigkeit
   const takt = taktOf(song);
-  // Walzer und Tango: nur die eigenen Tänze, keine anderen und keine Gruppentänze
+  // Walzer und Tango: nur die eigenen Tänze, keine anderen und keine Gruppentänze (im Walzer den Paartanz)
   const stil = tanzstilOf(song);
   const timeScale = timeScaleFor(bpm, takt);
   const beatMs = 500 / timeScale; // ein Tanz-Schlag (Clips: 1 Schlag = 0,5 s bei 120 BPM)
@@ -689,6 +692,17 @@ export function planChoreography(
           roll: rng(`${song.trackKey}:linedance`).next(),
           force: opts.linedance,
         });
+  // Paartanz im Walzer, auch in ruhigen
+  const paartanz =
+    stil === "walzer"
+      ? planPaartanz(phrases, barMs, {
+          ...gruppentanz,
+          // mitten im Song in den Walzer gewechselt: davor ist es zu spät, und gleich danach stünde das Paar schon auf seinem Platz
+          busy: [...gruppentanz.busy, { startMs: 0, endMs: song.memory?.dreier?.abMs ?? 0 }],
+          roll: rng(`${song.trackKey}:paartanz`).next(),
+          force: opts.paartanz,
+        })
+      : null;
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   // beim Durchatmen holt die Menge die Feuerzeuge raus – dort nicht
   const gruppen = planGruppen(phrases, barMs, {
@@ -707,6 +721,7 @@ export function planChoreography(
       kreistanz,
       polonaise,
       linedance,
+      paartanz,
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
@@ -721,7 +736,7 @@ export function planChoreography(
     },
     busy: [
       ...gruppentanz.busy,
-      ...[kreistanz, polonaise, linedance, gruppen],
+      ...[kreistanz, polonaise, linedance, paartanz, gruppen],
       ...(karussell?.szenen.filter((s) => s.art === "pult") ?? []),
     ],
     seed: song.trackKey,
@@ -764,6 +779,7 @@ export function planChoreography(
     ...(kreistanz && { kreistanz }),
     ...(polonaise && { polonaise }),
     ...(linedance && { linedance }),
+    ...(paartanz && { paartanz }),
     ...(eigenheiten.length && { eigenheiten }),
     ...(karussell && { karussell }),
     ...(chor && { chor }),
