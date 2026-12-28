@@ -44,6 +44,7 @@ export function withPause(lf: LightFrame, hold: number): LightFrame {
     blinders: lf.blinders * k,
     wall: { ...lf.wall, level: lf.wall.level * k },
     signal: { ...lf.signal, brightness: lf.signal.brightness * k, pulse: lf.signal.pulse * k },
+    bild: lf.bild && { ...lf.bild, level: lf.bild.level * k },
   };
 }
 

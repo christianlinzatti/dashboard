@@ -355,6 +355,7 @@ export function Crowd({
       uGlow: { value: new Color(accent) },
       uEnergy: { value: 0.5 },
       uBlind: { value: 0 },
+      uSchein: { value: new Color(0, 0, 0) },
       uCapColor: { value: new Color(accent) },
       // Schilder zum Schluss: alle zeigen den Namen des Leads (Kachel) und wippen im Takt der Klatscher
       uLeadSign: { value: 0 },
@@ -468,6 +469,9 @@ export function Crowd({
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;
     // Saallicht im Vorspann: warmes Licht auf die Menge (wie ein schwacher Blinder)
     u.uBlind!.value = Math.max(lightsRef.current?.blinders ?? 0, HOUSE_ON_CROWD * (lightsRef.current?.house ?? 0));
+    // Schein des Wandbilds: Blitz, Feuerwerk, Feuer
+    const schein = lightsRef.current?.bild;
+    (u.uSchein!.value as Color).set(schein?.farbe ?? "#000000").multiplyScalar(schein?.level ?? 0);
     u.uLeadSign!.value = f.playing ? leadSignAt(encore, f.t, choreo.durationMs ?? 0) : 0;
     u.uSignToss!.value = f.playing ? signTossAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignRaise!.value = f.playing ? signRaiseAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
@@ -681,7 +685,7 @@ export function Crowd({
                 }
               `,
     fragmentShader: /* glsl */ `
-                uniform vec3 uColor, uGlow, uFogColor, uCam, uSpotColor, uSpotPos; uniform float uEnergy, uFogFar, uBlind, uSpot, uRain;
+                uniform vec3 uColor, uGlow, uSchein, uFogColor, uCam, uSpotColor, uSpotPos; uniform float uEnergy, uFogFar, uBlind, uSpot, uRain;
                 uniform float uGlitter, uGlitterSeed; uniform vec3 uGlitA, uGlitB, uGlitC;
                 varying vec3 vN; varying vec3 vW; varying vec3 vAlbedo; varying float vHand; varying float vHead;
                 void main() {
@@ -696,7 +700,7 @@ export function Crowd({
                   vec3 col = albedo * (0.18 + lit * front * 0.5 * (0.4 + uEnergy) + top * 0.45 * (0.5 + uEnergy))
                     + uGlow * (rim * 0.1 + top * 0.12 * (0.5 + uEnergy))
                     // Blinder strahlen warm über die Menge
-                    + vec3(1.0, 0.7, 0.4) * uBlind * (0.35 * lit * front + 0.25 * top) * (0.4 + albedo);
+                    + (vec3(1.0, 0.7, 0.4) * uBlind + uSchein) * (0.35 * lit * front + 0.25 * top) * (0.4 + albedo);
                   // Hände unter dem Lichtfleck der Laser (zum letzten Ton): leuchten in der Laserfarbe, als hielten sie das Licht
                   if (uSpot > 0.0) {
                     float near = smoothstep(${SPOT_HAND_RADIUS.toFixed(2)}, 0.3, distance(vW, uSpotPos));

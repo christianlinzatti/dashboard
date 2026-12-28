@@ -3,11 +3,11 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, LinearFilter, type Mesh, type ShaderMaterial, Vector4 } from "three";
-import { rng } from "@/lib/dance/rng";
 import { useSongContext, songContext } from "@/lib/song-context/store";
 import { songbildAt, songbildDeckung, songbildNaehe, type Songbild } from "@/lib/stage/songbild";
 import { himmelArten } from "@/lib/stage/songbild-worte";
-import type { LightFrame } from "@/lib/stage/typen";
+import { RAKETEN_FARBE } from "@/lib/stage/bild-licht";
+import type { LightFrame, Rakete } from "@/lib/stage/typen";
 import { TRUSS_Z } from "./layout";
 import { useShaderArgs } from "./shader-args";
 import { maleLandschaft, maleZeichen } from "./songbild-malen";
@@ -64,7 +64,7 @@ const fragmentShader = /* glsl */ `
   uniform sampler2D uLand; uniform sampler2D uZeichen;
   uniform vec3 uDark; uniform vec3 uAccent; uniform vec3 uTon; uniform float uTonMenge;
   uniform float uZeit; uniform float uPuls; uniform float uHell; uniform float uNah; uniform float uFahrt; uniform float uSchlag;
-  uniform float uWasser; uniform float uStrasse; uniform float uTanz; uniform vec2 uZeiger; uniform vec4 uRaketen[4]; uniform vec4 uFarben[4]; uniform int uHimmel;
+  uniform float uWasser; uniform float uStrasse; uniform float uTanz; uniform vec2 uZeiger; uniform vec3 uBlitz; uniform vec4 uRaketen[4]; uniform vec4 uFarben[4]; uniform int uHimmel;
   uniform vec4 uPlatz;
   varying vec2 vUv;
   const float HORIZONT = 0.351;
@@ -243,11 +243,10 @@ const fragmentShader = /* glsl */ `
       col += vec3(0.6, 0.72, 0.9) * tropfen * 0.28;
     }
     if (uHimmel == 6) {
-      // alle paar Sekunden ein Blitz, aus der Songzeit
-      float nr = floor(uZeit / 3.7);
-      float ab = fract(uZeit / 3.7) * 3.7;
-      float hell = exp(-ab * 5.0);
-      float x = 0.2 + 0.6 * hash(vec2(nr, 4.0)) + (noise(vec2(uv.y * 14.0, nr)) - 0.5) * 0.12 + (noise(vec2(uv.y * 45.0, nr)) - 0.5) * 0.03;
+      // alle paar Sekunden ein Blitz auf dem Takt
+      float nr = uBlitz.x;
+      float hell = uBlitz.z;
+      float x = uBlitz.y + (noise(vec2(uv.y * 14.0, nr)) - 0.5) * 0.12 + (noise(vec2(uv.y * 45.0, nr)) - 0.5) * 0.03;
       col += vec3(0.8, 0.85, 1.0) * hell * (0.14 + smoothstep(0.006, 0.0, abs(uv.x - x)) * step(HORIZONT, uv.y) * 1.6) * (1.0 - nah.g);
     }
     if (uHimmel == 5) {
@@ -270,29 +269,17 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Horizont der Bilder (0–1 von unten), wie im Shader */
-const HORIZONT = 0.351;
-const FUNKEN = [new Color(1, 0.78, 0.4), new Color(0.65, 0.85, 1)];
 const WEISS = new Color(1, 1, 1);
-/** Vier Raketen im Wechsel, rein aus der Songzeit – hier statt im Shader, der es für jeden Pixel neu rechnen müsste */
-function raketen(t: number, accent: Color, orte: Vector4[], farben: Vector4[]) {
-  orte.forEach((o, k) => {
-    const lauf = t / 2.8 + k * 0.27;
-    const nr = Math.floor(lauf);
-    const ab = lauf - nr;
-    const r = rng(`rakete:${k}:${nr}`);
-    // steht nach dem Aufgehen noch und sinkt dann langsam
-    o.set(
-      0.55 + 1.2 * r.next(),
-      HORIZONT + 0.24 + 0.28 * r.next() - ab * ab * 0.07,
-      (0.17 + 0.1 * r.next()) * (1 - Math.exp(-ab * 5)),
-      ab,
-    );
-    const wahl = r.next();
-    const farbe = wahl < 0.4 ? accent.clone().lerp(WEISS, 0.25) : FUNKEN[wahl < 0.7 ? 0 : 1]!;
-    farben[k]!.set(farbe.r, farbe.g, farbe.b, (nr % 50) + k * 9);
+/** Raketen und Blitz kommen aus lib/stage/bild-licht.ts – derselbe Schein liegt auf der Bühne */
+function setzeRaketen(raketen: readonly Rakete[], accent: Color, orte: Vector4[], farben: Vector4[]) {
+  raketen.forEach((r, k) => {
+    orte[k]?.set(r.x, r.y, r.weite, r.ab);
+    if (r.farbe === "akzent") FUNKE.copy(accent).lerp(WEISS, 0.25);
+    else FUNKE.set(RAKETEN_FARBE[r.farbe]);
+    farben[k]?.set(FUNKE.r, FUNKE.g, FUNKE.b, r.nr);
   });
 }
+const FUNKE = new Color();
 
 const textur = (c: HTMLCanvasElement) => {
   const t = new CanvasTexture(c);
@@ -347,6 +334,7 @@ export function SongbildWall({
       uZeiger: { value: [-1, 0] },
       uRaketen: { value: Array.from({ length: 4 }, () => new Vector4()) },
       uFarben: { value: Array.from({ length: 4 }, () => new Vector4()) },
+      uBlitz: { value: [0, 0.5, 0] },
       uHimmel: { value: 0 },
       uPlatz: { value: [0, 0, 1, 1] },
     }),
@@ -384,8 +372,10 @@ export function SongbildWall({
     u.uTanz!.value = b.ort === "tanzflaeche" ? 1 : 0;
     // die Zeiger laufen mit dem Song, als vergingen die Stunden: um Mitternacht geht es los
     u.uZeiger!.value = b.zeichen === "uhr" ? [(t * 0.5) % TAU, (t * 0.5) / 12] : [-1, 0];
-    if (b.himmel === "feuerwerk")
-      raketen(t, u.uAccent!.value as Color, u.uRaketen!.value as Vector4[], u.uFarben!.value as Vector4[]);
+    if (f.bild?.raketen)
+      setzeRaketen(f.bild.raketen, u.uAccent!.value as Color, u.uRaketen!.value as Vector4[], u.uFarben!.value as Vector4[]);
+    const blitz = f.bild?.blitz;
+    u.uBlitz!.value = blitz ? [blitz.nr, blitz.x, blitz.hell] : [0, 0.5, 0];
     u.uHimmel!.value = himmelArten.indexOf(b.himmel);
     // fährt durchs Bild und kommt links wieder herein; Stehendes atmet mit dem Schlag
     const weg = 1 + p.b;

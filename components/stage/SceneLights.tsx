@@ -14,15 +14,18 @@ import { HOUSE_COLOR } from "@/lib/stage/vorspann";
 export function SceneLights({ lightsRef, ground }: { lightsRef: React.RefObject<LightFrame | null>; ground: string }) {
   const hemi = useRef<HemisphereLight>(null);
   const dir = useRef<DirectionalLight>(null);
-  const [white, warm] = useMemo(() => [new Color("#ffffff"), new Color(HOUSE_COLOR)], []);
+  const [white, warm, schein] = useMemo(() => [new Color("#ffffff"), new Color(HOUSE_COLOR), new Color()], []);
   useFrame(() => {
     const k = 1 - 0.8 * (lightsRef.current?.blackout ?? 0);
     const back = lightsRef.current?.backlight ?? 0;
     const house = lightsRef.current?.house ?? 0;
     const arbeit = lightsRef.current?.arbeitslicht ?? 0;
+    // Blitz, Feuerwerk oder Feuer auf der LED-Wand erhellt die ganze Bühne (lib/stage/bild-licht.ts)
+    const bild = lightsRef.current?.bild;
     if (hemi.current) {
-      hemi.current.intensity = 0.9 * k * (1 - 0.6 * back) * (1 + 0.15 * house + 0.9 * arbeit);
+      hemi.current.intensity = 0.9 * k * (1 - 0.6 * back) * (1 + 0.15 * house + 0.9 * arbeit + 1.6 * (bild?.level ?? 0));
       hemi.current.color.copy(white).lerp(warm, house);
+      if (bild) hemi.current.color.lerp(schein.set(bild.farbe), Math.min(1, 1.2 * bild.level));
     }
     if (dir.current) dir.current.intensity = 1.5 * k * (1 - back) * (1 - 0.7 * house * (1 - arbeit)) * (1 + 0.25 * arbeit);
   });
