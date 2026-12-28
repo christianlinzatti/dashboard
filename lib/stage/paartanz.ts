@@ -12,6 +12,7 @@ import {
 import { istChibi } from "./kopf";
 import { DISCOFOX, foxBogen } from "./paarfox";
 import { figurOrt, type PaarFigur } from "./paarfigur";
+import { ROCKNROLL, rockBogen } from "./paarrock";
 import { TANGO, tangoTief } from "./paartango";
 
 /**
@@ -23,8 +24,8 @@ import { TANGO, tangoTief } from "./paartango";
  * der andere rückwärts. Der Weg (`paarOrt`) und die Schritte (scripts/eigene-taenze) kommen aus derselben Rechnung,
  * damit die Füße nicht rutschen. Eigener Zufall, nur an den Plan angehängt.
  *
- * Im Tango und im Discofox (Schlager) geht es genauso einmal um den Lead herum, mit eigenen Schritten und einem Clip je Rolle
- * (`paarfigur.ts`, `paartango.ts`, `paarfox.ts`).
+ * Im Tango, im Discofox (Schlager) und im Rock’n’Roll geht es genauso einmal um den Lead herum, mit eigenen Schritten und einem
+ * Clip je Rolle (`paarfigur.ts`, `paartango.ts`, `paarfox.ts`, `paarrock.ts`).
  */
 export type Paartanz = Gruppentanz & {
   /** wer mit wem: der Erste führt; `winkel` (Rad, 0 = vorn beim Publikum): dort fängt das Paar an */
@@ -37,11 +38,24 @@ export type Paartanz = Gruppentanz & {
   art?: PaarArt;
 };
 
-export type PaarArt = "tango" | "discofox";
+export type PaarArt = "tango" | "discofox" | "rocknroll";
+type Rollen = readonly [string, string];
 /** Schritte und Clips je Rolle, [führt, folgt] */
-export const PAAR_ARTEN = {
+export const PAAR_ARTEN: Record<
+  PaarArt,
+  {
+    figur: PaarFigur;
+    clips: Record<"eng" | "weit", Rollen>;
+    /** wie tief der Ausfallschritt ist und wie hoch die gefassten Hände über dem Kopf des Folgenden sind 0..1 */
+    tief?: (b: number) => number;
+    bogen?: (b: number) => number;
+    /** offene Haltung: nur eine Hand gefasst */
+    offen?: true;
+  }
+> = {
   tango: {
     figur: TANGO,
+    tief: tangoTief,
     clips: {
       eng: ["Eigen_PaartangoFuehrt", "Eigen_PaartangoFolgt"],
       weit: ["Eigen_PaartangoWeitFuehrt", "Eigen_PaartangoWeitFolgt"],
@@ -49,12 +63,22 @@ export const PAAR_ARTEN = {
   },
   discofox: {
     figur: DISCOFOX,
+    bogen: foxBogen,
     clips: {
       eng: ["Eigen_PaarfoxFuehrt", "Eigen_PaarfoxFolgt"],
       weit: ["Eigen_PaarfoxWeitFuehrt", "Eigen_PaarfoxWeitFolgt"],
     },
   },
-} as const satisfies Record<PaarArt, { figur: PaarFigur; clips: Record<"eng" | "weit", readonly [string, string]> }>;
+  rocknroll: {
+    figur: ROCKNROLL,
+    bogen: rockBogen,
+    offen: true,
+    clips: {
+      eng: ["Eigen_PaarrockFuehrt", "Eigen_PaarrockFolgt"],
+      weit: ["Eigen_PaarrockWeitFuehrt", "Eigen_PaarrockWeitFolgt"],
+    },
+  },
+};
 
 export const PAAR_CLIP = "Eigen_Paartanz";
 export const PAAR_CLIP_WEIT = "Eigen_PaartanzWeit";
@@ -64,7 +88,7 @@ export const PAAR_CLIPS: readonly string[] = [
   ...Object.values(PAAR_ARTEN).flatMap(({ clips }) => [...clips.eng, ...clips.weit]),
 ];
 /** Clips dieses Tanzes, [führt, folgt] */
-export const paarClips = (k: Paartanz): readonly [string, string] => {
+export const paarClips = (k: Paartanz): Rollen => {
   if (k.art) return PAAR_ARTEN[k.art].clips[k.weit ? "weit" : "eng"];
   const clip = k.weit ? PAAR_CLIP_WEIT : PAAR_CLIP;
   return [clip, clip];
@@ -107,13 +131,22 @@ export function paarOrt(b: number, winkel: number, abstand: number): { ort: Vec2
   return { ort: [RADIUS * Math.sin(a) - halb * Math.sin(blick), RADIUS * Math.cos(a) - halb * Math.cos(blick)], blick };
 }
 
-const FOX = /schlager|disco[ -]?fox/i;
-/** Tempo, in dem sich Schritt-Schritt-Tipp gut tanzt (Tanzschläge je Minute) */
-const FOX_BPM = [96, 150] as const;
-/** Discofox zu zweit: in Schlagern mit passendem Tempo, nicht in ruhigen */
-export const paarFox = (genres: readonly string[], barMs: number, ruhig: boolean) => {
+/** welche Musik zu welchem Paartanz passt, und in welchem Tempo (Tanzschläge je Minute) – die erste passende Zeile gilt */
+const JE_GENRE: ReadonlyArray<{ art: PaarArt; genre: RegExp; nicht?: RegExp; bpm: readonly [number, number] }> = [
+  {
+    art: "rocknroll",
+    genre: /rock[ -]?(&|and|['’]?n['’]?)[ -]?roll|rockabilly|boogie[ -]woogie|\bjive\b|lindy|doo[ -]?wop|(?<!jack )\bswing\b/i,
+    // „Rock ’n’ Roll“ heißt bei den Quellen auch, was dafür zu hart ist
+    nicht: /metal|hard ?rock|hardcore|punk|grunge/i,
+    bpm: [100, 192],
+  },
+  { art: "discofox", genre: /schlager|disco[ -]?fox/i, bpm: [96, 150] },
+];
+/** Discofox im Schlager, Rock’n’Roll in Rock’n’Roll und Swing: nur im passenden Tempo, nicht in ruhigen Songs */
+export const paarArtOf = (genres: readonly string[], barMs: number, ruhig: boolean): PaarArt | undefined => {
   const bpm = 240_000 / barMs;
-  return !ruhig && bpm >= FOX_BPM[0] && bpm <= FOX_BPM[1] && genres.some((g) => FOX.test(g));
+  const passt = (re?: RegExp) => genres.some((g) => re?.test(g));
+  return ruhig ? undefined : JE_GENRE.find((x) => bpm >= x.bpm[0] && bpm <= x.bpm[1] && passt(x.genre) && !passt(x.nicht))?.art;
 };
 
 /** Paartanz im Song; `roll` 0..1 ist der Zufall des Songs, `force` (Demo) übergeht ihn */
@@ -164,8 +197,10 @@ type PaarState = {
   tanz: number;
   /** Tango: wie tief der Ausfallschritt ist 0..1 – die gefassten Hände gehen dann weiter hinaus */
   tief: number;
-  /** Discofox: wie hoch die gefassten Hände über dem Kopf des Folgenden sind 0..1, solange er sich dreht */
+  /** Discofox, Rock’n’Roll: wie hoch die gefassten Hände über dem Kopf des Folgenden sind 0..1, solange er sich dreht */
   bogen: number;
+  /** Rock’n’Roll: nur eine Hand gefasst */
+  offen?: true;
   /** je Figur: Platz, Blickrichtung, Clip und Zeit darin (s) */
   figuren: Record<string, { ort: Vec2; blick: number; clip: string; zeit: number }>;
 };
@@ -178,7 +213,7 @@ export function paarAt(c: MitPaaren, songMs: number): PaarState | null {
   const b = Math.max(0, Math.min((k.endMs - k.startMs) / c.beatMs, (t - k.startMs) / c.beatMs));
   const weite = k.weit ? "weit" : "eng";
   const clips = paarClips(k);
-  const figur = k.art && PAAR_ARTEN[k.art].figur;
+  const { figur, tief, bogen, offen } = k.art ? PAAR_ARTEN[k.art] : {};
   const figuren: PaarState["figuren"] = {};
   for (const { ids, winkel } of k.paare)
     ids.forEach((id, i) => {
@@ -191,8 +226,9 @@ export function paarAt(c: MitPaaren, songMs: number): PaarState | null {
   return {
     platz: easeInOut(tanzRand(k, t, c.barMs)),
     tanz: easeInOut(tanzRand(k, t, c.beatMs)),
-    tief: k.art === "tango" ? tangoTief(b) : 0,
-    bogen: k.art === "discofox" ? foxBogen(b) : 0,
+    tief: tief?.(b) ?? 0,
+    bogen: bogen?.(b) ?? 0,
+    ...(offen && { offen }),
     figuren,
   };
 }
@@ -231,12 +267,14 @@ export function paarShotAt(c: MitPaaren, t: number): "vogel" | "totale" | "halbn
   const bars = (t - k.startMs) / c.barMs;
   // im Tango-Bühnenbild hängt die Spiegelkugel zwischen Kamera und Paar
   if (k.art === "tango") return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "totale" : bars < 6 ? "halbnah" : "seite";
+  if (k.art === "rocknroll" && bars >= 6) return bars < 7 ? "totale" : "seite";
   return bars < 0 ? "totale" : bars < 2 ? "halbnah" : bars < 4 ? "vogel" : bars < 6 ? "halbnah" : "vogel";
 }
 
-/** Demo und Sichtprüfung: ?takt=3&paartanz=1 oder ?tanzstil=tango&paartanz=1 oder ?typ=schlager&paartanz=1 */
+/** Demo und Sichtprüfung: ?takt=3&paartanz=1, ?tanzstil=tango&paartanz=1, ?typ=schlager&paartanz=1 oder ?paartanz=rocknroll */
 export function forcedPaartanz(
   search: string | undefined = typeof location === "undefined" ? undefined : location.search,
-): boolean {
-  return !!search && new URLSearchParams(search).get("paartanz") === "1";
+): boolean | PaarArt {
+  const wert = new URLSearchParams(search ?? "").get("paartanz");
+  return wert === "1" || (JE_GENRE.find((x) => x.art === wert)?.art ?? false);
 }

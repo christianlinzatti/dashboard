@@ -7,7 +7,7 @@ import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { Rolle } from "@/lib/stage/paarfigur";
 import { DISCOFOX, foxBogen } from "@/lib/stage/paarfox";
-import { PAAR_ARTEN, paarAt, paarFox } from "@/lib/stage/paartanz";
+import { PAAR_ARTEN, paarArtOf, paarAt } from "@/lib/stage/paartanz";
 import { imRaum } from "../../scripts/eigene-taenze/paarfuesse";
 import { paarfox } from "../../scripts/eigene-taenze/taenze-paarfox";
 
@@ -37,9 +37,9 @@ describe("Discofox zu zweit", () => {
       [128, true],
       [170, false],
     ] as const)
-      expect(paarFox(["deutscher schlager"], 240_000 / bpm, false), `${bpm}`).toBe(passt);
-    expect(paarFox(["schlager"], 2000, true)).toBe(false);
-    expect(paarFox(["disco", "foxtrot", "pop"], 2000, false)).toBe(false);
+      expect(paarArtOf(["deutscher schlager"], 240_000 / bpm, false), `${bpm}`).toBe(passt ? "discofox" : undefined);
+    expect(paarArtOf(["schlager"], 2000, true)).toBeUndefined();
+    expect(paarArtOf(["disco", "foxtrot", "pop"], 2000, false)).toBeUndefined();
     // Demos zeigen den Normalfall
     for (const s of Object.values(fixtures)) expect(plan(s, { paartanz: true }).paartanz).toBeUndefined();
   });

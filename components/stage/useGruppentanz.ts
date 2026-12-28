@@ -32,7 +32,9 @@ export function useGruppentanz(
       if (zug && schlange?.tanz) return { polonaise: { amount: schlange.tanz, mikro: mikro(), ...zug } };
       const paar = paarAt(choreo, t);
       if (paare && paar?.tanz)
-        return { paartanz: { amount: paar.tanz, tief: paar.tief, bogen: paar.bogen, mikro: mikro(), ...paare } };
+        return {
+          paartanz: { amount: paar.tanz, tief: paar.tief, bogen: paar.bogen, offen: paar.offen, mikro: mikro(), ...paare },
+        };
       return { linedance: lineDanceAt(choreo, t)?.tanz || undefined };
     };
   }, [song, choreo, avatarOf]);

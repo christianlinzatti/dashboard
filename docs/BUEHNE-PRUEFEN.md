@@ -188,7 +188,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   `?demo=funkenflug&tanzstil=tango&paartanz=1`, 44–58,5 s (Ausfallschritt ≈ 45 300 rechts und ≈ 52 800 links, hinter dem Lead ≈ 50 800),
   mit Gesang `?demo=neonlicht&tanzstil=tango&paartanz=1`, 88–103 s. Im Discofox `?demo=funkenflug&typ=schlager&paartanz=1`, 44–58,5 s
   (Drehung unter dem Arm ≈ 45 300–46 200 rechts und ≈ 52 600–53 500 links), mit Gesang `?demo=neonlicht&typ=schlager&paartanz=1`, 88–103 s
-  (Drehung ≈ 89 400–90 400). Ob die Beine bis zu den Füßen reichen, misst nur
+  (Drehung ≈ 89 400–90 400). Rock’n’Roll zu zweit: `?demo=funkenflug&paartanz=rocknroll`, 44–58,5 s (Kicks 44 000, 44 900, 51 270 und
+  52 180, Drehung unter dem Arm ≈ 47 000–48 000 und ≈ 54 300–55 300), mit Chibis ohne Handfassung. Ob die Beine bis zu den Füßen reichen, misst nur
   `tests/unit/paartango.test.ts` – im Bild fällt ein rutschender Fuß kaum auf.
 - Nahaufnahmen von Chibis (`lib/stage/kopf.ts`): `?demo=neonlicht&avatare=chibi-pixel,chibi-fuchsi,chibi-kai` bei 14 000 (geduckt),
   24 000 und 41 500 (aufrecht), Kamera und LED-Wände; zum Vergleich eine normale Figur als erste (`atlas-prism`).
