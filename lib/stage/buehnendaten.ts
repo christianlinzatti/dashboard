@@ -102,7 +102,7 @@ const albumBesonderes = () => {
 const songbildText = (song: SongStatic, t: number) => {
   // ein Booklet-Foto geht vor
   const b = bookletAt(song, t) ? null : songbildAt(song, t);
-  return b ? songbildId(b) : "";
+  return b ? `${songbildId(b)}${b.refrain ? " (Refrain)" : ""}` : "";
 };
 
 const eigenText = (e: EigenMoment | null) => (e ? `${EIGENHEITEN[e.art]} (${e.id})` : "");

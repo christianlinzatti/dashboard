@@ -12,17 +12,27 @@ import {
   type Ort,
   type Zeichen,
 } from "./songbild-worte";
+import { keywordAmount, SCHLAGWORT_TAKTE } from "./wall";
 
 /**
  * Wandbild zum Songthema (KONZEPT Stufe 14): In Strophe, Pre-Chorus und Bridge malt die LED-Wand, wovon der Text gerade singt – ein Ort,
  * ein Himmel und ein Zeichen in den Farben des Covers. Das Bild kommt aus den Wörtern der gesungenen Zeilen, sonst aus dem Thema des
  * ganzen Songs (Titel, Text oder KI-Regie). Singt der Song von nichts, was sich malen lässt, bleibt das Künstlerfoto.
+ *
+ * Im Refrain kommt das Bild näher und leuchtet im Takt: wovon er selbst singt, ergänzt um das Bild der Strophe davor. Es wechselt sich
+ * alle zwei Takte mit Muster und Schlagwort ab (`keywordAmount`), das Leitmotiv bleibt davor.
  */
 export type Songbild = { ort: Ort; himmel: Himmel; zeichen: Zeichen };
-type Teil = Songbild & { startMs: number; endMs: number };
+type Teil = Songbild & {
+  startMs: number;
+  endMs: number;
+  refrain?: true;
+  /** dasselbe Bild steht schon davor bzw. noch danach: dort nicht aus- und wieder einblenden */
+  nahtlos?: { vorn?: true; hinten?: true };
+};
 type Lied = Pick<SongStatic, "track" | "lyrics" | "memory" | "show">;
 
-const MIT_BILD: ReadonlySet<Section["kind"]> = new Set(["verse", "prechorus", "bridge"]);
+const MIT_BILD: ReadonlySet<Section["kind"]> = new Set(["verse", "prechorus", "bridge", "chorus"]);
 /** so viele Zeilen gehören zusammen */
 const ZEILEN = 4;
 /** kürzer steht kein Bild */
@@ -32,6 +42,8 @@ const TITEL = 3;
 /** ab so vielen Treffern im ganzen Text ist etwas Thema des Songs */
 const THEMA = 2;
 export const BLENDE_MS = 700;
+/** so schnell kommt das Bild im Refrain näher */
+const NAEHER_MS = 350;
 
 type Liste<T extends string> = { art: T; ganz: Set<string>; anfang: string[]; zeichen: string[] };
 const CJK = /[\u3040-\u30ff\u3400-\u9fff]/;
@@ -77,6 +89,11 @@ const finde = (texte: readonly string[], ab = 1): Fund => ({
   himmel: meist(zaehle(HIMMEL, texte), ab),
   zeichen: meist(zaehle(ZEICHEN, texte), ab),
 });
+const mischen = (a: Fund, b: Fund): Fund => ({
+  ort: a.ort ?? b.ort,
+  himmel: a.himmel ?? b.himmel,
+  zeichen: a.zeichen ?? b.zeichen,
+});
 const leer = (f: Fund) => !f.ort && !f.himmel && !f.zeichen;
 
 /** Thema des ganzen Songs: KI-Regie, sonst Titel und Text */
@@ -112,13 +129,22 @@ export function songbilder(song: Lied): Teil[] {
   const vorgabe = erzwungen();
   if (vorgabe === null) return [];
   const teile = abschnitteOf(song).filter((s) => MIT_BILD.has(s.kind) && s.endMs - s.startMs >= MINDESTENS_MS);
-  if (vorgabe) return teile.map((s) => ({ ...vorgabe, startMs: s.startMs, endMs: s.endMs }));
+  const refrain = (s: Section) => (s.kind === "chorus" ? { refrain: true as const } : {});
+  if (vorgabe) return nahtlos(teile.map((s) => ({ ...vorgabe, startMs: s.startMs, endMs: s.endMs, ...refrain(s) })));
   const ganz = thema(song);
   // ohne Zeiten im Text weiß niemand, welche Zeile gerade dran ist
   const zeilen = song.lyrics?.quality === "plain" ? [] : (song.lyrics?.lines ?? []);
   const out: Teil[] = [];
   for (const s of teile) {
     const hier = zeilen.filter((l) => l.startMs >= s.startMs && l.startMs < s.endMs);
+    if (s.kind === "chorus") {
+      // ein Bild für den ganzen Refrain; was er nicht nennt, bleibt aus der Strophe davor stehen
+      const eigen = finde(hier.map((l) => l.text));
+      const davor = out.at(-1) ?? ganz;
+      if (!leer(eigen) || !leer(davor))
+        out.push({ ...fertig(mischen(eigen, davor)), startMs: s.startMs, endMs: s.endMs, refrain: true });
+      continue;
+    }
     const grenzen = [s.startMs];
     for (let i = ZEILEN; i < hier.length; i += ZEILEN) {
       const ms = hier[i]!.startMs;
@@ -129,17 +155,23 @@ export function songbilder(song: Lied): Teil[] {
       const eigen = finde(hier.filter((l) => l.startMs >= startMs && l.startMs < endMs).map((l) => l.text));
       if (leer(eigen) && leer(ganz)) return;
       // eigenes geht vor; das Zeichen des Songs passt nicht zu jedem Ort, das regelt `fertig`
-      const bild = fertig({
-        ort: eigen.ort ?? ganz.ort,
-        himmel: eigen.himmel ?? ganz.himmel,
-        zeichen: eigen.zeichen ?? ganz.zeichen,
-      });
+      const bild = fertig(mischen(eigen, ganz));
       const vor = out.at(-1);
-      if (vor && vor.endMs === startMs && songbildId(vor) === songbildId(bild)) vor.endMs = endMs;
+      if (vor && !vor.refrain && vor.endMs === startMs && songbildId(vor) === songbildId(bild)) vor.endMs = endMs;
       else out.push({ ...bild, startMs, endMs });
     });
   }
-  return out;
+  return nahtlos(out);
+}
+
+function nahtlos(teile: Teil[]): Teil[] {
+  teile.forEach((b, i) => {
+    const vor = teile[i - 1];
+    if (!vor || vor.endMs !== b.startMs || songbildId(vor) !== songbildId(b)) return;
+    vor.nahtlos = { ...vor.nahtlos, hinten: true };
+    b.nahtlos = { vorn: true };
+  });
+  return teile;
 }
 
 const gemerkt = new WeakMap<object, Teil[]>();
@@ -152,7 +184,25 @@ export function songbildAt(song: SongStatic, t: number): Teil | null {
 
 /** Deckkraft 0–1, rein aus der Songzeit */
 export const songbildStaerke = (b: Teil, t: number) =>
-  Math.max(0, Math.min(1, (t - b.startMs) / BLENDE_MS, (b.endMs - t) / BLENDE_MS));
+  Math.max(0, Math.min(1, b.nahtlos?.vorn ? 1 : (t - b.startMs) / BLENDE_MS, b.nahtlos?.hinten ? 1 : (b.endMs - t) / BLENDE_MS));
+
+/** Wie viel der Wand das Bild gerade deckt (0–1): im Refrain gehören Muster und Schlagwort je zwei von vier Takten */
+export function songbildDeckung(b: Teil, t: number, bpm: number): number {
+  const staerke = songbildStaerke(b, t);
+  if (!b.refrain || !(bpm > 0)) return staerke;
+  const fenster = (60_000 / bpm) * 4 * SCHLAGWORT_TAKTE;
+  const nr = Math.floor(t / fenster);
+  // solange das Schlagwort steht, gehören seine Blenden zum Bild davor bzw. danach
+  const bild = nr % 2 ? nr : t / fenster - nr < 0.5 ? nr - 1 : nr + 1;
+  // bliebe davon am Rand des Refrains nur ein Rest, spielt dort die Wand weiter – sonst blitzte es bloß auf
+  const von = Math.max(bild * fenster, b.nahtlos?.vorn ? -Infinity : b.startMs);
+  const bis = Math.min((bild + 1) * fenster, b.nahtlos?.hinten ? Infinity : b.endMs);
+  return bis - von < fenster / 2 ? 0 : staerke * (1 - keywordAmount(t, bpm, true));
+}
+
+/** Wie nah das Bild ist: 0 in der Strophe, 1 im Refrain */
+export const songbildNaehe = (b: Teil, t: number) =>
+  b.refrain ? Math.max(0, Math.min(1, (t - b.startMs) / NAEHER_MS, (b.endMs - t) / NAEHER_MS)) : 0;
 
 /** `?songbild=meer,sonne,schiff` gibt das Bild zum Ansehen vor, `?songbild=0` schaltet es ab (null) */
 function erzwungen(): Songbild | null | undefined {

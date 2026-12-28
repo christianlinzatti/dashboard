@@ -74,11 +74,14 @@ export function chorusKeyword(lyrics: Pick<Lyrics, "lines" | "sections"> | null 
   return best ? best.shown.toLocaleUpperCase("de-DE") : null;
 }
 
+/** so viele Takte steht das Schlagwort, danach ebenso lange nicht */
+export const SCHLAGWORT_TAKTE = 2;
+
 /** Im Refrain: zwei Takte Schlagwort, zwei Takte Muster (im Wechsel, taktgenau) */
 export function keywordShown(positionMs: number, bpm: number, isChorus: boolean): boolean {
   if (!isChorus || !(bpm > 0)) return false;
   const barMs = (60_000 / bpm) * 4;
-  return Math.floor(positionMs / (barMs * 2)) % 2 === 0;
+  return Math.floor(positionMs / (barMs * SCHLAGWORT_TAKTE)) % 2 === 0;
 }
 
 /** Weiche Blende am Anfang und Ende jedes Schlagwort-Fensters (ms) */
@@ -90,7 +93,7 @@ const KEYWORD_FADE_MS = 250;
  */
 export function keywordAmount(positionMs: number, bpm: number, isChorus: boolean): number {
   if (!keywordShown(positionMs, bpm, isChorus)) return 0;
-  const window = (60_000 / bpm) * 4 * 2;
+  const window = (60_000 / bpm) * 4 * SCHLAGWORT_TAKTE;
   const phase = positionMs - Math.floor(positionMs / (window * 2)) * window * 2;
   return Math.min(1, phase / KEYWORD_FADE_MS, (window - phase) / KEYWORD_FADE_MS);
 }

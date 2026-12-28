@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, LinearFilter, type Mesh, type ShaderMaterial } from "three";
 import { useSongContext, songContext } from "@/lib/song-context/store";
-import { songbildAt, songbildStaerke, type Songbild } from "@/lib/stage/songbild";
+import { songbildAt, songbildDeckung, songbildNaehe, type Songbild } from "@/lib/stage/songbild";
 import { himmelArten } from "@/lib/stage/songbild-worte";
 import type { LightFrame } from "@/lib/stage/typen";
 import { TRUSS_Z } from "./layout";
@@ -13,6 +13,8 @@ import { maleLandschaft, maleZeichen } from "./songbild-malen";
 
 /** Die Wand bleibt Hintergrund: Lyrics und Tänzer stehen davor */
 const HELLIGKEIT = 0.76;
+/** im Refrain heller */
+const REFRAIN_HELLER = 0.16;
 
 /** Zeichen: Mitte und Breite (0–1 der Wand), Weg nach rechts je Sekunde (0 = steht, pulst im Takt) */
 const PLATZ: Record<Songbild["zeichen"], { x: number; y: number; b: number; tempo: number }> = {
@@ -47,7 +49,7 @@ const vertexShader = /* glsl */ `
 const fragmentShader = /* glsl */ `
   uniform sampler2D uLand; uniform sampler2D uZeichen;
   uniform vec3 uDark; uniform vec3 uAccent; uniform vec3 uTon; uniform float uTonMenge;
-  uniform float uZeit; uniform float uPuls; uniform float uOpacity; uniform float uHell;
+  uniform float uZeit; uniform float uPuls; uniform float uHell; uniform float uNah; uniform float uFahrt; uniform float uSchlag;
   uniform float uWasser; uniform float uStrasse; uniform int uHimmel;
   uniform vec4 uPlatz;
   varying vec2 vUv;
@@ -92,6 +94,13 @@ const fragmentShader = /* glsl */ `
       float mond = smoothstep(0.115, 0.108, d) * (0.82 + 0.18 * noise(p * 17.0));
       col += vec3(0.75, 0.83, 1.0) * (mond + 0.32 * exp(-d * 5.0));
     }
+    if (uNah > 0.0) {
+      // Refrain: Strahlen drehen sich langsam um Sonne, Mond oder die Mitte des Horizonts und leuchten auf den Schlag
+      vec2 q = p - (uHimmel == 1 ? vec2(1.136, HORIZONT + 0.17) : uHimmel == 2 ? vec2(1.55, 0.75) : vec2(1.136, HORIZONT));
+      float d = length(q);
+      float strahl = smoothstep(0.35, 0.75, 0.5 + 0.5 * sin(atan(q.y, q.x + 0.0001) * 12.0 + uZeit * 0.5));
+      col += mix(uAccent, vec3(1.0), 0.2) * strahl * smoothstep(0.1, 0.3, d) * exp(-d * 0.9) * uNah * (0.16 + 0.34 * uPuls);
+    }
     if (uHimmel == 4 || uHimmel == 6 || uHimmel == 8 || uHimmel == 5) {
       float w = noise(vec2(p.x * 2.6 - uZeit * 0.05, p.y * 6.0)) * 0.65 + noise(vec2(p.x * 6.0 - uZeit * 0.08, p.y * 13.0)) * 0.35;
       float wolke = smoothstep(0.42, 0.75, w) * smoothstep(0.1, 0.5, hoch);
@@ -104,7 +113,9 @@ const fragmentShader = /* glsl */ `
     return col;
   }
   void main() {
-    vec2 uv = vUv;
+    // Refrain: das Bild kommt näher und stößt auf jeden Schlag ein Stück vor
+    vec2 mitte0 = vec2(0.5, HORIZONT);
+    vec2 uv = (vUv - mitte0) / (1.0 + uNah * (0.18 + 0.035 * uPuls)) + mitte0;
     float treiben = sin(uZeit * 0.12);
     vec3 col = himmel(uv);
     vec3 fernFarbe = mix(uDark * 0.5, mix(uAccent, uTon, uTonMenge), 0.3) * 0.55;
@@ -122,7 +133,7 @@ const fragmentShader = /* glsl */ `
         float belag = smoothstep(1.0, 0.97, mitte);
         col = mix(uDark * 0.25, vec3(0.05, 0.05, 0.07), belag);
         // Mittelstreifen laufen dem Betrachter entgegen
-        col += mix(uAccent, vec3(1.0), 0.6) * step(mitte, 0.035) * step(0.5, fract(weg * 1.1 + uZeit * 1.3)) * 0.9;
+        col += mix(uAccent, vec3(1.0), 0.6) * step(mitte, 0.035) * step(0.5, fract(weg * 1.1 + uFahrt)) * 0.9;
         col += uAccent * smoothstep(0.05, 0.0, abs(mitte - 0.93)) * 0.8;
       }
     }
@@ -138,7 +149,9 @@ const fragmentShader = /* glsl */ `
     }
     col = mix(col, uDark * 0.16, nah.g);
     vec3 warm = mix(vec3(1.0, 0.82, 0.5), uAccent, 0.35);
-    col += warm * nah.b * (0.75 + 0.3 * uPuls);
+    // Refrain: Lichter und Fenster gehen abwechselnd an, alle zwei Schläge andere
+    float an = mix(1.0, 0.45 + 1.1 * step(0.45, hash(vec2(floor(uv.x * 34.0), uSchlag))), uNah);
+    col += warm * nah.b * an * (0.75 + 0.3 * uPuls);
     if (uHimmel == 4 || uHimmel == 6) {
       vec2 r = vec2(uv.x * 90.0 + uv.y * 9.0, uv.y * 5.0 + uZeit * 3.2);
       r.y += hash(vec2(floor(r.x), 1.0)) * 9.0;
@@ -169,7 +182,7 @@ const fragmentShader = /* glsl */ `
       col += vec3(1.0, 0.55, 0.15) * step(0.8, hash(i + 3.0)) * smoothstep(0.14, 0.02, length(fract(q) - 0.5 - o)) * (1.0 - uv.y);
     }
     float rand = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x) * smoothstep(1.0, 0.92, vUv.y);
-    gl_FragColor = vec4(min(col, vec3(1.0)) * uHell * rand, uOpacity);
+    gl_FragColor = vec4(min(col, vec3(1.0)) * uHell * rand, 1.0);
   }
 `;
 
@@ -181,20 +194,21 @@ const textur = (c: HTMLCanvasElement) => {
 };
 
 /**
- * Wandbild zum Songthema auf der LED-Wand (lib/stage/songbild.ts). Bleibt den ganzen Song über eingehängt und wechselt nur die
+ * Wandbild zum Songthema auf der LED-Wand (lib/stage/songbild.ts). Es steht selbst immer ganz; überblendet wird mit der Deckkraft der
+ * LED-Wand, die danach darüber zeichnet (`LedWall`) – so bleibt im Refrain das Leitmotiv davor. Bleibt den ganzen Song über eingehängt und wechselt nur die
  * Zeichnung: ein neuer Shader mitten in der Show würde ruckeln.
  */
 export function SongbildWall({
   dark,
   accent,
   lightsRef,
-  verdecktRef,
+  deckungRef,
 }: {
   dark: string;
   accent: string;
   lightsRef: React.RefObject<LightFrame | null>;
-  /** meldet der LED-Wand dahinter, dass sie gerade ganz verdeckt ist */
-  verdecktRef: React.RefObject<boolean>;
+  /** meldet der LED-Wand, wie viel von ihr das Bild gerade ersetzt (0–1) */
+  deckungRef: React.RefObject<number>;
 }) {
   const ort = useSongContext((s) => (s.song ? songbildAt(s.song, s.positionMs)?.ort : undefined));
   const zeichen = useSongContext((s) => (s.song ? songbildAt(s.song, s.positionMs)?.zeichen : undefined));
@@ -202,7 +216,7 @@ export function SongbildWall({
   const figur = useMemo(() => textur(maleZeichen(zeichen ?? "keins")), [zeichen]);
   useEffect(() => () => land?.dispose(), [land]);
   useEffect(() => () => figur.dispose(), [figur]);
-  useEffect(() => () => void (verdecktRef.current = false), [verdecktRef]);
+  useEffect(() => () => void (deckungRef.current = 0), [deckungRef]);
   const mesh = useRef<Mesh>(null);
   const mat = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(
@@ -215,8 +229,10 @@ export function SongbildWall({
       uTonMenge: { value: 0 },
       uZeit: { value: 0 },
       uPuls: { value: 0 },
-      uOpacity: { value: 0 },
       uHell: { value: 1 },
+      uNah: { value: 0 },
+      uFahrt: { value: 0 },
+      uSchlag: { value: 0 },
       uWasser: { value: 0 },
       uStrasse: { value: 0 },
       uHimmel: { value: 0 },
@@ -228,32 +244,36 @@ export function SongbildWall({
     const u = mat.current?.uniforms;
     const f = lightsRef.current;
     if (!mesh.current || !u || !f) return;
-    const { song, positionMs } = songContext.getState();
+    const { song, positionMs, live } = songContext.getState();
     const b = song && songbildAt(song, positionMs);
-    mesh.current.visible = !!b && !!land;
-    verdecktRef.current = false;
-    if (!b || !land) return;
+    const deckung = b && land ? songbildDeckung(b, positionMs, live.bpm) : 0;
+    // ein Bild länger stehen lassen: die LED-Wand hat die alte Deckung vielleicht schon gelesen
+    mesh.current.visible = deckung > 0 || deckungRef.current > 0;
+    deckungRef.current = deckung;
+    if (!b || !deckung) return;
     const t = positionMs / 1000;
     const [farbe, menge] = TON[b.himmel];
     const p = PLATZ[b.zeichen];
-    const staerke = songbildStaerke(b, positionMs);
-    verdecktRef.current = staerke === 1;
+    const nah = songbildNaehe(b, positionMs);
+    const seit = t - b.startMs / 1000;
     u.uLand!.value = land;
     u.uZeichen!.value = figur;
     (u.uTon!.value as Color).set(farbe);
     u.uTonMenge!.value = menge;
     u.uZeit!.value = t;
     u.uPuls!.value = f.signal.pulse;
-    u.uOpacity!.value = staerke;
     // Blackout und Stromausfall schalten die Wand aus
-    u.uHell!.value = Math.min(1, f.wall.level * 3) * HELLIGKEIT;
+    u.uHell!.value = Math.min(1, f.wall.level * 3) * (HELLIGKEIT + REFRAIN_HELLER * nah);
+    u.uNah!.value = nah;
+    u.uFahrt!.value = (t + (b.refrain ? seit : 0)) * 1.3;
+    u.uSchlag!.value = Math.floor((positionMs * live.bpm) / 120_000);
     u.uWasser!.value = b.ort === "meer" || b.ort === "strand" ? 1 : 0;
     u.uStrasse!.value = b.ort === "strasse" ? 1 : 0;
     u.uHimmel!.value = himmelArten.indexOf(b.himmel);
     // fährt durchs Bild und kommt links wieder herein; Stehendes atmet mit dem Schlag
     const weg = 1 + p.b;
-    const x = p.tempo ? ((p.x + p.b / 2 + (t - b.startMs / 1000) * p.tempo) % weg) - p.b / 2 : p.x;
-    const gross = p.b * (b.zeichen === "herz" ? 1 + 0.07 * f.signal.pulse : 1);
+    const x = p.tempo ? ((p.x + p.b / 2 + seit * p.tempo * (b.refrain ? 2 : 1)) % weg) - p.b / 2 : p.x;
+    const gross = p.b * (b.zeichen === "herz" ? 1 + (0.07 + 0.06 * nah) * f.signal.pulse : 1);
     const wippt = b.zeichen === "schiff" ? 0.008 * Math.sin(t * 1.3) : 0;
     u.uPlatz!.value = [x, p.y + wippt, gross, gross * 0.5 * (10 / 4.4)];
   });

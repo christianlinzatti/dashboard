@@ -563,7 +563,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 |---|---|
 | ✅ Motto der Show anzeigen (Songstart) und per Alexa abfragen | S |
 | ✅ Dramaturgie über mehrere Songs: Phasen aus der Setlist (Steigerung, Höhepunkt, Durchatmen, Zugabe), Umbau zwischen den Songs | M |
-| ✅ Wandbilder zum Songthema: selbst gemalt aus den Wörtern der Strophe und dem Thema laut KI-Regie (`lib/stage/songbild.ts`). Bewusst ohne Bildmodell – das kostete je Song, brauchte einen weiteren Schlüssel und lieferte ein einziges starres Bild | L |
+| ✅ Wandbilder zum Songthema: selbst gemalt aus den Wörtern der Strophe und dem Thema laut KI-Regie (`lib/stage/songbild.ts`). Bewusst ohne Bildmodell – das kostete je Song, brauchte einen weiteren Schlüssel und lieferte ein einziges starres Bild. Im Refrain kommt das Bild näher und leuchtet im Takt, im Wechsel mit Muster und Schlagwort | L |
 
 ### Stufe 15 – Konzerte & Künstler *(umgesetzt)*
 

@@ -43,7 +43,7 @@ export function StageSet({
   lightsRef,
   daylight,
   choreo,
-  wandVerdeckt,
+  wandDeckung,
   reflectorResolution = 512,
 }: {
   preset: QualityPreset;
@@ -58,8 +58,8 @@ export function StageSet({
   daylight?: DayPhase;
   /** Plan des Songs – für das Leitmotiv auf der LED-Wand (lib/stage/leitmotiv.ts) */
   choreo?: Choreography;
-  /** true, solange ein deckendes Bild vor der LED-Wand steht (SongbildWall) – dann spart sie sich das Zeichnen */
-  wandVerdeckt?: React.RefObject<boolean>;
+  /** wie viel der LED-Wand gerade ein Bild ersetzt (0–1, SongbildWall) */
+  wandDeckung?: React.RefObject<number>;
 }) {
   const floorTex = useFloorTexture(theme.floor);
   return (
@@ -117,7 +117,7 @@ export function StageSet({
       {theme.wall === "kirche" && <Cathedral accent={theme.colors.accent} lightsRef={lightsRef} />}
       {theme.wall === "led" && (
         <WallFrame scale={wallScale(theme)}>
-          <LedWall lightsRef={lightsRef} choreo={choreo} verdeckt={wandVerdeckt} />
+          <LedWall lightsRef={lightsRef} choreo={choreo} deckung={wandDeckung} />
         </WallFrame>
       )}
       {theme.wall === "sonne" && <RetroSun top="#ffd84a" bottom={theme.colors.accent} edge={theme.colors.dominant} />}
@@ -239,7 +239,7 @@ const wallShader = {
   fragmentShader: /* glsl */ `
     uniform float uTime; uniform vec3 uA; uniform vec3 uB; uniform float uLevel; uniform float uMode; uniform float uBands[6];
     uniform float uPattern; uniform float uBeat; uniform sampler2D uWord; uniform float uWordAmt;
-    uniform float uMotif; uniform float uMotifStage; uniform float uMotifAmt; uniform float uBeats;
+    uniform float uMotif; uniform float uMotifStage; uniform float uMotifAmt; uniform float uBeats; uniform float uDeckung;
     varying vec2 vUv;
     // Leitmotiv (lib/stage/leitmotiv.ts): Abstandsfelder der Formen, Größe r – 0 Kreis, 1 Raute, 2 Dreieck, 3 Stern, 4 Blüte
     float motifSdf(vec2 q, float r) {
@@ -272,7 +272,10 @@ const wallShader = {
       vec2 p = (vUv - 0.5) * vec2(2.27, 1.0);
       float bass = 0.5 * (uBands[0] + uBands[1]);
       vec3 col;
-      if (uMode < 0.5) {
+      if (uDeckung > 0.999) {
+        // das Wandbild steht ganz: hier ist nur noch das Leitmotiv zu sehen
+        col = vec3(0.0);
+      } else if (uMode < 0.5) {
         // ruhiger Farbverlauf, langsam wandernd
         float w = 0.5 + 0.5 * sin(vUv.x * 3.0 + uTime * 0.3 + vUv.y * 2.0);
         col = mix(uA, uB, w) * (0.2 + 0.3 * uLevel);
@@ -333,7 +336,8 @@ const wallShader = {
           float d = motifSdf(q, 0.38 * (1.0 + 0.05 * uBeat));
           float fill = smoothstep(0.01, -0.01, d);
           float core = smoothstep(0.0, -0.3, d);
-          m = fill * (0.45 + 0.55 * core) + smoothstep(0.02, 0.0, abs(d)) * 0.6;
+          // vor einem Wandbild nur leicht gefüllt, sonst wäre davon nichts mehr zu sehen
+          m = fill * (0.45 + 0.55 * core) * (1.0 - 0.75 * uDeckung) + smoothstep(0.02, 0.0, abs(d)) * 0.6;
         }
         motif = clamp(m, 0.0, 1.0) * uMotifAmt * (1.0 - 0.7 * uWordAmt);
         motifCol = mix(uB, vec3(1.0), uMotifStage > 1.5 ? 0.3 : 0.15) * (0.8 + 0.5 * uLevel);
@@ -344,7 +348,11 @@ const wallShader = {
       col = mix(col, mix(uB, vec3(1.0), 0.35) * (1.05 + 0.45 * uBeat), word * 0.85);
       // Wand bleibt Hintergrund: gedämpft, damit Avatare und Lyrics vorne bleiben
       // das Leitmotiv leuchtet heller als der Hintergrund der Wand (in der Songfarbe)
-      gl_FragColor = vec4((col * 0.45 + motifCol * motif * 1.2) * (0.25 + 0.75 * led), 1.0);
+      vec3 spur = motifCol * motif * 1.2 * (0.25 + 0.75 * led);
+      vec3 wand = col * 0.45 * (0.25 + 0.75 * led) + spur;
+      // Wandbild davor: es scheint durch, vom Leitmotiv bleibt die Leuchtspur (ohne Bild ist alpha 1 und alles wie sonst)
+      float alpha = mix(1.0, 0.75 * motif, uDeckung);
+      gl_FragColor = vec4(mix(wand, spur, uDeckung) / max(alpha, 0.001), alpha);
     }
   `,
 };
@@ -384,12 +392,13 @@ function useWallContent() {
 function LedWall({
   lightsRef,
   choreo,
-  verdeckt,
+  deckung,
 }: {
   lightsRef: React.RefObject<LightFrame | null>;
   choreo?: Choreography;
-  verdeckt?: React.RefObject<boolean>;
+  deckung?: React.RefObject<number>;
 }) {
+  const mesh = useRef<Mesh>(null);
   const mat = useRef<ShaderMaterial>(null);
   const { pattern, keyword } = useWallContent();
   const tex = useMemo(() => wordTexture(keyword), [keyword]);
@@ -410,16 +419,24 @@ function LedWall({
       uMotifStage: { value: 0 },
       uMotifAmt: { value: 0 },
       uBeats: { value: 0 },
+      uDeckung: { value: 0 },
     }),
     [],
   );
   useFrame(() => {
     const f = lightsRef.current;
     const m = mat.current;
-    if (!f || !m) return;
-    m.visible = !verdeckt?.current;
-    if (!m.visible) return;
+    if (!f || !m || !mesh.current) return;
     const { positionMs, live, derived } = songContext.getState();
+    // Leitmotiv des Songs (lib/stage/leitmotiv.ts), im Takt aus der Songzeit
+    const lm = choreo ? leitmotivAt(choreo, positionMs) : null;
+    // steht ein Wandbild, zeichnet die Wand durchscheinend darüber: beim Überblenden sich selbst, danach nur noch das Leitmotiv
+    const bild = deckung?.current ?? 0;
+    m.visible = bild < 1 || !!lm;
+    if (!m.visible) return;
+    m.transparent = bild > 0;
+    mesh.current.renderOrder = bild > 0 ? -0.5 : 0;
+    m.uniforms.uDeckung!.value = bild;
     const t = positionMs / 1000;
     m.uniforms.uTime!.value = t;
     (m.uniforms.uA!.value as Color).set(f.wall.colorA);
@@ -436,8 +453,6 @@ function LedWall({
     m.uniforms.uBeat!.value = drive.active ? Math.min(1, pulseWithKick(counted, drive) + 0.5 * drive.snare) : counted;
     // Schlagwort nur im Refrain, im Wechsel mit dem Muster (Blende rein aus der Songzeit)
     m.uniforms.uWordAmt!.value = keyword && f.wall.mode === 1 ? keywordAmount(positionMs, live.bpm, derived.isChorus) : 0;
-    // Leitmotiv des Songs (lib/stage/leitmotiv.ts), im Takt aus der Songzeit
-    const lm = choreo ? leitmotivAt(choreo, positionMs) : null;
     m.uniforms.uMotifAmt!.value = lm?.amount ?? 0;
     if (lm) {
       m.uniforms.uMotif!.value = leitmotivIndex(lm.form);
@@ -450,7 +465,7 @@ function LedWall({
   });
   const shaderArgs1 = useShaderArgs({ ...wallShader, uniforms });
   return (
-    <mesh position={[0, 2.3, TRUSS_Z - 0.5]}>
+    <mesh ref={mesh} position={[0, 2.3, TRUSS_Z - 0.5]}>
       <planeGeometry args={[10, 4.4]} />
       <shaderMaterial ref={mat} args={shaderArgs1} toneMapped={false} />
     </mesh>
