@@ -66,3 +66,8 @@ export function gewicht(schritte: readonly Landung[], b: number, n: number, daue
   const mittel = (k: "x" | "z") => proben.reduce((s, p) => s + p[k], 0) / proben.length;
   return { x: mittel("x"), z: mittel("z") };
 }
+/** Hand, die der Reihe nach in Stellungen geht (Kreis der Länge n): `dauer` Schläge vorher löst sie sich, auf `at` ist sie da */
+export function handFolge(b: number, n: number, folge: ReadonlyArray<readonly [number, Hand]>, dauer = 1): Hand {
+  const i = folge.reduce((a, [at], j) => ((at - b + n) % n < (folge[a]![0] - b + n) % n ? j : a), 0);
+  return mischHand(folge.at(i - 1)![1], folge[i]![1], weich(1 - ((folge[i]![0] - b + n) % n) / dauer));
+}

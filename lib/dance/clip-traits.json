@@ -1361,6 +1361,51 @@
       "slide": 0.25,
       "tags": { "armsUp": 0, "jump": 0, "turn": 0.03, "travel": 0.22, "bounce": 0.01, "reach": 0.54, "floor": false }
     },
+    "Eigen_Weihnacht": {
+      "issues": [],
+      "slide": 0.6,
+      "tags": { "armsUp": 0.45, "jump": 0, "turn": 0.1, "travel": 0.38, "bounce": 0.01, "reach": 1.06, "floor": false }
+    },
+    "Eigen_Dirigent": {
+      "issues": [],
+      "slide": 0.23,
+      "tags": { "armsUp": 0.43, "jump": 0, "turn": 0, "travel": 0.08, "bounce": 0.01, "reach": 0.94, "floor": false }
+    },
+    "Eigen_Musical": {
+      "issues": [],
+      "slide": 0.31,
+      "tags": { "armsUp": 0.29, "jump": 0, "turn": 0, "travel": 0.27, "bounce": 0.01, "reach": 0.99, "floor": false }
+    },
+    "Eigen_Marsch": {
+      "issues": [],
+      "slide": 0.31,
+      "tags": { "armsUp": 0.42, "jump": 0, "turn": 0.08, "travel": 0.05, "bounce": 0.01, "reach": 1.15, "floor": false }
+    },
+    "Eigen_Hula": {
+      "issues": [],
+      "slide": 0.57,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.06, "travel": 0.54, "bounce": 0, "reach": 0.92, "floor": false }
+    },
+    "Eigen_Gothic": {
+      "issues": [],
+      "slide": 0.71,
+      "tags": { "armsUp": 0.46, "jump": 0, "turn": 0.08, "travel": 0.48, "bounce": 0.01, "reach": 0.82, "floor": false }
+    },
+    "Eigen_Industrial": {
+      "issues": [],
+      "slide": 0.04,
+      "tags": { "armsUp": 0.38, "jump": 0, "turn": 0.05, "travel": 0.06, "bounce": 0.02, "reach": 1.57, "floor": false }
+    },
+    "Eigen_Schweben": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.67, "jump": 0, "turn": 0.08, "travel": 0.27, "bounce": 0.01, "reach": 0.46, "floor": false }
+    },
+    "Eigen_Indie": {
+      "issues": [],
+      "slide": 0.56,
+      "tags": { "armsUp": 0.33, "jump": 0, "turn": 0.13, "travel": 0.26, "bounce": 0.01, "reach": 0.58, "floor": false }
+    },
     "Eigen_Walzer": {
       "issues": [],
       "slide": 1.1,
