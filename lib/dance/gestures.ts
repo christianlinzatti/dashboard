@@ -1,6 +1,6 @@
 import { easeInOut, type Vec2 } from "./formations";
 import type { DuetState } from "./duet";
-import { EXIT_BARS } from "@/lib/dance/zeit";
+import { EXIT_BARS, phraseIndexAt } from "@/lib/dance/zeit";
 import { FINALE_KINDS, type Choreography, type FinaleKind } from "@/lib/dance/typen";
 import { rng } from "./rng";
 
@@ -522,4 +522,17 @@ export function curtainRaiseAt(c: Choreography, t: number): number {
   if (!end || t >= end) return 0;
   const u = Math.min(1, Math.max(0, (t - (end - 0.75 * c.beatMs)) / (0.5 * c.beatMs)));
   return u * u * (3 - 2 * u);
+}
+
+/**
+ * Geste des Sängers zum Publikum (freie Hand, die andere hält das Mikrofon): zum Einsatz jedes Vorrefrains und Refrains
+ * streckt er die Hand nach vorn – anderthalb Schläge hinein, gut zwei halten, zwei wieder heraus. 0..1, aus der Songzeit.
+ */
+export function crowdGestureAt(c: Choreography, t: number): number {
+  const p = c.phrases[phraseIndexAt(c, t)];
+  if (!p || (p.section !== "chorus" && p.section !== "prechorus") || p.moment === "solo") return 0;
+  const b = (t - p.startMs) / c.beatMs;
+  if (b < 0 || b > 6) return 0;
+  const k = b < 1.5 ? b / 1.5 : b < 4 ? 1 : 1 - (b - 4) / 2;
+  return easeInOut(Math.max(0, Math.min(1, k)));
 }

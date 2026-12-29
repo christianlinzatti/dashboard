@@ -11,6 +11,7 @@ import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { gruppentanzSchritte, gruppentanzShotAt } from "@/lib/stage/gruppentaenze";
 import { bengaloShotAt } from "@/lib/stage/fankurve";
+import { raveShotAt } from "@/lib/stage/rave";
 import { pitShotAt } from "@/lib/stage/pits";
 import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
@@ -412,7 +413,8 @@ const CAMERA: Record<
   | "panorama"
   | "rand"
   | "pit"
-  | "kurve",
+  | "kurve"
+  | "tunnel",
   Cam
 > = {
   // Bühnenkante, seitlich: über die Menge hinweg (sie steht tiefer), die Bühnenlichter im Rücken
@@ -429,6 +431,7 @@ const CAMERA: Record<
   pit: { pos: [-4.8, 5, 14.6], target: [-2.1, -0.6, 6.2], fov: 48 },
   // seitlich hinter der Menge: Fahnen und Bengalos vor der Bühne
   kurve: { pos: [5.4, 1.9, 14.4], target: [-0.9, 0.35, 3], fov: 40 },
+  tunnel: { pos: [0.5, 1.3, 12.2], target: [0, 1.8, 0], fov: 50 },
   // aus dem Publikum: zwischen den Köpfen der Menge, Blick auf die Bühne
   ueberkopf: { pos: [0.5, 0.95, 9.2], target: [0, 1.1, 0], fov: 30 },
   // Totale vom Mischpult-Turm: weit hinten, leicht erhöht, Tele – die ersten Reihen des Publikums stehen unten im Bild
@@ -716,6 +719,7 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   if (pitShotAt(c, t)) return "pit";
   // Bengalos: von hinten über die Menge
   if (bengaloShotAt(c, t)) return "kurve";
+  if (raveShotAt(c, t)) return "tunnel";
   // Mitsing-Moment: aus dem Publikum über die Köpfe – man sieht die Menge singen und den Sänger, der ihr das Mikro hinhält
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "ueberkopf";
   // Leuchtanzug: von vorn auf die ganze Bühne – die Neon-Figuren tanzen im Dunkel (kein Schnitt aufs Publikum)
@@ -813,6 +817,7 @@ const HARD_SHOTS: CameraPreset[] = [
   "panorama",
   "pit",
   "kurve",
+  "tunnel",
 ];
 
 /**
@@ -865,19 +870,6 @@ export function fitAspect(cam: Cam, aspect: number): { cam: Cam; distance: numbe
   ];
   const fov = (2 * Math.atan(Math.tan((cam.fov * Math.PI) / 360) * tanK) * 180) / Math.PI;
   return { cam: { pos, target: cam.target, fov }, distance };
-}
-
-/**
- * Geste des Sängers zum Publikum (freie Hand, die andere hält das Mikrofon): zum Einsatz jedes Vorrefrains und Refrains
- * streckt er die Hand nach vorn – anderthalb Schläge hinein, gut zwei halten, zwei wieder heraus. 0..1, aus der Songzeit.
- */
-export function crowdGestureAt(c: Choreography, t: number): number {
-  const p = c.phrases[phraseIndexAt(c, t)];
-  if (!p || (p.section !== "chorus" && p.section !== "prechorus") || p.moment === "solo") return 0;
-  const b = (t - p.startMs) / c.beatMs;
-  if (b < 0 || b > 6) return 0;
-  const k = b < 1.5 ? b / 1.5 : b < 4 ? 1 : 1 - (b - 4) / 2;
-  return easeInOut(Math.max(0, Math.min(1, k)));
 }
 
 /**

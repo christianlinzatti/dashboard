@@ -74,7 +74,8 @@ describe("Winkel aus dem Publikum", () => {
       let n = 0;
       let all = 0;
       for (const s of songs) {
-        const plan = planChoreography(s, 124, { handschrift });
+        // Laserdecke und Lichttunnel im Techno geben die Kamera vor, egal bei welcher Handschrift
+        const plan = { ...planChoreography(s, 124, { handschrift }), rave: undefined };
         for (let t = 0; t < plan.durationMs; t += 1000, all++) if (crowd.has(shotAt(plan, t))) n++;
       }
       return n / all;

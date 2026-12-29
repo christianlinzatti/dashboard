@@ -21,6 +21,7 @@ import { refrainArtOf, refrainCrowd } from "./refrain-gesicht";
 import { showArcAt } from "./show-arc";
 import { rapMenge, technoMenge } from "./crowd-stile";
 import { pitAt } from "./pits";
+import { raveAt } from "./rave";
 import type { CrowdFrame } from "@/lib/stage/typen";
 import type { Choreography, Phrase, Anschluss } from "@/lib/dance/typen";
 
@@ -651,6 +652,10 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Publikumsbad: alle Hände hoch, um den Sänger aufzufangen und zu tragen (kein Springen, kein Moshpit darunter)
   const carry = badHandsAt(c, t);
   if (carry > 0) frame = mix(frame, { ...frame, hands: 1, jump: 0, mosh: 0, wave: 0, circle: 0 }, carry);
+  // unter der Laserdecke steht die Menge und wiegt sich; je höher die Decke, desto mehr Hände greifen danach
+  const decke = raveAt(c, t);
+  if (decke?.decke)
+    frame = mix(frame, { ...frame, hands: 0.15 + 0.7 * decke.hoehe, jump: 0, phones: 0.12, sway: 0.7 }, decke.decke);
   const build = buildAt(c, t);
   if (build > 0) frame = mix(frame, style === "techno" ? { ...BUILD, clap: 0 } : BUILD, Math.min(1, build * 1.4));
   // Anlauf zum Refrain: das Publikum klatscht im Takt mit, immer mehr steigen ein (die Hände dafür unten)

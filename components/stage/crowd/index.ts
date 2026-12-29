@@ -2,3 +2,4 @@
 export { Crowd } from "./Crowd";
 export { CrowdFlags } from "./CrowdFlags";
 export { Fankurve } from "./Fankurve";
+export { Rave } from "./Rave";

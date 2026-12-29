@@ -1,9 +1,9 @@
 # Konzept: „Sonic Stage“ – Lyric-Dashboard (10 Zoll)
 
-Stand: 2026-12-25 · Status: **v4 – Stufen 1 bis 20 umgesetzt, Neubewertung, Stufe 21 und 22**
+Stand: 2026-12-29 · Status: **v4 – Stufen 1 bis 20, 23 und 24 umgesetzt, Stufe 21, 22 und 25 offen**
 
 v1/v2 waren der Plan vor der Umsetzung, v3 der Stand nach Stufe 5. v4 enthält eine frische Bewertung des ganzen
-Projekts (Abschnitt 12.6, Lebendigkeit in 12.7) und die nächsten Ausbaustufen (Stufe 21 und 22 in Abschnitt 13). Wer nur wissen will, was offen ist,
+Projekts (Abschnitt 12.6, Lebendigkeit in 12.7) und die nächsten Ausbaustufen (ab Stufe 21 in Abschnitt 13). Wer nur wissen will, was offen ist,
 liest Abschnitt 15. Die technische Bewertung der Codebasis steht in [`ARCHITEKTUR.md`](ARCHITEKTUR.md), Rezepte zum
 Prüfen der Bühne in [`BUEHNE-PRUEFEN.md`](BUEHNE-PRUEFEN.md).
 
@@ -41,6 +41,9 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | 20 | Stil und Abendbogen: Übergänge, Leitmotiv, Songtyp, Besetzung nach Instrumenten, Designsystem | ✅ |
 | **21** | **Dauerbetrieb und neue Ideen** (Neubewertung vom 25. 12. 2026) | ◐ – verlässlicher Dauerbetrieb und schnellere Builds ✅, Show-Ideen offen |
 | **22** | **Lebendigkeit und Playlists als Konzert** (Bewertung vom 25. 12. 2026, Abschnitt 12.7) | ◐ – Umbaupause, Kamera, Gemurmel, Licht in ruhigen Teilen, Startbildschirm und Playlist-Konzert ✅, Folgeideen offen |
+| **23** | **Spannendere Figuren:** Eigenheiten, lebendige Kostüme, Bühnenoutfits, Tanzarten | ✅ |
+| **24** | **Techno, Deutschrock und Rap** | ✅ |
+| **25** | **Leistung messen und gezielt sparen** (Vorschläge des Nutzers vom 29. 12. 2026) | ○ – geprüft und vermessen, noch nicht gebaut |
 
 **Festgelegt:** Raspberry Pi (noch nicht gekauft) mit Chromium im Kiosk-Modus · Spotify-Developer-App und Premium ·
 kein Apple-Developer-Zugang · inoffizielle Quellen erwünscht · Oberfläche **ausschließlich Deutsch** ·
@@ -919,9 +922,39 @@ Leitlinie: Der Nutzer hört Techno, Deutschrock, Deutschrap und Hip-Hop. Diese R
 | ✅ **Moshpit, Circle Pit und Wall of Death** (Rap und Rock) | ✅ `lib/stage/pits.ts`: **Moshkreis** – vor dem zweiten Refrain weicht die Menge zu einem leeren Kreis auseinander, mit dem ersten Schlag springen alle hinein. **Wall of Death** – vor dem letzten Refrain teilt sie sich zu einer Gasse, dann rennen beide Hälften aufeinander zu (Deutschrock, Punk, Metal, Neue Deutsche Härte immer, Rap bei etwa jedem zweiten Song; Pop- und Indie-Rock bleiben beim Kreis). **Circle Pit** – im Instrumentalteil von Rocksongs rennt ein größerer, schnellerer Ring um eine leere Mitte, und die Kamera schneidet zweieinhalb Takte lang vom Solo dorthin. Alle drei zeigt eine hohe Kamera hinter der Menge, auch im Finale; das Saallicht hebt die Gasse aus dem Dunkel des Countdowns. Bei Balladen und beim Durchatmen gibt es keine | M |
 | ✅ **Publikum bei Techno** | ✅ `technoMenge`: alle stampfen durch und verlagern auf jeden Schlag das Gewicht, kaum Handys, dunkle Armbänder, je lauter, desto mehr Hände in der Luft, kein Klatschen – auch nicht, wenn die KI-Regie es will. Gesprungen wird erst beim Drop. House und EDM feiern weiter wie Pop | M |
 | ✅ **Techno-Tänze** – eigene Tänze, nur noch Clubtänze | ✅ Dreizehn selbst gebaute Tänze (`scripts/eigene-taenze/taenze-techno.ts`, `taenze-rave.ts`): **Rave-Stampfen** (jeder Schlag ein Tritt, dann eine Faust oben), **Hände in die Luft** (beide Arme bleiben oben, pumpen und schwingen), **Hakken** (Kicks im halben Schlag; nur Hard Techno, Schranz, Tekk, Gabber, Hardstyle) und **Rave-Wiegen** (ruhige Teile, Breakdown). Für den Drop **Running Man** und **T-Step** (die Grundschritte des Shuffle), **Boxen**, **Drop-Sprung** und **Propeller** (eine Faust kreist über dem Kopf); für die mittleren Teile **Clubschritt** und **Lichtfenster** (kantige Rahmen mit den Händen); für den Breakdown **Auftauchen** (aus den Knien langsam nach oben) und **Weit über die Menge**. Dazu wählt `lib/dance/techno.ts` bei Techno nur noch Clubtänze: vorher standen dort auch Breakdance, Salsa, Hampelmann, Ententanz und Macarena im Topf. Auch die schlichten Hüpfer aus dem Katalog sind draußen. Preis dafür: rund 49 statt über 115 verschiedene Tänze am Abend. Die zehn häufigsten füllen im simulierten Abend 39 % (mit vier eigenen Tänzen 42 %, andere Richtungen höchstens 28 %) | M |
+| ✅ **Techno-Momente** – Laserdecke im Breakdown, Lichttunnel zum Drop | ✅ `lib/stage/rave.ts`, nur im Techno, rund um den ersten großen Einsatz, das Finale und bis zu einen weiteren aus dem Song-Gedächtnis bekannten Drop. **Laserdecke** – acht Takte vorher (mindestens vier; nie in einem lauten Teil) wird die Bühne fast dunkel, ein flacher Laserfächer mit ziehendem Nebel liegt über den Köpfen und steigt bis unters Dach; die Menge steht still und streckt immer mehr Hände danach aus, kurz vor dem Drop reißt er ab. **Lichttunnel** – mit dem Drop leuchten sieben Tore aus Lichtröhren von der Bühne bis durch die Menge auf, acht Takte lang läuft das Licht mit dem Schlag hindurch oder springt zwischen den Toren; höchstens ein Aufleuchten je Schlag und Röhre. Hört das Mikrofon einen Drop, den der Plan nicht kannte, läuft der Tunnel vier Takte. Eine Kamera mitten in der Menge zeigt beides; zwei Zeichenaufrufe, kein zusätzliches Licht | M |
 | ✅ **Rap-Tänze** – neun weitere eigene Tänze, nur noch Hip-Hop | ✅ Zwölf selbst gebaute Tänze (`taenze-rap-rock.ts`, `taenze-rap.ts`): zu Rap-Geste, Two-Step und Milly Rock kommen **Toprock**, **Shoot**, **Dab** und **Trap-Sprung** (laut), **Cabbage Patch**, **Fersen-Zehen** und **Ansage** (Strophen: Hände holen die Menge hoch, dann drücken sie sie herunter), **Cruisen** und **B-Boy-Stand** (ruhige Beats). `lib/dance/rap.ts` lässt bei Rap nur Hip-Hop, Breakdance, Popping, Locking und Robot zu; vorher liefen dort auch Ballett, Salsa, Charleston und Hampelmann. Gilt der Song nicht als Rap (Hip-Hop nur weiter hinten in der Genre-Liste, z. B. Neonlicht), bleibt die Mischung. Gemessen an einem Abend mit zwölf Songs: rund 60 verschiedene Tänze statt 123, dafür alle passend | M |
 | ✅ **Deutschrock-Tänze** – neun weitere eigene Tänze, nur noch Rock | ✅ Fünfzehn selbst gebaute Tänze: zu Headbangen, Luftgitarre, Rockstampfer, Fuß auf der Box, Pogo und Hymne kommen (`taenze-deutschrock.ts`) **Luftschlagzeug**, **Windmühle**, **Kniefall** und **Moshen** (laut), **Klatschen über dem Kopf**, **Mikroständer** und **Basslauf** (Strophen), **Schal** und **Hände am Gürtel** (ruhig). `lib/dance/deutschrock.ts` lässt nur Rocktänze, freies Tanzen, Springen, Jubeln und Klatschen zu; vorher liefen auch Ballett, Salsa, Breakdance und Ententanz. „German alternative rock“, „german pop punk“ u. ä. zählen jetzt dazu, „german metal“ tanzt wie Neue Deutsche Härte. Anderer Rock bleibt gemischt. Gemessen an einem Abend mit zwölf Songs: rund 50 verschiedene Tänze statt 121, dafür alle passend. Welche Tänze ein Song bekommt, entscheidet `tanzauswahl` (`lib/dance/auswahl.ts`) | M |
 | ✅ **Deutschrock-Momente** – Fahnen, Bengalo-Licht, Arm in Arm den Refrain singen | ✅ `lib/stage/fankurve.ts` und `lib/stage/arminarm.ts`, nur bei Deutschrock, Deutschpunk und Neuer Deutscher Härte: **Fahnenmeer** – zu jedem Refrain gehen große Schwenkfahnen in den Farben des Covers hoch, im ersten die Hälfte, im letzten bis zu 30. **Bengalos** – mit dem ersten Schlag des letzten Refrains brennen bis zu acht rote Fackeln mit Rauch und Funken, ihr Schein färbt Crew, Menge und die Lampen im Raum; er flackert nur sanft und braucht kein zusätzliches Licht auf der Bühne. **Arm in Arm** – in einem Refrain davor steht die Crew acht Takte lang in einer engen Reihe und schunkelt, wer singt, behält das Mikrofon am Mund, und die Menge rückt in Grüppchen zusammen und schunkelt mit. Fahnen gibt es in jedem passenden Song, Bengalos und Arm in Arm in rund zwei von drei. In Songs mit nur zwei Refrains bleibt es meist bei Fahnen und Bengalos, weil der erste seinen Countdown hat | M |
+
+### Stufe 25 – Leistung messen und gezielt sparen *(Plan, Stand 2026-12-29)*
+
+Leitlinie: „Hoch“ soll auf dem Zielgerät stabil laufen, ohne pauschal schlechter auszusehen. Darum zuerst messen, welche Funktion wie viel kostet, dann genau dort sparen.
+Die Vorschläge kommen vom Nutzer; der Stand ist am Code geprüft und, soweit es ohne Zielgerät geht, gemessen.
+
+**Messung vom 2026-12-29** (Demo „Neonlicht“, Bühne Stadion, Refrain, 1280×800; Cloud-Rechner ohne Grafikchip)
+
+| Gemessen | Ergebnis | Folge |
+|---|---|---|
+| Pixel der Nachbearbeitung je Bild (Vollbild-Durchgänge gezählt) | niedrig 0, mittel 2,73 Mio., hoch 2,73 Mio. Zwei Durchgänge in voller Größe sind drei Viertel davon, die Unschärfe-Stufen des Bloom nur ein Viertel | **`resolutionScale` am `EffectComposer` (`Stage.tsx`) wirkt nicht:** `@react-three/postprocessing` 3.2.2 nutzt den Wert nur zusammen mit `enableNormalPass`. „Mittel“ spart hier entgegen der Absicht nichts |
+| Planung beim Songwechsel (`planChoreography`) | 4–8 ms, auf ein Viertel gedrosselt 18 ms; je Wechsel genau einmal (ohne nachgelieferte Lyrics und Songdaten) | bremst nicht; ein eigener Thread lohnt sich vorerst nicht |
+| Längstes Bild beim Songwechsel | ≈ 475 ms, davon ≈ 420 ms im ersten Bild der neuen Bühne; dazu einzelne Aufgaben bis 1,1 s („mittel“) | Verdacht: Shader übersetzen und Daten in den Grafikspeicher laden. Mit echtem Grafikchip nachmessen |
+| JavaScript je Bild (ohne Grafikaufrufe) | niedrig ≈ 8 ms, mittel und hoch ≈ 9 ms (nur 11–18 Bilder je Stufe) | zwischen den Stufen kaum ein Unterschied, der liegt beim Grafikchip |
+| Bildrate mit je einer abgeschalteten Funktion | nicht auswertbar: 2 Bilder pro Sekunde, Streuung größer als jeder Unterschied | geht nur auf einem Gerät mit Grafikchip, siehe Diagnose-Modus |
+
+*Reihenfolge = Empfehlung*
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Diagnose-Modus für „hoch“** (wichtigster Punkt) – schaltet nacheinander je eine Funktion ab und zeigt, wie viel Zeit je Bild und wie viele Bilder pro Sekunde sie kostet | Die Stufen ändern vieles zugleich (`PRESETS` in `lib/stage/quality.ts`: Lampen, echte Lichter, Bloom, Tiefenschärfe, Spiegelung, Nebel, Partikel, Publikum, Live-Bildschirme). `/hardware` misst nur ganze Stufen. Nächster Schritt: `/messung` nimmt eine Liste abgeschalteter Funktionen an; Vergleichslauf mit allem davor und danach, damit Erwärmung nicht als Ersparnis zählt. Auf schnellen Geräten deckelt der Bildschirm bei 60, dann zählt die Zeit je Bild, notfalls in höherer Auflösung | M |
+| ○ **Längste Bilder und ihre Ursache** – neben der Bildrate die Zeit je Bild (p95), die längsten Bilder und ob JavaScript blockierte | `FpsMeter` lässt Hänger bewusst weg (`fpsFrom`), der Hardware-Test kennt nur die schwächste Sekunde. Nächster Schritt: p95, längstes Bild und Zahl der Bilder über 50 ms in `messwert()` und ins Debug-Panel; `PerformanceObserver` für `longtask` und, wo vorhanden, `long-animation-frame` (nennt das Skript) mit Songstelle und Songwechsel daneben. Langes Bild ohne lange Aufgabe spricht für den Grafikchip | M |
+| ○ **Dauertest ausbauen** – echte Zielauflösung, Verlauf mit p95 und langen Bildern | ◐ Der Dauertest nimmt schon die oben gewählte Auflösung (1280×800 ist nur die Vorgabe) und zeichnet die Bildrate je Minute. Es fehlen: die Auflösung dieses Bildschirms als eigene Wahl samt Pixeldichte (gemessen wird immer mit 1), die Wahl direkt am Dauertest, p95 und Zahl der langen Bilder je Minute im Diagramm | S–M |
+| ○ **Klares Urteil „stabil / grenzwertig / nicht stabil“** mit Messwerten und Kriterien, Schwelle einstellbar | ◐ Es gibt „flüssig / knapp / ruckelt“ mit festen Grenzen (28 und 20, `perfGrade`) und beim Dauertest den Vergleich Anfang gegen Ende. Nächster Schritt: Ziel wählbar (30, 45, 60), das Urteil nennt Bildrate, p95, lange Bilder und Einbruch mit Soll und Ist | S |
+| ○ **WebGL-Prüfung vor dem Test** – melden, wenn der Prozessor statt des Grafikchips zeichnet | ◐ Wird erkannt (`geraetAus` in `lib/hardware/messung.ts`), aber erst im Ergebnis gezeigt. Nächster Schritt: gleich beim Öffnen von `/hardware` prüfen und den Kontext wieder freigeben | S |
+| ○ **Ergebnis als Datei** (JSON oder Text), ohne etwas hochzuladen | ◐ „Ergebnis kopieren“ gibt es als Text; über das Heimnetz ohne https sperrt der Browser die Zwischenablage. Nächster Schritt: Datei speichern mit Auflösung, Pixeldichte, Browser, Grafik, Stufe und allen Werten | S |
+| ○ **Nachbearbeitung anpassen** – Bloom, Filmkorn und Farbversatz nicht immer in voller Auflösung | `resolutionScale` entfernen oder ersetzen (siehe Messung). Der Bloom beginnt schon mit halber Größe, teuer sind Helligkeitsfilter und Schlussbild. Nächster Schritt: den Helligkeitsfilter in halber Größe rechnen, zuerst auf „mittel“; Schlussbild und Korn bleiben scharf. Ändert Referenzbilder | M |
+| ○ **Foto auf der LED-Wand nach Bildschirm** – auf „hoch“ lädt immer ein 1280 Pixel breites Foto | Bestätigt: `wallPhotoWidth` (`lib/info/photos.ts`) nimmt auf „hoch“ immer 1280, sonst bis 1366 Pixel Bildschirmbreite 640. Unkomprimiert ≈ 4,4 statt 1,1 MB je Foto (3:2). Nächster Schritt: messen, wie breit die Wand in der nächsten Einstellung ist, und danach wählen; alles andere an „hoch“ bleibt. Spart Speicher und Ladezeit, kaum Bildrate | S |
+| ○ **Songwechsel glätten** | Die Planung ist es nicht (siehe Messung). Nächster Schritt: mit den langen Aufgaben auf dem Gerät nachsehen, was das erste Bild der neuen Bühne aufhält; erst dann Shader oder Figuren früher vorbereiten (`ShaderWarmup`). `planChoreography` nur in einen Worker verschieben, wenn sie dort über ≈ 30 ms braucht | M |
 
 ---
 
@@ -946,7 +979,7 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 bis 12.7). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
-17, 18, 19, 20, 21, 22, 23 und 24 und werden hier mit aufgenommen.
+17, 18, 19, 20, 21, 22, 23, 24 und 25 und werden hier mit aufgenommen.
 
 ### Braucht das Gerät (Raspberry Pi)
 
@@ -955,6 +988,20 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Bildrate und Frame-Zeiten je Qualitätsstufe auf dem Pi messen, Standard-Qualität danach festlegen | Stufe 6, 12.1 | S |
 | Partikel und Publikum nach dieser Messung einstellen | Stufe 13 | S |
 | Govee: Segment-Lauflichter für RGBIC-Lampen (nur inoffizielle Befehle je Modell, braucht ein Gerät zum Prüfen) | Stufe 6 | M |
+
+### Leistung: Stufe 25 (Reihenfolge = Empfehlung)
+
+| Punkt | steht in der Zeile | Aufwand |
+|---|---|---|
+| Je Funktion messen, was „hoch“ kostet | Diagnose-Modus für „hoch“ | M |
+| p95, längste Bilder und lange JavaScript-Aufgaben aufzeichnen | Längste Bilder und ihre Ursache | M |
+| Auflösung dieses Bildschirms wählen, Verlauf mit p95 und langen Bildern | Dauertest ausbauen | S–M |
+| Urteil mit einstellbarer Schwelle und Kriterien | Klares Urteil | S |
+| Fehlende Grafikbeschleunigung schon vor dem Test melden | WebGL-Prüfung vor dem Test | S |
+| Ergebnis als Datei speichern | Ergebnis als Datei | S |
+| Wirkungsloses `resolutionScale` ersetzen, Helligkeitsfilter in halber Größe | Nachbearbeitung anpassen | M |
+| Fotogröße der LED-Wand nach dem Bildschirm | Foto auf der LED-Wand | S |
+| Erstes Bild der neuen Bühne auf dem Gerät untersuchen | Songwechsel glätten | M |
 
 ### Neue Ideen für die Show: Stufe 21 (Reihenfolge = Empfehlung)
 

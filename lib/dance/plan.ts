@@ -35,6 +35,7 @@ import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planPolonaise } from "@/lib/stage/polonaise";
 import { planArmInArm } from "@/lib/stage/arminarm";
 import { istDeutschrock, planFankurve } from "@/lib/stage/fankurve";
+import { planRave } from "@/lib/stage/rave";
 import { planPits, wallPasst, type Pit } from "@/lib/stage/pits";
 import { planLineDance } from "@/lib/stage/linedance";
 import { paarArtOf, planPaartanz, type PaarArt } from "@/lib/stage/paartanz";
@@ -204,6 +205,8 @@ export function planChoreography(
     linedance?: boolean;
     /** Fahnen, Bengalos und Arm in Arm erzwingen (Demos: ?deutschrock=1), sonst im Deutschrock */
     deutschrock?: boolean;
+    /** Laserdecke und Lichttunnel erzwingen (Demos: ?rave=1), sonst im Techno */
+    rave?: boolean;
     /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager; ?paartanz=rocknroll), sonst nach Musikrichtung und Zufall */
     paartanz?: boolean | PaarArt;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
@@ -748,6 +751,11 @@ export function planChoreography(
         busy: [stromausfall, kostuem, leuchtanzug, publikumsbad],
       })
     : null;
+  // Techno: Laserdecke und Lichttunnel rund um den Drop
+  const rave =
+    (crowdStyle === "techno" && opts.phase !== "durchatmen") || opts.rave
+      ? planRave(phrases, climaxes, trustedDrops(song.memory), barMs, [stromausfall, kostuem, leuchtanzug, publikumsbad])
+      : undefined;
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   // beim Durchatmen holt die Menge die Feuerzeuge raus – dort nicht
   const gruppen = planGruppen(phrases, barMs, {
@@ -839,6 +847,7 @@ export function planChoreography(
     ...(paartanz && { paartanz }),
     ...(arminarm && { arminarm }),
     ...(fankurve && { fankurve }),
+    ...(rave && { rave }),
     ...(eigenheiten.length && { eigenheiten }),
     ...(karussell && { karussell }),
     ...(chor && { chor }),
