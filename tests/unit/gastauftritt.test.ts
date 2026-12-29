@@ -25,9 +25,11 @@ describe("Gastauftritt (lib/stage/gastauftritt.ts)", () => {
   it("Demos (Opener) ohne; erzwungen ändert sich sonst nichts am Plan", () => {
     expect(plain.gast).toBeUndefined();
     expect(planChoreography(fixtures.neonlicht!, 124).gast).toBeUndefined();
-    const { gast, ...rest } = forced;
+    // der Circle Pit weicht ihm aus, sonst bleibt alles gleich
+    const { gast, pits: _, ...rest } = forced;
+    const { pits: __, ...ohne } = plain;
     expect(gast).toBeDefined();
-    expect(rest).toEqual(plain);
+    expect(rest).toEqual(ohne);
   });
 
   it("kommt im Takt vor dem letzten Refrain, geht nach ihm – vor dem Abgang der Band", () => {

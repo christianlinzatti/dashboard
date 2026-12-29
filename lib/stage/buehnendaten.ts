@@ -14,6 +14,8 @@ import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { djRemix } from "@/lib/song-context/remix";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
+import { bengaloAt, fahnenAt } from "./fankurve";
+import { PIT_NAME } from "./pits";
 import { songbildAt, songbildId } from "./songbild";
 import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
 import { raumSignal } from "./raumlicht";
@@ -171,6 +173,8 @@ export function buehneAus(
       ["Tanzart", tanzartenText(c)],
       ["Kostüme", garderobeText(song)],
       ...gruppentanzZeilen(c, t),
+      ["Fahnen", c.fankurve ? `${Math.round(100 * fahnenAt(c, t))} %` : ""],
+      ["Bengalos", bengaloAt(c, t) > 0 ? "brennen" : ""],
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
       ["Im Original von", m.original],
@@ -196,6 +200,9 @@ export function buehneAus(
     ...(c.knownDrops ?? []).map((ms) => ({ was: "stelle" as const, name: "Drop", ms })),
     ...(c.knownPauses ?? []).map((p) => ({ was: "stelle" as const, name: "Break", ms: p.startMs })),
     ...eigenheitenOf(c).map((e) => ({ was: "stelle" as const, name: eigenText(e), ms: e.startMs })),
+    // steht nicht unter den Momenten des Abends: die gibt es in jedem Rap- und Rocksong
+    ...(c.pits ?? []).map((k) => ({ was: "stelle" as const, name: PIT_NAME[k.art], ms: k.startMs })),
+    ...(c.fankurve?.bengalo ? [{ was: "stelle" as const, name: "Bengalos", ms: c.fankurve.bengalo.startMs }] : []),
     ...planMomente(c).map((x) => ({ was: "stelle" as const, name: MOMENT_LABEL[x.art], ms: x.ms })),
   ]
     .filter((x) => x.ms > t)

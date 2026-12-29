@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { ShowBrief, Mood } from "@/lib/show/brief";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { charakterText, songtypVon, stimmungVon } from "@/lib/song-context/charakter";
+import { mitOberbegriff } from "@/lib/song-context/genres";
 import { ausTitel, instrumenteText, instrumenteVon, type Instrument } from "@/lib/song-context/instrumente";
 import { settings } from "@/lib/settings";
 import { songContext } from "@/lib/song-context/store";
@@ -68,10 +69,10 @@ export function showPatch(song: SongStatic, r: ShowPayload, early: boolean): Par
         show: { state: "ok", provider: r.source.brief ?? "regeln", detail: showDetail(r, true) },
       },
     };
-  const genres = song.music.genres.length ? song.music.genres : r.genres;
+  const genres = song.music.genres.length ? song.music.genres : mitOberbegriff(r.genres);
   // Stimmung und Songtyp aus allen Quellen gemeinsam (lib/song-context/charakter.ts)
   const merkmale = {
-    genres: [...new Set([...genres, ...(r.brief?.genres ?? [])])],
+    genres: mitOberbegriff([...new Set([...genres, ...(r.brief?.genres ?? [])])]),
     tags: r.mood,
     regie: r.brief?.mood,
     bpm: song.music.bpmHint,

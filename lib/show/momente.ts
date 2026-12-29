@@ -20,6 +20,7 @@ export const MOMENT_LABEL: Record<MomentArt, string> = {
   polonaise: "Polonaise",
   linedance: "Line Dance",
   paartanz: "Paartanz",
+  arminarm: "Arm in Arm",
   markiert: "Euer Moment",
 };
 
@@ -41,6 +42,7 @@ export function planMomente(c: Choreography): PlanMoment[] {
     ["polonaise", c.polonaise?.startMs],
     ["linedance", c.linedance?.startMs],
     ["paartanz", c.paartanz?.startMs],
+    ["arminarm", c.arminarm?.startMs],
   ];
   return starts.flatMap(([art, ms]) => (ms === undefined ? [] : [{ art, ms }])).sort((a, b) => a.ms - b.ms);
 }

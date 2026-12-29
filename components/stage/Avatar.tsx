@@ -382,7 +382,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                     clipsOf: () => clipSet,
                   }),
                   // in den Tänzen der ganzen Crew muss jeder mitgehen
-                  (f.ruhe ?? 0) * (1 - (f.kreis?.amount ?? f.polonaise?.amount ?? f.linedance ?? f.paartanz?.amount ?? 0)),
+                  (f.ruhe ?? 0) *
+                    (1 -
+                      (f.kreis?.amount ?? f.polonaise?.amount ?? f.linedance ?? f.paartanz?.amount ?? f.arminarm?.amount ?? 0)),
                   { clip: IDLE_CLIP, time: f.t / 1000, weight: 1 },
                 );
     // jede Figur auf ihre Art; ist der Schlag unsicher, tanzt sie eher wie aufgenommen

@@ -14,7 +14,8 @@ import {
   genreBias,
   type Energy,
 } from "./clips";
-import { mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle, NUR_STIL_GEWICHT, nurStilClips } from "./mixamo";
+import { tanzauswahl } from "./auswahl";
+import { mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle, nurStilClips } from "./mixamo";
 import { briefFor } from "@/lib/show/brief";
 import { sectionEnergy } from "@/lib/show/energie";
 import { slots, type Formation } from "./formations";
@@ -32,6 +33,9 @@ import { djModus, planKarussell } from "@/lib/stage/dj-modus";
 import { planGruppen } from "@/lib/stage/gruppen";
 import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planPolonaise } from "@/lib/stage/polonaise";
+import { planArmInArm } from "@/lib/stage/arminarm";
+import { istDeutschrock, planFankurve } from "@/lib/stage/fankurve";
+import { planPits, wallPasst, type Pit } from "@/lib/stage/pits";
 import { planLineDance } from "@/lib/stage/linedance";
 import { paarArtOf, planPaartanz, type PaarArt } from "@/lib/stage/paartanz";
 import { planEigenheiten } from "@/lib/dance/eigenheiten";
@@ -194,8 +198,12 @@ export function planChoreography(
     kreistanz?: boolean;
     /** Polonaise erzwingen (Demos: ?polonaise=1), sonst in gut der Hälfte der Schlager */
     polonaise?: boolean;
+    /** Moshkreis, Wall of Death oder Circle Pit erzwingen (Demos: ?pit=…), sonst nur bei Rap und Rock */
+    pit?: Pit["art"];
     /** Line Dance erzwingen (Demos: ?linedance=1), sonst in den meisten Countrysongs */
     linedance?: boolean;
+    /** Fahnen, Bengalos und Arm in Arm erzwingen (Demos: ?deutschrock=1), sonst im Deutschrock */
+    deutschrock?: boolean;
     /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager; ?paartanz=rocknroll), sonst nach Musikrichtung und Zufall */
     paartanz?: boolean | PaarArt;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
@@ -271,12 +279,17 @@ export function planChoreography(
   // passender Stil doppelt so oft, fremder Stil (z. B. Breakdance bei Swing) seltener
   const offStyle = mixamoOffStyle(genres);
   const eigene = nurStilClips(genres);
+  const auswahl = tanzauswahl(song, genres);
   const weightOf = (c: string, kind?: SectionKind) =>
-    (eigene.has(c) ? NUR_STIL_GEWICHT : bias.has(c) ? 2 : offStyle.has(c) ? 0.35 : 1) *
+    (eigene.has(c) ? auswahl.eigene : bias.has(c) ? 2 : offStyle.has(c) ? 0.35 : 1) *
     (avoid?.has(c) ? 0.25 : 1) *
     (kind ? sectionFit(c, kind, genres) : 1);
   // Mixamo-Tänze passen auf alle Avatare (gemeinsames Skelett) und kommen zu den eingebauten Clips dazu
-  const clipsFor = (e: Energy) => (stil ? mixamoForEnergy(e, genres, stil) : [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)]);
+  const clipsFor = (e: Energy) => {
+    if (stil) return mixamoForEnergy(e, genres, stil);
+    const alle = [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)];
+    return alle.filter(auswahl.passt);
+  };
   const einstieg = (alt: string, beatOld: number, neu: string) => bestEntry(alt, beatOld, neu, takt === 3 ? 3 : 2);
 
   const cast = [...song.cast].sort((a, b) => rankOf(a) - rankOf(b) || Math.abs(a.position) - Math.abs(b.position));
@@ -597,7 +610,8 @@ export function planChoreography(
   // Rollen: bei Songs mit Hintergrundstimmen stehen Hintergrundsänger am Rand statt zu tanzen
   const chor = planChor(song, order, available, opts.chor);
   const shown = phrases.map((p, i) => {
-    const wave = waveShots(p, crowdStyle);
+    // Rap und Techno haben keine La-Ola; geschnitten wird wie im Pop
+    const wave = waveShots(p, crowdStyle === "rock" || crowdStyle === "ballade" ? crowdStyle : null);
     const cut = farewell(fanShots(wave, barMs, rFan, handschrift), i === phrases.length - 1);
     const p2 = wave === p ? crowdShots(cut, rCrowd, handschrift) : cut;
     return chor ? mitChor(p2, chor, order) : p2;
@@ -652,18 +666,21 @@ export function planChoreography(
   // DJ-Modus: Karussell aus Szenen, wenn der Song keine Liedstruktur hat (eigene Zufallsfolge)
   const karussell = djModus(song) ? planKarussell(phrases, barMs, rng(`${song.trackKey}:karussell${variant}`)) : null;
   // Kreistanz in Folk-Songs, Polonaise in Schlagern: eigene Zufallsfolgen, nie zugleich mit einem anderen Moment
+  const momente = [
+    vorspann && { startMs: 0, endMs: vorspann.einsatzMs },
+    stromausfall,
+    kostuem,
+    singAlong,
+    publikumsbad,
+    leuchtanzug,
+    duell,
+    gast && { startMs: gast.inMs, endMs: gast.outMs },
+  ];
   const gruppentanz = {
     ids: mitGesten(order, chor ?? undefined),
     ruhig: crowdStyle === "ballade" || opts.phase === "durchatmen",
     busy: [
-      vorspann && { startMs: 0, endMs: vorspann.einsatzMs },
-      stromausfall,
-      kostuem,
-      singAlong,
-      publikumsbad,
-      leuchtanzug,
-      duell,
-      gast && { startMs: gast.inMs, endMs: gast.outMs },
+      ...momente,
       // Innehalten vor dem großen Einsatz: der Kreis stünde mitten im Aufstellen still
       ...climaxes.filter((k) => k.countdown).map((k) => ({ startMs: k.atMs - barMs, endMs: k.atMs })),
     ],
@@ -712,6 +729,25 @@ export function planChoreography(
           force: !!opts.paartanz,
         })
       : null;
+  // Deutschrock: ein Refrain Arm in Arm (auch in Balladen), dazu Fahnen und Bengalos in der Menge
+  const deutschrock = !stil && (opts.deutschrock || istDeutschrock(genres));
+  const arminarm =
+    deutschrock && !kreistanz && !polonaise && !linedance && !paartanz
+      ? planArmInArm(phrases, barMs, {
+          ids: gruppentanz.ids,
+          busy: gruppentanz.busy,
+          roll: rng(`${song.trackKey}:arminarm`).next(),
+          force: opts.deutschrock,
+        })
+      : null;
+  const fankurve = deutschrock
+    ? planFankurve(phrases, barMs, {
+        ruhig: gruppentanz.ruhig,
+        roll: rng(`${song.trackKey}:bengalo`).next(),
+        force: opts.deutschrock,
+        busy: [stromausfall, kostuem, leuchtanzug, publikumsbad],
+      })
+    : null;
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   // beim Durchatmen holt die Menge die Feuerzeuge raus – dort nicht
   const gruppen = planGruppen(phrases, barMs, {
@@ -731,9 +767,20 @@ export function planChoreography(
       polonaise,
       linedance,
       paartanz,
+      arminarm,
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
+  // Rap und Rock: vor dem Refrain macht die Menge Platz (auch vor dem großen Einsatz: genau dann geht es los)
+  const pits =
+    ((crowdStyle === "rap" || crowdStyle === "rock") && !stil && opts.phase !== "durchatmen") || opts.pit
+      ? planPits(phrases, barMs, {
+          busy: [...momente, gruppen, kreistanz, polonaise, linedance, paartanz, arminarm],
+          wall: crowdStyle === "rock" ? wallPasst(genres) : rng(`${song.trackKey}:wall`).next() < 0.5,
+          circle: crowdStyle === "rock",
+          nur: opts.pit,
+        })
+      : [];
   // Eigenheiten der Figuren: eigene Zufallsfolge, nie neben einem anderen Moment und nicht, während die Figur singt
   const eigenheiten = planEigenheiten(phrases, {
     barMs,
@@ -745,7 +792,7 @@ export function planChoreography(
     },
     busy: [
       ...gruppentanz.busy,
-      ...[kreistanz, polonaise, linedance, paartanz, gruppen],
+      ...[kreistanz, polonaise, linedance, paartanz, arminarm, gruppen],
       ...(karussell?.szenen.filter((s) => s.art === "pult") ?? []),
     ],
     seed: song.trackKey,
@@ -785,10 +832,13 @@ export function planChoreography(
     ...(leuchtanzug && { leuchtanzug }),
     ...(duell && { duell }),
     ...(gruppen && { gruppen }),
+    ...(pits.length && { pits }),
     ...(kreistanz && { kreistanz }),
     ...(polonaise && { polonaise }),
     ...(linedance && { linedance }),
     ...(paartanz && { paartanz }),
+    ...(arminarm && { arminarm }),
+    ...(fankurve && { fankurve }),
     ...(eigenheiten.length && { eigenheiten }),
     ...(karussell && { karussell }),
     ...(chor && { chor }),

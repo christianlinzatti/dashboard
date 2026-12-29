@@ -43,11 +43,12 @@ describe("Line Dance", () => {
     expect(plan(mitGenre(song, "country"), { phase: "durchatmen" }).linedance).toBeUndefined();
   });
 
-  it("erzwungen ändert sich sonst nichts am Plan (nur die Zuschauergruppen weichen aus)", () => {
-    expect({ ...c, linedance: undefined, gruppen: undefined }).toEqual({
+  it("erzwungen ändert sich sonst nichts am Plan (nur Zuschauergruppen und Pits weichen aus)", () => {
+    expect({ ...c, linedance: undefined, gruppen: undefined, pits: undefined }).toEqual({
       ...plan(song),
       linedance: undefined,
       gruppen: undefined,
+      pits: undefined,
     });
     expect(gruppentanzOf(c)).toBe(k);
     expect(planMomente(c)).toContainEqual({ art: "linedance", ms: k.startMs });

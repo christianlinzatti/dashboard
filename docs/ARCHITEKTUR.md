@@ -535,6 +535,14 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Kamera, Plätze und Solo der Phrase; Tänze bleiben. Der Director ruft mit Mikrofon je Bild `hoereKarussell`.
 - **Zuschauergruppen** (`lib/stage/gruppen.ts`, `Choreography.gruppen`): `crowdAt` nimmt Hände und Handys herunter, der
   Shader lässt über `uTeam`/`uTeamSides` nur die Hälfte klatschen, die dran ist.
+- **Pits** (`lib/stage/pits.ts`, `Choreography.pits`): Moshkreis, Wall of Death und die Kamera zum Circle Pit. `crowdAt` nimmt die Menge zurück und lässt
+  sie auf den Schlag los, `uKreis` (offen, Moshen, Wall) schiebt im Shader (`place`) alle um `PIT` an den Rand, zur Gasse bzw. zur Mitte. Nur an den Plan
+  angehängt; andere Momente gehen vor.
+- **Fankurve** (`lib/stage/fankurve.ts`, `Choreography.fankurve`): Fahnen und Bengalos bei Deutschrock, gezeichnet in `components/stage/crowd/Fankurve.tsx`
+  (je ein Zeichenaufruf). `withBengalo` setzt `LightFrame.bengalo`; Grundlicht, Gegenlicht und Menge lesen den farbigen Schein nur über `scheinOf` (Wandbild
+  oder Bengalos, was heller ist), die Lampen im Raum über `raumSignal`.
+- **Arm in Arm** (`lib/stage/arminarm.ts`, `Choreography.arminarm`): Fenster und Plätze wie die übrigen Tänze der Crew (`gruppentaenze.ts`), die Arme legt
+  `finalePose` wie in der Reihe des Finales. In der Menge rückt `uArme` Grüppchen zusammen. Die Drehbühne steht solange still.
 - **Kreistanz** (`lib/stage/kreistanz.ts`, `Choreography.kreistanz`): `kreisPlaetze` und `kreisBlick` überschreiben im
   Director zuletzt Plätze und Drehung, `layersAt` legt den Clip `Eigen_Kreistanz` darüber (zweite Runde gespiegelt), `fasseImKreis`
   (`figur/gesten.ts`) führt die Hände zusammen. Mit Mikrofon legt `hoereTanz` die Schritte auf den gehörten Schlag. Weg und Schritte teilen sich `seitweg`/`mitteweg` mit dem Bauplan des Clips.

@@ -39,6 +39,9 @@ describe("Tiefenschärfe", () => {
     expect(schaerfeAus(cam, 0.6).radius).toBeGreaterThan(0);
   });
 
+  // von oben auf den Kreis in der Menge (lib/dance/evaluate.ts)
+  const MOSHKREIS: Cam = { pos: [-4.8, 5, 14.6], target: [-2.1, -0.6, 6.2], fov: 48 };
+
   it("mitten in der Menge verschwimmt, was dicht vor der Linse ist, die Bühne bleibt scharf", () => {
     for (const cam of [HANDY, UEBER_KOPF]) {
       const s = schaerfeAus(cam, 1.6);
@@ -49,7 +52,7 @@ describe("Tiefenschärfe", () => {
       for (const m of [weg - 2, weg, 1000]) expect(unschaerfeBei(s, m)).toBe(0);
     }
     // über den Köpfen, vor der Menge, und wenn die Menge selbst das Bild ist
-    const scharf: Cam[] = [{ ...HANDY, pos: [-3.2, 4.5, 10.6] }, { ...UEBER_KOPF, pos: [0, 1.3, 6] }, PUBLIKUM_CAM];
+    const scharf: Cam[] = [{ ...HANDY, pos: [-3.2, 4.5, 10.6] }, { ...UEBER_KOPF, pos: [0, 1.3, 6] }, PUBLIKUM_CAM, MOSHKREIS];
     for (const cam of scharf) expect(schaerfeAus(cam, 1.6).radius).toBe(0);
     // Handkamera vor der ersten Reihe: nur die gezeichneten Arme
     const fan: Cam = { pos: [1.1, 0.6, 5.7], target: [0, 1.4, 0], fov: 32 };

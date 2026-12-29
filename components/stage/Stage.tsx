@@ -62,7 +62,7 @@ import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
 import { GuestPhones } from "./GuestPhones";
-import { Crowd, CrowdFlags } from "./crowd";
+import { Crowd, CrowdFlags, Fankurve } from "./crowd";
 import { Effects } from "./effects";
 import { initialFrame, type Frame } from "./types";
 import { RenderStats } from "./RenderStats";
@@ -534,7 +534,17 @@ function Scene({
           />
         )}
         {crowdCount > 0 && <GuestPhones choreo={choreo} frameRef={frame} accent={song.album.palette.accent} />}
-        {crowdCount > 0 && theme.id === "festival" && (
+        {crowdCount > 0 && (shown ?? choreo).fankurve && (
+          <Fankurve
+            choreo={shown ?? choreo}
+            colors={[song.album.palette.accent, song.album.palette.dominant]}
+            frameRef={frame}
+            lightsRef={lights}
+            depth={venue.depth}
+            menge={preset.particles}
+          />
+        )}
+        {crowdCount > 0 && theme.id === "festival" && !(shown ?? choreo).fankurve && (
           <CrowdFlags
             colors={[song.album.palette.accent, song.album.palette.dominant]}
             frameRef={frame}

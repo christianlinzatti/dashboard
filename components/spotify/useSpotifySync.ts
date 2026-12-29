@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { songContext } from "@/lib/song-context/store";
+import { mitOberbegriff } from "@/lib/song-context/genres";
 import { extractPalette } from "@/lib/palette/extract";
 import { gespraechStore, gespraechVorbei, stelleVon, uebernimm } from "@/lib/gespraech/store";
 import { applyNowPlaying } from "@/lib/spotify/sync";
@@ -128,7 +129,11 @@ export function useSpotifySync(enabled: boolean): SpotifyStatus {
         artists: now.artists.map((a) => {
           const m = meta[a.spotifyId];
           if (!m) return a;
-          return { ...a, genres: a.genres.length ? a.genres : m.genres, images: a.images.length ? a.images : m.images };
+          return {
+            ...a,
+            genres: a.genres.length ? a.genres : mitOberbegriff(m.genres),
+            images: a.images.length ? a.images : m.images,
+          };
         }),
       });
     }

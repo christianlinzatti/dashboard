@@ -80,8 +80,18 @@ Avatar, bevorzugt einen, der zum Genre passt (`lib/avatars/casting.ts`).
 
 ## 3. Zielgerät & UX
 
-**Hardware-Empfehlung** (noch auf keinem echten Gerät gemessen, dafür gibt es den Hardware-Test `/hardware`): **Raspberry Pi 5, 8 GB** mit aktivem Kühler, NVMe-SSD, 10,1"-Display
-**1280×800** (Referenzformat). Alternative mit deutlich mehr Grafikleistung: Mini-PC mit Intel N100/N150.
+**Hardware-Empfehlung** (auf dem Zielgerät noch nicht gemessen, dafür gibt es den Hardware-Test `/hardware`): **Raspberry Pi 5, 8 GB** mit aktivem Kühler, NVMe-SSD, 10,1"-Display
+**1280×800** (Referenzformat). Alternative mit mehr Grafikleistung: Mini-PC mit Intel N100/N150.
+
+Gemessen mit `/hardware` bei 1280×800 (Bilder pro Sekunde, in Klammern der tiefste Wert):
+
+| Gerät | niedrig | mittel | hoch |
+|---|---|---|---|
+| Android-Gerät mit Mali-G715 (zwei Läufe, 2026-12-29) | Refrain 58 (57), sonst 60 | Refrain 57 (55), sonst 60 | Strophe 60, Refrain 51–54 (46), Finale 58–59 |
+
+Der Mali-G715 rechnet auf dem Papier mehrfach so schnell wie die Grafik eines N100 (≈ 290 GFLOPS) und erst recht wie die des Pi 5 (≈ 120): Das Ergebnis
+zeigt, dass die Bühne auf „hoch“ läuft, nicht, dass diese Geräte es schaffen. Der teuerste Teil ist überall der Refrain.
+
 Getestet werden **1024×600, 1280×800 und 1920×1200**.
 
 | Leitlinie | Stand |
@@ -898,6 +908,21 @@ Moment bleibt.
 | ✅ **Tanzarten** – jede Figur tanzt auf ihre Art | ✅ `lib/dance/tanzart.ts`: Roboter rucken von Pose zu Pose, Weihnachtsmann, Bär und Drache watscheln, Einhorn und Chibis hüpfen, dem Skelett schlackern die Arme, Katze und Vampir tanzen geschmeidig, Ritter und Pharao zackig, Astronauten schweben. Dazu trifft jede Figur den Schlag knackiger: kurz vorher schneller, danach steht die Pose. Im Gleichtakt bleiben alle zusammen, weil auf dem Schlag die Pose des Tanzplans gilt; ist der Schlag unsicher, wird es weniger | M |
 | ✅ **Chibis: Hände und Gesicht** – der große Kopf ist nicht mehr im Weg | ✅ `components/stage/grosskopf.ts`: Hände und Unterarme steckten in 5–7 % der Tanzposen bis zu 22 cm tief im eigenen Kopf, jetzt in 0,1 % (alle Figuren gemessen; `roboter-rob` 6,3 → 3,0 %). Beim Nicken bleibt das Gesicht zu sehen, Hüte sitzen im Nacken | S |
 
+### Stufe 24 – Techno, Deutschrock und Rap *(Stand 2026-12-29)*
+
+Leitlinie: Der Nutzer hört Techno, Deutschrock, Deutschrap und Hip-Hop. Diese Richtungen sollen aussehen wie ihre eigenen Konzerte, nicht wie Pop mit anderem Licht.
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Genres sicher erkennen** – „Deutschrap“, „Straßenrap“, „Boom Bap“, „Neue Deutsche Härte“, „Schranz“, „Tekk“ | ✅ `lib/song-context/genres.ts`: Diese Namen nennen ihr Genre nicht im Klartext; Songtyp, Band, Bühne und Licht fanden darum nichts und wählten zufällig. Die Genre-Liste bekommt den Oberbegriff („hip hop“, „metal“, „techno“) gleich dahinter, alle Regeln profitieren davon | S |
+| ✅ **Publikum bei Rap** | ✅ `rapMenge` (`lib/stage/crowd-stile.ts`): schon in der Strophe wippen alle in den Knien, ein Arm geht im Takt auf und ab, im Refrain wird gesprungen; keine La-Ola, keine Wasserbälle. Dazu Moshkreis und Wall of Death (nächste Zeile) | M |
+| ✅ **Moshpit, Circle Pit und Wall of Death** (Rap und Rock) | ✅ `lib/stage/pits.ts`: **Moshkreis** – vor dem zweiten Refrain weicht die Menge zu einem leeren Kreis auseinander, mit dem ersten Schlag springen alle hinein. **Wall of Death** – vor dem letzten Refrain teilt sie sich zu einer Gasse, dann rennen beide Hälften aufeinander zu (Deutschrock, Punk, Metal, Neue Deutsche Härte immer, Rap bei etwa jedem zweiten Song; Pop- und Indie-Rock bleiben beim Kreis). **Circle Pit** – im Instrumentalteil von Rocksongs rennt ein größerer, schnellerer Ring um eine leere Mitte, und die Kamera schneidet zweieinhalb Takte lang vom Solo dorthin. Alle drei zeigt eine hohe Kamera hinter der Menge, auch im Finale; das Saallicht hebt die Gasse aus dem Dunkel des Countdowns. Bei Balladen und beim Durchatmen gibt es keine | M |
+| ✅ **Publikum bei Techno** | ✅ `technoMenge`: alle stampfen durch und verlagern auf jeden Schlag das Gewicht, kaum Handys, dunkle Armbänder, je lauter, desto mehr Hände in der Luft, kein Klatschen – auch nicht, wenn die KI-Regie es will. Gesprungen wird erst beim Drop. House und EDM feiern weiter wie Pop | M |
+| ✅ **Techno-Tänze** – eigene Tänze, nur noch Clubtänze | ✅ Dreizehn selbst gebaute Tänze (`scripts/eigene-taenze/taenze-techno.ts`, `taenze-rave.ts`): **Rave-Stampfen** (jeder Schlag ein Tritt, dann eine Faust oben), **Hände in die Luft** (beide Arme bleiben oben, pumpen und schwingen), **Hakken** (Kicks im halben Schlag; nur Hard Techno, Schranz, Tekk, Gabber, Hardstyle) und **Rave-Wiegen** (ruhige Teile, Breakdown). Für den Drop **Running Man** und **T-Step** (die Grundschritte des Shuffle), **Boxen**, **Drop-Sprung** und **Propeller** (eine Faust kreist über dem Kopf); für die mittleren Teile **Clubschritt** und **Lichtfenster** (kantige Rahmen mit den Händen); für den Breakdown **Auftauchen** (aus den Knien langsam nach oben) und **Weit über die Menge**. Dazu wählt `lib/dance/techno.ts` bei Techno nur noch Clubtänze: vorher standen dort auch Breakdance, Salsa, Hampelmann, Ententanz und Macarena im Topf. Auch die schlichten Hüpfer aus dem Katalog sind draußen. Preis dafür: rund 49 statt über 115 verschiedene Tänze am Abend. Die zehn häufigsten füllen im simulierten Abend 39 % (mit vier eigenen Tänzen 42 %, andere Richtungen höchstens 28 %) | M |
+| ✅ **Rap-Tänze** – neun weitere eigene Tänze, nur noch Hip-Hop | ✅ Zwölf selbst gebaute Tänze (`taenze-rap-rock.ts`, `taenze-rap.ts`): zu Rap-Geste, Two-Step und Milly Rock kommen **Toprock**, **Shoot**, **Dab** und **Trap-Sprung** (laut), **Cabbage Patch**, **Fersen-Zehen** und **Ansage** (Strophen: Hände holen die Menge hoch, dann drücken sie sie herunter), **Cruisen** und **B-Boy-Stand** (ruhige Beats). `lib/dance/rap.ts` lässt bei Rap nur Hip-Hop, Breakdance, Popping, Locking und Robot zu; vorher liefen dort auch Ballett, Salsa, Charleston und Hampelmann. Gilt der Song nicht als Rap (Hip-Hop nur weiter hinten in der Genre-Liste, z. B. Neonlicht), bleibt die Mischung. Gemessen an einem Abend mit zwölf Songs: rund 60 verschiedene Tänze statt 123, dafür alle passend | M |
+| ✅ **Deutschrock-Tänze** – neun weitere eigene Tänze, nur noch Rock | ✅ Fünfzehn selbst gebaute Tänze: zu Headbangen, Luftgitarre, Rockstampfer, Fuß auf der Box, Pogo und Hymne kommen (`taenze-deutschrock.ts`) **Luftschlagzeug**, **Windmühle**, **Kniefall** und **Moshen** (laut), **Klatschen über dem Kopf**, **Mikroständer** und **Basslauf** (Strophen), **Schal** und **Hände am Gürtel** (ruhig). `lib/dance/deutschrock.ts` lässt nur Rocktänze, freies Tanzen, Springen, Jubeln und Klatschen zu; vorher liefen auch Ballett, Salsa, Breakdance und Ententanz. „German alternative rock“, „german pop punk“ u. ä. zählen jetzt dazu, „german metal“ tanzt wie Neue Deutsche Härte. Anderer Rock bleibt gemischt. Gemessen an einem Abend mit zwölf Songs: rund 50 verschiedene Tänze statt 121, dafür alle passend. Welche Tänze ein Song bekommt, entscheidet `tanzauswahl` (`lib/dance/auswahl.ts`) | M |
+| ✅ **Deutschrock-Momente** – Fahnen, Bengalo-Licht, Arm in Arm den Refrain singen | ✅ `lib/stage/fankurve.ts` und `lib/stage/arminarm.ts`, nur bei Deutschrock, Deutschpunk und Neuer Deutscher Härte: **Fahnenmeer** – zu jedem Refrain gehen große Schwenkfahnen in den Farben des Covers hoch, im ersten die Hälfte, im letzten bis zu 30. **Bengalos** – mit dem ersten Schlag des letzten Refrains brennen bis zu acht rote Fackeln mit Rauch und Funken, ihr Schein färbt Crew, Menge und die Lampen im Raum; er flackert nur sanft und braucht kein zusätzliches Licht auf der Bühne. **Arm in Arm** – in einem Refrain davor steht die Crew acht Takte lang in einer engen Reihe und schunkelt, wer singt, behält das Mikrofon am Mund, und die Menge rückt in Grüppchen zusammen und schunkelt mit. Fahnen gibt es in jedem passenden Song, Bengalos und Arm in Arm in rund zwei von drei. In Songs mit nur zwei Refrains bleibt es meist bei Fahnen und Bengalos, weil der erste seinen Countdown hat | M |
+
 ---
 
 ## 14. Offene Fragen
@@ -921,7 +946,7 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 bis 12.7). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
-17, 18, 19, 20, 21, 22 und 23 und werden hier mit aufgenommen.
+17, 18, 19, 20, 21, 22, 23 und 24 und werden hier mit aufgenommen.
 
 ### Braucht das Gerät (Raspberry Pi)
 

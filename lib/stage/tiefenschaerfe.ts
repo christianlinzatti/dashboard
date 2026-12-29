@@ -39,7 +39,7 @@ const rampe = (v: number, von: number, bis: number) => {
 
 /**
  * Wie sehr Leute dicht vor der Linse ins Bild ragen 0..1: Die Kamera schaut aus der Menge zur Bühne, und der untere Bildrand
- * liegt dort, wo die Nächsten stehen, noch unter ihren Händen und Schildern.
+ * liegt dort, wo die Nächsten stehen, noch unter ihren Händen und Schildern. Von weit oben (Moshkreis, Wall of Death) ist die Menge das Bild.
  */
 function mengeVorn({ pos, target, fov }: Cam): number {
   const [dx, dz] = [target[0] - pos[0], target[2] - pos[2]];
@@ -48,7 +48,7 @@ function mengeVorn({ pos, target, fov }: Cam): number {
   const platz = Math.hypot(pos[0] + (dx / weg) * NAECHSTE_M, pos[2] + (dz / weg) * NAECHSTE_M);
   if (platz > Math.hypot(pos[0], pos[2])) return 0;
   const unten = pos[1] + NAECHSTE_M * Math.tan(Math.max(-1.5, Math.atan2(target[1] - pos[1], weg) - (fov * Math.PI) / 360));
-  return rampe(platz, 5, 6) * rampe(unten, 1.8, 1.4);
+  return rampe(platz, 5, 6) * rampe(unten, 1.8, 1.4) * rampe(pos[1], 4.6, 3.8);
 }
 
 /** `arme`: vor der Linse werden Arme von Fans gezeichnet (components/stage/FanCamArms.tsx) */

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { avatarById } from "@/lib/avatars/catalog";
 import { mixamoById } from "@/lib/dance/mixamo";
-import { cameraAt, focusTimeline, layersAt, positionsAt, rotateOnStage, stageAngleAt } from "@/lib/dance/evaluate";
+import { cameraAt, focusTimeline, layersAt, positionsAt, stageAngleAt } from "@/lib/dance/evaluate";
 import { Vector3 } from "three";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { slots } from "@/lib/dance/formations";
+import { slots, rotateOnStage } from "@/lib/dance/formations";
 import { fallbackSections, planChoreography } from "@/lib/dance/plan";
 import { contiguous } from "@/lib/song-context/sections";
 import { rng } from "@/lib/dance/rng";

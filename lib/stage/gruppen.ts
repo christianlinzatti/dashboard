@@ -43,7 +43,8 @@ export function planGruppen(
     busy = [],
   }: { style: CrowdStyle; ohneStruktur?: boolean; roll: number; force?: boolean; busy?: readonly Window[] },
 ): Gruppen | null {
-  if (style === "ballade" || (!force && roll >= GRUPPEN_CHANCE)) return null;
+  // Balladen und Techno klatschen nicht mit
+  if (style === "ballade" || style === "techno" || (!force && roll >= GRUPPEN_CHANCE)) return null;
   const len = GRUPPEN_BARS * barMs;
   // zweite Strophe: die erste Phrase einer Strophe, vor der schon etwas anderes als Intro und Strophe kam
   const nachher = phrases.findIndex((p) => p.section !== "intro" && p.section !== "verse");

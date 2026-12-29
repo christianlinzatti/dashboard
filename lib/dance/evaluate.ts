@@ -10,6 +10,8 @@ import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { gruppentanzSchritte, gruppentanzShotAt } from "@/lib/stage/gruppentaenze";
+import { bengaloShotAt } from "@/lib/stage/fankurve";
+import { pitShotAt } from "@/lib/stage/pits";
 import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
@@ -408,7 +410,9 @@ const CAMERA: Record<
   | "tribuene"
   | "aufblick"
   | "panorama"
-  | "rand",
+  | "rand"
+  | "pit"
+  | "kurve",
   Cam
 > = {
   // Bühnenkante, seitlich: über die Menge hinweg (sie steht tiefer), die Bühnenlichter im Rücken
@@ -421,6 +425,10 @@ const CAMERA: Record<
   panorama: { pos: [-3.4, 2.0, 8.6], target: [0.6, 1.6, -8], fov: 40 },
   // vom Rand der Halle: weit seitlich hinten, Tele über die Menge
   rand: { pos: [-7.6, 2.1, 11.5], target: [0.3, 1.15, -0.4], fov: 26 },
+  // hoch hinter der Menge: hinunter auf Moshkreis, Wall of Death oder Circle Pit, dahinter die Bühne
+  pit: { pos: [-4.8, 5, 14.6], target: [-2.1, -0.6, 6.2], fov: 48 },
+  // seitlich hinter der Menge: Fahnen und Bengalos vor der Bühne
+  kurve: { pos: [5.4, 1.9, 14.4], target: [-0.9, 0.35, 3], fov: 40 },
   // aus dem Publikum: zwischen den Köpfen der Menge, Blick auf die Bühne
   ueberkopf: { pos: [0.5, 0.95, 9.2], target: [0, 1.1, 0], fov: 30 },
   // Totale vom Mischpult-Turm: weit hinten, leicht erhöht, Tele – die ersten Reihen des Publikums stehen unten im Bild
@@ -656,7 +664,8 @@ export function cameraAt(
     target: ((tg) => [tg[0] + shake * n(3) * 0.6, tg[1] + shake * n(4) * 0.6, tg[2]] as const)(mix3(a.target, b.target, w)),
     fov: a.fov + (b.fov - a.fov) * w,
   };
-  return openingFlight(c, t, finaleFlight(c, t, cam));
+  // springt die Menge mit dem Finale in den Pit, sieht man erst das (einen Takt lang)
+  return openingFlight(c, t, pitShotAt(c, t) ? cam : finaleFlight(c, t, cam));
 }
 
 /** Eröffnung: so viele Takte (höchstens 8 s) fliegt die Kamera zum Songstart über das Publikum auf die Bühne */
@@ -703,6 +712,10 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
     return Math.floor((t - walk.outEndMs) / (CUT_BARS * c.barMs)) % 2 === 0 ? "bbuehne" : "nah";
   // Publikumsbad: vom Fallen bis zum Hochhelfen folgt die Handkamera dem Sänger durch die Menge
   if (carriedAt(c, t)) return "handkamera";
+  // Moshkreis, Wall of Death, Circle Pit: auf die Menge
+  if (pitShotAt(c, t)) return "pit";
+  // Bengalos: von hinten über die Menge
+  if (bengaloShotAt(c, t)) return "kurve";
   // Mitsing-Moment: aus dem Publikum über die Köpfe – man sieht die Menge singen und den Sänger, der ihr das Mikro hinhält
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "ueberkopf";
   // Leuchtanzug: von vorn auf die ganze Bühne – die Neon-Figuren tanzen im Dunkel (kein Schnitt aufs Publikum)
@@ -798,6 +811,8 @@ const HARD_SHOTS: CameraPreset[] = [
   "tribuene",
   "aufblick",
   "panorama",
+  "pit",
+  "kurve",
 ];
 
 /**
@@ -820,18 +835,12 @@ function finaleFlight(c: Choreography, t: number, cam: Cam): Cam {
   };
 }
 
-/** Drehbühne: Drehwinkel (Rad, um die Hochachse) – eine volle Umdrehung über die Phrase, sonst 0. */
+/** Drehbühne: Drehwinkel (Rad, um die Hochachse) – eine volle Umdrehung über die Phrase, sonst 0 (auch, wenn die Crew in einer Reihe steht). */
 export function stageAngleAt(c: Choreography, t: number): number {
   const p = c.phrases[phraseIndexAt(c, t)];
+  const reihe = c.arminarm ?? c.linedance;
+  if (reihe && p && reihe.startMs < p.endMs && reihe.endMs > p.startMs) return 0;
   return p?.turn ? 2 * Math.PI * phraseProgress(p, t) : 0;
-}
-
-/** Bodenposition um die Bühnenmitte drehen (gleiche Richtung wie Object3D.rotation.y). */
-export function rotateOnStage([x, z]: Vec2, angle: number): Vec2 {
-  if (!angle) return [x, z];
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return [x * c + z * s, -x * s + z * c];
 }
 
 /** Bildformat, für das die Kameraeinstellungen gebaut sind (z. B. 1280×800) */

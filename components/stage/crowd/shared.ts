@@ -53,10 +53,11 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTakt, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind, uSchirme;
+  uniform float uBeats, uTakt, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uArme, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind, uSchirme;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
+  uniform vec3 uKreis;
   uniform vec2 uDuelFrom, uDuelTo; uniform float uDuelBeats, uDuelLook;
   /** Zuschauergruppen (gruppenAt): wie weit der Moment läuft; wie sehr die linke bzw. rechte Hälfte im Bild dran ist */
   uniform float uTeam; uniform vec2 uTeamSides;
@@ -108,7 +109,7 @@ export const MOTION = /* glsl */ `
   float gFountHeart = 0.0;
   /**
    * Fassungen dieser Person (crowdKindsAt): Klatschen 0 über dem Kopf, 1 vor der Brust, 2 doppelt auf 2 und 4; Springen
-   * 0 Hüpfen, 1 Pogo, 2 Wippen; Hände 0 hoch, 1 Faust pumpen, 2 Wellen, 3 Herz – manche Grüppchen tanzen die nächste
+   * 0 Hüpfen, 1 Pogo, 2 Wippen, 3 Stampfen; Hände 0 hoch, 1 Faust pumpen, 2 Wellen, 3 Herz, 4 Armwippen – manche Grüppchen tanzen die nächste
    */
   /** Zuschauergruppen: diese Person ist gerade dran (0..1, sonst wartet sie) */
   float gTeam = 0.0;
@@ -119,16 +120,26 @@ export const MOTION = /* glsl */ `
   float gClapK = 0.0;
   float gJumpK = 0.0;
   float gHandsK = 0.0;
+  /** Grüppchen für Arm in Arm: Abstand ihrer Reihe von der Bühnenmitte, Winkel ihrer Mitte und wo darin man steht (−1..1) */
+  vec3 gruppe(vec2 s) {
+    float reihe = (floor(length(s) / 0.95) + 0.5) * 0.95;
+    float bogen = 2.6 / reihe;
+    float a = atan(s.x, s.y) / bogen;
+    return vec3(reihe, (floor(a) + 0.5) * bogen, fract(a) * 2.0 - 1.0);
+  }
+  float gRand = 0.0;
   /** 1, wenn k die Fassung n ist */
   float isKind(float k, float n) { return 1.0 - step(0.5, abs(k - n)); }
   float hc(vec2 c) { return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453); }
   void prep(vec3 spot, vec4 r) {
     gOla = ola(spot);
+    if (uArme > 0.001) gRand = gruppe(spot.xy).z;
     vec2 cell = floor(spot.xy / 2.2);
     float alt = step(${(1 - CROWD_GROUP_SHARE).toFixed(2)}, hc(cell + 31.0));
     gClapK = mod(uClapKind + alt, 3.0);
-    gJumpK = mod(uJumpKind + alt, 3.0);
-    gHandsK = mod(uHandsKind + alt, 4.0);
+    // Stampfen (Techno) und Armwippen (Rap) wechseln nicht reihum: dort stampfen alle, und ein paar Grüppchen pumpen die Faust
+    gJumpK = uJumpKind > 2.5 ? 3.0 : mod(uJumpKind + alt, 3.0);
+    gHandsK = uHandsKind > 3.5 ? mix(4.0, 1.0, alt) : mod(uHandsKind + alt, 4.0);
     // Zuschauergruppen: die Grenze läuft durch die Mitte; geklatscht wird über dem Kopf, damit man es von hinten sieht
     gTeam = uTeam * (spot.x < 0.0 ? uTeamSides.x : uTeamSides.y);
     gClapK = uTeam > 0.5 ? 0.0 : gClapK;
@@ -221,6 +232,11 @@ export const MOTION = /* glsl */ `
     if (uGlitterSnap <= 0.0) return 0.0;
     return smoothstep(0.0, 1.0, clamp((glitSnapD(r) - 1.0) / ${STAR_GLITTER_PEEK_RISE.toFixed(3)}, 0.0, 1.0)) * glitLean(r, spot);
   }
+  /**
+   * Arm in Arm: wie weit dieser Arm um den Nachbarn liegt. Am Rand des Grüppchens hängt der äußere, und wer ein Handy hochhält oder
+   * ein Schild trägt, behält es
+   */
+  float arme(vec4 r, float side) { return uArme * (1.0 - gSign) * (1.0 - step(0.0, side) * hasPhone(r)) * step(-0.45, side * gRand); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
     float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
@@ -230,6 +246,8 @@ export const MOTION = /* glsl */ `
     pump = mix(pump, 2.72, isKind(gHandsK, 2.0));
     // Herz: beide Hände vor dem Gesicht (wie die Antwort an den Fontänen)
     pump = mix(pump, ${FOUNTAIN_HEART_REPLY_ANGLE.toFixed(2)}, isKind(gHandsK, 3.0));
+    // Armwippen: ein Arm (bei jedem Dritten beide) schräg oben, auf jeden Schlag drückt die flache Hand nach unten
+    pump = mix(pump, side > 0.0 || r.z > 0.66 ? 2.7 - 0.75 * punch : 0.5, isKind(gHandsK, 4.0));
     float up = handsUp(r) * pump;
     // Klatschen über dem Kopf, vor der Brust oder doppelt vor dem Gesicht
     up = mix(up, mix(mix(2.45, 1.3, isKind(gClapK, 1.0)), 1.9, isKind(gClapK, 2.0)), clapper(r));
@@ -276,6 +294,8 @@ export const MOTION = /* glsl */ `
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, pat(side));
     // … und der Schilderträger klopft zurück: eine Hand vom Stiel, seitlich hoch zur Schulter des Nachbarn
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, patBack(side));
+    // Arm in Arm: beide Arme um die Schultern der Nachbarn
+    up = mix(up, ${PAT_ANGLE.toFixed(2)}, arme(r, side));
     // Regenschirm in der rechten Hand: sonst nichts
     if (side > 0.0) up = mix(up, SCHIRM_ARM, gSchirm);
     return max(up, 0.12);
@@ -322,6 +342,7 @@ export const MOTION = /* glsl */ `
     // Schulterklopfen: Arm seitlich hoch zur Schulter des Schilderträgers, die Hand federt zu jedem Klopfen herunter
     roll = mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatTap), pat(side));
     roll = mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatBackTap), patBack(side));
+    roll = mix(roll, side * ${PAT_ROLL.toFixed(2)}, arme(r, side));
     return mix(roll, side * 0.2, gSchirm * step(0.0, side));
   }
   /** Armpunkt (Grundhaltung: hängend) an die aktuelle Armhaltung: erst heben (um x), dann zur Mitte schwingen (um z) */
@@ -335,9 +356,14 @@ export const MOTION = /* glsl */ `
     // Schulterzucken: der ganze Arm geht mit der Schulter kurz hoch
     return pivot + q + vec3(0.0, shrug(side), 0.0);
   }
+  /** Mitte von Circle Pit, Moshkreis und Wall of Death (links vor der Bühne, neben dem Laufsteg) */
+  const vec2 PIT = vec2(-3.0, 8.4);
   /** Moshpit: nur vor der Bühnenmitte (vorne, nicht zu weit seitlich) */
   float pit(vec3 spot) {
-    return uMosh * smoothstep(9.5, 6.5, length(spot.xy)) * smoothstep(3.6, 1.8, abs(spot.x));
+    float vorn = uMosh * smoothstep(9.5, 6.5, length(spot.xy)) * smoothstep(3.6, 1.8, abs(spot.x));
+    vec2 d = abs(spot.xy - PIT);
+    float gasse = smoothstep(2.2, 1.3, d.x) * smoothstep(4.2, 3.2, d.y);
+    return max(vorn, uKreis.y * mix(smoothstep(3.2, 2.2, length(d)), gasse, uKreis.z));
   }
   /** Springen: versetzt je Grüppchen; wer nicht springt (vor allem hinten), wippt in den Knien */
   float hop(vec4 r) {
@@ -345,7 +371,10 @@ export const MOTION = /* glsl */ `
     // Pogo: mehr Leute, höher; Wippen: niemand hebt ab, alle federn tiefer in den Knien
     float pogo = isKind(gJumpK, 1.0);
     float jumps = step(r.w, (0.25 + 0.75 * uJump) * min(gZeal, 1.0) * (1.0 + 0.4 * pogo)) * (1.0 - isKind(gJumpK, 2.0));
-    float bob = mix(0.035, 0.07, isKind(gJumpK, 2.0)) * beat * max(uJump, uHands * 0.5) * (1.0 - jumps);
+    // Stampfen: gesprungen wird nur beim Drop
+    float stampf = isKind(gJumpK, 3.0);
+    jumps *= mix(1.0, smoothstep(0.85, 1.0, uJump), stampf);
+    float bob = mix(0.035, 0.07, max(isKind(gJumpK, 2.0), stampf)) * beat * max(uJump, uHands * 0.5) * (1.0 - jumps);
     float height = mix(0.2, 0.3, pogo);
     // Zuschauergruppen: die Hälfte, die dran ist, federt mit
     bob += 0.09 * beat * gTeam;
@@ -369,10 +398,10 @@ export const MOTION = /* glsl */ `
     // Mitsingen: alle schwenken gemeinsam im Takt (ein Schwung über zwei Schläge), weiter ausholend
     float own = uTime * 1.25 + r.z * 2.0 + spot.x * 0.3;
     float together = uBeats * PI * wiege();
-    return sin(mix(own, together, uSing)) * (0.07 + 0.08 * uSing) * uSway * max(y - 0.8, 0.0);
+    // Stampfen: auf jeden Schlag das Gewicht aufs andere Bein, der ganze Körper geht mit
+    float tritt = 0.09 * isKind(gJumpK, 3.0) * uJump * cos(PI * (uBeats - gLag)) * smoothstep(0.75, 1.3, y);
+    return tritt + sin(mix(own, together, uSing)) * (0.07 + 0.08 * uSing + 0.07 * uArme) * uSway * max(y - 0.8, 0.0);
   }
-  /** Mitte des Circle-Pits (links vor der Bühne, neben dem Laufsteg) */
-  const vec2 PIT = vec2(-3.0, 8.4);
   /** Blickrichtung der Person (in place() gesetzt): zur Bühne, im Circle-Pit in Laufrichtung */
   vec2 gFace = vec2(0.0, -1.0);
   /**
@@ -390,13 +419,21 @@ export const MOTION = /* glsl */ `
       if (r < keep) s = vec2(0.0, ${B_STAGE_Z.toFixed(2)}) + d / max(r, 0.001) * (keep + (keep - r) * 0.5);
       else if (s.y < ${B_STAGE_Z.toFixed(2)} && abs(s.x) < halfW) s.x = (s.x < 0.0 ? -1.0 : 1.0) * (halfW + (halfW - abs(s.x)) * 0.5);
     }
+    // Arm in Arm: Grüppchen rücken zu kurzen Reihen zusammen, Schulter an Schulter
+    if (uArme > 0.001) {
+      vec3 g = gruppe(s);
+      float r2 = mix(length(s), g.x, 0.85);
+      float a2 = mix(atan(s.x, s.y), g.y, 0.6);
+      s = mix(s, r2 * vec2(sin(a2), cos(a2)), uArme);
+    }
     if (uCircle > 0.001) {
       vec2 d = s - PIT;
       float r = length(d);
-      float w = uCircle * smoothstep(2.9, 2.2, r);
+      float w = uCircle * smoothstep(3.2, 2.5, r);
       if (w > 0.0) {
-        float rr = max(r, 1.2);
-        float a = atan(d.y, d.x) - uTime * 1.5 / rr;
+        // die Mitte bleibt leer: alle rücken in den Ring
+        float rr = 1.6 + 0.5 * r;
+        float a = atan(d.y, d.x) - uTime * 2.4 / rr;
         s = mix(s, PIT + rr * vec2(cos(a), sin(a)), w);
         // im Uhrzeigersinn: die Läufer schauen tangential nach vorn
         runDir = vec2(sin(a), -cos(a));
@@ -404,6 +441,28 @@ export const MOTION = /* glsl */ `
       }
     }
     vec2 toStage = normalize(-s);
+    // Wall of Death: die Menge teilt sich, zwischen beiden Hälften steht eine Gasse zur Bühne hin offen; dann rennen sie aufeinander zu
+    if (uKreis.z > 0.5) {
+      vec2 d = s - PIT;
+      float seite = d.x < 0.0 ? -1.0 : 1.0;
+      // rechts endet der Platz am Laufsteg
+      float weit = seite > 0.0 ? mix(3.0, 2.0, uRunway) : 3.2;
+      float q = min(abs(d.x) / weit, 1.0);
+      float enden = smoothstep(4.4, 3.6, abs(d.y));
+      float w = enden * smoothstep(1.0, 0.8, q);
+      float ziel = mix(q * mix(1.0, 0.35 + 0.65 * q, uKreis.y), mix(1.35 / weit, 1.0, q), uKreis.x);
+      if (q < 1.0) s.x = PIT.x + seite * weit * mix(q, ziel, enden);
+      toStage = normalize(mix(toStage, vec2(-seite, 0.0), 0.95 * w * max(uKreis.x, 0.7 * uKreis.y)) + vec2(0.0, -0.0001));
+    }
+    // Moshkreis: wer im Kreis steht, weicht an den Rand und schaut hinein; dann rücken alle zur Mitte auf
+    if (uKreis.z < 0.5 && uKreis.x + uKreis.y > 0.001) {
+      vec2 d = s - PIT;
+      float r = length(d);
+      float w = smoothstep(4.0, 3.2, r);
+      vec2 dir = d / max(r, 0.001);
+      if (r < 4.0) s = PIT + dir * mix(r * mix(1.0, 0.4 + 0.15 * r, uKreis.y), max(r, 2.1 + 0.3 * r), uKreis.x);
+      toStage = normalize(mix(toStage, -dir, 0.9 * w * max(uKreis.x, 0.7 * uKreis.y)) + vec2(0.0001, 0.0));
+    }
     gFace = running > 0.0 ? normalize(mix(toStage, runDir, smoothstep(0.0, 0.6, running))) : toStage;
     return s;
   }

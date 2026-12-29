@@ -38,11 +38,12 @@ describe("Kreistanz", () => {
     expect(anteil("indie rock")).toBe(0);
   });
 
-  it("erzwungen ändert sich sonst nichts am Plan (nur die Zuschauergruppen weichen aus)", () => {
-    expect({ ...c, kreistanz: undefined, gruppen: undefined }).toEqual({
+  it("erzwungen ändert sich sonst nichts am Plan (nur Zuschauergruppen und Pits weichen aus)", () => {
+    expect({ ...c, kreistanz: undefined, gruppen: undefined, pits: undefined }).toEqual({
       ...plan(song),
       kreistanz: undefined,
       gruppen: undefined,
+      pits: undefined,
     });
     expect(planMomente(c)).toContainEqual({ art: "kreistanz", ms: k.startMs });
     expect(mixamoIdsIn(c)).toContain(KREIS_CLIP);

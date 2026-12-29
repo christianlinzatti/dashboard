@@ -146,6 +146,19 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
 - Zuschauergruppen (`lib/stage/gruppen.ts`): Neonlicht 60–75,5 s (links ≈ 61 500, rechts ≈ 65 500), sonst
   `?gruppen=1`.
+- Techno-Tänze (`lib/dance/techno.ts`): `?demo=instrumental`; einen Tanz allein von vorn über den Line Dance (AGENTS.md, „Selbst gebaute Tänze“). Hakken nur mit hartem Genre.
+- Rap-Tänze (`lib/dance/rap.ts`): `?demo=neonlicht&typ=hiphop` – ohne den Schalter ist Neonlicht Pop und tanzt gemischt. Einen Tanz allein wie bei
+  Techno über den Line Dance.
+- Deutschrock-Tänze (`lib/dance/deutschrock.ts`): keine Demo hat das Genre, und `?deutschrock=1` erzwingt nur die Momente (Fahnen, Bengalos, Arm in
+  Arm) – einen Tanz allein über den Line Dance ansehen.
+- Publikum bei Rap (`lib/stage/crowd-stile.ts`): `?demo=neonlicht&typ=hiphop`; Techno: `?demo=instrumental` (von der Bühne aus 51–55 s). Demos haben sonst
+  keinen Songtyp, dort zählt nur das erste Genre – Neonlicht („dance pop, german hip hop“) bleibt darum Pop.
+- Pits (`lib/stage/pits.ts`): Moshkreis `?demo=neonlicht&typ=hiphop&buehne=festival`, offen 86–88 s und 122–124 s, Sprung bei 88 000 und 124 000.
+  Wall of Death `?demo=funkenflug&pit=wall`, offen ab 71 s, Zusammenprall 74 000–74 600. Circle Pit `?demo=funkenflug` 47,6–52,2 s. Bei anderer Musik
+  erzwingt `?pit=kreis|wall` sie (`circle` nur bei Rock). Marken am Canvas: `data-crowd="moshkreis"`, `"wallofdeath"`, `"circlepit"`. Vom Bühnenrand aus (Kamera „publikum“) verdecken ihn Schilder und Laufsteg.
+- Deutschrock (`lib/stage/fankurve.ts`, `lib/stage/arminarm.ts`): `?demo=neonlicht&deutschrock=1&buehne=lagerhalle` erzwingt alles. Arm in Arm 88–103,5 s
+  (`data-crowd="schunkeln"`; Crew nah bei 93 500, Menge von der Bühne aus bei 98 000), Fahnen in allen Refrains, Bengalos 124–144 s (beste Kamera
+  127,9–133,7 s). Neue Fahnenmuster: keine drei Streifen und keine Scheibe – bei rotem Cover sahen sie aus wie eine Landesflagge.
 - Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
   (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
   Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.

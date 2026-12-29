@@ -1,5 +1,5 @@
 import { hash } from "@/lib/avatars/casting";
-import { songtypOf } from "@/lib/song-context/charakter";
+import { songtypOf, songtypVon } from "@/lib/song-context/charakter";
 import { instrumenteOf, type Instrument, type Instrumente } from "@/lib/song-context/instrumente";
 import { djRemix } from "@/lib/song-context/remix";
 import { tanzstilOf } from "@/lib/song-context/tanzstil";
@@ -153,8 +153,10 @@ export function solistenOf(rollen: readonly BandRole[], kind: BandKind | null): 
   return folge.filter((r) => rollen.includes(r));
 }
 
-/** Publikum nach Song: Rock (Rock-Band), Ballade (Keyboard-Band oder ruhiger Song), sonst neutral */
-export type CrowdStyle = "rock" | "ballade" | null;
+/** Publikum nach Song: Rock (Rock-Band), Ballade (Keyboard-Band oder ruhiger Song), Rap, Techno, sonst neutral */
+export type CrowdStyle = "rock" | "ballade" | "rap" | "techno" | null;
+/** Zu House und EDM feiert die Menge wie im Pop, hier stampft sie */
+const STAMPFEN = /techno|trance|hard.?style/i;
 
 /** Genres wie in der Choreografie: die des Songs, sonst die der Künstler */
 export function songGenres(song: Pick<SongStatic, "music" | "artists">): string[] {
@@ -165,7 +167,15 @@ export function crowdStyleFor(song: BandSong): CrowdStyle {
   const kind = bandKindOf(song);
   // die Ballade einer Rockband bekommt Feuerzeuge statt Moshpit
   if (songtypOf(song) === "ballade" && !djRemix(song)) return "ballade";
-  return kind === "rock" ? "rock" : kind === "keys" || song.music.mood === "ruhig" ? "ballade" : null;
+  const ruhig = song.music.mood === "ruhig";
+  if (!djRemix(song)) {
+    const genres = songGenres(song);
+    // ohne Songtyp (Demos) zählt nur das erste Genre
+    const typ = songtypOf(song) ?? songtypVon({ genres: genres.slice(0, 1) }, null);
+    if (typ === "hiphop" && !ruhig) return "rap";
+    if (typ === "techno" && genres.some((g) => STAMPFEN.test(g))) return "techno";
+  }
+  return kind === "rock" ? "rock" : kind === "keys" || ruhig ? "ballade" : null;
 }
 
 /** Bei jedem dritten Song legt der Kraken auf (Demos behalten ihren DJ: feste Referenzbilder; zum Ansehen ?krake=1) */

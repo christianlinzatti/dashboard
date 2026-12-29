@@ -89,8 +89,12 @@ const schlicht = (genre: string) =>
 /** Spielarten, die ihr Genre nicht im Namen tragen, tanzen wie dieses */
 const GEHOERT_ZU: ReadonlyArray<readonly [RegExp, string]> = [
   [/ drill | grime | phonk | boom bap /, "rap hip hop "],
-  [/ neue deutsche härte | ndh /, "neue deutsche härte metal "],
+  [/ neue deutsche härte | ndh | german .*(metal|hardcore) /, "neue deutsche härte metal "],
+  // „german alternative rock“, „german pop punk“
+  [/ german .+ (rock|punk) | onkelz /, "deutschrock rock "],
   [/ dnb | d&b | drum ?(&|n|'n') ?bass /, "drum and bass "],
+  // gerader Beat zum Stampfen – vor der nächsten Zeile, sonst zählten auch Dubstep und Drum’n’Bass dazu
+  [/techno| trance | hardstyle | hands up | rave | gabber | schranz | (hard)?tekk /, "vier auf den boden "],
   [/ drum and bass | jungle | neurofunk | breakcore | dubstep |trance | hardstyle | hands up | rave | gabber /, "techno "],
   [/ new wave | neue deutsche welle | ndw | darkwave | italo disco | hi nrg /, "synth "],
   [/ mambo | merengue | cha cha | son cubano | timba | kizomba | zouk /, "salsa "],
