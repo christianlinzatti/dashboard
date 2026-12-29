@@ -770,6 +770,7 @@ nach 1,5 s hoch. Demos gleichen nicht ab.
   in der gewählten Größe mit fester Pixeldichte 1 (`forceDpr`), auch auf hochauflösenden Notebooks. Der Rahmen springt an drei Stellen der Demo,
   misst die Abstände zwischen den Bildern (`requestAnimationFrame`, Hänger zählen mit) und meldet sie per `postMessage`. Rechnet der Prozessor die
   Bilder (SwiftShader, llvmpipe), gibt es kein Urteil über das Gerät.
+  Dauertest (`/messung?dauer=1`): dieselbe Songminute in Schleife, je Minute eine Meldung; verglichen werden die ersten mit den letzten drei Minuten.
 - **Kurzvideo vom Höhepunkt** (`lib/video/`, `components/video/`, `components/hud/KurzvideoShare.tsx`): Während der Show legt
   `Stage` nur Verweise ab (`merkeVorlage`: Song, Choreografie, Effekte, Bühne, Wetter, Qualität), der Abend-Tracker meldet,
   bis wohin der Song lief; beim Songwechsel gewinnt der beste (`besteStelle`). Erst in der Pause zeichnet `/aufnahme` in einem

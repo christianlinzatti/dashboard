@@ -345,7 +345,8 @@ geräteunabhängiges Lichtsignal für die Govee-Lampen (Stufe 3). Qualitätsstuf
 
 **Neu: Hardware-Test** – Reicht ein Gerät für die Bühne? `/hardware` (auch über das Debug-Panel) spielt drei anspruchsvolle Stellen in allen
 drei Stufen, genau in der Auflösung des geplanten Displays, und nennt am Ende die beste Stufe, die flüssig läuft. Ohne Anmeldung, also auch auf
-einem geliehenen Gerät; nichts davon wird gesendet. Nur ansehen, wie eine geringere Auflösung aussieht: `?demo=neonlicht&qualitaet=niedrig&dpr=0.5`.
+einem geliehenen Gerät; nichts davon wird gesendet. Der Dauertest auf derselben Seite spielt 20 Minuten lang dieselbe Songminute und zeigt, ob das
+Gerät warm und dadurch langsamer wird. Nur ansehen, wie eine geringere Auflösung aussieht: `?demo=neonlicht&qualitaet=niedrig&dpr=0.5`.
 
 M6 – Wort-für-Wort-Lyrics und wechselnde Darstellungen:
 - Provider (gegen echte Schnittstellen geprüft, Nov. 2026): **Better Lyrics** (`lyrics-api.boidu.dev`,

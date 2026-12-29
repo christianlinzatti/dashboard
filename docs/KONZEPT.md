@@ -490,6 +490,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 | ✅ Watchdog über die Pi-Bridge (Lebenszeichen, Neuladen), systemd-Neustart von Chromium | S |
 | ◐ Bildraten-Protokoll im Debug-Panel (✅), Messung je Qualitätsstufe und Standard festlegen (braucht Gerät) | S |
 | ✅ Hardware-Test `/hardware`: misst vor dem Kauf, welche Qualitätsstufe ein Gerät in der Auflösung des geplanten Displays flüssig schafft (`lib/hardware/messung.ts`) | S |
+| ✅ Dauertest (`/hardware`): 20 Minuten dieselbe Songminute, zeigt, ob ein Gerät warm und dadurch langsamer wird (`dauerFazit`) | S |
 | ✅ Fehler-Telemetrie `/api/log` mit Anzeige im Debug-Panel | S |
 | ✅ entfällt: Avatare werden schon ein Jahr „immutable“ gecacht; neu: Version in der Adresse, damit Updates ankommen | S |
 | ✅ Burn-in-Schutz und Abdunkeln im Leerlauf | S |
