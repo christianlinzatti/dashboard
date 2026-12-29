@@ -22,6 +22,12 @@ export function maxDpr(preset: readonly [number, number], deviceRatio: number): 
   return Math.max(preset[0], Math.min(preset[1], deviceRatio || 1));
 }
 
+/** feste Pixeldichte aus der Adresse (`?dpr=0.5`: halbe Auflösung zum Ansehen); dann regelt die Bildrate sie nicht mehr */
+export function dprParam(v: string | undefined): number | undefined {
+  const n = Number(v);
+  return n >= 0.25 && n <= 3 ? n : undefined;
+}
+
 /** Pixeldichte für den Regelfaktor 0..1 (1 = volle Auflösung), auf 0,05 gerundet */
 export function stageDpr(preset: readonly [number, number], deviceRatio: number, factor: number): number {
   const max = maxDpr(preset, deviceRatio);

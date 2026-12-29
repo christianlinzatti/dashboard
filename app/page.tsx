@@ -3,6 +3,7 @@ import { transitionKinds } from "@/lib/show/transition";
 import { dayPhases } from "@/lib/stage/daylight";
 import { Dashboard } from "@/components/Dashboard";
 import { lyricsModes, type LyricsMode } from "@/lib/lyrics/director";
+import { dprParam } from "@/lib/stage/resolution";
 import { qualities, type Quality } from "@/lib/stage/quality";
 import { themeIds, lyricsEffects, type ThemeId, type LyricsEffect } from "@/lib/show/auswahl";
 import { quietHoursFromParam } from "@/lib/live/quiet-hours";
@@ -24,6 +25,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       loginError={one(sp.fehler)}
       mic={one(sp.mic) === "1"}
       quality={qualities.includes(one(sp.qualitaet) as Quality) ? (one(sp.qualitaet) as Quality) : undefined}
+      dpr={dprParam(one(sp.dpr))}
       theme={themeIds.includes(one(sp.buehne) as ThemeId) ? (one(sp.buehne) as ThemeId) : undefined}
       lyricsEffect={lyricsEffects.includes(one(sp.effekt) as LyricsEffect) ? (one(sp.effekt) as LyricsEffect) : undefined}
       weather={wetterParam(one(sp.wetter))}

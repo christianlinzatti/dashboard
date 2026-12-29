@@ -2,6 +2,7 @@ import type { Choreography } from "@/lib/dance/typen";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { anlaesse, type Strecke } from "./bild-publikum";
 import type { Window } from "./gruppentanz";
+import type { Bildflaeche } from "./himmelsbild";
 
 /**
  * Die Crew reagiert auf das Wandbild (lib/stage/songbild.ts), wie das Publikum (bild-publikum.ts) – in kurzen Einlagen von zwei oder
@@ -96,6 +97,13 @@ export function einlageAt(alle: readonly Einlage[], t: number): LaufendeEinlage 
   const schlaege = EINLAGEN[e.art].takte * 4;
   const b = ((t - e.startMs) / (e.endMs - e.startMs)) * schlaege;
   return { art: e.art, b, amount: Math.max(0, Math.min(1, b / 0.7, (schlaege - b) / 0.8)) };
+}
+
+/** Was die Crew gerade tut; ohne LED-Wand gibt es nur zu sehen, was am Himmel steht: das Feuerwerk (der Regen fehlt dort) */
+export function crewBildAt(alle: readonly Einlage[], strand: readonly Strecke[], t: number, flaeche: Bildflaeche) {
+  const einlage = einlageAt(alle, t);
+  if (flaeche.wand) return { einlage, brille: brilleAt(alle, strand, t) };
+  return { einlage: einlage?.art === "feuerwerk" && flaeche.himmel.includes("feuerwerk") ? einlage : null, brille: null };
 }
 
 /** ab diesem Schlag hat die Hand die Brille am Kopf, dann schiebt sie sie herunter */

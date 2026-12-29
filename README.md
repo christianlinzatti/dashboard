@@ -103,6 +103,8 @@ setzen sie Sonnenbrillen auf, beim Feuerwerk drehen sie sich zur Wand um und jub
 im Regen, bunt beim Regenbogen. Blitze schlagen auf dem Takt ein und erhellen die ganze Bühne, Raketen und Feuer werfen ihren Schein auf
 Crew und Publikum. Die Lampen im Raum machen mit: dieselben Farben, beim Gewitter blitzen sie auf, beim Feuer flackern sie, beim
 Feuerwerk leuchten sie in der Farbe der Raketen. Ist das Stroboskop abgeschaltet, wetterleuchtet es nur sanft.
+Auf den Freiluftbühnen (Festival, Stadion, Strand, Synthwave) ziehen Gewitter und Feuerwerk auch am Himmel über Bühne und Publikum auf.
+Ansehen: `?demo=neonlicht&t=63900&buehne=festival&songbild=stadt,gewitter`, `&t=65200&buehne=strand&songbild=stadt,feuerwerk`.
 
 **Neu: Booklet-Fotos auf der LED-Wand** – In ruhigen Teilen (Intro, Instrumental, Bridge, Outro) zeigt die Wand im Wechsel mit
 dem Logo Fotos aus dem Booklet des Albums, gescannt von Freiwilligen im [Cover Art Archive](https://coverartarchive.org/)
@@ -341,6 +343,10 @@ bewegt die Scheinwerfer im Beat-Raster und wechselt Farben auf Taktanfang; er li
 geräteunabhängiges Lichtsignal für die Govee-Lampen (Stufe 3). Qualitätsstufen niedrig/mittel/hoch
 (Pi 4 / Pi 5 / Mini-PC), „Auto“ passt sich der Bildrate an; Qualität und Strobe in der Steuerleiste.
 
+**Neu: Hardware-Test** – Reicht ein Gerät für die Bühne? `/hardware` (auch über das Debug-Panel) spielt drei anspruchsvolle Stellen in allen
+drei Stufen, genau in der Auflösung des geplanten Displays, und nennt am Ende die beste Stufe, die flüssig läuft. Ohne Anmeldung, also auch auf
+einem geliehenen Gerät; nichts davon wird gesendet. Nur ansehen, wie eine geringere Auflösung aussieht: `?demo=neonlicht&qualitaet=niedrig&dpr=0.5`.
+
 M6 – Wort-für-Wort-Lyrics und wechselnde Darstellungen:
 - Provider (gegen echte Schnittstellen geprüft, Nov. 2026): **Better Lyrics** (`lyrics-api.boidu.dev`,
   Apple-Music-TTML mit Wort- und Silben-Timing, echten Songabschnitten und Sängern bei Duetten; ohne
@@ -385,6 +391,7 @@ Dann im Browser öffnen:
 | `…&t=46000` | Songzeit einfrieren (ms) – für reproduzierbare Screenshots |
 | `…&debug=1` | Debug-Panel: Kurzdiagnose, was die Bühne gerade tut und als Nächstes vorhat (Abschnitt, Kamera, Tempo, Lyrics, Licht, Effekte), Klang und der komplette Song-Kontext: scrollbar, Anhalten, Kopieren, als Datei, neuer Tab, Vollbild; „An Server“ / „Live“ schickt ihn an den Server |
 | `/debug` | Zuletzt gesendeten Song-Kontext auf einem anderen Gerät ansehen (gleiches Spotify-Konto, eine Stunde gespeichert), mit Kurzdiagnose, Bühnendaten, KI-Regie (komplette Frage und Antwort) und Kiosk-Protokoll |
+| `/hardware` | Hardware-Test: misst die Bildrate dieses Geräts in allen drei Qualitätsstufen (ohne Anmeldung, zwei bis drei Minuten) |
 | `…&lyrics=stapel` | Darstellung erzwingen (`karaoke`, `wortpop`, `stapel`, `schreibmaschine`, `duett`) |
 | `…&qualitaet=hoch` | Qualitätsstufe der Bühne erzwingen (`niedrig`, `mittel`, `hoch`) |
 | `…&buehne=weltraum` | Bühne erzwingen (`club`, `festival`, `synthwave`, `jazz`, `weltraum`) |

@@ -627,6 +627,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   (`uSchein`), ohne ein weiteres echtes Licht. Blitz und Raketen rechnet nur diese Datei, die Wand (`SongbildWall`) malt sie von dort.
   Lampen im Raum: `raumSignal` (`lib/stage/raumlicht.ts`) mischt den Schein (`bild.raum`) erst auf dem Weg zur Bridge in Farbe, Helligkeit
   und Puls. Das Nachrichtenformat bleibt gleich, ältere Bridges können es also schon; grobe Stufen halten die Zahl der Befehle klein.
+  Freiluftbühnen: `himmelFlaeche` (`lib/stage/himmelsbild.ts`) sagt, was auch am Himmel steht; `HimmelBild` malt es aus demselben
+  `LightFrame.bild` auf eine Halbkugel (ein Zeichenaufruf). `Bildflaeche` geht an Licht, Crew und Menge: ohne LED-Wand (Strand, Synthwave)
+  reagieren sie nur auf das, was am Himmel zu sehen ist.
 - **Booklet-Fotos** (`lib/info/cover-art.ts`, `lib/info/ausschnitt.ts`, `lib/stage/booklet.ts`): `/api/booklet` sucht über
   MusicBrainz die Ausgabe des Albums mit den meisten Bildern und misst ihre Booklet-Seiten (sharp, 32 Spalten breit: Text
   wird dort gleichmäßig grau, ein Foto nicht). Zurück kommen Adresse und Ausschnitt, je Album 30 Tage gemerkt. Der Browser fragt
@@ -763,6 +766,10 @@ nach 1,5 s hoch. Demos gleichen nicht ab.
   zeigt lieber keine als falsche. Abgefragt wird alle 8 s statt alle 3 s. An Fernbedienung und Alexa geht die Folge in der
   Form eines Songs (`gespraechSnapshot`, Kennung `folge:…`) mit dem Zusatzfeld `gespraech`; wer den Stand liest und einen echten Song
   braucht, muss dieses Feld prüfen.
+- **Hardware-Test** (`/hardware`, `lib/hardware/messung.ts`, `components/hardware/`): Die Bühne läuft je Stufe frisch in einem Rahmen (`/messung`)
+  in der gewählten Größe mit fester Pixeldichte 1 (`forceDpr`), auch auf hochauflösenden Notebooks. Der Rahmen springt an drei Stellen der Demo,
+  misst die Abstände zwischen den Bildern (`requestAnimationFrame`, Hänger zählen mit) und meldet sie per `postMessage`. Rechnet der Prozessor die
+  Bilder (SwiftShader, llvmpipe), gibt es kein Urteil über das Gerät.
 - **Kurzvideo vom Höhepunkt** (`lib/video/`, `components/video/`, `components/hud/KurzvideoShare.tsx`): Während der Show legt
   `Stage` nur Verweise ab (`merkeVorlage`: Song, Choreografie, Effekte, Bühne, Wetter, Qualität), der Abend-Tracker meldet,
   bis wohin der Song lief; beim Songwechsel gewinnt der beste (`besteStelle`). Erst in der Pause zeichnet `/aufnahme` in einem

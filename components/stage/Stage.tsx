@@ -51,6 +51,8 @@ import { chorusKeyword, forcedWallPattern, wallPattern } from "@/lib/stage/wall"
 import { LogoWall } from "./LogoWall";
 import { forcedLogo, wandLogo } from "@/lib/stage/logo";
 import { bookletAt, bookletCredit } from "@/lib/stage/booklet";
+import { himmelFlaeche, hatHimmelsbild } from "@/lib/stage/himmelsbild";
+import { HimmelBild } from "./HimmelBild";
 import { SongbildWall } from "./SongbildWall";
 import { songbildAt } from "@/lib/stage/songbild";
 import { StadionTafel } from "./StadionTafel";
@@ -117,6 +119,7 @@ const BALL_THEMES: readonly string[] = ["festival", "strand", "stadion", "club"]
 
 export function Stage({
   forceQuality,
+  forceDpr,
   forceTheme,
   forceWeather,
   forceDaylight,
@@ -131,6 +134,7 @@ export function Stage({
   forceAkustik,
 }: {
   forceQuality?: Quality;
+  forceDpr?: number;
   forceTheme?: ThemeId;
   forceWeather?: BuehnenWetter | "aus";
   forceDaylight?: DayPhase;
@@ -164,6 +168,7 @@ export function Stage({
     <ErrorBoundary key={generation} resetKey={song?.trackKey} fallback={<Backdrop song={song} />} label="3D-Bühne">
       <Scene
         forceQuality={forceQuality}
+        forceDpr={forceDpr}
         forceTheme={forceTheme}
         forceWeather={forceWeather}
         forceDaylight={forceDaylight}
@@ -184,6 +189,7 @@ export function Stage({
 
 function Scene({
   forceQuality,
+  forceDpr,
   forceTheme,
   forceWeather,
   forceDaylight,
@@ -199,6 +205,8 @@ function Scene({
   onContextLost,
 }: {
   forceQuality?: Quality;
+  /** feste Pixeldichte (Hardware-Test, ?dpr=) */
+  forceDpr?: number;
   forceTheme?: ThemeId;
   forceWeather?: BuehnenWetter | "aus";
   forceDaylight?: DayPhase;
@@ -324,7 +332,8 @@ function Scene({
   // feste Vorgabe per URL (Tests, Demos) oder stehende Szene: volle Auflösung, keine Anpassung (reproduzierbar)
   const adapt = !frozen && !forceQuality;
   const auto = adapt && chosen === "auto";
-  const dpr = adapt && typeof window !== "undefined" ? stageDpr(preset.dpr, window.devicePixelRatio, factor) : preset.dpr;
+  const dpr =
+    forceDpr ?? (adapt && typeof window !== "undefined" ? stageDpr(preset.dpr, window.devicePixelRatio, factor) : preset.dpr);
   // wie sehr gespart werden muss (Spiegelung, Live-Bildschirme, Lichtkegel, Rauch)
   const load = loadLevel(factor, adapt);
   const takt = useStore(aufnahmeStore, (s) => s.takt);
@@ -377,6 +386,9 @@ function Scene({
   const wallProps = { dark: song.album.palette.dark, accent: song.album.palette.accent, lightsRef: lights };
   // Canvas nur auf Bühnen mit LED-Wand; dann ohne Wandfoto und Logo
   const onWall = theme.wall === "led" && wallCanvas ? wallCanvas : null;
+  // Bilder zum Songthema: auf der LED-Wand, Gewitter und Feuerwerk auf Freiluftbühnen auch am Himmel (lib/stage/himmelsbild.ts)
+  const himmel = himmelFlaeche(theme.id, daylight);
+  const flaeche = { wand: theme.wall === "led" && !onWall, himmel };
 
   return (
     <div
@@ -478,6 +490,7 @@ function Scene({
           choreo={choreo}
           wandDeckung={wandDeckung}
         />
+        {hatHimmelsbild(song, himmel) && <HimmelBild accent={song.album.palette.accent} lightsRef={lights} />}
         <TurntableMarks frameRef={frame} color={song.album.palette.accent} />
         {runway && <Runway dark={dark} accent={song.album.palette.accent} frameRef={frame} lightsRef={lights} />}
         {/* Mischpult-Turm und hintere Reihen; der Director führt die Kamera über den Turm (foh) */}
@@ -511,7 +524,7 @@ function Scene({
             runway={runway}
             balls={BALL_THEMES.includes(theme.id)}
             regen={wetter?.art === "regen" ? wetter.menge : 0}
-            bild={theme.wall === "led" && !onWall}
+            bild={flaeche}
             laserSpot={!!theme.lasers && preset.lasers > 0}
             micPair={
               !!stagedBand?.members.some((m) => m.role === "gitarre") && !!stagedBand?.members.some((m) => m.role === "bass")
@@ -574,7 +587,7 @@ function Scene({
           foh={runway && quality !== "niedrig"}
           daytime={daytimeLight ? clockPhase : undefined}
           cues={cues}
-          bild={theme.wall === "led" && !onWall}
+          bild={flaeche}
         />
         {choreo.leuchtanzug && <NeonSuits choreo={choreo} frameRef={frame} canvasRef={neon} />}
         {saison && quality !== "niedrig" && <SaisonDeko saison={saison} theme={theme} frameRef={frame} lightsRef={lights} />}

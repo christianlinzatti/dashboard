@@ -13,13 +13,14 @@ const mit = (bild: string): SongStatic => {
   return structuredClone(fixtures.neonlicht!);
 };
 afterEach(() => vi.unstubAllGlobals());
+const WAND = { wand: true, himmel: [] };
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 const strophe = c.phrases.find((p) => p.section === "verse")!;
 const refrain = c.phrases.find((p) => p.section === "chorus")!;
 const licht = (t: number) =>
   lightsAt(fixtures.neonlicht!, c, 4, { t, anchorMs: null, dropMs: null, energy: 0.5, micActive: false, strobeAllowed: true });
-const lage = (t: number, mehr = {}) => ({ t, bpm: 124, blitzen: true, anteil: 1, ...mehr });
+const lage = (t: number, mehr = {}) => ({ t, bpm: 124, blitzen: true, anteil: 1, flaeche: WAND, ...mehr });
 const rot = (f: LightFrame, i = 0) => parseInt(f.heads[i]!.color.slice(1, 3), 16);
 const blau = (f: LightFrame, i = 0) => parseInt(f.heads[i]!.color.slice(5, 7), 16);
 const abstand = (a: LightFrame, b: LightFrame) => Math.abs(rot(a) - rot(b)) + Math.abs(blau(a) - blau(b));

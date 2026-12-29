@@ -77,4 +77,14 @@ test.describe("Wandbild zum Songthema", () => {
       await expect(page).toHaveScreenshot(`licht-${name}.png`);
       expect(errors).toEqual([]);
     });
+
+  // Freiluftbühnen (lib/stage/himmelsbild.ts): der Strand hat keine LED-Wand, nur den Himmel; das Gewitter dort zeigt „licht-gewitter“ (Festival)
+  test("Wandbild am Himmel feuerwerk", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/?demo=neonlicht&t=65200&songbild=stadt,feuerwerk&buehne=strand&qualitaet=mittel");
+    await ready(page);
+    await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-bild-licht", "feuerwerk");
+    await expect(page).toHaveScreenshot("himmel-feuerwerk.png");
+    expect(errors).toEqual([]);
+  });
 });

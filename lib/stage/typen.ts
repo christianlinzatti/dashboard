@@ -121,6 +121,8 @@ export type BildSchein = {
    * Lampen im Raum (lib/stage/raumlicht.ts): `hell` 0..1 leuchten sie in `farbe` auf, `grund` ist ihre Helligkeit dazwischen (1 = wie sonst)
    */
   raum: { hell: number; grund: number };
+  /** Freiluftbühnen: Deckkraft am Himmel 0..1 (components/stage/HimmelBild.tsx) */
+  amHimmel: number;
 };
 
 /** Rakete auf der Wand: Mitte, Weite der Funken, Alter 0..1 */

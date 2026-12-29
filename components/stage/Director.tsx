@@ -7,8 +7,9 @@ import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
 import { withBild } from "@/lib/stage/bild-licht";
+import type { Bildflaeche } from "@/lib/stage/himmelsbild";
 import { mixHex } from "@/lib/stage/time-of-day";
-import { brilleAt, einlageAt, einlagen } from "@/lib/stage/bild-crew";
+import { crewBildAt, einlagen } from "@/lib/stage/bild-crew";
 import { anlaesse } from "@/lib/stage/bild-publikum";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { hoereTanz } from "@/lib/stage/gruppentanz";
@@ -187,8 +188,8 @@ type DirectorProps = {
   daytime?: DayPhase;
   /** geplante Effekt-Einsätze: wer nah an einem Funkenbrunnen steht, weicht beim Aufprall der Funken zurück */
   cues?: readonly Cue[];
-  /** die LED-Wand malt Bilder zum Songthema: die Crew reagiert darauf (lib/stage/bild-crew.ts) */
-  bild?: boolean;
+  /** wo Bilder zum Songthema zu sehen sind (LED-Wand, Himmel): Licht und Crew reagieren darauf */
+  bild: Bildflaeche;
 };
 
 /** Solist, zu dem Crew und Band schauen (nicht im Duell: dort dreht der Wartende sich selbst zum Spielenden) */
@@ -229,7 +230,7 @@ export function Director({
   foh = false,
   daytime,
   cues,
-  bild = false,
+  bild,
 }: DirectorProps) {
   const spot = useRef<SpotLight>(null);
   // Umbaupause: Stand und die Aufgaben des laufenden Abschnitts
@@ -663,7 +664,7 @@ export function Director({
     // Show-Profil: Wohnzimmer und Hochzeit ohne Stroboskop (lib/show/profil.ts)
     const strobeAllowed = settings.getState().strobe && PROFIL[currentProfil()].strobe;
     const mitBild = (l: LightFrame) =>
-      bild ? withBild(l, song, choreo, { t, bpm: live.bpm, blitzen: strobeAllowed, anteil: 1 - (umbau?.w ?? 0) }) : l;
+      withBild(l, song, choreo, { t, bpm: live.bpm, blitzen: strobeAllowed, anteil: 1 - (umbau?.w ?? 0), flaeche: bild });
     // Lichtszene (LightDirector) – auch Grundlage für externe Lampen (Govee)
     const lfPlanned = applyAudio(
       withDaytime(
@@ -868,7 +869,7 @@ export function Director({
     if ((ds.original ?? "") !== originalMarke) ds.original = originalMarke;
     const eigenMarke = eigen?.art ?? "";
     if ((ds.eigenheit ?? "") !== eigenMarke) ds.eigenheit = eigenMarke;
-    const crewBild = bild && playing ? { einlage: einlageAt(crewBilder, t), brille: brilleAt(crewBilder, strand, t) } : undefined;
+    const crewBild = playing ? crewBildAt(crewBilder, strand, t, bild) : undefined;
     frameRef.current.bild = crewBild;
     const crewMarke = crewBild?.einlage?.art ?? "";
     if ((ds.crewBild ?? "") !== crewMarke) ds.crewBild = crewMarke;

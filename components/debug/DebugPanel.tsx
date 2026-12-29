@@ -261,6 +261,9 @@ export function DebugPanel() {
         <button type="button" className={button} onClick={() => setBig((b) => !b)} data-testid="debug-size">
           {big ? "Klein" : "Groß"}
         </button>
+        <a href="/hardware" className={button} data-testid="debug-hardware">
+          Hardware-Test
+        </a>
         {note && (
           <span className="font-sans text-xs text-white" role="status">
             {note}

@@ -4,6 +4,7 @@ import type { Choreography } from "@/lib/dance/typen";
 import { phraseIndexAt } from "@/lib/dance/zeit";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { BildSchein, LightFrame, Rakete } from "@/lib/stage/typen";
+import type { Bildflaeche } from "./himmelsbild";
 import { songbildAt, songbildDeckung, songbildStaerke } from "./songbild";
 import type { Himmel } from "./songbild-worte";
 import { mixHex } from "./time-of-day";
@@ -113,18 +114,22 @@ type Lage = {
   blitzen: boolean;
   /** 0..1: weniger, wenn die Bühne in die Umbaupause geht */
   anteil: number;
+  /** wo das Bild zu sehen ist: ohne LED-Wand zählt nur, was am Himmel steht */
+  flaeche: Bildflaeche;
 };
 
 export function withBild(
   lf: LightFrame,
   song: SongStatic,
   c: Pick<Choreography, "phrases" | "barMs">,
-  { t, bpm, blitzen, anteil }: Lage,
+  { t, bpm, blitzen, anteil, flaeche }: Lage,
 ): LightFrame {
   const b = songbildAt(song, t);
   const s = b && STIMMUNG[b.himmel];
   // Nacht und Wolken: nichts, was die Bühne färbt
   if (!b || (!s && b.himmel !== "feuerwerk") || anteil <= 0) return lf;
+  const draussen = flaeche.himmel.includes(b.himmel);
+  if (!flaeche.wand && !draussen) return lf;
   const blitz = b.himmel === "gewitter" ? blitzAt(c, t, blitzen) : undefined;
   const raketen = b.himmel === "feuerwerk" ? raketenAt(t) : undefined;
   const schein: Schein = blitz
@@ -137,7 +142,8 @@ export function withBild(
           ? { farbe: "#ff9a55", level: 0.3, x: 0 }
           : NICHTS;
   // im Dunkeln (Stromausfall, Leuchtanzüge …) ist auch die Wand aus
-  const sichtbar = songbildDeckung(b, t, bpm) * anteil * (1 - lf.blackout);
+  // die Wand zeigt im Refrain zwischendurch Muster, am Himmel geht es weiter
+  const sichtbar = (draussen ? songbildStaerke(b, t) : songbildDeckung(b, t, bpm)) * anteil * (1 - lf.blackout);
   const hell = blitz
     ? Math.min(1, BLITZ_RAUM * (blitzen ? 1 : 0.5) * blitz.hell)
     : raketen
@@ -153,6 +159,7 @@ export function withBild(
     blitz,
     raketen,
     raum: { hell: hell * sichtbar, grund: 1 - (1 - grund) * sichtbar },
+    amHimmel: draussen ? songbildStaerke(b, t) * anteil : 0,
   };
   if (!s) return { ...lf, bild };
   const u = s.menge * songbildStaerke(b, t) * (b.refrain ? IM_REFRAIN : 1) * anteil;
