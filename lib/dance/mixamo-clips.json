@@ -7804,6 +7804,65 @@
       "beats": 8
     },
     {
+      "id": "Eigen_Rave",
+      "source": "scripts/eigene-taenze",
+      "search": "Rave-Stampfen",
+      "energy": 2,
+      "energien": [1, 2, 3],
+      "genres": ["vier auf den boden"],
+      "nurStil": true,
+      "fallback": "Dance_Techno",
+      "file": "/animations/Eigen_Rave.json?v=3a23d98c882a",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_Hakken",
+      "source": "scripts/eigene-taenze",
+      "search": "Hakken",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": [
+        "hard techno",
+        "industrial techno",
+        "hardcore techno",
+        "happy hardcore",
+        "schranz",
+        "tekk",
+        "gabber",
+        "frenchcore",
+        "hardstyle",
+        "rawstyle"
+      ],
+      "nurStil": true,
+      "fallback": "Dance_Shuffle",
+      "file": "/animations/Eigen_Hakken.json?v=a5cddadd57c1",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_RaveHaende",
+      "source": "scripts/eigene-taenze",
+      "search": "Hände in die Luft",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["vier auf den boden"],
+      "nurStil": true,
+      "fallback": "Dance_FestivalBounce",
+      "file": "/animations/Eigen_RaveHaende.json?v=c84ae9d119bb",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_RaveWiegen",
+      "source": "scripts/eigene-taenze",
+      "search": "Rave-Wiegen",
+      "energy": 0,
+      "energien": [0, 1],
+      "genres": ["vier auf den boden"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "file": "/animations/Eigen_RaveWiegen.json?v=2bd51f5ad616",
+      "beats": 8
+    },
+    {
       "id": "Eigen_Wiegen",
       "source": "scripts/eigene-taenze",
       "search": "Wiegen und Schnipsen",

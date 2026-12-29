@@ -16,6 +16,7 @@ import { DIRIGENT, HULA, MARSCH, MUSICAL, WEIHNACHT } from "../../scripts/eigene
 import { BHANGRA, COUNTRY, SEEMANN, SIRTAKI } from "../../scripts/eigene-taenze/taenze-regionen";
 import { AFRO, GOSPEL, REGGAE, SKA } from "../../scripts/eigene-taenze/taenze-welt";
 import { BOXFUSS, MILLY, TWOSTEP } from "../../scripts/eigene-taenze/taenze-rap-rock";
+import { RAVE, RAVEHAENDE, RAVEWIEGEN } from "../../scripts/eigene-taenze/taenze-techno";
 import { findSource } from "../../scripts/mixamo/convert";
 import { KREIS_CLIP } from "@/lib/stage/kreistanz";
 import { POLONAISE_CLIP } from "@/lib/stage/polonaise";
@@ -95,6 +96,9 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_Gothic", GOTHIC, 0.75],
     ["Eigen_Industrial", INDUSTRIAL, 0.62],
     ["Eigen_Indie", INDIE, 0.65],
+    ["Eigen_Rave", RAVE, 0.78],
+    ["Eigen_RaveHaende", RAVEHAENDE, 0.78],
+    ["Eigen_RaveWiegen", RAVEWIEGEN, 0.8],
   ] as const)("%s: ein Fuß steht immer, ein stehender Fuß rutscht nicht", (id, schritte, dauer) => {
     const t = EIGENE_TAENZE.find((x) => x.id === id)!;
     // unmittelbar vor der Landung noch in der Luft, danach am Platz
@@ -151,6 +155,18 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
       expect(oben!.y!, `Schlag ${b}`).toBeGreaterThan(0.25);
       expect(Math.abs(oben!.z), `Schlag ${b}`).toBeGreaterThan(0.4);
       expect(Math.min(pose(b + 0.6).fuesse.Left.y!, pose(b + 0.6).fuesse.Right.y!), `nach Schlag ${b}`).toBeGreaterThan(0.05);
+    }
+  });
+
+  it("Hakken: auf jedem Schlag ein gestreckter Kick im Wechsel, das andere Bein trägt", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Hakken")!;
+    for (let b = 0; b < 8; b++) {
+      const { fuesse } = pose(b);
+      const [kick, traegt] = b % 2 ? [fuesse.Left, fuesse.Right] : [fuesse.Right, fuesse.Left];
+      expect(kick.z, `Schlag ${b}`).toBeGreaterThan(0.45);
+      expect(traegt.y!, `Schlag ${b}`).toBeLessThan(1e-6);
+      // zum halben Schlag steht der Kickfuß wieder
+      expect((b % 2 ? pose(b + 0.5).fuesse.Left : pose(b + 0.5).fuesse.Right).y!).toBeLessThan(1e-6);
     }
   });
 
@@ -256,7 +272,7 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     expect(im("gospel")).toEqual(["Eigen_Gospel"]);
     for (const g of ["dubstep", "salsa", "mambo", "latin pop"]) expect(im(g), g).toEqual([]);
     for (const e of [0, 1, 2, 3] as const)
-      expect(mixamoForEnergy(e, ["techno", "dance pop"]).filter((c) => c.startsWith("Eigen_"))).toEqual([]);
+      expect(mixamoForEnergy(e, ["house", "dance pop"]).filter((c) => c.startsWith("Eigen_"))).toEqual([]);
     expect(mixamoForEnergy(3, ["schlager"])).toContain("Eigen_Discofox");
   });
 
@@ -359,9 +375,11 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     expect(songs.filter((s) => [...s].some((c) => neu.has(c))).length).toBeGreaterThanOrEqual(mindestens);
   });
 
-  it("Demos: nur der Rocksong und der deutsche Hip-Hop kennen sie; mit Songtyp Schlager wird geschunkelt oder gefoxt", () => {
+  it("Demos: nur Rock, deutscher Hip-Hop und Techno kennen sie; mit Songtyp Schlager wird geschunkelt oder gefoxt", () => {
     for (const [name, song] of Object.entries(fixtures))
-      if (name !== "funkenflug" && name !== "neonlicht") expect([...eigene(song)], name).toEqual([]);
+      if (!["funkenflug", "neonlicht", "instrumental"].includes(name)) expect([...eigene(song)], name).toEqual([]);
+    const techno = nurStilClips(["techno"]);
+    expect([...eigene(fixtures.instrumental!)].every((c) => techno.has(c))).toBe(true);
     const rap = nurStilClips(["hip hop"]);
     expect([...eigene(fixtures.neonlicht!)].every((c) => rap.has(c))).toBe(true);
     const schlager = Object.values(fixtures).map((s) => eigene({ ...s, music: { ...s.music, typ: "schlager" } }));

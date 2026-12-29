@@ -5,6 +5,7 @@ import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../l
 import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_ARTEN, PAAR_SCHLAEGE, type PaarArt } from "../../lib/stage/paartanz";
 import type { Rolle } from "../../lib/stage/paarfigur";
 import { disco, dnb, jumpstyle, rocknroll, wiegen } from "./taenze-club";
+import { hakken, rave, raveHaende, raveWiegen } from "./taenze-techno";
 import { gothic, indie, industrial, schweben } from "./taenze-dunkel";
 import { dirigent, hula, marsch, musical, weihnacht } from "./taenze-schau";
 import { bhangra, country, polka, seemann, sirtaki } from "./taenze-regionen";
@@ -684,6 +685,10 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Disco", name: "Disco", schlaege: 8, pose: disco },
   { id: "Eigen_DrumAndBass", name: "Drum’n’Bass", schlaege: 8, pose: dnb },
   { id: "Eigen_Jumpstyle", name: "Jumpstyle", schlaege: 8, pose: jumpstyle },
+  { id: "Eigen_Rave", name: "Rave-Stampfen", schlaege: 8, pose: rave },
+  { id: "Eigen_Hakken", name: "Hakken", schlaege: 8, pose: hakken },
+  { id: "Eigen_RaveHaende", name: "Hände in die Luft", schlaege: 8, pose: raveHaende },
+  { id: "Eigen_RaveWiegen", name: "Rave-Wiegen", schlaege: 8, pose: raveWiegen },
   { id: "Eigen_Wiegen", name: "Wiegen und Schnipsen", schlaege: 8, pose: wiegen },
   { id: "Eigen_Weihnacht", name: "Weihnachtsglocken", schlaege: 8, pose: weihnacht },
   { id: "Eigen_Dirigent", name: "Dirigent", schlaege: 8, pose: dirigent },

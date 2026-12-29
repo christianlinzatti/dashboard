@@ -916,8 +916,8 @@ Leitlinie: Der Nutzer hört Techno, Deutschrock, Deutschrap und Hip-Hop. Diese R
 |---|---|---|
 | ✅ **Genres sicher erkennen** – „Deutschrap“, „Straßenrap“, „Boom Bap“, „Neue Deutsche Härte“, „Schranz“, „Tekk“ | ✅ `lib/song-context/genres.ts`: Diese Namen nennen ihr Genre nicht im Klartext; Songtyp, Band, Bühne und Licht fanden darum nichts und wählten zufällig. Die Genre-Liste bekommt den Oberbegriff („hip hop“, „metal“, „techno“) gleich dahinter, alle Regeln profitieren davon | S |
 | ✅ **Publikum bei Rap** | ✅ `rapMenge` (`lib/stage/crowd-stile.ts`): schon in der Strophe wippen alle in den Knien, ein Arm geht im Takt auf und ab, im Refrain wird gesprungen; keine La-Ola, keine Wasserbälle. **Moshkreis** (`lib/stage/moshkreis.ts`): Vor dem zweiten und dem letzten Refrain weicht die Menge zu einem leeren Kreis auseinander, mit dem ersten Schlag springen alle hinein. Die Kamera zeigt es von oben, dahinter die Bühne | M |
-| ✅ **Publikum bei Techno** | ✅ `technoMenge`: alle stampfen durch und verlagern auf jeden Schlag das Gewicht, kaum Handys, dunkle Armbänder, kein Klatschen – auch nicht, wenn die KI-Regie es will. Gesprungen wird erst beim Drop. House und EDM feiern weiter wie Pop | M |
-| **Techno-Tänze** – Rave-Stampfen und Hakken | Die Crew hat für Techno nur allgemeine Clubtänze, gelegentlich sogar Breakdance; eigene Clips bauen (`scripts/eigene-taenze/`) | M |
+| ✅ **Publikum bei Techno** | ✅ `technoMenge`: alle stampfen durch und verlagern auf jeden Schlag das Gewicht, kaum Handys, dunkle Armbänder, je lauter, desto mehr Hände in der Luft, kein Klatschen – auch nicht, wenn die KI-Regie es will. Gesprungen wird erst beim Drop. House und EDM feiern weiter wie Pop | M |
+| ✅ **Techno-Tänze** – eigene Tänze, nur noch Clubtänze | ✅ Vier selbst gebaute Tänze (`scripts/eigene-taenze/taenze-techno.ts`): **Rave-Stampfen** (jeder Schlag ein Tritt, dann eine Faust oben), **Hände in die Luft** (beide Arme bleiben oben, pumpen und schwingen), **Hakken** (Kicks im halben Schlag; nur Hard Techno, Schranz, Tekk, Gabber, Hardstyle) und **Rave-Wiegen** (ruhige Teile, Breakdown). Dazu wählt `lib/dance/techno.ts` bei Techno nur noch Clubtänze: vorher standen dort auch Breakdance, Salsa, Hampelmann, Ententanz und Macarena im Topf. Preis dafür: 49 statt über 115 verschiedene Tänze am Abend, die zehn häufigsten füllen 42 % statt höchstens 28 % – weitere eigene Techno-Tänze würden das heben | M |
 | **Deutschrock-Momente** – Fahnen, Bengalo-Licht, Arm in Arm den Refrain singen | Neue Momente für Menge und Crew | M |
 
 ---
@@ -957,8 +957,8 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Eigene Techno-Tänze (Rave-Stampfen, Hakken), kein Breakdance mehr bei Techno | Techno-Tänze | M |
 | Fahnen, Bengalo-Licht und Arm in Arm im Refrain | Deutschrock-Momente | M |
+| Weitere eigene Techno-Tänze für mehr Abwechslung (bisher vier, 49 Tänze am Abend) | Techno-Tänze | S |
 
 ### Neue Ideen für die Show: Stufe 21 (Reihenfolge = Empfehlung)
 

@@ -91,6 +91,8 @@ const GEHOERT_ZU: ReadonlyArray<readonly [RegExp, string]> = [
   [/ drill | grime | phonk | boom bap /, "rap hip hop "],
   [/ neue deutsche härte | ndh /, "neue deutsche härte metal "],
   [/ dnb | d&b | drum ?(&|n|'n') ?bass /, "drum and bass "],
+  // gerader Beat zum Stampfen – vor der nächsten Zeile, sonst zählten auch Dubstep und Drum’n’Bass dazu
+  [/techno| trance | hardstyle | hands up | rave | gabber | schranz | (hard)?tekk /, "vier auf den boden "],
   [/ drum and bass | jungle | neurofunk | breakcore | dubstep |trance | hardstyle | hands up | rave | gabber /, "techno "],
   [/ new wave | neue deutsche welle | ndw | darkwave | italo disco | hi nrg /, "synth "],
   [/ mambo | merengue | cha cha | son cubano | timba | kizomba | zouk /, "salsa "],

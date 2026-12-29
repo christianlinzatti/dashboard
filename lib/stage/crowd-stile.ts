@@ -30,7 +30,7 @@ export function rapMenge(f: CrowdFrame, p: Teil): CrowdFrame {
 }
 
 /**
- * Techno: die Menge stampft durch, jeder für sich, kaum ein Handy, dunkle Armbänder, einzelne Fäuste. Im Breakdown steht sie und
+ * Techno: die Menge stampft durch, jeder für sich, kaum ein Handy, dunkle Armbänder; je lauter, desto mehr Hände in der Luft. Im Breakdown steht sie und
  * wiegt sich im Dunkeln. Gesprungen wird erst beim Drop (crowdAt).
  */
 export function technoMenge(f: CrowdFrame, p: Teil): CrowdFrame {
@@ -38,7 +38,7 @@ export function technoMenge(f: CrowdFrame, p: Teil): CrowdFrame {
   if (f.phones > 0.5 || p.energy <= 0) return { ...eigen, hands: 0.12, jump: 0, phones: 0.12, sway: 0.8 };
   return {
     ...eigen,
-    hands: laut(p) ? 0.45 : 0.18,
+    hands: laut(p) ? 0.8 : p.energy >= 2 ? 0.4 : 0.18,
     jump: laut(p) ? 0.8 : p.energy >= 2 ? 0.6 : 0.45,
     phones: 0.04,
     sway: 0.1,
