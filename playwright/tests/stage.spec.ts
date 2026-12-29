@@ -56,6 +56,8 @@ test.describe("Bühne & Licht", () => {
       await page.goto(`/?${q}&qualitaet=hoch`);
       await ready(page);
       await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-camera", camera);
+      // Tiefenschärfe nur ganz nah
+      await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-schaerfe", camera === "nah" ? "1" : "");
       await expect(page).toHaveScreenshot(`${name}.png`);
       expect(errors).toEqual([]);
     });
@@ -518,17 +520,13 @@ test.describe("Robustheit der Bühne", () => {
     expect(errors).toEqual([]);
   });
 
-  test("Tiefenschärfe: in „hoch“ nur in der Nahaufnahme, in „mittel“ nie", async ({ page }) => {
+  // in „hoch“: siehe „Kamera …“ oben
+  test("Tiefenschärfe: in „mittel“ auch in der Nahaufnahme nicht", async ({ page }) => {
     const errors = collectErrors(page);
     const canvas = page.locator("[data-testid=stage] canvas");
-    await page.goto("/?demo=neonlicht&t=20000&qualitaet=hoch");
-    await ready(page);
-    await expect(canvas).toHaveAttribute("data-schaerfe", "1");
-    await page.goto("/?demo=neonlicht&t=50000&qualitaet=hoch");
-    await ready(page);
-    await expect(canvas).toHaveAttribute("data-schaerfe", "");
     await page.goto("/?demo=neonlicht&t=20000&qualitaet=mittel");
     await ready(page);
+    await expect(canvas).toHaveAttribute("data-camera", "nah");
     await expect(canvas).not.toHaveAttribute("data-schaerfe");
     expect(errors).toEqual([]);
   });
