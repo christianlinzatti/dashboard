@@ -85,7 +85,7 @@ describe("Choreografie nach Songstruktur (lib/dance/plan.ts)", () => {
 
 describe("Geste des Sängers (crowdGestureAt)", () => {
   it("zum Einsatz von Vorrefrain und Refrain, sonst nicht", async () => {
-    const { crowdGestureAt } = await import("@/lib/dance/evaluate");
+    const { crowdGestureAt } = await import("@/lib/dance/gestures");
     const { c } = plans[0]!;
     const chorus = c.phrases.find((p) => p.section === "chorus" && p.moment !== "solo")!;
     expect(crowdGestureAt(c, chorus.startMs + c.beatMs * 2.5)).toBeCloseTo(1);

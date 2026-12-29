@@ -15,6 +15,7 @@ import { djRemix } from "@/lib/song-context/remix";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
 import { bengaloAt, fahnenAt } from "./fankurve";
+import { raveAt, type RaveStand } from "./rave";
 import { PIT_NAME } from "./pits";
 import { songbildAt, songbildId } from "./songbild";
 import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
@@ -111,6 +112,9 @@ const songbildText = (song: SongStatic, t: number) => {
 
 const eigenText = (e: EigenMoment | null) => (e ? `${EIGENHEITEN[e.art]} (${e.id})` : "");
 
+const raveText = (r: RaveStand | null) =>
+  !r ? "" : r.tunnel > 0 ? "Lichttunnel" : `Laserdecke (${Math.round(100 * r.hoehe)} % hoch)`;
+
 /** wer hier auf seine eigene Art tanzt */
 const tanzartenText = (c: Choreography) =>
   c.order.flatMap((id) => tanzartText(id) ?? []).length
@@ -175,6 +179,7 @@ export function buehneAus(
       ...gruppentanzZeilen(c, t),
       ["Fahnen", c.fankurve ? `${Math.round(100 * fahnenAt(c, t))} %` : ""],
       ["Bengalos", bengaloAt(c, t) > 0 ? "brennen" : ""],
+      ["Techno", raveText(raveAt(c, t))],
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
       ["Im Original von", m.original],
@@ -203,6 +208,10 @@ export function buehneAus(
     // steht nicht unter den Momenten des Abends: die gibt es in jedem Rap- und Rocksong
     ...(c.pits ?? []).map((k) => ({ was: "stelle" as const, name: PIT_NAME[k.art], ms: k.startMs })),
     ...(c.fankurve?.bengalo ? [{ was: "stelle" as const, name: "Bengalos", ms: c.fankurve.bengalo.startMs }] : []),
+    ...(c.rave ?? []).flatMap((r) => [
+      ...(r.startMs < r.dropMs ? [{ was: "stelle" as const, name: "Laserdecke", ms: r.startMs }] : []),
+      { was: "stelle" as const, name: "Lichttunnel", ms: r.dropMs },
+    ]),
     ...planMomente(c).map((x) => ({ was: "stelle" as const, name: MOMENT_LABEL[x.art], ms: x.ms })),
   ]
     .filter((x) => x.ms > t)

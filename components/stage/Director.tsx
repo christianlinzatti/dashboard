@@ -7,6 +7,7 @@ import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
 import { scheinOf, withBengalo } from "@/lib/stage/fankurve";
+import { withRave } from "@/lib/stage/rave";
 import { rotateOnStage } from "@/lib/dance/formations";
 import { withBild } from "@/lib/stage/bild-licht";
 import type { Bildflaeche } from "@/lib/stage/himmelsbild";
@@ -733,7 +734,7 @@ export function Director({
         voteLaserAt(demoVote ?? zugabeVote.getState().vote, choreo.trackKey, choreo, t) ??
         laserLeadAt(choreo, t),
     );
-    const lf = umbauLicht(playing ? withBengalo(lfShow, choreo, t) : lfShow, umbau);
+    const lf = umbauLicht(playing ? withRave(withBengalo(lfShow, choreo, t), choreo, t) : lfShow, umbau);
     lightsRef.current = lf;
     if (back.current) {
       // Gegenlicht in der Cover-Farbe; Blitz, Feuerwerk und Feuer auf der Wand und Bengalos leuchten von dort mit

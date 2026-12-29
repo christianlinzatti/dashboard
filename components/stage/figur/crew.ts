@@ -28,7 +28,7 @@ import {
   WAVE_SWING,
   WAVE_HZ,
 } from "@/lib/stage/name-calls";
-import { bowJumpAt, crowdGestureAt } from "@/lib/dance/evaluate";
+import { bowJumpAt } from "@/lib/dance/evaluate";
 import { schauZu, bendForward, EINSATZ_NICK, HAND, bend, BLICK, Q_ROOT, OBEN, MIKRO } from "@/components/stage/figur/haltung";
 import { postureOf } from "@/lib/dance/life";
 import {
@@ -73,7 +73,7 @@ import {
   FOUNTAIN_HEART_HANDS,
 } from "@/lib/stage/sparks";
 import { micZumMund } from "@/components/stage/griff";
-import { curtainRaiseAt, holdOf, holdMax } from "@/lib/dance/gestures";
+import { crowdGestureAt, curtainRaiseAt, holdOf, holdMax } from "@/lib/dance/gestures";
 import { accentAt } from "@/lib/dance/accents";
 import { songContext } from "@/lib/song-context/store";
 

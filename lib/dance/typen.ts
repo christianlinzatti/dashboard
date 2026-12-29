@@ -22,6 +22,7 @@ import type { Kreistanz } from "@/lib/stage/kreistanz";
 import type { Polonaise } from "@/lib/stage/polonaise";
 import type { ArmInArm } from "@/lib/stage/arminarm";
 import type { Fankurve } from "@/lib/stage/fankurve";
+import type { Rave } from "@/lib/stage/rave";
 import type { LineDance } from "@/lib/stage/linedance";
 import type { Paartanz } from "@/lib/stage/paartanz";
 import type { EigenMoment } from "@/lib/dance/eigenheiten";
@@ -52,6 +53,8 @@ export type CameraPreset =
   | "pit"
   /** seitlich hinter der Menge, knapp über den Köpfen: Fahnen und Bengalos, dahinter die Bühne (lib/stage/fankurve.ts) */
   | "kurve"
+  /** mitten hinter der Menge, zwischen den Köpfen: Laserdecke und Lichttunnel, am Ende die Bühne (lib/stage/rave.ts) */
+  | "tunnel"
   /** langsame Fahrt von der Totale auf die Tänzer zu */
   | "zoom"
   /** aus dem Publikum: über die Köpfe auf die Bühne */
@@ -240,6 +243,8 @@ export type Choreography = {
   arminarm?: ArmInArm;
   /** Deutschrock: Fahnen und Bengalos in der Menge (lib/stage/fankurve.ts) */
   fankurve?: Fankurve;
+  /** Techno: Laserdecke vor und Lichttunnel nach dem Drop (lib/stage/rave.ts); leer, wenn der Plan keinen kennt */
+  rave?: Rave[];
   /** auffällige Figuren zeigen einmal im Song, was nur sie können (lib/dance/eigenheiten.ts) */
   eigenheiten?: EigenMoment[];
   /** DJ-Modus: Karussell aus Szenen bei elektronischen Songs ohne Liedstruktur (lib/stage/dj-modus.ts) */
