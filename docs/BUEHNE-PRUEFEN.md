@@ -190,7 +190,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   (Drehung unter dem Arm ≈ 45 300–46 200 rechts und ≈ 52 600–53 500 links), mit Gesang `?demo=neonlicht&typ=schlager&paartanz=1`, 88–103 s
   (Drehung ≈ 89 400–90 400). Rock’n’Roll zu zweit: `?demo=funkenflug&paartanz=rocknroll`, 44–58,5 s (Kicks 44 000, 44 900, 51 270 und
   52 180, Drehung unter dem Arm ≈ 47 000–48 000 und ≈ 54 300–55 300), mit Chibis ohne Handfassung. Salsa und
-  Bachata: `&paartanz=salsa` (Drehung ≈ 49 000–50 800 und ≈ 56 300–58 000) und `&paartanz=bachata` (≈ 45 400–47 000 und ≈ 52 700–54 300). Ob die Beine bis zu den Füßen reichen, misst nur
+  Bachata: `&paartanz=salsa` (Drehung ≈ 49 000–50 800 und ≈ 56 300–58 000) und `&paartanz=bachata` (≈ 45 400–47 000 und ≈ 52 700–54 300).
+  Cha-Cha-Cha: `&paartanz=chacha` (Drehung ≈ 46 000–47 500 und ≈ 53 200–54 800, am besten bei 53 540). Ob die Beine bis zu den Füßen reichen, misst nur
   `tests/unit/paartango.test.ts` – im Bild fällt ein rutschender Fuß kaum auf.
 - Nahaufnahmen von Chibis (`lib/stage/kopf.ts`): `?demo=neonlicht&avatare=chibi-pixel,chibi-fuchsi,chibi-kai` bei 14 000 (geduckt),
   24 000 und 41 500 (aufrecht), Kamera und LED-Wände; zum Vergleich eine normale Figur als erste (`atlas-prism`).

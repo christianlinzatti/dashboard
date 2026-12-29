@@ -6,10 +6,11 @@ import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { Rolle } from "@/lib/stage/paarfigur";
+import { CHACHA, chachaBogen } from "@/lib/stage/paarchacha";
 import { BACHATA, bachataBogen, SALSA, salsaBogen } from "@/lib/stage/paarsalsa";
 import { forcedPaartanz, PAAR_ARTEN, paarArtOf, paarAt } from "@/lib/stage/paartanz";
 import { imRaum } from "../../scripts/eigene-taenze/paarfuesse";
-import { paarbachata, paarsalsa } from "../../scripts/eigene-taenze/taenze-paarsalsa";
+import { paarbachata, paarchacha, paarsalsa } from "../../scripts/eigene-taenze/taenze-paarsalsa";
 
 const mit = (trackKey: string, genres: string[], bpmHint: number): SongStatic => ({
   ...fixtures.funkenflug!,
@@ -22,24 +23,29 @@ const weit = (a: Vec2, b: Vec2) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const ROLLEN: Rolle[] = [1, -1];
 
 const TAENZE = [
-  { art: "salsa", bpm: 180, figur: SALSA, bogen: salsaBogen, pose: paarsalsa },
-  { art: "bachata", bpm: 126, figur: BACHATA, bogen: bachataBogen, pose: paarbachata },
+  { art: "salsa", genre: "salsa", bpm: 180, figur: SALSA, bogen: salsaBogen, pose: paarsalsa, schnell: false },
+  { art: "bachata", genre: "bachata", bpm: 126, figur: BACHATA, bogen: bachataBogen, pose: paarbachata, schnell: false },
+  { art: "chacha", genre: "latin pop", bpm: 120, figur: CHACHA, bogen: chachaBogen, pose: paarchacha, schnell: true },
 ] as const;
 
-describe("Salsa und Bachata zu zweit", () => {
+describe("Salsa, Bachata und Cha-Cha-Cha zu zweit", () => {
   it("jede Musik bekommt ihren Tanz", () => {
     for (const g of ["salsa", "salsa romántica", "Mambo", "timba", "son cubano", "guaracha"])
       expect(paarArtOf([g], 240_000 / 95, false), g).toBe("salsa");
     for (const g of ["bachata", "bachata dominicana", "Bachata urbana"]) expect(paarArtOf([g], 2000, false), g).toBe("bachata");
     // wer beides ist, zählt als Bachata: ihr Tipp auf der Vier fällt sofort auf
     expect(paarArtOf(["salsa", "bachata"], 2000, false)).toBe("bachata");
-    for (const g of ["latin pop", "reggaeton", "cumbia", "merengue", "samba"])
-      expect(paarArtOf([g], 2000, false), g).toBeUndefined();
+    for (const g of ["reggaeton", "cumbia", "merengue", "samba"]) expect(paarArtOf([g], 2000, false), g).toBeUndefined();
+    for (const g of ["latin pop", "Cha-Cha-Cha", "cha cha", "Pop Latino"]) expect(paarArtOf([g], 2000, false), g).toBe("chacha");
+    // zu langsam, zu schnell – und was nach Reggaeton klingt, bekommt keinen Cha-Cha-Cha
+    for (const bpm of [92, 150]) expect(paarArtOf(["latin pop"], 240_000 / bpm, false), `${bpm}`).toBeUndefined();
+    expect(paarArtOf(["latin pop", "reggaeton"], 2000, false)).toBeUndefined();
+    expect(paarArtOf(["latin pop", "salsa"], 2000, false)).toBe("salsa");
     expect(paarArtOf(["salsa"], 2000, true)).toBeUndefined();
     expect(paarArtOf(["bachata"], 240_000 / 180, false)).toBeUndefined();
   });
 
-  it("Demos zeigen beide nur auf Wunsch, der übrige Plan bleibt gleich", () => {
+  it("Demos zeigen sie nur auf Wunsch, der übrige Plan bleibt gleich", () => {
     const ohne = (x: ReturnType<typeof plan>) => ({ ...x, paartanz: undefined, gruppen: undefined, eigenheiten: undefined });
     for (const { art } of TAENZE) {
       expect(forcedPaartanz(`?paartanz=${art}`)).toBe(art);
@@ -48,10 +54,10 @@ describe("Salsa und Bachata zu zweit", () => {
     }
   });
 
-  for (const { art, bpm, figur, bogen, pose } of TAENZE)
+  for (const { art, genre, bpm, figur, bogen, pose, schnell } of TAENZE)
     describe(art, () => {
-      const songs = Array.from({ length: 60 }, (_, i) => plan(mit(`s${i}`, [art], bpm)));
-      const c = plan(mit("s", [art], bpm), { paartanz: true });
+      const songs = Array.from({ length: 60 }, (_, i) => plan(mit(`s${i}`, [genre], bpm)));
+      const c = plan(mit("s", [genre], bpm), { paartanz: true });
       const k = c.paartanz!;
       const beat = (n: number) => k.startMs + n * c.beatMs;
       const [fuehrt, folgt] = k.paare[0]!.ids;
@@ -117,7 +123,7 @@ describe("Salsa und Bachata zu zweit", () => {
         for (const rolle of ROLLEN)
           for (const { at, fuss, tipp } of figur.schritte) {
             if (tipp) continue;
-            const { huefte, rumpf, brust, hals } = pose(at + 0.5, figur.abstand.eng, rolle);
+            const { huefte, rumpf, brust, hals } = pose(at + (schnell ? 0.25 : 0.5), figur.abstand.eng, rolle);
             const seite = (fuss === "Left" ? 1 : -1) * rolle;
             expect(seite * huefte!.neigung![2]!, `${art} ${at}`).toBeGreaterThan(0.1);
             const oben = huefte!.neigung![2]! + rumpf![2]! + brust![2]! + (hals?.[2] ?? 0);
@@ -125,6 +131,11 @@ describe("Salsa und Bachata zu zweit", () => {
           }
       });
     });
+
+  it("Cha-Cha-Cha: zwei, drei, dann drei schnelle Schritte auf vier, und, eins – immer der andere Fuß", () => {
+    expect(CHACHA.schritte.map((s) => s.at % 4)).toEqual([0, ...Array(4).fill([1, 2, 3, 3.5, 0]).flat()].slice(0, 20));
+    CHACHA.schritte.forEach((s, i) => expect(CHACHA.schritte[(i + 1) % 20]!.fuss, `${s.at}`).not.toBe(s.fuss));
+  });
 
   it("Salsa hält auf der Vier und der Acht, Bachata tippt dort", () => {
     expect(SALSA.schritte.map((s) => s.at)).toEqual([0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14]);
