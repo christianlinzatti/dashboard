@@ -30,6 +30,7 @@ import { forcedGruppen } from "@/lib/stage/gruppen";
 import { forcedPit } from "@/lib/stage/pits";
 import { forcedKreistanz } from "@/lib/stage/kreistanz";
 import { forcedPolonaise } from "@/lib/stage/polonaise";
+import { forcedDeutschrock } from "@/lib/stage/fankurve";
 import { forcedLineDance } from "@/lib/stage/linedance";
 import { forcedPaartanz } from "@/lib/stage/paartanz";
 import { ritualFor } from "@/lib/show/ritual";
@@ -194,6 +195,7 @@ export function useStagePlan(
               kreistanz: forcedKreistanz() || undefined,
               polonaise: forcedPolonaise() || undefined,
               linedance: forcedLineDance() || undefined,
+              deutschrock: forcedDeutschrock() || undefined,
               paartanz: forcedPaartanz() || undefined,
               chor: forcedChor() || undefined,
               ritual,

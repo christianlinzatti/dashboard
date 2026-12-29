@@ -37,3 +37,11 @@ export function easeInOut(w: number) {
   const x = Math.min(Math.max(w, 0), 1);
   return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
 }
+
+/** Bodenposition um die Bühnenmitte drehen (gleiche Richtung wie Object3D.rotation.y). */
+export function rotateOnStage([x, z]: Vec2, angle: number): Vec2 {
+  if (!angle) return [x, z];
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [x * c + z * s, -x * s + z * c];
+}

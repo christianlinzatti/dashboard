@@ -10,7 +10,8 @@ export const SELTENE = ["stromausfall", "kostuem", "gast", "publikumsbad", "leuc
 
 export type SeltenerMoment = (typeof SELTENE)[number];
 
-export type MomentArt = SeltenerMoment | "fan" | "akustik" | "kreistanz" | "polonaise" | "linedance" | "paartanz" | "markiert";
+export type MomentArt =
+  SeltenerMoment | "fan" | "akustik" | "kreistanz" | "polonaise" | "linedance" | "paartanz" | "arminarm" | "markiert";
 
 /** Moment im Protokoll: Uhrzeit (Unix-ms) und Stelle im Song */
 export type LogMoment = { art: MomentArt; at: number; ms: number };

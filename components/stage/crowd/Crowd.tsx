@@ -26,6 +26,8 @@ import { neckCheerAt } from "@/lib/stage/musiker/zusammenspiel";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { squeezeSpots } from "@/lib/stage/groesse";
 import { umbauMenge } from "@/lib/stage/umbaupause";
+import { armInArmAt } from "@/lib/stage/arminarm";
+import { scheinOf } from "@/lib/stage/fankurve";
 import { PIT_LICHT, pitAt } from "@/lib/stage/pits";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
@@ -299,6 +301,7 @@ export function Crowd({
       uTeamSides: { value: new Vector2() },
       uWave: { value: 0 },
       uSing: { value: 0 },
+      uArme: { value: 0 },
       uCircle: { value: 0 },
       // Moshkreis und Wall of Death (pitAt): x wie weit der Platz offen steht, y wie sehr gemosht wird, z 1 = Wall
       uKreis: { value: new Vector3() },
@@ -459,7 +462,10 @@ export function Crowd({
     u.uCircle!.value = c.circle;
     const kreis = f.playing ? pitAt(choreo, f.t) : null;
     (u.uKreis!.value as Vector3).set(kreis?.offen ?? 0, kreis?.mosh ?? 0, kreis?.art === "wall" ? 1 : 0);
-    u.uSing!.value = sing;
+    // Arm in Arm: alle schunkeln gemeinsam, die Arme um die Nachbarn
+    const arme = f.playing ? (armInArmAt(choreo, f.t)?.tanz ?? 0) : 0;
+    u.uArme!.value = arme;
+    u.uSing!.value = Math.max(sing, arme);
     // Feuerzeuge/Taschenlampen schwenken im Takt
     u.uSwing!.value = c.lighter;
     // „Zugabe!“ nach den Namensrufen (bzw. der Sprechchor im Vorspann): Fäuste im Takt der Rufe
@@ -477,11 +483,11 @@ export function Crowd({
     u.uBlind!.value = Math.max(
       lightsRef.current?.blinders ?? 0,
       HOUSE_ON_CROWD * (lightsRef.current?.house ?? 0),
-      PIT_LICHT * (kreis?.offen ?? 0),
+      PIT_LICHT * Math.max(kreis?.offen ?? 0, 0.8 * arme),
     );
-    // Schein des Wandbilds: Blitz, Feuerwerk, Feuer
-    const schein = lightsRef.current?.bild;
-    (u.uSchein!.value as Color).set(schein?.farbe ?? "#000000").multiplyScalar(schein?.level ?? 0);
+    // Schein des Wandbilds (Blitz, Feuerwerk, Feuer) oder der Bengalos
+    const schein = scheinOf(lightsRef.current);
+    (u.uSchein!.value as Color).set(schein.farbe).multiplyScalar(schein.level);
     u.uLeadSign!.value = f.playing ? leadSignAt(encore, f.t, choreo.durationMs ?? 0) : 0;
     u.uSignToss!.value = f.playing ? signTossAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
     u.uSignRaise!.value = f.playing ? signRaiseAt(encore, f.t, choreo.durationMs ?? 0, choreo.beatMs) : 0;
@@ -589,27 +595,29 @@ export function Crowd({
     }
     // für Tests und Debug: was das Publikum gerade tut
     const label =
-      c.circle > 0.5
-        ? "circlepit"
-        : (kreis?.offen ?? 0) > 0.5
-          ? kreis?.art === "wall"
-            ? "wallofdeath"
-            : "moshkreis"
-          : c.mosh > 0.5
-            ? "moshpit"
-            : c.phones > 0.5
-              ? c.lighter > 0.5
-                ? "feuerzeuge"
-                : "handys"
-              : kinds.jump === 3 && c.jump > 0.3 && c.jump < 0.9
-                ? "stampfen"
-                : c.jump > 0.5
-                  ? "springen"
-                  : c.clap > 0.4
-                    ? "klatschen"
-                    : c.hands > 0.5
-                      ? "haende"
-                      : "ruhig";
+      arme > 0.5
+        ? "schunkeln"
+        : c.circle > 0.5
+          ? "circlepit"
+          : (kreis?.offen ?? 0) > 0.5
+            ? kreis?.art === "wall"
+              ? "wallofdeath"
+              : "moshkreis"
+            : c.mosh > 0.5
+              ? "moshpit"
+              : c.phones > 0.5
+                ? c.lighter > 0.5
+                  ? "feuerzeuge"
+                  : "handys"
+                : kinds.jump === 3 && c.jump > 0.3 && c.jump < 0.9
+                  ? "stampfen"
+                  : c.jump > 0.5
+                    ? "springen"
+                    : c.clap > 0.4
+                      ? "klatschen"
+                      : c.hands > 0.5
+                        ? "haende"
+                        : "ruhig";
     if (gl.domElement.dataset.crowd !== label) gl.domElement.dataset.crowd = label;
     const reagiert = [
       u.uSchirme!.value > 0.3 && "schirme",

@@ -44,6 +44,8 @@ export type Frame = {
   polonaise?: { amount: number; vor: Record<string, string>; mikro: Record<string, number>; schultern: Schultern };
   /** Line Dance (lib/stage/linedance.ts): wie weit die Schritte laufen 0..1 */
   linedance?: number;
+  /** Arm in Arm (lib/stage/arminarm.ts): wie weit die Arme liegen 0..1 und wer sein Mikrofon am Mund hat */
+  arminarm?: { amount: number; mikro: Record<string, number> };
   /** Paartanz (lib/stage/paartanz.ts): wie weit sich die Paare halten 0..1, Partner, ob sie sich vorn an beiden Händen fassen oder nur an einer (offen), wie weit die gefassten Hände hinausgehen (Ausfallschritt) und wie hoch sie über dem Kopf des Partners sind (Drehung) 0..1, wer sein Mikrofon am Mund hat 0..1, Schultern */
   paartanz?: {
     amount: number;

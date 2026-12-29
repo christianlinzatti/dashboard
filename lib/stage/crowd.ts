@@ -12,6 +12,7 @@ import { crowdMitBild, type BildPublikum } from "./bild-publikum";
 import { badHandsAt } from "./publikumsbad";
 import { akustikAt, akustikCrowd } from "./akustik";
 import { rufAt } from "./rufe";
+import { armInArmAt } from "./arminarm";
 import { gruppenAt } from "./gruppen";
 import { liveWindowAt } from "@/lib/show/live-wissen";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
@@ -597,6 +598,7 @@ export function chorusDustAt(c: Choreography, t: number): { amount: number; ageM
 }
 
 /** Flamenco: statt Armen in der Luft und Moshpit klatscht die Menge Palmas – je lauter der Teil, desto mehr */
+const SCHUNKELN = { hands: 0, clap: 0, jump: 0, mosh: 0, circle: 0, wave: 0, phones: 0.08, sway: 1 };
 const palmasCrowd = (f: CrowdFrame): CrowdFrame => ({
   ...f,
   clap: Math.max(f.clap, 0.3 + 0.6 * f.hands),
@@ -692,6 +694,9 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
       { ...frame, hands: 0, phones: 0, clap: 0, jump: 0, wave: 0, mosh: 0, circle: 0, sway: 0.2, bands: 1, bandMode: 1 },
       team.amount,
     );
+  // Arm in Arm (lib/stage/arminarm.ts): alle schunkeln, kaum einer hält noch ein Handy
+  const arm = armInArmAt(c, t);
+  if (arm) frame = mix(frame, { ...frame, ...SCHUNKELN }, arm.tanz);
   // Call-and-Response: zur Antwort reißt die Menge die Arme hoch – auch wer gerade klatscht (Aufforderung, Anlauf)
   const ruf = rufAt(c.rufe, t);
   if (ruf > 0) frame = mix(frame, { ...frame, hands: 1 }, ruf);

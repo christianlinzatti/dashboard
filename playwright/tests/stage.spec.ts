@@ -163,6 +163,19 @@ test.describe("Bühne & Licht", () => {
     { name: "publikum-wall", q: "demo=funkenflug&pit=wall&t=71500&buehne=festival", state: "wallofdeath", schaerfe: "" },
     { name: "publikum-circlepit", q: "demo=funkenflug&t=49500&buehne=festival", state: "circlepit", schaerfe: "" },
     { name: "publikum-techno", q: "demo=instrumental&t=52273&buehne=lagerhalle", state: "stampfen", schaerfe: "" },
+    // Deutschrock: die Crew Arm in Arm, die Menge schunkelt mit; Fahnen und Bengalos im letzten Refrain (hier erzwungen)
+    {
+      name: "publikum-arm-in-arm",
+      q: "demo=neonlicht&deutschrock=1&t=93500&buehne=lagerhalle&lyrics=karaoke",
+      state: "schunkeln",
+      schaerfe: "",
+    },
+    {
+      name: "publikum-bengalos",
+      q: "demo=neonlicht&deutschrock=1&t=131000&buehne=lagerhalle&lyrics=karaoke",
+      state: "haende",
+      schaerfe: "vorn",
+    },
   ] as const;
   for (const { name, q, state, schaerfe } of crowd) {
     test(`Publikum ${name}`, async ({ page }) => {

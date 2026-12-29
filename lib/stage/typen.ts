@@ -106,6 +106,8 @@ export type LightFrame = {
   surge?: number;
   /** die LED-Wand malt ein Bild zum Songthema (lib/stage/bild-licht.ts) und beleuchtet damit Crew und Publikum */
   bild?: BildSchein;
+  /** in der Menge brennen Bengalos (lib/stage/fankurve.ts): Helligkeit 0..1 */
+  bengalo?: number;
 };
 
 export type BildSchein = {

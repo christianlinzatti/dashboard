@@ -6,6 +6,8 @@ import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
+import { scheinOf, withBengalo } from "@/lib/stage/fankurve";
+import { rotateOnStage } from "@/lib/dance/formations";
 import { withBild } from "@/lib/stage/bild-licht";
 import type { Bildflaeche } from "@/lib/stage/himmelsbild";
 import { mixHex } from "@/lib/stage/time-of-day";
@@ -65,7 +67,6 @@ import {
   headingAt,
   heightAt,
   positionsAt,
-  rotateOnStage,
   shotAt,
   stageAngleAt,
 } from "@/lib/dance/evaluate";
@@ -732,15 +733,15 @@ export function Director({
         voteLaserAt(demoVote ?? zugabeVote.getState().vote, choreo.trackKey, choreo, t) ??
         laserLeadAt(choreo, t),
     );
-    const lf = umbauLicht(lfShow, umbau);
+    const lf = umbauLicht(playing ? withBengalo(lfShow, choreo, t) : lfShow, umbau);
     lightsRef.current = lf;
     if (back.current) {
-      // Gegenlicht in der Cover-Farbe; Blitz, Feuerwerk und Feuer auf der Wand leuchten von dort mit
-      const schein = lf.bild?.level ?? 0;
+      // Gegenlicht in der Cover-Farbe; Blitz, Feuerwerk und Feuer auf der Wand und Bengalos leuchten von dort mit
+      const { farbe, level: schein, x } = scheinOf(lf);
       back.current.intensity =
         (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - PAUSE_REST) * pauseHold) + SCHEIN * schein;
-      back.current.color.set(mixHex(song.album.palette.accent, lf.bild?.farbe ?? "#ffffff", Math.min(1, 1.5 * schein)));
-      back.current.position.x = schein > 0 ? 3 * lf.bild!.x : 0;
+      back.current.color.set(mixHex(song.album.palette.accent, farbe, Math.min(1, 1.5 * schein)));
+      back.current.position.x = 3 * x;
     }
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);

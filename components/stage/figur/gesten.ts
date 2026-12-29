@@ -366,8 +366,11 @@ export function finalePose(
   amount: number,
   height: number,
   positions: Record<string, Vec2>,
+  /** so weit folgt in der Reihe die rechte Hand (sie hält das Mikrofon) */
+  rechts = 1,
 ) {
   g.updateMatrixWorld(true);
+  const folgt = (arm: (typeof arms)[number]) => amount * (arm.right ? rechts : 1);
   if (finale.kind === "reihe") {
     const { left, right } = rowNeighbours(finale, id);
     const used = new Set<number>();
@@ -379,12 +382,12 @@ export function finalePose(
       used.add(side);
       for (const arm of arms)
         if (sideOf(g, arm) === side)
-          reachPartly(g, arm, HAND.set(to.x * ROW_ARM.reach, height * ROW_ARM.y, to.z - ROW_ARM.behind), amount);
+          reachPartly(g, arm, HAND.set(to.x * ROW_ARM.reach, height * ROW_ARM.y, to.z - ROW_ARM.behind), folgt(arm));
     }
     // außen: die freie Hand reckt die Faust hoch
     if (used.size === 1)
       for (const arm of arms)
-        if (!used.has(sideOf(g, arm))) reachPartly(g, arm, HAND.set(0.22 * sideOf(g, arm), height * 1.2, 0.1), amount);
+        if (!used.has(sideOf(g, arm))) reachPartly(g, arm, HAND.set(0.22 * sideOf(g, arm), height * 1.2, 0.1), folgt(arm));
     return;
   }
   if (finale.kind === "umarmen") {

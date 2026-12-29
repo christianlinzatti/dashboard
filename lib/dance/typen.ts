@@ -20,6 +20,8 @@ import type { Gruppen } from "@/lib/stage/gruppen";
 import type { Pit } from "@/lib/stage/pits";
 import type { Kreistanz } from "@/lib/stage/kreistanz";
 import type { Polonaise } from "@/lib/stage/polonaise";
+import type { ArmInArm } from "@/lib/stage/arminarm";
+import type { Fankurve } from "@/lib/stage/fankurve";
 import type { LineDance } from "@/lib/stage/linedance";
 import type { Paartanz } from "@/lib/stage/paartanz";
 import type { EigenMoment } from "@/lib/dance/eigenheiten";
@@ -48,6 +50,8 @@ export type CameraPreset =
   | "vogel"
   /** hoch hinter der Menge auf Moshkreis, Wall of Death und Circle Pit, dahinter die Bühne (lib/stage/pits.ts) */
   | "pit"
+  /** seitlich hinter der Menge, knapp über den Köpfen: Fahnen und Bengalos, dahinter die Bühne (lib/stage/fankurve.ts) */
+  | "kurve"
   /** langsame Fahrt von der Totale auf die Tänzer zu */
   | "zoom"
   /** aus dem Publikum: über die Köpfe auf die Bühne */
@@ -232,6 +236,10 @@ export type Choreography = {
   linedance?: LineDance;
   /** Paartanz der Crew in Walzer, Tango, Schlager, Rock’n’Roll, Salsa, Bachata und Latin-Pop (lib/stage/paartanz.ts) */
   paartanz?: Paartanz;
+  /** Deutschrock: die Crew singt einen Refrain Arm in Arm (lib/stage/arminarm.ts) */
+  arminarm?: ArmInArm;
+  /** Deutschrock: Fahnen und Bengalos in der Menge (lib/stage/fankurve.ts) */
+  fankurve?: Fankurve;
   /** auffällige Figuren zeigen einmal im Song, was nur sie können (lib/dance/eigenheiten.ts) */
   eigenheiten?: EigenMoment[];
   /** DJ-Modus: Karussell aus Szenen bei elektronischen Songs ohne Liedstruktur (lib/stage/dj-modus.ts) */

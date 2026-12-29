@@ -152,6 +152,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Pits (`lib/stage/pits.ts`): Moshkreis `?demo=neonlicht&typ=hiphop&buehne=festival`, offen 86–88 s und 122–124 s, Sprung bei 88 000 und 124 000.
   Wall of Death `?demo=funkenflug&pit=wall`, offen ab 71 s, Zusammenprall 74 000–74 600. Circle Pit `?demo=funkenflug` 47,6–52,2 s. Bei anderer Musik
   erzwingt `?pit=kreis|wall` sie (`circle` nur bei Rock). Marken am Canvas: `data-crowd="moshkreis"`, `"wallofdeath"`, `"circlepit"`. Vom Bühnenrand aus (Kamera „publikum“) verdecken ihn Schilder und Laufsteg.
+- Deutschrock (`lib/stage/fankurve.ts`, `lib/stage/arminarm.ts`): `?demo=neonlicht&deutschrock=1&buehne=lagerhalle` erzwingt alles. Arm in Arm 88–103,5 s
+  (`data-crowd="schunkeln"`; Crew nah bei 93 500, Menge von der Bühne aus bei 98 000), Fahnen in allen Refrains, Bengalos 124–144 s (beste Kamera
+  127,9–133,7 s). Neue Fahnenmuster: keine drei Streifen und keine Scheibe – bei rotem Cover sahen sie aus wie eine Landesflagge.
 - Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
   (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
   Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.

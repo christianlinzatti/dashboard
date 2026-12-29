@@ -142,7 +142,9 @@ export function bewegeCrew(bild: CrewBild) {
     const imZug = !!zug && (member.avatarId in zug.vor || member.avatarId === choreo.order[0]);
     const imLine = f.playing && !f.pause && !!f.linedance && !!choreo.linedance?.reihe.includes(member.avatarId);
     const paar = f.playing && !f.pause && f.paartanz?.partner[member.avatarId] ? f.paartanz : undefined;
-    const frei = paar ? 1 - paar.amount : imKreis ? 1 - kreis!.amount : imZug ? 1 - zug.amount : imLine ? 1 - f.linedance! : 1;
+    const arm = f.playing && !f.pause && choreo.arminarm?.reihe.includes(member.avatarId) ? f.arminarm : undefined;
+    const gemeinsam = paar ?? (imKreis ? kreis : imZug ? zug : arm);
+    const frei = 1 - (gemeinsam?.amount ?? (imLine ? f.linedance! : 0));
     const air = f.playing ? cheerHopAt(reaction, f.t, choreo.beatMs, f.anchorMs ?? 0) + bowJumpAt(choreo, f.t) : 0;
     group.current.position.set(p[0], (f.lifts[member.avatarId] ?? 0) + air * frei, p[1]);
     // Drehbühne: Tänzer drehen sich mit; beim Auftritt schauen sie in Gehrichtung
@@ -329,6 +331,12 @@ export function bewegeCrew(bild: CrewBild) {
     }
     // Paartanz: Hand in Hand zur Seite, die andere am Rücken bzw. auf der Schulter; wer singt, behält das Mikrofon am Mund
     if (paar) haltePaar(group.current, arms, member.avatarId, paar, f.positions);
+    // Arm in Arm: die Arme um die Schultern der Nachbarn, wie die Reihe im Finale; wer singt, behält das Mikrofon am Mund
+    if (arm) {
+      const reihe = { kind: "reihe" as const, ids: [...choreo.arminarm!.reihe], pose: arm.amount };
+      const ohneMikro = 1 - (sings ? (arm.mikro[member.avatarId] ?? 0) : 0);
+      finalePose(group.current, arms, reihe, member.avatarId, arm.amount, TARGET_HEIGHT * look.height, f.positions, ohneMikro);
+    }
     // Umbaupause: ein Schluck aus der Flasche (freie linke Hand)
     const schluck = pausiert && um!.ruhe >= 1 ? pausiert.schluck : null;
     if (flasche.current) flasche.current.visible = !!schluck && schluck.hand > 0.05;

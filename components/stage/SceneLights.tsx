@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import { Color, type DirectionalLight, type HemisphereLight } from "three";
 import type { LightFrame } from "@/lib/stage/typen";
+import { scheinOf } from "@/lib/stage/fankurve";
 import { HOUSE_COLOR } from "@/lib/stage/vorspann";
 
 /**
@@ -20,12 +21,12 @@ export function SceneLights({ lightsRef, ground }: { lightsRef: React.RefObject<
     const back = lightsRef.current?.backlight ?? 0;
     const house = lightsRef.current?.house ?? 0;
     const arbeit = lightsRef.current?.arbeitslicht ?? 0;
-    // Blitz, Feuerwerk oder Feuer auf der LED-Wand erhellt die ganze Bühne (lib/stage/bild-licht.ts)
-    const bild = lightsRef.current?.bild;
+    // Blitz, Feuerwerk oder Feuer auf der LED-Wand erhellt die ganze Bühne (lib/stage/bild-licht.ts), Bengalos in der Menge auch
+    const bild = scheinOf(lightsRef.current);
     if (hemi.current) {
-      hemi.current.intensity = 0.9 * k * (1 - 0.6 * back) * (1 + 0.15 * house + 0.9 * arbeit + 1.6 * (bild?.level ?? 0));
+      hemi.current.intensity = 0.9 * k * (1 - 0.6 * back) * (1 + 0.15 * house + 0.9 * arbeit + 1.6 * bild.level);
       hemi.current.color.copy(white).lerp(warm, house);
-      if (bild) hemi.current.color.lerp(schein.set(bild.farbe), Math.min(1, 1.2 * bild.level));
+      if (bild.level > 0) hemi.current.color.lerp(schein.set(bild.farbe), Math.min(1, 1.2 * bild.level));
     }
     if (dir.current) dir.current.intensity = 1.5 * k * (1 - back) * (1 - 0.7 * house * (1 - arbeit)) * (1 + 0.25 * arbeit);
   });
