@@ -20,7 +20,9 @@ export type DeviceState = { on: boolean; color: Rgb; brightness: number };
 
 /** Auf Raster runden: weniger Befehle, Lampen flackern nicht bei Kleinständerungen. */
 const q = (v: number, step: number) => Math.round(v / step) * step;
-const quantColor = (c: Rgb): Rgb => ({ r: q(c.r, 8), g: q(c.g, 8), b: q(c.b, 8) });
+/** gerundet kämen auch 256 heraus, Govee kennt nur 0–255 */
+const q8 = (v: number) => Math.min(255, q(v, 8));
+const quantColor = (c: Rgb): Rgb => ({ r: q8(c.r), g: q8(c.g), b: q8(c.b) });
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**

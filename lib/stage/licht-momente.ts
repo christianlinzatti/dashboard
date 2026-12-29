@@ -25,6 +25,10 @@ export function withDaytime(f: LightFrame, phase: DayPhase | undefined): LightFr
   };
 }
 
+/** Schein des Wandbilds (lib/stage/bild-licht.ts) mit zurücknehmen, auf der Bühne und in den Lampen im Raum */
+export const bildMal = (b: LightFrame["bild"], k: number): LightFrame["bild"] =>
+  b && { ...b, level: b.level * k, raum: { ...b.raum, hell: b.raum.hell * k } };
+
 /** Im Break bleibt von den Moving Heads, der Wand und den Lampen nur so viel (der Rest dunkel, der Spot trägt) */
 export const PAUSE_REST = 0.12;
 
@@ -44,7 +48,7 @@ export function withPause(lf: LightFrame, hold: number): LightFrame {
     blinders: lf.blinders * k,
     wall: { ...lf.wall, level: lf.wall.level * k },
     signal: { ...lf.signal, brightness: lf.signal.brightness * k, pulse: lf.signal.pulse * k },
-    bild: lf.bild && { ...lf.bild, level: lf.bild.level * k },
+    bild: bildMal(lf.bild, k),
   };
 }
 

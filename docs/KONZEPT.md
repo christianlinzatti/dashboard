@@ -567,6 +567,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 | ✅ Publikum reagiert auf das Wandbild: Schirme und Regencapes, Wasserbälle und Flamingos, Handylichter unter Sternen, Wunderkerzen zum Feuerwerk, Luftballons (`lib/stage/bild-publikum.ts`) | M |
 | ✅ Crew reagiert auf das Wandbild: Regenschirm-Choreografie, Sonnenbrillen am Strand, Umdrehen und Jubel beim Feuerwerk, Blick zu den Sternen (`lib/stage/bild-crew.ts`) | M |
 | ✅ Bühnenlicht zum Wandbild: Farben des Himmels auf Scheinwerfern und Raumlampen, Blitze auf dem Takt, Schein von Raketen und Feuer auf Crew und Publikum (`lib/stage/bild-licht.ts`) | M |
+| ✅ Lampen im Raum zum Wandbild: blitzen beim Gewitter mit, flackern bei Feuer, leuchten in der Farbe der Raketen – ohne Update der Bridge (`lib/stage/raumlicht.ts`) | S |
 
 ### Stufe 15 – Konzerte & Künstler *(umgesetzt)*
 

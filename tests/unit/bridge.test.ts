@@ -45,6 +45,11 @@ describe("Rollen", () => {
     expect(deviceStateFor(signal, "akzent", false).on).toBe(false);
   });
 
+  it("rundet Farben auf höchstens 255", () => {
+    const { color } = deviceStateFor({ ...signal, accent: "#ffffff" }, "akzent", true);
+    expect(color).toEqual({ r: 255, g: 255, b: 255 });
+  });
+
   it("sendet nur Änderungen", () => {
     const a = deviceStateFor(signal, "akzent", true);
     expect(diffCommands(undefined, a)).toEqual(["turn", "color", "brightness"]);

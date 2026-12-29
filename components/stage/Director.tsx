@@ -736,8 +736,7 @@ export function Director({
       // Gegenlicht in der Cover-Farbe; Blitz, Feuerwerk und Feuer auf der Wand leuchten von dort mit
       const schein = lf.bild?.level ?? 0;
       back.current.intensity =
-        (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - PAUSE_REST) * pauseHold) +
-        SCHEIN * schein * (1 - lf.blackout);
+        (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - PAUSE_REST) * pauseHold) + SCHEIN * schein;
       back.current.color.set(mixHex(song.album.palette.accent, lf.bild?.farbe ?? "#ffffff", Math.min(1, 1.5 * schein)));
       back.current.position.x = schein > 0 ? 3 * lf.bild!.x : 0;
     }

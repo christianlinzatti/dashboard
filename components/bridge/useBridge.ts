@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { createBridgeClient, initialBridgeStatus, type BridgeState, type BridgeStatus } from "@/lib/bridge/client";
 import { settings } from "@/lib/settings";
 import { lightBus } from "@/lib/stage/light-bus";
+import { raumSignal } from "@/lib/stage/raumlicht";
 import { frameAgeMs } from "@/lib/live/frame-clock";
 import { displayPower } from "@/lib/live/display-power";
 
@@ -32,11 +33,11 @@ export function useBridge(enabled: boolean) {
     const onVisible = () => document.visibilityState === "visible" && retry();
     window.addEventListener("online", retry);
     document.addEventListener("visibilitychange", onVisible);
-    const offLight = lightBus.subscribe((f) => client.update(f, settings.getState().lamps));
+    const offLight = lightBus.subscribe((f) => client.update({ signal: raumSignal(f) }, settings.getState().lamps));
     // Lampen-Schalter sofort weitergeben, auch wenn gerade kein Frame kommt
     const offSettings = settings.subscribe((s, prev) => {
       const latest = lightBus.latest();
-      if (s.lamps !== prev.lamps && latest) client.update(latest, s.lamps);
+      if (s.lamps !== prev.lamps && latest) client.update({ signal: raumSignal(latest) }, s.lamps);
     });
     // Ruhezeit: Bildschirm per HDMI aus und wieder an
     client.display(displayPower.getState().on);

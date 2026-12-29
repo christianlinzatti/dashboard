@@ -95,7 +95,15 @@ function feuerwerkSchein(raketen: readonly Rakete[], accent: string): Schein {
 }
 
 /** Feuer flackert unruhig, wiederholt sich aber nicht hörbar im Takt */
-const flackern = (s: number) => 0.34 + 0.07 * Math.sin(s * 7.3) + 0.06 * Math.sin(s * 11.9 + 1) + 0.05 * Math.sin(s * 4.1 + 2);
+const flackern = (s: number) => 0.07 * Math.sin(s * 7.3) + 0.06 * Math.sin(s * 11.9 + 1) + 0.05 * Math.sin(s * 4.1 + 2);
+
+/**
+ * Lampen im Raum: Sie schalten höchstens zehnmal je Sekunde, der Blitz muss also kurz voll stehen (`BLITZ_RAUM` > 1). Zwischendurch
+ * bleiben sie etwas dunkler, sonst hebt sich das Aufleuchten nicht ab.
+ */
+const BLITZ_RAUM = 2.2;
+const RAKETE_RAUM = 0.9;
+const RAUM_GRUND: Partial<Record<Himmel, number>> = { gewitter: 0.6, feuerwerk: 0.75, feuer: 0.75 };
 
 type Lage = {
   t: number;
@@ -124,12 +132,28 @@ export function withBild(
     : raketen
       ? feuerwerkSchein(raketen, song.album.palette.accent)
       : b.himmel === "feuer"
-        ? { farbe: "#ff6a1e", level: flackern(t / 1000), x: 0 }
+        ? { farbe: "#ff6a1e", level: 0.34 + flackern(t / 1000), x: 0 }
         : b.himmel === "sonne"
           ? { farbe: "#ff9a55", level: 0.3, x: 0 }
           : NICHTS;
-  const sichtbar = songbildDeckung(b, t, bpm) * anteil;
-  const bild: BildSchein = { himmel: b.himmel, ...schein, level: schein.level * sichtbar, blitz, raketen };
+  // im Dunkeln (Stromausfall, Leuchtanzüge …) ist auch die Wand aus
+  const sichtbar = songbildDeckung(b, t, bpm) * anteil * (1 - lf.blackout);
+  const hell = blitz
+    ? Math.min(1, BLITZ_RAUM * (blitzen ? 1 : 0.5) * blitz.hell)
+    : raketen
+      ? (schein.level / RAKETE_HELL) * RAKETE_RAUM * (blitzen ? 1 : 0.5)
+      : b.himmel === "feuer"
+        ? 0.5 + 1.8 * flackern(t / 1000)
+        : 0;
+  const grund = RAUM_GRUND[b.himmel] ?? 1;
+  const bild: BildSchein = {
+    himmel: b.himmel,
+    ...schein,
+    level: schein.level * sichtbar,
+    blitz,
+    raketen,
+    raum: { hell: hell * sichtbar, grund: 1 - (1 - grund) * sichtbar },
+  };
   if (!s) return { ...lf, bild };
   const u = s.menge * songbildStaerke(b, t) * (b.refrain ? IM_REFRAIN : 1) * anteil;
   const farbe = (von: string, i: number) => mixHex(von, s.farben[i % s.farben.length]!, u);

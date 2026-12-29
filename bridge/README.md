@@ -85,6 +85,9 @@ Das Setup schlägt die Rolle nach Modell vor: Strips (H61…) → `puls`, Light 
 (H604…, H6056/57, H606…) → `akzent`, alles andere → `grund`. Das ist nur ein **Vorschlag**, bitte nach
 Aufstellung im Raum anpassen.
 
+Zeigt die LED-Wand ein Gewitter, Feuer oder Feuerwerk, blitzen, flackern oder leuchten alle Lampen mit. Zu unruhig? In den
+Einstellungen des Dashboards das Stroboskop ausschalten, dann fallen Blitze und Raketen viel sanfter aus.
+
 ## Watchdog (Kiosk neu starten, wenn das Dashboard hängt)
 
 Das Dashboard schickt alle 10 s ein Lebenszeichen mit, wann zuletzt ein Bild gezeichnet wurde. Bleibt es länger als
