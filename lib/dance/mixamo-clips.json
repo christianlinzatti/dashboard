@@ -7597,6 +7597,58 @@
       "beats": 16
     },
     {
+      "id": "Eigen_PaarchachaFuehrt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarchachaFuehrt",
+      "energy": 2,
+      "genres": ["cha cha"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarchacha.ts)",
+      "file": "/animations/Eigen_PaarchachaFuehrt.json?v=9aa9fe08b38b",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarchachaFolgt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarchachaFolgt",
+      "energy": 2,
+      "genres": ["cha cha"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarchacha.ts)",
+      "file": "/animations/Eigen_PaarchachaFolgt.json?v=bfb1a59d2085",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarchachaWeitFuehrt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarchachaWeitFuehrt",
+      "energy": 2,
+      "genres": ["cha cha"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarchacha.ts)",
+      "file": "/animations/Eigen_PaarchachaWeitFuehrt.json?v=d9daa6ba3c51",
+      "beats": 16
+    },
+    {
+      "id": "Eigen_PaarchachaWeitFolgt",
+      "source": "scripts/eigene-taenze",
+      "search": "PaarchachaWeitFolgt",
+      "energy": 2,
+      "genres": ["cha cha"],
+      "nurStil": true,
+      "fallback": "Dance_SideGlide",
+      "skip": true,
+      "skipReason": "nur zu zweit (lib/stage/paarchacha.ts)",
+      "file": "/animations/Eigen_PaarchachaWeitFolgt.json?v=8307c784b5a4",
+      "beats": 16
+    },
+    {
       "id": "Eigen_LineDance",
       "source": "scripts/eigene-taenze",
       "search": "LineDance",

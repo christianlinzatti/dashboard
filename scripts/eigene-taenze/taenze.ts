@@ -11,7 +11,7 @@ import { bhangra, country, polka, seemann, sirtaki } from "./taenze-regionen";
 import { paartanz } from "./taenze-paar";
 import { paarfox } from "./taenze-paarfox";
 import { paarrock } from "./taenze-paarrock";
-import { paarbachata, paarsalsa } from "./taenze-paarsalsa";
+import { paarbachata, paarchacha, paarsalsa } from "./taenze-paarsalsa";
 import { paartango } from "./taenze-paartango";
 import { drehung, LINE_CLIP, SEITE, seitwaerts, WAND } from "../../lib/stage/linedance";
 import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polonaise";
@@ -724,5 +724,6 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   ...paarfigur("rocknroll", "Rock’n’Roll", paarrock),
   ...paarfigur("salsa", "Salsa", paarsalsa),
   ...paarfigur("bachata", "Bachata", paarbachata),
+  ...paarfigur("chacha", "Cha-Cha-Cha", paarchacha),
   { id: LINE_CLIP, name: "Line Dance", schlaege: WAND, pose: lineDance },
 ];

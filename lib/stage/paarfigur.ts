@@ -1,7 +1,7 @@
 import { easeInOut, type Vec2 } from "@/lib/dance/formations";
 
 /**
- * Paarfiguren aus einer Schrittliste (Tango, Discofox, Rock’n’Roll, Salsa, Bachata – lib/stage/paartanz.ts). Weg und Schritte stehen nur in der Liste; die
+ * Paarfiguren aus einer Schrittliste (Tango, Discofox, Rock’n’Roll, Salsa, Bachata, Cha-Cha-Cha – lib/stage/paartanz.ts). Weg und Schritte stehen nur in der Liste; die
  * Clips (scripts/eigene-taenze/paarfuesse.ts) lesen sie auch, damit die Füße nicht rutschen. Der Folgende macht jeden Schritt
  * mit dem anderen Fuß, darum gibt es je Rolle einen Clip.
  */
