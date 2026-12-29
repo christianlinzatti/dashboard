@@ -43,9 +43,11 @@ const unschaerfe = /* glsl */ `
   uniform float uNah;
   uniform float uFern;
   uniform float uAb;
+  // −1: der Vordergrund ist unscharf, 1: der Hintergrund
+  uniform float uSeite;
   float unschaerfe(vec2 uv) {
     float m = -perspectiveDepthToViewZ(texture2D(tTiefe, uv).x, uNah, uFern);
-    return clamp(1.0 - uAb / max(m, 0.01), 0.0, 1.0);
+    return clamp(uSeite * (1.0 - uAb / max(m, 0.01)), 0.0, 1.0);
   }
 `;
 
@@ -77,9 +79,24 @@ const scheibeShader = /* glsl */ `
   varying vec2 vUv;
   uniform sampler2D tBild;
   uniform vec2 uRadius;
+  uniform float uSeite;
   const vec2 SCHEIBE[${PUNKTE}] = vec2[${PUNKTE}](${SCHEIBE});
   void main() {
     vec4 mitte = texture2D(tBild, vUv);
+    if (uSeite < 0.0) {
+      // Vordergrund: jeder unscharfe Punkt legt sich als Scheibe auch über das Scharfe daneben, nach außen immer dünner (a)
+      vec4 vorn = vec4(0.0);
+      for (int i = 0; i < ${PUNKTE}; i++) {
+        vec4 s = texture2D(tBild, vUv + SCHEIBE[i] * uRadius);
+        float w = step(0.0001, s.a) * clamp(1.0 + (s.a - length(SCHEIBE[i])) * 8.0, 0.0, 1.0);
+        // kleine Scheiben treffen nur wenige der Punkte
+        vorn += vec4(s.rgb, 1.0) * w / ((s.a + 0.06) * (s.a + 0.06));
+      }
+      // genau am Umriss liegt die halbe Scheibe auf dem Punkt: dort voll deckend, sonst bliebe innen eine Kante stehen
+      float deckt = clamp(vorn.a * ${(2.6 / PUNKTE).toFixed(5)}, 0.0, 1.0);
+      gl_FragColor = vec4(vorn.a > 0.0 ? vorn.rgb / vorn.a : mitte.rgb, deckt);
+      return;
+    }
     // unter der Figur mit dem Hintergrund daneben füllen: die weiche Vergrößerung greift am Rand darauf zu
     float eigen = mitte.a > 0.0 ? mitte.a : 1.0;
     vec4 summe = vec4(mitte.rgb, 1.0) * step(0.0001, mitte.a);
@@ -103,11 +120,12 @@ const mischShader = /* glsl */ `
     vec4 scharf = texture2D(tBild, vUv);
     gl_FragColor = scharf;
     float anteil = smoothstep(0.4, 2.0, unschaerfe(vUv) * uRadiusPx);
-    if (anteil == 0.0) return;
+    if (anteil == 0.0 && uSeite > 0.0) return;
     // vier Nachbarn glätten die Lücken zwischen den Punkten der Scheibe
-    vec3 weich = texture2D(tWeich, vUv + uPixel * vec2(1.5, 0.5)).rgb + texture2D(tWeich, vUv + uPixel * vec2(-0.5, 1.5)).rgb
-      + texture2D(tWeich, vUv + uPixel * vec2(-1.5, -0.5)).rgb + texture2D(tWeich, vUv + uPixel * vec2(0.5, -1.5)).rgb;
-    gl_FragColor = vec4(mix(scharf.rgb, weich * 0.25, anteil), scharf.a);
+    vec4 weich = 0.25 * (texture2D(tWeich, vUv + uPixel * vec2(1.5, 0.5)) + texture2D(tWeich, vUv + uPixel * vec2(-0.5, 1.5))
+      + texture2D(tWeich, vUv + uPixel * vec2(-1.5, -0.5)) + texture2D(tWeich, vUv + uPixel * vec2(0.5, -1.5)));
+    if (uSeite < 0.0) anteil = max(anteil, weich.a);
+    gl_FragColor = vec4(mix(scharf.rgb, weich.rgb, anteil), scharf.a);
   }
 `;
 
@@ -129,6 +147,7 @@ class TiefenschaerfePass extends Pass {
     uNah: { value: 0.1 },
     uFern: { value: 1000 },
     uAb: { value: 1 },
+    uSeite: { value: 1 },
   };
   private readonly klein = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false, minFilter: LinearFilter });
   private readonly weich = this.klein.clone();
@@ -138,7 +157,11 @@ class TiefenschaerfePass extends Pass {
     tBild: { value: null },
     uPixel: { value: new Vector2() },
   });
-  private readonly scheibe = material(scheibeShader, { tBild: { value: this.klein.texture }, uRadius: { value: new Vector2() } });
+  private readonly scheibe = material(scheibeShader, {
+    tBild: { value: this.klein.texture },
+    uRadius: { value: new Vector2() },
+    uSeite: this.tiefe.uSeite,
+  });
   private readonly mischen = material(mischShader, {
     ...this.tiefe,
     tBild: { value: null },
@@ -160,6 +183,7 @@ class TiefenschaerfePass extends Pass {
     // der Composer kopiert die Tiefe sonst in jedem Bild, auch wenn sie niemand liest
     for (const p of composer.passes) if (p instanceof RenderPass) p.needsDepthBlit = this.enabled;
     this.tiefe.uAb.value = s?.abM ?? 1;
+    this.tiefe.uSeite.value = s?.vorn ? -1 : 1;
     this.tiefe.uNah.value = camera.near;
     this.tiefe.uFern.value = camera.far;
     const { x, y } = this.groesse;
@@ -218,8 +242,8 @@ export function Tiefenschaerfe({ frameRef, aus }: { frameRef: RefObject<Frame>; 
   useFrame(({ gl, camera }) => {
     const s = aus ? null : (frameRef.current.schaerfe ?? null);
     ref.current?.stelle(s, camera as PerspectiveCamera, composer);
-    // für Tests und Debug: „1“ läuft, leer ist gerade aus, ohne Marke gibt es sie in dieser Stufe nicht
-    const marke = s && s.radius > 0 ? "1" : "";
+    // für Tests und Debug: „1“ läuft, „vorn“ für den Vordergrund, leer ist gerade aus, ohne Marke gibt es sie in dieser Stufe nicht
+    const marke = s && s.radius > 0 ? (s.vorn ? "vorn" : "1") : "";
     if (gl.domElement.dataset.schaerfe !== marke) gl.domElement.dataset.schaerfe = marke;
   });
   return <primitive ref={ref} object={pass} />;

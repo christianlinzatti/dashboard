@@ -219,7 +219,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 ## Licht, Dunst, LED-Wand
 
 - **Tiefenschärfe** (`lib/stage/tiefenschaerfe.ts`, nur „hoch“): Neonlicht t = 20 000 (nah), Pulsar (`instrumental`) t = 129 000, Funkenflug t = 60 000
-  (Schlagzeug-Solo), jeweils `&qualitaet=hoch`; `&schaerfe=0` zum Vergleich, `&schaerfe=1` auch in „mittel“. Marke `data-schaerfe` am Canvas. Der Hintergrund
+  (Schlagzeug-Solo), jeweils `&qualitaet=hoch`; `&schaerfe=0` zum Vergleich, `&schaerfe=1` auch in „mittel“. Marke `data-schaerfe` am Canvas. Vordergrund (Marke `vorn`):
+  Hoshizora 17 000 (Rand) und 90 500 (über den Köpfen), Pulsar 15 500 (Handy) und 88 000 (Totale), Neonlicht 69 000 (Arme vor der Handkamera). Der Hintergrund
   wird nach der Tiefe unscharf: Durchsichtiges ohne `depthWrite` (Lichtkegel, Funken) verschwimmt mit dem, was dahinter liegt. Bildraten nur an einer Stelle
   vergleichen, an der die Marke die ganze Zeit gleich bleibt (weit: 45–56 s). Referenzbilder, die die ganze Crew zeigen sollen, mit `&schaerfe=0`.
 

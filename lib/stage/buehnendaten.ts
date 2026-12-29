@@ -183,7 +183,7 @@ export function buehneAus(
       ["Publikum zum Bild", m.crowdBild],
       ["Crew zum Bild", einlageName(m.crewBild)],
       ["Licht zum Bild", m.bildLicht],
-      ["Tiefenschärfe", m.schaerfe ? "an" : ""],
+      ["Tiefenschärfe", m.schaerfe === "vorn" ? "Vordergrund" : m.schaerfe ? "Hintergrund" : ""],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));
   // Laufende Einsätze: je Art einmal, „zündet“ schlägt „klingt nach“

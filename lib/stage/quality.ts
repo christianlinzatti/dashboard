@@ -8,7 +8,7 @@ export type QualityPreset = {
   /** davon mit echtem Three.js-Spotlight (teuer) – Rest nur sichtbare Kegel */
   realLights: number;
   bloom: boolean;
-  /** Hintergrund in Nahaufnahmen unscharf (lib/stage/tiefenschaerfe.ts); braucht den Bloom-Durchgang */
+  /** Hintergrund in Nahaufnahmen unscharf, aus der Menge der Vordergrund (lib/stage/tiefenschaerfe.ts); braucht den Bloom-Durchgang */
   tiefenschaerfe: boolean;
   /** spiegelnder Boden */
   reflector: boolean;
