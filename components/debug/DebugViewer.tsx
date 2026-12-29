@@ -91,7 +91,11 @@ export function DebugViewer() {
         <h1 className="text-xl font-bold">Song-Kontext vom Dashboard</h1>
         <p className="mt-1 text-sm text-white/60">
           Im Dashboard mit <code>?debug=1</code> öffnen und im Debug-Panel „An Server“ (einmal) oder „Live“ (alle 10 s) tippen.
-          Gilt für dein Spotify-Konto und bleibt eine Stunde gespeichert.
+          Gilt für dein Spotify-Konto und bleibt eine Stunde gespeichert. Reicht ein Gerät für die Bühne? Das misst der{" "}
+          <a className="font-semibold text-emerald-300 underline" href="/hardware">
+            Hardware-Test
+          </a>
+          .
         </p>
 
         <div className="sticky top-0 z-10 -mx-4 mt-3 flex flex-wrap items-center gap-2 bg-grund/95 px-4 py-2">

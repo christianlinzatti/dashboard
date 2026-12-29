@@ -80,7 +80,7 @@ Avatar, bevorzugt einen, der zum Genre passt (`lib/avatars/casting.ts`).
 
 ## 3. Zielgerät & UX
 
-**Hardware-Empfehlung** (unverändert): **Raspberry Pi 5, 8 GB** mit aktivem Kühler, NVMe-SSD, 10,1"-Display
+**Hardware-Empfehlung** (noch auf keinem echten Gerät gemessen, dafür gibt es den Hardware-Test `/hardware`): **Raspberry Pi 5, 8 GB** mit aktivem Kühler, NVMe-SSD, 10,1"-Display
 **1280×800** (Referenzformat). Alternative mit deutlich mehr Grafikleistung: Mini-PC mit Intel N100/N150.
 Getestet werden **1024×600, 1280×800 und 1920×1200**.
 
@@ -489,6 +489,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 | ✅ Pi-Setup-Skript: Kiosk-Autostart, Pi-Bridge, Schriften, Mikrofon-Freigabe, Display-Zeitplan (`scripts/pi-setup.sh`) | M |
 | ✅ Watchdog über die Pi-Bridge (Lebenszeichen, Neuladen), systemd-Neustart von Chromium | S |
 | ◐ Bildraten-Protokoll im Debug-Panel (✅), Messung je Qualitätsstufe und Standard festlegen (braucht Gerät) | S |
+| ✅ Hardware-Test `/hardware`: misst vor dem Kauf, welche Qualitätsstufe ein Gerät in der Auflösung des geplanten Displays flüssig schafft (`lib/hardware/messung.ts`) | S |
 | ✅ Fehler-Telemetrie `/api/log` mit Anzeige im Debug-Panel | S |
 | ✅ entfällt: Avatare werden schon ein Jahr „immutable“ gecacht; neu: Version in der Adresse, damit Updates ankommen | S |
 | ✅ Burn-in-Schutz und Abdunkeln im Leerlauf | S |
@@ -899,7 +900,7 @@ Moment bleibt.
 
 ## 14. Offene Fragen
 
-1. **Rechner:** Raspberry Pi 5 (8 GB) oder N100-Mini-PC? Beides wird unterstützt; die Wahl bestimmt die Standard-Qualitätsstufe.
+1. **Rechner:** Raspberry Pi 5 (8 GB) oder N100-Mini-PC? Beides wird unterstützt; die Wahl bestimmt die Standard-Qualitätsstufe. Vor dem Kauf misst der Hardware-Test (`/hardware`), welche Stufe ein Gerät schafft.
 2. **Display-Zeitplan:** ✅ als Einstellung gelöst (Ruhezeit pro Konto, Standard aus); die Pi-Bridge schaltet per HDMI ab, wenn in ihrer `config.json` Befehle stehen.
 3. **Lyrics-Offset automatisch:** ✅ geklärt – stellt sich selbst ein (kleine Abweichung = Lautsprecher, langsam gelernt; große = nur dieser Song, im Song-Gedächtnis).
 4. **Better-Lyrics-Schlüssel:** bei den Betreibern anfragen oder ohne Schlüssel bleiben?
@@ -984,6 +985,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 ### Offene Fragen (siehe Abschnitt 14)
 
-- Rechner: Raspberry Pi 5 (8 GB) oder N100-Mini-PC – bestimmt die Standard-Qualitätsstufe.
+- Rechner: Raspberry Pi 5 (8 GB) oder N100-Mini-PC – bestimmt die Standard-Qualitätsstufe; messen mit `/hardware`.
 - Better-Lyrics-Schlüssel: bei den Betreibern anfragen oder ohne Schlüssel bleiben?
 - Bilder-Verlauf im Repo: so lassen, neu schreiben oder auslagern?

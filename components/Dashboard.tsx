@@ -67,6 +67,8 @@ type Props = {
   /** Schrift-Effekt der Lyrics fest vorgeben (URL ?effekt=…) */
   lyricsEffect?: LyricsEffect;
   quality?: Quality;
+  /** Pixeldichte der Bühne festhalten (URL ?dpr=…, Hardware-Test) */
+  dpr?: number;
   /** Bühnen-Thema fest vorgeben (URL ?buehne=…, z. B. für Screenshots) */
   theme?: ThemeId;
   /** Wetter erzwingen (URL `?wetter=`): Demos und Tests */
@@ -150,6 +152,7 @@ export function Dashboard(props: Props) {
             live={live}
             options={{
               quality: props.quality,
+              dpr: props.dpr,
               theme: props.theme,
               weather: props.weather,
               daylight: props.daylight,

@@ -119,6 +119,7 @@ const BALL_THEMES: readonly string[] = ["festival", "strand", "stadion", "club"]
 
 export function Stage({
   forceQuality,
+  forceDpr,
   forceTheme,
   forceWeather,
   forceDaylight,
@@ -133,6 +134,7 @@ export function Stage({
   forceAkustik,
 }: {
   forceQuality?: Quality;
+  forceDpr?: number;
   forceTheme?: ThemeId;
   forceWeather?: BuehnenWetter | "aus";
   forceDaylight?: DayPhase;
@@ -166,6 +168,7 @@ export function Stage({
     <ErrorBoundary key={generation} resetKey={song?.trackKey} fallback={<Backdrop song={song} />} label="3D-Bühne">
       <Scene
         forceQuality={forceQuality}
+        forceDpr={forceDpr}
         forceTheme={forceTheme}
         forceWeather={forceWeather}
         forceDaylight={forceDaylight}
@@ -186,6 +189,7 @@ export function Stage({
 
 function Scene({
   forceQuality,
+  forceDpr,
   forceTheme,
   forceWeather,
   forceDaylight,
@@ -201,6 +205,8 @@ function Scene({
   onContextLost,
 }: {
   forceQuality?: Quality;
+  /** feste Pixeldichte (Hardware-Test, ?dpr=) */
+  forceDpr?: number;
   forceTheme?: ThemeId;
   forceWeather?: BuehnenWetter | "aus";
   forceDaylight?: DayPhase;
@@ -326,7 +332,8 @@ function Scene({
   // feste Vorgabe per URL (Tests, Demos) oder stehende Szene: volle Auflösung, keine Anpassung (reproduzierbar)
   const adapt = !frozen && !forceQuality;
   const auto = adapt && chosen === "auto";
-  const dpr = adapt && typeof window !== "undefined" ? stageDpr(preset.dpr, window.devicePixelRatio, factor) : preset.dpr;
+  const dpr =
+    forceDpr ?? (adapt && typeof window !== "undefined" ? stageDpr(preset.dpr, window.devicePixelRatio, factor) : preset.dpr);
   // wie sehr gespart werden muss (Spiegelung, Live-Bildschirme, Lichtkegel, Rauch)
   const load = loadLevel(factor, adapt);
   const takt = useStore(aufnahmeStore, (s) => s.takt);

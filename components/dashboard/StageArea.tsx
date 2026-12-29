@@ -18,6 +18,7 @@ export const Stage = nachladbar("Bühne", () => import("../stage/Stage").then((m
 
 type StageOptions = {
   quality?: Quality;
+  dpr?: number;
   theme?: ThemeId;
   weather?: BuehnenWetter | "aus";
   daylight?: DayPhase;
@@ -60,6 +61,7 @@ export function StageArea({ live, options }: { live: boolean; options: StageOpti
           <div className="absolute inset-0">
             <Stage
               forceQuality={options.quality}
+              forceDpr={options.dpr}
               forceTheme={options.theme}
               forceWeather={options.weather}
               forceDaylight={options.daylight}
