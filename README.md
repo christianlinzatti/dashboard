@@ -103,6 +103,8 @@ setzen sie Sonnenbrillen auf, beim Feuerwerk drehen sie sich zur Wand um und jub
 im Regen, bunt beim Regenbogen. Blitze schlagen auf dem Takt ein und erhellen die ganze Bühne, Raketen und Feuer werfen ihren Schein auf
 Crew und Publikum. Die Lampen im Raum machen mit: dieselben Farben, beim Gewitter blitzen sie auf, beim Feuer flackern sie, beim
 Feuerwerk leuchten sie in der Farbe der Raketen. Ist das Stroboskop abgeschaltet, wetterleuchtet es nur sanft.
+Auf den Freiluftbühnen (Festival, Stadion, Strand, Synthwave) ziehen Gewitter und Feuerwerk auch am Himmel über Bühne und Publikum auf.
+Ansehen: `?demo=neonlicht&t=63900&buehne=festival&songbild=stadt,gewitter`, `&t=65200&buehne=strand&songbild=stadt,feuerwerk`.
 
 **Neu: Booklet-Fotos auf der LED-Wand** – In ruhigen Teilen (Intro, Instrumental, Bridge, Outro) zeigt die Wand im Wechsel mit
 dem Logo Fotos aus dem Booklet des Albums, gescannt von Freiwilligen im [Cover Art Archive](https://coverartarchive.org/)

@@ -130,7 +130,7 @@ export function Stars({ count, size = 0.18, drift = 0 }: { count: number; size?:
             `,
   });
   return (
-    <points ref={points} geometry={geometry} frustumCulled={false}>
+    <points ref={points} geometry={geometry} frustumCulled={false} renderOrder={-3}>
       <shaderMaterial ref={mat} transparent depthWrite={false} fog={false} blending={AdditiveBlending} args={shaderArgs2} />
     </points>
   );

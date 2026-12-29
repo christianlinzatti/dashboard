@@ -16,6 +16,7 @@ const mit = (bild: string): SongStatic => {
   return structuredClone(fixtures.neonlicht!);
 };
 afterEach(() => vi.unstubAllGlobals());
+const WAND = { wand: true, himmel: [] };
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 const strophe = c.phrases.find((p) => p.section === "verse")!;
@@ -31,7 +32,7 @@ const licht = (song: SongStatic, t: number, blitzen = true): LightFrame =>
     }),
     song,
     c,
-    { t, bpm: 124, blitzen, anteil: 1 },
+    { t, bpm: 124, blitzen, anteil: 1, flaeche: WAND },
   );
 
 const LAMPEN: Lamp[] = [
@@ -117,7 +118,13 @@ describe("Lampen im Raum zum Wandbild", () => {
     const g = licht(mit("stadt,gewitter"), start);
     expect(g.bild!.raum.hell).toBeGreaterThan(0.9);
     expect(raumSignal(withPause(g, 1)).brightness).toBeLessThan(0.2);
-    const dunkel = withBild({ ...g, blackout: 1 }, mit("stadt,gewitter"), c, { t: start, bpm: 124, blitzen: true, anteil: 1 });
+    const dunkel = withBild({ ...g, blackout: 1 }, mit("stadt,gewitter"), c, {
+      t: start,
+      bpm: 124,
+      blitzen: true,
+      anteil: 1,
+      flaeche: WAND,
+    });
     expect(dunkel.bild!.raum.hell).toBe(0);
     expect(dunkel.bild!.level).toBe(0);
   });

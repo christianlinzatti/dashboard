@@ -627,6 +627,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   (`uSchein`), ohne ein weiteres echtes Licht. Blitz und Raketen rechnet nur diese Datei, die Wand (`SongbildWall`) malt sie von dort.
   Lampen im Raum: `raumSignal` (`lib/stage/raumlicht.ts`) mischt den Schein (`bild.raum`) erst auf dem Weg zur Bridge in Farbe, Helligkeit
   und Puls. Das Nachrichtenformat bleibt gleich, ältere Bridges können es also schon; grobe Stufen halten die Zahl der Befehle klein.
+  Freiluftbühnen: `himmelFlaeche` (`lib/stage/himmelsbild.ts`) sagt, was auch am Himmel steht; `HimmelBild` malt es aus demselben
+  `LightFrame.bild` auf eine Halbkugel (ein Zeichenaufruf). `Bildflaeche` geht an Licht, Crew und Menge: ohne LED-Wand (Strand, Synthwave)
+  reagieren sie nur auf das, was am Himmel zu sehen ist.
 - **Booklet-Fotos** (`lib/info/cover-art.ts`, `lib/info/ausschnitt.ts`, `lib/stage/booklet.ts`): `/api/booklet` sucht über
   MusicBrainz die Ausgabe des Albums mit den meisten Bildern und misst ihre Booklet-Seiten (sharp, 32 Spalten breit: Text
   wird dort gleichmäßig grau, ein Foto nicht). Zurück kommen Adresse und Ausschnitt, je Album 30 Tage gemerkt. Der Browser fragt

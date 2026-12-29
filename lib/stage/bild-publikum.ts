@@ -1,5 +1,6 @@
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { CrowdFrame } from "@/lib/stage/typen";
+import type { Bildflaeche } from "./himmelsbild";
 import { songbildTeile, type Songbild } from "./songbild";
 
 /**
@@ -23,6 +24,8 @@ const ANLAESSE = Object.keys(GRUND) as Anlass[];
 export type BildPublikum = Record<Anlass, number>;
 /** Beginn und Ende (ms) */
 export type Strecke = readonly [number, number];
+
+const NUR_WAND: Bildflaeche = { wand: true, himmel: [] };
 
 /** kürzere Pausen zwischen zwei Bildern überbrückt die Menge: niemand klappt den Schirm für ein paar Takte zu */
 const LUECKE_MS = 6000;
@@ -51,13 +54,15 @@ export function anlaesse(song: SongStatic): Record<Anlass, Strecke[]> {
   return alle;
 }
 
-/** wie stark die Menge gerade worauf reagiert (je 0–1) */
-export function bildPublikumAt(song: SongStatic, t: number): BildPublikum {
+/** wie stark die Menge gerade worauf reagiert (je 0–1); ohne LED-Wand nur auf das Feuerwerk am Himmel, dort regnet es nicht */
+export function bildPublikumAt(song: SongStatic, t: number, flaeche: Bildflaeche = NUR_WAND): BildPublikum {
   const alle = anlaesse(song);
   return Object.fromEntries(
     ANLAESSE.map((a) => [
       a,
-      alle[a].reduce((m, [von, bis]) => Math.max(m, Math.min(1, (t - von) / AN_MS, (bis - t) / AUS_MS)), 0),
+      !flaeche.wand && !(a === "feuerwerk" && flaeche.himmel.includes(a))
+        ? 0
+        : alle[a].reduce((m, [von, bis]) => Math.max(m, Math.min(1, (t - von) / AN_MS, (bis - t) / AUS_MS)), 0),
     ]),
   ) as BildPublikum;
 }

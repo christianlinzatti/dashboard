@@ -87,6 +87,7 @@ import { CrowdProps } from "./CrowdProps";
 import { BildProps } from "./BildProps";
 import { Schirme } from "./Schirme";
 import { bildPublikumAt, schirmTraeger } from "@/lib/stage/bild-publikum";
+import type { Bildflaeche } from "@/lib/stage/himmelsbild";
 import { useShaderArgs } from "../shader-args";
 import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 import { SPOT_HAND_RADIUS } from "@/lib/stage/laser-name";
@@ -132,12 +133,12 @@ export function Crowd({
   micPair = false,
   depth = 1,
   regen = 0,
-  bild = false,
+  bild,
 }: {
   /** Regen auf der Freiluftbühne (0..1): Schirme und Capes */
   regen?: number;
-  /** die LED-Wand malt Bilder zum Songthema: die Menge reagiert darauf (lib/stage/bild-publikum.ts) */
-  bild?: boolean;
+  /** wo Bilder zum Songthema zu sehen sind (LED-Wand, Himmel): die Menge reagiert darauf (lib/stage/bild-publikum.ts) */
+  bild: Bildflaeche;
   /** Tiefe des Publikumsbereichs 0..1 (Größe der Bühne, lib/stage/groesse.ts): kleiner = näher an der Bühne */
   depth?: number;
   /** Gitarre und Bass in der Band (gemeinsames Mikrofon): zum Hälse-Stoß jubelt das Publikum kurz auf */
@@ -407,7 +408,7 @@ export function Crowd({
     // Audio-Mapping: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder (nur mit Mikrofon)
     const live = songContext.getState();
     const drive = audioDrive(live.live, f.t);
-    const b = bild && live.song && f.playing ? bildPublikumAt(live.song, f.t) : undefined;
+    const b = live.song && f.playing ? bildPublikumAt(live.song, f.t, bild) : undefined;
     const { crowd, sing } = crowdWithAudio(
       f.playing
         ? crowdAt(choreo, f.t, { dropMs: f.dropMs, pause: f.pause, crewClap: f.crewClap, backing: f.crowdBacking, bild: b })
@@ -854,9 +855,9 @@ export function Crowd({
       <mesh ref={bodyMesh} geometry={bodies} frustumCulled={false}>
         <shaderMaterial ref={people} args={shaderArgs1} />
       </mesh>
-      <CrowdProps choreo={choreo} frameRef={frameRef} balls={balls} bild={bild} color={accent} />
+      <CrowdProps choreo={choreo} frameRef={frameRef} balls={balls} bild={bild.wand} color={accent} />
       <Schirme traeger={schirme} count={n} accent={accent} uniforms={peopleUniforms} />
-      {bild && <BildProps frameRef={frameRef} accent={accent} />}
+      {bild.wand && <BildProps frameRef={frameRef} accent={accent} />}
       {signs.length > 0 && <FanSigns texts={signs} accent={accent} holders={signHolders} uniforms={peopleUniforms} fan={fan} />}
       <points ref={lightPoints} geometry={points} frustumCulled={false}>
         <shaderMaterial
