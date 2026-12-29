@@ -217,6 +217,11 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 
 ## Licht, Dunst, LED-Wand
 
+- **Tiefenschärfe** (`lib/stage/tiefenschaerfe.ts`, nur „hoch“): Neonlicht t = 20 000 (nah), Pulsar (`instrumental`) t = 129 000, Funkenflug t = 60 000
+  (Schlagzeug-Solo), jeweils `&qualitaet=hoch`; `&schaerfe=0` zum Vergleich, `&schaerfe=1` auch in „mittel“. Marke `data-schaerfe` am Canvas. Der Hintergrund
+  wird nach der Tiefe unscharf: Durchsichtiges ohne `depthWrite` (Lichtkegel, Funken) verschwimmt mit dem, was dahinter liegt. Bildraten nur an einer Stelle
+  vergleichen, an der die Marke die ganze Zeit gleich bleibt (weit: 45–56 s).
+
 - Helligkeit im Blackout: über dem Bild liegt ein HTML-Schleier (`blackoutRef`, Deckkraft = `lf.blackout`) – mehr
   Wandhelligkeit allein kommt dagegen nicht an (Beispiel Gegenlicht: `BACKLIGHT_VEIL` in `lib/stage/lights.ts`).
 - Die Mitte des Schleiers ist nur zu 25 % deckend (radialer Verlauf): was wirklich schwarz sein soll, selbst abdecken

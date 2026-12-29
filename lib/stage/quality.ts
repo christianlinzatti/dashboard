@@ -8,6 +8,8 @@ export type QualityPreset = {
   /** davon mit echtem Three.js-Spotlight (teuer) – Rest nur sichtbare Kegel */
   realLights: number;
   bloom: boolean;
+  /** Hintergrund in Nahaufnahmen unscharf (lib/stage/tiefenschaerfe.ts); braucht den Bloom-Durchgang */
+  tiefenschaerfe: boolean;
   /** spiegelnder Boden */
   reflector: boolean;
   fog: boolean;
@@ -45,6 +47,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     heads: 2,
     realLights: 0,
     bloom: false,
+    tiefenschaerfe: false,
     reflector: false,
     fog: false,
     lasers: 4,
@@ -61,6 +64,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     heads: 4,
     realLights: 2,
     bloom: true,
+    tiefenschaerfe: false,
     reflector: false,
     fog: true,
     lasers: 6,
@@ -77,6 +81,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     heads: 6,
     realLights: 4,
     bloom: true,
+    tiefenschaerfe: true,
     reflector: true,
     fog: true,
     lasers: 10,

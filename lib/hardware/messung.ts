@@ -18,7 +18,8 @@ export const MESS_BUEHNE = "stadion";
 export const MESS_DEMO = "neonlicht";
 /** Stellen im Song (ms) */
 export const STELLEN = [
-  { name: "Strophe", von: 22_000 },
+  // Nahaufnahme über die ganze Messung: dort arbeitet in „hoch“ die Tiefenschärfe
+  { name: "Strophe", von: 16_000 },
   { name: "Refrain", von: 42_000 },
   { name: "Finale", von: 125_000 },
 ] as const;
