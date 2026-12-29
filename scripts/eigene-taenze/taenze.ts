@@ -5,6 +5,17 @@ import { KREIS_CLIP, mitteweg, RUNDE, SCHRITT, seitweg, zurMitte } from "../../l
 import { PAAR_ABSTAND, PAAR_CLIP, PAAR_CLIP_WEIT, PAAR_ARTEN, PAAR_SCHLAEGE, type PaarArt } from "../../lib/stage/paartanz";
 import type { Rolle } from "../../lib/stage/paarfigur";
 import { disco, dnb, jumpstyle, rocknroll, wiegen } from "./taenze-club";
+import {
+  auftauchen,
+  clubschritt,
+  lichtfenster,
+  propeller,
+  raveBoxen,
+  raveSprung,
+  runningMan,
+  tstep,
+  weiteGeste,
+} from "./taenze-rave";
 import { hakken, rave, raveHaende, raveWiegen } from "./taenze-techno";
 import { gothic, indie, industrial, schweben } from "./taenze-dunkel";
 import { dirigent, hula, marsch, musical, weihnacht } from "./taenze-schau";
@@ -689,6 +700,15 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Hakken", name: "Hakken", schlaege: 8, pose: hakken },
   { id: "Eigen_RaveHaende", name: "Hände in die Luft", schlaege: 8, pose: raveHaende },
   { id: "Eigen_RaveWiegen", name: "Rave-Wiegen", schlaege: 8, pose: raveWiegen },
+  { id: "Eigen_RunningMan", name: "Running Man", schlaege: 8, pose: runningMan },
+  { id: "Eigen_TStep", name: "T-Step", schlaege: 8, pose: tstep },
+  { id: "Eigen_RaveBoxen", name: "Boxen", schlaege: 8, pose: raveBoxen },
+  { id: "Eigen_Clubschritt", name: "Clubschritt", schlaege: 8, pose: clubschritt },
+  { id: "Eigen_Lichtfenster", name: "Lichtfenster", schlaege: 8, pose: lichtfenster },
+  { id: "Eigen_WeiteGeste", name: "Weit über die Menge", schlaege: 8, pose: weiteGeste },
+  { id: "Eigen_RaveSprung", name: "Drop-Sprung", schlaege: 8, pose: raveSprung },
+  { id: "Eigen_Propeller", name: "Propeller", schlaege: 8, pose: propeller },
+  { id: "Eigen_Auftauchen", name: "Auftauchen", schlaege: 8, pose: auftauchen },
   { id: "Eigen_Wiegen", name: "Wiegen und Schnipsen", schlaege: 8, pose: wiegen },
   { id: "Eigen_Weihnacht", name: "Weihnachtsglocken", schlaege: 8, pose: weihnacht },
   { id: "Eigen_Dirigent", name: "Dirigent", schlaege: 8, pose: dirigent },

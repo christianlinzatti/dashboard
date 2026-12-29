@@ -1376,6 +1376,51 @@
       "slide": 0.86,
       "tags": { "armsUp": 0.37, "jump": 0, "turn": 0.06, "travel": 0.42, "bounce": 0.01, "reach": 0.9, "floor": false }
     },
+    "Eigen_RunningMan": {
+      "issues": [],
+      "slide": 1.14,
+      "tags": { "armsUp": 0.43, "jump": 0, "turn": 0.31, "travel": 0, "bounce": 0.02, "reach": 1.32, "floor": false }
+    },
+    "Eigen_TStep": {
+      "issues": [],
+      "slide": 0.46,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.25, "travel": 0.72, "bounce": 0.01, "reach": 1.07, "floor": false }
+    },
+    "Eigen_RaveBoxen": {
+      "issues": [],
+      "slide": 0.01,
+      "tags": { "armsUp": 0.46, "jump": 0, "turn": 0.41, "travel": 0.06, "bounce": 0.01, "reach": 1.56, "floor": false }
+    },
+    "Eigen_Clubschritt": {
+      "issues": [],
+      "slide": 0.18,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.15, "travel": 0.5, "bounce": 0.01, "reach": 0.46, "floor": false }
+    },
+    "Eigen_Lichtfenster": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.58, "jump": 0, "turn": 0.02, "travel": 0.09, "bounce": 0.01, "reach": 0.88, "floor": false }
+    },
+    "Eigen_WeiteGeste": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.97, "jump": 0, "turn": 0.03, "travel": 0.12, "bounce": 0.01, "reach": 0.74, "floor": false }
+    },
+    "Eigen_RaveSprung": {
+      "issues": [],
+      "slide": 0.45,
+      "tags": { "armsUp": 0.45, "jump": 0.56, "turn": 0.08, "travel": 0, "bounce": 0.08, "reach": 2.02, "floor": false }
+    },
+    "Eigen_Propeller": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.09, "travel": 0.12, "bounce": 0.02, "reach": 1.46, "floor": false }
+    },
+    "Eigen_Auftauchen": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.43, "jump": 0, "turn": 0, "travel": 0.17, "bounce": 0.06, "reach": 0.81, "floor": false }
+    },
     "Eigen_Wiegen": {
       "issues": [],
       "slide": 0.25,

@@ -16,7 +16,7 @@ const EINGEBAUT = new Set(
     .split(" ")
     .map((n) => `Dance_${n}`),
 );
-const TURNEN = /JumpingJacks|StandingJump|JumpingTwists/;
+const TURNEN = /JumpingJacks|StandingJump|JumpingTwists|^Mixamo_Jump(ing)?(_|$)/;
 /** Freie Tänze ohne eigenen Stil und Schritte, die auch zu einem harten Beat passen */
 const FREI =
   /^(BN_Dance|M2M_Dance(ArmPump|BodyRoll|Simple)|CMU_DanceMoves|Mixamo_Dancing_\d|Mixamo_(Arms|Slide|Snake|Step)HipHopDance|Mixamo_NorthernSoul)/;
@@ -29,6 +29,9 @@ export function clubtanz(id: string): boolean {
   // eigene Tänze kommen ohnehin nur bei ihrer Musik
   return !!clip.nurStil || FREI.test(id) || clip.genres.some((g) => CLUB.test(g));
 }
+
+/** Gewicht der eigenen Techno-Tänze: es gibt ein Dutzend, mit dem vollen `NUR_STIL_GEWICHT` verdrängten sie den Rest der Auswahl */
+export const CLUB_GEWICHT = 3;
 
 /** Techno und Verwandtes (auch House und EDM, sobald der Songtyp bekannt ist) */
 export const tanztClub = (song: SongStatic) => songtypOf(song) === "techno" || crowdStyleFor(song) === "techno";

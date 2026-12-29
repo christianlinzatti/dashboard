@@ -92,7 +92,7 @@ describe("Abwechslung über den Abend", () => {
     // Techno tanzt bewusst nur Clubtänze (lib/dance/techno.ts): weniger verschiedene, dafür passende
     const club = genre === "techno";
     expect(v.distinct).toBeGreaterThanOrEqual(club ? 48 : 115);
-    expect(v.top10Share).toBeLessThanOrEqual(club ? 0.43 : 0.28);
+    expect(v.top10Share).toBeLessThanOrEqual(club ? 0.41 : 0.28);
   });
 });
 

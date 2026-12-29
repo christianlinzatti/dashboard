@@ -14,7 +14,7 @@ import {
   genreBias,
   type Energy,
 } from "./clips";
-import { clubtanz, tanztClub } from "./techno";
+import { CLUB_GEWICHT, clubtanz, tanztClub } from "./techno";
 import { mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle, NUR_STIL_GEWICHT, nurStilClips } from "./mixamo";
 import { briefFor } from "@/lib/show/brief";
 import { sectionEnergy } from "@/lib/show/energie";
@@ -279,12 +279,12 @@ export function planChoreography(
   // passender Stil doppelt so oft, fremder Stil (z. B. Breakdance bei Swing) seltener
   const offStyle = mixamoOffStyle(genres);
   const eigene = nurStilClips(genres);
+  const club = !djRemix(song) && tanztClub(song);
   const weightOf = (c: string, kind?: SectionKind) =>
-    (eigene.has(c) ? NUR_STIL_GEWICHT : bias.has(c) ? 2 : offStyle.has(c) ? 0.35 : 1) *
+    (eigene.has(c) ? (club ? CLUB_GEWICHT : NUR_STIL_GEWICHT) : bias.has(c) ? 2 : offStyle.has(c) ? 0.35 : 1) *
     (avoid?.has(c) ? 0.25 : 1) *
     (kind ? sectionFit(c, kind, genres) : 1);
   // Mixamo-Tänze passen auf alle Avatare (gemeinsames Skelett) und kommen zu den eingebauten Clips dazu
-  const club = !djRemix(song) && tanztClub(song);
   const clipsFor = (e: Energy) => {
     if (stil) return mixamoForEnergy(e, genres, stil);
     const alle = [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)];

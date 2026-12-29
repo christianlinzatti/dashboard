@@ -32,7 +32,8 @@ const zeiten = (genres: string[]) => {
 describe("Techno tanzt wie im Club (lib/dance/techno.ts)", () => {
   it("kein Breakdance, keine Turnübungen, kein Ententanz", () => {
     const gezeigt = [...zeiten(["techno"]).keys()];
-    const fremd = /break|bboy|uprock|freeze|salsa|swing|ballet|chicken|macarena|ymca|hokey|jumpingjacks|standingjump|gangnam/i;
+    const fremd =
+      /break|bboy|uprock|freeze|salsa|swing|ballet|chicken|macarena|ymca|hokey|jumpingjacks|standingjump|gangnam|^Mixamo_Jump/i;
     expect(gezeigt.filter((c) => fremd.test(c))).toEqual([]);
     // … und trotzdem Abwechslung
     expect(gezeigt.length).toBeGreaterThan(20);
@@ -50,17 +51,23 @@ describe("Techno tanzt wie im Club (lib/dance/techno.ts)", () => {
     }
   });
 
-  it("Rave-Stampfen, Hände in die Luft und Rave-Wiegen bei Techno, Hakken nur bei den harten Spielarten", () => {
-    const im = (g: string) => [...nurStilClips([g])].filter((c) => /Rave|Hakken/.test(c)).sort();
-    for (const g of ["techno", "minimal techno", "trance", "Acid Techno"])
-      expect(im(g), g).toEqual(["Eigen_Rave", "Eigen_RaveHaende", "Eigen_RaveWiegen"]);
+  it("die eigenen Techno-Tänze bei jedem Techno, Hakken nur bei den harten Spielarten", () => {
+    const techno =
+      "Auftauchen|Clubschritt|Lichtfenster|Propeller|Rave|RaveBoxen|RaveHaende|RaveSprung|RaveWiegen|RunningMan|TStep|WeiteGeste"
+        .split("|")
+        .map((n) => `Eigen_${n}`);
+    const im = (g: string) => [...nurStilClips([g])].filter((c) => c === "Eigen_Hakken" || techno.includes(c)).sort();
+    for (const g of ["techno", "minimal techno", "trance", "Acid Techno"]) expect(im(g), g).toEqual(techno);
     for (const g of ["hard techno", "schranz", "hardtekk", "gabber", "hardstyle"])
-      expect(im(g), g).toEqual(["Eigen_Hakken", "Eigen_Rave", "Eigen_RaveHaende", "Eigen_RaveWiegen"]);
+      expect(im(g), g).toEqual([...techno, "Eigen_Hakken"].sort());
     for (const g of ["house", "edm", "dubstep", "drum and bass", "hip hop", "deutschrock", "hardcore punk", "pop"])
       expect(im(g), g).toEqual([]);
-    expect(zeiten(["techno"]).get("Eigen_Rave")).toBeGreaterThan(0.05);
-    expect(zeiten(["techno"]).get("Eigen_RaveHaende")).toBeGreaterThan(0.05);
-    expect(zeiten(["hard techno"]).get("Eigen_Hakken")).toBeGreaterThan(0.03);
+    // jeder kommt vor, zusammen füllen sie einen großen Teil der Songs, keiner allein mehr als ein Achtel
+    const zeit = zeiten(["techno"]);
+    expect(techno.filter((c) => !zeit.get(c))).toEqual([]);
+    expect(techno.reduce((summe, c) => summe + zeit.get(c)!, 0)).toBeGreaterThan(0.35);
+    expect(Math.max(...techno.map((c) => zeit.get(c)!))).toBeLessThan(0.125);
+    expect(zeiten(["hard techno"]).get("Eigen_Hakken")).toBeGreaterThan(0.02);
   });
 
   it("andere Musik behält ihre Auswahl", () => {

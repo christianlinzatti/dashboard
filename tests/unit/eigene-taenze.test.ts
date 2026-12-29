@@ -16,6 +16,7 @@ import { DIRIGENT, HULA, MARSCH, MUSICAL, WEIHNACHT } from "../../scripts/eigene
 import { BHANGRA, COUNTRY, SEEMANN, SIRTAKI } from "../../scripts/eigene-taenze/taenze-regionen";
 import { AFRO, GOSPEL, REGGAE, SKA } from "../../scripts/eigene-taenze/taenze-welt";
 import { BOXFUSS, MILLY, TWOSTEP } from "../../scripts/eigene-taenze/taenze-rap-rock";
+import { CLUBSCHRITT, LICHTFENSTER, PROPELLER, RAVEBOXEN } from "../../scripts/eigene-taenze/taenze-rave";
 import { RAVE, RAVEHAENDE, RAVEWIEGEN } from "../../scripts/eigene-taenze/taenze-techno";
 import { findSource } from "../../scripts/mixamo/convert";
 import { KREIS_CLIP } from "@/lib/stage/kreistanz";
@@ -99,6 +100,10 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_Rave", RAVE, 0.78],
     ["Eigen_RaveHaende", RAVEHAENDE, 0.78],
     ["Eigen_RaveWiegen", RAVEWIEGEN, 0.8],
+    ["Eigen_RaveBoxen", RAVEBOXEN, 0.62],
+    ["Eigen_Clubschritt", CLUBSCHRITT, 0.7],
+    ["Eigen_Propeller", PROPELLER, 0.72],
+    ["Eigen_Lichtfenster", LICHTFENSTER, 0.7],
   ] as const)("%s: ein Fuß steht immer, ein stehender Fuß rutscht nicht", (id, schritte, dauer) => {
     const t = EIGENE_TAENZE.find((x) => x.id === id)!;
     // unmittelbar vor der Landung noch in der Luft, danach am Platz
@@ -167,6 +172,38 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
       expect(traegt.y!, `Schlag ${b}`).toBeLessThan(1e-6);
       // zum halben Schlag steht der Kickfuß wieder
       expect((b % 2 ? pose(b + 0.5).fuesse.Left : pose(b + 0.5).fuesse.Right).y!).toBeLessThan(1e-6);
+    }
+  });
+
+  it("Running Man: vorn aufsetzen, am Boden zurückgleiten, dann Knie hoch; ein Fuß ist immer unten", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_RunningMan")!;
+    for (let b = 0; b < 8; b++) {
+      const [vorn, hinten] = b % 2 ? (["Left", "Right"] as const) : (["Right", "Left"] as const);
+      expect(pose(b).fuesse[vorn].z, `Schlag ${b}`).toBeGreaterThan(0.2);
+      expect(pose(b + 0.95).fuesse[vorn].z, `Schlag ${b}`).toBeLessThan(-0.15);
+      expect(pose(b + 0.5).fuesse[vorn].y!, `Schlag ${b}`).toBe(0);
+      expect(pose(b + 0.5).fuesse[hinten].y!, `Schlag ${b}`).toBeGreaterThan(0.25);
+    }
+  });
+
+  it("T-Step: wandert vier Schläge nach rechts und vier zurück, der freie Fuß tippt auf jedem Schlag neben dem Standbein auf", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_TStep")!;
+    expect(pose(0).huefte.x - pose(4).huefte.x).toBeGreaterThan(0.5);
+    for (let b = 0; b < 8; b++) {
+      const { Left, Right } = pose(b).fuesse;
+      expect(Math.max(Left.y!, Right.y!), `Schlag ${b}`).toBeLessThan(1e-6);
+      expect(Left.x - Right.x, `Schlag ${b}`).toBeCloseTo(0.3, 6);
+      expect((b < 4 ? pose(b + 0.5).fuesse.Left : pose(b + 0.5).fuesse.Right).y!, `Schlag ${b}`).toBeGreaterThan(0.25);
+    }
+  });
+
+  it("Boxen: auf jedem Schlag eine Faust, erst nach vorn, dann nach oben", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_RaveBoxen")!;
+    for (let b = 0; b < 8; b++) {
+      const h = pose(b).haende;
+      const [faust, deckung] = b % 2 ? [h.Left.ort, h.Right.ort] : [h.Right.ort, h.Left.ort];
+      if (b >= 1 && b <= 3) expect(faust[2] - deckung[2], `Schlag ${b}`).toBeGreaterThan(0.2);
+      if (b >= 5 && b <= 6) expect(faust[1] - deckung[1], `Schlag ${b}`).toBeGreaterThan(0.25);
     }
   });
 
