@@ -78,17 +78,13 @@ test.describe("Wandbild zum Songthema", () => {
       expect(errors).toEqual([]);
     });
 
-  // Freiluftbühnen (lib/stage/himmelsbild.ts): auch am Himmel, der Strand hat gar keine LED-Wand
-  for (const [name, buehne, bild, t] of [
-    ["gewitter", "festival", "stadt,gewitter", 63_900],
-    ["feuerwerk", "strand", "stadt,feuerwerk", 65_200],
-  ] as const)
-    test(`Wandbild am Himmel ${name}`, async ({ page }) => {
-      const errors = collectErrors(page);
-      await page.goto(`/?demo=neonlicht&t=${t}&songbild=${bild}&buehne=${buehne}&qualitaet=mittel`);
-      await ready(page);
-      await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-bild-licht", name);
-      await expect(page).toHaveScreenshot(`himmel-${name}.png`);
-      expect(errors).toEqual([]);
-    });
+  // Freiluftbühnen (lib/stage/himmelsbild.ts): der Strand hat keine LED-Wand, nur den Himmel; das Gewitter dort zeigt „licht-gewitter“ (Festival)
+  test("Wandbild am Himmel feuerwerk", async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto("/?demo=neonlicht&t=65200&songbild=stadt,feuerwerk&buehne=strand&qualitaet=mittel");
+    await ready(page);
+    await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-bild-licht", "feuerwerk");
+    await expect(page).toHaveScreenshot("himmel-feuerwerk.png");
+    expect(errors).toEqual([]);
+  });
 });
