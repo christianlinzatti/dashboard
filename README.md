@@ -99,6 +99,10 @@ Wunderkerzen, und zu Luftballons steigen welche aus der Menge auf.
 **Neu: Die Crew spielt mit** – Auch Sänger und Tänzer reagieren auf das Bild hinter ihnen: Im Regen tanzen sie mit Regenschirmen, am Strand
 setzen sie Sonnenbrillen auf, beim Feuerwerk drehen sie sich zur Wand um und jubeln, und unter Sternen zeigen sie in den Himmel.
 
+**Neu: Das Licht spielt mit** – Auch die Scheinwerfer passen zum Bild auf der Wand: warm beim Sonnenuntergang, kühl unter dem Mond, graublau
+im Regen, bunt beim Regenbogen. Blitze schlagen auf dem Takt ein und erhellen die ganze Bühne, Raketen und Feuer werfen ihren Schein auf
+Crew und Publikum. Die Lampen im Raum bekommen dieselben Farben. Ist das Stroboskop abgeschaltet, wetterleuchtet es nur sanft.
+
 **Neu: Booklet-Fotos auf der LED-Wand** – In ruhigen Teilen (Intro, Instrumental, Bridge, Outro) zeigt die Wand im Wechsel mit
 dem Logo Fotos aus dem Booklet des Albums, gescannt von Freiwilligen im [Cover Art Archive](https://coverartarchive.org/)
 (kostenlos, ohne Schlüssel). Textseiten werden aussortiert, von gemischten Seiten bleibt der Ausschnitt mit dem Foto. Nicht

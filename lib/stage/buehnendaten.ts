@@ -180,6 +180,7 @@ export function buehneAus(
       ["Wandbild", songbildText(song, t)],
       ["Publikum zum Bild", m.crowdBild],
       ["Crew zum Bild", einlageName(m.crewBild)],
+      ["Licht zum Bild", m.bildLicht],
     ] as const
   ).flatMap(([name, wert]) => (wert && wert !== "0" ? [`${name}: ${wert}`] : []));
   // Laufende Einsätze: je Art einmal, „zündet“ schlägt „klingt nach“

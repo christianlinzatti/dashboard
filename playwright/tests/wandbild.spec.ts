@@ -62,4 +62,19 @@ test.describe("Wandbild zum Songthema", () => {
       await expect(page).toHaveScreenshot(`crew-${name}.png`);
       expect(errors).toEqual([]);
     });
+
+  // Licht zum Bild (lib/stage/bild-licht.ts)
+  for (const [name, bild, t] of [
+    ["gewitter", "stadt,gewitter", 63_900],
+    ["sonne", "strand,sonne", 33_300],
+    ["feuer", "wald,feuer", 64_000],
+  ] as const)
+    test(`Licht zum Wandbild ${name}`, async ({ page }) => {
+      const errors = collectErrors(page);
+      await page.goto(`/?demo=neonlicht&t=${t}&songbild=${bild}&qualitaet=mittel`);
+      await ready(page);
+      await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-bild-licht", name);
+      await expect(page).toHaveScreenshot(`licht-${name}.png`);
+      expect(errors).toEqual([]);
+    });
 });

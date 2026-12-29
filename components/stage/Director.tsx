@@ -6,6 +6,8 @@ import { currentProfil } from "@/lib/show/use-profil";
 import { DUELL_AT, duellAt, hearDuell } from "@/lib/stage/duell";
 import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
+import { withBild } from "@/lib/stage/bild-licht";
+import { mixHex } from "@/lib/stage/time-of-day";
 import { brilleAt, einlageAt, einlagen } from "@/lib/stage/bild-crew";
 import { anlaesse } from "@/lib/stage/bild-publikum";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
@@ -198,6 +200,8 @@ function soloBlickTo(c: Choreography, t: number, band: Band | undefined) {
 
 const KEINE_CUES: readonly Cue[] = [];
 
+/** so hell leuchtet das Gegenlicht zum Schein des Wandbilds zusätzlich */
+const SCHEIN = 130;
 /** Verfolger beim Solo: warmweiß */
 const SOLO_SPOT = "#fff1dc";
 /** Platz jedes Einzelnen in der Reihe des Abgangs: 0 = links … 1 = rechts */
@@ -652,33 +656,35 @@ export function Director({
       ),
       lie: bad && bad.lie > 0 ? bad.lie : undefined,
     };
-    if (back.current)
-      back.current.intensity =
-        (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - PAUSE_REST) * (frameRef.current.pause?.hold ?? 0));
 
     // Der Groove kommt nach Breakdown oder A cappella zurück: Aufleuchten wie beim Wiedereinsatz (ein Drop zündet selbst)
     const zurueck = hoert ? rueckkehrMs(live.dynamik, dropMs, choreo.barMs) : null;
     const einsatzMs = zurueck !== null && zurueck <= t ? Math.max(quiet.surgeMs ?? zurueck, zurueck) : quiet.surgeMs;
+    // Show-Profil: Wohnzimmer und Hochzeit ohne Stroboskop (lib/show/profil.ts)
+    const strobeAllowed = settings.getState().strobe && PROFIL[currentProfil()].strobe;
+    const mitBild = (l: LightFrame) =>
+      bild ? withBild(l, song, choreo, { t, bpm: live.bpm, blitzen: strobeAllowed, anteil: 1 - (umbau?.w ?? 0) }) : l;
     // Lichtszene (LightDirector) – auch Grundlage für externe Lampen (Govee)
     const lfPlanned = applyAudio(
       withDaytime(
         withVorgriff(
           withOriginal(
-            lightsAt(song, choreo, heads, {
-              t,
-              anchorMs: frameRef.current.anchorMs,
-              dropMs: frameRef.current.dropMs,
-              energy: live.energy,
-              micActive: mic,
-              singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
-              // Show-Profil: Wohnzimmer und Hochzeit ohne Stroboskop (lib/show/profil.ts)
-              strobeAllowed: settings.getState().strobe && PROFIL[currentProfil()].strobe,
-              headLevel: theme.headLevel,
-              lasers: theme.lasers,
-              hatMs: mic ? live.drums.hat : null,
-              ruhe,
-              licht,
-            }),
+            mitBild(
+              lightsAt(song, choreo, heads, {
+                t,
+                anchorMs: frameRef.current.anchorMs,
+                dropMs: frameRef.current.dropMs,
+                energy: live.energy,
+                micActive: mic,
+                singerColor: derived.activeSingerId ? singerColor(derived.activeSingerId) : undefined,
+                strobeAllowed,
+                headLevel: theme.headLevel,
+                lasers: theme.lasers,
+                hatMs: mic ? live.drums.hat : null,
+                ruhe,
+                licht,
+              }),
+            ),
             original,
             choreo,
             t,
@@ -726,6 +732,15 @@ export function Director({
     );
     const lf = umbauLicht(lfShow, umbau);
     lightsRef.current = lf;
+    if (back.current) {
+      // Gegenlicht in der Cover-Farbe; Blitz, Feuerwerk und Feuer auf der Wand leuchten von dort mit
+      const schein = lf.bild?.level ?? 0;
+      back.current.intensity =
+        (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - PAUSE_REST) * pauseHold) +
+        SCHEIN * schein * (1 - lf.blackout);
+      back.current.color.set(mixHex(song.album.palette.accent, lf.bild?.farbe ?? "#ffffff", Math.min(1, 1.5 * schein)));
+      back.current.position.x = schein > 0 ? 3 * lf.bild!.x : 0;
+    }
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);
     // Gegenlicht: die Abdunklung über dem Bild nimmt die helle Wand nicht weg, nur der Vordergrund bleibt dunkel
@@ -858,6 +873,8 @@ export function Director({
     frameRef.current.bild = crewBild;
     const crewMarke = crewBild?.einlage?.art ?? "";
     if ((ds.crewBild ?? "") !== crewMarke) ds.crewBild = crewMarke;
+    const bildLicht = lf.bild?.himmel ?? "";
+    if ((ds.bildLicht ?? "") !== bildLicht) ds.bildLicht = bildLicht;
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
     const szene = szeneAt(choreo, t)?.art ?? "";
     if (ds.szene !== szene) ds.szene = szene;

@@ -7,7 +7,7 @@ import type { Takt } from "@/lib/song-context/takt";
  * ganze Auswertung (evaluate.ts) brauchen.
  */
 
-export function phraseIndexAt(c: Choreography, t: number) {
+export function phraseIndexAt(c: Pick<Choreography, "phrases">, t: number) {
   return Math.max(lastStartedIndex(c.phrases, t), 0);
 }
 

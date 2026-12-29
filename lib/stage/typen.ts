@@ -1,3 +1,4 @@
+import type { Himmel } from "./songbild-worte";
 import type { Gobo } from "@/lib/stage/head-motion";
 import type { EffectKind } from "@/lib/show/auswahl";
 
@@ -103,7 +104,23 @@ export type LightFrame = {
   akustikSpot?: number;
   /** Wiedereinsatz nach einer leisen Stelle: Blitz 0..1 (withSurgeFlash) – auch Signal für den Jubel der Menge */
   surge?: number;
+  /** die LED-Wand malt ein Bild zum Songthema (lib/stage/bild-licht.ts) und beleuchtet damit Crew und Publikum */
+  bild?: BildSchein;
 };
+
+export type BildSchein = {
+  himmel: Himmel;
+  farbe: string;
+  /** Helligkeit (0 = nichts, um 0,3 = warmer Schein, ein Blitz bis 2,6) und Seite, von der das Licht kommt (−1 links … 1 rechts) */
+  level: number;
+  x: number;
+  /** Gewitter: Stelle auf der Wand (0..1), Helligkeit 0..1, Form */
+  blitz?: { nr: number; x: number; hell: number };
+  raketen?: Rakete[];
+};
+
+/** Rakete auf der Wand: Mitte, Weite der Funken, Alter 0..1 */
+export type Rakete = { x: number; y: number; weite: number; ab: number; nr: number; farbe: "akzent" | "gold" | "blau" };
 
 /** Was die Laser auf die Wand zeichnen: eine Countdown-Ziffer, das Herz, der Blitz, der Stern oder das Ausrufezeichen */
 export type LaserFigure = 1 | 2 | 3 | "herz" | "blitz" | "stern" | "ausruf";

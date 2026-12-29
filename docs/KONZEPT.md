@@ -566,6 +566,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 | ✅ Wandbilder zum Songthema: selbst gemalt aus den Wörtern der Strophe und dem Thema laut KI-Regie (`lib/stage/songbild.ts`). Bewusst ohne Bildmodell – das kostete je Song, brauchte einen weiteren Schlüssel und lieferte ein einziges starres Bild. Im Refrain kommt das Bild näher und leuchtet im Takt, im Wechsel mit Muster und Schlagwort. Motive: zehn Orte (auch Tanzfläche mit Discokugel), elf Himmel (auch Feuerwerk, Regenbogen), 15 Zeichen (auch Uhr, Telefon, Krone, Luftballons) | L |
 | ✅ Publikum reagiert auf das Wandbild: Schirme und Regencapes, Wasserbälle und Flamingos, Handylichter unter Sternen, Wunderkerzen zum Feuerwerk, Luftballons (`lib/stage/bild-publikum.ts`) | M |
 | ✅ Crew reagiert auf das Wandbild: Regenschirm-Choreografie, Sonnenbrillen am Strand, Umdrehen und Jubel beim Feuerwerk, Blick zu den Sternen (`lib/stage/bild-crew.ts`) | M |
+| ✅ Bühnenlicht zum Wandbild: Farben des Himmels auf Scheinwerfern und Raumlampen, Blitze auf dem Takt, Schein von Raketen und Feuer auf Crew und Publikum (`lib/stage/bild-licht.ts`) | M |
 
 ### Stufe 15 – Konzerte & Künstler *(umgesetzt)*
 
