@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { MOTION } from "@/components/stage/crowd/shared";
 import { layersAt, shotAt, stageAngleAt } from "@/lib/dance/evaluate";
 import type { Vec2 } from "@/lib/dance/formations";
+import { tanzauswahl } from "@/lib/dance/auswahl";
+import { moveClips } from "@/lib/dance/bewegung";
+import { ENERGY_CLIPS } from "@/lib/dance/clips";
+import { mixamoClips, mixamoForEnergy } from "@/lib/dance/mixamo";
 import { mixamoIdsIn } from "@/lib/dance/mixamo-loader";
 import { planChoreography } from "@/lib/dance/plan";
 import { planMomente } from "@/lib/show/momente";
@@ -36,6 +40,34 @@ const song = fixtures.neonlicht!;
 const c = plan(song, { deutschrock: true });
 const arm = c.arminarm!;
 const feuer = c.fankurve!.bengalo!;
+
+describe("Deutschrock tanzt Rock (lib/dance/deutschrock.ts)", () => {
+  const gezeigt = (s: SongStatic) => new Set(plan(s).phrases.flatMap((p) => Object.values(p.moves).flatMap(moveClips)));
+  const fremd =
+    /ballet|salsa|samba|swing|charleston|chicken|macarena|ymca|jumpingjacks|jumpingtwists|_twist|gangnam|indian|russian|waltz|jazz|silly|breakdance|hiphop/i;
+
+  it("kein Ballett, keine Salsa, kein Breakdance – dafür kommt jeder eigene Tanz vor", () => {
+    const alle = new Set(
+      Array.from({ length: 24 }, (_, n) => mitGenre(song, ["deutschrock"], `rock-${n}`)).flatMap((s) => [...gezeigt(s)]),
+    );
+    expect([...alle].filter((x) => fremd.test(x))).toEqual([]);
+    const eigene = mixamoClips.filter((x) => x.nurStil && x.genres.includes("deutschrock")).map((x) => x.id);
+    expect(eigene.length).toBeGreaterThanOrEqual(12);
+    expect(eigene.filter((x) => !alle.has(x))).toEqual([]);
+    expect(alle.size).toBeGreaterThan(40);
+  });
+
+  it("in jeder Energie genug Auswahl; anderer Rock und Neonlicht mit Schalter bleiben gemischt", () => {
+    const { passt } = tanzauswahl(song, ["german punk"]);
+    for (const e of [0, 1, 2, 3] as const)
+      expect(
+        [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, ["german punk"])].filter(passt).length,
+        `Energie ${e}`,
+      ).toBeGreaterThanOrEqual(12);
+    expect(passt("Mixamo_ChickenDance")).toBe(false);
+    for (const g of ["rock", "indie rock"]) expect(tanzauswahl(song, [g]).passt("Mixamo_ChickenDance"), g).toBe(true);
+  });
+});
 
 describe("Deutschrock: Fahnen, Bengalos, Arm in Arm", () => {
   it("nur im Deutschrock: keine Demo, kein Deutschrap, kein anderer Rock", () => {

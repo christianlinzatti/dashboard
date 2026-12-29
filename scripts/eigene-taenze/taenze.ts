@@ -31,6 +31,17 @@ import { gang, POLONAISE_CLIP, POLONAISE_SCHLAEGE } from "../../lib/stage/polona
 import { vorzeichen, type Fuss, type Hand, type Neigung, type Pose, type Seite } from "./figur";
 import { klemm, weich, misch, mischHand, aufSchlag, abstand, stoss, spiegel, landeOrt, type Landung } from "./hilfen";
 import { afro, gospel, irisch, reggae, ska } from "./taenze-welt";
+import {
+  basslauf,
+  guertel,
+  klatschen,
+  kniefall,
+  luftschlagzeug,
+  mikrostaender,
+  moshen,
+  schal,
+  windmuehle,
+} from "./taenze-deutschrock";
 import { boxfuss, hymne, millyRock, pogo, rapGeste, twoStep } from "./taenze-rap-rock";
 
 /**
@@ -697,6 +708,15 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Boxfuss", name: "Fuß auf der Box", schlaege: 8, pose: boxfuss },
   { id: "Eigen_Pogo", name: "Pogo", schlaege: 8, pose: pogo },
   { id: "Eigen_Hymne", name: "Hymne", schlaege: 8, pose: hymne },
+  { id: "Eigen_Luftschlagzeug", name: "Luftschlagzeug", schlaege: 8, pose: luftschlagzeug },
+  { id: "Eigen_Windmuehle", name: "Windmühle", schlaege: 8, pose: windmuehle },
+  { id: "Eigen_Kniefall", name: "Kniefall", schlaege: 8, pose: kniefall },
+  { id: "Eigen_Moshen", name: "Moshen", schlaege: 8, pose: moshen },
+  { id: "Eigen_Klatschen", name: "Klatschen über dem Kopf", schlaege: 8, pose: klatschen },
+  { id: "Eigen_Mikrostaender", name: "Mikroständer", schlaege: 8, pose: mikrostaender },
+  { id: "Eigen_Basslauf", name: "Basslauf", schlaege: 8, pose: basslauf },
+  { id: "Eigen_Schal", name: "Schal", schlaege: 8, pose: schal },
+  { id: "Eigen_Guertel", name: "Hände am Gürtel", schlaege: 8, pose: guertel },
   { id: "Eigen_Polka", name: "Polka", schlaege: 8, pose: polka },
   { id: "Eigen_Sirtaki", name: "Sirtaki", schlaege: 8, pose: sirtaki },
   { id: "Eigen_Seemann", name: "Seemannstanz", schlaege: 8, pose: seemann },

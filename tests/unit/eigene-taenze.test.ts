@@ -18,6 +18,7 @@ import { AFRO, GOSPEL, REGGAE, SKA } from "../../scripts/eigene-taenze/taenze-we
 import { BOXFUSS, MILLY, TWOSTEP } from "../../scripts/eigene-taenze/taenze-rap-rock";
 import { CLUBSCHRITT, LICHTFENSTER, PROPELLER, RAVEBOXEN } from "../../scripts/eigene-taenze/taenze-rave";
 import { ANSAGE, CABBAGE, DAB, TOPROCK } from "../../scripts/eigene-taenze/taenze-rap";
+import { BASSLAUF, KLATSCHEN, MIKROSTAENDER, MOSHEN } from "../../scripts/eigene-taenze/taenze-deutschrock";
 import { NUR_RAP } from "@/lib/dance/rap";
 import { RAVE, RAVEHAENDE, RAVEWIEGEN } from "../../scripts/eigene-taenze/taenze-techno";
 import { findSource } from "../../scripts/mixamo/convert";
@@ -103,6 +104,9 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_Dab", DAB, 0.6],
     ["Eigen_CabbagePatch", CABBAGE, 0.6],
     ["Eigen_Ansage", ANSAGE, 0.75],
+    ["Eigen_Basslauf", BASSLAUF, 0.72],
+    ["Eigen_Klatschen", KLATSCHEN, 0.7],
+    ["Eigen_Moshen", MOSHEN, 0.8],
     ["Eigen_Rave", RAVE, 0.78],
     ["Eigen_RaveHaende", RAVEHAENDE, 0.78],
     ["Eigen_RaveWiegen", RAVEWIEGEN, 0.8],
@@ -245,6 +249,35 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     expect(stand.Right.ort[0]).toBeGreaterThan(0);
   });
 
+  it("Kniefall: unten ruht das rechte Knie tief am Boden, das Becken weit unter dem Stand; Windmühle: die Hand schlägt unten in die Saiten", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Kniefall")!;
+    for (const b of [2, 3, 4, 5]) {
+      expect(pose(b).huefte.y, `Schlag ${b}`).toBeLessThan(0.62);
+      expect(pose(b).fuesse.Right.z).toBeCloseTo(-0.5);
+    }
+    expect(pose(0).huefte.y).toBeGreaterThan(0.84);
+    const muehle = EIGENE_TAENZE.find((x) => x.id === "Eigen_Windmuehle")!.pose;
+    for (const b of [0, 2, 4, 5, 6]) expect(muehle(b).haende.Right.ort[1], `Schlag ${b}`).toBeCloseTo(-0.24);
+    for (const b of [1, 3, 4.5, 5.5, 7]) expect(muehle(b).haende.Right.ort[1], `Schlag ${b}`).toBeCloseTo(0.56);
+  });
+
+  it("Mikroständer: ein Fuß steht immer flach, die Hände halten den Ständer übereinander", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Mikrostaender")!;
+    for (const s of MIKROSTAENDER) expect(pose(s.at).fuesse[s.fuss].z, `Schlag ${s.at}`).toBeCloseTo(s.z);
+    for (let b = 0; b < 8; b += 0.1)
+      expect(Math.min(pose(b).fuesse.Left.y!, pose(b).fuesse.Right.y!), `Schlag ${b}`).toBeLessThan(0.02);
+    const { Left, Right } = pose(1).haende;
+    expect(Math.abs(Left.ort[0] - Right.ort[0])).toBeLessThan(0.1);
+    expect(Right.ort[1] - Left.ort[1]).toBeGreaterThan(0.1);
+  });
+
+  it("Klatschen: die Hände treffen sich auf zwei und vier über dem Kopf, dazwischen sind sie weit auseinander", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Klatschen")!;
+    const weit = (b: number) => pose(b).haende.Left.ort[0] - pose(b).haende.Right.ort[0];
+    for (const b of [1, 3, 5, 7]) expect(weit(b), `Schlag ${b}`).toBeLessThan(0.1);
+    for (const b of [0, 2, 4, 6]) expect(weit(b), `Schlag ${b}`).toBeGreaterThan(0.8);
+  });
+
   it("Polka: hüpft nach jedem dritten Schritt mit hohem Knie und wandert dabei hin und her", () => {
     const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Polka")!;
     for (const [at, frei, traegt, seite] of [
@@ -313,11 +346,15 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     // auch die Aufnahmen aus dem Katalog kommen bei anderer Schreibweise
     expect(mixamoForEnergy(2, ["drill"])).toEqual(mixamoForEnergy(2, ["hip hop"]));
     const rock = ["Eigen_Headbangen", "Eigen_Luftgitarre", "Eigen_Rockstampfer"];
-    const deutsch = ["Eigen_Boxfuss", "Eigen_Headbangen", "Eigen_Hymne", "Eigen_Luftgitarre", "Eigen_Pogo", "Eigen_Rockstampfer"];
-    for (const g of ["deutschrock", "German Rock", "deutschpunk"]) expect(im(g), g).toEqual(deutsch);
+    const neu = "Basslauf Guertel Klatschen Kniefall Luftschlagzeug Mikrostaender Moshen Schal Windmuehle"
+      .split(" ")
+      .map((n) => `Eigen_${n}`);
+    const haerte = [...neu, ...rock, "Eigen_Boxfuss", "Eigen_Hymne"].sort();
+    const deutsch = [...haerte, "Eigen_Pogo"].sort();
+    for (const g of ["deutschrock", "German Rock", "deutschpunk", "german alternative rock", "german pop punk"])
+      expect(im(g), g).toEqual(deutsch);
     // Neue Deutsche Härte ist Metal: ohne Pogo, auch unter der Abkürzung
-    for (const g of ["neue deutsche härte", "ndh"])
-      expect(im(g), g).toEqual(["Eigen_Boxfuss", ...rock.slice(0, 1), "Eigen_Hymne", ...rock.slice(1)]);
+    for (const g of ["neue deutsche härte", "ndh", "german metal"]) expect(im(g), g).toEqual(haerte);
     expect(im("punk")).toEqual(["Eigen_Headbangen", "Eigen_Luftgitarre", "Eigen_Pogo", "Eigen_Rockstampfer"]);
     // in jeder Energie gibt es einen eigenen, auch in den ruhigen Teilen
     for (const g of ["rap", "deutschrock"])

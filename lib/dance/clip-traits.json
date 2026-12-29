@@ -1356,6 +1356,51 @@
       "slide": 0,
       "tags": { "armsUp": 0.34, "jump": 0, "turn": 0.05, "travel": 0.24, "bounce": 0, "reach": 0.7, "floor": false }
     },
+    "Eigen_Luftschlagzeug": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.05, "jump": 0, "turn": 0.04, "travel": 0.08, "bounce": 0.01, "reach": 1.57, "floor": false }
+    },
+    "Eigen_Windmuehle": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.39, "jump": 0, "turn": 0, "travel": 0, "bounce": 0.02, "reach": 2.24, "floor": false }
+    },
+    "Eigen_Kniefall": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.42, "jump": 0, "turn": 0, "travel": 0.07, "bounce": 0.12, "reach": 0.62, "floor": false }
+    },
+    "Eigen_Moshen": {
+      "issues": [],
+      "slide": 0.01,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.36, "travel": 0.15, "bounce": 0.02, "reach": 2.85, "floor": false }
+    },
+    "Eigen_Klatschen": {
+      "issues": [],
+      "slide": 0.25,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0, "travel": 0.35, "bounce": 0.01, "reach": 1.2, "floor": false }
+    },
+    "Eigen_Mikrostaender": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.04, "travel": 0.17, "bounce": 0.01, "reach": 0.64, "floor": false }
+    },
+    "Eigen_Basslauf": {
+      "issues": [],
+      "slide": 0.09,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0, "travel": 0.51, "bounce": 0.01, "reach": 0.47, "floor": false }
+    },
+    "Eigen_Schal": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0, "travel": 0.31, "bounce": 0.01, "reach": 0.43, "floor": false }
+    },
+    "Eigen_Guertel": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.03, "travel": 0.05, "bounce": 0.01, "reach": 0.36, "floor": false }
+    },
     "Eigen_Polka": {
       "issues": [],
       "slide": 0.25,
