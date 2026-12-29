@@ -9,7 +9,17 @@ import { CLAP_KINDS, HANDS_KINDS, JUMP_KINDS, crowdKindsAt } from "@/lib/stage/c
  * Händen; Grüppchen tanzen die nächste.
  */
 const songs = Object.values(fixtures).flatMap((song) =>
-  Array.from({ length: 12 }, (_, k) => planChoreography({ ...song!, trackKey: `publikum-${k}-${song!.trackKey}` }, 124)),
+  Array.from({ length: 12 }, (_, k) =>
+    planChoreography(
+      // ein paar davon als Rap: der hat seine feste Art (tests/unit/moshkreis.test.ts)
+      {
+        ...song!,
+        trackKey: `publikum-${k}-${song!.trackKey}`,
+        music: { ...song!.music, ...(k > 9 && { typ: "hiphop" as const }) },
+      },
+      124,
+    ),
+  ),
 );
 
 describe("Publikum mit mehr Repertoire", () => {
@@ -49,12 +59,15 @@ describe("Publikum mit mehr Repertoire", () => {
         const { jump } = crowdKindsAt(c, p.startMs + 1);
         if (c.crowdStyle === "rock") expect(jump).toBe(1);
         else if (c.crowdStyle === "ballade") expect(jump).toBe(2);
-        else if (p.energy >= 2) expect(jump).not.toBe(2);
+        else if (c.crowdStyle === null && p.energy >= 2) expect(jump).not.toBe(2);
       }
   });
 
   it("Shader: Fassungen je Person, Grüppchen tanzen die nächste (Zellen wie gZeal)", () => {
     for (const u of ["uClapKind", "uJumpKind", "uHandsKind"]) expect(MOTION).toContain(u);
+    // Stampfen und Armwippen stehen im Shader als eigene Fassungen
+    expect(MOTION).toContain("isKind(gJumpK, 3.0)");
+    expect(MOTION).toContain("isKind(gHandsK, 4.0)");
     expect(MOTION).toMatch(/gClapK = mod\(uClapKind \+ alt, 3\.0\)/);
     expect(MOTION).toMatch(/alt = step\([\d.]+, hc\(cell \+ 31\.0\)\)/);
   });

@@ -4,6 +4,7 @@
  * Leise gemischt – Spotify bleibt die Hauptsache. Die Zeitpläne sind rein (testbar), das Abspielen dünn darüber.
  */
 
+import type { CrowdStyle } from "@/lib/stage/band";
 import type { NameCall, NameSyllable } from "@/lib/stage/name-calls";
 import type { ThemeId } from "@/lib/show/auswahl";
 import type { MicCheck } from "@/lib/stage/vorspann-show";
@@ -152,10 +153,12 @@ export const cheerAtS = (leftMs: number, beatMs: number) => (leftMs - 0.75 * bea
  */
 type ApplauseFeel = { volume: number; roar: number; tone: number; whistles: number; shouts: number };
 
-const APPLAUSE_FEEL: Record<"rock" | "ballade" | "neutral", ApplauseFeel> = {
+const APPLAUSE_FEEL: Record<NonNullable<CrowdStyle> | "neutral", ApplauseFeel> = {
   ballade: { volume: 0.75, roar: 0.6, tone: 650, whistles: 1, shouts: 1 },
   neutral: { volume: 1, roar: 1, tone: 900, whistles: 3, shouts: 0 },
   rock: { volume: 1.2, roar: 1.3, tone: 1150, whistles: 5, shouts: 1 },
+  rap: { volume: 1.15, roar: 1.3, tone: 1000, whistles: 3, shouts: 3 },
+  techno: { volume: 1, roar: 1.2, tone: 1100, whistles: 7, shouts: 2 },
 };
 
 /** Nach so vielen Songs ist das Publikum ganz warm (lautester Applaus, meiste Rufe) */
@@ -168,7 +171,7 @@ export const eveningWarmth = (songsBefore: number) => Math.min(1, Math.max(0, so
  * Klang des Applauses nach Publikum (`style`) und Abend (`warmth`, s. `eveningWarmth`): je weiter der Abend, desto
  * lauter (bis +30 %), voller (Jubel bis +25 %) und mit mehr Pfiffen (+2) und „Wuuh!“-Rufen (+3)
  */
-export function applauseFeel(style: "rock" | "ballade" | null | undefined, warmth = 0): ApplauseFeel {
+export function applauseFeel(style: CrowdStyle | undefined, warmth = 0): ApplauseFeel {
   const f = APPLAUSE_FEEL[style ?? "neutral"];
   const w = Math.min(1, Math.max(0, warmth));
   if (w === 0) return f;
@@ -283,7 +286,7 @@ export function playApplause(
     cheerAtS?: number;
     /** Sekunden ab jetzt bis zum Abschied der Band: der abgeebbte Applaus flammt noch einmal auf */
     farewellAtS?: number;
-    style?: "rock" | "ballade" | null;
+    style?: CrowdStyle;
     warmth?: number;
     /** Raum für den Nachhall (applauseRoom) – ohne: trocken */
     room?: ApplauseRoom;
@@ -343,13 +346,7 @@ export function playApplause(
  * Ein Ruf eines einzelnen Fans ab `at` (s), `dur` lang: „Wuh!“ – bei Balladen ein „Bravo!“ (kurzes „Bra“, gedehntes
  * „vo“ mit Betonung auf der ersten Silbe), beide Silben vom selben Platz in der Menge.
  */
-export function shout(
-  style: "rock" | "ballade" | null | undefined,
-  at: number,
-  dur: number,
-  gain: number,
-  pan?: number,
-): Syllable[] {
+export function shout(style: CrowdStyle | undefined, at: number, dur: number, gain: number, pan?: number): Syllable[] {
   if (style !== "ballade") return [{ at, dur, vowel: "u", text: "Wuh", gain, pan }];
   return [
     { at, dur: dur * 0.4, vowel: "a", text: "Bra", gain, pan },

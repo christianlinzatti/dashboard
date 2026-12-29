@@ -1,5 +1,6 @@
 import { dressCast } from "@/lib/avatars/outfits";
 import { SCHEMA_VERSION, type SongStatic } from "@/lib/song-context/schema";
+import { mitOberbegriff } from "@/lib/song-context/genres";
 import { avatarForArtist, buildCast, withSeasonalCrew } from "@/lib/avatars/casting";
 import type { SpotifyTrack } from "./types";
 import { pickCover } from "@/lib/spotify/cover";
@@ -38,7 +39,7 @@ export function songFromTrack(
   const taken = new Set<string>();
   const artists = track.artists.map((a, i) => {
     const id = a.id ?? `name:${a.name}`;
-    const genres = opts.genres?.[id] ?? [];
+    const genres = mitOberbegriff(opts.genres?.[id] ?? []);
     const avatarId = avatarForArtist(id, genres, taken);
     taken.add(avatarId);
     return {

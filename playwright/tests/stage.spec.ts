@@ -157,6 +157,9 @@ test.describe("Bühne & Licht", () => {
     { name: "publikum-handys", q: "demo=neonlicht&t=180000&buehne=festival", state: "handys", schaerfe: "vorn" },
     // zweiter Refrain: im ersten springt erst die Hälfte (lib/stage/refrain-gesicht.ts)
     { name: "publikum-refrain", q: "demo=neonlicht&t=96000&lyrics=karaoke&buehne=festival", state: "springen", schaerfe: "" },
+    // Rap: vor dem Refrain weicht die Menge zu einem Kreis auseinander; Techno: alle stampfen (lib/stage/crowd-stile.ts)
+    { name: "publikum-moshkreis", q: "demo=neonlicht&typ=hiphop&t=87000&buehne=festival", state: "moshkreis", schaerfe: "" },
+    { name: "publikum-techno", q: "demo=instrumental&t=52273&buehne=lagerhalle", state: "stampfen", schaerfe: "" },
   ] as const;
   for (const { name, q, state, schaerfe } of crowd) {
     test(`Publikum ${name}`, async ({ page }) => {

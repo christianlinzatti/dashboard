@@ -80,8 +80,18 @@ Avatar, bevorzugt einen, der zum Genre passt (`lib/avatars/casting.ts`).
 
 ## 3. Zielgerät & UX
 
-**Hardware-Empfehlung** (noch auf keinem echten Gerät gemessen, dafür gibt es den Hardware-Test `/hardware`): **Raspberry Pi 5, 8 GB** mit aktivem Kühler, NVMe-SSD, 10,1"-Display
-**1280×800** (Referenzformat). Alternative mit deutlich mehr Grafikleistung: Mini-PC mit Intel N100/N150.
+**Hardware-Empfehlung** (auf dem Zielgerät noch nicht gemessen, dafür gibt es den Hardware-Test `/hardware`): **Raspberry Pi 5, 8 GB** mit aktivem Kühler, NVMe-SSD, 10,1"-Display
+**1280×800** (Referenzformat). Alternative mit mehr Grafikleistung: Mini-PC mit Intel N100/N150.
+
+Gemessen mit `/hardware` bei 1280×800 (Bilder pro Sekunde, in Klammern der tiefste Wert):
+
+| Gerät | niedrig | mittel | hoch |
+|---|---|---|---|
+| Android-Gerät mit Mali-G715 (zwei Läufe, 2026-12-29) | Refrain 58 (57), sonst 60 | Refrain 57 (55), sonst 60 | Strophe 60, Refrain 51–54 (46), Finale 58–59 |
+
+Der Mali-G715 rechnet auf dem Papier mehrfach so schnell wie die Grafik eines N100 (≈ 290 GFLOPS) und erst recht wie die des Pi 5 (≈ 120): Das Ergebnis
+zeigt, dass die Bühne auf „hoch“ läuft, nicht, dass diese Geräte es schaffen. Der teuerste Teil ist überall der Refrain.
+
 Getestet werden **1024×600, 1280×800 und 1920×1200**.
 
 | Leitlinie | Stand |
@@ -898,6 +908,18 @@ Moment bleibt.
 | ✅ **Tanzarten** – jede Figur tanzt auf ihre Art | ✅ `lib/dance/tanzart.ts`: Roboter rucken von Pose zu Pose, Weihnachtsmann, Bär und Drache watscheln, Einhorn und Chibis hüpfen, dem Skelett schlackern die Arme, Katze und Vampir tanzen geschmeidig, Ritter und Pharao zackig, Astronauten schweben. Dazu trifft jede Figur den Schlag knackiger: kurz vorher schneller, danach steht die Pose. Im Gleichtakt bleiben alle zusammen, weil auf dem Schlag die Pose des Tanzplans gilt; ist der Schlag unsicher, wird es weniger | M |
 | ✅ **Chibis: Hände und Gesicht** – der große Kopf ist nicht mehr im Weg | ✅ `components/stage/grosskopf.ts`: Hände und Unterarme steckten in 5–7 % der Tanzposen bis zu 22 cm tief im eigenen Kopf, jetzt in 0,1 % (alle Figuren gemessen; `roboter-rob` 6,3 → 3,0 %). Beim Nicken bleibt das Gesicht zu sehen, Hüte sitzen im Nacken | S |
 
+### Stufe 24 – Techno, Deutschrock und Rap *(Stand 2026-12-29)*
+
+Leitlinie: Der Nutzer hört Techno, Deutschrock, Deutschrap und Hip-Hop. Diese Richtungen sollen aussehen wie ihre eigenen Konzerte, nicht wie Pop mit anderem Licht.
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ✅ **Genres sicher erkennen** – „Deutschrap“, „Straßenrap“, „Boom Bap“, „Neue Deutsche Härte“, „Schranz“, „Tekk“ | ✅ `lib/song-context/genres.ts`: Diese Namen nennen ihr Genre nicht im Klartext; Songtyp, Band, Bühne und Licht fanden darum nichts und wählten zufällig. Die Genre-Liste bekommt den Oberbegriff („hip hop“, „metal“, „techno“) gleich dahinter, alle Regeln profitieren davon | S |
+| ✅ **Publikum bei Rap** | ✅ `rapMenge` (`lib/stage/crowd-stile.ts`): schon in der Strophe wippen alle in den Knien, ein Arm geht im Takt auf und ab, im Refrain wird gesprungen; keine La-Ola, keine Wasserbälle. **Moshkreis** (`lib/stage/moshkreis.ts`): Vor dem zweiten und dem letzten Refrain weicht die Menge zu einem leeren Kreis auseinander, mit dem ersten Schlag springen alle hinein. Die Kamera zeigt es von oben, dahinter die Bühne | M |
+| ✅ **Publikum bei Techno** | ✅ `technoMenge`: alle stampfen durch und verlagern auf jeden Schlag das Gewicht, kaum Handys, dunkle Armbänder, kein Klatschen – auch nicht, wenn die KI-Regie es will. Gesprungen wird erst beim Drop. House und EDM feiern weiter wie Pop | M |
+| **Techno-Tänze** – Rave-Stampfen und Hakken | Die Crew hat für Techno nur allgemeine Clubtänze, gelegentlich sogar Breakdance; eigene Clips bauen (`scripts/eigene-taenze/`) | M |
+| **Deutschrock-Momente** – Fahnen, Bengalo-Licht, Arm in Arm den Refrain singen | Neue Momente für Menge und Crew | M |
+
 ---
 
 ## 14. Offene Fragen
@@ -921,7 +943,7 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 bis 12.7). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
-17, 18, 19, 20, 21, 22 und 23 und werden hier mit aufgenommen.
+17, 18, 19, 20, 21, 22, 23 und 24 und werden hier mit aufgenommen.
 
 ### Braucht das Gerät (Raspberry Pi)
 
@@ -930,6 +952,13 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Bildrate und Frame-Zeiten je Qualitätsstufe auf dem Pi messen, Standard-Qualität danach festlegen | Stufe 6, 12.1 | S |
 | Partikel und Publikum nach dieser Messung einstellen | Stufe 13 | S |
 | Govee: Segment-Lauflichter für RGBIC-Lampen (nur inoffizielle Befehle je Modell, braucht ein Gerät zum Prüfen) | Stufe 6 | M |
+
+### Techno, Deutschrock und Rap: Stufe 24 (Reihenfolge = Empfehlung)
+
+| Punkt | steht in der Zeile | Aufwand |
+|---|---|---|
+| Eigene Techno-Tänze (Rave-Stampfen, Hakken), kein Breakdance mehr bei Techno | Techno-Tänze | M |
+| Fahnen, Bengalo-Licht und Arm in Arm im Refrain | Deutschrock-Momente | M |
 
 ### Neue Ideen für die Show: Stufe 21 (Reihenfolge = Empfehlung)
 

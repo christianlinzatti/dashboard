@@ -196,6 +196,8 @@ export function buehneAus(
     ...(c.knownDrops ?? []).map((ms) => ({ was: "stelle" as const, name: "Drop", ms })),
     ...(c.knownPauses ?? []).map((p) => ({ was: "stelle" as const, name: "Break", ms: p.startMs })),
     ...eigenheitenOf(c).map((e) => ({ was: "stelle" as const, name: eigenText(e), ms: e.startMs })),
+    // steht nicht unter den Momenten des Abends: den gibt es in jedem Rapsong
+    ...(c.moshkreis ?? []).map((k) => ({ was: "stelle" as const, name: "Moshkreis", ms: k.startMs })),
     ...planMomente(c).map((x) => ({ was: "stelle" as const, name: MOMENT_LABEL[x.art], ms: x.ms })),
   ]
     .filter((x) => x.ms > t)

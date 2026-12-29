@@ -26,6 +26,7 @@ import { neckCheerAt } from "@/lib/stage/musiker/zusammenspiel";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { squeezeSpots } from "@/lib/stage/groesse";
 import { umbauMenge } from "@/lib/stage/umbaupause";
+import { moshkreisAt } from "@/lib/stage/moshkreis";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { crowdWithDynamik } from "@/lib/stage/dynamik";
@@ -299,6 +300,8 @@ export function Crowd({
       uWave: { value: 0 },
       uSing: { value: 0 },
       uCircle: { value: 0 },
+      // Moshkreis (moshkreisAt): x wie weit er offen steht, y wie sehr gemosht wird
+      uKreis: { value: new Vector2() },
       uRunway: { value: runway ? 1 : 0 },
       uExitAge: { value: -1 },
       uSwing: { value: 0 },
@@ -454,6 +457,8 @@ export function Crowd({
     u.uHandsKind!.value = kinds.hands;
     u.uWave!.value = c.wave;
     u.uCircle!.value = c.circle;
+    const kreis = f.playing ? moshkreisAt(choreo, f.t) : null;
+    (u.uKreis!.value as Vector2).set(kreis?.offen ?? 0, kreis?.mosh ?? 0);
     u.uSing!.value = sing;
     // Feuerzeuge/Taschenlampen schwenken im Takt
     u.uSwing!.value = c.lighter;
@@ -582,19 +587,23 @@ export function Crowd({
     const label =
       c.circle > 0.5
         ? "circlepit"
-        : c.mosh > 0.5
-          ? "moshpit"
-          : c.phones > 0.5
-            ? c.lighter > 0.5
-              ? "feuerzeuge"
-              : "handys"
-            : c.jump > 0.5
-              ? "springen"
-              : c.clap > 0.4
-                ? "klatschen"
-                : c.hands > 0.5
-                  ? "haende"
-                  : "ruhig";
+        : (kreis?.offen ?? 0) > 0.5
+          ? "moshkreis"
+          : c.mosh > 0.5
+            ? "moshpit"
+            : c.phones > 0.5
+              ? c.lighter > 0.5
+                ? "feuerzeuge"
+                : "handys"
+              : kinds.jump === 3 && c.jump > 0.3 && c.jump < 0.9
+                ? "stampfen"
+                : c.jump > 0.5
+                  ? "springen"
+                  : c.clap > 0.4
+                    ? "klatschen"
+                    : c.hands > 0.5
+                      ? "haende"
+                      : "ruhig";
     if (gl.domElement.dataset.crowd !== label) gl.domElement.dataset.crowd = label;
     const reagiert = [
       u.uSchirme!.value > 0.3 && "schirme",

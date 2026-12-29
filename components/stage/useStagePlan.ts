@@ -27,6 +27,7 @@ import { forcedLiveWissen, liveWissenFor } from "@/lib/show/live-wissen";
 import { forcedLeuchtanzug } from "@/lib/stage/leuchtanzug";
 import { forcedDuell } from "@/lib/stage/duell";
 import { forcedGruppen } from "@/lib/stage/gruppen";
+import { forcedMoshkreis } from "@/lib/stage/moshkreis";
 import { forcedKreistanz } from "@/lib/stage/kreistanz";
 import { forcedPolonaise } from "@/lib/stage/polonaise";
 import { forcedLineDance } from "@/lib/stage/linedance";
@@ -189,6 +190,7 @@ export function useStagePlan(
               leuchtanzug: forcedLeuchtanzug() || undefined,
               duell: forcedDuell() || undefined,
               gruppen: forcedGruppen() || undefined,
+              moshkreis: forcedMoshkreis() || undefined,
               kreistanz: forcedKreistanz() || undefined,
               polonaise: forcedPolonaise() || undefined,
               linedance: forcedLineDance() || undefined,

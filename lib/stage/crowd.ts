@@ -18,6 +18,8 @@ import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
 import { leuchtCrowd, leuchtDarkAt } from "./leuchtanzug";
 import { refrainArtOf, refrainCrowd } from "./refrain-gesicht";
 import { showArcAt } from "./show-arc";
+import { rapMenge, technoMenge } from "./crowd-stile";
+import { moshkreisAt } from "./moshkreis";
 import type { CrowdFrame } from "@/lib/stage/typen";
 import type { Choreography, Phrase, Anschluss } from "@/lib/dance/typen";
 
@@ -30,6 +32,7 @@ import type { Choreography, Phrase, Anschluss } from "@/lib/dance/typen";
  * - Instrumentalteile mit Energie: La-Ola-Welle läuft im Takt von links nach rechts durch die Menge
  * - Spannungsaufbau vor einem großen Einsatz: nach und nach gehen alle Hände hoch, die Armbänder funkeln immer dichter
  * - Rock: Moshpit und Crowdsurfer im Refrain, Circle-Pit im Instrumentalteil; fröhliche Songs: Wasserbälle im Refrain
+ * - Rap und Techno haben ihre eigene Art (crowd-stile.ts); im Rap öffnet sich vor dem Refrain ein Kreis (moshkreis.ts)
  * - Drop: alles auf Anschlag
  * - Songende (Band winkt, verbeugt sich): Applaus und Jubel
  */
@@ -174,6 +177,8 @@ function styled(f: CrowdFrame, p: Pick<Phrase, "section" | "energy">, style: Cro
 
 /** Zielzustand für eine Phrase – eine Regieanweisung (KI) geht vor */
 export function crowdProfile(p: Pick<Phrase, "section" | "energy" | "crowd">, style?: CrowdStyle): CrowdFrame {
+  if (style === "rap") return rapMenge(p.crowd ? DIRECTED[p.crowd] : baseProfile(p), p);
+  if (style === "techno") return technoMenge(p.crowd ? DIRECTED[p.crowd] : baseProfile(p), p);
   if (p.crowd) return DIRECTED[p.crowd];
   return styled(baseProfile(p), p, style);
 }
@@ -275,6 +280,9 @@ export const APPLAUSE: CrowdFrame = {
 
 /** Jubel zum letzten Schlag: alle Hände oben, springen, Armbänder voll – geklatscht wird nicht mehr */
 export const CHEER: CrowdFrame = { ...APPLAUSE, hands: 1, jump: 1, clap: 0, sway: 0 };
+
+/** Am Rand des offenen Kreises: alle warten auf den Sprung, einige filmen */
+const KREIS_OFFEN = { hands: 0.3, jump: 0.15, phones: 0.25, clap: 0, sway: 0.2, mosh: 0, wave: 0 } satisfies Partial<CrowdFrame>;
 
 const DROP: CrowdFrame = {
   hands: 1,
@@ -633,15 +641,21 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   const carry = badHandsAt(c, t);
   if (carry > 0) frame = mix(frame, { ...frame, hands: 1, jump: 0, mosh: 0, wave: 0, circle: 0 }, carry);
   const build = buildAt(c, t);
-  if (build > 0) frame = mix(frame, BUILD, Math.min(1, build * 1.4));
+  if (build > 0) frame = mix(frame, style === "techno" ? { ...BUILD, clap: 0 } : BUILD, Math.min(1, build * 1.4));
   // Anlauf zum Refrain: das Publikum klatscht im Takt mit, immer mehr steigen ein (die Hände dafür unten)
   const ramp = anlaufClapAt(c, t);
-  if (ramp)
+  if (ramp && style !== "techno")
     frame = mix(
       frame,
       { ...frame, clap: Math.max(frame.clap, ramp.clap), hands: Math.min(frame.hands, 0.3), jump: 0 },
       ramp.weight,
     );
+  // Rap: vor dem Refrain öffnet sich ein Kreis, mit dem ersten Schlag springen alle hinein
+  const kreis = moshkreisAt(c, t);
+  if (kreis) {
+    frame = mix(frame, { ...frame, ...KREIS_OFFEN }, kreis.offen);
+    frame = mix(frame, { ...DROP, mosh: 0.6 }, kreis.mosh);
+  }
   // Abgang: Applaus setzt mit dem Winken ein (über einen Schlag)
   const exit = exitAt(c, t);
   if (exit) {
@@ -721,12 +735,17 @@ export function crowdSpots(count: number, next: () => number): Float32Array {
  * - **Hände:** hoch im Takt, Faust pumpen (rechte Faust, links hängt), Wellen (beide Arme schwenken zusammen) oder
  *   Herz (beide Hände vor dem Gesicht, wie die Antwort an den Fontänen)
  *
+ * Dazu die feste Art von zwei Stilen: Rap federt in den Knien, ein Arm geht im Takt auf und ab (Armwippen), im Refrain Pogo;
+ * Techno stampft von Bein zu Bein, einzelne Fäuste.
+ *
  * Dazu Grüppchen (CROWD_GROUP_SHARE der Zellen im Publikums-Shader), die jeweils die nächste Fassung tanzen.
  */
 export const CLAP_KINDS = ["ueberkopf", "brust", "doppelt"] as const;
-export const JUMP_KINDS = ["huepfen", "pogo", "wippen"] as const;
-export const HANDS_KINDS = ["hoch", "faust", "wellen", "herz"] as const;
-type CrowdKinds = { clap: 0 | 1 | 2; jump: 0 | 1 | 2; hands: 0 | 1 | 2 | 3 };
+export const JUMP_KINDS = ["huepfen", "pogo", "wippen", "stampfen"] as const;
+export const HANDS_KINDS = ["hoch", "faust", "wellen", "herz", "armwippen"] as const;
+type CrowdKinds = { clap: 0 | 1 | 2; jump: 0 | 1 | 2 | 3; hands: 0 | 1 | 2 | 3 | 4 };
+/** so viele Fassungen der Hände wechseln von Song zu Song (ohne die feste des Rap) */
+const HANDS_WECHSEL = 4;
 /** Anteil der Grüppchen (Zellen von 2,2 m), die eine andere Fassung tanzen als der Rest */
 export const CROWD_GROUP_SHARE = 0.18;
 
@@ -742,6 +761,9 @@ export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "cro
   const key = `${c.trackKey}:${p?.section ?? "intro"}`;
   // Wippen nur in ruhigen Teilen – wo es hoch hergeht (Refrain, ab Energie 2), wird gehüpft oder gepogt
   const jumpRoll = kindHash(`${key}:springen`);
+  if (!c.stil && c.crowdStyle === "techno") return { clap: 0, jump: 3, hands: 1 };
+  if (!c.stil && c.crowdStyle === "rap")
+    return { clap: 0, jump: p && (p.section === "chorus" || p.energy >= 3) ? 1 : 2, hands: 4 };
   // Walzer, Tango und Flamenco: niemand hüpft, alle wippen
   const jump = c.stil
     ? 2
@@ -756,7 +778,7 @@ export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "cro
     // Palmas klatscht man vor der Brust
     clap: c.stil === "flamenco" ? 1 : kindHash(`${key}:klatschen`),
     jump,
-    hands: kindHash(`${key}:haende`, HANDS_KINDS.length) as CrowdKinds["hands"],
+    hands: kindHash(`${key}:haende`, HANDS_WECHSEL) as CrowdKinds["hands"],
   };
 }
 

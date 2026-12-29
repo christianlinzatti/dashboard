@@ -32,6 +32,7 @@ import { djModus, planKarussell } from "@/lib/stage/dj-modus";
 import { planGruppen } from "@/lib/stage/gruppen";
 import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planPolonaise } from "@/lib/stage/polonaise";
+import { planMoshkreis } from "@/lib/stage/moshkreis";
 import { planLineDance } from "@/lib/stage/linedance";
 import { paarArtOf, planPaartanz, type PaarArt } from "@/lib/stage/paartanz";
 import { planEigenheiten } from "@/lib/dance/eigenheiten";
@@ -194,6 +195,8 @@ export function planChoreography(
     kreistanz?: boolean;
     /** Polonaise erzwingen (Demos: ?polonaise=1), sonst in gut der Hälfte der Schlager */
     polonaise?: boolean;
+    /** Moshkreis erzwingen (Demos: ?moshkreis=1), sonst nur im Rap */
+    moshkreis?: boolean;
     /** Line Dance erzwingen (Demos: ?linedance=1), sonst in den meisten Countrysongs */
     linedance?: boolean;
     /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager; ?paartanz=rocknroll), sonst nach Musikrichtung und Zufall */
@@ -597,7 +600,8 @@ export function planChoreography(
   // Rollen: bei Songs mit Hintergrundstimmen stehen Hintergrundsänger am Rand statt zu tanzen
   const chor = planChor(song, order, available, opts.chor);
   const shown = phrases.map((p, i) => {
-    const wave = waveShots(p, crowdStyle);
+    // Rap und Techno haben keine La-Ola; geschnitten wird wie im Pop
+    const wave = waveShots(p, crowdStyle === "rock" || crowdStyle === "ballade" ? crowdStyle : null);
     const cut = farewell(fanShots(wave, barMs, rFan, handschrift), i === phrases.length - 1);
     const p2 = wave === p ? crowdShots(cut, rCrowd, handschrift) : cut;
     return chor ? mitChor(p2, chor, order) : p2;
@@ -652,18 +656,21 @@ export function planChoreography(
   // DJ-Modus: Karussell aus Szenen, wenn der Song keine Liedstruktur hat (eigene Zufallsfolge)
   const karussell = djModus(song) ? planKarussell(phrases, barMs, rng(`${song.trackKey}:karussell${variant}`)) : null;
   // Kreistanz in Folk-Songs, Polonaise in Schlagern: eigene Zufallsfolgen, nie zugleich mit einem anderen Moment
+  const momente = [
+    vorspann && { startMs: 0, endMs: vorspann.einsatzMs },
+    stromausfall,
+    kostuem,
+    singAlong,
+    publikumsbad,
+    leuchtanzug,
+    duell,
+    gast && { startMs: gast.inMs, endMs: gast.outMs },
+  ];
   const gruppentanz = {
     ids: mitGesten(order, chor ?? undefined),
     ruhig: crowdStyle === "ballade" || opts.phase === "durchatmen",
     busy: [
-      vorspann && { startMs: 0, endMs: vorspann.einsatzMs },
-      stromausfall,
-      kostuem,
-      singAlong,
-      publikumsbad,
-      leuchtanzug,
-      duell,
-      gast && { startMs: gast.inMs, endMs: gast.outMs },
+      ...momente,
       // Innehalten vor dem großen Einsatz: der Kreis stünde mitten im Aufstellen still
       ...climaxes.filter((k) => k.countdown).map((k) => ({ startMs: k.atMs - barMs, endMs: k.atMs })),
     ],
@@ -734,6 +741,11 @@ export function planChoreography(
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
+  // Rap: vor dem Refrain öffnet sich ein Kreis in der Menge (auch vor dem großen Einsatz: genau dann springen alle)
+  const moshkreis =
+    (crowdStyle === "rap" && opts.phase !== "durchatmen") || opts.moshkreis
+      ? planMoshkreis(phrases, barMs, { busy: [...momente, gruppen] })
+      : [];
   // Eigenheiten der Figuren: eigene Zufallsfolge, nie neben einem anderen Moment und nicht, während die Figur singt
   const eigenheiten = planEigenheiten(phrases, {
     barMs,
@@ -785,6 +797,7 @@ export function planChoreography(
     ...(leuchtanzug && { leuchtanzug }),
     ...(duell && { duell }),
     ...(gruppen && { gruppen }),
+    ...(moshkreis.length && { moshkreis }),
     ...(kreistanz && { kreistanz }),
     ...(polonaise && { polonaise }),
     ...(linedance && { linedance }),
