@@ -6,6 +6,7 @@ import type { BandRole } from "./band";
 import { solistenOf } from "./band";
 import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
 import { kostuemDarkAt } from "./kostuem";
+import { bildMal } from "./licht-momente";
 import { leuchtDarkAt } from "./leuchtanzug";
 import { stromausfallRest } from "./stromausfall";
 import { vorspannAt } from "./vorspann";
@@ -114,6 +115,7 @@ export function withDynamik(lf: LightFrame, d: Dynamik | null): LightFrame {
     ...(a > 0 && { blackout: ACAPPELLA_SCHLEIER * a }),
     fog: lf.fog + (Math.max(lf.fog, BREAKDOWN_NEBEL) - lf.fog) * b,
     signal: { ...lf.signal, brightness: lf.signal.brightness * wand, pulse: lf.signal.pulse * rest, chase: -1 },
+    bild: bildMal(lf.bild, wand),
   };
 }
 

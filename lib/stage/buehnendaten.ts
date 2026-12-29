@@ -16,6 +16,7 @@ import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
 import { songbildAt, songbildId } from "./songbild";
 import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
+import { raumSignal } from "./raumlicht";
 import type { ThemeId } from "@/lib/show/auswahl";
 
 /**
@@ -146,6 +147,7 @@ export function buehneAus(
   const { choreo: c, t, licht: l, marken: m } = s;
   const aufbau = aufbauAus(c);
   const phrase = c.phrases[phraseIndexAt(c, t)];
+  const raum = raumSignal(l);
   const jetzt = aufbau.findLast((a) => a.vonMs <= t);
   const besonderes = (
     [
@@ -218,9 +220,9 @@ export function buehneAus(
     aufbauQuelle: aufbauQuelle(song),
     licht: {
       szene: l.scene,
-      grund: l.signal.base,
-      akzent: l.signal.accent,
-      helligkeit: rund(l.signal.brightness),
+      grund: raum.base,
+      akzent: raum.accent,
+      helligkeit: rund(raum.brightness),
       nebel: rund(l.fog),
       strobo: rund(l.strobe),
       blinder: rund(l.blinders),

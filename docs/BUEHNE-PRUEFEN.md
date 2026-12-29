@@ -300,6 +300,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - **Licht zum Wandbild** (`lib/stage/bild-licht.ts`): Neonlicht mit `songbild=stadt,gewitter`, Blitze t = 35 240 (nah; davor 35 100) und 63 900
   (aus der Menge); `strand,sonne` und `wald,feuer` 33 300; `stadt,feuerwerk` 33 200–33 900; `huegel,regenbogen` 24 000. Marke `data-bild-licht`.
   Von hinten im Refrain steht die Kamera auf der Bühne: dort sieht man den Schein nur auf der Menge.
+  Lampen im Raum ohne echte Lampen: `tests/unit/raumlicht.test.ts` spielt eine Strecke durch die Bridge-Logik (`LampController`) und
+  liefert Farbe und Helligkeit je Lampe – bei neuen Lampen-Effekten auch die Befehle je Lampe und Sekunde ansehen (Grenze 20, Ziel < 12).
 - **Albumabend** (`lib/stage/albumabend.ts`): `?demo=neonlicht&t=194000&programm=album` (Song 3 von 5, Titel schon abgehakt),
   `programm=albumende` (letzter Song). Die Liste steht nur auf Bühnen mit LED-Wand, vor dem Abgang (danach Laser-Schrift).
 - **Handschrift einer Playlist** (`lib/playlists/stil.ts`): `?programm=1&stil=<bühne>,<profil>,<motto>`, Teile dürfen leer

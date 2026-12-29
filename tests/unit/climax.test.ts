@@ -171,7 +171,7 @@ describe("Lauflicht über die Govee-Lampen", () => {
   it("die Lampe an der Lauflicht-Position strahlt, die anderen glimmen", () => {
     const states = [0, 1, 2, 3].map((index) => deviceStateFor({ ...sig, chase: 0.6 }, "grund", true, { index, count: 4 }));
     expect(states.map((s) => s.brightness)).toEqual([10, 10, 100, 10]);
-    expect(states[2]!.color).toEqual({ r: 256, g: 0, b: 128 });
+    expect(states[2]!.color).toEqual({ r: 255, g: 0, b: 128 });
     // ohne Lauflicht wie bisher nach Rolle
     expect(deviceStateFor(sig, "grund", true, { index: 2, count: 4 }).brightness).toBe(45);
     // ausgeschaltet bleibt aus
