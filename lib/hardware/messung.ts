@@ -26,6 +26,15 @@ export const STELLEN = [
 export const EINSCHWINGEN_MS = 2500;
 export const MESSDAUER_MS = 8000;
 
+/** Dauertest: immer dieselbe Songminute (Refrain, Bridge, Finale), damit nur das Gerät den Unterschied macht */
+export const DAUER_MINUTEN = 20;
+export const DAUER_VON = 85_000;
+/** ab so vielen Minuten lassen sich Anfang und Ende vergleichen */
+export const MINDEST_MINUTEN = 6;
+const VERGLEICH_MINUTEN = 3;
+/** so viel langsamer am Ende gilt als Einbruch; darunter ist es Messrauschen */
+const EINBRUCH = 0.1;
+
 /** `fps`: Bilder je Sekunde im Mittel, `tief`: in der schwächsten Sekunde */
 export type Messwert = { fps: number; tief: number };
 
@@ -55,6 +64,7 @@ export const geraetAus = (grafik: string): Geraet => ({ grafik, software: SOFTWA
 /** Nachrichten aus dem Rahmen */
 export type MessNachricht =
   | { messung: "stelle"; nr: number }
+  | { messung: "minute"; wert: Messwert; geraet: Geraet }
   | { messung: "fertig"; werte: Messwert[]; geraet: Geraet }
   | { messung: "fehler"; text: string };
 
@@ -70,13 +80,14 @@ export function urteil({ werte }: StufenErgebnis): Urteil {
 
 type Fazit = { art: "gut" | "knapp" | "schwach" | "ungültig"; stufe?: Quality; text: string };
 
+const UNGUELTIG = {
+  art: "ungültig",
+  text: "Kein gültiges Ergebnis: Die Grafikbeschleunigung ist in diesem Browser aus, die Bilder rechnet der Prozessor.",
+} as const;
+
 /** Die höchste Stufe, die flüssig läuft – sonst die höchste, die gerade noch geht */
 export function fazit(ergebnisse: readonly StufenErgebnis[], geraet: Geraet | null): Fazit {
-  if (geraet?.software)
-    return {
-      art: "ungültig",
-      text: "Kein gültiges Ergebnis: Die Grafikbeschleunigung ist in diesem Browser aus, die Bilder rechnet der Prozessor.",
-    };
+  if (geraet?.software) return UNGUELTIG;
   const letzte = (u: Urteil) => ergebnisse.filter((e) => urteil(e) === u).at(-1);
   const mitte = (e: StufenErgebnis) => Math.min(...e.werte.map((w) => w.fps));
   const gut = letzte("flüssig");
@@ -106,5 +117,49 @@ export function alsText(ergebnisse: readonly StufenErgebnis[], a: Aufloesung, ge
         `${e.stufe}: ${e.werte.map((w, i) => `${STELLEN[i]?.name} ${w.fps} (tiefster Wert ${w.tief})`).join(", ")} → ${urteil(e)}`,
     ),
     fazit(ergebnisse, geraet).text,
+  ].join("\n");
+}
+
+type DauerFazit = { art: "hält" | "langsamer" | "einbruch" | "knapp" | "ungültig"; text: string };
+
+/** Vergleicht die ersten mit den letzten drei Minuten */
+export function dauerFazit(werte: readonly Messwert[], stufe: Quality, geraet: Geraet | null): DauerFazit {
+  if (geraet?.software) return UNGUELTIG;
+  const mittel = (w: readonly Messwert[]) => Math.round(w.reduce((s, x) => s + x.fps, 0) / w.length);
+  const anfang = mittel(werte.slice(0, VERGLEICH_MINUTEN));
+  const ende = mittel(werte.slice(-VERGLEICH_MINUTEN));
+  const gut = perfGrade(ende) === "flüssig";
+  const minuten = werte.length;
+  const ruckler = werte.filter((w) => w.tief < 20).length;
+  const zusatz = ruckler ? ` Kurze Ruckler gab es in ${ruckler} von ${minuten} Minuten.` : "";
+  if (anfang - ende < EINBRUCH * anfang)
+    return gut
+      ? {
+          art: "hält",
+          text: `„${stufe}“ läuft auch nach ${minuten} Minuten flüssig: ${ende} Bilder pro Sekunde, am Anfang ${anfang}.${zusatz}`,
+        }
+      : {
+          art: "knapp",
+          text: `Das Gerät hält sein Tempo, ist für „${stufe}“ aber von Anfang an zu langsam: ${ende} Bilder pro Sekunde.`,
+        };
+  if (gut)
+    return {
+      art: "langsamer",
+      text: `Das Gerät wird langsamer, bleibt aber flüssig: von ${anfang} auf ${ende} Bilder pro Sekunde in ${minuten} Minuten.${zusatz}`,
+    };
+  const rat = stufe === "niedrig" ? "Es braucht eine bessere Kühlung." : "Nimm eine Stufe niedriger oder kühle das Gerät besser.";
+  return {
+    art: "einbruch",
+    text: `Das Gerät bricht ein: von ${anfang} auf ${ende} Bilder pro Sekunde in ${minuten} Minuten, zu wenig für „${stufe}“. ${rat}`,
+  };
+}
+
+export function dauerAlsText(werte: readonly Messwert[], stufe: Quality, a: Aufloesung, geraet: Geraet | null): string {
+  return [
+    `Sonic Stage Dauertest, ${a.name}, „${stufe}“`,
+    ...(geraet ? [`Grafik: ${geraet.grafik}`] : []),
+    `Bilder pro Sekunde je Minute: ${werte.map((w) => w.fps).join(", ")}`,
+    `schwächste Sekunde je Minute: ${werte.map((w) => w.tief).join(", ")}`,
+    dauerFazit(werte, stufe, geraet).text,
   ].join("\n");
 }
