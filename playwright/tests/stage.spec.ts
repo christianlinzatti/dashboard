@@ -43,21 +43,21 @@ test.describe("Bühne & Licht", () => {
 
   // Kamera-Einstellungen und Drehbühne (aus dem Plan des Demo-Songs)
   const shots = [
-    { name: "kamera-nah", q: "demo=neonlicht&t=20000&lyrics=karaoke", camera: "nah" },
-    { name: "kamera-kreisfahrt", q: "demo=neonlicht&t=50000&lyrics=karaoke", camera: "kreisfahrt" },
-    { name: "drehbuehne", q: "demo=abendrot&t=45000", camera: "untersicht+drehbuehne" },
+    { name: "kamera-nah", q: "demo=neonlicht&t=20000&lyrics=karaoke", camera: "nah", schaerfe: "1" },
+    { name: "kamera-kreisfahrt", q: "demo=neonlicht&t=50000&lyrics=karaoke", camera: "kreisfahrt", schaerfe: "" },
+    { name: "drehbuehne", q: "demo=abendrot&t=45000", camera: "untersicht+drehbuehne", schaerfe: "" },
     // Abschied: der Kran zieht sich in der letzten Outro-Phrase zurück
-    { name: "kamera-kran", q: "demo=neonlicht&t=196000", camera: "kran" },
+    { name: "kamera-kran", q: "demo=neonlicht&t=196000", camera: "kran", schaerfe: "" },
   ] as const;
-  for (const { name, q, camera } of shots) {
+  for (const { name, q, camera, schaerfe } of shots) {
     test(`Kamera ${name}`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(`/?${q}&qualitaet=hoch`);
       await ready(page);
       await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-camera", camera);
-      // Tiefenschärfe nur ganz nah
-      await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-schaerfe", camera === "nah" ? "1" : "");
+      // Tiefenschärfe: nah der Hintergrund, aus der Menge der Vordergrund
+      await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-schaerfe", schaerfe);
       await expect(page).toHaveScreenshot(`${name}.png`);
       expect(errors).toEqual([]);
     });
@@ -154,17 +154,19 @@ test.describe("Bühne & Licht", () => {
 
   // Publikum: Handylichter im ruhigen Outro, Springen mit Armbändern im Refrain
   const crowd = [
-    { name: "publikum-handys", q: "demo=neonlicht&t=180000&buehne=festival", state: "handys" },
+    { name: "publikum-handys", q: "demo=neonlicht&t=180000&buehne=festival", state: "handys", schaerfe: "vorn" },
     // zweiter Refrain: im ersten springt erst die Hälfte (lib/stage/refrain-gesicht.ts)
-    { name: "publikum-refrain", q: "demo=neonlicht&t=96000&lyrics=karaoke&buehne=festival", state: "springen" },
+    { name: "publikum-refrain", q: "demo=neonlicht&t=96000&lyrics=karaoke&buehne=festival", state: "springen", schaerfe: "" },
   ] as const;
-  for (const { name, q, state } of crowd) {
+  for (const { name, q, state, schaerfe } of crowd) {
     test(`Publikum ${name}`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(`/?${q}&qualitaet=hoch`);
       await ready(page);
       await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-crowd", state);
+      // aus der Menge gefilmt verschwimmen die Hände dicht vor der Linse
+      await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-schaerfe", schaerfe);
       await expect(page).toHaveScreenshot(`${name}.png`);
       expect(errors).toEqual([]);
     });

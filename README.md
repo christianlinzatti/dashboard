@@ -342,7 +342,7 @@ Bloom und Strobe bei Drops. Der **LightDirector** (`lib/stage/lights.ts`) wählt
 bewegt die Scheinwerfer im Beat-Raster und wechselt Farben auf Taktanfang; er liefert auch ein
 geräteunabhängiges Lichtsignal für die Govee-Lampen (Stufe 3). Qualitätsstufen niedrig/mittel/hoch
 (Pi 4 / Pi 5 / Mini-PC), „Auto“ passt sich der Bildrate an; Qualität und Strobe in der Steuerleiste.
-Auf „hoch“ verschwimmt in Nahaufnahmen der Hintergrund wie bei einer Konzertkamera.
+Auf „hoch“ verschwimmt in Nahaufnahmen der Hintergrund wie bei einer Konzertkamera, aus der Menge gefilmt die Hände und Schilder vor der Linse.
 
 **Neu: Hardware-Test** – Reicht ein Gerät für die Bühne? `/hardware` (auch über das Debug-Panel) spielt drei anspruchsvolle Stellen in allen
 drei Stufen, genau in der Auflösung des geplanten Displays, und nennt am Ende die beste Stufe, die flüssig läuft. Ohne Anmeldung, also auch auf

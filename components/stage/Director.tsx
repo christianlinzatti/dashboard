@@ -822,12 +822,12 @@ export function Director({
     }
     camera.lookAt(cam.target[0], cam.target[1] + quake, cam.target[2]);
     frameRef.current.camPos = [camera.position.x, camera.position.y, camera.position.z];
-    frameRef.current.schaerfe = schaerfeAus(cam, aspect);
     // für Tests und Debug: aktuelle Kameraeinstellung und Drehbühne am Canvas
     const phrase = choreo.phrases[phraseIndexAt(choreo, t)];
     const now = crowdCut ? "publikum" : shotAt(choreo, t);
     const label = `${now}${phrase?.turn ? "+drehbuehne" : ""}`;
     frameRef.current.shot = now;
+    frameRef.current.schaerfe = schaerfeAus(cam, aspect, playing && now === "fan");
     if (label !== shot.current) gl.domElement.dataset.camera = shot.current = label;
     if (phrase && gl.domElement.dataset.moment !== phrase.moment) gl.domElement.dataset.moment = phrase.moment;
     if (gl.domElement.dataset.scene !== lf.scene) gl.domElement.dataset.scene = lf.scene;
