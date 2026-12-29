@@ -184,9 +184,10 @@ test.describe("Bühne & Licht", () => {
     ["modular-quaternius", "frau-hexe,mann-koenig,frau-scifi", "festival"],
     ["figuren-roboter-quaternius", "figur-klara,roboter-rob,mann-arbeiter", "festival"],
   ] as const) {
+    // ohne Tiefenschärfe: geprüft werden alle drei Figuren, nicht nur der Sänger vorn
     test(`Neue Avatare tanzen: ${name}`, async ({ page }) => {
       const errors = collectErrors(page);
-      await page.goto(`/?demo=neonlicht&t=24000&avatare=${cast}&buehne=${theme}&qualitaet=hoch`);
+      await page.goto(`/?demo=neonlicht&t=24000&avatare=${cast}&buehne=${theme}&qualitaet=hoch&schaerfe=0`);
       await ready(page);
       await expect(page.locator("[data-cast]")).toHaveAttribute("data-cast", cast);
       await expect(page).toHaveScreenshot(`avatare-${name}.png`);
@@ -351,7 +352,7 @@ test.describe("Bühne & Licht", () => {
 
   test("Avatar-Stil „nur Chibis“: alle Figuren auf der Bühne sind Chibis", async ({ page }) => {
     const errors = collectErrors(page);
-    await page.goto("/?demo=neonlicht&t=24000&stil=chibi&buehne=festival&qualitaet=hoch");
+    await page.goto("/?demo=neonlicht&t=24000&stil=chibi&buehne=festival&qualitaet=hoch&schaerfe=0");
     await ready(page);
     const cast = (await page.locator("[data-cast]").getAttribute("data-cast"))!.split(",");
     expect(cast.length).toBeGreaterThanOrEqual(3);
@@ -363,7 +364,7 @@ test.describe("Bühne & Licht", () => {
   test("Outfits: die Crew trägt den Look des Leads", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto("/?demo=hoshizora&t=12000&qualitaet=hoch");
+    await page.goto("/?demo=hoshizora&t=12000&qualitaet=hoch&schaerfe=0");
     await ready(page);
     await expect(page.locator("[data-outfits]")).toHaveAttribute("data-outfits", "eis,eis,eis");
     await expect(page).toHaveScreenshot("outfit-eis.png");
