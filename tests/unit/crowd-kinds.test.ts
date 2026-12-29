@@ -11,7 +11,7 @@ import { CLAP_KINDS, HANDS_KINDS, JUMP_KINDS, crowdKindsAt } from "@/lib/stage/c
 const songs = Object.values(fixtures).flatMap((song) =>
   Array.from({ length: 12 }, (_, k) =>
     planChoreography(
-      // ein paar davon als Rap: der hat seine feste Art (tests/unit/moshkreis.test.ts)
+      // ein paar davon als Rap: der hat seine feste Art (tests/unit/pits.test.ts)
       {
         ...song!,
         trackKey: `publikum-${k}-${song!.trackKey}`,

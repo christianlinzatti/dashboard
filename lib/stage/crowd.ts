@@ -19,7 +19,7 @@ import { leuchtCrowd, leuchtDarkAt } from "./leuchtanzug";
 import { refrainArtOf, refrainCrowd } from "./refrain-gesicht";
 import { showArcAt } from "./show-arc";
 import { rapMenge, technoMenge } from "./crowd-stile";
-import { moshkreisAt } from "./moshkreis";
+import { pitAt } from "./pits";
 import type { CrowdFrame } from "@/lib/stage/typen";
 import type { Choreography, Phrase, Anschluss } from "@/lib/dance/typen";
 
@@ -32,7 +32,7 @@ import type { Choreography, Phrase, Anschluss } from "@/lib/dance/typen";
  * - Instrumentalteile mit Energie: La-Ola-Welle läuft im Takt von links nach rechts durch die Menge
  * - Spannungsaufbau vor einem großen Einsatz: nach und nach gehen alle Hände hoch, die Armbänder funkeln immer dichter
  * - Rock: Moshpit und Crowdsurfer im Refrain, Circle-Pit im Instrumentalteil; fröhliche Songs: Wasserbälle im Refrain
- * - Rap und Techno haben ihre eigene Art (crowd-stile.ts); im Rap öffnet sich vor dem Refrain ein Kreis (moshkreis.ts)
+ * - Rap und Techno haben ihre eigene Art (crowd-stile.ts); Moshkreis und Wall of Death vor dem Refrain: pits.ts
  * - Drop: alles auf Anschlag
  * - Songende (Band winkt, verbeugt sich): Applaus und Jubel
  */
@@ -282,7 +282,16 @@ export const APPLAUSE: CrowdFrame = {
 export const CHEER: CrowdFrame = { ...APPLAUSE, hands: 1, jump: 1, clap: 0, sway: 0 };
 
 /** Am Rand des offenen Kreises: alle warten auf den Sprung, einige filmen */
-const KREIS_OFFEN = { hands: 0.3, jump: 0.15, phones: 0.25, clap: 0, sway: 0.2, mosh: 0, wave: 0 } satisfies Partial<CrowdFrame>;
+const KREIS_OFFEN = {
+  hands: 0.3,
+  jump: 0.15,
+  phones: 0.25,
+  clap: 0,
+  sway: 0.2,
+  mosh: 0,
+  wave: 0,
+  circle: 0,
+} satisfies Partial<CrowdFrame>;
 
 const DROP: CrowdFrame = {
   hands: 1,
@@ -650,8 +659,8 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
       { ...frame, clap: Math.max(frame.clap, ramp.clap), hands: Math.min(frame.hands, 0.3), jump: 0 },
       ramp.weight,
     );
-  // Rap: vor dem Refrain öffnet sich ein Kreis, mit dem ersten Schlag springen alle hinein
-  const kreis = moshkreisAt(c, t);
+  // Moshkreis und Wall of Death: vor dem Refrain macht die Menge Platz, mit dem ersten Schlag geht es los
+  const kreis = pitAt(c, t);
   if (kreis) {
     frame = mix(frame, { ...frame, ...KREIS_OFFEN }, kreis.offen);
     frame = mix(frame, { ...DROP, mosh: 0.6 }, kreis.mosh);

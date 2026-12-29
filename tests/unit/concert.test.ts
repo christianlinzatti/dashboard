@@ -48,7 +48,7 @@ describe("Publikums-Regie", () => {
     expect(crowdProfile({ section: "verse", energy: 1, crowd: "welle" }).wave).toBe(1);
     // Rock: im lauten Instrumentalteil lieber ein Circle-Pit statt La-Ola
     expect(crowdProfile({ section: "instrumental", energy: 3 }, "rock")).toMatchObject({ circle: 1, wave: 0 });
-    // (Techno kennt keine La-Ola, tests/unit/moshkreis.test.ts)
+    // (Techno kennt keine La-Ola, tests/unit/pits.test.ts)
     const c = planChoreography(
       {
         ...instrumental,

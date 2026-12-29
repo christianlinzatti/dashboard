@@ -26,7 +26,7 @@ import { neckCheerAt } from "@/lib/stage/musiker/zusammenspiel";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { squeezeSpots } from "@/lib/stage/groesse";
 import { umbauMenge } from "@/lib/stage/umbaupause";
-import { moshkreisAt } from "@/lib/stage/moshkreis";
+import { pitAt } from "@/lib/stage/pits";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { crowdWithDynamik } from "@/lib/stage/dynamik";
@@ -300,8 +300,8 @@ export function Crowd({
       uWave: { value: 0 },
       uSing: { value: 0 },
       uCircle: { value: 0 },
-      // Moshkreis (moshkreisAt): x wie weit er offen steht, y wie sehr gemosht wird
-      uKreis: { value: new Vector2() },
+      // Moshkreis und Wall of Death (pitAt): x wie weit der Platz offen steht, y wie sehr gemosht wird, z 1 = Wall
+      uKreis: { value: new Vector3() },
       uRunway: { value: runway ? 1 : 0 },
       uExitAge: { value: -1 },
       uSwing: { value: 0 },
@@ -457,8 +457,8 @@ export function Crowd({
     u.uHandsKind!.value = kinds.hands;
     u.uWave!.value = c.wave;
     u.uCircle!.value = c.circle;
-    const kreis = f.playing ? moshkreisAt(choreo, f.t) : null;
-    (u.uKreis!.value as Vector2).set(kreis?.offen ?? 0, kreis?.mosh ?? 0);
+    const kreis = f.playing ? pitAt(choreo, f.t) : null;
+    (u.uKreis!.value as Vector3).set(kreis?.offen ?? 0, kreis?.mosh ?? 0, kreis?.art === "wall" ? 1 : 0);
     u.uSing!.value = sing;
     // Feuerzeuge/Taschenlampen schwenken im Takt
     u.uSwing!.value = c.lighter;
@@ -588,7 +588,9 @@ export function Crowd({
       c.circle > 0.5
         ? "circlepit"
         : (kreis?.offen ?? 0) > 0.5
-          ? "moshkreis"
+          ? kreis?.art === "wall"
+            ? "wallofdeath"
+            : "moshkreis"
           : c.mosh > 0.5
             ? "moshpit"
             : c.phones > 0.5

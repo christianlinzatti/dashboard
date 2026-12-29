@@ -57,7 +57,7 @@ export const MOTION = /* glsl */ `
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
-  uniform vec2 uKreis;
+  uniform vec3 uKreis;
   uniform vec2 uDuelFrom, uDuelTo; uniform float uDuelBeats, uDuelLook;
   /** Zuschauergruppen (gruppenAt): wie weit der Moment läuft; wie sehr die linke bzw. rechte Hälfte im Bild dran ist */
   uniform float uTeam; uniform vec2 uTeamSides;
@@ -339,12 +339,14 @@ export const MOTION = /* glsl */ `
     // Schulterzucken: der ganze Arm geht mit der Schulter kurz hoch
     return pivot + q + vec3(0.0, shrug(side), 0.0);
   }
-  /** Mitte des Circle-Pits und des Moshkreises (links vor der Bühne, neben dem Laufsteg) */
+  /** Mitte von Circle Pit, Moshkreis und Wall of Death (links vor der Bühne, neben dem Laufsteg) */
   const vec2 PIT = vec2(-3.0, 8.4);
   /** Moshpit: nur vor der Bühnenmitte (vorne, nicht zu weit seitlich) */
   float pit(vec3 spot) {
     float vorn = uMosh * smoothstep(9.5, 6.5, length(spot.xy)) * smoothstep(3.6, 1.8, abs(spot.x));
-    return max(vorn, uKreis.y * smoothstep(3.2, 2.2, distance(spot.xy, PIT)));
+    vec2 d = abs(spot.xy - PIT);
+    float gasse = smoothstep(2.2, 1.3, d.x) * smoothstep(4.2, 3.2, d.y);
+    return max(vorn, uKreis.y * mix(smoothstep(3.2, 2.2, length(d)), gasse, uKreis.z));
   }
   /** Springen: versetzt je Grüppchen; wer nicht springt (vor allem hinten), wippt in den Knien */
   float hop(vec4 r) {
@@ -403,10 +405,10 @@ export const MOTION = /* glsl */ `
     if (uCircle > 0.001) {
       vec2 d = s - PIT;
       float r = length(d);
-      float w = uCircle * smoothstep(2.9, 2.2, r);
+      float w = uCircle * smoothstep(3.2, 2.5, r);
       if (w > 0.0) {
         float rr = max(r, 1.2);
-        float a = atan(d.y, d.x) - uTime * 1.5 / rr;
+        float a = atan(d.y, d.x) - uTime * 2.4 / rr;
         s = mix(s, PIT + rr * vec2(cos(a), sin(a)), w);
         // im Uhrzeigersinn: die Läufer schauen tangential nach vorn
         runDir = vec2(sin(a), -cos(a));
@@ -414,8 +416,21 @@ export const MOTION = /* glsl */ `
       }
     }
     vec2 toStage = normalize(-s);
+    // Wall of Death: die Menge teilt sich, zwischen beiden Hälften steht eine Gasse zur Bühne hin offen; dann rennen sie aufeinander zu
+    if (uKreis.z > 0.5) {
+      vec2 d = s - PIT;
+      float seite = d.x < 0.0 ? -1.0 : 1.0;
+      // rechts endet der Platz am Laufsteg
+      float weit = seite > 0.0 ? mix(3.0, 2.0, uRunway) : 3.2;
+      float q = min(abs(d.x) / weit, 1.0);
+      float enden = smoothstep(4.4, 3.6, abs(d.y));
+      float w = enden * smoothstep(1.0, 0.8, q);
+      float ziel = mix(q * mix(1.0, 0.35 + 0.65 * q, uKreis.y), mix(1.35 / weit, 1.0, q), uKreis.x);
+      if (q < 1.0) s.x = PIT.x + seite * weit * mix(q, ziel, enden);
+      toStage = normalize(mix(toStage, vec2(-seite, 0.0), 0.95 * w * max(uKreis.x, 0.7 * uKreis.y)) + vec2(0.0, -0.0001));
+    }
     // Moshkreis: wer im Kreis steht, weicht an den Rand und schaut hinein; dann rücken alle zur Mitte auf
-    if (uKreis.x + uKreis.y > 0.001) {
+    if (uKreis.z < 0.5 && uKreis.x + uKreis.y > 0.001) {
       vec2 d = s - PIT;
       float r = length(d);
       float w = smoothstep(4.0, 3.2, r);

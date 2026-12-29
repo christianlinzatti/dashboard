@@ -33,7 +33,7 @@ import { djModus, planKarussell } from "@/lib/stage/dj-modus";
 import { planGruppen } from "@/lib/stage/gruppen";
 import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planPolonaise } from "@/lib/stage/polonaise";
-import { planMoshkreis } from "@/lib/stage/moshkreis";
+import { planPits, wallPasst, type Pit } from "@/lib/stage/pits";
 import { planLineDance } from "@/lib/stage/linedance";
 import { paarArtOf, planPaartanz, type PaarArt } from "@/lib/stage/paartanz";
 import { planEigenheiten } from "@/lib/dance/eigenheiten";
@@ -196,8 +196,8 @@ export function planChoreography(
     kreistanz?: boolean;
     /** Polonaise erzwingen (Demos: ?polonaise=1), sonst in gut der Hälfte der Schlager */
     polonaise?: boolean;
-    /** Moshkreis erzwingen (Demos: ?moshkreis=1), sonst nur im Rap */
-    moshkreis?: boolean;
+    /** Moshkreis, Wall of Death oder Circle Pit erzwingen (Demos: ?pit=…), sonst nur bei Rap und Rock */
+    pit?: Pit["art"];
     /** Line Dance erzwingen (Demos: ?linedance=1), sonst in den meisten Countrysongs */
     linedance?: boolean;
     /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager; ?paartanz=rocknroll), sonst nach Musikrichtung und Zufall */
@@ -747,10 +747,15 @@ export function planChoreography(
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
-  // Rap: vor dem Refrain öffnet sich ein Kreis in der Menge (auch vor dem großen Einsatz: genau dann springen alle)
-  const moshkreis =
-    (crowdStyle === "rap" && opts.phase !== "durchatmen") || opts.moshkreis
-      ? planMoshkreis(phrases, barMs, { busy: [...momente, gruppen] })
+  // Rap und Rock: vor dem Refrain macht die Menge Platz (auch vor dem großen Einsatz: genau dann geht es los)
+  const pits =
+    ((crowdStyle === "rap" || crowdStyle === "rock") && opts.phase !== "durchatmen") || opts.pit
+      ? planPits(phrases, barMs, {
+          busy: [...momente, gruppen],
+          wall: crowdStyle === "rock" ? wallPasst(genres) : rng(`${song.trackKey}:wall`).next() < 0.5,
+          circle: crowdStyle === "rock",
+          nur: opts.pit,
+        })
       : [];
   // Eigenheiten der Figuren: eigene Zufallsfolge, nie neben einem anderen Moment und nicht, während die Figur singt
   const eigenheiten = planEigenheiten(phrases, {
@@ -803,7 +808,7 @@ export function planChoreography(
     ...(leuchtanzug && { leuchtanzug }),
     ...(duell && { duell }),
     ...(gruppen && { gruppen }),
-    ...(moshkreis.length && { moshkreis }),
+    ...(pits.length && { pits }),
     ...(kreistanz && { kreistanz }),
     ...(polonaise && { polonaise }),
     ...(linedance && { linedance }),

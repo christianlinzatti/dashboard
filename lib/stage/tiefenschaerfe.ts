@@ -39,7 +39,7 @@ const rampe = (v: number, von: number, bis: number) => {
 
 /**
  * Wie sehr Leute dicht vor der Linse ins Bild ragen 0..1: Die Kamera schaut aus der Menge zur Bühne, und der untere Bildrand
- * liegt dort, wo die Nächsten stehen, noch unter ihren Händen und Schildern. Von weit oben (Moshkreis) ist die Menge das Bild.
+ * liegt dort, wo die Nächsten stehen, noch unter ihren Händen und Schildern. Von weit oben (Moshkreis, Wall of Death) ist die Menge das Bild.
  */
 function mengeVorn({ pos, target, fov }: Cam): number {
   const [dx, dz] = [target[0] - pos[0], target[2] - pos[2]];

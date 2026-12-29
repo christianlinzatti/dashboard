@@ -14,6 +14,7 @@ import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { djRemix } from "@/lib/song-context/remix";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
+import { PIT_NAME } from "./pits";
 import { songbildAt, songbildId } from "./songbild";
 import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
 import { raumSignal } from "./raumlicht";
@@ -196,8 +197,8 @@ export function buehneAus(
     ...(c.knownDrops ?? []).map((ms) => ({ was: "stelle" as const, name: "Drop", ms })),
     ...(c.knownPauses ?? []).map((p) => ({ was: "stelle" as const, name: "Break", ms: p.startMs })),
     ...eigenheitenOf(c).map((e) => ({ was: "stelle" as const, name: eigenText(e), ms: e.startMs })),
-    // steht nicht unter den Momenten des Abends: den gibt es in jedem Rapsong
-    ...(c.moshkreis ?? []).map((k) => ({ was: "stelle" as const, name: "Moshkreis", ms: k.startMs })),
+    // steht nicht unter den Momenten des Abends: die gibt es in jedem Rap- und Rocksong
+    ...(c.pits ?? []).map((k) => ({ was: "stelle" as const, name: PIT_NAME[k.art], ms: k.startMs })),
     ...planMomente(c).map((x) => ({ was: "stelle" as const, name: MOMENT_LABEL[x.art], ms: x.ms })),
   ]
     .filter((x) => x.ms > t)

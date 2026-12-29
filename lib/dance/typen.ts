@@ -17,7 +17,7 @@ import type { Leuchtanzug } from "@/lib/stage/leuchtanzug";
 import type { Duell } from "@/lib/stage/duell";
 import type { FanBuehne } from "@/lib/show/fan-geschichte";
 import type { Gruppen } from "@/lib/stage/gruppen";
-import type { Moshkreis } from "@/lib/stage/moshkreis";
+import type { Pit } from "@/lib/stage/pits";
 import type { Kreistanz } from "@/lib/stage/kreistanz";
 import type { Polonaise } from "@/lib/stage/polonaise";
 import type { LineDance } from "@/lib/stage/linedance";
@@ -46,8 +46,8 @@ export type CameraPreset =
   | "kreisfahrt"
   /** hoch von oben */
   | "vogel"
-  /** hoch hinter der Menge auf den offenen Kreis, dahinter die Bühne (lib/stage/moshkreis.ts) */
-  | "moshkreis"
+  /** hoch hinter der Menge auf Moshkreis, Wall of Death und Circle Pit, dahinter die Bühne (lib/stage/pits.ts) */
+  | "pit"
   /** langsame Fahrt von der Totale auf die Tänzer zu */
   | "zoom"
   /** aus dem Publikum: über die Köpfe auf die Bühne */
@@ -222,8 +222,8 @@ export type Choreography = {
   fan?: { step: number; buehne?: FanBuehne };
   /** Zuschauergruppen: die Hälften der Menge klatschen im Wechsel (lib/stage/gruppen.ts) */
   gruppen?: Gruppen;
-  /** Rap: vor dem Refrain öffnet sich ein Kreis in der Menge, dann springen alle hinein (lib/stage/moshkreis.ts) */
-  moshkreis?: Moshkreis[];
+  /** Rap und Rock: Moshkreis, Wall of Death und Circle Pit in der Menge (lib/stage/pits.ts) */
+  pits?: Pit[];
   /** Kreistanz der Crew in Folk-Songs (lib/stage/kreistanz.ts) */
   kreistanz?: Kreistanz;
   /** Polonaise der Crew in Schlagern (lib/stage/polonaise.ts), nie im selben Song wie der Kreistanz */
