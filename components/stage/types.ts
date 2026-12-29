@@ -1,3 +1,4 @@
+import type { Schaerfe } from "@/lib/stage/tiefenschaerfe";
 import type { Vector3 } from "three";
 import type { Aufgabe, Umbau } from "@/lib/stage/umbaupause";
 import type { LaufendeEinlage } from "@/lib/stage/bild-crew";
@@ -113,6 +114,8 @@ export type Frame = {
   /** Kamera (Position und Einstellung) – Figuren bemerken die Nahaufnahme und schauen hinein */
   camPos?: [number, number, number];
   shot?: string;
+  /** Tiefenschärfe zur Kamera (lib/stage/tiefenschaerfe.ts) */
+  schaerfe?: Schaerfe;
 };
 
 /** Uhr der Umgebung (Menge, Fahnen, Rauch): läuft in der Pause weiter, während die Songzeit steht */

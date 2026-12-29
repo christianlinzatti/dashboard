@@ -790,7 +790,7 @@ Nebel, Lichtkegel, Spiegelung auf hochauflösenden Notebook-Bildschirmen) und vo
   bei „auto“ – eine Qualitätsstufe herunter; eine zu langsame Stufe bleibt für die Sitzung gesperrt. Auf 60 Hz liegt die
   Grenze nach oben bei 57 fps (sonst würde „hoch“ nie gewählt). Stand über Songwechsel erhalten (`adaptive`-Store).
 - **Sparstufen** (`loadLevel`): Auflösung gesenkt → Spiegelung 256 statt 512, Live-Bildschirme seltener; am Anschlag
-  Lichtkegel einseitig und ohne Rauschen, kein Staub, halber Rauch. Stehende Szenen und Tests sparen nie (Screenshots).
+  Lichtkegel einseitig und ohne Rauschen, kein Staub, halber Rauch, keine Tiefenschärfe. Stehende Szenen und Tests sparen nie (Screenshots).
 - **Kantenglättung** des Browsers nur ohne Bloom (mit Bloom zeichnet die Bühne in einen Zwischenpuffer – dort griff sie nicht).
 - **Shader vorab** (`ShaderWarmup`): 1,2 s nach dem Laden alles übersetzen, auch Unsichtbares, passend zum Zielpuffer.
 - **Stabile Materialien** (`useShaderArgs`): R3F baut ein Material neu, wenn sich ein Element von `args` ändert (`!==`) –

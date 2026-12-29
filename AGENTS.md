@@ -61,6 +61,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Schriftdarstellung und sind kein Fehler. Pixelgenau vergleicht nur `npm run e2e:docker` (CI-Container) bzw. CI selbst.
   Neue Tests vor dem Screenshot-Workflow in allen drei Größen laufen lassen (`npm run e2e:ohne-bilder -- -g "<Titel>"` ohne
   `--project`): kleine Bildschirme (1024×600) blenden vieles aus, und ein einziger roter Test bricht alle Teile des Bots ab.
+- **Ein Test, höchstens zwei Bühnen laden:** bei 1920×1200 reichte in der CI für drei Ladevorgänge die Zeit nicht, das Zeitlimit je Test sind 90 s – lokal fällt es nicht
+  auf („Bühne nicht fertig: Test timeout“ beim dritten `goto`). Lieber an einen Test anhängen, der die Stelle ohnehin lädt.
 - **Branch-Schutz `main`:** Änderungen nur per PR. Mergen lässt sich erst, wenn `Format, Lint, Typen, Unit-Tests, Build`,
   `E2E gesamt`, `CodeQL (JavaScript/TypeScript)` und `Secret-Scan (Gitleaks)` grün sind. Ein neuer Workflow, der bei
   jedem PR laufen soll und Pflicht werden muss, wird im Regelwerk „main“ (Settings → Rules) von Hand nachgetragen –

@@ -73,6 +73,7 @@ import type { Choreography } from "@/lib/dance/typen";
 import { settings } from "@/lib/settings";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
+import { schaerfeAus } from "@/lib/stage/tiefenschaerfe";
 import { callerTurn, cheerTurn, encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { lightsAt, BACKLIGHT_VEIL, spotInPause } from "@/lib/stage/lights";
 import {
@@ -821,6 +822,7 @@ export function Director({
     }
     camera.lookAt(cam.target[0], cam.target[1] + quake, cam.target[2]);
     frameRef.current.camPos = [camera.position.x, camera.position.y, camera.position.z];
+    frameRef.current.schaerfe = schaerfeAus(cam, aspect);
     // für Tests und Debug: aktuelle Kameraeinstellung und Drehbühne am Canvas
     const phrase = choreo.phrases[phraseIndexAt(choreo, t)];
     const now = crowdCut ? "publikum" : shotAt(choreo, t);

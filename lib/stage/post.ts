@@ -6,7 +6,7 @@
  * - **Chromatische Aberration nur bei Schnitten:** ein kurzer Farbversatz am Bildrand im Moment des Kameraschnitts,
  *   der schnell abklingt – sonst ein sauberes Bild.
  *
- * Tiefenschärfe und Bewegungsunschärfe sind für den Pi zu teuer und fehlen bewusst.
+ * Tiefenschärfe gibt es nur in „hoch“ (lib/stage/tiefenschaerfe.ts), Bewegungsunschärfe ist zu teuer und fehlt bewusst.
  */
 
 /** Stärke des Korns (Helligkeitsabweichung ±) in dunklen Bildteilen */

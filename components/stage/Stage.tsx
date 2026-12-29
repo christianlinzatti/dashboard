@@ -67,6 +67,8 @@ import { Effects } from "./effects";
 import { initialFrame, type Frame } from "./types";
 import { RenderStats } from "./RenderStats";
 import { PostFx } from "./PostFx";
+import { Tiefenschaerfe } from "./Tiefenschaerfe";
+import { forcedSchaerfe } from "@/lib/stage/tiefenschaerfe";
 import { pendingStamp, QualityGate } from "./QualityGate";
 import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderWarmup, useDayPhase } from "./scene-parts";
 import { Backdrop, StageOverlays } from "./StageOverlays";
@@ -719,6 +721,7 @@ function Scene({
         <PhotoCapture bloom={preset.bloom} />
         {preset.bloom && (
           <EffectComposer multisampling={0} resolutionScale={quality === "hoch" ? 1 : 0.5}>
+            {(forcedSchaerfe() ?? preset.tiefenschaerfe) && <Tiefenschaerfe frameRef={frame} aus={load === 2} />}
             <Bloom mipmapBlur luminanceThreshold={0.7} luminanceSmoothing={0.15} intensity={0.7} />
             <PostFx />
           </EffectComposer>
