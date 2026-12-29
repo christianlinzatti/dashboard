@@ -147,6 +147,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Zuschauergruppen (`lib/stage/gruppen.ts`): Neonlicht 60–75,5 s (links ≈ 61 500, rechts ≈ 65 500), sonst
   `?gruppen=1`.
 - Techno-Tänze (`lib/dance/techno.ts`): `?demo=instrumental`; einen Tanz allein von vorn über den Line Dance (AGENTS.md, „Selbst gebaute Tänze“). Hakken nur mit hartem Genre.
+- Rap-Tänze (`lib/dance/rap.ts`): `?demo=neonlicht&typ=hiphop` – ohne den Schalter ist Neonlicht Pop und tanzt gemischt. Einen Tanz allein wie bei
+  Techno über den Line Dance.
 - Publikum bei Rap (`lib/stage/crowd-stile.ts`): `?demo=neonlicht&typ=hiphop`; Techno: `?demo=instrumental` (von der Bühne aus 51–55 s). Demos haben sonst
   keinen Songtyp, dort zählt nur das erste Genre – Neonlicht („dance pop, german hip hop“) bleibt darum Pop.
 - Pits (`lib/stage/pits.ts`): Moshkreis `?demo=neonlicht&typ=hiphop&buehne=festival`, offen 86–88 s und 122–124 s, Sprung bei 88 000 und 124 000.

@@ -16,6 +16,7 @@ import {
   tstep,
   weiteGeste,
 } from "./taenze-rave";
+import { ansage, bboyStand, cabbagePatch, cruisen, dab, fersenZehen, shoot, toprock, trapSprung } from "./taenze-rap";
 import { hakken, rave, raveHaende, raveWiegen } from "./taenze-techno";
 import { gothic, indie, industrial, schweben } from "./taenze-dunkel";
 import { dirigent, hula, marsch, musical, weihnacht } from "./taenze-schau";
@@ -684,6 +685,15 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Rap", name: "Rap-Geste", schlaege: 8, pose: rapGeste },
   { id: "Eigen_TwoStep", name: "Two-Step", schlaege: 8, pose: twoStep },
   { id: "Eigen_MillyRock", name: "Milly Rock", schlaege: 8, pose: millyRock },
+  { id: "Eigen_Toprock", name: "Toprock", schlaege: 8, pose: toprock },
+  { id: "Eigen_Shoot", name: "Shoot", schlaege: 8, pose: shoot },
+  { id: "Eigen_Dab", name: "Dab", schlaege: 8, pose: dab },
+  { id: "Eigen_TrapSprung", name: "Trap-Sprung", schlaege: 8, pose: trapSprung },
+  { id: "Eigen_CabbagePatch", name: "Cabbage Patch", schlaege: 8, pose: cabbagePatch },
+  { id: "Eigen_FersenZehen", name: "Fersen-Zehen", schlaege: 8, pose: fersenZehen },
+  { id: "Eigen_Ansage", name: "Ansage", schlaege: 8, pose: ansage },
+  { id: "Eigen_Cruisen", name: "Cruisen", schlaege: 8, pose: cruisen },
+  { id: "Eigen_BBoyStand", name: "B-Boy-Stand", schlaege: 8, pose: bboyStand },
   { id: "Eigen_Boxfuss", name: "Fuß auf der Box", schlaege: 8, pose: boxfuss },
   { id: "Eigen_Pogo", name: "Pogo", schlaege: 8, pose: pogo },
   { id: "Eigen_Hymne", name: "Hymne", schlaege: 8, pose: hymne },

@@ -17,6 +17,8 @@ import { BHANGRA, COUNTRY, SEEMANN, SIRTAKI } from "../../scripts/eigene-taenze/
 import { AFRO, GOSPEL, REGGAE, SKA } from "../../scripts/eigene-taenze/taenze-welt";
 import { BOXFUSS, MILLY, TWOSTEP } from "../../scripts/eigene-taenze/taenze-rap-rock";
 import { CLUBSCHRITT, LICHTFENSTER, PROPELLER, RAVEBOXEN } from "../../scripts/eigene-taenze/taenze-rave";
+import { ANSAGE, CABBAGE, DAB, TOPROCK } from "../../scripts/eigene-taenze/taenze-rap";
+import { NUR_RAP } from "@/lib/dance/rap";
 import { RAVE, RAVEHAENDE, RAVEWIEGEN } from "../../scripts/eigene-taenze/taenze-techno";
 import { findSource } from "../../scripts/mixamo/convert";
 import { KREIS_CLIP } from "@/lib/stage/kreistanz";
@@ -97,6 +99,10 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_Gothic", GOTHIC, 0.75],
     ["Eigen_Industrial", INDUSTRIAL, 0.62],
     ["Eigen_Indie", INDIE, 0.65],
+    ["Eigen_Toprock", TOPROCK, 0.62],
+    ["Eigen_Dab", DAB, 0.6],
+    ["Eigen_CabbagePatch", CABBAGE, 0.6],
+    ["Eigen_Ansage", ANSAGE, 0.75],
     ["Eigen_Rave", RAVE, 0.78],
     ["Eigen_RaveHaende", RAVEHAENDE, 0.78],
     ["Eigen_RaveWiegen", RAVEWIEGEN, 0.8],
@@ -207,6 +213,38 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     }
   });
 
+  it("Shoot: drei Kicks rechts, landen, drei Kicks links, landen; Trap-Sprung: beide Füße landen auf jedem Schlag", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Shoot")!;
+    for (const [s, schlaege] of [
+      ["Right", [1, 2, 3]],
+      ["Left", [5, 6, 7]],
+    ] as const)
+      for (const b of schlaege) {
+        const { fuesse } = pose(b);
+        expect(fuesse[s].z, `Schlag ${b}`).toBeGreaterThan(0.45);
+        expect(fuesse[s === "Right" ? "Left" : "Right"].y!, `Schlag ${b}`).toBeLessThan(1e-6);
+      }
+    for (const b of [0, 4]) expect(Math.max(pose(b).fuesse.Left.y!, pose(b).fuesse.Right.y!), `Schlag ${b}`).toBeLessThan(1e-6);
+    const sprung = EIGENE_TAENZE.find((x) => x.id === "Eigen_TrapSprung")!;
+    for (let b = 0; b < 8; b++) {
+      expect(Math.max(sprung.pose(b).fuesse.Left.y!, sprung.pose(b).fuesse.Right.y!), `Schlag ${b}`).toBeLessThan(1e-6);
+      expect(Math.min(sprung.pose(b + 0.6).fuesse.Left.y!, sprung.pose(b + 0.6).fuesse.Right.y!)).toBeGreaterThan(0.15);
+    }
+  });
+
+  it("Dab: die Pose steht auf der Vier nach links, auf der Acht nach rechts; B-Boy-Stand: die Arme sind verschränkt", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Dab")!;
+    const [links, rechts] = [pose(3).haende, pose(7).haende];
+    // beide Hände auf derselben Seite, die gestreckte weit außen
+    expect(links.Left.ort[0]).toBeGreaterThan(0.5);
+    expect(links.Right.ort[0]).toBeGreaterThan(0.1);
+    expect(rechts.Right.ort[0]).toBeLessThan(-0.5);
+    expect(rechts.Left.ort[0]).toBeLessThan(-0.1);
+    const stand = EIGENE_TAENZE.find((x) => x.id === "Eigen_BBoyStand")!.pose(2).haende;
+    expect(stand.Left.ort[0]).toBeLessThan(0);
+    expect(stand.Right.ort[0]).toBeGreaterThan(0);
+  });
+
   it("Polka: hüpft nach jedem dritten Schritt mit hohem Knie und wandert dabei hin und her", () => {
     const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Polka")!;
     for (const [at, frei, traegt, seite] of [
@@ -257,7 +295,7 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
 
   it("Rap und Deutschrock: eigene Tänze in jeder Schreibweise", () => {
     const im = (genre: string) => [...nurStilClips([genre])].sort();
-    const rap = ["Eigen_MillyRock", "Eigen_Rap", "Eigen_TwoStep"];
+    const rap = [...NUR_RAP, "Eigen_MillyRock", "Eigen_Rap", "Eigen_TwoStep"].sort();
     for (const g of [
       "rap",
       "deutschrap",

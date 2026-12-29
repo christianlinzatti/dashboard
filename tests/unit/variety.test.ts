@@ -89,10 +89,10 @@ describe("Abwechslung im Song", () => {
 describe("Abwechslung über den Abend", () => {
   it.each(GENRES)("%s: viele verschiedene Tänze, die zehn häufigsten füllen nicht den Abend", (genre) => {
     const v = eveningVariety(eveningOf(genre));
-    // Techno tanzt bewusst nur Clubtänze (lib/dance/techno.ts): weniger verschiedene, dafür passende
-    const club = genre === "techno";
-    expect(v.distinct).toBeGreaterThanOrEqual(club ? 48 : 115);
-    expect(v.top10Share).toBeLessThanOrEqual(club ? 0.41 : 0.28);
+    // Techno und Rap tanzen bewusst nur, was zu ihnen gehört (lib/dance/techno.ts, rap.ts): weniger verschiedene, dafür passende
+    const eigen = genre === "techno" ? 48 : genre === "hip hop" ? 60 : null;
+    expect(v.distinct).toBeGreaterThanOrEqual(eigen ?? 115);
+    expect(v.top10Share).toBeLessThanOrEqual(eigen ? 0.41 : 0.28);
   });
 });
 
