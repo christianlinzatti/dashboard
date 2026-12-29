@@ -198,6 +198,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`playwright/tests/render-budget.json`: Lichter genau, Partikel +50 %). Ein echtes Licht kostet auf dem Pi in jedem
   Pixel, auch mit Stärke 0 – auf „niedrig“ keine neuen Lichter (`PRESETS` in `lib/stage/quality.ts`), lieber
   leuchtende Materialien. Budgets nur bewusst anheben und die Messung (`data-*` am Canvas) im PR nennen.
+- **Leistung hier messen:** Der Container zeichnet ohne Grafikchip (2–5 Bilder/s bei 1280×800), Bildraten je Funktion sind Rauschen. Aussagekräftig sind
+  gezählte Pixel und Zeichenaufrufe (WebGL-Prototyp im Playwright-Skript abfangen) und die JavaScript-Zeit (`Profiler` per CDP, `PerformanceObserver`
+  für `longtask`). Stand und Plan: `docs/KONZEPT.md`, Stufe 25.
 - **Bühne: erst `docs/BUEHNE-PRUEFEN.md` nach dem Stichwort durchsuchen** (`grep -n -i "…"`): welche Demo und Stelle etwas
   zeigt, welcher Schalter (`?logo=1`, `?typ=metal` …) seltene Momente erzwingt, welche Fallen es gibt. Neue Rezepte dort
   eintragen, nicht hier. Immer gilt:
