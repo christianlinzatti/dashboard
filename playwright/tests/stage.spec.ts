@@ -159,6 +159,9 @@ test.describe("Bühne & Licht", () => {
     { name: "publikum-refrain", q: "demo=neonlicht&t=96000&lyrics=karaoke&buehne=festival", state: "springen", schaerfe: "" },
     // Rap: vor dem Refrain weicht die Menge zu einem Kreis auseinander; Techno: alle stampfen (lib/stage/crowd-stile.ts)
     { name: "publikum-moshkreis", q: "demo=neonlicht&typ=hiphop&t=87000&buehne=festival", state: "moshkreis", schaerfe: "" },
+    // Rock: vor dem Refrain teilt sie sich zur Wall of Death (hier erzwungen), im Instrumentalteil rennt sie im Kreis (lib/stage/pits.ts)
+    { name: "publikum-wall", q: "demo=funkenflug&pit=wall&t=71500&buehne=festival", state: "wallofdeath", schaerfe: "" },
+    { name: "publikum-circlepit", q: "demo=funkenflug&t=49500&buehne=festival", state: "circlepit", schaerfe: "" },
     { name: "publikum-techno", q: "demo=instrumental&t=52273&buehne=lagerhalle", state: "stampfen", schaerfe: "" },
   ] as const;
   for (const { name, q, state, schaerfe } of crowd) {
@@ -343,12 +346,6 @@ test.describe("Bühne & Licht", () => {
     await page.goto("/?demo=neonlicht&t=48000&buehne=strand&qualitaet=mittel");
     await ready(page);
     await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-crowd-props", /baelle/);
-  });
-
-  test("Publikum: Circle-Pit im Rock-Instrumentalteil", async ({ page }) => {
-    await page.goto("/?demo=funkenflug&t=50000&buehne=club&qualitaet=niedrig");
-    await ready(page);
-    await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-crowd", "circlepit");
   });
 
   test("Handkamera aus der ersten Reihe in der Strophe", async ({ page }) => {

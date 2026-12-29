@@ -48,7 +48,7 @@ describe("Rock’n’Roll zu zweit", () => {
   });
 
   it("ändert sonst nichts am Plan; Demos zeigen ihn nur auf Wunsch", () => {
-    const ohne = (x: typeof c) => ({ ...x, paartanz: undefined, gruppen: undefined, eigenheiten: undefined });
+    const ohne = (x: typeof c) => ({ ...x, paartanz: undefined, gruppen: undefined, pits: undefined, eigenheiten: undefined });
     for (const s of Object.values(fixtures)) {
       expect(plan(s).paartanz).toBeUndefined();
       const gewollt = plan(s, { paartanz: "rocknroll" });

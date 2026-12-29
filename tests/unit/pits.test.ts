@@ -178,5 +178,9 @@ describe("Circle Pit", () => {
     expect(planPits([{ ...teil, crowd: "handys" }], 2000, { circle: true })).toEqual([]);
     expect(planPits([{ ...teil, endMs: 28_000 }], 2000, { circle: true })).toEqual([]);
     expect(planPits([teil], 2000)).toEqual([]);
+    // ein anderer Moment auf der Bühne geht vor, danach bleibt die Kamera beim Tanz
+    expect(planPits([teil], 2000, { circle: true, busy: [{ startMs: 20_000, endMs: 26_000 }] })).toEqual([]);
+    const tanz = planChoreography(fixtures.funkenflug!, 132, { linedance: true });
+    expect(tanz.pits?.some((k) => k.art === "circle" && k.sprungMs < tanz.linedance!.endMs)).toBeFalsy();
   });
 });

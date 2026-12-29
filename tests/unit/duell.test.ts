@@ -47,9 +47,11 @@ const ok = { band: "rock" as const, phase: "steigerung" as const, roll: 0 };
 describe("Duell im Instrumentalteil (lib/stage/duell.ts)", () => {
   it("Demos (Opener) ohne; erzwungen ändert sich sonst nichts am Plan", () => {
     for (const f of Object.values(fixtures)) expect(planChoreography(f, 124).duell).toBeUndefined();
-    const { duell, ...rest } = forced;
+    // der Circle Pit weicht ihm aus, sonst bleibt alles gleich
+    const { duell, pits: _, ...rest } = forced;
+    const { pits: __, ...ohne } = plain;
     expect(duell).toBeDefined();
-    expect(rest).toEqual(plain);
+    expect(rest).toEqual(ohne);
   });
 
   it("nur mit Rock-Band (Gitarre und Bass) und Band-Solo", () => {

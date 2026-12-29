@@ -660,7 +660,8 @@ export function cameraAt(
     target: ((tg) => [tg[0] + shake * n(3) * 0.6, tg[1] + shake * n(4) * 0.6, tg[2]] as const)(mix3(a.target, b.target, w)),
     fov: a.fov + (b.fov - a.fov) * w,
   };
-  return openingFlight(c, t, finaleFlight(c, t, cam));
+  // springt die Menge mit dem Finale in den Pit, sieht man erst das (einen Takt lang)
+  return openingFlight(c, t, pitShotAt(c, t) ? cam : finaleFlight(c, t, cam));
 }
 
 /** Eröffnung: so viele Takte (höchstens 8 s) fliegt die Kamera zum Songstart über das Publikum auf die Bühne */

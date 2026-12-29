@@ -46,7 +46,13 @@ describe("Salsa, Bachata und Cha-Cha-Cha zu zweit", () => {
   });
 
   it("Demos zeigen sie nur auf Wunsch, der übrige Plan bleibt gleich", () => {
-    const ohne = (x: ReturnType<typeof plan>) => ({ ...x, paartanz: undefined, gruppen: undefined, eigenheiten: undefined });
+    const ohne = (x: ReturnType<typeof plan>) => ({
+      ...x,
+      paartanz: undefined,
+      gruppen: undefined,
+      pits: undefined,
+      eigenheiten: undefined,
+    });
     for (const { art } of TAENZE) {
       expect(forcedPaartanz(`?paartanz=${art}`)).toBe(art);
       for (const s of Object.values(fixtures)) expect(ohne(plan(s, { paartanz: art }))).toEqual(ohne(plan(s)));

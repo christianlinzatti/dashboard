@@ -149,8 +149,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Techno-Tänze (`lib/dance/techno.ts`): `?demo=instrumental`; einen Tanz allein von vorn über den Line Dance (AGENTS.md, „Selbst gebaute Tänze“). Hakken nur mit hartem Genre.
 - Publikum bei Rap (`lib/stage/crowd-stile.ts`): `?demo=neonlicht&typ=hiphop`; Techno: `?demo=instrumental` (von der Bühne aus 51–55 s). Demos haben sonst
   keinen Songtyp, dort zählt nur das erste Genre – Neonlicht („dance pop, german hip hop“) bleibt darum Pop.
-- Moshkreis (`lib/stage/moshkreis.ts`): `?demo=neonlicht&typ=hiphop&buehne=festival`, offen 86–88 s und 122–124 s, Sprung bei 88 000 und 124 000. Bei
-  anderer Musik `?moshkreis=1`. Marke am Canvas: `data-crowd="moshkreis"`. Vom Bühnenrand aus (Kamera „publikum“) verdecken ihn Schilder und Laufsteg.
+- Pits (`lib/stage/pits.ts`): Moshkreis `?demo=neonlicht&typ=hiphop&buehne=festival`, offen 86–88 s und 122–124 s, Sprung bei 88 000 und 124 000.
+  Wall of Death `?demo=funkenflug&pit=wall`, offen ab 71 s, Zusammenprall 74 000–74 600. Circle Pit `?demo=funkenflug` 47,6–52,2 s. Bei anderer Musik
+  erzwingt `?pit=kreis|wall` sie (`circle` nur bei Rock). Marken am Canvas: `data-crowd="moshkreis"`, `"wallofdeath"`, `"circlepit"`. Vom Bühnenrand aus (Kamera „publikum“) verdecken ihn Schilder und Laufsteg.
 - Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
   (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
   Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.

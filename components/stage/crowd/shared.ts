@@ -407,7 +407,8 @@ export const MOTION = /* glsl */ `
       float r = length(d);
       float w = uCircle * smoothstep(3.2, 2.5, r);
       if (w > 0.0) {
-        float rr = max(r, 1.2);
+        // die Mitte bleibt leer: alle rücken in den Ring
+        float rr = 1.6 + 0.5 * r;
         float a = atan(d.y, d.x) - uTime * 2.4 / rr;
         s = mix(s, PIT + rr * vec2(cos(a), sin(a)), w);
         // im Uhrzeigersinn: die Läufer schauen tangential nach vorn

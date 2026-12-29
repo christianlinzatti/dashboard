@@ -535,8 +535,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Kamera, Plätze und Solo der Phrase; Tänze bleiben. Der Director ruft mit Mikrofon je Bild `hoereKarussell`.
 - **Zuschauergruppen** (`lib/stage/gruppen.ts`, `Choreography.gruppen`): `crowdAt` nimmt Hände und Handys herunter, der
   Shader lässt über `uTeam`/`uTeamSides` nur die Hälfte klatschen, die dran ist.
-- **Moshkreis** (`lib/stage/moshkreis.ts`, `Choreography.moshkreis`): `crowdAt` nimmt die Menge zurück und lässt sie auf den Schlag los, `uKreis` schiebt im
-  Shader (`place`) alle im Umkreis von `PIT` an den Rand bzw. zur Mitte.
+- **Pits** (`lib/stage/pits.ts`, `Choreography.pits`): Moshkreis, Wall of Death und die Kamera zum Circle Pit. `crowdAt` nimmt die Menge zurück und lässt
+  sie auf den Schlag los, `uKreis` (offen, Moshen, Wall) schiebt im Shader (`place`) alle um `PIT` an den Rand, zur Gasse bzw. zur Mitte. Nur an den Plan
+  angehängt; andere Momente gehen vor.
 - **Kreistanz** (`lib/stage/kreistanz.ts`, `Choreography.kreistanz`): `kreisPlaetze` und `kreisBlick` überschreiben im
   Director zuletzt Plätze und Drehung, `layersAt` legt den Clip `Eigen_Kreistanz` darüber (zweite Runde gespiegelt), `fasseImKreis`
   (`figur/gesten.ts`) führt die Hände zusammen. Mit Mikrofon legt `hoereTanz` die Schritte auf den gehörten Schlag. Weg und Schritte teilen sich `seitweg`/`mitteweg` mit dem Bauplan des Clips.

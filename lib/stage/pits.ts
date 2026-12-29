@@ -108,6 +108,9 @@ export const pitShotAt = (c: MitPits, t: number): boolean =>
     k.art === "circle" ? t >= k.sprungMs && t < k.endMs : t >= k.sprungMs - 2 * c.barMs && t < k.sprungMs + c.barMs,
   );
 
+/** So hell geht das Saallicht über der Menge an, solange der Platz offen steht (vor dem Refrain ist die Bühne oft fast dunkel) */
+export const PIT_LICHT = 0.9;
+
 /** Demo und Sichtprüfung: ?pit=kreis, ?pit=wall oder ?pit=circle */
 export function forcedPit(
   search: string | undefined = typeof location === "undefined" ? undefined : location.search,

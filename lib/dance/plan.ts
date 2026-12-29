@@ -749,9 +749,9 @@ export function planChoreography(
   });
   // Rap und Rock: vor dem Refrain macht die Menge Platz (auch vor dem großen Einsatz: genau dann geht es los)
   const pits =
-    ((crowdStyle === "rap" || crowdStyle === "rock") && opts.phase !== "durchatmen") || opts.pit
+    ((crowdStyle === "rap" || crowdStyle === "rock") && !stil && opts.phase !== "durchatmen") || opts.pit
       ? planPits(phrases, barMs, {
-          busy: [...momente, gruppen],
+          busy: [...momente, gruppen, kreistanz, polonaise, linedance, paartanz],
           wall: crowdStyle === "rock" ? wallPasst(genres) : rng(`${song.trackKey}:wall`).next() < 0.5,
           circle: crowdStyle === "rock",
           nur: opts.pit,

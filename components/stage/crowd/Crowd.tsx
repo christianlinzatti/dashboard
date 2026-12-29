@@ -26,7 +26,7 @@ import { neckCheerAt } from "@/lib/stage/musiker/zusammenspiel";
 import { fountainHeartReply } from "@/lib/stage/sparks";
 import { squeezeSpots } from "@/lib/stage/groesse";
 import { umbauMenge } from "@/lib/stage/umbaupause";
-import { pitAt } from "@/lib/stage/pits";
+import { PIT_LICHT, pitAt } from "@/lib/stage/pits";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { crowdWithDynamik } from "@/lib/stage/dynamik";
@@ -474,7 +474,11 @@ export function Crowd({
     const exitMs = f.playing ? transitionAt(choreo, f.t).exitMs : null;
     u.uExitAge!.value = exitMs === null ? -1 : exitMs / 1000;
     // Saallicht im Vorspann: warmes Licht auf die Menge (wie ein schwacher Blinder)
-    u.uBlind!.value = Math.max(lightsRef.current?.blinders ?? 0, HOUSE_ON_CROWD * (lightsRef.current?.house ?? 0));
+    u.uBlind!.value = Math.max(
+      lightsRef.current?.blinders ?? 0,
+      HOUSE_ON_CROWD * (lightsRef.current?.house ?? 0),
+      PIT_LICHT * (kreis?.offen ?? 0),
+    );
     // Schein des Wandbilds: Blitz, Feuerwerk, Feuer
     const schein = lightsRef.current?.bild;
     (u.uSchein!.value as Color).set(schein?.farbe ?? "#000000").multiplyScalar(schein?.level ?? 0);
