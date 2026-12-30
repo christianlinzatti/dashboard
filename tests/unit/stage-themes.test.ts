@@ -92,6 +92,9 @@ describe("Bühnen-Themen", () => {
   it("neue Bühnen: Lagerhalle, Strand, Kathedrale, Stadion", () => {
     expect(themeFor(song(["minimal techno"]))).toBe("lagerhalle");
     expect(themeFor(song(["industrial"]))).toBe("lagerhalle");
+    // zu jeder Uhrzeit, auch in der Dämmerung
+    for (const p of ["tag", "abend", "daemmerung", "nacht"] as const)
+      expect(themeFor(song(["techno"]), "auto", undefined, undefined, p), p).toBe("lagerhalle");
     expect(themeFor(song(["reggae"]))).toBe("strand");
     expect(themeFor(song(["reggaeton"]))).toBe("strand");
     expect(themeFor(song(["tropical house"]))).toBe("strand");

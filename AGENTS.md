@@ -101,8 +101,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   die Seite ihre Zeitgeber stellt. In `toPass()` weiterspulen, bis die Wirkung da ist (`betrieb.spec.ts`, `data-vorgeladen`).
 - **Regie im Test (`/api/show`) nur bei angehaltenem Song prüfen** (`state: "paused"`, `show.spec.ts`): nach 25 s im Song stellt sie nichts mehr
   um, und so lange kann der Bühnenaufbau die Seite in der CI anhalten – der Test scheitert dann auch im zweiten Versuch.
-- **Test erwartet ohne `?demo=` eine bestimmte Bühne (`data-theme`):** `daytime: false` in `ss_settings` setzen. „Bühne nach Tageszeit“ wählt sonst in der
-  Dämmerung eine andere, und der Test ist nur für etwa eine Stunde am Tag rot (`spotify.spec.ts`, „DJ-Set“).
+- **Test erwartet ohne `?demo=` eine bestimmte Bühne (`data-theme`):** „Bühne nach Tageszeit“ (`THEMES_BY_PHASE`) wählt je nach Uhrzeit eine verwandte, der
+  Test ist dann nur für etwa eine Stunde am Tag rot. Immer gleich bleiben Fabrikhalle, Hinterhof und Zeche; sonst `daytime: false` in `ss_settings` setzen.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
   „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
