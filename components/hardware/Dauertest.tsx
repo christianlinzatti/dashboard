@@ -35,7 +35,7 @@ function Lauf({
     <Rahmen
       aufloesung={aufloesung}
       stufe={stufe}
-      dauer
+      art="&dauer=1"
       onStumm={() => onEnde(werte, geraet, "Die Bühne antwortet nicht mehr.")}
       onNachricht={(m) => {
         if (m.messung === "fehler") return onEnde(werte, geraet, m.text);

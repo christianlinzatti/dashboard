@@ -79,6 +79,43 @@ test.describe("Hardware-Test", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Diagnose: jede Funktion einmal aus, das Ergebnis nennt die teuerste", async ({ page }) => {
+    const errors = collectErrors(page);
+    const laeufe: (string | null)[] = [];
+    await page.route("**/messung?*diagnose=1*", (r) => {
+      const ohne = new URL(r.request().url()).searchParams.get("ohne");
+      laeufe.push(ohne);
+      const ms = 30 - (ohne === "spiegelung" ? 9 : ohne === "nachbearbeitung" ? 4 : 0);
+      const wert = { fps: Math.round(1000 / ms), ms, p95: ms + 2 };
+      const m = { messung: "aufwand", werte: [wert, wert], geraet: { grafik: "Testchip", software: false } };
+      return r.fulfill({
+        contentType: "text/html",
+        body: `<script>parent.postMessage(${JSON.stringify(m)}, location.origin)</script>`,
+      });
+    });
+    await page.goto("/hardware");
+    await page.getByTestId("diagnose-start").click();
+    await expect(page.getByTestId("diagnose-fazit")).toContainText("Am meisten kosten „Spiegelnder Boden“ (9,0 ms)");
+    // drei Läufe mit allem, jeder andere ohne eine Funktion
+    expect(laeufe.filter((l) => l === null)).toHaveLength(3);
+    expect(new Set(laeufe).size).toBe(laeufe.length - 2);
+    await expect(page.getByTestId("diagnose-spiegelung")).toContainText("33 → 48");
+    await expect(page.getByTestId("diagnose-laser")).toContainText("nicht messbar");
+    expect(errors).toEqual([]);
+  });
+
+  test("Diagnose auf der echten Bühne: ohne Grafikchip hört sie nach dem ersten Lauf auf", async ({ page }, info) => {
+    test.skip(info.project.name !== "1280x800", "nur einmal je Lauf");
+    test.setTimeout(180_000);
+    const errors = collectErrors(page);
+    await page.goto("/hardware");
+    await page.getByRole("button", { name: "1024 × 600" }).click();
+    await page.getByTestId("diagnose-start").click();
+    await expect(page.getByTestId("diagnose-stand")).toContainText("alles an: Refrain wird gemessen", { timeout: 120_000 });
+    await expect(page.getByTestId("diagnose-fazit")).toContainText("Kein gültiges Ergebnis", { timeout: 50_000 });
+    expect(errors).toEqual([]);
+  });
+
   // die echte Bühne im Rahmen, bis zur ersten Messung (die CI hat keine Grafikkarte, ein ganzer Lauf dauerte Minuten)
   test("die echte Bühne startet im Rahmen und wird gemessen", async ({ page }, info) => {
     test.skip(info.project.name !== "1280x800", "nur einmal je Lauf");

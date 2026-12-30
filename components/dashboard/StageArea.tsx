@@ -6,7 +6,7 @@ import { settings } from "@/lib/settings";
 import type { EveningPhase } from "@/lib/show/evening";
 import type { Handschrift } from "@/lib/dance/typen";
 import type { DayPhase } from "@/lib/stage/daylight";
-import type { Quality } from "@/lib/stage/quality";
+import type { Quality, QualityPreset } from "@/lib/stage/quality";
 import type { ThemeId } from "@/lib/show/auswahl";
 import { useCanvas } from "../canvas/useCanvas";
 import { CanvasBackground } from "../canvas/CanvasBackground";
@@ -19,6 +19,7 @@ export const Stage = nachladbar("Bühne", () => import("../stage/Stage").then((m
 type StageOptions = {
   quality?: Quality;
   dpr?: number;
+  ohne?: Partial<QualityPreset>;
   theme?: ThemeId;
   weather?: BuehnenWetter | "aus";
   daylight?: DayPhase;
@@ -62,6 +63,7 @@ export function StageArea({ live, options }: { live: boolean; options: StageOpti
             <Stage
               forceQuality={options.quality}
               forceDpr={options.dpr}
+              forceOhne={options.ohne}
               forceTheme={options.theme}
               forceWeather={options.weather}
               forceDaylight={options.daylight}

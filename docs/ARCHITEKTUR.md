@@ -779,6 +779,9 @@ nach 1,5 s hoch. Demos gleichen nicht ab.
   misst die Abstände zwischen den Bildern (`requestAnimationFrame`, Hänger zählen mit) und meldet sie per `postMessage`. Rechnet der Prozessor die
   Bilder (SwiftShader, llvmpipe), gibt es kein Urteil über das Gerät.
   Dauertest (`/messung?dauer=1`): dieselbe Songminute in Schleife, je Minute eine Meldung; verglichen werden die ersten mit den letzten drei Minuten.
+  Diagnose (`/messung?stufe=hoch&diagnose=1&ohne=spiegelung`, `lib/hardware/diagnose.ts`): `Stage` bekommt mit `forceOhne` eine Abweichung von
+  der Stufe. Die Arbeit je Bild misst `advance()` ohne Pause, `readPixels` wartet jedes Mal auf den Grafikchip. Wer `PRESETS` um eine Funktion
+  erweitert, trägt sie in `FUNKTIONEN` ein (`tests/unit/hardware-diagnose.test.ts` prüft es).
 - **Kurzvideo vom Höhepunkt** (`lib/video/`, `components/video/`, `components/hud/KurzvideoShare.tsx`): Während der Show legt
   `Stage` nur Verweise ab (`merkeVorlage`: Song, Choreografie, Effekte, Bühne, Wetter, Qualität), der Abend-Tracker meldet,
   bis wohin der Song lief; beim Songwechsel gewinnt der beste (`besteStelle`). Erst in der Pause zeichnet `/aufnahme` in einem

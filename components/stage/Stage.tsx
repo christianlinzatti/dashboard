@@ -13,7 +13,7 @@ import { GAST_COLOR, gastFor } from "@/lib/stage/gastauftritt";
 import { FAN_COLOR, FAN_NAME, fanFigure } from "@/lib/show/fan-geschichte";
 import { crowdShare, jumpScale } from "@/lib/show/stimmung";
 import type { LightFrame } from "@/lib/stage/typen";
-import { PRESETS, stageBand, stepQuality, type Quality } from "@/lib/stage/quality";
+import { PRESETS, stageBand, stepQuality, type Quality, type QualityPreset } from "@/lib/stage/quality";
 import {
   adaptive,
   ceilingAfterDecline,
@@ -91,7 +91,6 @@ import type { Handschrift } from "@/lib/dance/typen";
 import { Runway } from "./Runway";
 import { Hinterland } from "./Hinterland";
 import { Smoke } from "./effects/Smoke";
-import { SMOKE_COUNTS } from "@/lib/stage/smoke";
 import { LiftShaft } from "./LiftShaft";
 import { Roadie } from "./Roadie";
 import { Drones } from "./Drones";
@@ -122,6 +121,7 @@ const BALL_THEMES: readonly string[] = ["festival", "strand", "stadion", "club"]
 export function Stage({
   forceQuality,
   forceDpr,
+  forceOhne,
   forceTheme,
   forceWeather,
   forceDaylight,
@@ -137,6 +137,7 @@ export function Stage({
 }: {
   forceQuality?: Quality;
   forceDpr?: number;
+  forceOhne?: Partial<QualityPreset>;
   forceTheme?: ThemeId;
   forceWeather?: BuehnenWetter | "aus";
   forceDaylight?: DayPhase;
@@ -171,6 +172,7 @@ export function Stage({
       <Scene
         forceQuality={forceQuality}
         forceDpr={forceDpr}
+        forceOhne={forceOhne}
         forceTheme={forceTheme}
         forceWeather={forceWeather}
         forceDaylight={forceDaylight}
@@ -192,6 +194,7 @@ export function Stage({
 function Scene({
   forceQuality,
   forceDpr,
+  forceOhne,
   forceTheme,
   forceWeather,
   forceDaylight,
@@ -209,6 +212,8 @@ function Scene({
   forceQuality?: Quality;
   /** feste Pixeldichte (Hardware-Test, ?dpr=) */
   forceDpr?: number;
+  /** Abweichung von der Stufe (Diagnose im Hardware-Test); muss über das Rendern hinweg dasselbe Objekt sein */
+  forceOhne?: Partial<QualityPreset>;
   forceTheme?: ThemeId;
   forceWeather?: BuehnenWetter | "aus";
   forceDaylight?: DayPhase;
@@ -328,7 +333,7 @@ function Scene({
   const autoQuality = useStore(adaptive, (s) => s.quality);
   const factor = useStore(adaptive, (s) => s.factor);
   const quality: Quality = forceQuality ?? (frozen ? "mittel" : chosen === "auto" ? autoQuality : chosen);
-  const preset = PRESETS[quality];
+  const preset = useMemo(() => ({ ...PRESETS[quality], ...forceOhne }), [quality, forceOhne]);
   // Band nur, soweit die Stufe Figuren übrig hat (Besetzung zuerst)
   const stagedBand = stageBand(band, song?.cast.length ?? 0, preset);
   // feste Vorgabe per URL (Tests, Demos) oder stehende Szene: volle Auflösung, keine Anpassung (reproduzierbar)
@@ -577,14 +582,14 @@ function Scene({
           />
         )}
         {preset.fog && <Fog lightsRef={lights} color={song.album.palette.accent} />}
-        {SMOKE_COUNTS[quality].ground + SMOKE_COUNTS[quality].burst > 0 && (
+        {preset.rauch.ground + preset.rauch.burst > 0 && (
           <Smoke
             choreo={choreo}
             frameRef={frame}
             lightsRef={lights}
             // am Anschlag: halber Rauch (die großen, halbdurchsichtigen Flächen kosten auf schwacher Grafik am meisten)
-            ground={load === 2 ? Math.round(SMOKE_COUNTS[quality].ground / 2) : SMOKE_COUNTS[quality].ground}
-            burst={load === 2 ? Math.round(SMOKE_COUNTS[quality].burst / 2) : SMOKE_COUNTS[quality].burst}
+            ground={load === 2 ? Math.round(preset.rauch.ground / 2) : preset.rauch.ground}
+            burst={load === 2 ? Math.round(preset.rauch.burst / 2) : preset.rauch.burst}
           />
         )}
         <Director

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { aufwand, DIAGNOSE_BUEHNE, DIAGNOSE_MS, DIAGNOSE_STELLEN, FUNKTIONEN } from "@/lib/hardware/diagnose";
 import {
   DAUER_VON,
   EINSCHWINGEN_MS,
@@ -10,6 +11,7 @@ import {
   MESSDAUER_MS,
   messwert,
   STELLEN,
+  type Aufwand,
   type MessNachricht,
   type Messwert,
 } from "@/lib/hardware/messung";
@@ -56,20 +58,62 @@ function miss(ab: AbortSignal, dauerMs: number): Promise<number[] | null> {
   });
 }
 
+/**
+ * Wie lange ein Bild wirklich Arbeit macht: zeichnet ohne Pause ein Bild nach dem anderen und wartet jedes Mal, bis der Grafikchip fertig ist
+ * (`readPixels` kommt erst dann zurück). Sonst wäre auf schnellen Geräten alles gleich: dort begrenzt der Bildschirm auf 60 Bilder, und der
+ * Grafikchip taktet herunter, sobald er Pausen hat.
+ */
+async function missArbeit(canvas: HTMLCanvasElement, ab: AbortSignal, dauerMs: number): Promise<number[] | null> {
+  // die Bühne läuft schon, der Teil ist also geladen
+  const { advance } = await import("@react-three/fiber");
+  const gl = canvas.getContext("webgl2");
+  if (!gl) return [];
+  const pixel = new Uint8Array(4);
+  const fertigGezeichnet = () => {
+    const ziel = gl.getParameter(gl.FRAMEBUFFER_BINDING) as WebGLFramebuffer | null;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, ziel);
+  };
+  const out: number[] = [];
+  const ende = performance.now() + dauerMs;
+  while (!ab.aborted && performance.now() < ende) {
+    // die Seite selbst muss weiterlaufen (Songzeit, Lyrics)
+    await new Promise(requestAnimationFrame);
+    if (document.hidden) return null;
+    const runde = performance.now();
+    fertigGezeichnet();
+    do {
+      const start = performance.now();
+      advance(start);
+      fertigGezeichnet();
+      out.push(performance.now() - start);
+    } while (performance.now() - runde < 16);
+  }
+  return out;
+}
+
 /** Springt an eine Stelle im Song und misst ab dort; war das Fenster verdeckt, zählt es nicht und läuft noch einmal */
-async function messeAb(vonMs: number, dauerMs: number, ab: AbortSignal): Promise<Messwert | null> {
+async function messeAb<T>(vonMs: number, ab: AbortSignal, messung: () => Promise<T | null>): Promise<T | null> {
   while (!ab.aborted) {
     const s = songContext.getState();
     s.setPlayback({ isPlaying: true, positionMs: vonMs, updatedAt: performance.now() });
     s.tick(performance.now());
     await warte(EINSCHWINGEN_MS);
-    const abstaende = ab.aborted ? null : await miss(ab, dauerMs);
-    if (abstaende && !ab.aborted) return messwert(abstaende);
+    const wert = ab.aborted ? null : await messung();
+    if (wert && !ab.aborted) return wert;
   }
   return null;
 }
 
-async function messe(dauer: boolean, ab: AbortSignal) {
+const bildrate = async (dauerMs: number, ab: AbortSignal) => {
+  const abstaende = await miss(ab, dauerMs);
+  return abstaende && messwert(abstaende);
+};
+
+type MessArt = "stufen" | "dauer" | "diagnose";
+
+async function messe(art: MessArt, ab: AbortSignal) {
   const frist = performance.now() + STARTFRIST_MS;
   let canvas = buehne();
   while (!canvas) {
@@ -80,11 +124,26 @@ async function messe(dauer: boolean, ab: AbortSignal) {
     canvas = buehne();
   }
   const geraet = geraetAus(grafikchip(canvas));
-  if (dauer) {
+  if (art === "diagnose") {
+    const flaeche = canvas;
+    const werte: Aufwand[] = [];
+    for (const [nr, { von }] of DIAGNOSE_STELLEN.entries()) {
+      melde({ messung: "stelle", nr });
+      const wert = await messeAb(von, ab, async () => {
+        const rate = await bildrate(DIAGNOSE_MS, ab);
+        const zeiten = rate && (await missArbeit(flaeche, ab, DIAGNOSE_MS));
+        return zeiten && aufwand(rate.fps, zeiten);
+      });
+      if (!wert) return;
+      werte.push(wert);
+    }
+    return melde({ messung: "aufwand", werte, geraet });
+  }
+  if (art === "dauer") {
     melde({ messung: "stelle", nr: 0 });
     // bis die Seite den Rahmen schließt
     for (;;) {
-      const wert = await messeAb(DAUER_VON, 60_000 - EINSCHWINGEN_MS, ab);
+      const wert = await messeAb(DAUER_VON, ab, () => bildrate(60_000 - EINSCHWINGEN_MS, ab));
       if (!wert) return;
       melde({ messung: "minute", wert, geraet });
     }
@@ -92,20 +151,32 @@ async function messe(dauer: boolean, ab: AbortSignal) {
   const werte: Messwert[] = [];
   for (const [nr, { von }] of STELLEN.entries()) {
     melde({ messung: "stelle", nr });
-    const wert = await messeAb(von, MESSDAUER_MS, ab);
+    const wert = await messeAb(von, ab, () => bildrate(MESSDAUER_MS, ab));
     if (!wert) return;
     werte.push(wert);
   }
   melde({ messung: "fertig", werte, geraet });
 }
 
-/** Bühne im Rahmen des Hardware-Tests: spielt die Stellen nacheinander und meldet die Bildraten; `dauer`: eine Minute immer wieder */
-export function Messbuehne({ stufe, dauer }: { stufe: Quality; dauer: boolean }) {
+/**
+ * Bühne im Rahmen des Hardware-Tests: spielt die Stellen nacheinander und meldet die Bildraten; `dauer`: eine Minute immer wieder;
+ * `diagnose`: Arbeit je Bild, auf Wunsch ohne eine Funktion (`ohne`, Kennung aus `FUNKTIONEN`)
+ */
+export function Messbuehne({ stufe, art, ohne }: { stufe: Quality; art: MessArt; ohne?: string }) {
   useEffect(() => {
     const ab = new AbortController();
-    void messe(dauer, ab.signal);
+    void messe(art, ab.signal);
     return () => ab.abort();
-  }, [dauer]);
+  }, [art]);
   // ein Pixel der Bühne je Pixel des gewählten Displays, auch auf einem Notebook mit hochauflösendem Bildschirm
-  return <Dashboard demo={MESS_DEMO} debug={false} quality={stufe} theme={MESS_BUEHNE} dpr={1} />;
+  return (
+    <Dashboard
+      demo={MESS_DEMO}
+      debug={false}
+      quality={stufe}
+      ohne={FUNKTIONEN.find((f) => f.id === ohne)?.ab}
+      theme={art === "diagnose" ? DIAGNOSE_BUEHNE : MESS_BUEHNE}
+      dpr={1}
+    />
+  );
 }

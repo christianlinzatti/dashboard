@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { BURST_MS, GROUND_FOG, PUFF_LIFE_MS, SMOKE_COUNTS, activeBursts, groundFogLevel, planSmoke } from "@/lib/stage/smoke";
+import { BURST_MS, GROUND_FOG, PUFF_LIFE_MS, activeBursts, groundFogLevel, planSmoke } from "@/lib/stage/smoke";
+import { PRESETS } from "@/lib/stage/quality";
 
 const c = planChoreography(fixtures.neonlicht!, 124);
 
@@ -38,8 +39,8 @@ describe("Bühnennebel", () => {
   });
 
   it("auf „niedrig“ kein Nebel, auf „mittel“ wenige große Teilchen", () => {
-    expect(SMOKE_COUNTS.niedrig.ground + SMOKE_COUNTS.niedrig.burst).toBe(0);
-    expect(SMOKE_COUNTS.mittel.ground + SMOKE_COUNTS.mittel.burst).toBeLessThanOrEqual(40);
-    expect(SMOKE_COUNTS.hoch.ground).toBeGreaterThan(SMOKE_COUNTS.mittel.ground);
+    expect(PRESETS.niedrig.rauch.ground + PRESETS.niedrig.rauch.burst).toBe(0);
+    expect(PRESETS.mittel.rauch.ground + PRESETS.mittel.rauch.burst).toBeLessThanOrEqual(40);
+    expect(PRESETS.hoch.rauch.ground).toBeGreaterThan(PRESETS.mittel.rauch.ground);
   });
 });

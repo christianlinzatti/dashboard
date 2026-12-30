@@ -15,6 +15,7 @@ import { qualities } from "@/lib/stage/quality";
 import { Hinweis, Karte, Meldung, Seite } from "../ui/bausteine";
 import { etikett, knopf, wahl } from "../ui/stil";
 import { Dauertest } from "./Dauertest";
+import { Diagnose } from "./Diagnose";
 import { Kopieren, SoftwareHinweis } from "./Kopieren";
 import { Rahmen } from "./Rahmen";
 
@@ -176,6 +177,7 @@ export function HardwareTest() {
       </Karte>
       {ergebnis && <Ergebnis {...ergebnis} />}
       <Dauertest aufloesung={aufloesung} vorschlag={ergebnis ? fazit(ergebnis.werte, ergebnis.geraet).stufe : undefined} />
+      <Diagnose aufloesung={aufloesung} />
       <Hinweis>
         Gemessen wird immer das Gerät, auf dem diese Seite offen ist. Ein schwächeres lässt sich nicht vortäuschen: Öffne die
         Seite dafür auf genau dem Gerät, das du kaufen willst, zum Beispiel auf einem geliehenen.
