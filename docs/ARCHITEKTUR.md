@@ -802,6 +802,10 @@ Nebel, Lichtkegel, Spiegelung auf hochauflösenden Notebook-Bildschirmen) und vo
 - **Anpassbare Auflösung** (`lib/stage/resolution.ts`): reicht die Bildrate nicht, erst weniger Pixel (bis 60 %), dann –
   bei „auto“ – eine Qualitätsstufe herunter; eine zu langsame Stufe bleibt für die Sitzung gesperrt. Auf 60 Hz liegt die
   Grenze nach oben bei 57 fps (sonst würde „hoch“ nie gewählt). Stand über Songwechsel erhalten (`adaptive`-Store).
+- **Hänger** (`lib/stage/haenger.ts`): Bilder über 60 ms, die mindestens zweieinhalbmal so lange dauern wie die Bilder darum herum. Ihre Zeit
+  zerfällt in Rechenzeit der Bühne (`addEffect`/`addAfterEffect` in `FpsMeter`), anderes JavaScript (`longtask` ohne Bühnenbild) und den Rest
+  (Grafikchip); der größte Teil gibt den Ausschlag. Anzeige im Debug-Panel, die fünf längsten in jeder Leistungsprobe. Ohne `longtask`
+  (Firefox, Safari) steht statt „Grafikchip“ „Ursache unbekannt“.
 - **Sparstufen** (`loadLevel`): Auflösung gesenkt → Spiegelung 256 statt 512, Live-Bildschirme seltener; am Anschlag
   Lichtkegel einseitig und ohne Rauschen, kein Staub, halber Rauch, keine Tiefenschärfe. Stehende Szenen und Tests sparen nie (Screenshots).
 - **Kantenglättung** des Browsers nur ohne Bloom (mit Bloom zeichnet die Bühne in einen Zwischenpuffer – dort griff sie nicht).

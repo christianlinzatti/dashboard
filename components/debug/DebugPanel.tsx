@@ -20,6 +20,8 @@ import { AiTraceView, useAiTrace } from "./AiTraceView";
 import { Findings } from "./Findings";
 import { AudioMap } from "./AudioMap";
 import { BuehnenDaten } from "./BuehnenDaten";
+import { HaengerListe } from "./HaengerListe";
+import { haenger, type HaengerStand } from "@/lib/stage/haenger";
 import { buehneJetzt, type Buehnendaten } from "@/lib/stage/buehnendaten";
 import { holen } from "@/lib/net/holen";
 
@@ -60,7 +62,7 @@ function contextObject(full: boolean, ki?: AiTraceInfo | null) {
     canvas: canvasInfo(),
     ops: opsInfo(),
     // in der laufenden Anzeige steht die Bühne eigens (oben), hier nur zum Kopieren und Senden
-    ...(full ? { buehne: buehneJetzt({ song, live, derived }) } : {}),
+    ...(full ? { buehne: buehneJetzt({ song, live, derived }), haenger: haenger.stand() } : {}),
     song: shown,
     ...(full && ki ? { ki } : {}),
   };
@@ -95,6 +97,7 @@ export function DebugPanel() {
   const [snap, setSnap] = useState("");
   const [findings, setFindings] = useState<Finding[]>([]);
   const [buehne, setBuehne] = useState<Buehnendaten | null>(null);
+  const [hStand, setHStand] = useState<HaengerStand | null>(null);
   const [paused, setPaused] = useState(false);
   const [big, setBig] = useState(false);
   const [note, setNote] = useState("");
@@ -152,6 +155,7 @@ export function DebugPanel() {
       setSnap(JSON.stringify(ctx, null, 2));
       setFindings(diagnose(ctx as Parameters<typeof diagnose>[0]));
       setBuehne(buehneJetzt(songContext.getState()));
+      setHStand(haenger.stand());
     };
     read();
     const id = setInterval(read, 250);
@@ -279,6 +283,7 @@ export function DebugPanel() {
       <div className="mb-3">
         <Findings items={findings} />
       </div>
+      {hStand && <HaengerListe stand={hStand} />}
       <BuehnenDaten daten={buehne} />
       <AudioMap />
       {log && (

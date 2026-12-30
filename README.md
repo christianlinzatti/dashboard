@@ -184,8 +184,9 @@ der Steuerleiste kommen obendrauf. Die **Fernbedienung** fürs Handy (`/fernbedi
 Fernbedienung“ in der Steuerleiste) steuert Wiedergabe, Bühne, Effekte auf Knopfdruck, Lampen, Lyrics-Versatz und
 Bildschirm.
 
-**Neu: Betrieb** – Fehler und alle 5 min eine Leistungsprobe (Bildrate, Qualitätsstufe) landen im Kiosk-Protokoll
-(Debug-Panel `?debug=1` und `/debug`; höchstens 100 Einträge, nach 7 Tagen gelöscht, mit „Leeren“ sofort). Ein Watchdog in der Pi-Bridge startet den Kiosk neu, wenn das Dashboard hängt
+**Neu: Betrieb** – Fehler und alle 5 min eine Leistungsprobe (Bildrate, Qualitätsstufe, die längsten Hänger) landen im Kiosk-Protokoll
+(Debug-Panel `?debug=1` und `/debug`; höchstens 100 Einträge, nach 7 Tagen gelöscht, mit „Leeren“ sofort). Bleibt das Bild kurz stehen, nennt das Debug-Panel unter „Hänger“ die Songstelle und den Grund: Bühne rechnet, anderes
+JavaScript oder Grafikchip. Ein Watchdog in der Pi-Bridge startet den Kiosk neu, wenn das Dashboard hängt
 (`bridge/README.md`). Burn-in-Schutz: Kopfzeile und Fortschritt wandern unmerklich, der Startbildschirm dunkelt nach 10 min
 ab. Avatar-Dateien tragen eine Version, damit Updates trotz Jahres-Cache ankommen.
 

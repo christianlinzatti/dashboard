@@ -1,10 +1,11 @@
 "use client";
 
-import { useFrame, useThree } from "@react-three/fiber";
+import { addAfterEffect, addEffect, useFrame, useThree } from "@react-three/fiber";
 import { use, useEffect, useRef, useState } from "react";
 import { HalfFloatType, WebGLRenderTarget } from "three";
 import { loadMixamo } from "@/lib/dance/mixamo-loader";
 import { dayPhaseHere, type DayPhase } from "@/lib/stage/daylight";
+import { haenger } from "@/lib/stage/haenger";
 import { fpsFrom, perf } from "@/lib/stage/perf";
 import type { Quality } from "@/lib/stage/quality";
 
@@ -35,7 +36,7 @@ export function hasWebGL() {
 export const screenWidth = () =>
   typeof window === "undefined" ? 1280 : window.innerWidth * Math.min(2, window.devicePixelRatio || 1);
 
-/** Misst die Bildrate (alle 2 s) für Debug-Panel und Leistungsproben. */
+/** Misst die Bildrate (alle 2 s) und die Rechenzeit jedes Bilds (für die Hänger), für Debug-Panel und Leistungsproben. */
 export function FpsMeter({ quality, resolution }: { quality: Quality; resolution: number }) {
   const times = useRef<number[]>([]);
   const last = useRef(0);
@@ -46,6 +47,33 @@ export function FpsMeter({ quality, resolution }: { quality: Quality; resolution
     perf.setState({ fps: fpsFrom(times.current), quality, resolution });
     times.current = [];
   });
+  const { info } = useThree((s) => s.gl);
+  useEffect(() => {
+    const zahl = () => ({
+      shader: info.programs?.length ?? 0,
+      texturen: info.memory.textures,
+      modelle: info.memory.geometries,
+    });
+    let von = 0;
+    let vorher = zahl();
+    const abVor = addEffect(() => {
+      von = performance.now();
+    });
+    const abNach = addAfterEffect(() => {
+      const jetzt = zahl();
+      const mehr = (k: keyof typeof jetzt) => Math.max(0, jetzt[k] - vorher[k]);
+      haenger.buehnenbild(von, performance.now(), {
+        shader: mehr("shader"),
+        texturen: mehr("texturen"),
+        modelle: mehr("modelle"),
+      });
+      vorher = jetzt;
+    });
+    return () => {
+      abVor();
+      abNach();
+    };
+  }, [info]);
   return null;
 }
 

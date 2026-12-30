@@ -7,10 +7,25 @@ import { installTelemetry, report } from "@/lib/live/telemetry";
 import { perf } from "@/lib/stage/perf";
 import { perfMessage } from "@/lib/live/perf-samples";
 import { stageInfo } from "@/lib/stage/stage-info";
+import { beobachteHaenger, haenger, type Lage } from "@/lib/stage/haenger";
 import { markFrame } from "@/lib/live/frame-clock";
 import { useSettingsSync } from "../settings/useSettingsSync";
 import { useEveningTracker } from "../live/useEveningTracker";
 import { useNeueVersion } from "../live/useNeueVersion";
+
+/** Wo im Song und auf welcher Bühne – null, solange keine Musik läuft (Hänger zählen nur dann) */
+function lageJetzt(): Lage | null {
+  const { song, playback, positionMs, derived, frozen } = songContext.getState();
+  if (!song || frozen || !playback.isPlaying) return null;
+  return {
+    trackKey: song.trackKey,
+    titel: song.track.title,
+    positionMs,
+    abschnitt: derived.section,
+    buehne: stageInfo.getState().current?.id ?? "",
+    stufe: perf.getState().quality ?? "",
+  };
+}
 
 /**
  * Laufzeit-Container des Kiosks: Frame-Schleife (Songzeit), Geräte-Einstellungen, Fehler- und Leistungsproben an den
@@ -35,7 +50,7 @@ export function useKioskRuntime(live: boolean) {
           "info",
           "leistung",
           perfMessage(
-            { fps: avg, minFps: Math.min(...seen), quality, theme },
+            { fps: avg, minFps: Math.min(...seen), quality, theme, ...haenger.probe() },
             // Fenstergröße, Pixeldichte des Geräts und – falls gesenkt – die Auflösung der Bühne
             `${window.innerWidth}×${window.innerHeight} @${Math.round(window.devicePixelRatio * 100) / 100}x${
               (resolution ?? 100) < 100 ? `, Auflösung ${resolution} %` : ""
@@ -70,14 +85,22 @@ export function useKioskRuntime(live: boolean) {
   // Frame-Schleife: Songzeit und abgeleitete Werte aktualisieren
   useEffect(() => {
     let raf = 0;
+    const beobachtet = beobachteHaenger();
     const loop = () => {
+      const von = performance.now();
       const s = songContext.getState();
+      haenger.bild(von, lageJetzt());
       markFrame();
       if (!s.frozen) s.tick(performance.now());
       raf = requestAnimationFrame(loop);
+      // erst nach dem, was React wegen der neuen Songzeit sofort neu zeichnet
+      queueMicrotask(() => haenger.oberflaeche(von, performance.now()));
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      beobachtet();
+    };
   }, []);
 
   // Spannungsbogen des Abends aufzeichnen (Zugabe, Höhepunkt …) – unabhängig von der 3D-Bühne

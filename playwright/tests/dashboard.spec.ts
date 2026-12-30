@@ -240,7 +240,10 @@ test.describe("Dashboard", () => {
           entries: [
             sample(30, "31 fps (min 24), Qualität mittel, Bühne jazz, 1280×800"),
             sample(25, "22 fps (min 14), Qualität mittel, Bühne club, 1280×800"),
-            sample(20, "26 fps (min 17), Qualität mittel, Bühne club, 1280×800"),
+            sample(
+              20,
+              "26 fps (min 17), Qualität mittel, Bühne club, 1280×800, 95 % unter 61 ms, Hänger 3: 412 ms Bühne rechnet (Songwechsel); 90 ms Grafikchip",
+            ),
             { level: "fehler", source: "js", message: "irgendwas", count: 1, at: now },
           ],
         },
@@ -253,7 +256,9 @@ test.describe("Dashboard", () => {
     await expect(rows.first()).toContainText("club");
     await expect(rows.first()).toContainText("24 fps · knapp");
     await expect(rows.first()).toContainText("14 fps");
+    await expect(rows.first()).toContainText("unter 61 ms");
     await expect(rows.nth(1)).toContainText("31 fps · flüssig");
+    await expect(page.getByTestId("perf-haenger")).toContainText("Bühne rechnet, Songwechsel: 1-mal, der längste 412 ms");
     await expect(page.getByTestId("perf-line")).toBeVisible();
   });
 
