@@ -223,6 +223,13 @@ test.describe("Bühne & Licht", () => {
       state: "schunkeln",
       schaerfe: "",
     },
+    // … und nach dem letzten Refrain schwenken alle beide Arme zum „Ohoho“ (lib/stage/menge-rufe.ts)
+    {
+      name: "publikum-ohoho",
+      q: "demo=neonlicht&deutschrock=1&t=152300&buehne=zeche&lyrics=karaoke",
+      state: "schwenken",
+      schaerfe: "",
+    },
     {
       name: "publikum-bengalos",
       q: "demo=neonlicht&deutschrock=1&t=131000&buehne=lagerhalle&lyrics=karaoke",

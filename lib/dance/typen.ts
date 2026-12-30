@@ -168,6 +168,23 @@ export type Phrase = {
   anlauf?: true;
 };
 
+/** Rufe der Menge während des Songs (lib/live/mitruf.ts) */
+export type Silbe = { startMs: number; durMs: number; vowel: "a" | "e" | "o" | "u" };
+export type Mitruf =
+  /** `triller`: dazu eine lange Trillerpfeife */
+  | { art: "jubel"; startMs: number; triller?: true }
+  /** ein Takt „Hey!“ – auf jeden Schlag oder nur auf Zwei und Vier; braucht den gehörten Schlag */
+  | { art: "hey"; startMs: number; endMs: number; jeden: 1 | 2 }
+  /** zwei Takte „O-ho-ho“ bzw. ein Takt Trillerpfeife; brauchen den gehörten Schlag */
+  | { art: "oho"; startMs: number; endMs: number }
+  | { art: "pfeife"; startMs: number; endMs: number }
+  /** schwillt an und bricht am Ende (Drop) ab */
+  | { art: "spannung"; startMs: number; endMs: number }
+  /** kurze Reaktion einzelner Leute auf eine Zeile, in Lyrics-Zeit */
+  | { art: "reaktion"; startMs: number; endMs: number; vowel: Silbe["vowel"] }
+  /** Worte aus dem Songtext, in Lyrics-Zeit (`playback.offsetMs` kommt beim Abspielen dazu) */
+  | { art: "ruf" | "chor"; startMs: number; endMs: number; silben: Silbe[] };
+
 export type Choreography = {
   trackKey: string;
   bpm: number;
@@ -219,6 +236,8 @@ export type Choreography = {
   kostuem?: Kostuem;
   /** seltener Moment: der Sänger lässt sich in der letzten Bridge ins Publikum fallen (lib/stage/publikumsbad.ts) */
   publikumsbad?: Publikumsbad;
+  /** was die Menge ruft, singt und pfeift – zu hören (lib/live/mitruf.ts) und zu sehen (lib/stage/menge-rufe.ts) */
+  mitrufe?: Mitruf[];
   /** Call-and-Response im Refrain: Antworten der Menge aus den Lyrics (lib/stage/rufe.ts) */
   rufe?: Ruf[];
   /** seltener Moment: Gast im letzten Refrain (lib/stage/gastauftritt.ts) */

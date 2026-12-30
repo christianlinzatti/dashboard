@@ -1,6 +1,7 @@
 import { CROWD_VOLUME, crowdAusgang, playSurgeCheer, sounding, VOWELS, type Ausgang } from "./crowd-sound";
 import type { Raumklang } from "./raumklang";
-import { heyZeiten, tonZeiten, type Mitruf } from "./mitruf";
+import type { Mitruf } from "@/lib/dance/typen";
+import { heyZeiten, tonZeiten } from "./mitruf";
 import type { Ton } from "@/lib/show/ton";
 import { spannung, trillern } from "./pfeife";
 
