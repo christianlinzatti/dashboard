@@ -39,6 +39,9 @@ const EINBRUCH = 0.1;
 /** `fps`: Bilder je Sekunde im Mittel, `tief`: in der schwächsten Sekunde */
 export type Messwert = { fps: number; tief: number };
 
+/** Diagnose (diagnose.ts): Arbeit je Bild in ms, Prozessor und Grafikchip zusammen; `p95`: 95 % der Bilder sind schneller fertig */
+export type Aufwand = { fps: number; ms: number; p95: number };
+
 /** aus den Abständen zwischen den Bildern (ms); anders als `fpsFrom` zählen Hänger hier mit */
 export function messwert(abstaende: readonly number[]): Messwert {
   const gesamt = abstaende.reduce((s, x) => s + x, 0);
@@ -67,6 +70,7 @@ export type MessNachricht =
   | { messung: "stelle"; nr: number }
   | { messung: "minute"; wert: Messwert; geraet: Geraet }
   | { messung: "fertig"; werte: Messwert[]; geraet: Geraet }
+  | { messung: "aufwand"; werte: Aufwand[]; geraet: Geraet }
   | { messung: "fehler"; text: string };
 
 type Urteil = ReturnType<typeof perfGrade>;
@@ -81,7 +85,7 @@ export function urteil({ werte }: StufenErgebnis): Urteil {
 
 type Fazit = { art: "gut" | "knapp" | "schwach" | "ungültig"; stufe?: Quality; text: string };
 
-const UNGUELTIG = {
+export const UNGUELTIG = {
   art: "ungültig",
   text: "Kein gültiges Ergebnis: Die Grafikbeschleunigung ist in diesem Browser aus, die Bilder rechnet der Prozessor.",
 } as const;

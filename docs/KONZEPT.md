@@ -43,7 +43,7 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | **22** | **Lebendigkeit und Playlists als Konzert** (Bewertung vom 25. 12. 2026, Abschnitt 12.7) | ◐ – Umbaupause, Kamera, Gemurmel, Licht in ruhigen Teilen, Startbildschirm und Playlist-Konzert ✅, Folgeideen offen |
 | **23** | **Spannendere Figuren:** Eigenheiten, lebendige Kostüme, Bühnenoutfits, Tanzarten | ✅ |
 | **24** | **Techno, Deutschrock und Rap** | ✅ |
-| **25** | **Leistung messen und gezielt sparen** (Vorschläge des Nutzers vom 29. 12. 2026) | ○ – geprüft und vermessen, noch nicht gebaut |
+| **25** | **Leistung messen und gezielt sparen** (Vorschläge des Nutzers vom 29. 12. 2026) | ◐ – geprüft und vermessen, Diagnose-Modus ✅, Rest offen |
 
 **Festgelegt:** Raspberry Pi (noch nicht gekauft) mit Chromium im Kiosk-Modus · Spotify-Developer-App und Premium ·
 kein Apple-Developer-Zugang · inoffizielle Quellen erwünscht · Oberfläche **ausschließlich Deutsch** ·
@@ -946,10 +946,10 @@ Die Vorschläge kommen vom Nutzer; der Stand ist am Code geprüft und, soweit es
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Diagnose-Modus für „hoch“** (wichtigster Punkt) – schaltet nacheinander je eine Funktion ab und zeigt, wie viel Zeit je Bild und wie viele Bilder pro Sekunde sie kostet | Die Stufen ändern vieles zugleich (`PRESETS` in `lib/stage/quality.ts`: Lampen, echte Lichter, Bloom, Tiefenschärfe, Spiegelung, Nebel, Partikel, Publikum, Live-Bildschirme). `/hardware` misst nur ganze Stufen. Nächster Schritt: `/messung` nimmt eine Liste abgeschalteter Funktionen an; Vergleichslauf mit allem davor und danach, damit Erwärmung nicht als Ersparnis zählt. Auf schnellen Geräten deckelt der Bildschirm bei 60, dann zählt die Zeit je Bild, notfalls in höherer Auflösung | M |
+| ✅ **Diagnose-Modus für „hoch“** – schaltet nacheinander je eine Funktion ab und zeigt, wie viel Zeit je Bild und wie viele Bilder pro Sekunde sie kostet | ✅ `/hardware`, Karte „Was kostet „hoch“?“ (`lib/hardware/diagnose.ts`): elf Funktionen einzeln abgeschaltet, an zwei Songstellen, ≈ 6 min. Neben der Bildrate zählt die Arbeit je Bild (ohne Pause gezeichnet, bis der Grafikchip fertig ist), sonst sähe auf schnellen Geräten alles gleich aus. Die volle Stufe läuft am Anfang, in der Mitte und am Ende: So fällt Erwärmung heraus, und die Genauigkeit steht dabei. Gemessen wird auf der Bühne „Club“, der einzigen mit spiegelndem Boden. Offen: auf dem Zielgerät laufen lassen, danach gezielt sparen | M |
 | ○ **Längste Bilder und ihre Ursache** – neben der Bildrate die Zeit je Bild (p95), die längsten Bilder und ob JavaScript blockierte | `FpsMeter` lässt Hänger bewusst weg (`fpsFrom`), der Hardware-Test kennt nur die schwächste Sekunde. Nächster Schritt: p95, längstes Bild und Zahl der Bilder über 50 ms in `messwert()` und ins Debug-Panel; `PerformanceObserver` für `longtask` und, wo vorhanden, `long-animation-frame` (nennt das Skript) mit Songstelle und Songwechsel daneben. Langes Bild ohne lange Aufgabe spricht für den Grafikchip | M |
 | ○ **Dauertest ausbauen** – echte Zielauflösung, Verlauf mit p95 und langen Bildern | ◐ Der Dauertest nimmt schon die oben gewählte Auflösung (1280×800 ist nur die Vorgabe) und zeichnet die Bildrate je Minute. Es fehlen: die Auflösung dieses Bildschirms als eigene Wahl samt Pixeldichte (gemessen wird immer mit 1), die Wahl direkt am Dauertest, p95 und Zahl der langen Bilder je Minute im Diagramm | S–M |
-| ○ **Klares Urteil „stabil / grenzwertig / nicht stabil“** mit Messwerten und Kriterien, Schwelle einstellbar | ◐ Es gibt „flüssig / knapp / ruckelt“ mit festen Grenzen (28 und 20, `perfGrade`) und beim Dauertest den Vergleich Anfang gegen Ende. Nächster Schritt: Ziel wählbar (30, 45, 60), das Urteil nennt Bildrate, p95, lange Bilder und Einbruch mit Soll und Ist | S |
+| ○ **Klares Urteil „stabil / grenzwertig / nicht stabil“** mit Messwerten und Kriterien, Schwelle einstellbar | ◐ Es gibt „flüssig / knapp / ruckelt“ mit festen Grenzen (28 und 20, `perfGrade`) und beim Dauertest den Vergleich Anfang gegen Ende. Der Test spielt nur auf der Bühne „Stadion“, und die hat keinen spiegelnden Boden: Das Urteil über „hoch“ enthält die Spiegelung nicht. Nächster Schritt: eine Stelle im „Club“ dazu, Ziel wählbar (30, 45, 60), das Urteil nennt Bildrate, p95, lange Bilder und Einbruch mit Soll und Ist | S |
 | ○ **WebGL-Prüfung vor dem Test** – melden, wenn der Prozessor statt des Grafikchips zeichnet | ◐ Wird erkannt (`geraetAus` in `lib/hardware/messung.ts`), aber erst im Ergebnis gezeigt. Nächster Schritt: gleich beim Öffnen von `/hardware` prüfen und den Kontext wieder freigeben | S |
 | ○ **Ergebnis als Datei** (JSON oder Text), ohne etwas hochzuladen | ◐ „Ergebnis kopieren“ gibt es als Text; über das Heimnetz ohne https sperrt der Browser die Zwischenablage. Nächster Schritt: Datei speichern mit Auflösung, Pixeldichte, Browser, Grafik, Stufe und allen Werten | S |
 | ○ **Nachbearbeitung anpassen** – Bloom, Filmkorn und Farbversatz nicht immer in voller Auflösung | `resolutionScale` entfernen oder ersetzen (siehe Messung). Der Bloom beginnt schon mit halber Größe, teuer sind Helligkeitsfilter und Schlussbild. Nächster Schritt: den Helligkeitsfilter in halber Größe rechnen, zuerst auf „mittel“; Schlussbild und Korn bleiben scharf. Ändert Referenzbilder | M |
@@ -993,7 +993,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Je Funktion messen, was „hoch“ kostet | Diagnose-Modus für „hoch“ | M |
+| Diagnose auf dem Zielgerät laufen lassen und danach entscheiden, was „hoch“ spart (braucht das Gerät) | Diagnose-Modus für „hoch“ | S |
 | p95, längste Bilder und lange JavaScript-Aufgaben aufzeichnen | Längste Bilder und ihre Ursache | M |
 | Auflösung dieses Bildschirms wählen, Verlauf mit p95 und langen Bildern | Dauertest ausbauen | S–M |
 | Urteil mit einstellbarer Schwelle und Kriterien | Klares Urteil | S |

@@ -7,7 +7,7 @@ import type { Handschrift } from "@/lib/dance/typen";
 import type { QuietHours } from "@/lib/live/quiet-hours";
 import type { LyricsMode } from "@/lib/lyrics/director";
 import type { DayPhase } from "@/lib/stage/daylight";
-import type { Quality } from "@/lib/stage/quality";
+import type { Quality, QualityPreset } from "@/lib/stage/quality";
 import type { ThemeId, LyricsEffect } from "@/lib/show/auswahl";
 import type { AvatarStyle } from "@/lib/avatars/overrides";
 import { fixtures } from "@/lib/song-context/fixtures";
@@ -69,6 +69,8 @@ type Props = {
   quality?: Quality;
   /** Pixeldichte der Bühne festhalten (URL ?dpr=…, Hardware-Test) */
   dpr?: number;
+  /** Abweichung von der Qualitätsstufe (Diagnose im Hardware-Test) */
+  ohne?: Partial<QualityPreset>;
   /** Bühnen-Thema fest vorgeben (URL ?buehne=…, z. B. für Screenshots) */
   theme?: ThemeId;
   /** Wetter erzwingen (URL `?wetter=`): Demos und Tests */
@@ -153,6 +155,7 @@ export function Dashboard(props: Props) {
             options={{
               quality: props.quality,
               dpr: props.dpr,
+              ohne: props.ohne,
               theme: props.theme,
               weather: props.weather,
               daylight: props.daylight,

@@ -4,8 +4,17 @@ import { qualities } from "@/lib/stage/quality";
 
 export const metadata: Metadata = { title: "Messung – Sonic Stage", robots: { index: false } };
 
-/** Bühne im Rahmen des Hardware-Tests (`/hardware`), eine Qualitätsstufe je Aufruf (`?stufe=mittel`), mit `&dauer=1` der Dauertest */
+/**
+ * Bühne im Rahmen des Hardware-Tests (`/hardware`), eine Qualitätsstufe je Aufruf (`?stufe=mittel`), mit `&dauer=1` der Dauertest,
+ * mit `&diagnose=1` die Diagnose (`&ohne=spiegelung`: ohne diese Funktion)
+ */
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { stufe, dauer } = await searchParams;
-  return <Messbuehne stufe={qualities.find((q) => q === stufe) ?? "niedrig"} dauer={dauer === "1"} />;
+  const { stufe, dauer, diagnose, ohne } = await searchParams;
+  return (
+    <Messbuehne
+      stufe={qualities.find((q) => q === stufe) ?? "niedrig"}
+      art={dauer === "1" ? "dauer" : diagnose === "1" ? "diagnose" : "stufen"}
+      ohne={typeof ohne === "string" ? ohne : undefined}
+    />
+  );
 }

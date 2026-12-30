@@ -63,10 +63,3 @@ export function activeBursts(bursts: readonly SmokeBurst[], t: number): Array<{ 
   const live = bursts.filter((b) => t >= b.atMs && t < b.atMs + BURST_MS + PUFF_LIFE_MS);
   return live.slice(-2).map((b) => ({ ageMs: t - b.atMs, strength: b.strength }));
 }
-
-/** Teilchen je Qualitätsstufe: Boden und Stöße (der Pi 5 auf „mittel“ kommt mit wenigen großen gut aus) */
-export const SMOKE_COUNTS = {
-  niedrig: { ground: 0, burst: 0 },
-  mittel: { ground: 22, burst: 14 },
-  hoch: { ground: 36, burst: 24 },
-} as const;

@@ -13,6 +13,8 @@ export type QualityPreset = {
   /** spiegelnder Boden */
   reflector: boolean;
   fog: boolean;
+  /** Rauchteilchen am Boden und je Stoß (der Pi 5 auf „mittel“ kommt mit wenigen großen gut aus) */
+  rauch: { ground: number; burst: number };
   lasers: number;
   dpr: [number, number];
   /** Anteil der Partikel bei Spezialeffekten (Pyro, Konfetti, Feuerwerk …) */
@@ -50,6 +52,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     tiefenschaerfe: false,
     reflector: false,
     fog: false,
+    rauch: { ground: 0, burst: 0 },
     lasers: 4,
     dpr: [1, 1],
     particles: 0.35,
@@ -67,6 +70,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     tiefenschaerfe: false,
     reflector: false,
     fog: true,
+    rauch: { ground: 22, burst: 14 },
     lasers: 6,
     dpr: [1, 1.25],
     particles: 0.65,
@@ -84,6 +88,7 @@ export const PRESETS: Record<Quality, QualityPreset> = {
     tiefenschaerfe: true,
     reflector: true,
     fog: true,
+    rauch: { ground: 36, burst: 24 },
     lasers: 10,
     dpr: [1, 1.5],
     particles: 1,

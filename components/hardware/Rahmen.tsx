@@ -11,14 +11,18 @@ const STILLE_MS = 120_000;
 export function Rahmen({
   aufloesung: { breite, hoehe },
   stufe,
-  dauer = false,
+  art = "",
+  lauf = 0,
   onNachricht,
   onStumm,
   children,
 }: {
   aufloesung: Aufloesung;
   stufe: Quality;
-  dauer?: boolean;
+  /** weitere Angaben für den Rahmen, z. B. `&dauer=1` */
+  art?: string;
+  /** jeder Lauf lädt die Bühne frisch, auch mit denselben Angaben */
+  lauf?: number;
   onNachricht: (m: MessNachricht) => void;
   onStumm: () => void;
   children: ReactNode;
@@ -75,9 +79,9 @@ export function Rahmen({
     <div className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-black" data-testid="hardware-lauf">
       <div style={{ width: breite * scale, height: hoehe * scale }}>
         <iframe
-          key={stufe}
+          key={`${stufe}${art}${lauf}`}
           ref={frame}
-          src={`/messung?stufe=${stufe}${dauer ? "&dauer=1" : ""}`}
+          src={`/messung?stufe=${stufe}${art}`}
           title="Bühne des Hardware-Tests"
           tabIndex={-1}
           className="pointer-events-none origin-top-left border-0"
