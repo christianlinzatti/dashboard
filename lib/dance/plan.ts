@@ -34,6 +34,7 @@ import { djModus, planKarussell } from "@/lib/stage/dj-modus";
 import { planGruppen } from "@/lib/stage/gruppen";
 import { planFankurve } from "@/lib/stage/fankurve";
 import { planGeldregen } from "@/lib/stage/geldregen";
+import { LASERFIGUREN, type Laserfigur } from "@/lib/stage/laser-show";
 import { planRave } from "@/lib/stage/rave";
 import { planPits, wallPasst, type Pit } from "@/lib/stage/pits";
 import type { PaarArt } from "@/lib/stage/paartanz";
@@ -207,6 +208,8 @@ export function planChoreography(
     rap?: boolean;
     /** Laserdecke und Lichttunnel erzwingen (Demos: ?rave=1), sonst im Techno */
     rave?: boolean;
+    /** immer dieselbe Laserfigur (Demos: ?laser=welle), sonst wechselt sie von Drop zu Drop */
+    laser?: Laserfigur;
     /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager; ?paartanz=rocknroll), sonst nach Musikrichtung und Zufall */
     paartanz?: boolean | PaarArt;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
@@ -718,7 +721,14 @@ export function planChoreography(
   // Techno: Laserdecke und Lichttunnel rund um den Drop
   const rave =
     (crowdStyle === "techno" && opts.phase !== "durchatmen") || opts.rave
-      ? planRave(phrases, climaxes, trustedDrops(song.memory), barMs, [stromausfall, kostuem, leuchtanzug, publikumsbad])
+      ? planRave(
+          phrases,
+          climaxes,
+          trustedDrops(song.memory),
+          barMs,
+          [stromausfall, kostuem, leuchtanzug, publikumsbad],
+          opts.laser ?? Math.floor(rng(`${song.trackKey}:laser`).next() * LASERFIGUREN.length),
+        )
       : undefined;
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment
   // beim Durchatmen holt die Menge die Feuerzeuge raus – dort nicht

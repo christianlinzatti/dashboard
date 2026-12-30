@@ -98,6 +98,9 @@ describe("Techno-Momente: Laserdecke und Lichttunnel (lib/stage/rave.ts)", () =>
     const bei = (b: number) => shotAt(c, erster.dropMs + b * c.barMs);
     expect([bei(-6), bei(-2), bei(2)]).toEqual(["tunnel", "tunnel", "tunnel"]);
     expect(bei(0.5)).not.toBe("tunnel");
-    expect(raveShotAt(c, erster.dropMs + 5 * c.barMs)).toBe(false);
+    expect(raveShotAt(c, erster.dropMs + 4.5 * c.barMs)).toBe(false);
+    // … und nach dem ersten Takt der Laserfigur noch einmal unter die Strahlen
+    expect(bei(6)).toBe("tunnel");
+    expect(raveShotAt(c, erster.dropMs + 7.5 * c.barMs)).toBe(false);
   });
 });

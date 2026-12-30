@@ -556,7 +556,13 @@ function Scene({
           <Geldregen choreo={shown ?? choreo} frameRef={frame} lightsRef={lights} menge={preset.particles} />
         )}
         {(shown ?? choreo).rave && (
-          <Rave choreo={shown ?? choreo} farbe={song.album.palette.accent} frameRef={frame} depth={venue.depth} />
+          <Rave
+            choreo={shown ?? choreo}
+            farbe={song.album.palette.accent}
+            farbe2={song.album.palette.dominant}
+            frameRef={frame}
+            depth={venue.depth}
+          />
         )}
         {crowdCount > 0 && theme.id === "festival" && !(shown ?? choreo).fankurve && (
           <CrowdFlags

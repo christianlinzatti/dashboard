@@ -200,6 +200,14 @@ test.describe("Bühne & Licht", () => {
     // … vor dem Drop steigt die Laserdecke über der Menge, danach läuft der Lichttunnel (lib/stage/rave.ts)
     { name: "publikum-laserdecke", q: "demo=instrumental&t=39500&buehne=club", state: "haende", schaerfe: "vorn" },
     { name: "publikum-lichttunnel", q: "demo=instrumental&t=50000&buehne=lagerhalle", state: "stampfen", schaerfe: "vorn" },
+    // … und jeder Drop hat seine eigene Laserfigur (lib/stage/laser-show.ts, hier erzwungen)
+    { name: "publikum-laserwelle", q: "demo=instrumental&t=39500&buehne=club&laser=welle", state: "haende", schaerfe: "vorn" },
+    {
+      name: "publikum-lasergitter",
+      q: "demo=instrumental&t=53700&buehne=club&laser=gitter",
+      state: "stampfen",
+      schaerfe: "vorn",
+    },
     // Deutschrock: die Crew Arm in Arm, die Menge schunkelt mit; Fahnen und Bengalos im letzten Refrain (hier erzwungen)
     {
       name: "publikum-arm-in-arm",

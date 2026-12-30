@@ -18,6 +18,7 @@ import { djRemix } from "@/lib/song-context/remix";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
 import { bengaloAt, fahnenAt } from "./fankurve";
+import { LASERFIGUR_NAME } from "@/lib/stage/laser-show";
 import { raveAt, type RaveStand } from "./rave";
 import { PIT_NAME } from "./pits";
 import { songbildAt, songbildId } from "./songbild";
@@ -116,7 +117,13 @@ const songbildText = (song: SongStatic, t: number) => {
 const eigenText = (e: EigenMoment | null) => (e ? `${EIGENHEITEN[e.art]} (${e.id})` : "");
 
 const raveText = (r: RaveStand | null) =>
-  !r ? "" : r.tunnel > 0 ? "Lichttunnel" : `Laserdecke (${Math.round(100 * r.hoehe)} % hoch)`;
+  !r
+    ? ""
+    : r.decke > 0
+      ? `Laserdecke (${LASERFIGUR_NAME[r.figur]}, ${Math.round(100 * r.hoehe)} % hoch)`
+      : r.laser > 0
+        ? `Laser: ${LASERFIGUR_NAME[r.figur]}`
+        : "Lichttunnel";
 
 /** wer hier auf seine eigene Art tanzt */
 const tanzartenText = (c: Choreography) =>
@@ -223,6 +230,7 @@ export function buehneAus(
     ...(c.rave ?? []).flatMap((r) => [
       ...(r.startMs < r.dropMs ? [{ was: "stelle" as const, name: "Laserdecke", ms: r.startMs }] : []),
       { was: "stelle" as const, name: "Lichttunnel", ms: r.dropMs },
+      { was: "stelle" as const, name: `Laser: ${LASERFIGUR_NAME[r.figur]}`, ms: (r.dropMs + r.endMs) / 2 },
     ]),
     ...planMomente(c).map((x) => ({ was: "stelle" as const, name: MOMENT_LABEL[x.art], ms: x.ms })),
   ]
