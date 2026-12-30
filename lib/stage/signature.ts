@@ -17,6 +17,7 @@ import type { Choreography, SignatureShot, Signature } from "@/lib/dance/typen";
  * - Weltraum – Portal: beim Drop öffnet sich hinter der Bühne ein Portal, die Schwerkraft setzt kurz aus
  * - Hinterhof – Fensterlicht: vor dem Einsatz gehen in den Plattenbauten die Lichter aus, dann werden die Fenster zum
  *   Equalizer der ganzen Nachbarschaft
+ * - Zeche – Abstich: alles heizt sich auf, beim Einsatz kippen die Gießpfannen und das Eisen fließt
  *
  * Jeder Moment kennt seine Kamera-Einstellung (`shot`), die ihn zeigt statt mit ihm zu konkurrieren.
  * Ein Signature-Moment fällt nie mit einem anderen großen Moment zusammen (seltene Momente, Akustik, Drohnen – `busy`)
@@ -37,6 +38,7 @@ export const SIGNATURES: Partial<Record<ThemeId, readonly SignatureKind[]>> = {
   kathedrale: ["buntglas", "lichtstrahlen"],
   weltraum: ["portal"],
   hinterhof: ["fensterlicht"],
+  zeche: ["abstich"],
 };
 
 /** Länge der Lichtwelle im Stadion (Takte) */
@@ -53,9 +55,9 @@ const GLASS_BARS = 8;
 const RAYS_BARS = 4;
 /** Portal: offen für zwei Takte */
 export const PORTAL_BARS = 2;
-/** Fensterlicht: so viele Takte vor dem Einsatz gehen die Lichter aus … */
+/** Fensterlicht und Abstich: so viele Takte vor dem Einsatz geht es los … */
 const WINDOW_LEAD_BARS = 2;
-/** … und so lange spielen die Fenster danach mit */
+/** … und so lange spielt die Kulisse danach mit */
 const WINDOW_BARS = 8;
 
 /** Zündpunkt eines Moments: bekannter Drop (Song-Gedächtnis) zuerst, sonst das Finale, sonst ein Countdown-Einsatz */
@@ -176,24 +178,27 @@ function portal(c: Choreography): Signature | null {
   return { kind: "portal", startMs, peakMs: at, endMs, shot: { preset: "aufblick", startMs: at, endMs } };
 }
 
-function fensterlicht(c: Choreography): Signature | null {
-  const at = ignition(c);
-  if (at === null) return null;
-  const startMs = at - WINDOW_LEAD_BARS * c.barMs;
-  if (startMs < 2 * c.barMs) return null;
-  const endMs = Math.min(at + WINDOW_BARS * c.barMs, Math.max(blockEndAt(c, at), at + 2 * c.barMs), showEnd(c));
-  // Kameraflug im Finale und Mitsingen zuerst, danach von unten an den Fassaden hoch
-  const flug = at + SLOWMO_BARS * c.barMs;
-  const sing = c.singAlong && c.singAlong.startMs < flug + 2 * c.barMs ? c.singAlong.endMs : flug;
-  const from = Math.min(Math.max(flug, sing), endMs);
-  return {
-    kind: "fensterlicht",
-    startMs,
-    peakMs: at,
-    endMs,
-    shot: { preset: "aufblick", startMs: from, endMs: Math.min(from + 2 * c.barMs, endMs) },
+/** Große Kulisse zum Einsatz: Fensterlicht (Hinterhof) und Abstich (Zeche) laufen gleich ab */
+const kulisse =
+  (kind: "fensterlicht" | "abstich") =>
+  (c: Choreography): Signature | null => {
+    const at = ignition(c);
+    if (at === null) return null;
+    const startMs = at - WINDOW_LEAD_BARS * c.barMs;
+    if (startMs < 2 * c.barMs) return null;
+    const endMs = Math.min(at + WINDOW_BARS * c.barMs, Math.max(blockEndAt(c, at), at + 2 * c.barMs), showEnd(c));
+    // Kameraflug im Finale und Mitsingen zuerst, danach von unten an der Kulisse hoch
+    const flug = at + SLOWMO_BARS * c.barMs;
+    const sing = c.singAlong && c.singAlong.startMs < flug + 2 * c.barMs ? c.singAlong.endMs : flug;
+    const from = Math.min(Math.max(flug, sing), endMs);
+    return {
+      kind,
+      startMs,
+      peakMs: at,
+      endMs,
+      shot: { preset: "aufblick", startMs: from, endMs: Math.min(from + 2 * c.barMs, endMs) },
+    };
   };
-}
 
 const PLANNERS: Record<SignatureKind, (c: Choreography, busy: readonly BusyWindow[]) => Signature | null> = {
   lichtwelle,
@@ -202,7 +207,8 @@ const PLANNERS: Record<SignatureKind, (c: Choreography, busy: readonly BusyWindo
   buntglas,
   lichtstrahlen,
   portal,
-  fensterlicht,
+  fensterlicht: kulisse("fensterlicht"),
+  abstich: kulisse("abstich"),
 };
 
 /**
@@ -267,6 +273,18 @@ export function fensterAt(s: SignatureState | null, beatMs: number): { dunkel: n
   if (s?.kind !== "fensterlicht") return { dunkel: 0, equalizer: 0 };
   if (s.sincePeakMs < 0) return { dunkel: smooth(s.rise * 1.15), equalizer: 0 };
   return { dunkel: s.level < 1 ? 1 - s.level : 0, equalizer: smooth(s.sincePeakMs / (beatMs / 2)) * s.level };
+}
+
+/**
+ * Zeche: wie heiß alles glüht (0..1, steigt vor dem Einsatz), wie weit die Pfannen gekippt sind (0..1) und wie stark das
+ * Eisen fließt (0..1, erst wenn die Pfanne kippt).
+ */
+export function eisenAt(s: SignatureState | null, beatMs: number): { glut: number; kipp: number; guss: number } {
+  if (s?.kind !== "abstich") return { glut: 0, kipp: 0, guss: 0 };
+  // auf den Einsatz genau fließt es: die Pfannen kippen schon im letzten Schlag davor
+  const kipp = smooth(1 + s.sincePeakMs / beatMs) * s.level;
+  const guss = s.sincePeakMs < 0 ? 0 : smooth(s.sincePeakMs / (beatMs / 2)) * s.level;
+  return { glut: s.sincePeakMs < 0 ? smooth(s.rise) : s.level, kipp, guss };
 }
 
 /** Weltraum: Schweben beim Portal – Höhe je Tänzer (m), leicht versetzt, weich hinauf und zurück */

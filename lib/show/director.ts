@@ -36,6 +36,8 @@ const STAGE_NOTES: Record<(typeof themeIds)[number], string> = {
     "gotische Kirche mit Buntglas-Rosette, Orgelpfeifen, Säulen und Kerzen – Klassik, Chor, Gospel, Hymnen, große Gefühle",
   hinterhof:
     "Innenhof zwischen Plattenbauten bei Nacht, erleuchtete Fenster, Container mit Graffiti, Lowrider – Hip-Hop, Deutschrap, Trap, Straßenrap, alles Urbane",
+  zeche:
+    "altes Bergwerk bei Nacht, Backsteinhallen, Förderturm, Hochofen, Feuer aus den Schloten, flüssiges Eisen – Deutschrock, Deutschpunk, Neue Deutsche Härte, alles Raue mit deutschen Texten",
 };
 
 export const SHOW_SYSTEM_PROMPT = `Du bist die Show-Regie von „Sonic Stage“. Das ist ein Lyric-Dashboard: Zu dem Song, der gerade läuft, tanzen 3D-Avatare auf einer virtuellen Konzertbühne – mit Lichtshow, Spezialeffekten, Publikum und den Lyrics als große Schrift im Bild.

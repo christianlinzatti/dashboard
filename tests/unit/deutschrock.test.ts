@@ -1,3 +1,4 @@
+import { istDeutschrock } from "@/lib/song-context/genres";
 import { describe, expect, it } from "vitest";
 import { MOTION } from "@/components/stage/crowd/shared";
 import { layersAt, shotAt, stageAngleAt } from "@/lib/dance/evaluate";
@@ -19,7 +20,6 @@ import {
   bengaloShotAt,
   fahnenAt,
   forcedDeutschrock,
-  istDeutschrock,
   planFankurve,
   scheinOf,
   withBengalo,

@@ -30,6 +30,9 @@ test.describe("Bühne & Licht", () => {
     // Rap wählt die Bühne selbst; Fenster als Equalizer
     { theme: "hinterhof", q: "demo=neonlicht&typ=hiphop&t=126000&lyrics=karaoke", fx: "funken" },
     { theme: "hinterhof-fenster", q: "demo=neonlicht&typ=hiphop&t=137100&lyrics=karaoke", fx: "konfetti" },
+    // glühende Hallen, flüssiges Eisen, Förderturm von unten
+    { theme: "zeche", q: "demo=neonlicht&buehne=zeche&deutschrock=1&t=126000&lyrics=karaoke", fx: "funken" },
+    { theme: "zeche-abstich", q: "demo=neonlicht&buehne=zeche&deutschrock=1&t=137100&lyrics=karaoke", fx: "konfetti" },
   ] as const;
   for (const { theme, q, fx } of themes) {
     test(`Bühne ${theme}`, async ({ page }) => {
@@ -578,6 +581,7 @@ test.describe("Robustheit der Bühne", () => {
     { theme: "kathedrale", t: 113000, sig: "buntglas", camera: "vogel", zone: "vorderbuehne" },
     { theme: "weltraum", t: 126500, sig: "portal", camera: "aufblick", zone: "alle" },
     { theme: "hinterhof", t: 137100, sig: "fensterlicht", camera: "aufblick", zone: "alle" },
+    { theme: "zeche", t: 137100, sig: "abstich", camera: "aufblick", zone: "alle" },
   ];
   for (const { theme, t, sig, camera, zone } of signatures) {
     test(`Signature-Moment ${theme}: ${sig}`, async ({ page }) => {

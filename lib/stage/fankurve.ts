@@ -19,9 +19,6 @@ export type Fankurve = {
   bengalo?: Fenster;
 };
 
-const DEUTSCHROCK = /deutsch.?(rock|punk)|german\b.*\b(rock|punk|metal|hardcore)|neue deutsche h(ä|ae?)rte|\bndh\b|onkelz/i;
-export const istDeutschrock = (genres: readonly string[]) => genres.some((g) => DEUTSCHROCK.test(g));
-
 /** Anteil der Songs mit Bengalos, je Song fest */
 const CHANCE = 0.7;
 /** so lange brennt eine Fackel höchstens (Takte und ms) */

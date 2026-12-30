@@ -14,10 +14,10 @@ const DAYTIME_TINT = 0.3;
 
 /** Bühnen, die zur Tageszeit passen (Reihenfolge = Vorliebe) */
 export const THEMES_BY_PHASE: Record<DayPhase, readonly ThemeId[]> = {
-  tag: ["festival", "strand", "stadion", "jazz", "hinterhof"],
-  abend: ["strand", "festival", "synthwave", "stadion", "hinterhof"],
-  daemmerung: ["synthwave", "kathedrale", "jazz", "weltraum", "hinterhof"],
-  nacht: ["club", "weltraum", "lagerhalle", "kathedrale", "hinterhof"],
+  tag: ["festival", "strand", "stadion", "jazz", "hinterhof", "zeche"],
+  abend: ["strand", "festival", "synthwave", "stadion", "hinterhof", "zeche"],
+  daemmerung: ["synthwave", "kathedrale", "jazz", "weltraum", "hinterhof", "zeche"],
+  nacht: ["club", "weltraum", "lagerhalle", "kathedrale", "hinterhof", "zeche"],
 };
 
 /** Farbe einer Lichttemperatur (Näherung nach Tanner Helland, 1000–40000 K) */

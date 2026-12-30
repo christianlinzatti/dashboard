@@ -1,5 +1,5 @@
 import { songtypOf, songtypVon } from "@/lib/song-context/charakter";
-import { mitOberbegriff } from "@/lib/song-context/genres";
+import { istDeutschrock, mitOberbegriff } from "@/lib/song-context/genres";
 import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import { djRemix } from "@/lib/song-context/remix";
 import { hash } from "@/lib/avatars/casting";
@@ -20,12 +20,12 @@ export type ThemeChoice = ThemeId | "auto";
 export type Theme = {
   id: ThemeId;
   label: string;
-  /** Hintergrund: einfarbig (Club), Abendhimmel, Synthwave-Sonne, Vorhang, Sternenhimmel, Stadionnacht, Sonnenuntergang am Meer, Nacht über der Stadt */
-  sky: "dunkel" | "abend" | "retro" | "vorhang" | "sterne" | "nacht" | "strand" | "stadt";
+  /** Hintergrund: einfarbig (Club), Abendhimmel, Synthwave-Sonne, Vorhang, Sternenhimmel, Stadionnacht, Sonnenuntergang am Meer, Nacht über der Stadt, Feuerschein über der Zeche */
+  sky: "dunkel" | "abend" | "retro" | "vorhang" | "sterne" | "nacht" | "strand" | "stadt" | "glut";
   floor: "spiegel" | "buehne" | "raster" | "holz" | "mond" | "sand" | "beton" | "stein" | "asphalt";
   /** Rückwand: LED-Wand, Retro-Sonne, Vorhang (ohne Wand), Planet, Meer, Betonwand mit Leuchtröhren, Kirchenfenster */
   wall: "led" | "sonne" | "vorhang" | "planet" | "meer" | "beton" | "kirche";
-  truss: "club" | "dach" | "keine" | "bogen" | "stadion" | "stahl" | "container";
+  truss: "club" | "dach" | "keine" | "bogen" | "stadion" | "stahl" | "container" | "kran";
   /** Anteil, zu dem die Themenfarben die Cover-Palette überlagern (0 = nur Cover) */
   tint: number;
   colors: { accent: string; dominant: string; dark: string };
@@ -202,11 +202,32 @@ export const THEMES: Record<ThemeId, Theme> = {
     fogFar: 42,
     crowd: 0.9,
   },
+  zeche: {
+    id: "zeche",
+    label: "Zeche",
+    sky: "glut",
+    floor: "beton",
+    wall: "led",
+    truss: "kran",
+    tint: 0.3,
+    colors: { accent: "#ff6a1f", dominant: "#c8321a", dark: "#120806" },
+    lasers: false,
+    headLevel: 1,
+    effects: ["flammen", "funken", "pyro", "co2", "feuerwerk", "konfetti"],
+    fire: ["#ffd27a", "#ff4a1f"],
+    fogFar: 46,
+    crowd: 0.95,
+  },
 };
 
 /** Bühnen mit Traverse/Dach, an dem Blinder hängen */
 export const hasBlinders = (t: Theme) =>
-  t.truss === "club" || t.truss === "dach" || t.truss === "stadion" || t.truss === "stahl" || t.truss === "container";
+  t.truss === "club" ||
+  t.truss === "dach" ||
+  t.truss === "stadion" ||
+  t.truss === "stahl" ||
+  t.truss === "container" ||
+  t.truss === "kran";
 
 /** Genre → Bühne (erste passende Regel gewinnt). */
 const GENRE_THEME: Array<[RegExp, ThemeId]> = [
@@ -231,7 +252,7 @@ const TYP_THEME: Partial<Record<Songtyp, ThemeId>> = {
   akustik: "jazz",
 };
 /** Bühnen, auf denen eine Ballade fehl am Platz ist */
-const LAUTE_BUEHNEN = new Set<ThemeId>(["festival", "club", "lagerhalle", "strand", "hinterhof"]);
+const LAUTE_BUEHNEN = new Set<ThemeId>(["festival", "club", "lagerhalle", "strand", "hinterhof", "zeche"]);
 /** Bühnen, auf die ein DJ passt; der Remix eines Songs von woanders läuft im Club */
 const DJ_BUEHNEN = new Set<ThemeId>(["club", "synthwave", "weltraum", "strand", "lagerhalle"]);
 
@@ -254,7 +275,11 @@ const RELATED: Record<ThemeId, ThemeId[]> = {
   lagerhalle: ["club", "weltraum"],
   kathedrale: [],
   hinterhof: ["club", "lagerhalle"],
+  zeche: ["festival", "stadion"],
 };
+
+/** Bühnen einer einzigen Musikrichtung: andere Songs kommen auch aus Geschmack nie dorthin */
+const NUR_GENRE = new Set<ThemeId>(["hinterhof", "zeche"]);
 
 /** Höchstens so oft weicht die Bühne dem Geschmack aus – das Genre bleibt zu erkennen */
 const GESCHMACK_MAX = 0.7;
@@ -266,7 +291,7 @@ const GESCHMACK_STAERKE = 0.8;
  * Verwandt gilt hier in beide Richtungen; Jazzkeller und Kathedrale haben keine Verwandten und bleiben.
  */
 export function themeNachGeschmack(id: ThemeId, trackKey: string, neigung: Partial<Record<ThemeId, number>>): ThemeId {
-  const verwandt = themeIds.filter((k) => RELATED[id].includes(k) || RELATED[k].includes(id));
+  const verwandt = themeIds.filter((k) => RELATED[id].includes(k) || (RELATED[k].includes(id) && !NUR_GENRE.has(k)));
   const chancen = verwandt.map((k) => Math.max(0, (neigung[k] ?? 0) - (neigung[id] ?? 0)));
   const abstand = Math.max(0, ...chancen);
   if (!abstand) return id;
@@ -311,6 +336,10 @@ function baseTheme(song: ThemeSong): ThemeId {
   const rap = !remix && (songtypOf(song) ?? rapZuerst(song)) === "hiphop";
   // Rap gehört in den Hinterhof, auch wenn die Regie Festival oder Club sagt: viele gemerkte Anweisungen sind älter als diese Bühne
   if (rap && (song.show?.stage === "festival" || song.show?.stage === "club")) return "hinterhof";
+  // ebenso Deutschrock in die Zeche
+  const deutschrock =
+    !remix && istDeutschrock(song.music.genres) && !["ballade", "hiphop", "akustik", "schlager"].includes(songtypOf(song) ?? "");
+  if (deutschrock && (!song.show || ["festival", "stadion", "lagerhalle"].includes(song.show.stage))) return "zeche";
   if (song.show && (!remix || DJ_BUEHNEN.has(song.show.stage) || song.show.stage === "festival")) return song.show.stage;
   const genres = [...song.music.genres, ...song.artists.flatMap((a) => a.genres ?? [])];
   const byGenre = GENRE_THEME.find(([re]) => genres.some((g) => re.test(g)))?.[1];

@@ -185,7 +185,7 @@ export function ParticleFx({
   const uniforms = useMemo(() => {
     const o = (i: number) => new Vector3(...(e.origins[i] ?? e.origins[0]!));
     // echte Flammen sind orange – nur Synthwave/Weltraum behalten ihre Neon-/Plasmafarben
-    const warm = ["club", "festival", "jazz", "stadion", "strand", "hinterhof"].includes(theme.id);
+    const warm = ["club", "festival", "jazz", "stadion", "strand", "hinterhof", "zeche"].includes(theme.id);
     const fire =
       kind === "co2"
         ? (["#ffffff", "#cfe6ff"] as const)

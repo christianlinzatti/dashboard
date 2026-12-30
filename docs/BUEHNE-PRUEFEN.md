@@ -171,6 +171,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Graffiti und Lowrider 9 s, Fenster als Equalizer 126 s und von unten 137,1 s, bei Tag `&tageszeit=tag`. Rauschen einzelne Fenster, kommt ein
   Zufallswert aus einem interpolierten Varying – was je Haus gleich ist (`vN`, `vS`, `vSeed`), muss `flat` sein. Am Boden neben der Bühne steht überall
   Publikum (bis 115° zur Seite): Kulisse dort verschwindet, darum parken die Wagen auf den Containern.
+- Zeche (`components/stage/venues/Colliery.tsx`): `?demo=neonlicht&buehne=zeche&deutschrock=1` (Fahnen und Bengalos dazu). Hallen mit Schrift 2,5 s, Pfannen
+  9 s, Abstich 124,6 s, Förderturm und Fackeln von unten 137,1 s. Glut in Shadern rot halten (Grün ≤ 0,5, Blau ≤ 0,1): heller als 1 kippt sie
+  durch Tonwertkurve und Bloom ins Gelbe.
 - DJ-Set (`lib/show/dj-set.ts`): `?demo=instrumental&abend=steigerung&anschluss=mix` zeigt beide Seiten – Anfang 0–7 s, Ende ab 232,7 s (`data-nahtlos="1"`,
   Szene `pult`); ohne `anschluss` dasselbe Ende mit Verbeugung. Einblendung: `&uebergang=mix`. Mit echten Songs nur über nachgestellte Abfragen
   (`spotify.spec.ts`, „DJ-Set“): der laufende Song muss vor 25 s beginnen, sonst bekommt er keinen Songtyp, und es wird nie gemischt.

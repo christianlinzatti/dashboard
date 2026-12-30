@@ -555,6 +555,13 @@
               }
             },
             {
+              "id": "zeche",
+              "name": {
+                "value": "Zeche",
+                "synonyms": ["Bergwerk", "Hochofen", "Förderturm", "Stahlwerk"]
+              }
+            },
+            {
               "id": "auto",
               "name": {
                 "value": "automatisch",

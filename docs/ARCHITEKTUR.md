@@ -456,7 +456,7 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   ziehen hoch, Govee wird heller), Kamera „aufbau“ (langsame Fahrt auf den Sänger), Publikum hebt nach und nach die Hände.
 - **Bewegliche Lichttraversen:** `HeadState.y` je Szene (ruhig tief und wogend, Refrain/Drop oben); `MovingHeads`
   führt die Höhe weich nach (hoch schnell, runter langsam) und zeigt die Seile.
-- **Laufsteg mit B-Bühne** (Club, Festival, Stadion, Lagerhalle, Hinterhof): `Runway.tsx`; der Lead geht beim Einsatz des
+- **Laufsteg mit B-Bühne** (Club, Festival, Stadion, Lagerhalle, Hinterhof, Zeche): `Runway.tsx`; der Lead geht beim Einsatz des
   letzten Refrains hinaus (zum Kameraflug), singt draußen (Kamera „bbuehne“ im Wechsel mit „nah“) und kommt zwei Takte
   vor Refrainende zurück (Kamera „laufsteg“). Die Menge hält Steg und B-Bühne frei (`place()` in `crowd/shared.ts`).
 - **Drohnen-Show** auf Freiluftbühnen bei Dunkelheit im Outro (höchstens 16 Takte): Schwarm → Herz → Refrain-Wort

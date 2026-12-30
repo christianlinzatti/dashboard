@@ -52,6 +52,43 @@ describe("Bühnen-Themen", () => {
       expect(themeFor(song(["hip hop"]), "auto", undefined, undefined, p)).toBe("hinterhof");
   });
 
+  it("Deutschrock spielt in der Zeche – Balladen, Rap und Songs von anderswo nicht", () => {
+    const typ = (
+      genres: string[],
+      t?: "hiphop" | "ballade" | "metal" | "schlager",
+      show?: "festival" | "stadion" | "lagerhalle" | "jazz",
+    ) => ({
+      ...song(genres),
+      music: { ...neonlicht.music, genres, typ: t },
+      ...(show && { show: { stage: show } as unknown as NonNullable<typeof neonlicht.show> }),
+    });
+    for (const g of ["deutschrock", "german rock", "deutschpunk", "neue deutsche härte"])
+      expect(themeFor(song([g])), g).toBe("zeche");
+    expect(themeFor(typ(["neue deutsche härte"], "metal"))).toBe("zeche");
+    for (const s of ["festival", "stadion", "lagerhalle"] as const)
+      expect(themeFor(typ(["deutschrock"], undefined, s)), s).toBe("zeche");
+    // eine besondere Wahl der Regie, Balladen, Rap und Schlager gehen vor
+    expect(themeFor(typ(["deutschrock"], undefined, "jazz"))).toBe("jazz");
+    expect(themeFor(typ(["deutschrock"], "ballade"))).toBe("weltraum");
+    expect(themeFor(typ(["deutschrock", "german hip hop"], "hiphop"))).toBe("hinterhof");
+    expect(themeFor(typ(["deutschrock"], "schlager"))).toBe("stadion");
+    // anderer Rock bleibt auf dem Festival, zwei Deutschrock-Songs hintereinander wechseln
+    expect(themeFor(song(["rock"]))).toBe("festival");
+    expect(["festival", "stadion"]).toContain(themeFor(song(["deutschrock"]), "auto", "zeche"));
+    for (const p of ["tag", "abend", "daemmerung", "nacht"] as const)
+      expect(themeFor(song(["deutschrock"]), "auto", undefined, undefined, p)).toBe("zeche");
+  });
+
+  it("gelernter Geschmack bringt andere Musik nie auf die Bühnen für Rap und Deutschrock", () => {
+    const neigung = { hinterhof: 1, zeche: 1 };
+    const wo = (g: string) =>
+      new Set(
+        Array.from({ length: 60 }, (_, i) => themeFor(song([g], `g${i}`), "auto", undefined, undefined, undefined, neigung)),
+      );
+    expect([...wo("house")]).toEqual(["club"]);
+    expect([...wo("indie rock")]).toEqual(["festival"]);
+  });
+
   it("neue Bühnen: Lagerhalle, Strand, Kathedrale, Stadion", () => {
     expect(themeFor(song(["minimal techno"]))).toBe("lagerhalle");
     expect(themeFor(song(["industrial"]))).toBe("lagerhalle");

@@ -14,6 +14,7 @@ export const themeIds = [
   "lagerhalle",
   "kathedrale",
   "hinterhof",
+  "zeche",
 ] as const;
 
 export type ThemeId = (typeof themeIds)[number];
