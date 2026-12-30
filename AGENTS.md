@@ -272,6 +272,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Uniforms per `useMemo` oder als Konstante auf Modulebene anlegen.
   GLSL steht in Template-Strings (`/* glsl */`): ein Backtick in einem Shader-Kommentar beendet den String – dort Namen
   ohne Backticks schreiben.
+- **Shader beim Songwechsel:** Eine Lampe mehr oder weniger (auch `visible`) lässt three jeden Shader der Bühne neu übersetzen – Lichter nur über die Stärke
+  schalten. Ein neues echtes Licht, das nicht jede Bühne hat, wie `BLINDER_LICHT` in `ShaderWarmup` vorbereiten. `next build --no-mangling` macht CPU-Profile lesbar.
+  Hier und in der CI fehlt `KHR_parallel_shader_compile`: Übersetzen im Hintergrund hält dort das Bild an und reißt Fristen in Tests bei 1920×1200.
 - **Keine WebGL-Kontexte im Rendern anlegen:** React ruft Initialisierer von `useState`/`useMemo` bei jedem
   abgebrochenen Rendern (Suspense) neu auf. Ein Kontext je Aufruf summiert sich, Chromium erlaubt nur 16 – darüber
   verliert die Bühne ihren („Too many active WebGL contexts“ im CI-Log, Tests finden `[data-quality]` nicht). Prüfen

@@ -2,12 +2,14 @@
 
 import { addAfterEffect, addEffect, useFrame, useThree } from "@react-three/fiber";
 import { use, useEffect, useRef, useState } from "react";
-import { HalfFloatType, WebGLRenderTarget } from "three";
+import { HalfFloatType, PointLight, Scene, WebGLRenderTarget } from "three";
+import { BLINDER_LICHT } from "@/components/stage/Blinders";
 import { loadMixamo } from "@/lib/dance/mixamo-loader";
 import { dayPhaseHere, type DayPhase } from "@/lib/stage/daylight";
 import { haenger } from "@/lib/stage/haenger";
 import { fpsFrom, perf } from "@/lib/stage/perf";
 import type { Quality } from "@/lib/stage/quality";
+import { behalteShader } from "@/lib/stage/shader-behalten";
 
 /** Kleine Bausteine der 3D-Bühne (WebGL-Prüfung, Bildrate, Mixamo-Laden, Tageszeit) */
 
@@ -77,6 +79,13 @@ export function FpsMeter({ quality, resolution }: { quality: Quality; resolution
   return null;
 }
 
+/** Behält fertige Shader über Songwechsel (lib/stage/shader-behalten.ts) */
+export function ShaderBehalten() {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => behalteShader(gl), [gl]);
+  return null;
+}
+
 /** Wartezeit nach dem Einhängen: bis dahin sind Modelle und Effekte da, und das erste Bild ist gezeichnet */
 const WARMUP_DELAY_MS = 1200;
 
@@ -88,35 +97,58 @@ const WARMUP_DELAY_MS = 1200;
  * Wohin gezeichnet wird, gehört zum Shader (three.js: Farbraum und Tonwertkorrektur): mit Bloom zeichnet die Bühne
  * in einen Zwischenpuffer, die Live-Bildschirme in ihren eigenen – vorbereitet wird genau die Variante, die gebraucht
  * wird, sonst wäre die Arbeit umsonst.
+ *
+ * Danach die Fassung für das nächste Bühnenbild: Mit dem Licht der Blinder hat die Bühne eine Lampe mehr, und three
+ * braucht für jede Zahl an Lampen eigene Shader (`blinder`: ob es dieses Licht auf dieser Qualitätsstufe überhaupt gibt).
  */
-export function ShaderWarmup({ token, screen, buffer }: { token: string; screen: boolean; buffer: boolean }) {
+export function ShaderWarmup({
+  token,
+  screen,
+  buffer,
+  blinder,
+}: {
+  token: string;
+  screen: boolean;
+  buffer: boolean;
+  blinder: boolean;
+}) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
   useEffect(() => {
-    const id = setTimeout(() => {
+    const uebersetze = (andere: boolean) => {
       const target = gl.getRenderTarget();
       const temp = buffer ? new WebGLRenderTarget(4, 4, { type: HalfFloatType }) : null;
+      const ziele = [...(screen ? [null] : []), ...(temp ? [temp] : [])];
+      const licht = andere ? scene.getObjectByName(BLINDER_LICHT) : undefined;
+      // leere Szene für das Licht, das hier fehlt: three zählt ihre Lampen und die der Bühne zusammen
+      const dazu = new Scene();
+      dazu.fog = scene.fog;
+      dazu.environment = scene.environment;
+      if (!licht) dazu.add(new PointLight());
       const jobs: Array<Promise<unknown>> = [];
       try {
-        if (screen) {
-          gl.setRenderTarget(null);
-          jobs.push(gl.compileAsync(scene, camera));
-        }
-        if (temp) {
-          gl.setRenderTarget(temp);
-          jobs.push(gl.compileAsync(scene, camera));
+        if (licht) licht.visible = false;
+        for (const ziel of ziele) {
+          gl.setRenderTarget(ziel);
+          jobs.push(gl.compileAsync(scene, camera, andere ? dazu : null));
         }
       } finally {
+        if (licht) licht.visible = true;
         gl.setRenderTarget(target);
       }
-      void Promise.all(jobs)
+      return Promise.all(jobs).finally(() => temp?.dispose());
+    };
+    let id = setTimeout(() => {
+      uebersetze(false)
         .then(() => (gl.domElement.dataset.warmup = token))
-        .catch(() => undefined)
-        .finally(() => temp?.dispose());
+        .catch(() => undefined);
+      // nur wo der Browser nebenher übersetzt: sonst steht das Bild dafür ein bis zwei Sekunden – mitten im Song
+      const nebenher = gl.extensions.has("KHR_parallel_shader_compile");
+      if (blinder && nebenher) id = setTimeout(() => void uebersetze(true).catch(() => undefined), WARMUP_DELAY_MS);
     }, WARMUP_DELAY_MS);
     return () => clearTimeout(id);
-  }, [gl, scene, camera, token, screen, buffer]);
+  }, [gl, scene, camera, token, screen, buffer, blinder]);
   return null;
 }
 
