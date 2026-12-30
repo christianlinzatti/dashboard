@@ -12,7 +12,7 @@ import type { EffectKind } from "@/lib/show/auswahl";
 export type ArcStep = "auftritt" | "strophe" | "anlauf" | "refrain" | "kontrast" | "instrumental" | "finale" | "ausklang";
 
 /** Signature-Momente der Bühnen (signature.ts) */
-export type SignatureKind = "lichtwelle" | "traverse" | "brise" | "buntglas" | "lichtstrahlen" | "portal";
+export type SignatureKind = "lichtwelle" | "traverse" | "brise" | "buntglas" | "lichtstrahlen" | "portal" | "fensterlicht";
 
 export type SignatureState = {
   kind: SignatureKind;

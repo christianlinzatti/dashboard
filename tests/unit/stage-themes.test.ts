@@ -24,8 +24,32 @@ describe("Bühnen-Themen", () => {
     expect(themeFor(song(["synthwave"]))).toBe("synthwave");
     expect(themeFor(song(["ambient"]))).toBe("weltraum");
     expect(themeFor(song(["deep house"]))).toBe("club");
-    expect(themeFor(song(["german hip hop"]))).toBe("festival");
     expect(themeFor(song(["hard rock"]))).toBe("festival");
+  });
+
+  it("Rap spielt im Hinterhof: nach Songtyp oder erstem Genre, auch gegen ältere Anweisungen der Regie", () => {
+    const typ = (genres: string[], t?: "hiphop" | "ballade", show?: "festival" | "club" | "weltraum") => ({
+      ...song(genres),
+      music: { ...neonlicht.music, genres, typ: t },
+      ...(show && { show: { stage: show } as unknown as NonNullable<typeof neonlicht.show> }),
+    });
+    for (const g of ["german hip hop", "hip-hop", "trap", "drill", "deutschrap", "straßenrap"])
+      expect(themeFor(song([g])), g).toBe("hinterhof");
+    expect(themeFor(typ(["pop", "german hip hop"], "hiphop"))).toBe("hinterhof");
+    // Pop mit Rap-Gast bleibt Pop (so auch der Demo-Song), harter Crossover in der Halle
+    expect(themeFor(song(["dance pop", "german hip hop"]))).toBe("festival");
+    expect(themeFor(typ(["hip hop"], "ballade"))).toBe("weltraum");
+    // die Regie kannte die Bühne früher nicht; eine besondere Wahl von ihr gilt weiter
+    expect(themeFor(typ(["hip hop"], "hiphop", "festival"))).toBe("hinterhof");
+    expect(themeFor(typ(["hip hop"], "hiphop", "club"))).toBe("hinterhof");
+    expect(themeFor(typ(["hip hop"], "hiphop", "weltraum"))).toBe("weltraum");
+    // zwei Rap-Songs hintereinander: der zweite weicht aus, andere Musik weicht nie in den Hinterhof aus
+    expect(["club", "lagerhalle"]).toContain(themeFor(song(["hip hop"]), "auto", "hinterhof"));
+    for (let i = 0; i < 40; i++) expect(themeFor(song(["indie rock"], `r${i}`), "auto", "festival")).not.toBe("hinterhof");
+    for (let i = 0; i < 40; i++) expect(themeFor(song([], `r${i}`))).not.toBe("hinterhof");
+    // zu jeder Tageszeit
+    for (const p of ["tag", "abend", "daemmerung", "nacht"] as const)
+      expect(themeFor(song(["hip hop"]), "auto", undefined, undefined, p)).toBe("hinterhof");
   });
 
   it("neue Bühnen: Lagerhalle, Strand, Kathedrale, Stadion", () => {

@@ -123,4 +123,4 @@ export const SKY_BY_PHASE: Record<DayPhase, SkyLook> = {
 };
 
 /** Bühnen unter freiem Himmel, die der Tageszeit folgen */
-export const OUTDOOR_SKIES = ["abend", "nacht", "strand"] as const;
+export const OUTDOOR_SKIES = ["abend", "nacht", "strand", "stadt"] as const;

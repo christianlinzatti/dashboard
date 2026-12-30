@@ -1,9 +1,10 @@
 /**
- * Kulissen der großen Bühnen: Stadion, Strand, Lagerhalle, Kathedrale. Einfache Formen und kleine Shader wie die
+ * Kulissen der großen Bühnen: Stadion, Strand, Lagerhalle, Kathedrale, Hinterhof. Einfache Formen und kleine Shader wie die
  * übrige Bühne (läuft auf dem Pi), Bewegung aus der Songzeit. Wiederholte Teile als Instancing (venues/shared.tsx).
  */
 export { Beach } from "./Beach";
 export { Cathedral } from "./Cathedral";
+export { Courtyard } from "./Courtyard";
 export { Stadium, StadiumRoof } from "./Stadium";
 export { Warehouse } from "./Warehouse";
 export { Portal } from "./Space";

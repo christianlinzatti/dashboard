@@ -15,6 +15,8 @@ import type { Choreography, SignatureShot, Signature } from "@/lib/dance/typen";
  * - Kathedrale – Buntglas: farbiges Fensterlicht wandert über Boden und Wände (Bridge bzw. zweite Strophe);
  *   Lichtstrahlen: im letzten Refrain öffnen sich Strahlen aus der Rosette
  * - Weltraum – Portal: beim Drop öffnet sich hinter der Bühne ein Portal, die Schwerkraft setzt kurz aus
+ * - Hinterhof – Fensterlicht: vor dem Einsatz gehen in den Plattenbauten die Lichter aus, dann werden die Fenster zum
+ *   Equalizer der ganzen Nachbarschaft
  *
  * Jeder Moment kennt seine Kamera-Einstellung (`shot`), die ihn zeigt statt mit ihm zu konkurrieren.
  * Ein Signature-Moment fällt nie mit einem anderen großen Moment zusammen (seltene Momente, Akustik, Drohnen – `busy`)
@@ -34,6 +36,7 @@ export const SIGNATURES: Partial<Record<ThemeId, readonly SignatureKind[]>> = {
   strand: ["brise"],
   kathedrale: ["buntglas", "lichtstrahlen"],
   weltraum: ["portal"],
+  hinterhof: ["fensterlicht"],
 };
 
 /** Länge der Lichtwelle im Stadion (Takte) */
@@ -50,6 +53,10 @@ const GLASS_BARS = 8;
 const RAYS_BARS = 4;
 /** Portal: offen für zwei Takte */
 export const PORTAL_BARS = 2;
+/** Fensterlicht: so viele Takte vor dem Einsatz gehen die Lichter aus … */
+const WINDOW_LEAD_BARS = 2;
+/** … und so lange spielen die Fenster danach mit */
+const WINDOW_BARS = 8;
 
 /** Zündpunkt eines Moments: bekannter Drop (Song-Gedächtnis) zuerst, sonst das Finale, sonst ein Countdown-Einsatz */
 function ignition(c: Choreography): number | null {
@@ -169,6 +176,25 @@ function portal(c: Choreography): Signature | null {
   return { kind: "portal", startMs, peakMs: at, endMs, shot: { preset: "aufblick", startMs: at, endMs } };
 }
 
+function fensterlicht(c: Choreography): Signature | null {
+  const at = ignition(c);
+  if (at === null) return null;
+  const startMs = at - WINDOW_LEAD_BARS * c.barMs;
+  if (startMs < 2 * c.barMs) return null;
+  const endMs = Math.min(at + WINDOW_BARS * c.barMs, Math.max(blockEndAt(c, at), at + 2 * c.barMs), showEnd(c));
+  // Kameraflug im Finale und Mitsingen zuerst, danach von unten an den Fassaden hoch
+  const flug = at + SLOWMO_BARS * c.barMs;
+  const sing = c.singAlong && c.singAlong.startMs < flug + 2 * c.barMs ? c.singAlong.endMs : flug;
+  const from = Math.min(Math.max(flug, sing), endMs);
+  return {
+    kind: "fensterlicht",
+    startMs,
+    peakMs: at,
+    endMs,
+    shot: { preset: "aufblick", startMs: from, endMs: Math.min(from + 2 * c.barMs, endMs) },
+  };
+}
+
 const PLANNERS: Record<SignatureKind, (c: Choreography, busy: readonly BusyWindow[]) => Signature | null> = {
   lichtwelle,
   traverse,
@@ -176,6 +202,7 @@ const PLANNERS: Record<SignatureKind, (c: Choreography, busy: readonly BusyWindo
   buntglas,
   lichtstrahlen,
   portal,
+  fensterlicht,
 };
 
 /**
@@ -233,6 +260,13 @@ export function wallIgnitionAt(s: SignatureState | null, beatMs: number): { wipe
   const wipe = Math.min(1, s.sincePeakMs / beatMs);
   const glow = Math.max(0.45, 1 - s.sincePeakMs / (8 * beatMs));
   return { wipe, level: glow * Math.min(1, s.level * 1.5) };
+}
+
+/** Hinterhof: Anteil der dunklen Fenster (0..1) und wie stark die Fenster als Equalizer mitspielen (0..1) */
+export function fensterAt(s: SignatureState | null, beatMs: number): { dunkel: number; equalizer: number } {
+  if (s?.kind !== "fensterlicht") return { dunkel: 0, equalizer: 0 };
+  if (s.sincePeakMs < 0) return { dunkel: smooth(s.rise * 1.15), equalizer: 0 };
+  return { dunkel: s.level < 1 ? 1 - s.level : 0, equalizer: smooth(s.sincePeakMs / (beatMs / 2)) * s.level };
 }
 
 /** Weltraum: Schweben beim Portal – Höhe je Tänzer (m), leicht versetzt, weich hinauf und zurück */

@@ -115,7 +115,7 @@ privates Dashboard, nicht für eine öffentliche Seite. Ansehen (mit Beispielbil
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
-Lagerhalle. Passt die Genre-Bühne nicht, nimmt die Regie eine verwandte, die passt; Show-Bühnen und eine fest gewählte
+Lagerhalle; der Hinterhof (Rap) passt immer. Passt die Genre-Bühne nicht, nimmt die Regie eine verwandte, die passt; Show-Bühnen und eine fest gewählte
 Bühne bleiben. Gewechselt wird nur beim Songwechsel. Abschaltbar unter Einstellungen → „Bühne & Fakten“.
 **Fakten-Ticker-Filter:** Trivia, Songwriting, Samples und Charts (Genius-Aufrufe, weltweite Last.fm-Hörer) einzeln
 wählbar – gilt auf allen Geräten.
@@ -146,7 +146,8 @@ Refrain ist der Höhepunkt, und im Outro klingt das Licht sichtbar ab. Jede gro�
 auf die die Handys antworten; in der Lagerhalle senkt sich die Traverse, fährt im Aufbau durch den Nebel hoch, und beim
 Einsatz zündet eine LED-Wand auf dem Beton; am Strand frischt im Finale der Wind auf (Meer und Lichterkette), und die
 Sonne sinkt im Lauf des Songs; in der Kathedrale wandert Buntglaslicht über Boden und Wand, im letzten Refrain öffnen
-sich Lichtstrahlen aus der Rosette; im Weltraum driften die Sterne, und beim Drop öffnet sich ein Portal, die Tänzer
+sich Lichtstrahlen aus der Rosette; im Hinterhof gehen vor dem
+Einsatz in den Plattenbauten die Lichter aus, dann werden die Fenster zum Equalizer; im Weltraum driften die Sterne, und beim Drop öffnet sich ein Portal, die Tänzer
 schweben kurz. **Bühnenbereiche** (`lib/stage/zones.ts`): Rückwand zum Auftritt, Bandpodest im Solo, Laufsteg im
 Instrumental ohne Solo, Publikum beim Mitsingen; im Finale kommen Gitarre und Bass nach vorn. Die **Kamera** bereitet
 die Momente vor: vor einem Refrain die Totale, beim Einsatz der Sänger im Spot, dann ein Schnitt aufs Publikum; während

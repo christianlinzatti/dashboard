@@ -36,7 +36,7 @@ describe("Akustik-Moment auf der B-Bühne (lib/stage/akustik.ts)", () => {
     expect(staged(ballad, THEMES.club, "durchatmen", undefined).staging.akustik).toBeDefined();
     // Bühne ohne Laufsteg
     const noRunway = (Object.keys(THEMES) as (keyof typeof THEMES)[]).find(
-      (id) => !["club", "festival", "stadion", "lagerhalle"].includes(id),
+      (id) => !["club", "festival", "stadion", "lagerhalle", "hinterhof"].includes(id),
     )!;
     expect(staged(ballad, THEMES[noRunway], "durchatmen", undefined).staging.akustik).toBeUndefined();
     // keine Ballade – nur erzwungen

@@ -368,6 +368,25 @@ export function useFloorTexture(kind: Theme["floor"]) {
         g.fillRect(0, (i * 256) / n, 256, 2);
         for (let k = 0; k < n; k++) g.fillRect(((k + (i % 2) * 0.5) * 256) / n, (i * 256) / n, 2, 256 / n);
       }
+    } else if (kind === "asphalt") {
+      g.fillStyle = "#26262b";
+      g.fillRect(0, 0, 256, 256);
+      for (let i = 0; i < 3200; i++) {
+        const v = 25 + r.next() * 55;
+        g.fillStyle = `rgba(${v},${v},${v + 4},0.35)`;
+        g.fillRect(r.next() * 256, r.next() * 256, 1.5, 1.5);
+      }
+      // Risse und geflickte Stellen
+      g.fillStyle = "rgba(8,8,12,0.5)";
+      g.fillRect(150, 40, 60, 44);
+      g.strokeStyle = "rgba(0,0,0,0.55)";
+      for (let i = 0; i < 4; i++) {
+        let [x, y] = [r.next() * 256, r.next() * 256];
+        g.beginPath();
+        g.moveTo(x, y);
+        for (let k = 0; k < 9; k++) g.lineTo((x += r.next() * 26 - 9), (y += r.next() * 26 - 13));
+        g.stroke();
+      }
     } else {
       g.fillStyle = "#16161c";
       g.fillRect(0, 0, 256, 256);

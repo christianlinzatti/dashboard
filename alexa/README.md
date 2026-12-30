@@ -21,7 +21,7 @@ und Bühnenqualität des Dashboards.
 | „Alexa, sag Sonic Stage Lampen aus“ | Govee-Lampen aus (über das Dashboard und die Pi-Bridge) |
 | „Alexa, sag Sonic Stage Stroboskop aus“ | Strobe bei Drops aus |
 | „Alexa, sag Sonic Stage Qualität niedrig“ | Bühnenqualität umstellen |
-| „Alexa, sag Sonic Stage Bühne Weltraum“ | Bühne wechseln (Club, Festival, Synthwave, Jazz, Weltraum, Stadion, Strand, Lagerhalle, Kathedrale, automatisch) |
+| „Alexa, sag Sonic Stage Bühne Weltraum“ | Bühne wechseln (Club, Festival, Synthwave, Jazz, Weltraum, Stadion, Strand, Lagerhalle, Kathedrale, Hinterhof, automatisch) |
 | „Alexa, sag Sonic Stage Konfetti“ | Effekt zünden: Konfetti, Feuerwerk, Flammen, Schaum, Nebel, Funkenfontänen, kalte Funken, Spiegelkugel – sofern die Bühne ihn hat |
 | „Alexa, sag Sonic Stage Lyrics später“ | Lyrics 0,2 s später (oder „früher“) |
 | „Alexa, sag Sonic Stage Bildschirm aus“ | Bildschirm schwarz (mit Pi-Bridge per HDMI aus) bis zum Antippen oder „Bildschirm an“ |

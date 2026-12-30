@@ -167,6 +167,10 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Techno-Momente (`lib/stage/rave.ts`, `components/stage/crowd/Rave.tsx`): `?demo=instrumental&buehne=club`. Laserdecke 29,1–43,6 s (tief bei 32 000,
   hoch bei 39 500), Lichttunnel 43,6–58,2 s (Kamera `tunnel` 45,5–50,9 s; Lauf bei 46 400, wechselnde Tore bei 53 000), noch einmal ab 145,5 s. Bei
   anderer Musik erzwingt `?rave=1` beide. Der Mischpult-Turm steht bei z ≈ 14: eine Kamera mitten hinter der Menge muss davor bleiben.
+- Hinterhof (`components/stage/venues/Courtyard.tsx`): `?demo=neonlicht&typ=hiphop` wählt ihn von selbst, sonst `&buehne=hinterhof`. Ganze Kulisse 2,5 s,
+  Graffiti und Lowrider 9 s, Fenster als Equalizer 126 s und von unten 137,1 s, bei Tag `&tageszeit=tag`. Rauschen einzelne Fenster, kommt ein
+  Zufallswert aus einem interpolierten Varying – was je Haus gleich ist (`vN`, `vS`, `vSeed`), muss `flat` sein. Am Boden neben der Bühne steht überall
+  Publikum (bis 115° zur Seite): Kulisse dort verschwindet, darum parken die Wagen auf den Containern.
 - DJ-Set (`lib/show/dj-set.ts`): `?demo=instrumental&abend=steigerung&anschluss=mix` zeigt beide Seiten – Anfang 0–7 s, Ende ab 232,7 s (`data-nahtlos="1"`,
   Szene `pult`); ohne `anschluss` dasselbe Ende mit Verbeugung. Einblendung: `&uebergang=mix`. Mit echten Songs nur über nachgestellte Abfragen
   (`spotify.spec.ts`, „DJ-Set“): der laufende Song muss vor 25 s beginnen, sonst bekommt er keinen Songtyp, und es wird nie gemischt.

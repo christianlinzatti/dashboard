@@ -548,6 +548,13 @@
               }
             },
             {
+              "id": "hinterhof",
+              "name": {
+                "value": "Hinterhof",
+                "synonyms": ["Innenhof", "Block", "Straße", "Plattenbau"]
+              }
+            },
+            {
               "id": "auto",
               "name": {
                 "value": "automatisch",

@@ -23,7 +23,7 @@ export type SongFacts = {
 export const DEFAULT_SHOW_MODEL = "claude-opus-5-6";
 
 const STAGE_NOTES: Record<(typeof themeIds)[number], string> = {
-  club: "dunkler Club mit LED-Wand, Lasern und Spiegelboden – Elektronisches, Hip-Hop, alles Nächtliche",
+  club: "dunkler Club mit LED-Wand, Lasern und Spiegelboden – Elektronisches, alles Nächtliche",
   festival: "Open Air im Abendrot, große Bühne, großes Publikum – Rock, Pop, Hymnen, Mitsing-Songs",
   synthwave: "Retro-Sonne, Neonraster, Berge – Synthpop, 80er-Ästhetik, verträumt-treibend",
   jazz: "kleiner Keller mit rotem Vorhang, Holzboden, Spiegelkugel, wenig Publikum – Jazz, Soul, Akustik, Chanson, Leises",
@@ -34,6 +34,8 @@ const STAGE_NOTES: Record<(typeof themeIds)[number], string> = {
   lagerhalle: "rohe Betonhalle mit Stahlträgern und Leuchtröhren, viel Nebel, Rot und Weiß – Techno, Industrial, dunkel und hart",
   kathedrale:
     "gotische Kirche mit Buntglas-Rosette, Orgelpfeifen, Säulen und Kerzen – Klassik, Chor, Gospel, Hymnen, große Gefühle",
+  hinterhof:
+    "Innenhof zwischen Plattenbauten bei Nacht, erleuchtete Fenster, Container mit Graffiti, Lowrider – Hip-Hop, Deutschrap, Trap, Straßenrap, alles Urbane",
 };
 
 export const SHOW_SYSTEM_PROMPT = `Du bist die Show-Regie von „Sonic Stage“. Das ist ein Lyric-Dashboard: Zu dem Song, der gerade läuft, tanzen 3D-Avatare auf einer virtuellen Konzertbühne – mit Lichtshow, Spezialeffekten, Publikum und den Lyrics als große Schrift im Bild.
