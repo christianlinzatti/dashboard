@@ -9,7 +9,7 @@ const STILLE_MS = 120_000;
 
 /** Bühne in der gewählten Auflösung über der ganzen Seite, verkleinert, falls das Fenster kleiner ist; unten der Stand */
 export function Rahmen({
-  aufloesung: { breite, hoehe },
+  aufloesung: { breite, hoehe, echt },
   stufe,
   art = "",
   lauf = 0,
@@ -81,7 +81,7 @@ export function Rahmen({
         <iframe
           key={`${stufe}${art}${lauf}`}
           ref={frame}
-          src={`/messung?stufe=${stufe}${art}`}
+          src={`/messung?stufe=${stufe}${art}${echt ? "&dpr=echt" : ""}`}
           title="Bühne des Hardware-Tests"
           tabIndex={-1}
           className="pointer-events-none origin-top-left border-0"

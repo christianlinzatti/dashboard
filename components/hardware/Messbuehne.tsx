@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { aufwand, DIAGNOSE_BUEHNE, DIAGNOSE_MS, DIAGNOSE_STELLEN, FUNKTIONEN } from "@/lib/hardware/diagnose";
 import {
   DAUER_VON,
   EINSCHWINGEN_MS,
   geraetAus,
-  MESS_BUEHNE,
+  grafikchip,
   MESS_DEMO,
   MESSDAUER_MS,
   messwert,
@@ -15,6 +15,7 @@ import {
   type MessNachricht,
   type Messwert,
 } from "@/lib/hardware/messung";
+import type { ThemeId } from "@/lib/show/auswahl";
 import { songContext } from "@/lib/song-context/store";
 import type { Quality } from "@/lib/stage/quality";
 import { Dashboard } from "../Dashboard";
@@ -28,14 +29,6 @@ const buehne = () =>
   document.body.getAttribute("data-stage-ready") === "true"
     ? document.querySelector<HTMLCanvasElement>("[data-testid=stage] canvas[data-warmup]")
     : null;
-
-/** Name des Grafikchips, aus dem Kontext der Bühne (kein zweiter nötig) */
-function grafikchip(canvas: HTMLCanvasElement): string {
-  const gl = canvas.getContext("webgl2");
-  if (!gl) return "unbekannt";
-  const mehr = gl.getExtension("WEBGL_debug_renderer_info");
-  return String(gl.getParameter(mehr ? mehr.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
-}
 
 /** Abstände zwischen den Bildern; null, wenn das Fenster zwischendurch im Hintergrund war (dann zeichnet der Browser nicht) */
 function miss(ab: AbortSignal, dauerMs: number): Promise<number[] | null> {
@@ -113,7 +106,22 @@ const bildrate = async (dauerMs: number, ab: AbortSignal) => {
 
 type MessArt = "stufen" | "dauer" | "diagnose";
 
-async function messe(art: MessArt, ab: AbortSignal) {
+/** Bühnenbild wechseln und warten, bis seine Shader übersetzt sind (`ShaderWarmup` schreibt es ans Canvas) */
+async function wechsle(id: ThemeId, setBuehne: (id: ThemeId) => void, ab: AbortSignal) {
+  setBuehne(id);
+  const frist = performance.now() + STARTFRIST_MS;
+  while (!buehne()?.dataset.warmup?.includes(`|${id}|`)) {
+    if (ab.aborted) return false;
+    if (performance.now() > frist) {
+      melde({ messung: "fehler", text: "Das Bühnenbild ließ sich nicht wechseln." });
+      return false;
+    }
+    await warte(200);
+  }
+  return true;
+}
+
+async function messe(art: MessArt, setBuehne: (id: ThemeId) => void, ab: AbortSignal) {
   const frist = performance.now() + STARTFRIST_MS;
   let canvas = buehne();
   while (!canvas) {
@@ -123,7 +131,9 @@ async function messe(art: MessArt, ab: AbortSignal) {
     await warte(200);
     canvas = buehne();
   }
-  const geraet = geraetAus(grafikchip(canvas));
+  // aus dem Kontext der Bühne, ein zweiter ist nicht nötig
+  const gl = canvas.getContext("webgl2");
+  const geraet = geraetAus(gl ? grafikchip(gl) : "unbekannt");
   if (art === "diagnose") {
     const flaeche = canvas;
     const werte: Aufwand[] = [];
@@ -149,8 +159,9 @@ async function messe(art: MessArt, ab: AbortSignal) {
     }
   }
   const werte: Messwert[] = [];
-  for (const [nr, { von }] of STELLEN.entries()) {
+  for (const [nr, { von, buehne: id }] of STELLEN.entries()) {
     melde({ messung: "stelle", nr });
+    if (!(await wechsle(id, setBuehne, ab))) return;
     const wert = await messeAb(von, ab, () => bildrate(MESSDAUER_MS, ab));
     if (!wert) return;
     werte.push(wert);
@@ -162,21 +173,23 @@ async function messe(art: MessArt, ab: AbortSignal) {
  * Bühne im Rahmen des Hardware-Tests: spielt die Stellen nacheinander und meldet die Bildraten; `dauer`: eine Minute immer wieder;
  * `diagnose`: Arbeit je Bild, auf Wunsch ohne eine Funktion (`ohne`, Kennung aus `FUNKTIONEN`)
  */
-export function Messbuehne({ stufe, art, ohne }: { stufe: Quality; art: MessArt; ohne?: string }) {
+export function Messbuehne({ stufe, art, ohne, echt }: { stufe: Quality; art: MessArt; ohne?: string; echt: boolean }) {
+  const [id, setId] = useState<ThemeId>(art === "diagnose" ? DIAGNOSE_BUEHNE : STELLEN[0].buehne);
   useEffect(() => {
     const ab = new AbortController();
-    void messe(art, ab.signal);
+    void messe(art, setId, ab.signal);
     return () => ab.abort();
   }, [art]);
-  // ein Pixel der Bühne je Pixel des gewählten Displays, auch auf einem Notebook mit hochauflösendem Bildschirm
   return (
     <Dashboard
       demo={MESS_DEMO}
       debug={false}
       quality={stufe}
       ohne={FUNKTIONEN.find((f) => f.id === ohne)?.ab}
-      theme={art === "diagnose" ? DIAGNOSE_BUEHNE : MESS_BUEHNE}
-      dpr={1}
+      theme={id}
+      // ein Pixel der Bühne je Pixel des gewählten Displays, auch auf einem Notebook mit hochauflösendem Bildschirm;
+      // für den eigenen Bildschirm („echt“) wie im Betrieb: seine Pixeldichte, höchstens die der Stufe
+      dpr={echt ? undefined : 1}
     />
   );
 }

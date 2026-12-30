@@ -1,5 +1,6 @@
 import type { QualityPreset } from "@/lib/stage/quality";
-import { UNGUELTIG, type Aufloesung, type Aufwand, type Geraet } from "./messung";
+import { type Aufloesung, type Aufwand, type Geraet } from "./messung";
+import { UNGUELTIG, type Ziel } from "./urteil";
 
 /**
  * Diagnose für „hoch“ (`/hardware`): dieselben Songstellen immer wieder, jedes Mal ohne eine andere Funktion. Der Unterschied zur vollen Stufe
@@ -97,20 +98,17 @@ export function werteAus(ergebnisse: readonly Aufwand[][]): Auswertung {
 
 export const msText = (ms: number) => `${ms.toFixed(1).replace(".", ",").replace("-", "−")} ms`;
 
-/** so viel Zeit bleibt je Bild bei der Bildrate, ab der es flüssig aussieht */
-const ZIEL_FPS = 30;
-
-export function diagnoseFazit(a: Auswertung): string {
+export function diagnoseFazit(a: Auswertung, ziel: Ziel): string {
   const s = a.voll[0]!.ms > a.voll[1]!.ms ? 0 : 1;
   const teuerste = a.zeilen.filter((z) => z.sicher && !z.teil).slice(0, 2);
-  const kern = `Auf „hoch“ kostet ein Bild ${s ? "im Refrain" : "in der Strophe"} ${msText(a.voll[s]!.ms)} Arbeit; für ${ZIEL_FPS} Bilder pro Sekunde sind ${msText(1000 / ZIEL_FPS)} da.`;
+  const kern = `Auf „hoch“ kostet ein Bild ${s ? "im Refrain" : "in der Strophe"} ${msText(a.voll[s]!.ms)} Arbeit; für ${ziel} Bilder pro Sekunde sind ${msText(1000 / ziel)} da.`;
   if (a.rauschen > a.voll[s]!.ms * 0.1)
     return `${kern} Die Messung schwankt stark (± ${msText(a.rauschen)}): Beende andere Programme und miss noch einmal.`;
   if (!teuerste.length) return `${kern} Keine einzelne Funktion kostet messbar mehr als die anderen.`;
   return `${kern} Am meisten ${teuerste.length > 1 ? "kosten" : "kostet"} ${teuerste.map((z) => `„${z.name}“ (${msText(z.max)})`).join(" und ")}.`;
 }
 
-export function diagnoseAlsText(a: Auswertung, { name }: Aufloesung, geraet: Geraet | null): string {
+export function diagnoseAlsText(a: Auswertung, { name }: Aufloesung, geraet: Geraet | null, ziel: Ziel): string {
   const jeStelle = (f: (s: number) => string) => DIAGNOSE_STELLEN.map((s, i) => `${s.name} ${f(i)}`).join(", ");
   return [
     `Sonic Stage Diagnose „hoch“, ${name}`,
@@ -121,6 +119,6 @@ export function diagnoseAlsText(a: Auswertung, { name }: Aufloesung, geraet: Ger
         `${z.name}: ${jeStelle((i) => `${msText(z.spart[i]!)} (ohne: ${z.fps[i]} Bilder/s)`)}${z.sicher ? "" : " – nicht messbar"}`,
     ),
     `Genauigkeit: ± ${msText(a.rauschen)}`,
-    geraet?.software ? UNGUELTIG.text : diagnoseFazit(a),
+    geraet?.software ? UNGUELTIG.text : diagnoseFazit(a, ziel),
   ].join("\n");
 }

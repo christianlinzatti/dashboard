@@ -1,11 +1,22 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { collectErrors } from "./helpers";
+
+/** ein gleichmäßig laufendes Gerät */
+const ruhig = (fps: number) => ({
+  fps,
+  tief: fps,
+  p95: Math.round(1000 / fps),
+  haenger: 0,
+  laengstes: Math.round(1000 / fps),
+  sekunden: 8,
+});
 
 /** Rahmen, der statt der Bühne sofort Messwerte meldet: je Stufe eine Bildrate für alle Stellen */
 const nachgestellt = (page: Page, fps: Record<string, number>, grafik = "ANGLE (Intel, Mesa Graphics)") =>
   page.route("**/messung?*", (r) => {
     const f = fps[new URL(r.request().url()).searchParams.get("stufe")!]!;
-    const fertig = { messung: "fertig", werte: [f, f, f].map((x) => ({ fps: x, tief: x })), geraet: { grafik, software: false } };
+    const fertig = { messung: "fertig", werte: [f, f, f, f].map(ruhig), geraet: { grafik, software: false } };
     return r.fulfill({
       contentType: "text/html",
       body: `<script>parent.postMessage(${JSON.stringify(fertig)}, location.origin)</script>`,
@@ -18,17 +29,72 @@ test.describe("Hardware-Test", () => {
     await nachgestellt(page, { niedrig: 60, mittel: 41, hoch: 22 });
     await page.goto("/hardware");
     await page.getByTestId("hardware-start").click();
-    await expect(page.getByTestId("hardware-fazit")).toContainText("schafft „mittel“ flüssig: mindestens 41");
-    await expect(page.getByTestId("hardware-hoch")).toContainText("knapp");
+    await expect(page.getByTestId("hardware-fazit")).toContainText("schafft „mittel“ stabil: mindestens 41");
+    await expect(page.getByTestId("hardware-hoch")).toContainText("grenzwertig");
     await expect(page.getByTestId("hardware-software")).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+
+  test("ein anderes Ziel bewertet neu, ohne noch einmal zu messen", async ({ page }) => {
+    let laeufe = 0;
+    await nachgestellt(page, { niedrig: 60, mittel: 41, hoch: 32 });
+    page.on("request", (r) => r.url().includes("/messung?") && laeufe++);
+    await page.goto("/hardware");
+    await page.getByTestId("hardware-start").click();
+    await expect(page.getByTestId("hardware-fazit")).toContainText("„hoch“ stabil");
+    await page.getByRole("button", { name: "60 so weich wie möglich" }).click();
+    await expect(page.getByTestId("hardware-fazit")).toContainText(
+      "„niedrig“ stabil: mindestens 60 Bilder pro Sekunde (Ziel 60)",
+    );
+    await expect(page.getByTestId("hardware-hoch")).toContainText("nicht stabil");
+    await page.getByText("„mittel“ läuft grenzwertig").click();
+    await expect(page.getByTestId("hardware-kriterien-mittel").locator("tr[data-ok=false]").first()).toContainText(
+      "mindestens 56",
+    );
+    expect(laeufe).toBe(3);
+  });
+
+  test("Ergebnis als JSON-Datei, ohne etwas zu senden", async ({ page }) => {
+    await nachgestellt(page, { niedrig: 60, mittel: 41, hoch: 22 });
+    await page.goto("/hardware");
+    await page.getByTestId("hardware-start").click();
+    await expect(page.getByTestId("hardware-fazit")).toBeVisible();
+    const gesendet: string[] = [];
+    page.on("request", (r) => r.method() !== "GET" && gesendet.push(r.url()));
+    const datei = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Als JSON speichern" }).click();
+    const d = await datei;
+    expect(d.suggestedFilename()).toMatch(/^sonic-stage-hardware-test-1280x800-\d{4}-\d\d-\d\d\.json$/);
+    const inhalt = JSON.parse(await readFile(await d.path(), "utf8")) as Record<string, unknown>;
+    expect(inhalt).toMatchObject({ aufloesung: { breite: 1280, hoehe: 800 }, pixeldichte: 1, ziel: 30 });
+    expect(inhalt.grafik).toContain("Mesa");
+    expect(inhalt.browser).toContain("Mozilla");
+    expect(inhalt.stufen).toMatchObject([
+      { stufe: "niedrig", urteil: "stabil", stellen: [{ stelle: "Strophe", fps: 60 }, {}, {}, { stelle: "Club" }] },
+      { urteil: "stabil" },
+      { urteil: "grenzwertig" },
+    ]);
+    expect(gesendet).toEqual([]);
+  });
+
+  test("meldet schon vor dem Test, wenn der Prozessor zeichnet; der eigene Bildschirm steht zur Wahl", async ({ page }) => {
+    await page.route("**/messung?*", (r) => r.fulfill({ contentType: "text/html", body: "" }));
+    await page.goto("/hardware");
+    // die CI hat keinen Grafikchip
+    await expect(page.getByTestId("hardware-grafik")).toContainText("Die Grafikbeschleunigung ist in diesem Browser aus");
+    await page.getByRole("button", { name: "dieser Bildschirm" }).click();
+    await page.getByTestId("hardware-start").click();
+    const [width, height] = await page.evaluate(() => [screen.width, screen.height]);
+    const rahmen = page.getByTitle("Bühne des Hardware-Tests");
+    expect(await rahmen.evaluate((f: HTMLIFrameElement) => [f.clientWidth, f.clientHeight])).toEqual([width, height]);
+    await expect(rahmen).toHaveAttribute("src", /&dpr=echt$/);
   });
 
   test("hört auf, sobald eine Stufe ruckelt", async ({ page }) => {
     await nachgestellt(page, { niedrig: 35, mittel: 12, hoch: 60 });
     await page.goto("/hardware");
     await page.getByTestId("hardware-start").click();
-    await expect(page.getByTestId("hardware-fazit")).toContainText("„niedrig“ flüssig");
+    await expect(page.getByTestId("hardware-fazit")).toContainText("„niedrig“ stabil");
     await expect(page.getByTestId("hardware-hoch")).toContainText("nicht gemessen");
   });
 
@@ -58,7 +124,8 @@ test.describe("Hardware-Test", () => {
           setInterval(() => {
             if (n === 2 && !window.weiter) return;
             const fps = ++n < 8 ? 50 : 38;
-            parent.postMessage({ messung: "minute", wert: { fps, tief: fps }, geraet }, location.origin);
+            const wert = { fps, tief: fps, p95: 1000 / fps | 0, haenger: n % 5 ? 0 : 2, laengstes: 90, sekunden: 57 };
+            parent.postMessage({ messung: "minute", wert, geraet }, location.origin);
           }, 60);
         </script>`,
       }),
@@ -73,9 +140,13 @@ test.describe("Hardware-Test", () => {
     await expect(page.getByTestId("dauer-stand")).toContainText("„hoch“, zuletzt 50");
     await page.frames()[1]!.evaluate(() => ((window as unknown as { weiter: boolean }).weiter = true));
     await expect(page.getByTestId("dauer-fazit")).toContainText("von 50 auf 38 Bilder pro Sekunde in 20 Minuten");
-    await expect(page.getByTestId("dauer-verlauf")).toBeVisible();
+    // läuft am Ende noch schnell genug, wird aber langsamer: das verfehlt genau ein Kriterium
+    await expect(page.getByTestId("dauer-fazit")).toContainText("„hoch“ läuft grenzwertig");
+    await expect(page.getByTestId("dauer-kriterien").locator("tr[data-ok=false]")).toHaveCount(1);
+    for (const id of ["dauer-verlauf", "dauer-verlauf-p95", "dauer-verlauf-haenger"])
+      await expect(page.getByTestId(id)).toBeVisible();
     await page.getByText("Alle Minuten").click();
-    await expect(page.getByTestId("dauer-ergebnis").locator("tbody tr")).toHaveCount(20);
+    await expect(page.getByTestId("dauer-ergebnis").locator("details tbody tr")).toHaveCount(20);
     expect(errors).toEqual([]);
   });
 
