@@ -11,6 +11,8 @@ import { wandTafelAt } from "@/lib/stage/albumabend";
 import type { Tafel } from "@/lib/stage/tafel";
 import { forcedWerbung, werbungAt } from "@/lib/stage/werbung";
 import { hash } from "@/lib/avatars/casting";
+import { rng } from "@/lib/dance/rng";
+import { spruehen } from "./graffiti";
 import { TRUSS_Z } from "./layout";
 
 /** Farbe der Antwort (wie in der Leuchtschrift) */
@@ -83,6 +85,15 @@ function drawBalken(g: CanvasRenderingContext2D, w: number, h: number, voll: num
   g.globalAlpha = 1;
 }
 
+/** Rufe im Rap: gesprüht wie auf den Containern im Hinterhof, die Wand schimmert ringsum durch */
+function drawGraffiti(g: CanvasRenderingContext2D, w: number, h: number, text: string, kippt: number, accent: string) {
+  g.save();
+  g.translate(w / 2, h * 0.34);
+  g.rotate(kippt * 0.07);
+  spruehen(g, text, [0, 0], 190, accent, rng(`ruf-${text}-${kippt}`));
+  g.restore();
+}
+
 /** Titelliste des Albums: gespielte Titel mit Haken und gedämpft, der laufende hell, danach die kommenden */
 function drawAlbum(
   g: CanvasRenderingContext2D,
@@ -130,6 +141,7 @@ function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
   // „Ohoho“ steht weiter oben: unten verdecken es Köpfe und Namensschilder
   const rufend = t.kind === "ohoho";
   if (t.words) return drawZeile(g, w, h, t.words, t.lit ?? 0, rufend ? "" : " ", rufend ? 0.24 : 0.5);
+  if (t.kippt) return drawGraffiti(g, w, h, t.text, t.kippt, accent);
   g.fillStyle = "rgba(4,4,10,0.93)";
   g.fillRect(0, 0, w, h);
   if (t.balken) return drawBalken(g, w, h, t.balken.voll, t.balken.von, accent);
@@ -217,7 +229,7 @@ export function StadionTafel({
         : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;
-    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.balken?.voll ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
+    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.balken?.voll ?? ""}|${t.kippt ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
     if (key !== drawn.current) {
       drawn.current = key;
       drawTafel(canvas, t, accent);

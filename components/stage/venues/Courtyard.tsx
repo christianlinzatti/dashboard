@@ -20,6 +20,7 @@ import {
   wandstrahlenAt,
 } from "@/lib/stage/hauswand-laser";
 import { refrainLaserAt } from "@/lib/stage/refrain-laser";
+import { graffitiSchrift, spruehen } from "../graffiti";
 import { graffitiWort, HAEUSER, hydraulikAt } from "@/lib/stage/hinterhof";
 import { satz, puls as laserPuls } from "@/lib/stage/laser-show";
 import { fensterAt } from "@/lib/stage/signature";
@@ -96,8 +97,7 @@ const kastenMatrices = KASTEN.map((k) => mat(k));
 const scheinwerfer = [-0.52, 0.52].map((x) => mat({ p: [x, 0.33, 1.77], s: [0.26, 0.14, 0.04] }));
 
 /**
- * Graffiti auf einem Container: das Wort in dicken, verrückten Buchstaben mit Schatten, Kontur, Glanz und Farbnasen –
- * in den Farben des Covers.
+ * Graffiti auf einem Container: das Wort vor einer Wolke, in den Farben des Covers.
  */
 function graffiti(wort: string, farben: readonly [string, string], seed: string) {
   const c = document.createElement("canvas");
@@ -106,11 +106,7 @@ function graffiti(wort: string, farben: readonly [string, string], seed: string)
   const g = c.getContext("2d")!;
   const r = rng(seed);
   const text = graffitiWort(wort).toUpperCase();
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.lineJoin = "round";
-  const schrift = (px: number) => `italic 900 ${px}px "Arial Black", Impact, system-ui, sans-serif`;
-  g.font = schrift(300);
+  g.font = graffitiSchrift(300);
   const px = Math.min(300, (300 * 860) / Math.max(1, g.measureText(text).width));
   // Wolke dahinter
   g.globalAlpha = 0.8;
@@ -121,34 +117,7 @@ function graffiti(wort: string, farben: readonly [string, string], seed: string)
     g.fill();
   }
   g.globalAlpha = 1;
-  g.font = schrift(px);
-  const breiten = [...text].map((b) => g.measureText(b).width * 0.94);
-  let x = 512 - breiten.reduce((a, b) => a + b, 0) / 2;
-  const fuellung = g.createLinearGradient(0, -px * 0.45, 0, px * 0.45);
-  fuellung.addColorStop(0, "#ffffff");
-  fuellung.addColorStop(0.45, farben[0]);
-  fuellung.addColorStop(1, new Color(farben[0]).multiplyScalar(0.45).getStyle());
-  [...text].forEach((b, i) => {
-    g.save();
-    g.translate(x + breiten[i]! / 2, 224 + (r.next() - 0.5) * px * 0.16);
-    g.rotate((r.next() - 0.5) * 0.24);
-    g.scale(1, 1.12 + r.next() * 0.2);
-    // Schlagschatten, schwarze Kontur, Füllung, Glanzlicht
-    g.fillStyle = "#08080c";
-    for (let k = 14; k > 0; k -= 2) g.fillText(b, k, k);
-    g.strokeStyle = "#08080c";
-    g.lineWidth = px * 0.1;
-    g.strokeText(b, 0, 0);
-    g.fillStyle = fuellung;
-    g.fillText(b, 0, 0);
-    g.restore();
-    // Farbnase
-    if (r.next() < 0.45) {
-      g.fillStyle = farben[0];
-      g.fillRect(x + breiten[i]! * 0.5, 224 + px * 0.4, 5, 24 + r.next() * 60);
-    }
-    x += breiten[i]!;
-  });
+  spruehen(g, text, [512, 224], px, farben[0], r);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   return t;

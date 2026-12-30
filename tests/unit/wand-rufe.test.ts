@@ -11,6 +11,8 @@ const rockPlan = planChoreography(neonlicht, 124, { deutschrock: true });
 const rock = { ...rockPlan, mitrufe: planMitrufe(rockPlan, neonlicht, "deutschrock") };
 const technoPlan = planChoreography(instrumental, 132);
 const techno = { ...technoPlan, mitrufe: planMitrufe(technoPlan, instrumental, "techno") };
+const rapPlan = planChoreography(neonlicht, 124, { rap: true });
+const rap = { ...rapPlan, mitrufe: planMitrufe(rapPlan, neonlicht, "rap") };
 const ohos = rock.mitrufe.filter((m) => m.art === "oho");
 const drop = techno.mitrufe.find((m) => m.art === "spannung") as { startMs: number; endMs: number };
 
@@ -56,6 +58,41 @@ describe("Die Wand macht bei den Rufen mit", () => {
     expect(bei(15.99).hell).toBeLessThan(0.05);
     expect(roehrenAt(techno, drop.endMs)).toBeNull();
     expect(roehrenAt(rock, ohos[0]!.startMs + 500)).toBeNull();
+  });
+
+  it("Rap: „HEY!“ auf jeden Schlag, abwechselnd gekippt; im Cypher auf Zwei und Vier", () => {
+    const heys = rap.mitrufe.filter((m) => m.art === "hey");
+    const kreis = heys.find((m) => m.jeden === 1)!.startMs;
+    const bei = (ab: number, schlag: number, c = rap) => mitmachTafelAt(c, ab + schlag * c.beatMs);
+    [-1, 1, -1, 1, -1].forEach((kippt, i) => expect(bei(kreis, i + 0.1)).toMatchObject({ kippt }));
+    for (const s of [0, 1, 2, 3]) {
+      expect(bei(kreis, s + 0.02)).toMatchObject({ kind: "graffiti", text: "HEY!", amount: 1 });
+      expect(bei(kreis, s + 0.02)!.pulse).toBeGreaterThan(0.9);
+      // dazwischen verblasst es nur
+      expect(bei(kreis, s + 0.97)!.amount).toBeCloseTo(0.3);
+    }
+    const cypher = heys.find((m) => m.jeden === 2)!.startMs;
+    expect(bei(cypher, 0.5)).toBeNull();
+    expect(bei(cypher, 1.1)).toMatchObject({ amount: 1, kippt: -1 });
+    expect(bei(cypher, 2.5)!.amount).toBeLessThan(0.05);
+    expect(bei(cypher, 3.1)).toMatchObject({ amount: 1, kippt: 1 });
+  });
+
+  it("… bei sehr schnellen Songs höchstens dreimal je Sekunde", () => {
+    const beatMs = 60_000 / 190;
+    const c = { beatMs, mitrufe: [{ art: "hey" as const, startMs: 0, endMs: 4 * beatMs, jeden: 1 as const }] };
+    const hell = Array.from({ length: 1200 }, (_, t) => mitmachTafelAt(c, t)?.pulse ?? 0);
+    expect(hell.filter((v, i) => v > 0.9 && (hell[i - 1] ?? 0) <= 0.9)).toHaveLength(2);
+  });
+
+  it("nach der Punchline steht kurz da, was die Leute rufen – mit verschobenen Lyrics entsprechend später", () => {
+    const r = rap.mitrufe.find((m) => m.art === "reaktion")!;
+    const text = { a: "AHH!", o: "OHH!", e: "EY!", u: "WUH!" }[r.vowel];
+    expect(mitmachTafelAt(rap, r.startMs + 300)).toMatchObject({ kind: "graffiti", text, amount: 1 });
+    expect(mitmachTafelAt(rap, r.startMs + 1000)!.amount).toBeLessThan(0.3);
+    expect(mitmachTafelAt(rap, r.startMs + 1101)).toBeNull();
+    expect(tafelAt(rap, neonlicht, r.startMs + 300, 2000)).toBeNull();
+    expect(tafelAt(rap, neonlicht, r.startMs + 2300, 2000)).toMatchObject({ text, amount: 1 });
   });
 
   it("schneidet die Tafel „Im Original von …“ nicht ab", () => {
