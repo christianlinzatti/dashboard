@@ -345,11 +345,13 @@ geräteunabhängiges Lichtsignal für die Govee-Lampen (Stufe 3). Qualitätsstuf
 (Pi 4 / Pi 5 / Mini-PC), „Auto“ passt sich der Bildrate an; Qualität und Strobe in der Steuerleiste.
 Auf „hoch“ verschwimmt in Nahaufnahmen der Hintergrund wie bei einer Konzertkamera, aus der Menge gefilmt die Hände und Schilder vor der Linse.
 
-**Neu: Hardware-Test** – Reicht ein Gerät für die Bühne? `/hardware` (auch über das Debug-Panel) spielt drei anspruchsvolle Stellen in allen
-drei Stufen, genau in der Auflösung des geplanten Displays, und nennt am Ende die beste Stufe, die flüssig läuft. Ohne Anmeldung, also auch auf
-einem geliehenen Gerät; nichts davon wird gesendet. Der Dauertest auf derselben Seite spielt 20 Minuten lang dieselbe Songminute und zeigt, ob das
-Gerät warm und dadurch langsamer wird. „Was kostet „hoch“?“ schaltet Bloom, Spiegelung, Publikum und die anderen Funktionen einzeln ab und zeigt,
-wie viele Millisekunden je Bild jede kostet (≈ 6 Minuten). Nur ansehen, wie eine geringere Auflösung aussieht: `?demo=neonlicht&qualitaet=niedrig&dpr=0.5`.
+**Neu: Hardware-Test** – Reicht ein Gerät für die Bühne? `/hardware` (auch über das Debug-Panel) spielt vier anspruchsvolle Stellen in allen
+drei Stufen, genau in der Auflösung des geplanten oder des eigenen Bildschirms, und nennt die beste Stufe, die stabil läuft. Das Ziel (30, 45
+oder 60 Bilder pro Sekunde) ist wählbar, jedes Kriterium steht mit Soll und Ist da. Ohne Anmeldung, also auch auf einem geliehenen Gerät; nichts
+davon wird gesendet, das Ergebnis lässt sich als Text oder JSON speichern. Der Dauertest auf derselben Seite spielt 20 Minuten lang dieselbe
+Songminute und zeigt Bildrate, Zeit je Bild und Hänger je Minute: Wird das Gerät warm und dadurch langsamer? „Was kostet „hoch“?“ schaltet
+Bloom, Spiegelung, Publikum und die anderen Funktionen einzeln ab und zeigt, wie viele Millisekunden je Bild jede kostet (≈ 6 Minuten).
+Nur ansehen, wie eine geringere Auflösung aussieht: `?demo=neonlicht&qualitaet=niedrig&dpr=0.5`.
 
 M6 – Wort-für-Wort-Lyrics und wechselnde Darstellungen:
 - Provider (gegen echte Schnittstellen geprüft, Nov. 2026): **Better Lyrics** (`lyrics-api.boidu.dev`,
@@ -395,7 +397,7 @@ Dann im Browser öffnen:
 | `…&t=46000` | Songzeit einfrieren (ms) – für reproduzierbare Screenshots |
 | `…&debug=1` | Debug-Panel: Kurzdiagnose, was die Bühne gerade tut und als Nächstes vorhat (Abschnitt, Kamera, Tempo, Lyrics, Licht, Effekte), Klang und der komplette Song-Kontext: scrollbar, Anhalten, Kopieren, als Datei, neuer Tab, Vollbild; „An Server“ / „Live“ schickt ihn an den Server |
 | `/debug` | Zuletzt gesendeten Song-Kontext auf einem anderen Gerät ansehen (gleiches Spotify-Konto, eine Stunde gespeichert), mit Kurzdiagnose, Bühnendaten, KI-Regie (komplette Frage und Antwort) und Kiosk-Protokoll |
-| `/hardware` | Hardware-Test: misst die Bildrate dieses Geräts in allen drei Qualitätsstufen (ohne Anmeldung, zwei bis drei Minuten) |
+| `/hardware` | Hardware-Test: misst die Bildrate dieses Geräts in allen drei Qualitätsstufen (ohne Anmeldung, etwa drei Minuten) |
 | `…&lyrics=stapel` | Darstellung erzwingen (`karaoke`, `wortpop`, `stapel`, `schreibmaschine`, `duett`) |
 | `…&qualitaet=hoch` | Qualitätsstufe der Bühne erzwingen (`niedrig`, `mittel`, `hoch`) |
 | `…&buehne=weltraum` | Bühne erzwingen (`club`, `festival`, `synthwave`, `jazz`, `weltraum`) |

@@ -43,7 +43,7 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | **22** | **Lebendigkeit und Playlists als Konzert** (Bewertung vom 25. 12. 2026, Abschnitt 12.7) | ◐ – Umbaupause, Kamera, Gemurmel, Licht in ruhigen Teilen, Startbildschirm und Playlist-Konzert ✅, Folgeideen offen |
 | **23** | **Spannendere Figuren:** Eigenheiten, lebendige Kostüme, Bühnenoutfits, Tanzarten | ✅ |
 | **24** | **Techno, Deutschrock und Rap** | ✅ |
-| **25** | **Leistung messen und gezielt sparen** (Vorschläge des Nutzers vom 29. 12. 2026) | ◐ – geprüft und vermessen, Diagnose-Modus ✅, Rest offen |
+| **25** | **Leistung messen und gezielt sparen** (Vorschläge des Nutzers vom 29. 12. 2026) | ◐ – geprüft und vermessen, Diagnose-Modus und Hardware-Test ✅, Sparen offen |
 
 **Festgelegt:** Raspberry Pi (noch nicht gekauft) mit Chromium im Kiosk-Modus · Spotify-Developer-App und Premium ·
 kein Apple-Developer-Zugang · inoffizielle Quellen erwünscht · Oberfläche **ausschließlich Deutsch** ·
@@ -90,7 +90,7 @@ Gemessen mit `/hardware` bei 1280×800 (Bilder pro Sekunde, in Klammern der tief
 
 | Gerät | niedrig | mittel | hoch |
 |---|---|---|---|
-| Android-Gerät mit Mali-G715 (zwei Läufe, 2026-12-29) | Refrain 58 (57), sonst 60 | Refrain 57 (55), sonst 60 | Strophe 60, Refrain 51–54 (46), Finale 58–59 |
+| Android-Gerät mit Mali-G715 (zwei Läufe, 2026-12-29, noch ohne spiegelnden Boden) | Refrain 58 (57), sonst 60 | Refrain 57 (55), sonst 60 | Strophe 60, Refrain 51–54 (46), Finale 58–59 |
 
 Der Mali-G715 rechnet auf dem Papier mehrfach so schnell wie die Grafik eines N100 (≈ 290 GFLOPS) und erst recht wie die des Pi 5 (≈ 120): Das Ergebnis
 zeigt, dass die Bühne auf „hoch“ läuft, nicht, dass diese Geräte es schaffen. Der teuerste Teil ist überall der Refrain.
@@ -503,7 +503,7 @@ Aufwand: S = bis ½ Tag, M = 1–2 Tage, L = mehrere Tage.
 | ✅ Watchdog über die Pi-Bridge (Lebenszeichen, Neuladen), systemd-Neustart von Chromium | S |
 | ◐ Bildraten-Protokoll im Debug-Panel (✅), Messung je Qualitätsstufe und Standard festlegen (braucht Gerät) | S |
 | ✅ Hardware-Test `/hardware`: misst vor dem Kauf, welche Qualitätsstufe ein Gerät in der Auflösung des geplanten Displays flüssig schafft (`lib/hardware/messung.ts`) | S |
-| ✅ Dauertest (`/hardware`): 20 Minuten dieselbe Songminute, zeigt, ob ein Gerät warm und dadurch langsamer wird (`dauerFazit`) | S |
+| ✅ Dauertest (`/hardware`): 20 Minuten dieselbe Songminute, zeigt, ob ein Gerät warm und dadurch langsamer wird (`dauerFazit` in `lib/hardware/urteil.ts`) | S |
 | ✅ Fehler-Telemetrie `/api/log` mit Anzeige im Debug-Panel | S |
 | ✅ entfällt: Avatare werden schon ein Jahr „immutable“ gecacht; neu: Version in der Adresse, damit Updates ankommen | S |
 | ✅ Burn-in-Schutz und Abdunkeln im Leerlauf | S |
@@ -947,11 +947,11 @@ Die Vorschläge kommen vom Nutzer; der Stand ist am Code geprüft und, soweit es
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
 | ✅ **Diagnose-Modus für „hoch“** – schaltet nacheinander je eine Funktion ab und zeigt, wie viel Zeit je Bild und wie viele Bilder pro Sekunde sie kostet | ✅ `/hardware`, Karte „Was kostet „hoch“?“ (`lib/hardware/diagnose.ts`): elf Funktionen einzeln abgeschaltet, an zwei Songstellen, ≈ 6 min. Neben der Bildrate zählt die Arbeit je Bild (ohne Pause gezeichnet, bis der Grafikchip fertig ist), sonst sähe auf schnellen Geräten alles gleich aus. Die volle Stufe läuft am Anfang, in der Mitte und am Ende: So fällt Erwärmung heraus, und die Genauigkeit steht dabei. Gemessen wird auf der Bühne „Club“, der einzigen mit spiegelndem Boden. Offen: auf dem Zielgerät laufen lassen, danach gezielt sparen | M |
-| ○ **Längste Bilder und ihre Ursache** – neben der Bildrate die Zeit je Bild (p95), die längsten Bilder und ob JavaScript blockierte | `FpsMeter` lässt Hänger bewusst weg (`fpsFrom`), der Hardware-Test kennt nur die schwächste Sekunde. Nächster Schritt: p95, längstes Bild und Zahl der Bilder über 50 ms in `messwert()` und ins Debug-Panel; `PerformanceObserver` für `longtask` und, wo vorhanden, `long-animation-frame` (nennt das Skript) mit Songstelle und Songwechsel daneben. Langes Bild ohne lange Aufgabe spricht für den Grafikchip | M |
-| ○ **Dauertest ausbauen** – echte Zielauflösung, Verlauf mit p95 und langen Bildern | ◐ Der Dauertest nimmt schon die oben gewählte Auflösung (1280×800 ist nur die Vorgabe) und zeichnet die Bildrate je Minute. Es fehlen: die Auflösung dieses Bildschirms als eigene Wahl samt Pixeldichte (gemessen wird immer mit 1), die Wahl direkt am Dauertest, p95 und Zahl der langen Bilder je Minute im Diagramm | S–M |
-| ○ **Klares Urteil „stabil / grenzwertig / nicht stabil“** mit Messwerten und Kriterien, Schwelle einstellbar | ◐ Es gibt „flüssig / knapp / ruckelt“ mit festen Grenzen (28 und 20, `perfGrade`) und beim Dauertest den Vergleich Anfang gegen Ende. Der Test spielt nur auf der Bühne „Stadion“, und die hat keinen spiegelnden Boden: Das Urteil über „hoch“ enthält die Spiegelung nicht. Nächster Schritt: eine Stelle im „Club“ dazu, Ziel wählbar (30, 45, 60), das Urteil nennt Bildrate, p95, lange Bilder und Einbruch mit Soll und Ist | S |
-| ○ **WebGL-Prüfung vor dem Test** – melden, wenn der Prozessor statt des Grafikchips zeichnet | ◐ Wird erkannt (`geraetAus` in `lib/hardware/messung.ts`), aber erst im Ergebnis gezeigt. Nächster Schritt: gleich beim Öffnen von `/hardware` prüfen und den Kontext wieder freigeben | S |
-| ○ **Ergebnis als Datei** (JSON oder Text), ohne etwas hochzuladen | ◐ „Ergebnis kopieren“ gibt es als Text; über das Heimnetz ohne https sperrt der Browser die Zwischenablage. Nächster Schritt: Datei speichern mit Auflösung, Pixeldichte, Browser, Grafik, Stufe und allen Werten | S |
+| ◐ **Längste Bilder und ihre Ursache** – neben der Bildrate die Zeit je Bild (p95), die längsten Bilder und ob JavaScript blockierte | ◐ Der Hardware-Test misst p95, das längste Bild und die Hänger über 60 ms (`messwert`). Offen: dasselbe im laufenden Betrieb (`FpsMeter` lässt Hänger über `fpsFrom` bewusst weg) fürs Debug-Panel, und die Ursache: `PerformanceObserver` für `longtask` und, wo vorhanden, `long-animation-frame` (nennt das Skript) mit Songstelle und Songwechsel daneben. Langes Bild ohne lange Aufgabe spricht für den Grafikchip | M |
+| ✅ **Dauertest ausbauen** – echte Zielauflösung, Verlauf mit p95 und langen Bildern | ✅ Auflösung und Ziel wählt man einmal oben auf `/hardware` für alle Tests, auch „dieser Bildschirm“ mit seiner echten Pixeldichte (höchstens so viel, wie die Stufe erlaubt). Drei Diagramme je Minute: Bildrate, Zeit je Bild (p95), Hänger über 60 ms (`components/hardware/Verlauf.tsx`) | S–M |
+| ✅ **Klares Urteil „stabil / grenzwertig / nicht stabil“** mit Messwerten und Kriterien, Schwelle einstellbar | ✅ `lib/hardware/urteil.ts`: Ziel 30, 45 oder 60 Bilder pro Sekunde; jedes Kriterium steht mit Soll und Ist da (Bildrate, schwächste Sekunde, p95, Hänger, beim Dauertest auch der Abfall seit dem Anfang). Ein anderes Ziel bewertet fertige Ergebnisse neu. Eine vierte Stelle im „Club“ misst jetzt auch den spiegelnden Boden, den „Stadion“ nicht hat; ältere Ergebnisse (Abschnitt 3) enthalten ihn nicht | S |
+| ✅ **WebGL-Prüfung vor dem Test** – melden, wenn der Prozessor statt des Grafikchips zeichnet | ✅ `/hardware` prüft es beim Öffnen und nennt sonst den Grafikchip | S |
+| ✅ **Ergebnis als Datei** (JSON oder Text), ohne etwas hochzuladen | ✅ `components/hardware/Sichern.tsx`, bei allen drei Tests: Auflösung, Pixeldichte, Browser, Prozessorkerne, Grafik, Stufe, Kriterien und alle Werte | S |
 | ○ **Nachbearbeitung anpassen** – Bloom, Filmkorn und Farbversatz nicht immer in voller Auflösung | `resolutionScale` entfernen oder ersetzen (siehe Messung). Der Bloom beginnt schon mit halber Größe, teuer sind Helligkeitsfilter und Schlussbild. Nächster Schritt: den Helligkeitsfilter in halber Größe rechnen, zuerst auf „mittel“; Schlussbild und Korn bleiben scharf. Ändert Referenzbilder | M |
 | ○ **Foto auf der LED-Wand nach Bildschirm** – auf „hoch“ lädt immer ein 1280 Pixel breites Foto | Bestätigt: `wallPhotoWidth` (`lib/info/photos.ts`) nimmt auf „hoch“ immer 1280, sonst bis 1366 Pixel Bildschirmbreite 640. Unkomprimiert ≈ 4,4 statt 1,1 MB je Foto (3:2). Nächster Schritt: messen, wie breit die Wand in der nächsten Einstellung ist, und danach wählen; alles andere an „hoch“ bleibt. Spart Speicher und Ladezeit, kaum Bildrate | S |
 | ○ **Songwechsel glätten** | Die Planung ist es nicht (siehe Messung). Nächster Schritt: mit den langen Aufgaben auf dem Gerät nachsehen, was das erste Bild der neuen Bühne aufhält; erst dann Shader oder Figuren früher vorbereiten (`ShaderWarmup`). `planChoreography` nur in einen Worker verschieben, wenn sie dort über ≈ 30 ms braucht | M |
@@ -994,11 +994,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | Diagnose auf dem Zielgerät laufen lassen und danach entscheiden, was „hoch“ spart (braucht das Gerät) | Diagnose-Modus für „hoch“ | S |
-| p95, längste Bilder und lange JavaScript-Aufgaben aufzeichnen | Längste Bilder und ihre Ursache | M |
-| Auflösung dieses Bildschirms wählen, Verlauf mit p95 und langen Bildern | Dauertest ausbauen | S–M |
-| Urteil mit einstellbarer Schwelle und Kriterien | Klares Urteil | S |
-| Fehlende Grafikbeschleunigung schon vor dem Test melden | WebGL-Prüfung vor dem Test | S |
-| Ergebnis als Datei speichern | Ergebnis als Datei | S |
+| p95, längste Bilder und lange JavaScript-Aufgaben auch im laufenden Betrieb aufzeichnen (Debug-Panel) | Längste Bilder und ihre Ursache | M |
 | Wirkungsloses `resolutionScale` ersetzen, Helligkeitsfilter in halber Größe | Nachbearbeitung anpassen | M |
 | Fotogröße der LED-Wand nach dem Bildschirm | Foto auf der LED-Wand | S |
 | Erstes Bild der neuen Bühne auf dem Gerät untersuchen | Songwechsel glätten | M |

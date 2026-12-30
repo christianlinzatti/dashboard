@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DIAGNOSE_STELLEN, diagnoseAlsText, diagnoseFazit, LAEUFE, msText, werteAus } from "@/lib/hardware/diagnose";
-import { UNGUELTIG, type Aufloesung, type Aufwand, type Geraet } from "@/lib/hardware/messung";
+import type { Aufloesung, Aufwand, Geraet } from "@/lib/hardware/messung";
+import { UNGUELTIG, type Ziel } from "@/lib/hardware/urteil";
 import { Karte, Meldung } from "../ui/bausteine";
 import { knopf } from "../ui/stil";
-import { Kopieren, SoftwareHinweis } from "./Kopieren";
 import { Rahmen } from "./Rahmen";
+import { Sichern, SoftwareHinweis } from "./Sichern";
 
 type Stand = { ergebnisse: Aufwand[][]; geraet: Geraet; aufloesung: Aufloesung };
 
@@ -53,7 +54,7 @@ function Lauf({
   );
 }
 
-function Ergebnis({ ergebnisse, geraet, aufloesung }: Stand) {
+function Ergebnis({ ergebnisse, geraet, aufloesung, ziel }: Stand & { ziel: Ziel }) {
   const oben = useRef<HTMLParagraphElement>(null);
   useEffect(() => oben.current?.scrollIntoView({ block: "center" }), []);
   if (geraet.software)
@@ -70,7 +71,7 @@ function Ergebnis({ ergebnisse, geraet, aufloesung }: Stand) {
   return (
     <div className="flex flex-col gap-4" data-testid="diagnose-ergebnis">
       <p ref={oben} className="text-lg font-semibold" data-testid="diagnose-fazit">
-        {diagnoseFazit(a)}
+        {diagnoseFazit(a, ziel)}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-left">
@@ -121,13 +122,19 @@ function Ergebnis({ ergebnisse, geraet, aufloesung }: Stand) {
         . Genauigkeit: ± {msText(a.rauschen)}. Die Bildrate endet bei dem, was der Bildschirm zeigt (meist 60); darum zählen die
         Millisekunden. Grafik: {geraet.grafik}
       </p>
-      <Kopieren text={diagnoseAlsText(a, aufloesung, geraet)} />
+      <Sichern
+        test="diagnose"
+        text={diagnoseAlsText(a, aufloesung, geraet, ziel)}
+        daten={{ stufe: "hoch", ziel, ...a }}
+        aufloesung={aufloesung}
+        geraet={geraet}
+      />
     </div>
   );
 }
 
 /** Was kostet „hoch“? Misst die Stufe immer wieder, jedes Mal ohne eine andere Funktion */
-export function Diagnose({ aufloesung }: { aufloesung: Aufloesung }) {
+export function Diagnose({ aufloesung, ziel }: { aufloesung: Aufloesung; ziel: Ziel }) {
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState("");
   const [stand, setStand] = useState<Stand | null>(null);
@@ -157,7 +164,7 @@ export function Diagnose({ aufloesung }: { aufloesung: Aufloesung }) {
           {fehler}
         </Meldung>
       )}
-      {stand && <Ergebnis {...stand} />}
+      {stand && <Ergebnis {...stand} ziel={ziel} />}
       {laeuft && (
         <Lauf
           aufloesung={aufloesung}

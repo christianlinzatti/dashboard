@@ -1,20 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  dauerAlsText,
-  dauerFazit,
-  DAUER_MINUTEN,
-  MINDEST_MINUTEN,
-  type Aufloesung,
-  type Geraet,
-  type Messwert,
-} from "@/lib/hardware/messung";
+import { DAUER_MINUTEN, HAENGER_MS, type Aufloesung, type Geraet, type Messwert } from "@/lib/hardware/messung";
+import { dauerAlsText, dauerFazit, dauerKriterien, grenzen, MINDEST_MINUTEN, type Ziel } from "@/lib/hardware/urteil";
 import { qualities, type Quality } from "@/lib/stage/quality";
 import { Karte, Meldung } from "../ui/bausteine";
 import { knopf, wahl } from "../ui/stil";
-import { Kopieren, SoftwareHinweis } from "./Kopieren";
+import { Kriterien } from "./Kriterien";
 import { Rahmen } from "./Rahmen";
+import { Sichern, SoftwareHinweis } from "./Sichern";
+import { Verlauf } from "./Verlauf";
 
 function Lauf({
   aufloesung,
@@ -59,65 +54,11 @@ function Lauf({
   );
 }
 
-const B = 440;
-const H = 160;
-const RAND = 34;
-
-/** Bildrate je Minute; Anfang und Ende stehen dran, die übrigen Werte beim Zeigen und in der Tabelle */
-function Verlauf({ werte }: { werte: readonly Messwert[] }) {
-  const max = Math.max(40, ...werte.map((w) => w.fps)) + 6;
-  const x = (i: number) => RAND + (i / Math.max(1, werte.length - 1)) * (B - 2 * RAND);
-  const y = (fps: number) => H - 20 - (fps / max) * (H - 30);
-  const breite = (B - 2 * RAND) / Math.max(1, werte.length - 1);
-  return (
-    <svg
-      viewBox={`0 0 ${B} ${H}`}
-      className="w-full"
-      role="img"
-      aria-label="Bilder pro Sekunde je Minute"
-      data-testid="dauer-verlauf"
-    >
-      {[20, 28].map((f) => (
-        <g key={f}>
-          <line x1={RAND} x2={B - RAND} y1={y(f)} y2={y(f)} stroke="white" strokeOpacity={0.2} />
-          <text x={RAND - 6} y={y(f) + 4} fill="white" fillOpacity={0.6} fontSize={14} textAnchor="end">
-            {f}
-          </text>
-        </g>
-      ))}
-      <polyline points={werte.map((w, i) => `${x(i)},${y(w.fps)}`).join(" ")} fill="none" stroke="#6ee7b7" strokeWidth={2} />
-      {werte.map((w, i) => (
-        <g key={i} className="group">
-          <circle cx={x(i)} cy={y(w.fps)} r={4} fill="#6ee7b7" stroke="#111116" strokeWidth={2} />
-          <text
-            x={x(i)}
-            y={y(w.fps) - 9}
-            fill="white"
-            fontSize={14}
-            textAnchor="middle"
-            className={i === 0 || i === werte.length - 1 ? "" : "opacity-0 group-hover:opacity-100"}
-          >
-            {w.fps}
-          </text>
-          <rect x={x(i) - breite / 2} y={0} width={breite} height={H} fill="transparent">
-            <title>{`Minute ${i + 1}: ${w.fps} Bilder pro Sekunde (min. ${w.tief})`}</title>
-          </rect>
-        </g>
-      ))}
-      <text x={RAND} y={H - 4} fill="white" fillOpacity={0.6} fontSize={14}>
-        Minute 1
-      </text>
-      <text x={B - RAND} y={H - 4} fill="white" fillOpacity={0.6} fontSize={14} textAnchor="end">
-        Minute {werte.length}
-      </text>
-    </svg>
-  );
-}
-
 type Stand = { werte: Messwert[]; geraet: Geraet | null; stufe: Quality; aufloesung: Aufloesung };
 
-function Ergebnis({ werte, geraet, stufe, aufloesung }: Stand) {
-  const f = dauerFazit(werte, stufe, geraet);
+function Ergebnis({ werte, geraet, stufe, aufloesung, ziel }: Stand & { ziel: Ziel }) {
+  const f = dauerFazit(werte, stufe, geraet, ziel);
+  const k = dauerKriterien(werte, ziel);
   const oben = useRef<HTMLParagraphElement>(null);
   useEffect(() => oben.current?.scrollIntoView({ block: "center" }), []);
   return (
@@ -126,38 +67,73 @@ function Ergebnis({ werte, geraet, stufe, aufloesung }: Stand) {
         {f.text}
       </p>
       {geraet?.software && <SoftwareHinweis />}
-      <div>
-        <Verlauf werte={werte} />
-        <p className="text-sm text-white/60">Bilder pro Sekunde je Minute. Flüssig ab 28, unter 20 ruckelt es sichtbar.</p>
+      {!geraet?.software && <Kriterien liste={k} testId="dauer-kriterien" />}
+      <div className="flex flex-col gap-3">
+        <Verlauf
+          titel="Bilder pro Sekunde"
+          einheit="Bilder pro Sekunde"
+          werte={werte.map((w) => w.fps)}
+          grenze={grenzen(ziel).fps}
+          testId="dauer-verlauf"
+        />
+        <Verlauf
+          titel="Zeit je Bild in ms (95 % der Bilder sind schneller)"
+          einheit="ms"
+          werte={werte.map((w) => w.p95)}
+          grenze={grenzen(ziel).p95}
+          testId="dauer-verlauf-p95"
+        />
+        <Verlauf
+          titel={`Hänger über ${HAENGER_MS} ms`}
+          einheit="Hänger"
+          werte={werte.map((w) => w.haenger)}
+          balken
+          testId="dauer-verlauf-haenger"
+        />
+        <p className="text-sm text-white/60">Jeder Punkt ist eine Minute, die gestrichelte Linie die Grenze aus den Kriterien.</p>
       </div>
       <details>
         <summary className="min-h-11 cursor-pointer py-2">Alle Minuten</summary>
-        <table className="w-full text-left">
-          <thead className="text-sm text-white/60">
-            <tr>
-              <th className="py-1 font-semibold">Minute</th>
-              <th className="font-semibold">Bilder pro Sekunde</th>
-              <th className="font-semibold">schwächste Sekunde</th>
-            </tr>
-          </thead>
-          <tbody>
-            {werte.map((w, i) => (
-              <tr key={i} className="border-t border-white/10">
-                <td className="py-1">{i + 1}</td>
-                <td>{w.fps}</td>
-                <td>{w.tief}</td>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-xl text-left">
+            <thead className="text-sm text-white/60">
+              <tr>
+                <th className="py-1 font-semibold">Minute</th>
+                <th className="font-semibold">Bilder pro Sekunde</th>
+                <th className="font-semibold">schwächste Sekunde</th>
+                <th className="font-semibold">95 % unter</th>
+                <th className="font-semibold">Hänger</th>
+                <th className="font-semibold">längstes Bild</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {werte.map((w, i) => (
+                <tr key={i} className="border-t border-white/10">
+                  <td className="py-1">{i + 1}</td>
+                  <td>{w.fps}</td>
+                  <td>{w.tief}</td>
+                  <td>{w.p95} ms</td>
+                  <td>{w.haenger}</td>
+                  <td>{w.laengstes} ms</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
-      <Kopieren text={dauerAlsText(werte, stufe, aufloesung, geraet)} />
+      <Sichern
+        test="dauertest"
+        text={dauerAlsText(werte, stufe, aufloesung, geraet, ziel)}
+        daten={{ stufe, ziel, urteil: f.art, kriterien: k, minuten: werte }}
+        aufloesung={aufloesung}
+        geraet={geraet}
+      />
     </div>
   );
 }
 
 /** Wird das Gerät warm und dann langsamer? Spielt 20 Minuten lang dieselbe Songminute. */
-export function Dauertest({ aufloesung, vorschlag }: { aufloesung: Aufloesung; vorschlag?: Quality }) {
+export function Dauertest({ aufloesung, ziel, vorschlag }: { aufloesung: Aufloesung; ziel: Ziel; vorschlag?: Quality }) {
   const [gewaehlt, setGewaehlt] = useState<Quality | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState("");
@@ -202,7 +178,7 @@ export function Dauertest({ aufloesung, vorschlag }: { aufloesung: Aufloesung; v
           {fehler}
         </Meldung>
       )}
-      {stand && <Ergebnis {...stand} />}
+      {stand && <Ergebnis {...stand} ziel={ziel} />}
       {laeuft && (
         <Lauf
           aufloesung={aufloesung}

@@ -775,9 +775,11 @@ nach 1,5 s hoch. Demos gleichen nicht ab.
   Form eines Songs (`gespraechSnapshot`, Kennung `folge:…`) mit dem Zusatzfeld `gespraech`; wer den Stand liest und einen echten Song
   braucht, muss dieses Feld prüfen.
 - **Hardware-Test** (`/hardware`, `lib/hardware/messung.ts`, `components/hardware/`): Die Bühne läuft je Stufe frisch in einem Rahmen (`/messung`)
-  in der gewählten Größe mit fester Pixeldichte 1 (`forceDpr`), auch auf hochauflösenden Notebooks. Der Rahmen springt an drei Stellen der Demo,
+  in der gewählten Größe mit fester Pixeldichte 1 (`forceDpr`), auch auf hochauflösenden Notebooks; für „dieser Bildschirm“ (`&dpr=echt`) mit
+  der echten. Der Rahmen springt an vier Stellen der Demo (die letzte im „Club“, der einzigen Bühne mit spiegelndem Boden),
   misst die Abstände zwischen den Bildern (`requestAnimationFrame`, Hänger zählen mit) und meldet sie per `postMessage`. Rechnet der Prozessor die
-  Bilder (SwiftShader, llvmpipe), gibt es kein Urteil über das Gerät.
+  Bilder (SwiftShader, llvmpipe), gibt es kein Urteil über das Gerät. Die Bewertung (Ziel, Kriterien, Fazit) steht getrennt in
+  `lib/hardware/urteil.ts` und rechnet nur mit fertigen Messwerten.
   Dauertest (`/messung?dauer=1`): dieselbe Songminute in Schleife, je Minute eine Meldung; verglichen werden die ersten mit den letzten drei Minuten.
   Diagnose (`/messung?stufe=hoch&diagnose=1&ohne=spiegelung`, `lib/hardware/diagnose.ts`): `Stage` bekommt mit `forceOhne` eine Abweichung von
   der Stufe. Die Arbeit je Bild misst `advance()` ohne Pause, `readPixels` wartet jedes Mal auf den Grafikchip. Wer `PRESETS` um eine Funktion

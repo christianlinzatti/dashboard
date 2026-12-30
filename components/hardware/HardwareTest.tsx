@@ -1,25 +1,59 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  alsText,
   AUFLOESUNGEN,
-  fazit,
+  eigenerBildschirm,
+  geraetAus,
+  grafikchip,
   STELLEN,
-  urteil,
   type Aufloesung,
   type Geraet,
-  type StufenErgebnis,
 } from "@/lib/hardware/messung";
+import { alsText, fazit, kriterien, MINDEST_ZIEL, urteil, ZIELE, type StufenErgebnis, type Ziel } from "@/lib/hardware/urteil";
 import { qualities } from "@/lib/stage/quality";
 import { Hinweis, Karte, Meldung, Seite } from "../ui/bausteine";
-import { etikett, knopf, wahl } from "../ui/stil";
+import { knopf, wahl } from "../ui/stil";
 import { Dauertest } from "./Dauertest";
 import { Diagnose } from "./Diagnose";
-import { Kopieren, SoftwareHinweis } from "./Kopieren";
+import { Kriterien, UrteilMarke } from "./Kriterien";
 import { Rahmen } from "./Rahmen";
+import { Sichern, SoftwareHinweis } from "./Sichern";
 
-const TON = { flüssig: "gut", knapp: "warnung", ruckelt: "neutral" } as const;
+const nie = () => () => undefined;
+
+let eigen: Aufloesung | undefined;
+/** einmal je Seite: die Größe des Bildschirms, nicht des Fensters */
+const meinBildschirm = () => (eigen ??= eigenerBildschirm(screen.width, screen.height, window.devicePixelRatio || 1));
+
+let gefunden: Geraet | null | undefined;
+/** Welcher Grafikchip zeichnet hier? Einmal je Seite, der Kontext wird gleich wieder frei; null: der Browser kann kein WebGL */
+function meineGrafik(): Geraet | null {
+  if (gefunden !== undefined) return gefunden;
+  const gl = document.createElement("canvas").getContext("webgl2");
+  gefunden = gl && geraetAus(grafikchip(gl));
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return gefunden;
+}
+
+/** Vor dem Test: Ohne Grafikbeschleunigung wäre jede Messung umsonst */
+function GrafikPruefung() {
+  const g = useSyncExternalStore(nie, meineGrafik, () => undefined);
+  if (g === undefined) return null;
+  if (g && !g.software)
+    return (
+      <p className="text-sm text-white/60" data-testid="hardware-grafik" data-art="gut">
+        Grafik: {g.grafik}
+      </p>
+    );
+  return (
+    <Hinweis testId="hardware-grafik">
+      {g
+        ? `Die Grafikbeschleunigung ist in diesem Browser aus, die Bilder rechnet der Prozessor (${g.grafik}). Ein Test sagt so nichts über das Gerät. Schalte sie in den Einstellungen des Browsers ein (Chrome: „System“, „Grafikbeschleunigung verwenden“) und lade die Seite neu.`
+        : "Dieser Browser kann kein 3D (WebGL 2). Die Bühne läuft hier nicht, ein Test ist nicht möglich."}
+    </Hinweis>
+  );
+}
 
 /** Eine Stufe nach der anderen, jede frisch geladen */
 function Lauf({
@@ -45,7 +79,8 @@ function Lauf({
         if (m.messung !== "fertig") return;
         const neu = [...ergebnisse, { stufe, werte: m.werte }];
         // ruckelt es schon hier, braucht man die höheren Stufen nicht mehr zu messen
-        if (neu.length === qualities.length || urteil(neu.at(-1)!) === "ruckelt") return onFertig(neu, m.geraet);
+        if (neu.length === qualities.length || urteil(neu.at(-1)!, MINDEST_ZIEL) === "nicht stabil")
+          return onFertig(neu, m.geraet);
         setStelle(null);
         setErgebnisse(neu);
       }}
@@ -61,8 +96,10 @@ function Lauf({
   );
 }
 
-function Ergebnis({ werte, aufloesung, geraet }: { werte: StufenErgebnis[]; aufloesung: Aufloesung; geraet: Geraet | null }) {
-  const f = fazit(werte, geraet);
+type Stand = { werte: StufenErgebnis[]; aufloesung: Aufloesung; geraet: Geraet | null };
+
+function Ergebnis({ werte, aufloesung, geraet, ziel }: Stand & { ziel: Ziel }) {
+  const f = fazit(werte, geraet, ziel);
   // das Ergebnis steht unter dem Knopf: hinscrollen
   const oben = useRef<HTMLParagraphElement>(null);
   useEffect(() => oben.current?.scrollIntoView({ block: "center" }), []);
@@ -77,12 +114,12 @@ function Ergebnis({ werte, aufloesung, geraet }: { werte: StufenErgebnis[]; aufl
           <thead className="text-sm text-white/60">
             <tr>
               <th className="py-1 pr-3 font-semibold">Stufe</th>
+              <th className="pr-3 font-semibold">Urteil</th>
               {STELLEN.map((s) => (
                 <th key={s.name} className="pr-3 font-semibold">
                   {s.name}
                 </th>
               ))}
-              <th />
             </tr>
           </thead>
           <tbody>
@@ -93,14 +130,14 @@ function Ergebnis({ werte, aufloesung, geraet }: { werte: StufenErgebnis[]; aufl
                   <td className="py-2 pr-3 font-semibold">{q}</td>
                   {e ? (
                     <>
+                      <td className="pr-3">
+                        <UrteilMarke urteil={urteil(e, ziel)} />
+                      </td>
                       {e.werte.map((w, i) => (
                         <td key={i} className="whitespace-nowrap pr-3">
                           {w.fps} <span className="text-sm text-white/60">(min. {w.tief})</span>
                         </td>
                       ))}
-                      <td>
-                        <span className={etikett(TON[urteil(e)])}>{urteil(e)}</span>
-                      </td>
                     </>
                   ) : (
                     <td colSpan={STELLEN.length + 1} className="text-white/60">
@@ -114,35 +151,54 @@ function Ergebnis({ werte, aufloesung, geraet }: { werte: StufenErgebnis[]; aufl
         </table>
       </div>
       <p className="text-sm text-white/60">
-        Bilder pro Sekunde bei {aufloesung.name}, in Klammern die schwächste Sekunde. Flüssig ab 28, unter 20 ruckelt es sichtbar.
-        Mehr als sein Bildschirm zeigt (meist 60), schafft kein Gerät.
+        Bilder pro Sekunde bei {aufloesung.name}, in Klammern die schwächste Sekunde. „Club“ hat als einzige Bühne einen
+        spiegelnden Boden. Mehr als sein Bildschirm zeigt (meist 60), schafft kein Gerät.
         {geraet && ` Grafik: ${geraet.grafik}`}
       </p>
-      <Kopieren text={alsText(werte, aufloesung, geraet)} />
+      {!geraet?.software &&
+        werte.map((e) => (
+          <details key={e.stufe} open={e.stufe === (f.stufe ?? "niedrig")}>
+            <summary className="min-h-11 cursor-pointer py-2">
+              „{e.stufe}“ läuft {urteil(e, ziel)}: die Kriterien
+            </summary>
+            <Kriterien liste={kriterien(e, ziel)} testId={`hardware-kriterien-${e.stufe}`} />
+          </details>
+        ))}
+      <Sichern
+        test="hardware-test"
+        text={alsText(werte, aufloesung, geraet, ziel)}
+        daten={{
+          ziel,
+          stufen: werte.map((e) => ({
+            stufe: e.stufe,
+            urteil: geraet?.software ? "ungültig" : urteil(e, ziel),
+            kriterien: kriterien(e, ziel),
+            stellen: e.werte.map((w, i) => ({ stelle: STELLEN[i]?.name, ...w })),
+          })),
+        }}
+        aufloesung={aufloesung}
+        geraet={geraet}
+      />
     </Karte>
   );
 }
 
 /** `/hardware`: Reicht dieses Gerät für die Bühne? Ohne Anmeldung, damit es auch auf einem geliehenen Gerät geht. */
 export function HardwareTest() {
-  const [aufloesung, setAufloesung] = useState<Aufloesung>(AUFLOESUNGEN[0]);
+  const [aufloesung, setAufloesung] = useState<Aufloesung>(AUFLOESUNGEN[0]!);
+  const [ziel, setZiel] = useState<Ziel>(30);
+  const bildschirm = useSyncExternalStore(nie, meinBildschirm, () => null);
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState("");
-  const [ergebnis, setErgebnis] = useState<{ werte: StufenErgebnis[]; aufloesung: Aufloesung; geraet: Geraet | null } | null>(
-    null,
-  );
+  const [ergebnis, setErgebnis] = useState<Stand | null>(null);
   return (
     <Seite titel="Hardware-Test" wege={[{ href: "/", text: "Dashboard" }]} testId="hardware">
-      <Karte titel="Reicht dieses Gerät?" id="test">
-        <p>
-          Der Test spielt drei anspruchsvolle Stellen eines Demo-Songs in den Stufen „niedrig“, „mittel“ und „hoch“ und zählt die
-          Bilder pro Sekunde. Das dauert zwei bis drei Minuten. Lass das Fenster so lange offen und möglichst groß und beende
-          andere Programme.
-        </p>
+      <Karte titel="Was willst du messen?" id="wahl">
+        <GrafikPruefung />
         <fieldset className="flex flex-col gap-2">
           <legend className="mb-2 font-semibold">Auflösung des Displays, das du verwenden willst</legend>
           <div className="flex flex-wrap gap-2">
-            {AUFLOESUNGEN.map((a) => (
+            {[...AUFLOESUNGEN, ...(bildschirm ? [bildschirm] : [])].map((a) => (
               <button
                 key={a.id}
                 type="button"
@@ -155,6 +211,33 @@ export function HardwareTest() {
             ))}
           </div>
         </fieldset>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 font-semibold">So viele Bilder pro Sekunde soll das Gerät halten</legend>
+          <div className="flex flex-wrap gap-2">
+            {ZIELE.map((z) => (
+              <button
+                key={z.fps}
+                type="button"
+                className={wahl(z.fps === ziel, "s")}
+                aria-pressed={z.fps === ziel}
+                onClick={() => setZiel(z.fps)}
+              >
+                {z.name} <span className="text-sm opacity-70">{z.zusatz}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <p className="text-sm text-white/60">
+          Gilt für alle drei Tests auf dieser Seite. Ein anderes Ziel bewertet ein fertiges Ergebnis neu, ohne noch einmal zu
+          messen.
+        </p>
+      </Karte>
+      <Karte titel="Reicht dieses Gerät?" id="test">
+        <p>
+          Der Test spielt vier anspruchsvolle Stellen eines Demo-Songs in den Stufen „niedrig“, „mittel“ und „hoch“ und zählt die
+          Bilder pro Sekunde. Das dauert etwa drei Minuten. Lass das Fenster so lange offen und möglichst groß und beende andere
+          Programme.
+        </p>
         <div>
           <button
             type="button"
@@ -175,9 +258,13 @@ export function HardwareTest() {
           </Meldung>
         )}
       </Karte>
-      {ergebnis && <Ergebnis {...ergebnis} />}
-      <Dauertest aufloesung={aufloesung} vorschlag={ergebnis ? fazit(ergebnis.werte, ergebnis.geraet).stufe : undefined} />
-      <Diagnose aufloesung={aufloesung} />
+      {ergebnis && <Ergebnis {...ergebnis} ziel={ziel} />}
+      <Dauertest
+        aufloesung={aufloesung}
+        ziel={ziel}
+        vorschlag={ergebnis ? fazit(ergebnis.werte, ergebnis.geraet, ziel).stufe : undefined}
+      />
+      <Diagnose aufloesung={aufloesung} ziel={ziel} />
       <Hinweis>
         Gemessen wird immer das Gerät, auf dem diese Seite offen ist. Ein schwächeres lässt sich nicht vortäuschen: Öffne die
         Seite dafür auf genau dem Gerät, das du kaufen willst, zum Beispiel auf einem geliehenen.

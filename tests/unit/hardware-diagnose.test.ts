@@ -48,14 +48,14 @@ describe("Diagnose für „hoch“", () => {
     expect(a.zeilen[0]!.max).toBeCloseTo(8);
     expect(a.zeilen[0]!.fps.at(-1)).toBe(45);
     expect(a.zeilen.filter((z) => z.sicher)).toHaveLength(3);
-    const text = diagnoseFazit(a);
+    const text = diagnoseFazit(a, 30);
     for (const t of ["im Refrain 30,0 ms", "33,3 ms da", "„Spiegelnder Boden“ (8,0 ms)"]) expect(text).toContain(t);
   });
 
   it("die Tiefenschärfe steht für sich, zählt im Fazit aber nur als Teil der Nachbearbeitung", () => {
     const a = werteAus(lauf(30, { nachbearbeitung: 6, tiefenschaerfe: 5, laser: 1 }));
     expect(a.zeilen[1]!.id).toBe("tiefenschaerfe");
-    expect(diagnoseFazit(a)).toContain("(6,0 ms) und „Laser“ (1,0 ms)");
+    expect(diagnoseFazit(a, 30)).toContain("(6,0 ms) und „Laser“ (1,0 ms)");
   });
 
   it("wird das Gerät warm, zählt das nicht als Kosten einer Funktion", () => {
@@ -68,13 +68,13 @@ describe("Diagnose für „hoch“", () => {
     const a = werteAus(lauf(30, {}, 0, 4));
     expect(a.rauschen).toBeCloseTo(4);
     expect(a.zeilen.some((z) => z.sicher)).toBe(false);
-    expect(diagnoseFazit(a)).toContain("schwankt stark");
-    expect(diagnoseFazit(werteAus(lauf(30, {})))).toContain("Keine einzelne Funktion");
+    expect(diagnoseFazit(a, 30)).toContain("schwankt stark");
+    expect(diagnoseFazit(werteAus(lauf(30, {})), 30)).toContain("Keine einzelne Funktion");
   });
 
   it("schreibt alles auf, was man zum Vergleichen braucht", () => {
     const a = werteAus(lauf(30, { spiegelung: 8 }));
-    const text = diagnoseAlsText(a, AUFLOESUNGEN[0], CHIP);
+    const text = diagnoseAlsText(a, AUFLOESUNGEN[0]!, CHIP, 30);
     for (const t of [
       "1280 × 800",
       "V3D",
@@ -84,6 +84,6 @@ describe("Diagnose für „hoch“", () => {
       "Refrain 8,0 ms",
     ])
       expect(text).toContain(t);
-    expect(diagnoseAlsText(a, AUFLOESUNGEN[0], geraetAus("SwiftShader"))).toContain("Kein gültiges Ergebnis");
+    expect(diagnoseAlsText(a, AUFLOESUNGEN[0]!, geraetAus("SwiftShader"), 30)).toContain("Kein gültiges Ergebnis");
   });
 });
