@@ -84,9 +84,11 @@ export function diversify(ranked: Photo[]): Photo[] {
 }
 
 /**
- * Breite fürs Foto auf der LED-Wand: auf kleinen Bildschirmen (Pi-Display bis 1366 px) und außer in „hoch“ reichen
- * 640 px – die Wand ist dort kaum breiter, und das spart Speicher und Ladezeit. Sonst 1280 px.
+ * Breite fürs Foto auf der LED-Wand. Die Wand ist meist so breit wie das Bild oder etwas breiter (alle Demo-Songs: Median
+ * das 1,1-Fache, in scharfen Einstellungen fast nie über das 1,3-Fache). „Hoch“ nimmt darum 1280 px, sobald 640 px sichtbar unscharf
+ * wären, und nur in kleinen Fenstern (Handy) weniger. Die anderen Stufen sparen bis
+ * 1366 px (Pi-Display) Speicher und Ladezeit und nehmen das weichere Bild in Kauf.
  */
 export function wallPhotoWidth(quality: "niedrig" | "mittel" | "hoch", screenWidth: number): (typeof PROXY_WIDTHS)[number] {
-  return quality === "hoch" || screenWidth > 1366 ? 1280 : 640;
+  return screenWidth > (quality === "hoch" ? 640 : 1366) ? 1280 : 640;
 }

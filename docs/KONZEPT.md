@@ -953,7 +953,7 @@ Die Vorschläge kommen vom Nutzer; der Stand ist am Code geprüft und, soweit es
 | ✅ **WebGL-Prüfung vor dem Test** – melden, wenn der Prozessor statt des Grafikchips zeichnet | ✅ `/hardware` prüft es beim Öffnen und nennt sonst den Grafikchip | S |
 | ✅ **Ergebnis als Datei** (JSON oder Text), ohne etwas hochzuladen | ✅ `components/hardware/Sichern.tsx`, bei allen drei Tests: Auflösung, Pixeldichte, Browser, Prozessorkerne, Grafik, Stufe, Kriterien und alle Werte | S |
 | ✅ **Nachbearbeitung anpassen** – der Lichtschein (Bloom) rechnet nicht mehr in voller Auflösung | ✅ `components/stage/Leuchten.tsx`, für „mittel“ und „hoch“: Der Helligkeitsfilter läuft in halber Größe, die Unschärfe beginnt bei einem Viertel. Gezählt bei 1280×800: 1,45 statt 2,73 Mio. Pixel je Bild (−47 %). An neun Stellen mit vorher verglichen: mittlere Helligkeit gleich (höchstens 0,5 von 255), nur der schmale Saum um helle Flächen weicht leicht ab. Das wirkungslose `resolutionScale` ist entfernt. Schlussbild und Filmkorn bleiben in voller Auflösung; Korn und Farbversatz laufen im selben Durchgang wie der Bloom und kosten keinen eigenen. Offen: auf dem Zielgerät nachmessen, wie viele Millisekunden es bringt | M |
-| ○ **Foto auf der LED-Wand nach Bildschirm** – auf „hoch“ lädt immer ein 1280 Pixel breites Foto | Bestätigt: `wallPhotoWidth` (`lib/info/photos.ts`) nimmt auf „hoch“ immer 1280, sonst bis 1366 Pixel Bildschirmbreite 640. Unkomprimiert ≈ 4,4 statt 1,1 MB je Foto (3:2). Nächster Schritt: messen, wie breit die Wand in der nächsten Einstellung ist, und danach wählen; alles andere an „hoch“ bleibt. Spart Speicher und Ladezeit, kaum Bildrate | S |
+| ✅ **Foto auf der LED-Wand nach Bildschirm** – auf „hoch“ lud immer ein 1280 Pixel breites Foto | ✅ Nachgemessen, die Annahme stimmt nur für kleine Fenster: Über alle Demo-Songs ist die Wand im Median 1,1-mal so breit wie das Bild (in scharfen Einstellungen zu 95 % höchstens 1,27-mal), weil sie über den Rand hinausragt. Bei 1280×800 sieht man 640 Pixel deutlich als unscharf. „Hoch“ nimmt darum weiter 1280 Pixel und nur bis 640 Pixel Bildbreite (Handy hochkant) das kleine Foto (`wallPhotoWidth`), dort ein Viertel des Speichers. „Mittel“ und „niedrig“ bleiben bei ihrer Grenze von 1366 Pixeln; gezählt wird die Pixeldichte jetzt nur bis 1,5-fach, mehr zeichnet keine Stufe | S |
 | ○ **Songwechsel glätten** | Die Planung ist es nicht (siehe Messung). Nächster Schritt: im Debug-Panel unter „Hänger“ auf dem Gerät nachsehen, was das erste Bild der neuen Bühne aufhält; erst dann Shader oder Figuren früher vorbereiten (`ShaderWarmup`). `planChoreography` nur in einen Worker verschieben, wenn sie dort über ≈ 30 ms braucht | M |
 
 ---
@@ -994,7 +994,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
 | Diagnose auf dem Zielgerät laufen lassen und danach entscheiden, was „hoch“ spart (braucht das Gerät) | Diagnose-Modus für „hoch“ | S |
-| Fotogröße der LED-Wand nach dem Bildschirm | Foto auf der LED-Wand | S |
 | Erstes Bild der neuen Bühne auf dem Gerät untersuchen (Debug-Panel, „Hänger“) | Songwechsel glätten | M |
 
 ### Neue Ideen für die Show: Stufe 21 (Reihenfolge = Empfehlung)
