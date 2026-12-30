@@ -192,7 +192,7 @@ export function useStagePlan(
   // Tour-Ritual: vertraute Künstler begrüßen und verabschieden sich immer gleich (die Hörzahlen kommen nach)
   const ritual = raw ? ritualFor(raw) : null;
   const ritualKey = ritual ? Object.values(ritual).join() : "";
-  const geplant = useMemo(
+  const getanzt = useMemo(
     () =>
       fest
         ? fest.choreo
@@ -264,6 +264,11 @@ export function useStagePlan(
       ritualKey,
     ],
   );
+  // … dazu, was die Menge ruft: neu, sobald Songtext oder Musikrichtung nachkommen, ohne den Tanz neu zu planen
+  const ton = raw ? tonOf(raw) : null;
+  const lyrics = raw?.lyrics;
+  const mitrufe = useMemo(() => (getanzt ? planMitrufe(getanzt, { lyrics }, ton) : []), [getanzt, lyrics, ton]);
+  const geplant = useMemo(() => (getanzt && mitrufe.length ? { ...getanzt, mitrufe } : getanzt), [getanzt, mitrufe]);
   // Regie-Notizen des Kontos zu diesem Song (?notiz=bridge:dunkel): kommen nur dazu, der Plan bleibt derselbe
   const gespeichert = useStore(notizStore, (n) => (n.trackKey === trackKey ? n.notizen : KEINE_NOTIZEN));
   const notizen = useMemo(() => forcedNotizen() ?? gespeichert, [gespeichert]);
@@ -377,8 +382,7 @@ export function useStagePlan(
     const micCheck = choreo ? micCheckOf(choreo) : null;
     stageInfo.getState().setOpening(choreo && (chant.length || micCheck) ? { trackKey: choreo.trackKey, chant, micCheck } : null);
     // … und was sie während des Songs ruft und singt
-    const mitrufe = choreo && song ? planMitrufe(choreo, song, tonOf(song)) : [];
-    stageInfo.getState().setMitrufe(choreo && mitrufe.length ? { trackKey: choreo.trackKey, plan: mitrufe } : null);
+    stageInfo.getState().setMitrufe(choreo?.mitrufe ? { trackKey: choreo.trackKey, plan: choreo.mitrufe } : null);
   }, [choreo, song]);
   useEffect(
     () => () => {

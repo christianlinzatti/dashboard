@@ -13,6 +13,7 @@ import { gruppentanzSchritte, gruppentanzShotAt } from "@/lib/stage/gruppentaenz
 import { bengaloShotAt } from "@/lib/stage/fankurve";
 import { refrainLaserShotAt } from "@/lib/stage/refrain-laser";
 import { raveShotAt } from "@/lib/stage/rave";
+import { ohohoShotAt } from "@/lib/stage/menge-rufe";
 import { geldregenShotAt } from "@/lib/stage/geldregen";
 import { pitShotAt, runterSchritte } from "@/lib/stage/pits";
 import { mitGesten } from "@/lib/stage/rollen";
@@ -763,6 +764,8 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
     const bars = (t - gr.startMs) / c.barMs;
     if (bars < GRUPPEN_SHOT_BARS || bars >= GRUPPEN_BARS - GRUPPEN_ENDE_BARS) return "ueberkopf";
   }
+  const oho = ohohoShotAt(c, t);
+  if (oho) return oho;
   if (refrainLaserShotAt(c.staging?.wandlaser, t, c.barMs)) return "panorama";
   if (refrainLaserShotAt(c.staging?.zechenlaser, t, c.barMs)) return "tunnel";
   // DJ-Modus: Einstellung der Szene

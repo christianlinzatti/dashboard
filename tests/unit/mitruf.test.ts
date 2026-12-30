@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
-import { heyZeiten, mitrufText, planMitrufe, tonZeiten, type Mitruf } from "@/lib/live/mitruf";
+import { heyZeiten, mitrufText, planMitrufe, tonZeiten } from "@/lib/live/mitruf";
+import type { Mitruf } from "@/lib/dance/typen";
 import { beginntMs } from "@/lib/live/mitruf-ton";
 import { pfiffeVorDrop, spannungskurve } from "@/lib/live/pfeife";
 import { planZwischenrufe } from "@/lib/show/zwischenrufe";

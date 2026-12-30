@@ -23,6 +23,7 @@ import { showArcAt } from "./show-arc";
 import { rapMenge, technoMenge } from "./crowd-stile";
 import { pitAt } from "./pits";
 import { raveAt } from "./rave";
+import { rufeCrowd } from "./menge-rufe";
 import type { CrowdFrame } from "@/lib/stage/typen";
 import type { Choreography, Phrase, Anschluss } from "@/lib/dance/typen";
 
@@ -677,6 +678,8 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Geldregen: die Handys weg, alle greifen nach den Scheinen (uRap in components/stage/crowd/shared.ts)
   const regen = geldregenAt(c, t);
   if (regen > 0) frame = mix(frame, { ...frame, phones: 0.06, mosh: 0, circle: 0 }, regen);
+  // „Ohoho“ und das Johlen vor dem Drop (lib/stage/menge-rufe.ts)
+  frame = rufeCrowd(c, t, frame);
   // Abgang: Applaus setzt mit dem Winken ein (über einen Schlag)
   const exit = exitAt(c, t);
   if (exit) {

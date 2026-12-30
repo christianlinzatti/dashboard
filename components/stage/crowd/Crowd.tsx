@@ -29,6 +29,7 @@ import { umbauMenge } from "@/lib/stage/umbaupause";
 import { armInArmAt } from "@/lib/stage/arminarm";
 import { scheinOf } from "@/lib/stage/fankurve";
 import { geldregenAt } from "@/lib/stage/geldregen";
+import { ohohoAt, reaktionAt, spannungAt } from "@/lib/stage/menge-rufe";
 import { PIT_LICHT, pitAt, sprungAt } from "@/lib/stage/pits";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
@@ -292,6 +293,8 @@ export function Crowd({
       uBeats: { value: 0 },
       uTakt: { value: 4 },
       uTime: { value: 0 },
+      uRufe: { value: new Vector2() },
+      uReakt: { value: new Vector3() },
       uHands: { value: 0 },
       uJump: { value: 0 },
       uPhones: { value: 0 },
@@ -476,7 +479,12 @@ export function Crowd({
     // Arm in Arm: alle schunkeln gemeinsam, die Arme um die Nachbarn
     const arme = f.playing ? (armInArmAt(choreo, f.t)?.tanz ?? 0) : 0;
     u.uArme!.value = arme;
-    u.uSing!.value = Math.max(sing, arme);
+    // … ebenso beim „Ohoho“; vor dem Drop zappeln die Hände, nach der Punchline jubeln vorne einige
+    const oho = f.playing ? ohohoAt(choreo, f.t) : 0;
+    (u.uRufe!.value as Vector2).set(oho, f.playing ? spannungAt(choreo, f.t) : 0);
+    const reaktion = f.playing ? reaktionAt(choreo, f.t - live.playback.offsetMs) : null;
+    (u.uReakt!.value as Vector3).set(reaktion?.arme ?? 0, reaktion?.sprung ?? 0, reaktion?.nr ?? 0);
+    u.uSing!.value = Math.max(sing, arme, oho);
     // Feuerzeuge/Taschenlampen schwenken im Takt
     u.uSwing!.value = c.lighter;
     // „Zugabe!“ nach den Namensrufen (bzw. der Sprechchor im Vorspann): Fäuste im Takt der Rufe
@@ -605,7 +613,7 @@ export function Crowd({
       l.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     }
     // für Tests und Debug: was das Publikum gerade tut
-    const label = publikumsMarke(c, { arme, pit: kreis, stampft: kinds.jump === 3, geld });
+    const label = publikumsMarke(c, { arme, oho, pit: kreis, stampft: kinds.jump === 3, geld });
     if (gl.domElement.dataset.crowd !== label) gl.domElement.dataset.crowd = label;
     const reagiert = [
       u.uSchirme!.value > 0.3 && "schirme",

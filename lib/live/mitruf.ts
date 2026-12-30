@@ -1,10 +1,9 @@
 import { hash } from "@/lib/avatars/casting";
 import { lineSegments, type MouthSegment } from "@/lib/dance/lipsync";
-import type { Choreography } from "@/lib/dance/typen";
+import type { Choreography, Mitruf, Silbe } from "@/lib/dance/typen";
 import type { Ton } from "@/lib/show/ton";
 import { planZwischenrufe } from "@/lib/show/zwischenrufe";
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
-import type { NameSyllable } from "@/lib/stage/name-calls";
 
 /**
  * Die Menge ist während des Songs zu hören (KONZEPT Stufe 24, Einstellung „Publikumsgeräusche“): Sie antwortet auf den Sänger, ruft „Hey!“
@@ -16,22 +15,6 @@ import type { NameSyllable } from "@/lib/stage/name-calls";
  *   Band nach dem Refrain ohne Gesang weiter, ein tiefes „Ohoho“
  * - **Techno:** Pfeifen und Johlen, das bis zum Drop anschwillt, dort Jubel, danach Trillerpfeifen im Takt
  */
-export type Silbe = { startMs: number; durMs: number; vowel: NameSyllable["vowel"] };
-export type Mitruf =
-  /** `triller`: dazu eine lange Trillerpfeife */
-  | { art: "jubel"; startMs: number; triller?: true }
-  /** ein Takt „Hey!“ – auf jeden Schlag oder nur auf Zwei und Vier; braucht den gehörten Schlag */
-  | { art: "hey"; startMs: number; endMs: number; jeden: 1 | 2 }
-  /** zwei Takte „O-ho-ho“ bzw. ein Takt Trillerpfeife; brauchen den gehörten Schlag */
-  | { art: "oho"; startMs: number; endMs: number }
-  | { art: "pfeife"; startMs: number; endMs: number }
-  /** schwillt an und bricht am Ende (Drop) ab */
-  | { art: "spannung"; startMs: number; endMs: number }
-  /** kurze Reaktion einzelner Leute auf eine Zeile, in Lyrics-Zeit */
-  | { art: "reaktion"; startMs: number; endMs: number; vowel: Silbe["vowel"] }
-  /** Worte aus dem Songtext, in Lyrics-Zeit (`playback.offsetMs` kommt beim Abspielen dazu) */
-  | { art: "ruf" | "chor"; startMs: number; endMs: number; silben: Silbe[] };
-
 /** nach dem Sprung in den Kreis bzw. aus der Hocke wird so lange gerufen */
 const HEY_BARS = 4;
 /** der Jubel setzt einen Moment nach dem Signal ein */

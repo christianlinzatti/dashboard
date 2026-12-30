@@ -1,3 +1,4 @@
+import { djHolAt } from "@/lib/stage/ruf-antwort";
 import { Object3D, type Group, type BufferGeometry, type Mesh, MeshBasicMaterial } from "three";
 import type { BandPart, AvatarProps } from "@/components/stage/figur/typen";
 import { findArms, sideOf, reach, reachPartly, curlFingers } from "@/components/stage/pose";
@@ -416,6 +417,14 @@ export function spieleBand(bild: BandBild) {
       const hand = arm.right ? hands.right : hands.left;
       if (tap && hand && (tap.lift > 0 || tap.flash > 0)) curlFingers(hand, POINT_FINGERS, 1);
     }
+  }
+  // DJ vor dem Drop: beide Hände holen die Menge Takt für Takt hoch (lib/stage/ruf-antwort.ts)
+  const hol = g && f.playing && !f.pause && band.role === "dj" ? djHolAt(choreo, f.t) : null;
+  if (g && hol && hol.weit > 0.001) {
+    g.updateMatrixWorld(true);
+    const h = TARGET_HEIGHT * look.height;
+    for (const arm of arms)
+      reachPartly(g, arm, HAND.set((0.46 - 0.12 * hol.hoch) * sideOf(g, arm), h * (0.66 + 0.56 * hol.hoch), 0.3), hol.weit);
   }
   // DJ im Countdown eines bekannten Breaks: die Plattenhand zählt „3, 2, 1“ in die Luft, auf der Eins zurück
   const djCount = g && f.playing && band.role === "dj" ? djCountAt(choreo, f.t) : null;

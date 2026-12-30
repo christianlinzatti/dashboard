@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import type { Mitruf } from "@/lib/live/mitruf";
+import type { Mitruf } from "@/lib/dance/typen";
 import type { PlanMoment } from "@/lib/show/momente";
 import type { AblaufOrt } from "@/lib/show/regie-notiz";
 import type { NameSyllable } from "./name-calls";
