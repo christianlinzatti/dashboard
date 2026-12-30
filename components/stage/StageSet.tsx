@@ -125,7 +125,17 @@ export function StageSet({
           frameRef={frameRef}
         />
       )}
-      {theme.truss === "kran" && <Colliery accent={accent} lightsRef={lightsRef} beatMs={beatMs} daylight={daylight} />}
+      {theme.truss === "kran" && (
+        <Colliery
+          accent={accent}
+          lightsRef={lightsRef}
+          beatMs={beatMs}
+          daylight={daylight}
+          choreo={choreo}
+          frameRef={frameRef}
+          rauch={preset.fog}
+        />
+      )}
       {theme.wall === "meer" && <Beach accent={theme.colors.accent} lightsRef={lightsRef} daylight={daylight} />}
       {theme.wall === "beton" && <Warehouse accent={theme.colors.accent} lightsRef={lightsRef} beatMs={beatMs} />}
       {theme.wall === "kirche" && <Cathedral accent={theme.colors.accent} lightsRef={lightsRef} />}

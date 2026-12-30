@@ -14,10 +14,23 @@ import {
 } from "three";
 import { rng } from "@/lib/dance/rng";
 import { useSongContext } from "@/lib/song-context/store";
+import type { Choreography } from "@/lib/dance/typen";
 import type { DayPhase } from "@/lib/stage/daylight";
 import { graffitiWort } from "@/lib/stage/hinterhof";
 import { eisenAt } from "@/lib/stage/signature";
+import { refrainLaserAt } from "@/lib/stage/refrain-laser";
+import {
+  flaechenVon,
+  GLUT_FARBEN,
+  lichtFuerLaser,
+  MAX_FLAECHEN,
+  ZECHENSTRAHLEN,
+  zechenstrahlenAt,
+} from "@/lib/stage/zechen-laser";
 import { TRUSS_Y, TRUSS_Z } from "../layout";
+import { Laserflaechen } from "../Laserflaechen";
+import { Laserstrahlen, schlaegeSeit } from "../Laserstrahlen";
+import type { Frame } from "../types";
 import { useShaderArgs } from "../shader-args";
 import { Instances, mat, songSeconds, type VenueProps } from "./shared";
 
@@ -154,9 +167,23 @@ const schilder = SEITEN.map((s) => mat({ p: [s * 8.2, 5.35, -4.58], s: [5.6, 1.7
 /**
  * Zeche: Bühne vor Backsteinhallen, Förderturm mit drehenden Seilscheiben, Hochofen und Schloten mit Fackeln. Neben der LED-Wand hängen
  * zwei Gießpfannen. Signature-Moment „Abstich“ (lib/stage/signature.ts): alles heizt sich auf, beim Einsatz kippen die Pfannen
- * und gießen flüssiges Eisen, die Fackeln schlagen hoch. Kein echtes Licht, die Glut steckt in den Materialien.
+ * und gießen flüssiges Eisen, die Fackeln schlagen hoch. Im Refrain schneiden Laser durch den Rauch (lib/stage/zechen-laser.ts). Kein echtes Licht, die Glut steckt in den Materialien.
  */
-export function Colliery({ lightsRef, beatMs, daylight }: VenueProps & { beatMs: number; daylight?: DayPhase }) {
+export function Colliery({
+  lightsRef,
+  beatMs,
+  daylight,
+  choreo,
+  frameRef,
+  rauch,
+}: VenueProps & {
+  beatMs: number;
+  daylight?: DayPhase;
+  choreo: Choreography;
+  frameRef: React.RefObject<Frame>;
+  /** Lichtflächen zwischen den Laserstrahlen (nicht auf „niedrig“: sie füllen viel Bild) */
+  rauch: boolean;
+}) {
   const name = useSongContext((s) => s.song?.artists[0]?.name ?? "Sonic");
   const schrift = useMemo(() => schriftzug(name), [name]);
   useEffect(() => () => schrift.dispose(), [schrift]);
@@ -179,6 +206,17 @@ export function Colliery({ lightsRef, beatMs, daylight }: VenueProps & { beatMs:
   const strahlArgs = useShaderArgs({ uniforms, vertexShader: strahlVertex, fragmentShader: strahlFragment });
   const glutArgs = useShaderArgs({ uniforms, vertexShader: flaechenVertex, fragmentShader: glutFragment });
   const funkenArgs = useShaderArgs({ uniforms, vertexShader: funkenVertex, fragmentShader: funkenFragment });
+
+  /** Laser im Refrain: Figur, Helligkeit und Schläge seit Beginn */
+  const laserStand = () => {
+    const f = frameRef.current;
+    const w = f.playing ? refrainLaserAt(choreo.staging?.zechenlaser, f.t, beatMs) : null;
+    // am Tag sieht man sie kaum
+    const hell = w ? w.hell * lichtFuerLaser(lightsRef.current) * (daylight === "tag" ? 0.45 : 1) : 0;
+    if (!w || hell <= 0.01) return null;
+    const strahlen = zechenstrahlenAt(w.figur, schlaegeSeit(f, w.startMs, beatMs));
+    return { hell, strahlen, flaechen: flaechenVon(w.figur), zeit: f.t / 1000 };
+  };
 
   const raeder = useRef<Array<Group | null>>([]);
   const pfannen = useRef<Array<Group | null>>([]);
@@ -208,6 +246,8 @@ export function Colliery({ lightsRef, beatMs, daylight }: VenueProps & { beatMs:
 
   return (
     <group>
+      <Laserstrahlen anzahl={ZECHENSTRAHLEN} farben={GLUT_FARBEN} standAt={laserStand} />
+      {rauch && <Laserflaechen anzahl={MAX_FLAECHEN} farben={GLUT_FARBEN} standAt={laserStand} />}
       <Instances matrices={HALLEN}>
         <boxGeometry args={[1, 1, 1]} />
         <shaderMaterial ref={halle} args={hallenArgs} />
