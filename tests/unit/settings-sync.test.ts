@@ -16,6 +16,7 @@ const base: SharedSettings = {
   profil: "standard",
   bildmodus: "standard",
   lernen: true,
+  listenbrainz: "",
 };
 
 describe("Geräte-Einstellungen im Konto", () => {
@@ -42,6 +43,9 @@ describe("Geräte-Einstellungen im Konto", () => {
     expect(deviceSettingsSchema.safeParse({ settings: { ...base, stage: "mond" }, at: 1 }).success).toBe(false);
     expect(deviceSettingsSchema.safeParse({ settings: base, at: -1 }).success).toBe(false);
     expect(deviceSettingsSchema.safeParse({ settings: { ...base, profil: "disco" }, at: 1 }).success).toBe(false);
+    for (const listenbrainz of ["..", "a/b", "x?y", "a".repeat(65)])
+      expect(deviceSettingsSchema.safeParse({ settings: { ...base, listenbrainz }, at: 1 }).success, listenbrainz).toBe(false);
+    expect(deviceSettingsSchema.safeParse({ settings: { ...base, listenbrainz: "Jörg M." }, at: 1 }).success).toBe(true);
     // ältere Stände im Konto ohne Show-Profil: Standard
     const old: Partial<SharedSettings> = { ...base };
     delete old.profil;

@@ -1,0 +1,126 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** Dein ListenBrainz-Konto: Der Browser fragt dort selbst (hier nachgestellt), der Name steht in den Einstellungen. */
+const KONTO = "Testkonto";
+const stunden = (h: number) => Math.floor(Date.now() / 1000 - h * 3600);
+const feld = (name: string) => [{ artist_credit_name: name }];
+const gehoert = (um: number, titel: string, kuenstler: string) => ({
+  listened_at: um,
+  track_metadata: { track_name: titel, artist_name: kuenstler, mbid_mapping: { artists: feld(kuenstler) } },
+});
+
+async function listenbrainz(page: Page) {
+  const gefragt: string[] = [];
+  await page.route("https://api.listenbrainz.org/**", (r) => {
+    const { pathname } = new URL(r.request().url());
+    gefragt.push(pathname);
+    const json = (body: unknown) => r.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } });
+    if (!pathname.includes(`/${KONTO}/`))
+      return r.fulfill({ status: 404, json: { code: 404 }, headers: { "access-control-allow-origin": "*" } });
+    if (pathname.endsWith("/listen-count")) return json({ payload: { count: 1234 } });
+    if (pathname.endsWith("/recordings"))
+      return json({
+        payload: {
+          to_ts: stunden(12),
+          total_recording_count: 1,
+          recordings: [{ track_name: "Liebling (Remastered)", artist_name: "Band", artists: feld("Band"), listen_count: 73 }],
+        },
+      });
+    if (pathname.endsWith("/artists"))
+      return json({
+        payload: { to_ts: stunden(12), total_artist_count: 1, artists: [{ artist_name: "Band", listen_count: 90 }] },
+      });
+    if (pathname.endsWith("/get-feedback")) return json({ feedback: [gehoert(0, "Liebling", "Band")] });
+    return json({
+      payload: {
+        listens: [gehoert(stunden(0.5), "Unterwegs gehört", "Band"), gehoert(stunden(2), "Liebling", "Band")],
+      },
+    });
+  });
+  return gefragt;
+}
+const verbunden = (page: Page) =>
+  page.addInitScript((listenbrainz) => localStorage.setItem("ss_settings", JSON.stringify({ listenbrainz })), KONTO);
+
+test("Einstellungen: ListenBrainz-Konto verbinden und trennen", async ({ page }) => {
+  await page.route("**/api/prefs", (r) => r.fulfill({ json: { area: { name: "Wien", lat: 48.2, lon: 16.4, radiusKm: 100 } } }));
+  await page.route("**/api/geschmack", (r) => r.fulfill({ json: { geschmack: {} } }));
+  const gefragt = await listenbrainz(page);
+  await page.goto("/einstellungen");
+  const karte = page.getByTestId("listenbrainz-settings");
+  const gemerkt = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("ss_settings") ?? "{}").listenbrainz as string | undefined);
+  await expect(karte).toBeVisible();
+  expect(gefragt).toEqual([]);
+
+  await karte.getByTestId("listenbrainz-input").fill("Tippfehler");
+  await karte.getByRole("button", { name: "Verbinden" }).click();
+  await expect(karte.getByTestId("listenbrainz-meldung")).toContainText("kennt „Tippfehler“ nicht");
+  await expect(karte.getByTestId("listenbrainz-name")).toHaveCount(0);
+
+  await karte.getByTestId("listenbrainz-input").fill(` ${KONTO} `);
+  await karte.getByRole("button", { name: "Verbinden" }).click();
+  await expect(karte.getByTestId("listenbrainz-meldung")).toHaveText("Verbunden: 1.234 Songs in deinem Verlauf.");
+  await expect(karte.getByTestId("listenbrainz-name")).toContainText(KONTO);
+  expect(await gemerkt()).toBe(KONTO);
+
+  await karte.getByRole("button", { name: "Trennen" }).click();
+  await expect(karte.getByTestId("listenbrainz-name")).toHaveCount(0);
+  expect(await gemerkt()).toBe("");
+});
+
+test("Live: Hörzahl und Herz aus ListenBrainz", async ({ page }) => {
+  // nur Anzeigen, keine Bühne nötig
+  await page.addInitScript(() => {
+    const echt = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, art: string, ...rest: unknown[]) {
+      return art.startsWith("webgl") ? null : (echt as (...a: unknown[]) => unknown).call(this, art, ...rest);
+    } as typeof echt;
+  });
+  await verbunden(page);
+  await listenbrainz(page);
+  const track = {
+    id: "e2e-listenbrainz",
+    type: "track",
+    name: "Liebling - Remastered 2011",
+    duration_ms: 200_000,
+    explicit: false,
+    artists: [{ id: "0OdUWJ0sBjDrqHygGUXeCF", name: "Band" }],
+    album: { name: "A", images: [{ url: "/demo/pulsar.svg", width: 300, height: 300 }] },
+  };
+  await page.route("**/api/now-playing", (r) =>
+    r.fulfill({ json: { state: "playing", progressMs: 30_000, fetchedAt: 0, track, user: "T" } }),
+  );
+  await page.route("**/api/lyrics?*", (r) =>
+    r.fulfill({ json: { lyrics: null, instrumental: true, cached: false, attempts: [] } }),
+  );
+  await page.route("**/api/info?*", (r) => r.fulfill({ json: { complete: true, info: { artists: {}, photos: [] } } }));
+  await page.route("**/api/personal?*", (r) => r.fulfill({ json: { user: { trackSaved: true, artists: {} } } }));
+  await page.goto("/");
+  await expect(page.getByTestId("badge-plays")).toHaveText("74× gehört");
+  await expect(page.getByTestId("badge-listenbrainz")).toContainText("ListenBrainz");
+  await expect(page.getByTestId("badge-saved")).toBeVisible();
+});
+
+test("Startbildschirm: Woche und zuletzt gehört aus ListenBrainz", async ({ page }) => {
+  await verbunden(page);
+  await listenbrainz(page);
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "Test" } }));
+  const spotify = (vorStunden: number) => ({
+    title: "Von Spotify",
+    artist: "X",
+    playedAt: stunden(vorStunden),
+    nowPlaying: false,
+  });
+  await page.route("**/api/recent", (r) => r.fulfill({ json: { source: "spotify", tracks: [{ ...spotify(1), loved: false }] } }));
+  await page.route("**/api/week", (r) =>
+    r.fulfill({ json: { source: "spotify", top: [{ name: "X", plays: 1 }], similar: ["Band", "Y"] } }),
+  );
+  await page.goto("/");
+  await expect(page.getByTestId("week-stats")).toContainText("Deine Woche: Band 2×");
+  await expect(page.getByTestId("week-stats")).toContainText("Ähnlich wie X: Y");
+  const liste = page.getByTestId("recent-list");
+  await expect(liste).toContainText("Zuletzt gehört · ListenBrainz");
+  await expect(liste).toContainText("Unterwegs gehört");
+  await expect(liste).not.toContainText("Von Spotify");
+});

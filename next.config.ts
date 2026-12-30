@@ -10,7 +10,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://i.scdn.co https://mosaic.scdn.co https://*.spotifycdn.com https://cdn-images.dzcdn.net https://upload.wikimedia.org https://thumb.wikimedia.org",
   "font-src 'self' data:",
-  "connect-src 'self' ws://127.0.0.1:8787 https://api.open-meteo.com",
+  "connect-src 'self' ws://127.0.0.1:8787 https://api.open-meteo.com https://api.listenbrainz.org",
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",

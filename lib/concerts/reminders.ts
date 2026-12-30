@@ -1,6 +1,6 @@
 import { createStore } from "zustand/vanilla";
 import type { FavEvent } from "@/lib/favorites";
-import type { Concert, SongStatic } from "@/lib/song-context/schema";
+import { magstDu, type Concert, type SongStatic } from "@/lib/song-context/schema";
 
 /**
  * Konzert-Erinnerung: Spielt ein Künstler, dem du folgst oder dessen Song du magst, in deinem Umkreis, merkt sich das
@@ -30,7 +30,7 @@ const keyOf = (c: Pick<Concert, "artistName" | "date" | "city">) => `${c.artistN
 /** Termine des Songs, an die erinnert werden soll: im Umkreis, Künstler gefolgt oder Song gemocht */
 export function remindersFrom(song: SongStatic, today: string): Reminder[] {
   const radius = song.concertArea?.radiusKm ?? 200;
-  const liked = !!(song.user?.trackSaved || song.user?.lovedOnLastfm);
+  const liked = magstDu(song.user);
   return (song.concerts ?? []).flatMap((c): Reminder[] => {
     if (c.date < today || c.distanceKm === undefined || c.distanceKm > radius) return [];
     const follows = !!song.user?.artists[c.artistId]?.following;

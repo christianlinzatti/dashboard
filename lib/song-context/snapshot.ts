@@ -57,6 +57,7 @@ export const snapshotSchema = z.object({
     .object({
       trackSaved: z.boolean().optional(),
       lovedOnLastfm: z.boolean().optional(),
+      lovedOnListenbrainz: z.boolean().optional(),
       trackPlays: z.number().int().nonnegative().optional(),
       similar: z.array(z.string().max(200)).max(5).optional(),
       artists: z
@@ -342,10 +343,11 @@ function extras(song: SongStatic): Pick<Snapshot, "user" | "discover" | "concert
     .slice(0, 5);
   if (trivia.length) out.trivia = trivia.map((t) => t.slice(0, 200));
   if (song.user) {
-    const { trackSaved, lovedOnLastfm, trackPlays, similar, artists } = song.user;
+    const { trackSaved, lovedOnLastfm, lovedOnListenbrainz, trackPlays, similar, artists } = song.user;
     out.user = {
       ...(trackSaved !== undefined ? { trackSaved } : {}),
       ...(lovedOnLastfm !== undefined ? { lovedOnLastfm } : {}),
+      ...(lovedOnListenbrainz !== undefined ? { lovedOnListenbrainz } : {}),
       ...(trackPlays !== undefined ? { trackPlays } : {}),
       ...(similar?.length ? { similar } : {}),
       artists: Object.entries(artists ?? {}).flatMap(([id, a]) => {

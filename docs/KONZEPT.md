@@ -121,7 +121,7 @@ Browser (Dashboard)
 │  useSpotifySync  /api/now-playing   Track, Artists, Album, Wiedergabe (Uhr-Abgleich)
 │  useLyricsLoader /api/lyrics        Provider-Kette (Neuversuche nach 10/30/90 s)
 │  useInfoLoader   /api/info          MusicBrainz → Wikidata → Wikipedia, Commons, TheAudioDB, Flickr, Genius, Discogs
-│  useUserLoader   /api/personal      Lieblingssong, Follows, Last.fm-Hörzahlen
+│  useUserLoader   /api/personal      Lieblingssong, Follows, Hörzahlen (Last.fm; ListenBrainz direkt aus dem Browser)
 │  useDiscoverLoader /api/neu-fuer-dich verwandte Künstler (Deezer), die du noch nicht hörst
 │  useConcertLoader /api/concerts     oeticket, Ticketmaster, Bandsintown, setlist.fm
 │  useMicAnalysis  Mikrofon           Tempo, Beat-Phase, Energie, Drops
@@ -144,7 +144,7 @@ Stammdaten heute (Auszug, vollständig in `lib/song-context/schema.ts`):
 | `track`, `artists`, `album`, `cast` | Spotify-Daten, Feature-Erkennung, Avatar-Besetzung, Palette |
 | `lyrics` | Zeilen mit Wörtern, **Silben** (`syllables`), Sänger (`agent` → Artist), **Umschrift** und **Übersetzung** je Zeile, Abschnitte (vom Provider oder erkannt), Qualität |
 | `info` | je Artist Text (Wikipedia oder TheAudioDB), Fakten, Logo; Fotos mit Quelle, Art und Lizenz; Song-Trivia (Genius, Discogs) |
-| `user` | Lieblingssong, Last.fm-Herz, Hörzahl, Follows und Hörzahlen je Artist |
+| `user` | Lieblingssong, Herz (Last.fm, ListenBrainz), Hörzahl, Follows und Hörzahlen je Artist |
 | `discover` | „Neu für dich“: bis zu drei verwandte Künstler (Deezer) ohne Song-Künstler, zuletzt gehörte und gefolgte – mit Spotify-ID und Bild |
 | `concerts`, `setlists` | nächste Termine (Umkreis zuerst), letzte Setlist |
 | `status` | je Quelle: lädt / ok / fehlt / Fehler, mit Provider |
@@ -801,7 +801,8 @@ fanart.tv, ListenBrainz, Discogs und Open-Meteo.
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ✅ **ListenBrainz** – Genres, ähnliche Künstler und Hörerzahl als zweite Quelle, wenn Last.fm fehlt, ausfällt oder nichts weiß | ✅ `lib/music/listenbrainz.ts`, offen und ohne Schlüssel, über die MusicBrainz-ID. Genres ergänzen TheAudioDB in der Show-Regie und bei den Künstlern (Falco: + „neue deutsche welle“, Khruangbin: statt nur „rock“ auch „surf“, „psychedelic rock“, „funk“); ähnliche Künstler und Hörerzahl springen erst ein, wenn auch Deezer nichts weiß. Die Hörerzahl hat eigene Schwellen: deutschsprachige Künstler sind dort stark unterschätzt (Helene Fischer ≈ 5000 Hörer, auf Deezer 1 Mio. Fans). Nicht umgesetzt: die eigene Hörhistorie – die Abfrage beantwortet ListenBrainz Rechenzentren etwa jedes zweite Mal mit einer Browser-Prüfung | M |
+| ✅ **ListenBrainz** – Genres, ähnliche Künstler und Hörerzahl als zweite Quelle, wenn Last.fm fehlt, ausfällt oder nichts weiß | ✅ `lib/music/listenbrainz.ts`, offen und ohne Schlüssel, über die MusicBrainz-ID. Genres ergänzen TheAudioDB in der Show-Regie und bei den Künstlern (Falco: + „neue deutsche welle“, Khruangbin: statt nur „rock“ auch „surf“, „psychedelic rock“, „funk“); ähnliche Künstler und Hörerzahl springen erst ein, wenn auch Deezer nichts weiß. Die Hörerzahl hat eigene Schwellen: deutschsprachige Künstler sind dort stark unterschätzt (Helene Fischer ≈ 5000 Hörer, auf Deezer 1 Mio. Fans). Die eigene Hörhistorie holt der Browser (nächste Zeile) | M |
+| ✅ **Dein ListenBrainz-Konto** – Hörzahlen, Herzen und Verlauf ohne Last.fm-Pro-Konto | ✅ `lib/personal/listenbrainz-konto.ts`, Benutzername unter `/einstellungen`. Der Browser fragt selbst, weil Rechenzentren dort oft eine Browser-Prüfung bekommen. Die Statistik rechnet ListenBrainz nur etwa täglich neu; was danach lief, zählt die App dazu, sonst käme eine Widmung („zum 100. Mal“) mehrmals am Tag. Damit laufen „37× gehört“, Widmung, Mitsing-Hinweise bei bekannten Songs, „Zuletzt gehört“ und „Deine Woche“ (hinkt das Konto hinterher, gilt weiter Spotify). Fehlt ein Song in einer abgeschnittenen Statistik (mehr als tausend Songs), bleibt seine Zahl leer. Noch offen: am echten Konto prüfen; „Neu für dich“ und Playlists nach der Hörhistorie | M |
 | ✅ **ReccoBeats** – Tempo, wo Deezer keins kennt, dazu Energie, „akustisch“ und „heiter“ je Aufnahme. Spotify gibt neuen Apps diese Werte nicht mehr | ✅ `lib/music/reccobeats.ts` über die ISRC, offen und ohne Schlüssel. In einer Stichprobe kannte Deezer bei 14 von 26 Songs kein Tempo (Falco, Helene Fischer, Adele, Dua Lipa …), ReccoBeats bei 25 von 26. Leise, akustische Songs zählen beide Dienste oft doppelt („Someone Like You“: 135 statt 67) – das wird korrigiert. Der Klang stimmt bei der Stimmung mit (`klangWert`) und zeigt ohne bekannten Aufbau die Energie in der Kopfzeile. Nicht genutzt: Tonart, Tanzbarkeit, ähnliche Songs | S |
 | ✅ **Discogs** – Produzenten, Autoren, Musiker, Studio und Zahl der Ausgaben | ✅ `lib/info/discogs.ts` mit `DISCOGS_TOKEN`: Suche über das Album, dann die drei meistgesammelten Ausgaben (jede nennt andere Mitwirkende), Angaben wie „A1 to B2“ dem Song zugeordnet. Ergänzt Genius im Fakten-Ticker. Nur CC0-Angaben, Bilder sind bei Discogs eingeschränkt. Die Musiker bestimmen auch die Besetzung der Band, wenn MusicBrainz ausgelastet ist oder nur einen Teil kennt (`instrumenteAus`). Remixe (`lib/info/remix.ts`, `discogsRemixe`): Suche nach Singles mit dem Songtitel ohne Bootlegs; der Remixer steht beim Titel, bei der ganzen Ausgabe oder – ohne Token – in der Künstlerliste. Läuft ein Remix, gelten vom Original nur noch die Autoren, und auf der Bühne steht ein DJ statt der Band (`djRemix`), im Club, mit elektronischem Licht und House-Tänzen | M |
 | ○ **fanart.tv** – Künstlerlogos, Hintergründe, Banner, größere Bühnengrafiken, alternative Cover. Für LED-Wand und Infokarten besser als Flickr-Treffer | zurückgestellt: TheAudioDB liefert für 21 von 24 Stichproben-Künstlern ein Logo und für 23 Bühnenbilder; wo das Logo fehlt, zeichnet die Wand den Namen als Schriftzug (`lib/stage/logo.ts`). Bringt noch größere Bilder, über die MusicBrainz-ID, braucht einen Schlüssel | S |
@@ -1019,6 +1020,7 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Stärke des gelernten Geschmacks nach einigen Abenden mit echtem Konto nachstellen | Regie lernt deinen Geschmack | S |
 | Gesprächsbühne mit echtem Konto prüfen (Podcast, Hörbuch, Kapitel aus dem Begleittext) | Podcasts und Hörbücher | S |
 | Kurzvideo: Dauer auf dem Raspberry Pi messen, Wiedergabe auf iPhone und Android prüfen | Höhepunkt als Kurzvideo | S |
+| ListenBrainz am echten Konto prüfen, danach „Neu für dich“ und Playlist-Vorschläge nach der Hörhistorie filtern | Dein ListenBrainz-Konto | S |
 
 ### Größere Bausteine
 

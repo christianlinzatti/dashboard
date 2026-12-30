@@ -111,6 +111,11 @@ export function LikeBadges() {
           <span style={{ color: "#d51007" }}>♥</span> Last.fm
         </span>
       )}
+      {user.lovedOnListenbrainz && (
+        <span className={chip} title="Auf ListenBrainz mit Herz markiert" data-testid="badge-listenbrainz">
+          <span className="text-[#eb743b]">♥</span> ListenBrainz
+        </span>
+      )}
       {!!user.trackPlays && (
         <span className={chip} data-testid="badge-plays">
           {user.trackPlays.toLocaleString("de-DE")}× gehört

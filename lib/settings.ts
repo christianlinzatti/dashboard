@@ -5,6 +5,7 @@ import { qualities, type Quality } from "@/lib/stage/quality";
 import { isThemeChoice, type ThemeChoice } from "@/lib/stage/themes";
 import { sharedDiffers, sharedOf, type SharedSettings } from "./settings-sync";
 import { tickerKindsFrom, type TickerKind } from "@/lib/info/ticker";
+import { istKontoName } from "@/lib/personal/konto-name";
 import { isBildmodus, isShowProfil, type Bildmodus, type ShowProfil } from "@/lib/show/profil";
 
 export const canvasModes = ["aus", "buehne", "vollbild"] as const;
@@ -51,6 +52,8 @@ export type Settings = {
   bildmodus: Bildmodus;
   /** Regie lernt aus Likes, Überspringen und Fernbedienung (lib/show/geschmack.ts) */
   lernen: boolean;
+  /** ListenBrainz-Benutzername für Hörzahlen, Herzen und Verlauf; leer = aus (lib/personal/listenbrainz-konto.ts) */
+  listenbrainz: string;
 };
 
 export const SETTINGS_KEY = "ss_settings";
@@ -70,6 +73,7 @@ const defaults: Settings = {
   profil: "standard",
   bildmodus: "standard",
   lernen: true,
+  listenbrainz: "",
 };
 
 function load(): Settings {
@@ -96,6 +100,7 @@ function load(): Settings {
       profil: isShowProfil(raw.profil) ? raw.profil : defaults.profil,
       bildmodus: isBildmodus(raw.bildmodus) ? raw.bildmodus : defaults.bildmodus,
       lernen: typeof raw.lernen === "boolean" ? raw.lernen : defaults.lernen,
+      listenbrainz: istKontoName(raw.listenbrainz) ? raw.listenbrainz : defaults.listenbrainz,
     };
   } catch {
     return defaults;
@@ -139,6 +144,7 @@ export const settings = createStore<Store>()((set, get) => {
         profil,
         bildmodus,
         lernen,
+        listenbrainz,
         changedAt,
       } = get();
       localStorage.setItem(
@@ -159,6 +165,7 @@ export const settings = createStore<Store>()((set, get) => {
           profil,
           bildmodus,
           lernen,
+          listenbrainz,
           changedAt,
         }),
       );
