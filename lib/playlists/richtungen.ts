@@ -2,10 +2,9 @@ import "server-only";
 import { CACHE_TTL } from "@/lib/cache-policy";
 import { createPoliteFetch } from "@/lib/info/http";
 import { getCache, type Cache } from "@/lib/lyrics/cache";
-import { normalizeLine } from "@/lib/lyrics/text";
 import { deezerArtistByName, deezerRelated, deezerWerke } from "@/lib/music/deezer";
 import { mapLimited } from "@/lib/net/parallel";
-import { richtungAus, type Richtung } from "./richtung";
+import { kuenstlerKennung as kennung, richtungAus, type Richtung } from "./richtung";
 
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -16,7 +15,6 @@ const PARALLEL = 6;
 /** danach antwortet der Server mit dem, was er weiß; die Seite fragt noch einmal */
 const FRIST_MS = 12_000;
 
-const kennung = (name: string) => normalizeLine(name) || name.toLowerCase();
 const gleich = (a: string, b: string) => kennung(a) === kennung(b);
 
 export function createRichtungen(deps: { cache: Cache; http: Http; fristMs?: number }) {
@@ -59,6 +57,8 @@ export function createRichtungen(deps: { cache: Cache; http: Http; fristMs?: num
     }
     return {
       von: (name: string): Richtung | null => neu.get(kennung(name)) ?? bekannt.get(kennung(name)) ?? null,
+      /** nachgeschlagen (auch ohne Ergebnis)? */
+      bekannt: (name: string) => neu.has(kennung(name)) || bekannt.has(kennung(name)),
       offen: fehlend.size - neu.size,
     };
   };

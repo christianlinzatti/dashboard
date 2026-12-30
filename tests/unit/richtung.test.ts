@@ -144,6 +144,84 @@ describe("Musikrichtungen nachschlagen", () => {
     expect(await plane(["techno"])).toMatchObject({ songs: [], offen: 4 });
   });
 
+  it("von Hand zugeordnet geht vor, auch „keine davon“; alle Künstler stehen zum Zuordnen dabei", async () => {
+    const namen = ["Popstar", "Popstar", "Techno Eins", "Techno Zwei, Popstar"];
+    const items = namen.map((name, i) => ({
+      item: {
+        id: String(i).padStart(22, "x"),
+        type: "track",
+        name: `Song ${i}`,
+        duration_ms: 200_000,
+        artists: [{ id: "x", name }],
+        album: { name: "A", images: [] },
+      },
+    }));
+    const kontingent = { frei: Infinity };
+    const dz = deezer(kontingent);
+    const http = async (url: string) => (url.includes("deezer") ? dz(url) : ok({ content: [] }));
+    const plane = () =>
+      createPlaylistService({ cache: memoryCache(), fetch: http }).konzertOf(
+        [`spotify:playlist:${"c".repeat(22)}`],
+        "ich",
+        async () => ok({ items, total: 4 }),
+        {
+          minuten: 0,
+          seed: "a",
+          richtungen: ["techno"],
+          eigene: [
+            { name: "POPSTAR", richtung: "techno" },
+            { name: "Techno Eins", richtung: "keine" },
+          ],
+        },
+      );
+    const plan = await plane();
+    expect(plan?.songs.map((s) => s.artist).sort()).toEqual(["Popstar", "Popstar", "Techno Zwei, Popstar"]);
+    expect(plan?.kuenstler).toEqual([
+      { name: "Popstar", songs: 2, automatisch: null, eigen: "techno" },
+      { name: "Techno Eins", songs: 1, automatisch: "techno", eigen: "keine" },
+      { name: "Techno Zwei", songs: 1, automatisch: "techno" },
+    ]);
+    // Deezer fällt aus: was du gesagt hast, gilt trotzdem; Unbekanntes steht nicht als „keine davon“ in der Liste
+    kontingent.frei = 0;
+    const ohne = await plane();
+    expect(ohne?.songs.map((s) => s.artist)).toEqual(["Popstar", "Popstar"]);
+    expect(ohne?.kuenstler?.map((k) => k.name)).toEqual(["Popstar", "Techno Eins"]);
+  });
+
+  it("Zuordnung im Konto: setzen, ändern, aufheben", async () => {
+    let prefs: { richtungen?: unknown; radiusKm: number } = { radiusKm: 50 };
+    vi.resetModules();
+    vi.doMock("@/lib/server/prefs-store", () => ({
+      RICHTUNGEN_MAX: 2,
+      prefsStore: () => ({ get: async () => prefs, set: async (_: string, v: typeof prefs) => void (prefs = v) }),
+    }));
+    vi.doMock("@/lib/server/spotify-route", () => ({
+      json: (d: unknown, status = 200) => Response.json(d, { status }),
+      withSpotify: (fn: (call: unknown, s: { uid: string }) => unknown) => fn(null, { uid: "ich" }),
+    }));
+    const { POST } = await import("@/app/api/playlists/richtung/route");
+    const setze = async (name: string, richtung: string | null) =>
+      (
+        await POST(
+          new Request("http://localhost/api/playlists/richtung", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, richtung }),
+          }),
+        )
+      ).status;
+    expect(await setze("Westernhagen", "techno")).toBe(200);
+    expect(await setze("westernhagen", "deutschrock")).toBe(200);
+    expect(prefs).toEqual({ radiusKm: 50, richtungen: [{ name: "westernhagen", richtung: "deutschrock" }] });
+    expect(await setze("Popstar", "keine")).toBe(200);
+    expect(await setze("Noch einer", "keine")).toBe(400);
+    expect(await setze("Westernhagen", null)).toBe(200);
+    expect(prefs.richtungen).toEqual([{ name: "Popstar", richtung: "keine" }]);
+    expect(await setze("Popstar", "schlager")).toBe(400);
+    vi.doUnmock("@/lib/server/prefs-store");
+    vi.doUnmock("@/lib/server/spotify-route");
+  });
+
   it("Anfrage: Liste mit Komma, Unbekanntes abgelehnt", () => {
     const q = api.playlistKonzert.query;
     const basis = { id: "spotify:collection", seed: "a" };

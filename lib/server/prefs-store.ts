@@ -6,10 +6,12 @@ import { artistAvatarsSchema, avatarStyles } from "@/lib/avatars/overrides";
 import { quietHoursSchema } from "@/lib/live/quiet-hours";
 import { deviceSettingsSchema } from "@/lib/settings-sync";
 import { favEventSchema, favoritesSchema, MAX_AUTO_EVENTS } from "@/lib/favorites";
+import { ZUORDNUNGEN } from "@/lib/playlists/richtung";
 import { MAX_PLAYLISTS, playlistRefSchema } from "@/lib/playlists/schema";
 
 export const MAX_DISCOVER_HIDDEN = 300;
 export const MAX_DISCOVERIES = 60;
+export const RICHTUNGEN_MAX = 500;
 const discoverySchema = z.object({
   name: z.string().min(1).max(200),
   spotifyId: z
@@ -46,6 +48,11 @@ const prefsSchema = z.object({
   discoveries: z.array(discoverySchema).max(MAX_DISCOVERIES).optional(),
   /** gemerkte Playlists (Spotify, Deezer) – die ersten stehen auf dem Startbildschirm, Alexa spielt sie per Name */
   playlists: z.array(playlistRefSchema).max(MAX_PLAYLISTS).optional(),
+  /** von Hand gesetzte Musikrichtungen für „als Konzert“ (lib/playlists/richtung.ts), neueste zuletzt */
+  richtungen: z
+    .array(z.object({ name: z.string().min(1).max(300), richtung: z.enum(ZUORDNUNGEN) }))
+    .max(RICHTUNGEN_MAX)
+    .optional(),
   /** geheimer Abo-Link für den Kalender-Export (/api/kalender/<token>.ics); fehlt = Export aus */
   calendarToken: z
     .string()

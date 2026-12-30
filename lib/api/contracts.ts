@@ -28,7 +28,7 @@ import {
   programmSongSchema,
   spotifyTrackUri,
 } from "@/lib/playlists/schema";
-import { RICHTUNGEN } from "@/lib/playlists/richtung";
+import { RICHTUNGEN, ZUORDNUNGEN } from "@/lib/playlists/richtung";
 
 /** ISRC einer Aufnahme (Großbuchstaben, ohne Bindestriche) */
 export const ISRC = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
@@ -50,6 +50,17 @@ const konzertAntwort = z.object({
   gemessen: z.number().min(0).max(1),
   /** so viele Künstler schlägt der Server noch nach (Musikrichtung) – dann gleich noch einmal fragen */
   offen: z.number().int().positive().optional(),
+  /** nur mit Musikrichtung: alle Künstler der Quellen – zum Zuordnen von Hand */
+  kuenstler: z
+    .array(
+      z.object({
+        name: z.string(),
+        songs: z.number().int().positive(),
+        automatisch: z.enum(RICHTUNGEN).nullable(),
+        eigen: z.enum(ZUORDNUNGEN).optional(),
+      }),
+    )
+    .optional(),
 });
 const savedPlaylists = z.object({ saved: z.array(playlistRefSchema).max(MAX_PLAYLISTS) });
 
@@ -271,6 +282,13 @@ export const api = {
         .max(MEISTGEHOERT_MAX),
     }),
     response: konzertAntwort,
+  },
+  /** Künstler von Hand einer Musikrichtung zuordnen (je Konto, gilt für alle Konzerte); null = wieder automatisch */
+  playlistRichtung: {
+    method: "POST",
+    path: "/api/playlists/richtung",
+    body: z.object({ name: z.string().trim().min(1).max(300), richtung: z.enum(ZUORDNUNGEN).nullable() }),
+    response: z.object({ ok: z.literal(true) }),
   },
   /**
    * Programm zum laufenden Song: die Playlist oder das Album aus `kontext` (Spotify), sonst das zuletzt gestartete

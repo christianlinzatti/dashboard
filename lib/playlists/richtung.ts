@@ -1,3 +1,5 @@
+import { normalizeLine } from "@/lib/lyrics/text";
+
 /**
  * Musikrichtung eines Künstlers für einen Abend in einer Richtung („nur Techno“). Grundlage ist, wie Deezer seine Alben
  * und Singles einordnet: Rap, Elektro und Rock trennt das fast fehlerfrei. Ob jemand auf Deutsch singt, verraten die Titel;
@@ -7,6 +9,16 @@
  */
 export const RICHTUNGEN = ["techno", "deutschrap", "hiphop", "deutschrock"] as const;
 export type Richtung = (typeof RICHTUNGEN)[number];
+
+/** von Hand zugeordnet: eine der Richtungen oder ausdrücklich keine */
+export const ZUORDNUNGEN = [...RICHTUNGEN, "keine"] as const;
+export type Zuordnung = (typeof ZUORDNUNGEN)[number];
+
+/** Künstler im Konzert mit der gefundenen Richtung und, falls du sie geändert hast, deiner */
+export type KuenstlerRichtung = { name: string; songs: number; automatisch: Richtung | null; eigen?: Zuordnung };
+
+/** derselbe Künstler, egal wie er geschrieben ist */
+export const kuenstlerKennung = (name: string) => normalizeLine(name) || name.toLowerCase();
 
 export const RICHTUNG_NAME: Record<Richtung, string> = {
   techno: "Techno",

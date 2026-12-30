@@ -15,7 +15,7 @@ import { normalizeLine } from "@/lib/lyrics/text";
 import { mapLimited } from "@/lib/net/parallel";
 import { reccoBeatsViele } from "@/lib/music/reccobeats";
 import { findOnSpotify, songSuche, spotifyAlbum, spotifyLieblinge, spotifyPlaylistInfo, spotifyPlaylistTracks } from "./spotify";
-import { hauptKuenstler, type Richtung } from "./richtung";
+import { hauptKuenstler, kuenstlerKennung, type KuenstlerRichtung, type Richtung, type Zuordnung } from "./richtung";
 import { createRichtungen, deezerRichtungen } from "./richtungen";
 import { energieOf, planeKonzert, type KlangWerte, type KonzertPlan } from "./konzert";
 import {
@@ -217,8 +217,16 @@ export function createPlaylistService(deps: {
       seed,
       meistgehoert = [],
       richtungen = [],
-    }: { minuten: number; seed: string; meistgehoert?: readonly Gesucht[]; richtungen?: readonly Richtung[] },
-  ): Promise<(KonzertPlan & { offen: number }) | null> {
+      eigene = [],
+    }: {
+      minuten: number;
+      seed: string;
+      meistgehoert?: readonly Gesucht[];
+      richtungen?: readonly Richtung[];
+      /** von Hand zugeordnete Künstler – gehen vor */
+      eigene?: readonly { name: string; richtung: Zuordnung }[];
+    },
+  ): Promise<(KonzertPlan & { offen: number; kuenstler?: KuenstlerRichtung[] }) | null> {
     let stoerung: unknown;
     const titel = await mapLimited(ids, QUELLEN_PARALLEL, async (id) => {
       try {
@@ -234,15 +242,26 @@ export function createPlaylistService(deps: {
       return null;
     }
     let offen = 0;
+    let kuenstler: KuenstlerRichtung[] | undefined;
     if (richtungen.length) {
       const wer = await richtungenOf(titel.flatMap((l) => l?.tracks.map((t) => hauptKuenstler(t.artist)) ?? []));
       offen = wer.offen;
+      const vonHand = new Map(eigene.map((e) => [kuenstlerKennung(e.name), e.richtung]));
+      const alle = new Map<string, KuenstlerRichtung>();
       for (const l of titel)
         if (l)
           l.tracks = l.tracks.filter((t) => {
-            const r = wer.von(hauptKuenstler(t.artist));
-            return r !== null && richtungen.includes(r);
+            const name = hauptKuenstler(t.artist);
+            const k = kuenstlerKennung(name);
+            const eigen = vonHand.get(k);
+            if (eigen || wer.bekannt(name)) {
+              const e = alle.get(k) ?? { name, songs: 0, automatisch: wer.von(name), ...(eigen ? { eigen } : {}) };
+              alle.set(k, { ...e, songs: e.songs + 1 });
+            }
+            const r = eigen ?? wer.von(name);
+            return richtungen.some((x) => x === r);
           });
+      kuenstler = [...alle.values()].sort((a, b) => b.songs - a.songs || a.name.localeCompare(b.name, "de"));
     }
     const listen = await mapLimited(
       titel,
@@ -252,7 +271,7 @@ export function createPlaylistService(deps: {
     const songs = listen.flatMap((l, quelle) => l?.tracks.map((t, i) => ({ ...t, ...l.werte[i], quelle })) ?? []);
     const plan = planeKonzert(songs, { minuten, seed });
     const wahl = plan.songs;
-    if (wahl.every((t) => t.uri)) return { ...plan, offen };
+    if (wahl.every((t) => t.uri)) return { ...plan, offen, kuenstler };
     const suche = wahl.filter((t) => !t.uri).slice(0, DEEZER_PLAY_MAX * 2);
     const uris = await mapLimited(suche, SEARCH_PARALLEL, (t) => findOnSpotify(call, t, deps.cache).catch(() => null));
     const gefunden = new Map<string, string>();
@@ -265,7 +284,7 @@ export function createPlaylistService(deps: {
       }),
       { minuten: 0, seed },
     );
-    return { ...gespielt, offen };
+    return { ...gespielt, offen, kuenstler };
   }
 
   /** Programm zur laufenden Playlist bzw. zum Album; unlesbar: nur Name und Anzahl, unbekannt: null */

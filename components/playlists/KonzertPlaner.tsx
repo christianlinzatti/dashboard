@@ -9,6 +9,7 @@ import { Fehler, Laedt } from "../Zustaende";
 import { knopf, wahl } from "../ui/stil";
 import { planen } from "./planen";
 import { Cover, dauer, songs } from "./teile";
+import { Zuordnen } from "./Zuordnen";
 
 const PHASE: Record<EveningPhase, { name: string; text: string }> = {
   auftakt: { name: "Auftakt", text: "die Band kommt auf die Bühne" },
@@ -28,6 +29,10 @@ const SAMMLUNG: Partial<Record<QuelleId, string>> = {
 
 /** woraus das Konzert entsteht */
 export type Quelle = { id: QuelleId; name: string };
+
+const NICHT_ERREICHBAR = "Die Musikrichtungen lassen sich gerade nicht nachschlagen.";
+const zuWenig = (n: number, richtungen: readonly Richtung[]) =>
+  `${n ? `Nur ${songs(n)}` : "Kein Song"} aus ${richtungen.map((r) => RICHTUNG_NAME[r]).join(" und ")} gefunden, es braucht mindestens drei.`;
 
 /** aufeinanderfolgende Songs derselben Phase */
 function abschnitte(liste: KonzertAntwort["songs"]) {
@@ -57,7 +62,13 @@ export function KonzertPlaner({
   const [versuch, setVersuch] = useState(0);
   const [richtungen, setRichtungen] = useState<readonly Richtung[]>([]);
   /** `sucht`: so viele Künstler schlägt der Server noch nach, solange wächst die Setlist */
-  const [stand, setStand] = useState<{ frage: string; plan?: KonzertAntwort; fehler?: string; sucht?: number } | null>(null);
+  const [stand, setStand] = useState<{
+    frage: string;
+    plan?: KonzertAntwort;
+    fehler?: string;
+    sucht?: number;
+    kuenstler?: KonzertAntwort["kuenstler"];
+  } | null>(null);
   const [startet, setStartet] = useState(false);
   const ids = listen.map((p) => p.id).join(",");
   const nur = richtungen.join(",");
@@ -74,9 +85,11 @@ export function KonzertPlaner({
         // fehlen noch Musikrichtungen, gleich weiterfragen – aber nur, solange es vorangeht
         const offen = r.data.offen ?? 0;
         const weiter = offen > 0 && offen < vorher;
-        if (r.data.songs.length >= KONZERT_MIN) setStand({ frage, plan: r.data, sucht: weiter ? offen : 0 });
+        const { songs: gefunden, kuenstler } = r.data;
+        if (gefunden.length >= KONZERT_MIN) setStand({ frage, plan: r.data, sucht: weiter ? offen : 0, kuenstler });
         else if (weiter) setStand({ frage, sucht: offen });
-        else return setStand({ frage, fehler: "Die Musikrichtungen lassen sich gerade nicht nachschlagen." });
+        else
+          return setStand({ frage, kuenstler, fehler: offen ? NICHT_ERREICHBAR : zuWenig(gefunden.length, wunsch.richtungen) });
         if (!weiter) return;
         vorher = offen;
       }
@@ -141,6 +154,9 @@ export function KonzertPlaner({
       )}
       {!laedt && stand?.fehler && (
         <Fehler text={`Das Konzert lässt sich nicht planen. ${stand.fehler}`} erneut={() => setVersuch((v) => v + 1)} />
+      )}
+      {!sucht && nur && !!stand?.kuenstler?.length && (
+        <Zuordnen kuenstler={stand.kuenstler} gewaehlt={richtungen} geaendert={() => setVersuch((v) => v + 1)} />
       )}
       {plan && (
         <div className={`flex flex-col gap-4 transition-opacity ${laedt ? "opacity-50" : ""}`}>

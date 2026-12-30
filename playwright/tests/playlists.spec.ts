@@ -344,6 +344,63 @@ test("Playlists: Konzert nur aus gewählten Musikrichtungen, die Setlist wächst
   expect(errors).toEqual([]);
 });
 
+test("Playlists: Künstler von Hand einer Musikrichtung zuordnen", async ({ page }) => {
+  const errors = collectErrors(page);
+  await mockPlaylists(page, [MINE]);
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "Test" } }));
+  let eigen: string | undefined;
+  let gestoert = true;
+  await page.route("**/api/playlists/richtung", (r) => {
+    if (gestoert) return r.fulfill({ status: 502, json: { error: "Speicher nicht erreichbar." } });
+    const b = r.request().postDataJSON() as { name: string; richtung: string | null };
+    expect(b.name).toBe("Westernhagen");
+    eigen = b.richtung ?? undefined;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/playlists/konzert*", (r) => {
+    const nur = new URL(r.request().url()).searchParams.get("richtungen");
+    const n = !nur ? 6 : eigen === "deutschrock" ? 4 : 1;
+    return r.fulfill({
+      json: {
+        name: MINE.name,
+        quellen: [{ id: MINE.id, songs: n }],
+        songs: Array.from({ length: n }, (_, i) => ({ ...SONG(i + 1), energie: 0.5, gemessen: true })),
+        dauerMs: n * 200_000,
+        gemessen: 1,
+        ...(nur && {
+          kuenstler: [
+            { name: "Westernhagen", songs: 3, automatisch: null, ...(eigen ? { eigen } : {}) },
+            { name: "Broilers", songs: 1, automatisch: "deutschrock" },
+          ],
+        }),
+      },
+    });
+  });
+  await page.goto("/playlists");
+  await page.getByTestId("playlist-konzert").click();
+  await expect(page.getByTestId("konzert-song")).toHaveCount(6);
+  await expect(page.getByTestId("konzert-zuordnen")).toHaveCount(0);
+  await page.getByTestId("konzert-richtung-deutschrock").click();
+  // zu wenige Songs: sagen, was fehlt, und trotzdem zuordnen lassen
+  await expect(page.getByTestId("konzert-planer")).toContainText("Nur 1 Song aus Deutschrock gefunden");
+  await page.getByTestId("konzert-zuordnen").click();
+  const fehlt = page.getByRole("region", { name: "Nicht dabei" });
+  const wahl = page.getByRole("combobox", { name: /Westernhagen/ });
+  await expect(fehlt).toContainText("Westernhagen");
+  await wahl.selectOption("Deutschrock");
+  await expect(page.getByTestId("konzert-planer")).toContainText("Nicht gespeichert: Speicher nicht erreichbar.");
+  await expect(wahl).toHaveValue("");
+  gestoert = false;
+  await wahl.selectOption("Deutschrock");
+  await expect(page.getByTestId("konzert-song")).toHaveCount(4);
+  await expect(page.getByRole("region", { name: "Dabei", exact: true })).toContainText("Westernhagen");
+  await expect(wahl).toHaveValue("deutschrock");
+  await wahl.selectOption({ index: 0 });
+  await expect(fehlt).toContainText("Westernhagen");
+  expect(eigen).toBeUndefined();
+  expect(errors.filter((e) => !e.includes("502"))).toEqual([]);
+});
+
 test("Playlists: Konzert aus den Lieblingssongs, auch ohne gemerkte Playlist", async ({ page }) => {
   const errors = collectErrors(page);
   const { plays } = await mockPlaylists(page, []);
