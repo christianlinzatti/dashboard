@@ -16,10 +16,10 @@ import {
   RICHTUNG_AB,
   WANDFIGUREN,
   wandFreiFuerLaser,
-  wandlaserAt,
   WANDSTRAHLEN,
   wandstrahlenAt,
 } from "@/lib/stage/hauswand-laser";
+import { refrainLaserAt } from "@/lib/stage/refrain-laser";
 import { graffitiWort, HAEUSER, hydraulikAt } from "@/lib/stage/hinterhof";
 import { satz, puls as laserPuls } from "@/lib/stage/laser-show";
 import { fensterAt } from "@/lib/stage/signature";
@@ -213,7 +213,7 @@ export function Courtyard({
   /** Laser auf den Hauswänden: Figur, Helligkeit und Schläge seit Beginn */
   const laserStand = () => {
     const f = frameRef.current;
-    const w = f.playing ? wandlaserAt(choreo.staging?.wandlaser, f.t, beatMs) : null;
+    const w = f.playing ? refrainLaserAt(choreo.staging?.wandlaser, f.t, beatMs) : null;
     const hell = w ? w.hell * wandFreiFuerLaser(lightsRef.current, beatMs) : 0;
     return w && hell > 0.01 ? { figur: w.figur, hell, schlag: schlaegeSeit(f, w.startMs, beatMs) } : null;
   };

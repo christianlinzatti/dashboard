@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import {
-  applauseRoom,
   CROWD_VOLUME,
   cheerAtS,
   countdownStarts,
@@ -17,6 +16,7 @@ import {
   playSurgeCheer,
   playVorspann,
 } from "@/lib/live/crowd-sound";
+import { raumklang } from "@/lib/live/raumklang";
 import { timeScaleFor } from "@/lib/avatars/catalog";
 import { taktOf } from "@/lib/song-context/takt";
 import { lightBus } from "@/lib/stage/light-bus";
@@ -143,6 +143,7 @@ export function useCrowdSound(enabled: boolean) {
             playEncoreClapping(6, {
               bpm,
               offsetS: nextBeatS(positionMs, bpm, live.gridAnchorMs ?? 0),
+              room: roomFor(song.trackKey),
               volume: volumeFor(song.trackKey),
             });
         }
@@ -163,5 +164,5 @@ export function volumeFor(trackKey: string) {
 /** Raum der Bühne dieses Songs (aus dem Gedächtnis des Abends) – je größer das Publikum, desto länger der Nachhall */
 export function roomFor(trackKey: string) {
   const theme = setlistStore.getState().played.findLast((p) => p.trackKey === trackKey)?.theme;
-  return applauseRoom(theme, theme ? THEMES[theme].crowd : undefined);
+  return raumklang(theme, theme ? THEMES[theme].crowd : undefined);
 }

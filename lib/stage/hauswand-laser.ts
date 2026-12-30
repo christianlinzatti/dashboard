@@ -1,8 +1,8 @@
-import { rng } from "@/lib/dance/rng";
-import type { Choreography, Wandfigur, Wandlaser } from "@/lib/dance/typen";
+import type { Choreography, RefrainLaser, Wandfigur } from "@/lib/dance/typen";
 import { HAEUSER } from "@/lib/stage/hinterhof";
 import { puls, RUHE, satz, type Punkt, type Strahl } from "@/lib/stage/laser-show";
 import { TRUSS_Y, TRUSS_Z } from "@/lib/stage/masse";
+import { planRefrainLaser } from "@/lib/stage/refrain-laser";
 import { fensterAt } from "@/lib/stage/signature";
 import type { LightFrame } from "@/lib/stage/typen";
 
@@ -19,51 +19,10 @@ import type { LightFrame } from "@/lib/stage/typen";
 export const WANDFIGUREN: readonly Wandfigur[] = ["zacken", "etagen", "fenster"];
 export const WANDFIGUR_NAME: Record<Wandfigur, string> = { zacken: "Zacken", etagen: "Etagen", fenster: "Fenster" };
 
-/** nach so vielen Takten kommt die nächste Figur, wenn danach noch mindestens die Hälfte bleibt */
-const WECHSEL_BARS = 8;
-
-/** Alle Refrains; ohne Refrain (Instrumentals) die lauten Teile. Jeder Song fängt mit einer anderen Figur an. */
-export function planWandlaser(
+export const planWandlaser = (
   c: Pick<Choreography, "phrases" | "barMs" | "trackKey">,
   immer: Wandfigur | undefined = forcedWandfigur(),
-): Wandlaser[] {
-  const refrains = c.phrases.filter((p) => p.section === "chorus");
-  const teile: Array<{ startMs: number; endMs: number }> = [];
-  for (const { startMs, endMs } of refrains.length ? refrains : c.phrases.filter((p) => p.energy >= 3)) {
-    const last = teile.at(-1);
-    if (last && startMs - last.endMs < 1) last.endMs = endMs;
-    else teile.push({ startMs, endMs });
-  }
-  let n = Math.floor(rng(`${c.trackKey}:hauswand`).next() * WANDFIGUREN.length);
-  const lang = WECHSEL_BARS * c.barMs;
-  return teile.flatMap(({ startMs, endMs }) => {
-    const stuecke = Math.max(1, Math.floor((endMs - startMs) / lang + 0.5));
-    return Array.from({ length: stuecke }, (_, i) => ({
-      startMs: startMs + i * lang,
-      endMs: i === stuecke - 1 ? endMs : startMs + (i + 1) * lang,
-      figur: immer ?? WANDFIGUREN[n++ % WANDFIGUREN.length]!,
-    }));
-  });
-}
-
-const glatt = (v: number) => {
-  const u = Math.max(0, Math.min(1, v));
-  return u * u * (3 - 2 * u);
-};
-
-/** Welche Figur zur Songzeit t läuft und wie hell (0..1); null außerhalb */
-export function wandlaserAt(
-  plan: readonly Wandlaser[] | undefined,
-  t: number,
-  beatMs: number,
-): (Wandlaser & { hell: number }) | null {
-  const w = plan?.find((x) => t >= x.startMs && t < x.endMs);
-  return w ? { ...w, hell: Math.min(glatt((t - w.startMs) / 80), glatt((w.endMs - t) / beatMs)) } : null;
-}
-
-/** Kamera: im vierten und fünften Takt jeder Figur zurück, dass man die Häuser hinter der Bühne sieht (davor steht sie auf Sänger und Menge) */
-export const wandShotAt = (plan: readonly Wandlaser[] | undefined, t: number, barMs: number): boolean =>
-  !!plan?.some((w) => t >= w.startMs + 3 * barMs && t < Math.min(w.startMs + 5 * barMs, w.endMs - barMs));
+): RefrainLaser<Wandfigur>[] => planRefrainLaser(c, WANDFIGUREN, "hauswand", immer);
 
 /** Wie weit die Laser gerade für die Wände frei sind: nicht, wenn sie etwas zeichnen oder ausgeschaltet sind, und nicht über dem Equalizer der Fenster */
 export function wandFreiFuerLaser(l: Pick<LightFrame, "lasers" | "signature"> | null, beatMs: number): number {

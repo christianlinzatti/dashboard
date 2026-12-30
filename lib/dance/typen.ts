@@ -341,7 +341,8 @@ export type BuildUp = { startMs: number; endMs: number };
 export type DroneShow = { startMs: number; endMs: number };
 
 export type Wandfigur = "zacken" | "etagen" | "fenster";
-export type Wandlaser = { startMs: number; endMs: number; figur: Wandfigur };
+export type Zechenfigur = "schlaegel" | "korb" | "rad";
+export type RefrainLaser<F extends string = string> = { startMs: number; endMs: number; figur: F };
 
 export type Staging = {
   /** Laufsteg im Finale (Kameraflug, Mitsingen draußen) */
@@ -356,7 +357,9 @@ export type Staging = {
   /** Signature-Momente der Bühne (lib/stage/signature.ts) */
   signatures?: Signature[];
   /** Hinterhof: Laser auf den Hauswänden im Refrain (lib/stage/hauswand-laser.ts) */
-  wandlaser?: Wandlaser[];
+  wandlaser?: RefrainLaser<Wandfigur>[];
+  /** Zeche: rote und orange Laser durch den Rauch im Refrain (lib/stage/zechen-laser.ts) */
+  zechenlaser?: RefrainLaser<Zechenfigur>[];
   /** Zugabe: die Band kommt zum Songbeginn von der Seite zurück an ihre Instrumente */
   encore?: boolean;
 };

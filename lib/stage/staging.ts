@@ -8,6 +8,7 @@ import { blocksOf } from "./show-arc";
 import { akustikFor, planAkustik } from "./akustik";
 import { anstiege } from "./dj-modus";
 import { planWandlaser } from "@/lib/stage/hauswand-laser";
+import { planZechenlaser } from "@/lib/stage/zechen-laser";
 import { planSignatures, type BusyWindow } from "./signature";
 import type { Theme } from "./themes";
 import type { ThemeId } from "@/lib/show/auswahl";
@@ -307,8 +308,9 @@ export function planStaging(
     drones,
     ...(akustik && { akustik }),
     signatures: clipShots(planSignatures(c, theme.id, bigMoments(c, akustik, drones)), builds),
-    // Hinterhof: Laser auf den Hauswänden, nicht in ruhigen Songs
+    // Laser im Refrain: im Hinterhof auf den Hauswänden, in der Zeche durch den Rauch; nicht in ruhigen Songs
     ...(theme.id === "hinterhof" && !ruhig && { wandlaser: planWandlaser(c) }),
+    ...(theme.id === "zeche" && !ruhig && { zechenlaser: planZechenlaser(c) }),
     encore: phase === "zugabe",
   };
 }

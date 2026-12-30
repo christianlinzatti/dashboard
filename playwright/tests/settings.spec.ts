@@ -259,6 +259,36 @@ test("Bildmodus: Hintergrundshow ohne Lyrics und Kopfzeile, Lyrics im Vordergrun
   await expect(page.getByTestId("lyrics")).toBeVisible();
 });
 
+test("Raumklang: Probehören klingt je Bühne anders nach", async ({ page }) => {
+  // mitschreiben, welchen Raum der Browser baut
+  await page.addInitScript(() => {
+    const w = window as unknown as { raeume: Array<{ s: number; normalize: boolean }> };
+    w.raeume = [];
+    const echt = AudioContext.prototype.createConvolver;
+    AudioContext.prototype.createConvolver = function () {
+      const c = echt.call(this);
+      setTimeout(() => w.raeume.push({ s: c.buffer?.duration ?? 0, normalize: c.normalize }));
+      return c;
+    };
+  });
+  const raeume = () => page.evaluate(() => (window as unknown as { raeume: Array<{ s: number; normalize: boolean }> }).raeume);
+  await page.goto("/einstellungen");
+  const karte = page.getByTestId("crowd-sound-settings");
+  await expect(karte.getByTestId("raumklang-text")).toHaveText("kurzes Echo zwischen den Häusern");
+  await karte.getByRole("button", { name: "▶ Applaus" }).click();
+  await expect.poll(async () => (await raeume()).length).toBe(1);
+  // derselbe Raum wird nicht noch einmal gebaut
+  await karte.getByTestId("mitruf-probe").click();
+  await karte.getByTestId("raumklang-buehne").selectOption("zeche");
+  await expect(karte.getByTestId("raumklang-text")).toHaveText("langer Nachhall zwischen den Hallen");
+  await karte.getByTestId("mitruf-probe").click();
+  await expect.poll(async () => (await raeume()).length).toBe(2);
+  const [hof, zeche] = await raeume();
+  expect(zeche!.s).toBeGreaterThan(3 * hof!.s);
+  // sonst regelte der Browser kurze Räume fast stumm
+  expect([hof!.normalize, zeche!.normalize]).toEqual([false, false]);
+});
+
 test("Echtes Wetter: schneit es am Heimatort, schneit es auf der Freiluftbühne; abschaltbar", async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem("ss_settings"))

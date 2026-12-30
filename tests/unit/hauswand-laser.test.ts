@@ -12,10 +12,10 @@ import {
   QUELLEN,
   WANDFIGUREN,
   wandFreiFuerLaser,
-  wandlaserAt,
   WANDSTRAHLEN,
   wandstrahlenAt,
 } from "@/lib/stage/hauswand-laser";
+import { refrainLaserAt } from "@/lib/stage/refrain-laser";
 import { HAEUSER } from "@/lib/stage/hinterhof";
 import { planStaging } from "@/lib/stage/staging";
 import { THEMES } from "@/lib/stage/themes";
@@ -77,10 +77,10 @@ describe("Laser auf den Hauswänden (lib/stage/hauswand-laser.ts)", () => {
 
   it("blendet weich ein und aus und ruht, wenn die Laser etwas zeichnen oder die Fenster Equalizer spielen", () => {
     const w = plan[0]!;
-    expect(wandlaserAt(plan, w.startMs - 1, c.beatMs)).toBeNull();
-    expect(wandlaserAt(plan, w.startMs, c.beatMs)?.hell).toBe(0);
-    expect(wandlaserAt(plan, w.startMs + c.barMs, c.beatMs)).toMatchObject({ figur: w.figur, hell: 1 });
-    expect(wandlaserAt(plan, w.endMs - 1, c.beatMs)!.hell).toBeLessThan(0.01);
+    expect(refrainLaserAt(plan, w.startMs - 1, c.beatMs)).toBeNull();
+    expect(refrainLaserAt(plan, w.startMs, c.beatMs)?.hell).toBe(0);
+    expect(refrainLaserAt(plan, w.startMs + c.barMs, c.beatMs)).toMatchObject({ figur: w.figur, hell: 1 });
+    expect(refrainLaserAt(plan, w.endMs - 1, c.beatMs)!.hell).toBeLessThan(0.01);
     const lasers = { on: true, spread: 1, rotation: 0, color: "#fff", intensity: 1 };
     const frei = (l: Partial<LightFrame["lasers"]>, signature: LightFrame["signature"] = null) =>
       wandFreiFuerLaser({ lasers: { ...lasers, ...l }, signature }, c.beatMs);

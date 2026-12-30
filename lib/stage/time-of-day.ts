@@ -16,7 +16,8 @@ const DAYTIME_TINT = 0.3;
 export const THEMES_BY_PHASE: Record<DayPhase, readonly ThemeId[]> = {
   tag: ["festival", "strand", "stadion", "jazz", "hinterhof", "zeche"],
   abend: ["strand", "festival", "synthwave", "stadion", "hinterhof", "zeche"],
-  daemmerung: ["synthwave", "kathedrale", "jazz", "weltraum", "hinterhof", "zeche"],
+  // die Fabrikhalle auch hier: Techno bleibt zu jeder Uhrzeit dort (vom Nutzer so gewünscht), tags und abends passt ohnehin keine verwandte Bühne
+  daemmerung: ["synthwave", "kathedrale", "jazz", "weltraum", "lagerhalle", "hinterhof", "zeche"],
   nacht: ["club", "weltraum", "lagerhalle", "kathedrale", "hinterhof", "zeche"],
 };
 

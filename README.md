@@ -227,6 +227,10 @@ Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und 
 antwortet es dem Sänger, jubelt beim Sprung in den Moshkreis und ruft „Hey! Hey!“ auf den Schlag (dafür braucht es das
 Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop.
 
+**Neu: Jede Bühne klingt anders** – Applaus, Rufe und Gemurmel klingen im Raum der Bühne nach: im Hinterhof ein kurzes Echo
+zwischen den Häusern, in der Zeche ein langer Nachhall zwischen den Hallen, im Stadion kommt es spät von den Tribünen zurück.
+Die Musik bleibt unverändert. Zum Vergleichen: Einstellungen → Publikumsgeräusche → „Probehören auf der Bühne“.
+
 **Neu: Ruhige Teile leben** – In langen ruhigen Strophen und Ausklängen wechselt das Licht alle rund 20 Sekunden sanft die
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
 Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.

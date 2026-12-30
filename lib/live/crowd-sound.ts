@@ -6,9 +6,8 @@
 
 import type { CrowdStyle } from "@/lib/stage/band";
 import type { NameCall, NameSyllable } from "@/lib/stage/name-calls";
-import type { ThemeId } from "@/lib/show/auswahl";
 import type { MicCheck } from "@/lib/stage/vorspann-show";
-import { OPEN_AIR } from "@/lib/stage/weather";
+import { nachklangS, raumImpuls, type Raumklang } from "./raumklang";
 
 /** Plätze der Klatscher im Stereobild (Anteil von CROWD_PAN): links, halb links, Mitte, halb rechts, rechts */
 export const CLAP_SPOTS = [-1, -0.5, 0, 0.5, 1] as const;
@@ -79,9 +78,9 @@ export function encoreSchedule(durationS: number, seed = 7, bpm = 120, offsetS =
  */
 let quietAt = 0;
 export const crowdQuietAt = () => quietAt;
-export function sounding(durationS: number, room?: ApplauseRoom) {
+export function sounding(durationS: number, room?: Raumklang) {
   if (typeof performance === "undefined") return;
-  quietAt = Math.max(quietAt, performance.now() + (durationS + (room?.decayS ?? 0) + 0.3) * 1000);
+  quietAt = Math.max(quietAt, performance.now() + (durationS + (room ? nachklangS(room) : 0) + 0.3) * 1000);
 }
 
 let ctx: AudioContext | null = null;
@@ -115,22 +114,11 @@ export function clapDepth(depth: number): { gain: number; freq: number; delayS: 
 /** Ein Ton der Menge: eigener Regler (zum Abbrechen) und Beginn auf der Uhr des Ausgangs */
 export type Ausgang = { a: AudioContext; master: GainNode; t0: number };
 
-/** Hall für viele kurze Rufe hintereinander: einmal je Raum gebaut, statt bei jedem Ruf neu gerechnet */
-let hall: { key: string; eingang: GainNode } | null = null;
-
 /** Ausgang ohne eigenen Ton, auf Wunsch mit dem Hall des Raums; `rauschen` für Hauch und Zischen */
-export function crowdAusgang(volume: number, room?: ApplauseRoom): (Ausgang & { rauschen: AudioBuffer }) | undefined {
+export function crowdAusgang(volume: number, room?: Raumklang): (Ausgang & { rauschen: AudioBuffer }) | undefined {
   const r = playClaps([], volume);
   if (!r || !noise) return;
-  if (room) {
-    const key = `${room.decayS}:${room.wet}`;
-    if (hall?.key !== key) {
-      const eingang = r.a.createGain();
-      addRoom(r.a, eingang, room);
-      hall = { key, eingang };
-    }
-    r.master.connect(hall.eingang);
-  }
+  if (room) addRoom(r.a, r.master, room);
   return { ...r, rauschen: noise };
 }
 
@@ -255,42 +243,27 @@ export function roarEnvelope(durationS: number, cheerAtS?: number, roar = 1, far
  * Applaus mit Jubel am Songende. `cheerAtS`: Sekunden ab jetzt bis zum letzten Schlag – dort brandet der Jubel auf,
  * mit ein paar Pfiffen mehr.
  */
-/**
- * Raum, in dem der Applaus nachklingt: `decayS` = Nachhallzeit (bis −60 dB), `wet` = Anteil des Halls. Je größer das
- * Publikum (`crowd` 0..1, Dichte der Bühne), desto größer der Raum. Unter freiem Himmel kaum Hall (nur ein kurzes Echo
- * von Tribünen und Bühne), in Hallen mehr, in der Kathedrale lange.
- */
-export type ApplauseRoom = { decayS: number; wet: number };
+/** Raum für kurze Rufe wie für langen Applaus: einmal je Raumklang gebaut, statt bei jedem Ton neu gerechnet */
+let hall: { key: string; eingang: GainNode } | null = null;
 
-export function applauseRoom(theme: ThemeId | undefined, crowd = 0.6): ApplauseRoom {
-  const c = Math.min(1, Math.max(0, crowd));
-  if (theme === "kathedrale") return { decayS: 3 + c, wet: 0.4 };
-  if (theme && OPEN_AIR.has(theme)) return { decayS: 0.5 + 0.9 * c, wet: 0.08 + 0.08 * c };
-  return { decayS: 0.7 + 1.3 * c, wet: 0.18 + 0.12 * c };
-}
-
-/**
- * Impulsantwort des Raums (ein Kanal): Rauschen, das in `decayS` um 60 dB abklingt; `rnd` liefert Zufall in 0..1.
- * Rein, damit testbar – das Abspielen legt je Kanal eine eigene an (Breite im Stereobild).
- */
-export function roomImpulse(sampleRate: number, decayS: number, rnd: () => number = Math.random): Float32Array {
-  const n = Math.max(1, Math.ceil(sampleRate * decayS));
-  const out = new Float32Array(n);
-  // ln(1000) ≈ 6.91: nach decayS ist die Hüllkurve bei 1/1000 (−60 dB)
-  for (let i = 0; i < n; i++) out[i] = (rnd() * 2 - 1) * Math.exp((-6.91 * i) / n);
-  return out;
-}
-
-/** Hall hinter `master` hängen: der Applaus klingt nach seinem Ende noch im Raum nach */
-export function addRoom(a: AudioContext, master: GainNode, room: ApplauseRoom) {
-  const conv = a.createConvolver();
-  const n = Math.ceil(a.sampleRate * room.decayS);
-  const buf = a.createBuffer(2, n, a.sampleRate);
-  for (let ch = 0; ch < 2; ch++) buf.getChannelData(ch).set(roomImpulse(a.sampleRate, room.decayS));
-  conv.buffer = buf;
-  const wet = a.createGain();
-  wet.gain.value = room.wet;
-  master.connect(conv).connect(wet).connect(a.destination);
+/** Raumklang der Bühne (raumklang.ts) hinter `quelle` hängen: der Ton klingt nach seinem Ende noch im Raum nach */
+export function addRoom(a: AudioContext, quelle: AudioNode, room: Raumklang) {
+  const key = JSON.stringify(room);
+  if (hall?.key !== key) {
+    const conv = a.createConvolver();
+    // die Lautstärke rechnet raumklang.ts: der Browser machte kurze Räume sonst fast stumm (−27 dB)
+    conv.normalize = false;
+    const kanaele = ([0, 1] as const).map((k) => raumImpuls(a.sampleRate, room, k));
+    const buf = a.createBuffer(2, kanaele[0]!.length, a.sampleRate);
+    kanaele.forEach((d, k) => buf.copyToChannel(d, k));
+    conv.buffer = buf;
+    const eingang = a.createGain();
+    const wet = a.createGain();
+    wet.gain.value = room.wet;
+    eingang.connect(conv).connect(wet).connect(a.destination);
+    hall = { key, eingang };
+  }
+  quelle.connect(hall.eingang);
 }
 
 /** Applaus mit Jubel und ein paar Pfiffen (Dauer in Sekunden) */
@@ -310,8 +283,8 @@ export function playApplause(
     farewellAtS?: number;
     style?: CrowdStyle;
     warmth?: number;
-    /** Raum für den Nachhall (applauseRoom) – ohne: trocken */
-    room?: ApplauseRoom;
+    /** Raum für den Nachhall (raumklang.ts) – ohne: trocken */
+    room?: Raumklang;
   } = {},
 ) {
   const feel = applauseFeel(style, warmth);
@@ -384,10 +357,20 @@ export function nextBeatS(positionMs: number, bpm: number, anchorMs = 0): number
 }
 
 /** Rhythmisches Klatschen mit „Zu-ga-be!“-Rufen zu Beginn einer Zugabe – im Tempo des Songs, auf seinen Schlag */
-export function playEncoreClapping(durationS = 5, { volume = CROWD_VOLUME, bpm = 120, offsetS = 0 } = {}) {
+export function playEncoreClapping(
+  durationS = 5,
+  {
+    volume = CROWD_VOLUME,
+    bpm = 120,
+    offsetS = 0,
+    room,
+  }: { volume?: number; bpm?: number; offsetS?: number; room?: Raumklang } = {},
+) {
   const r = playClaps(encoreSchedule(durationS, 7, bpm, offsetS), volume);
-  if (r) sounding(durationS);
-  if (r) playChant(r.a, r.master, r.t0, chantSchedule(durationS, bpm, offsetS));
+  if (!r) return;
+  sounding(durationS, room);
+  if (room) addRoom(r.a, r.master, room);
+  playChant(r.a, r.master, r.t0, chantSchedule(durationS, bpm, offsetS));
 }
 
 /** Jubel beim Wiedereinsatz: so lange (s) brandet er auf und klingt ab */
@@ -414,7 +397,7 @@ export function playSurgeCheer({
   volume = CROWD_VOLUME,
   room,
   offsetS = 0,
-}: { volume?: number; room?: ApplauseRoom; offsetS?: number } = {}): Ausgang | undefined {
+}: { volume?: number; room?: Raumklang; offsetS?: number } = {}): Ausgang | undefined {
   const r = playClaps([], volume);
   if (!r || !noise) return;
   const { a, master } = r;
@@ -593,7 +576,7 @@ export function playCountdown({
   bpm = 120,
   offsetS = 0,
   room,
-}: { volume?: number; bpm?: number; offsetS?: number; room?: ApplauseRoom } = {}) {
+}: { volume?: number; bpm?: number; offsetS?: number; room?: Raumklang } = {}) {
   const r = playClaps([], volume);
   if (!r) return;
   if (room) addRoom(r.a, r.master, room);
@@ -695,7 +678,7 @@ export function playVorspann(
   chant: readonly NameSyllable[],
   check: MicCheck | null,
   positionMs: number,
-  { volume = CROWD_VOLUME, room }: { volume?: number; room?: ApplauseRoom } = {},
+  { volume = CROWD_VOLUME, room }: { volume?: number; room?: Raumklang } = {},
 ) {
   const words = micCheckSyllables(check, positionMs);
   const calls = vorspannChantSyllables(chant, positionMs);
@@ -757,7 +740,7 @@ export function playNameCalls(
     finale = [],
   }: {
     volume?: number;
-    room?: ApplauseRoom;
+    room?: Raumklang;
     cheer?: { fromMs: number; untilMs: number } | null;
     /** „Zu-ga-be!“ nach dem letzten Namen (`encoreCalls`) */
     encore?: readonly NameSyllable[];
