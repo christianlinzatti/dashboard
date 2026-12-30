@@ -32,9 +32,9 @@ export function hasWebGL() {
   return webglSupport;
 }
 
-/** Bildschirmbreite in Gerätepixeln (für die Größe des Wandfotos) */
+/** Bildbreite in Gerätepixeln (für die Größe des Wandfotos); mehr als die 1,5-fache Pixeldichte zeichnet keine Stufe */
 export const screenWidth = () =>
-  typeof window === "undefined" ? 1280 : window.innerWidth * Math.min(2, window.devicePixelRatio || 1);
+  typeof window === "undefined" ? 1280 : window.innerWidth * Math.min(1.5, window.devicePixelRatio || 1);
 
 /** Misst die Bildrate (alle 2 s) und die Rechenzeit jedes Bilds (für die Hänger), für Debug-Panel und Leistungsproben. */
 export function FpsMeter({ quality, resolution }: { quality: Quality; resolution: number }) {

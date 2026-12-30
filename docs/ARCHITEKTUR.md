@@ -808,6 +808,8 @@ Nebel, Lichtkegel, Spiegelung auf hochauflösenden Notebook-Bildschirmen) und vo
   (Firefox, Safari) steht statt „Grafikchip“ „Ursache unbekannt“.
 - **Sparstufen** (`loadLevel`): Auflösung gesenkt → Spiegelung 256 statt 512, Live-Bildschirme seltener; am Anschlag
   Lichtkegel einseitig und ohne Rauschen, kein Staub, halber Rauch, keine Tiefenschärfe. Stehende Szenen und Tests sparen nie (Screenshots).
+- **Lichtschein ab halber Größe** (`components/stage/Leuchten.tsx`): Helligkeitsfilter in halber Größe, Unschärfe ab einem Viertel. Bei 1280×800
+  füllt die Nachbearbeitung damit 1,45 statt 2,73 Mio. Pixel je Bild. `resolutionScale` am `EffectComposer` wirkt nur mit `enableNormalPass`.
 - **Kantenglättung** des Browsers nur ohne Bloom (mit Bloom zeichnet die Bühne in einen Zwischenpuffer – dort griff sie nicht).
 - **Shader vorab** (`ShaderWarmup`): 1,2 s nach dem Laden alles übersetzen, auch Unsichtbares, passend zum Zielpuffer.
 - **Stabile Materialien** (`useShaderArgs`): R3F baut ein Material neu, wenn sich ein Element von `args` ändert (`!==`) –

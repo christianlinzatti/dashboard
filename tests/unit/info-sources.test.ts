@@ -625,11 +625,14 @@ describe("Fotos in passender Größe", () => {
       "https://upload.wikimedia.org/wikipedia/commons/a/a5/X.jpg",
     );
   });
-  it("Wandfoto: 640 px auf dem Pi-Bildschirm, 1280 px in „hoch“ oder auf großen Bildschirmen", async () => {
+  it("Wandfoto: 640 px auf dem Pi-Bildschirm, 1280 px auf großen und in „hoch“ überall außer in kleinen Fenstern", async () => {
     const { wallPhotoWidth } = await import("@/lib/info/photos");
     expect(wallPhotoWidth("mittel", 1280)).toBe(640);
     expect(wallPhotoWidth("niedrig", 1024)).toBe(640);
     expect(wallPhotoWidth("hoch", 1024)).toBe(1280);
     expect(wallPhotoWidth("mittel", 1920)).toBe(1280);
+    // Handy hochkant (412 px, 1,5-fach)
+    expect(wallPhotoWidth("hoch", 618)).toBe(640);
+    expect(wallPhotoWidth("hoch", 700)).toBe(1280);
   });
 });
