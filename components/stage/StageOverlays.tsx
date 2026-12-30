@@ -1,11 +1,12 @@
 "use client";
 
-import { useMemo, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { useSongContext } from "@/lib/song-context/store";
 import type { Choreography, SingAlong } from "@/lib/dance/typen";
 import { tonOf, type Ton } from "@/lib/show/ton";
 import { mitsingRuf, planZwischenrufe, zwischenrufAt } from "@/lib/show/zwischenrufe";
+import { beiZeilen, rueckeNachRechts, schildZeilen } from "@/lib/stage/schild";
 import { Sprechblase } from "../hud/Sprechblase";
 
 /** 2D-Ebenen über der 3D-Bühne: Bildnachweis, Strobo, Blinder-Schein, Blackout mit Countdown, Mitsing-Hinweis */
@@ -98,19 +99,40 @@ export function StageOverlays({
   );
 }
 
-/** Mitsing-Moment: kurze Einblendung über der Bühne, solange die Menge allein singt */
+/** Platz für Energie, Lyrics-Art und Abschnitt oben rechts (Anteil der Bildbreite) */
+const RAND_RECHTS = 0.13;
+
+/**
+ * Mitsing-Moment: kurze Einblendung über der Bühne, solange die Menge allein singt. Sie steht zwischen Interpret und LED-Wand:
+ * ab `HUD_TOP_NDC` abwärts hängen die Leuchtschrift mit dem Songtext und die Rufe der Menge (lib/stage/wand-rufe.ts).
+ */
 function SingAlongBadge({ window, accent, text }: { window: SingAlong | null | undefined; accent: string; text: string }) {
   const on = useSongContext((s) => !!window && s.positionMs > window.startMs && s.positionMs < window.endMs);
+  const pille = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!on) return;
+    const ruecke = () => {
+      const el = pille.current;
+      const streifen = el?.parentElement;
+      if (!el || !streifen) return;
+      const bild = streifen.offsetWidth;
+      const platz = { oben: streifen.offsetTop, breite: el.offsetWidth, bild, rand: bild * RAND_RECHTS };
+      el.style.translate = `${rueckeNachRechts(platz, schildZeilen())}px`;
+    };
+    ruecke();
+    return beiZeilen(ruecke);
+  }, [on]);
   if (!window) return null;
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 top-[20%] z-20 flex justify-center transition-opacity duration-(--dauer-lang)"
+      className="pointer-events-none absolute inset-x-0 top-[11.5%] z-20 flex justify-center transition-opacity duration-(--dauer-lang)"
       style={{ opacity: on ? 1 : 0 }}
       data-testid="singalong"
       data-visible={on}
       aria-hidden={!on}
     >
       <span
+        ref={pille}
         className="rounded-full bg-black/55 px-[3vmin] py-[1vmin] text-[clamp(16px,3.4vmin,40px)] font-black uppercase tracking-wide"
         style={{ color: accent, textShadow: `0 0 0.4em ${accent}` }}
       >

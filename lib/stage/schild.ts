@@ -31,6 +31,20 @@ export function weicheAus(
   return { y: y + Math.min(tiefer, weit), deckkraft: hoehe ? klemm(1 - (tiefer - weit) / hoehe) : 1 };
 }
 
+/**
+ * Mittige Einblendung auf Höhe dieser Zeilen („Jetzt nur ihr!“): so weit (px) rückt sie nach rechts, damit sie keine verdeckt –
+ * viele Folgen-Knöpfe reichen bis über die Bildmitte. Eine Zeile knapp darüber zählt nicht (ihr Kasten hat unten Luft). Rechts bleibt immer `rand` frei.
+ */
+export function rueckeNachRechts(
+  { oben, breite, bild, rand }: { oben: number; breite: number; bild: number; rand: number },
+  zeilen: Iterable<Zeile>,
+): number {
+  const links = (bild - breite) / 2;
+  let noetig = 0;
+  for (const z of zeilen) if (z.unten > oben + ABSTAND) noetig = Math.max(noetig, z.rechts + 2 * ABSTAND - links);
+  return Math.min(noetig, Math.max(0, bild - rand - breite - links));
+}
+
 const zeilen = new Map<HTMLElement, Zeile>();
 const hoerer = new Set<() => void>();
 

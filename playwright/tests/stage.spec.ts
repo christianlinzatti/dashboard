@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { HUD_TOP_NDC } from "../../lib/stage/chorus-sign";
 import { collectErrors, ready, tapControl } from "./helpers";
 
 test.describe("Bühne & Licht", () => {
@@ -163,6 +164,17 @@ test.describe("Bühne & Licht", () => {
     await page.goto("/?demo=neonlicht&t=131000&qualitaet=niedrig&buehne=synthwave");
     await ready(page);
     await expect(page.getByTestId("singalong")).toHaveAttribute("data-visible", "true");
+    // über der Leuchtschrift mit dem Songtext (sie blendet sich oberhalb von HUD_TOP_NDC aus) und unter dem Interpreten
+    const kasten = (await page.getByTestId("singalong").locator("span").boundingBox())!;
+    expect(kasten.y + kasten.height).toBeLessThan((page.viewportSize()!.height * (1 - HUD_TOP_NDC)) / 2);
+    const interpret = (await page.getByTestId("now-playing").locator("p").first().boundingBox())!;
+    expect(kasten.y).toBeGreaterThan(interpret.y + interpret.height - 6); // unten im Kasten ist Luft
+    // reichen die Knöpfe zum Folgen bis in die Mitte, rückt sie daneben
+    const knoepfe = page.getByTestId("like-badges");
+    await knoepfe.evaluate((el) => (el.style.minWidth = "50vw"));
+    await expect
+      .poll(async () => (await page.getByTestId("singalong").locator("span").boundingBox())!.x)
+      .toBeGreaterThan((await knoepfe.boundingBox())!.x + (await knoepfe.boundingBox())!.width);
     await expect(page.locator("[data-testid=stage] canvas")).toHaveAttribute("data-camera", /^ueberkopf/);
     await page.goto("/?demo=neonlicht&t=46000&qualitaet=niedrig");
     await ready(page);

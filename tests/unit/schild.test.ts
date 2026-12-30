@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { weicheAus } from "@/lib/stage/schild";
+import { rueckeNachRechts, weicheAus } from "@/lib/stage/schild";
 
 const MASS = { breite: 100, hoehe: 24 };
 const ZEILEN = [
@@ -37,5 +37,22 @@ describe("Namensschilder weichen der Schrift oben links aus", () => {
 
   it("ohne gemessene Größe (gerade erst eingehängt) bleibt alles, wie es ist", () => {
     expect(weicheAus([100, 50], { breite: 0, hoehe: 0 }, ZEILEN)).toEqual({ y: 50, deckkraft: 1 });
+  });
+});
+
+describe("„Jetzt nur ihr!“ neben den Zeilen oben links", () => {
+  const platz = { oben: 92, breite: 200, bild: 1000, rand: 130 };
+
+  it("steht in der Mitte, solange nichts bis dorthin reicht", () => {
+    expect(rueckeNachRechts(platz, ZEILEN.slice(0, 1))).toBe(0);
+    // ein langer Titel darüber stört nicht
+    expect(rueckeNachRechts(platz, [{ rechts: 900, unten: 94 }])).toBe(0);
+  });
+
+  it("rückt neben breite Knopfreihen, aber nie in die Ecke rechts oben", () => {
+    const r = rueckeNachRechts(platz, [{ rechts: 520, unten: 120 }]);
+    expect(400 + r).toBeGreaterThan(520);
+    expect(400 + r).toBeLessThan(560);
+    expect(rueckeNachRechts(platz, [{ rechts: 900, unten: 120 }])).toBe(1000 - 130 - 200 - 400);
   });
 });
