@@ -1,45 +1,68 @@
 import type { NextRequest } from "next/server";
+import type { z } from "zod";
 import { api } from "@/lib/api/contracts";
-import { readQuery, respond } from "@/lib/api/server";
+import { readBody, readQuery, respond } from "@/lib/api/server";
 import { json, withSpotify } from "@/lib/server/spotify-route";
-import { gemeinsamerName, isSpotifyPlaylist, KONZERT_MIN, LIEBLINGE, playlistKey } from "@/lib/playlists/schema";
+import {
+  gemeinsamerName,
+  isSpotifyPlaylist,
+  KONZERT_MIN,
+  LIEBLINGE,
+  MEISTGEHOERT,
+  playlistKey,
+  type QuelleId,
+} from "@/lib/playlists/schema";
 import { playlistService } from "@/lib/playlists/service";
 
 export const dynamic = "force-dynamic";
 /** Deezer-Songs werden einzeln bei Spotify gesucht */
 export const maxDuration = 60;
 
+type Wunsch = Omit<z.output<typeof api.playlistKonzertMeistgehoert.body>, "meistgehoert"> & {
+  meistgehoert?: { title: string; artist: string }[];
+};
+
 /** Playlist oder Lieblingssongs (oder mehrere zusammen) als Konzert planen – die Setlist zum Ansehen; gespielt wird sie mit /api/playlists/abspielen */
 export async function GET(req: NextRequest) {
   const q = readQuery(api.playlistKonzert, req);
   if (!q.ok) return q.response;
+  const { id, mit = [], minuten, seed } = q.data;
+  return planen({ ids: [id, ...mit], minuten, seed });
+}
+
+/** dasselbe mit den meistgehörten Songs, die der Browser von ListenBrainz kennt */
+export async function POST(req: Request) {
+  const b = await readBody(api.playlistKonzertMeistgehoert, req);
+  return b.ok ? planen(b.data) : b.response;
+}
+
+/** warum von keiner Quelle Songs da sind */
+const gesperrt = (id: QuelleId) =>
+  id === LIEBLINGE.id
+    ? "Dafür fehlt die Spotify-Berechtigung – einmal abmelden und neu anmelden."
+    : "Spotify gibt Apps die Songs dieser Playlist nicht heraus – planen geht nur mit eigenen.";
+
+function planen(wunsch: Wunsch) {
   return withSpotify(async (call, session) => {
     const svc = playlistService();
-    const ids = [...new Set([q.data.id, ...(q.data.mit ?? [])])];
+    const ids = [...new Set(wunsch.ids)];
     let plan, infos;
     try {
       const info = async (id: (typeof ids)[number]): Promise<{ name: string; imageUrl?: string } | null> =>
         id === LIEBLINGE.id
           ? LIEBLINGE
-          : isSpotifyPlaylist(id)
-            ? svc.programmOf(id, session.uid, call)
-            : svc.deezerInfo(Number(playlistKey(id)));
-      plan = await svc.konzertOf(ids, session.uid, call, q.data);
+          : id === MEISTGEHOERT.id
+            ? MEISTGEHOERT
+            : isSpotifyPlaylist(id)
+              ? svc.programmOf(id, session.uid, call)
+              : svc.deezerInfo(Number(playlistKey(id)));
+      plan = await svc.konzertOf(ids, session.uid, call, wunsch);
       // eine einzelne Störung beim Namen verdirbt ein gemeinsames Konzert nicht
       infos = await Promise.all(ids.map((id) => (ids.length > 1 ? info(id).catch(() => null) : info(id))));
     } catch {
       return json({ error: "Die Songs lassen sich gerade nicht abrufen." }, 502);
     }
-    if (!plan)
-      return json(
-        {
-          error:
-            q.data.id === LIEBLINGE.id
-              ? "Dafür fehlt die Spotify-Berechtigung – einmal abmelden und neu anmelden."
-              : "Spotify gibt Apps die Songs dieser Playlist nicht heraus – planen geht nur mit eigenen.",
-        },
-        403,
-      );
+    if (!plan) return json({ error: gesperrt(ids[0]!) }, 403);
     if (plan.songs.length < KONZERT_MIN) return json({ error: "Für ein Konzert braucht es mindestens drei Songs." }, 404);
     const quellen = ids.map((id, i) => ({
       id,

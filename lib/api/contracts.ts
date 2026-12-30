@@ -17,6 +17,7 @@ import {
   KONZERT_MAX,
   KONZERT_QUELLEN,
   MAX_PLAYLISTS,
+  MEISTGEHOERT_MAX,
   PROGRAMM_MAX,
   playlistIdSchema,
   quelleIdSchema,
@@ -32,6 +33,19 @@ import {
 export const ISRC = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
 const isrc = z.string().regex(ISRC);
 
+const konzertMinuten = z.coerce.number().int().min(0).max(600);
+const konzertSeed = z.string().regex(/^[a-z0-9-]{1,40}$/i);
+/** geplante Setlist */
+const konzertAntwort = z.object({
+  /** Name und Bild der Playlist – so heißt das Konzert auf der Bühne */
+  name: programmSchema.shape.name,
+  imageUrl: programmSchema.shape.imageUrl,
+  /** Playlists im Konzert mit ihrer Anzahl Songs; 0: nicht lesbar oder nichts davon bei Spotify gefunden */
+  quellen: z.array(z.object({ id: quelleIdSchema, songs: z.number().int().nonnegative() })).max(KONZERT_QUELLEN),
+  songs: z.array(programmSongSchema.extend({ energie: z.number().min(0).max(1), gemessen: z.boolean() })).max(KONZERT_MAX),
+  dauerMs: z.number().nonnegative(),
+  gemessen: z.number().min(0).max(1),
+});
 const savedPlaylists = z.object({ saved: z.array(playlistRefSchema).max(MAX_PLAYLISTS) });
 
 /**
@@ -225,20 +239,26 @@ export const api = {
         .pipe(z.array(quelleIdSchema).max(KONZERT_QUELLEN - 1))
         .optional(),
       /** gewünschte Länge in Minuten, 0 = alle Songs */
-      minuten: z.coerce.number().int().min(0).max(600).default(0),
+      minuten: konzertMinuten.default(0),
       /** gleicher Wert, gleiche Reihenfolge – „neu mischen“ schickt einen anderen */
-      seed: z.string().regex(/^[a-z0-9-]{1,40}$/i),
+      seed: konzertSeed,
     }),
-    response: z.object({
-      /** Name und Bild der Playlist – so heißt das Konzert auf der Bühne */
-      name: programmSchema.shape.name,
-      imageUrl: programmSchema.shape.imageUrl,
-      /** Playlists im Konzert mit ihrer Anzahl Songs; 0: nicht lesbar oder nichts davon bei Spotify gefunden */
-      quellen: z.array(z.object({ id: quelleIdSchema, songs: z.number().int().nonnegative() })).max(KONZERT_QUELLEN),
-      songs: z.array(programmSongSchema.extend({ energie: z.number().min(0).max(1), gemessen: z.boolean() })).max(KONZERT_MAX),
-      dauerMs: z.number().nonnegative(),
-      gemessen: z.number().min(0).max(1),
+    response: konzertAntwort,
+  },
+  /** dasselbe mit deinen meistgehörten Songs (ListenBrainz): die kennt nur der Browser und schickt sie mit */
+  playlistKonzertMeistgehoert: {
+    method: "POST",
+    path: "/api/playlists/konzert",
+    body: z.object({
+      ids: z.array(quelleIdSchema).min(1).max(KONZERT_QUELLEN),
+      minuten: konzertMinuten,
+      seed: konzertSeed,
+      meistgehoert: z
+        .array(z.object({ title: z.string().trim().min(1).max(300), artist: z.string().trim().min(1).max(300) }))
+        .min(1)
+        .max(MEISTGEHOERT_MAX),
     }),
+    response: konzertAntwort,
   },
   /**
    * Programm zum laufenden Song: die Playlist oder das Album aus `kontext` (Spotify), sonst das zuletzt gestartete

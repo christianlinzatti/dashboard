@@ -266,6 +266,11 @@ Startet ein Song, geht das Saallicht aus und die Show beginnt. Danach übernimmt
 die du mit dem Herz gemerkt hast, eine Setlist mit Spannungsbogen: die neuesten 50 und bis zu 150 weitere quer durch deine Sammlung,
 jeden Tag andere. Auch zusammen mit Playlists.
 
+**Neu: Konzert aus deinen meistgehörten Songs** – Mit verbundenem ListenBrainz-Konto (`/einstellungen`) steht auf `/playlists` auch
+„♫ Deine meistgehörten Songs → 🎤 Als Konzert“: die bis zu 60 Songs, die du am häufigsten hörst, allein oder zusammen mit
+Playlists. Der Browser holt die Liste und schickt Titel und Künstler an deinen Server, der sie bei Spotify sucht (nicht deinen
+Benutzernamen). Einmal Gehörtes zählt nicht, was es bei Spotify nicht gibt, fehlt.
+
 **Neu: Konzert aus mehreren Playlists** – Auf `/playlists` tippst du unter „🎤 Konzert aus mehreren Playlists“ zwei bis fünf
 gemerkte Playlists an. Daraus entsteht eine gemeinsame Setlist mit Spannungsbogen: aus jeder etwa gleich viele Songs,
 doppelte nur einmal, auch Spotify und Deezer gemischt.

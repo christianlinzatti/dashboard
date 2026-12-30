@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type ResponseOf } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
 import { playPlaylist, send } from "@/lib/playlists/client";
-import { LIEBLINGE, quellenOf, type PlaylistRef } from "@/lib/playlists/schema";
+import { LIEBLINGE, MEISTGEHOERT, MEISTGEHOERT_MAX, quellenOf, type PlaylistRef } from "@/lib/playlists/schema";
 import { Fehler, Laedt, Leer } from "../Zustaende";
 import { Seite, Karte, Anmelden } from "../ui/bausteine";
 import { feld, karte, knopf, spotifyLink, textKnopf } from "../ui/stil";
@@ -13,8 +13,10 @@ import { AuswahlListe, Bibliothek } from "./Auswahl";
 import { GemeinsamesKonzert } from "./GemeinsamesKonzert";
 import { JetztLaeuft } from "./JetztLaeuft";
 import { KonzertPlaner } from "./KonzertPlaner";
+import { Sammlung } from "./Sammlung";
 import { Songs } from "./Songs";
 import { StilWahl } from "./StilWahl";
+import { settings, useSettings } from "@/lib/settings";
 import { stilText } from "@/lib/playlists/stil";
 import { Cover, grund, meta } from "./teile";
 import { useLaeuft } from "./useLaeuft";
@@ -27,7 +29,22 @@ type Offen = { id: string; was: "songs" | "konzert" | "stil" } | null;
 const ON_IDLE = 4;
 
 const btn = knopf("neben", "klein");
-const NUR_LIEBLINGE = [LIEBLINGE];
+const SAMMLUNGEN = [
+  {
+    quelle: LIEBLINGE,
+    zeichen: "♥",
+    titel: "Deine Lieblingssongs",
+    text: "Die neuesten und jeden Tag andere quer durch deine Sammlung",
+    testId: "lieblinge",
+  },
+  {
+    quelle: MEISTGEHOERT,
+    zeichen: "♫",
+    titel: "Deine meistgehörten Songs",
+    text: `Was du am häufigsten hörst, laut ListenBrainz – bis zu ${MEISTGEHOERT_MAX} Songs`,
+    testId: "meistgehoert",
+  },
+];
 
 /**
  * Playlists: oben, was gerade läuft; darunter die gemerkten Playlists – abspielen, mischen, als Konzert planen oder
@@ -36,6 +53,8 @@ const NUR_LIEBLINGE = [LIEBLINGE];
  */
 export function PlaylistsPage() {
   const [status, setStatus] = useState<Status>("laedt");
+  const mitListenbrainz = useSettings((s) => !!s.listenbrainz);
+  useEffect(() => settings.getState().hydrate(), []);
   const [saved, setSaved] = useState<PlaylistRef[]>([]);
   const [offen, setOffen] = useState<Offen>(null);
   const [ordnen, setOrdnen] = useState(false);
@@ -125,6 +144,7 @@ export function PlaylistsPage() {
     : undefined;
   const programm = laeuft?.programm?.programm;
   const laufende = programm ? quellenOf(programm) : [];
+  const sammlungen = mitListenbrainz ? SAMMLUNGEN : SAMMLUNGEN.slice(0, 1);
 
   const aktionen = {
     gesperrt: busy,
@@ -195,36 +215,17 @@ export function PlaylistsPage() {
                 Die ersten {ON_IDLE} stehen auf dem Startbildschirm. Alexa: „Spiel meine Playlist {saved[0]!.name}“.
               </p>
             )}
-            <div className={karte(true)} data-testid="lieblinge" data-laeuft={laufende.includes(LIEBLINGE.id) || undefined}>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-                <span
-                  className="grid size-14 shrink-0 place-items-center rounded-lg bg-white/10 text-2xl text-spotify"
-                  aria-hidden
-                >
-                  ♥
-                </span>
-                <div className="min-w-48 flex-1">
-                  <h3 className="text-lg font-bold leading-snug">Deine {LIEBLINGE.name}</h3>
-                  {laufende.includes(LIEBLINGE.id) ? (
-                    <p className="text-sm font-semibold text-spotify">♪ Läuft gerade</p>
-                  ) : (
-                    <p className="text-sm text-white/60">Die neuesten und jeden Tag andere quer durch deine Sammlung</p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  className={btn}
-                  aria-expanded={offen?.id === LIEBLINGE.id}
-                  onClick={() => klappe(LIEBLINGE.id, "konzert")}
-                  data-testid="lieblinge-konzert"
-                >
-                  🎤 Als Konzert
-                </button>
-              </div>
-              {offen?.id === LIEBLINGE.id && (
-                <KonzertPlaner listen={NUR_LIEBLINGE} say={(r) => say(r, `„${LIEBLINGE.name}“ als Konzert`)} />
-              )}
-            </div>
+            {sammlungen.map(({ quelle, ...s }) => (
+              <Sammlung
+                key={quelle.id}
+                quelle={quelle}
+                {...s}
+                laeuft={laufende.includes(quelle.id)}
+                offen={offen?.id === quelle.id}
+                klappen={() => klappe(quelle.id, "konzert")}
+                say={say}
+              />
+            ))}
             {saved.some((p) => p.readable !== false) && (
               <div className={gemeinsam ? karte(true) : ""}>
                 <button
@@ -236,7 +237,13 @@ export function PlaylistsPage() {
                 >
                   🎤 Konzert aus mehreren Playlists
                 </button>
-                {gemeinsam && <GemeinsamesKonzert saved={saved} say={(r, name) => say(r, `„${name}“ als Konzert`)} />}
+                {gemeinsam && (
+                  <GemeinsamesKonzert
+                    saved={saved}
+                    sammlungen={sammlungen.map((s) => s.quelle)}
+                    say={(r, name) => say(r, `„${name}“ als Konzert`)}
+                  />
+                )}
               </div>
             )}
             <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
