@@ -8,13 +8,14 @@ import {
   gemeinsamerName,
   KONZERT_MAX,
   LIEBLINGE,
+  MEISTGEHOERT,
   playlistIdSchema,
   programmSchema,
   quellenOf,
   type Programm,
 } from "@/lib/playlists/schema";
 import { createPlaylistService } from "@/lib/playlists/service";
-import { spotifyAlbum, spotifyLieblinge, spotifyPlaylistTracks } from "@/lib/playlists/spotify";
+import { songSuche, spotifyAlbum, spotifyLieblinge, spotifyPlaylistTracks } from "@/lib/playlists/spotify";
 import { eveningPhaseFor } from "@/lib/stage/setlist";
 
 const id = (n: number) => String(n).padStart(22, "x");
@@ -302,6 +303,79 @@ describe("Songs und Programm vom Server", () => {
       ]);
       expect(playlistIdSchema.safeParse(LIEBLINGE.id).success).toBe(false);
       expect(api.playlistPlay.body.safeParse({ id: LIEBLINGE.id }).success).toBe(false);
+    });
+  });
+
+  describe("Meistgehört (ListenBrainz)", () => {
+    const treffer = (n: number, name: string, kuenstler: string) => ({
+      ...track(n),
+      name,
+      artists: [{ id: id(900 + n), name: kuenstler }],
+    });
+    /** Spotify-Suche: kennt jeden Titel „Lied <n>“ */
+    const suche = () =>
+      vi.fn(async (path: string) => {
+        const q = new URLSearchParams(path.split("?")[1]).get("q")!;
+        const n = Number(/Lied (\d+)/.exec(q)?.[1]);
+        return ok({ tracks: { items: n ? [treffer(n, `Lied ${n}`, `Band ${n}`)] : [] } });
+      });
+    const lieder = (n: number) => Array.from({ length: n }, (_, i) => ({ title: `Lied ${i + 1}`, artist: `Band ${i + 1}` }));
+
+    it("nimmt nur den richtigen Song vom richtigen Künstler", async () => {
+      const items = [
+        treffer(1, "Pulsar", "Tribute Band"),
+        treffer(2, "Pulsar Nacht", "Andere"),
+        treffer(3, "Pulsar - Remastered 2011", "Andere"),
+        treffer(4, "Völlig anders", "Andere"),
+      ];
+      const call = vi.fn(async (path: string) => ok({ tracks: { items: path.includes("Leer") ? [items[3]] : items } }));
+      expect((await songSuche(call, { title: 'Pulsar "Remastered"', artist: "Andere" }))?.uri).toBeUndefined();
+      expect((await songSuche(call, { title: "Pulsar (feat. X)", artist: "Andere" }))?.uri).toBe(`spotify:track:${id(3)}`);
+      expect(await songSuche(call, { title: "Leer", artist: "Andere" })).toBeNull();
+      expect(new URLSearchParams(call.mock.calls[1]![0].split("?")[1]).get("q")).toBe('track:"Pulsar" artist:"Andere"');
+    });
+
+    it("sucht jeden Song einmal je Konto; neue kommen dazu, unbekannte fehlen", async () => {
+      const cache = memoryCache();
+      const call = suche();
+      const plane = (songs: { title: string; artist: string }[], uid = "ich") =>
+        createPlaylistService({ cache, fetch: vi.fn(async () => ok({ content: [] })) }).konzertOf([MEISTGEHOERT.id], uid, call, {
+          minuten: 0,
+          seed: "a",
+          meistgehoert: songs,
+        });
+      const plan = await plane([...lieder(8), { title: "Gibt es nicht", artist: "Niemand" }]);
+      expect(plan?.songs).toHaveLength(8);
+      expect(plan?.songs.every((s) => s.uri)).toBe(true);
+      expect(call).toHaveBeenCalledTimes(9);
+      expect((await plane(lieder(10)))?.songs).toHaveLength(10);
+      expect(call).toHaveBeenCalledTimes(11);
+      await plane(lieder(10), "du");
+      expect(call).toHaveBeenCalledTimes(21);
+    });
+
+    it("Spotify am Limit: spielt, was schon gefunden ist, und sucht den Rest beim nächsten Mal", async () => {
+      const cache = memoryCache();
+      const gut = suche();
+      let frei = 6;
+      const call = vi.fn(async (path: string) => (frei-- > 0 ? gut(path) : ok({}, 429)));
+      const svc = createPlaylistService({ cache, fetch: vi.fn(async () => ok({ content: [] })) });
+      const plane = () => svc.konzertOf([MEISTGEHOERT.id], "ich", call, { minuten: 0, seed: "a", meistgehoert: lieder(30) });
+      expect((await plane())?.songs).toHaveLength(6);
+      expect(call.mock.calls.length).toBeLessThan(15);
+      frei = 100;
+      expect((await plane())?.songs).toHaveLength(30);
+      expect(gut).toHaveBeenCalledTimes(30);
+      frei = 0;
+      await expect(
+        svc.konzertOf([MEISTGEHOERT.id], "neu", call, { minuten: 0, seed: "a", meistgehoert: lieder(5) }),
+      ).rejects.toThrow("429");
+    });
+
+    it("nur als Quelle eines Konzerts gültig", () => {
+      const songs = [{ uri: `spotify:track:${id(1)}`, title: "a", artist: "b" }];
+      expect(programmSchema.safeParse({ id: MEISTGEHOERT.id, art: "konzert", name: "x", songs }).success).toBe(true);
+      expect(playlistIdSchema.safeParse(MEISTGEHOERT.id).success).toBe(false);
     });
   });
 

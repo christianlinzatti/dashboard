@@ -5,6 +5,7 @@ import {
   kontoVerlauf,
   kontoWoche,
   listenbrainzKonto,
+  meistgehoert,
   mitListenbrainz,
   nochNeu,
   pruefeKonto,
@@ -168,6 +169,31 @@ describe("Hörzahlen aus ListenBrainz", () => {
     expect(mitListenbrainz(LEER, lied("Neonlicht", "Mira Sol"), k).trackPlays).toBe(99);
     await listenbrainzKonto(name, { fetch: f, jetzt: JETZT + 7 * 3600_000 });
     expect(pfade(f)).toHaveLength(9);
+  });
+});
+
+describe("Meistgehörte Songs", () => {
+  it("häufigste zuerst, seit der Statistik Gehörtes zählt mit, einmal Gehörtes nicht", async () => {
+    const f = dienst({
+      songs: [
+        zaehlt("Oben", ["Andere"], 9),
+        zaehlt("Aufsteiger (Remastered)", ["Mira Sol", "Gast"], 8),
+        zaehlt("Einmal", ["X"], 1),
+      ],
+      kuenstler: [],
+      verlauf: [
+        ...[60, 120].map((s) => gehoert(jetztS - s, "Aufsteiger", ["Mira Sol"])),
+        ...[180, 240].map((s) => gehoert(jetztS - s, "Ganz neu", ["Y"])),
+        gehoert(jetztS - 300, "Nur kurz", ["Z"]),
+      ],
+    });
+    const k = (await listenbrainzKonto(konto(), { fetch: f, jetzt: JETZT }))!;
+    expect(meistgehoert(k, 10)).toEqual([
+      { title: "Aufsteiger (Remastered)", artist: "Mira Sol" },
+      { title: "Oben", artist: "Andere" },
+      { title: "Ganz neu", artist: "Y" },
+    ]);
+    expect(meistgehoert(k, 1)).toHaveLength(1);
   });
 });
 

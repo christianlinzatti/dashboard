@@ -13,11 +13,12 @@ import {
 } from "@/lib/music/deezer";
 import { normalizeLine } from "@/lib/lyrics/text";
 import { reccoBeatsViele } from "@/lib/music/reccobeats";
-import { findOnSpotify, spotifyAlbum, spotifyLieblinge, spotifyPlaylistInfo, spotifyPlaylistTracks } from "./spotify";
+import { findOnSpotify, songSuche, spotifyAlbum, spotifyLieblinge, spotifyPlaylistInfo, spotifyPlaylistTracks } from "./spotify";
 import { energieOf, planeKonzert, type KlangWerte, type KonzertPlan } from "./konzert";
 import {
   isSpotifyPlaylist,
   LIEBLINGE,
+  MEISTGEHOERT,
   playlistKey,
   PROGRAMM_MAX,
   programmSchema,
@@ -29,6 +30,7 @@ import {
 } from "./schema";
 
 type Call = (path: string, init?: RequestInit) => Promise<Response>;
+type Gesucht = { title: string; artist: string };
 type Http = (url: string, init?: RequestInit) => Promise<Response>;
 
 /** so viele Songs einer Deezer-Playlist sucht „Abspielen“ bei Spotify (je eine Suche, gecacht über die ISRC) */
@@ -116,8 +118,38 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
   }
 
   type Liste = { tracks: PlaylistTrack[]; total: number };
+  /**
+   * Meistgehörte Songs bei Spotify suchen, ein Eintrag je Konto. Was es dort nicht gibt, fehlt; eine Störung wird nicht
+   * gemerkt, und findet sich deswegen gar nichts, ist es ein Fehler.
+   */
+  async function meistgehoertTitel(songs: readonly Gesucht[], uid: string, call: Call): Promise<Liste> {
+    const key = `playlists:meistgehoert:v1:${uid}`;
+    const kennung = (s: Gesucht) => normalizeLine(`${s.artist} ${s.title}`) || `${s.artist} ${s.title}`;
+    const gemerkt = new Map(Object.entries((await deps.cache.get<Record<string, PlaylistTrack | null>>(key)) ?? {}));
+    const neu = songs.filter((s) => !gemerkt.has(kennung(s)));
+    let stoerung: unknown;
+    await mapLimited(neu, SEARCH_PARALLEL, async (s) => {
+      // nach einer Störung (meist das Limit von Spotify) nicht weiter fragen
+      if (stoerung) return;
+      try {
+        gemerkt.set(kennung(s), await songSuche(call, s));
+      } catch (e) {
+        stoerung = e;
+      }
+    });
+    // nur behalten, was noch zu den meistgehörten zählt
+    const stand = songs.flatMap((s) => {
+      const t = gemerkt.get(kennung(s));
+      return t === undefined ? [] : [[kennung(s), t] as const];
+    });
+    if (neu.length) await deps.cache.set(key, Object.fromEntries(stand), CACHE_TTL.playlistKlang);
+    const tracks = stand.flatMap(([, t]) => t ?? []);
+    if (!tracks.length && stoerung) throw stoerung;
+    return { tracks, total: tracks.length };
+  }
+
   /** alle Songs einer Playlist (Spotify bis 200, Deezer bis 100); null = Spotify gibt sie nicht heraus (nur abspielen) */
-  function alleTitel(id: QuelleId, uid: string, call: Call): Promise<Liste | null> {
+  function alleTitel(id: Exclude<QuelleId, typeof MEISTGEHOERT.id>, uid: string, call: Call): Promise<Liste | null> {
     if (id === LIEBLINGE.id) {
       // den Tag über dieselbe Auswahl aus der Sammlung, morgen eine andere
       const wuerfel = rng(`lieblinge:${uid}:${new Date().toISOString().slice(0, 10)}`);
@@ -150,8 +182,8 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
    * Befehl). Neue Songs werden nachgefragt; ein Ausfall heißt nur: ohne Messung, beim nächsten Mal neu.
    */
   async function klangOf(id: QuelleId, uid: string, tracks: readonly PlaylistTrack[]): Promise<KlangWerte[]> {
-    // die Lieblingssongs hat jedes Konto für sich
-    const key = `playlists:klang:v1:${id === LIEBLINGE.id ? `${id}:${uid}` : id}`;
+    // Lieblingssongs und Meistgehörtes hat jedes Konto für sich
+    const key = `playlists:klang:v1:${id === LIEBLINGE.id || id === MEISTGEHOERT.id ? `${id}:${uid}` : id}`;
     const kennung = (t: PlaylistTrack) => t.uri?.slice("spotify:track:".length) ?? t.isrc;
     const gemerkt = (await deps.cache.get<Record<string, KlangWerte>>(key)) ?? {};
     const bekannt = Object.keys(gemerkt).length > KLANG_MAX ? ({} as Record<string, KlangWerte>) : gemerkt;
@@ -183,12 +215,12 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
     ids: readonly QuelleId[],
     uid: string,
     call: Call,
-    { minuten, seed }: { minuten: number; seed: string },
+    { minuten, seed, meistgehoert = [] }: { minuten: number; seed: string; meistgehoert?: readonly Gesucht[] },
   ): Promise<KonzertPlan | null> {
     let stoerung: unknown;
     const listen = await mapLimited(ids, QUELLEN_PARALLEL, async (id) => {
       try {
-        const liste = await alleTitel(id, uid, call);
+        const liste = await (id === MEISTGEHOERT.id ? meistgehoertTitel(meistgehoert, uid, call) : alleTitel(id, uid, call));
         return liste && { tracks: liste.tracks, werte: await klangOf(id, uid, liste.tracks) };
       } catch (e) {
         stoerung = e;

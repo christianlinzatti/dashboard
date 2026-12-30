@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { collectErrors } from "./helpers";
 
 /** Dein ListenBrainz-Konto: Der Browser fragt dort selbst (hier nachgestellt), der Name steht in den Einstellungen. */
 const KONTO = "Testkonto";
@@ -24,8 +25,13 @@ async function listenbrainz(page: Page, langsamMs = 0) {
       return json({
         payload: {
           to_ts: stunden(12),
-          total_recording_count: 1,
-          recordings: [{ track_name: "Liebling (Remastered)", artist_name: "Band", artists: feld("Band"), listen_count: 73 }],
+          total_recording_count: 4,
+          recordings: [
+            { track_name: "Liebling (Remastered)", artist_name: "Band", artists: feld("Band"), listen_count: 73 },
+            { track_name: "Nachtschicht", artist_name: "Zeche", artists: feld("Zeche"), listen_count: 40 },
+            { track_name: "Hinterhof", artist_name: "Crew", artists: feld("Crew"), listen_count: 12 },
+            { track_name: "Nur einmal", artist_name: "Crew", artists: feld("Crew"), listen_count: 1 },
+          ],
         },
       });
     if (pathname.endsWith("/artists"))
@@ -193,4 +199,49 @@ test("Konzertseite: ähnliche Künstler ohne die, die du laut ListenBrainz schon
   await expect(liste.first()).toContainText("Einmal Gehört");
   await expect.poll(() => gefragt).toContain("Ganz Neu");
   expect(gefragt).not.toContain("Schon Bekannt");
+});
+
+test("Playlists: Konzert aus deinen meistgehörten Songs", async ({ page }) => {
+  const errors = collectErrors(page);
+  await listenbrainz(page);
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "Test" } }));
+  await page.route("**/api/playlists", (r) => r.fulfill({ json: { saved: [] } }));
+  await page.route("**/api/playlists/auswahl*", (r) => r.fulfill({ json: { library: [], needsLogin: false, deezer: [] } }));
+  const geplant: { meistgehoert: { title: string }[] }[] = [];
+  const id = "listenbrainz:top";
+  await page.route("**/api/playlists/konzert*", (r) => {
+    const b = r.request().postDataJSON() as (typeof geplant)[number];
+    geplant.push(b);
+    const songs = b.meistgehoert.map((s, i) => ({
+      ...s,
+      uri: `spotify:track:aaaaaaaaaaaaaaaaaaaa${10 + i}`,
+      phase: ["auftakt", "hoehepunkt", "zugabe"][i],
+      energie: 0.5,
+      gemessen: true,
+    }));
+    return r.fulfill({ json: { name: "Meistgehört", quellen: [{ id, songs: 3 }], songs, dauerMs: 600_000, gemessen: 1 } });
+  });
+  let gespielt: unknown;
+  await page.route("**/api/playlists/abspielen", (r) => {
+    gespielt = r.request().postDataJSON();
+    return r.fulfill({ json: { ok: true, detail: "Das Konzert beginnt – 3 Songs." } });
+  });
+
+  // ohne Konto gibt es die Karte nicht
+  await page.goto("/playlists");
+  await expect(page.getByTestId("lieblinge")).toBeVisible();
+  await expect(page.getByTestId("meistgehoert")).toHaveCount(0);
+
+  await verbunden(page);
+  await page.reload();
+  await page.getByTestId("meistgehoert-konzert").click();
+  await expect(page.getByTestId("konzert-planer")).toContainText("Aus deinen meistgehörten Songs wird ein Konzert");
+  await expect(page.getByTestId("konzert-song")).toHaveCount(3);
+  // häufigste zuerst, einmal Gehörtes fehlt; der Benutzername bleibt im Browser
+  expect(geplant.at(-1)!.meistgehoert.map((s) => s.title)).toEqual(["Liebling (Remastered)", "Nachtschicht", "Hinterhof"]);
+  expect(JSON.stringify(geplant)).not.toContain(KONTO);
+  await page.getByTestId("konzert-start").click();
+  await expect(page.getByTestId("playlists-message")).toContainText("„Meistgehört“ als Konzert");
+  expect(gespielt).toMatchObject({ konzert: { id, name: "Meistgehört" } });
+  expect(errors).toEqual([]);
 });

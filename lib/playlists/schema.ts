@@ -17,7 +17,14 @@ export type PlaylistId = z.infer<typeof playlistIdSchema>;
  * abspielen, aber ein Konzert lässt sich daraus planen, auch zusammen mit Playlists.
  */
 export const LIEBLINGE = { id: "spotify:collection", name: "Lieblingssongs" } as const;
-export const quelleIdSchema = z.union([playlistIdSchema, z.literal(LIEBLINGE.id)]);
+/**
+ * Deine meistgehörten Songs laut ListenBrainz: Titel und Künstler schickt der Browser mit (nur er darf dort fragen,
+ * lib/personal/listenbrainz-konto.ts), der Server sucht sie bei Spotify.
+ */
+export const MEISTGEHOERT = { id: "listenbrainz:top", name: "Meistgehört" } as const;
+/** so viele davon stehen zur Wahl – je Song einmal suchen, danach gemerkt */
+export const MEISTGEHOERT_MAX = 60;
+export const quelleIdSchema = z.union([playlistIdSchema, z.literal(LIEBLINGE.id), z.literal(MEISTGEHOERT.id)]);
 /** woraus ein Konzert entstehen kann */
 export type QuelleId = z.infer<typeof quelleIdSchema>;
 
@@ -95,8 +102,10 @@ export type ProgrammSong = z.infer<typeof programmSongSchema>;
  * („Song 5 von 24“, letzter Song, was danach kommt).
  */
 export const programmSchema = z.object({
-  /** Playlist- oder Album-Adresse; beim Konzert die der Playlist (oder der Lieblingssongs), aus der es entstand */
-  id: z.string().regex(/^(spotify:(playlist|album):[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20}|spotify:collection)$/),
+  /** Playlist- oder Album-Adresse; beim Konzert die der Playlist (oder Sammlung), aus der es entstand */
+  id: z
+    .string()
+    .regex(/^(spotify:(playlist|album):[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20}|spotify:collection|listenbrainz:top)$/),
   art: z.enum(["playlist", "album", "konzert"]),
   /** Konzert aus mehreren Playlists: alle, in der gewählten Reihenfolge (`id` ist die erste) */
   aus: z.array(quelleIdSchema).min(2).max(KONZERT_QUELLEN).optional(),

@@ -44,6 +44,7 @@ export function songSchluessel(titel: string, kuenstler: string): string {
   return `${normalizeLine(kuenstler)}\n${normalizeLine(t) || t}`;
 }
 
+type SongName = { title: string; artist: string };
 type Gehoert = { um: number; titel: string; anzeige: string; kuenstler: string[]; album?: string; bild?: string };
 /** Zählung bis zum Zeitpunkt `bis` (s); `alle`: was fehlt, wurde nie gehört (sonst nur nicht unter den ersten tausend) */
 type Zaehlung = { zahlen: ReadonlyMap<string, number>; bis: number; alle: boolean };
@@ -51,6 +52,8 @@ export type Konto = {
   name: string;
   songs: Zaehlung | null;
   kuenstler: Zaehlung | null;
+  /** Schreibweise der Songs aus der Statistik, meistgehörte zuerst */
+  titel: ReadonlyMap<string, SongName>;
   herzen: ReadonlySet<string>;
   /** Verlauf, neueste zuerst: mindestens die letzten sieben Tage und alles nach der Statistik */
   verlauf: readonly Gehoert[];
@@ -164,16 +167,17 @@ async function holeStatistik(name: string, alt: Konto | null, opts: Opts) {
   });
   const sp = s.ok ? s.data?.payload : undefined;
   const kp = k.ok ? k.data?.payload : undefined;
+  const songs = zeilen(songZeile, sp?.recordings ?? []).map((r) => {
+    const artist = einzeln(r.artist_name, r.artists)[0]!;
+    return { schluessel: songSchluessel(r.track_name, artist), title: r.track_name, artist, n: r.listen_count };
+  });
   return {
     songs: !s.ok
       ? (alt?.songs ?? null)
       : !sp
         ? NEU
         : zaehlung(
-            zeilen(songZeile, sp.recordings).map((r) => [
-              songSchluessel(r.track_name, einzeln(r.artist_name, r.artists)[0]!),
-              r.listen_count,
-            ]),
+            songs.map((r) => [r.schluessel, r.n]),
             sp.to_ts,
             sp.recordings.length,
             sp.total_recording_count,
@@ -188,6 +192,9 @@ async function holeStatistik(name: string, alt: Konto | null, opts: Opts) {
             kp.artists.length,
             kp.total_artist_count,
           ),
+    titel: s.ok
+      ? new Map(songs.map(({ schluessel, title, artist }) => [schluessel, { title, artist }]))
+      : (alt?.titel ?? new Map()),
     herzen: h.ok
       ? new Set(
           zeilen(herzZeile, h.data.feedback).map((f) =>
@@ -235,6 +242,7 @@ async function holeKonto(name: string, alt: Konto | null, opts: Opts, jetzt: num
       name,
       songs: lueckenlos(statistik.songs),
       kuenstler: lueckenlos(statistik.kuenstler),
+      titel: statistik.titel,
       herzen: statistik.herzen,
       verlauf: zusammen,
       verlaufAb: verlauf ? ab : (alt?.verlaufAb ?? ab),
@@ -322,6 +330,19 @@ export function mitListenbrainz(
 export function nochNeu<T extends { name: string }>(liste: readonly T[], k: Konto | null, max: number): T[] {
   const plays = k ? gezaehlt(k.kuenstler, k, (g) => g.kuenstler.map(normalizeLine)) : null;
   return liste.filter((a) => (plays?.get(normalizeLine(a.name)) ?? 0) < BEKANNT_AB).slice(0, max);
+}
+
+/** Deine meistgehörten Songs, häufigste zuerst; einmal Gehörtes zählt nicht dazu */
+export function meistgehoert(k: Konto, max: number): SongName[] {
+  const titel = new Map([
+    ...k.verlauf.map((g) => [alsSong(g)[0]!, { title: g.titel, artist: g.kuenstler[0]! }] as const),
+    ...k.titel,
+  ]);
+  return [...gezaehlt(k.songs, k, alsSong)]
+    .filter(([s, n]) => n > 1 && titel.has(s))
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, max)
+    .map(([s]) => titel.get(s)!);
 }
 
 /** Zuletzt gehört, neueste zuerst */

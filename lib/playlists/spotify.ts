@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { toRemoteTrack } from "@/lib/remote/tracks";
-import { normalizeLine } from "@/lib/lyrics/text";
+import { cleanTitle, normalizeLine } from "@/lib/lyrics/text";
 import type { Cache } from "@/lib/lyrics/cache";
 import type { PlaylistRef, PlaylistTrack, Programm } from "./schema";
 
@@ -262,6 +262,24 @@ export async function findOnSpotify(
     (await search(`track:"${t.title.replace(/"/g, "")}" artist:"${t.artist.split(",")[0]!.replace(/"/g, "")}"`, false));
   if (key && cache) await cache.set(key, { uri }, uri ? FOUND_TTL_S : MISSING_TTL_S);
   return uri;
+}
+
+const rohSchema = z.object({ tracks: z.object({ items: z.array(z.unknown()).default([]) }) });
+
+/** Song nur nach Titel und Künstler suchen, mit allen Angaben; ohne ISRC muss auch der Titel passen */
+export async function songSuche(call: Call, t: { title: string; artist: string }): Promise<PlaylistTrack | null> {
+  const ohne = (s: string) => s.replace(/"/g, "");
+  const kern = (s: string) => normalizeLine(cleanTitle(s));
+  const titel = kern(t.title);
+  const kuenstler = normalizeLine(t.artist);
+  const q = `track:"${ohne(cleanTitle(t.title))}" artist:"${ohne(t.artist)}"`;
+  const res = await call(`/search?${new URLSearchParams({ type: "track", q, limit: "5" })}`);
+  if (!res.ok) throw new Error(`Spotify ${res.status}`);
+  const treffer = rohSchema
+    .parse(await res.json())
+    .tracks.items.flatMap(toPlaylistTrack)
+    .filter((s) => ` ${normalizeLine(s.artist)} `.includes(` ${kuenstler} `));
+  return treffer.find((s) => kern(s.title) === titel) ?? treffer.find((s) => kern(s.title).startsWith(`${titel} `)) ?? null;
 }
 
 /** Spotify-Antwort auf einen Abspiel-Befehl in eine Meldung übersetzen (null = geklappt) */
