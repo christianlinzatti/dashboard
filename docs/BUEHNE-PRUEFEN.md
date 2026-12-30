@@ -176,6 +176,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Häuser hinter der Bühne 45,8–49,6 s (Kamera `panorama`), hinter der Menge 44,5 s. `&laser=zacken|etagen|fenster` legt die Figur fest. Die
   Formeln stehen zweimal: im Fassaden-Shader und in `linieAt`/`umrahmt` für die Strahlen – nach Änderungen prüfen, dass die Strahlen auf den
   Linien enden. In die Lücken zwischen den Häusern darf kein Strahl zeigen, sonst geht er dort aus (`RICHTUNGEN`).
+- Raumklang (`lib/live/raumklang.ts`): `/einstellungen` → Publikumsgeräusche, Bühne wählen, „▶ Applaus“. Ohne Ohren prüfen: im Playwright-Skript
+  `AudioContext.prototype.createConvolver` abfangen, `buffer` holen und einen Klatscher per `OfflineAudioContext` hindurchschicken. `ConvolverNode`
+  nur mit `normalize = false`: sonst richtet sich die Lautstärke nach der Länge, und kurze Räume sind nicht zu hören.
 - Laser in der Zeche (`lib/stage/zechen-laser.ts`): `?demo=neonlicht&buehne=zeche&deutschrock=1&t=46500`, `&laser=schlaegel|korb|rad` legt die
   Figur fest. Kamera `tunnel` 45,8–49,6 s, im letzten Refrain mit Bengalos 128,5 s. Die Theme-Angabe `lasers: false` bleibt: sie gilt nur den
   Laserkanonen (`Lasers.tsx`), darum ist `lights.lasers.on` hier immer aus – ob es dunkel ist, sagt `lichtFuerLaser`.

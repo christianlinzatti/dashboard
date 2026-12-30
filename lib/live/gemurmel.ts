@@ -1,5 +1,6 @@
 import { PAUSE_AB_MS } from "@/lib/show/pause";
-import { addRoom, type ApplauseRoom, crowdAudio, CROWD_PAN, CROWD_VOLUME, sounding } from "./crowd-sound";
+import { addRoom, crowdAudio, CROWD_PAN, CROWD_VOLUME, sounding } from "./crowd-sound";
+import type { Raumklang } from "./raumklang";
 import { RAUM_WINDOW_MS } from "./raum-jubel";
 
 /**
@@ -163,7 +164,7 @@ export type Gemurmel = {
  * Gemurmel starten (still, bis `pegel` kommt). Dieselbe Schleife läuft zweimal, die zweite etwas langsamer und
  * versetzt: so wiederholt sich nichts hörbar, und es klingt nach doppelt so vielen Leuten.
  */
-export function starteGemurmel({ volume = CROWD_VOLUME, room }: { volume?: number; room?: ApplauseRoom } = {}): Gemurmel | null {
+export function starteGemurmel({ volume = CROWD_VOLUME, room }: { volume?: number; room?: Raumklang } = {}): Gemurmel | null {
   const a = crowdAudio();
   if (!a) return null;
   const master = a.createGain();

@@ -1,4 +1,5 @@
-import { CROWD_VOLUME, crowdAusgang, playSurgeCheer, sounding, VOWELS, type ApplauseRoom, type Ausgang } from "./crowd-sound";
+import { CROWD_VOLUME, crowdAusgang, playSurgeCheer, sounding, VOWELS, type Ausgang } from "./crowd-sound";
+import type { Raumklang } from "./raumklang";
 import { heyZeiten, type Mitruf } from "./mitruf";
 
 /**
@@ -30,7 +31,7 @@ const HEY_S = 0.24;
 
 type Laut = { at: number; dur: number; vowel: keyof typeof VOWELS };
 
-function stimmen(laute: readonly Laut[], art: keyof typeof KLANG, volume: number, room?: ApplauseRoom): Ausgang | undefined {
+function stimmen(laute: readonly Laut[], art: keyof typeof KLANG, volume: number, room?: Raumklang): Ausgang | undefined {
   const letzter = laute.at(-1);
   if (!letzter) return;
   const k = KLANG[art];
@@ -121,7 +122,7 @@ export type Lage = {
   /** gehörtes Schlag-Raster; ohne sicheres Tempo null – dann ruft niemand „Hey!“, daneben wäre schlimmer als nichts */
   raster: { schlagMs: number; ankerMs: number } | null;
   volume?: number;
-  room?: ApplauseRoom;
+  room?: Raumklang;
 };
 
 /** Beginn eines Einsatzes in Songzeit */
@@ -161,13 +162,14 @@ export function verstumme(r: Ausgang) {
 }
 
 /** Probehören in den Einstellungen: vier „Hey!“, dann eine gegrölte Zeile */
-export function probeMitruf(): Ausgang | undefined {
+export function probeMitruf(room?: Raumklang): Ausgang | undefined {
   const heys = [0, 600, 1200, 1800].map((ms) => ({ at: ms / 1000, dur: HEY_S, vowel: "e" as const }));
-  stimmen(heys, "hey", CROWD_VOLUME);
+  stimmen(heys, "hey", CROWD_VOLUME, room);
   const zeile = ["o", "o", "o", "a", "e", "o", "o"] as const;
   return stimmen(
     zeile.map((vowel, i) => ({ at: 2.4 + i * 0.3, dur: i === zeile.length - 1 ? 0.9 : 0.28, vowel })),
     "chor",
     CROWD_VOLUME,
+    room,
   );
 }
