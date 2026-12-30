@@ -1,4 +1,4 @@
-import { TRUSS_Z } from "@/components/stage/layout";
+import { TRUSS_Z } from "@/lib/stage/masse";
 
 /**
  * Laserfiguren im Techno (KONZEPT Stufe 24): Jeder Drop eines Songs hat eine andere. Vor dem Drop formt sie die Laserdecke, in seiner zweiten
@@ -15,20 +15,20 @@ export type Laserfigur = (typeof LASERFIGUREN)[number];
 export const LASERFIGUR_NAME: Record<Laserfigur, string> = { faecher: "Fächer", welle: "Welle", gitter: "Gitter" };
 
 export const STRAHLEN = 16;
-type Punkt = [x: number, y: number, z: number];
+export type Punkt = [x: number, y: number, z: number];
 /** `seite`: 0 in der ersten, 1 in der zweiten Farbe des Covers */
 export type Strahl = { von: Punkt; bis: Punkt; hell: number; seite: 0 | 1 };
 
 const LAENGE = 24;
 /** Helligkeit zwischen zwei Schlägen */
-const RUHE = 0.35;
+export const RUHE = 0.35;
 
 /** Zeit, die auf jedem Schlag einen Satz macht und dazwischen fast steht */
-const satz = (schlag: number) => {
+export const satz = (schlag: number) => {
   const u = schlag - Math.floor(schlag);
   return Math.floor(schlag) + 1 - (1 - u) ** 4;
 };
-const puls = (schlag: number) => RUHE + (1 - RUHE) * (1 - (schlag - Math.floor(schlag))) ** 1.5;
+export const puls = (schlag: number) => RUHE + (1 - RUHE) * (1 - (schlag - Math.floor(schlag))) ** 1.5;
 
 /** Strahl ab `von`: `quer` nach rechts, `hoch` nach oben (rad), sonst nach vorn über die Menge */
 function strahl(von: Punkt, quer: number, hoch: number, hell: number, seite: 0 | 1): Strahl {

@@ -5,7 +5,7 @@ import { garderobeText } from "@/lib/avatars/garderobe";
 import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
 import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/zeit";
-import type { Choreography } from "@/lib/dance/typen";
+import type { Choreography, Wandlaser } from "@/lib/dance/typen";
 import { geschmackFuer, neigungText } from "@/lib/show/geschmack";
 import { TON_NAME, tonOf } from "@/lib/show/ton";
 import { mitrufText, planMitrufe } from "@/lib/live/mitruf";
@@ -19,6 +19,7 @@ import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
 import { bengaloAt, fahnenAt } from "./fankurve";
 import { LASERFIGUR_NAME } from "@/lib/stage/laser-show";
+import { WANDFIGUR_NAME, wandlaserAt } from "./hauswand-laser";
 import { raveAt, type RaveStand } from "./rave";
 import { PIT_NAME } from "./pits";
 import { songbildAt, songbildId } from "./songbild";
@@ -125,6 +126,8 @@ const raveText = (r: RaveStand | null) =>
         ? `Laser: ${LASERFIGUR_NAME[r.figur]}`
         : "Lichttunnel";
 
+const wandlaserText = (w: Wandlaser | null) => (w ? WANDFIGUR_NAME[w.figur] : "");
+
 /** wer hier auf seine eigene Art tanzt */
 const tanzartenText = (c: Choreography) =>
   c.order.flatMap((id) => tanzartText(id) ?? []).length
@@ -194,6 +197,7 @@ export function buehneAus(
       ["Fahnen", c.fankurve ? `${Math.round(100 * fahnenAt(c, t))} %` : ""],
       ["Bengalos", bengaloAt(c, t) > 0 ? "brennen" : ""],
       ["Techno", raveText(raveAt(c, t))],
+      ["Laser auf den Hauswänden", wandlaserText(wandlaserAt(c.staging?.wandlaser, t, c.beatMs))],
       [
         "DJ-Set",
         [c.anschluss === "mix" ? "kommt im Mix" : "", c.nahtlos ? "geht nahtlos weiter" : ""].filter(Boolean).join(", "),
@@ -232,6 +236,11 @@ export function buehneAus(
       { was: "stelle" as const, name: "Lichttunnel", ms: r.dropMs },
       { was: "stelle" as const, name: `Laser: ${LASERFIGUR_NAME[r.figur]}`, ms: (r.dropMs + r.endMs) / 2 },
     ]),
+    ...(c.staging?.wandlaser ?? []).map((w) => ({
+      was: "stelle" as const,
+      name: `Laser auf den Hauswänden: ${WANDFIGUR_NAME[w.figur]}`,
+      ms: w.startMs,
+    })),
     ...planMomente(c).map((x) => ({ was: "stelle" as const, name: MOMENT_LABEL[x.art], ms: x.ms })),
   ]
     .filter((x) => x.ms > t)

@@ -498,6 +498,7 @@ function Scene({
           lightsRef={lights}
           daylight={daylight}
           choreo={choreo}
+          frameRef={frame}
           wandDeckung={wandDeckung}
         />
         {hatHimmelsbild(song, himmel) && <HimmelBild accent={song.album.palette.accent} lightsRef={lights} />}

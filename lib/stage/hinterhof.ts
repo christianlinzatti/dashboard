@@ -1,6 +1,20 @@
 import { cleanTitle } from "@/lib/lyrics/text";
 import type { LightFrame } from "@/lib/stage/typen";
 
+/** Plattenbauten ringsum: Mitte (x, z), Breite, Höhe, Tiefe. Hinter der Menge weit genug weg für den Drohnenflug zum Songstart. */
+export const HAEUSER = [
+  // hinter der Bühne
+  [-9.5, -15, 13, 13.2, 6],
+  [4, -19, 13, 21, 6],
+  [16.5, -14, 11, 15.8, 6],
+  // links und rechts
+  [-23, 2, 6, 18.4, 19],
+  [23.5, 5, 6, 13.2, 20],
+  // hinter der Menge
+  [-10, 31, 19, 15.8, 6],
+  [11, 32, 19, 21, 6],
+] as const;
+
 /** So hoch federt ein Lowrider im Refrain (m) */
 const HUB = 0.2;
 /** … und so weit kippt er dabei (Rad) */

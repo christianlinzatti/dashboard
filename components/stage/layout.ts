@@ -1,6 +1,5 @@
-/** Feste Maße der Bühne, die mehrere Teile teilen (Traverse über der Bühne, Rückwand dahinter). */
-export const TRUSS_Y = 4.3;
-export const TRUSS_Z = -2.6;
+/** Feste Maße der Bühne, die mehrere Teile teilen */
+export { TRUSS_Y, TRUSS_Z } from "@/lib/stage/masse";
 
 /**
  * Ebene für Feinheiten, die die Live-Bildschirme nicht mitfilmen (zu klein für deren Auflösung, z. B. Staub in den

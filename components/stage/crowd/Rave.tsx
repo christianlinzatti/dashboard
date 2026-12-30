@@ -19,7 +19,7 @@ import { useShaderArgs } from "../shader-args";
 import { TRUSS_Z } from "../layout";
 import type { Frame } from "../types";
 import { Laserfiguren } from "./Laserfiguren";
-import { SATT } from "./satt";
+import { SATT } from "../satt";
 
 type Props = {
   choreo: Choreography;
