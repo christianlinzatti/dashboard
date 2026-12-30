@@ -2,14 +2,19 @@
 
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
-import { Color, type InstancedMesh, type Mesh, type ShaderMaterial } from "three";
+import { Color, type InstancedMesh, Matrix4, type Mesh, type ShaderMaterial } from "three";
+import type { Choreography } from "@/lib/dance/typen";
+import { songContext } from "@/lib/song-context/store";
 import { wallIgnitionAt } from "@/lib/stage/signature";
+import { roehrenAt } from "@/lib/stage/wand-rufe";
 import { TRUSS_Y, TRUSS_Z } from "../layout";
 import { useShaderArgs } from "../shader-args";
 import { concreteTexture, Instances, mat, plainVertex, songSeconds, type VenueProps } from "./shared";
 
 const TUBES = 10;
-const tubeMatrices = Array.from({ length: TUBES }, (_, i) => mat({ p: [-5.4 + (i * 10.8) / (TUBES - 1), 2.4, TRUSS_Z - 0.6] }));
+const TUBE_H = 3.8;
+const tubePos = (i: number, y = 2.4): [number, number, number] => [-5.4 + (i * 10.8) / (TUBES - 1), y, TRUSS_Z - 0.6];
+const tubeMatrices = Array.from({ length: TUBES }, (_, i) => mat({ p: tubePos(i) }));
 const pillarMatrices = [-7.5, 7.5].flatMap((x) => [-1.5, 3.5, 8.5].map((z) => mat({ p: [x, 3, z] })));
 const BEAM_Z = [-1.8, 1.4, 4.6, 7.8];
 /** I-Profil: Steg und zwei Gurte */
@@ -18,10 +23,16 @@ const flangeMatrices = BEAM_Z.flatMap((z) => [-0.25, 0.25].map((y) => mat({ p: [
 
 /**
  * Rohe Betonwand mit senkrechten Leuchtröhren (blitzen im Takt), Stahlträger unter der Decke, Säulen.
+ * Vor dem Drop im Techno füllen sich die Röhren von unten nach oben (lib/stage/wand-rufe.ts).
  * Signature-Moment „Traverse“: die Traverse senkt sich und fährt im Aufbau hoch (Lampen hängen daran, siehe
  * MovingHeads), beim Einsatz zündet eine LED-Wand, die bis dahin unsichtbar auf dem Beton hing.
  */
-export function Warehouse({ lightsRef, accent, beatMs }: VenueProps & { beatMs: number }) {
+export function Warehouse({
+  lightsRef,
+  accent,
+  beatMs,
+  choreo,
+}: VenueProps & { beatMs: number; choreo: Pick<Choreography, "beatMs" | "mitrufe"> }) {
   const tex = useMemo(() => {
     const t = concreteTexture("beton-wand");
     t.repeat.set(4, 2);
@@ -33,6 +44,8 @@ export function Warehouse({ lightsRef, accent, beatMs }: VenueProps & { beatMs: 
   const white = useMemo(() => new Color("#f4f4ff"), []);
   const startColors = useMemo(() => tubeMatrices.map(() => new Color(0, 0, 0)), []);
   const c = useMemo(() => new Color(), []);
+  const matrix = useMemo(() => new Matrix4(), []);
+  const gefuellt = useRef(1);
   const truss = useRef<Mesh>(null);
   const led = useRef<ShaderMaterial>(null);
   const ledMesh = useRef<Mesh>(null);
@@ -67,10 +80,23 @@ export function Warehouse({ lightsRef, accent, beatMs }: VenueProps & { beatMs: 
     const t = songSeconds();
     const p = l?.signal.pulse ?? 0;
     const chase = l?.signal.chase ?? -1;
+    const roehren = roehrenAt(choreo, songContext.getState().positionMs);
+    const hoehe = Math.max(0.001, roehren?.hoehe ?? 1);
+    if (hoehe !== gefuellt.current) {
+      gefuellt.current = hoehe;
+      // sie werden dabei dicker: aus der Menge gesehen sind sie sonst nur Striche
+      const dick = roehren ? 1 + hoehe : 1;
+      for (let i = 0; i < TUBES; i++) {
+        matrix.makeScale(dick, hoehe, dick).setPosition(...tubePos(i, 2.4 - (TUBE_H * (1 - hoehe)) / 2));
+        m.setMatrixAt(i, matrix);
+      }
+      m.instanceMatrix.needsUpdate = true;
+    }
     for (let i = 0; i < TUBES; i++) {
       // Lauflicht beim großen Einsatz, sonst abwechselnd rot/weiß im Takt; nach der Zündung der LED-Wand alle hell
-      const on =
-        ign.level > 0
+      const on = roehren
+        ? roehren.hell * (0.7 + 0.4 * roehren.hoehe + 0.3 * p)
+        : ign.level > 0
           ? 0.6 + 0.4 * ign.level
           : chase >= 0
             ? Math.abs(i / (TUBES - 1) - chase) < 0.15
@@ -93,7 +119,7 @@ export function Warehouse({ lightsRef, accent, beatMs }: VenueProps & { beatMs: 
         <shaderMaterial ref={led} args={ledArgs} toneMapped={false} transparent depthWrite={false} />
       </mesh>
       <Instances matrices={tubeMatrices} colors={startColors} meshRef={tubes}>
-        <boxGeometry args={[0.07, 3.8, 0.07]} />
+        <boxGeometry args={[0.07, TUBE_H, 0.07]} />
         <meshBasicMaterial toneMapped={false} />
       </Instances>
       {/* Säulen */}

@@ -137,7 +137,7 @@ export function StageSet({
         />
       )}
       {theme.wall === "meer" && <Beach accent={theme.colors.accent} lightsRef={lightsRef} daylight={daylight} />}
-      {theme.wall === "beton" && <Warehouse accent={theme.colors.accent} lightsRef={lightsRef} beatMs={beatMs} />}
+      {theme.wall === "beton" && <Warehouse accent={theme.colors.accent} lightsRef={lightsRef} beatMs={beatMs} choreo={choreo} />}
       {theme.wall === "kirche" && <Cathedral accent={theme.colors.accent} lightsRef={lightsRef} />}
       {theme.wall === "led" && (
         <WallFrame scale={wallScale(theme)}>

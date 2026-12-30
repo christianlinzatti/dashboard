@@ -64,7 +64,10 @@ export function wandTafelAt(
   t: number,
   offsetMs = 0,
 ): Tafel | null {
-  const tafel = tafelAt(c, song, t, offsetMs) ?? originalTafelAt(c, song, t);
+  const zumSong = tafelAt(c, song, t, offsetMs);
+  // was man lesen will, wird nicht von den Rufen der Menge abgeschnitten
+  const mitmachen = zumSong?.kind === "ohoho" || zumSong?.kind === "balken";
+  const tafel = (mitmachen && originalTafelAt(c, song, t)) || (zumSong ?? originalTafelAt(c, song, t));
   if (tafel) return tafel;
   const album = albumTafelAt(c, t);
   const liste = album && albumListe(programmStore.getState(), c.trackKey);

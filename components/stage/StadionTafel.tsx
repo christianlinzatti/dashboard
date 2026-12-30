@@ -20,14 +20,24 @@ const ANSWER_COLOR = "#ffc94d";
  * Songzeile: ohne Rahmen, die Wand schimmert durch. Ein bis zwei Zeilen; alle Wörter haben ihren festen Platz, die noch
  * nicht gesungenen stehen nur als schwacher Schatten da.
  */
-function drawZeile(g: CanvasRenderingContext2D, w: number, h: number, words: readonly string[], lit: number) {
+function drawZeile(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  words: readonly string[],
+  lit: number,
+  /** zwischen den Wörtern; Silben tragen ihren Bindestrich selbst */
+  trenner = " ",
+  /** Mitte des Texts (Anteil der Höhe) */
+  mitte = 0.5,
+) {
   const veil = g.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.5);
   veil.addColorStop(0, "rgba(4,4,10,0.8)");
   veil.addColorStop(1, "rgba(4,4,10,0)");
   g.fillStyle = veil;
   g.fillRect(0, 0, w, h);
   // zweizeilig ab 16 Zeichen: Umbruch dort, wo beide Hälften am ähnlichsten lang sind
-  const len = (a: readonly string[]) => a.join(" ").length;
+  const len = (a: readonly string[]) => a.join(trenner).length;
   let cut = words.length;
   if (len(words) > 16 && words.length > 1) {
     const diff = (i: number) => Math.abs(len(words.slice(0, i)) - len(words.slice(i)));
@@ -36,22 +46,41 @@ function drawZeile(g: CanvasRenderingContext2D, w: number, h: number, words: rea
   const rows = [words.slice(0, cut), words.slice(cut)].filter((r) => r.length);
   const font = (size: number) => (g.font = `900 ${size}px system-ui, sans-serif`);
   font(130);
-  const widest = Math.max(...rows.map((r) => g.measureText(r.join(" ")).width));
+  const widest = Math.max(...rows.map((r) => g.measureText(r.join(trenner)).width));
   const size = Math.min(130, Math.floor((130 * w * 0.56) / widest));
   font(size);
   g.textAlign = "left";
   g.textBaseline = "middle";
-  const space = g.measureText(" ").width;
+  const space = g.measureText(trenner).width;
   let k = 0;
   rows.forEach((r, row) => {
-    let x = (w - g.measureText(r.join(" ")).width) / 2;
-    const y = h / 2 + (row - (rows.length - 1) / 2) * size * 1.15;
+    let x = (w - g.measureText(r.join(trenner)).width) / 2;
+    const y = h * mitte + (row - (rows.length - 1) / 2) * size * 1.15;
     for (const word of r) {
       g.fillStyle = k++ < lit ? "#fff" : "rgba(255,255,255,0.14)";
       g.fillText(word, x, y);
       x += g.measureText(word).width + space;
     }
   });
+}
+
+/** Balken bis zum Drop: je Schlag einer, jeder höher als der vorige; die gefüllten von der Akzentfarbe nach Weiß */
+function drawBalken(g: CanvasRenderingContext2D, w: number, h: number, voll: number, von: number, accent: string) {
+  const [x, breite, unten] = [w * 0.2, w * 0.6, h * 0.86];
+  const schritt = breite / von;
+  for (let i = 0; i < von; i++) {
+    const u = (i + 1) / von;
+    const hoehe = h * (0.12 + 0.6 * u * u);
+    const an = i < voll;
+    g.globalAlpha = an ? 1 : 0.16;
+    g.fillStyle = accent;
+    g.fillRect(x + i * schritt, unten - hoehe, schritt * 0.72, hoehe);
+    if (!an) continue;
+    g.globalAlpha = 0.75 * u * u;
+    g.fillStyle = "#fff";
+    g.fillRect(x + i * schritt, unten - hoehe, schritt * 0.72, hoehe);
+  }
+  g.globalAlpha = 1;
 }
 
 /** Titelliste des Albums: gespielte Titel mit Haken und gedämpft, der laufende hell, danach die kommenden */
@@ -98,9 +127,12 @@ function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
   const g = canvas.getContext("2d")!;
   const { width: w, height: h } = canvas;
   g.clearRect(0, 0, w, h);
-  if (t.words) return drawZeile(g, w, h, t.words, t.lit ?? 0);
+  // „Ohoho“ steht weiter oben: unten verdecken es Köpfe und Namensschilder
+  const rufend = t.kind === "ohoho";
+  if (t.words) return drawZeile(g, w, h, t.words, t.lit ?? 0, rufend ? "" : " ", rufend ? 0.24 : 0.5);
   g.fillStyle = "rgba(4,4,10,0.93)";
   g.fillRect(0, 0, w, h);
+  if (t.balken) return drawBalken(g, w, h, t.balken.voll, t.balken.von, accent);
   g.strokeStyle = accent;
   g.lineWidth = 10;
   g.strokeRect(w * 0.2, h * 0.1, w * 0.6, h * 0.8);
@@ -137,7 +169,7 @@ function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
 }
 
 /**
- * Stadion-Tafel vor dem Wandbild (Foto, Logo, Canvas): Sprechchor, Titel, Countdown und Antworten groß auf der
+ * Stadion-Tafel vor dem Wandbild (Foto, Logo, Canvas): Sprechchor, Titel, Countdown, Antworten und Rufe groß auf der
  * LED-Wand (lib/stage/tafel.ts). Ein Canvas, neu gezeichnet nur, wenn sich der Text ändert.
  */
 export function StadionTafel({
@@ -185,7 +217,7 @@ export function StadionTafel({
         : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;
-    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
+    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.balken?.voll ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
     if (key !== drawn.current) {
       drawn.current = key;
       drawTafel(canvas, t, accent);
