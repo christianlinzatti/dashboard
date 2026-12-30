@@ -195,7 +195,10 @@ test.describe("Spotify-Anbindung", () => {
   });
 
   test("DJ-Set: Techno auf Techno läuft im Mix durch, auf derselben Bühne und trotz Like ohne Zugabe", async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    // ohne „Bühne nach Tageszeit“: in der Dämmerung liefe Techno sonst im Weltraum
+    await page.addInitScript(() =>
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, daytime: false })),
+    );
     let state: "a" | "b" = "a";
     let progressMs = 1000;
     // verschiedene Künstler: sonst hielte schon der Tour-Look die Bühne fest
