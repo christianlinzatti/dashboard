@@ -11,6 +11,7 @@ import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { gruppentanzSchritte, gruppentanzShotAt } from "@/lib/stage/gruppentaenze";
 import { bengaloShotAt } from "@/lib/stage/fankurve";
+import { wandShotAt } from "@/lib/stage/hauswand-laser";
 import { raveShotAt } from "@/lib/stage/rave";
 import { geldregenShotAt } from "@/lib/stage/geldregen";
 import { pitShotAt, runterSchritte } from "@/lib/stage/pits";
@@ -762,6 +763,7 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
     const bars = (t - gr.startMs) / c.barMs;
     if (bars < GRUPPEN_SHOT_BARS || bars >= GRUPPEN_BARS - GRUPPEN_ENDE_BARS) return "ueberkopf";
   }
+  if (wandShotAt(c.staging?.wandlaser, t, c.barMs)) return "panorama";
   // DJ-Modus: Einstellung der Szene
   const szene = szenenShotAt(c, t);
   if (szene) return szene;

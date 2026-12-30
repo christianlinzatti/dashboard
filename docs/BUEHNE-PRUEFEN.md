@@ -172,6 +172,10 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Graffiti und Lowrider 9 s, Fenster als Equalizer 126 s und von unten 137,1 s, bei Tag `&tageszeit=tag`. Rauschen einzelne Fenster, kommt ein
   Zufallswert aus einem interpolierten Varying – was je Haus gleich ist (`vN`, `vS`, `vSeed`), muss `flat` sein. Am Boden neben der Bühne steht überall
   Publikum (bis 115° zur Seite): Kulisse dort verschwindet, darum parken die Wagen auf den Containern.
+- Laser auf den Hauswänden (`lib/stage/hauswand-laser.ts`): `?demo=neonlicht&typ=hiphop`, Refrains ab 40, 88 und 124 s (dort erst nach dem Equalizer).
+  Häuser hinter der Bühne 45,8–49,6 s (Kamera `panorama`), hinter der Menge 44,5 s. `&laser=zacken|etagen|fenster` legt die Figur fest. Die
+  Formeln stehen zweimal: im Fassaden-Shader und in `linieAt`/`umrahmt` für die Strahlen – nach Änderungen prüfen, dass die Strahlen auf den
+  Linien enden. In die Lücken zwischen den Häusern darf kein Strahl zeigen, sonst geht er dort aus (`RICHTUNGEN`).
 - Zeche (`components/stage/venues/Colliery.tsx`): `?demo=neonlicht&buehne=zeche&deutschrock=1` (Fahnen und Bengalos dazu). Hallen mit Schrift 2,5 s, Pfannen
   9 s, Abstich 124,6 s, Förderturm und Fackeln von unten 137,1 s. Glut in Shadern rot halten (Grün ≤ 0,5, Blau ≤ 0,1): heller als 1 kippt sie
   durch Tonwertkurve und Bloom ins Gelbe.

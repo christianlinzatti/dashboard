@@ -30,6 +30,8 @@ test.describe("Bühne & Licht", () => {
     // Rap wählt die Bühne selbst; Fenster als Equalizer
     { theme: "hinterhof", q: "demo=neonlicht&typ=hiphop&t=126000&lyrics=karaoke", fx: "funken" },
     { theme: "hinterhof-fenster", q: "demo=neonlicht&typ=hiphop&t=137100&lyrics=karaoke", fx: "konfetti" },
+    // Laser malen auf die Hauswände, die Kamera zeigt die Häuser hinter der Bühne
+    { theme: "hinterhof-laser", q: "demo=neonlicht&typ=hiphop&t=46800&lyrics=karaoke&laser=zacken", fx: "konfetti" },
     // glühende Hallen, flüssiges Eisen, Förderturm von unten
     { theme: "zeche", q: "demo=neonlicht&buehne=zeche&deutschrock=1&t=126000&lyrics=karaoke", fx: "funken" },
     { theme: "zeche-abstich", q: "demo=neonlicht&buehne=zeche&deutschrock=1&t=137100&lyrics=karaoke", fx: "konfetti" },

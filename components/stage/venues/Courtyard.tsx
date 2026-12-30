@@ -6,27 +6,31 @@ import { CanvasTexture, Color, type Group, type ShaderMaterial, SRGBColorSpace }
 import { rng } from "@/lib/dance/rng";
 import { useSongContext } from "@/lib/song-context/store";
 import type { DayPhase } from "@/lib/stage/daylight";
-import { graffitiWort, hydraulikAt } from "@/lib/stage/hinterhof";
+import type { Choreography } from "@/lib/dance/typen";
+import {
+  BODEN_Y,
+  ETAGE_H,
+  FENSTER_B,
+  linienHell,
+  QUELLEN,
+  RICHTUNG_AB,
+  WANDFIGUREN,
+  wandFreiFuerLaser,
+  wandlaserAt,
+  WANDSTRAHLEN,
+  wandstrahlenAt,
+} from "@/lib/stage/hauswand-laser";
+import { graffitiWort, HAEUSER, hydraulikAt } from "@/lib/stage/hinterhof";
+import { satz, puls as laserPuls } from "@/lib/stage/laser-show";
 import { fensterAt } from "@/lib/stage/signature";
 import { TRUSS_Y, TRUSS_Z } from "../layout";
+import { SATT } from "../satt";
 import { useShaderArgs } from "../shader-args";
+import { Laserstrahlen, schlaegeSeit, zweiFarben } from "../Laserstrahlen";
+import type { Frame } from "../types";
 import { Instances, mat, songSeconds, type VenueProps } from "./shared";
 
-/** Plattenbauten ringsum: Mitte, Breite × Höhe × Tiefe. Hinter der Menge weit genug weg für den Drohnenflug zum Songstart. */
-const HAEUSER = (
-  [
-    // hinter der Bühne
-    [-9.5, -15, 13, 13.2, 6],
-    [4, -19, 13, 21, 6],
-    [16.5, -14, 11, 15.8, 6],
-    // links und rechts
-    [-23, 2, 6, 18.4, 19],
-    [23.5, 5, 6, 13.2, 20],
-    // hinter der Menge
-    [-10, 31, 19, 15.8, 6],
-    [11, 32, 19, 21, 6],
-  ] as const
-).map(([x, z, w, h, d]) => mat({ p: [x, h / 2 - 0.26, z], s: [w, h, d] }));
+const haeuserMatrices = HAEUSER.map(([x, z, w, h, d]) => mat({ p: [x, h / 2 + BODEN_Y, z], s: [w, h, d] }));
 
 /** Container links und rechts neben der LED-Wand (darauf parken die Lowrider), weiter außen je zwei übereinander */
 const CONTAINER_W = 4.6;
@@ -176,6 +180,7 @@ function wellblech() {
 /**
  * Hinterhof: Bühne zwischen Plattenbauten, in deren Fenstern Licht brennt und Nachbarn mitwippen. Neben der LED-Wand
  * stehen Container mit dem Namen des Künstlers als Graffiti, darauf zwei Lowrider, die im Refrain hüpfen.
+ * Im Refrain malen zwei Laser Figuren auf die Fassaden (lib/stage/hauswand-laser.ts).
  * Signature-Moment „Fensterlicht“ (lib/stage/signature.ts): die Fenster gehen aus und werden beim Einsatz zum Equalizer.
  */
 export function Courtyard({
@@ -184,7 +189,15 @@ export function Courtyard({
   lightsRef,
   beatMs,
   daylight,
-}: VenueProps & { second: string; beatMs: number; daylight?: DayPhase }) {
+  choreo,
+  frameRef,
+}: VenueProps & {
+  second: string;
+  beatMs: number;
+  daylight?: DayPhase;
+  choreo: Choreography;
+  frameRef: React.RefObject<Frame>;
+}) {
   const name = useSongContext((s) => s.song?.artists[0]?.name ?? "Sonic");
   const titel = useSongContext((s) => s.song?.track.title ?? "Stage");
   const blech = useMemo(() => wellblech(), []);
@@ -194,6 +207,16 @@ export function Courtyard({
   );
   useEffect(() => () => blech.dispose(), [blech]);
   useEffect(() => () => bilder.forEach((t) => t.dispose()), [bilder]);
+
+  const dominant = useSongContext((s) => s.song?.album.palette.dominant ?? second);
+  const [laserA, laserB] = zweiFarben(accent, dominant);
+  /** Laser auf den Hauswänden: Figur, Helligkeit und Schläge seit Beginn */
+  const laserStand = () => {
+    const f = frameRef.current;
+    const w = f.playing ? wandlaserAt(choreo.staging?.wandlaser, f.t, beatMs) : null;
+    const hell = w ? w.hell * wandFreiFuerLaser(lightsRef.current, beatMs) : 0;
+    return w && hell > 0.01 ? { figur: w.figur, hell, schlag: schlaegeSeit(f, w.startMs, beatMs) } : null;
+  };
 
   const fassade = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(
@@ -205,8 +228,15 @@ export function Courtyard({
       uTag: { value: daylight === "tag" ? 1 : daylight === "daemmerung" ? 0.25 : 0 },
       uA: { value: new Color(accent) },
       uB: { value: new Color(second) },
+      uLaser: { value: 0 },
+      uFigur: { value: 0 },
+      uSchlag: { value: 0 },
+      uSatz: { value: 0 },
+      uPulsL: { value: 0 },
+      uLA: { value: new Color(laserA) },
+      uLB: { value: new Color(laserB) },
     }),
-    [accent, second, daylight],
+    [accent, second, daylight, laserA, laserB],
   );
   const args = useShaderArgs({ uniforms, vertexShader: fassadeVertex, fragmentShader: fassadeFragment });
   const wagen = useRef<Array<Group | null>>([]);
@@ -220,6 +250,14 @@ export function Courtyard({
       u.uPuls!.value = puls;
       u.uDunkel!.value = f.dunkel;
       u.uEq!.value = f.equalizer;
+      const w = laserStand();
+      u.uLaser!.value = w ? w.hell * linienHell(w.schlag) : 0;
+      if (w) {
+        u.uFigur!.value = WANDFIGUREN.indexOf(w.figur);
+        u.uSchlag!.value = Math.floor(w.schlag);
+        u.uSatz!.value = satz(w.schlag);
+        u.uPulsL!.value = laserPuls(w.schlag);
+      }
     }
     WAGEN.forEach((_, i) => {
       const g = wagen.current[i];
@@ -232,10 +270,19 @@ export function Courtyard({
 
   return (
     <group>
-      <Instances matrices={HAEUSER}>
+      <Instances matrices={haeuserMatrices}>
         <boxGeometry args={[1, 1, 1]} />
         <shaderMaterial ref={fassade} args={args} />
       </Instances>
+      <Laserstrahlen
+        anzahl={WANDSTRAHLEN}
+        farben={[laserA, laserB]}
+        anWand
+        standAt={() => {
+          const w = laserStand();
+          return w && { hell: 1.1 * w.hell, strahlen: wandstrahlenAt(w.figur, w.schlag), zeit: frameRef.current.t / 1000 };
+        }}
+      />
       <Instances matrices={containerMatrices} colors={containerFarben}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial map={blech} roughness={0.7} metalness={0.25} />
@@ -287,8 +334,9 @@ export function Courtyard({
 const WAGEN_FARBEN = WAGEN.map((w) => KASTEN.map((k) => new Color("farbe" in k ? k.farbe : w.farbe)));
 
 const fassadeVertex = /* glsl */ `
-  varying vec3 vP; flat varying vec3 vN; flat varying vec3 vS; flat varying float vSeed;
+  varying vec3 vP; flat varying vec3 vN; flat varying vec3 vS; flat varying vec2 vM; flat varying float vSeed;
   void main() {
+    vM = instanceMatrix[3].xz;
     vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
     vP = position * vS + vec3(0.0, vS.y * 0.5, 0.0);
     vN = normal;
@@ -301,9 +349,43 @@ const fassadeVertex = /* glsl */ `
  * Fassade eines Plattenbaus: Platten mit Fugen, je Zelle ein Fenster (2,2 × 2,6 m), manche Spalten mit Balkonen. In den
  * hellen Fenstern steht ab und zu jemand und wippt mit.
  */
-const fassadeFragment = /* glsl */ `
+const fassadeFragment = /* glsl */ `${SATT}
   uniform float uTime, uPuls, uDunkel, uEq, uTag; uniform vec3 uA, uB;
-  varying vec3 vP; flat varying vec3 vN; flat varying vec3 vS; flat varying float vSeed;
+  uniform float uLaser, uFigur, uSchlag, uSatz, uPulsL; uniform vec3 uLA, uLB;
+  varying vec3 vP; flat varying vec3 vN; flat varying vec3 vS; flat varying vec2 vM; flat varying float vSeed;
+  // Laserlinie im Abstand d (m): heller Kern, weicher Schein, aus der Ferne nicht dünner als ein Bildpunkt
+  float strich(float d, float px) {
+    return 2.2 * (1.0 - smoothstep(0.035, 0.07 + px, d)) + 0.3 * exp(-d * d * 7.0);
+  }
+  // Was die beiden Laser an die Wand malen – dieselben Formeln wie in lib/stage/hauswand-laser.ts
+  vec3 laser(vec2 id, vec2 f, vec2 zelle, float etagen, float px) {
+    vec3 farbeA = satt(uLA), farbeB = satt(uLB);
+    float rechts = step(0.0, vM.x + vP.x);
+    vec2 q = mix(vec2(${QUELLEN[0][0].toFixed(2)}, ${QUELLEN[0][2].toFixed(2)}), vec2(${QUELLEN[1][0].toFixed(2)}, ${QUELLEN[1][2].toFixed(2)}), rechts);
+    vec2 weg = vM + vP.xz - q;
+    // nur Wände, die der Laser sieht
+    if (dot(vN.xz, weg) > 0.0) return vec3(0.0);
+    if (uFigur > 1.5) {
+      if (id.y < 1.0 || id.y >= etagen || mod(id.x + id.y + uSchlag, 4.0) > 0.5) return vec3(0.0);
+      vec2 r = abs(f - vec2(0.5, 0.56)) * zelle - vec2(0.36, 0.33) * zelle;
+      float d = max(r.x, r.y) > 0.0 ? length(max(r, 0.0)) : -max(r.x, r.y);
+      return mix(farbeA, farbeB, mod(id.x, 2.0)) * strich(d, px);
+    }
+    float dist = length(weg);
+    float w = atan(weg.x * (2.0 * rechts - 1.0), -weg.y);
+    if (w < ${RICHTUNG_AB.toFixed(2)}) w += 6.2831853;
+    if (uFigur > 0.5) {
+      vec2 u = vP.y / ${ETAGE_H.toFixed(2)} - uSatz - vec2(0.25, 1.5);
+      vec2 d = abs(mod(u + 1.25, 2.5) - 1.25) * ${ETAGE_H.toFixed(2)};
+      return farbeA * strich(d.x, px) + farbeB * strich(d.y, px);
+    }
+    float zacke = 4.0 * abs(fract(1.6 * w - 0.25 * uSatz) - 0.5) - 1.0;
+    float hub = 1.0 + 1.8 * uPulsL;
+    // schräge Linien: Abstand quer zur Linie, nicht senkrecht
+    float steil = 6.4 * hub / dist;
+    vec2 d = abs(vP.y - 6.4 - vec2(zacke, -zacke) * hub) / sqrt(1.0 + steil * steil);
+    return farbeA * strich(d.x, px) + farbeB * strich(d.y, px);
+  }
   float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + vSeed * 91.7) * 43758.5453); }
   // weiches Rechteck, aus der Ferne ohne Flimmern
   float rect(vec2 p, vec2 a, vec2 b, vec2 w) {
@@ -315,9 +397,9 @@ const fassadeFragment = /* glsl */ `
     if (abs(vN.y) > 0.5) { gl_FragColor = vec4(putz * 0.6, 1.0); return; }
     float quer = abs(vN.x) > 0.5 ? vP.z + vS.z * 0.5 : vP.x + vS.x * 0.5;
     float breite = abs(vN.x) > 0.5 ? vS.z : vS.x;
-    float spalten = floor(breite / 2.2 + 0.5);
-    float etagen = floor(vS.y / 2.6 + 0.01);
-    vec2 g = vec2(quer / breite * spalten, vP.y / 2.6);
+    float spalten = floor(breite / ${FENSTER_B.toFixed(2)} + 0.5);
+    float etagen = floor(vS.y / ${ETAGE_H.toFixed(2)} + 0.01);
+    vec2 g = vec2(quer / breite * spalten, vP.y / ${ETAGE_H.toFixed(2)});
     vec2 id = floor(g); vec2 f = fract(g);
     vec2 w = clamp(fwidth(g), 0.001, 0.4);
     float flaeche = vN.x * 3.0 + vN.z;
@@ -356,6 +438,10 @@ const fassadeFragment = /* glsl */ `
       float br = balkon * rect(f, vec2(0.06, 0.02), vec2(0.94, 0.34), w);
       vec3 farbig = mix(vec3(0.32, 0.2, 0.12), vec3(0.12, 0.24, 0.3), step(0.5, vSeed)) * mix(0.45, 1.5, uTag);
       c = mix(c, farbig * (1.0 + 0.4 * uPuls * exp(-vP.y * 0.2)), br);
+    }
+    if (uLaser > 0.01 && vP.y < vS.y - 0.05) {
+      vec2 zelle = vec2(breite / spalten, ${ETAGE_H.toFixed(2)});
+      c += laser(id, f, zelle, etagen, max(w.x * zelle.x, w.y * zelle.y)) * uLaser * (1.0 - 0.6 * uTag);
     }
     gl_FragColor = vec4(c, 1.0);
     #include <tonemapping_fragment>

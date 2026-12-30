@@ -340,6 +340,9 @@ export type BuildUp = { startMs: number; endMs: number };
 
 export type DroneShow = { startMs: number; endMs: number };
 
+export type Wandfigur = "zacken" | "etagen" | "fenster";
+export type Wandlaser = { startMs: number; endMs: number; figur: Wandfigur };
+
 export type Staging = {
   /** Laufsteg im Finale (Kameraflug, Mitsingen draußen) */
   runway: RunwayPlan | null;
@@ -352,6 +355,8 @@ export type Staging = {
   drones: DroneShow | null;
   /** Signature-Momente der Bühne (lib/stage/signature.ts) */
   signatures?: Signature[];
+  /** Hinterhof: Laser auf den Hauswänden im Refrain (lib/stage/hauswand-laser.ts) */
+  wandlaser?: Wandlaser[];
   /** Zugabe: die Band kommt zum Songbeginn von der Seite zurück an ihre Instrumente */
   encore?: boolean;
 };

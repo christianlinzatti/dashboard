@@ -43,6 +43,7 @@ export function StageSet({
   lightsRef,
   daylight,
   choreo,
+  frameRef,
   wandDeckung,
   reflectorResolution = 512,
 }: {
@@ -56,8 +57,9 @@ export function StageSet({
   lightsRef: React.RefObject<LightFrame | null>;
   /** Tageszeit (Freiluftbühnen); ohne: der gestaltete Himmel */
   daylight?: DayPhase;
-  /** Plan des Songs – für das Leitmotiv auf der LED-Wand (lib/stage/leitmotiv.ts) */
-  choreo?: Choreography;
+  /** Plan des Songs – für das Leitmotiv auf der LED-Wand (lib/stage/leitmotiv.ts) und die Laser im Hinterhof */
+  choreo: Choreography;
+  frameRef: React.RefObject<Frame>;
   /** wie viel der LED-Wand gerade ein Bild ersetzt (0–1, SongbildWall) */
   wandDeckung?: React.RefObject<number>;
 }) {
@@ -113,7 +115,15 @@ export function StageSet({
         </>
       )}
       {theme.truss === "container" && (
-        <Courtyard accent={accent} second={theme.colors.accent} lightsRef={lightsRef} beatMs={beatMs} daylight={daylight} />
+        <Courtyard
+          accent={accent}
+          second={theme.colors.accent}
+          lightsRef={lightsRef}
+          beatMs={beatMs}
+          daylight={daylight}
+          choreo={choreo}
+          frameRef={frameRef}
+        />
       )}
       {theme.truss === "kran" && <Colliery accent={accent} lightsRef={lightsRef} beatMs={beatMs} daylight={daylight} />}
       {theme.wall === "meer" && <Beach accent={theme.colors.accent} lightsRef={lightsRef} daylight={daylight} />}
