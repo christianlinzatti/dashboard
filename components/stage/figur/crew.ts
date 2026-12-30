@@ -76,6 +76,8 @@ import { micZumMund } from "@/components/stage/griff";
 import { crowdGestureAt, curtainRaiseAt, holdOf, holdMax } from "@/lib/dance/gestures";
 import { accentAt } from "@/lib/dance/accents";
 import { songContext } from "@/lib/song-context/store";
+import { ohohoArmeAt, ohohoSchwung, punchlineAt } from "@/lib/stage/ruf-antwort";
+import { taktVon } from "@/lib/dance/zeit";
 
 /**
  * Ein Sänger oder Tänzer in einem Bild der Bühne: Platz und Gesten über dem Tanz, von der kleinen (Akzent, Nicken) bis zur
@@ -84,6 +86,11 @@ import { songContext } from "@/lib/song-context/store";
 
 /** So weit (rad) wiegt sich die Crew zur Hintergrundstimme zur Seite */
 const BACKING_SWAY = 0.09;
+
+/** „Ohoho“: so weit (m) schwenken die Hände über dem Kopf zur Seite; Fächeln: Ausschlag (m) und Tempo der Hand */
+const OHO_SCHWUNG = 0.26;
+const FAECHELN = 0.09;
+const FAECHELN_HZ = 3.5;
 
 /** Line Dance: die Arme, wie der Tanz sie hält (zwei Arme zu je drei Knochen) – danach verstellen Gesten sie */
 const TANZARME = Array.from({ length: 6 }, () => new Quaternion());
@@ -367,6 +374,12 @@ export function bewegeCrew(bild: CrewBild) {
         TARGET_HEIGHT * look.height * 0.8,
         0.55,
       );
+    // Antwort auf die Rufe der Menge (lib/stage/ruf-antwort.ts): beim „Ohoho“ schwenken alle mit, nach der Punchline nickt der Rapper
+    const dran = f.playing && !f.pause && !eigen ? frei : 0;
+    const oho = dran * ohohoArmeAt(choreo, f.t, choreo.order[0] === member.avatarId);
+    const punch = dran ? punchlineAt(choreo, choreo.order, f.t - songContext.getState().playback.offsetMs) : null;
+    const heiss = punch?.wer === member.avatarId ? dran * punch.weit : 0;
+    if (punch && choreo.order[0] === member.avatarId) bendForward(root, neck.slice(-1), EINSATZ_NICK * punch.nicken * dran);
     // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
     // … eine Einlage zum Wandbild geht vor (unten, nach den übrigen Gesten)
     const einlage = f.playing && !f.pause ? f.bild?.einlage : null;
@@ -377,6 +390,8 @@ export function bewegeCrew(bild: CrewBild) {
       reaction.jubeln < 0.1 &&
       invite < 0.1 &&
       sing <= 0 &&
+      oho < 0.1 &&
+      heiss < 0.1 &&
       !f.pause &&
       hand < 0.1 &&
       (five?.amount ?? 0) < 0.1 &&
@@ -412,6 +427,30 @@ export function bewegeCrew(bild: CrewBild) {
         for (const arm of arms)
           reachPartly(group.current, arm, HAND.set(x * sideOf(group.current, arm), h * y, z), reaction.jubeln * frei);
       }
+    }
+    if (oho > 0.001) {
+      group.current.updateMatrixWorld(true);
+      const x = OHO_SCHWUNG * ohohoSchwung((f.t - (f.anchorMs ?? 0)) / choreo.beatMs, taktVon(choreo));
+      for (const arm of arms)
+        reachPartly(
+          group.current,
+          arm,
+          HAND.set(0.26 * sideOf(group.current, arm) + x, TARGET_HEIGHT * look.height * 1.2, 0.12),
+          oho * (1 - reaction.jubeln),
+        );
+    }
+    // … und einer fächelt sich mit der freien Hand Luft zu
+    if (heiss > 0.001) {
+      group.current.updateMatrixWorld(true);
+      const w = FAECHELN * Math.sin((f.t / 1000) * FAECHELN_HZ * 2 * Math.PI);
+      for (const arm of arms)
+        if (!arm.right)
+          reachPartly(
+            group.current,
+            arm,
+            HAND.set((0.2 + w) * sideOf(group.current, arm), TARGET_HEIGHT * look.height * 0.84, 0.26),
+            heiss,
+          );
     }
     if (gesture > 0.001) {
       group.current.updateMatrixWorld(true);

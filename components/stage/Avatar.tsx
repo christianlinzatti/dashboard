@@ -64,6 +64,7 @@ import { aufIhreArt, tanzAnteil, tanzartOf, tanzStaerke } from "@/lib/dance/tanz
 import { tanzeAufIhreArt } from "@/components/stage/figur/tanzart";
 import { settleFeet, type FeetState } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
+import { ohohoMikroAt } from "@/lib/stage/ruf-antwort";
 import { rufAt } from "@/lib/stage/rufe";
 import { expressionAt, lifeSeed } from "@/lib/dance/life";
 import { atemAt, gesangsEinsaetze, gesangsFenster } from "@/lib/dance/blicke";
@@ -441,10 +442,10 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     });
 
     // Mitsing-Moment: der Lead hält das Mikrofon ins Publikum und schweigt – die Menge singt
-    // … ebenso bei jeder Antwort im Call-and-Response (lib/stage/rufe.ts)
+    // … ebenso bei jeder Antwort im Call-and-Response (lib/stage/rufe.ts) und beim „Ohoho“ der Menge
     const sing =
       f.playing && sings && choreo.order[0] === member.avatarId
-        ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), rufAt(choreo.rufe, f.t))
+        ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), rufAt(choreo.rufe, f.t), ohohoMikroAt(choreo, f.t))
         : 0;
     // Lippensynchron (nach der Animation): Silben aus den Lyrics, mit Mikrofon zusätzlich nach der Lautstärke
     // Gitarrist und Bassist am gemeinsamen Mikrofon (Refrain): singen die Zeilen des Leads mit

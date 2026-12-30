@@ -184,6 +184,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   t = 149 500 (über die Köpfe) und 152 300 (von vorn), vor dem Drop `?demo=instrumental` t = 41 500. Die Reaktion auf die Punchline liegt in den Demos
   nie in der Publikumskamera (Funkenflug 27 400, Neonlicht 28 000, je mit `typ=hiphop&rap=1`): im Playwright-Skript `shaderSource` abfangen,
   `uniform vec3 uReakt;` durch `const vec3 uReakt = vec3(1.0, 1.0, 0.3);` ersetzen und `?demo=instrumental&t=51300` ansehen. So geht es mit jeder Uniform.
+- … und wie die Bühne darauf antwortet (`lib/stage/ruf-antwort.ts`): „Ohoho“ `?demo=neonlicht&deutschrock=1&buehne=zeche` t = 157 259 (Arme rechts, Mikrofon in
+  der Menge), 158 227 (Arme links), 160 800 (Sängerin schwenkt mit); DJ `?demo=instrumental&t=37500`; Punchline `?demo=neonlicht&typ=hiphop&rap=1&t=28700`.
 - Einzelne erhobene Arme in der Menge gehen steil nach oben oder sind angezogen (`ARM_STEIL`, `faustZug` in `components/stage/crowd/shared.ts`), nie schräg
   nach vorn gestreckt: im Standbild sähe eine ganze Menge so nach einem Gruß aus. Neue Gesten mit einem Arm darum immer von vorn ansehen (t = 51 300).
 - Raumklang (`lib/live/raumklang.ts`): `/einstellungen` → Publikumsgeräusche, Bühne wählen, „▶ Applaus“. Ohne Ohren prüfen: im Playwright-Skript

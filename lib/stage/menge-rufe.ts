@@ -19,7 +19,7 @@ const REAKTION_HOCH = 0.16;
 const weich = (v: number) => easeInOut(Math.max(0, Math.min(1, v)));
 
 /** „Ohoho“: mehrere hintereinander gelten als ein Stück */
-function ohohoStueck(c: MitRufen, t: number): { startMs: number; endMs: number } | null {
+export function ohohoStueck(c: MitRufen, t: number): { startMs: number; endMs: number } | null {
   const alle = c.mitrufe?.filter((m) => m.art === "oho") ?? [];
   let bis = alle.findIndex((m) => t >= m.startMs && t < m.endMs);
   if (bis < 0) return null;
