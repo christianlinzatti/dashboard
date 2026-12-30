@@ -9,11 +9,13 @@ const gehoert = (um: number, titel: string, kuenstler: string) => ({
   track_metadata: { track_name: titel, artist_name: kuenstler, mbid_mapping: { artists: feld(kuenstler) } },
 });
 
-async function listenbrainz(page: Page) {
+/** `langsamMs`: so lange braucht jede Antwort */
+async function listenbrainz(page: Page, langsamMs = 0) {
   const gefragt: string[] = [];
-  await page.route("https://api.listenbrainz.org/**", (r) => {
+  await page.route("https://api.listenbrainz.org/**", async (r) => {
     const { pathname } = new URL(r.request().url());
     gefragt.push(pathname);
+    if (langsamMs) await new Promise((fertig) => setTimeout(fertig, langsamMs));
     const json = (body: unknown) => r.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } });
     if (!pathname.includes(`/${KONTO}/`))
       return r.fulfill({ status: 404, json: { code: 404 }, headers: { "access-control-allow-origin": "*" } });
@@ -28,7 +30,15 @@ async function listenbrainz(page: Page) {
       });
     if (pathname.endsWith("/artists"))
       return json({
-        payload: { to_ts: stunden(12), total_artist_count: 1, artists: [{ artist_name: "Band", listen_count: 90 }] },
+        payload: {
+          to_ts: stunden(12),
+          total_artist_count: 3,
+          artists: [
+            { artist_name: "Band", listen_count: 90 },
+            { artist_name: "Schon Bekannt", listen_count: 12 },
+            { artist_name: "Einmal Gehört", listen_count: 1 },
+          ],
+        },
       });
     if (pathname.endsWith("/get-feedback")) return json({ feedback: [gehoert(0, "Liebling", "Band")] });
     return json({
@@ -41,6 +51,15 @@ async function listenbrainz(page: Page) {
 }
 const verbunden = (page: Page) =>
   page.addInitScript((listenbrainz) => localStorage.setItem("ss_settings", JSON.stringify({ listenbrainz })), KONTO);
+
+/** nur Anzeigen, keine Bühne nötig */
+const ohneBuehne = (page: Page) =>
+  page.addInitScript(() => {
+    const echt = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, art: string, ...rest: unknown[]) {
+      return art.startsWith("webgl") ? null : (echt as (...a: unknown[]) => unknown).call(this, art, ...rest);
+    } as typeof echt;
+  });
 
 test("Einstellungen: ListenBrainz-Konto verbinden und trennen", async ({ page }) => {
   await page.route("**/api/prefs", (r) => r.fulfill({ json: { area: { name: "Wien", lat: 48.2, lon: 16.4, radiusKm: 100 } } }));
@@ -69,16 +88,11 @@ test("Einstellungen: ListenBrainz-Konto verbinden und trennen", async ({ page })
   expect(await gemerkt()).toBe("");
 });
 
-test("Live: Hörzahl und Herz aus ListenBrainz", async ({ page }) => {
-  // nur Anzeigen, keine Bühne nötig
-  await page.addInitScript(() => {
-    const echt = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, art: string, ...rest: unknown[]) {
-      return art.startsWith("webgl") ? null : (echt as (...a: unknown[]) => unknown).call(this, art, ...rest);
-    } as typeof echt;
-  });
+test("Live: Hörzahl und Herz aus ListenBrainz, auch wenn es langsam antwortet", async ({ page }) => {
+  await ohneBuehne(page);
   await verbunden(page);
-  await listenbrainz(page);
+  // länger, als ein Song darauf wartet (4 s) und als sonst eine Quelle Zeit hat: Die Angaben werden nachgetragen
+  await listenbrainz(page, 9000);
   const track = {
     id: "e2e-listenbrainz",
     type: "track",
@@ -97,9 +111,9 @@ test("Live: Hörzahl und Herz aus ListenBrainz", async ({ page }) => {
   await page.route("**/api/info?*", (r) => r.fulfill({ json: { complete: true, info: { artists: {}, photos: [] } } }));
   await page.route("**/api/personal?*", (r) => r.fulfill({ json: { user: { trackSaved: true, artists: {} } } }));
   await page.goto("/");
-  await expect(page.getByTestId("badge-plays")).toHaveText("74× gehört");
-  await expect(page.getByTestId("badge-listenbrainz")).toContainText("ListenBrainz");
   await expect(page.getByTestId("badge-saved")).toBeVisible();
+  await expect(page.getByTestId("badge-plays")).toHaveText("74× gehört", { timeout: 45_000 });
+  await expect(page.getByTestId("badge-listenbrainz")).toContainText("ListenBrainz");
 });
 
 test("Startbildschirm: Woche und zuletzt gehört aus ListenBrainz", async ({ page }) => {
@@ -123,4 +137,60 @@ test("Startbildschirm: Woche und zuletzt gehört aus ListenBrainz", async ({ pag
   await expect(liste).toContainText("Zuletzt gehört · ListenBrainz");
   await expect(liste).toContainText("Unterwegs gehört");
   await expect(liste).not.toContainText("Von Spotify");
+});
+
+/** Vorschläge vom Server: der erste ist dir längst bekannt */
+const vorschlaege = ["Schon Bekannt", "Einmal Gehört", "Ganz Neu"].map((name) => ({ name }));
+
+test("„Neu für dich“ lässt weg, wen du laut ListenBrainz schon hörst", async ({ page }) => {
+  await ohneBuehne(page);
+  await verbunden(page);
+  await listenbrainz(page);
+  const track = {
+    id: "e2e-neu-fuer-dich",
+    type: "track",
+    name: "Entdeckerlied",
+    duration_ms: 200_040,
+    explicit: false,
+    external_ids: { isrc: "GBDUW0000059" },
+    artists: [{ id: "0OdUWJ0sBjDrqHygGUXeCF", name: "Band" }],
+    album: { name: "A", images: [{ url: "/demo/pulsar.svg", width: 300, height: 300 }] },
+  };
+  // 12 s vor Songende steht die Karte
+  await page.route("**/api/now-playing", (r) =>
+    r.fulfill({ json: { state: "playing", progressMs: 188_000, fetchedAt: 0, track, user: "T" } }),
+  );
+  await page.route("**/api/lyrics?*", (r) =>
+    r.fulfill({ json: { lyrics: null, instrumental: true, cached: false, attempts: [] } }),
+  );
+  await page.route("**/api/neu-fuer-dich?*", (r) => r.fulfill({ json: { artists: vorschlaege } }));
+  await page.goto("/");
+  const karte = page.getByTestId("discover-card");
+  await expect(karte).toBeVisible({ timeout: 20_000 });
+  await expect(karte.getByTestId("discover-artist")).toHaveCount(2);
+  await expect(karte).toContainText("Einmal Gehört");
+  await expect(karte).toContainText("Ganz Neu");
+  await expect(karte).not.toContainText("Schon Bekannt");
+});
+
+test("Konzertseite: ähnliche Künstler ohne die, die du laut ListenBrainz schon hörst", async ({ page }) => {
+  await verbunden(page);
+  await listenbrainz(page);
+  await page.route("**/api/prefs", (r) => r.fulfill({ json: { area: { name: "Wien", lat: 48.2, lon: 16.4, radiusKm: 100 } } }));
+  let gefragt = "";
+  await page.route("**/api/concerts?**", (r) => {
+    gefragt += new URL(r.request().url()).searchParams.get("names") ?? "";
+    return r.fulfill({
+      json: { concerts: [], setlists: {}, providers: [], area: { name: "Wien", radiusKm: 100 }, sources: [] },
+    });
+  });
+  await page.route("**/api/neu-fuer-dich/aehnlich", (r) =>
+    r.fulfill({ json: { seeds: ["Band"], artists: vorschlaege.map((a) => ({ ...a, because: ["Band"] })) } }),
+  );
+  await page.goto("/konzerte");
+  const liste = page.getByTestId("similar").getByTestId("similar-item");
+  await expect(liste).toHaveCount(2);
+  await expect(liste.first()).toContainText("Einmal Gehört");
+  await expect.poll(() => gefragt).toContain("Ganz Neu");
+  expect(gefragt).not.toContain("Schon Bekannt");
 });

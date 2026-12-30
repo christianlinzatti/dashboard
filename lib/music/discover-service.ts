@@ -16,11 +16,10 @@ import { deezerArtistByIsrc, deezerArtistByName, deezerRelated, type DeezerRelat
 type Call = (path: string) => Promise<Response>;
 
 /**
- * so viele Deezer-Kandidaten prüft der Server bei Spotify (je eine Suche, gecacht), so viele schickt er dem Browser –
- * der wählt daraus die drei für die Karte (Abwechslung über den Abend, lib/discover/memory.ts)
+ * so viele Deezer-Kandidaten prüft der Server bei Spotify (je eine Suche, gecacht) und schickt sie dem Browser – der streicht,
+ * wen du laut ListenBrainz schon hörst (`nochNeu`), und wählt daraus die drei für die Karte (lib/discover/memory.ts)
  */
 const DISCOVER_CANDIDATES = 10;
-const DISCOVER_SEND = 6;
 /** „zuletzt gehört“ je Konto kurz merken: ändert sich höchstens um einen Song je Songwechsel */
 const RECENT_TTL_S = 180;
 
@@ -169,13 +168,12 @@ export function createDiscoverService(deps: {
   }
 
   /** Kandidaten mit Spotify abgleichen und Gefolgte entfernen */
-  async function resolve<T extends Related>(candidates: readonly T[], call: Call, max: number) {
+  async function resolve<T extends Related>(candidates: readonly T[], call: Call) {
     const matched = await Promise.all(candidates.map(async (a) => ({ a, sp: await spotifyFor(a.name, call) })));
     const ids = matched.flatMap((m) => (m.sp ? [m.sp.id] : []));
     const followed = ids.length ? await artistsFollowed(call, ids).catch(() => ({}) as Record<string, boolean>) : {};
     return matched
       .filter((m) => !(m.sp && followed[m.sp.id]))
-      .slice(0, max)
       .map(({ a, sp }) => ({
         a,
         artist: {
@@ -214,7 +212,7 @@ export function createDiscoverService(deps: {
     const candidates = [...score.values()]
       .sort((x, y) => y.score - x.score || x.rank - y.rank || x.name.localeCompare(y.name))
       .slice(0, DISCOVER_CANDIDATES);
-    const out = await resolve(candidates, call, SIMILAR_MAX);
+    const out = await resolve(candidates, call);
     return { artists: out.map(({ a, artist }) => ({ ...artist, because: a.because.slice(0, 3) })) };
   }
 
@@ -225,7 +223,7 @@ export function createDiscoverService(deps: {
     for (const n of q.names) known.add(same(n));
     for (const n of q.hidden ?? []) known.add(same(n));
     const candidates = related.filter((a) => !known.has(same(a.name))).slice(0, DISCOVER_CANDIDATES);
-    const out = await resolve(candidates, call, DISCOVER_SEND);
+    const out = await resolve(candidates, call);
     return { artists: out.map((o) => o.artist) };
   }
 
@@ -236,7 +234,6 @@ export function createDiscoverService(deps: {
 type SimilarQuery = { seeds: string[]; exclude: string[]; uid?: string; hidden?: readonly string[] };
 type SimilarArtist = DiscoverArtist & { because: string[] };
 const SIMILAR_SEEDS = 5;
-const SIMILAR_MAX = 8;
 
 /** isrc: Song; names: seine Künstler; uid: Konto (Cache „zuletzt gehört“); hidden: „kein Interesse“ (Einstellungen) */
 type DiscoverQuery = { isrc: string; names: string[]; uid?: string; hidden?: readonly string[] };

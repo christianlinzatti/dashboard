@@ -9,6 +9,8 @@ import { formatConcertDate } from "@/lib/concerts/display";
 import { formatFans } from "@/lib/discover/display";
 import { isFavoriteArtist, sameArtist } from "@/lib/favorites";
 import { favoritesStore, useFavorites } from "@/lib/favorites-store";
+import { kontoFuerSong, nochNeu } from "@/lib/personal/listenbrainz-konto";
+import { settings } from "@/lib/settings";
 import type { Concert } from "@/lib/song-context/schema";
 import { Karte } from "../ui/bausteine";
 import { knopf, zeile } from "../ui/stil";
@@ -16,6 +18,9 @@ import { knopf, zeile } from "../ui/stil";
 type Answer = ResponseOf<typeof api.similarArtists>;
 /** so vielen der Vorschläge fragt die Seite die nächsten Konzerte ab (eine Anfrage) */
 const WITH_CONCERTS = 5;
+const HOECHSTENS = 8;
+/** so lange wartet der Abschnitt auf deine Hörhistorie, bevor er ohne sie erscheint */
+const GEDULD_MS = 15_000;
 
 /**
  * Ähnlich wie deine Lieblingskünstler: verwandte Künstler (Deezer) zu deinen Favoriten bzw. gefolgten Künstlern, die
@@ -27,12 +32,15 @@ export function SimilarSection({ today }: { today: string }) {
   const [concerts, setConcerts] = useState<Concert[]>([]);
   useEffect(() => {
     const ctrl = new AbortController();
-    void callApi(api.similarArtists, { source: "entdecken", init: { signal: ctrl.signal } }).then(async (r) => {
+    settings.getState().hydrate();
+    void Promise.all([
+      callApi(api.similarArtists, { source: "entdecken", init: { signal: ctrl.signal } }),
+      kontoFuerSong(settings.getState().listenbrainz, GEDULD_MS),
+    ]).then(async ([r, konto]) => {
       if (!r.ok || ctrl.signal.aborted) return;
-      setAnswer(r.data);
-      const ask = r.data.artists
-        .slice(0, WITH_CONCERTS)
-        .map((a) => ({ ...(a.spotifyId ? { id: a.spotifyId } : {}), name: a.name }));
+      const artists = nochNeu(r.data.artists, konto, HOECHSTENS);
+      setAnswer({ ...r.data, artists });
+      const ask = artists.slice(0, WITH_CONCERTS).map((a) => ({ ...(a.spotifyId ? { id: a.spotifyId } : {}), name: a.name }));
       if (ask.length) setConcerts(await fetchConcerts(ask, 2, ctrl.signal).catch(() => []));
     });
     return () => ctrl.abort();

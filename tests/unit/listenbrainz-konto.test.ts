@@ -6,6 +6,7 @@ import {
   kontoWoche,
   listenbrainzKonto,
   mitListenbrainz,
+  nochNeu,
   pruefeKonto,
   songSchluessel,
 } from "@/lib/personal/listenbrainz-konto";
@@ -167,6 +168,31 @@ describe("Hörzahlen aus ListenBrainz", () => {
     expect(mitListenbrainz(LEER, lied("Neonlicht", "Mira Sol"), k).trackPlays).toBe(99);
     await listenbrainzKonto(name, { fetch: f, jetzt: JETZT + 7 * 3600_000 });
     expect(pfade(f)).toHaveLength(9);
+  });
+});
+
+describe("„Neu für dich“ nach der Hörhistorie", () => {
+  const liste = ["Oft Gehört", "Zweimal", "Nie", "Gerade Entdeckt", "Auch Neu"].map((name) => ({ name }));
+  const namen = (k: Awaited<ReturnType<typeof listenbrainzKonto>>, max = 6) => nochNeu(liste, k, max).map((a) => a.name);
+
+  it("lässt weg, wen du schon hörst – auch, wen du erst seit der letzten Statistik hörst", async () => {
+    const f = dienst({
+      songs: [],
+      kuenstler: [
+        { artist_name: "oft gehört", listen_count: 40 },
+        { artist_name: "Zweimal", listen_count: 2 },
+        { artist_name: "Gerade Entdeckt", listen_count: 1 },
+      ],
+      gesamt: 5000,
+      verlauf: [60, 120].map((s) => gehoert(jetztS - s, "Lied", ["Hauptact", "Gerade Entdeckt"])),
+    });
+    const k = await listenbrainzKonto(konto(), { fetch: f, jetzt: JETZT });
+    expect(namen(k)).toEqual(["Zweimal", "Nie", "Auch Neu"]);
+    expect(namen(k, 2)).toEqual(["Zweimal", "Nie"]);
+  });
+
+  it("ohne Konto bleibt die Reihenfolge, wie sie ist", () => {
+    expect(namen(null, 3)).toEqual(["Oft Gehört", "Zweimal", "Nie"]);
   });
 });
 
