@@ -2,8 +2,16 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { LogEntry } from "@/lib/live/log-schema";
-import { parsePerfSample, perfAdvice, perfGrade, summarizePerf, type PerfSample } from "@/lib/live/perf-samples";
+import {
+  parsePerfSample,
+  perfAdvice,
+  perfGrade,
+  summarizeHaenger,
+  summarizePerf,
+  type PerfSample,
+} from "@/lib/live/perf-samples";
 import { holen } from "@/lib/net/holen";
+import { UMSTAND_TEXT, URSACHE_TEXT } from "@/lib/stage/haenger";
 
 const GRADE_COLOR = { flüssig: "text-emerald-300", knapp: "text-amber-300", ruckelt: "text-red-300" } as const;
 
@@ -76,6 +84,7 @@ export function PerfHistory({ auto }: { auto: boolean }) {
     [entries],
   );
   const groups = useMemo(() => summarizePerf(samples), [samples]);
+  const haenger = useMemo(() => summarizeHaenger(samples), [samples]);
   if (!entries) return null;
 
   return (
@@ -97,6 +106,8 @@ export function PerfHistory({ auto }: { auto: boolean }) {
                 <th className="font-semibold">Qualität</th>
                 <th className="font-semibold">Mittel</th>
                 <th className="font-semibold">schlechtester</th>
+                <th className="font-semibold">95 % der Bilder</th>
+                <th className="font-semibold">Hänger</th>
                 <th className="font-semibold">Proben</th>
                 <th className="font-semibold">zuletzt</th>
               </tr>
@@ -110,6 +121,8 @@ export function PerfHistory({ auto }: { auto: boolean }) {
                     {g.avgFps} fps · {perfGrade(g.avgFps)}
                   </td>
                   <td className={GRADE_COLOR[perfGrade(g.minFps)]}>{g.minFps} fps</td>
+                  <td>{g.p95 === undefined ? "–" : `unter ${g.p95} ms`}</td>
+                  <td>{g.haenger ?? "–"}</td>
                   <td>{g.samples}</td>
                   <td className="text-white/60">{time(g.lastAt)}</td>
                 </tr>
@@ -121,6 +134,19 @@ export function PerfHistory({ auto }: { auto: boolean }) {
               <li key={a}>→ {a}</li>
             ))}
           </ul>
+          {haenger.length > 0 && (
+            <div className="mt-3 text-sm" data-testid="perf-haenger">
+              <h3 className="font-semibold">Woran es hing (die längsten Hänger jeder Probe)</h3>
+              <ul className="mt-1 space-y-1 text-white/80">
+                {haenger.slice(0, 6).map((h) => (
+                  <li key={`${h.ursache}${h.umstand}`}>
+                    {URSACHE_TEXT[h.ursache]}
+                    {h.umstand ? `, ${UMSTAND_TEXT[h.umstand]}` : ""}: {h.zahl}-mal, der längste {h.laengster} ms
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <Sparkline samples={samples.slice(-60)} />
         </>
       )}

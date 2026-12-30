@@ -38,6 +38,16 @@ test("Live: Fehler werden gemeldet, Debug-Panel zeigt Bildrate und Protokoll", a
   // Audio-Mapping: ohne Mikrofon sagt die Übersicht, dass die Bühne dem Plan folgt
   await expect(page.getByTestId("debug-audio-off")).toBeVisible();
 
+  // etwas hält den Browser auf: das Panel nennt den Hänger, seine Länge und die Ursache
+  await page.evaluate(() => {
+    setTimeout(() => {
+      const ende = performance.now() + 4000;
+      while (performance.now() < ende);
+    });
+  });
+  const haenger = page.getByTestId("debug-haenger").locator("li[data-ursache=skript]", { hasText: "Protokolllied" });
+  await expect(haenger.filter({ hasText: /[4-9]\d{3} ms · anderes JavaScript/ })).toHaveCount(1, { timeout: 30_000 });
+
   // ein Laufzeitfehler wird gesammelt und beim Verlassen der Seite gesendet
   await page.evaluate(() => {
     setTimeout(() => {
