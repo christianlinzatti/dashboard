@@ -30,6 +30,8 @@ const UEBERLAPP_S = 3600;
 const NACHZUEGLER_S = 45 * 60;
 /** ab so vielen Malen zählt ein Song als „meistgehört“ – bei einem neuen Konto sagt Platz 1 noch nichts */
 const TOP_AB = 10;
+/** so oft gehört kennst du einen Künstler; ein, zwei Songs aus einer Playlist zählen noch nicht */
+const BEKANNT_AB = 3;
 /** so lange wartet ein neuer Song höchstens auf ListenBrainz */
 const GEDULD_MS = 4000;
 
@@ -309,6 +311,15 @@ export function mitListenbrainz(
     if (p !== undefined) out.artists[a.id] = { ...user.artists[a.id], plays: p };
   }
   return out;
+}
+
+/**
+ * Vorschläge ohne Künstler, die du schon hörst (deine ganze Hörhistorie, nicht nur Spotifys letzte 50 Songs) – die ersten `max`.
+ * Kennst du alle, bleibt die Liste leer: lieber kein Vorschlag als ein falscher.
+ */
+export function nochNeu<T extends { name: string }>(liste: readonly T[], k: Konto | null, max: number): T[] {
+  const plays = k ? gezaehlt(k.kuenstler, k, (g) => g.kuenstler.map(normalizeLine)) : null;
+  return liste.filter((a) => (plays?.get(normalizeLine(a.name)) ?? 0) < BEKANNT_AB).slice(0, max);
 }
 
 /** Zuletzt gehört, neueste zuerst */

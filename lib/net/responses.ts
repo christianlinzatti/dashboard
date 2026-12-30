@@ -61,9 +61,9 @@ export const userResponseSchema = z.object({ user: userSchema });
 /** /api/neu-fuer-dich/aehnlich: ähnlich wie deine Lieblingskünstler (Konzertseite) */
 export const similarArtistsResponseSchema = z.object({
   seeds: z.array(z.string().max(200)).max(5),
-  artists: z.array(similarArtistSchema).max(8),
+  artists: z.array(similarArtistSchema).max(10),
 });
-export const freshArtistsResponseSchema = z.object({ artists: z.array(discoverArtistSchema).max(6) });
+export const freshArtistsResponseSchema = z.object({ artists: z.array(discoverArtistSchema).max(10) });
 
 export const tempoResponseSchema = z.object({
   bpm: z.number().nonnegative().nullable(),

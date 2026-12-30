@@ -7,7 +7,11 @@ import { api, LIST_SEP, type ResponseOf } from "@/lib/api/contracts";
 import { callApi } from "@/lib/api/client";
 import { startSourceLoader, type SourceDef } from "@/lib/song-context/source-loader";
 import { loadDiscoverMemory, noteCandidates, pickDiscover, saveDiscoverMemory } from "@/lib/discover/memory";
+import { kontoFuerSong, nochNeu } from "@/lib/personal/listenbrainz-konto";
 import { settings } from "@/lib/settings";
+
+/** aus so vielen wählt das Gedächtnis die drei für die Karte: weiter hinten in der Liste klingt es weniger ähnlich */
+const AUSWAHL = 6;
 
 const discoverQuery = (song: SongStatic) => ({
   isrc: song.track.isrc!,
@@ -15,14 +19,20 @@ const discoverQuery = (song: SongStatic) => ({
 });
 
 /**
- * „Neu für dich“ als Quelle: verwandte Künstler (Deezer), die du noch nicht hörst oder denen du nicht folgst.
+ * „Neu für dich“ als Quelle: verwandte Künstler (Deezer), die du noch nicht hörst (Spotify, ListenBrainz) und denen du nicht folgst.
  * Optional – ohne ISRC, bei Fehlern oder in den Einstellungen abgeschaltet bleibt die Karte weg.
  */
 const discoverSource: SourceDef<ResponseOf<typeof api.freshArtists>> = {
   status: "discover",
   label: "Neu für dich",
   needed: (song) => settings.getState().discover && !!song.track.isrc && !song.discover,
-  load: (song, signal) => callApi(api.freshArtists, { source: "entdecken", query: discoverQuery(song), init: { signal } }),
+  load: async (song, signal) => {
+    const [r, konto] = await Promise.all([
+      callApi(api.freshArtists, { source: "entdecken", query: discoverQuery(song), init: { signal } }),
+      kontoFuerSong(settings.getState().listenbrainz),
+    ]);
+    return r.ok ? { ...r, data: { artists: nochNeu(r.data.artists, konto, AUSWAHL) } } : r;
+  },
   apply: ({ artists }) => {
     if (!artists.length) return { state: "missing", provider: "deezer", patch: { discover: [] } };
     // drei aus bis zu sechs: Abwechslung über den Abend, öfter Verwandte zuerst

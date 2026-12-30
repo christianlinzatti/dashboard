@@ -202,7 +202,8 @@ BPM-Zahl die Energie des Songs als kleine Schallwelle; das Tempo als Zahl zeigt 
 
 **Neu: Neu für dich** – Gegen Songende zeigt eine Karte bis zu drei Künstler, die ähnlich klingen und die du noch nicht
 kennst: verwandte Künstler von Deezer (öffentliche API, ohne Key), ohne die Künstler des Songs, deine zuletzt gehörten
-(Spotify) und die, denen du folgst. Antippen öffnet das Künstlerprofil, „☆ Folgen“ folgt direkt bei Spotify. Derselbe
+(Spotify) und die, denen du folgst. Mit ListenBrainz-Konto zählt deine ganze Hörhistorie: Wen du dreimal gehört hast,
+der ist nicht mehr neu. Antippen öffnet das Künstlerprofil, „☆ Folgen“ folgt direkt bei Spotify. Derselbe
 Tipp kommt im Fakten-Ticker und bei Alexa („Was klingt ähnlich?“). Ohne neue Anmeldung, ohne Last.fm.
 „▶ Anhören“ hängt den bekanntesten Song des Künstlers an die Spotify-Warteschlange, „✕“ blendet ihn für immer aus.
 Wer schon gezeigt wurde, rutscht ein paar Stunden nach hinten; wer zu mehreren gehörten Songs passt, nach vorn.
