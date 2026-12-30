@@ -294,6 +294,56 @@ test("Playlists: als Konzert planen, Länge und Reihenfolge ändern, starten", a
   expect(errors).toEqual([]);
 });
 
+test("Playlists: Konzert nur aus gewählten Musikrichtungen, die Setlist wächst mit", async ({ page }) => {
+  const errors = collectErrors(page);
+  const { plays } = await mockPlaylists(page, [MINE]);
+  await page.route("**/api/now-playing", (r) => r.fulfill({ json: { state: "idle", user: "Test" } }));
+  const fragen: (string | null)[] = [];
+  let techno = 0;
+  let weiter = () => {};
+  const warten = new Promise<void>((r) => (weiter = r));
+  const antwort = (n: number, offen?: number) => ({
+    name: `${MINE.name}: Techno`,
+    quellen: [{ id: MINE.id, songs: n }],
+    songs: Array.from({ length: n }, (_, i) => ({ ...SONG(i + 1), energie: 0.5, gemessen: true })),
+    dauerMs: n * 200_000,
+    gemessen: 1,
+    ...(offen ? { offen } : {}),
+  });
+  await page.route("**/api/playlists/konzert*", async (r) => {
+    const nur = new URL(r.request().url()).searchParams.get("richtungen");
+    fragen.push(nur);
+    if (nur === "techno") {
+      // erst nichts, dann vier Songs, dann alle – der Server schlägt die Künstler nach und nach nach
+      techno++;
+      if (techno === 3) await warten;
+      return r.fulfill({ json: techno === 1 ? antwort(0, 30) : techno === 2 ? antwort(4, 9) : antwort(6) });
+    }
+    // Deezer fällt aus: es geht nicht voran
+    if (nur) return r.fulfill({ json: antwort(0, 12) });
+    return r.fulfill({ json: antwort(6) });
+  });
+  await page.goto("/playlists");
+  await page.getByTestId("playlist-konzert").click();
+  await expect(page.getByTestId("konzert-song")).toHaveCount(6);
+  await page.getByTestId("konzert-richtung-techno").click();
+  await expect(page.getByTestId("konzert-sucht")).toContainText("noch 9 Künstlern");
+  await expect(page.getByTestId("konzert-song")).toHaveCount(4);
+  weiter();
+  await expect(page.getByTestId("konzert-song")).toHaveCount(6);
+  await expect(page.getByTestId("konzert-sucht")).toHaveCount(0);
+  await page.getByTestId("konzert-start").click();
+  await expect.poll(() => plays[0]).toMatchObject({ konzert: { name: "Sommer 2026: Techno" } });
+
+  await page.getByTestId("konzert-richtung-hiphop").click();
+  await expect(page.getByTestId("konzert-planer")).toContainText("lassen sich gerade nicht nachschlagen");
+  expect(fragen.filter((f) => f === "techno,hiphop")).toHaveLength(2);
+  await page.getByRole("button", { name: "Alles", exact: true }).click();
+  await expect(page.getByTestId("konzert-song")).toHaveCount(6);
+  expect(fragen.at(-1)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
 test("Playlists: Konzert aus den Lieblingssongs, auch ohne gemerkte Playlist", async ({ page }) => {
   const errors = collectErrors(page);
   const { plays } = await mockPlaylists(page, []);

@@ -106,7 +106,7 @@ const artistSearchSchema = z.union([
   }),
 ]);
 
-/** Deezer-Künstler zum Namen (nur exakter Treffer, Groß/klein und Akzente egal); `fans` = Fans auf Deezer */
+/** Deezer-Künstler zum Namen (nur exakter Treffer, Groß/klein und Akzente egal; von mehreren der mit den meisten Fans) */
 export async function deezerArtistByName(
   name: string,
   same: (a: string, b: string) => boolean,
@@ -120,8 +120,29 @@ export async function deezerArtistByName(
     if (body.error.code === 800) return null;
     throw new Error(`Deezer ${body.error.code}`);
   }
-  const hit = body.data.find((a) => same(a.name, name));
+  const hit = body.data.filter((a) => same(a.name, name)).sort((a, b) => (b.nb_fan ?? 0) - (a.nb_fan ?? 0))[0];
   return hit ? { id: hit.id, name: hit.name, ...(hit.nb_fan !== undefined ? { fans: hit.nb_fan } : {}) } : null;
+}
+
+const werkeSchema = z.union([
+  z.object({ error: z.object({ code: z.number(), message: z.string().optional() }) }),
+  z.object({ data: z.array(z.object({ title: z.string(), genre_id: z.number().int().nullish() })) }),
+]);
+
+/** Alben und Singles eines Künstlers mit ihrer Genre-Nummer; −1 = ohne Genre */
+export async function deezerWerke(
+  artistId: number,
+  http: Http = fetch,
+  signal?: AbortSignal,
+): Promise<{ genre: number; titel: string }[]> {
+  const res = await http(sourceUrl("deezer", `/artist/${artistId}/albums`, { limit: 50 }), { signal });
+  if (!res.ok) throw new Error(`Deezer ${res.status}`);
+  const body = werkeSchema.parse(await res.json());
+  if ("error" in body) {
+    if (body.error.code === 800) return [];
+    throw new Error(`Deezer ${body.error.code}`);
+  }
+  return body.data.map((a) => ({ genre: a.genre_id ?? -1, titel: a.title }));
 }
 
 const deezerError = z.object({ error: z.object({ code: z.number(), message: z.string().optional() }) });

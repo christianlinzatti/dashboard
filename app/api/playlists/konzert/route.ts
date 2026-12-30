@@ -12,6 +12,7 @@ import {
   playlistKey,
   type QuelleId,
 } from "@/lib/playlists/schema";
+import { mitRichtung, RICHTUNG_NAME, type Richtung } from "@/lib/playlists/richtung";
 import { playlistService } from "@/lib/playlists/service";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +27,8 @@ type Wunsch = Omit<z.output<typeof api.playlistKonzertMeistgehoert.body>, "meist
 export async function GET(req: NextRequest) {
   const q = readQuery(api.playlistKonzert, req);
   if (!q.ok) return q.response;
-  const { id, mit = [], minuten, seed } = q.data;
-  return planen({ ids: [id, ...mit], minuten, seed });
+  const { id, mit = [], ...rest } = q.data;
+  return planen({ ids: [id, ...mit], ...rest });
 }
 
 /** dasselbe mit den meistgehörten Songs, die der Browser von ListenBrainz kennt */
@@ -41,6 +42,10 @@ const gesperrt = (id: QuelleId) =>
   id === LIEBLINGE.id
     ? "Dafür fehlt die Spotify-Berechtigung – einmal abmelden und neu anmelden."
     : "Spotify gibt Apps die Songs dieser Playlist nicht heraus – planen geht nur mit eigenen.";
+
+/** „Nur 2 Songs aus Techno gefunden. “ */
+const wenig = (richtungen: readonly Richtung[], n: number) =>
+  `${n ? `Nur ${n === 1 ? "ein Song" : `${n} Songs`}` : "Kein Song"} aus ${richtungen.map((r) => RICHTUNG_NAME[r]).join(" und ")} gefunden. `;
 
 function planen(wunsch: Wunsch) {
   return withSpotify(async (call, session) => {
@@ -63,18 +68,26 @@ function planen(wunsch: Wunsch) {
       return json({ error: "Die Songs lassen sich gerade nicht abrufen." }, 502);
     }
     if (!plan) return json({ error: gesperrt(ids[0]!) }, 403);
-    if (plan.songs.length < KONZERT_MIN) return json({ error: "Für ein Konzert braucht es mindestens drei Songs." }, 404);
+    const { richtungen = [] } = wunsch;
+    if (plan.songs.length < KONZERT_MIN && !plan.offen)
+      return json(
+        {
+          error: `${richtungen.length ? wenig(richtungen, plan.songs.length) : ""}Für ein Konzert braucht es mindestens drei Songs.`,
+        },
+        404,
+      );
     const quellen = ids.map((id, i) => ({
       id,
       songs: ids.length > 1 ? plan.songs.filter((s) => s.quelle === i).length : plan.songs.length,
     }));
     const dabei = infos.filter((x, i) => x && quellen[i]!.songs > 0);
     return respond(api.playlistKonzert, {
-      name: gemeinsamerName(dabei.map((x) => x!.name)),
+      name: mitRichtung(gemeinsamerName(dabei.map((x) => x!.name)), richtungen),
       imageUrl: dabei.find((x) => x?.imageUrl)?.imageUrl,
       quellen,
       dauerMs: plan.dauerMs,
       gemessen: plan.gemessen,
+      ...(plan.offen ? { offen: plan.offen } : {}),
       songs: plan.songs.flatMap(({ uri, title, artist, imageUrl, durationMs, phase, energie, gemessen }) =>
         uri ? [{ uri, title, artist, imageUrl, durationMs, phase, energie, gemessen }] : [],
       ),

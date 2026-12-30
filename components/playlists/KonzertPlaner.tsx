@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { neuerSeed, spieleKonzert, type KonzertAntwort } from "@/lib/playlists/client";
-import { KONZERT_LAENGEN, KONZERT_MAX, LIEBLINGE, MEISTGEHOERT, type QuelleId } from "@/lib/playlists/schema";
+import { RICHTUNG_NAME, RICHTUNGEN, type Richtung } from "@/lib/playlists/richtung";
+import { KONZERT_LAENGEN, KONZERT_MAX, KONZERT_MIN, LIEBLINGE, MEISTGEHOERT, type QuelleId } from "@/lib/playlists/schema";
 import type { EveningPhase } from "@/lib/show/evening";
 import { Fehler, Laedt } from "../Zustaende";
 import { knopf, wahl } from "../ui/stil";
@@ -54,19 +55,37 @@ export function KonzertPlaner({
   const [minuten, setMinuten] = useState<number>(KONZERT_LAENGEN[1]);
   const [seed, setSeed] = useState(neuerSeed);
   const [versuch, setVersuch] = useState(0);
-  const [stand, setStand] = useState<{ frage: string; plan?: KonzertAntwort; fehler?: string } | null>(null);
+  const [richtungen, setRichtungen] = useState<readonly Richtung[]>([]);
+  /** `sucht`: so viele Künstler schlägt der Server noch nach, solange wächst die Setlist */
+  const [stand, setStand] = useState<{ frage: string; plan?: KonzertAntwort; fehler?: string; sucht?: number } | null>(null);
   const [startet, setStartet] = useState(false);
   const ids = listen.map((p) => p.id).join(",");
-  const frage = `${ids}|${minuten}|${seed}|${versuch}`;
+  const nur = richtungen.join(",");
+  const frage = `${ids}|${minuten}|${seed}|${versuch}|${nur}`;
   useEffect(() => {
     const ctrl = new AbortController();
-    void planen(ids.split(",") as QuelleId[], { minuten, seed }, ctrl.signal).then((r) => {
-      if (!ctrl.signal.aborted) setStand({ frage, ...(r.ok ? { plan: r.data } : { fehler: r.error }) });
-    });
+    const wunsch = { minuten, seed, richtungen: nur ? (nur.split(",") as Richtung[]) : [] };
+    void (async () => {
+      let vorher = Infinity;
+      for (;;) {
+        const r = await planen(ids.split(",") as QuelleId[], wunsch, ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        if (!r.ok) return setStand({ frage, fehler: r.error });
+        // fehlen noch Musikrichtungen, gleich weiterfragen – aber nur, solange es vorangeht
+        const offen = r.data.offen ?? 0;
+        const weiter = offen > 0 && offen < vorher;
+        if (r.data.songs.length >= KONZERT_MIN) setStand({ frage, plan: r.data, sucht: weiter ? offen : 0 });
+        else if (weiter) setStand({ frage, sucht: offen });
+        else return setStand({ frage, fehler: "Die Musikrichtungen lassen sich gerade nicht nachschlagen." });
+        if (!weiter) return;
+        vorher = offen;
+      }
+    })();
     return () => ctrl.abort();
-  }, [ids, minuten, seed, frage]);
+  }, [ids, minuten, seed, nur, frage]);
   const laedt = stand?.frage !== frage;
   const plan = stand?.plan;
+  const sucht = laedt ? 0 : (stand?.sucht ?? 0);
   const mehrere = listen.length > 1;
   // die ganze Sammlung passt meist nicht in einen Abend
   const mitLieblingen = listen.some((p) => p.id === LIEBLINGE.id);
@@ -94,7 +113,32 @@ export function KonzertPlaner({
           </button>
         ))}
       </div>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Musikrichtung">
+        <button type="button" className={wahl(!nur, "s")} aria-pressed={!nur} onClick={() => setRichtungen([])}>
+          Alles
+        </button>
+        {RICHTUNGEN.map((r) => {
+          const an = richtungen.includes(r);
+          return (
+            <button
+              key={r}
+              type="button"
+              className={wahl(an, "s")}
+              aria-pressed={an}
+              onClick={() => setRichtungen(RICHTUNGEN.filter((x) => (x === r ? !an : richtungen.includes(x))))}
+              data-testid={`konzert-richtung-${r}`}
+            >
+              {RICHTUNG_NAME[r]}
+            </button>
+          );
+        })}
+      </div>
       {laedt && !plan && <Laedt text="Songs ansehen und Setlist planen …" zeilen={3} />}
+      {sucht > 0 && (
+        <p className="text-sm text-white/70" role="status" data-testid="konzert-sucht">
+          Musikrichtung von noch {sucht === 1 ? "einem Künstler" : `${sucht} Künstlern`} nachschlagen – die Setlist wächst mit.
+        </p>
+      )}
       {!laedt && stand?.fehler && (
         <Fehler text={`Das Konzert lässt sich nicht planen. ${stand.fehler}`} erneut={() => setVersuch((v) => v + 1)} />
       )}

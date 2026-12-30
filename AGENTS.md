@@ -307,6 +307,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Antworten können in der CI (und im langsamen WLAN) viele Sekunden dauern: Angaben aus dem Browser nachtragen, statt nach einer Frist aufzugeben (`nachtragen` in `useUserLoader.ts`).
   Live-Tests in dieser Umgebung mit `NODE_USE_ENV_PROXY=1` starten, sonst erreicht Node neue Hosts nicht
   (`ENOTFOUND`, obwohl `curl` geht).
+- **Genre vieler Künstler auf einmal:** Deezer nehmen (`/artist/{id}/albums`, Anteil der `genre_id`; `lib/playlists/richtung.ts`), ohne Schlüssel und
+  50 Abfragen je 5 s; ein erschöpftes Kontingent kommt mit Status 200 und `error.code` 4. MusicBrainz antwortet aus der Cloud meist 503,
+  `/metadata/lookup` von ListenBrainz verlangt einen Schlüssel. Neue Regeln an frischen Künstlern prüfen, nicht an denen, mit denen man sie einstellt.
 - **MusicBrainz-Suche nach dem ersten Erscheinungsjahr:** immer mit `status:official` (`lib/info/original.ts`) – sonst verdrängen Hunderte
   Konzertmitschnitte die erste Ausgabe aus den 100 Treffern. `first-release-date` fehlt in `/work?inc=recording-rels`, dort steht nur `begin`.
 - **Discogs:** Mitwirkende nicht über den Songtitel suchen (`track`: Mitschnitte, Sampler), sondern über das Album; Remixe über
