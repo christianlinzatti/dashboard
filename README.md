@@ -223,6 +223,10 @@ an, die Crew trinkt einen Schluck, plaudert und winkt, die Menge wartet (und wir
 hängt die Setlist mit den nächsten Songs. Läuft die Musik weiter, stehen alle sofort wieder auf ihren Plätzen.
 Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und verstummt, sobald die Musik zurückkommt.
 
+**Neu: Die Menge antwortet** – Mit „Publikumsgeräusche“ ist das Publikum jetzt auch während des Songs zu hören: Im Rap
+antwortet es dem Sänger, jubelt beim Sprung in den Moshkreis und ruft „Hey! Hey!“ auf den Schlag (dafür braucht es das
+Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop.
+
 **Neu: Ruhige Teile leben** – In langen ruhigen Strophen und Ausklängen wechselt das Licht alle rund 20 Sekunden sanft die
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom
 Bühnenboden auf, Glühwürmchen schweben über der Menge, oder eine einzelne Lampe wandert über die Köpfe.

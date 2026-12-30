@@ -9,7 +9,13 @@ import type { Ton } from "./ton";
  *
  * Rein aus dem Tanzplan: Er ändert nichts daran, und derselbe Song bekommt dieselben Rufe.
  */
-export type Zwischenruf = { startMs: number; endMs: number; text: string };
+export type Zwischenruf = {
+  startMs: number;
+  endMs: number;
+  text: string;
+  /** Aufforderung, auf die die Menge mit Jubel antwortet (lib/live/mitruf.ts) */
+  antwort?: true;
+};
 
 /** vorher steht noch die Ansage an derselben Stelle (components/hud/Announcement.tsx) */
 const AB_MS = 15_000;
@@ -56,8 +62,8 @@ export function planZwischenrufe(c: Plan, ton: Ton | null): Zwischenruf[] {
     startMs >= AB_MS &&
     !(c.singAlong && startMs < c.singAlong.endMs && endMs > c.singAlong.startMs) &&
     !rufe.some((r) => startMs < r.endMs + LUFT_MS && endMs > r.startMs - LUFT_MS);
-  const ruf = (startMs: number, text: string, dauerMs: number) => {
-    if (frei(startMs, startMs + dauerMs)) rufe.push({ startMs, endMs: startMs + dauerMs, text });
+  const ruf = (startMs: number, text: string, dauerMs: number, mehr?: { antwort: true }) => {
+    if (frei(startMs, startMs + dauerMs)) rufe.push({ startMs, endMs: startMs + dauerMs, text, ...mehr });
   };
   const waehle = (liste: readonly string[], wofuer: string) => liste[hash(`${c.trackKey}:zwischenruf:${wofuer}`) % liste.length]!;
 
@@ -84,7 +90,9 @@ export function planZwischenrufe(c: Plan, ton: Ton | null): Zwischenruf[] {
         frei(p.startMs - EINSATZ_VOR * c.barMs, p.startMs + 2 * c.barMs),
     );
     if (einsatz)
-      ruf(einsatz.startMs - EINSATZ_VOR * c.barMs, waehle(EINSATZ[ton], "einsatz"), Math.min(AUFRUF_MS, 1.4 * c.barMs));
+      ruf(einsatz.startMs - EINSATZ_VOR * c.barMs, waehle(EINSATZ[ton], "einsatz"), Math.min(AUFRUF_MS, 1.4 * c.barMs), {
+        antwort: true,
+      });
   }
   return rufe.sort((a, b) => a.startMs - b.startMs);
 }

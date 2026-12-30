@@ -14,6 +14,7 @@ import { useConcertReminders } from "../concerts/useConcertReminders";
 import { useLyricsTranslation } from "../lyrics/useLyricsTranslation";
 import { useGemurmel } from "../live/useGemurmel";
 import { useCrowdSound } from "../live/useCrowdSound";
+import { useMitruf } from "../live/useMitruf";
 import { useRaumJubel } from "../live/useRaumJubel";
 import { useWunschliste } from "../live/useWunschliste";
 import { useZugabeAbstimmung } from "../live/useZugabeAbstimmung";
@@ -60,6 +61,7 @@ export function useLiveData(demo: string | undefined) {
   // Musik angehalten: Umbaupause auf der Bühne (Saallicht, Setlist, die Crew plaudert)
   usePause(live);
   useCrowdSound(live);
+  useMitruf(live);
   // … und dazu plaudert der Saal leise (Publikumsgeräusche)
   useGemurmel(live);
   // nach dem Song: Applaus im Raum (Mikrofon) – die Menge antwortet, auf Zuruf wird der nächste Song die Zugabe

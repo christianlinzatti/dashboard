@@ -177,6 +177,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Ansagen und Zwischenrufe je Richtung (`lib/show/ton.ts`, `lib/show/zwischenrufe.ts`): `?demo=neonlicht` mit `&typ=hiphop&rap=1`, `&deutschrock=1` (dazu
   `&pit=wall`) oder `&typ=techno`. Ansage bei 9 s, Motto bei 3 s. Zwischenrufe im Rap 36, 59, 83, 88,5, 119 und 124,8 s, im Deutschrock 36 und 89 s, im
   Techno (`?demo=instrumental`) 40,5 s. Mitsing-Einblendung 131 s. Was gerade gilt, steht unter `?debug=1` bei „Tonfall“ und „Zwischenruf“.
+- Stimmen der Menge (`lib/live/mitruf.ts`): Demos sind stumm, unter `?debug=1` steht bei „Stimmen der Menge“, was live zu hören wäre. Anhören unter
+  Einstellungen → Publikumsgeräusche → „▶ Menge ruft“. Klang messen: `window.AudioContext` per `addInitScript` durch einen
+  `OfflineAudioContext` ersetzen, Knopf drücken, `startRendering()` – so kommt der ganze Ton in einer Sekunde als Zahlen heraus.
 - DJ-Set (`lib/show/dj-set.ts`): `?demo=instrumental&abend=steigerung&anschluss=mix` zeigt beide Seiten – Anfang 0–7 s, Ende ab 232,7 s (`data-nahtlos="1"`,
   Szene `pult`); ohne `anschluss` dasselbe Ende mit Verbeugung. Einblendung: `&uebergang=mix`. Mit echten Songs nur über nachgestellte Abfragen
   (`spotify.spec.ts`, „DJ-Set“): der laufende Song muss vor 25 s beginnen, sonst bekommt er keinen Songtyp, und es wird nie gemischt.

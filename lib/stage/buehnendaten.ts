@@ -8,6 +8,7 @@ import { phraseIndexAt } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
 import { geschmackFuer, neigungText } from "@/lib/show/geschmack";
 import { TON_NAME, tonOf } from "@/lib/show/ton";
+import { mitrufText, planMitrufe } from "@/lib/live/mitruf";
 import { planZwischenrufe, zwischenrufAt } from "@/lib/show/zwischenrufe";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
 import { albumAbend, programmStore, standAus, standText } from "@/lib/playlists/programm";
@@ -162,6 +163,7 @@ export function buehneAus(
     [
       ["Tonfall", ton ? TON_NAME[ton] : ""],
       ["Zwischenruf", zwischenrufAt(planZwischenrufe(c, ton), t)?.text ?? ""],
+      ["Stimmen der Menge", mitrufText(planMitrufe(c, song, ton), t)],
       ["Vorspann", m.vorspann],
       ["DJ-Szene", m.szene],
       ["Band", djRemix(song) ? "DJ (Remix)" : ""],

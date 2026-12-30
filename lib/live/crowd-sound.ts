@@ -112,7 +112,29 @@ export function clapDepth(depth: number): { gain: number; freq: number; delayS: 
   return { gain: 1 - 0.55 * d, freq: 1 - 0.35 * d, delayS: d * APPLAUSE_SWEEP_S };
 }
 
-function playClaps(claps: Clap[], volume: number, { depth = false } = {}) {
+/** Ein Ton der Menge: eigener Regler (zum Abbrechen) und Beginn auf der Uhr des Ausgangs */
+export type Ausgang = { a: AudioContext; master: GainNode; t0: number };
+
+/** Hall für viele kurze Rufe hintereinander: einmal je Raum gebaut, statt bei jedem Ruf neu gerechnet */
+let hall: { key: string; eingang: GainNode } | null = null;
+
+/** Ausgang ohne eigenen Ton, auf Wunsch mit dem Hall des Raums; `rauschen` für Hauch und Zischen */
+export function crowdAusgang(volume: number, room?: ApplauseRoom): (Ausgang & { rauschen: AudioBuffer }) | undefined {
+  const r = playClaps([], volume);
+  if (!r || !noise) return;
+  if (room) {
+    const key = `${room.decayS}:${room.wet}`;
+    if (hall?.key !== key) {
+      const eingang = r.a.createGain();
+      addRoom(r.a, eingang, room);
+      hall = { key, eingang };
+    }
+    r.master.connect(hall.eingang);
+  }
+  return { ...r, rauschen: noise };
+}
+
+function playClaps(claps: Clap[], volume: number, { depth = false } = {}): Ausgang | undefined {
   const a = crowdAudio();
   if (!a || !noise) return;
   const master = a.createGain();
@@ -381,15 +403,26 @@ export function surgeCheerEnvelope(durationS = SURGE_CHEER_S): Array<[number, nu
   ];
 }
 
+/** Beginn des letzten Jubels (Uhr des Ausgangs) */
+let jubelAb = -Infinity;
+
 /**
  * Die Menge jubelt auf, wenn die Musik nach einer leisen Stelle zurückkommt (Mikrofon, s. `quietSurge`): kurzes
  * helles Jubel-Rauschen, ein paar „Wuh!“-Rufe und Pfiffe – ohne Klatschen.
  */
-export function playSurgeCheer({ volume = CROWD_VOLUME, room }: { volume?: number; room?: ApplauseRoom } = {}) {
+export function playSurgeCheer({
+  volume = CROWD_VOLUME,
+  room,
+  offsetS = 0,
+}: { volume?: number; room?: ApplauseRoom; offsetS?: number } = {}): Ausgang | undefined {
   const r = playClaps([], volume);
   if (!r || !noise) return;
-  sounding(SURGE_CHEER_S, room);
-  const { a, master, t0 } = r;
+  const { a, master } = r;
+  const t0 = r.t0 + offsetS;
+  // zwei Auslöser für denselben Einsatz (gehört und aus dem Tanzplan): einmal jubeln reicht
+  if (Math.abs(t0 - jubelAb) < 1.5) return;
+  jubelAb = t0;
+  sounding(offsetS + SURGE_CHEER_S, room);
   if (room) addRoom(a, master, room);
   const roar = a.createBufferSource();
   roar.buffer = noise;
@@ -415,6 +448,7 @@ export function playSurgeCheer({ volume = CROWD_VOLUME, room }: { volume?: numbe
   }));
   playChant(a, master, t0, shouts, 3);
   for (let i = 0; i < 2; i++) whistle(a, master, t0 + 0.15 + Math.random() * 0.6);
+  return r;
 }
 
 /** Ein Pfiff (aufsteigend), von irgendwo aus der Menge */

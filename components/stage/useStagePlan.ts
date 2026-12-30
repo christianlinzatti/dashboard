@@ -56,6 +56,7 @@ import { gelaufeneMomente } from "@/lib/show/momente";
 import { currentEvening, recapStore } from "@/lib/show/recap";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
+import { planMitrufe } from "@/lib/live/mitruf";
 import { tonOf } from "@/lib/show/ton";
 import {
   setlistStore,
@@ -373,11 +374,15 @@ export function useStagePlan(
     const chant = choreo && song ? vorspannChant(choreo, chantName(song)) : [];
     const micCheck = choreo ? micCheckOf(choreo) : null;
     stageInfo.getState().setOpening(choreo && (chant.length || micCheck) ? { trackKey: choreo.trackKey, chant, micCheck } : null);
+    // … und was sie während des Songs ruft und singt
+    const mitrufe = choreo && song ? planMitrufe(choreo, song, tonOf(song)) : [];
+    stageInfo.getState().setMitrufe(choreo && mitrufe.length ? { trackKey: choreo.trackKey, plan: mitrufe } : null);
   }, [choreo, song]);
   useEffect(
     () => () => {
       stageInfo.getState().set(null);
       stageInfo.getState().setOpening(null);
+      stageInfo.getState().setMitrufe(null);
     },
     [],
   );
