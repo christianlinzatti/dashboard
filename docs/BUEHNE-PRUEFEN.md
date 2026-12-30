@@ -176,6 +176,10 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Häuser hinter der Bühne 45,8–49,6 s (Kamera `panorama`), hinter der Menge 44,5 s. `&laser=zacken|etagen|fenster` legt die Figur fest. Die
   Formeln stehen zweimal: im Fassaden-Shader und in `linieAt`/`umrahmt` für die Strahlen – nach Änderungen prüfen, dass die Strahlen auf den
   Linien enden. In die Lücken zwischen den Häusern darf kein Strahl zeigen, sonst geht er dort aus (`RICHTUNGEN`).
+- Publikumsrufe (`lib/live/mitruf.ts`): Einstellungen → Publikumsgeräusche, „▶ Rap-Publikum“ usw. Welche Rufe an welcher Stelle kommen, steht unter
+  `?debug=1` bei „Stimmen der Menge“ (Demo „Instrumental“ für Techno, `?demo=neonlicht&deutschrock=1&t=148500` für „Ohoho“). Aufnehmen ohne
+  Lautsprecher: im Playwright-Skript `window.AudioContext` durch eine Klasse ersetzen, die einen `OfflineAudioContext` zurückgibt (`resume` leer),
+  Knopf drücken, `startRendering()`, dann `ffmpeg … showspectrumpic`.
 - Raumklang (`lib/live/raumklang.ts`): `/einstellungen` → Publikumsgeräusche, Bühne wählen, „▶ Applaus“. Ohne Ohren prüfen: im Playwright-Skript
   `AudioContext.prototype.createConvolver` abfangen, `buffer` holen und einen Klatscher per `OfflineAudioContext` hindurchschicken. `ConvolverNode`
   nur mit `normalize = false`: sonst richtet sich die Lautstärke nach der Länge, und kurze Räume sind nicht zu hören.

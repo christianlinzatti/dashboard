@@ -278,15 +278,44 @@ test("Raumklang: Probehören klingt je Bühne anders nach", async ({ page }) => 
   await karte.getByRole("button", { name: "▶ Applaus" }).click();
   await expect.poll(async () => (await raeume()).length).toBe(1);
   // derselbe Raum wird nicht noch einmal gebaut
-  await karte.getByTestId("mitruf-probe").click();
+  await karte.getByTestId("mitruf-probe-rap").click();
   await karte.getByTestId("raumklang-buehne").selectOption("zeche");
   await expect(karte.getByTestId("raumklang-text")).toHaveText("langer Nachhall zwischen den Hallen");
-  await karte.getByTestId("mitruf-probe").click();
+  await karte.getByTestId("mitruf-probe-rap").click();
   await expect.poll(async () => (await raeume()).length).toBe(2);
   const [hof, zeche] = await raeume();
   expect(zeche!.s).toBeGreaterThan(3 * hof!.s);
   // sonst regelte der Browser kurze Räume fast stumm
   expect([hof!.normalize, zeche!.normalize]).toEqual([false, false]);
+});
+
+test("Publikum probehören: Rap, Deutschrock und Techno klingen verschieden", async ({ page }) => {
+  // mitschreiben, was der Browser an Stimmen und Pfeifen startet
+  await page.addInitScript(() => {
+    const w = window as unknown as { toene: string[] };
+    w.toene = [];
+    const echt = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () {
+      const o = echt.call(this);
+      setTimeout(() => w.toene.push(`${o.type}:${o.frequency.value > 2000 ? "pfiff" : "stimme"}`));
+      return o;
+    };
+  });
+  const toene = () => page.evaluate(() => (window as unknown as { toene: string[] }).toene.splice(0));
+  await page.goto("/einstellungen");
+  const karte = page.getByTestId("crowd-sound-settings");
+  const hoere = async (ton: string) => {
+    await karte.getByTestId(`mitruf-probe-${ton}`).click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { toene: string[] }).toene.length)).toBeGreaterThan(0);
+    return toene();
+  };
+  // Rufen und „Ohoho“ sind nur Stimmen, im Techno wird gepfiffen; im Deutschrock singen die meisten
+  const rap = await hoere("rap");
+  const rock = await hoere("deutschrock");
+  expect(new Set([...rap, ...rock])).toEqual(new Set(["sawtooth:stimme"]));
+  expect(rock.length).toBeGreaterThan(rap.length);
+  // zwei Trillerpfeifen: zum Drop und in zwei Takten danach (geplante Tonhöhen der Pfiffe davor sind hier noch nicht abzulesen)
+  expect((await hoere("techno")).filter((t) => t === "sine:pfiff")).toHaveLength(6);
 });
 
 test("Echtes Wetter: schneit es am Heimatort, schneit es auf der Freiluftbühne; abschaltbar", async ({ page }) => {
