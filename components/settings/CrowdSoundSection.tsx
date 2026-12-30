@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { playApplause } from "@/lib/live/crowd-sound";
 import { type Gemurmel, starteGemurmel } from "@/lib/live/gemurmel";
+import { probeMitruf } from "@/lib/live/mitruf-ton";
 import { settings, useSettings } from "@/lib/settings";
 import { Karte } from "../ui/bausteine";
 import { knopf, wahl } from "../ui/stil";
@@ -35,7 +36,8 @@ export function CrowdSoundSection() {
         Leiser Applaus mit Jubel und Pfiffen, wenn die Band sich am Songende verbeugt, und rhythmisches Klatschen vor einer Zugabe
         – direkt aus dem Browser, Spotify bleibt unverändert. Mit Mikrofon hört die Menge nach dem Song auf euren Applaus:
         Klatscht ihr, jubelt sie mit; klatscht ihr laut weiter, ruft sie „Zugabe!“, und der nächste Song wird die Zugabe. Haltet
-        ihr die Musik an, plaudert der Saal ein paar Minuten leise, bis sie weitergeht.
+        ihr die Musik an, plaudert der Saal ein paar Minuten leise, bis sie weitergeht. Bei Rap und Deutschrock antwortet die
+        Menge auch während des Songs und singt mit, „Hey! Hey!“ ruft sie nur mit Mikrofon; bei Techno jubelt sie zum Drop.
       </p>
       <div className="flex flex-wrap gap-3">
         <button
@@ -52,6 +54,9 @@ export function CrowdSoundSection() {
         </button>
         <button type="button" className={knopf()} onClick={() => playApplause(4)}>
           ▶ Applaus
+        </button>
+        <button type="button" className={knopf()} onClick={() => probeMitruf()} data-testid="mitruf-probe">
+          ▶ Menge ruft
         </button>
         <button type="button" className={knopf()} onClick={() => setPlaudert((p) => !p)} data-testid="gemurmel-probe">
           {plaudert ? "■ Stopp" : "▶ Pause im Saal"}

@@ -58,7 +58,7 @@ export function clearOfFoh(pos: readonly [number, number, number]): [number, num
 }
 
 /** Bühnen mit Laufsteg (große Hallen und Open Airs) */
-export const RUNWAY_THEMES: readonly ThemeId[] = ["club", "festival", "stadion", "lagerhalle"];
+export const RUNWAY_THEMES: readonly ThemeId[] = ["club", "festival", "stadion", "lagerhalle", "hinterhof", "zeche"];
 
 /** so viele Takte dauert der Weg hinaus bzw. zurück */
 const RUNWAY_WALK_BARS = 2;

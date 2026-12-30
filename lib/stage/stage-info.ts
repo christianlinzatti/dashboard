@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import type { Mitruf } from "@/lib/live/mitruf";
 import type { PlanMoment } from "@/lib/show/momente";
 import type { AblaufOrt } from "@/lib/show/regie-notiz";
 import type { NameSyllable } from "./name-calls";
@@ -23,14 +24,19 @@ export const stageInfo = createStore<{
   opening: OpeningSound | null;
   /** besondere Momente dieses Songs (lib/show/momente.ts) – der Abend-Tracker schreibt sie ins Protokoll */
   momente: { trackKey: string; plan: PlanMoment[] } | null;
+  /** was die Menge während des Songs ruft und singt (lib/live/mitruf.ts) */
+  mitrufe: { trackKey: string; plan: Mitruf[] } | null;
   set: (c: StageNow | null) => void;
   setOpening: (o: OpeningSound | null) => void;
+  setMitrufe: (m: { trackKey: string; plan: Mitruf[] } | null) => void;
   setMomente: (m: { trackKey: string; plan: PlanMoment[] } | null) => void;
 }>()((set) => ({
   current: null,
   opening: null,
   momente: null,
+  mitrufe: null,
   set: (current) => set({ current }),
   setOpening: (opening) => set({ opening }),
+  setMitrufe: (mitrufe) => set({ mitrufe }),
   setMomente: (momente) => set({ momente }),
 }));

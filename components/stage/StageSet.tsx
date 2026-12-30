@@ -18,7 +18,7 @@ import type { QualityPreset } from "@/lib/stage/quality";
 import type { Theme } from "@/lib/stage/themes";
 import type { Frame } from "./types";
 import { Curtain, NeonGrid, Planet, RetroSun, SkyDome, Stars, useFloorTexture } from "./Scenery";
-import { Beach, Cathedral, Portal, Stadium, StadiumRoof, Warehouse } from "./venues";
+import { Beach, Cathedral, Colliery, Courtyard, Portal, Stadium, StadiumRoof, Warehouse } from "./venues";
 import { zumAnschreiben } from "@/lib/video/aufnahme";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { audioDrive, pulseWithKick } from "@/lib/stage/audio-map";
@@ -112,6 +112,10 @@ export function StageSet({
           <Stadium accent={accent} lightsRef={lightsRef} />
         </>
       )}
+      {theme.truss === "container" && (
+        <Courtyard accent={accent} second={theme.colors.accent} lightsRef={lightsRef} beatMs={beatMs} daylight={daylight} />
+      )}
+      {theme.truss === "kran" && <Colliery accent={accent} lightsRef={lightsRef} beatMs={beatMs} daylight={daylight} />}
       {theme.wall === "meer" && <Beach accent={theme.colors.accent} lightsRef={lightsRef} daylight={daylight} />}
       {theme.wall === "beton" && <Warehouse accent={theme.colors.accent} lightsRef={lightsRef} beatMs={beatMs} />}
       {theme.wall === "kirche" && <Cathedral accent={theme.colors.accent} lightsRef={lightsRef} />}
@@ -160,6 +164,20 @@ function Sky({ theme, accent, daylight }: { theme: Theme; accent: string; daylig
         <>
           <SkyDome top="#020309" horizon="#151b36" />
           <Stars count={120} size={0.12} />
+        </>
+      );
+    case "stadt":
+      return (
+        <>
+          <SkyDome top="#05060f" horizon="#4a2c3a" />
+          <Stars count={40} size={0.1} />
+        </>
+      );
+    case "glut":
+      return (
+        <>
+          <SkyDome top="#0a0507" horizon="#7a2e12" />
+          <Stars count={40} size={0.1} />
         </>
       );
     case "strand":
@@ -543,7 +561,8 @@ export function WallFrame({ scale, children }: { scale: number; children: React.
   );
 }
 
-export const wallScale = (theme: Theme) => (theme.id === "festival" ? 0.74 : 1);
+export const wallScale = (theme: Theme) =>
+  theme.id === "festival" ? 0.74 : theme.id === "hinterhof" || theme.id === "zeche" ? 0.66 : 1;
 
 const MARKS = Array.from({ length: 16 }, (_, i) => {
   const a = (i / 16) * Math.PI * 2;

@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { neonlicht } from "../../lib/song-context/fixtures/neonlicht";
 import { tapControl } from "./helpers";
 
 const track = {
@@ -13,6 +14,37 @@ const track = {
   ],
   album: { name: "Album", images: [{ url: "/demo/abendrot.svg", width: 300, height: 300 }] },
 };
+
+/** Messgerät am Tonausgang (läuft im Browser): der lauteste Effektivwert der letzten Millisekunden */
+function tonMesser() {
+  const w = window as unknown as { tonPegel?: () => number };
+  const connect = AudioNode.prototype.connect as (...a: unknown[]) => unknown;
+  const messer: AnalyserNode[] = [];
+  const gesehen = new Map<BaseAudioContext, AnalyserNode>();
+  AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
+    if (a[0] instanceof AudioDestinationNode) {
+      let m = gesehen.get(this.context);
+      if (!m) {
+        m = this.context.createAnalyser();
+        m.fftSize = 32768;
+        gesehen.set(this.context, m);
+        messer.push(m);
+      }
+      connect.call(this, m);
+    }
+    return connect.apply(this, a);
+  } as typeof AudioNode.prototype.connect;
+  w.tonPegel = () =>
+    Math.max(
+      0,
+      ...messer.map((m) => {
+        const d = new Float32Array(m.fftSize);
+        m.getFloatTimeDomainData(d);
+        return Math.sqrt(d.reduce((sum, v) => sum + v * v, 0) / d.length);
+      }),
+    );
+}
+const pegelVon = (page: Page) => page.evaluate(() => (window as unknown as { tonPegel: () => number }).tonPegel());
 
 test.describe("Spotify-Anbindung", () => {
   test("ohne Anmeldung: Login-Bildschirm", async ({ page }) => {
@@ -426,40 +458,14 @@ test.describe("Spotify-Anbindung", () => {
   test("Umbaupause: der Saal plaudert leise (Publikumsgeräusche) und verstummt mit der Musik", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, crowdSound: true }));
-      // Messgerät am Tonausgang: der lauteste Effektivwert seit dem letzten Lesen
-      const w = window as unknown as { tonPegel?: () => number };
-      const connect = AudioNode.prototype.connect as (...a: unknown[]) => unknown;
-      const messer: AnalyserNode[] = [];
-      const gesehen = new Map<BaseAudioContext, AnalyserNode>();
-      AudioNode.prototype.connect = function (this: AudioNode, ...a: unknown[]) {
-        if (a[0] instanceof AudioDestinationNode) {
-          let m = gesehen.get(this.context);
-          if (!m) {
-            m = this.context.createAnalyser();
-            m.fftSize = 32768;
-            gesehen.set(this.context, m);
-            messer.push(m);
-          }
-          connect.call(this, m);
-        }
-        return connect.apply(this, a);
-      } as typeof AudioNode.prototype.connect;
-      w.tonPegel = () =>
-        Math.max(
-          0,
-          ...messer.map((m) => {
-            const d = new Float32Array(m.fftSize);
-            m.getFloatTimeDomainData(d);
-            return Math.sqrt(d.reduce((sum, v) => sum + v * v, 0) / d.length);
-          }),
-        );
     });
+    await page.addInitScript(tonMesser);
     let state = "playing";
     await page.route("**/api/now-playing", (route) =>
       route.fulfill({ json: { state, progressMs: 60_000, fetchedAt: 0, track, user: "Test" } }),
     );
     const poll = () => page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
-    const pegel = () => page.evaluate(() => (window as unknown as { tonPegel: () => number }).tonPegel());
+    const pegel = () => pegelVon(page);
     await page.goto("/");
     await expect(page.getByTestId("now-playing")).toContainText("Testlied");
     // Ton gibt es im Browser erst nach einer Berührung
@@ -473,6 +479,41 @@ test.describe("Spotify-Anbindung", () => {
     state = "playing";
     await poll();
     await expect.poll(pegel, { timeout: 15_000 }).toBeLessThan(0.0005);
+  });
+
+  test("Deutschrock: die Menge singt Arm in Arm hörbar mit und verstummt, sobald die Musik anhält", async ({ page }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, crowdSound: true })),
+    );
+    await page.addInitScript(tonMesser);
+    let state = "playing";
+    // die Stelle im Song läuft mit
+    let ab = { ms: 60_000, seit: Date.now() };
+    const stelle = () => (state === "paused" ? ab.ms : ab.ms + Date.now() - ab.seit);
+    const lied = { ...track, id: "e2e-mitsingen", name: "Mitsinglied", duration_ms: neonlicht.track.durationMs };
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({ json: { state, progressMs: stelle(), fetchedAt: 0, track: lied, user: "Test" } }),
+    );
+    // die erste Zeile dieses Refrains viermal so lang: hielte die Menge nicht mit der Musik an, sänge sie noch gut zehn Sekunden
+    const lines = neonlicht.lyrics!.lines.map((l) => {
+      if (Math.abs(l.startMs - 88_500) > 1) return l;
+      const lang = (ms: number) => l.startMs + 4 * (ms - l.startMs);
+      const words = l.words?.map((w) => ({ ...w, syllables: undefined, startMs: lang(w.startMs), endMs: lang(w.endMs) }));
+      return { ...l, words, endMs: lang(l.endMs) };
+    });
+    await page.route("**/api/lyrics?*", (r) => r.fulfill({ json: { lyrics: { ...neonlicht.lyrics, lines }, attempts: [] } }));
+    const poll = () => page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await page.goto("/?deutschrock=1");
+    await expect(page.locator("canvas[data-camera]")).toBeAttached({ timeout: 40_000 });
+    await page.mouse.click(5, 5);
+    // der zweite Refrain (88–104 s): alle legen sich die Arme um die Schultern und singen
+    ab = { ms: 87_000, seit: Date.now() };
+    await poll();
+    await expect.poll(() => pegelVon(page), { timeout: 15_000, intervals: [100] }).toBeGreaterThan(0.004);
+    ab = { ms: stelle(), seit: Date.now() };
+    state = "paused";
+    await poll();
+    await expect.poll(() => pegelVon(page), { timeout: 6000, intervals: [100] }).toBeLessThan(0.0005);
   });
 
   test("Songwechsel und Stille werden übernommen", async ({ page }) => {

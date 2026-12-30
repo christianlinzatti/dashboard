@@ -548,6 +548,20 @@
               }
             },
             {
+              "id": "hinterhof",
+              "name": {
+                "value": "Hinterhof",
+                "synonyms": ["Innenhof", "Block", "Straße", "Plattenbau"]
+              }
+            },
+            {
+              "id": "zeche",
+              "name": {
+                "value": "Zeche",
+                "synonyms": ["Bergwerk", "Hochofen", "Förderturm", "Stahlwerk"]
+              }
+            },
+            {
               "id": "auto",
               "name": {
                 "value": "automatisch",

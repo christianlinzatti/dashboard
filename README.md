@@ -115,7 +115,7 @@ privates Dashboard, nicht für eine öffentliche Seite. Ansehen (mit Beispielbil
 **Neu: Bühne nach Tageszeit** – Lichttemperatur und Bühnenstil folgen der Uhrzeit (Sonnenauf- und -untergang werden für den Heimatort aus
 den Einstellungen berechnet): tagsüber neutral-kühles Licht und
 offene Bühnen (Festival, Strand, Stadion), abends warm, in der Dämmerung Synthwave/Kathedrale, nachts Club, Weltraum,
-Lagerhalle. Passt die Genre-Bühne nicht, nimmt die Regie eine verwandte, die passt; Show-Bühnen und eine fest gewählte
+Lagerhalle; der Hinterhof (Rap) und die Zeche (Deutschrock) passen immer. Passt die Genre-Bühne nicht, nimmt die Regie eine verwandte, die passt; Show-Bühnen und eine fest gewählte
 Bühne bleiben. Gewechselt wird nur beim Songwechsel. Abschaltbar unter Einstellungen → „Bühne & Fakten“.
 **Fakten-Ticker-Filter:** Trivia, Songwriting, Samples und Charts (Genius-Aufrufe, weltweite Last.fm-Hörer) einzeln
 wählbar – gilt auf allen Geräten.
@@ -146,7 +146,9 @@ Refrain ist der Höhepunkt, und im Outro klingt das Licht sichtbar ab. Jede gro�
 auf die die Handys antworten; in der Lagerhalle senkt sich die Traverse, fährt im Aufbau durch den Nebel hoch, und beim
 Einsatz zündet eine LED-Wand auf dem Beton; am Strand frischt im Finale der Wind auf (Meer und Lichterkette), und die
 Sonne sinkt im Lauf des Songs; in der Kathedrale wandert Buntglaslicht über Boden und Wand, im letzten Refrain öffnen
-sich Lichtstrahlen aus der Rosette; im Weltraum driften die Sterne, und beim Drop öffnet sich ein Portal, die Tänzer
+sich Lichtstrahlen aus der Rosette; im Hinterhof gehen vor dem
+Einsatz in den Plattenbauten die Lichter aus, dann werden die Fenster zum Equalizer; in der Zeche
+kippen beim Einsatz zwei Gießpfannen, und flüssiges Eisen fließt; im Weltraum driften die Sterne, und beim Drop öffnet sich ein Portal, die Tänzer
 schweben kurz. **Bühnenbereiche** (`lib/stage/zones.ts`): Rückwand zum Auftritt, Bandpodest im Solo, Laufsteg im
 Instrumental ohne Solo, Publikum beim Mitsingen; im Finale kommen Gitarre und Bass nach vorn. Die **Kamera** bereitet
 die Momente vor: vor einem Refrain die Totale, beim Einsatz der Sänger im Spot, dann ein Schnitt aufs Publikum; während
@@ -220,6 +222,10 @@ Dazu das nächste Konzert in deiner Nähe und „+ Kalender“, das den Künstle
 an, die Crew trinkt einen Schluck, plaudert und winkt, die Menge wartet (und wird mit der Zeit ungeduldig), und rechts
 hängt die Setlist mit den nächsten Songs. Läuft die Musik weiter, stehen alle sofort wieder auf ihren Plätzen.
 Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und verstummt, sobald die Musik zurückkommt.
+
+**Neu: Die Menge antwortet** – Mit „Publikumsgeräusche“ ist das Publikum jetzt auch während des Songs zu hören: Im Rap
+antwortet es dem Sänger, jubelt beim Sprung in den Moshkreis und ruft „Hey! Hey!“ auf den Schlag (dafür braucht es das
+Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop.
 
 **Neu: Ruhige Teile leben** – In langen ruhigen Strophen und Ausklängen wechselt das Licht alle rund 20 Sekunden sanft die
 Stimmung: warm, kühl oder eine Lampe nach der anderen. Im Ausklang kommt ein stiller Moment dazu: Glut steigt vom

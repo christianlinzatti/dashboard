@@ -3,7 +3,7 @@ import type { Tanzstil } from "@/lib/song-context/tanzstil";
 import { planArmInArm } from "@/lib/stage/arminarm";
 import { songGenres } from "@/lib/stage/band";
 import { planCypher } from "@/lib/stage/cypher";
-import { istDeutschrock } from "@/lib/stage/fankurve";
+import { istDeutschrock } from "@/lib/song-context/genres";
 import { planKreistanz } from "@/lib/stage/kreistanz";
 import { planLineDance } from "@/lib/stage/linedance";
 import { paarArtOf, planPaartanz, type PaarArt } from "@/lib/stage/paartanz";

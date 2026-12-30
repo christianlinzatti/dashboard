@@ -27,6 +27,12 @@ test.describe("Bühne & Licht", () => {
     { theme: "strand", q: "demo=neonlicht&t=46000&lyrics=karaoke&buehne=strand", fx: "konfetti" },
     { theme: "lagerhalle", q: "demo=instrumental&t=44200&buehne=lagerhalle", fx: "co2" },
     { theme: "kathedrale", q: "demo=abendrot&t=44000&buehne=kathedrale", fx: "funken" },
+    // Rap wählt die Bühne selbst; Fenster als Equalizer
+    { theme: "hinterhof", q: "demo=neonlicht&typ=hiphop&t=126000&lyrics=karaoke", fx: "funken" },
+    { theme: "hinterhof-fenster", q: "demo=neonlicht&typ=hiphop&t=137100&lyrics=karaoke", fx: "konfetti" },
+    // glühende Hallen, flüssiges Eisen, Förderturm von unten
+    { theme: "zeche", q: "demo=neonlicht&buehne=zeche&deutschrock=1&t=126000&lyrics=karaoke", fx: "funken" },
+    { theme: "zeche-abstich", q: "demo=neonlicht&buehne=zeche&deutschrock=1&t=137100&lyrics=karaoke", fx: "konfetti" },
   ] as const;
   for (const { theme, q, fx } of themes) {
     test(`Bühne ${theme}`, async ({ page }) => {
@@ -133,6 +139,15 @@ test.describe("Bühne & Licht", () => {
     await page.goto("/?demo=neonlicht&t=20000&qualitaet=niedrig");
     await ready(page);
     await expect(page.getByTestId("motto")).toHaveAttribute("data-visible", "false");
+  });
+
+  test("Zwischenruf im Rap: beim Sprung aus der Hocke ruft der Lead „Und hoch!“", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&typ=hiphop&rap=1&t=124800&qualitaet=niedrig&buehne=lagerhalle");
+    await ready(page);
+    await expect(page.getByTestId("zwischenruf")).toHaveAttribute("data-visible", "true");
+    await expect(page.getByTestId("zwischenruf")).toContainText("Und hoch!");
+    await expect(page.getByTestId("announcement")).toHaveAttribute("data-ton", "rap");
+    await expect(page.getByTestId("announcement")).toHaveAttribute("data-visible", "false");
   });
 
   test("Mitsing-Moment im letzten Refrain: Einblendung, Kamera über die Köpfe", async ({ page }) => {
@@ -574,6 +589,8 @@ test.describe("Robustheit der Bühne", () => {
     { theme: "strand", t: 137500, sig: "brise", camera: "panorama", zone: "alle" },
     { theme: "kathedrale", t: 113000, sig: "buntglas", camera: "vogel", zone: "vorderbuehne" },
     { theme: "weltraum", t: 126500, sig: "portal", camera: "aufblick", zone: "alle" },
+    { theme: "hinterhof", t: 137100, sig: "fensterlicht", camera: "aufblick", zone: "alle" },
+    { theme: "zeche", t: 137100, sig: "abstich", camera: "aufblick", zone: "alle" },
   ];
   for (const { theme, t, sig, camera, zone } of signatures) {
     test(`Signature-Moment ${theme}: ${sig}`, async ({ page }) => {

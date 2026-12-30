@@ -23,7 +23,7 @@ export type SongFacts = {
 export const DEFAULT_SHOW_MODEL = "claude-opus-5-6";
 
 const STAGE_NOTES: Record<(typeof themeIds)[number], string> = {
-  club: "dunkler Club mit LED-Wand, Lasern und Spiegelboden – Elektronisches, Hip-Hop, alles Nächtliche",
+  club: "dunkler Club mit LED-Wand, Lasern und Spiegelboden – Elektronisches, alles Nächtliche",
   festival: "Open Air im Abendrot, große Bühne, großes Publikum – Rock, Pop, Hymnen, Mitsing-Songs",
   synthwave: "Retro-Sonne, Neonraster, Berge – Synthpop, 80er-Ästhetik, verträumt-treibend",
   jazz: "kleiner Keller mit rotem Vorhang, Holzboden, Spiegelkugel, wenig Publikum – Jazz, Soul, Akustik, Chanson, Leises",
@@ -34,6 +34,10 @@ const STAGE_NOTES: Record<(typeof themeIds)[number], string> = {
   lagerhalle: "rohe Betonhalle mit Stahlträgern und Leuchtröhren, viel Nebel, Rot und Weiß – Techno, Industrial, dunkel und hart",
   kathedrale:
     "gotische Kirche mit Buntglas-Rosette, Orgelpfeifen, Säulen und Kerzen – Klassik, Chor, Gospel, Hymnen, große Gefühle",
+  hinterhof:
+    "Innenhof zwischen Plattenbauten bei Nacht, erleuchtete Fenster, Container mit Graffiti, Lowrider – Hip-Hop, Deutschrap, Trap, Straßenrap, alles Urbane",
+  zeche:
+    "altes Bergwerk bei Nacht, Backsteinhallen, Förderturm, Hochofen, Feuer aus den Schloten, flüssiges Eisen – Deutschrock, Deutschpunk, Neue Deutsche Härte, alles Raue mit deutschen Texten",
 };
 
 export const SHOW_SYSTEM_PROMPT = `Du bist die Show-Regie von „Sonic Stage“. Das ist ein Lyric-Dashboard: Zu dem Song, der gerade läuft, tanzen 3D-Avatare auf einer virtuellen Konzertbühne – mit Lichtshow, Spezialeffekten, Publikum und den Lyrics als große Schrift im Bild.
@@ -54,7 +58,7 @@ Außerdem: mood (Grundstimmung des Songs), genres (zwei bis vier englische Genre
 
 bild: was die LED-Wand in den Strophen malt, passend zum Thema des Songs – ort (huegel = kein bestimmter Ort), himmel (nacht = nichts Besonderes) und zeichen (keins, wenn nichts passt). Wähle nur, wovon der Song wirklich handelt; Schiffe gehören ans Meer, Autos auf die Straße. tanzflaeche nur, wenn es um Tanzen, Club oder Party geht.
 
-announcements: was der Sänger zum Songstart ins Publikum ruft – je ein Satz auf Deutsch (höchstens 120 Zeichen) für jede Phase des Abends: auftakt (erster Song: Begrüßung), steigerung (mitten im Abend), hoehepunkt (anheizen, alle springen), durchatmen (ruhiger Moment nach wilden Songs), zugabe (Dank, noch einer). Sprich das Publikum direkt an, nenne den Songtitel oder spiel auf sein Thema an, im Ton des Künstlers. Zitiere keine Zeilen aus dem Songtext. Der Platzhalter {s} steht für den Ort des Konzerts (z. B. „Servus {s}!“); nutze ihn höchstens einmal je Satz und nur so, dass der Satz auch ohne Ort funktioniert.
+announcements: was der Sänger zum Songstart ins Publikum ruft – je ein Satz auf Deutsch (höchstens 120 Zeichen) für jede Phase des Abends: auftakt (erster Song: Begrüßung), steigerung (mitten im Abend), hoehepunkt (anheizen, alle springen), durchatmen (ruhiger Moment nach wilden Songs), zugabe (Dank, noch einer). Sprich das Publikum direkt an, nenne den Songtitel oder spiel auf sein Thema an, im Ton des Künstlers: Rap fordert die Menge locker heraus, Deutschrock singt mit ihr und hält zusammen, beim Techno sagt der DJ nur zwei, drei knappe Worte. Keine Beleidigungen, keine Politik. Zitiere keine Zeilen aus dem Songtext. Der Platzhalter {s} steht für den Ort des Konzerts (z. B. „Servus {s}!“); nutze ihn höchstens einmal je Satz und nur so, dass der Satz auch ohne Ort funktioniert.
 
 Kennst du den Song, nutze dein Wissen über ihn. Kennst du ihn nicht, leite alles aus Titel, Tags, Aufbau und Text ab.`;
 

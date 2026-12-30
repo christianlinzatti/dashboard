@@ -456,7 +456,7 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   ziehen hoch, Govee wird heller), Kamera „aufbau“ (langsame Fahrt auf den Sänger), Publikum hebt nach und nach die Hände.
 - **Bewegliche Lichttraversen:** `HeadState.y` je Szene (ruhig tief und wogend, Refrain/Drop oben); `MovingHeads`
   führt die Höhe weich nach (hoch schnell, runter langsam) und zeigt die Seile.
-- **Laufsteg mit B-Bühne** (Club, Festival, Stadion, Lagerhalle): `Runway.tsx`; der Lead geht beim Einsatz des
+- **Laufsteg mit B-Bühne** (Club, Festival, Stadion, Lagerhalle, Hinterhof, Zeche): `Runway.tsx`; der Lead geht beim Einsatz des
   letzten Refrains hinaus (zum Kameraflug), singt draußen (Kamera „bbuehne“ im Wechsel mit „nah“) und kommt zwei Takte
   vor Refrainende zurück (Kamera „laufsteg“). Die Menge hält Steg und B-Bühne frei (`place()` in `crowd/shared.ts`).
 - **Drohnen-Show** auf Freiluftbühnen bei Dunkelheit im Outro (höchstens 16 Takte): Schwarm → Herz → Refrain-Wort
@@ -755,6 +755,10 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
   die Fernbedienung zählt die Songzeit ab `updatedAt` weiter und lässt ihren Bildschirm per `phoneWaveAt` aufblitzen.
 - **Abspann auf Wunsch** („Alexa, starte den Abspann“): Befehl `abspann` setzt `creditsRequest`
   (`lib/show/credits.ts`); der Startbildschirm rollt ihn, sobald keine Musik läuft, auch wenn er heute schon lief.
+- **Tonfall je Richtung** (`lib/show/ton.ts`): `tonOf(song)` ist `rap`, `deutschrock`, `techno` oder `null`. Vorlagen der Ansagen in
+  `lib/show/ansagen.ts`, Zwischenrufe rein aus dem Tanzplan (`planZwischenrufe`), beide in `components/hud/Sprechblase.tsx`.
+- **Menge während des Songs** (`lib/live/mitruf.ts`, nur mit Publikumsgeräuschen): die Bühne legt den Plan in `stageInfo.mitrufe`,
+  `useMitruf` spielt ihn 0,4 s im Voraus ab (`mitruf-ton.ts`). Worte folgen der Verschiebung der Lyrics, „Hey!“ dem gehörten Raster.
 - **Ansagen von der KI-Regie:** der Brief (`lib/show/brief.ts`, Cache `show:brief:v2`) enthält je Abendphase einen Satz
   (`announcements`, `{s}` = Heimatort; ohne Ort wird er sauber gestrichen). Ohne KI oder bei älteren Briefs: die Vorlagen.
 

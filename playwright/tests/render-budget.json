@@ -65,6 +65,20 @@
       "particles": 600,
       "avatars": 5
     },
+    "hinterhof/niedrig": {
+      "drawcalls": 55,
+      "triangles": 89000,
+      "lights": 4,
+      "particles": 1030,
+      "avatars": 5
+    },
+    "zeche/niedrig": {
+      "drawcalls": 63,
+      "triangles": 91000,
+      "lights": 4,
+      "particles": 1230,
+      "avatars": 5
+    },
     "club/mittel": {
       "drawcalls": 165,
       "triangles": 254000,
@@ -126,6 +140,20 @@
       "triangles": 110000,
       "lights": 6,
       "particles": 1350,
+      "avatars": 8
+    },
+    "hinterhof/mittel": {
+      "drawcalls": 169,
+      "triangles": 238000,
+      "lights": 7,
+      "particles": 4150,
+      "avatars": 8
+    },
+    "zeche/mittel": {
+      "drawcalls": 186,
+      "triangles": 246000,
+      "lights": 7,
+      "particles": 4600,
       "avatars": 8
     }
   }

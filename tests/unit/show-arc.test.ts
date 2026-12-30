@@ -5,6 +5,8 @@ import { cameraAt, chorusEntryShotAt, shotAt } from "@/lib/dance/evaluate";
 import { lightsAt } from "@/lib/stage/lights";
 import { blocksOf, chorusLevel, finaleBlock, showArcAt } from "@/lib/stage/show-arc";
 import {
+  eisenAt,
+  fensterAt,
   FLOAT_HEIGHT,
   PORTAL_BARS,
   SIGNATURES,
@@ -80,8 +82,16 @@ describe("Spannungsbogen", () => {
 });
 
 describe("Signature-Momente", () => {
-  it("die fünf großen Bühnen haben je ihren Moment, die übrigen keinen", () => {
-    expect(Object.keys(SIGNATURES).sort()).toEqual(["kathedrale", "lagerhalle", "stadion", "strand", "weltraum"]);
+  it("die sieben großen Bühnen haben je ihren Moment, die übrigen keinen", () => {
+    expect(Object.keys(SIGNATURES).sort()).toEqual([
+      "hinterhof",
+      "kathedrale",
+      "lagerhalle",
+      "stadion",
+      "strand",
+      "weltraum",
+      "zeche",
+    ]);
     for (const id of themeIds.filter((x) => !SIGNATURES[x])) expect(planSignatures(base, id)).toEqual([]);
   });
 
@@ -125,6 +135,36 @@ describe("Signature-Momente", () => {
     expect(lf.rig).toBeLessThan(0);
     expect(lf.fog).toBe(1);
     expect(shotAt(c, s!.startMs + base.barMs * 1.5)).toBe("aufblick");
+  });
+
+  it("Hinterhof: vor dem Einsatz gehen die Fenster aus, danach sind sie der Equalizer – die Kamera kommt nach dem Mitsingen", () => {
+    const [s] = planSignatures(base, "hinterhof");
+    const at = base.climaxes.find((k) => k.finale)!.atMs;
+    expect(s).toMatchObject({ kind: "fensterlicht", peakMs: at, shot: { preset: "aufblick" } });
+    expect(s!.shot.startMs).toBeGreaterThanOrEqual(base.singAlong!.endMs);
+    const f = (t: number) => fensterAt(signatureAt([s!], t, base.barMs), base.beatMs);
+    expect(fensterAt(null, base.beatMs)).toEqual({ dunkel: 0, equalizer: 0 });
+    expect(f(s!.startMs + 10).dunkel).toBeLessThan(0.05);
+    expect(f(at - base.barMs).dunkel).toBeGreaterThan(0.4);
+    expect(f(at - 10)).toEqual({ dunkel: 1, equalizer: 0 });
+    expect(f(at + base.beatMs)).toEqual({ dunkel: 0, equalizer: 1 });
+    // am Ende gehen die normalen Lichter wieder an
+    expect(f(s!.endMs - 20).equalizer).toBeLessThan(0.1);
+    expect(shotAt(staged("hinterhof"), s!.shot.startMs + 100)).toBe("aufblick");
+  });
+
+  it("Zeche: alles heizt sich auf, die Pfannen kippen im letzten Schlag, das Eisen fließt genau ab dem Einsatz", () => {
+    const [s] = planSignatures(base, "zeche");
+    const at = base.climaxes.find((k) => k.finale)!.atMs;
+    expect(s).toMatchObject({ kind: "abstich", peakMs: at, shot: { preset: "aufblick" } });
+    const e = (t: number) => eisenAt(signatureAt([s!], t, base.barMs), base.beatMs);
+    expect(eisenAt(null, base.beatMs)).toEqual({ glut: 0, kipp: 0, guss: 0 });
+    expect(e(at - base.barMs)).toMatchObject({ kipp: 0, guss: 0 });
+    expect(e(at - base.barMs).glut).toBeGreaterThan(0.4);
+    expect(e(at - base.beatMs / 2).kipp).toBeCloseTo(0.5, 1);
+    expect(e(at - 5).guss).toBe(0);
+    expect(e(at + base.beatMs)).toEqual({ glut: 1, kipp: 1, guss: 1 });
+    expect(e(s!.endMs - 20).guss).toBeLessThan(0.1);
   });
 
   it("Strand: Brise über den ganzen letzten Refrain, Panorama erst nach Kameraflug und Mitsingen", () => {

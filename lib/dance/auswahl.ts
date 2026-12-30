@@ -1,6 +1,6 @@
 import type { SongStatic } from "@/lib/song-context/schema";
 import { djRemix } from "@/lib/song-context/remix";
-import { istDeutschrock } from "@/lib/stage/fankurve";
+import { istDeutschrock } from "@/lib/song-context/genres";
 import { rocktanz } from "./deutschrock";
 import { NUR_STIL_GEWICHT } from "./mixamo";
 import { NUR_RAP, strassentanz, tanztRap } from "./rap";
