@@ -143,7 +143,9 @@ export function ShaderWarmup({
       uebersetze(false)
         .then(() => (gl.domElement.dataset.warmup = token))
         .catch(() => undefined);
-      if (blinder) id = setTimeout(() => void uebersetze(true).catch(() => undefined), WARMUP_DELAY_MS);
+      // nur wo der Browser nebenher übersetzt: sonst steht das Bild dafür ein bis zwei Sekunden – mitten im Song
+      const nebenher = gl.extensions.has("KHR_parallel_shader_compile");
+      if (blinder && nebenher) id = setTimeout(() => void uebersetze(true).catch(() => undefined), WARMUP_DELAY_MS);
     }, WARMUP_DELAY_MS);
     return () => clearTimeout(id);
   }, [gl, scene, camera, token, screen, buffer, blinder]);
