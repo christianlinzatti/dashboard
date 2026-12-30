@@ -756,7 +756,8 @@ function Scene({
         refs={{ strobe, glare, blackout, countdown, ...(choreo.leuchtanzug && { neon }) }}
         accent={song.album.palette.accent}
         photoCredit={theme.wall === "led" && photoUrl && !onWall ? photoCredit : null}
-        singAlong={choreo.singAlong}
+        choreo={choreo}
+        song={song}
       />
     </div>
   );

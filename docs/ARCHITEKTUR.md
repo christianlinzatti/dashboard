@@ -755,6 +755,8 @@ Test/Debug: `data-smoke` („boden“, „stoss“).
   die Fernbedienung zählt die Songzeit ab `updatedAt` weiter und lässt ihren Bildschirm per `phoneWaveAt` aufblitzen.
 - **Abspann auf Wunsch** („Alexa, starte den Abspann“): Befehl `abspann` setzt `creditsRequest`
   (`lib/show/credits.ts`); der Startbildschirm rollt ihn, sobald keine Musik läuft, auch wenn er heute schon lief.
+- **Tonfall je Richtung** (`lib/show/ton.ts`): `tonOf(song)` ist `rap`, `deutschrock`, `techno` oder `null`. Vorlagen der Ansagen in
+  `lib/show/ansagen.ts`, Zwischenrufe rein aus dem Tanzplan (`planZwischenrufe`), beide in `components/hud/Sprechblase.tsx`.
 - **Ansagen von der KI-Regie:** der Brief (`lib/show/brief.ts`, Cache `show:brief:v2`) enthält je Abendphase einen Satz
   (`announcements`, `{s}` = Heimatort; ohne Ort wird er sauber gestrichen). Ohne KI oder bei älteren Briefs: die Vorlagen.
 

@@ -8,10 +8,11 @@ import { announcementFor } from "@/lib/show/announce";
 import { forcedWidmung, widmungFor, widmungLine } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor, raritaetLine } from "@/lib/show/live-wissen";
 import { useListenerName } from "@/lib/personal/listener-name";
-import { useEveningPhase, useFanStoryKey } from "@/lib/stage/setlist";
+import { before, setlistStore, useEveningPhase, useFanStoryKey } from "@/lib/stage/setlist";
 import { FAN_LINE, forcedFanStory } from "@/lib/show/fan-geschichte";
+import { tonOf } from "@/lib/show/ton";
 import { useSongContext } from "@/lib/song-context/store";
-import { glas } from "../ui/buehne";
+import { Sprechblase } from "./Sprechblase";
 
 /** nach dem Motto (bis 7 s), während die Band noch ihren Platz einnimmt */
 const ANNOUNCE_FROM_MS = 7500;
@@ -44,6 +45,9 @@ export function Announcement() {
     const stand = standAus(s);
     return stand?.letzter ? "letzter" : stand?.erster ? "erster" : undefined;
   });
+  const ton = useMemo(() => (song ? tonOf(song) : null), [song]);
+  // mitten im DJ-Set läuft die Musik durch: da greift niemand zum Mikrofon
+  const imSet = useStore(setlistStore, (s) => ton === "techno" && !!before(s.played, song?.trackKey).at(-1)?.mix);
   const text = useMemo(
     () =>
       song && widmung
@@ -52,37 +56,34 @@ export function Announcement() {
           ? raritaetLine(rare, song.track.title)
           : song && fanUp
             ? FAN_LINE
-            : song
+            : song && !imSet
               ? announcementFor({
                   trackKey: song.trackKey,
                   title: song.track.title,
                   phase,
                   liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
                   city: song.concertArea?.name,
+                  ton,
                   ai: song.show?.announcements,
                   ...(programmName && stelle ? { programm: { name: programmName, stelle } } : {}),
                 })
               : "",
-    [song, phase, widmung, name, rare, fanUp, programmName, stelle],
+    [song, phase, widmung, name, rare, fanUp, programmName, stelle, ton, imSet],
   );
   const singer = song?.artists[0]?.name;
   if (!song || !text || !singer) return null;
   return (
-    <div
-      className={`${glas} pointer-events-none absolute left-[3vmin] top-[19vmin] max-w-[min(62vw,720px)] rounded-tl-sm px-[2vmin] py-[1vmin] transition-opacity duration-(--dauer-lang)`}
-      style={{ opacity: visible ? 1 : 0 }}
+    <Sprechblase
+      wer={`${ton === "techno" ? "🎧" : "🎤"} ${singer}`}
+      sichtbar={visible}
       data-testid="announcement"
-      data-visible={visible}
       data-phase={phase}
       data-widmung={widmung?.kind}
       data-live={live?.kind}
       data-fan={fanUp || undefined}
-      aria-live="polite"
+      data-ton={ton ?? undefined}
     >
-      <div className="text-b-fuss font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--c-accent, #ff4fd8)" }}>
-        🎤 {singer}
-      </div>
-      <div className="mt-[0.3vmin] text-b-betont font-semibold leading-snug">{text}</div>
-    </div>
+      {text}
+    </Sprechblase>
   );
 }

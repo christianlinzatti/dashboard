@@ -56,6 +56,7 @@ import { gelaufeneMomente } from "@/lib/show/momente";
 import { currentEvening, recapStore } from "@/lib/show/recap";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
+import { tonOf } from "@/lib/show/ton";
 import {
   setlistStore,
   useEveningPhase,
@@ -323,7 +324,8 @@ export function useStagePlan(
   const widmung = useMemo(() => (raw ? (forcedWidmung() ?? widmungFor(raw)) : null), [raw]);
   const fanOn = !!fan;
   const signs = useMemo(
-    () => (raw ? signTexts(raw, widmung ? widmungSign(widmung, listener) : undefined, fanOn ? FAN_SIGN : undefined) : []),
+    () =>
+      raw ? signTexts(raw, widmung ? widmungSign(widmung, listener) : undefined, fanOn ? FAN_SIGN : undefined, tonOf(raw)) : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Song, Heimatort, Widmung oder Fan neu
     [raw?.trackKey, raw?.concertArea?.name, widmung?.kind, widmung?.nth, listener, fanOn],
   );

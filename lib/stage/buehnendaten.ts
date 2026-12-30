@@ -7,6 +7,8 @@ import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
 import { geschmackFuer, neigungText } from "@/lib/show/geschmack";
+import { TON_NAME, tonOf } from "@/lib/show/ton";
+import { planZwischenrufe, zwischenrufAt } from "@/lib/show/zwischenrufe";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
 import { albumAbend, programmStore, standAus, standText } from "@/lib/playlists/programm";
 import { stilAus, stilText } from "@/lib/playlists/stil";
@@ -155,8 +157,11 @@ export function buehneAus(
   const phrase = c.phrases[phraseIndexAt(c, t)];
   const raum = raumSignal(l);
   const jetzt = aufbau.findLast((a) => a.vonMs <= t);
+  const ton = tonOf(song);
   const besonderes = (
     [
+      ["Tonfall", ton ? TON_NAME[ton] : ""],
+      ["Zwischenruf", zwischenrufAt(planZwischenrufe(c, ton), t)?.text ?? ""],
       ["Vorspann", m.vorspann],
       ["DJ-Szene", m.szene],
       ["Band", djRemix(song) ? "DJ (Remix)" : ""],

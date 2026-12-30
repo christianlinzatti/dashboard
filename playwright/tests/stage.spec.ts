@@ -141,6 +141,15 @@ test.describe("Bühne & Licht", () => {
     await expect(page.getByTestId("motto")).toHaveAttribute("data-visible", "false");
   });
 
+  test("Zwischenruf im Rap: beim Sprung aus der Hocke ruft der Lead „Und hoch!“", async ({ page }) => {
+    await page.goto("/?demo=neonlicht&typ=hiphop&rap=1&t=124800&qualitaet=niedrig&buehne=lagerhalle");
+    await ready(page);
+    await expect(page.getByTestId("zwischenruf")).toHaveAttribute("data-visible", "true");
+    await expect(page.getByTestId("zwischenruf")).toContainText("Und hoch!");
+    await expect(page.getByTestId("announcement")).toHaveAttribute("data-ton", "rap");
+    await expect(page.getByTestId("announcement")).toHaveAttribute("data-visible", "false");
+  });
+
   test("Mitsing-Moment im letzten Refrain: Einblendung, Kamera über die Köpfe", async ({ page }) => {
     // Bühne ohne Laufsteg (mit Laufsteg singt der Lead draußen auf der B-Bühne, eigener Test)
     await page.goto("/?demo=neonlicht&t=131000&qualitaet=niedrig&buehne=synthwave");

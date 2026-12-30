@@ -1,9 +1,12 @@
 "use client";
 
-import type { RefObject } from "react";
+import { useMemo, type RefObject } from "react";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { useSongContext } from "@/lib/song-context/store";
-import type { SingAlong } from "@/lib/dance/typen";
+import type { Choreography, SingAlong } from "@/lib/dance/typen";
+import { tonOf, type Ton } from "@/lib/show/ton";
+import { mitsingRuf, planZwischenrufe, zwischenrufAt } from "@/lib/show/zwischenrufe";
+import { Sprechblase } from "../hud/Sprechblase";
 
 /** 2D-Ebenen über der 3D-Bühne: Bildnachweis, Strobo, Blinder-Schein, Blackout mit Countdown, Mitsing-Hinweis */
 
@@ -35,14 +38,17 @@ export function StageOverlays({
   refs: { strobe, glare, blackout, countdown, neon },
   accent,
   photoCredit,
-  singAlong,
+  choreo,
+  song,
 }: {
   refs: OverlayRefs;
   accent: string;
   /** Bildnachweis des Wandfotos (nur auf Bühnen mit LED-Wand) */
   photoCredit: string | null;
-  singAlong: SingAlong | null | undefined;
+  choreo: Choreography;
+  song: SongStatic;
 }) {
+  const ton = useMemo(() => tonOf(song), [song]);
   return (
     <>
       {/* Bildnachweis fürs Foto auf der LED-Wand (Wikipedia/Commons verlangt Urheber und Lizenz) */}
@@ -86,13 +92,14 @@ export function StageOverlays({
         }}
         aria-hidden
       />
-      <SingAlongBadge window={singAlong} accent={accent} />
+      <SingAlongBadge window={choreo.singAlong} accent={accent} text={mitsingRuf(ton)} />
+      <ZwischenrufBlase choreo={choreo} ton={ton} wer={song.artists[0]?.name} />
     </>
   );
 }
 
 /** Mitsing-Moment: kurze Einblendung über der Bühne, solange die Menge allein singt */
-function SingAlongBadge({ window, accent }: { window: SingAlong | null | undefined; accent: string }) {
+function SingAlongBadge({ window, accent, text }: { window: SingAlong | null | undefined; accent: string; text: string }) {
   const on = useSongContext((s) => !!window && s.positionMs > window.startMs && s.positionMs < window.endMs);
   if (!window) return null;
   return (
@@ -107,8 +114,21 @@ function SingAlongBadge({ window, accent }: { window: SingAlong | null | undefin
         className="rounded-full bg-black/55 px-[3vmin] py-[1vmin] text-[clamp(16px,3.4vmin,40px)] font-black uppercase tracking-wide"
         style={{ color: accent, textShadow: `0 0 0.4em ${accent}` }}
       >
-        Alle zusammen!
+        {text}
       </span>
     </div>
+  );
+}
+
+/** Zwischenruf des Sängers (lib/show/zwischenrufe.ts), an der Stelle der Ansage. Beim Ausblenden bleibt der Text stehen. */
+function ZwischenrufBlase({ choreo, ton, wer }: { choreo: Choreography; ton: Ton | null; wer: string | undefined }) {
+  const rufe = useMemo(() => planZwischenrufe(choreo, ton), [choreo, ton]);
+  const an = useSongContext((s) => !!zwischenrufAt(rufe, s.positionMs));
+  const text = useSongContext((s) => rufe.findLast((r) => s.positionMs >= r.startMs)?.text);
+  if (!text || !wer) return null;
+  return (
+    <Sprechblase wer={`${ton === "techno" ? "🎧" : "🎤"} ${wer}`} sichtbar={an} laut data-testid="zwischenruf">
+      {text}
+    </Sprechblase>
   );
 }
