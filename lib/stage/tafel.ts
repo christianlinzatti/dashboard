@@ -9,8 +9,9 @@
  * - **Songzeile** in der Bridge: der Text gehört zum Bühnenbild – die Wörter leuchten auf der Wand auf, während sie
  *   gesungen werden. Die letzte Zeile des Songs bleibt danach noch kurz stehen und verglimmt (nicht, wenn die Wand
  *   gleich danach weiterspielt, also nur bei Zeilen ab dem letzten Refrain).
+ * - **Mitmachen:** „Ohoho“ zum Mitsingen und Balken bis zum Drop (`lib/stage/wand-rufe.ts`).
  *
- * Vorrang bei Überschneidung: Countdown, Antwort, Sprechchor, Titel, Songzeile.
+ * Vorrang bei Überschneidung: Countdown, Antwort, Sprechchor, Titel, Mitmachen, Songzeile.
  */
 import { countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/typen";
@@ -19,8 +20,9 @@ import { MAX_SIGN_CHARS, signWords } from "./chorus-sign";
 import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";
 import type { NameSyllable } from "./name-calls";
 import { chantName, vorspannChant } from "./vorspann-show";
+import { mitmachTafelAt } from "./wand-rufe";
 
-type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung" | "album" | "original";
+type TafelKind = "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung" | "album" | "original" | "ohoho" | "balken";
 export type Tafel = {
   kind: TafelKind;
   /** große Zeile */
@@ -29,18 +31,20 @@ export type Tafel = {
   sub?: string;
   /** kleine Zeile darunter (Original: Titel und Jahr) */
   fuss?: string;
-  /** Songzeile: alle Wörter und wie viele davon schon leuchten */
+  /** Songzeile, „Ohoho“: alle Wörter bzw. Silben und wie viele davon schon leuchten */
   words?: string[];
   lit?: number;
   /** Titelliste des Albums (lib/stage/albumabend.ts) */
   liste?: readonly { nr: number; titel: string; stand: "fertig" | "jetzt" | "kommt" }[];
+  /** Balken bis zum Drop: so viele leuchten schon */
+  balken?: { voll: number; von: number };
   /** Deckkraft 0..1 */
   amount: number;
   /** Aufblitzen auf dem Schlag 0..1 */
   pulse: number;
 };
 
-type TafelPlan = Pick<Choreography, "vorspann" | "barMs" | "beatMs" | "knownPauses" | "rufe">;
+type TafelPlan = Pick<Choreography, "vorspann" | "barMs" | "beatMs" | "knownPauses" | "rufe" | "mitrufe">;
 type TafelSong = Pick<SongStatic, "artists"> & { track: Pick<SongStatic["track"], "title"> } & {
   lyrics?: Pick<NonNullable<SongStatic["lyrics"]>, "lines" | "sections" | "quality"> | null;
 };
@@ -155,5 +159,7 @@ function zeileAt(c: TafelPlan, song: TafelSong, t: number): Tafel | null {
 export function tafelAt(c: TafelPlan, song: TafelSong, t: number, offsetMs = 0): Tafel | null {
   const count = countdownAt(c.knownPauses, t, c.beatMs);
   if (count) return { kind: "countdown", text: String(count.count), amount: 1, pulse: Math.exp(-count.phase * 4) };
-  return rufTafelAt(c, song, t) ?? chorAt(c, song, t) ?? titelAt(c, song, t) ?? zeileAt(c, song, t - offsetMs);
+  return (
+    rufTafelAt(c, song, t) ?? chorAt(c, song, t) ?? titelAt(c, song, t) ?? mitmachTafelAt(c, t) ?? zeileAt(c, song, t - offsetMs)
+  );
 }

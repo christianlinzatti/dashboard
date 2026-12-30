@@ -230,6 +230,13 @@ test.describe("Bühne & Licht", () => {
       state: "schwenken",
       schaerfe: "",
     },
+    // … der Ruf steht zum Mitsingen auf der LED-Wand (lib/stage/wand-rufe.ts)
+    {
+      name: "wand-ohoho",
+      q: "demo=neonlicht&deutschrock=1&t=149400&buehne=zeche&lyrics=karaoke",
+      state: "schwenken",
+      schaerfe: "vorn",
+    },
     {
       name: "publikum-bengalos",
       q: "demo=neonlicht&deutschrock=1&t=131000&buehne=lagerhalle&lyrics=karaoke",
