@@ -165,8 +165,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   ist im Countdown fast alles dunkel). Die Crew in der Hocke von Nahem: im Playwright-Skript statt `Eigen_CabbagePatch` die Datei `Eigen_AlleRunter`
   ausliefern (Lead in der Mitte, t = 72 581). Scheine, die zu hoch fliegen, sieht man nicht: die Kamera `ueberkopf` steht nur 0,95 m hoch.
 - Techno-Momente (`lib/stage/rave.ts`, `components/stage/crowd/Rave.tsx`): `?demo=instrumental&buehne=club`. Laserdecke 29,1–43,6 s (tief bei 32 000,
-  hoch bei 39 500), Lichttunnel 43,6–58,2 s (Kamera `tunnel` 45,5–50,9 s; Lauf bei 46 400, wechselnde Tore bei 53 000), noch einmal ab 145,5 s. Bei
-  anderer Musik erzwingt `?rave=1` beide. Der Mischpult-Turm steht bei z ≈ 14: eine Kamera mitten hinter der Menge muss davor bleiben.
+  hoch bei 39 500), Lichttunnel 43,6–50,9 s (Kamera `tunnel` ab 45,5 s; Lauf bei 46 400, wechselnde Tore bei 50 000), Laserfigur
+  50,9–58,2 s (Kamera `tunnel` 52,7–56,4 s), noch einmal ab 145,5 s. `&laser=faecher|welle|gitter` legt die Figur fest (sonst hier erst Fächer,
+  dann Welle). Bei anderer Musik erzwingt `?rave=1` alles. Der Mischpult-Turm steht bei z ≈ 14: eine Kamera mitten hinter der Menge muss davor bleiben.
 - Hinterhof (`components/stage/venues/Courtyard.tsx`): `?demo=neonlicht&typ=hiphop` wählt ihn von selbst, sonst `&buehne=hinterhof`. Ganze Kulisse 2,5 s,
   Graffiti und Lowrider 9 s, Fenster als Equalizer 126 s und von unten 137,1 s, bei Tag `&tageszeit=tag`. Rauschen einzelne Fenster, kommt ein
   Zufallswert aus einem interpolierten Varying – was je Haus gleich ist (`vN`, `vS`, `vSeed`), muss `flat` sein. Am Boden neben der Bühne steht überall

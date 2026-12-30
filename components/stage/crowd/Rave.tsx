@@ -13,38 +13,35 @@ import {
   type ShaderMaterial,
 } from "three";
 import type { Choreography } from "@/lib/dance/typen";
+import { LASERFIGUREN } from "@/lib/stage/laser-show";
 import { raveAt } from "@/lib/stage/rave";
 import { useShaderArgs } from "../shader-args";
 import { TRUSS_Z } from "../layout";
 import type { Frame } from "../types";
+import { Laserfiguren } from "./Laserfiguren";
+import { SATT } from "./satt";
 
 type Props = {
   choreo: Choreography;
   /** Akzentfarbe des Covers */
   farbe: string;
+  /** zweite Farbe des Covers, für die andere Hälfte der Laser */
+  farbe2: string;
   frameRef: React.RefObject<Frame>;
   /** Tiefe des Publikumsbereichs (lib/stage/groesse.ts) */
   depth: number;
 };
 
-/** Techno (lib/stage/rave.ts): Laserdecke über der Menge vor dem Drop, Lichttunnel danach. Je ein Zeichenaufruf, nur solange sie leuchten. */
+/** Techno (lib/stage/rave.ts): Laserdecke über der Menge vor dem Drop, danach Lichttunnel und Laserfigur. Je ein Zeichenaufruf, nur solange sie leuchten. */
 export function Rave(props: Props) {
   return (
     <>
       <Laserdecke {...props} />
       <Lichttunnel {...props} />
+      <Laserfiguren choreo={props.choreo} farben={[props.farbe, props.farbe2]} frameRef={props.frameRef} />
     </>
   );
 }
-
-/** Laser und Röhren kennen keine blassen Töne: volle Helligkeit, kräftiger als die Farbe des Covers */
-const SATT = /* glsl */ `
-          vec3 satt(vec3 c) {
-            c /= max(max(c.r, c.g), max(c.b, 0.05));
-            float tief = min(c.r, min(c.g, c.b));
-            c = (c - 0.85 * tief) / (1.0 - 0.85 * tief);
-            return max(c * c, vec3(0.02));
-          }`;
 
 /** Quelle des Fächers hinter der Band, knapp unter der Traverse */
 const QUELLE_Y = 3.5;
@@ -59,6 +56,7 @@ function Laserdecke({ choreo, farbe, frameRef }: Props) {
     () => ({
       uHell: { value: 0 },
       uNeigung: { value: 0 },
+      uFigur: { value: 0 },
       uTime: { value: 0 },
       uCam: { value: new Vector3() },
       uA: { value: new Color(farbe) },
@@ -75,6 +73,7 @@ function Laserdecke({ choreo, farbe, frameRef }: Props) {
     u.uHell!.value = hell;
     // von knapp über den Köpfen bis unters Dach
     u.uNeigung!.value = -0.2 + 0.24 * stand.hoehe;
+    u.uFigur!.value = LASERFIGUREN.indexOf(stand.figur);
     u.uTime!.value = f.t / 1000;
     (u.uCam!.value as Vector3).copy(camera.position);
   });
@@ -83,20 +82,33 @@ function Laserdecke({ choreo, farbe, frameRef }: Props) {
       () => ({
         uniforms,
         vertexShader: /* glsl */ `
-          uniform float uNeigung;
-          varying vec3 vOrt; varying vec2 vFach;
+          uniform float uNeigung, uFigur, uTime;
+          varying vec3 vOrt; varying vec2 vFach, vSteig; varying float vKamm;
           void main() {
             float w = (uv.x * 2.0 - 1.0) * ${FAECHER.toFixed(2)};
             float r = uv.y * ${REICHWEITE.toFixed(1)};
             vFach = vec2(w, uv.y);
             float z = cos(w) * r;
-            vOrt = vec3(sin(w) * r, ${QUELLE_Y.toFixed(2)} + uNeigung * z, ${(TRUSS_Z + 0.2).toFixed(2)} + z);
+            // Welle: je nach Richtung zeigen die Strahlen höher oder tiefer, die Falten wandern zur Seite
+            float falte = w * 11.0 + uTime * 1.5;
+            float welle = uFigur == 1.0 ? 1.0 : 0.0;
+            float neigung = uNeigung + welle * (0.05 - 0.2 * uNeigung + 0.065 * sin(falte));
+            vKamm = welle > 0.0 ? 0.5 + 0.5 * sin(falte) : 0.5;
+            vSteig = vec2(welle * 0.065 * 11.0 * cos(falte), neigung);
+            vOrt = vec3(sin(w) * r, ${QUELLE_Y.toFixed(2)} + neigung * z, ${(TRUSS_Z + 0.2).toFixed(2)} + z);
             gl_Position = projectionMatrix * viewMatrix * vec4(vOrt, 1.0);
           }
         `,
         fragmentShader: /* glsl */ `${SATT}
-          uniform float uHell, uTime, uNeigung; uniform vec3 uCam, uA;
-          varying vec3 vOrt; varying vec2 vFach;
+          uniform float uHell, uTime, uFigur; uniform vec3 uCam, uA;
+          varying vec3 vOrt; varying vec2 vFach, vSteig; varying float vKamm;
+          // Strahlen aus einer Ecke der Traverse als feine Linien in der Lichtebene
+          float linien(float x, float dreh) {
+            float w = atan(vOrt.x - x, vOrt.z - ${(TRUSS_Z - 1.5).toFixed(2)}) * 9.0 + dreh;
+            float ab = abs(fract(w) - 0.5);
+            float fein = min(fwidth(w), 0.5);
+            return smoothstep(0.07 + fein, 0.0, 0.5 - ab) + 0.35 * smoothstep(0.35, 0.0, 0.5 - ab);
+          }
           void main() {
             // Nebel, der durch die Lichtebene zieht: Schlieren aus ineinander gezogenen Wellen
             vec2 q = vOrt.xz * 0.42 + vec2(0.05, -0.16) * uTime;
@@ -109,14 +121,19 @@ function Laserdecke({ choreo, farbe, frameRef }: Props) {
             // flach von der Seite gesehen leuchtet die Ebene stärker
             vec3 blick = uCam - vOrt;
             float weit = length(blick);
-            float flach = abs(dot(blick / weit, normalize(vec3(0.0, 1.0, -uNeigung))));
+            float flach = abs(dot(blick / weit, normalize(vec3(-vSteig.x, 1.0, -vSteig.y))));
             float dichte = min(1.8, 0.5 / max(flach, 0.12));
             float rand = smoothstep(0.0, 0.03, ${FAECHER.toFixed(2)} - abs(vFach.x));
             float fern = smoothstep(1.0, 0.45, vFach.y) * smoothstep(0.0, 0.06, vFach.y);
             // dicht vor der Kamera füllte sie das Bild
             float nah = smoothstep(0.5, 3.0, weit);
             vec3 farbe = satt(uA);
-            float hell = (0.1 + 1.1 * max(schlieren, 0.0)) * strahlen * dichte * rand * fern * nah * uHell;
+            float flaeche = (0.1 + 1.1 * max(schlieren, 0.0)) * strahlen;
+            // die Kämme der Welle leuchten, die Täler bleiben dunkel
+            if (uFigur == 1.0) flaeche = (0.25 + flaeche) * (0.18 + 1.5 * vKamm * vKamm * vKamm);
+            if (uFigur == 2.0)
+              flaeche = 0.12 * flaeche + (0.55 + 0.6 * max(schlieren, 0.0)) * (linien(-5.0, uTime * 0.22) + linien(5.0, -uTime * 0.22));
+            float hell = flaeche * dichte * rand * fern * nah * uHell;
             gl_FragColor = vec4(farbe * hell * 0.62, 1.0);
           }
         `,
@@ -126,7 +143,7 @@ function Laserdecke({ choreo, farbe, frameRef }: Props) {
   );
   return (
     <mesh ref={mesh} frustumCulled={false} visible={false} renderOrder={3}>
-      <planeGeometry args={[1, 1, 32, 1]} />
+      <planeGeometry args={[1, 1, 128, 1]} />
       <shaderMaterial ref={material} side={2} transparent depthWrite={false} blending={AdditiveBlending} args={args} />
     </mesh>
   );
