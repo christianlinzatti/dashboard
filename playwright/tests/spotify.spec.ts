@@ -162,6 +162,54 @@ test.describe("Spotify-Anbindung", () => {
     await expect(transition).toHaveAttribute("data-visible", "false", { timeout: 15_000 });
   });
 
+  test("DJ-Set: Techno auf Techno läuft im Mix durch, auf derselben Bühne und trotz Like ohne Zugabe", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+    let state: "a" | "b" = "a";
+    let progressMs = 1000;
+    // verschiedene Künstler: sonst hielte schon der Tour-Look die Bühne fest
+    const songs = {
+      a: { ...track, id: "a", name: "Testlied", artists: [{ id: "ka", name: "Erster DJ" }] },
+      b: { ...track, id: "b", name: "Zweites Lied", artists: [{ id: "kb", name: "Zweiter DJ" }] },
+    };
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({ json: { state: "playing", progressMs, fetchedAt: 0, track: songs[state] } }),
+    );
+    await page.route("**/api/up-next", (r) => r.fulfill({ json: { track: state === "a" ? songs.b : null } }));
+    // instrumental – die Regie des nächsten Songs lädt erst nach dieser Antwort
+    await page.route("**/api/lyrics?*", (r) => r.fulfill({ json: { lyrics: null, attempts: [] } }));
+    let regie = 0;
+    await page.route("**/api/show?*", (r) => {
+      if (new URL(r.request().url()).searchParams.get("track") === "b") regie++;
+      return r.fulfill({
+        json: { genres: ["techno"], mood: "energetisch", brief: null, source: { tags: "lastfm", brief: null } },
+      });
+    });
+    await page.route("**/api/personal?*", (r) => r.fulfill({ json: { user: { trackSaved: true, artists: {} } } }));
+    const poll = () => page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await page.goto("/");
+    await expect(page.getByTestId("now-playing")).toContainText("Testlied");
+    const buehne = page.locator("[data-theme]");
+    // Techno: die Fabrikhalle, sobald die Regie das Genre kennt
+    await expect(buehne).toHaveAttribute("data-theme", "lagerhalle", { timeout: 30_000 });
+    // 40 s vor Schluss: der nächste Song wird vorgeladen
+    progressMs = track.duration_ms - 40_000;
+    await poll();
+    await expect(page.locator("[data-nahtlos='1']")).toHaveCount(1, { timeout: 30_000 });
+    progressMs = track.duration_ms - 5_000;
+    await poll();
+    await expect(page.getByTestId("up-next")).toHaveAttribute("data-visible", "true");
+    state = "b";
+    progressMs = 1000;
+    await poll();
+    const transition = page.getByTestId("song-transition");
+    await expect(transition).toHaveAttribute("data-kind", "mix");
+    await expect(transition).toContainText("Im Mix");
+    // erst wenn der neue Song sein Genre kennt (vorgeladen und noch einmal geholt), wechselte die Bühne ohne die Regel
+    await expect.poll(() => regie).toBeGreaterThan(1);
+    await expect(transition).toHaveAttribute("data-visible", "false", { timeout: 15_000 });
+    await expect(buehne).toHaveAttribute("data-theme", "lagerhalle");
+  });
+
   test("Umbaupause: angehalten lebt die Bühne weiter, die Setlist hängt aus – mit der Musik ist sie weg", async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
     const id = "spotify:playlist:aaaaaaaaaaaaaaaaaaaaa1";

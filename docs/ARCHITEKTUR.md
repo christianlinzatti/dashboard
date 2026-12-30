@@ -558,6 +558,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Tango (`paartango.ts`), Discofox (`paarfox.ts`), Rock’n’Roll (`paarrock.ts`), Salsa und Bachata (`paarsalsa.ts`), Cha-Cha-Cha (`paarchacha.ts`) sind Schrittlisten für `paarfigur.ts` (Weg) und `scripts/eigene-taenze/paarfuesse.ts`
   (Füße); jede Rolle hat ihren Clip, der Folgende geht mit dem anderen Fuß. Ein weiterer Tanz braucht eine Liste, eine Pose, einen
   Eintrag in `PAAR_ARTEN` und seine Musik in `JE_GENRE`.
+- **DJ-Set** (`lib/show/dj-set.ts`): `useUpNext` setzt beim Vorladen `UpNext.mix`. Daraus hängt `useStagePlan` an den laufenden Plan `nahtlos` und eine
+  Szene am Pult (`mitUebergabe`), der Abend-Tracker startet den nächsten Song mit dem Übergang `mix` und vermerkt es im Abend-Gedächtnis; `setVon`
+  liest dort Bühne und DJ. `nahtlos` schaltet den Abgang an einer Stelle ab (`exitAt`) – wer den Abgang selbst aus `EXIT_BARS` rechnet, muss es auch prüfen.
 - **Rap-Momente**: `Choreography.cypher` (`lib/stage/cypher.ts`, ein Tanz der Crew mit mehreren Clips je Figur, die ineinander blenden),
   `Choreography.geldregen` (`lib/stage/geldregen.ts`, gezeichnet in `components/stage/crowd/Geldregen.tsx`) und die Art `runter` in `pits`. Hocke und
   Greifen der Menge rechnet der Publikums-Shader aus `uRap`.

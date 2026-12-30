@@ -180,6 +180,10 @@ export function buehneAus(
       ["Fahnen", c.fankurve ? `${Math.round(100 * fahnenAt(c, t))} %` : ""],
       ["Bengalos", bengaloAt(c, t) > 0 ? "brennen" : ""],
       ["Techno", raveText(raveAt(c, t))],
+      [
+        "DJ-Set",
+        [c.anschluss === "mix" ? "kommt im Mix" : "", c.nahtlos ? "geht nahtlos weiter" : ""].filter(Boolean).join(", "),
+      ],
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
       ["Im Original von", m.original],

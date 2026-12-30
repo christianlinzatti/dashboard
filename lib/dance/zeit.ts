@@ -17,11 +17,11 @@ export const taktVon = (c: Pick<Choreography, "barMs" | "beatMs">): Takt => (Mat
 /** Abgang: Winken und Verbeugung in den letzten Takten */
 export const EXIT_BARS = 2;
 
-/** Abgang zur Zeit t: null, oder Winken (vorletzter Takt) bzw. Verbeugung (letzter Takt) mit Fortschritt 0..1 */
+/** Abgang zur Zeit t: null (auch im DJ-Set, lib/show/dj-set.ts), oder Winken (vorletzter Takt) bzw. Verbeugung (letzter Takt) mit Fortschritt 0..1 */
 export function exitAt(c: Choreography, t: number): { phase: "winken" | "verbeugen"; u: number } | null {
   const end = c.durationMs ?? 0;
   const start = end - EXIT_BARS * c.barMs;
-  if (!end || t < start || t >= end) return null;
+  if (!end || c.nahtlos || t < start || t >= end) return null;
   const bar = (t - start) / c.barMs;
   return bar < EXIT_BARS - 1 ? { phase: "winken", u: bar / (EXIT_BARS - 1) } : { phase: "verbeugen", u: bar - (EXIT_BARS - 1) };
 }

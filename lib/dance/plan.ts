@@ -621,7 +621,8 @@ export function planChoreography(
   });
   if (vorspann) withVorspann(shown, vorspann.einsatzMs, available);
   // fließender Übergang: die Traverse bleibt unten (kein Aufbau im Intro)
-  const einrichten = opts.anschluss === "fliessend" ? null : planEinrichten(opts.phase, intro?.endMs, barMs);
+  const einrichten =
+    opts.anschluss === "fliessend" || opts.anschluss === "mix" ? null : planEinrichten(opts.phase, intro?.endMs, barMs);
   // eigene Zufallsfolge: ändert nichts an den übrigen Entscheidungen
   // … und was heute schon in einem anderen Song lief, kommt an diesem Abend nicht noch einmal (Zufall auf 1 = nie)
   const heute = (art: SeltenerMoment, roll: number) => (opts.gelaufen?.includes(art) ? 1 : roll);

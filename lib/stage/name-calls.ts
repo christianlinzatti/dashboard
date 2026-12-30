@@ -80,10 +80,10 @@ const WAVE_FADE_MS = 150;
  * der Verbeugung – dann fassen alle die Hände. Was nicht mehr passt, fällt weg.
  */
 export function nameCalls(
-  c: Pick<Choreography, "durationMs" | "barMs" | "beatMs">,
+  c: Pick<Choreography, "durationMs" | "barMs" | "beatMs" | "nahtlos">,
   singers: ReadonlyArray<{ id: string; name: string }>,
 ): NameCall[] {
-  if (!c.durationMs) return [];
+  if (!c.durationMs || c.nahtlos) return [];
   const bow = c.durationMs - c.barMs;
   const until = bow - c.beatMs;
   const named = singers

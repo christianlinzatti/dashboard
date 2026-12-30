@@ -22,10 +22,13 @@ const LEAD_NAME_DRAW_BEATS = 2;
  * (`fan`) und schwenken langsam von links nach rechts (`sweep`); zum letzten Ton fallen sie auf einen Punkt im
  * Publikum zusammen und erlöschen (`collapse`, `out`).
  */
-export function laserLeadAt(c: Pick<Choreography, "durationMs" | "beatMs" | "barMs">, t: number): LaserWriting | null {
+export function laserLeadAt(
+  c: Pick<Choreography, "durationMs" | "beatMs" | "barMs" | "nahtlos">,
+  t: number,
+): LaserWriting | null {
   const end = c.durationMs ?? 0;
   const start = end - EXIT_BARS * c.barMs;
-  if (!end || t < start || t >= end) return null;
+  if (!end || c.nahtlos || t < start || t >= end) return null;
   const fade = LEAD_NAME_FADE_BEATS * c.beatMs;
   const flashAt = leadFlashMs(c);
   return {

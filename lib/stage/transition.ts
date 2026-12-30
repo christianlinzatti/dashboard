@@ -30,6 +30,8 @@ export type SongTransition = {
 
 /** Fließender Übergang: so hell steht das Licht schon zu Songbeginn (der vorige Song klingt darin nach) */
 export const FLIESSEND_LIGHT = 0.6;
+/** Im Mix des DJs bleibt es an */
+const MIX_LIGHT = 0.9;
 /** Übergang runter: über so viele Takte dimmt das Licht auf */
 const RUNTER_FADE_BARS = 2;
 
@@ -38,12 +40,12 @@ const FADE_OUT_BARS = 0.5;
 
 export function transitionAt(c: Choreography, t: number): SongTransition {
   const end = c.durationMs ?? 0;
-  const exitStartMs = end ? end - EXIT_BARS * c.barMs : null;
+  const exitStartMs = end && !c.nahtlos ? end - EXIT_BARS * c.barMs : null;
   const s = showTime(c, t);
   if (s < 0) return { phase: "vorspann", fadeIn: 0, fadeOut: 0, exitMs: null, exitStartMs };
   // Übergang vom vorigen Song (lib/show/anschluss.ts): fließend steht das Licht schon halb, runter dimmt es langsam über
   const inBars = c.anschluss === "runter" ? RUNTER_FADE_BARS : 1;
-  const from = c.anschluss === "fliessend" ? FLIESSEND_LIGHT : 0;
+  const from = c.anschluss === "mix" ? MIX_LIGHT : c.anschluss === "fliessend" ? FLIESSEND_LIGHT : 0;
   if (s < inBars * c.barMs)
     return {
       phase: "einlauf",

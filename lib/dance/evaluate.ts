@@ -690,7 +690,8 @@ function openingFlight(c: Choreography, t: number, cam: Cam): Cam {
     const drift = Math.sin(t / 3000) * 0.6;
     return { ...OPENING_START, pos: [OPENING_START.pos[0] + drift, OPENING_START.pos[1], OPENING_START.pos[2]] };
   }
-  if (s < 0 || s >= len) return cam;
+  // im Mix des DJs steht die Kamera schon bei ihm
+  if (s < 0 || s >= len || c.anschluss === "mix") return cam;
   const u = s / len;
   const w = easeInOut(u);
   // Bogen: seitlich hereinschwenken, nicht geradeaus

@@ -837,6 +837,8 @@ function anschlussCrowd(a: Anschluss, f: CrowdFrame): CrowdFrame {
       hands: Math.max(f.hands, 0.4),
       jump: Math.max(f.jump, 0.2),
     };
+  // im Mix wird durchgetanzt, niemand klatscht auf den nächsten Song
+  if (a === "mix") return { ...f, clap: 0, hands: Math.max(f.hands, 0.45), jump: Math.max(f.jump, 0.3) };
   if (a === "runter")
     return { ...f, jump: 0, mosh: 0, clap: 0, circle: 0, sway: Math.max(f.sway, 0.75), phones: Math.max(f.phones, 0.5) };
   return { ...f, clap: 1, hands: Math.min(f.hands, 0.3), jump: Math.max(f.jump, 0.35), sway: 0 };

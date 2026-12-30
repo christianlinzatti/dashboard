@@ -159,7 +159,8 @@ zum Genre (Tunnel, Plasma, Wellen, Equalizer; `?wand=` legt es fest), im Refrain
 Takt auf. In Instrumentalteilen läuft eine La-Ola-Welle durch das Publikum. In der zweiten Strophe klatschen
 manchmal linke und rechte Publikumshälfte im Wechsel. Bei Rap wippt die Menge mit einem Arm im Takt, und vor dem Refrain öffnet sie einen Kreis,
 in den mit dem ersten Schlag alle springen; vor dem letzten gehen manchmal alle in die Hocke und springen gemeinsam hoch, im
-vorletzten regnet es Geldscheine, und in der Strophe tanzt die Crew einen Cypher. Bei Techno stampft sie durch und springt erst beim Drop. Techno und andere elektronische Songs ohne Gesang wechseln im
+vorletzten regnet es Geldscheine, und in der Strophe tanzt die Crew einen Cypher. Bei Techno stampft sie durch und springt erst beim Drop; folgt Techno auf Techno,
+mischt der DJ ohne Verbeugung und Umbau durch. Techno und andere elektronische Songs ohne Gesang wechseln im
 **DJ-Modus** durch Szenen (Pult, Tanzfläche, Menge, Licht, Lead), Songs mit vielen Hintergrundstimmen bekommen
 Hintergrundsänger am Mikrofonständer. Im letzten Refrain hält der Sänger das
 Mikrofon ins Publikum – „Alle zusammen!“, die Menge schwenkt gemeinsam die Arme. Die Band spielt sichtbar: Keyboarder

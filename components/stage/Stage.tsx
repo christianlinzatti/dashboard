@@ -405,6 +405,7 @@ function Scene({
       data-resolution={adapt ? resolutionPercent(factor) : 100}
       data-load={load}
       data-theme={theme.id}
+      data-nahtlos={choreo.nahtlos ? "1" : undefined}
       data-groesse={groesse ?? undefined}
       data-outfits={(dressed ?? song).cast.map((c) => c.outfit ?? "original").join(",")}
       data-cast={song.cast.map((c) => c.avatarId).join(",")}

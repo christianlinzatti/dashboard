@@ -410,7 +410,7 @@ export function curtainCallAt(
   band: Record<string, Vec2> = {},
 ): CurtainState {
   const end = c.durationMs;
-  if (!end) return NO_CURTAIN;
+  if (!end || c.nahtlos) return NO_CURTAIN;
   const exit = end - EXIT_BARS * c.barMs;
   const bow = end - c.barMs;
   if (t < exit - CURTAIN_BAND_BARS * c.barMs || t >= end) return NO_CURTAIN;
@@ -494,7 +494,7 @@ export function pickUpHands(
 /** Zeitfenster (ms) des Abschiedsgrußes der Band: vor dem Gang in die Reihe (`joins`) oder im Winken des Abgangs */
 export function bandSaluteWindow(c: Choreography, joins: boolean): [number, number] | null {
   const end = c.durationMs;
-  if (!end) return null;
+  if (!end || c.nahtlos) return null;
   const exit = end - EXIT_BARS * c.barMs;
   return joins ? [exit - (CURTAIN_BAND_BARS + 1) * c.barMs, exit - CURTAIN_BAND_BARS * c.barMs] : [exit, exit + c.barMs];
 }

@@ -12,6 +12,8 @@ export type UpNext = {
   coverUrl?: string;
   /** Farben des Covers – das Licht greift im Outro darauf vor (lib/stage/vorgriff.ts) */
   palette?: Palette;
+  /** Techno auf Techno: der DJ mischt ihn hinein (lib/show/dj-set.ts) */
+  mix?: boolean;
 };
 
 /** So lange vor Songende den nächsten Titel holen und vorladen (Zeit für Lyrics-Suche und Figuren) */

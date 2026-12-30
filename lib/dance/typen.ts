@@ -209,8 +209,10 @@ export type Choreography = {
   vorspann?: Vorspann;
   /** Bühnenbild im Intro späterer Songs: Traverse senkt sich, Lampen gehen nacheinander an (lib/stage/einrichten.ts) */
   einrichten?: Einrichten;
-  /** Übergang vom vorigen Song (lib/show/anschluss.ts): fließend, runter oder hoch – ohne Angabe Umbau bzw. Vorspann */
+  /** Übergang vom vorigen Song (lib/show/anschluss.ts): fließend, runter, hoch oder im Mix des DJs – ohne Angabe Umbau bzw. Vorspann */
   anschluss?: Anschluss;
+  /** DJ-Set: geht ohne Abgang in den nächsten Song über (lib/show/dj-set.ts) – setzt `useStagePlan`, nicht der Planer */
+  nahtlos?: boolean;
   /** seltener Moment: die Bühne fällt in der zweiten Strophe aus, bis zum Refrain (lib/stage/stromausfall.ts) */
   stromausfall?: Stromausfall;
   /** seltener Moment: Kostümwechsel im Dunkel zu Beginn der Bridge (lib/stage/kostuem.ts) */
@@ -270,7 +272,7 @@ export type Vorspann = {
   einsatzMs: number;
 };
 
-export const anschluesse = ["fliessend", "runter", "hoch"] as const;
+export const anschluesse = ["fliessend", "runter", "hoch", "mix"] as const;
 
 export type Anschluss = (typeof anschluesse)[number];
 
