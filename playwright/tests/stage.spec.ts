@@ -237,6 +237,13 @@ test.describe("Bühne & Licht", () => {
       state: "schwenken",
       schaerfe: "vorn",
     },
+    // Rap: „HEY!“ als Graffiti, die Leuchtschrift im Refrain macht Platz
+    {
+      name: "wand-hey",
+      q: "demo=neonlicht&typ=hiphop&rap=1&t=126500&buehne=hinterhof&lyrics=karaoke",
+      state: "springen",
+      schaerfe: "vorn",
+    },
     {
       name: "publikum-bengalos",
       q: "demo=neonlicht&deutschrock=1&t=131000&buehne=lagerhalle&lyrics=karaoke",

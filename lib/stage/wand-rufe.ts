@@ -1,5 +1,5 @@
 import type { Choreography } from "@/lib/dance/typen";
-import { tonZeiten } from "@/lib/live/mitruf";
+import { heyZeiten, tonZeiten } from "@/lib/live/mitruf";
 
 /**
  * Die Wand macht bei den Rufen der Menge mit (KONZEPT Stufe 24; die Rufe plant lib/live/mitruf.ts):
@@ -7,6 +7,8 @@ import { tonZeiten } from "@/lib/live/mitruf";
  * - **„Ohoho“ (Deutschrock):** steht groß auf der LED-Wand, jede Silbe leuchtet auf ihrem Schlag auf – zum Mitsingen
  * - **Vor dem Drop (Techno):** Balken füllen die LED-Wand, je Schlag einer. Die Fabrikhalle hat keine LED-Wand: dort füllen sich die
  *   Leuchtröhren von unten nach oben. Im letzten halben Schlag ist beides dunkel, wie die Laserdecke (lib/stage/rave.ts)
+ * - **Rap:** „HEY!“ als Graffiti, wenn die Menge es ruft – im Moshkreis auf jeden Schlag, im Cypher auf Zwei und Vier. Nach der Punchline
+ *   ein „OHH!“, „EY!“ oder „WUH!“, je nachdem, was die Leute rufen
  */
 type MitRufen = Pick<Choreography, "beatMs" | "mitrufe">;
 
@@ -58,7 +60,50 @@ function balkenTafelAt(c: MitRufen, t: number) {
   };
 }
 
-export const mitmachTafelAt = (c: MitRufen, t: number) => ohohoTafelAt(c, t) ?? balkenTafelAt(c, t);
+/** kürzer als so (über 180 BPM) blitzte es mehr als dreimal je Sekunde: dann nur jeder zweite Schlag */
+const HEY_ABSTAND_MS = 334;
+/** zwischen zwei „HEY!“ bleibt im Moshkreis so viel stehen; im Cypher fast nichts – ganz weg hieße: das Logo käme dazwischen hoch */
+const HEY_REST = { 1: 0.3, 2: 0.01 } as const;
+
+function heyTafelAt(c: MitRufen, t: number) {
+  const m = c.mitrufe?.find((x) => x.art === "hey" && t >= x.startMs && t < x.endMs);
+  if (m?.art !== "hey") return null;
+  const jeden = c.beatMs < HEY_ABSTAND_MS ? 2 : m.jeden;
+  const ms = heyZeiten({ ...m, jeden }, c.beatMs, m.startMs).findLast((x) => x <= t + 1);
+  if (ms === undefined) return null;
+  const schlaege = (t - ms) / c.beatMs;
+  const weg = Math.max(0, Math.min(1, (schlaege - 0.45) / 0.5));
+  return {
+    kind: "graffiti" as const,
+    text: "HEY!",
+    // abwechselnd nach links und rechts gekippt
+    kippt: Math.round((ms - m.startMs) / c.beatMs / jeden - (jeden - 1) / 2) % 2 ? 1 : -1,
+    amount: 1 - (1 - HEY_REST[jeden]) * weg,
+    pulse: Math.exp(-Math.max(0, t - ms) / PULS_MS),
+  };
+}
+
+const REAKTION_TEXT = { a: "AHH!", o: "OHH!", e: "EY!", u: "WUH!" } as const;
+/** so lange steht die Reaktion – wie die Arme der Leute (lib/stage/menge-rufe.ts) */
+const REAKTION_MS = 1100;
+
+/** `t` in Lyrics-Zeit */
+function reaktionTafelAt(c: MitRufen, t: number) {
+  const m = c.mitrufe?.find((x) => x.art === "reaktion" && t >= x.startMs && t < x.startMs + REAKTION_MS);
+  if (m?.art !== "reaktion") return null;
+  const seit = t - m.startMs;
+  return {
+    kind: "graffiti" as const,
+    text: REAKTION_TEXT[m.vowel],
+    kippt: -1,
+    amount: Math.max(0, Math.min(1, seit / 60, (REAKTION_MS - seit) / 400)),
+    pulse: Math.exp(-seit / PULS_MS),
+  };
+}
+
+/** `offsetMs`: Verschiebung der Lyrics */
+export const mitmachTafelAt = (c: MitRufen, t: number, offsetMs = 0) =>
+  ohohoTafelAt(c, t) ?? balkenTafelAt(c, t) ?? heyTafelAt(c, t) ?? reaktionTafelAt(c, t - offsetMs);
 
 /** Leuchtröhren der Fabrikhalle: wie weit sie von unten gefüllt sind (0..1) und wie hell; null: sie blitzen wie sonst im Takt */
 export function roehrenAt(c: MitRufen, t: number): { hoehe: number; hell: number } | null {

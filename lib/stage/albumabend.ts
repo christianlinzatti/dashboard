@@ -57,6 +57,8 @@ export function albumTafelAt(
   return { amount: Math.min(1, (t - from) / BLENDE_MS, (to - t) / BLENDE_MS), abgehakt: t >= vorEnde(HAKEN_BARS) };
 }
 
+const MITMACHEN: ReadonlySet<Tafel["kind"]> = new Set(["ohoho", "balken", "graffiti"]);
+
 /** Was die Tafel zeigt: Einblendungen zum Song (lib/stage/tafel.ts) gehen vor, sonst das Original einer Coverversion, am Ende die Titelliste */
 export function wandTafelAt(
   c: Choreography,
@@ -66,7 +68,7 @@ export function wandTafelAt(
 ): Tafel | null {
   const zumSong = tafelAt(c, song, t, offsetMs);
   // was man lesen will, wird nicht von den Rufen der Menge abgeschnitten
-  const mitmachen = zumSong?.kind === "ohoho" || zumSong?.kind === "balken";
+  const mitmachen = !!zumSong && MITMACHEN.has(zumSong.kind);
   const tafel = (mitmachen && originalTafelAt(c, song, t)) || (zumSong ?? originalTafelAt(c, song, t));
   if (tafel) return tafel;
   const album = albumTafelAt(c, t);

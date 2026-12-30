@@ -188,6 +188,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   der Menge), 158 227 (Arme links), 160 800 (Sängerin schwenkt mit); DJ `?demo=instrumental&t=37500`; Punchline `?demo=neonlicht&typ=hiphop&rap=1&t=28700`.
 - … und die Wand (`lib/stage/wand-rufe.ts`): „Ohoho“ `?demo=neonlicht&deutschrock=1&buehne=zeche` t = 149 400 und 151 500; bis zum Drop `?demo=instrumental`
   t = 38 800 und 40 700 (Leuchtröhren der Fabrikhalle), mit `&buehne=club` t = 37 800 (Balken). Ab ≈ 41 800 schaut die Kamera von oben auf den Countdown am Boden.
+  Rap (`?demo=neonlicht&typ=hiphop&rap=1&buehne=hinterhof`): „WUH!“ t = 28 300, „HEY!“ im Moshkreis t = 126 500; im Cypher (60–75 s) schaut die Kamera meist
+  auf den Kreis, die Wand ist dort kaum im Bild.
 - Einzelne erhobene Arme in der Menge gehen steil nach oben oder sind angezogen (`ARM_STEIL`, `faustZug` in `components/stage/crowd/shared.ts`), nie schräg
   nach vorn gestreckt: im Standbild sähe eine ganze Menge so nach einem Gruß aus. Neue Gesten mit einem Arm darum immer von vorn ansehen (t = 51 300).
 - Raumklang (`lib/live/raumklang.ts`): `/einstellungen` → Publikumsgeräusche, Bühne wählen, „▶ Applaus“. Ohne Ohren prüfen: im Playwright-Skript
