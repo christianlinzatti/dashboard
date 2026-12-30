@@ -2,7 +2,7 @@
 
 import { Canvas } from "@react-three/fiber";
 import { PerformanceMonitor } from "@react-three/drei";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
+import { EffectComposer } from "@react-three/postprocessing";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
@@ -91,6 +91,7 @@ import type { Handschrift } from "@/lib/dance/typen";
 import { Runway } from "./Runway";
 import { Hinterland } from "./Hinterland";
 import { Smoke } from "./effects/Smoke";
+import { Leuchten } from "./Leuchten";
 import { LiftShaft } from "./LiftShaft";
 import { Roadie } from "./Roadie";
 import { Drones } from "./Drones";
@@ -738,9 +739,9 @@ function Scene({
         {/* Erinnerungsfoto: liest das fertige Bild (nach Bloom) */}
         <PhotoCapture bloom={preset.bloom} />
         {preset.bloom && (
-          <EffectComposer multisampling={0} resolutionScale={quality === "hoch" ? 1 : 0.5}>
+          <EffectComposer multisampling={0}>
             {(forcedSchaerfe() ?? preset.tiefenschaerfe) && <Tiefenschaerfe frameRef={frame} aus={load === 2} />}
-            <Bloom mipmapBlur luminanceThreshold={0.7} luminanceSmoothing={0.15} intensity={0.7} />
+            <Leuchten />
             <PostFx />
           </EffectComposer>
         )}
