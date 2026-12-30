@@ -1,6 +1,8 @@
 import { CROWD_VOLUME, crowdAusgang, playSurgeCheer, sounding, VOWELS, type Ausgang } from "./crowd-sound";
 import type { Raumklang } from "./raumklang";
-import { heyZeiten, type Mitruf } from "./mitruf";
+import { heyZeiten, tonZeiten, type Mitruf } from "./mitruf";
+import type { Ton } from "@/lib/show/ton";
+import { spannung, trillern } from "./pfeife";
 
 /**
  * Klang zu `mitruf.ts`: viele Stimmen, die grölen statt singen. Welche Töne der Song gerade spielt, weiß hier niemand – darum liegen die
@@ -16,9 +18,13 @@ type Klang = {
   /** Anstieg jeder Silbe (s) */
   ansatz: number;
 };
-const KLANG: Record<"hey" | "ruf" | "chor", Klang> = {
+const KLANG: Record<"hey" | "ruf" | "chor" | "oho" | "reaktion", Klang> = {
   hey: { stimmen: 9, hoehe: [150, 330], hauch: 0.9, laut: 1.2, ansatz: 0.025 },
   ruf: { stimmen: 9, hoehe: [130, 300], hauch: 0.7, laut: 1.3, ansatz: 0.03 },
+  // viele tiefe Kehlen
+  oho: { stimmen: 16, hoehe: [72, 165], hauch: 0.3, laut: 1.4, ansatz: 0.07 },
+  // nur ein paar Leute vorn
+  reaktion: { stimmen: 5, hoehe: [140, 340], hauch: 0.8, laut: 0.6, ansatz: 0.03 },
   chor: { stimmen: 10, hoehe: [100, 240], hauch: 0.6, laut: 1.1, ansatz: 0.06 },
 };
 /** Güte der Vokalfilter */
@@ -29,7 +35,16 @@ const VERSATZ_S = 0.035;
 const STILL_S = 0.06;
 const HEY_S = 0.24;
 
-type Laut = { at: number; dur: number; vowel: keyof typeof VOWELS };
+type Laut = {
+  at: number;
+  dur: number;
+  vowel: keyof typeof VOWELS;
+  /** Tonhöhe gegenüber der eigenen Stimmlage */ hoehe?: number;
+};
+/** „Ohoho“: jeder in seiner Lage, aber alle gehen zusammen hinauf und wieder hinunter – so hört man eine Melodie, ohne die Tonart zu kennen */
+const OHO_HOEHE = [1, 1.12, 1.26, 1.12, 1, 0.89] as const;
+/** lange Trillerpfeife zum Drop (s) */
+const TRILLER = [{ at: 0.05, dur: 0.75 }];
 
 function stimmen(laute: readonly Laut[], art: keyof typeof KLANG, volume: number, room?: Raumklang): Ausgang | undefined {
   const letzter = laute.at(-1);
@@ -97,7 +112,8 @@ function stimmen(laute: readonly Laut[], art: keyof typeof KLANG, volume: number
     const bis = at + l.dur;
     formanten.forEach((x, n) => x.frequency.setTargetAtTime(VOWELS[l.vowel][n]!, at - 0.02, 0.025));
     // gerufen wird mit einem Schwung nach unten
-    for (const { o, f } of kehlen) {
+    for (const { o, f: lage } of kehlen) {
+      const f = lage * (l.hoehe ?? 1);
       o.frequency.setValueAtTime(f * (1.04 + 0.08 * Math.random()), at);
       o.frequency.linearRampToValueAtTime(f, bis);
     }
@@ -114,6 +130,24 @@ function stimmen(laute: readonly Laut[], art: keyof typeof KLANG, volume: number
   return r;
 }
 
+type Zeit = { at: number; dur: number };
+const ohoho = (zeiten: readonly Zeit[], volume: number, room?: Raumklang) =>
+  stimmen(
+    zeiten.map((z, i) => ({ ...z, vowel: "o" as const, hoehe: OHO_HOEHE[i % OHO_HOEHE.length] })),
+    "oho",
+    volume,
+    room,
+  );
+
+function pfeifen(zeiten: readonly Zeit[], volume: number, room?: Raumklang) {
+  const r = crowdAusgang(volume, room);
+  const letzter = zeiten.at(-1);
+  if (!r || !letzter) return;
+  sounding(letzter.at + letzter.dur, room);
+  trillern(r, r.t0, zeiten);
+  return r;
+}
+
 export type Lage = {
   /** Songzeit jetzt (ms) */
   positionMs: number;
@@ -126,13 +160,38 @@ export type Lage = {
 };
 
 /** Beginn eines Einsatzes in Songzeit */
-export const beginntMs = (m: Mitruf, offsetMs: number) => m.startMs + (m.art === "ruf" || m.art === "chor" ? offsetMs : 0);
+export const beginntMs = (m: Mitruf, offsetMs: number) =>
+  m.startMs + (m.art === "ruf" || m.art === "chor" || m.art === "reaktion" ? offsetMs : 0);
 
 /** Spielt einen Einsatz ab jetzt; was schon vorbei ist, fällt weg. Der Rückgabewert lässt sich mit `verstumme` abbrechen. */
 export function spieleMitruf(m: Mitruf, l: Lage): Ausgang | undefined {
   const { volume = CROWD_VOLUME, room } = l;
   const inS = (ms: number) => (ms - l.positionMs) / 1000;
-  if (m.art === "jubel") return playSurgeCheer({ volume, room, offsetS: Math.max(0, inS(m.startMs)) });
+  if (m.art === "jubel") {
+    const offsetS = Math.max(0, inS(m.startMs));
+    const r = playSurgeCheer({ volume, room, offsetS });
+    if (r && m.triller) trillern(r, r.t0 + offsetS, TRILLER);
+    return r;
+  }
+  if (m.art === "spannung") {
+    const r = crowdAusgang(volume, room);
+    const ab = Math.max(0, inS(m.startMs));
+    const dauer = inS(m.endMs) - ab;
+    if (!r || dauer <= 0) return;
+    sounding(ab + dauer, room);
+    spannung(r, r.t0 + ab, dauer);
+    return r;
+  }
+  if (m.art === "oho" || m.art === "pfeife") {
+    const toene = l.raster ? tonZeiten(m, l.raster.schlagMs, l.raster.ankerMs) : [];
+    const zeiten = toene.map((t) => ({ at: inS(t.ms), dur: t.durMs / 1000 }));
+    if (!zeiten.length || zeiten[0]!.at < 0) return;
+    return m.art === "oho" ? ohoho(zeiten, volume, room) : pfeifen(zeiten, volume, room);
+  }
+  if (m.art === "reaktion") {
+    const laut = { at: Math.max(0, inS(m.startMs + l.offsetMs)), dur: (m.endMs - m.startMs) / 1000, vowel: m.vowel };
+    return stimmen([laut], "reaktion", volume, room);
+  }
   if (m.art === "hey") {
     if (!l.raster) return;
     const laute = heyZeiten(m, l.raster.schlagMs, l.raster.ankerMs).map((ms) => ({
@@ -161,15 +220,30 @@ export function verstumme(r: Ausgang) {
   r.master.gain.setTargetAtTime(0, r.a.currentTime, STILL_S);
 }
 
-/** Probehören in den Einstellungen: vier „Hey!“, dann eine gegrölte Zeile */
-export function probeMitruf(room?: Raumklang): Ausgang | undefined {
-  const heys = [0, 600, 1200, 1800].map((ms) => ({ at: ms / 1000, dur: HEY_S, vowel: "e" as const }));
-  stimmen(heys, "hey", CROWD_VOLUME, room);
-  const zeile = ["o", "o", "o", "a", "e", "o", "o"] as const;
-  return stimmen(
-    zeile.map((vowel, i) => ({ at: 2.4 + i * 0.3, dur: i === zeile.length - 1 ? 0.9 : 0.28, vowel })),
-    "chor",
-    CROWD_VOLUME,
-    room,
-  );
+/** Probehören in den Einstellungen: was das Publikum dieser Musikrichtung während des Songs hören lässt */
+export function probeMitruf(ton: Ton, room?: Raumklang): Ausgang[] {
+  const volume = CROWD_VOLUME;
+  const spiele = (m: Mitruf, schlagMs: number) =>
+    spieleMitruf(m, { positionMs: 0, offsetMs: 0, raster: { schlagMs, ankerMs: 0 }, volume, room });
+  const alle: Array<Ausgang | undefined> = [];
+  if (ton === "techno") {
+    const schlag = 60_000 / 130;
+    const drop = 8 * schlag;
+    alle.push(
+      spiele({ art: "spannung", startMs: 0, endMs: drop }, schlag),
+      spiele({ art: "jubel", startMs: drop, triller: true }, schlag),
+      ...[2, 4].map((t) => spiele({ art: "pfeife", startMs: drop + 4 * t * schlag, endMs: drop + 4 * (t + 1) * schlag }, schlag)),
+    );
+  } else if (ton === "rap") {
+    const schlag = 600;
+    alle.push(spiele({ art: "hey", startMs: 0, endMs: 4 * schlag, jeden: 1 }, schlag));
+    (["o", "e", "u"] as const).forEach((vowel, i) => {
+      const startMs = 3000 + i * 1100;
+      alle.push(spiele({ art: "reaktion", startMs, endMs: startMs + (vowel === "e" ? 240 : 480), vowel }, schlag));
+    });
+  } else {
+    const schlag = 460;
+    alle.push(...[0, 8].map((s) => spiele({ art: "oho", startMs: s * schlag, endMs: (s + 8) * schlag }, schlag)));
+  }
+  return alle.flatMap((r) => r ?? []);
 }

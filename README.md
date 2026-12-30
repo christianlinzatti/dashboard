@@ -225,7 +225,9 @@ Mit „Publikumsgeräusche“ (Einstellungen) plaudert der Saal dabei leise und 
 
 **Neu: Die Menge antwortet** – Mit „Publikumsgeräusche“ ist das Publikum jetzt auch während des Songs zu hören: Im Rap
 antwortet es dem Sänger, jubelt beim Sprung in den Moshkreis und ruft „Hey! Hey!“ auf den Schlag (dafür braucht es das
-Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop.
+Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop. Dazu raunt es nach einer Punchline, johlt und
+pfeift vor dem Drop immer lauter und singt „Ohoho“, wenn die Band nach dem Refrain allein weiterspielt („Ohoho“ und Trillerpfeifen
+kommen genau auf den Schlag und brauchen darum das Mikrofon).
 
 **Neu: Jede Bühne klingt anders** – Applaus, Rufe und Gemurmel klingen im Raum der Bühne nach: im Hinterhof ein kurzes Echo
 zwischen den Häusern, in der Zeche ein langer Nachhall zwischen den Hallen, im Stadion kommt es spät von den Tribünen zurück.

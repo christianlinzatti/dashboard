@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
-import { heyZeiten, mitrufText, planMitrufe, type Mitruf } from "@/lib/live/mitruf";
+import { heyZeiten, mitrufText, planMitrufe, tonZeiten, type Mitruf } from "@/lib/live/mitruf";
 import { beginntMs } from "@/lib/live/mitruf-ton";
+import { pfiffeVorDrop, spannungskurve } from "@/lib/live/pfeife";
 import { planZwischenrufe } from "@/lib/show/zwischenrufe";
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
 import { instrumental } from "@/lib/song-context/fixtures/instrumental";
@@ -79,11 +80,101 @@ describe("Die Menge ruft und singt mit", () => {
     expect(mitrufText([{ art: "jubel", startMs: 5000 }], 9000)).toBe("");
   });
 
-  it("Techno: nur Jubel zum Drop", () => {
+  it("Techno: schwillt bis zum Drop an, Jubel mit Trillerpfeife, danach pfeift es in jedem zweiten Takt, solange der Lichttunnel steht", () => {
     const c = planChoreography(instrumental, 132);
     const plan = planMitrufe(c, instrumental, "techno");
-    expect(plan.map((m) => m.art)).toEqual(c.rave!.map(() => "jubel"));
-    plan.forEach((m, i) => expect(m.startMs - c.rave![i]!.dropMs).toBeGreaterThan(0));
+    expect(c.rave!.length).toBeGreaterThan(1);
+    for (const r of c.rave!) {
+      const spannung = nur(plan, "spannung").find((m) => m.endMs === r.dropMs)!;
+      expect(spannung.startMs).toBeCloseTo(r.dropMs - 4 * c.barMs);
+      const jubel = nur(plan, "jubel").find((m) => m.startMs > r.dropMs && m.startMs < r.dropMs + 500)!;
+      expect(jubel.triller).toBe(true);
+      const pfeifen = nur(plan, "pfeife").filter((m) => m.startMs > r.dropMs && m.startMs < r.endMs);
+      expect(pfeifen.length).toBeGreaterThan(1);
+      expect(pfeifen[0]!.startMs).toBeCloseTo(r.dropMs + 2 * c.barMs);
+      expect(pfeifen.at(-1)!.endMs).toBeLessThanOrEqual(r.endMs + 1);
+      pfeifen.slice(1).forEach((m, i) => expect(m.startMs - pfeifen[i]!.startMs).toBeCloseTo(2 * c.barMs));
+    }
+    // nie über das Ende des Tunnels hinaus
+    for (const m of nur(plan, "pfeife")) expect(c.rave!.some((r) => m.startMs > r.dropMs && m.endMs <= r.endMs + 1)).toBe(true);
+    expect(new Set(plan.map((m) => m.art))).toEqual(new Set(["spannung", "jubel", "pfeife"]));
+    // Drop gleich am Anfang: nichts vor Songbeginn
+    const frueh = planMitrufe({ ...c, rave: [{ ...c.rave![0]!, startMs: 0, dropMs: 500, endMs: 9000 }] }, instrumental, "techno");
+    expect(frueh.every((m) => m.startMs >= 0)).toBe(true);
+    expect(nur(frueh, "spannung")).toEqual([]);
+  });
+
+  it("Deutschrock: „Ohoho“ nur, wo die Band nach dem Refrain ohne Gesang spielt, und nicht mehr in den Applaus", () => {
+    const oho = nur(planMitrufe(rock, neonlicht, "deutschrock"), "oho");
+    expect(oho).toHaveLength(4);
+    const outro = rock.phrases.find((p) => p.section === "outro")!;
+    expect(oho[0]!.startMs).toBeCloseTo(outro.startMs + 2 * rock.barMs);
+    const ruhig = { ...rock, crowdStyle: "ballade" as const };
+    expect(nur(planMitrufe(ruhig, neonlicht, "deutschrock"), "oho")).toEqual([]);
+    expect(nur(planMitrufe(rap, neonlicht, "rap"), "oho")).toEqual([]);
+    // singt die Band im Ausklang weiter, bleibt die Menge still; ohne Songtext weiß sie es nicht
+    const { lines } = neonlicht.lyrics!;
+    const gesang = { ...lines.at(-1)!, startMs: oho[1]!.startMs + 500, endMs: oho[1]!.endMs };
+    const mit = { lyrics: { ...neonlicht.lyrics!, lines: [...lines, gesang] } };
+    expect(nur(planMitrufe(rock, mit, "deutschrock"), "oho")).toEqual([]);
+    expect(nur(planMitrufe(rock, { lyrics: undefined }, "deutschrock"), "oho")).toEqual([]);
+    // kurzer Ausklang: hört rechtzeitig auf
+    const kurz = {
+      ...rock,
+      phrases: rock.phrases.filter((p) => p.endMs <= outro.startMs + 1).concat({ ...outro, endMs: outro.startMs + 21_000 }),
+    };
+    const rest = nur(planMitrufe(kurz, neonlicht, "deutschrock"), "oho");
+    expect(rest.length).toBeGreaterThan(1);
+    expect(rest.at(-1)!.endMs).toBeLessThanOrEqual(outro.startMs + 21_000 - 8000 + 1);
+    expect(rest.length).toBeLessThan(4);
+  });
+
+  it("Rap: in der Strophe eine Reaktion je vier Zeilen, dort wo der Rapper Luft holt; nicht im Cypher", () => {
+    const { lines } = neonlicht.lyrics!;
+    const r = nur(planMitrufe(rap, neonlicht, "rap"), "reaktion");
+    expect(r).toHaveLength(1);
+    // nach der vierten Zeile ist die längste Pause
+    expect(r[0]!.startMs - lines[3]!.endMs).toBeGreaterThan(0);
+    expect(r[0]!.startMs - lines[3]!.endMs).toBeLessThan(200);
+    const ohneCypher = nur(planMitrufe({ ...rap, cypher: undefined }, neonlicht, "rap"), "reaktion");
+    expect(ohneCypher).toHaveLength(2);
+    expect(ohneCypher[0]!.vowel).not.toBe(ohneCypher[1]!.vowel);
+    expect(nur(planMitrufe({ ...rap, crowdStyle: "ballade" }, neonlicht, "rap"), "reaktion")).toEqual([]);
+    expect(nur(planMitrufe(rock, neonlicht, "deutschrock"), "reaktion")).toEqual([]);
+    // rappt er fast ohne Luft durch, ruft niemand dazwischen
+    const dicht = lines.map((l, i) => {
+      const endMs = (lines[i + 1]?.startMs ?? Infinity) - 200;
+      return { ...l, endMs, words: l.words?.map((w, k, a) => (k === a.length - 1 ? { ...w, endMs } : w)) };
+    });
+    const ohneLuft = planMitrufe({ ...rap, cypher: undefined }, { lyrics: { ...neonlicht.lyrics!, lines: dicht } }, "rap");
+    expect(nur(ohneLuft, "reaktion")).toEqual([]);
+  });
+});
+
+describe("„Ohoho“ und Trillerpfeife auf dem gehörten Schlag", () => {
+  it("jeder Ton liegt auf dem Raster, „Ohoho“ füllt zwei Takte, die Pfeife einen", () => {
+    const oho = tonZeiten({ art: "oho", startMs: 8000, endMs: 12_000 }, 500, 130);
+    expect(oho.map((t) => t.ms)).toEqual([8130, 8630, 9130, 10_130, 10_630, 11_130]);
+    const pfeife = tonZeiten({ art: "pfeife", startMs: 8000, endMs: 10_000 }, 500, 130);
+    expect(pfeife.map((t) => t.ms)).toEqual([8130, 8630, 9130, 9380, 9630]);
+    // kein Ton läuft in den nächsten
+    for (const l of [oho, pfeife]) l.slice(1).forEach((t, i) => expect(l[i]!.ms + l[i]!.durMs).toBeLessThanOrEqual(t.ms));
+    expect(pfeife.at(-1)!.ms + pfeife.at(-1)!.durMs).toBeLessThan(10_130);
+  });
+  it("im Dreiertakt oder ohne Tempo bleibt sie still", () => {
+    expect(tonZeiten({ art: "oho", startMs: 8000, endMs: 11_000 }, 500, 0)).toEqual([]);
+    expect(tonZeiten({ art: "pfeife", startMs: 8000, endMs: 10_000 }, 0, 0)).toEqual([]);
+  });
+  it("vor dem Drop wird es immer lauter und dichter, zum Drop ist Ruhe", () => {
+    const kurve = spannungskurve(8);
+    const laut = kurve.slice(0, -1).map(([, v]) => v);
+    expect(laut).toEqual([...laut].sort((a, b) => a - b));
+    expect(kurve.at(-1)![1]).toBe(0);
+    expect(kurve.at(-1)![0]).toBeLessThan(8.3);
+    const pfiffe = pfiffeVorDrop(8);
+    expect(pfiffe.every((s) => s > 0 && s < 8)).toBe(true);
+    const abstand = pfiffe.slice(1).map((s, i) => s - pfiffe[i]!);
+    expect(abstand).toEqual([...abstand].sort((a, b) => b - a));
   });
 });
 
@@ -107,6 +198,8 @@ describe("„Hey!“ auf dem gehörten Schlag", () => {
   });
   it("nur Worte aus dem Songtext folgen der Verschiebung der Lyrics", () => {
     expect(beginntMs({ art: "chor", startMs: 1000, endMs: 2000, silben: [] }, 300)).toBe(1300);
+    expect(beginntMs({ art: "reaktion", startMs: 1000, endMs: 1300, vowel: "o" }, 300)).toBe(1300);
     expect(beginntMs({ art: "jubel", startMs: 1000 }, 300)).toBe(1000);
+    expect(beginntMs({ art: "oho", startMs: 1000, endMs: 5000 }, 300)).toBe(1000);
   });
 });

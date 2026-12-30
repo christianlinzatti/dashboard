@@ -1,18 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { playApplause } from "@/lib/live/crowd-sound";
+import { type Ausgang, playApplause } from "@/lib/live/crowd-sound";
 import { type Gemurmel, starteGemurmel } from "@/lib/live/gemurmel";
-import { probeMitruf } from "@/lib/live/mitruf-ton";
+import { probeMitruf, verstumme } from "@/lib/live/mitruf-ton";
 import { raumklang, raumText } from "@/lib/live/raumklang";
 import { settings, useSettings } from "@/lib/settings";
 import { Karte } from "../ui/bausteine";
 import { type ThemeId, themeIds } from "@/lib/show/auswahl";
+import type { Ton } from "@/lib/show/ton";
 import { THEMES } from "@/lib/stage/themes";
 import { feld, knopf, wahl } from "../ui/stil";
 
 /** so lange klingt das Gemurmel beim Probehören */
 const PROBE_MS = 8000;
+
+const PUBLIKUM = [
+  ["rap", "Rap-Publikum"],
+  ["deutschrock", "Deutschrock-Publikum"],
+  ["techno", "Techno-Publikum"],
+] as const;
 
 /** Publikumsgeräusche: Applaus am Songende und Zugabe-Klatschen, Gemurmel in der Pause aus dem Browser (im Konto gespeichert) */
 export function CrowdSoundSection() {
@@ -23,6 +30,12 @@ export function CrowdSoundSection() {
   // Probehören auf einer Bühne: jede klingt anders nach
   const [buehne, setBuehne] = useState<ThemeId>("hinterhof");
   const raum = () => raumklang(buehne, THEMES[buehne].crowd);
+  // ein zweiter Tipp löst den ersten ab, statt darüberzurufen
+  const gerufen = useRef<Ausgang[]>([]);
+  const rufen = (ton: Ton) => {
+    gerufen.current.forEach(verstumme);
+    gerufen.current = probeMitruf(ton, raum());
+  };
   // Probehören: der Saal plaudert ein paar Sekunden
   const klang = useRef<Gemurmel | null>(null);
   const [plaudert, setPlaudert] = useState(false);
@@ -42,9 +55,10 @@ export function CrowdSoundSection() {
         Leiser Applaus mit Jubel und Pfiffen, wenn die Band sich am Songende verbeugt, und rhythmisches Klatschen vor einer Zugabe
         – direkt aus dem Browser, Spotify bleibt unverändert. Mit Mikrofon hört die Menge nach dem Song auf euren Applaus:
         Klatscht ihr, jubelt sie mit; klatscht ihr laut weiter, ruft sie „Zugabe!“, und der nächste Song wird die Zugabe. Haltet
-        ihr die Musik an, plaudert der Saal ein paar Minuten leise, bis sie weitergeht. Bei Rap und Deutschrock antwortet die
-        Menge auch während des Songs und singt mit, „Hey! Hey!“ ruft sie nur mit Mikrofon; bei Techno jubelt sie zum Drop. Jede
-        Bühne klingt anders nach: im Hinterhof kurz zwischen den Häusern, in der Zeche lange zwischen den Hallen.
+        ihr die Musik an, plaudert der Saal ein paar Minuten leise, bis sie weitergeht. Auch während des Songs ist sie zu hören:
+        Bei Rap antwortet sie und raunt nach der Punchline, bei Deutschrock singt sie mit, bei Techno pfeift und johlt sie bis zum
+        Drop. Was genau auf den Schlag kommen muss („Hey! Hey!“, „Ohoho“, Trillerpfeifen), macht sie nur mit Mikrofon. Jede Bühne
+        klingt anders nach: im Hinterhof kurz zwischen den Häusern, in der Zeche lange zwischen den Hallen.
       </p>
       <div className="flex flex-wrap gap-3">
         <button
@@ -62,9 +76,11 @@ export function CrowdSoundSection() {
         <button type="button" className={knopf()} onClick={() => playApplause(4, { room: raum() })}>
           ▶ Applaus
         </button>
-        <button type="button" className={knopf()} onClick={() => probeMitruf(raum())} data-testid="mitruf-probe">
-          ▶ Menge ruft
-        </button>
+        {PUBLIKUM.map(([ton, name]) => (
+          <button key={ton} type="button" className={knopf()} onClick={() => rufen(ton)} data-testid={`mitruf-probe-${ton}`}>
+            ▶ {name}
+          </button>
+        ))}
         <button type="button" className={knopf()} onClick={() => setPlaudert((p) => !p)} data-testid="gemurmel-probe">
           {plaudert ? "■ Stopp" : "▶ Pause im Saal"}
         </button>

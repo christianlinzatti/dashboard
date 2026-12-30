@@ -239,10 +239,6 @@ export function roarEnvelope(durationS: number, cheerAtS?: number, roar = 1, far
   return pts;
 }
 
-/**
- * Applaus mit Jubel am Songende. `cheerAtS`: Sekunden ab jetzt bis zum letzten Schlag – dort brandet der Jubel auf,
- * mit ein paar Pfiffen mehr.
- */
 /** Raum für kurze Rufe wie für langen Applaus: einmal je Raumklang gebaut, statt bei jedem Ton neu gerechnet */
 let hall: { key: string; eingang: GainNode } | null = null;
 
@@ -266,7 +262,10 @@ export function addRoom(a: AudioContext, quelle: AudioNode, room: Raumklang) {
   quelle.connect(hall.eingang);
 }
 
-/** Applaus mit Jubel und ein paar Pfiffen (Dauer in Sekunden) */
+/**
+ * Applaus mit Jubel und ein paar Pfiffen (Dauer in Sekunden). `cheerAtS`: Sekunden ab jetzt bis zum letzten Schlag – dort brandet
+ * der Jubel auf, mit ein paar Pfiffen mehr.
+ */
 export function playApplause(
   durationS = 6,
   {
@@ -435,7 +434,7 @@ export function playSurgeCheer({
 }
 
 /** Ein Pfiff (aufsteigend), von irgendwo aus der Menge */
-function whistle(a: AudioContext, master: GainNode, at: number, pan = crowdPan()) {
+export function whistle(a: AudioContext, master: GainNode, at: number, pan = crowdPan()) {
   const o = a.createOscillator();
   o.frequency.setValueAtTime(2400 + Math.random() * 600, at);
   o.frequency.linearRampToValueAtTime(3200 + Math.random() * 500, at + 0.25);
