@@ -200,7 +200,7 @@ export const infoSchema = z.object({
 
 export type Info = z.infer<typeof infoSchema>;
 
-/** So viele meistgehörte Songs (aller Zeiten) fragt der Server bei Last.fm ab (`topRank`) */
+/** So viele meistgehörte Songs (aller Zeiten) fragt der Server bei Last.fm ab; bis zu diesem Platz gibt es `topRank` */
 export const TOP_TRACKS = 5;
 
 /** Persönliches (Stufe 5): Likes, Follows, Hörstatistik. Unbekannte Werte fehlen. */
@@ -209,9 +209,11 @@ export const userSchema = z.object({
   trackSaved: z.boolean().optional(),
   /** Song auf Last.fm „geliebt“ */
   lovedOnLastfm: z.boolean().optional(),
-  /** wie oft gehört (Last.fm) */
+  /** Song auf ListenBrainz mit Herz (nur im Browser, lib/personal/listenbrainz-konto.ts) */
+  lovedOnListenbrainz: z.boolean().optional(),
+  /** wie oft gehört (Last.fm, ListenBrainz) */
   trackPlays: z.number().int().nonnegative().optional(),
-  /** Platz unter deinen meistgehörten Songs aller Zeiten (Last.fm, 1 = meistgehört); fehlt außerhalb der Spitze */
+  /** Platz unter deinen meistgehörten Songs aller Zeiten (Last.fm, ListenBrainz; 1 = meistgehört); fehlt außerhalb der Spitze */
   topRank: z.number().int().min(1).max(TOP_TRACKS).optional(),
   /** ähnliche Künstler zum Lead (Last.fm), beste zuerst */
   similar: z.array(z.string().max(200)).max(5).optional(),
@@ -221,6 +223,10 @@ export const userSchema = z.object({
   ),
 });
 export type UserInfo = z.infer<typeof userSchema>;
+
+/** Magst du den Song? Gemerkt bei Spotify oder mit Herz auf Last.fm bzw. ListenBrainz */
+export const magstDu = (u: UserInfo | null | undefined): boolean =>
+  !!(u?.trackSaved || u?.lovedOnLastfm || u?.lovedOnListenbrainz);
 
 /** „Neu für dich“: verwandter Künstler (Deezer), den du noch nicht kennst – Bild und ID von Spotify */
 export const discoverArtistSchema = z.object({

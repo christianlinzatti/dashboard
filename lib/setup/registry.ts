@@ -119,7 +119,8 @@ export const FEATURES: Record<FeatureId, FeatureDef> = {
     docs: "#schnellstart",
     needs: [["LASTFM_API_KEY", "LASTFM_USER"]],
     essential: false,
-    without: "zuletzt gehört, Woche und ähnliche Künstler kommen von Spotify und Deezer – nur Hörzahlen fehlen",
+    without:
+      "zuletzt gehört, Woche und ähnliche Künstler kommen von Spotify und Deezer; Hörzahlen gibt es kostenlos mit einem ListenBrainz-Konto (/einstellungen)",
   },
   konzerte: {
     id: "konzerte",

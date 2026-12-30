@@ -10,6 +10,7 @@ import { QuietHoursSection } from "./QuietHoursSection";
 import { AiSection } from "./AiSection";
 import { CanvasSection } from "./CanvasSection";
 import { StageTimeTickerSection } from "./StageTimeTickerSection";
+import { ListenbrainzSection } from "./ListenbrainzSection";
 import { GeschmackSection } from "./GeschmackSection";
 import { ShowProfileSection } from "./ShowProfileSection";
 import { CrowdSoundSection } from "./CrowdSoundSection";
@@ -229,6 +230,7 @@ export function SettingsPage() {
 
       <ShowProfileSection />
       {area && <GeschmackSection />}
+      <ListenbrainzSection />
       <StageTimeTickerSection />
       <CanvasSection />
       <AiSection />

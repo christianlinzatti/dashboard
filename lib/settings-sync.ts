@@ -2,6 +2,7 @@ import { z } from "zod";
 import { secondLineModes } from "@/lib/lyrics/second-line";
 import { themeIds } from "@/lib/show/auswahl";
 import { tickerKinds } from "@/lib/info/ticker";
+import { istKontoName } from "@/lib/personal/konto-name";
 import { bildmodi, showProfile } from "@/lib/show/profil";
 
 /**
@@ -23,6 +24,7 @@ const SHARED_SETTINGS = [
   "profil",
   "bildmodus",
   "lernen",
+  "listenbrainz",
 ] as const;
 
 const sharedSettingsSchema = z.object({
@@ -44,6 +46,7 @@ const sharedSettingsSchema = z.object({
   profil: z.enum(showProfile).default("standard"),
   bildmodus: z.enum(bildmodi).default("standard"),
   lernen: z.boolean().default(true),
+  listenbrainz: z.string().refine(istKontoName).default(""),
 });
 export type SharedSettings = z.infer<typeof sharedSettingsSchema>;
 

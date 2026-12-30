@@ -11,6 +11,7 @@ import { useListenerName } from "@/lib/personal/listener-name";
 import { before, setlistStore, useEveningPhase, useFanStoryKey } from "@/lib/stage/setlist";
 import { FAN_LINE, forcedFanStory } from "@/lib/show/fan-geschichte";
 import { tonOf } from "@/lib/show/ton";
+import { magstDu } from "@/lib/song-context/schema";
 import { useSongContext } from "@/lib/song-context/store";
 import { Sprechblase } from "./Sprechblase";
 
@@ -61,7 +62,7 @@ export function Announcement() {
                   trackKey: song.trackKey,
                   title: song.track.title,
                   phase,
-                  liked: !!(song.user?.trackSaved || song.user?.lovedOnLastfm),
+                  liked: magstDu(song.user),
                   city: song.concertArea?.name,
                   ton,
                   ai: song.show?.announcements,

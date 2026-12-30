@@ -119,17 +119,18 @@ export function concertAnswer(s: Snapshot, spoken: string | undefined, today: st
 
 export function playsAnswer(s: Snapshot): string {
   const u = s.user;
-  if (!u || (u.trackPlays === undefined && u.trackSaved === undefined && u.lovedOnLastfm === undefined))
+  if (!u || (u.trackPlays === undefined && u.trackSaved === undefined && !u.lovedOnListenbrainz && u.lovedOnLastfm === undefined))
     return "Dazu habe ich gerade keine Daten.";
   const parts: string[] = [];
   if (u.trackPlays !== undefined)
     parts.push(
       u.trackPlays === 0
-        ? `${s.title} hörst du laut Last.fm zum ersten Mal.`
-        : `${s.title} hast du laut Last.fm ${u.trackPlays === 1 ? "einmal" : `${u.trackPlays} Mal`} gehört.`,
+        ? `${s.title} hörst du zum ersten Mal.`
+        : `${s.title} hast du schon ${u.trackPlays === 1 ? "einmal" : `${u.trackPlays} Mal`} gehört.`,
     );
   if (u.trackSaved) parts.push("Der Song ist in deinen Lieblingssongs auf Spotify.");
   if (u.lovedOnLastfm) parts.push("Auf Last.fm hast du ihn mit einem Herz markiert.");
+  if (u.lovedOnListenbrainz) parts.push("Auf ListenBrainz hast du ihn mit einem Herz markiert.");
   return parts.join(" ") || `${s.title} ist nicht in deinen Lieblingssongs.`;
 }
 

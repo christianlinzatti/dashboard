@@ -301,8 +301,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   braucht es CORS beim Dienst und die Adresse in `connect-src` (`next.config.ts`); keine Kontodaten, kein Referer
   mitschicken (Beispiel `lib/weather/open-meteo.ts`). In E2E-Tests `page.route` auf den Dienst legen.
 - **ListenBrainz:** `/user/…/listens` und teils `/stats/user/…` antworten aus der Cloud etwa jedes zweite Mal mit einer
-  Browser-Prüfung (Status 200, aber HTML) – nicht umgehen, für Hörhistorie nicht darauf bauen; Künstlerdaten kommen
-  zuverlässig. Live-Tests in dieser Umgebung mit `NODE_USE_ENV_PROXY=1` starten, sonst erreicht Node neue Hosts nicht
+  Browser-Prüfung (Status 200, aber HTML) – nicht umgehen, nichts davon auf dem Server abfragen; Künstlerdaten kommen
+  zuverlässig. Das Konto des Nutzers fragt darum der Browser ab (`lib/personal/listenbrainz-konto.ts`, CORS ist erlaubt); in E2E-Tests
+  `page.route` auf `https://api.listenbrainz.org/**` mit `access-control-allow-origin`. Die Statistik ist bis zu einen Tag alt (`to_ts`), 204 heißt „noch keine“.
+  Live-Tests in dieser Umgebung mit `NODE_USE_ENV_PROXY=1` starten, sonst erreicht Node neue Hosts nicht
   (`ENOTFOUND`, obwohl `curl` geht).
 - **MusicBrainz-Suche nach dem ersten Erscheinungsjahr:** immer mit `status:official` (`lib/info/original.ts`) – sonst verdrängen Hunderte
   Konzertmitschnitte die erste Ausgabe aus den 100 Treffern. `first-release-date` fehlt in `/work?inc=recording-rels`, dort steht nur `begin`.

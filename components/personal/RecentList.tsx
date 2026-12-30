@@ -3,6 +3,8 @@
 import { displayUrl } from "@/lib/info/photos";
 import { useEffect, useState } from "react";
 import type { RecentTrack } from "@/lib/personal/lastfm";
+import { frischer, kontoVerlauf, listenbrainzKonto } from "@/lib/personal/listenbrainz-konto";
+import { useSettings } from "@/lib/settings";
 import { holen } from "@/lib/net/holen";
 import { buehnenZeile } from "../ui/buehne";
 
@@ -17,31 +19,42 @@ export function ago(unix: number | undefined, now = Date.now()): string {
   return d === 1 ? "gestern" : `vor ${d} Tagen`;
 }
 
-/** „Zuletzt gehört“ auf dem Startbildschirm (Last.fm, sonst Spotify). */
-/** `max`: weniger Einträge, wenn darunter noch die Playlist-Kacheln stehen (Bildschirm des Pi: 600 px hoch) */
+const QUELLE: Record<string, string> = { lastfm: "Last.fm", listenbrainz: "ListenBrainz" };
+
+/**
+ * „Zuletzt gehört“ auf dem Startbildschirm: ListenBrainz (auch andere Geräte und Player), Last.fm, sonst Spotify.
+ * `max`: weniger Einträge, wenn darunter noch die Playlist-Kacheln stehen (Bildschirm des Pi: 600 px hoch)
+ */
 export function RecentList({ max = 6 }: { max?: number }) {
   const [data, setData] = useState<{ source: string; tracks: RecentTrack[] } | null>(null);
+  const name = useSettings((s) => s.listenbrainz);
   useEffect(() => {
     let alive = true;
     const load = () =>
-      holen("/api/recent")
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => alive && d && setData(d))
-        .catch(() => undefined);
+      Promise.all([
+        holen("/api/recent")
+          .then((r) => (r.ok ? (r.json() as Promise<{ source: string; tracks: RecentTrack[] }>) : null))
+          .catch(() => null),
+        listenbrainzKonto(name),
+      ]).then(([d, konto]) => {
+        const eigene = konto ? kontoVerlauf(konto) : [];
+        const neu = frischer(eigene, d?.tracks ?? []) ? { source: "listenbrainz", tracks: eigene } : d;
+        if (alive && neu) setData(neu);
+      });
     void load();
     const t = setInterval(load, 60_000);
     return () => {
       alive = false;
       clearInterval(t);
     };
-  }, []);
+  }, [name]);
   const tracks = data?.tracks.filter((t) => !t.nowPlaying).slice(0, max) ?? [];
   if (!tracks.length) return null;
 
   return (
     <section className="w-[min(92vw,720px)] text-left" data-testid="recent-list">
       <h2 className="mb-[1vmin] text-b-betont font-bold text-white/70">
-        Zuletzt gehört <span className="font-normal text-white/40">· {data?.source === "lastfm" ? "Last.fm" : "Spotify"}</span>
+        Zuletzt gehört <span className="font-normal text-white/40">· {QUELLE[data?.source ?? ""] ?? "Spotify"}</span>
       </h2>
       <ul className="grid grid-cols-1 gap-[1vmin] sm:grid-cols-2">
         {tracks.map((t, i) => (

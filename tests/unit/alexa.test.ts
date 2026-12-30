@@ -388,11 +388,11 @@ describe("Alexa: Konzerte, Hörstatistik, Likes, Band-Infos", () => {
 
   it("Hörstatistik des Songs", async () => {
     expect(await ask("GehoertIntent")).toBe(
-      "Neonlicht hast du laut Last.fm 37 Mal gehört. Der Song ist in deinen Lieblingssongs auf Spotify.",
+      "Neonlicht hast du schon 37 Mal gehört. Der Song ist in deinen Lieblingssongs auf Spotify.",
     );
     const neu = { ...full(), user: { trackPlays: 0, lovedOnLastfm: true, artists: [] } };
     expect(await ask("GehoertIntent", {}, neu)).toBe(
-      "Neonlicht hörst du laut Last.fm zum ersten Mal. Auf Last.fm hast du ihn mit einem Herz markiert.",
+      "Neonlicht hörst du zum ersten Mal. Auf Last.fm hast du ihn mit einem Herz markiert.",
     );
     expect(await ask("GehoertIntent", {}, { ...full(), user: undefined })).toMatch(/keine Daten/);
   });

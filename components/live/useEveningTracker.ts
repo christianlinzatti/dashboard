@@ -9,7 +9,7 @@ import { imMix } from "@/lib/show/dj-set";
 import { upNextStore } from "@/lib/show/up-next";
 import { recapStore } from "@/lib/show/recap";
 import { albumAbend, programmStore } from "@/lib/playlists/programm";
-import type { SongStatic } from "@/lib/song-context/schema";
+import { magstDu, type SongStatic } from "@/lib/song-context/schema";
 import { gehoert } from "@/lib/video/store";
 import { momenteBei } from "@/lib/show/momente";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -36,7 +36,7 @@ export function useEveningTracker() {
   const trackKey = useSongContext((s) => s.song?.trackKey);
   const mood = useSongContext((s) => s.song?.show?.mood ?? s.song?.music.mood);
   const bpm = useSongContext((s) => s.song?.music.bpmHint);
-  const liked = useSongContext((s) => !!(s.song?.user?.trackSaved || s.song?.user?.lovedOnLastfm));
+  const liked = useSongContext((s) => magstDu(s.song?.user));
   // als Text, damit der Selektor einen einfachen Wert liefert
   // ohne Last.fm: die Deezer-Treffer („Neu für dich“) – Künstler, die zu mehreren Songs passen, werden zum Tipp
   // Lieblingskünstler singt: die Menge ist wärmer (Favoriten des Kontos bzw. die Kopie im Browser)

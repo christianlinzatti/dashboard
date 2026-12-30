@@ -338,6 +338,9 @@ Stufe 5a – Persönliches: **zuletzt gehört** (Last.fm, sonst Spotify) auf dem
 (Kopfzeile und Namensschilder). **Last.fm ist optional** (die API braucht inzwischen ein Pro-Konto, `LASTFM_API_KEY` und
 `LASTFM_USER`): ohne Schlüssel kommen „Zuletzt gehört“ und „Deine Woche“ von Spotify, ähnliche Künstler von Deezer –
 es fehlen nur Hörzahlen, das Last.fm-Herz und die weltweiten Hörer im Ticker.
+**Kostenlos geht das mit ListenBrainz:** unter `/einstellungen` → „Dein ListenBrainz-Konto“ den Benutzernamen eintragen
+(kein Schlüssel). Dann kommen Hörzahlen, Herzen, „Zuletzt gehört“ und „Deine Woche“ von dort. Bei ListenBrainz unter
+„Connect services“ Spotify verknüpfen, damit es mitzählt; ein vorhandener Last.fm-Verlauf lässt sich dort importieren.
 
 Stufe 4 – Band-Infos & Fotos: MusicBrainz → Wikidata → Wikipedia (de, sonst en) und frei
 lizenzierte Fotos von Wikimedia Commons (mit Urheber und Lizenz). **Infokarte** in Intro, Outro, Instrumentalteilen
