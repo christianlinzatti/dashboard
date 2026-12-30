@@ -9,11 +9,13 @@ const gehoert = (um: number, titel: string, kuenstler: string) => ({
   track_metadata: { track_name: titel, artist_name: kuenstler, mbid_mapping: { artists: feld(kuenstler) } },
 });
 
-async function listenbrainz(page: Page) {
+/** `langsamMs`: so lange braucht jede Antwort */
+async function listenbrainz(page: Page, langsamMs = 0) {
   const gefragt: string[] = [];
-  await page.route("https://api.listenbrainz.org/**", (r) => {
+  await page.route("https://api.listenbrainz.org/**", async (r) => {
     const { pathname } = new URL(r.request().url());
     gefragt.push(pathname);
+    if (langsamMs) await new Promise((fertig) => setTimeout(fertig, langsamMs));
     const json = (body: unknown) => r.fulfill({ json: body, headers: { "access-control-allow-origin": "*" } });
     if (!pathname.includes(`/${KONTO}/`))
       return r.fulfill({ status: 404, json: { code: 404 }, headers: { "access-control-allow-origin": "*" } });
@@ -86,10 +88,11 @@ test("Einstellungen: ListenBrainz-Konto verbinden und trennen", async ({ page })
   expect(await gemerkt()).toBe("");
 });
 
-test("Live: Hörzahl und Herz aus ListenBrainz", async ({ page }) => {
+test("Live: Hörzahl und Herz aus ListenBrainz, auch wenn es langsam antwortet", async ({ page }) => {
   await ohneBuehne(page);
   await verbunden(page);
-  await listenbrainz(page);
+  // länger, als ein Song darauf wartet (4 s) und als sonst eine Quelle Zeit hat: Die Angaben werden nachgetragen
+  await listenbrainz(page, 9000);
   const track = {
     id: "e2e-listenbrainz",
     type: "track",
@@ -108,9 +111,9 @@ test("Live: Hörzahl und Herz aus ListenBrainz", async ({ page }) => {
   await page.route("**/api/info?*", (r) => r.fulfill({ json: { complete: true, info: { artists: {}, photos: [] } } }));
   await page.route("**/api/personal?*", (r) => r.fulfill({ json: { user: { trackSaved: true, artists: {} } } }));
   await page.goto("/");
-  await expect(page.getByTestId("badge-plays")).toHaveText("74× gehört");
-  await expect(page.getByTestId("badge-listenbrainz")).toContainText("ListenBrainz");
   await expect(page.getByTestId("badge-saved")).toBeVisible();
+  await expect(page.getByTestId("badge-plays")).toHaveText("74× gehört", { timeout: 45_000 });
+  await expect(page.getByTestId("badge-listenbrainz")).toContainText("ListenBrainz");
 });
 
 test("Startbildschirm: Woche und zuletzt gehört aus ListenBrainz", async ({ page }) => {

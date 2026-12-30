@@ -304,6 +304,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Browser-Prüfung (Status 200, aber HTML) – nicht umgehen, nichts davon auf dem Server abfragen; Künstlerdaten kommen
   zuverlässig. Das Konto des Nutzers fragt darum der Browser ab (`lib/personal/listenbrainz-konto.ts`, CORS ist erlaubt); in E2E-Tests
   `page.route` auf `https://api.listenbrainz.org/**` mit `access-control-allow-origin`. Die Statistik ist bis zu einen Tag alt (`to_ts`), 204 heißt „noch keine“.
+  Antworten können in der CI (und im langsamen WLAN) viele Sekunden dauern: Angaben aus dem Browser nachtragen, statt nach einer Frist aufzugeben (`nachtragen` in `useUserLoader.ts`).
   Live-Tests in dieser Umgebung mit `NODE_USE_ENV_PROXY=1` starten, sonst erreicht Node neue Hosts nicht
   (`ENOTFOUND`, obwohl `curl` geht).
 - **MusicBrainz-Suche nach dem ersten Erscheinungsjahr:** immer mit `status:official` (`lib/info/original.ts`) – sonst verdrängen Hunderte

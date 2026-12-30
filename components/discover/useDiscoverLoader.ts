@@ -12,6 +12,8 @@ import { settings } from "@/lib/settings";
 
 /** aus so vielen wählt das Gedächtnis die drei für die Karte: weiter hinten in der Liste klingt es weniger ähnlich */
 const AUSWAHL = 6;
+/** die Karte kommt erst am Songende: lieber auf deine Hörhistorie warten als jemanden zeigen, den du kennst */
+const GEDULD_MS = 30_000;
 
 const discoverQuery = (song: SongStatic) => ({
   isrc: song.track.isrc!,
@@ -29,7 +31,7 @@ const discoverSource: SourceDef<ResponseOf<typeof api.freshArtists>> = {
   load: async (song, signal) => {
     const [r, konto] = await Promise.all([
       callApi(api.freshArtists, { source: "entdecken", query: discoverQuery(song), init: { signal } }),
-      kontoFuerSong(settings.getState().listenbrainz),
+      kontoFuerSong(settings.getState().listenbrainz, GEDULD_MS),
     ]);
     return r.ok ? { ...r, data: { artists: nochNeu(r.data.artists, konto, AUSWAHL) } } : r;
   },

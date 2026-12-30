@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cleanTitle, normalizeLine } from "@/lib/lyrics/text";
 import { fetchValidated, type Fetched } from "@/lib/net/validated";
-import { sourceSignal, sourceUrl } from "@/lib/setup/sources";
+import { sourceUrl } from "@/lib/setup/sources";
 import { TOP_TRACKS, type UserInfo } from "@/lib/song-context/schema";
 import type { RecentTrack } from "./lastfm";
 import type { WeekStats } from "./week";
@@ -32,6 +32,8 @@ const NACHZUEGLER_S = 45 * 60;
 const TOP_AB = 10;
 /** so oft gehört kennst du einen Künstler; ein, zwei Songs aus einer Playlist zählen noch nicht */
 const BEKANNT_AB = 3;
+/** je Abfrage: Die Statistik ist groß und lädt im Hintergrund – im langsamen WLAN lieber warten als zehn Minuten aussetzen */
+const FRIST_MS = 30_000;
 /** so lange wartet ein neuer Song höchstens auf ListenBrainz */
 const GEDULD_MS = 4000;
 
@@ -130,7 +132,7 @@ function frage<S extends z.ZodType>(pfad: string, query: Record<string, string |
   return fetchValidated(sourceUrl("listenbrainz", pfad, query), schema, {
     source: "listenbrainz",
     fetch: hole,
-    init: { signal: sourceSignal("listenbrainz"), credentials: "omit", referrerPolicy: "no-referrer" },
+    init: { signal: AbortSignal.timeout(FRIST_MS), credentials: "omit", referrerPolicy: "no-referrer" },
   });
 }
 
@@ -263,7 +265,7 @@ export function listenbrainzKonto(name: string, opts: Opts = {}): Promise<Konto 
   return s.laeuft;
 }
 
-/** wie `listenbrainzKonto`, aber ein Song wartet nicht lange: dann gilt der letzte Stand, und der neue kommt beim nächsten Song */
+/** wie `listenbrainzKonto`, aber ein Song wartet nicht lange: dann gilt der letzte Stand */
 export function kontoFuerSong(name: string, geduldMs = GEDULD_MS): Promise<Konto | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const genug = new Promise<Konto | null>((fertig) => {

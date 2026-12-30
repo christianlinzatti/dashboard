@@ -19,6 +19,8 @@ type Answer = ResponseOf<typeof api.similarArtists>;
 /** so vielen der Vorschläge fragt die Seite die nächsten Konzerte ab (eine Anfrage) */
 const WITH_CONCERTS = 5;
 const HOECHSTENS = 8;
+/** so lange wartet der Abschnitt auf deine Hörhistorie, bevor er ohne sie erscheint */
+const GEDULD_MS = 15_000;
 
 /**
  * Ähnlich wie deine Lieblingskünstler: verwandte Künstler (Deezer) zu deinen Favoriten bzw. gefolgten Künstlern, die
@@ -33,7 +35,7 @@ export function SimilarSection({ today }: { today: string }) {
     settings.getState().hydrate();
     void Promise.all([
       callApi(api.similarArtists, { source: "entdecken", init: { signal: ctrl.signal } }),
-      kontoFuerSong(settings.getState().listenbrainz),
+      kontoFuerSong(settings.getState().listenbrainz, GEDULD_MS),
     ]).then(async ([r, konto]) => {
       if (!r.ok || ctrl.signal.aborted) return;
       const artists = nochNeu(r.data.artists, konto, HOECHSTENS);
