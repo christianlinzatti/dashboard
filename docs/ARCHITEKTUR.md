@@ -812,6 +812,9 @@ Nebel, Lichtkegel, Spiegelung auf hochauflösenden Notebook-Bildschirmen) und vo
   füllt die Nachbearbeitung damit 1,45 statt 2,73 Mio. Pixel je Bild. `resolutionScale` am `EffectComposer` wirkt nur mit `enableNormalPass`.
 - **Kantenglättung** des Browsers nur ohne Bloom (mit Bloom zeichnet die Bühne in einen Zwischenpuffer – dort griff sie nicht).
 - **Shader vorab** (`ShaderWarmup`): 1,2 s nach dem Laden alles übersetzen, auch Unsichtbares, passend zum Zielpuffer.
+  Weitere 1,2 s später die Fassung mit bzw. ohne das Licht der Blinder – jede Zahl an Lampen braucht eigene Shader.
+- **Shader behalten** (`lib/stage/shader-behalten.ts`): three löscht einen Shader mit seinem letzten Material; die Bühne hält ihn fest, sonst übersetzt
+  jeder Songwechsel dieselben Shader neu. Obergrenze 300 (gemessen rund 120 nach mehreren Bühnenbildern).
 - **Stabile Materialien** (`useShaderArgs`): R3F baut ein Material neu, wenn sich ein Element von `args` ändert (`!==`) –
   Objekt-Literale im JSX taten das bei jedem Rendern. Ein Test verhindert sie (`tests/unit/shader-args.test.ts`).
   Gemessen: neu übersetzte Shader nach dem Laden 42 → 2 (Club, mittel, 45 s).

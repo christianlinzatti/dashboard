@@ -6,6 +6,9 @@ import { useFrame } from "@react-three/fiber";
 import { useShaderArgs } from "@/components/stage/shader-args";
 import { TRUSS_Y, TRUSS_Z } from "@/components/stage/layout";
 
+/** Name des echten Lichts: `ShaderWarmup` bereitet damit Bühnen mit und ohne Blinder vor */
+export const BLINDER_LICHT = "blinder-licht";
+
 /**
  * Blinder: warme Strahler am Portal, die ins Publikum leuchten.
  */
@@ -89,7 +92,17 @@ export function Blinders({
           </mesh>
         </group>
       ))}
-      {frontLight && <pointLight ref={front} position={[0, -1.2, 5.5]} color={WARM} intensity={0} distance={14} decay={1.5} />}
+      {frontLight && (
+        <pointLight
+          name={BLINDER_LICHT}
+          ref={front}
+          position={[0, -1.2, 5.5]}
+          color={WARM}
+          intensity={0}
+          distance={14}
+          decay={1.5}
+        />
+      )}
     </group>
   );
 }

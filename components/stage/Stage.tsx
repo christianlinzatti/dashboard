@@ -70,7 +70,7 @@ import { PostFx } from "./PostFx";
 import { Tiefenschaerfe } from "./Tiefenschaerfe";
 import { forcedSchaerfe } from "@/lib/stage/tiefenschaerfe";
 import { pendingStamp, QualityGate } from "./QualityGate";
-import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderWarmup, useDayPhase } from "./scene-parts";
+import { FpsMeter, hasWebGL, MixamoClips, screenWidth, ShaderBehalten, ShaderWarmup, useDayPhase } from "./scene-parts";
 import { Backdrop, StageOverlays } from "./StageOverlays";
 import { NeonSuits } from "./NeonSuits";
 import { ChorMikros } from "./ChorMikros";
@@ -435,6 +435,7 @@ function Scene({
           });
         }}
       >
+        <ShaderBehalten />
         <color attach="background" args={[dark]} />
         <fog attach="fog" args={[dark, FOG_NEAR, theme.fogFar]} />
         <SceneLights lightsRef={lights} ground={dark} />
@@ -733,6 +734,7 @@ function Scene({
               // ohne Bloom aufs Bild; mit Bloom (und für die Live-Bildschirme) in einen Zwischenpuffer
               screen={!preset.bloom}
               buffer={preset.bloom || !!preset.liveScreens}
+              blinder={preset.blinderLight}
             />
           )}
         </Suspense>

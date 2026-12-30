@@ -468,6 +468,60 @@ test.describe("Robustheit der Bühne", () => {
     expect(made - released).toBe(1);
   });
 
+  test("Songwechsel hin und zurück: kein Shader wird ein zweites Mal übersetzt", async ({ page }) => {
+    // three löscht Shader mit ihrem letzten Material; ohne lib/stage/shader-behalten.ts hielt jeder Wechsel darauf an
+    await page.setViewportSize({ width: 320, height: 200 });
+    await page.addInitScript(() => {
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true }));
+      const w = window as unknown as { __shader: string[] };
+      w.__shader = [];
+      const P = WebGL2RenderingContext.prototype;
+      const { shaderSource, attachShader, linkProgram } = P;
+      const text = new WeakMap<WebGLShader, string>();
+      const teile = new WeakMap<WebGLProgram, string>();
+      P.shaderSource = function (shader, quelle) {
+        text.set(shader, quelle);
+        shaderSource.call(this, shader, quelle);
+      };
+      P.attachShader = function (programm, shader) {
+        teile.set(programm, (teile.get(programm) ?? "") + text.get(shader));
+        attachShader.call(this, programm, shader);
+      };
+      P.linkProgram = function (programm) {
+        w.__shader.push(teile.get(programm) ?? "");
+        linkProgram.call(this, programm);
+      };
+    });
+    let id = "shader-eins";
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({
+        json: {
+          state: "playing",
+          progressMs: 20_000,
+          fetchedAt: Date.now(),
+          track: {
+            id,
+            type: "track",
+            name: `Lied ${id}`,
+            duration_ms: 200_000,
+            explicit: false,
+            artists: [{ id: `ar-${id}`, name: `Band ${id}` }],
+            album: { name: `Album ${id}`, images: [] },
+          },
+        },
+      }),
+    );
+    await page.goto("/");
+    for (const naechster of ["shader-eins", "shader-zwei", "shader-eins"]) {
+      id = naechster;
+      await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+      await page.locator(`canvas[data-warmup*="${id}"]`).waitFor({ timeout: 60_000 });
+    }
+    const alle = await page.evaluate(() => (window as unknown as { __shader: string[] }).__shader);
+    expect(alle.length).toBeGreaterThan(20);
+    expect(alle.length - new Set(alle).size).toBe(0);
+  });
+
   test("ein Avatar lädt nicht: die anderen tanzen weiter", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
