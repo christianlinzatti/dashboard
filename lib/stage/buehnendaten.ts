@@ -180,6 +180,10 @@ export function buehneAus(
       ["Fahnen", c.fankurve ? `${Math.round(100 * fahnenAt(c, t))} %` : ""],
       ["Bengalos", bengaloAt(c, t) > 0 ? "brennen" : ""],
       ["Techno", raveText(raveAt(c, t))],
+      [
+        "DJ-Set",
+        [c.anschluss === "mix" ? "kommt im Mix" : "", c.nahtlos ? "geht nahtlos weiter" : ""].filter(Boolean).join(", "),
+      ],
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],
       ["Im Original von", m.original],
@@ -207,6 +211,7 @@ export function buehneAus(
     ...eigenheitenOf(c).map((e) => ({ was: "stelle" as const, name: eigenText(e), ms: e.startMs })),
     // steht nicht unter den Momenten des Abends: die gibt es in jedem Rap- und Rocksong
     ...(c.pits ?? []).map((k) => ({ was: "stelle" as const, name: PIT_NAME[k.art], ms: k.startMs })),
+    ...(c.geldregen ? [{ was: "stelle" as const, name: "Geldregen", ms: c.geldregen.startMs }] : []),
     ...(c.fankurve?.bengalo ? [{ was: "stelle" as const, name: "Bengalos", ms: c.fankurve.bengalo.startMs }] : []),
     ...(c.rave ?? []).flatMap((r) => [
       ...(r.startMs < r.dropMs ? [{ was: "stelle" as const, name: "Laserdecke", ms: r.startMs }] : []),

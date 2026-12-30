@@ -21,6 +21,8 @@ import type { Pit } from "@/lib/stage/pits";
 import type { Kreistanz } from "@/lib/stage/kreistanz";
 import type { Polonaise } from "@/lib/stage/polonaise";
 import type { ArmInArm } from "@/lib/stage/arminarm";
+import type { Cypher } from "@/lib/stage/cypher";
+import type { Geldregen } from "@/lib/stage/geldregen";
 import type { Fankurve } from "@/lib/stage/fankurve";
 import type { Rave } from "@/lib/stage/rave";
 import type { LineDance } from "@/lib/stage/linedance";
@@ -207,8 +209,10 @@ export type Choreography = {
   vorspann?: Vorspann;
   /** Bühnenbild im Intro späterer Songs: Traverse senkt sich, Lampen gehen nacheinander an (lib/stage/einrichten.ts) */
   einrichten?: Einrichten;
-  /** Übergang vom vorigen Song (lib/show/anschluss.ts): fließend, runter oder hoch – ohne Angabe Umbau bzw. Vorspann */
+  /** Übergang vom vorigen Song (lib/show/anschluss.ts): fließend, runter, hoch oder im Mix des DJs – ohne Angabe Umbau bzw. Vorspann */
   anschluss?: Anschluss;
+  /** DJ-Set: geht ohne Abgang in den nächsten Song über (lib/show/dj-set.ts) – setzt `useStagePlan`, nicht der Planer */
+  nahtlos?: boolean;
   /** seltener Moment: die Bühne fällt in der zweiten Strophe aus, bis zum Refrain (lib/stage/stromausfall.ts) */
   stromausfall?: Stromausfall;
   /** seltener Moment: Kostümwechsel im Dunkel zu Beginn der Bridge (lib/stage/kostuem.ts) */
@@ -229,7 +233,7 @@ export type Choreography = {
   fan?: { step: number; buehne?: FanBuehne };
   /** Zuschauergruppen: die Hälften der Menge klatschen im Wechsel (lib/stage/gruppen.ts) */
   gruppen?: Gruppen;
-  /** Rap und Rock: Moshkreis, Wall of Death und Circle Pit in der Menge (lib/stage/pits.ts) */
+  /** Rap und Rock: Moshkreis, Wall of Death, „Alle runter“ und Circle Pit in der Menge (lib/stage/pits.ts) */
   pits?: Pit[];
   /** Kreistanz der Crew in Folk-Songs (lib/stage/kreistanz.ts) */
   kreistanz?: Kreistanz;
@@ -241,6 +245,10 @@ export type Choreography = {
   paartanz?: Paartanz;
   /** Deutschrock: die Crew singt einen Refrain Arm in Arm (lib/stage/arminarm.ts) */
   arminarm?: ArmInArm;
+  /** Rap: einer nach dem anderen tanzt in der Mitte des Kreises (lib/stage/cypher.ts) */
+  cypher?: Cypher;
+  /** Rap: Scheine regnen über die Menge (lib/stage/geldregen.ts) */
+  geldregen?: Geldregen;
   /** Deutschrock: Fahnen und Bengalos in der Menge (lib/stage/fankurve.ts) */
   fankurve?: Fankurve;
   /** Techno: Laserdecke vor und Lichttunnel nach dem Drop (lib/stage/rave.ts); leer, wenn der Plan keinen kennt */
@@ -264,7 +272,7 @@ export type Vorspann = {
   einsatzMs: number;
 };
 
-export const anschluesse = ["fliessend", "runter", "hoch"] as const;
+export const anschluesse = ["fliessend", "runter", "hoch", "mix"] as const;
 
 export type Anschluss = (typeof anschluesse)[number];
 

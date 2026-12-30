@@ -191,6 +191,8 @@ const krakeLegtAuf = (song: Pick<SongStatic, "trackKey">) =>
 export function planBand(
   song: BandSong & Pick<SongStatic, "trackKey" | "cast"> & Partial<Pick<SongStatic, "show">>,
   allAvatars: readonly string[],
+  /** DJ-Set: derselbe DJ wie im Song davor, falls er nicht gerade tanzt */
+  dj?: string,
 ): Band {
   const genres = [...(song.show?.genres ?? []), ...song.music.genres, ...song.artists.flatMap((a) => a.genres ?? [])];
   const rollen = besetzungOf(song, genres);
@@ -200,7 +202,11 @@ export function planBand(
   const members: BandMember[] = [];
   for (const role of rollen) {
     const { clip } = MUSIKER[role];
-    const prefer = role === "dj" && krakeLegtAuf(song) ? ["kraken-dj", ...MUSIKER.dj.prefer] : MUSIKER[role].prefer;
+    const prefer = [
+      ...(role === "dj" && dj ? [dj] : []),
+      ...(role === "dj" && krakeLegtAuf(song) ? ["kraken-dj"] : []),
+      ...MUSIKER[role].prefer,
+    ];
     const free = allAvatars.filter((a) => !taken.has(a));
     const avatarId = prefer.find((p) => free.includes(p)) ?? free[hash(`${song.trackKey}:${role}`) % Math.max(free.length, 1)];
     if (!avatarId) break;

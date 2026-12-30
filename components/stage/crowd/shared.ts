@@ -58,6 +58,8 @@ export const MOTION = /* glsl */ `
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
   uniform vec3 uKreis;
+  /** Rap: x = wie weit alle in der Hocke sind („Alle runter!“), y = Geldregen, alle greifen nach den Scheinen (je 0..1) */
+  uniform vec2 uRap;
   uniform vec2 uDuelFrom, uDuelTo; uniform float uDuelBeats, uDuelLook;
   /** Zuschauergruppen (gruppenAt): wie weit der Moment läuft; wie sehr die linke bzw. rechte Hälfte im Bild dran ist */
   uniform float uTeam; uniform vec2 uTeamSides;
@@ -237,6 +239,8 @@ export const MOTION = /* glsl */ `
    * ein Schild trägt, behält es
    */
   float arme(vec4 r, float side) { return uArme * (1.0 - gSign) * (1.0 - step(0.0, side) * hasPhone(r)) * step(-0.45, side * gRand); }
+  /** „Alle runter!“: einer nach dem anderen geht in die Hocke, hinten kommen nicht alle ganz hinunter; hoch springen alle zugleich */
+  float hocke(vec4 r) { return (0.75 + 0.25 * r.y) * smoothstep(r.x * 0.45, r.x * 0.45 + 0.55, uRap.x); }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
     float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
@@ -296,6 +300,10 @@ export const MOTION = /* glsl */ `
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, patBack(side));
     // Arm in Arm: beide Arme um die Schultern der Nachbarn
     up = mix(up, ${PAT_ANGLE.toFixed(2)}, arme(r, side));
+    // Hocke: die Arme liegen vorn auf den Knien; Geldregen: vier von fünf greifen abwechselnd mit beiden Händen in die Luft
+    float frei = (1.0 - gSign) * (1.0 - step(0.0, side) * hasPhone(r));
+    up = mix(up, 0.95, hocke(r) * frei);
+    up = mix(up, 2.62 + 0.26 * side * sin(PI * uBeats * 0.5 + r.z * 6.3), uRap.y * step(r.w, 0.8) * frei);
     // Regenschirm in der rechten Hand: sonst nichts
     if (side > 0.0) up = mix(up, SCHIRM_ARM, gSchirm);
     return max(up, 0.12);
@@ -379,7 +387,7 @@ export const MOTION = /* glsl */ `
     // Zuschauergruppen: die Hälfte, die dran ist, federt mit
     bob += 0.09 * beat * gTeam;
     // letztes „be!“ der Zugabe-Rufe: alle springen gemeinsam einmal hoch (statt im eigenen Takt)
-    return mix(uJump * jumps * beat * height * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap));
+    return mix(uJump * jumps * beat * height * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap)) - hocke(r) * (0.62 + 0.03 * beat);
   }
   /** letzter Namensruf: die vorderste Reihe springt einmal gemeinsam hoch */
   /** Refrain-Einsatz nach dem Anlauf: die vorderen Reihen springen mit hochgerissenen Armen (nach hinten weniger) */

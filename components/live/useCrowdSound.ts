@@ -26,6 +26,8 @@ import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
 import { THEMES } from "@/lib/stage/themes";
 import { before, phaseJetzt, setlistStore, stimmungFor } from "@/lib/stage/setlist";
+import { nahtlosNach } from "@/lib/show/dj-set";
+import { upNextStore } from "@/lib/show/up-next";
 import { cheerGain } from "@/lib/show/stimmung";
 import { songContext } from "@/lib/song-context/store";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -64,6 +66,8 @@ export function useCrowdSound(enabled: boolean) {
         if (!settings.getState().crowdSound) return;
         const { song, positionMs, playback, live } = songContext.getState();
         if (!song || !playback.isPlaying) return;
+        // mitten im DJ-Set kein Applaus und keine Namensrufe
+        if (nahtlosNach(upNextStore.getState(), song.trackKey)) return;
         const left = song.track.durationMs - positionMs;
         const bpm = live.bpm > 0 ? live.bpm : (song.music.bpmHint ?? 120);
         if (left > 0 && left <= APPLAUSE_BEFORE_END_MS && !applauded.has(song.trackKey)) {

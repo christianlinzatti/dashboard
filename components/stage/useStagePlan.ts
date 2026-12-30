@@ -31,11 +31,14 @@ import { forcedPit } from "@/lib/stage/pits";
 import { forcedKreistanz } from "@/lib/stage/kreistanz";
 import { forcedPolonaise } from "@/lib/stage/polonaise";
 import { forcedDeutschrock } from "@/lib/stage/fankurve";
+import { forcedRap } from "@/lib/stage/geldregen";
 import { forcedRave } from "@/lib/stage/rave";
 import { forcedLineDance } from "@/lib/stage/linedance";
 import { forcedPaartanz } from "@/lib/stage/paartanz";
 import { ritualFor } from "@/lib/show/ritual";
 import { forcedChor } from "@/lib/stage/rollen";
+import { mitUebergabe, nahtlosNach } from "@/lib/show/dj-set";
+import { upNextStore } from "@/lib/show/up-next";
 import { forcedAnschluss } from "@/lib/show/anschluss";
 import { anschlussOf, transitionStore } from "@/lib/show/transition";
 import { useStore } from "zustand";
@@ -62,6 +65,7 @@ import {
   useRecentClipsKey,
   useRecentGesturesKey,
   useSingAlongDue,
+  useSet,
   useTourTheme,
 } from "@/lib/stage/setlist";
 import { stageInfo } from "@/lib/stage/stage-info";
@@ -113,8 +117,11 @@ export function useStagePlan(
   );
   // gelernter Geschmack, für diesen Song festgehalten; Demos nur mit ?geschmack=…
   const neigung = useMemo(() => geschmackFuer(trackKey), [trackKey]);
+  // DJ-Set (lib/show/dj-set.ts): Bühne und DJ bleiben stehen
+  const set = useSet(raw?.trackKey);
+  const setBuehne = themeChoice === "auto" ? set.theme : undefined;
   const theme: Theme | null = raw
-    ? THEMES[forceTheme ?? themeFor(raw, themeChoice, prevTheme, tour, dayPhase, neigung?.buehnen)]
+    ? THEMES[forceTheme ?? setBuehne ?? themeFor(raw, themeChoice, prevTheme, tour, dayPhase, neigung?.buehnen)]
     : null;
   // Palette nur neu berechnen, wenn sich Cover-Palette oder Bühne ändern – nicht bei jeder Ergänzung des Songs (Infos,
   // Konzerte …): Effekte und Publikum bauen ihre Materialien an der Palette, ein neues Objekt hieße neue Shader
@@ -197,6 +204,7 @@ export function useStagePlan(
               polonaise: forcedPolonaise() || undefined,
               linedance: forcedLineDance() || undefined,
               deutschrock: forcedDeutschrock() || undefined,
+              rap: forcedRap() || undefined,
               rave: forcedRave() || undefined,
               paartanz: forcedPaartanz() || undefined,
               chor: forcedChor() || undefined,
@@ -255,10 +263,15 @@ export function useStagePlan(
   // Regie-Notizen des Kontos zu diesem Song (?notiz=bridge:dunkel): kommen nur dazu, der Plan bleibt derselbe
   const gespeichert = useStore(notizStore, (n) => (n.trackKey === trackKey ? n.notizen : KEINE_NOTIZEN));
   const notizen = useMemo(() => forcedNotizen() ?? gespeichert, [gespeichert]);
+  // steht erst kurz vor Schluss fest
+  const trackedNahtlos = useStore(upNextStore, (s) => nahtlosNach(s, trackKey));
+  const nahtlos = trackedNahtlos || forcedAnschluss() === "mix";
   const choreo = useMemo(() => {
     const dunkel = geplant ? notizDunkel(notizen, geplant) : [];
-    return geplant && dunkel.length ? { ...geplant, notizDunkel: dunkel } : geplant;
-  }, [geplant, notizen]);
+    return (
+      geplant && mitUebergabe(dunkel.length ? { ...geplant, notizDunkel: dunkel } : geplant, geplant.anschluss === "mix", nahtlos)
+    );
+  }, [geplant, notizen, nahtlos]);
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme || fest) return;
@@ -294,11 +307,16 @@ export function useStagePlan(
         ? planBand(
             raw,
             avatars.map((a) => a.id),
+            set.dj,
           )
         : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- nur bei Song, Besetzung oder Regie neu
-    [raw?.trackKey, raw?.cast, showKey],
+    [raw?.trackKey, raw?.cast, showKey, set.dj],
   );
+  const dj = band?.members.find((m) => m.role === "dj")?.avatarId;
+  useEffect(() => {
+    if (trackKey && dj && !fest) setlistStore.getState().record({ trackKey, dj });
+  }, [trackKey, dj, fest]);
   // Fan-Schilder (Künstler, Titel, Heimatort …) – nur Texte; neu bei neuem Song oder Heimatort
   // Widmung bei einem persönlichen Meilenstein: ein Schild mit deinem Namen (nur im Browser, lib/show/widmung.ts)
   const listener = useListenerName();

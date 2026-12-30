@@ -62,7 +62,7 @@ import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
 import { GuestPhones } from "./GuestPhones";
-import { Crowd, CrowdFlags, Fankurve, Rave } from "./crowd";
+import { Crowd, CrowdFlags, Fankurve, Geldregen, Rave } from "./crowd";
 import { Effects } from "./effects";
 import { initialFrame, type Frame } from "./types";
 import { RenderStats } from "./RenderStats";
@@ -405,6 +405,7 @@ function Scene({
       data-resolution={adapt ? resolutionPercent(factor) : 100}
       data-load={load}
       data-theme={theme.id}
+      data-nahtlos={choreo.nahtlos ? "1" : undefined}
       data-groesse={groesse ?? undefined}
       data-outfits={(dressed ?? song).cast.map((c) => c.outfit ?? "original").join(",")}
       data-cast={song.cast.map((c) => c.avatarId).join(",")}
@@ -550,6 +551,9 @@ function Scene({
             depth={venue.depth}
             menge={preset.particles}
           />
+        )}
+        {crowdCount > 0 && (shown ?? choreo).geldregen && (
+          <Geldregen choreo={shown ?? choreo} frameRef={frame} lightsRef={lights} menge={preset.particles} />
         )}
         {(shown ?? choreo).rave && (
           <Rave choreo={shown ?? choreo} farbe={song.album.palette.accent} frameRef={frame} depth={venue.depth} />

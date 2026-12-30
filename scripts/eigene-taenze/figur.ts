@@ -20,6 +20,8 @@ export type Fuss = {
   /** Höhe des Gelenks über dem Stand */ y?: number;
   /** Zehen nach unten */ spitze?: number;
   aus?: number;
+  /** tiefe Hocke 0..1: das Knie zeigt auch nach oben (steht der Oberschenkel waagerecht, klappte er sonst um) */
+  hocke?: number;
 };
 export type Hand = {
   /** Ort der Hand: im Raum der Brust (dreht sich mit dem Oberkörper) oder im Raum der Bühne */
@@ -105,7 +107,8 @@ export function berechne(rest: RestBone[], schlaege: number, pose: (schlag: numb
       const fuss = p.fuesse[s];
       const aus = (fuss.aus ?? 0.15) * vorzeichen(s);
       const ziel = new Vector3(fuss.x, r(`${s}Foot`).ort.y + (fuss.y ?? 0), fuss.z);
-      glied([`${s}UpLeg`, `${s}Leg`, `${s}Foot`], ziel, VORN.clone().applyAxisAngle(new Vector3(0, 1, 0), aus), VORN);
+      const knie = new Vector3(0, fuss.hocke ?? 0, 1).applyAxisAngle(new Vector3(0, 1, 0), aus);
+      glied([`${s}UpLeg`, `${s}Leg`, `${s}Foot`], ziel, knie, VORN);
       setze(`${s}Foot`, drehung([fuss.spitze ?? 0, aus, 0]).multiply(r(`${s}Foot`).lage));
 
       const hand = p.haende[s];

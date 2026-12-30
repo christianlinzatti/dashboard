@@ -7357,6 +7357,32 @@
       "beats": 8
     },
     {
+      "id": "Eigen_CypherRand",
+      "source": "scripts/eigene-taenze",
+      "search": "Am Rand des Cyphers",
+      "energy": 2,
+      "genres": ["rap", "hip hop"],
+      "nurStil": true,
+      "fallback": "Dance_HipHop",
+      "skip": true,
+      "skipReason": "nur im Cypher (lib/stage/cypher.ts)",
+      "file": "/animations/Eigen_CypherRand.json?v=75a2361af153",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_AlleRunter",
+      "source": "scripts/eigene-taenze",
+      "search": "Alle runter",
+      "energy": 2,
+      "genres": ["rap", "hip hop"],
+      "nurStil": true,
+      "fallback": "Dance_HipHop",
+      "skip": true,
+      "skipReason": "nur vor dem letzten Refrain (lib/stage/pits.ts)",
+      "file": "/animations/Eigen_AlleRunter.json?v=fa72af9c3172",
+      "beats": 16
+    },
+    {
       "id": "Eigen_Boxfuss",
       "source": "scripts/eigene-taenze",
       "search": "Fuß auf der Box",

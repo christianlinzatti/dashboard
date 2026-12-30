@@ -159,9 +159,17 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Deutschrock (`lib/stage/fankurve.ts`, `lib/stage/arminarm.ts`): `?demo=neonlicht&deutschrock=1&buehne=lagerhalle` erzwingt alles. Arm in Arm 88–103,5 s
   (`data-crowd="schunkeln"`; Crew nah bei 93 500, Menge von der Bühne aus bei 98 000), Fahnen in allen Refrains, Bengalos 124–144 s (beste Kamera
   127,9–133,7 s). Neue Fahnenmuster: keine drei Streifen und keine Scheibe – bei rotem Cover sahen sie aus wie eine Landesflagge.
+- Rap-Momente (`lib/stage/cypher.ts`, `pits.ts`, `geldregen.ts`): `?demo=neonlicht&typ=hiphop&rap=1&buehne=lagerhalle` erzwingt alle drei. Cypher
+  60–75,5 s (Runden zu 3,87 s, je zur Hälfte am Boden: Freezes 62 500, 66 800, 70 200–70 900; Kamera von oben, unten, Seite, nah), Geldregen 91,9–108,6 s
+  (beste Sicht 95–97,7 s, `data-crowd="geldregen"`), „Alle runter!“ ab 118,2 s (`"hocke"`, alle unten 122–124 s, Sprung 124 000–124 500; ab 122,1 s
+  ist im Countdown fast alles dunkel). Die Crew in der Hocke von Nahem: im Playwright-Skript statt `Eigen_CabbagePatch` die Datei `Eigen_AlleRunter`
+  ausliefern (Lead in der Mitte, t = 72 581). Scheine, die zu hoch fliegen, sieht man nicht: die Kamera `ueberkopf` steht nur 0,95 m hoch.
 - Techno-Momente (`lib/stage/rave.ts`, `components/stage/crowd/Rave.tsx`): `?demo=instrumental&buehne=club`. Laserdecke 29,1–43,6 s (tief bei 32 000,
   hoch bei 39 500), Lichttunnel 43,6–58,2 s (Kamera `tunnel` 45,5–50,9 s; Lauf bei 46 400, wechselnde Tore bei 53 000), noch einmal ab 145,5 s. Bei
   anderer Musik erzwingt `?rave=1` beide. Der Mischpult-Turm steht bei z ≈ 14: eine Kamera mitten hinter der Menge muss davor bleiben.
+- DJ-Set (`lib/show/dj-set.ts`): `?demo=instrumental&abend=steigerung&anschluss=mix` zeigt beide Seiten – Anfang 0–7 s, Ende ab 232,7 s (`data-nahtlos="1"`,
+  Szene `pult`); ohne `anschluss` dasselbe Ende mit Verbeugung. Einblendung: `&uebergang=mix`. Mit echten Songs nur über nachgestellte Abfragen
+  (`spotify.spec.ts`, „DJ-Set“): der laufende Song muss vor 25 s beginnen, sonst bekommt er keinen Songtyp, und es wird nie gemischt.
 - Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
   (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
   Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.
@@ -342,7 +350,7 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Bruchteil eines Bruchteils timen, ohne die echte Dauer in ms zu prüfen (Test „im Demo lange genug zu sehen“ in
   `tests/unit/pauses.test.ts`) – früher lief der Stern nur in den letzten ≈ 15 ms.
 - Übergänge ohne Umbau (`lib/show/anschluss.ts`) gibt es nur zwischen zwei echten Songs – zum Ansehen die Einblendung
-  mit `?uebergang=fliessend|runter|hoch`, die Bühne mit `?anschluss=…&abend=steigerung` (Demos sind sonst Opener mit
+  mit `?uebergang=fliessend|runter|hoch|mix`, die Bühne mit `?anschluss=…&abend=steigerung` (Demos sind sonst Opener mit
   Vorspann); im Intro von Abendrot (t ≈ 1–8 s) klatscht die Menge bei „hoch“.
 - Gesicht des Refrains (`lib/stage/refrain-gesicht.ts`) in Neonlicht: erster Refrain t ≈ 46 000, letzter ≈ 137 000
   (vor ≈ 136 s singt die Menge still mit, `singAlong`), Zugabe dazu `&abend=zugabe`, Ausklang ≈ 152 000 mit

@@ -1,22 +1,24 @@
 import type { Vec2 } from "@/lib/dance/formations";
 import { ARM_CLIP, armInArmAt, armInArmBlick, armInArmPlaetze, armInArmShotAt, type ArmInArm } from "./arminarm";
+import { cypherBlick, cypherClips, cypherPlaetze, cypherSchritte, cypherShotAt, type Cypher } from "./cypher";
 import { tanzText, type Zeitmass } from "./gruppentanz";
 import { paarAt, paarBlick, paarClips, paarPlaetze, paarShotAt, type Paartanz } from "./paartanz";
 import { KREIS_CLIP, kreisAt, kreisBlick, kreisPlaetze, kreisShotAt, type Kreistanz } from "./kreistanz";
 import { LINE_CLIP, lineDanceAt, lineDanceBlick, lineDancePlaetze, lineDanceShotAt, type LineDance } from "./linedance";
 import { POLONAISE_CLIP, polonaiseAt, polonaiseBlick, polonaisePlaetze, polonaiseShotAt, type Polonaise } from "./polonaise";
 
-/** Die Tänze der ganzen Crew an einer Stelle: Kreistanz, Polonaise, Line Dance, Paartanz, Arm in Arm – je Song höchstens einer. */
+/** Die Tänze der ganzen Crew an einer Stelle: Kreistanz, Polonaise, Line Dance, Paartanz, Arm in Arm, Cypher – je Song höchstens einer. */
 type MitTanz = Zeitmass & {
   kreistanz?: Kreistanz;
   polonaise?: Polonaise;
   linedance?: LineDance;
   paartanz?: Paartanz;
   arminarm?: ArmInArm;
+  cypher?: Cypher;
 };
 
 export const gruppentanzOf = (c: Omit<MitTanz, keyof Zeitmass>) =>
-  c.kreistanz ?? c.polonaise ?? c.linedance ?? c.paartanz ?? c.arminarm;
+  c.kreistanz ?? c.polonaise ?? c.linedance ?? c.paartanz ?? c.arminarm ?? c.cypher;
 
 /** Clips des Tanzes, den dieser Song hat (zum Vorladen) */
 export const gruppentanzClips = (c: Omit<MitTanz, keyof Zeitmass>): readonly string[] =>
@@ -30,14 +32,20 @@ export const gruppentanzClips = (c: Omit<MitTanz, keyof Zeitmass>): readonly str
           ? paarClips(c.paartanz)
           : c.arminarm
             ? [ARM_CLIP]
-            : [];
+            : c.cypher
+              ? cypherClips(c.cypher)
+              : [];
+
+type Schritt = { clip: string; time: number; weight: number; mirror?: true };
 
 /** Schritte einer Figur (nach dem Weg, nicht nach dem Plan der Phrase); null, wenn sie gerade nicht mittanzt */
-export function gruppentanzSchritte(
-  c: MitTanz,
-  id: string,
-  t: number,
-): { clip: string; time: number; weight: number; mirror?: true } | null {
+export function gruppentanzSchritte(c: MitTanz, id: string, t: number): Schritt[] | null {
+  // im Cypher blenden Rand und Mitte ineinander, sonst tanzt jeder eine Schrittfolge
+  const einer = schrittOf(c, id, t);
+  return einer ? [einer] : cypherSchritte(c, id, t);
+}
+
+function schrittOf(c: MitTanz, id: string, t: number): Schritt | null {
   const kreis = kreisAt(c, t);
   if (kreis?.tanz && c.kreistanz!.plaetze.some((p) => p.id === id))
     return { clip: KREIS_CLIP, time: kreis.zeit, weight: kreis.tanz, ...(kreis.nachRechts && { mirror: true as const }) };
@@ -54,13 +62,27 @@ export function gruppentanzSchritte(
 }
 
 export const gruppentanzPlaetze = (c: MitTanz, t: number, base: Record<string, Vec2>) =>
-  armInArmPlaetze(c, t, paarPlaetze(c, t, lineDancePlaetze(c, t, polonaisePlaetze(c, t, kreisPlaetze(c, t, base)))));
+  cypherPlaetze(
+    c,
+    t,
+    armInArmPlaetze(c, t, paarPlaetze(c, t, lineDancePlaetze(c, t, polonaisePlaetze(c, t, kreisPlaetze(c, t, base))))),
+  );
 
 export const gruppentanzBlick = (c: MitTanz, id: string, t: number, sonst: number) =>
-  armInArmBlick(c, id, t, paarBlick(c, id, t, lineDanceBlick(c, id, t, polonaiseBlick(c, id, t, kreisBlick(c, id, t, sonst)))));
+  cypherBlick(
+    c,
+    id,
+    t,
+    armInArmBlick(c, id, t, paarBlick(c, id, t, lineDanceBlick(c, id, t, polonaiseBlick(c, id, t, kreisBlick(c, id, t, sonst))))),
+  );
 
 export const gruppentanzShotAt = (c: MitTanz, t: number) =>
-  kreisShotAt(c, t) ?? polonaiseShotAt(c, t) ?? lineDanceShotAt(c, t) ?? paarShotAt(c, t) ?? armInArmShotAt(c, t);
+  kreisShotAt(c, t) ??
+  polonaiseShotAt(c, t) ??
+  lineDanceShotAt(c, t) ??
+  paarShotAt(c, t) ??
+  armInArmShotAt(c, t) ??
+  cypherShotAt(c, t);
 
 /** Zeilen fürs Debug-Panel */
 export const gruppentanzZeilen = (c: MitTanz, t: number): Array<[string, string]> => [
@@ -69,4 +91,5 @@ export const gruppentanzZeilen = (c: MitTanz, t: number): Array<[string, string]
   ["Line Dance", tanzText(c.linedance, c, t)],
   ["Paartanz", tanzText(c.paartanz, c, t)],
   ["Arm in Arm", tanzText(c.arminarm, c, t)],
+  ["Cypher", tanzText(c.cypher, c, t)],
 ];

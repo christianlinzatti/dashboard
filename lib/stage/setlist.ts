@@ -3,6 +3,7 @@ import { useStore } from "zustand";
 import type { ThemeId } from "@/lib/show/auswahl";
 import { eveningPhase, singAlongDue, type EveningEntry, type EveningPhase } from "@/lib/show/evening";
 import type { Mood } from "@/lib/show/brief";
+import { setVon } from "@/lib/show/dj-set";
 import { CHEER_MAX as MAX_CHEERS, stimmungNach } from "@/lib/show/stimmung";
 import { fanStoryFor, type FanStory } from "@/lib/show/fan-geschichte";
 import { phaseAus, programmStore, type Vorgabe } from "@/lib/playlists/programm";
@@ -31,6 +32,8 @@ export type PlayedSong = {
   finale?: string;
   /** Handschrift für Kamera und Licht (lib/stage/handschrift.ts) – der nächste Song filmt und leuchtet anders */
   handschrift?: string;
+  /** Figur am DJ-Pult – sie bleibt im DJ-Set (lib/show/dj-set.ts) */
+  dj?: string;
   /** der Fan mit Schild war in diesem Song auf der Bühne (lib/show/fan-geschichte.ts) – danach beginnt eine neue Geschichte */
   fanOnStage?: boolean;
 } & EveningEntry;
@@ -47,8 +50,8 @@ type State = {
   finish: (trackKey: string) => void;
   /** Zugabe gerufen: der nächste Song wird zur Zugabe (false = es gab nichts, wonach man rufen könnte) */
   askEncore: () => boolean;
-  /** Abend-Werte eines schon gespielten Songs nachtragen (Applaus im Raum, Pause danach) – nur, wenn er noch im Gedächtnis ist */
-  note: (trackKey: string, patch: Pick<EveningEntry, "roomRounds" | "pauseAfterMs">) => void;
+  /** Abend-Werte eines schon gespielten Songs nachtragen (Applaus im Raum, Pause danach, Übergang im Mix) – nur, wenn er noch im Gedächtnis ist */
+  note: (trackKey: string, patch: Pick<EveningEntry, "roomRounds" | "pauseAfterMs" | "mix">) => void;
   /** ein Gerät jubelt per Fernbedienung (je Song und Gerät einmal gezählt) */
   cheer: (trackKey: string, device: string) => void;
   reset: () => void;
@@ -129,6 +132,13 @@ export function tourTheme(
 ): ThemeId | undefined {
   if (!artistId) return undefined;
   return before(played, trackKey).findLast((p) => p.artistId === artistId && p.theme)?.theme;
+}
+
+/** Bühne und DJ, die ein laufendes DJ-Set vorgibt (leer außerhalb) */
+export function useSet(trackKey: string | undefined): ReturnType<typeof setVon> {
+  const theme = useStore(setlistStore, (s) => setVon(before(s.played, trackKey)).theme);
+  const dj = useStore(setlistStore, (s) => setVon(before(s.played, trackKey)).dj);
+  return { theme, dj };
 }
 
 export function useTourTheme(artistId: string | undefined, trackKey: string | undefined) {

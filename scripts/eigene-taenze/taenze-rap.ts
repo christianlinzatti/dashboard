@@ -355,3 +355,67 @@ export function bboyStand(b: number): Pose {
     haende: { Left: verschraenkt(1), Right: mischHand(verschraenkt(-1), vorn, zeigt) },
   };
 }
+
+/** Am Rand des Cyphers: tief in den Knien federn, auf Zwei und Vier klatschen, dazwischen die Hände offen vor dem Bauch */
+export function cypherRand(b: number): Pose {
+  const nick = aufSchlag(b);
+  const wiege = Math.sin((Math.PI * b) / 2);
+  const klatsch = [1, 3, 5, 7].reduce((s, at) => s + stoss(abstand(b, at, N), 0.55, 0.6), 0);
+  const arm = (v: number): Hand => ({
+    raum: "brust",
+    ort: [v * (0.26 - 0.225 * klatsch), -0.06 + 0.16 * klatsch, 0.33 + 0.03 * klatsch],
+    ellbogen: [v, -0.6, 0],
+  });
+  return {
+    huefte: { x: 0.07 * wiege, y: 0.87 - 0.045 * nick, z: -0.06, neigung: [0.12, 0, -0.06 * wiege] },
+    rumpf: [0.08 + 0.04 * nick, 0, 0.05 * wiege],
+    brust: [0.04 + 0.05 * nick, 0.08 * wiege, 0.05 * wiege],
+    hals: [0, 0, 0],
+    kopf: [-0.06 + 0.16 * nick, 0, 0.06 * wiege],
+    fuesse: { Left: { x: 0.24, z: 0.05, y: 0, aus: 0.35 }, Right: { x: -0.24, z: -0.03, y: 0, aus: 0.35 } },
+    haende: { Left: arm(1), Right: arm(-1) },
+  };
+}
+
+/** so viele Schläge gehört „Alle runter!“ insgesamt; auf `RUNTER_SPRUNG` springen alle hoch (lib/stage/pits.ts) */
+export const RUNTER_SCHLAEGE = 16;
+const RUNTER_SPRUNG = 12;
+/** Alle runter: die flachen Hände drücken die Menge auf jeden Schlag tiefer, dann tief in der Hocke warten – und auf die Eins hoch */
+export function alleRunter(b: number): Pose {
+  const tief = weich((b - 0.5) / 7) * (1 - weich((b - 11.55) / 0.5));
+  // Ausholen auf dem letzten Schlag, Sprung auf die Eins, danach auf jeden Schlag noch einer
+  const seit = b - RUNTER_SPRUNG;
+  const hoch = weich((b - 11.6) / 0.6) * (1 - weich((b - 15) / 0.9));
+  const luft = seit < 0 || b > 15 ? 0 : Math.sin(Math.PI * (seit % 1)) * (seit < 1 ? 1 : 0.6);
+  const druck = aufSchlag(b) * weich(b / 0.6) * (1 - weich((b - 8.2) / 0.8));
+  const wippe = aufSchlag(b) * tief;
+  const fuss = (v: number): Fuss => ({
+    x: v * (0.2 + 0.1 * tief),
+    z: 0.04 * v,
+    y: 0.26 * luft,
+    spitze: 0.5 * klemm(2 * luft),
+    aus: 0.35 + 0.2 * tief,
+    hocke: tief,
+  });
+  const arm = (v: number): Hand => {
+    const steht: Hand = { raum: "brust", ort: [v * 0.36, -0.22, 0.3], ellbogen: [v, -0.4, -0.3] };
+    const druecken: Hand = { raum: "brust", ort: [v * 0.38, 0.12 - 0.2 * druck, 0.42], ellbogen: [v, -0.3, -0.1] };
+    const oben: Hand = { raum: "brust", ort: [v * 0.34, 0.6 + 0.08 * luft, 0.2], ellbogen: [v, -0.4, 0.1] };
+    const ansage = weich(b / 0.9) * (1 - weich((b - 10.8) / 0.8));
+    return imBogen(mischHand(mischHand(steht, druecken, ansage), oben, hoch), v, hoch, 0.16);
+  };
+  return {
+    huefte: {
+      x: 0,
+      y: 0.9 - 0.36 * tief - 0.02 * wippe - 0.03 * druck + 0.2 * luft,
+      z: -0.04 - 0.16 * tief,
+      neigung: [0.05 + 0.25 * tief, 0, 0],
+    },
+    rumpf: [0.05 + 0.2 * tief + 0.05 * druck, 0, 0],
+    brust: [0.04 + 0.1 * tief - 0.08 * hoch, 0, 0],
+    hals: [-0.1 * tief, 0, 0],
+    kopf: [-0.04 - 0.32 * tief - 0.08 * hoch + 0.1 * druck, 0, 0],
+    fuesse: { Left: fuss(1), Right: fuss(-1) },
+    haende: { Left: arm(1), Right: arm(-1) },
+  };
+}

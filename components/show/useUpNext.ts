@@ -2,6 +2,9 @@
 
 import { useEffect } from "react";
 import { avatarById } from "@/lib/avatars/catalog";
+import { MIX_VORLAUF_MS } from "@/lib/show/dj-set";
+import { songtypOf } from "@/lib/song-context/charakter";
+import type { Songtyp } from "@/lib/song-context/basis";
 import { songContext } from "@/lib/song-context/store";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { fixtures } from "@/lib/song-context/fixtures";
@@ -10,7 +13,7 @@ import { spotifyTrackSchema } from "@/lib/spotify/types";
 import { shouldFetchUpNext, upNextStore, type UpNext } from "@/lib/show/up-next";
 import { lyricsUrl } from "@/components/lyrics/useLyricsLoader";
 import { originalUrl } from "@/components/info/useOriginalLoader";
-import { showUrl } from "@/components/show/useShowLoader";
+import { showPatch, showUrl, type ShowPayload } from "@/components/show/useShowLoader";
 import { settings } from "@/lib/settings";
 import { ensureArtistMeta } from "@/lib/spotify/artist-meta-client";
 import { holen } from "@/lib/net/holen";
@@ -36,15 +39,18 @@ function tanzFiles() {
 /**
  * Lyrics und Regie des nächsten Songs in den Server-Cache holen. Der Reihe nach: Die KI-Regie liest Aufbau und Text aus
  * dem Lyrics-Cache – ohne sie wäre die Anweisung 30 Tage lang schlechter. Die KI braucht oft 10 s und mehr; kam ihre
- * Anweisung erst nach 25 s, galt sie erst beim nächsten Abspielen. So steht sie zum ersten Takt bereit.
+ * Anweisung erst nach 25 s, galt sie erst beim nächsten Abspielen. So steht sie zum ersten Takt bereit. Liefert den Songtyp.
  */
-export async function wissenVorladen(song: SongStatic, ai: boolean, abfrage: typeof fetch = holen): Promise<void> {
+export async function wissenVorladen(song: SongStatic, ai: boolean, abfrage: typeof fetch = holen): Promise<Songtyp | undefined> {
   const lyrics = await abfrage(lyricsUrl(song)).catch(() => null);
-  if (!lyrics?.ok) return;
-  await abfrage(showUrl(song, ai)).catch(() => undefined);
+  if (!lyrics?.ok) return undefined;
+  const typ = await abfrage(showUrl(song, ai))
+    .then(async (r) => (r.ok ? showPatch(song, (await r.json()) as ShowPayload, true).music?.typ : undefined))
+    .catch(() => undefined);
   // Coverversion: so steht „Im Original von …“ gleich nach dem Titel auf der Wand
   const original = originalUrl(song);
   if (original) await abfrage(original).catch(() => undefined);
+  return typ;
 }
 
 /**
@@ -52,7 +58,6 @@ export async function wissenVorladen(song: SongStatic, ai: boolean, abfrage: typ
  * Ladespeicher der Bühne) – beim Songwechsel stehen sie sofort bereit. Fehler sind egal (dann lädt es wie bisher).
  */
 async function preload(song: SongStatic) {
-  void wissenVorladen(song, settings.getState().ai);
   // 3D-Bibliothek erst hier (gehört zum nachgeladenen Bühnen-Teil – läuft die Bühne, ist sie schon da)
   const [{ useGLTF }, { safeLoader }, tanz] = await Promise.all([
     import("@react-three/drei"),
@@ -96,6 +101,14 @@ export function useUpNext(opts: { live: boolean; demo?: string }) {
           const next = songFromTrack(parsed.data);
           upNextStore.getState().set(current, summary(next));
           preload(next).catch(() => undefined);
+          void wissenVorladen(next, settings.getState().ai).then((typ) => {
+            // Techno auf Techno: der DJ mischt durch (lib/show/dj-set.ts), außer es ist zu kurz vor Schluss
+            const jetzt = songContext.getState();
+            const s = upNextStore.getState();
+            const bleibt = jetzt.song?.trackKey === current && song.track.durationMs - jetzt.positionMs > MIX_VORLAUF_MS;
+            if (typ === "techno" && bleibt && songtypOf(jetzt.song!) === "techno" && s.forTrack === current && s.next)
+              s.set(current, { ...s.next, mix: true });
+          });
           void extractPalette(next.album.coverUrl).then((palette) => {
             const s = upNextStore.getState();
             if (palette && s.forTrack === current && s.next?.trackKey === next.trackKey) s.set(current, { ...s.next, palette });

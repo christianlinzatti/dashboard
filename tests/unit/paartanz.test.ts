@@ -81,7 +81,7 @@ describe("Paartanz", () => {
       const paartanz = mit("atlas-prism", id, "disco-baer");
       const s = paarAt({ ...c, paartanz }, beat(5))!.figuren;
       expect(weit(s[id]!.ort, s["disco-baer"]!.ort)).toBeCloseTo(PAAR_ABSTAND.weit, 5);
-      expect(gruppentanzSchritte({ ...c, paartanz }, id, beat(5))?.clip).toBe(PAAR_CLIP_WEIT);
+      expect(gruppentanzSchritte({ ...c, paartanz }, id, beat(5))?.[0]?.clip).toBe(PAAR_CLIP_WEIT);
     }
   });
 

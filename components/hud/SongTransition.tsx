@@ -11,14 +11,22 @@ import { useProgrammPlatz } from "../show/programm-anzeige";
 export type { TransitionKind } from "@/lib/show/transition";
 
 /** Mindestdauer (die neue Bühne kann schneller bereit sein) und Höchstdauer (falls sie nie meldet) */
-const MIN_MS: Record<TransitionKind, number> = { umbau: 2400, zugabe: 4200, fliessend: 1200, runter: 2400, hoch: 2400 };
+const MIN_MS: Record<TransitionKind, number> = {
+  umbau: 2400,
+  zugabe: 4200,
+  fliessend: 1200,
+  runter: 2400,
+  hoch: 2400,
+  mix: 1400,
+};
 /** Überblenden des Schleiers (ms): runter dimmt das Licht langsam über */
-const FADE_MS: Record<TransitionKind, number> = { umbau: 900, zugabe: 900, fliessend: 600, runter: 2000, hoch: 600 };
+const FADE_MS: Record<TransitionKind, number> = { umbau: 900, zugabe: 900, fliessend: 600, runter: 2000, hoch: 600, mix: 900 };
 /** Zeile über dem Titel (Zugabe und „hoch“ rufen stattdessen) */
 const LINE: Partial<Record<TransitionKind, string>> = {
   umbau: "Umbau · gleich geht's weiter",
   fliessend: "Ohne Pause weiter",
   runter: "Etwas ruhiger jetzt",
+  mix: "Im Mix",
 };
 /** Rufe der Menge: Zugabe, bzw. ungeduldig vor einem wilderen Song */
 const CHANT: Partial<Record<TransitionKind, { text: string; beatS: number }>> = {
@@ -39,9 +47,10 @@ const stageReady = () => document.body.getAttribute("data-stage-ready") === "tru
  * Umbau zwischen zwei Songs: Licht aus, Nebel zieht, Lichtkegel suchen die Bühne ab, dazu der nächste Song mit Motto.
  * Nach einem ausgespielten Höhepunkt oder Lieblingssong ruft das Publikum „Zugabe!“ und hält die Handys hoch.
  * Folgt der Song ohne lange Pause (lib/show/anschluss.ts), gibt es keinen Umbau: fließend nur ein kurzer, lichter
- * Schleier, runter dimmt das Licht langsam über (Handys im Publikum), hoch ruft die Menge ungeduldig „Weiter!“.
+ * Schleier, runter dimmt das Licht langsam über (Handys im Publikum), hoch ruft die Menge ungeduldig „Weiter!“, im DJ-Set
+ * (lib/show/dj-set.ts) steht nur der Titel über der laufenden Bühne.
  * Blendet aus, sobald die neue Bühne steht (und die Mindestdauer um ist) – die Crew läuft dann gerade ein.
- * `force` zeigt den Übergang dauerhaft (Demo/Screenshots: ?uebergang=umbau|zugabe|fliessend|runter|hoch).
+ * `force` zeigt den Übergang dauerhaft (Demo/Screenshots: ?uebergang=umbau|zugabe|fliessend|runter|hoch|mix).
  */
 export function SongTransition({ force }: { force?: TransitionKind }) {
   const song = useSongContext((s) => s.song);
@@ -81,7 +90,8 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
   const zugabe = kind === "zugabe";
   const chant = CHANT[kind];
   // ohne Umbau ist der Schleier lichter: die Bühne dahinter bleibt zu ahnen
-  const veil = kind === "fliessend" || kind === "hoch" ? "bg-black/70" : "bg-black/90";
+  const mix = kind === "mix";
+  const veil = mix ? "bg-black/40" : kind === "fliessend" || kind === "hoch" ? "bg-black/70" : "bg-black/90";
   const slow = kind === "runter" ? 2 : 1;
 
   return (
@@ -94,7 +104,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
       aria-hidden={!visible}
     >
       {/* Nebel: weiche Verläufe statt Unschärfe-Filter (Filter sind ohne GPU – Pi, CI – sehr teuer) */}
-      {[0, 1].map((i) => (
+      {(mix ? [] : [0, 1]).map((i) => (
         <div
           key={i}
           className="transition-anim absolute -inset-[20%]"
@@ -105,10 +115,13 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
         />
       ))}
       {/* zwei Lichtkegel von oben, die die dunkle Bühne absuchen */}
-      {[
-        { left: "22%", from: "-30deg", to: "18deg", dur: 3.4 },
-        { left: "72%", from: "26deg", to: "-20deg", dur: 2.9 },
-      ].map((b) => (
+      {(mix
+        ? []
+        : [
+            { left: "22%", from: "-30deg", to: "18deg", dur: 3.4 },
+            { left: "72%", from: "26deg", to: "-20deg", dur: 2.9 },
+          ]
+      ).map((b) => (
         <div
           key={b.left}
           className="transition-anim absolute top-[-10%] h-[130%] w-[22vmin] origin-top"
@@ -153,7 +166,10 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
           ))}
         </div>
       )}
-      <div className="absolute inset-0 flex flex-col items-center justify-center px-[6vmin] text-center">
+      <div
+        // im Mix unter dem DJ, sonst läge der Titel auf seinem Gesicht
+        className={`absolute inset-0 flex flex-col items-center px-[6vmin] text-center ${mix ? "justify-end pb-[24vmin]" : "justify-center"}`}
+      >
         {chant ? (
           <div
             className="transition-anim text-[clamp(28px,9vmin,120px)] font-black uppercase leading-none tracking-wide"
@@ -170,18 +186,20 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
           <div className="text-b-neben font-semibold uppercase tracking-[0.45em] text-white/55">{LINE[kind]}</div>
         )}
         <div className="mt-[3vmin] text-b-neben uppercase tracking-[0.3em] text-white/50">
-          {zugabe ? "Als Zugabe" : platz || "Als Nächstes"}
+          {zugabe ? "Als Zugabe" : platz || (mix ? "" : "Als Nächstes")}
         </div>
         <div className="mt-[1vmin] max-w-[85%] text-balance text-[clamp(24px,6vmin,72px)] font-black leading-tight text-white">
           {song.track.title}
         </div>
         <div className="mt-[0.8vmin] text-b-titel text-white/70">{artistLine(song)}</div>
-        <div
-          className="mt-[2.5vmin] max-w-[80%] text-balance text-b-gross font-bold"
-          style={{ color: "var(--c-light, #fff)", textShadow: "0 0 0.5em var(--c-accent, #ff4fd8)" }}
-        >
-          {mottoFor(song)}
-        </div>
+        {!mix && (
+          <div
+            className="mt-[2.5vmin] max-w-[80%] text-balance text-b-gross font-bold"
+            style={{ color: "var(--c-light, #fff)", textShadow: "0 0 0.5em var(--c-accent, #ff4fd8)" }}
+          >
+            {mottoFor(song)}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -159,6 +159,25 @@ test.describe("Bühne & Licht", () => {
     { name: "publikum-refrain", q: "demo=neonlicht&t=96000&lyrics=karaoke&buehne=festival", state: "springen", schaerfe: "" },
     // Rap: vor dem Refrain weicht die Menge zu einem Kreis auseinander; Techno: alle stampfen (lib/stage/crowd-stile.ts)
     { name: "publikum-moshkreis", q: "demo=neonlicht&typ=hiphop&t=87000&buehne=festival", state: "moshkreis", schaerfe: "" },
+    // Rap (hier erzwungen): „Alle runter!“ vor dem letzten Refrain, Geldregen im vorletzten, Cypher der Crew in der Strophe
+    {
+      name: "publikum-hocke",
+      q: "demo=neonlicht&typ=hiphop&rap=1&t=121300&buehne=lagerhalle&lyrics=karaoke",
+      state: "hocke",
+      schaerfe: "",
+    },
+    {
+      name: "publikum-geldregen",
+      q: "demo=neonlicht&typ=hiphop&rap=1&t=95500&buehne=lagerhalle&lyrics=karaoke",
+      state: "geldregen",
+      schaerfe: "vorn",
+    },
+    {
+      name: "crew-cypher",
+      q: "demo=neonlicht&typ=hiphop&rap=1&t=70500&buehne=lagerhalle&lyrics=karaoke",
+      state: "springen",
+      schaerfe: "",
+    },
     // Rock: vor dem Refrain teilt sie sich zur Wall of Death (hier erzwungen), im Instrumentalteil rennt sie im Kreis (lib/stage/pits.ts)
     { name: "publikum-wall", q: "demo=funkenflug&pit=wall&t=71500&buehne=festival", state: "wallofdeath", schaerfe: "" },
     { name: "publikum-circlepit", q: "demo=funkenflug&t=49500&buehne=festival", state: "circlepit", schaerfe: "" },

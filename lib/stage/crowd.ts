@@ -13,6 +13,7 @@ import { badHandsAt } from "./publikumsbad";
 import { akustikAt, akustikCrowd } from "./akustik";
 import { rufAt } from "./rufe";
 import { armInArmAt } from "./arminarm";
+import { geldregenAt } from "./geldregen";
 import { gruppenAt } from "./gruppen";
 import { liveWindowAt } from "@/lib/show/live-wissen";
 import { kostuemCrowd, kostuemDarkAt } from "./kostuem";
@@ -666,12 +667,16 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
       { ...frame, clap: Math.max(frame.clap, ramp.clap), hands: Math.min(frame.hands, 0.3), jump: 0 },
       ramp.weight,
     );
-  // Moshkreis und Wall of Death: vor dem Refrain macht die Menge Platz, mit dem ersten Schlag geht es los
+  // Moshkreis, Wall of Death, Hocke: vor dem Refrain macht die Menge Platz bzw. geht herunter, mit dem ersten Schlag geht es los
   const kreis = pitAt(c, t);
   if (kreis) {
-    frame = mix(frame, { ...frame, ...KREIS_OFFEN }, kreis.offen);
-    frame = mix(frame, { ...DROP, mosh: 0.6 }, kreis.mosh);
+    const runter = kreis.art === "runter";
+    frame = mix(frame, { ...frame, ...KREIS_OFFEN, ...(runter && { hands: 0, phones: 0.08, jump: 0 }) }, kreis.offen);
+    frame = mix(frame, { ...DROP, mosh: runter ? 0 : 0.6 }, kreis.mosh);
   }
+  // Geldregen: die Handys weg, alle greifen nach den Scheinen (uRap in components/stage/crowd/shared.ts)
+  const regen = geldregenAt(c, t);
+  if (regen > 0) frame = mix(frame, { ...frame, phones: 0.06, mosh: 0, circle: 0 }, regen);
   // Abgang: Applaus setzt mit dem Winken ein (über einen Schlag)
   const exit = exitAt(c, t);
   if (exit) {
@@ -832,6 +837,8 @@ function anschlussCrowd(a: Anschluss, f: CrowdFrame): CrowdFrame {
       hands: Math.max(f.hands, 0.4),
       jump: Math.max(f.jump, 0.2),
     };
+  // im Mix wird durchgetanzt, niemand klatscht auf den nächsten Song
+  if (a === "mix") return { ...f, clap: 0, hands: Math.max(f.hands, 0.45), jump: Math.max(f.jump, 0.3) };
   if (a === "runter")
     return { ...f, jump: 0, mosh: 0, clap: 0, circle: 0, sway: Math.max(f.sway, 0.75), phones: Math.max(f.phones, 0.5) };
   return { ...f, clap: 1, hands: Math.min(f.hands, 0.3), jump: Math.max(f.jump, 0.35), sway: 0 };

@@ -36,7 +36,7 @@ export function planArmInArm(
   { ids, roll, force, busy = [] }: { ids: readonly string[]; roll: number; force?: boolean; busy?: readonly Window[] },
 ): ArmInArm | null {
   if (ids.length < 2 || (!force && roll >= CHANCE)) return null;
-  const w = tanzFenster(phrases, barMs, BARS, busy, { nurRefrain: true });
+  const w = tanzFenster(phrases, barMs, BARS, busy, { wo: "nur-refrain" });
   // wer links steht, bleibt links
   const x = (id: string) => w!.davor.positions[id]?.[0] ?? 0;
   return w && { startMs: w.startMs, endMs: w.endMs, reihe: [...ids].sort((a, b) => x(a) - x(b)) };
