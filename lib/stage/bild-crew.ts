@@ -43,6 +43,7 @@ function belegt(c: Choreography): Window[] {
     c.linedance,
     c.paartanz,
     c.arminarm,
+    c.cypher,
     c.gast && { startMs: c.gast.inMs, endMs: c.gast.outMs },
     c.fan?.buehne && { startMs: c.fan.buehne.inMs, endMs: c.fan.buehne.outMs },
     ...(c.eigenheiten ?? []),

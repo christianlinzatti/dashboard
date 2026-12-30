@@ -558,8 +558,11 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   Tango (`paartango.ts`), Discofox (`paarfox.ts`), Rock’n’Roll (`paarrock.ts`), Salsa und Bachata (`paarsalsa.ts`), Cha-Cha-Cha (`paarchacha.ts`) sind Schrittlisten für `paarfigur.ts` (Weg) und `scripts/eigene-taenze/paarfuesse.ts`
   (Füße); jede Rolle hat ihren Clip, der Folgende geht mit dem anderen Fuß. Ein weiterer Tanz braucht eine Liste, eine Pose, einen
   Eintrag in `PAAR_ARTEN` und seine Musik in `JE_GENRE`.
+- **Rap-Momente**: `Choreography.cypher` (`lib/stage/cypher.ts`, ein Tanz der Crew mit mehreren Clips je Figur, die ineinander blenden),
+  `Choreography.geldregen` (`lib/stage/geldregen.ts`, gezeichnet in `components/stage/crowd/Geldregen.tsx`) und die Art `runter` in `pits`. Hocke und
+  Greifen der Menge rechnet der Publikums-Shader aus `uRap`.
 - **Tänze der ganzen Crew** laufen über `lib/stage/gruppentaenze.ts` (Schritte, Plätze, Blick, Kamera, Debug-Zeilen). Ein neuer Tanz
-  wird dort eingetragen, dazu in `plan.ts`, `useStagePlan.ts` und `lib/show/momente.ts`; wer wen anfasst, liefert `components/stage/useGruppentanz.ts`.
+  wird dort eingetragen, dazu in `lib/dance/plan-taenze.ts`, `useStagePlan.ts` und `lib/show/momente.ts`; wer wen anfasst, liefert `components/stage/useGruppentanz.ts`.
 - **Eigenheiten** (`lib/dance/eigenheiten.ts`, `Choreography.eigenheiten`): was nur diese Figur kann. Der Plan hängt höchstens zwei
   Fenster an (eigener Zufallsstrom), `figur/eigenheit.ts` legt die Geste über den Tanz, `EigenheitTeilchen.tsx` zeichnet die Teilchen
   aus `lib/dance/eigenheit-teilchen.ts` (nur aus der Songzeit gerechnet, kein Licht). Einstellung `figur`, der Director richtet Kamera

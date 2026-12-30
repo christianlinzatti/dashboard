@@ -28,7 +28,8 @@ import { squeezeSpots } from "@/lib/stage/groesse";
 import { umbauMenge } from "@/lib/stage/umbaupause";
 import { armInArmAt } from "@/lib/stage/arminarm";
 import { scheinOf } from "@/lib/stage/fankurve";
-import { PIT_LICHT, pitAt } from "@/lib/stage/pits";
+import { geldregenAt } from "@/lib/stage/geldregen";
+import { PIT_LICHT, pitAt, sprungAt } from "@/lib/stage/pits";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { crowdWithDynamik } from "@/lib/stage/dynamik";
@@ -84,6 +85,7 @@ import {
 } from "@/lib/stage/laser-glitzer";
 import type { Theme } from "@/lib/stage/themes";
 import { umgebungMs, type Frame } from "../types";
+import { publikumsMarke } from "./marke";
 import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX, THUMB_AT } from "./shared";
 import { FanSigns } from "./FanSigns";
 import { CrowdProps } from "./CrowdProps";
@@ -305,6 +307,7 @@ export function Crowd({
       uCircle: { value: 0 },
       // Moshkreis und Wall of Death (pitAt): x wie weit der Platz offen steht, y wie sehr gemosht wird, z 1 = Wall
       uKreis: { value: new Vector3() },
+      uRap: { value: new Vector2() },
       uRunway: { value: runway ? 1 : 0 },
       uExitAge: { value: -1 },
       uSwing: { value: 0 },
@@ -461,7 +464,15 @@ export function Crowd({
     u.uWave!.value = c.wave;
     u.uCircle!.value = c.circle;
     const kreis = f.playing ? pitAt(choreo, f.t) : null;
-    (u.uKreis!.value as Vector3).set(kreis?.offen ?? 0, kreis?.mosh ?? 0, kreis?.art === "wall" ? 1 : 0);
+    // „Alle runter!“: statt Platz zu machen gehen alle in die Hocke; Geldregen: alle greifen nach den Scheinen
+    const runter = kreis?.art === "runter";
+    const geld = f.playing ? geldregenAt(choreo, f.t) : 0;
+    (u.uKreis!.value as Vector3).set(
+      runter ? 0 : (kreis?.offen ?? 0),
+      runter ? 0 : (kreis?.mosh ?? 0),
+      kreis?.art === "wall" ? 1 : 0,
+    );
+    (u.uRap!.value as Vector2).set(runter ? kreis.offen : 0, geld);
     // Arm in Arm: alle schunkeln gemeinsam, die Arme um die Nachbarn
     const arme = f.playing ? (armInArmAt(choreo, f.t)?.tanz ?? 0) : 0;
     u.uArme!.value = arme;
@@ -473,7 +484,7 @@ export function Crowd({
     u.uFist!.value = fist?.weight ?? 0;
     u.uPunch!.value = fist?.punch ?? 0;
     // … und zum letzten „be!“ springen alle gemeinsam
-    u.uLeap!.value = f.playing ? encoreLeapAt(encore, f.t) : 0;
+    u.uLeap!.value = f.playing ? Math.max(encoreLeapAt(encore, f.t), 1.6 * sprungAt(choreo, f.t)) : 0;
     // … mit hochgereckten Armbändern in den Farben des Leads
     u.uRaise!.value = f.playing ? encoreBandsAt(encore, f.t) : 0;
     // Abgang: Sekunden seit Beginn (der Applaus läuft von vorn nach hinten durch), sonst −1
@@ -594,30 +605,7 @@ export function Crowd({
       l.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     }
     // für Tests und Debug: was das Publikum gerade tut
-    const label =
-      arme > 0.5
-        ? "schunkeln"
-        : c.circle > 0.5
-          ? "circlepit"
-          : (kreis?.offen ?? 0) > 0.5
-            ? kreis?.art === "wall"
-              ? "wallofdeath"
-              : "moshkreis"
-            : c.mosh > 0.5
-              ? "moshpit"
-              : c.phones > 0.5
-                ? c.lighter > 0.5
-                  ? "feuerzeuge"
-                  : "handys"
-                : kinds.jump === 3 && c.jump > 0.3 && c.jump < 0.9
-                  ? "stampfen"
-                  : c.jump > 0.5
-                    ? "springen"
-                    : c.clap > 0.4
-                      ? "klatschen"
-                      : c.hands > 0.5
-                        ? "haende"
-                        : "ruhig";
+    const label = publikumsMarke(c, { arme, pit: kreis, stampft: kinds.jump === 3, geld });
     if (gl.domElement.dataset.crowd !== label) gl.domElement.dataset.crowd = label;
     const reagiert = [
       u.uSchirme!.value > 0.3 && "schirme",

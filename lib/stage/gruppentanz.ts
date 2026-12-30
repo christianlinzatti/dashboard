@@ -18,14 +18,15 @@ export type Window = { startMs: number; endMs: number } | null | undefined | fal
 
 /**
  * Freies Fenster von `bars` Takten: am liebsten im ersten Instrumentalteil (niemand singt), sonst in einem Refrain vor dem
- * letzten (`nurRefrain`: nur dort). `davor` ist die Phrase davor (von dort kommen alle). Null, wenn nichts passt.
+ * letzten (`nur-refrain`: nur dort; `strophe`: statt im Refrain in einer Strophe ab der zweiten). `davor` ist die Phrase davor (von
+ * dort kommen alle). Null, wenn nichts passt.
  */
 export function tanzFenster(
   phrases: readonly PhraseLike[],
   barMs: number,
   bars: number,
   busy: readonly Window[],
-  { nurRefrain = false }: { nurRefrain?: boolean } = {},
+  { wo }: { wo?: "nur-refrain" | "strophe" } = {},
 ): { startMs: number; endMs: number; davor: PhraseLike } | null {
   // aufeinanderfolgende Phrasen desselben Abschnitts zusammenfassen
   const teile: Array<{ section: SectionKind; energy: number; startMs: number; endMs: number; davor: PhraseLike }> = [];
@@ -37,9 +38,10 @@ export function tanzFenster(
   const len = bars * barMs;
   const refrains = teile.filter((x) => x.section === "chorus");
   const passend = [
-    ...(nurRefrain ? [] : teile.filter((x) => x.section === "instrumental")),
-    ...refrains.slice(1, -1),
-    ...refrains.slice(0, 1),
+    ...(wo === "nur-refrain" ? [] : teile.filter((x) => x.section === "instrumental")),
+    ...(wo === "strophe"
+      ? teile.filter((x) => x.section === "verse").slice(1)
+      : [...refrains.slice(1, -1), ...refrains.slice(0, 1)]),
   ];
   for (const x of passend) {
     // der letzte Refrain hat sein Finale

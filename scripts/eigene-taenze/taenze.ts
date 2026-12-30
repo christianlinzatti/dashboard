@@ -16,7 +16,20 @@ import {
   tstep,
   weiteGeste,
 } from "./taenze-rave";
-import { ansage, bboyStand, cabbagePatch, cruisen, dab, fersenZehen, shoot, toprock, trapSprung } from "./taenze-rap";
+import {
+  alleRunter,
+  ansage,
+  bboyStand,
+  cabbagePatch,
+  cruisen,
+  cypherRand,
+  dab,
+  fersenZehen,
+  RUNTER_SCHLAEGE,
+  shoot,
+  toprock,
+  trapSprung,
+} from "./taenze-rap";
 import { hakken, rave, raveHaende, raveWiegen } from "./taenze-techno";
 import { gothic, indie, industrial, schweben } from "./taenze-dunkel";
 import { dirigent, hula, marsch, musical, weihnacht } from "./taenze-schau";
@@ -705,6 +718,8 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Ansage", name: "Ansage", schlaege: 8, pose: ansage },
   { id: "Eigen_Cruisen", name: "Cruisen", schlaege: 8, pose: cruisen },
   { id: "Eigen_BBoyStand", name: "B-Boy-Stand", schlaege: 8, pose: bboyStand },
+  { id: "Eigen_CypherRand", name: "Am Rand des Cyphers", schlaege: 8, pose: cypherRand },
+  { id: "Eigen_AlleRunter", name: "Alle runter", schlaege: RUNTER_SCHLAEGE, pose: alleRunter },
   { id: "Eigen_Boxfuss", name: "Fuß auf der Box", schlaege: 8, pose: boxfuss },
   { id: "Eigen_Pogo", name: "Pogo", schlaege: 8, pose: pogo },
   { id: "Eigen_Hymne", name: "Hymne", schlaege: 8, pose: hymne },

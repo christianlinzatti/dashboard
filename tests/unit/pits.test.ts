@@ -137,7 +137,7 @@ describe("Moshkreis und Wall of Death", () => {
     });
     const phrasen = Array.from({ length: 8 }, (_, n) => phrase(n % 2 ? "chorus" : "verse", n));
     expect(planPits(phrasen, 2000).map((k) => k.sprungMs)).toEqual([48_000, 112_000]);
-    expect(planPits(phrasen, 2000, { wall: true }).map((k) => k.art)).toEqual(["kreis", "wall"]);
+    expect(planPits(phrasen, 2000, { letzter: "wall" }).map((k) => k.art)).toEqual(["kreis", "wall"]);
     expect(planPits(phrasen, 2000, { busy: [{ startMs: 44_000, endMs: 48_000 }] }).map((k) => k.sprungMs)).toEqual([
       80_000, 112_000,
     ]);

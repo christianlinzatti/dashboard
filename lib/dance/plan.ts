@@ -15,6 +15,7 @@ import {
   type Energy,
 } from "./clips";
 import { tanzauswahl } from "./auswahl";
+import { planTaenze } from "./plan-taenze";
 import { mixamoClips, mixamoForEnergy, mixamoGenreBias, mixamoOffStyle, nurStilClips } from "./mixamo";
 import { briefFor } from "@/lib/show/brief";
 import { sectionEnergy } from "@/lib/show/energie";
@@ -31,14 +32,11 @@ import { planLeuchtanzug } from "@/lib/stage/leuchtanzug";
 import { planDuell } from "@/lib/stage/duell";
 import { djModus, planKarussell } from "@/lib/stage/dj-modus";
 import { planGruppen } from "@/lib/stage/gruppen";
-import { planKreistanz } from "@/lib/stage/kreistanz";
-import { planPolonaise } from "@/lib/stage/polonaise";
-import { planArmInArm } from "@/lib/stage/arminarm";
-import { istDeutschrock, planFankurve } from "@/lib/stage/fankurve";
+import { planFankurve } from "@/lib/stage/fankurve";
+import { planGeldregen } from "@/lib/stage/geldregen";
 import { planRave } from "@/lib/stage/rave";
 import { planPits, wallPasst, type Pit } from "@/lib/stage/pits";
-import { planLineDance } from "@/lib/stage/linedance";
-import { paarArtOf, planPaartanz, type PaarArt } from "@/lib/stage/paartanz";
+import type { PaarArt } from "@/lib/stage/paartanz";
 import { planEigenheiten } from "@/lib/dance/eigenheiten";
 import { mitChor, mitGesten, planChor } from "@/lib/stage/rollen";
 import { planGast } from "@/lib/stage/gastauftritt";
@@ -205,6 +203,8 @@ export function planChoreography(
     linedance?: boolean;
     /** Fahnen, Bengalos und Arm in Arm erzwingen (Demos: ?deutschrock=1), sonst im Deutschrock */
     deutschrock?: boolean;
+    /** Cypher, Geldregen und „Alle runter!“ erzwingen (Demos: ?rap=1), sonst im Rap */
+    rap?: boolean;
     /** Laserdecke und Lichttunnel erzwingen (Demos: ?rave=1), sonst im Techno */
     rave?: boolean;
     /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager; ?paartanz=rocknroll), sonst nach Musikrichtung und Zufall */
@@ -668,7 +668,6 @@ export function planChoreography(
   });
   // DJ-Modus: Karussell aus Szenen, wenn der Song keine Liedstruktur hat (eigene Zufallsfolge)
   const karussell = djModus(song) ? planKarussell(phrases, barMs, rng(`${song.trackKey}:karussell${variant}`)) : null;
-  // Kreistanz in Folk-Songs, Polonaise in Schlagern: eigene Zufallsfolgen, nie zugleich mit einem anderen Moment
   const momente = [
     vorspann && { startMs: 0, endMs: vorspann.einsatzMs },
     stromausfall,
@@ -679,78 +678,42 @@ export function planChoreography(
     duell,
     gast && { startMs: gast.inMs, endMs: gast.outMs },
   ];
-  const gruppentanz = {
+  const busy = [
+    ...momente,
+    // Innehalten vor dem großen Einsatz: der Kreis stünde mitten im Aufstellen still
+    ...climaxes.filter((k) => k.countdown).map((k) => ({ startMs: k.atMs - barMs, endMs: k.atMs })),
+  ];
+  const ruhig = crowdStyle === "ballade" || opts.phase === "durchatmen";
+  // was die ganze Crew zusammen tanzt – nie zugleich mit einem anderen Moment
+  const { deutschrock, ...taenze } = planTaenze(song, phrases, {
+    barMs,
     ids: mitGesten(order, chor ?? undefined),
-    ruhig: crowdStyle === "ballade" || opts.phase === "durchatmen",
-    busy: [
-      ...momente,
-      // Innehalten vor dem großen Einsatz: der Kreis stünde mitten im Aufstellen still
-      ...climaxes.filter((k) => k.countdown).map((k) => ({ startMs: k.atMs - barMs, endMs: k.atMs })),
-    ],
-  };
-  const kreistanz = stil
-    ? null
-    : planKreistanz(phrases, barMs, {
-        ...gruppentanz,
-        genres: songGenres(song),
-        roll: rng(`${song.trackKey}:kreistanz`).next(),
-        force: opts.kreistanz,
-      });
-  // Polonaise in Schlagern (auch nach dem Songtyp), wenn sie nicht schon im Kreis tanzen
-  const polonaise =
-    // zum Ansehen des Paartanzes
-    kreistanz || stil || (opts.paartanz && !opts.polonaise)
-      ? null
-      : planPolonaise(phrases, barMs, {
-          ...gruppentanz,
-          genres,
-          roll: rng(`${song.trackKey}:polonaise`).next(),
-          force: opts.polonaise,
-        });
-  // Line Dance in Countrysongs
-  const linedance =
-    kreistanz || polonaise || stil
-      ? null
-      : planLineDance(phrases, barMs, {
-          ...gruppentanz,
-          genres: songGenres(song),
-          roll: rng(`${song.trackKey}:linedance`).next(),
-          force: opts.linedance,
-        });
-  // Paartanz im Walzer und im Tango, auch in ruhigen – und Discofox im Schlager, Rock’n’Roll in seinem Genre, wenn die Crew dort nichts
-  // anderes tanzt
-  const paarArt =
-    stil === "tango" ? "tango" : typeof opts.paartanz === "string" ? opts.paartanz : paarArtOf(genres, barMs, gruppentanz.ruhig);
-  const paartanz =
-    stil === "walzer" || stil === "tango" || (!stil && paarArt && !kreistanz && !polonaise && !linedance)
-      ? planPaartanz(phrases, barMs, {
-          ...gruppentanz,
-          art: stil === "walzer" ? undefined : paarArt,
-          // mitten im Song in den Walzer gewechselt: davor ist es zu spät, und gleich danach stünde das Paar schon auf seinem Platz
-          busy: [...gruppentanz.busy, { startMs: 0, endMs: song.memory?.dreier?.abMs ?? 0 }],
-          roll: rng(`${song.trackKey}:paartanz`).next(),
-          force: !!opts.paartanz,
-        })
-      : null;
-  // Deutschrock: ein Refrain Arm in Arm (auch in Balladen), dazu Fahnen und Bengalos in der Menge
-  const deutschrock = !stil && (opts.deutschrock || istDeutschrock(genres));
-  const arminarm =
-    deutschrock && !kreistanz && !polonaise && !linedance && !paartanz
-      ? planArmInArm(phrases, barMs, {
-          ids: gruppentanz.ids,
-          busy: gruppentanz.busy,
-          roll: rng(`${song.trackKey}:arminarm`).next(),
-          force: opts.deutschrock,
-        })
-      : null;
+    ruhig,
+    busy,
+    genres,
+    stil,
+    rap: crowdStyle === "rap",
+    force: opts,
+  });
+  const tanz = Object.values(taenze).find(Boolean);
+  // … dazu Fahnen und Bengalos in der Menge
   const fankurve = deutschrock
     ? planFankurve(phrases, barMs, {
-        ruhig: gruppentanz.ruhig,
+        ruhig,
         roll: rng(`${song.trackKey}:bengalo`).next(),
         force: opts.deutschrock,
         busy: [stromausfall, kostuem, leuchtanzug, publikumsbad],
       })
     : null;
+  // Rap: im vorletzten Refrain regnet es Scheine
+  const geldregen =
+    (crowdStyle === "rap" && !stil && !ruhig) || opts.rap
+      ? planGeldregen(phrases, barMs, {
+          roll: rng(`${song.trackKey}:geldregen`).next(),
+          force: opts.rap,
+          busy: [...momente, tanz],
+        })
+      : null;
   // Techno: Laserdecke und Lichttunnel rund um den Drop
   const rave =
     (crowdStyle === "techno" && opts.phase !== "durchatmen") || opts.rave
@@ -771,20 +734,17 @@ export function planChoreography(
       publikumsbad,
       leuchtanzug,
       duell,
-      kreistanz,
-      polonaise,
-      linedance,
-      paartanz,
-      arminarm,
+      tanz,
       gast && { startMs: gast.inMs, endMs: gast.outMs },
     ],
   });
   // Rap und Rock: vor dem Refrain macht die Menge Platz (auch vor dem großen Einsatz: genau dann geht es los)
+  const wall = rng(`${song.trackKey}:wall`).next() < 0.5;
   const pits =
-    ((crowdStyle === "rap" || crowdStyle === "rock") && !stil && opts.phase !== "durchatmen") || opts.pit
+    ((crowdStyle === "rap" || crowdStyle === "rock") && !stil && opts.phase !== "durchatmen") || opts.pit || opts.rap
       ? planPits(phrases, barMs, {
-          busy: [...momente, gruppen, kreistanz, polonaise, linedance, paartanz, arminarm],
-          wall: crowdStyle === "rock" ? wallPasst(genres) : rng(`${song.trackKey}:wall`).next() < 0.5,
+          busy: [...momente, gruppen, tanz],
+          letzter: crowdStyle === "rock" ? (wallPasst(genres) ? "wall" : "kreis") : opts.rap || !wall ? "runter" : "wall",
           circle: crowdStyle === "rock",
           nur: opts.pit,
         })
@@ -798,11 +758,7 @@ export function planChoreography(
       const zeilen = wer && song.lyrics && song.lyrics.quality !== "plain" ? song.lyrics.lines : [];
       return zeilen.filter((l) => !l.agent || !song.lyrics?.singers?.[l.agent] || song.lyrics.singers[l.agent] === wer);
     },
-    busy: [
-      ...gruppentanz.busy,
-      ...[kreistanz, polonaise, linedance, paartanz, arminarm, gruppen],
-      ...(karussell?.szenen.filter((s) => s.art === "pult") ?? []),
-    ],
+    busy: [...busy, tanz, gruppen, ...(karussell?.szenen.filter((s) => s.art === "pult") ?? [])],
     seed: song.trackKey,
   });
   // Fan mit Schild: zur Zugabe im letzten Refrain auf der Bühne (nicht neben einem Gast)
@@ -841,11 +797,9 @@ export function planChoreography(
     ...(duell && { duell }),
     ...(gruppen && { gruppen }),
     ...(pits.length && { pits }),
-    ...(kreistanz && { kreistanz }),
-    ...(polonaise && { polonaise }),
-    ...(linedance && { linedance }),
-    ...(paartanz && { paartanz }),
-    ...(arminarm && { arminarm }),
+    ...(geldregen && { geldregen }),
+    // nur der Tanz, den es gibt
+    ...(Object.fromEntries(Object.entries(taenze).filter(([, k]) => k)) as Partial<Choreography>),
     ...(fankurve && { fankurve }),
     ...(rave && { rave }),
     ...(eigenheiten.length && { eigenheiten }),

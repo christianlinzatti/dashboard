@@ -12,7 +12,8 @@ import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { gruppentanzSchritte, gruppentanzShotAt } from "@/lib/stage/gruppentaenze";
 import { bengaloShotAt } from "@/lib/stage/fankurve";
 import { raveShotAt } from "@/lib/stage/rave";
-import { pitShotAt } from "@/lib/stage/pits";
+import { geldregenShotAt } from "@/lib/stage/geldregen";
+import { pitShotAt, runterSchritte } from "@/lib/stage/pits";
 import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
@@ -283,11 +284,12 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
       ];
     }
   }
-  // Kreistanz, Polonaise, Line Dance: alle tanzen dieselben Schritte
-  const schritte = gruppentanzSchritte(c, avatarId, t);
-  if (schritte)
-    return [...layers.map((l) => ({ ...l, weight: l.weight * (1 - schritte.weight) })).filter((l) => l.weight > 0), schritte];
-  return layers;
+  // Kreistanz, Polonaise, Line Dance: alle tanzen dieselben Schritte; „Alle runter!“: die Crew macht es vor
+  const runter = runterSchritte(c, t);
+  const schritte = gruppentanzSchritte(c, avatarId, t) ?? (runter && [runter]);
+  if (!schritte) return layers;
+  const sonst = 1 - schritte.reduce((s, l) => s + l.weight, 0);
+  return [...layers.map((l) => ({ ...l, weight: l.weight * sonst })).filter((l) => l.weight > 1e-6), ...schritte];
 }
 
 /** Zeitstrahl, wer gerade singt (aufeinanderfolgende Zeilen desselben Sängers zusammengefasst). */
@@ -720,6 +722,8 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   // Bengalos: von hinten über die Menge
   if (bengaloShotAt(c, t)) return "kurve";
   if (raveShotAt(c, t)) return "tunnel";
+  // Geldregen: über die Köpfe
+  if (geldregenShotAt(c, t)) return "ueberkopf";
   // Mitsing-Moment: aus dem Publikum über die Köpfe – man sieht die Menge singen und den Sänger, der ihr das Mikro hinhält
   if (c.singAlong && t >= c.singAlong.startMs && t < c.singAlong.endMs) return "ueberkopf";
   // Leuchtanzug: von vorn auf die ganze Bühne – die Neon-Figuren tanzen im Dunkel (kein Schnitt aufs Publikum)
@@ -840,10 +844,10 @@ function finaleFlight(c: Choreography, t: number, cam: Cam): Cam {
   };
 }
 
-/** Drehbühne: Drehwinkel (Rad, um die Hochachse) – eine volle Umdrehung über die Phrase, sonst 0 (auch, wenn die Crew in einer Reihe steht). */
+/** Drehbühne: Drehwinkel (Rad, um die Hochachse) – eine volle Umdrehung über die Phrase, sonst 0 (auch, wenn die Crew in einer Reihe oder im Cypher steht). */
 export function stageAngleAt(c: Choreography, t: number): number {
   const p = c.phrases[phraseIndexAt(c, t)];
-  const reihe = c.arminarm ?? c.linedance;
+  const reihe = c.arminarm ?? c.linedance ?? c.cypher;
   if (reihe && p && reihe.startMs < p.endMs && reihe.endMs > p.startMs) return 0;
   return p?.turn ? 2 * Math.PI * phraseProgress(p, t) : 0;
 }

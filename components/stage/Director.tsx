@@ -15,6 +15,7 @@ import { mixHex } from "@/lib/stage/time-of-day";
 import { crewBildAt, einlagen } from "@/lib/stage/bild-crew";
 import { anlaesse } from "@/lib/stage/bild-publikum";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
+import { cypherMitteAt } from "@/lib/stage/cypher";
 import { hoereTanz } from "@/lib/stage/gruppentanz";
 import { gruppentanzBlick, gruppentanzOf, gruppentanzPlaetze } from "@/lib/stage/gruppentaenze";
 import { useGruppentanz } from "./useGruppentanz";
@@ -768,7 +769,8 @@ export function Director({
     // Band-Solo: Kamera (Nahaufnahme) und Verfolger auf den Musiker statt auf den Sänger
     // eine Figur zeigt ihre Eigenheit: Kamera und Verfolger auf sie (auch wenn gerade ein Solo zu hören ist)
     const eigen = playing ? eigenheitAt(choreo, t) : null;
-    const solo = eigen ? null : soloAt(choreo, t);
+    const cypher = playing ? cypherMitteAt(choreo, t) : null;
+    const solo = eigen || cypher ? null : soloAt(choreo, t);
     const soloist = solo && band?.members.find((m) => m.role === solo.role);
     // Duell: im gemeinsamen Schluss auf die Mitte zwischen beiden
     const duo = duellAt(choreo, t);
@@ -776,7 +778,7 @@ export function Director({
       ? ([soloist.position[0], soloist.position[1] + SOLO_STEP * solo.w] as [number, number])
       : duo && duo.together > 0 && band
         ? ([DUELL_AT[0], DUELL_AT[1]] as [number, number])
-        : undefined;
+        : (cypher ?? undefined);
     const imBild = eigen?.id ?? focus;
     const aspect = "aspect" in camera ? (camera.aspect as number) : REF_ASPECT;
     // Umbaupause: die Kamera wandert langsam um die Bühne (Gespräch, Lead, Menge)

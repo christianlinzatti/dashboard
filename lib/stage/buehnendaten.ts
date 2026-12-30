@@ -207,6 +207,7 @@ export function buehneAus(
     ...eigenheitenOf(c).map((e) => ({ was: "stelle" as const, name: eigenText(e), ms: e.startMs })),
     // steht nicht unter den Momenten des Abends: die gibt es in jedem Rap- und Rocksong
     ...(c.pits ?? []).map((k) => ({ was: "stelle" as const, name: PIT_NAME[k.art], ms: k.startMs })),
+    ...(c.geldregen ? [{ was: "stelle" as const, name: "Geldregen", ms: c.geldregen.startMs }] : []),
     ...(c.fankurve?.bengalo ? [{ was: "stelle" as const, name: "Bengalos", ms: c.fankurve.bengalo.startMs }] : []),
     ...(c.rave ?? []).flatMap((r) => [
       ...(r.startMs < r.dropMs ? [{ was: "stelle" as const, name: "Laserdecke", ms: r.startMs }] : []),
