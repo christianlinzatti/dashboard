@@ -16,6 +16,15 @@ test.describe("Dashboard", () => {
     await expect(page.getByTestId("lyrics-quality")).toHaveText("Wort-Sync");
     await expect(page.getByTestId("section")).toHaveText("Refrain");
     await expect(page.getByTestId("lyrics-current")).toHaveText("bis der Morgen uns zerbricht");
+    // beide stehen hier hintereinander: ihre Schilder liegen übereinander statt aufeinander
+    const schilder = page.getByTestId("name-tag");
+    await expect(schilder).toHaveCount(2);
+    await expect
+      .poll(async () => {
+        const [a, b] = [(await schilder.nth(0).boundingBox())!, (await schilder.nth(1).boundingBox())!];
+        return Math.abs(a.x - b.x) < Math.min(a.width, b.width) && Math.abs(a.y - b.y) >= Math.min(a.height, b.height);
+      })
+      .toBe(true);
     await expect(page).toHaveScreenshot("feature-song-refrain.png");
     expect(errors).toEqual([]);
   });

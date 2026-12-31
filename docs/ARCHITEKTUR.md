@@ -112,7 +112,7 @@ Ergebnis: kein Handlungsbedarf.
 | Workflow | Änderung |
 |---|---|
 | `ci.yml` | + Prettier-Prüfung, Abdeckung mit Schwellwerten, Abdeckung als Job-Zusammenfassung und Artefakt, Next.js-Build-Cache |
-| `e2e.yml` | Matrix je Auflösung, in Shards (2 + 3 + 4 Jobs), Gesamtergebnis „E2E gesamt“, Build-Cache, manuell startbar; „Screenshots aktualisieren“ verteilt genauso und committet in einem Schritt die Bilder, die den Vergleich nicht mehr bestehen |
+| `e2e.yml` | Matrix je Auflösung, in Shards (3 + 4 + 6 Jobs), Gesamtergebnis „E2E gesamt“, Build-Cache, manuell startbar; „Screenshots aktualisieren“ verteilt genauso und committet in einem Schritt die Bilder, die den Vergleich nicht mehr bestehen |
 | `update-screenshots.yml` | startet danach automatisch den E2E-Lauf (Bot-Commits lösen sonst keine Workflows aus) |
 | `workflows-lint.yml` | neu: `actionlint` prüft alle Workflows bei Änderungen |
 

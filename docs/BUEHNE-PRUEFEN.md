@@ -70,6 +70,7 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   Die Drehung dreht die ganze Figur (`rotation.y`): währenddessen hält der Fußkontakt die Füße nicht fest.
 - Namensschilder laufen mit dem Kopf mit (`figur/schildplatz.ts`): Sängerin weit neben ihrem Platz in `?demo=neonlicht&t=22500`, Kopf über dem Bildrand in
   `?demo=neonlicht&t=24000&stil=chibi`. In angehaltenen Demos sitzen sie sofort, gedämpft folgen sie nur im laufenden Song.
+  Zwei hintereinander (Schilder übereinander): `?demo=neonlicht&t=46000`.
 - Namensschilder weichen der Schrift oben links aus (`lib/stage/schild.ts`; Zeilen melden sich mit `ref={schildFrei}` an): zu
   sehen in `?demo=neonlicht&t=24000&stil=chibi`, Kais Schild stünde sonst auf „Produziert von …“.
 - Blicke und Einsätze (`lib/dance/blicke.ts`): Mikrofon am Mund in Neonlicht bei 12 450 ms (von vorn) und 109 950 ms

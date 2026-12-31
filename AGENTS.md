@@ -107,7 +107,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Test erwartet ohne `?demo=` eine bestimmte Bühne (`data-theme`):** „Bühne nach Tageszeit“ (`THEMES_BY_PHASE`) wählt je nach Uhrzeit eine verwandte, der
   Test ist dann nur für etwa eine Stunde am Tag rot. Immer gleich bleiben Fabrikhalle, Hinterhof und Zeche; sonst `daytime: false` in `ss_settings` setzen.
 - **Rote „E2E gesamt“-Checks prüfen, bevor man handelt:** Ein neuer Push bricht laufende E2E-Läufe ab (`cancel-in-progress`),
-  „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Der Screenshot-Bot setzt seinen
+  „E2E gesamt“ zeigt das als Fehler. Erst die Jobs ansehen (`cancelled` = kein Testfehler). Dauerte ein `cancelled`-Teil genau 30 min, war es
+  das Zeitlimit (langsamer Rechner, zu viele Tests je Teil): die Aufteilung in beiden Workflows verfeinern, nicht das Limit anheben. Der Screenshot-Bot setzt seinen
   Commit bei Konflikten selbst per `pull --rebase` auf – ein eigener Push während des Workflows ist unkritisch.
 
 - **PR „blocked“, obwohl der PR-Lauf grün ist:** am selben Commit hängt dann noch ein abgebrochener Push-Lauf mit rotem „E2E gesamt“

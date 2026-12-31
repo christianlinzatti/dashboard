@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BoxGeometry, Group, Mesh, Vector3 } from "three";
 import { schildplatzVon, schildZiel } from "@/components/stage/figur/schildplatz";
-import { amOberenRand, folge, rueckeNachRechts, weicheAus } from "@/lib/stage/schild";
+import { amOberenRand, folge, plaetze, ruecke, rueckeNachRechts, weicheAus } from "@/lib/stage/schild";
 
 const MASS = { breite: 100, hoehe: 24 };
 const ZEILEN = [
@@ -127,5 +127,79 @@ describe("Namensschild läuft mit dem Kopf mit", () => {
     expect(amOberenRand(-60, 300, 24)).toBe(18);
     expect(amOberenRand(-60, -20, 24)).toBe(-20);
     expect(amOberenRand(-60, -Infinity, 24)).toBe(-60);
+  });
+});
+
+describe("Namensschilder überdecken sich nicht", () => {
+  const schild = (x: number, y: number, versatz = 0) => ({ x, y, breite: 100, hoehe: 24, gelenk: y + 80, versatz });
+  const weg = (schilder: ReturnType<typeof schild>[], sofort = false) => plaetze(schilder, [], sofort).map((p) => p.versatz);
+  /** keine zwei sichtbaren Schilder liegen aufeinander */
+  const getrennt = (schilder: ReturnType<typeof schild>[], zeilen: typeof ZEILEN) => {
+    const p = plaetze(schilder, zeilen, true);
+    return schilder.every((a, i) =>
+      schilder.every(
+        (b, j) =>
+          j <= i ||
+          !p[i]!.deckkraft ||
+          !p[j]!.deckkraft ||
+          Math.abs(a.x - b.x) >= 100 ||
+          Math.abs(p[i]!.y + p[i]!.versatz - p[j]!.y - p[j]!.versatz) >= 23.9,
+      ),
+    );
+  };
+
+  it("das obere rückt hoch, das untere bleibt über seinem Kopf", () => {
+    expect(weg([schild(300, 200), schild(330, 208)])).toEqual([-20, 0]);
+    expect(weg([schild(330, 208), schild(300, 200)])).toEqual([0, -20]);
+    // weit genug auseinander oder ausgeblendet: nichts zu tun
+    expect(weg([schild(300, 200), schild(300, 240)])).toEqual([0, 0]);
+    expect(weg([schild(300, 200), schild(500, 200)])).toEqual([0, 0]);
+    expect(weg([schild(300, 200), { ...schild(300, 200), breite: 0, hoehe: 0 }])).toEqual([0, 0]);
+  });
+
+  it("liegt oben die Schrift oder der Bildrand, rückt das untere tiefer", () => {
+    const oben = plaetze([schild(200, 110), schild(220, 130)], ZEILEN);
+    expect(oben.map((p) => p.y + p.versatz)).toEqual([138, 166]);
+    expect(weg([schild(800, 10), schild(820, 20)])).toEqual([0, 26]);
+  });
+
+  it("auch zu dritt, egal wo sie stehen", () => {
+    for (let a = 0; a < 200; a += 13)
+      for (let b = 0; b < 60; b += 7)
+        for (let c = 0; c < 60; c += 11)
+          for (const hoch of [200, 110, 20]) {
+            const s = [schild(300, hoch), schild(300 + a, hoch - 20 + b), schild(300 - a / 2, hoch - 30 + c)];
+            expect(getrennt(s, ZEILEN), `${a}/${b}/${c}/${hoch}`).toBe(true);
+          }
+  });
+
+  it("rückt beim Näherkommen nach und nach", () => {
+    let vorher = 0;
+    for (let x = 460; x >= 300; x -= 1) {
+      const [v] = weg([schild(x, 200), schild(300, 205)]);
+      expect(Math.abs(v! - vorher)).toBeLessThan(1.5);
+      vorher = v!;
+    }
+    expect(vorher).toBe(-23);
+  });
+
+  it("wippen zwei Köpfe gleich hoch, tauschen die Schilder nicht im Takt", () => {
+    const v = [0, 0];
+    const oben = new Set<number>();
+    for (let t = 0; t < 6000; t += 16) {
+      const y = [200 + 4 * Math.sin(t / 80), 200 - 4 * Math.sin(t / 80)];
+      weg([schild(300, y[0]!, v[0]), schild(310, y[1]!, v[1])]).forEach((ziel, i) => (v[i] = ruecke(v[i]!, ziel, 16)));
+      if (t > 1000) oben.add(v[0]! < v[1]! ? 0 : 1);
+    }
+    expect(oben.size).toBe(1);
+    // steht der andere deutlich höher, wechselt es doch
+    expect(weg([schild(300, 200, -20), schild(310, 180)])[1]).toBeLessThan(0);
+    expect(weg([schild(300, 200, -20), schild(310, 195)])[0]).toBeLessThan(0);
+  });
+
+  it("im stehenden Bild zählt nicht, was vorher war", () => {
+    expect(weg([schild(300, 200, -20), schild(310, 195)], true)).toEqual(weg([schild(300, 200), schild(310, 195)], true));
+    expect(ruecke(0, 20, 16, true)).toBe(20);
+    expect(ruecke(0, 20, 16)).toBeLessThan(3);
   });
 });
