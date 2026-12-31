@@ -142,7 +142,7 @@ export type LaserFigureState = { digit: LaserFigure; draw: number; level?: numbe
 
 /** Was die Laser auf die Rückwand schreiben: `text` Songtitel, Name des Leads, des Abends …, `draw` 0..1, `level` Helligkeit */
 export type LaserWriting = {
-  text: "titel" | "lead" | "gast" | "sieger" | "abend";
+  text: "titel" | "lead" | "gast" | "sieger" | "abend" | "stand";
   draw: number;
   level: number;
   /** Rahmen um den Namen des Leads: wie weit gezeichnet (0..1) */

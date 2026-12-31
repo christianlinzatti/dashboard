@@ -1,5 +1,6 @@
 import type { ThemeId } from "@/lib/show/auswahl";
 import type { EveningEntry } from "@/lib/show/evening";
+import type { Songtyp } from "@/lib/song-context/basis";
 import type { State as UpNextState } from "@/lib/show/up-next";
 import type { Choreography, Karussell, Szene } from "@/lib/dance/typen";
 
@@ -17,7 +18,11 @@ export const SET_BUEHNE = 3;
 /** so viele Takte vor und nach dem Übergang am Pult */
 const PULT_BARS = 4;
 /** so kurz vor Schluss stellt sich nichts mehr um */
-export const MIX_VORLAUF_MS = 12_000;
+const MIX_VORLAUF_MS = 12_000;
+
+/** Mischt der DJ vom laufenden in den nächsten Song? Nicht, wenn der Abend hier endet: dann bekommt er sein Finale (lib/stage/abendfinale.ts). */
+export const mischtDurch = (jetzt: Songtyp | undefined, naechster: Songtyp | undefined, restMs: number, abendEndet: boolean) =>
+  jetzt === "techno" && naechster === "techno" && restMs > MIX_VORLAUF_MS && !abendEndet;
 
 /** Läuft dieser Song ohne Abgang in den nächsten? */
 export const nahtlosNach = (s: Pick<UpNextState, "forTrack" | "next">, trackKey: string | undefined) =>

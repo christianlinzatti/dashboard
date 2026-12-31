@@ -2,7 +2,9 @@
 
 import { useEffect } from "react";
 import { avatarById } from "@/lib/avatars/catalog";
-import { MIX_VORLAUF_MS } from "@/lib/show/dj-set";
+import { programmStore } from "@/lib/playlists/programm";
+import { finaleKey } from "@/lib/stage/abendfinale";
+import { mischtDurch } from "@/lib/show/dj-set";
 import { songtypOf } from "@/lib/song-context/charakter";
 import type { Songtyp } from "@/lib/song-context/basis";
 import { songContext } from "@/lib/song-context/store";
@@ -105,8 +107,9 @@ export function useUpNext(opts: { live: boolean; demo?: string }) {
             // Techno auf Techno: der DJ mischt durch (lib/show/dj-set.ts), außer es ist zu kurz vor Schluss
             const jetzt = songContext.getState();
             const s = upNextStore.getState();
-            const bleibt = jetzt.song?.trackKey === current && song.track.durationMs - jetzt.positionMs > MIX_VORLAUF_MS;
-            if (typ === "techno" && bleibt && songtypOf(jetzt.song!) === "techno" && s.forTrack === current && s.next)
+            if (jetzt.song?.trackKey !== current || s.forTrack !== current || !s.next) return;
+            const rest = song.track.durationMs - jetzt.positionMs;
+            if (mischtDurch(songtypOf(jetzt.song), typ, rest, !!finaleKey(programmStore.getState(), current)))
               s.set(current, { ...s.next, mix: true });
           });
           void extractPalette(next.album.coverUrl).then((palette) => {

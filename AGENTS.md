@@ -95,6 +95,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Tests, die nur Meldungen oder Abfragen prüfen, ohne 3D-Bild laufen lassen** (`getContext("webgl…")` → `null`, siehe `gespraech.spec.ts`):
   Der Aufbau der Bühne hält die Seite in der CI bei 1920×1200 viele Sekunden auf, Fristen reißen dann ohne Fehler im Programm. Lokal
   nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
+- **Was an einer Songstelle auslöst, darf kein kurzes Zeitfenster haben:** Auf langsamen Geräten und in der CI liegen beim Bühnenumbau 1–3 s zwischen zwei
+  Bildern, ein Fenster von 400 ms wird dann übersprungen (`istDran` in `lib/live/mitruf-ton.ts`: der Chor steigt verspätet ein). Und ein Hänger ist
+  kein Sprung im Song: Songzeit gegen die Uhr vergleichen (`istSprung`). Nachstellen: `taskset -c 0,1`, `--repeat-each=5` und CPU-Drosselung per CDP.
 - **„Kein Fehler zu sehen“ im Test (`toHaveCount(0)`) braucht alle Abfragen der Seite nachgestellt:** Karten, die erst nach dem Laden erscheinen,
   fragen selbst (`/api/geschmack` auf `/einstellungen`) und melden ohne Konto ein 401 – je nach Tempo vor oder nach der Prüfung (`zustaende.spec.ts`).
 - **`page.clock.fastForward()` gleich nach dem Laden läuft manchmal ins Leere:** Was der Server fertig liefert (Startbildschirm), ist zu sehen, bevor

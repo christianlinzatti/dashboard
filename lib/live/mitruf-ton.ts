@@ -164,6 +164,29 @@ export type Lage = {
 export const beginntMs = (m: Mitruf, offsetMs: number) =>
   m.startMs + (m.art === "ruf" || m.art === "chor" || m.art === "reaktion" ? offsetMs : 0);
 
+/** läuft die Songzeit so viel anders als die Uhr, ist jemand im Song gesprungen (ms) */
+const SPRUNG_MS = 1500;
+type Stand = { positionMs: number; uhrMs: number };
+
+/** Sprung im Song? Hängt nur das Bild, ist auf der Uhr genauso viel Zeit vergangen – dann singt die Menge weiter. */
+export const istSprung = (vorher: Stand, jetzt: Stand) =>
+  Math.abs(jetzt.positionMs - vorher.positionMs - (jetzt.uhrMs - vorher.uhrMs)) > SPRUNG_MS;
+
+/** so weit vorher wird ein Einsatz eingeplant (ms) */
+const VORLAUF_MS = 400;
+/** so viel Zeile muss noch übrig sein, damit sich das Einsteigen lohnt (ms) */
+const REST_MS = 500;
+
+/**
+ * Jetzt einplanen? Der Chor steigt auch verspätet ein: hängt das Bild gerade einen Moment, bliebe er sonst die ganze Zeile stumm. Alles
+ * andere ist kurz oder gehört auf den Schlag – zu spät wäre dort schlimmer als gar nicht.
+ */
+export function istDran(m: Mitruf, positionMs: number, offsetMs: number): boolean {
+  const inMs = beginntMs(m, offsetMs) - positionMs;
+  if (inMs > VORLAUF_MS) return false;
+  return inMs >= 0 || (m.art === "chor" && m.endMs + offsetMs - positionMs >= REST_MS);
+}
+
 /** Spielt einen Einsatz ab jetzt; was schon vorbei ist, fällt weg. Der Rückgabewert lässt sich mit `verstumme` abbrechen. */
 export function spieleMitruf(m: Mitruf, l: Lage): Ausgang | undefined {
   const { volume = CROWD_VOLUME, room } = l;

@@ -340,6 +340,42 @@ test.describe("Bühne & Licht", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Finale des Abends: Dank und Name am Ende des letzten Songs, keine Karte verdeckt ihn", async ({ page }) => {
+    const errors = collectErrors(page);
+    const abend = page.locator("[data-abendfinale='1']");
+    const karten = ["concert-card", "up-next"].map((id) => page.getByTestId(id));
+    await page.goto("/?demo=neonlicht&t=193000&programm=letzter&richtungen=deutschrock");
+    await ready(page);
+    await expect(abend).toHaveAttribute("data-abend", "DEUTSCHROCK-ABEND");
+    await expect(abend).toHaveAttribute("data-theme", "zeche");
+    for (const karte of karten) await expect(karte).toHaveCount(0);
+    // letzter Song einer Playlist ohne Musikrichtung: alles wie sonst
+    await page.goto("/?demo=neonlicht&t=193000&programm=letzter");
+    await ready(page);
+    for (const karte of karten) await expect(karte).toHaveCount(1);
+    await expect(abend).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
+  test("Halbzeit des Konzerts: Stand auf der Wand, die Karten warten – ohne LED-Wand nennt „Gleich“ den nächsten Song", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const buehne = page.locator("[data-theme]");
+    const [konzert, gleich] = [page.getByTestId("concert-card"), page.getByTestId("up-next")];
+    await page.goto("/?demo=neonlicht&t=191500&programm=halbzeit&richtungen=deutschrap");
+    await ready(page);
+    await expect(buehne).toHaveAttribute("data-halbzeit", "3/6");
+    await expect(konzert).toHaveCount(0);
+    await expect(gleich).toHaveCount(0);
+    await page.goto("/?demo=neonlicht&t=191500&programm=halbzeit&richtungen=techno");
+    await ready(page);
+    await expect(buehne).toHaveAttribute("data-halbzeit", "3/6");
+    await expect(konzert).toHaveCount(0);
+    await expect(gleich).toHaveAttribute("data-visible", "true");
+    expect(errors).toEqual([]);
+  });
+
   // Lange Ausklänge: das Licht wechselt die Stimmung, dazu ein stiller Moment
   for (const [art, demo, t, marke] of [
     ["gluehwuermchen", "abendrot", 94_000, /\+?gluehwuermchen$/],

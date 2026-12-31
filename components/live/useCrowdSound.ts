@@ -49,6 +49,7 @@ export function useCrowdSound(enabled: boolean) {
     const counted = new Set<string>();
     const named = new Set<string>();
     const opened = new Set<string>();
+    const gefeiert = new Set<string>();
     // Wiedereinsatz nach einer leisen Stelle (Mikrofon): die Menge jubelt auf, sobald die Strahler blitzen – je Einsatz
     // einmal (der Blitz klingt ab, erst ein neuer Einsatz zählt wieder)
     let surging = false;
@@ -66,6 +67,13 @@ export function useCrowdSound(enabled: boolean) {
         if (!settings.getState().crowdSound) return;
         const { song, positionMs, playback, live } = songContext.getState();
         if (!song || !playback.isPlaying) return;
+        // Halbzeit des Konzerts (lib/stage/halbzeit.ts): Jubel zum Knall
+        const { abend } = stageInfo.getState();
+        const knall = abend?.trackKey === song.trackKey && abend.halbzeit?.art ? abend.halbzeit.fertigMs - positionMs : -1;
+        if (knall >= 0 && knall <= COUNTDOWN_LEAD_MS && !gefeiert.has(song.trackKey)) {
+          gefeiert.add(song.trackKey);
+          playSurgeCheer({ offsetS: knall / 1000, room: roomFor(song.trackKey), volume: volumeFor(song.trackKey) });
+        }
         // mitten im DJ-Set kein Applaus und keine Namensrufe
         if (nahtlosNach(upNextStore.getState(), song.trackKey)) return;
         const left = song.track.durationMs - positionMs;

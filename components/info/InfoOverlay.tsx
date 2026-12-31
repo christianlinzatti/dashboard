@@ -6,7 +6,7 @@ import { displayUrl } from "@/lib/info/photos";
 import { schildFrei } from "@/lib/stage/schild";
 import { useSettings } from "@/lib/settings";
 import { useSongContext } from "@/lib/song-context/store";
-import { useEroeffnung } from "../show/eroeffnung-anzeige";
+import { useNameSteht } from "../show/eroeffnung-anzeige";
 import { glas, glasPille } from "../ui/buehne";
 
 /** Infokarte (Intro, Instrumental, Pausen) und Fakten-Ticker (Strophen). */
@@ -18,8 +18,8 @@ export function InfoOverlay() {
   const card = useMemo(() => (song ? infoCardAt(song, derived, second * 1000) : null), [song, derived, second]);
   const ticker = useSettings((s) => s.ticker);
   const fact = useMemo(() => (song ? factAt(song, derived, second * 1000, ticker) : null), [song, derived, second, ticker]);
-  const eroeffnung = useEroeffnung()?.laeuft;
-  if (!song || eroeffnung) return null;
+  const nameSteht = useNameSteht();
+  if (!song || nameSteht) return null;
 
   return (
     <>

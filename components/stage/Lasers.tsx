@@ -156,6 +156,7 @@ export function Lasers({
   guest = "",
   winner = "",
   abend = "",
+  stand = "",
 }: {
   count: number;
   lightsRef: React.RefObject<LightFrame | null>;
@@ -169,6 +170,8 @@ export function Lasers({
   winner?: string;
   /** Name des Abends (lib/stage/eroeffnung.ts) */
   abend?: string;
+  /** Halbzeit ohne LED-Wand: „12 VON 24“ */
+  stand?: string;
 }) {
   const group = useRef<Group>(null);
   const titleMesh = useRef<Mesh>(null);
@@ -183,6 +186,8 @@ export function Lasers({
   useEffect(() => () => winnerTex?.texture.dispose(), [winnerTex]);
   const abendTex = useMemo(() => (abend ? titleTexture(abend, true) : null), [abend]);
   useEffect(() => () => abendTex?.texture.dispose(), [abendTex]);
+  const standTex = useMemo(() => (stand ? titleTexture(stand, true) : null), [stand]);
+  useEffect(() => () => standTex?.texture.dispose(), [standTex]);
   const beams = useRef<InstancedMesh>(null);
   const strokes = useRef<InstancedMesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
@@ -241,7 +246,9 @@ export function Lasers({
             ? winnerTex
             : l.title?.text === "abend"
               ? abendTex
-              : titleTex;
+              : l.title?.text === "stand"
+                ? standTex
+                : titleTex;
     // Stern und Ausrufezeichen dürfen neben dem Namen stehen – dann teilen sich Figur und Schrift die Strahlen
     const written = (!fig?.length || besideWriting(l.figure?.digit)) && l.title && tex ? l.title : null;
     // das Ausrufezeichen steht rechts hinter dem Namen
@@ -462,7 +469,8 @@ export function Lasers({
     if (written && titleMaterial.current) {
       titleMaterial.current.color.set(l.color).lerp(STROKE_WHITE, 0.35);
       // der Name des Abends strahlt durch den Nebel der Halle
-      if (written.text === "abend") titleMaterial.current.color.lerp(STROKE_WHITE, 0.5).multiplyScalar(1.7);
+      if (written.text === "abend" || written.text === "stand")
+        titleMaterial.current.color.lerp(STROKE_WHITE, 0.5).multiplyScalar(1.7);
       titleMaterial.current.opacity = written.level;
     }
   });

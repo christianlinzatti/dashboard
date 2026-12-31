@@ -4,6 +4,9 @@ import { showProfile } from "@/lib/show/profil";
 import { themeIds } from "@/lib/show/auswahl";
 import { RICHTUNGEN } from "./richtung";
 
+/** Halbzeit eines Konzerts (lib/stage/halbzeit.ts): Platz des mittleren Songs, ab 1; 0: zu kurz dafür */
+export const halbzeitPlatz = (n: number) => (n >= 6 ? Math.ceil(n / 2) : 0);
+
 /** gemerkte Playlists je Konto (Startbildschirm, Seite /playlists, Alexa) */
 export const MAX_PLAYLISTS = 24;
 

@@ -102,17 +102,24 @@ const mischen = (von: readonly number[], nach: readonly number[], u: number) =>
  * wird kalter Stahl glühend heiß
  */
 function drawAbend(g: CanvasRenderingContext2D, w: number, h: number, abend: NonNullable<Tafel["abend"]>, accent: string) {
-  const { art, zeilen, stand } = abend;
+  const { art, zeilen, stand, kopf } = abend;
   g.fillStyle = "rgba(4,4,10,0.9)";
   g.fillRect(0, 0, w, h);
   // nur die Mitte: links und rechts hängen die Live-Bildschirme davor
   const schrift =
     art === "graffiti" ? graffitiSchrift : (px: number) => `900 ${px}px "Arial Black", Impact, system-ui, sans-serif`;
+  if (kopf) {
+    g.font = "800 44px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.fillText(kopf, w / 2, h * 0.09);
+  }
   let offen = Math.round(stand * zeilen.join("").length);
   zeilen.forEach((text, i) => {
     g.font = schrift(180);
     const px = Math.min(i ? 130 : 180, (180 * w * 0.47) / g.measureText(text).width);
-    const y = h * (i ? 0.56 : 0.26);
+    const y = h * ((i ? 0.56 : 0.26) + (kopf ? 0.03 : 0));
     if (art === "graffiti") {
       spruehen(g, text, [w / 2, y], px, i ? "#ffffff" : accent, rng(`abend-${text}`), offen);
       offen = Math.max(0, offen - text.length);
@@ -136,6 +143,14 @@ function drawAbend(g: CanvasRenderingContext2D, w: number, h: number, abend: Non
   });
 }
 
+/** Text mit Auslassungspunkten, damit er in die Breite passt */
+function kuerzen(g: CanvasRenderingContext2D, text: string, max: number) {
+  if (g.measureText(text).width <= max) return text;
+  let n = text.length;
+  while (n > 1 && g.measureText(`${text.slice(0, n).trimEnd()}…`).width > max) n--;
+  return `${text.slice(0, n).trimEnd()}…`;
+}
+
 /** Titelliste des Albums: gespielte Titel mit Haken und gedämpft, der laufende hell, danach die kommenden */
 function drawAlbum(
   g: CanvasRenderingContext2D,
@@ -146,23 +161,17 @@ function drawAlbum(
   accent: string,
 ) {
   const [x, breite] = [w * 0.225, w * 0.55];
-  const kuerzen = (text: string, max: number) => {
-    if (g.measureText(text).width <= max) return text;
-    let n = text.length;
-    while (n > 1 && g.measureText(`${text.slice(0, n).trimEnd()}…`).width > max) n--;
-    return `${text.slice(0, n).trimEnd()}…`;
-  };
   g.textAlign = "left";
   g.font = "900 34px system-ui, sans-serif";
   g.fillStyle = accent;
-  g.fillText(kuerzen(name.toLocaleUpperCase("de-DE"), breite), x, h * 0.19);
+  g.fillText(kuerzen(g, name.toLocaleUpperCase("de-DE"), breite), x, h * 0.19);
   const hoehe = (h * 0.62) / Math.max(liste.length, 1);
   liste.forEach((z, i) => {
     const y = h * 0.27 + (i + 0.5) * hoehe;
     g.fillStyle = z.stand === "jetzt" ? "#fff" : z.stand === "fertig" ? "rgba(255,255,255,0.5)" : "rgba(255,255,255,0.8)";
     g.font = `${z.stand === "jetzt" ? 900 : 700} 42px system-ui, sans-serif`;
     if (z.stand !== "fertig") g.fillText(String(z.nr), x, y);
-    g.fillText(kuerzen(z.titel, breite - 66), x + 66, y);
+    g.fillText(kuerzen(g, z.titel, breite - 66), x + 66, y);
     if (z.stand !== "fertig") return;
     g.strokeStyle = accent;
     g.lineWidth = 8;
@@ -172,6 +181,44 @@ function drawAlbum(
     g.lineTo(x + 14, y + 13);
     g.lineTo(x + 38, y - 15);
     g.stroke();
+  });
+}
+
+/** Halbzeit: wie viel gespielt ist und was als Nächstes kommt – alles oben, unten tanzt die Crew davor */
+function drawHalbzeit(
+  g: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  stand: string,
+  { anteil, danach }: NonNullable<Tafel["halbzeit"]>,
+  accent: string,
+) {
+  const [x, breite] = [w * 0.24, w * 0.52];
+  // in der Mitte: links und rechts hängen Scheinwerfer davor
+  g.font = "900 36px system-ui, sans-serif";
+  g.textAlign = "center";
+  g.fillStyle = "#fff";
+  g.fillText(`HALBZEIT · ${stand}`, w / 2, h * 0.115, w * 0.38);
+  g.fillStyle = accent;
+  g.globalAlpha = 0.25;
+  g.fillRect(x, h * 0.185, breite, 20);
+  g.globalAlpha = 1;
+  g.fillRect(x, h * 0.185, breite * anteil, 20);
+  if (!danach.length) return;
+  g.textAlign = "left";
+  g.font = "800 24px system-ui, sans-serif";
+  g.fillStyle = "rgba(255,255,255,0.6)";
+  g.fillText("ALS NÄCHSTES", x, h * 0.3);
+  danach.forEach(({ titel, kuenstler }, i) => {
+    const y = h * (0.39 + i * 0.105);
+    g.font = "900 38px system-ui, sans-serif";
+    g.fillStyle = "#fff";
+    const text = kuerzen(g, titel, breite * 0.8);
+    g.fillText(text, x, y);
+    const ab = g.measureText(text).width + 16;
+    g.font = "700 26px system-ui, sans-serif";
+    g.fillStyle = "rgba(255,255,255,0.7)";
+    g.fillText(kuerzen(g, kuenstler, breite - ab), x + ab, y + 3);
   });
 }
 
@@ -188,10 +235,11 @@ function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
   g.fillStyle = "rgba(4,4,10,0.93)";
   g.fillRect(0, 0, w, h);
   if (t.balken) return drawBalken(g, w, h, t.balken.voll, t.balken.von, accent);
+  g.textBaseline = "middle";
+  if (t.halbzeit) return drawHalbzeit(g, w, h, t.text, t.halbzeit, accent);
   g.strokeStyle = accent;
   g.lineWidth = 10;
   g.strokeRect(w * 0.2, h * 0.1, w * 0.6, h * 0.8);
-  g.textBaseline = "middle";
   if (t.liste) return drawAlbum(g, w, h, t.text, t.liste, accent);
   g.textAlign = "center";
   const fit = (text: string, start: number, maxW: number) => {
@@ -272,7 +320,7 @@ export function StadionTafel({
         : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;
-    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.balken?.voll ?? ""}|${t.kippt ?? ""}|${t.abend?.stand ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
+    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.balken?.voll ?? ""}|${t.kippt ?? ""}|${t.abend?.stand ?? ""}|${t.halbzeit ? JSON.stringify(t.halbzeit) : ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
     if (key !== drawn.current) {
       drawn.current = key;
       drawTafel(canvas, t, accent);

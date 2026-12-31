@@ -160,6 +160,20 @@ export function dropCues(dropMs: number, c: Choreography, theme: Theme): Cue[] {
     }));
 }
 
+/** Halbzeit des Konzerts (lib/stage/halbzeit.ts): zum fertigen Schriftzug zündet alles, was die Bühne hat, dazu Konfetti */
+export function mitHalbzeit(cues: Cue[], c: Choreography | null, theme: Theme | null): Cue[] {
+  const h = c?.staging?.halbzeit;
+  if (!c || !theme || !h?.art) return cues;
+  const seed = Math.round(h.fertigMs);
+  return [
+    ...cues,
+    ...dropCues(h.fertigMs, c, theme),
+    ...(theme.effects.includes("konfetti")
+      ? [{ kind: "konfetti" as const, startMs: h.fertigMs, durationMs: 1000, intensity: 1, seed }]
+      : []),
+  ].sort((a, b) => a.startMs - b.startMs);
+}
+
 /**
  * Startzeiten (ms) aller Funken-Einsätze, auf die die Tänzer reagieren (Ausweichen vor den Funkenbrunnen,
  * `fountainFlinchAt`): geplante, der zum letzten Drop (`dropCues`) und die auf Knopfdruck (`manualCues`, nur für den
