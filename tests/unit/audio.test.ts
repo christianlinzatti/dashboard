@@ -179,6 +179,20 @@ describe("Tempo-Einrasten", () => {
     for (let i = 0; i < 900; i++) re ??= lock.push(140, 0.9, 0.01);
     expect(re).toBe(140);
   });
+
+  it("trifft eine unsichere Messung das bekannte Tempo, rastet sie ein, und zwar schneller; daneben oder unbekannt nicht", () => {
+    const nach = (bpm: number, sicher: number, bekannt?: number) => {
+      const lock = new TempoLock();
+      for (let i = 1; i <= 1000; i++) if (lock.push(bpm, sicher, 0.01, bekannt) !== null) return i / 100;
+      return null;
+    };
+    expect(nach(170.5, 0.2, 170)).toBeCloseTo(2, 1);
+    expect(nach(170.5, 0.6, 170)).toBeCloseTo(2, 1);
+    expect(nach(170.5, 0.6)).toBeCloseTo(4, 1);
+    expect([nach(170.5, 0.2), nach(170.5, 0.2, 160), nach(170.5, 0.1, 170)]).toEqual([null, null, null]);
+    // sicher gemessen gilt auch gegen das bekannte Tempo
+    expect(nach(153, 0.6, 120)).toBeCloseTo(4, 1);
+  });
 });
 
 describe("Beat-Raster", () => {
