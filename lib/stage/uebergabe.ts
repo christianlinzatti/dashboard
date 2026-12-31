@@ -12,8 +12,8 @@ import type { LightFrame } from "@/lib/stage/typen";
  * - **mix** (Techno): der DJ mischt, Licht und Tanz laufen weiter.
  * - **cut** (Deutschrap): der DJ scratcht den Song aus und zieht die Platte zurück, auf dem letzten Schlag ist das Licht weg. Der nächste beginnt fast dunkel am Pult; zum
  *   Einsatz knallt es.
- * - **anzaehler** (Deutschrock): die Band bleibt an den Instrumenten, die Menge klatscht durch. Der Schlagzeuger zählt den nächsten Song mit
- *   den Stöcken über dem Kopf ein, die LED-Wand zählt mit.
+ * - **anzaehler** (Deutschrock): die Band bleibt an den Instrumenten, die Menge klatscht durch. Im letzten Takt schlägt der Schlagzeuger die
+ *   Stöcke über dem Kopf aneinander, vor dem Einsatz des nächsten zählt er noch einmal, und die LED-Wand zählt mit.
  *
  * Wechselt die Richtung, hört der alte Song anders auf als der neue anfängt:
  *
@@ -87,10 +87,10 @@ export function spannungDer(c: Plan, raus: Abgang | undefined): Extract<Mitruf, 
 
 /**
  * Dazu Geräusche vom Pult (lib/live/pult-ton.ts): bis zum letzten Schlag ansteigendes Rauschen, Trommelwirbel oder die Platte, die stehen
- * bleibt; beim Cut der Scratch und der lange Zug, jeweils so lange, wie die Hand sich bewegt.
+ * bleibt; in den nächsten Rocksong die Stockschläge; beim Cut der Scratch und der lange Zug, jeweils so lange, wie die Hand sich bewegt.
  */
 export type PultTon = { startMs: number; endMs: number } & (
-  { art: "anstieg" | "wirbel" | "bremse" } | { art: "scratch" | "zug" }
+  { art: "anstieg" | "wirbel" | "bremse" } | { art: "stoecke" } | { art: "scratch" | "zug" }
 );
 
 export function pultToene(c: Plan): PultTon[] {
@@ -100,6 +100,7 @@ export function pultToene(c: Plan): PultTon[] {
     { art: "zug", startMs: zugMs, endMs: ausMs },
   ]);
   if (raus === "bremse") out.push({ art: raus, startMs: c.durationMs - BREMSE_BARS * c.barMs, endMs: c.durationMs });
+  if (raus === "anzaehler") out.push({ art: "stoecke", startMs: c.durationMs - c.barMs, endMs: c.durationMs });
   const s = spannungDer(c, raus);
   if (s) out.push({ art: raus === "wirbel" ? "wirbel" : "anstieg", startMs: s.startMs, endMs: s.endMs });
   return out;
@@ -148,12 +149,32 @@ export function einzaehlenAt(c: Plan, t: number): { zahl: number; seit: number }
   return s < 0 ? null : { zahl: Math.min(taktVon(c), Math.floor(s) + 1), seit: s % 1 };
 }
 
-/** Stöcke des Schlagzeugers über dem Kopf (0..1): einen Schlag vorher hoch, auf jede Zahl schlagen sie aneinander, zum Einsatz wieder herunter */
-export function stoeckeAt(c: Plan, t: number): number {
-  const rein = c.uebergabe?.rein;
+/** so lange vor dem Ende muss der letzte Stockschlag noch kommen, sonst schnitte ihn der neue Song ab (ms) */
+const STOCK_REST_MS = 150;
+
+/** Stockschläge im letzten Takt des alten Songs: die letzten Schläge des (gehörten) Rasters vor `endeMs` */
+export function stockSchlaege(endeMs: number, anzahl: number, schlagMs: number, ankerMs: number): number[] {
+  const letzter = ankerMs + Math.floor((endeMs - STOCK_REST_MS - ankerMs) / schlagMs) * schlagMs;
+  return Array.from({ length: anzahl }, (_, i) => letzter - (anzahl - 1 - i) * schlagMs);
+}
+
+/** Zum Schlag (Abstand in Schlägen) aneinander, dazwischen etwas auseinander */
+const klick = (abstand: number) => STOECKE_OBEN + (1 - STOECKE_OBEN) * Math.max(0, 1 - 3 * abstand);
+
+/**
+ * Stöcke des Schlagzeugers über dem Kopf (0..1): einen Schlag vorher hoch, auf jede Zahl schlagen sie aneinander, zum Einsatz wieder herunter.
+ * Im letzten Takt eines Songs, der ins Einzählen übergeht, genauso – dort im gehörten Raster (`anchorMs`), denn es ist auch zu hören.
+ */
+export function stoeckeAt(c: Plan, t: number, anchorMs: number | null = null): number {
+  const { rein, raus } = c.uebergabe ?? {};
+  if (raus === "anzaehler" && t > c.durationMs - 3 * c.barMs) {
+    const klicks = stockSchlaege(c.durationMs, taktVon(c), c.beatMs, anchorMs ?? 0);
+    const vor = (klicks[0]! - t) / c.beatMs;
+    return vor > 0 ? STOECKE_OBEN * Math.max(0, 1 - vor) : klick(Math.min(...klicks.map((k) => Math.abs(k - t))) / c.beatMs);
+  }
   if (rein?.art !== "anzaehler") return 0;
   const zahl = einzaehlenAt(c, t);
-  if (zahl) return STOECKE_OBEN + (1 - STOECKE_OBEN) * Math.max(0, 1 - 3 * Math.min(zahl.seit, 1 - zahl.seit));
+  if (zahl) return klick(Math.min(zahl.seit, 1 - zahl.seit));
   const bis = (rein.einsatzMs - c.barMs - t) / c.beatMs;
   if (bis > 0) return STOECKE_OBEN * Math.max(0, 1 - bis);
   return STOECKE_OBEN * Math.max(0, 1 - (3 * (t - rein.einsatzMs)) / c.beatMs);

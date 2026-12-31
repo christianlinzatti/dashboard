@@ -79,6 +79,27 @@ describe("Beat-Tracker", () => {
     [...a, ...b].forEach((v, i) => tracker.push(v, i / FR));
     expect(Math.abs(tracker.state(30).bpm - 140)).toBeLessThan(3);
   });
+
+  it("neuer Song: nach reset() zählt nur noch, was er selbst spielt; bis dahin horcht der Tracker", () => {
+    const wechsel = (frisch: boolean) => {
+      const tracker = new BeatTracker(FR);
+      [...clicks(100, 15)].forEach((v, i) => tracker.push(v, i / FR));
+      if (frisch) tracker.reset();
+      const nach = [...clicks(140, 5, { seed: 11 })].map((v, i) => {
+        tracker.push(v, 15 + i / FR);
+        return tracker.state(15 + i / FR);
+      });
+      return { gleich: nach[100]!, spaeter: nach.at(-1)! };
+    };
+    const alt = wechsel(false);
+    expect(alt.gleich).toMatchObject({ horcht: false, bpm: expect.closeTo(100, 0) });
+    expect(alt.gleich.confidence).toBeGreaterThan(0.3);
+    const neu = wechsel(true);
+    // ohne Schlag bleibt der Lichtpuls aus: (1 − Phase)³
+    expect(neu.gleich).toMatchObject({ horcht: true, confidence: 0, phase: 1 });
+    expect(neu.spaeter).toMatchObject({ horcht: false, bpm: expect.closeTo(140, -1) });
+    expect(Math.abs(neu.spaeter.bpm - 140)).toBeLessThan(3);
+  });
 });
 
 describe("Energie & Drops", () => {

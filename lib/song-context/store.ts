@@ -37,6 +37,7 @@ const initialLive: Live = {
   tempoLocked: false,
   bpmMeasured: 0,
   bpmConfidence: 0,
+  horcht: false,
   beatPhase: 0,
   beatCount: 0,
   gridAnchorMs: null,

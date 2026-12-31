@@ -14,7 +14,7 @@ import { setlistStore } from "@/lib/stage/setlist";
 import { tafelAt } from "@/lib/stage/tafel";
 import { THEMES } from "@/lib/stage/themes";
 import { transitionAt } from "@/lib/stage/transition";
-import { bremsZeit, einsatzFuer, einzaehlenAt, haelseAt, stoeckeAt, wirbelAt } from "@/lib/stage/uebergabe";
+import { bremsZeit, einsatzFuer, einzaehlenAt, haelseAt, stockSchlaege, stoeckeAt, wirbelAt } from "@/lib/stage/uebergabe";
 import type { Abgang } from "@/lib/show/auswahl";
 import { wechselLine } from "@/lib/show/announce";
 import { forcedAbgang } from "@/lib/show/dj-set";
@@ -122,6 +122,23 @@ describe("Einzählen (Deutschrock)", () => {
     expect(licht[3]).toBeGreaterThan(1.4 * licht[0]!);
     expect(soloAt(c, schlag(2))?.role).toBe("schlagzeug");
     expect(shotAt(c, schlag(2))).not.toBe("totale");
+  });
+
+  it("im letzten Takt des alten Songs schlägt er vier Mal im gehörten Raster, der letzte Schlag kommt noch vor dem Ende", () => {
+    for (const anker of [0, 137, 400]) {
+      const klicks = stockSchlaege(ende, 4, c.beatMs, anker);
+      for (const k of klicks) {
+        const n = (k - anker) / c.beatMs;
+        expect(n).toBeCloseTo(Math.round(n));
+        expect(stoeckeAt(c, k, anker)).toBeCloseTo(1);
+      }
+      expect(stoeckeAt(c, klicks[0]! + c.beatMs / 2, anker)).toBeCloseTo(0.72);
+      expect(ende - klicks[3]!).toBeGreaterThanOrEqual(150);
+      expect(ende - klicks[3]!).toBeLessThan(150 + c.beatMs);
+      // davor spielt er normal
+      expect(stoeckeAt(c, klicks[0]! - c.beatMs, anker)).toBe(0);
+    }
+    expect(stoeckeAt(plan("cut").c, ende - 2 * c.beatMs)).toBe(0);
   });
 
   it("zum Einsatz sind die Stöcke wieder unten am Schlagzeug, die Bühne ist voll da", () => {

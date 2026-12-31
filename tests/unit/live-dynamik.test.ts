@@ -169,6 +169,17 @@ describe("Live-Dynamik (lib/audio/live-dynamik.ts)", { timeout: 30_000 }, () => 
     expect(hoeren(teil(GROOVE), (t) => t < 12).arten.has("solo")).toBe(false);
   });
 
+  it("Songwechsel: der Schlag des alten Songs ist vergessen", () => {
+    const analyse = new MicAnalyse(RATE);
+    const alle = spektren(band(10, () => GROOVE));
+    let letztes = analyse.push(alle[0]!, 0, 0.01).beatState;
+    for (const [k, db] of alle.entries()) letztes = analyse.push(db, k * 0.01, 0.01).beatState;
+    expect(letztes).toMatchObject({ horcht: false });
+    expect(letztes.confidence).toBeGreaterThan(0.2);
+    analyse.neuerSong();
+    expect(analyse.push(alle[0]!, 10, 0.01).beatState).toMatchObject({ horcht: true, confidence: 0 });
+  });
+
   it("Schlagzeug-Solo: dichte Toms ohne Melodie", () => {
     const { wann } = hoeren(
       band(24, (t) => (t >= 12 && t < 20 ? ["kick", "toms"] : GROOVE)),

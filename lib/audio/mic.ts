@@ -79,8 +79,9 @@ export class MicAnalyse {
 
   constructor(private readonly sampleRate: number) {}
 
-  /** Songwechsel: was der neue Song im Groove tut, ist noch unbekannt */
+  /** Songwechsel: Schlag und Groove des neuen Songs sind noch unbekannt */
   neuerSong() {
+    this.tracker.reset();
     this.dynamik.reset();
     this.takt.reset();
   }

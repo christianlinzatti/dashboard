@@ -205,8 +205,8 @@ export function spieleBand(bild: BandBild) {
         band.role === "gitarre" || band.role === "bass" ? NECK_BUMP * neckBumpAt(choreo, f.t) : 0,
         // … der Schlagzeuger antwortet mit gekreuzten Stöcken über dem Kopf
         band.role === "schlagzeug" ? sticksCrossAt(choreo, f.t, !!f.bandJoins) : 0,
-        // Übergabe an den nächsten Song: der Schlagzeuger zählt ihn mit den Stöcken ein, im alten hebt sich zum letzten Schlag der Hals
-        band.role === "schlagzeug" ? stoeckeAt(choreo, f.t) : 0,
+        // Übergabe an den nächsten Song: der Schlagzeuger zählt ihn mit den Stöcken ein, zum letzten Schlag des alten heben sich die Hälse
+        band.role === "schlagzeug" ? stoeckeAt(choreo, f.t, f.anchorMs) : 0,
         band.role === "gitarre" || band.role === "bass" ? haelseAt(choreo, f.t) : 0,
       )
     : 0;

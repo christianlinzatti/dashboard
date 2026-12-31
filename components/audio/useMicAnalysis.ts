@@ -123,6 +123,7 @@ export function useMicAnalysis(enabled: boolean) {
         const patch: Partial<Live> = {
           bpmMeasured: bs.bpm,
           bpmConfidence: bs.confidence,
+          horcht: bs.horcht,
           beatPhase: bs.phase,
           beatCount: bs.beatCount,
           energy: f.energy,

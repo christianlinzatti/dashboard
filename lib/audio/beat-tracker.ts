@@ -3,6 +3,8 @@ import { estimateTempo } from "./tempo";
 export type BeatState = {
   bpm: number;
   confidence: number;
+  /** noch zu wenig gehört, um über den Schlag etwas zu sagen (die ersten Sekunden) */
+  horcht: boolean;
   /** 0..1 innerhalb des aktuellen Schlags */
   phase: number;
   beatCount: number;
@@ -85,14 +87,18 @@ export class BeatTracker {
   }
 
   state(t: number): BeatState {
-    const phase = this.started ? ((((t - (this.nextBeat - this.period)) / this.period) % 1) + 1) % 1 : 0;
-    return { bpm: 60 / this.period, confidence: this.conf, phase, beatCount: this.beats, lastBeat: this.last };
+    // ohne Schlag am Ende eines Schlags: der Lichtpuls ist dort aus
+    const phase = this.started ? ((((t - (this.nextBeat - this.period)) / this.period) % 1) + 1) % 1 : 1;
+    const horcht = !this.started && this.filled < this.buf.length;
+    return { bpm: 60 / this.period, confidence: this.conf, horcht, phase, beatCount: this.beats, lastBeat: this.last };
   }
 
+  /** Neuer Song: ohne das rastete nach einem Wechsel ohne Pause das Tempo des alten ein */
   reset() {
     this.buf.fill(0);
     this.pos = this.filled = this.sinceEstimate = this.beats = 0;
-    this.conf = 0;
+    this.conf = this.nextBeat = this.last = 0;
+    this.period = 0.5;
     this.started = false;
   }
 }

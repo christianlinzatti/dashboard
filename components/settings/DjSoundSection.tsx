@@ -13,6 +13,7 @@ import { knopf, wahl } from "../ui/stil";
 /** Probehören dort, wo es im Konzert zu hören ist */
 const PROBEN = [
   ["scratch", "Cut mit Scratch", "hinterhof"],
+  ["stoecke", "Stockschläge", "zeche"],
   ["anstieg", "Vor dem Drop", "hinterhof"],
   ["wirbel", "Trommelwirbel", "zeche"],
   ["bremse", "Gebremste Platte", "lagerhalle"],
@@ -28,10 +29,10 @@ export function DjSoundSection() {
   return (
     <Karte id="dj-geraeusche" titel="DJ-Geräusche" testId="dj-sound-settings">
       <p className="text-white/70">
-        Geht der Abend ohne Pause weiter, ist das auch zu hören: Im Deutschrap scratcht der DJ und zieht die Platte zurück. Vor
-        Techno steigt ein Rauschen an, nach Deutschrock ein Trommelwirbel, und aus dem Techno heraus bremst die Platte. Leise über
-        dem Song – Spotify selbst bleibt unverändert. Der Scratch braucht das Mikrofon, damit er im Takt liegt; ohne ist nur der
-        lange Zug zu hören.
+        Geht der Abend ohne Pause weiter, ist das auch zu hören: Im Deutschrap scratcht der DJ und zieht die Platte zurück, im
+        Deutschrock schlägt der Schlagzeuger die Stöcke aneinander. Vor Techno steigt ein Rauschen oder ein Trommelwirbel an, und
+        aus dem Techno heraus bremst die Platte. Leise über dem Song – Spotify selbst bleibt unverändert. Scratch und Stöcke
+        brauchen das Mikrofon, damit sie im Takt liegen.
       </p>
       <div className="flex flex-wrap gap-3">
         <button
