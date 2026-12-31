@@ -7,7 +7,11 @@ import { mitOriginal } from "@/lib/info/display";
 import type { SongStatic } from "./schema";
 import { mottoFor } from "@/lib/show/motto";
 import { gastStufen } from "@/lib/remote/stufen";
+import { RICHTUNGEN } from "@/lib/playlists/richtung";
+import { LIEBLINGE, MEISTGEHOERT } from "@/lib/playlists/schema";
 import { notizenSchema, notizOrte } from "@/lib/show/regie-notiz";
+
+const richtungenSchema = z.array(z.enum(RICHTUNGEN)).min(1).max(RICHTUNGEN.length).optional();
 
 /** Songwünsche der Gäste (lib/live/wuensche.ts): so viele sieht der Gastgeber, in diesen Zuständen */
 export const WUNSCH_LISTE_MAX = 20;
@@ -273,7 +277,11 @@ export const commandSchema = z.discriminatedUnion("type", [
     playlistId: z.string().regex(/^(spotify:playlist:[A-Za-z0-9]{10,40}|deezer:playlist:\d{1,20})$/),
     /** als Konzert: Reihenfolge mit Spannungsbogen (lib/playlists/konzert.ts) statt wie in der Liste */
     konzert: z.boolean().optional(),
+    /** nur mit `konzert`: Songs dieser Musikrichtungen */
+    richtungen: richtungenSchema,
   }),
+  /** Konzert aus einer Sammlung des Kontos (Lieblingssongs, Meistgehört), auf Wunsch nur bestimmte Musikrichtungen */
+  z.object({ type: z.literal("konzert"), aus: z.enum([LIEBLINGE.id, MEISTGEHOERT.id]), richtungen: richtungenSchema }),
 ]);
 export type CommandInput = z.infer<typeof commandSchema>;
 export type Command = CommandInput & { id: string; createdAt: number; from?: "konto" | "gast" };

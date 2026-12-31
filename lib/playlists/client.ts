@@ -6,7 +6,7 @@ import type { PlaylistId, PlaylistTrack } from "./schema";
 
 type Sent<T> = { ok: true; data: T } | { ok: false; error: string; status?: number };
 /** Ergebnis als kurzer Text für die Anzeige */
-type Gespielt = { ok: boolean; text: string };
+export type Gespielt = { ok: boolean; text: string };
 
 /**
  * Eine Playlist-Route fragen; anders als `callApi` mit der Meldung des Servers („Kein aktives Spotify-Gerät …“), die
@@ -99,9 +99,3 @@ export async function spieleKonzert(
 
 /** neuer Abend, neue Reihenfolge */
 export const neuerSeed = () => Math.random().toString(36).slice(2, 12) || "abend";
-
-/** Konzert ohne Ansehen planen und gleich spielen (Fernbedienung, Alexa) */
-export async function konzertStarten(id: PlaylistId, minuten: number, fetchImpl: typeof fetch = holen): Promise<Gespielt> {
-  const plan = await frage(api.playlistKonzert, { id, minuten, seed: neuerSeed() }, { fetch: fetchImpl });
-  return plan.ok ? spieleKonzert(plan.data, fetchImpl) : { ok: false, text: plan.error };
-}

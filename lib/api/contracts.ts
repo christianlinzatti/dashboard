@@ -220,6 +220,8 @@ export const api = {
     path: "/api/remote/playlists",
     response: z.object({
       playlists: z.array(playlistRefSchema.pick({ id: true, name: true, imageUrl: true, readable: true })).max(MAX_PLAYLISTS),
+      /** nur mit Konto: ein ListenBrainz-Name ist eingetragen, „Meistgehört“ geht */
+      meistgehoert: z.boolean().optional(),
     }),
   },
   /** Titelsuche für Songwünsche (Gäste ab Stufe „Songs wünschen“) */

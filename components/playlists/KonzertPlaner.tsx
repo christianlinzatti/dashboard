@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { neuerSeed, spieleKonzert, type KonzertAntwort } from "@/lib/playlists/client";
-import { RICHTUNG_NAME, RICHTUNGEN, type Richtung } from "@/lib/playlists/richtung";
-import { KONZERT_LAENGEN, KONZERT_MAX, KONZERT_MIN, LIEBLINGE, MEISTGEHOERT, type QuelleId } from "@/lib/playlists/schema";
+import { setlist, type SetlistStand } from "@/lib/playlists/planen";
+import type { Richtung } from "@/lib/playlists/richtung";
+import { KONZERT_LAENGEN, KONZERT_MAX, LIEBLINGE, MEISTGEHOERT, type QuelleId } from "@/lib/playlists/schema";
 import type { EveningPhase } from "@/lib/show/evening";
 import { Fehler, Laedt } from "../Zustaende";
 import { knopf, wahl } from "../ui/stil";
-import { planen } from "./planen";
+import { RichtungWahl } from "./RichtungWahl";
 import { Cover, dauer, songs } from "./teile";
 import { Zuordnen } from "./Zuordnen";
 
@@ -29,10 +30,6 @@ const SAMMLUNG: Partial<Record<QuelleId, string>> = {
 
 /** woraus das Konzert entsteht */
 export type Quelle = { id: QuelleId; name: string };
-
-const NICHT_ERREICHBAR = "Die Musikrichtungen lassen sich gerade nicht nachschlagen.";
-const zuWenig = (n: number, richtungen: readonly Richtung[]) =>
-  `${n ? `Nur ${songs(n)}` : "Kein Song"} aus ${richtungen.map((r) => RICHTUNG_NAME[r]).join(" und ")} gefunden, es braucht mindestens drei.`;
 
 /** aufeinanderfolgende Songs derselben Phase */
 function abschnitte(liste: KonzertAntwort["songs"]) {
@@ -61,14 +58,7 @@ export function KonzertPlaner({
   const [seed, setSeed] = useState(neuerSeed);
   const [versuch, setVersuch] = useState(0);
   const [richtungen, setRichtungen] = useState<readonly Richtung[]>([]);
-  /** `sucht`: so viele Künstler schlägt der Server noch nach, solange wächst die Setlist */
-  const [stand, setStand] = useState<{
-    frage: string;
-    plan?: KonzertAntwort;
-    fehler?: string;
-    sucht?: number;
-    kuenstler?: KonzertAntwort["kuenstler"];
-  } | null>(null);
+  const [stand, setStand] = useState<(SetlistStand & { frage: string }) | null>(null);
   const [startet, setStartet] = useState(false);
   const ids = listen.map((p) => p.id).join(",");
   const nur = richtungen.join(",");
@@ -77,21 +67,9 @@ export function KonzertPlaner({
     const ctrl = new AbortController();
     const wunsch = { minuten, seed, richtungen: nur ? (nur.split(",") as Richtung[]) : [] };
     void (async () => {
-      let vorher = Infinity;
-      for (;;) {
-        const r = await planen(ids.split(",") as QuelleId[], wunsch, ctrl.signal);
+      for await (const zwischen of setlist(ids.split(",") as QuelleId[], wunsch, ctrl.signal)) {
         if (ctrl.signal.aborted) return;
-        if (!r.ok) return setStand({ frage, fehler: r.error });
-        // fehlen noch Musikrichtungen, gleich weiterfragen – aber nur, solange es vorangeht
-        const offen = r.data.offen ?? 0;
-        const weiter = offen > 0 && offen < vorher;
-        const { songs: gefunden, kuenstler } = r.data;
-        if (gefunden.length >= KONZERT_MIN) setStand({ frage, plan: r.data, sucht: weiter ? offen : 0, kuenstler });
-        else if (weiter) setStand({ frage, sucht: offen });
-        else
-          return setStand({ frage, kuenstler, fehler: offen ? NICHT_ERREICHBAR : zuWenig(gefunden.length, wunsch.richtungen) });
-        if (!weiter) return;
-        vorher = offen;
+        setStand({ frage, ...zwischen });
       }
     })();
     return () => ctrl.abort();
@@ -126,26 +104,7 @@ export function KonzertPlaner({
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Musikrichtung">
-        <button type="button" className={wahl(!nur, "s")} aria-pressed={!nur} onClick={() => setRichtungen([])}>
-          Alles
-        </button>
-        {RICHTUNGEN.map((r) => {
-          const an = richtungen.includes(r);
-          return (
-            <button
-              key={r}
-              type="button"
-              className={wahl(an, "s")}
-              aria-pressed={an}
-              onClick={() => setRichtungen(RICHTUNGEN.filter((x) => (x === r ? !an : richtungen.includes(x))))}
-              data-testid={`konzert-richtung-${r}`}
-            >
-              {RICHTUNG_NAME[r]}
-            </button>
-          );
-        })}
-      </div>
+      <RichtungWahl gewaehlt={richtungen} waehle={setRichtungen} />
       {laedt && !plan && <Laedt text="Songs ansehen und Setlist planen …" zeilen={3} />}
       {sucht > 0 && (
         <p className="text-sm text-white/70" role="status" data-testid="konzert-sucht">

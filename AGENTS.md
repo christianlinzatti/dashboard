@@ -358,6 +358,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `lib/remote/permissions.ts` bewusst entscheiden (je Stufe des Gäste-Links, `lib/remote/stufen.ts`; ohne Eintrag ist der
   Befehl für Gäste zu) und die Listen in `tests/unit/remote-live.test.ts` nachziehen. Was Gäste ohne Grenze auslösen
   könnten (Warteschlange), im Kiosk begrenzen wie `lib/live/wuensche.ts`.
+- **Alexa-Sprachmodell:** Ein freier Name (`AMAZON.SearchQuery`) verträgt im selben Satz keinen zweiten Platzhalter – Zusätze wie „als Techno Konzert“ aus dem
+  Namen lesen (`nameUndKonzert` in `lib/alexa/handler.ts`). Neue Sätze wirken erst, wenn der Nutzer `alexa/de-DE.json` in der Konsole neu hochlädt: im PR sagen.
 - **Playlist als Konzert:** `context` ist bei Spotify leer, sobald man Songs als `uris`-Liste startet – das laufende Konzert
   steht darum im Server-Cache (`gemerktesProgramm` in `lib/playlists/service.ts`). ReccoBeats nimmt höchstens 40 IDs je Anfrage
   (Spotify-ID oder ISRC) und kennt ganz neue Songs oft nicht: ohne Messwert ehrlich „geschätzt“ anzeigen.

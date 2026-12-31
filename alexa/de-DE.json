@@ -326,6 +326,51 @@
           ]
         },
         {
+          "name": "SammlungKonzertIntent",
+          "slots": [
+            {
+              "name": "richtung",
+              "type": "MUSIKRICHTUNG"
+            },
+            {
+              "name": "zweite",
+              "type": "MUSIKRICHTUNG"
+            },
+            {
+              "name": "quelle",
+              "type": "KONZERTQUELLE"
+            }
+          ],
+          "samples": [
+            "spiel ein {richtung} konzert",
+            "spiel ein {richtung} konzert aus meinen {quelle}",
+            "spiele ein {richtung} konzert",
+            "spiele ein {richtung} konzert aus meinen {quelle}",
+            "starte ein {richtung} konzert",
+            "starte ein {richtung} konzert aus meinen {quelle}",
+            "mach ein {richtung} konzert",
+            "mach ein {richtung} konzert aus meinen {quelle}",
+            "gib ein {richtung} konzert",
+            "gib ein {richtung} konzert aus meinen {quelle}",
+            "spiel ein konzert mit {richtung}",
+            "spiel ein konzert mit {richtung} aus meinen {quelle}",
+            "spiel ein konzert mit {richtung} und {zweite}",
+            "spiel ein konzert mit {richtung} und {zweite} aus meinen {quelle}",
+            "mach ein konzert mit {richtung}",
+            "mach ein konzert mit {richtung} aus meinen {quelle}",
+            "mach ein konzert mit {richtung} und {zweite}",
+            "mach ein konzert mit {richtung} und {zweite} aus meinen {quelle}",
+            "spiel ein konzert aus meinen {quelle}",
+            "spiele ein konzert aus meinen {quelle}",
+            "starte ein konzert aus meinen {quelle}",
+            "mach ein konzert aus meinen {quelle}",
+            "spiel meine {quelle} als konzert",
+            "spiel meine {quelle} als {richtung} konzert",
+            "mach aus meinen {quelle} ein konzert",
+            "mach aus meinen {quelle} ein {richtung} konzert"
+          ]
+        },
+        {
           "name": "ProgrammIntent",
           "samples": [
             "wie viele songs kommen noch",
@@ -585,6 +630,65 @@
               "name": {
                 "value": "früher",
                 "synonyms": ["schneller", "vorher", "nach vorne"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "MUSIKRICHTUNG",
+          "values": [
+            {
+              "id": "techno",
+              "name": {
+                "value": "Techno",
+                "synonyms": ["Tekkno"]
+              }
+            },
+            {
+              "id": "deutschrap",
+              "name": {
+                "value": "Deutschrap",
+                "synonyms": ["deutscher Rap", "deutsch Rap"]
+              }
+            },
+            {
+              "id": "hiphop",
+              "name": {
+                "value": "Hip-Hop",
+                "synonyms": ["Hip Hop", "HipHop"]
+              }
+            },
+            {
+              "id": "deutschrock",
+              "name": {
+                "value": "Deutschrock",
+                "synonyms": ["deutscher Rock", "deutsch Rock"]
+              }
+            },
+            {
+              "id": "rap",
+              "name": {
+                "value": "Rap",
+                "synonyms": ["Rapmusik"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "KONZERTQUELLE",
+          "values": [
+            {
+              "id": "lieblinge",
+              "name": {
+                "value": "Lieblingssongs",
+                "synonyms": ["Lieblingsliedern", "Lieblingslieder", "gemerkten Songs", "gelikten Songs", "Favoriten"]
+              }
+            },
+            {
+              "id": "meistgehoert",
+              "name": {
+                "value": "meistgehörten Songs",
+                "synonyms": ["meistgehörte Songs", "meistgehörten Liedern", "meistgehörten", "meistgespielten Songs"]
               }
             }
           ]

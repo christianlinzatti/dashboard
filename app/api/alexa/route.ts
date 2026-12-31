@@ -45,6 +45,7 @@ export async function POST(req: Request) {
       getSnapshot: () => store.getSnapshot(uid),
       pushCommand: (c) => store.pushCommand(uid, c),
       getPlaylists: async () => (await prefsStore().get(uid)).playlists ?? [],
+      hatMeistgehoert: async () => !!(await prefsStore().get(uid)).device?.settings.listenbrainz,
     }),
   );
 }

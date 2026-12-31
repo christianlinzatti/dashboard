@@ -17,8 +17,12 @@ import { geschmackStore, notiereEffekt } from "@/lib/show/geschmack";
 import { recapStore } from "@/lib/show/recap";
 import { zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { api } from "@/lib/api/contracts";
-import { frage, konzertStarten } from "@/lib/playlists/client";
+import { frage } from "@/lib/playlists/client";
+import { konzertStarten } from "@/lib/playlists/planen";
+import { holen } from "@/lib/net/holen";
 import { findeStelle, kannEinreihen, wartezeit } from "@/lib/playlists/einreihen";
+import type { Richtung } from "@/lib/playlists/richtung";
+import type { QuelleId } from "@/lib/playlists/schema";
 import { programmStore } from "@/lib/playlists/programm";
 
 /** Ergebnis eines Befehls – geht als Quittung an die Fernbedienung zurück */
@@ -102,16 +106,37 @@ async function wuenschen(c: Extract<Command, { type: "wunsch" }>, fetchImpl: typ
   return r;
 }
 
+/** aus einer ganzen Sammlung: ein Abend in dieser Länge (Minuten) */
+const SAMMLUNG_MIN = 90;
+/** Das Nachschlagen der Musikrichtungen dauert bis zu einer Minute – ein neuer Wunsch überholt den alten */
+let planung: AbortController | undefined;
+
+async function konzert(
+  id: QuelleId,
+  minuten: number,
+  richtungen: readonly Richtung[] | undefined,
+  fetchImpl: typeof fetch,
+): Promise<CommandResult> {
+  planung?.abort();
+  planung = new AbortController();
+  const r = await konzertStarten(id, { minuten, richtungen }, planung.signal, fetchImpl);
+  return r.ok ? gestartet() : { ok: false, detail: r.text };
+}
+
 /**
  * Einen Befehl vom Server (Alexa, Fernbedienung) im Kiosk ausführen. Sofort wirksame Befehle sind synchron erledigt;
  * das Ergebnis (für Spotify-Befehle erst nach der Antwort) geht als Quittung zurück an die Fernbedienung.
  */
-export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise<CommandResult> {
+export function runCommand(c: Command, fetchImpl: typeof fetch = holen): Promise<CommandResult> {
   const patch = settingsPatchFor(c);
   if (patch) settings.getState().set(patch);
   const gast = c.from === "gast";
   // Gast schaltet weiter, zurück oder eine andere Playlist: das Ende des Songs sagt nichts über den Geschmack des Kontos
-  if (c.type === "playlist" || (c.type === "wiedergabe" && (c.action === "previous" || (gast && c.action === "next"))))
+  if (
+    c.type === "playlist" ||
+    c.type === "konzert" ||
+    (c.type === "wiedergabe" && (c.action === "previous" || (gast && c.action === "next")))
+  )
     geschmackStore.getState().notiere(songContext.getState().song?.trackKey, () => ({ ohneSkip: true }));
   switch (c.type) {
     // „Alexa, merk dir den Song“ – gilt dem Song, der beim Sprechen lief (auch wenn er inzwischen gewechselt hat)
@@ -158,9 +183,11 @@ export function runCommand(c: Command, fetchImpl: typeof fetch = fetch): Promise
     case "wunsch":
       return wuenschen(c, fetchImpl);
     case "playlist":
-      return c.konzert
-        ? konzertStarten(c.playlistId, 0, fetchImpl).then((r) => (r.ok ? gestartet() : { ok: false, detail: r.text }))
-        : spotify("/api/playlists/abspielen", { id: c.playlistId }, fetchImpl);
+      if (c.konzert) return konzert(c.playlistId, 0, c.richtungen, fetchImpl);
+      planung?.abort();
+      return spotify("/api/playlists/abspielen", { id: c.playlistId }, fetchImpl);
+    case "konzert":
+      return konzert(c.aus, SAMMLUNG_MIN, c.richtungen, fetchImpl);
     case "handylicht":
       guestLights.getState().update({ id: c.geraet, on: c.on, name: c.name, swing: c.swing });
       break;

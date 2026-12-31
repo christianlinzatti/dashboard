@@ -17,7 +17,7 @@ import {
 } from "@/lib/live/wuensche";
 import { createGuestToken, GUEST_TTL_MS, readGuestToken } from "@/lib/remote/access";
 import { streamFrames } from "@/lib/remote/stream";
-import { ACK_TIMEOUT_MS, DONE_VISIBLE_MS, pendingText, settle, type Pending } from "@/lib/remote/pending";
+import { ACK_TIMEOUT_MS, DONE_VISIBLE_MS, KONZERT_WARTEN_MS, pendingText, settle, type Pending } from "@/lib/remote/pending";
 import { toRemoteTrack, tracksOf } from "@/lib/remote/tracks";
 import { createLiveStore, isDeviceId, REMOTE_ALIVE_MS } from "@/lib/server/live-store";
 import { deezerSearchTracks } from "@/lib/music/deezer";
@@ -210,6 +210,10 @@ describe("Sofortiges Feedback mit Quittung", () => {
     expect(settle([p({})], [], ACK_TIMEOUT_MS + 1)).toMatchObject([
       { state: "fehler", detail: expect.stringContaining("nicht reagiert") },
     ]);
+    // ein Konzert planen dauert länger
+    const konzert = p({ wartenMs: KONZERT_WARTEN_MS });
+    expect(settle([konzert], [], ACK_TIMEOUT_MS + 1)).toMatchObject([{ state: "gesendet" }]);
+    expect(settle([konzert], [], KONZERT_WARTEN_MS + 1)).toMatchObject([{ state: "fehler" }]);
     expect(settle([p({ state: "ok", at: 0 })], [], DONE_VISIBLE_MS + 1)).toEqual([]);
     expect(settle([p({ state: "sendet" })], [], 999_999)).toHaveLength(1); // wartet auf den Server
   });

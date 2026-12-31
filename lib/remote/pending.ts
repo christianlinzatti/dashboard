@@ -4,10 +4,20 @@
  * Antwort). Rein und testbar.
  */
 type PendingState = "sendet" | "gesendet" | "ok" | "fehler";
-export type Pending = { key: string; label: string; state: PendingState; detail?: string; id?: string; at: number };
+export type Pending = {
+  key: string;
+  label: string;
+  state: PendingState;
+  detail?: string;
+  id?: string;
+  at: number;
+  wartenMs?: number;
+};
 
 /** So lange wartet die Fernbedienung auf die Quittung des Bildschirms */
 export const ACK_TIMEOUT_MS = 15_000;
+/** … und auf ein Konzert: Der Bildschirm schlägt erst Songs und Musikrichtungen nach (lib/playlists/planen.ts) */
+export const KONZERT_WARTEN_MS = 90_000;
 /** So lange bleibt eine erledigte Meldung stehen */
 export const DONE_VISIBLE_MS = 3500;
 
@@ -21,7 +31,7 @@ export function settle(list: readonly Pending[], acks: readonly Ack[] | undefine
       if (p.state !== "gesendet") return p;
       const a = p.id ? byId.get(p.id) : undefined;
       if (a) return { ...p, state: a.ok ? "ok" : "fehler", detail: a.detail, at: now };
-      if (now - p.at > ACK_TIMEOUT_MS)
+      if (now - p.at > (p.wartenMs ?? ACK_TIMEOUT_MS))
         return { ...p, state: "fehler", detail: "Der Bildschirm hat nicht reagiert – ist er an und online?", at: now };
       return p;
     })
