@@ -1,12 +1,12 @@
-import type { Choreography, Szene } from "@/lib/dance/typen";
-import type { Uebergabe } from "@/lib/show/auswahl";
+import type { Choreography, Mitruf, Szene } from "@/lib/dance/typen";
+import type { Abgang, Uebergabe } from "@/lib/show/auswahl";
 import { taktVon } from "@/lib/dance/zeit";
 import { introEndOf } from "@/lib/show/anschluss";
 import { withPause } from "@/lib/stage/licht-momente";
 import type { LightFrame } from "@/lib/stage/typen";
 
 /**
- * Übergabe zwischen zwei Songs derselben Richtung auf der Bühne (KONZEPT Stufe 24): keine Verbeugung, der Abend läuft durch. Ob es eine
+ * Übergabe zwischen zwei Songs auf der Bühne (KONZEPT Stufe 24): keine Verbeugung, der Abend läuft durch. Ob es eine
  * gibt, entscheidet lib/show/dj-set.ts.
  *
  * - **mix** (Techno): der DJ mischt, Licht und Tanz laufen weiter.
@@ -14,6 +14,13 @@ import type { LightFrame } from "@/lib/stage/typen";
  *   Einsatz knallt es.
  * - **anzaehler** (Deutschrock): die Band bleibt an den Instrumenten, die Menge klatscht durch. Der Schlagzeuger zählt den nächsten Song mit
  *   den Stöcken über dem Kopf ein, die LED-Wand zählt mit.
+ *
+ * Wechselt die Richtung, hört der alte Song anders auf als der neue anfängt:
+ *
+ * - **aufdrehen → drop** (Rap in den Techno): die Schläge im Licht kommen immer dichter, auf der Wand wachsen die Balken, die Menge pfeift; auf
+ *   dem letzten Schlag ist alles aus. Der Techno-Song beginnt dunkel, die Menge stampft schon, zum Einsatz fällt der Drop.
+ * - **wirbel → drop** (Rock in den Techno): dasselbe, nur wirbelt statt des DJs der Schlagzeuger.
+ * - **bremse** (aus dem Techno heraus): der DJ bremst die Platte. Teller, Tanz und Licht werden langsamer, bis alles steht.
  */
 
 /** so viele Takte vor und nach dem Übergang am Pult */
@@ -28,10 +35,19 @@ const WARTEN_MAX_MS = 8000;
 const CUT_LICHT = 0.22;
 const ZAEHL_LICHT = 0.35;
 const SCHLUSS_LICHT = 0.45;
+/** Aufdrehen: zwischen zwei Schlägen, zu Beginn und am Ende; vor dem Drop im neuen Song */
+const DREH_LICHT = [0.7, 0.25] as const;
+const DROP_LICHT = 0.15;
+/** schneller blitzte es mehr als dreimal je Sekunde: dann nur jeder zweite Schlag */
+const BLITZ_ABSTAND_MS = 334;
+/** über so viele Takte bleibt die Platte stehen */
+const BREMSE_BARS = 2;
 /** Schleier, wenn das Licht ganz aus ist */
 const SCHLEIER = 0.7;
 /** so hoch hält der Schlagzeuger die Stöcke zwischen zwei Klicks (1 = gekreuzt) */
 const STOECKE_OBEN = 0.72;
+
+const schaukeltHoch = (raus: Abgang | undefined) => raus === "aufdrehen" || raus === "wirbel";
 
 type Plan = Pick<Choreography, "uebergabe" | "durationMs" | "barMs" | "beatMs">;
 
@@ -44,7 +60,7 @@ export function einsatzFuer(c: Pick<Choreography, "phrases" | "barMs">): number 
 }
 
 /** Szenen der Übergabe: `laut` gefilmt, die Crew macht die Mitte frei. Über das Ende hinaus: sonst ginge sie im letzten Takt zurück. */
-export function szenenDer(c: Choreography, rein: Uebergabe | undefined, raus: Uebergabe | undefined): Szene[] {
+export function szenenDer(c: Choreography, rein: Uebergabe | undefined, raus: Abgang | undefined): Szene[] {
   const { barMs, durationMs: ende } = c;
   const out: Szene[] = [];
   const pult = (startMs: number, endMs: number, wer?: "schlagzeug") =>
@@ -52,15 +68,56 @@ export function szenenDer(c: Choreography, rein: Uebergabe | undefined, raus: Ue
   if (rein === "mix") pult(0, PULT_BARS * barMs);
   if (rein && rein !== "mix") {
     const einsatz = einsatzFuer(c);
-    if (einsatz > 0 && rein === "cut") pult(0, einsatz);
+    if (einsatz > 0 && rein !== "anzaehler") pult(0, einsatz);
     if (einsatz > 0 && rein === "anzaehler") pult(Math.max(0, einsatz - STOECKE_BARS * barMs), einsatz, "schlagzeug");
     out.push({ art: "licht", startMs: einsatz, endMs: einsatz + KNALL_BARS * barMs, laut: true });
   }
   if (raus && ende > 3 * PULT_BARS * barMs) {
     if (raus === "anzaehler") pult(ende - STOECKE_BARS * barMs, ende + barMs, "schlagzeug");
-    else pult(ende - PULT_BARS * barMs, ende + barMs);
+    else pult(ende - PULT_BARS * barMs, ende + barMs, raus === "wirbel" ? "schlagzeug" : undefined);
   }
   return out;
+}
+
+/** Die Menge schwillt beim Aufdrehen an und bricht auf dem letzten Schlag ab; Wand und Leuchtröhren füllen sich mit (lib/stage/wand-rufe.ts) */
+export function spannungDer(c: Plan, raus: Abgang | undefined): Mitruf | null {
+  if (!schaukeltHoch(raus) || c.durationMs <= 3 * PULT_BARS * c.barMs) return null;
+  return { art: "spannung", startMs: c.durationMs - PULT_BARS * c.barMs, endMs: c.durationMs - c.beatMs };
+}
+
+/** Trommelwirbel: alle so viele Sechzehntel schlägt jede Hand (4, dann 2), null: spielt normal */
+export function wirbelAt(c: Plan, t: number): number | null {
+  const bis = c.durationMs - t;
+  if (c.uebergabe?.raus !== "wirbel" || bis > PULT_BARS * c.barMs || bis <= 0) return null;
+  return bis > (PULT_BARS / 2) * c.barMs ? 4 : 2;
+}
+
+/** Zeit, in der Platte und Tanz laufen: beim Bremsen werden sie langsamer, am Ende stehen sie */
+export function bremsZeit(c: Plan, t: number): number {
+  const len = BREMSE_BARS * c.barMs;
+  const start = c.durationMs - len;
+  if (c.uebergabe?.raus !== "bremse" || t <= start) return t;
+  const u = Math.min(1, (t - start) / len);
+  return start + len * (u - (u * u) / 2);
+}
+
+/** Aufdrehen: Licht zum Schlag voll, dazwischen immer dunkler – erst ein Schlag je Takt, dann jeder zweite, dann jeder */
+function drehLicht(c: Plan, t: number): number {
+  const s = (t - (c.durationMs - PULT_BARS * c.barMs)) / c.beatMs;
+  const takt = c.barMs / c.beatMs;
+  const jeden = Math.max(s < takt ? takt : s < 2 * takt ? 2 : 1, c.beatMs < BLITZ_ABSTAND_MS ? 2 : 1);
+  const [von, bis] = DREH_LICHT;
+  const unten = von + (bis - von) * (s / (PULT_BARS * takt));
+  return unten + (1 - unten) * Math.exp(-3 * (s % jeden));
+}
+
+/** Leuchtröhren der Fabrikhalle (`roehrenAt` in lib/stage/wand-rufe.ts): vor dem Drop füllen sie sich, mit der gebremsten Platte laufen sie leer */
+export function roehrenWechsel(c: Plan, t: number): { hoehe: number; hell: number } | null {
+  const { rein, raus } = c.uebergabe ?? {};
+  if (rein?.art === "drop" && t < rein.einsatzMs)
+    return { hoehe: t / rein.einsatzMs, hell: Math.max(0, Math.min(1, (rein.einsatzMs - t) / c.beatMs - 1)) };
+  const rest = (c.durationMs - t) / (BREMSE_BARS * c.barMs);
+  return raus === "bremse" && rest < 1 ? { hoehe: Math.max(0, rest), hell: Math.max(0, rest) } : null;
 }
 
 /** Einzählen: laufende Zahl (1, 2, 3, 4) und wie lange (Schläge) sie schon steht; null davor und danach */
@@ -99,11 +156,19 @@ function uebergabeHell(c: Plan, t: number): number | null {
   if (rein && t < rein.einsatzMs) {
     // Cut: auf dem Schlag vor dem Einsatz ganz aus
     if (rein.art === "cut") return t >= rein.einsatzMs - c.beatMs ? 0 : CUT_LICHT;
+    // Drop: dunkel, jeder Schlag glimmt etwas heller auf; der letzte davor bleibt aus
+    if (rein.art === "drop") {
+      const bis = (rein.einsatzMs - t) / c.beatMs;
+      return bis <= 1 ? 0 : DROP_LICHT + 0.3 * (t / rein.einsatzMs) * Math.exp(-3 * (1 - (bis % 1 || 1)));
+    }
     // Einzählen: mit jeder Zahl etwas heller
     const z = einzaehlenAt(c, t);
     return ZAEHL_LICHT + (z ? 0.1 * z.zahl + 0.15 * Math.exp(-4 * z.seit) : 0);
   }
-  if (raus === "cut" && t >= c.durationMs - c.beatMs) return 0;
+  if ((raus === "cut" || schaukeltHoch(raus)) && t >= c.durationMs - c.beatMs) return 0;
+  if (schaukeltHoch(raus) && t >= c.durationMs - PULT_BARS * c.barMs) return drehLicht(c, t);
+  if (raus === "bremse" && t >= c.durationMs - BREMSE_BARS * c.barMs)
+    return Math.max(0.05, (c.durationMs - t) / (BREMSE_BARS * c.barMs));
   if (raus === "anzaehler" && t >= c.durationMs - 2 * c.barMs) {
     const u = Math.min(1, (t - (c.durationMs - 2 * c.barMs)) / (2 * c.barMs));
     return 1 - (1 - SCHLUSS_LICHT) * u;
@@ -124,15 +189,25 @@ export function knallSeitMs(c: Plan, t: number): number | null {
   return at !== undefined && t >= at && t < at + c.barMs ? t - at : null;
 }
 
+/** `klatschen`: wie weit (0..1) die Menge in ihrer Haltung bis zum Einsatz ist */
+type Menge = { klatschen: number; jubel: number; haende?: boolean; stampft?: boolean; steht?: boolean };
+
 /**
- * Die Menge: beim Einzählen klatscht sie durch (`klatschen` 0..1), beim Cut gehen die Hände hoch (`haende`); nach dem Einsatz springt sie zwei
- * Takte lang (`jubel`)
+ * Die Menge: beim Einzählen klatscht sie durch, beim Cut und beim Aufdrehen gehen die Hände hoch (`haende`), vor dem Drop stampft sie, mit
+ * der gebremsten Platte bleibt sie stehen; nach dem Einsatz springt sie zwei Takte lang (`jubel`)
  */
-export function uebergabeMenge(c: Plan, t: number): { klatschen: number; jubel: number; haende?: boolean } | null {
+export function uebergabeMenge(c: Plan, t: number): Menge | null {
   const { rein, raus } = c.uebergabe ?? {};
+  if (rein?.art === "drop" && t < rein.einsatzMs) return { klatschen: 1, jubel: 0, stampft: true };
   if (rein && t < rein.einsatzMs) return { klatschen: rein.art === "cut" ? 0.6 : 1, jubel: 0, haende: rein.art === "cut" };
   if (rein && t < rein.einsatzMs + KNALL_BARS * c.barMs)
     return { klatschen: 0, jubel: Math.min(1, KNALL_BARS - (t - rein.einsatzMs) / c.barMs) };
   if (!raus || raus === "mix" || t < c.durationMs - PULT_BARS * c.barMs) return null;
-  return { klatschen: Math.min(1, 1 - (c.durationMs - t) / (PULT_BARS * c.barMs) + 0.25), jubel: 0, haende: raus === "cut" };
+  if (raus === "bremse")
+    return { klatschen: Math.max(0, 1 - (c.durationMs - t) / (BREMSE_BARS * c.barMs)), jubel: 0, steht: true };
+  return {
+    klatschen: Math.min(1, 1 - (c.durationMs - t) / (PULT_BARS * c.barMs) + 0.25),
+    jubel: 0,
+    haende: raus !== "anzaehler",
+  };
 }

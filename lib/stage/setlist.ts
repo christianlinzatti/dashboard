@@ -1,9 +1,9 @@
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand";
-import type { ThemeId } from "@/lib/show/auswahl";
+import type { ThemeId, Uebergabe } from "@/lib/show/auswahl";
 import { eveningPhase, singAlongDue, type EveningEntry, type EveningPhase } from "@/lib/show/evening";
 import type { Mood } from "@/lib/show/brief";
-import { setVon } from "@/lib/show/dj-set";
+import { richtungWechselt, setVon } from "@/lib/show/dj-set";
 import { CHEER_MAX as MAX_CHEERS, stimmungNach } from "@/lib/show/stimmung";
 import { fanStoryFor, type FanStory } from "@/lib/show/fan-geschichte";
 import { phaseAus, programmStore, type Vorgabe } from "@/lib/playlists/programm";
@@ -140,6 +140,13 @@ export function useSet(trackKey: string | undefined): ReturnType<typeof setVon> 
   const dj = useStore(setlistStore, (s) => setVon(before(s.played, trackKey)).dj);
   return { theme, dj };
 }
+
+/** Kam der Abend ohne Pause aus einer anderen Richtung hierher (lib/show/dj-set.ts)? Dann, wie dieser Song beginnt. */
+export const useRichtungswechsel = (trackKey: string | undefined): Uebergabe | undefined =>
+  useStore(setlistStore, (s) => {
+    const u = before(s.played, trackKey).at(-1)?.uebergabe;
+    return richtungWechselt(u) ? u!.rein : undefined;
+  });
 
 export function useTourTheme(artistId: string | undefined, trackKey: string | undefined) {
   return useStore(setlistStore, (s) => tourTheme(s.played, artistId, trackKey));

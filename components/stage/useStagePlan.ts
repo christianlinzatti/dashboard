@@ -38,7 +38,7 @@ import { forcedLineDance } from "@/lib/stage/linedance";
 import { forcedPaartanz } from "@/lib/stage/paartanz";
 import { ritualFor } from "@/lib/show/ritual";
 import { forcedChor } from "@/lib/stage/rollen";
-import { mitUebergabe, nahtlosNach } from "@/lib/show/dj-set";
+import { forcedAbgang, mitUebergabe, nahtlosNach } from "@/lib/show/dj-set";
 import { upNextStore } from "@/lib/show/up-next";
 import { forcedAnschluss } from "@/lib/show/anschluss";
 import { anschlussOf, transitionStore } from "@/lib/show/transition";
@@ -77,7 +77,7 @@ import { aufnahmeStore } from "@/lib/video/aufnahme";
 import { djRemix } from "@/lib/song-context/remix";
 import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import { THEMES, themedPalette, themeFor, type Theme } from "@/lib/stage/themes";
-import { uebergaben, type ThemeId } from "@/lib/show/auswahl";
+import type { ThemeId } from "@/lib/show/auswahl";
 import type { SeltenerMoment } from "@/lib/show/protokoll";
 import { moveClips } from "@/lib/dance/bewegung";
 
@@ -274,7 +274,7 @@ export function useStagePlan(
   const notizen = useMemo(() => forcedNotizen() ?? gespeichert, [gespeichert]);
   // steht erst kurz vor Schluss fest
   const geplanteUebergabe = useStore(upNextStore, (s) => nahtlosNach(s, trackKey));
-  const raus = uebergaben.find((u) => u === forcedAnschluss()) ?? geplanteUebergabe;
+  const raus = forcedAbgang() ?? geplanteUebergabe?.raus;
   const choreo = useMemo(() => {
     const dunkel = geplant ? notizDunkel(notizen, geplant) : [];
     return geplant && mitUebergabe(dunkel.length ? { ...geplant, notizDunkel: dunkel } : geplant, geplant.anschluss, raus);

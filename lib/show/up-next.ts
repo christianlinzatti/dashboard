@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import type { Uebergabe } from "./auswahl";
+import type { Uebergang } from "./auswahl";
 import type { Palette } from "@/lib/song-context/schema";
 
 /**
@@ -13,8 +13,8 @@ export type UpNext = {
   coverUrl?: string;
   /** Farben des Covers – das Licht greift im Outro darauf vor (lib/stage/vorgriff.ts) */
   palette?: Palette;
-  /** gleiche Richtung wie der laufende: so geht es ohne Abgang hinein (lib/show/dj-set.ts) */
-  uebergabe?: Uebergabe;
+  /** so geht es ohne Verbeugung in ihn hinein (lib/show/dj-set.ts) */
+  uebergabe?: Uebergang;
 };
 
 /** So lange vor Songende den nächsten Titel holen und vorladen (Zeit für Lyrics-Suche und Figuren) */

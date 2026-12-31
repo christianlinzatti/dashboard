@@ -194,12 +194,17 @@ test.describe("Spotify-Anbindung", () => {
     await expect(transition).toHaveAttribute("data-visible", "false", { timeout: 15_000 });
   });
 
-  for (const [genre, art, bekommt, zeile] of [
-    ["techno", "mix", "lagerhalle", "Im Mix"],
-    ["german hip hop", "cut", "hinterhof", "Cut!"],
-    ["deutschrock", "anzaehler", "zeche", "Gleich weiter"],
+  const techno = { genre: "techno", buehne: "lagerhalle" };
+  const rap = { genre: "german hip hop", buehne: "hinterhof" };
+  const rock = { genre: "deutschrock", buehne: "zeche" };
+  for (const [von, nach, raus, rein, zeile] of [
+    [techno, techno, "mix", "mix", "Im Mix"],
+    [rap, rap, "cut", "cut", "Cut!"],
+    [rock, rock, "anzaehler", "anzaehler", "Gleich weiter"],
+    [rap, techno, "aufdrehen", "drop", "Jetzt Techno"],
+    [techno, rock, "bremse", "anzaehler", "Jetzt Rock"],
   ] as const)
-    test(`Übergabe (${art}): ${genre} auf ${genre} läuft ohne Abgang durch, auf derselben Bühne und trotz Like ohne Zugabe`, async ({
+    test(`Übergabe (${raus} → ${rein}): ${von.genre} auf ${nach.genre} läuft ohne Abgang durch, trotz Like ohne Zugabe`, async ({
       page,
     }) => {
       await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
@@ -218,9 +223,15 @@ test.describe("Spotify-Anbindung", () => {
       await page.route("**/api/lyrics?*", (r) => r.fulfill({ json: { lyrics: null, attempts: [] } }));
       let regie = 0;
       await page.route("**/api/show?*", (r) => {
-        if (new URL(r.request().url()).searchParams.get("track") === "b") regie++;
+        const neu = new URL(r.request().url()).searchParams.get("track") === "b";
+        if (neu) regie++;
         return r.fulfill({
-          json: { genres: [genre], mood: "energetisch", brief: null, source: { tags: "lastfm", brief: null } },
+          json: {
+            genres: [(neu ? nach : von).genre],
+            mood: "energetisch",
+            brief: null,
+            source: { tags: "lastfm", brief: null },
+          },
         });
       });
       await page.route("**/api/personal?*", (r) => r.fulfill({ json: { user: { trackSaved: true, artists: {} } } }));
@@ -229,11 +240,11 @@ test.describe("Spotify-Anbindung", () => {
       await expect(page.getByTestId("now-playing")).toContainText("Testlied");
       const buehne = page.locator("[data-theme]");
       // die Bühne der Richtung, sobald die Regie das Genre kennt
-      await expect(buehne).toHaveAttribute("data-theme", bekommt, { timeout: 30_000 });
+      await expect(buehne).toHaveAttribute("data-theme", von.buehne, { timeout: 30_000 });
       // 40 s vor Schluss: der nächste Song wird vorgeladen
       progressMs = track.duration_ms - 40_000;
       await poll();
-      await expect(page.locator(`[data-nahtlos='${art}']`)).toHaveCount(1, { timeout: 30_000 });
+      await expect(page.locator(`[data-nahtlos='${raus}']`)).toHaveCount(1, { timeout: 30_000 });
       progressMs = track.duration_ms - 5_000;
       await poll();
       await expect(page.getByTestId("up-next")).toHaveAttribute("data-visible", "true");
@@ -241,12 +252,12 @@ test.describe("Spotify-Anbindung", () => {
       progressMs = 1000;
       await poll();
       const transition = page.getByTestId("song-transition");
-      await expect(transition).toHaveAttribute("data-kind", art);
+      await expect(transition).toHaveAttribute("data-kind", rein);
       await expect(transition).toContainText(zeile);
       // erst wenn der neue Song sein Genre kennt (vorgeladen und noch einmal geholt), wechselte die Bühne ohne die Regel
       await expect.poll(() => regie).toBeGreaterThan(1);
       await expect(transition).toHaveAttribute("data-visible", "false", { timeout: 15_000 });
-      await expect(buehne).toHaveAttribute("data-theme", bekommt);
+      await expect(buehne).toHaveAttribute("data-theme", nach.buehne);
     });
 
   test("Umbaupause: angehalten lebt die Bühne weiter, die Setlist hängt aus – mit der Musik ist sie weg", async ({ page }) => {

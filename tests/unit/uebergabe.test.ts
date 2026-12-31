@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { shotAt } from "@/lib/dance/evaluate";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { layersAt, shotAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
 import { exitAt } from "@/lib/dance/zeit";
 import { mitUebergabe } from "@/lib/show/dj-set";
@@ -8,16 +8,21 @@ import { crowdAt } from "@/lib/stage/crowd";
 import { mitKnall, planEffects } from "@/lib/stage/effects";
 import { titelAbMs } from "@/lib/stage/eroeffnung";
 import { lightsAt } from "@/lib/stage/lights";
-import { soloAt } from "@/lib/stage/musiker/schlagzeug";
+import { drumHits, drumSticks, soloAt } from "@/lib/stage/musiker/schlagzeug";
 import { scratchAt } from "@/lib/stage/musiker/tasten";
 import { setlistStore } from "@/lib/stage/setlist";
 import { tafelAt } from "@/lib/stage/tafel";
 import { THEMES } from "@/lib/stage/themes";
 import { transitionAt } from "@/lib/stage/transition";
-import { einsatzFuer, einzaehlenAt, haelseAt, stoeckeAt } from "@/lib/stage/uebergabe";
-import type { Uebergabe } from "@/lib/show/auswahl";
+import { bremsZeit, einsatzFuer, einzaehlenAt, haelseAt, stoeckeAt, wirbelAt } from "@/lib/stage/uebergabe";
+import type { Abgang } from "@/lib/show/auswahl";
+import { wechselLine } from "@/lib/show/announce";
+import { forcedAbgang } from "@/lib/show/dj-set";
+import { deckAngle } from "@/lib/stage/musiker/tasten";
+import { spannungAt } from "@/lib/stage/menge-rufe";
+import { mitmachTafelAt, roehrenAt } from "@/lib/stage/wand-rufe";
 
-const plan = (art: Uebergabe) => {
+const plan = (art: "cut" | "anzaehler") => {
   const p = planChoreography(neonlicht, 124, { phase: "steigerung", anschluss: art });
   return { p, c: mitUebergabe(p, art, art) };
 };
@@ -25,6 +30,8 @@ const hell = (c: ReturnType<typeof plan>["c"], t: number) => {
   const lf = lightsAt(neonlicht, c, 8, { t, energy: 0.8, anchorMs: null, dropMs: null, micActive: false, strobeAllowed: true });
   return { heads: Math.max(...lf.heads.map((h) => h.intensity)), schleier: lf.blackout, blitz: lf.surge ?? 0 };
 };
+
+const beatHalb = (c: { beatMs: number }) => c.beatMs / 2;
 
 beforeEach(() => setlistStore.getState().reset());
 
@@ -118,6 +125,140 @@ describe("Einzählen (Deutschrock)", () => {
     expect(stoeckeAt(c, einsatz + c.beatMs / 2)).toBe(0);
     expect(hell(c, einsatz)).toMatchObject({ heads: 1, blitz: 1 });
     expect(crowdAt(c, einsatz + c.beatMs).clap).toBeLessThan(0.3);
+  });
+});
+
+describe("Wechsel der Richtung: das Ende", () => {
+  const p = planChoreography(neonlicht, 124, { phase: "steigerung" });
+  const mit = (raus: Abgang) => mitUebergabe(p, undefined, raus);
+  const ende = p.durationMs;
+  const { barMs, beatMs } = p;
+  /** Licht genau auf dem Schlag und kurz vor dem nächsten, `n` Schläge vor Schluss */
+  const auf = (c: typeof p, n: number, seit = 0.02) => hell(c, ende - (n - seit) * beatMs).heads;
+
+  it("aufdrehen: die Schläge im Licht kommen immer dichter, dazwischen wird es dunkler; der letzte bleibt aus", () => {
+    const c = mit("aufdrehen");
+    const relativ = (n: number, seit?: number) => auf(c, n, seit) / auf(mit("mix"), n, seit);
+    // erster Takt: nur auf die Eins, dann jeder zweite, dann jeder
+    expect([16, 15, 14, 13].map((n) => relativ(n) > 0.95)).toEqual([true, false, false, false]);
+    expect([12, 11, 10, 9].map((n) => relativ(n) > 0.95)).toEqual([true, false, true, false]);
+    expect([8, 7, 6, 5, 4, 3, 2].every((n) => relativ(n) > 0.9)).toBe(true);
+    expect(relativ(2, 0.9)).toBeLessThan(relativ(13, 0.9));
+    expect(hell(c, ende - 0.5 * beatMs)).toMatchObject({ heads: expect.closeTo(0, 0), schleier: expect.closeTo(0.7) });
+    expect(soloAt(c, ende - 2 * barMs)?.role).toBe("dj");
+  });
+
+  it("… höchstens drei Blitze je Sekunde: bei schnellen Songs nur jeder zweite Schlag", () => {
+    const schnell = { ...mit("aufdrehen"), beatMs: 300, barMs: 1200 };
+    const licht = (n: number) => hell(schnell, ende - (n - 0.02) * 300).heads;
+    expect(licht(4)).toBeGreaterThan(1.4 * licht(3));
+  });
+
+  it("… die Menge schwillt an, auf der Wand wachsen die Balken, die Hände gehen hoch", () => {
+    for (const art of ["aufdrehen", "wirbel"] as const) {
+      const c = mit(art);
+      expect(spannungAt(c, ende - 3 * beatMs)).toBeGreaterThan(0.7);
+      expect(spannungAt(c, ende - 0.5 * beatMs)).toBe(0);
+      expect(mitmachTafelAt(c, ende - 3 * beatMs)?.kind).toBe("balken");
+      expect(crowdAt(c, ende - 2 * beatMs)).toMatchObject({ clap: expect.closeTo(0, 1) });
+      expect(crowdAt(c, ende - 2 * beatMs).hands).toBeGreaterThan(0.8);
+    }
+    // spätere Rufe des Songs fallen weg
+    const rufe = [20, 2].map((n) => ({ art: "jubel" as const, startMs: ende - n * barMs }));
+    expect(mitUebergabe({ ...p, mitrufe: rufe }, undefined, "wirbel").mitrufe!.map((m) => m.art)).toEqual(["jubel", "spannung"]);
+    expect(mit("bremse").mitrufe).toBe(p.mitrufe);
+  });
+
+  it("wirbel: der Schlagzeuger steht im Bild und spielt nur die Snare, erst Achtel, dann Sechzehntel", () => {
+    const c = mit("wirbel");
+    expect(soloAt(c, ende - 2 * barMs)?.role).toBe("schlagzeug");
+    expect([ende - 4.5 * barMs, ende - 3 * barMs, ende - barMs].map((t) => wirbelAt(c, t))).toEqual([null, 4, 2]);
+    expect(wirbelAt(mit("aufdrehen"), ende - barMs)).toBeNull();
+    // das Mikrofon hört gleichzeitig etwas anderes
+    const gehoert = { kick: null, snare: ende - 1.6 * barMs, hat: ende - 1.6 * barMs };
+    for (const heard of [null, gehoert]) {
+      // so oft springt das Fell im Takt an, und so oft trifft jede Hand die Snare
+      const zaehle = (takt: number, wert: (t: number) => number) => {
+        const w = Array.from({ length: 161 }, (_, i) => wert(ende - takt * barMs + ((i - 0.5) * barMs) / 160));
+        return w.filter((x, i) => i > 0 && x > w[i - 1]! + 0.1).length;
+      };
+      expect([3.9, 1.5].map((takt) => zaehle(takt, (t) => drumHits(c, t, null, heard).snare))).toEqual([8, 16]);
+      const unten = (takt: number, hand: "links" | "rechts") =>
+        Array.from({ length: 64 }, (_, i) => drumSticks(c, ende - takt * barMs + (i * barMs) / 64, null, heard)[hand]).filter(
+          (s, i, a) => i > 0 && i < 63 && s.lift < a[i - 1]!.lift && s.lift <= a[i + 1]!.lift,
+        ).length;
+      for (const hand of ["links", "rechts"] as const) expect(unten(1.5, hand)).toBeGreaterThanOrEqual(6);
+    }
+  });
+
+  it("bremse: Platte und Tanz werden langsamer und stehen am Ende, das Licht geht mit, niemand springt mehr", () => {
+    const c = mit("bremse");
+    const tempo = (t: number) => (bremsZeit(c, t + 10) - bremsZeit(c, t)) / 10;
+    expect(tempo(ende - 2.5 * barMs)).toBe(1);
+    expect(tempo(ende - barMs)).toBeCloseTo(0.5, 1);
+    expect(tempo(ende - 15)).toBeLessThan(0.02);
+    expect(bremsZeit(mit("mix"), ende - 100)).toBe(ende - 100);
+    expect(deckAngle(bremsZeit(c, ende - 60))).toBeCloseTo(deckAngle(bremsZeit(c, ende)), 2);
+    // … die Figuren auch
+    const zeit = (x: typeof p, t: number) => layersAt(x, x.order[0]!, t).at(-1)!.time;
+    const weg = (x: typeof p) => Math.abs(zeit(x, ende - 20) - zeit(x, ende - 220));
+    expect(weg(c)).toBeLessThan(0.2 * weg(mit("mix")));
+    expect(hell(c, ende - barMs).heads).toBeLessThan(0.75);
+    expect(hell(c, ende - 50).heads).toBeLessThan(0.2);
+    // … auch wenn der Song laut aufhört
+    const laut = p.phrases.map((x, i, a) => (i === a.length - 1 ? { ...x, section: "chorus" as const, energy: 3 as const } : x));
+    const springt = (raus: Abgang) => crowdAt(mitUebergabe({ ...p, phrases: laut }, undefined, raus), ende - 50).jump;
+    expect(springt("mix")).toBeGreaterThan(0.3);
+    expect(springt("bremse")).toBeLessThan(0.05);
+    expect(crowdAt(c, ende - 50)).toMatchObject({ jump: expect.closeTo(0, 1), clap: expect.closeTo(0, 1) });
+    expect(crowdAt(c, ende - 50).hands).toBeLessThan(0.3);
+  });
+});
+
+describe("Drop: Techno nach etwas anderem", () => {
+  const p = planChoreography(neonlicht, 124, { phase: "steigerung", anschluss: "drop" });
+  const c = mitUebergabe(p, "drop", undefined);
+  const einsatz = c.uebergabe!.rein!.einsatzMs;
+
+  it("beginnt dunkel, die Menge stampft schon; einen Schlag vorher ist alles aus, dann fällt der Drop", () => {
+    expect(soloAt(c, 0.5 * einsatz)?.role).toBe("dj");
+    expect(hell(c, 0.5 * einsatz).heads).toBeLessThan(0.45);
+    expect(crowdAt(c, 0.5 * einsatz)).toMatchObject({ clap: 0 });
+    expect(crowdAt(c, 0.5 * einsatz).jump).toBeGreaterThan(0.45);
+    expect(hell(c, einsatz - beatHalb(c)).schleier).toBeGreaterThan(0.6);
+    expect(hell(c, einsatz)).toMatchObject({ schleier: 0, heads: 1, blitz: 1 });
+    expect(crowdAt(c, einsatz + c.barMs / 2).jump).toBeGreaterThan(0.9);
+    expect(titelAbMs(c)).toBe(einsatz);
+  });
+
+  it("die Leuchtröhren der Halle füllen sich bis zum Drop und sind davor kurz aus; beim Bremsen laufen sie leer", () => {
+    expect([0.25, 0.75].map((u) => roehrenAt(c, u * einsatz)?.hoehe)).toEqual([0.25, 0.75]);
+    expect(roehrenAt(c, einsatz - beatHalb(c))?.hell).toBe(0);
+    expect(roehrenAt(c, einsatz)).toBeNull();
+    const ende = mitUebergabe(p, undefined, "bremse");
+    expect(roehrenAt(ende, ende.durationMs - 3 * c.barMs)).toBeNull();
+    expect(roehrenAt(ende, ende.durationMs - c.barMs)).toEqual({ hoehe: expect.closeTo(0.5), hell: expect.closeTo(0.5) });
+  });
+});
+
+it("die Ansage nennt den neuen Song und passt zur Richtung; im Mix sagt niemand etwas an", () => {
+  for (const rein of ["drop", "cut", "anzaehler"] as const)
+    expect(wechselLine(rein, "x", "Hallo Welt")).toContain("„Hallo Welt“");
+  expect(wechselLine("mix", "x", "Hallo Welt")).toBe("");
+});
+
+describe("Schalter in der Adresse", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const bei = (search: string) => {
+    vi.stubGlobal("window", { location: { search } });
+    return forcedAbgang();
+  };
+  it("?abgang= gilt für das Ende, sonst passt es zum Anfang", () => {
+    expect(bei("?abgang=bremse&anschluss=cut")).toBe("bremse");
+    expect(bei("?anschluss=cut")).toBe("cut");
+    expect(bei("?anschluss=drop")).toBe("aufdrehen");
+    expect(bei("?anschluss=hoch")).toBeUndefined();
+    expect(bei("")).toBeUndefined();
   });
 });
 

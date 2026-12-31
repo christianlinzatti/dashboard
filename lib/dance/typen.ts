@@ -3,7 +3,7 @@ import type { ShowMoment, CrowdMode } from "@/lib/show/brief";
 import type { SectionKind } from "@/lib/song-context/basis";
 import type { Energy } from "@/lib/dance/clips";
 import type { Formation, Vec2 } from "@/lib/dance/formations";
-import { uebergaben, type EffectKind, type Uebergabe } from "@/lib/show/auswahl";
+import { uebergaben, type Abgang, type EffectKind, type Uebergabe } from "@/lib/show/auswahl";
 import type { BandRole, CrowdStyle } from "@/lib/stage/band";
 import type { KnownPause } from "@/lib/dance/pauses";
 import type { Einrichten } from "@/lib/stage/einrichten";
@@ -231,7 +231,7 @@ export type Choreography = {
   /** DJ-Set: geht ohne Abgang in den nächsten Song über (lib/show/dj-set.ts) – setzt `useStagePlan`, nicht der Planer */
   nahtlos?: boolean;
   /** … und wie: `rein` bis zum Einsatz des neuen Songs, `raus` am Ende (lib/stage/uebergabe.ts) */
-  uebergabe?: { rein?: { art: Exclude<Uebergabe, "mix">; einsatzMs: number }; raus?: Uebergabe };
+  uebergabe?: { rein?: { art: Exclude<Uebergabe, "mix">; einsatzMs: number }; raus?: Abgang };
   /** seltener Moment: die Bühne fällt in der zweiten Strophe aus, bis zum Refrain (lib/stage/stromausfall.ts) */
   stromausfall?: Stromausfall;
   /** seltener Moment: Kostümwechsel im Dunkel zu Beginn der Bridge (lib/stage/kostuem.ts) */

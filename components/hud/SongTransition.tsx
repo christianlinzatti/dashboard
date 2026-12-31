@@ -7,6 +7,7 @@ import { useSongContext } from "@/lib/song-context/store";
 import { transitionStore, type TransitionKind } from "@/lib/show/transition";
 import { uebergaben } from "@/lib/show/auswahl";
 import { artistLine } from "./labels";
+import { useRichtungswechsel } from "@/lib/stage/setlist";
 import { useProgrammPlatz } from "../show/programm-anzeige";
 
 export type { TransitionKind } from "@/lib/show/transition";
@@ -21,6 +22,7 @@ const MIN_MS: Record<TransitionKind, number> = {
   mix: 1400,
   cut: 1400,
   anzaehler: 1400,
+  drop: 1400,
 };
 /** Überblenden des Schleiers (ms): runter dimmt das Licht langsam über */
 const FADE_MS: Record<TransitionKind, number> = {
@@ -32,6 +34,7 @@ const FADE_MS: Record<TransitionKind, number> = {
   mix: 900,
   cut: 300,
   anzaehler: 600,
+  drop: 400,
 };
 /** Zeile über dem Titel (Zugabe und „hoch“ rufen stattdessen) */
 const LINE: Partial<Record<TransitionKind, string>> = {
@@ -42,6 +45,10 @@ const LINE: Partial<Record<TransitionKind, string>> = {
   cut: "Cut!",
   anzaehler: "Gleich weiter",
 };
+/** … wenn dabei die Richtung wechselt */
+const JETZT: Partial<Record<TransitionKind, string>> = { drop: "Jetzt Techno", cut: "Jetzt Rap", anzaehler: "Jetzt Rock" };
+/** neue Richtung, neue Bühne: der Schleier bleibt etwas länger */
+const WECHSEL_MIN_MS = 1800;
 /** Rufe der Menge: Zugabe, bzw. ungeduldig vor einem wilderen Song */
 const CHANT: Partial<Record<TransitionKind, { text: string; beatS: number }>> = {
   zugabe: { text: "Zugabe! Zugabe!", beatS: 1.1 },
@@ -64,7 +71,7 @@ const stageReady = () => document.body.getAttribute("data-stage-ready") === "tru
  * Schleier, runter dimmt das Licht langsam über (Handys im Publikum), hoch ruft die Menge ungeduldig „Weiter!“, bei einer
  * Übergabe (lib/show/dj-set.ts) steht nur der Titel über der laufenden Bühne.
  * Blendet aus, sobald die neue Bühne steht (und die Mindestdauer um ist) – die Crew läuft dann gerade ein.
- * `force` zeigt den Übergang dauerhaft (Demo/Screenshots: ?uebergang=umbau|zugabe|fliessend|runter|hoch|mix|cut|anzaehler).
+ * `force` zeigt den Übergang dauerhaft (Demo/Screenshots: ?uebergang=umbau|zugabe|fliessend|runter|hoch|mix|cut|anzaehler|drop).
  */
 export function SongTransition({ force }: { force?: TransitionKind }) {
   const song = useSongContext((s) => s.song);
@@ -75,6 +82,9 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
   const activeKey = storeKey && storeKey === song?.trackKey ? storeKey : undefined;
   const activeKind = activeKey ? (storeKind ?? undefined) : undefined;
 
+  // andere Richtung als eben (lib/show/dj-set.ts): die Bühne baut sich hinter dem Schleier neu auf
+  const wechselt = !!useRichtungswechsel(song?.trackKey) && uebergaben.some((u) => u === activeKind);
+
   useEffect(() => {
     if (!activeKey || !activeKind || force) return;
     let minOver = false;
@@ -82,10 +92,13 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
     const check = () => {
       if (minOver && stageReady()) done();
     };
-    const tMin = setTimeout(() => {
-      minOver = true;
-      check();
-    }, MIN_MS[activeKind]);
+    const tMin = setTimeout(
+      () => {
+        minOver = true;
+        check();
+      },
+      wechselt ? WECHSEL_MIN_MS : MIN_MS[activeKind],
+    );
     const tMax = setTimeout(done, MAX_MS);
     const mo = new MutationObserver(check);
     mo.observe(document.body, { attributes: true, attributeFilter: ["data-stage-ready"] });
@@ -94,7 +107,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
       clearTimeout(tMax);
       mo.disconnect();
     };
-  }, [activeKey, activeKind, force]);
+  }, [activeKey, activeKind, force, wechselt]);
 
   const platz = useProgrammPlatz();
 
@@ -104,8 +117,9 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
   const zugabe = kind === "zugabe";
   const chant = CHANT[kind];
   // ohne Umbau ist der Schleier lichter: die Bühne dahinter bleibt zu ahnen
-  const mix = uebergaben.some((u) => u === kind);
-  const veil = mix ? "bg-black/40" : kind === "fliessend" || kind === "hoch" ? "bg-black/70" : "bg-black/90";
+  const jetzt = wechselt || kind === "drop" ? JETZT[kind] : undefined;
+  const mix = !jetzt && uebergaben.some((u) => u === kind);
+  const veil = mix ? "bg-black/40" : kind === "fliessend" || kind === "hoch" || jetzt ? "bg-black/70" : "bg-black/90";
   const slow = kind === "runter" ? 2 : 1;
 
   return (
@@ -197,7 +211,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
             {chant.text}
           </div>
         ) : (
-          <div className="text-b-neben font-semibold uppercase tracking-[0.45em] text-white/55">{LINE[kind]}</div>
+          <div className="text-b-neben font-semibold uppercase tracking-[0.45em] text-white/55">{jetzt ?? LINE[kind]}</div>
         )}
         <div className="mt-[3vmin] text-b-neben uppercase tracking-[0.3em] text-white/50">
           {zugabe ? "Als Zugabe" : platz || (mix ? "" : "Als Nächstes")}

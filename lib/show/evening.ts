@@ -1,4 +1,4 @@
-import type { Uebergabe } from "./auswahl";
+import type { Uebergang } from "./auswahl";
 import type { Mood } from "./brief";
 
 /**
@@ -35,7 +35,7 @@ export type EveningEntry = {
   /** Pause nach dem Song, bis der nächste lief (ms) */
   pauseAfterMs?: number;
   /** ging ohne Abgang in den nächsten über (lib/show/dj-set.ts) */
-  uebergabe?: Uebergabe;
+  uebergabe?: Uebergang;
   /** Tempo (Schläge je Minute, Hinweis aus den Songdaten) – für den Übergang zum nächsten (lib/show/anschluss.ts) */
   bpm?: number;
 };

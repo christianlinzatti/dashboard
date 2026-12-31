@@ -20,6 +20,7 @@ import { pitShotAt, runterSchritte } from "@/lib/stage/pits";
 import { mitGesten } from "@/lib/stage/rollen";
 import { frozenTime, type PauseState } from "./pauses";
 import { climaxAt, danceTime, SLOWMO_BARS } from "@/lib/stage/climax";
+import { bremsZeit } from "@/lib/stage/uebergabe";
 import { FAREWELL_CLIP, IDLE_CLIP } from "./clips";
 import { poseDistance } from "./poses";
 import {
@@ -211,7 +212,7 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   const k = climaxAt(c.climaxes ?? [], t, c.barMs);
   // Break: der Tanz steht auf dem Moment, in dem die Musik wegbrach
   const tc = frozenTime(
-    k?.phase === "blackout" ? Math.min(t, t - (k.beats - 0.5) * c.beatMs) : danceTime(c.climaxes ?? [], t, c.barMs),
+    k?.phase === "blackout" ? Math.min(t, t - (k.beats - 0.5) * c.beatMs) : danceTime(c.climaxes ?? [], bremsZeit(c, t), c.barMs),
     live.pause ?? null,
   );
   let layers: Layer[] =

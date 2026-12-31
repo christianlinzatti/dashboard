@@ -1,5 +1,6 @@
 "use client";
 
+import { bremsZeit } from "@/lib/stage/uebergabe";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
@@ -280,7 +281,7 @@ function DjBooth({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
   useFrame(() => {
     const f = frameRef.current;
     if (!f.playing) return;
-    const a = deckAngle(f.t);
+    const a = deckAngle(bremsZeit(choreo, f.t));
     decks.current.forEach((d) => d && (d.rotation.y = -a));
     // Schlussakkord: der DJ dreht den Regler zu (im Uhrzeigersinn von oben), der letzte Ton klingt aus
     const { turn } = djFinaleAt(choreo, f.t, !!f.bandJoins);

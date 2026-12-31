@@ -1,3 +1,4 @@
+import { roehrenWechsel } from "./uebergabe";
 import type { Choreography } from "@/lib/dance/typen";
 import { eroeffnungsAufbau } from "./eroeffnung";
 import { heyZeiten, tonZeiten } from "@/lib/live/mitruf";
@@ -107,10 +108,13 @@ function reaktionTafelAt(c: MitRufen, t: number) {
 export const mitmachTafelAt = (c: MitRufen, t: number, offsetMs = 0) =>
   ohohoTafelAt(c, t) ?? balkenTafelAt(c, t) ?? heyTafelAt(c, t) ?? reaktionTafelAt(c, t - offsetMs);
 
-/** Leuchtröhren der Fabrikhalle vor dem Drop und zur Eröffnung des Abends: wie weit sie von unten gefüllt sind (0..1) und wie hell; null: sie blitzen wie sonst im Takt */
-export function roehrenAt(c: MitRufen & Pick<Choreography, "staging">, t: number): { hoehe: number; hell: number } | null {
+/** Leuchtröhren der Fabrikhalle vor dem Drop, zur Eröffnung des Abends und beim Wechsel der Richtung: wie weit sie von unten gefüllt sind (0..1) und wie hell; null: sie blitzen wie sonst im Takt */
+export function roehrenAt(
+  c: MitRufen & Pick<Choreography, "staging" | "uebergabe" | "durationMs" | "barMs">,
+  t: number,
+): { hoehe: number; hell: number } | null {
   const m = aufbau(c, t) ?? eroeffnungsAufbau(c, t);
-  if (!m) return null;
+  if (!m) return roehrenWechsel(c, t);
   const u = (t - m.startMs) / (m.endMs - m.startMs);
   // im ersten Schlag laufen sie leer
   return {

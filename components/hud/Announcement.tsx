@@ -5,11 +5,11 @@ import { useStore } from "zustand";
 import { stilAus } from "@/lib/playlists/stil";
 import { programmStore, standAus } from "@/lib/playlists/programm";
 import { useEroeffnungBis } from "../show/eroeffnung-anzeige";
-import { announcementFor } from "@/lib/show/announce";
+import { announcementFor, wechselLine } from "@/lib/show/announce";
 import { forcedWidmung, widmungFor, widmungLine } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor, raritaetLine } from "@/lib/show/live-wissen";
 import { useListenerName } from "@/lib/personal/listener-name";
-import { before, setlistStore, useEveningPhase, useFanStoryKey } from "@/lib/stage/setlist";
+import { before, setlistStore, useEveningPhase, useFanStoryKey, useRichtungswechsel } from "@/lib/stage/setlist";
 import { FAN_LINE, forcedFanStory } from "@/lib/show/fan-geschichte";
 import { tonOf } from "@/lib/show/ton";
 import { magstDu } from "@/lib/song-context/schema";
@@ -52,7 +52,12 @@ export function Announcement() {
   });
   const ton = useMemo(() => (song ? tonOf(song) : null), [song]);
   // mitten im DJ-Set läuft die Musik durch: da greift niemand zum Mikrofon
-  const imSet = useStore(setlistStore, (s) => ton === "techno" && !!before(s.played, song?.trackKey).at(-1)?.uebergabe);
+  const imSet = useStore(
+    setlistStore,
+    (s) => ton === "techno" && before(s.played, song?.trackKey).at(-1)?.uebergabe?.raus === "mix",
+  );
+  // … nach einem Richtungswechsel sagt er an, was jetzt kommt
+  const wechsel = useRichtungswechsel(song?.trackKey);
   const text = useMemo(
     () =>
       song && widmung
@@ -61,19 +66,21 @@ export function Announcement() {
           ? raritaetLine(rare, song.track.title)
           : song && fanUp
             ? FAN_LINE
-            : song && !imSet
-              ? announcementFor({
-                  trackKey: song.trackKey,
-                  title: song.track.title,
-                  phase,
-                  liked: magstDu(song.user),
-                  city: song.concertArea?.name,
-                  ton,
-                  ai: song.show?.announcements,
-                  ...(programmName && stelle ? { programm: { name: programmName, stelle } } : {}),
-                })
-              : "",
-    [song, phase, widmung, name, rare, fanUp, programmName, stelle, ton, imSet],
+            : song && wechsel && !stelle
+              ? wechselLine(wechsel, song.trackKey, song.track.title)
+              : song && !imSet
+                ? announcementFor({
+                    trackKey: song.trackKey,
+                    title: song.track.title,
+                    phase,
+                    liked: magstDu(song.user),
+                    city: song.concertArea?.name,
+                    ton,
+                    ai: song.show?.announcements,
+                    ...(programmName && stelle ? { programm: { name: programmName, stelle } } : {}),
+                  })
+                : "",
+    [song, phase, widmung, name, rare, fanUp, programmName, stelle, ton, imSet, wechsel],
   );
   const singer = song?.artists[0]?.name;
   if (!song || !text || !singer) return null;

@@ -1,6 +1,7 @@
 import { hash } from "@/lib/avatars/casting";
 import type { SongStatic } from "@/lib/song-context/schema";
-import { LINES, PROGRAMM, TON_LINES } from "./ansagen";
+import { LINES, PROGRAMM, TON_LINES, WECHSEL_LINES } from "./ansagen";
+import type { Uebergabe } from "./auswahl";
 import type { EveningPhase } from "./evening";
 import type { Ton } from "./ton";
 
@@ -65,6 +66,12 @@ export function announcementFor(i: AnnounceInput): string {
   const pool = i.city ? lines.mitStadt : lines.ohne;
   const line = pool[hash(`${i.trackKey}:ansage`) % pool.length]!;
   return fillCity(line.replaceAll("{t}", spokenTitle(i.title)), i.city);
+}
+
+/** Ansage zum ersten Song einer neuen Richtung */
+export function wechselLine(rein: Uebergabe, trackKey: string, title: string): string {
+  const pool = WECHSEL_LINES[rein];
+  return pool ? pool[hash(`${trackKey}:wechsel`) % pool.length]!.replaceAll("{t}", spokenTitle(title)) : "";
 }
 
 /**
