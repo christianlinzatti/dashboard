@@ -8,6 +8,7 @@ import { songContext } from "@/lib/song-context/store";
 import { settings } from "@/lib/settings";
 import { isShowProfil } from "@/lib/show/profil";
 import { isThemeChoice } from "@/lib/stage/themes";
+import { RICHTUNGEN } from "@/lib/playlists/richtung";
 import { programmStore } from "@/lib/playlists/programm";
 import { programmKennung, type PlaylistStil, type Programm } from "@/lib/playlists/schema";
 
@@ -123,7 +124,10 @@ function demoStil(): PlaylistStil | null {
   };
 }
 
-/** Demos: Programm aus den Demo-Songs (`?programm=1`, `erster`, `letzter`; Albumabend: `album`, `albumende`), sonst keins */
+/**
+ * Demos: Programm aus den Demo-Songs (`?programm=1`, `erster`, `letzter`; Albumabend: `album`, `albumende`), sonst keins;
+ * `&richtungen=techno` macht daraus einen Abend in dieser Musikrichtung
+ */
 function demoProgramm(demo: string): Programm | null {
   const wunsch = new URLSearchParams(window.location.search).get("programm");
   const fx = fixtures[demo];
@@ -141,5 +145,8 @@ function demoProgramm(demo: string): Programm | null {
   songs.splice(stelle, 0, dieser!);
   if (wunsch.startsWith("album"))
     return { id: `spotify:album:${"0".repeat(22)}`, art: "album", name: "Nachtschicht", total: songs.length, songs };
-  return { id: `spotify:playlist:${"0".repeat(22)}`, art: "playlist", name: "Sommer 2026", total: songs.length, songs };
+  const gewollt = new URLSearchParams(window.location.search).get("richtungen")?.split(",") ?? [];
+  const richtungen = RICHTUNGEN.filter((r) => gewollt.includes(r));
+  const abend = { id: `spotify:playlist:${"0".repeat(22)}`, name: "Sommer 2026", total: songs.length, songs };
+  return richtungen.length ? { ...abend, art: "konzert", richtungen } : { ...abend, art: "playlist" };
 }

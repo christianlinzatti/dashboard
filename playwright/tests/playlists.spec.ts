@@ -308,6 +308,7 @@ test("Playlists: Konzert nur aus gewählten Musikrichtungen, die Setlist wächst
     songs: Array.from({ length: n }, (_, i) => ({ ...SONG(i + 1), energie: 0.5, gemessen: true })),
     dauerMs: n * 200_000,
     gemessen: 1,
+    richtungen: ["techno"],
     ...(offen ? { offen } : {}),
   });
   await page.route("**/api/playlists/konzert*", async (r) => {
@@ -332,11 +333,14 @@ test("Playlists: Konzert nur aus gewählten Musikrichtungen, die Setlist wächst
   weiter();
   await expect(page.getByTestId("konzert-song")).toHaveCount(6);
   await expect(page.getByTestId("konzert-sucht")).toHaveCount(0);
+  await expect(page.getByTestId("konzert-buehne")).toContainText("Lagerhalle");
   await page.getByTestId("konzert-start").click();
-  await expect.poll(() => plays[0]).toMatchObject({ konzert: { name: "Sommer 2026: Techno" } });
+  await expect.poll(() => plays[0]).toMatchObject({ konzert: { name: "Sommer 2026: Techno", richtungen: ["techno"] } });
 
   await page.getByTestId("konzert-richtung-hiphop").click();
   await expect(page.getByTestId("konzert-planer")).toContainText("lassen sich gerade nicht nachschlagen");
+  // zwei Richtungen mit verschiedenen Bühnen: jeder Song wählt seine
+  await expect(page.getByTestId("konzert-buehne")).toHaveCount(0);
   expect(fragen.filter((f) => f === "techno,hiphop")).toHaveLength(2);
   await page.getByRole("button", { name: "Alles", exact: true }).click();
   await expect(page.getByTestId("konzert-song")).toHaveCount(6);

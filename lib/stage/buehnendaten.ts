@@ -13,6 +13,7 @@ import { raumText } from "@/lib/live/raumklang";
 import { planZwischenrufe, zwischenrufAt } from "@/lib/show/zwischenrufe";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
 import { albumAbend, programmStore, standAus, standText } from "@/lib/playlists/programm";
+import { RICHTUNG_NAME } from "@/lib/playlists/richtung";
 import { stilAus, stilText } from "@/lib/playlists/stil";
 import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { djRemix } from "@/lib/song-context/remix";
@@ -214,6 +215,13 @@ export function buehneAus(
       ["Im Original von", m.original],
       // ohne Motto: /debug speichert diese Daten, und dort können Namen stehen
       ["Playlist", stilText(stilAus(programmStore.getState()), { motto: false })],
+      [
+        "Musikrichtung",
+        programmStore
+          .getState()
+          .programm?.richtungen?.map((r) => RICHTUNG_NAME[r])
+          .join(", "),
+      ],
       ["Geschmack", neigungText(geschmackFuer(song.trackKey))],
       ["Albumabend", albumBesonderes()],
       ["Booklet", bookletAt(song, t) ? "Foto" : ""],

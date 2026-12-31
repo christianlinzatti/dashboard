@@ -2,6 +2,7 @@ import { z } from "zod";
 import { eveningPhases } from "@/lib/show/evening";
 import { showProfile } from "@/lib/show/profil";
 import { themeIds } from "@/lib/show/auswahl";
+import { RICHTUNGEN } from "./richtung";
 
 /** gemerkte Playlists je Konto (Startbildschirm, Seite /playlists, Alexa) */
 export const MAX_PLAYLISTS = 24;
@@ -114,13 +115,16 @@ export const programmSchema = z.object({
   /** Anzahl laut Spotify – mehr als `songs`, wenn die Liste länger oder nicht lesbar ist */
   total: z.number().int().nonnegative().optional(),
   songs: z.array(programmSongSchema).max(PROGRAMM_MAX),
+  /** Konzert nur aus diesen Musikrichtungen – danach richtet sich die Bühne (lib/playlists/stil.ts) */
+  richtungen: z.array(z.enum(RICHTUNGEN)).min(1).max(RICHTUNGEN.length).optional(),
 });
 export type Programm = z.infer<typeof programmSchema>;
 
 /** alle Playlists, aus denen das Programm besteht */
 export const quellenOf = (p: Pick<Programm, "id" | "aus">): readonly string[] => p.aus ?? [p.id];
-/** zwei Programme sind dasselbe, wenn Art und Quellen gleich sind */
-export const programmKennung = (p: Pick<Programm, "id" | "art" | "aus">) => `${p.art}|${quellenOf(p).join(",")}`;
+/** zwei Programme sind dasselbe, wenn Art, Quellen und Musikrichtungen gleich sind */
+export const programmKennung = (p: Pick<Programm, "id" | "art" | "aus" | "richtungen">) =>
+  [p.art, quellenOf(p).join(","), ...(p.richtungen ? [p.richtungen.join(",")] : [])].join("|");
 
 /** Name eines Konzerts aus mehreren Playlists: „Sommer und Radar“, ab drei „Sommer und 2 weitere“ */
 export function gemeinsamerName(namen: readonly string[]): string {
