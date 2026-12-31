@@ -14,6 +14,8 @@ export function spruehen(
   px: number,
   farbe: string,
   r: ReturnType<typeof rng>,
+  /** so viele Buchstaben sind schon gesprüht – sie stehen von Anfang an da, wo sie am Ende stehen */
+  fertig = Infinity,
 ) {
   g.textAlign = "center";
   g.textBaseline = "middle";
@@ -25,7 +27,7 @@ export function spruehen(
   fuellung.addColorStop(0, "#ffffff");
   fuellung.addColorStop(0.45, farbe);
   fuellung.addColorStop(1, new Color(farbe).multiplyScalar(0.45).getStyle());
-  [...text].forEach((b, i) => {
+  [...text].slice(0, fertig).forEach((b, i) => {
     g.save();
     g.translate(x + breiten[i]! / 2, y + (r.next() - 0.5) * px * 0.16);
     g.rotate((r.next() - 0.5) * 0.24);

@@ -346,6 +346,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   (Song 2 von 5) oder `?programm=letzter`, am besten zusammen mit `pause=20000` (Setlist) oder am Songende (Übergang).
 - **Abend in einer Musikrichtung** (`abendBuehne` in `lib/playlists/stil.ts`): `?programm=1&richtungen=techno` (auch `deutschrap`, `hiphop`,
   `deutschrock`, mit Komma mehrere) – Neonlicht steht damit in der Fabrikhalle, im Hinterhof oder in der Zeche.
+- **Eröffnung des Abends** (`lib/stage/eroeffnung.ts`): `?demo=neonlicht&programm=erster&richtungen=techno` (auch `deutschrap`,
+  `deutschrock`, `deutschrap,hiphop`) – t = 4600 (Name entsteht), 6000 (Einsatz), 8500 (steht), 11 500 (Songtitel). Ohne Vorspann:
+  `demo=abendrot`, t = 1200 und 5000. Marke `data-abend` neben `data-theme`, Zeile „Eröffnung“ unter `?debug=1`.
 - **Gelernter Geschmack** (`lib/show/geschmack.ts`): Demos nur mit `?geschmack=synthwave:1,festival:-1,co2:1` (Bühnen,
   Handschriften, Effekte, Werte −1..1) – Neonlicht wechselt damit vom Festival zu Synthwave. Eine Handschrift wirkt nur, wo der
   Planer eine wählt (nicht im ersten Song). Unter `?debug=1` steht „Geschmack: …“ im Abschnitt „Bühne“.

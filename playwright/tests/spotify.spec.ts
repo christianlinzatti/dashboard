@@ -378,11 +378,14 @@ test.describe("Spotify-Anbindung", () => {
     await page.goto("/");
     const buehne = page.locator("[data-theme]");
     await expect(buehne).toHaveAttribute("data-theme", "zeche", { timeout: 30_000 });
+    // zum ersten Song steht der Name des Abends auf der Wand (lib/stage/eroeffnung.ts), danach nicht mehr
+    await expect(buehne).toHaveAttribute("data-abend", "DEUTSCHROCK-ABEND");
     platz = 1;
     await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
     await expect(page.getByTestId("now-playing")).toContainText("Zweites Lied");
     await expect.poll(() => regie).toContain(songs[1]!.id);
     await expect(buehne).toHaveAttribute("data-theme", "zeche");
+    await expect(buehne).not.toHaveAttribute("data-abend");
     await tapControl(page, page.getByTestId("stage-toggle"));
     await expect(buehne).not.toHaveAttribute("data-theme", "zeche", { timeout: 30_000 });
   });

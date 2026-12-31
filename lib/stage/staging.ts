@@ -9,6 +9,7 @@ import { akustikFor, planAkustik } from "./akustik";
 import { anstiege } from "./dj-modus";
 import { planWandlaser } from "@/lib/stage/hauswand-laser";
 import { planZechenlaser } from "@/lib/stage/zechen-laser";
+import { eroeffnungsSignature, planEroeffnung } from "./eroeffnung";
 import { planSignatures, type BusyWindow } from "./signature";
 import type { Theme } from "./themes";
 import type { ThemeId } from "@/lib/show/auswahl";
@@ -282,10 +283,10 @@ export const dronesFor = (phase: EveningPhase | null | undefined) => phase === "
 /** Alles zusammen für einen Song auf einer Bühne */
 export function planStaging(
   c: Choreography,
-  theme: Pick<Theme, "id" | "sky">,
+  theme: Pick<Theme, "id" | "sky" | "lasers">,
   phase: EveningPhase | null | undefined,
   daylight: DayPhase | undefined,
-  { akustik: forceAkustik, ruhig }: { akustik?: boolean; ruhig?: boolean } = {},
+  { akustik: forceAkustik, ruhig, abend = "" }: { akustik?: boolean; ruhig?: boolean; abend?: string } = {},
 ): Staging {
   const builds = planBuilds(c);
   // Kreistanz, Polonaise, Line Dance: der Lead tanzt mit, statt auf den Laufsteg zu gehen
@@ -300,6 +301,8 @@ export function planStaging(
       ? nebenKreis(planAkustik(c, RUNWAY_WALK_BARS, exitStart(c)))
       : null;
   const akustik = ak && !(drones && drones.startMs < ak.backEndMs && drones.endMs > ak.outStartMs) ? ak : null;
+  const eroeffnung = planEroeffnung(c, theme, abend);
+  const auftakt = eroeffnungsSignature(c, eroeffnung);
   return {
     runway: runwayFor(phase) ? nebenKreis(planRunway(c, theme.id)) : null,
     instrumentalRunway: instrumentalRunwayFor(phase) ? nebenKreis(planInstrumentalRunway(c, theme.id)) : null,
@@ -307,11 +310,12 @@ export function planStaging(
     builds,
     drones,
     ...(akustik && { akustik }),
-    signatures: clipShots(planSignatures(c, theme.id, bigMoments(c, akustik, drones)), builds),
+    signatures: [...auftakt, ...clipShots(planSignatures(c, theme.id, [...auftakt, ...bigMoments(c, akustik, drones)]), builds)],
     // Laser im Refrain: im Hinterhof auf den Hauswänden, in der Zeche durch den Rauch; nicht in ruhigen Songs
     ...(theme.id === "hinterhof" && !ruhig && { wandlaser: planWandlaser(c) }),
     ...(theme.id === "zeche" && !ruhig && { zechenlaser: planZechenlaser(c) }),
     encore: phase === "zugabe",
+    ...(eroeffnung && { eroeffnung }),
   };
 }
 

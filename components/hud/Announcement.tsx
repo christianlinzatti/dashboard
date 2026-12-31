@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useStore } from "zustand";
 import { stilAus } from "@/lib/playlists/stil";
 import { programmStore, standAus } from "@/lib/playlists/programm";
+import { useEroeffnung } from "../show/eroeffnung-anzeige";
 import { announcementFor } from "@/lib/show/announce";
 import { forcedWidmung, widmungFor, widmungLine } from "@/lib/show/widmung";
 import { forcedLiveWissen, liveWissenFor, raritaetLine } from "@/lib/show/live-wissen";
@@ -25,8 +26,11 @@ const ANNOUNCE_UNTIL_MS = 14_500;
  */
 export function Announcement() {
   const song = useSongContext((s) => s.song);
+  // zur Eröffnung des Abends steht erst sein Name auf der Wand
+  const spaeter = Math.max(0, (useEroeffnung()?.endMs ?? 0) - ANNOUNCE_FROM_MS);
   const visible = useSongContext(
-    (s) => s.positionMs >= ANNOUNCE_FROM_MS && s.positionMs < ANNOUNCE_UNTIL_MS && !s.derived.lineActive,
+    ({ positionMs, derived }) =>
+      positionMs >= ANNOUNCE_FROM_MS + spaeter && positionMs < ANNOUNCE_UNTIL_MS + spaeter && !derived.lineActive,
   );
   const phase = useEveningPhase(song?.trackKey, song?.music.mood);
   const name = useListenerName();

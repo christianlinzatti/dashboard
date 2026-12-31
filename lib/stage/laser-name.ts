@@ -95,7 +95,7 @@ export function leadFlashMs(c: Pick<Choreography, "durationMs" | "beatMs" | "bar
  * Schwenk des Fächers: steht beim Öffnen links (−1) und zieht bis `endMs` (dann fallen die Strahlen zusammen) weich
  * nach rechts (1) über die Menge
  */
-function leadSweepAt(flashAt: number, endMs: number, t: number): number {
+export function leadSweepAt(flashAt: number, endMs: number, t: number): number {
   const open = flashAt + FAN_AFTER_MS + FAN_OPEN_MS;
   const u = Math.max(0, Math.min(1, (t - open) / Math.max(endMs - open, 1)));
   return -1 + 2 * u * u * (3 - 2 * u);

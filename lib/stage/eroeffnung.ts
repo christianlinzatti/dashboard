@@ -1,0 +1,140 @@
+import type { Choreography, Eroeffnung, Signature } from "@/lib/dance/typen";
+import type { ThemeId } from "@/lib/show/auswahl";
+import { standAus, type ProgrammSicht } from "@/lib/playlists/programm";
+import { RICHTUNG_NAME } from "@/lib/playlists/richtung";
+import type { LaserWriting, LightFrame } from "@/lib/stage/typen";
+import { FRAME_DRAW_BEATS, FRAME_FLASH_MS, leadFanAt, leadSweepAt } from "./laser-name";
+import { mixHex } from "./time-of-day";
+
+/**
+ * Eröffnung eines Abends in einer Musikrichtung (KONZEPT Stufe 24): Beim ersten Song des Konzerts steht „Techno-Abend“ groß auf der
+ * Rückwand. Sie entsteht im dunklen Takt vor dem Einsatz (lib/stage/vorspann.ts), mit dem Einsatz geht es los – jede Bühne auf ihre Art:
+ *
+ * - **Fabrikhalle** (und andere Bühnen mit Lasern): die Laser schreiben den Namen, dazu füllen sich die Leuchtröhren; zum Einsatz blitzt
+ *   der Rahmen auf, und die Strahlen fächern über die Menge
+ * - **Hinterhof:** der Name wird Buchstabe für Buchstabe auf die LED-Wand gesprüht, ringsum gehen die Fenster aus; zum Einsatz werden sie
+ *   zum Equalizer
+ * - **Zeche:** der Name glüht auf wie Stahl; zum Einsatz kippen die Gießpfannen
+ *
+ * Danach kommt wie immer der Songtitel. Ohne Vorspann (der Gesang beginnt sofort) entsteht der Name im ersten Takt des Songs.
+ */
+
+/** so viele Takte steht der Name, nachdem er fertig ist */
+const STEHT_BARS = 2;
+const BLENDE_MS = 200;
+const PULS_MS = 180;
+
+/** Musikrichtungen des Abends als Schlüssel; leer: keine Eröffnung (nicht der erste Song, zu viele Richtungen für die Wand) */
+export function eroeffnungsKey(s: ProgrammSicht, trackKey: string | undefined): string {
+  const namen = (s.programm?.richtungen ?? []).map((r) => RICHTUNG_NAME[r]);
+  const erster = !!trackKey && s.trackKey === trackKey && s.platz >= 0 && !!standAus(s)?.erster;
+  return erster && namen.length <= 2 ? namen.join("|") : "";
+}
+
+function artFuer(theme: { id: ThemeId; lasers: boolean }): Eroeffnung["art"] | null {
+  if (theme.id === "hinterhof") return "graffiti";
+  if (theme.id === "zeche") return "stahl";
+  return theme.lasers ? "laser" : null;
+}
+
+export function planEroeffnung(
+  c: Pick<Choreography, "vorspann" | "barMs">,
+  theme: { id: ThemeId; lasers: boolean },
+  key: string,
+): Eroeffnung | null {
+  const art = artFuer(theme);
+  const [a, b] = key.toLocaleUpperCase("de-DE").split("|");
+  if (!a || !art) return null;
+  const startMs = c.vorspann?.dunkelMs ?? 0;
+  const fertigMs = c.vorspann?.einsatzMs ?? startMs + c.barMs;
+  return { art, zeilen: b ? [a, `& ${b}`] : [a, "ABEND"], startMs, fertigMs, endMs: fertigMs + STEHT_BARS * c.barMs };
+}
+
+/** „TECHNO-ABEND“, „DEUTSCHRAP & HIP-HOP“ */
+export const eroeffnungsText = ({ zeilen: [a, b] }: Eroeffnung) => (b.startsWith("&") ? `${a} ${b}` : `${a}-${b}`);
+
+/** Der große Moment der Bühne zum Einsatz – nur mit Vorspann, sonst fehlt der dunkle Takt zum Anlaufen */
+export function eroeffnungsSignature(c: Pick<Choreography, "vorspann" | "barMs">, e: Eroeffnung | null): Signature[] {
+  if (!e || !c.vorspann || e.art === "laser") return [];
+  const { startMs, fertigMs: peakMs, endMs } = e;
+  // die Kamera bleibt vorn: der Name soll zu lesen sein
+  const shot = { preset: "aufblick", startMs: endMs, endMs } as const;
+  return [{ kind: e.art === "stahl" ? "abstich" : "fensterlicht", startMs, peakMs, endMs: endMs + c.barMs, shot }];
+}
+
+type MitEroeffnung = Pick<Choreography, "staging" | "vorspann" | "barMs" | "beatMs">;
+
+const laufend = (c: MitEroeffnung, t: number) => {
+  const e = c.staging?.eroeffnung;
+  return e && t >= e.startMs && t < e.endMs ? e : null;
+};
+const anteil = (e: Eroeffnung, t: number) => Math.max(0, Math.min(1, (t - e.startMs) / (e.fertigMs - e.startMs)));
+
+/** ab hier steht der Songtitel auf der Wand: nach der Eröffnung, sonst zum Einsatz */
+export const titelAbMs = (c: Pick<Choreography, "staging" | "vorspann">) =>
+  c.staging?.eroeffnung?.endMs ?? c.vorspann?.einsatzMs ?? 0;
+
+/** Stufen, in denen der Stahl heiß wird: die Tafel zeichnet sich bei jeder neu */
+const GLUT_STUFEN = 12;
+
+export function eroeffnungsTafelAt(c: MitEroeffnung, t: number) {
+  const e = laufend(c, t);
+  if (!e || e.art === "laser") return null;
+  // fertig ist der Name kurz vor dem Einsatz
+  const u = Math.min(1, anteil(e, t) * 1.12);
+  const stufen = e.art === "graffiti" ? e.zeilen.join("").length : GLUT_STUFEN;
+  return {
+    kind: "abend" as const,
+    text: e.zeilen.join(" "),
+    abend: { art: e.art, zeilen: e.zeilen, stand: Math.floor(u * stufen + 1e-6) / stufen },
+    amount: Math.max(0, Math.min(1, (t - e.startMs) / BLENDE_MS, (e.endMs - t) / c.beatMs)),
+    pulse: t < e.fertigMs ? 0 : Math.exp(-(t - e.fertigMs) / PULS_MS),
+  };
+}
+
+export function eroeffnungsLaserAt(c: MitEroeffnung, t: number): LaserWriting | null {
+  const e = laufend(c, t);
+  if (e?.art !== "laser") return null;
+  const rahmenAb = e.fertigMs - FRAME_DRAW_BEATS * c.beatMs;
+  const clamp = (x: number) => Math.max(0, Math.min(1, x));
+  return {
+    text: "abend",
+    draw: clamp((t - e.startMs) / (rahmenAb - e.startMs)),
+    level: clamp((e.endMs - t) / (2 * c.beatMs)),
+    frame: clamp((t - rahmenAb) / (e.fertigMs - rahmenAb)),
+    flash: t < e.fertigMs ? 0 : Math.exp(-(t - e.fertigMs) / FRAME_FLASH_MS),
+    fan: leadFanAt(e.fertigMs, t),
+    sweep: leadSweepAt(e.fertigMs, e.endMs, t),
+  };
+}
+
+/** Der dunkle Takt als Aufbau (Leuchtröhren der Fabrikhalle); null außerhalb */
+export function eroeffnungsAufbau(c: Pick<Choreography, "staging">, t: number): { startMs: number; endMs: number } | null {
+  const e = c.staging?.eroeffnung;
+  return e?.art === "laser" && t >= e.startMs && t < e.fertigMs ? { startMs: e.startMs, endMs: e.fertigMs } : null;
+}
+
+const FARBE: Record<Eroeffnung["art"], string> = { laser: "#bfe4ff", graffiti: "#ffb02e", stahl: "#ff6a1f" };
+/** so weit gehen die Lampen in die Farbe des Abends */
+const STAERKE = 0.75;
+/** im dunklen Takt bleibt so viel vom Schleier über dem Bild: der Name leuchtet, die Bühne nicht */
+const SCHLEIER = 0.35;
+
+/** Licht der Eröffnung, nach dem des Vorspanns: Lampen (auch die im Raum) in der Farbe des Abends, im letzten Takt zurück zum Song */
+export function eroeffnungsLicht(lf: LightFrame, c: MitEroeffnung, t: number): LightFrame {
+  const e = laufend(c, t);
+  if (!e) return lf;
+  const farbe = FARBE[e.art];
+  if (c.vorspann && t < e.fertigMs)
+    return {
+      ...lf,
+      blackout: lf.blackout * SCHLEIER,
+      signal: { ...lf.signal, base: farbe, accent: farbe, brightness: Math.max(lf.signal.brightness, 0.3 * anteil(e, t)) },
+    };
+  const u = STAERKE * Math.min(1, (e.endMs - t) / c.barMs);
+  return {
+    ...lf,
+    heads: lf.heads.map((h) => ({ ...h, color: mixHex(h.color, farbe, u) })),
+    signal: { ...lf.signal, base: mixHex(lf.signal.base, farbe, u), accent: mixHex(lf.signal.accent, farbe, u) },
+  };
+}

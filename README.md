@@ -274,6 +274,8 @@ Ist jemand falsch einsortiert (Westernhagen steht bei Deezer unter Pop), öffnes
 wählst die Richtung selbst. Das gilt für alle Konzerte und bleibt im Konto gespeichert.
 Auch die Bühne zieht mit: Techno spielt den ganzen Abend in der Fabrikhalle (in der Auswahl „Lagerhalle“), Deutschrap und Hip-Hop im
 Hinterhof, Deutschrock in der Zeche. Das gilt, solange die Bühne auf „automatisch“ steht; eine eigene Handschrift der Playlist geht vor.
+Der erste Song eröffnet den Abend: „TECHNO-ABEND“ schreiben die Laser auf die Rückwand, „DEUTSCHRAP“ wird im Hinterhof gesprüht, „DEUTSCHROCK“
+glüht in der Zeche wie Stahl, und mit dem Einsatz geht das Licht los. Bei mehr als zwei Richtungen entfällt der Schriftzug.
 Dasselbe geht an der Fernbedienung (Abschnitt „Playlists“, mit Konto auch aus den Lieblingssongs) und per Alexa: „spiel ein
 Techno Konzert aus meinen Lieblingssongs“. Dafür das Sprachmodell (`alexa/de-DE.json`) neu hochladen.
 

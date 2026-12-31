@@ -154,7 +154,7 @@ describe("Publikum nach Stil", () => {
 describe("Konzertfilm: Eröffnung und Einsätze", () => {
   const all = Object.values(fixtures).map((s) => planChoreography(s, s.music.bpmHint ?? 120));
   it("Songstart: Drohnenflug von hoch hinter dem Publikum auf die erste Einstellung", async () => {
-    const { OPENING_BARS } = await import("@/lib/dance/evaluate");
+    const { OPENING_BARS } = await import("@/lib/dance/eroeffnungsflug");
     const k = all[0]!;
     const len = Math.min(OPENING_BARS * k.barMs, 8000);
     // beim Opener beginnt der Flug mit dem Einsatz nach dem Vorspann

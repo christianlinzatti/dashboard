@@ -12,7 +12,7 @@ import type { Tafel } from "@/lib/stage/tafel";
 import { forcedWerbung, werbungAt } from "@/lib/stage/werbung";
 import { hash } from "@/lib/avatars/casting";
 import { rng } from "@/lib/dance/rng";
-import { spruehen } from "./graffiti";
+import { graffitiSchrift, spruehen } from "./graffiti";
 import { TRUSS_Z } from "./layout";
 
 /** Farbe der Antwort (wie in der Leuchtschrift) */
@@ -94,6 +94,48 @@ function drawGraffiti(g: CanvasRenderingContext2D, w: number, h: number, text: s
   g.restore();
 }
 
+const mischen = (von: readonly number[], nach: readonly number[], u: number) =>
+  `rgb(${von.map((x, i) => Math.round(x + (nach[i]! - x) * u)).join(",")})`;
+
+/**
+ * Name des Abends in zwei Zeilen (lib/stage/eroeffnung.ts): im Hinterhof entsteht er Buchstabe für Buchstabe aus der Dose, in der Zeche
+ * wird kalter Stahl glühend heiß
+ */
+function drawAbend(g: CanvasRenderingContext2D, w: number, h: number, abend: NonNullable<Tafel["abend"]>, accent: string) {
+  const { art, zeilen, stand } = abend;
+  g.fillStyle = "rgba(4,4,10,0.9)";
+  g.fillRect(0, 0, w, h);
+  // nur die Mitte: links und rechts hängen die Live-Bildschirme davor
+  const schrift =
+    art === "graffiti" ? graffitiSchrift : (px: number) => `900 ${px}px "Arial Black", Impact, system-ui, sans-serif`;
+  let offen = Math.round(stand * zeilen.join("").length);
+  zeilen.forEach((text, i) => {
+    g.font = schrift(180);
+    const px = Math.min(i ? 130 : 180, (180 * w * 0.47) / g.measureText(text).width);
+    const y = h * (i ? 0.56 : 0.26);
+    if (art === "graffiti") {
+      spruehen(g, text, [w / 2, y], px, i ? "#ffffff" : accent, rng(`abend-${text}`), offen);
+      offen = Math.max(0, offen - text.length);
+      return;
+    }
+    // von unten her heiß: erst dunkelrot, dann orange, zuletzt fast weiß
+    const heiss = g.createLinearGradient(0, y - px * 0.4, 0, y + px * 0.4);
+    heiss.addColorStop(0, mischen([46, 48, 56], [255, 120, 24], stand));
+    heiss.addColorStop(1, mischen([46, 48, 56], [255, 226, 150], Math.min(1, 1.6 * stand)));
+    g.font = schrift(px);
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.shadowColor = "#ff5a14";
+    g.shadowBlur = 70 * stand;
+    g.fillStyle = heiss;
+    g.fillText(text, w / 2, y);
+    g.shadowBlur = 0;
+    g.strokeStyle = mischen([90, 94, 106], [255, 240, 200], stand);
+    g.lineWidth = 3;
+    g.strokeText(text, w / 2, y);
+  });
+}
+
 /** Titelliste des Albums: gespielte Titel mit Haken und gedämpft, der laufende hell, danach die kommenden */
 function drawAlbum(
   g: CanvasRenderingContext2D,
@@ -140,6 +182,7 @@ function drawTafel(canvas: HTMLCanvasElement, t: Tafel, accent: string) {
   g.clearRect(0, 0, w, h);
   // „Ohoho“ steht weiter oben: unten verdecken es Köpfe und Namensschilder
   const rufend = t.kind === "ohoho";
+  if (t.abend) return drawAbend(g, w, h, t.abend, accent);
   if (t.words) return drawZeile(g, w, h, t.words, t.lit ?? 0, rufend ? "" : " ", rufend ? 0.24 : 0.5);
   if (t.kippt) return drawGraffiti(g, w, h, t.text, t.kippt, accent);
   g.fillStyle = "rgba(4,4,10,0.93)";
@@ -229,7 +272,7 @@ export function StadionTafel({
         : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;
-    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.balken?.voll ?? ""}|${t.kippt ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
+    const key = `${t.kind}|${t.text}|${t.sub ?? ""}|${t.fuss ?? ""}|${t.lit ?? ""}|${t.balken?.voll ?? ""}|${t.kippt ?? ""}|${t.abend?.stand ?? ""}|${t.liste?.map((z) => z.nr + z.stand).join() ?? ""}|${accent}`;
     if (key !== drawn.current) {
       drawn.current = key;
       drawTafel(canvas, t, accent);

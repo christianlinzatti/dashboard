@@ -1,5 +1,5 @@
 import { aufsGesicht } from "@/lib/stage/kopf";
-import type { Cam } from "@/lib/dance/evaluate";
+import type { Cam } from "@/lib/dance/typen";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { Choreography } from "@/lib/dance/typen";
 import { phraseIndexAt } from "@/lib/dance/zeit";

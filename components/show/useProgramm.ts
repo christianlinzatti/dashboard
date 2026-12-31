@@ -9,7 +9,8 @@ import { settings } from "@/lib/settings";
 import { isShowProfil } from "@/lib/show/profil";
 import { isThemeChoice } from "@/lib/stage/themes";
 import { RICHTUNGEN } from "@/lib/playlists/richtung";
-import { programmStore } from "@/lib/playlists/programm";
+import { platzIn, programmStore } from "@/lib/playlists/programm";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { programmKennung, type PlaylistStil, type Programm } from "@/lib/playlists/schema";
 
 /** so lange nach dem Songwechsel fragen: Spotify braucht einen Moment, bis die Warteschlange stimmt */
@@ -27,6 +28,12 @@ function lies(): Merker | null {
     return null;
   }
 }
+
+const gehoertDazu = (song: SongStatic) => {
+  const { programm } = programmStore.getState();
+  const [title, artist] = [song.track.title, song.artists[0]?.name ?? ""];
+  return !!programm && platzIn(programm, { trackKey: song.trackKey, title, artist }) >= 0;
+};
 
 /**
  * Lädt das Programm zum laufenden Song: je Songwechsel (und wenn die Playlist wechselt) einmal – so stimmen auch
@@ -80,6 +87,10 @@ export function useProgramm({ live, demo }: { live: boolean; demo?: string }) {
         if (kontext !== undefined) programmStore.getState().stilWeg();
         kontext = playback.kontext ?? "";
         void lade(song.trackKey, playback.kontext);
+      } else if (!kontext && !gehoertDazu(song)) {
+        // ein Konzert beginnt, während schon einzelne Songs liefen: Spotify nennt dazu nichts. Seine Bühne und die Eröffnung
+        // (lib/stage/eroeffnung.ts) sollen trotzdem von Anfang an stehen
+        void lade(song.trackKey, undefined);
       }
       timer = setTimeout(() => void lade(song.trackKey, playback.kontext), NACH_WECHSEL_MS);
     };

@@ -5,6 +5,7 @@ import { Html } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { Vector3, type Camera, type Object3D } from "three";
 import { beiZeilen, schildZeilen, weicheAus } from "@/lib/stage/schild";
+import { useEroeffnung } from "../show/eroeffnung-anzeige";
 import { TARGET_HEIGHT } from "./types";
 
 const ORT = new Vector3();
@@ -24,6 +25,7 @@ export function Namensschild({
   schildRef?: Ref<HTMLSpanElement>;
   children: ReactNode;
 }) {
+  const eroeffnung = useEroeffnung()?.laeuft;
   const invalidate = useThree((s) => s.invalidate);
   const huelle = useRef<HTMLDivElement>(null);
   const mass = useRef({ breite: 0, hoehe: 0 });
@@ -54,7 +56,7 @@ export function Namensschild({
 
   return (
     <Html position={[0, TARGET_HEIGHT + 0.05, 0]} center zIndexRange={[10, 0]} pointerEvents="none" calculatePosition={platz}>
-      <div ref={eingehaengt}>
+      <div ref={eingehaengt} className={eroeffnung ? "invisible" : undefined}>
         <span
           ref={schildRef}
           className="block whitespace-nowrap rounded-full px-3 py-1 text-[clamp(11px,1.8vmin,18px)] font-bold text-black shadow"

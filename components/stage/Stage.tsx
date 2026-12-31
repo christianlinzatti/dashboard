@@ -28,6 +28,7 @@ import {
   stageDpr,
 } from "@/lib/stage/resolution";
 import { useStore } from "zustand";
+import { programmStore } from "@/lib/playlists/programm";
 import { forcedVote, winnerTitle, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { SceneLights } from "./SceneLights";
 import { Band } from "./Band";
@@ -56,6 +57,7 @@ import { HimmelBild } from "./HimmelBild";
 import { SongbildWall } from "./SongbildWall";
 import { songbildAt } from "@/lib/stage/songbild";
 import { StadionTafel } from "./StadionTafel";
+import { eroeffnungsKey, eroeffnungsText } from "@/lib/stage/eroeffnung";
 import { forcedGroesse, GROESSE, groesseFor } from "@/lib/stage/groesse";
 import { PROFIL } from "@/lib/show/profil";
 import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
@@ -263,15 +265,25 @@ function Scene({
   // Bühnenbau und große Auftritte (Laufsteg, Hubpodest, Spannungsaufbau, Drohnen) – hängen an Bühne, Abend, Tageszeit
   // ruhiger Song: auch eine Rock-Ballade darf auf die B-Bühne (der Gitarrist kommt mit)
   const ruhig = raw?.music.mood === "ruhig";
+  // erster Song eines Abends in einer Musikrichtung: sein Name auf der Rückwand (lib/stage/eroeffnung.ts)
+  const abendKey = useStore(programmStore, (s) => eroeffnungsKey(s, plan.choreo?.trackKey));
   const staging = useMemo(
-    () => (plan.choreo && theme ? planStaging(plan.choreo, theme, phase, daylight, { akustik: forceAkustik, ruhig }) : undefined),
-    [plan.choreo, theme, phase, daylight, forceAkustik, ruhig],
+    () =>
+      plan.choreo && theme
+        ? planStaging(plan.choreo, theme, phase, daylight, { akustik: forceAkustik, ruhig, abend: abendKey })
+        : undefined,
+    [plan.choreo, theme, phase, daylight, forceAkustik, ruhig, abendKey],
   );
   const choreo = useMemo(() => (plan.choreo && staging ? { ...plan.choreo, staging } : plan.choreo), [plan.choreo, staging]);
   // Highlight-Zeitlinie: welche besonderen Momente dieser Song hat (lib/show/momente.ts)
   useEffect(() => {
     stageInfo.getState().setMomente(choreo ? { trackKey: choreo.trackKey, plan: planMomente(choreo) } : null);
     return () => stageInfo.getState().setMomente(null);
+  }, [choreo]);
+  useEffect(() => {
+    const e = choreo?.staging?.eroeffnung;
+    stageInfo.getState().setEroeffnung(e ? { trackKey: choreo.trackKey, ...e } : null);
+    return () => stageInfo.getState().setEroeffnung(null);
   }, [choreo]);
   const shown = useMemo(() => (plan.shown && staging ? { ...plan.shown, staging } : plan.shown), [plan.shown, staging]);
   // Name des Leads: schreiben die Laser zum Schlussakkord auf die Rückwand
@@ -301,6 +313,7 @@ function Scene({
     const taken = new Set([...song.cast.map((c) => c.avatarId), ...(band?.members.map((m) => m.avatarId) ?? [])]);
     return { avatarId: fanFigure(song.trackKey, taken), leadId: choreo.order[0]! };
   }, [song, fanPlan, choreo, band]);
+  const abend = staging?.eroeffnung ? eroeffnungsText(staging.eroeffnung) : undefined;
   const leadName = useMemo(() => (song ? (singersOf(song)[0]?.name ?? "") : ""), [song]);
   const frame = useRef<Frame>(initialFrame);
   const lights = useRef<LightFrame | null>(null);
@@ -413,6 +426,7 @@ function Scene({
       data-saison={saison ?? undefined}
       data-daylight={daylight ?? "gestaltet"}
       data-evening={phase}
+      data-abend={abend}
       data-wall-logo={theme.wall === "led" ? logoId : undefined}
       data-wall={theme.wall === "led" ? (forcedWallPattern() ?? wallPattern(song)) : undefined}
       data-wall-word={theme.wall === "led" ? (chorusKeyword(song.lyrics) ?? undefined) : undefined}
@@ -592,6 +606,7 @@ function Scene({
             lead={leadName}
             guest={guest?.name}
             winner={winner}
+            abend={abend}
           />
         )}
         {preset.fog && <Fog lightsRef={lights} color={song.album.palette.accent} />}

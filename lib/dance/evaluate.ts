@@ -1,7 +1,8 @@
 import { aufsGesicht } from "@/lib/stage/kopf";
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
-import { easeInOut, lerp2, type Vec2 } from "./formations";
+import { easeInOut, lerp2, mix3, type Vec2 } from "./formations";
+import { openingFlight } from "./eroeffnungsflug";
 import { showTime } from "@/lib/stage/vorspann";
 import { stromausfallRest } from "@/lib/stage/stromausfall";
 import { clipBeatAt, lastPart } from "@/lib/dance/bewegung";
@@ -36,7 +37,7 @@ import { carriedAt, publikumsbadAt } from "@/lib/stage/publikumsbad";
 import { akustikAt } from "@/lib/stage/akustik";
 import { gehoertShotAt } from "@/lib/stage/dynamik";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
-import type { CameraPreset, Choreography, Move, Phrase } from "@/lib/dance/typen";
+import type { Cam, CameraPreset, Choreography, Move, Phrase } from "@/lib/dance/typen";
 import { phraseIndexAt, EXIT_BARS, exitAt } from "@/lib/dance/zeit";
 
 /** Clip-Ebene; `mirror`: seitenverkehrt (Paare, lib/dance/mirror.ts) */
@@ -392,8 +393,6 @@ export function headingAt(c: Choreography, avatarId: string, t: number, x: numbe
 }
 
 /** Kamera: Position, Blickziel und Bildwinkel (vertikal, Grad) */
-export type Cam = { pos: readonly [number, number, number]; target: readonly [number, number, number]; fov: number };
-
 const FOV = 36;
 /** Brennweite der Schlagzeug-Nahaufnahme im Solo (Grad, zieht bis zum Ende des Solos um 4° enger) */
 export const DRUM_FOV = 27;
@@ -452,12 +451,6 @@ const CRANE_END: Cam = { pos: [3.2, 5.2, 5.6], target: [0, 0.6, -0.2], fov: FOV 
 /** Outro: der Kran zieht sich nach hinten oben zurück – Abschied von der Bühne */
 const CRANE_OUT_START: Cam = { pos: [0, 1.5, 5.2], target: [0, 1.0, 0], fov: FOV };
 const CRANE_OUT_END: Cam = { pos: [0, 5.8, 13], target: [0, 0.8, 0], fov: 30 };
-
-const mix3 = (x: V3, y: V3, w: number): [number, number, number] => [
-  x[0] + (y[0] - x[0]) * w,
-  x[1] + (y[1] - x[1]) * w,
-  x[2] + (y[2] - x[2]) * w,
-];
 
 /** Anteil der Phrase zur Zeit t (0..1, geglättet) */
 const phraseProgress = (p: Phrase, t: number) => easeInOut((t - p.startMs) / Math.max(p.endMs - p.startMs, 1));
@@ -673,37 +666,6 @@ export function cameraAt(
   };
   // springt die Menge mit dem Finale in den Pit, sieht man erst das (einen Takt lang)
   return openingFlight(c, t, pitShotAt(c, t) ? cam : finaleFlight(c, t, cam));
-}
-
-/** Eröffnung: so viele Takte (höchstens 8 s) fliegt die Kamera zum Songstart über das Publikum auf die Bühne */
-export const OPENING_BARS = 3;
-/** Startpunkt der Drohne: hoch und seitlich hinter dem Publikum */
-const OPENING_START: Cam = { pos: [-5.5, 7.5, 21], target: [0, 1.4, 0], fov: 34 };
-
-/**
- * Songstart wie im Konzertfilm: Drohnenflug im Bogen über die Menge, während die Band die Bühne betritt (beim Opener erst
- * nach dem Vorspann).
- */
-function openingFlight(c: Choreography, t: number, cam: Cam): Cam {
-  const len = Math.min(OPENING_BARS * c.barMs, 8000);
-  // Vorspann: die Drohne schwebt über der wartenden Menge; der Flug auf die Bühne beginnt mit dem Einsatz
-  const s = showTime(c, t);
-  if (c.vorspann && t >= 0 && s < 0) {
-    const drift = Math.sin(t / 3000) * 0.6;
-    return { ...OPENING_START, pos: [OPENING_START.pos[0] + drift, OPENING_START.pos[1], OPENING_START.pos[2]] };
-  }
-  // im Mix des DJs steht die Kamera schon bei ihm
-  if (s < 0 || s >= len || c.anschluss === "mix") return cam;
-  const u = s / len;
-  const w = easeInOut(u);
-  // Bogen: seitlich hereinschwenken, nicht geradeaus
-  const arc = Math.sin(Math.PI * u) * 2.5;
-  const pos = mix3(OPENING_START.pos, cam.pos, w);
-  return {
-    pos: [pos[0] + arc * (1 - w), pos[1], pos[2]],
-    target: mix3(OPENING_START.target, cam.target, w),
-    fov: OPENING_START.fov + (cam.fov - OPENING_START.fov) * w,
-  };
 }
 
 /** Live-Wissen: so viele Takte zeigt die Kamera die mitsingende Menge beim Fan-Liebling */

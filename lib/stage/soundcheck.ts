@@ -1,4 +1,4 @@
-import type { Cam } from "@/lib/dance/evaluate";
+import type { Cam } from "@/lib/dance/typen";
 import type { RoadieState } from "./vorspann-show";
 
 /**

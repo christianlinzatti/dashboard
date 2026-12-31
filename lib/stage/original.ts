@@ -1,6 +1,7 @@
 import type { Choreography } from "@/lib/dance/typen";
 import type { Original } from "@/lib/info/original-schema";
 import type { SongStatic } from "@/lib/song-context/schema";
+import { titelAbMs } from "./eroeffnung";
 import { ease, WARM_WHITE } from "./head-motion";
 import { lichtAera, NEON } from "./licht-stil";
 import type { LightFrame } from "@/lib/stage/typen";
@@ -29,14 +30,14 @@ const ausAdresse = (): Original | null => {
   return { kuenstler: kuenstler.slice(0, 200), ...(Number(jahr) && { jahr: Number(jahr) }), ...(titel && { titel }) };
 };
 
-type Zeiten = Pick<Choreography, "vorspann" | "barMs" | "beatMs" | "durationMs">;
+type Zeiten = Pick<Choreography, "vorspann" | "barMs" | "beatMs" | "durationMs" | "staging">;
 
 /** Von wann bis wann die Tafel steht: nach dem Titel, sonst auf der nächsten Eins, sobald das Original bekannt ist */
 export function originalFenster(c: Zeiten, song: Pick<SongStatic, "original">): OriginalFenster | null {
   const forced = ausAdresse();
   const o = forced ? { ...forced, abMs: 0 } : song.original;
   if (!o) return null;
-  const start = c.vorspann?.einsatzMs ?? 0;
+  const start = titelAbMs(c);
   const takt = Math.max(TITEL_BARS + ABSTAND_BARS, Math.ceil((o.abMs - start) / c.barMs));
   const vonMs = start + takt * c.barMs;
   const bisMs = vonMs + ORIGINAL_BARS * c.barMs;

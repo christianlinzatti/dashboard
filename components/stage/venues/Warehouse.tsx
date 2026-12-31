@@ -32,7 +32,7 @@ export function Warehouse({
   accent,
   beatMs,
   choreo,
-}: VenueProps & { beatMs: number; choreo: Pick<Choreography, "beatMs" | "mitrufe"> }) {
+}: VenueProps & { beatMs: number; choreo: Pick<Choreography, "beatMs" | "mitrufe" | "staging"> }) {
   const tex = useMemo(() => {
     const t = concreteTexture("beton-wand");
     t.repeat.set(4, 2);

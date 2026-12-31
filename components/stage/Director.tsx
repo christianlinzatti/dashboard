@@ -20,8 +20,7 @@ import { hoereTanz } from "@/lib/stage/gruppentanz";
 import { gruppentanzBlick, gruppentanzOf, gruppentanzPlaetze } from "@/lib/stage/gruppentaenze";
 import { useGruppentanz } from "./useGruppentanz";
 import { mitGesten } from "@/lib/stage/rollen";
-import { gastLaserAt } from "@/lib/stage/gastauftritt";
-import { voteLaserAt } from "@/lib/stage/sieger-laser";
+import { laserSchriftAt } from "@/lib/stage/laser-schrift";
 import { forcedVote, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { forcedLichtStil } from "@/lib/stage/licht-stil";
 import { forcedNachspiel, nachspiel, replayAt, nachspielAt } from "@/lib/stage/nachspiel";
@@ -162,10 +161,9 @@ import {
   laserHeartAt,
   laserBangAt,
   laserStarAt,
-  laserTitleAt,
   withLaserCountdown,
 } from "@/lib/stage/laser-figuren";
-import { laserLeadAt, withLaserTitle } from "@/lib/stage/laser-name";
+import { withLaserTitle } from "@/lib/stage/laser-name";
 
 /** Nebelbeginn der Szene (siehe <fog> in Stage.tsx) */
 export const FOG_NEAR = 9;
@@ -730,10 +728,7 @@ export function Director({
           laserBangAt(encorePlan, choreo, t) ??
           laserStarAt(nameCallPlan, (id) => positions[id]?.[0], choreo.beatMs, t),
       ),
-      laserTitleAt(choreo, t) ??
-        gastLaserAt(choreo, t) ??
-        voteLaserAt(demoVote ?? zugabeVote.getState().vote, choreo.trackKey, choreo, t) ??
-        laserLeadAt(choreo, t),
+      laserSchriftAt(choreo, t, demoVote ?? zugabeVote.getState().vote),
     );
     const lf = umbauLicht(playing ? withRave(withBengalo(lfShow, choreo, t), choreo, t) : lfShow, umbau);
     lightsRef.current = lf;

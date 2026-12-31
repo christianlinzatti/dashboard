@@ -1,4 +1,5 @@
-import { REF_ASPECT, type Cam } from "@/lib/dance/evaluate";
+import { REF_ASPECT } from "@/lib/dance/evaluate";
+import type { Cam } from "@/lib/dance/typen";
 
 /**
  * Tiefenschärfe wie bei einer Konzertkamera (nur „hoch“): In Nahaufnahmen bleibt scharf, worauf die Kamera zielt, alles

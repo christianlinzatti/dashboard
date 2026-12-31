@@ -140,9 +140,9 @@ export type LaserFigure = 1 | 2 | 3 | "herz" | "blitz" | "stern" | "ausruf";
  */
 export type LaserFigureState = { digit: LaserFigure; draw: number; level?: number; x?: number };
 
-/** Was die Laser auf die Rückwand schreiben: `text` Songtitel oder Name des Leads, `draw` 0..1, `level` Helligkeit */
+/** Was die Laser auf die Rückwand schreiben: `text` Songtitel, Name des Leads, des Abends …, `draw` 0..1, `level` Helligkeit */
 export type LaserWriting = {
-  text: "titel" | "lead" | "gast" | "sieger";
+  text: "titel" | "lead" | "gast" | "sieger" | "abend";
   draw: number;
   level: number;
   /** Rahmen um den Namen des Leads: wie weit gezeichnet (0..1) */

@@ -1,4 +1,5 @@
-import type { Cam, Layer } from "@/lib/dance/evaluate";
+import type { Layer } from "@/lib/dance/evaluate";
+import type { Cam } from "@/lib/dance/typen";
 import { PUBLIKUM_CAM } from "@/lib/dance/evaluate";
 import type { Vec2 } from "@/lib/dance/formations";
 import { IDLE_CLIP } from "@/lib/dance/clips";

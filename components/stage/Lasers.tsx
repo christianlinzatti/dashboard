@@ -112,8 +112,8 @@ const TITLE_WIDTH = 5.6;
 
 const TITLE_MAX_HEIGHT = 0.9;
 
-/** Titel als leuchtende Umrissschrift (weiß, die Farbe kommt vom Material); Breite/Höhe in Metern */
-function titleTexture(title: string): { texture: CanvasTexture; width: number; height: number } | null {
+/** Titel als leuchtende Umrissschrift (weiß, die Farbe kommt vom Material); Breite/Höhe in Metern. `gross`: der Name des Abends, dicker und mit Füllung */
+function titleTexture(title: string, gross = false): { texture: CanvasTexture; width: number; height: number } | null {
   if (typeof document === "undefined" || !title.trim()) return null;
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -130,13 +130,17 @@ function titleTexture(title: string): { texture: CanvasTexture; width: number; h
   const squeeze = Math.min(1, canvas.width / textW);
   ctx.setTransform(squeeze, 0, 0, 1, canvas.width / 2, canvas.height / 2);
   ctx.strokeStyle = "#ffffff";
-  ctx.lineWidth = 5;
+  ctx.lineWidth = gross ? 8 : 5;
   ctx.lineJoin = "round";
   ctx.strokeText(title, 0, 0);
+  if (gross) {
+    ctx.fillStyle = "rgb(255 255 255 / 0.4)";
+    ctx.fillText(title, 0, 0);
+  }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   const aspect = canvas.width / canvas.height;
-  const height = Math.min(TITLE_MAX_HEIGHT, TITLE_WIDTH / aspect);
+  const height = Math.min(gross ? 1.2 : TITLE_MAX_HEIGHT, (gross ? 7 : TITLE_WIDTH) / aspect);
   return { texture, width: height * aspect, height };
 }
 
@@ -151,6 +155,7 @@ export function Lasers({
   lead = "",
   guest = "",
   winner = "",
+  abend = "",
 }: {
   count: number;
   lightsRef: React.RefObject<LightFrame | null>;
@@ -162,6 +167,8 @@ export function Lasers({
   guest?: string;
   /** Titel des Siegers der Zugabe-Abstimmung (lib/stage/sieger-laser.ts) */
   winner?: string;
+  /** Name des Abends (lib/stage/eroeffnung.ts) */
+  abend?: string;
 }) {
   const group = useRef<Group>(null);
   const titleMesh = useRef<Mesh>(null);
@@ -174,6 +181,8 @@ export function Lasers({
   useEffect(() => () => guestTex?.texture.dispose(), [guestTex]);
   const winnerTex = useMemo(() => (winner ? titleTexture(winner) : null), [winner]);
   useEffect(() => () => winnerTex?.texture.dispose(), [winnerTex]);
+  const abendTex = useMemo(() => (abend ? titleTexture(abend, true) : null), [abend]);
+  useEffect(() => () => abendTex?.texture.dispose(), [abendTex]);
   const beams = useRef<InstancedMesh>(null);
   const strokes = useRef<InstancedMesh>(null);
   const material = useRef<MeshBasicMaterial>(null);
@@ -230,7 +239,9 @@ export function Lasers({
           ? guestTex
           : l.title?.text === "sieger"
             ? winnerTex
-            : titleTex;
+            : l.title?.text === "abend"
+              ? abendTex
+              : titleTex;
     // Stern und Ausrufezeichen dürfen neben dem Namen stehen – dann teilen sich Figur und Schrift die Strahlen
     const written = (!fig?.length || besideWriting(l.figure?.digit)) && l.title && tex ? l.title : null;
     // das Ausrufezeichen steht rechts hinter dem Namen
@@ -450,6 +461,8 @@ export function Lasers({
       strokeMaterial.current.opacity = Math.max(flash, Math.min(l.figure?.level ?? 1, frame.length ? (written?.level ?? 1) : 1));
     if (written && titleMaterial.current) {
       titleMaterial.current.color.set(l.color).lerp(STROKE_WHITE, 0.35);
+      // der Name des Abends strahlt durch den Nebel der Halle
+      if (written.text === "abend") titleMaterial.current.color.lerp(STROKE_WHITE, 0.5).multiplyScalar(1.7);
       titleMaterial.current.opacity = written.level;
     }
   });

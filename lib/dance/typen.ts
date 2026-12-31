@@ -381,6 +381,20 @@ export type Staging = {
   zechenlaser?: RefrainLaser<Zechenfigur>[];
   /** Zugabe: die Band kommt zum Songbeginn von der Seite zurück an ihre Instrumente */
   encore?: boolean;
+  /** erster Song eines Abends in einer Musikrichtung (lib/stage/eroeffnung.ts) */
+  eroeffnung?: Eroeffnung;
+};
+
+/** Kamera: Ort, Blickpunkt (m) und Öffnungswinkel (Grad) */
+export type Cam = { pos: readonly [number, number, number]; target: readonly [number, number, number]; fov: number };
+
+/** Der Name des Abends auf der Rückwand: entsteht ab `startMs`, ist zu `fertigMs` (dem Einsatz) fertig, steht bis `endMs` */
+export type Eroeffnung = {
+  art: "laser" | "graffiti" | "stahl";
+  zeilen: readonly [string, string];
+  startMs: number;
+  fertigMs: number;
+  endMs: number;
 };
 
 export type SingAlong = { startMs: number; endMs: number };
