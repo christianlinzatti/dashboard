@@ -4,7 +4,10 @@ import { useEffect, useState } from "react";
 import { neuerSeed, spieleKonzert, type KonzertAntwort } from "@/lib/playlists/client";
 import { setlist, type SetlistStand } from "@/lib/playlists/planen";
 import type { Richtung } from "@/lib/playlists/richtung";
-import { KONZERT_LAENGEN, KONZERT_MAX, LIEBLINGE, MEISTGEHOERT, type QuelleId } from "@/lib/playlists/schema";
+import { KONZERT_LAENGEN, KONZERT_MAX, LIEBLINGE, MEISTGEHOERT, type PlaylistStil, type QuelleId } from "@/lib/playlists/schema";
+import { buehneFuer } from "@/lib/playlists/stil";
+import { useSettings } from "@/lib/settings";
+import { THEMES } from "@/lib/stage/themes";
 import type { EveningPhase } from "@/lib/show/evening";
 import { Fehler, Laedt } from "../Zustaende";
 import { knopf, wahl } from "../ui/stil";
@@ -29,7 +32,7 @@ const SAMMLUNG: Partial<Record<QuelleId, string>> = {
 };
 
 /** woraus das Konzert entsteht */
-export type Quelle = { id: QuelleId; name: string };
+export type Quelle = { id: QuelleId; name: string; stil?: PlaylistStil };
 
 /** aufeinanderfolgende Songs derselben Phase */
 function abschnitte(liste: KonzertAntwort["songs"]) {
@@ -56,6 +59,7 @@ export function KonzertPlaner({
 }) {
   const [minuten, setMinuten] = useState<number>(KONZERT_LAENGEN[1]);
   const [seed, setSeed] = useState(neuerSeed);
+  const eingestellt = useSettings((s) => s.stage);
   const [versuch, setVersuch] = useState(0);
   const [richtungen, setRichtungen] = useState<readonly Richtung[]>([]);
   const [stand, setStand] = useState<(SetlistStand & { frage: string }) | null>(null);
@@ -74,6 +78,8 @@ export function KonzertPlaner({
     })();
     return () => ctrl.abort();
   }, [ids, minuten, seed, nur, frage]);
+  // eigene Bühne der Playlist oder in den Einstellungen gewählt: die geht vor
+  const buehne = eingestellt === "auto" && !listen.some((p) => p.stil?.buehne) ? buehneFuer(richtungen) : null;
   const laedt = stand?.frage !== frage;
   const plan = stand?.plan;
   const sucht = laedt ? 0 : (stand?.sucht ?? 0);
@@ -105,6 +111,11 @@ export function KonzertPlaner({
         ))}
       </div>
       <RichtungWahl gewaehlt={richtungen} waehle={setRichtungen} />
+      {buehne && (
+        <p className="text-sm text-white/70" data-testid="konzert-buehne">
+          Bühne für den ganzen Abend: {THEMES[buehne].label}
+        </p>
+      )}
       {laedt && !plan && <Laedt text="Songs ansehen und Setlist planen …" zeilen={3} />}
       {sucht > 0 && (
         <p className="text-sm text-white/70" role="status" data-testid="konzert-sucht">

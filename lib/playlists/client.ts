@@ -78,7 +78,7 @@ export type KonzertAntwort = ResponseOf<typeof api.playlistKonzert>;
 
 /** geplante Setlist spielen – genau so, wie sie gerade zu sehen ist */
 export async function spieleKonzert(
-  plan: Pick<KonzertAntwort, "name" | "imageUrl" | "songs" | "quellen">,
+  plan: Pick<KonzertAntwort, "name" | "imageUrl" | "songs" | "quellen" | "richtungen">,
   fetchImpl?: typeof fetch,
 ): Promise<Gespielt> {
   const songs = plan.songs.map(({ uri, title, artist, imageUrl, durationMs, phase, energie }) => ({
@@ -93,7 +93,14 @@ export async function spieleKonzert(
   const aus = plan.quellen.filter((q) => q.songs > 0).map((q) => q.id);
   const id = aus[0];
   if (!id) return { ok: false, text: "Das Konzert hat keine Songs." };
-  const konzert = { id, ...(aus.length > 1 ? { aus } : {}), name: plan.name, imageUrl: plan.imageUrl, songs };
+  const konzert = {
+    id,
+    ...(aus.length > 1 ? { aus } : {}),
+    name: plan.name,
+    imageUrl: plan.imageUrl,
+    richtungen: plan.richtungen,
+    songs,
+  };
   return alsText(await send(api.playlistPlay, { konzert }, fetchImpl));
 }
 

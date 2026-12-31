@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { programmStore } from "@/lib/playlists/programm";
 import { MOTTO_MAX, playlistStilSchema, type PlaylistRef, type Programm } from "@/lib/playlists/schema";
-import { FREMD_MAX, stilAus, stilText } from "@/lib/playlists/stil";
+import { RICHTUNGEN, type Richtung } from "@/lib/playlists/richtung";
+import { abendBuehne, buehneFuer, FREMD_MAX, stilAus, stilText } from "@/lib/playlists/stil";
 
 const id = (n: number) => String(n).padStart(22, "a");
 const programm = (extra: Partial<Programm> = {}): Programm => ({
@@ -71,6 +72,38 @@ describe("Eigene Handschrift einer Playlist", () => {
     expect(stilText(null)).toBe("");
     expect(playlistStilSchema.safeParse({ motto: "x".repeat(MOTTO_MAX + 1) }).success).toBe(false);
     expect(playlistStilSchema.safeParse({ buehne: "mond" }).success).toBe(false);
+  });
+});
+
+describe("Konzert in einer Musikrichtung", () => {
+  beforeEach(() => programmStore.getState().leeren());
+  const abend = () => abendBuehne(programmStore.getState());
+  const konzert = (...richtungen: Richtung[]) => programm({ art: "konzert", ...(richtungen.length ? { richtungen } : {}) });
+
+  it("eine Bühne für den Abend; passen die Richtungen nicht zusammen, wählt jeder Song", () => {
+    expect(RICHTUNGEN.map((r) => buehneFuer([r]))).toEqual(["lagerhalle", "hinterhof", "hinterhof", "zeche"]);
+    expect(buehneFuer(["deutschrap", "hiphop"])).toBe("hinterhof");
+    expect(buehneFuer(["techno", "deutschrock"])).toBeNull();
+    expect(buehneFuer()).toBeNull();
+  });
+
+  it("steht auch bei Wünschen, weicht der Hand und endet mit dem Konzert; ein anderer Abend beginnt neu", () => {
+    spiele(0);
+    programmStore.getState().lade(konzert("techno"));
+    expect(abend()).toBe("lagerhalle");
+    for (let i = 0; i < FREMD_MAX; i++) spiele(50 + i);
+    expect(abend()).toBe("lagerhalle");
+    spiele(99);
+    expect(abend()).toBeNull();
+    spiele(1);
+    programmStore.getState().umgestellt("buehne");
+    programmStore.getState().lade(konzert("techno"));
+    expect(abend()).toBeNull();
+    // dieselben Quellen, andere Musikrichtung: ein neues Konzert
+    programmStore.getState().lade(konzert("deutschrock"));
+    expect(abend()).toBe("zeche");
+    programmStore.getState().lade(konzert());
+    expect(abend()).toBeNull();
   });
 });
 

@@ -79,6 +79,7 @@ function planen(wunsch: Wunsch) {
       name: mitRichtung(gemeinsamerName(dabei.map((x) => x!.name)), richtungen),
       imageUrl: dabei.find((x) => x?.imageUrl)?.imageUrl,
       quellen,
+      ...(richtungen.length ? { richtungen } : {}),
       dauerMs: plan.dauerMs,
       gemessen: plan.gemessen,
       ...(plan.offen ? { offen: plan.offen } : {}),

@@ -334,6 +334,59 @@ test.describe("Spotify-Anbindung", () => {
     await expect(buehne).toHaveAttribute("data-theme", "lagerhalle");
   });
 
+  test("Deutschrock-Konzert: die Zeche steht den ganzen Abend, auch beim Techno-Song; von Hand umstellen geht vor", async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, stage: "auto" })),
+    );
+    const nr = (s: string) => s.padStart(22, "x");
+    const songs = [
+      { ...track, id: nr("a1"), name: "Testlied", artists: [{ id: "ka", name: "Erste Band" }] },
+      { ...track, id: nr("b2"), name: "Zweites Lied", artists: [{ id: "kb", name: "Zweite Band" }] },
+    ];
+    let platz = 0;
+    let regie = "";
+    await page.route("**/api/now-playing", (route) =>
+      route.fulfill({ json: { state: "playing", progressMs: 1000, fetchedAt: 0, track: songs[platz] } }),
+    );
+    await page.route("**/api/lyrics?*", (r) => r.fulfill({ json: { lyrics: null, attempts: [] } }));
+    // ohne die Regel stünde jeder Techno-Song in der Fabrikhalle
+    await page.route("**/api/show?*", (r) => {
+      regie += new URL(r.request().url()).searchParams.get("track");
+      return r.fulfill({
+        json: { genres: ["techno"], mood: "energetisch", brief: null, source: { tags: "lastfm", brief: null } },
+      });
+    });
+    await page.route("**/api/playlists/programm*", (r) =>
+      r.fulfill({
+        json: {
+          programm: {
+            id: "spotify:collection",
+            art: "konzert",
+            name: "Lieblingssongs: Deutschrock",
+            richtungen: ["deutschrock"],
+            total: 2,
+            songs: songs.map((s) => ({ title: s.name, artist: s.artists[0]!.name, uri: `spotify:track:${s.id}` })),
+          },
+          stil: null,
+          gemischt: null,
+          naechste: [],
+        },
+      }),
+    );
+    await page.goto("/");
+    const buehne = page.locator("[data-theme]");
+    await expect(buehne).toHaveAttribute("data-theme", "zeche", { timeout: 30_000 });
+    platz = 1;
+    await page.evaluate(() => window.dispatchEvent(new Event("ss:poll-now")));
+    await expect(page.getByTestId("now-playing")).toContainText("Zweites Lied");
+    await expect.poll(() => regie).toContain(songs[1]!.id);
+    await expect(buehne).toHaveAttribute("data-theme", "zeche");
+    await tapControl(page, page.getByTestId("stage-toggle"));
+    await expect(buehne).not.toHaveAttribute("data-theme", "zeche", { timeout: 30_000 });
+  });
+
   test("Albumabend: das Bühnenbild bleibt, und zwischen den Songs gibt es keinen Umbau", async ({ page }) => {
     await page.addInitScript(() =>
       localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, stage: "auto" })),

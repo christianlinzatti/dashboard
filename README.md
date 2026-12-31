@@ -272,6 +272,8 @@ kommt von Deezer (ohne Schlüssel) und gilt für den Künstler, nicht für den e
 Dance. Beim ersten Mal wächst die Setlist, während der Server die Künstler nachschlägt; danach sind sie 30 Tage gemerkt.
 Ist jemand falsch einsortiert (Westernhagen steht bei Deezer unter Pop), öffnest du „Falsch einsortiert? Künstler zuordnen“ und
 wählst die Richtung selbst. Das gilt für alle Konzerte und bleibt im Konto gespeichert.
+Auch die Bühne zieht mit: Techno spielt den ganzen Abend in der Fabrikhalle (in der Auswahl „Lagerhalle“), Deutschrap und Hip-Hop im
+Hinterhof, Deutschrock in der Zeche. Das gilt, solange die Bühne auf „automatisch“ steht; eine eigene Handschrift der Playlist geht vor.
 Dasselbe geht an der Fernbedienung (Abschnitt „Playlists“, mit Konto auch aus den Lieblingssongs) und per Alexa: „spiel ein
 Techno Konzert aus meinen Lieblingssongs“. Dafür das Sprachmodell (`alexa/de-DE.json`) neu hochladen.
 

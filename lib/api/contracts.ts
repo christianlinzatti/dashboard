@@ -46,6 +46,7 @@ const konzertAntwort = z.object({
   /** Playlists im Konzert mit ihrer Anzahl Songs; 0: nicht lesbar oder nichts davon bei Spotify gefunden */
   quellen: z.array(z.object({ id: quelleIdSchema, songs: z.number().int().nonnegative() })).max(KONZERT_QUELLEN),
   songs: z.array(programmSongSchema.extend({ energie: z.number().min(0).max(1), gemessen: z.boolean() })).max(KONZERT_MAX),
+  richtungen: programmSchema.shape.richtungen,
   dauerMs: z.number().nonnegative(),
   gemessen: z.number().min(0).max(1),
   /** so viele Künstler schlägt der Server noch nach (Musikrichtung) – dann gleich noch einmal fragen */
@@ -335,7 +336,7 @@ export const api = {
       /** geplantes Konzert: genau diese Songs in dieser Reihenfolge */
       z.object({
         konzert: programmSchema
-          .pick({ id: true, aus: true, name: true, imageUrl: true })
+          .pick({ id: true, aus: true, name: true, imageUrl: true, richtungen: true })
           .extend({ songs: z.array(programmSongSchema).min(1).max(KONZERT_MAX) }),
       }),
       /** einen Song (z. B. aus einer Deezer-Playlist) bei Spotify suchen und spielen bzw. anhängen */

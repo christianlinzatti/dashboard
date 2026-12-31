@@ -18,7 +18,7 @@ export function GemeinsamesKonzert({
   say: (r: { ok: boolean; text: string }, titel: string) => void;
 }) {
   const [ids, setIds] = useState<readonly string[]>([]);
-  const lesbar: (Quelle & Pick<PlaylistRef, "stil">)[] = [...saved.filter((p) => p.readable !== false), ...sammlungen];
+  const lesbar: Quelle[] = [...saved.filter((p) => p.readable !== false), ...sammlungen];
   const listen = ids.flatMap((id) => lesbar.find((p) => p.id === id) ?? []);
   const voll = listen.length >= KONZERT_QUELLEN;
   const mitStil = listen.find((p) => stilText(p.stil));
