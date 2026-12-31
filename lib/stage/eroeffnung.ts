@@ -64,11 +64,15 @@ export const eroeffnungsText = ({ zeilen: [a, b] }: Eroeffnung) => (b.startsWith
 
 /** Der große Moment der Bühne zum Einsatz – nur mit Vorspann, sonst fehlt der dunkle Takt zum Anlaufen */
 export function eroeffnungsSignature(c: Pick<Choreography, "vorspann" | "barMs">, e: Eroeffnung | null): Signature[] {
-  if (!e || !c.vorspann || e.art === "laser") return [];
-  const { startMs, fertigMs: peakMs, endMs } = e;
+  return e && c.vorspann ? momentVon(e, e.endMs + c.barMs) : [];
+}
+
+/** Hinterhof und Zeche: ihr großer Moment (Fenster-Equalizer, Abstich) mit dem Höhepunkt zum fertigen Schriftzug */
+export function momentVon({ art, startMs, fertigMs: peakMs, endMs: schluss }: Eroeffnung, endMs: number): Signature[] {
+  if (art === "laser") return [];
   // die Kamera bleibt vorn: der Name soll zu lesen sein
-  const shot = { preset: "aufblick", startMs: endMs, endMs } as const;
-  return [{ kind: e.art === "stahl" ? "abstich" : "fensterlicht", startMs, peakMs, endMs: endMs + c.barMs, shot }];
+  const shot = { preset: "aufblick", startMs: schluss, endMs: schluss } as const;
+  return [{ kind: art === "stahl" ? "abstich" : "fensterlicht", startMs, peakMs, endMs, shot }];
 }
 
 type MitEroeffnung = Pick<Choreography, "staging" | "vorspann" | "barMs" | "beatMs">;
@@ -109,13 +113,17 @@ export function eroeffnungsTafelAt(c: MitEroeffnung, t: number) {
 
 export function eroeffnungsLaserAt(c: MitEroeffnung, t: number): LaserWriting | null {
   const e = laufend(c, t);
-  if (e?.art !== "laser") return null;
-  const rahmenAb = e.fertigMs - FRAME_DRAW_BEATS * c.beatMs;
+  return e?.art === "laser" ? laserVon(e, t, c.beatMs) : null;
+}
+
+/** Laser schreiben den Namen, rahmen ihn und fächern, wenn er fertig ist */
+export function laserVon(e: Eroeffnung, t: number, beatMs: number): LaserWriting {
+  const rahmenAb = e.fertigMs - FRAME_DRAW_BEATS * beatMs;
   const clamp = (x: number) => Math.max(0, Math.min(1, x));
   return {
     text: "abend",
     draw: clamp((t - e.startMs) / (rahmenAb - e.startMs)),
-    level: clamp((e.endMs - t) / (2 * c.beatMs)),
+    level: clamp((e.endMs - t) / (2 * beatMs)),
     frame: clamp((t - rahmenAb) / (e.fertigMs - rahmenAb)),
     flash: t < e.fertigMs ? 0 : Math.exp(-(t - e.fertigMs) / FRAME_FLASH_MS),
     fan: leadFanAt(e.fertigMs, t),

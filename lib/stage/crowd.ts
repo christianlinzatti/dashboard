@@ -1,3 +1,4 @@
+import { halbzeitMenge } from "./halbzeit";
 import { anschlussWeight } from "@/lib/show/anschluss";
 import { exitAt, phraseIndexAt } from "@/lib/dance/zeit";
 import { countdownAt, type PauseState } from "@/lib/dance/pauses";
@@ -680,6 +681,18 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   if (regen > 0) frame = mix(frame, { ...frame, phones: 0.06, mosh: 0, circle: 0 }, regen);
   // „Ohoho“ und das Johlen vor dem Drop (lib/stage/menge-rufe.ts)
   frame = rufeCrowd(c, t, frame);
+  // Halbzeit des Konzerts: hochklatschen (Techno: Hände hoch) bis zum Knall, dann springen alle
+  const mitte = halbzeitMenge(c, t);
+  if (mitte)
+    frame = mix(
+      mix(
+        frame,
+        style === "techno" ? { ...BUILD, clap: 0 } : { ...frame, clap: 1, hands: Math.min(frame.hands, 0.3) },
+        mitte.klatschen,
+      ),
+      DROP,
+      mitte.jubel,
+    );
   // Abgang: Applaus setzt mit dem Winken ein (über einen Schlag)
   const exit = exitAt(c, t);
   if (exit) {

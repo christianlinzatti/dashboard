@@ -11,6 +11,7 @@ import { planWandlaser } from "@/lib/stage/hauswand-laser";
 import { planZechenlaser } from "@/lib/stage/zechen-laser";
 import { eroeffnungsSignature, planEroeffnung } from "./eroeffnung";
 import { finaleSignature, planAbendfinale, vorDemFinale } from "./abendfinale";
+import { halbzeitSignature, planHalbzeit } from "./halbzeit";
 import { planSignatures, type BusyWindow } from "./signature";
 import type { Theme } from "./themes";
 import type { ThemeId } from "@/lib/show/auswahl";
@@ -284,7 +285,7 @@ export const dronesFor = (phase: EveningPhase | null | undefined) => phase === "
 /** Alles zusammen für einen Song auf einer Bühne */
 export function planStaging(
   c: Choreography,
-  theme: Pick<Theme, "id" | "sky" | "lasers">,
+  theme: Pick<Theme, "id" | "sky" | "lasers" | "wall">,
   phase: EveningPhase | null | undefined,
   daylight: DayPhase | undefined,
   {
@@ -292,7 +293,8 @@ export function planStaging(
     ruhig,
     abend = "",
     finale: abschied = "",
-  }: { akustik?: boolean; ruhig?: boolean; abend?: string; finale?: string } = {},
+    halbzeit: mitte = "",
+  }: { akustik?: boolean; ruhig?: boolean; abend?: string; finale?: string; halbzeit?: string } = {},
 ): Staging {
   const builds = planBuilds(c);
   // Kreistanz, Polonaise, Line Dance: der Lead tanzt mit, statt auf den Laufsteg zu gehen
@@ -310,6 +312,8 @@ export function planStaging(
   const eroeffnung = planEroeffnung(c, theme, abend);
   const auftakt = eroeffnungsSignature(c, eroeffnung);
   const finale = planAbendfinale(c, theme, abschied);
+  const busy = bigMoments(c, akustik, drones);
+  const halbzeit = planHalbzeit(c, theme, mitte, busy);
   return {
     runway: runwayFor(phase) ? nebenKreis(planRunway(c, theme.id)) : null,
     instrumentalRunway: instrumentalRunwayFor(phase) ? nebenKreis(planInstrumentalRunway(c, theme.id)) : null,
@@ -319,11 +323,8 @@ export function planStaging(
     ...(akustik && { akustik }),
     signatures: [
       ...auftakt,
-      ...vorDemFinale(
-        clipShots(planSignatures(c, theme.id, [...auftakt, ...bigMoments(c, akustik, drones)]), builds),
-        finale,
-        c.barMs,
-      ),
+      ...vorDemFinale(clipShots(planSignatures(c, theme.id, [...auftakt, ...busy]), builds), finale ?? halbzeit, c.barMs),
+      ...halbzeitSignature(c, halbzeit),
       ...finaleSignature(finale),
     ],
     // Laser im Refrain: im Hinterhof auf den Hauswänden, in der Zeche durch den Rauch; nicht in ruhigen Songs
@@ -332,6 +333,7 @@ export function planStaging(
     encore: phase === "zugabe",
     ...(eroeffnung && { eroeffnung }),
     ...(finale && { finale }),
+    ...(halbzeit && { halbzeit }),
   };
 }
 

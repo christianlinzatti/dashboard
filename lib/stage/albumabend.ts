@@ -2,6 +2,7 @@ import { EXIT_BARS } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
 import { albumAbend, programmStore, standAus, type ProgrammSicht } from "@/lib/playlists/programm";
 import { cleanTitle } from "@/lib/lyrics/text";
+import { halbzeitTafelAt } from "./halbzeit";
 import { originalTafelAt } from "./original";
 import { tafelAt, type Tafel } from "./tafel";
 import type { SongStatic } from "@/lib/song-context/schema";
@@ -67,6 +68,9 @@ export function wandTafelAt(
   offsetMs = 0,
 ): Tafel | null {
   const zumSong = tafelAt(c, song, t, offsetMs);
+  // zur Halbzeit eines Konzerts gehört ihr die Wand, nur der Countdown geht vor
+  const halbzeit = zumSong?.kind === "countdown" ? null : halbzeitTafelAt(c, programmStore.getState(), t);
+  if (halbzeit) return halbzeit;
   // was man lesen will, wird nicht von den Rufen der Menge abgeschnitten
   const mitmachen = !!zumSong && MITMACHEN.has(zumSong.kind);
   const tafel = (mitmachen && originalTafelAt(c, song, t)) || (zumSong ?? originalTafelAt(c, song, t));

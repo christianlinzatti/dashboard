@@ -2,7 +2,7 @@ import { rng } from "@/lib/dance/rng";
 import { ohneDoppelzaehlung } from "@/lib/music/reccobeats";
 import type { EveningPhase } from "@/lib/show/evening";
 import type { Klang } from "@/lib/song-context/basis";
-import { KONZERT_MAX, KONZERT_MIN, type PlaylistTrack } from "./schema";
+import { halbzeitPlatz, KONZERT_MAX, KONZERT_MIN, type PlaylistTrack } from "./schema";
 
 /**
  * „Als Konzert“ (KONZEPT Stufe 22): aus einer Playlist wird eine Setlist mit Spannungsbogen – ein starker Auftakt, die
@@ -44,12 +44,14 @@ export function energieOf({ klang, bpm }: Partial<KlangWerte>): number | null {
   return Math.round(clamp(0.7 * klang.energie + 0.15 * tempo + 0.15 * (1 - klang.akustisch)) * 1000) / 1000;
 }
 
-/** Abendphase je Platz: Auftakt, erster Höhepunkt nach gut einem Drittel, Durchatmen, Finale, Zugabe */
+/** Abendphase je Platz: Auftakt, erster Höhepunkt zur Halbzeit, gleich danach Durchatmen, Finale, Zugabe */
 export function phasenFor(n: number): EveningPhase[] {
   const out = Array.from({ length: n }, (): EveningPhase => "steigerung");
-  if (n >= 6) out[Math.round(0.4 * (n - 1))] = "hoehepunkt";
-  if (n >= 5) out[Math.round(0.55 * (n - 1))] = "durchatmen";
-  if (n >= 14) out[Math.round(0.55 * (n - 1)) + 1] = "durchatmen";
+  // Platz ab 1 = der Song danach ab 0
+  const ruhe = Math.max(halbzeitPlatz(n), Math.round(0.55 * (n - 1)));
+  if (halbzeitPlatz(n)) out[halbzeitPlatz(n) - 1] = "hoehepunkt";
+  if (n >= 5) out[ruhe] = "durchatmen";
+  if (n >= 14) out[ruhe + 1] = "durchatmen";
   if (n >= 12) out[n - 3] = "hoehepunkt";
   if (n >= 3) out[n - 2] = "hoehepunkt";
   if (n >= 2) out[n - 1] = "zugabe";

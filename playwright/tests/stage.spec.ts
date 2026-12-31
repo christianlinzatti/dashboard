@@ -357,6 +357,25 @@ test.describe("Bühne & Licht", () => {
     expect(errors).toEqual([]);
   });
 
+  test("Halbzeit des Konzerts: Stand auf der Wand, die Karten warten – ohne LED-Wand nennt „Gleich“ den nächsten Song", async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const buehne = page.locator("[data-theme]");
+    const [konzert, gleich] = [page.getByTestId("concert-card"), page.getByTestId("up-next")];
+    await page.goto("/?demo=neonlicht&t=191500&programm=halbzeit&richtungen=deutschrap");
+    await ready(page);
+    await expect(buehne).toHaveAttribute("data-halbzeit", "3/6");
+    await expect(konzert).toHaveCount(0);
+    await expect(gleich).toHaveCount(0);
+    await page.goto("/?demo=neonlicht&t=191500&programm=halbzeit&richtungen=techno");
+    await ready(page);
+    await expect(buehne).toHaveAttribute("data-halbzeit", "3/6");
+    await expect(konzert).toHaveCount(0);
+    await expect(gleich).toHaveAttribute("data-visible", "true");
+    expect(errors).toEqual([]);
+  });
+
   // Lange Ausklänge: das Licht wechselt die Stimmung, dazu ein stiller Moment
   for (const [art, demo, t, marke] of [
     ["gluehwuermchen", "abendrot", 94_000, /\+?gluehwuermchen$/],

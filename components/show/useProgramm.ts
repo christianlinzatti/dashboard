@@ -11,7 +11,7 @@ import { isThemeChoice } from "@/lib/stage/themes";
 import { RICHTUNGEN } from "@/lib/playlists/richtung";
 import { platzIn, programmStore } from "@/lib/playlists/programm";
 import type { SongStatic } from "@/lib/song-context/schema";
-import { programmKennung, type PlaylistStil, type Programm } from "@/lib/playlists/schema";
+import { halbzeitPlatz, programmKennung, type PlaylistStil, type Programm } from "@/lib/playlists/schema";
 
 /** so lange nach dem Songwechsel fragen: Spotify braucht einen Moment, bis die Warteschlange stimmt */
 const NACH_WECHSEL_MS = 1500;
@@ -136,7 +136,7 @@ function demoStil(): PlaylistStil | null {
 }
 
 /**
- * Demos: Programm aus den Demo-Songs (`?programm=1`, `erster`, `letzter`; Albumabend: `album`, `albumende`), sonst keins;
+ * Demos: Programm aus den Demo-Songs (`?programm=1`, `erster`, `letzter`, Konzert: `halbzeit`; Albumabend: `album`, `albumende`), sonst keins;
  * `&richtungen=techno` macht daraus einen Abend in dieser Musikrichtung
  */
 function demoProgramm(demo: string): Programm | null {
@@ -152,12 +152,16 @@ function demoProgramm(demo: string): Programm | null {
   }));
   const at = songs.findIndex((s) => s.uri.endsWith(`:${fx.trackKey}`));
   const [dieser] = songs.splice(at, 1);
-  const stelle = { erster: 0, album: 2, letzter: songs.length, albumende: songs.length }[wunsch] ?? 1;
+  // für eine Halbzeit reichen fünf Demo-Songs nicht: einer kommt zweimal
+  if (wunsch === "halbzeit") songs.push(songs[0]!);
+  const halbzeit = Math.max(0, halbzeitPlatz(songs.length + 1) - 1);
+  const stelle = { erster: 0, halbzeit, album: 2, letzter: songs.length, albumende: songs.length }[wunsch] ?? 1;
   songs.splice(stelle, 0, dieser!);
   if (wunsch.startsWith("album"))
     return { id: `spotify:album:${"0".repeat(22)}`, art: "album", name: "Nachtschicht", total: songs.length, songs };
   const gewollt = new URLSearchParams(window.location.search).get("richtungen")?.split(",") ?? [];
   const richtungen = RICHTUNGEN.filter((r) => gewollt.includes(r));
   const abend = { id: `spotify:playlist:${"0".repeat(22)}`, name: "Sommer 2026", total: songs.length, songs };
+  if (wunsch === "halbzeit") return { ...abend, art: "konzert", ...(richtungen.length && { richtungen }) };
   return richtungen.length ? { ...abend, art: "konzert", richtungen } : { ...abend, art: "playlist" };
 }

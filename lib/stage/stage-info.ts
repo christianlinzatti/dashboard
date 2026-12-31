@@ -12,7 +12,7 @@ type StageNow = {
   /** Stellen im Song für Regie-Notizen (lib/show/regie-notiz.ts) */
   orte?: AblaufOrt[];
 };
-type AbendInfo = { trackKey: string } & Pick<Staging, "eroeffnung" | "finale">;
+type AbendInfo = { trackKey: string } & Pick<Staging, "eroeffnung" | "finale" | "halbzeit">;
 /** Vorspann des laufenden Songs für den Ton der Menge (Sprechchor, Mikrofon-Check des Roadies) */
 type OpeningSound = { trackKey: string; chant: NameSyllable[]; micCheck: MicCheck | null };
 
@@ -27,7 +27,7 @@ export const stageInfo = createStore<{
   momente: { trackKey: string; plan: PlanMoment[] } | null;
   /** was die Menge während des Songs ruft und singt (lib/live/mitruf.ts) */
   mitrufe: { trackKey: string; plan: Mitruf[] } | null;
-  /** Eröffnung und Finale des Abends: solange sein Name auf der Wand steht, halten sich die Einblendungen zurück */
+  /** Eröffnung, Halbzeit und Finale des Abends: solange sein Name auf der Wand steht, halten sich die Einblendungen zurück */
   abend: AbendInfo | null;
   set: (c: StageNow | null) => void;
   setOpening: (o: OpeningSound | null) => void;

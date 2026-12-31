@@ -385,6 +385,8 @@ export type Staging = {
   eroeffnung?: Eroeffnung;
   /** … und der letzte (lib/stage/abendfinale.ts) */
   finale?: Eroeffnung;
+  /** Halbzeit eines Konzerts (lib/stage/halbzeit.ts) */
+  halbzeit?: Halbzeit;
 };
 
 /** Kamera: Ort, Blickpunkt (m) und Öffnungswinkel (Grad) */
@@ -397,6 +399,18 @@ export type Eroeffnung = {
   startMs: number;
   fertigMs: number;
   endMs: number;
+};
+
+/**
+ * Halbzeit: Schriftzug wie zur Eröffnung (`art` null: ohne), ab `listeMs` Stand (`nr` von `von` Songs) und nächste Songs; `wand`: auf der
+ * LED-Wand, sonst schreiben die Laser den Stand
+ */
+export type Halbzeit = Omit<Eroeffnung, "art"> & {
+  art: Eroeffnung["art"] | null;
+  nr: number;
+  von: number;
+  listeMs: number;
+  wand: boolean;
 };
 
 export type SingAlong = { startMs: number; endMs: number };

@@ -6,6 +6,7 @@ import { Color, type InstancedMesh, Matrix4, type Mesh, type ShaderMaterial } fr
 import type { Choreography } from "@/lib/dance/typen";
 import { songContext } from "@/lib/song-context/store";
 import { wallIgnitionAt } from "@/lib/stage/signature";
+import { roehreHalbzeit } from "@/lib/stage/halbzeit";
 import { roehreAn } from "@/lib/stage/abendfinale";
 import { roehrenAt } from "@/lib/stage/wand-rufe";
 import { TRUSS_Y, TRUSS_Z } from "../layout";
@@ -24,7 +25,7 @@ const flangeMatrices = BEAM_Z.flatMap((z) => [-0.25, 0.25].map((y) => mat({ p: [
 
 /**
  * Rohe Betonwand mit senkrechten Leuchtröhren (blitzen im Takt), Stahlträger unter der Decke, Säulen.
- * Vor dem Drop im Techno füllen sich die Röhren von unten nach oben (lib/stage/wand-rufe.ts), im Finale des Abends erlöschen sie.
+ * Vor dem Drop im Techno füllen sich die Röhren von unten nach oben (lib/stage/wand-rufe.ts), im Finale des Abends erlöschen sie, zur Halbzeit sind sie der Fortschrittsbalken.
  * Signature-Moment „Traverse“: die Traverse senkt sich und fährt im Aufbau hoch (Lampen hängen daran, siehe
  * MovingHeads), beim Einsatz zündet eine LED-Wand, die bis dahin unsichtbar auf dem Beton hing.
  */
@@ -33,7 +34,7 @@ export function Warehouse({
   accent,
   beatMs,
   choreo,
-}: VenueProps & { beatMs: number; choreo: Pick<Choreography, "beatMs" | "mitrufe" | "staging"> }) {
+}: VenueProps & { beatMs: number; choreo: Pick<Choreography, "barMs" | "beatMs" | "mitrufe" | "staging"> }) {
   const tex = useMemo(() => {
     const t = concreteTexture("beton-wand");
     t.repeat.set(4, 2);
@@ -96,15 +97,18 @@ export function Warehouse({
     }
     for (let i = 0; i < TUBES; i++) {
       // Lauflicht beim großen Einsatz, sonst abwechselnd rot/weiß im Takt; nach der Zündung der LED-Wand alle hell
-      const on = roehren
-        ? roehren.hell * (0.7 + 0.4 * roehren.hoehe + 0.3 * p)
-        : ign.level > 0
-          ? 0.6 + 0.4 * ign.level
-          : chase >= 0
-            ? Math.abs(i / (TUBES - 1) - chase) < 0.15
-              ? 1
-              : 0.1
-            : 0.35 + 0.65 * p * ((i + Math.floor(t * 2)) % 2);
+      const balken = roehreHalbzeit(choreo, ms, i, TUBES);
+      const on =
+        balken ??
+        (roehren
+          ? roehren.hell * (0.7 + 0.4 * roehren.hoehe + 0.3 * p)
+          : ign.level > 0
+            ? 0.6 + 0.4 * ign.level
+            : chase >= 0
+              ? Math.abs(i / (TUBES - 1) - chase) < 0.15
+                ? 1
+                : 0.1
+              : 0.35 + 0.65 * p * ((i + Math.floor(t * 2)) % 2));
       m.setColorAt(
         i,
         c.copy(i % 2 ? red : white).multiplyScalar(on * roehreAn(choreo, ms, i, TUBES) * 1.6 * (1 - 0.9 * (l?.blackout ?? 0))),

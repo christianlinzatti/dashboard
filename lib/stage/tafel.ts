@@ -26,7 +26,19 @@ import { chantName, vorspannChant } from "./vorspann-show";
 import { mitmachTafelAt } from "./wand-rufe";
 
 type TafelKind =
-  "countdown" | "ruf" | "chor" | "titel" | "zeile" | "werbung" | "album" | "original" | "ohoho" | "balken" | "graffiti" | "abend";
+  | "countdown"
+  | "ruf"
+  | "chor"
+  | "titel"
+  | "zeile"
+  | "werbung"
+  | "album"
+  | "original"
+  | "ohoho"
+  | "balken"
+  | "graffiti"
+  | "abend"
+  | "halbzeit";
 export type Tafel = {
   kind: TafelKind;
   /** große Zeile */
@@ -46,6 +58,8 @@ export type Tafel = {
   kippt?: number;
   /** Name des Abends (lib/stage/eroeffnung.ts), `stand`: wie weit er entstanden ist (0..1) */
   abend?: { art: "graffiti" | "stahl"; zeilen: readonly [string, string]; stand: number; kopf?: string };
+  /** Halbzeit (lib/stage/halbzeit.ts): so weit (0..1) ist der Balken gefüllt, diese Songs kommen als Nächstes */
+  halbzeit?: { anteil: number; danach: readonly { titel: string; kuenstler: string }[] };
   /** Deckkraft 0..1 */
   amount: number;
   /** Aufblitzen auf dem Schlag 0..1 */

@@ -15,6 +15,7 @@ import { buildAt } from "./staging";
 import { mixHex } from "./time-of-day";
 import { lightsThrough, transitionAt } from "./transition";
 import { finaleLicht } from "./abendfinale";
+import { halbzeitLicht } from "./halbzeit";
 import { eroeffnungsLicht } from "./eroeffnung";
 import { vorspannAt, vorspannLights } from "./vorspann";
 import { einrichtenAt, einrichtenLights } from "./einrichten";
@@ -242,7 +243,7 @@ const momentLights = (lf: LightFrame, c: Choreography, t: number) =>
               stromausfallLights(
                 akustikLights(
                   einrichtenLights(
-                    finaleLicht(eroeffnungsLicht(vorspannLights(lf, vorspannAt(c, t)), c, t), c, t),
+                    halbzeitLicht(finaleLicht(eroeffnungsLicht(vorspannLights(lf, vorspannAt(c, t)), c, t), c, t), c, t),
                     einrichtenAt(c, t),
                     (c.einrichten?.endMs ?? 0) / c.beatMs,
                   ),

@@ -49,6 +49,15 @@ export function abschiedsFahrt(c: Choreography, t: number, cam: Cam): Cam {
   return mischen(vorn, ABSCHIED_CAM, easeInOut(Math.max(0, (t - verbeugung) / c.barMs)));
 }
 
+/** Halbzeit (lib/stage/halbzeit.ts): Schnitt vor die Wand, langsam heran, danach in einem Takt weiter in die normale Einstellung */
+export function halbzeitFahrt(c: Choreography, t: number, cam: Cam): Cam {
+  const h = c.staging?.halbzeit;
+  if (!h || t < h.startMs || t >= h.endMs + c.barMs) return cam;
+  const heran = Math.min(1, (t - h.startMs) / (h.endMs - h.startMs));
+  const vorn: Cam = { ...ABEND_CAM, pos: [ABEND_CAM.pos[0], ABEND_CAM.pos[1], ABEND_CAM.pos[2] + 0.4 - 0.8 * heran] };
+  return t < h.endMs ? vorn : mischen(vorn, cam, easeInOut((t - h.endMs) / c.barMs));
+}
+
 /** Vorspann: die Drohne schwebt über der wartenden Menge */
 const wartend = (t: number): Cam => ({
   ...OPENING_START,

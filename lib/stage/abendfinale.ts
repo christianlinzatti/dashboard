@@ -3,7 +3,7 @@ import { EXIT_BARS } from "@/lib/dance/zeit";
 import { standAus, type ProgrammSicht } from "@/lib/playlists/programm";
 import type { LaserWriting, LightFrame } from "@/lib/stage/typen";
 import type { ThemeId } from "@/lib/show/auswahl";
-import { abendKey, artFuer, FARBE, inFarbe, namensZeilen, tafelVon } from "./eroeffnung";
+import { abendKey, artFuer, FARBE, inFarbe, momentVon, namensZeilen, tafelVon } from "./eroeffnung";
 import { laserLeadAt, leadFlashMs } from "./laser-name";
 
 /**
@@ -44,15 +44,16 @@ export function planAbendfinale(
 
 /** Der große Moment der Bühne ein letztes Mal: zum fertigen Namen auf dem Höhepunkt, im letzten Takt klingt er aus */
 export function finaleSignature(e: Eroeffnung | null): Signature[] {
-  if (!e || e.art === "laser") return [];
-  const { startMs, fertigMs: peakMs, endMs } = e;
-  const shot = { preset: "aufblick", startMs: endMs, endMs } as const;
-  return [{ kind: e.art === "stahl" ? "abstich" : "fensterlicht", startMs, peakMs, endMs, shot }];
+  return e ? momentVon(e, e.endMs) : [];
 }
 
-/** Die übrigen Momente der Bühne enden, wo das Finale beginnt */
-export function vorDemFinale(list: Signature[], e: Eroeffnung | null, barMs: number): Signature[] {
-  if (!e || e.art === "laser") return list;
+/** Die übrigen Momente der Bühne enden, wo das Finale (oder die Halbzeit) beginnt */
+export function vorDemFinale(
+  list: Signature[],
+  e: { art: Eroeffnung["art"] | null; startMs: number } | null,
+  barMs: number,
+): Signature[] {
+  if (!e?.art || e.art === "laser") return list;
   return list.flatMap((s) => {
     if (s.endMs <= e.startMs) return [s];
     if (s.peakMs + REST_BARS * barMs > e.startMs) return [];

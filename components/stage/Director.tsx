@@ -20,8 +20,7 @@ import { hoereTanz } from "@/lib/stage/gruppentanz";
 import { gruppentanzBlick, gruppentanzOf, gruppentanzPlaetze } from "@/lib/stage/gruppentaenze";
 import { useGruppentanz } from "./useGruppentanz";
 import { mitGesten } from "@/lib/stage/rollen";
-import { nameAufWand } from "@/lib/stage/abendfinale";
-import { laserSchriftAt } from "@/lib/stage/laser-schrift";
+import { laserSchriftAt, wandBelegt } from "@/lib/stage/laser-schrift";
 import { forcedVote, zugabeVote } from "@/lib/show/zugabe-abstimmung";
 import { forcedLichtStil } from "@/lib/stage/licht-stil";
 import { forcedNachspiel, nachspiel, replayAt, nachspielAt } from "@/lib/stage/nachspiel";
@@ -726,7 +725,7 @@ export function Director({
         laserCountdownAt(choreo, t) ??
           laserHeartAt(choreo, t) ??
           laserBoltAt(choreo, frameRef.current.dropMs, t) ??
-          (nameAufWand(choreo, t)
+          (wandBelegt(choreo, t)
             ? null
             : (laserBangAt(encorePlan, choreo, t) ?? laserStarAt(nameCallPlan, (id) => positions[id]?.[0], choreo.beatMs, t))),
       ),
