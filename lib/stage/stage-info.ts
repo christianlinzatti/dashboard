@@ -17,7 +17,7 @@ type AbendInfo = { trackKey: string } & Pick<Staging, "eroeffnung" | "finale" | 
 /** Vorspann des laufenden Songs für den Ton der Menge (Sprechchor, Mikrofon-Check des Roadies) */
 type OpeningSound = { trackKey: string; chant: NameSyllable[]; micCheck: MicCheck | null };
 
-type Mitrufe = { trackKey: string; plan: Mitruf[]; pult: PultTon | null };
+type Mitrufe = { trackKey: string; plan: Mitruf[]; pult: PultTon[] };
 
 /**
  * Welche Bühne gerade steht (für die Fernbedienung: nur Effekte anbieten, die es dort gibt) und was der Vorspann des

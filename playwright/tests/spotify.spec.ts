@@ -208,21 +208,30 @@ test.describe("Spotify-Anbindung", () => {
     test(`Übergabe (${raus} → ${rein}): ${von.genre} auf ${nach.genre} läuft ohne Abgang durch, trotz Like ohne Zugabe`, async ({
       page,
     }) => {
-      // nur DJ-Geräusche, keine Publikumsgeräusche: zu hören ist allein, was beim Wechsel der Richtung vom Pult kommt
+      // nur DJ-Geräusche, keine Publikumsgeräusche: zu hören ist allein, was zwischen zwei Songs vom Pult kommt
       await page.addInitScript(
         (djSound) => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, djSound })),
         geraeusche,
       );
       await page.addInitScript(tonMesser);
       let state: "a" | "b" = "a";
-      let progressMs = 1000;
+      let stelle = { ms: 1000, seit: 0 };
+      // die Zeit steht, damit eine langsame Seite nichts verpasst; für den Zug beim Cut in der letzten Sekunde muss sie laufen
+      const springe = (ms: number, laeuft = false) => (stelle = { ms, seit: laeuft ? Date.now() : 0 });
       // verschiedene Künstler: sonst hielte schon der Tour-Look die Bühne fest
       const songs = {
         a: { ...track, id: "a", name: "Testlied", artists: [{ id: "ka", name: "Erster DJ" }] },
         b: { ...track, id: "b", name: "Zweites Lied", artists: [{ id: "kb", name: "Zweiter DJ" }] },
       };
       await page.route("**/api/now-playing", (route) =>
-        route.fulfill({ json: { state: "playing", progressMs, fetchedAt: 0, track: songs[state] } }),
+        route.fulfill({
+          json: {
+            state: "playing",
+            progressMs: stelle.ms + (stelle.seit && Date.now() - stelle.seit),
+            fetchedAt: 0,
+            track: songs[state],
+          },
+        }),
       );
       await page.route("**/api/up-next", (r) => r.fulfill({ json: { track: state === "a" ? songs.b : null } }));
       // instrumental – die Regie des nächsten Songs lädt erst nach dieser Antwort
@@ -250,20 +259,30 @@ test.describe("Spotify-Anbindung", () => {
       // die Bühne der Richtung, sobald die Regie das Genre kennt
       await expect(buehne).toHaveAttribute("data-theme", von.buehne, { timeout: 30_000 });
       // 40 s vor Schluss: der nächste Song wird vorgeladen
-      progressMs = track.duration_ms - 40_000;
+      springe(track.duration_ms - 40_000);
       await poll();
       await expect(page.locator(`[data-nahtlos='${raus}']`)).toHaveCount(1, { timeout: 30_000 });
-      progressMs = track.duration_ms - 5_000;
+      springe(track.duration_ms - 5_000);
       await poll();
       await expect(page.getByTestId("up-next")).toHaveAttribute("data-visible", "true");
-      if (raus !== rein && geraeusche) await expect.poll(() => pegelVon(page), { timeout: 20_000 }).toBeGreaterThan(0.002);
+      if (geraeusche && raus !== "mix" && raus !== "anzaehler")
+        // stand die Seite gerade still, noch einmal von vorn
+        await expect(async () => {
+          springe(track.duration_ms - 5_000, true);
+          await poll();
+          await expect.poll(() => pegelVon(page), { timeout: 6_000, intervals: [200] }).toBeGreaterThan(0.002);
+        }).toPass({ timeout: 30_000 });
       else {
         // so lange, dass man es längst hörte
-        if (!geraeusche) await page.waitForTimeout(3000);
-        expect(await pegelVon(page)).toBe(0);
+        springe(track.duration_ms - 4_000, true);
+        await poll();
+        for (let i = 0; i < 9; i++) {
+          expect(await pegelVon(page)).toBe(0);
+          await page.waitForTimeout(400);
+        }
       }
       state = "b";
-      progressMs = 1000;
+      springe(1000);
       await poll();
       const transition = page.getByTestId("song-transition");
       await expect(transition).toHaveAttribute("data-kind", rein);

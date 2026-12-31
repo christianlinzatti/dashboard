@@ -39,8 +39,8 @@ function spieler() {
 }
 
 /**
- * Die Menge antwortet, ruft „Hey!“ und singt mit (lib/live/mitruf.ts, nur mit „Publikumsgeräusche“), und der DJ rauscht oder bremst, wenn die
- * Richtung wechselt (lib/live/pult-ton.ts, nur mit „DJ-Geräusche“). Nur live. Hält die Musik an, wechselt der Song oder springt jemand darin,
+ * Die Menge antwortet, ruft „Hey!“ und singt mit (lib/live/mitruf.ts, nur mit „Publikumsgeräusche“), und der DJ scratcht, rauscht oder bremst
+ * zwischen zwei Songs (lib/live/pult-ton.ts, nur mit „DJ-Geräusche“). Nur live. Hält die Musik an, wechselt der Song oder springt jemand darin,
  * verstummt alles sofort.
  */
 export function useMitruf(enabled: boolean) {
@@ -63,13 +63,15 @@ export function useMitruf(enabled: boolean) {
         const plan = stageInfo.getState().mitrufe;
         if (!song || !playback.isPlaying || plan?.trackKey !== song.trackKey) return;
         const { crowdSound, djSound } = settings.getState();
-        const p = plan.pult;
-        if (djSound && p && pultDran(p, positionMs)) pult.spiele(p, () => spielePult(p, positionMs, roomFor(song.trackKey)));
-        if (!crowdSound) return;
         const raster =
           live.tempoLocked && live.gridAnchorMs !== null
             ? { schlagMs: rasterMs(live.bpm, taktOf(song)), ankerMs: live.gridAnchorMs }
             : null;
+        if (djSound)
+          for (const p of plan.pult)
+            if (pultDran(p, positionMs, raster))
+              pult.spiele(p, () => spielePult(p, { positionMs, raster, room: roomFor(song.trackKey) }));
+        if (!crowdSound) return;
         for (const m of plan.plan)
           if (istDran(m, positionMs, playback.offsetMs))
             menge.spiele(m, () =>

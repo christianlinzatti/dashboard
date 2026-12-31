@@ -60,7 +60,11 @@ describe("Cut (Deutschrap)", () => {
     expect(exitAt(c, ende - c.barMs)).toBeNull();
     expect(soloAt(c, ende - 2 * c.barMs)?.role).toBe("dj");
     const hub = (t0: number) => Math.max(...Array.from({ length: 16 }, (_, i) => scratchAt(c, t0 + (i * c.beatMs) / 16)));
-    expect(hub(ende - 2 * c.beatMs)).toBeGreaterThan(0.9);
+    expect(hub(ende - 3 * c.beatMs)).toBeGreaterThan(0.9);
+    // dann ein langer Zug zurück, im Dunkeln kommt die Hand zur Ruhe
+    const hand = (vorEnde: number) => scratchAt(c, ende - vorEnde * c.beatMs);
+    expect([1.84, 1.5, 1.01].map(hand)).toEqual([expect.closeTo(0.876, 1), expect.closeTo(0, 1), expect.closeTo(-1, 1)]);
+    expect(hand(0.01)).toBeCloseTo(0, 1);
     expect(hell(c, ende - 1.5 * c.beatMs).schleier).toBe(0);
     expect(hell(c, ende - 0.5 * c.beatMs)).toMatchObject({ schleier: expect.closeTo(0.7) });
     const konfetti = (x: typeof c) => planEffects(x, THEMES.hinterhof, {}).some((q) => q.lastBeat);

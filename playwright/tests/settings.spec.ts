@@ -320,8 +320,9 @@ test("Publikum probehören: Rap, Deutschrock und Techno klingen verschieden", as
 
 test("DJ-Geräusche: erst aus, einschalten bleibt gespeichert, jedes lässt sich probehören", async ({ page }) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { tempi: number[] };
+    const w = window as unknown as { tempi: number[]; stimmen: number };
     w.tempi = [];
+    w.stimmen = 0;
     const echt = AudioContext.prototype.createBufferSource;
     AudioContext.prototype.createBufferSource = function () {
       const q = echt.call(this);
@@ -329,8 +330,15 @@ test("DJ-Geräusche: erst aus, einschalten bleibt gespeichert, jedes lässt sich
       setTimeout(() => w.tempi.push(q.playbackRate.value), 2000);
       return q;
     };
+    // beim Scratch gleitet eine Stimme mit
+    const stimme = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () {
+      w.stimmen++;
+      return stimme.call(this);
+    };
   });
   const tempi = () => page.evaluate(() => (window as unknown as { tempi: number[] }).tempi);
+  const stimmen = () => page.evaluate(() => (window as unknown as { stimmen: number }).stimmen);
   await page.goto("/einstellungen");
   const karte = page.getByTestId("dj-sound-settings");
   const an = karte.getByTestId("dj-sound-on");
@@ -345,6 +353,10 @@ test("DJ-Geräusche: erst aus, einschalten bleibt gespeichert, jedes lässt sich
   const [anstieg, wirbel, bremse] = await tempi();
   expect([anstieg, wirbel]).toEqual([1, 1]);
   expect(bremse).toBeLessThan(0.8);
+  // Cut: Scratch und langer Zug
+  expect(await stimmen()).toBe(0);
+  await karte.getByTestId("dj-probe-scratch").click();
+  await expect.poll(stimmen).toBe(2);
 });
 
 test("Echtes Wetter: schneit es am Heimatort, schneit es auf der Freiluftbühne; abschaltbar", async ({ page }) => {

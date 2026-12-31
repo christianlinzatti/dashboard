@@ -1,7 +1,7 @@
 import type { Choreography } from "@/lib/dance/typen";
 import { grid, pulse } from "@/lib/stage/musiker/raster";
 import { countdownAt } from "@/lib/dance/pauses";
-import { cutScratch } from "@/lib/stage/uebergabe";
+import { cutHand } from "@/lib/stage/uebergabe";
 import { taktVon } from "@/lib/dance/zeit";
 import { bandSaluteWindow } from "@/lib/dance/gestures";
 
@@ -15,8 +15,9 @@ export const deckAngle = (t: number) => ((t / 1000) * (33.333 / 60) * 2 * Math.P
 /** DJ: im Refrain und bei hoher Energie wird gescratcht – Hand vor und zurück im Achteltakt (-1..1), sonst ruhig */
 export function scratchAt(c: Choreography, t: number, anchorMs: number | null = null): number {
   const { phrase, beats } = grid(c, t, anchorMs);
-  // Cut in den nächsten Song: doppelt so schnell
-  if (cutScratch(c, t)) return Math.sin(beats * Math.PI * 4);
+  // Cut in den nächsten Song: doppelt so schnell, dann ein langer Zug
+  const cut = cutHand(c, t, beats);
+  if (cut !== null) return cut;
   if (!phrase || (phrase.section !== "chorus" && phrase.energy < 3)) return 0;
   return Math.sin(beats * Math.PI * 2);
 }

@@ -233,7 +233,8 @@ pfeift vor dem Drop immer lauter und singt „Ohoho“, wenn die Band nach dem R
 kommen genau auf den Schlag und brauchen darum das Mikrofon).
 
 **Neu: DJ-Geräusche** – Wechselt der Abend ohne Pause die Musikrichtung, steigt vor Techno ein Rauschen an (nach Deutschrock ein
-Trommelwirbel), und aus dem Techno heraus bremst der DJ hörbar die Platte. Leise über dem Ende des Songs, Spotify bleibt
+Trommelwirbel), und aus dem Techno heraus bremst der DJ hörbar die Platte. Beim Cut im Deutschrap scratcht er genau zur Handbewegung
+(dafür braucht es das Mikrofon) und zieht die Platte zurück. Leise über dem Ende des Songs, Spotify bleibt
 unverändert. Einschalten und probehören: Einstellungen → DJ-Geräusche.
 
 **Neu: Jede Bühne klingt anders** – Applaus, Rufe und Gemurmel klingen im Raum der Bühne nach: im Hinterhof ein kurzes Echo
