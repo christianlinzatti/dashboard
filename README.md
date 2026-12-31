@@ -232,6 +232,10 @@ Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop.
 pfeift vor dem Drop immer lauter und singt „Ohoho“, wenn die Band nach dem Refrain allein weiterspielt („Ohoho“ und Trillerpfeifen
 kommen genau auf den Schlag und brauchen darum das Mikrofon).
 
+**Neu: DJ-Geräusche** – Wechselt der Abend ohne Pause die Musikrichtung, steigt vor Techno ein Rauschen an (nach Deutschrock ein
+Trommelwirbel), und aus dem Techno heraus bremst der DJ hörbar die Platte. Leise über dem Ende des Songs, Spotify bleibt
+unverändert. Einschalten und probehören: Einstellungen → DJ-Geräusche.
+
 **Neu: Jede Bühne klingt anders** – Applaus, Rufe und Gemurmel klingen im Raum der Bühne nach: im Hinterhof ein kurzes Echo
 zwischen den Häusern, in der Zeche ein langer Nachhall zwischen den Hallen, im Stadion kommt es spät von den Tribünen zurück.
 Die Musik bleibt unverändert. Zum Vergleichen: Einstellungen → Publikumsgeräusche → „Probehören auf der Bühne“.

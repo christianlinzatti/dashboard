@@ -8,6 +8,7 @@ const base: SharedSettings = {
   stage: "auto",
   canvas: "aus",
   crowdSound: false,
+  djSound: false,
   ai: true,
   daytime: true,
   echtesWetter: true,

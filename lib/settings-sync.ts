@@ -16,6 +16,7 @@ const SHARED_SETTINGS = [
   "stage",
   "canvas",
   "crowdSound",
+  "djSound",
   "ai",
   "daytime",
   "echtesWetter",
@@ -34,6 +35,7 @@ const sharedSettingsSchema = z.object({
   stage: z.enum(["auto", ...themeIds]),
   canvas: z.enum(["aus", "buehne", "vollbild"]),
   crowdSound: z.boolean(),
+  djSound: z.boolean().default(false),
   // später dazugekommen: ältere Stände im Konto haben es nicht – dann wie bisher an
   ai: z.boolean().default(true),
   daytime: z.boolean().default(true),

@@ -216,6 +216,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - **Wechsel der Richtung** (`lib/stage/uebergabe.ts`): das Ende mit `?abgang=aufdrehen|wirbel|bremse`, der Anfang mit `?anschluss=drop`, in Neonlicht
   immer mit `&abend=steigerung`. Rap: `&typ=hiphop&rap=1`, Rock: `&deutschrock=1&typ=metal&buehne=zeche`, Techno: `&typ=techno&buehne=lagerhalle`.
   Ende t ≈ 192 500–199 900, Drop bei 7742 (`data-einsatz`). Titel: `?uebergang=drop`.
+- DJ-Geräusche dazu (`lib/live/pult-ton.ts`): Demos sind stumm, unter `?debug=1` steht bei „DJ-Geräusch“, was live zu hören wäre. Anhören unter
+  Einstellungen → DJ-Geräusche; messen wie die Stimmen der Menge (Knöpfe `dj-probe-anstieg|wirbel|bremse`).
 - Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
   (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
   Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.

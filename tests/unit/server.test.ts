@@ -279,6 +279,7 @@ describe("Geräte-Einstellungen", () => {
       stage: "auto",
       canvas: "aus",
       crowdSound: false,
+      djSound: false,
       ai: true,
       daytime: true,
       echtesWetter: true,
