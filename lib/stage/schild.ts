@@ -4,6 +4,8 @@
  * Die Zeilen melden ihren Platz selbst an (`schildFrei` als `ref`), gemessen wird nur, wenn sich ihre Größe ändert.
  */
 
+type Punkt = readonly [x: number, y: number, z: number];
+
 /** Zeile am linken Rand: reicht von links bis `rechts` und von oben bis `unten` (px) */
 type Zeile = { rechts: number; unten: number };
 
@@ -13,6 +15,21 @@ const ABSTAND = 6;
 const ANLAUF = 48;
 /** so weit rutscht das Schild höchstens (Vielfaches seiner Höhe), danach blendet es über eine Schildhöhe aus */
 const HOECHSTENS = 2.5;
+
+/** So schnell folgt das Schild dem Kopf (ms, Zeitkonstante): zur Seite flott, in der Höhe ruhig – Nicken und Wippen im Takt machten es unlesbar */
+const TRAEGE_SEITE_MS = 110;
+const TRAEGE_HOEHE_MS = 320;
+
+/** Abstand des Schilds zum Standplatz der Figur (m), `dt` ms nach `alt`; ohne `alt` oder `sofort` (stehendes Bild) gleich am Ziel */
+export function folge(alt: Punkt | null, ziel: Punkt, dt: number, sofort = false): Punkt {
+  if (!alt || sofort) return ziel;
+  const nach = (i: 0 | 1 | 2, ms: number) => ziel[i] + (alt[i] - ziel[i]) * Math.exp(-Math.max(0, dt) / ms);
+  return [nach(0, TRAEGE_SEITE_MS), nach(1, TRAEGE_HOEHE_MS), nach(2, TRAEGE_SEITE_MS)];
+}
+
+/** Ragt der Scheitel oben aus dem Bild (Chibi in der Nahaufnahme), bleibt das Schild am Rand stehen – aber nie tiefer als das Kopfgelenk (px) */
+export const amOberenRand = (y: number, gelenk: number, hoehe: number): number =>
+  Math.max(y, Math.min(hoehe / 2 + ABSTAND, gelenk));
 
 const klemm = (v: number) => Math.max(0, Math.min(1, v));
 

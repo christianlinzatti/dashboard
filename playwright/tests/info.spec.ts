@@ -54,6 +54,10 @@ test.describe("Band-Infos", () => {
         return b.x < zeile.x + zeile.width && b.y >= zeile.y + zeile.height;
       })
       .toBe(true);
+    // der große Kopf vorn ragt oben aus dem Bild: sein Schild bleibt am Rand stehen
+    await expect
+      .poll(async () => (await page.getByTestId("name-tag").filter({ hasText: "Mira Sol" }).boundingBox())!.y)
+      .toBeGreaterThan(0);
   });
 
   test("Live: Infos werden nach Songwechsel geladen", async ({ page }) => {
