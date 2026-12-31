@@ -382,6 +382,7 @@ export function Director({
           micActive: live.micActive,
           tempoLocked: live.tempoLocked,
           bpmConfidence: live.bpmConfidence,
+          horcht: live.horcht,
           tempoKnown: !!(
             songContext.getState().song?.music.bpmHint ??
             song.music.bpmHint ??

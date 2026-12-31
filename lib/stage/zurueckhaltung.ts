@@ -6,7 +6,7 @@ import type { Layer } from "@/lib/dance/evaluate";
  *
  * Sicherheit 0..1 aus dem, was die Bühne über den Schlag weiß:
  * - ohne Mikrofon: ein bekanntes Tempo (Deezer oder Song-Gedächtnis) gilt als sicher, sonst tanzt die Bühne in einem
- *   geschätzten Tempo (unsicher)
+ *   geschätzten Tempo (unsicher); genauso in den ersten Sekunden, in denen das Mikrofon noch horcht
  * - mit Mikrofon: eingerastetes Tempo (`TempoLock`) und die Sicherheit des Beat-Trackers (`bpmConfidence`)
  *
  * Daraus die Ruhe 0..1 (0 = wie bisher): sie dämpft den Lichtpuls, lässt die Köpfe gleiten statt auf jedem Schlag
@@ -18,6 +18,8 @@ type BeatWissen = {
   tempoLocked: boolean;
   /** Sicherheit des Beat-Trackers 0..1 (geglättet) */
   bpmConfidence: number;
+  /** das Mikrofon hat noch zu wenig vom Song gehört */
+  horcht: boolean;
   /** Tempo aus einer Quelle bekannt (Deezer, Song-Gedächtnis) */
   tempoKnown: boolean;
 };
@@ -44,7 +46,7 @@ const smooth = (a: number, b: number, x: number) => {
 };
 
 export function beatSicherheit(w: BeatWissen): number {
-  if (!w.micActive) return w.tempoKnown ? 1 : SICHERHEIT_GESCHAETZT;
+  if (!w.micActive || w.horcht) return w.tempoKnown ? 1 : SICHERHEIT_GESCHAETZT;
   const conf = smooth(CONF_LOW, CONF_HIGH, w.bpmConfidence);
   if (w.tempoLocked) return 0.6 + 0.4 * conf;
   return (w.tempoKnown ? 0.45 : 0.25) + 0.35 * conf;

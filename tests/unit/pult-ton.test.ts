@@ -16,7 +16,8 @@ describe("Geräusche vom Pult: wann", () => {
   const ton = (raus?: Abgang) => toene(raus)[0] ?? null;
 
   it("nur wenn die Richtung wechselt: Rauschen und Wirbel bis zum letzten Schlag, die Platte bis zum Schluss", () => {
-    expect([undefined, "mix", "anzaehler"].map((r) => ton(r as Abgang | undefined))).toEqual([null, null, null]);
+    expect([undefined, "mix"].map((r) => ton(r as Abgang | undefined))).toEqual([null, null]);
+    expect(ton("anzaehler")).toEqual({ art: "stoecke", startMs: p.durationMs - p.barMs, endMs: p.durationMs });
     const vorbei = p.durationMs - p.beatMs;
     expect(ton("aufdrehen")).toEqual({ art: "anstieg", startMs: p.durationMs - 4 * p.barMs, endMs: vorbei });
     expect(ton("wirbel")).toMatchObject({ art: "wirbel", endMs: vorbei });
@@ -44,6 +45,9 @@ describe("Geräusche vom Pult: wann", () => {
     const raster = { schlagMs: 500, ankerMs: 0 };
     const scratch: PultTon = { art: "scratch", startMs: 10_000, endMs: 13_000 };
     expect([pultDran(scratch, 9800, null), pultDran(scratch, 9800, raster)]).toEqual([false, true]);
+    // gezählt auch nicht
+    const stoecke: PultTon = { art: "stoecke", startMs: 10_000, endMs: 12_000 };
+    expect([pultDran(stoecke, 9100, null), pultDran(stoecke, 9100, raster)]).toEqual([false, true]);
     const zug: PultTon = { art: "zug", startMs: 13_000, endMs: 13_500 };
     expect([11_900, 12_100, 13_200, 13_300].map((t) => pultDran(zug, t, null))).toEqual([false, true, true, false]);
   });
@@ -165,6 +169,18 @@ describe("Geräusche vom Pult: wie", () => {
     expect(quellen[2]!.von).toBeCloseTo(100.05);
     expect(quellen[2]!.bis).toBeCloseTo(102.15);
     expect(spiele("bremse", 14_000)).toBeUndefined();
+  });
+
+  it("Stockschläge: vier kurze im gehörten Raster; wer zu spät kommt, hört nur den Rest", () => {
+    const p: PultTon = { art: "stoecke", startMs: 10_000, endMs: 12_000 };
+    const raster = { schlagMs: 500, ankerMs: 100 };
+    const zeiten = (positionMs: number) => {
+      quellen.length = 0;
+      spielePult(p, { positionMs, raster });
+      return quellen.map((q) => q.von! - 100.05 + positionMs / 1000);
+    };
+    expect(zeiten(9200)).toEqual([10.1, 10.6, 11.1, 11.6].map((s) => expect.closeTo(s)));
+    expect(zeiten(10_700)).toEqual([11.1, 11.6].map((s) => expect.closeTo(s)));
   });
 
   it("Scratch: Lautstärke, Klang und Tonhöhe folgen der Hand; verspätet geht es an derselben Stelle weiter", () => {

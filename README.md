@@ -234,7 +234,8 @@ kommen genau auf den Schlag und brauchen darum das Mikrofon).
 
 **Neu: DJ-Geräusche** – Wechselt der Abend ohne Pause die Musikrichtung, steigt vor Techno ein Rauschen an (nach Deutschrock ein
 Trommelwirbel), und aus dem Techno heraus bremst der DJ hörbar die Platte. Beim Cut im Deutschrap scratcht er genau zur Handbewegung
-(dafür braucht es das Mikrofon) und zieht die Platte zurück. Leise über dem Ende des Songs, Spotify bleibt
+(dafür braucht es das Mikrofon) und zieht die Platte zurück. Im
+Deutschrock schlägt der Schlagzeuger im letzten Takt vier Mal die Stöcke aneinander (auch mit Mikrofon). Leise über dem Ende des Songs, Spotify bleibt
 unverändert. Einschalten und probehören: Einstellungen → DJ-Geräusche.
 
 **Neu: Jede Bühne klingt anders** – Applaus, Rufe und Gemurmel klingen im Raum der Bühne nach: im Hinterhof ein kurzes Echo

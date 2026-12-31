@@ -1,10 +1,10 @@
-import { scratchHand, zugHand, type PultTon } from "@/lib/stage/uebergabe";
+import { scratchHand, stockSchlaege, zugHand, type PultTon } from "@/lib/stage/uebergabe";
 import { crowdAusgang, sounding, type Ausgang } from "./crowd-sound";
 import type { Raster } from "./mitruf-ton";
 import type { Raumklang } from "./raumklang";
 
 /**
- * Was zwischen zwei Songs vom Pult kommt (Einstellung „DJ-Geräusche“): beim Cut der Scratch, beim Wechsel der Musikrichtung Rauschen, das bis
+ * Was zwischen zwei Songs vom Pult kommt (Einstellung „DJ-Geräusche“): beim Cut der Scratch, im Deutschrock die Stockschläge, beim Wechsel der Musikrichtung Rauschen, das bis
  * zum Drop ansteigt, der Trommelwirbel oder die Platte, die langsam stehen bleibt. Der Song aus Spotify läuft darunter unverändert weiter – darum ist alles ohne feste Tonhöhe: ein Ton
  * könnte sich mit seiner Tonart reiben. Wann, steht in `pultToene` (lib/stage/uebergabe.ts).
  */
@@ -12,7 +12,7 @@ import type { Raumklang } from "./raumklang";
 /** Gesamtlautstärke (0..1): leise unter der Musik, am Ende kurz deutlich */
 const PULT_VOLUME = 0.2;
 /** Rauschen vor dem Drop und Scratch drängen sich mehr auf als der Rest */
-const LAUT: Partial<Record<PultTon["art"], number>> = { anstieg: 0.6, scratch: 0.7, zug: 0.7 };
+const LAUT: Partial<Record<PultTon["art"], number>> = { anstieg: 0.6, scratch: 0.7, zug: 0.7, stoecke: 4 };
 /** so weit vorher wird das Geräusch eingeplant und so viel muss noch übrig sein, damit sich das Einsteigen lohnt (ms) */
 const VORLAUF_MS = 400;
 const REST_MS = 800;
@@ -33,13 +33,18 @@ const SCRATCH_STIMME = 0.5;
 const ZURUECK_LAUT = 0.6;
 const KURVE_S = 0.005;
 
+/** Stockschlag: Holz auf Holz – zwei schmale Bänder Rauschen (Hz), kurz (s) */
+const STOCK_HZ = [1850, 3300] as const;
+const STOCK_S = 0.05;
+
+type Stoecke = Extract<PultTon, { art: "stoecke" }>;
 type Schleifer = Extract<PultTon, { art: "scratch" | "zug" }>;
 const schleift = (p: PultTon): p is Schleifer => p.art === "scratch" || p.art === "zug";
 
 type Punkt = [zeitS: number, wert: number];
 
 /** Lautstärke (0..1) über die Dauer: Anstieg und Wirbel wachsen bis zum letzten Moment und reißen dann ab, die Platte läuft aus */
-export function huelle(art: Exclude<PultTon, Schleifer>["art"], dauerS: number): Punkt[] {
+export function huelle(art: Exclude<PultTon, Schleifer | Stoecke>["art"], dauerS: number): Punkt[] {
   if (art === "bremse")
     return [
       [0, 0],
@@ -58,9 +63,9 @@ export function huelle(art: Exclude<PultTon, Schleifer>["art"], dauerS: number):
 
 /** Jetzt abspielen? Auch verspätet: hängt das Bild gerade einen Moment, bliebe es sonst ganz still. */
 export function pultDran(p: PultTon, positionMs: number, raster: Raster | null): boolean {
-  // neben dem Takt gescratcht wäre schlimmer als gar nicht; der lange Zug braucht keinen
-  if (p.art === "scratch" && !raster) return false;
-  const [vorlauf, rest] = schleift(p) ? [CUT_VORLAUF_MS, CUT_REST_MS] : [VORLAUF_MS, REST_MS];
+  // neben dem Takt gescratcht oder gezählt wäre schlimmer als gar nicht; der lange Zug braucht keinen
+  if ((p.art === "scratch" || p.art === "stoecke") && !raster) return false;
+  const [vorlauf, rest] = schleift(p) || p.art === "stoecke" ? [CUT_VORLAUF_MS, CUT_REST_MS] : [VORLAUF_MS, REST_MS];
   return p.startMs - positionMs <= vorlauf && p.endMs - positionMs >= rest;
 }
 
@@ -82,6 +87,28 @@ export function plattenTempo(p: Schleifer, vonMs: number, raster: Raster | null)
     const t = vonMs + ((p.endMs - vonMs) * i) / (n - 1);
     return (hand(t + 1) - hand(t - 1)) / 2 / max;
   });
+}
+
+/** Stockschläge zu den Zeiten `at` (s nach `t0`) */
+function klicken(a: AudioContext, rauschen: AudioBuffer, ziel: AudioNode, t0: number, at: number[]) {
+  for (const s of at) {
+    const src = a.createBufferSource();
+    src.buffer = rauschen;
+    const g = a.createGain();
+    g.gain.setValueAtTime(0, t0 + s);
+    g.gain.linearRampToValueAtTime(1, t0 + s + 0.001);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + s + STOCK_S);
+    for (const hz of STOCK_HZ) {
+      const f = a.createBiquadFilter();
+      f.type = "bandpass";
+      f.frequency.value = hz;
+      f.Q.value = 9;
+      src.connect(f).connect(g);
+    }
+    g.connect(ziel);
+    // immer dieselbe Stelle im Rauschen: es sind dieselben Stöcke
+    src.start(t0 + s, 0.1, STOCK_S);
+  }
 }
 
 /** Die Platte unter der Nadel: Rauschen und eine Stimme, beide so hoch und so laut, wie die Hand schnell ist */
@@ -153,6 +180,14 @@ export function spielePult(p: PultTon, { positionMs, raster, room, volume = PULT
   const t0 = r.t0 + ab;
   const ende = t0 + dauer;
   sounding(ab + dauer, room);
+  if (p.art === "stoecke") {
+    if (!raster) return;
+    const zahl = Math.round((p.endMs - p.startMs) / raster.schlagMs);
+    const at = stockSchlaege(p.endMs, zahl, raster.schlagMs, raster.ankerMs).map((ms) => (ms - positionMs) / 1000);
+    const offen = at.filter((s) => s >= 0);
+    klicken(a, rauschen, master, r.t0, offen);
+    return r;
+  }
   if (schleift(p)) {
     schleifen(
       a,
@@ -201,7 +236,7 @@ export function spielePult(p: PultTon, { positionMs, raster, room, volume = PULT
   return r;
 }
 
-/** Probehören in den Einstellungen: dauert so lange wie bei 130 BPM, der Cut (Scratch und langer Zug) wie bei 90 */
+/** Probehören in den Einstellungen: dauert so lange wie bei 130 BPM, der Cut (Scratch und langer Zug) und die Stockschläge wie bei 90 */
 export function probePult(art: Exclude<PultTon["art"], "zug">, room?: Raumklang): Ausgang[] {
   const schlagMs = 60_000 / 90;
   const toene: PultTon[] =
@@ -210,6 +245,6 @@ export function probePult(art: Exclude<PultTon["art"], "zug">, room?: Raumklang)
           { art, startMs: 0, endMs: 4 * schlagMs },
           { art: "zug", startMs: 4 * schlagMs, endMs: 5 * schlagMs },
         ]
-      : [{ art, startMs: 0, endMs: art === "bremse" ? 3700 : 6900 }];
+      : [{ art, startMs: 0, endMs: art === "stoecke" ? 4 * schlagMs : art === "bremse" ? 3700 : 6900 }];
   return toene.flatMap((p) => spielePult(p, { positionMs: 0, raster: { schlagMs, ankerMs: 0 }, room }) ?? []);
 }

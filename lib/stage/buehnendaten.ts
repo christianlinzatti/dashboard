@@ -43,6 +43,7 @@ const PULT: Record<PultTon["art"], string> = {
   anstieg: "Rauschen steigt an",
   wirbel: "Trommelwirbel",
   bremse: "Platte bremst",
+  stoecke: "Stockschläge (nur bei sicherem Tempo)",
   scratch: "Scratch (nur bei sicherem Tempo)",
   zug: "Platte zurückgezogen",
 };

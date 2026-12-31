@@ -376,6 +376,8 @@ export type Live = {
   /** aktuell gemessenes (noch ungefiltertes) Tempo */
   bpmMeasured: number;
   bpmConfidence: number;
+  /** Mikrofon: noch zu wenig vom Song gehört, um über den Schlag etwas zu sagen */
+  horcht: boolean;
   /** 0..1 innerhalb des aktuellen Schlags */
   beatPhase: number;
   beatCount: number;
