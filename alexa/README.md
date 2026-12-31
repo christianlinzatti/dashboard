@@ -29,6 +29,8 @@ und Bühnenqualität des Dashboards.
 | „Alexa, frag Sonic Stage, wer war der Tipp vorhin“ | wer zuletzt auf der Karte „Neu für dich“ stand und wen du heute entdeckt hast (gefolgt, angehört) |
 | „Alexa, sag Sonic Stage, spiel meine Playlist Radar Weekly“ | spielt eine auf der Seite Playlists gemerkte Playlist (Name darf ungefähr passen) auf dem aktiven Spotify-Gerät – über das Dashboard, darum mit bis zu einer Minute Verzögerung, wenn gerade nichts läuft |
 | „Alexa, sag Sonic Stage, spiel die Playlist Radar Weekly als Konzert“ | dieselbe Playlist als Setlist mit Spannungsbogen (auch „mach aus der Playlist … ein Konzert“); gibt Spotify die Songs nicht heraus, läuft sie ganz normal |
+| „Alexa, sag Sonic Stage, spiel ein Techno Konzert aus meinen Lieblingssongs“ | Konzert nur mit Songs dieser Musikrichtung (Techno, Deutschrap, Hip-Hop, Deutschrock, „Rap“ = Deutschrap und Hip-Hop), etwa 90 Minuten; auch „ein Konzert mit Deutschrap und Hip-Hop“ und „aus meinen meistgehörten Songs“ (ListenBrainz). Ohne Musikrichtung: „spiel ein Konzert aus meinen Lieblingssongs“ |
+| „Alexa, sag Sonic Stage, spiel die Playlist Sommer als Techno Konzert“ | dasselbe mit einer gemerkten Playlist |
 | „Alexa, frag Sonic Stage, wie viele Songs kommen noch“ | Platz in der laufenden Playlist, im Album oder Konzert und der nächste Song |
 | „Alexa, frag Sonic Stage, welche Playlists habe ich“ | zählt die gemerkten Playlists auf und fragt, welche laufen soll |
 | „Alexa, frag Sonic Stage, was klingt ähnlich“ | ähnliche Künstler zum laufenden Song (Last.fm, sonst „Neu für dich“ von Deezer), nach der Musik die Tipps aus dem Rückblick |

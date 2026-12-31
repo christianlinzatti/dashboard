@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { settle, type Ack, type Pending } from "@/lib/remote/pending";
+import { KONZERT_WARTEN_MS, settle, type Ack, type Pending } from "@/lib/remote/pending";
 import type { CommandInput } from "@/lib/song-context/snapshot";
 import { holen } from "@/lib/net/holen";
 
@@ -63,8 +63,9 @@ export function useRemoteActions(headers: () => Record<string, string>, acks: re
       const key = begin(label, group);
       const r = await post("/api/remote", { command: cmd }, headers());
       if (!r.ok) return update(key, { state: "fehler", detail: r.status === 403 ? "als Gast nicht erlaubt" : r.error });
+      const plant = cmd.type === "konzert" || (cmd.type === "playlist" && cmd.konzert);
       // ältere Server ohne ID: als bestätigt werten
-      update(key, r.id ? { state: "gesendet", id: r.id } : { state: "ok" });
+      update(key, r.id ? { state: "gesendet", id: r.id, ...(plant ? { wartenMs: KONZERT_WARTEN_MS } : {}) } : { state: "ok" });
     },
     [headers],
   );

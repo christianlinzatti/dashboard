@@ -21,7 +21,8 @@ import {
   triviaAnswer,
 } from "./answers";
 import { slot, slotRaw, speak, type AlexaRequest } from "./request";
-import { findPlaylistByName, playlistIdSchema } from "@/lib/playlists/schema";
+import { gesagteRichtung, RICHTUNG_NAME, type Richtung } from "@/lib/playlists/richtung";
+import { findPlaylistByName, LIEBLINGE, MEISTGEHOERT, playlistIdSchema } from "@/lib/playlists/schema";
 import { SNAPSHOT_STALE_MS as STALE_MS } from "@/lib/cache-policy";
 import { effectKinds, type EffectKind } from "@/lib/show/auswahl";
 
@@ -34,8 +35,36 @@ type HandlerDeps = {
   pushCommand: (c: CommandInput) => Promise<unknown>;
   /** gemerkte Playlists des Kontos; `readable: false`: Spotify gibt die Songs nicht heraus (nur abspielen) */
   getPlaylists?: () => Promise<readonly { id: string; name: string; readable?: boolean }[]>;
+  /** ist ein ListenBrainz-Name eingetragen? Nur dann gibt es „Meistgehört“ */
+  hatMeistgehoert?: () => Promise<boolean>;
   now?: () => number;
 };
+
+/**
+ * Alexa legt „Sommer als Konzert“ manchmal ganz in den Namen; „Sommer als Techno-Konzert“ geht nur so (neben einem freien
+ * Namen erlaubt das Sprachmodell keinen zweiten Platzhalter).
+ */
+function nameUndKonzert(gesagt: string | undefined): { name?: string; konzert: boolean; richtungen: readonly Richtung[] } {
+  const worte = gesagt?.split(/\s+/) ?? [];
+  const als = worte.findLastIndex((w) => w.toLowerCase() === "als");
+  const art = worte
+    .slice(als + 1)
+    .join("")
+    .toLowerCase();
+  if (als > 0 && worte.length - als <= 5 && art.endsWith("konzert")) {
+    const richtung = art.slice(0, -"konzert".length);
+    const richtungen = richtung ? gesagteRichtung(richtung) : [];
+    if (richtungen) return { name: worte.slice(0, als).join(" "), konzert: true, richtungen };
+  }
+  return { name: gesagt, konzert: false, richtungen: [] };
+}
+
+const undListe = (namen: readonly string[]) =>
+  namen.length > 1 ? `${namen.slice(0, -1).join(", ")} und ${namen.at(-1)}` : (namen[0] ?? "");
+const konzertName = (richtungen: readonly Richtung[]) =>
+  richtungen.length === 1
+    ? `ein ${RICHTUNG_NAME[richtungen[0]!]}-Konzert`
+    : `ein Konzert${richtungen.length ? ` mit ${undListe(richtungen.map((r) => RICHTUNG_NAME[r]))}` : ""}`;
 
 /** Fragen und Befehle, die einen laufenden Song brauchen – beim Podcast eine ehrliche Antwort statt einer falschen */
 const NUR_MIT_SONG = new Set([
@@ -237,30 +266,54 @@ export async function handleAlexa(req: AlexaRequest, deps: HandlerDeps) {
       const list = (await deps.getPlaylists?.()) ?? [];
       if (!list.length) return speak("Du hast noch keine Playlist gemerkt. Das geht auf der Seite Playlists im Dashboard.");
       const names = list.slice(0, 5).map((p) => p.name);
-      const listed = names.length > 1 ? `${names.slice(0, -1).join(", ")} und ${names[names.length - 1]}` : names[0]!;
-      const gesagt = intent === "PlaylistsIntent" ? undefined : slotRaw(req, "name");
-      // Alexa legt „Sommer als Konzert“ manchmal ganz in den Namen
-      const worte = gesagt?.split(/\s+/) ?? [];
-      const imNamen = worte.length > 2 && worte.slice(-2).join(" ").toLowerCase() === "als konzert";
-      const spoken = imNamen ? worte.slice(0, -2).join(" ") : gesagt;
+      const listed = undListe(names);
+      const {
+        name: spoken,
+        konzert,
+        richtungen,
+      } = nameUndKonzert(intent === "PlaylistsIntent" ? undefined : slotRaw(req, "name"));
       if (!spoken) return speak(`Deine Playlists: ${listed}. Welche soll ich spielen?`, false);
-      const alsKonzert = intent === "PlaylistKonzertIntent" || imNamen;
+      const alsKonzert = intent === "PlaylistKonzertIntent" || konzert;
       const hit = findPlaylistByName(list, spoken);
       const id = hit ? playlistIdSchema.safeParse(hit.id) : null;
       if (!hit || !id?.success) return speak(`Die Playlist ${spoken} kenne ich nicht. Gemerkt sind: ${listed}.`, false);
       const planbar = alsKonzert && hit.readable !== false;
-      await deps.pushCommand({ type: "playlist", playlistId: id.data, ...(planbar ? { konzert: true } : {}) });
+      await deps.pushCommand({
+        type: "playlist",
+        playlistId: id.data,
+        ...(planbar ? { konzert: true, ...(richtungen.length ? { richtungen: [...richtungen] } : {}) } : {}),
+      });
       // erreicht den Kiosk mit seiner nächsten Meldung (beim Abspielen ≤ 15 s, sonst ≤ 1 min)
-      if (planbar) return speak(`Vorhang auf! Das Dashboard macht aus ${hit.name} gleich ein Konzert.`);
+      if (planbar) return speak(`Vorhang auf! Das Dashboard macht aus ${hit.name} gleich ${konzertName(richtungen)}.`);
       return speak(
         alsKonzert
           ? `Spotify verrät mir die Songs von ${hit.name} nicht, ein Konzert kann ich daraus nicht planen. Das Dashboard spielt die Playlist gleich ganz normal.`
           : `Das Dashboard startet gleich ${hit.name}.`,
       );
     }
+    case "SammlungKonzertIntent": {
+      const gesagt = [slot(req, "richtung"), slot(req, "zweite")].filter((x) => x !== undefined);
+      const gefunden = gesagt.map(gesagteRichtung);
+      if (gefunden.includes(null))
+        return speak(`Das kenne ich nicht. Zur Wahl stehen ${undListe(Object.values(RICHTUNG_NAME))}.`, false);
+      const richtungen = [...new Set(gefunden.flatMap((r) => r ?? []))];
+      const meist = slot(req, "quelle") === "meistgehoert";
+      if (meist && !(await deps.hatMeistgehoert?.()))
+        return speak(
+          "Deine meistgehörten Songs kenne ich nur über ListenBrainz. Trag deinen Namen dort in den Einstellungen ein. Ein Konzert aus deinen Lieblingssongs geht auch so.",
+        );
+      await deps.pushCommand({
+        type: "konzert",
+        aus: meist ? MEISTGEHOERT.id : LIEBLINGE.id,
+        ...(richtungen.length ? { richtungen } : {}),
+      });
+      return speak(
+        `Vorhang auf! Das Dashboard macht aus deinen ${meist ? "meistgehörten Songs" : "Lieblingssongs"} gleich ${konzertName(richtungen)}.${richtungen.length ? " Beim ersten Mal kann das eine Minute dauern." : ""}`,
+      );
+    }
     case "AMAZON.HelpIntent":
       return speak(
-        "Du kannst fragen: Welcher Song läuft? Wer singt gerade? Wann spielen die in der Nähe? Erzähl mir was über die Band. Wie war der Abend? Was klingt ähnlich? Wer war der Tipp vorhin? Welche Playlists habe ich? Wie viele Songs kommen noch? Oder sagen: spiel meine Playlist Neuheiten, spiel die Playlist Neuheiten als Konzert, Konfetti, Luftschlangen, mach ein Foto, Zugabe, starte den Abspann, Lyrics später, Bildschirm aus, Bühne Weltraum.",
+        "Du kannst fragen: Welcher Song läuft? Wer singt gerade? Wann spielen die in der Nähe? Erzähl mir was über die Band. Wie war der Abend? Was klingt ähnlich? Wer war der Tipp vorhin? Welche Playlists habe ich? Wie viele Songs kommen noch? Oder sagen: spiel meine Playlist Neuheiten, spiel die Playlist Neuheiten als Konzert, spiel ein Techno Konzert aus meinen Lieblingssongs, Konfetti, Luftschlangen, mach ein Foto, Zugabe, starte den Abspann, Lyrics später, Bildschirm aus, Bühne Weltraum.",
         false,
       );
     case "AMAZON.StopIntent":

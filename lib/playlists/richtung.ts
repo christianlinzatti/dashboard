@@ -27,6 +27,19 @@ export const RICHTUNG_NAME: Record<Richtung, string> = {
   deutschrock: "Deutschrock",
 };
 
+const GESAGT = new Map<string, readonly Richtung[]>([
+  ["techno", ["techno"]],
+  ["deutschrap", ["deutschrap"]],
+  ["deutscherrap", ["deutschrap"]],
+  ["hiphop", ["hiphop"]],
+  ["deutschrock", ["deutschrock"]],
+  ["deutscherrock", ["deutschrock"]],
+  // nur „Rap“: deutsch oder nicht bleibt offen, also beides
+  ["rap", ["deutschrap", "hiphop"]],
+]);
+/** gesprochene Musikrichtung („Hip Hop“, „Rap“) */
+export const gesagteRichtung = (s: string) => GESAGT.get(s.toLowerCase().replace(/[^a-z]/g, "")) ?? null;
+
 /** Zusatz im Namen des Konzerts: „Meistgehört: Techno und Deutschrap“ */
 export function mitRichtung(name: string, richtungen: readonly Richtung[]): string {
   if (!richtungen.length) return name;

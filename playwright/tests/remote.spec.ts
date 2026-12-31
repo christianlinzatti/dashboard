@@ -517,7 +517,7 @@ test("Fernbedienung: gemerkte Playlists mit einem Tipp über den Bildschirm star
   await expect(page.getByTestId("remote-programm")).toHaveText("Playlist „Radar Weekly“ · Song 5 von 24");
   const section = page.getByTestId("remote-playlists");
   // als Konzert nur, wenn Spotify die Songs herausgibt; die laufende Playlist ist markiert
-  await expect(section.getByRole("button")).toHaveText(["▶Radar Weekly", "🎤", "▶Discover Weekly"]);
+  await expect(section.getByRole("listitem").getByRole("button")).toHaveText(["▶Radar Weekly", "🎤", "▶Discover Weekly"]);
   await expect(section.getByRole("button", { name: "Radar Weekly abspielen" })).toHaveAttribute("aria-current", "true");
   // Gäste: kein „verwalten“
   await expect(section.getByRole("link")).toHaveCount(0);
@@ -529,6 +529,40 @@ test("Fernbedienung: gemerkte Playlists mit einem Tipp über den Bildschirm star
     { command: { type: "playlist", playlistId: "spotify:playlist:37i9dQZEVXcJZyENOWUFo7" } },
     { command: { type: "playlist", playlistId: "deezer:playlist:1282495565", konzert: true } },
   ]);
+  await section.getByTestId("konzert-richtung-techno").click();
+  await section.getByRole("button", { name: "Radar Weekly als Konzert spielen" }).click();
+  await expect(page.getByTestId("remote-message").last()).toContainText("Radar Weekly: Techno als Konzert");
+  expect(sent.at(-1)).toEqual({
+    command: { type: "playlist", playlistId: "deezer:playlist:1282495565", konzert: true, richtungen: ["techno"] },
+  });
+});
+
+test("Fernbedienung mit Konto: Konzert aus den Lieblingssongs, nur gewählte Musikrichtungen", async ({ page }) => {
+  const sent: Array<{ command: unknown }> = [];
+  await page.route("**/api/remote/stream**", (r) => r.abort());
+  await page.route("**/api/remote/playlists", (r) => r.fulfill({ json: { playlists: [], meistgehoert: true } }));
+  await page.route(/\/api\/remote(\?.*)?$/, async (r) => {
+    if (r.request().method() === "POST") {
+      sent.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true, id: `b${sent.length}` } });
+    }
+    return r.fulfill({ json: { snapshot: snapshot(Date.now()), role: "konto" } });
+  });
+  await page.goto("/fernbedienung");
+  const section = page.getByTestId("remote-playlists");
+  await section.getByTestId("konzert-richtung-deutschrap").click();
+  await section.getByTestId("konzert-richtung-hiphop").click();
+  await section.getByRole("button", { name: "Lieblingssongs als Konzert spielen" }).click();
+  await expect(page.getByTestId("remote-message")).toContainText("Lieblingssongs: Deutschrap und Hip-Hop – unterwegs");
+  await section.getByRole("button", { name: "Alles" }).click();
+  await section.getByRole("button", { name: "Meistgehört als Konzert spielen" }).click();
+  await expect
+    .poll(() => sent.map((s) => s.command))
+    .toEqual([
+      { type: "konzert", aus: "spotify:collection", richtungen: ["deutschrap", "hiphop"] },
+      { type: "konzert", aus: "listenbrainz:top" },
+    ]);
+  if (process.env.SHOT_OUT) await section.screenshot({ path: `${process.env.SHOT_OUT}-konzert.png` });
 });
 
 test("Fernbedienung als App: eigenes Manifest", async ({ page, request }) => {
