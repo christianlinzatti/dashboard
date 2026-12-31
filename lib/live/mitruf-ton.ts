@@ -149,13 +149,16 @@ function pfeifen(zeiten: readonly Zeit[], volume: number, room?: Raumklang) {
   return r;
 }
 
+/** gehörtes Schlag-Raster (Songzeit) */
+export type Raster = { schlagMs: number; ankerMs: number };
+
 export type Lage = {
   /** Songzeit jetzt (ms) */
   positionMs: number;
   /** Verschiebung der Lyrics (ms) */
   offsetMs: number;
-  /** gehörtes Schlag-Raster; ohne sicheres Tempo null – dann ruft niemand „Hey!“, daneben wäre schlimmer als nichts */
-  raster: { schlagMs: number; ankerMs: number } | null;
+  /** ohne sicheres Tempo null – dann ruft niemand „Hey!“, daneben wäre schlimmer als nichts */
+  raster: Raster | null;
   volume?: number;
   room?: Raumklang;
 };

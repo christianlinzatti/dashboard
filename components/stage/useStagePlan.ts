@@ -72,7 +72,7 @@ import {
   useTourTheme,
 } from "@/lib/stage/setlist";
 import { stageInfo } from "@/lib/stage/stage-info";
-import { pultTon } from "@/lib/stage/uebergabe";
+import { pultToene } from "@/lib/stage/uebergabe";
 import { dayPhaseHere } from "@/lib/stage/daylight";
 import { aufnahmeStore } from "@/lib/video/aufnahme";
 import { djRemix } from "@/lib/song-context/remix";
@@ -383,7 +383,7 @@ export function useStagePlan(
     // … und was sie während des Songs ruft und singt
     stageInfo
       .getState()
-      .setMitrufe(choreo ? { trackKey: choreo.trackKey, plan: choreo.mitrufe ?? [], pult: pultTon(choreo) } : null);
+      .setMitrufe(choreo ? { trackKey: choreo.trackKey, plan: choreo.mitrufe ?? [], pult: pultToene(choreo) } : null);
   }, [choreo, song]);
   useEffect(
     () => () => {

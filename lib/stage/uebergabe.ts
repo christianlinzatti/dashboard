@@ -10,7 +10,7 @@ import type { LightFrame } from "@/lib/stage/typen";
  * gibt, entscheidet lib/show/dj-set.ts.
  *
  * - **mix** (Techno): der DJ mischt, Licht und Tanz laufen weiter.
- * - **cut** (Deutschrap): der DJ scratcht den Song aus, auf dem letzten Schlag ist das Licht weg. Der nächste beginnt fast dunkel am Pult; zum
+ * - **cut** (Deutschrap): der DJ scratcht den Song aus und zieht die Platte zurück, auf dem letzten Schlag ist das Licht weg. Der nächste beginnt fast dunkel am Pult; zum
  *   Einsatz knallt es.
  * - **anzaehler** (Deutschrock): die Band bleibt an den Instrumenten, die Menge klatscht durch. Der Schlagzeuger zählt den nächsten Song mit
  *   den Stöcken über dem Kopf ein, die LED-Wand zählt mit.
@@ -85,14 +85,24 @@ export function spannungDer(c: Plan, raus: Abgang | undefined): Extract<Mitruf, 
   return { art: "spannung", startMs: c.durationMs - PULT_BARS * c.barMs, endMs: c.durationMs - c.beatMs };
 }
 
-/** Dazu ein Geräusch vom Pult (lib/live/pult-ton.ts): bis zum letzten Schlag ansteigendes Rauschen, Trommelwirbel oder die Platte, die stehen bleibt */
-export type PultTon = { art: "anstieg" | "wirbel" | "bremse"; startMs: number; endMs: number };
+/**
+ * Dazu Geräusche vom Pult (lib/live/pult-ton.ts): bis zum letzten Schlag ansteigendes Rauschen, Trommelwirbel oder die Platte, die stehen
+ * bleibt; beim Cut der Scratch und der lange Zug, jeweils so lange, wie die Hand sich bewegt.
+ */
+export type PultTon = { startMs: number; endMs: number } & (
+  { art: "anstieg" | "wirbel" | "bremse" } | { art: "scratch" | "zug" }
+);
 
-export function pultTon(c: Plan): PultTon | null {
+export function pultToene(c: Plan): PultTon[] {
   const raus = c.uebergabe?.raus;
-  if (raus === "bremse") return { art: raus, startMs: c.durationMs - BREMSE_BARS * c.barMs, endMs: c.durationMs };
+  const out = cutZeiten(c).flatMap(({ abMs, zugMs, ausMs }): PultTon[] => [
+    { art: "scratch", startMs: abMs, endMs: zugMs },
+    { art: "zug", startMs: zugMs, endMs: ausMs },
+  ]);
+  if (raus === "bremse") out.push({ art: raus, startMs: c.durationMs - BREMSE_BARS * c.barMs, endMs: c.durationMs });
   const s = spannungDer(c, raus);
-  return s && { art: raus === "wirbel" ? "wirbel" : "anstieg", startMs: s.startMs, endMs: s.endMs };
+  if (s) out.push({ art: raus === "wirbel" ? "wirbel" : "anstieg", startMs: s.startMs, endMs: s.endMs });
+  return out;
 }
 
 /** Trommelwirbel: alle so viele Sechzehntel schlägt jede Hand (4, dann 2), null: spielt normal */
@@ -153,11 +163,39 @@ export function stoeckeAt(c: Plan, t: number): number {
 export const haelseAt = (c: Plan, t: number) =>
   c.uebergabe?.raus === "anzaehler" ? Math.max(0, Math.min(1, 1 - (c.durationMs - c.beatMs - t) / (2 * c.beatMs))) : 0;
 
-/** Der DJ scratcht: zum Ende des alten und vor dem Einsatz des neuen Songs */
-export function cutScratch(c: Plan, t: number): boolean {
+/**
+ * Der DJ scratcht vor dem Einsatz des neuen Songs einen Takt lang, am Ende des alten zwei. Der letzte Schlag davon ist ein langer Zug
+ * (`zugMs`), dann ist es dunkel (`ausMs`).
+ */
+function cutZeiten(c: Plan): { abMs: number; zugMs: number; ausMs: number }[] {
   const { rein, raus } = c.uebergabe ?? {};
-  if (raus === "cut" && t >= c.durationMs - 2 * c.barMs && t < c.durationMs) return true;
-  return rein?.art === "cut" && t < rein.einsatzMs && t >= rein.einsatzMs - c.barMs;
+  const bis = (endeMs: number, takte: number) => ({
+    abMs: endeMs - takte * c.barMs,
+    zugMs: endeMs - 2 * c.beatMs,
+    ausMs: endeMs - c.beatMs,
+  });
+  return [
+    ...(rein?.art === "cut" && rein.einsatzMs > 0 ? [bis(rein.einsatzMs, 1)] : []),
+    ...(raus === "cut" ? [bis(c.durationMs, 2)] : []),
+  ];
+}
+
+/** Hand auf der Platte (1 vorn … −1 hinten): zweimal je Schlag vor und zurück */
+export const scratchHand = (beats: number) => Math.sin(beats * Math.PI * 4);
+/** … und beim langen Zug (u 0..1) einmal ganz zurück */
+export const zugHand = (u: number) => Math.cos(Math.PI * u);
+/** so schnell (Anteil des Zugs) geht sie dafür nach vorn */
+const AUSHOLEN = 0.15;
+
+/** Hand des DJs beim Cut (`beats`: Schläge im Raster); im Dunkeln kommt sie zur Ruhe. null: kein Cut */
+export function cutHand(c: Plan, t: number, beats: number): number | null {
+  const z = cutZeiten(c).find((x) => t >= x.abMs && t < x.ausMs + c.beatMs);
+  if (!z) return null;
+  if (t >= z.ausMs) return (t - z.ausMs) / c.beatMs - 1;
+  if (t < z.zugMs) return scratchHand(beats);
+  const u = (t - z.zugMs) / (z.ausMs - z.zugMs);
+  const k = Math.min(1, u / AUSHOLEN);
+  return (1 - k) * scratchHand(beats) + k * zugHand(u);
 }
 
 /** Wie hell die Bühne ist (0..1); null: wie sonst */

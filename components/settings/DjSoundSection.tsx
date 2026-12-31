@@ -12,24 +12,26 @@ import { knopf, wahl } from "../ui/stil";
 
 /** Probehören dort, wo es im Konzert zu hören ist */
 const PROBEN = [
+  ["scratch", "Cut mit Scratch", "hinterhof"],
   ["anstieg", "Vor dem Drop", "hinterhof"],
   ["wirbel", "Trommelwirbel", "zeche"],
   ["bremse", "Gebremste Platte", "lagerhalle"],
 ] as const;
 
-/** DJ-Geräusche beim Wechsel der Musikrichtung (lib/live/pult-ton.ts), im Konto gespeichert */
+/** DJ-Geräusche zwischen zwei Songs (lib/live/pult-ton.ts), im Konto gespeichert */
 export function DjSoundSection() {
   useEffect(() => settings.getState().hydrate(), []);
   const on = useSettings((s) => s.djSound);
   const set = useSettings((s) => s.set);
   // ein zweiter Tipp löst den ersten ab
-  const klingt = useRef<Ausgang | undefined>(undefined);
+  const klingt = useRef<Ausgang[]>([]);
   return (
     <Karte id="dj-geraeusche" titel="DJ-Geräusche" testId="dj-sound-settings">
       <p className="text-white/70">
-        Wechselt der Abend ohne Pause die Musikrichtung, ist das auch zu hören: Vor Techno steigt ein Rauschen an, nach
-        Deutschrock ein Trommelwirbel, und aus dem Techno heraus bremst der DJ die Platte. Leise über dem Ende des Songs – Spotify
-        selbst bleibt unverändert.
+        Geht der Abend ohne Pause weiter, ist das auch zu hören: Im Deutschrap scratcht der DJ und zieht die Platte zurück. Vor
+        Techno steigt ein Rauschen an, nach Deutschrock ein Trommelwirbel, und aus dem Techno heraus bremst die Platte. Leise über
+        dem Song – Spotify selbst bleibt unverändert. Der Scratch braucht das Mikrofon, damit er im Takt liegt; ohne ist nur der
+        lange Zug zu hören.
       </p>
       <div className="flex flex-wrap gap-3">
         <button
@@ -51,7 +53,7 @@ export function DjSoundSection() {
             className={knopf()}
             data-testid={`dj-probe-${art}`}
             onClick={() => {
-              if (klingt.current) verstumme(klingt.current);
+              klingt.current.forEach(verstumme);
               klingt.current = probePult(art, raumklang(buehne, THEMES[buehne].crowd));
             }}
           >

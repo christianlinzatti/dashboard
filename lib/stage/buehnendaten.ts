@@ -1,4 +1,4 @@
-import { pultTon, type PultTon } from "./uebergabe";
+import { pultToene, type PultTon } from "./uebergabe";
 import { tanzartText } from "@/lib/dance/tanzart";
 import { einlageName } from "./bild-crew";
 import { EIGENHEITEN, eigenheitAt, eigenheitenOf, type EigenMoment } from "@/lib/dance/eigenheiten";
@@ -39,7 +39,13 @@ const KOMMT: Partial<Record<Anschluss, string>> = {
   anzaehler: "wird eingezählt",
   drop: "kommt mit Drop",
 };
-const PULT: Record<PultTon["art"], string> = { anstieg: "Rauschen steigt an", wirbel: "Trommelwirbel", bremse: "Platte bremst" };
+const PULT: Record<PultTon["art"], string> = {
+  anstieg: "Rauschen steigt an",
+  wirbel: "Trommelwirbel",
+  bremse: "Platte bremst",
+  scratch: "Scratch (nur bei sicherem Tempo)",
+  zug: "Platte zurückgezogen",
+};
 const GEHT: Record<Abgang, string> = {
   mix: "geht im Mix weiter",
   cut: "endet mit Cut",
@@ -195,13 +201,13 @@ export function buehneAus(
   const raum = raumSignal(l);
   const jetzt = aufbau.findLast((a) => a.vonMs <= t);
   const ton = tonOf(song);
-  const pult = pultTon(c);
+  const pult = pultToene(c).find((p) => t >= p.startMs && t < p.endMs);
   const besonderes = (
     [
       ["Tonfall", ton ? TON_NAME[ton] : ""],
       ["Zwischenruf", zwischenrufAt(planZwischenrufe(c, ton), t)?.text ?? ""],
       ["Stimmen der Menge", mitrufText(c.mitrufe ?? [], t)],
-      ["DJ-Geräusch", pult && t >= pult.startMs && t < pult.endMs ? PULT[pult.art] : ""],
+      ["DJ-Geräusch", pult ? PULT[pult.art] : ""],
       ["Raumklang", raumText(s.thema)],
       ["Vorspann", m.vorspann],
       ["Eröffnung", c.staging?.eroeffnung && t < c.staging.eroeffnung.endMs ? eroeffnungsText(c.staging.eroeffnung) : ""],
