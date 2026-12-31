@@ -51,6 +51,54 @@ export function weicheAus(
   return { y: y + Math.min(tiefer, weit), deckkraft: hoehe ? klemm(1 - (tiefer - weit) / hoehe) : 1 };
 }
 
+/** Ein Schild im Bild: Mitte über dem Kopf (px), Maße, Höhe des Kopfgelenks; `versatz` ist, wie weit es gerade für andere rückt */
+type SchildImBild = { x: number; y: number; breite: number; hoehe: number; gelenk: number; versatz: number };
+
+/** Luft zwischen zwei Schildern übereinander (px) */
+const LUFT_DAZWISCHEN = 4;
+/** so nah beginnt das Rücken neben einem anderen Schild (px) */
+const ANLAUF_DANEBEN = 24;
+/** wer schon oben (unten) ist, bleibt es, bis der andere so viel höher (tiefer) steht (Vielfaches der Höhe) – sonst tauschten zwei gleich hohe Köpfe im Takt */
+const TREUE = 0.6;
+const RUECK_TRAEGE_MS = 160;
+
+/**
+ * Plätze aller Namensschilder: über dem Kopf, im Bild und neben der Schrift oben links. Überdecken sich welche (Sänger hintereinander),
+ * bleibt das untere stehen und das obere rückt hoch; hat es dort wegen Schrift oder Bildrand keinen Platz, rückt das untere tiefer.
+ * `versatz` ist der Weg für die anderen (px, nach unten positiv); `sofort` (stehendes Bild) hängt nicht davon ab, was vorher war.
+ */
+export function plaetze(
+  schilder: readonly SchildImBild[],
+  zeilen: Iterable<Zeile>,
+  sofort = false,
+): { y: number; deckkraft: number; versatz: number }[] {
+  const schrift = [...zeilen];
+  const frei = (s: SchildImBild, y: number) => weicheAus([s.x, amOberenRand(y, s.gelenk, s.hoehe)], s, schrift, s.gelenk);
+  const treu = (s: SchildImBild) => s.y + (!sofort && Math.abs(s.versatz) > 0.5 ? Math.sign(s.versatz) * TREUE * s.hoehe : 0);
+  const alle = schilder.map((s, i) => ({ s, i, ...frei(s, s.y), roh: s.y }));
+  const reihe = alle.map((a) => ({ ...a })).sort((a, b) => treu(b.s) - treu(a.s) || a.i - b.i);
+  // wer nicht zu sehen ist, steht keinem im Weg
+  const da = reihe.filter((a) => a.s.breite && a.deckkraft > 0);
+  const nah = (a: SchildImBild, b: SchildImBild) => klemm(1 - (Math.abs(a.x - b.x) - (a.breite + b.breite) / 2) / ANLAUF_DANEBEN);
+  const abstand = (a: SchildImBild, b: SchildImBild) => (a.hoehe + b.hoehe) / 2 + LUFT_DAZWISCHEN;
+  // von unten nach oben: hochrücken, so weit Schrift und Bildrand es lassen …
+  da.forEach((oben, n) => {
+    for (const unten of da.slice(0, n))
+      oben.y -= Math.max(0, oben.y - (unten.y - abstand(oben.s, unten.s))) * nah(oben.s, unten.s);
+    oben.y = Math.min(alle[oben.i]!.y, frei(oben.s, oben.y).y);
+  });
+  // … und von oben nach unten: was dann noch darunter liegt, rückt tiefer
+  da.reverse().forEach((unten, n) => {
+    for (const oben of da.slice(0, n)) unten.y += Math.max(0, oben.y + abstand(oben.s, unten.s) - unten.y) * nah(oben.s, unten.s);
+  });
+  for (const a of da) alle[a.i]!.roh = a.y;
+  return alle.map(({ y, deckkraft, roh, s }) => ({ y, deckkraft, versatz: s.breite && deckkraft > 0 ? roh - y : 0 }));
+}
+
+/** … dorthin rückt das Schild sanft */
+export const ruecke = (alt: number, ziel: number, dt: number, sofort = false): number =>
+  sofort ? ziel : ziel + (alt - ziel) * Math.exp(-Math.max(0, dt) / RUECK_TRAEGE_MS);
+
 /**
  * Mittige Einblendung auf Höhe dieser Zeilen („Jetzt nur ihr!“): so weit (px) rückt sie nach rechts, damit sie keine verdeckt –
  * viele Folgen-Knöpfe reichen bis über die Bildmitte. Eine Zeile knapp darüber zählt nicht (ihr Kasten hat unten Luft). Rechts bleibt immer `rand` frei.
@@ -67,6 +115,9 @@ export function rueckeNachRechts(
 
 const zeilen = new Map<HTMLElement, Zeile>();
 const hoerer = new Set<() => void>();
+
+/** alle Namensschilder der Bühne; jedes trägt sich selbst ein (`Namensschild.tsx`) */
+export const schilderImBild = new Map<object, SchildImBild>();
 
 export const schildZeilen = (): Iterable<Zeile> => zeilen.values();
 /** meldet sich, wenn eine Zeile kommt, geht oder ihre Größe ändert */

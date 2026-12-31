@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, type ReactNode, type Ref } from "react"
 import { Html } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { Vector3, type Camera, type Object3D } from "three";
-import { amOberenRand, beiZeilen, folge, schildZeilen, weicheAus } from "@/lib/stage/schild";
+import { beiZeilen, folge, plaetze, ruecke, schilderImBild, schildZeilen } from "@/lib/stage/schild";
 import { useNameSteht } from "../show/eroeffnung-anzeige";
 import { schildZiel, type Schildplatz } from "./figur/schildplatz";
 import { TARGET_HEIGHT } from "./types";
@@ -37,6 +37,7 @@ export function Namensschild({
   // angehaltene Szene: es kommen nur einzelne Bilder, das Schild muss gleich am Ziel sein
   const steht = useThree((s) => s.frameloop === "demand");
   const lauf = useRef<{ versatz: ReturnType<typeof folge>; ms: number } | null>(null);
+  const gerueckt = useRef({ px: 0, ms: 0 });
 
   // das Schild hängt erst nach dem Rendern ein – bei angehaltener Szene käme danach kein Bild mehr, das es zeigt
   const eingehaengt = useCallback(
@@ -53,6 +54,7 @@ export function Namensschild({
     [invalidate],
   );
   useEffect(() => beiZeilen(() => invalidate()), [invalidate]);
+  useEffect(() => () => void schilderImBild.delete(lauf), []);
 
   const platz = useCallback(
     (el: Object3D, camera: Camera, size: { width: number; height: number }) => {
@@ -75,16 +77,25 @@ export function Namensschild({
       }
       ORT.project(camera);
       const x = ((ORT.x + 1) * size.width) / 2;
-      const { y, deckkraft } = weicheAus(
-        [x, amOberenRand(hoch(ORT), gelenk, mass.current.hoehe)],
-        mass.current,
-        schildZeilen(),
-        gelenk,
-      );
+      const vorher = schilderImBild.get(lauf);
+      // hinter der Kamera (z > 1) oder ausgeblendet: steht keinem im Weg
+      const { breite, hoehe } = ORT.z > 1 ? { breite: 0, hoehe: 0 } : mass.current;
+      const ich = { x, y: hoch(ORT), breite, hoehe, gelenk, versatz: gerueckt.current.px };
+      schilderImBild.set(lauf, ich);
+      const { y, deckkraft, versatz } = plaetze([...schilderImBild.values()], schildZeilen(), steht)[
+        [...schilderImBild.keys()].indexOf(lauf)
+      ]!;
+      const jetzt = performance.now();
+      // Kameraschnitt: das Schild steht plötzlich woanders und muss nicht erst dorthin rücken
+      const schnitt = !vorher || Math.abs(vorher.x - x) > breite || Math.abs(vorher.y - ich.y) > 2 * hoehe;
+      gerueckt.current = { px: ruecke(gerueckt.current.px, versatz, jetzt - gerueckt.current.ms, steht || schnitt), ms: jetzt };
+      // die anderen haben in diesem Bild vielleicht schon mit dem alten Platz gerechnet – angehalten käme sonst kein weiteres
+      if (steht && (!vorher || Math.abs(vorher.x - x) + Math.abs(vorher.y - ich.y) + Math.abs(vorher.breite - breite) > 0.5))
+        invalidate();
       if (huelle.current) huelle.current.style.opacity = String(deckkraft);
-      return [x, y];
+      return [x, y + gerueckt.current.px];
     },
-    [ueber, steht],
+    [ueber, steht, invalidate],
   );
 
   return (
