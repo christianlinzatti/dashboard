@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cameraAt, fitAspect, PUBLIKUM_CAM, type Cam } from "@/lib/dance/evaluate";
+import { cameraAt, fitAspect, PUBLIKUM_CAM } from "@/lib/dance/evaluate";
+import type { Cam } from "@/lib/dance/typen";
 import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { PRESETS, qualities } from "@/lib/stage/quality";

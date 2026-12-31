@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
-import { cameraAt, type Cam } from "@/lib/dance/evaluate";
+import { cameraAt } from "@/lib/dance/evaluate";
+import type { Cam } from "@/lib/dance/typen";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { climaxAt, danceTime, planClimaxes, SLOWMO_BARS } from "@/lib/stage/climax";
 import { BACKLIGHT, backlightAt, lightsAt, stillAt } from "@/lib/stage/lights";

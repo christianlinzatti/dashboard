@@ -33,6 +33,13 @@ export function lerp2(a: Vec2, b: Vec2, w: number): Vec2 {
   return [lerp(a[0], b[0], w), lerp(a[1], b[1], w)];
 }
 
+type Vec3 = readonly [number, number, number];
+export const mix3 = (x: Vec3, y: Vec3, w: number): [number, number, number] => [
+  x[0] + (y[0] - x[0]) * w,
+  x[1] + (y[1] - x[1]) * w,
+  x[2] + (y[2] - x[2]) * w,
+];
+
 export function easeInOut(w: number) {
   const x = Math.min(Math.max(w, 0), 1);
   return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;

@@ -12,6 +12,7 @@ import { mitrufText } from "@/lib/live/mitruf";
 import { raumText } from "@/lib/live/raumklang";
 import { planZwischenrufe, zwischenrufAt } from "@/lib/show/zwischenrufe";
 import { MOMENT_LABEL, planMomente } from "@/lib/show/momente";
+import { eroeffnungsText } from "./eroeffnung";
 import { albumAbend, programmStore, standAus, standText } from "@/lib/playlists/programm";
 import { RICHTUNG_NAME } from "@/lib/playlists/richtung";
 import { stilAus, stilText } from "@/lib/playlists/stil";
@@ -183,6 +184,7 @@ export function buehneAus(
       ["Stimmen der Menge", mitrufText(c.mitrufe ?? [], t)],
       ["Raumklang", raumText(s.thema)],
       ["Vorspann", m.vorspann],
+      ["Eröffnung", c.staging?.eroeffnung && t < c.staging.eroeffnung.endMs ? eroeffnungsText(c.staging.eroeffnung) : ""],
       ["DJ-Szene", m.szene],
       ["Band", djRemix(song) ? "DJ (Remix)" : ""],
       ["Solo", m.solo],

@@ -14,6 +14,7 @@ import { RUHE_GLEITEN, RUHE_KEIN_STROBE } from "./zurueckhaltung";
 import { buildAt } from "./staging";
 import { mixHex } from "./time-of-day";
 import { lightsThrough, transitionAt } from "./transition";
+import { eroeffnungsLicht } from "./eroeffnung";
 import { vorspannAt, vorspannLights } from "./vorspann";
 import { einrichtenAt, einrichtenLights } from "./einrichten";
 import { stromausfallBackMs, stromausfallLights } from "./stromausfall";
@@ -240,7 +241,7 @@ const momentLights = (lf: LightFrame, c: Choreography, t: number) =>
               stromausfallLights(
                 akustikLights(
                   einrichtenLights(
-                    vorspannLights(lf, vorspannAt(c, t)),
+                    eroeffnungsLicht(vorspannLights(lf, vorspannAt(c, t)), c, t),
                     einrichtenAt(c, t),
                     (c.einrichten?.endMs ?? 0) / c.beatMs,
                   ),

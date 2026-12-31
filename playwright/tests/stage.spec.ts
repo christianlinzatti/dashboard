@@ -320,6 +320,26 @@ test.describe("Bühne & Licht", () => {
     });
   }
 
+  // Eröffnung eines Abends in einer Musikrichtung: solange sein Name auf der Wand steht, verdeckt ihn keine Einblendung
+  test("Techno-Abend: Name auf der Rückwand, Motto und Infokarte warten", async ({ page }) => {
+    const errors = collectErrors(page);
+    const abend = page.locator("[data-abend]");
+    const [motto, karte] = [page.getByTestId("motto"), page.getByTestId("info-card")];
+    await page.goto("/?demo=neonlicht&t=6000&programm=erster&richtungen=techno");
+    await ready(page);
+    await expect(abend).toHaveAttribute("data-abend", "TECHNO-ABEND");
+    await expect(abend).toHaveAttribute("data-theme", "lagerhalle");
+    await expect(motto).toHaveAttribute("data-visible", "false");
+    await expect(karte).toHaveCount(0);
+    // erster Song einer Playlist ohne Musikrichtung: alles wie sonst
+    await page.goto("/?demo=neonlicht&t=6000&programm=erster");
+    await ready(page);
+    await expect(motto).toHaveAttribute("data-visible", "true");
+    await expect(karte).toBeVisible();
+    await expect(abend).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   // Lange Ausklänge: das Licht wechselt die Stimmung, dazu ein stiller Moment
   for (const [art, demo, t, marke] of [
     ["gluehwuermchen", "abendrot", 94_000, /\+?gluehwuermchen$/],

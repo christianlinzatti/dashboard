@@ -1,4 +1,5 @@
 import type { Choreography } from "@/lib/dance/typen";
+import { eroeffnungsAufbau } from "./eroeffnung";
 import { heyZeiten, tonZeiten } from "@/lib/live/mitruf";
 
 /**
@@ -43,11 +44,12 @@ function ohohoTafelAt(c: MitRufen, t: number) {
   };
 }
 
-const aufbau = (c: MitRufen, t: number) => c.mitrufe?.find((m) => m.art === "spannung" && t >= m.startMs && t < m.endMs);
 type Aufbau = Extract<NonNullable<Choreography["mitrufe"]>[number], { art: "spannung" }>;
+const aufbau = (c: MitRufen, t: number) =>
+  c.mitrufe?.find((m) => m.art === "spannung" && t >= m.startMs && t < m.endMs) as Aufbau | undefined;
 
 function balkenTafelAt(c: MitRufen, t: number) {
-  const m = aufbau(c, t) as Aufbau | undefined;
+  const m = aufbau(c, t);
   if (!m) return null;
   const von = Math.max(1, Math.round((m.endMs - m.startMs) / c.beatMs));
   const schlag = ((t - m.startMs) / (m.endMs - m.startMs)) * von;
@@ -105,9 +107,9 @@ function reaktionTafelAt(c: MitRufen, t: number) {
 export const mitmachTafelAt = (c: MitRufen, t: number, offsetMs = 0) =>
   ohohoTafelAt(c, t) ?? balkenTafelAt(c, t) ?? heyTafelAt(c, t) ?? reaktionTafelAt(c, t - offsetMs);
 
-/** Leuchtröhren der Fabrikhalle: wie weit sie von unten gefüllt sind (0..1) und wie hell; null: sie blitzen wie sonst im Takt */
-export function roehrenAt(c: MitRufen, t: number): { hoehe: number; hell: number } | null {
-  const m = aufbau(c, t) as Aufbau | undefined;
+/** Leuchtröhren der Fabrikhalle vor dem Drop und zur Eröffnung des Abends: wie weit sie von unten gefüllt sind (0..1) und wie hell; null: sie blitzen wie sonst im Takt */
+export function roehrenAt(c: MitRufen & Pick<Choreography, "staging">, t: number): { hoehe: number; hell: number } | null {
+  const m = aufbau(c, t) ?? eroeffnungsAufbau(c, t);
   if (!m) return null;
   const u = (t - m.startMs) / (m.endMs - m.startMs);
   // im ersten Schlag laufen sie leer
