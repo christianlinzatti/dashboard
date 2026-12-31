@@ -28,12 +28,15 @@ import {
   programmSongSchema,
   spotifyTrackUri,
 } from "@/lib/playlists/schema";
+import { RICHTUNGEN, ZUORDNUNGEN } from "@/lib/playlists/richtung";
 
 /** ISRC einer Aufnahme (Großbuchstaben, ohne Bindestriche) */
 export const ISRC = /^[A-Z]{2}[A-Z0-9]{3}\d{7}$/;
 const isrc = z.string().regex(ISRC);
 
 const konzertMinuten = z.coerce.number().int().min(0).max(600);
+/** nur Songs dieser Musikrichtungen; leer oder ohne: alle */
+const konzertRichtungen = z.array(z.enum(RICHTUNGEN)).max(RICHTUNGEN.length);
 const konzertSeed = z.string().regex(/^[a-z0-9-]{1,40}$/i);
 /** geplante Setlist */
 const konzertAntwort = z.object({
@@ -45,6 +48,19 @@ const konzertAntwort = z.object({
   songs: z.array(programmSongSchema.extend({ energie: z.number().min(0).max(1), gemessen: z.boolean() })).max(KONZERT_MAX),
   dauerMs: z.number().nonnegative(),
   gemessen: z.number().min(0).max(1),
+  /** so viele Künstler schlägt der Server noch nach (Musikrichtung) – dann gleich noch einmal fragen */
+  offen: z.number().int().positive().optional(),
+  /** nur mit Musikrichtung: alle Künstler der Quellen – zum Zuordnen von Hand */
+  kuenstler: z
+    .array(
+      z.object({
+        name: z.string(),
+        songs: z.number().int().positive(),
+        automatisch: z.enum(RICHTUNGEN).nullable(),
+        eigen: z.enum(ZUORDNUNGEN).optional(),
+      }),
+    )
+    .optional(),
 });
 const savedPlaylists = z.object({ saved: z.array(playlistRefSchema).max(MAX_PLAYLISTS) });
 
@@ -242,6 +258,12 @@ export const api = {
       minuten: konzertMinuten.default(0),
       /** gleicher Wert, gleiche Reihenfolge – „neu mischen“ schickt einen anderen */
       seed: konzertSeed,
+      /** mit Komma getrennt */
+      richtungen: z
+        .string()
+        .transform((s) => s.split(","))
+        .pipe(konzertRichtungen)
+        .optional(),
     }),
     response: konzertAntwort,
   },
@@ -253,12 +275,20 @@ export const api = {
       ids: z.array(quelleIdSchema).min(1).max(KONZERT_QUELLEN),
       minuten: konzertMinuten,
       seed: konzertSeed,
+      richtungen: konzertRichtungen.optional(),
       meistgehoert: z
         .array(z.object({ title: z.string().trim().min(1).max(300), artist: z.string().trim().min(1).max(300) }))
         .min(1)
         .max(MEISTGEHOERT_MAX),
     }),
     response: konzertAntwort,
+  },
+  /** Künstler von Hand einer Musikrichtung zuordnen (je Konto, gilt für alle Konzerte); null = wieder automatisch */
+  playlistRichtung: {
+    method: "POST",
+    path: "/api/playlists/richtung",
+    body: z.object({ name: z.string().trim().min(1).max(300), richtung: z.enum(ZUORDNUNGEN).nullable() }),
+    response: z.object({ ok: z.literal(true) }),
   },
   /**
    * Programm zum laufenden Song: die Playlist oder das Album aus `kontext` (Spotify), sonst das zuletzt gestartete

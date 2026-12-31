@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import type { z } from "zod";
 import { api } from "@/lib/api/contracts";
 import { readBody, readQuery, respond } from "@/lib/api/server";
+import { prefsStore } from "@/lib/server/prefs-store";
 import { json, withSpotify } from "@/lib/server/spotify-route";
 import {
   gemeinsamerName,
@@ -12,6 +13,7 @@ import {
   playlistKey,
   type QuelleId,
 } from "@/lib/playlists/schema";
+import { mitRichtung } from "@/lib/playlists/richtung";
 import { playlistService } from "@/lib/playlists/service";
 
 export const dynamic = "force-dynamic";
@@ -26,8 +28,8 @@ type Wunsch = Omit<z.output<typeof api.playlistKonzertMeistgehoert.body>, "meist
 export async function GET(req: NextRequest) {
   const q = readQuery(api.playlistKonzert, req);
   if (!q.ok) return q.response;
-  const { id, mit = [], minuten, seed } = q.data;
-  return planen({ ids: [id, ...mit], minuten, seed });
+  const { id, mit = [], ...rest } = q.data;
+  return planen({ ids: [id, ...mit], ...rest });
 }
 
 /** dasselbe mit den meistgehörten Songs, die der Browser von ListenBrainz kennt */
@@ -56,25 +58,31 @@ function planen(wunsch: Wunsch) {
             : isSpotifyPlaylist(id)
               ? svc.programmOf(id, session.uid, call)
               : svc.deezerInfo(Number(playlistKey(id)));
-      plan = await svc.konzertOf(ids, session.uid, call, wunsch);
+      const eigene = wunsch.richtungen?.length ? (await prefsStore().get(session.uid)).richtungen : undefined;
+      plan = await svc.konzertOf(ids, session.uid, call, { ...wunsch, eigene });
       // eine einzelne Störung beim Namen verdirbt ein gemeinsames Konzert nicht
       infos = await Promise.all(ids.map((id) => (ids.length > 1 ? info(id).catch(() => null) : info(id))));
     } catch {
       return json({ error: "Die Songs lassen sich gerade nicht abrufen." }, 502);
     }
     if (!plan) return json({ error: gesperrt(ids[0]!) }, 403);
-    if (plan.songs.length < KONZERT_MIN) return json({ error: "Für ein Konzert braucht es mindestens drei Songs." }, 404);
+    const { richtungen = [] } = wunsch;
+    // mit Musikrichtung auch zu wenige zeigen: dann lassen sich die Künstler noch von Hand zuordnen
+    if (plan.songs.length < KONZERT_MIN && !richtungen.length)
+      return json({ error: "Für ein Konzert braucht es mindestens drei Songs." }, 404);
     const quellen = ids.map((id, i) => ({
       id,
       songs: ids.length > 1 ? plan.songs.filter((s) => s.quelle === i).length : plan.songs.length,
     }));
     const dabei = infos.filter((x, i) => x && quellen[i]!.songs > 0);
     return respond(api.playlistKonzert, {
-      name: gemeinsamerName(dabei.map((x) => x!.name)),
+      name: mitRichtung(gemeinsamerName(dabei.map((x) => x!.name)), richtungen),
       imageUrl: dabei.find((x) => x?.imageUrl)?.imageUrl,
       quellen,
       dauerMs: plan.dauerMs,
       gemessen: plan.gemessen,
+      ...(plan.offen ? { offen: plan.offen } : {}),
+      kuenstler: plan.kuenstler,
       songs: plan.songs.flatMap(({ uri, title, artist, imageUrl, durationMs, phase, energie, gemessen }) =>
         uri ? [{ uri, title, artist, imageUrl, durationMs, phase, energie, gemessen }] : [],
       ),

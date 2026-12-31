@@ -266,6 +266,13 @@ Startet ein Song, geht das Saallicht aus und die Show beginnt. Danach übernimmt
 die du mit dem Herz gemerkt hast, eine Setlist mit Spannungsbogen: die neuesten 50 und bis zu 150 weitere quer durch deine Sammlung,
 jeden Tag andere. Auch zusammen mit Playlists.
 
+**Neu: Abend in einer Musikrichtung** – Beim Planen eines Konzerts wählst du „Techno“, „Deutschrap“, „Hip-Hop“ oder „Deutschrock“,
+auch mehrere. Dann spielen nur Songs von passenden Künstlern, etwa ein Techno-Abend aus deinen Lieblingssongs. Die Richtung
+kommt von Deezer (ohne Schlüssel) und gilt für den Künstler, nicht für den einzelnen Song. „Techno“ umfasst auch House und
+Dance. Beim ersten Mal wächst die Setlist, während der Server die Künstler nachschlägt; danach sind sie 30 Tage gemerkt.
+Ist jemand falsch einsortiert (Westernhagen steht bei Deezer unter Pop), öffnest du „Falsch einsortiert? Künstler zuordnen“ und
+wählst die Richtung selbst. Das gilt für alle Konzerte und bleibt im Konto gespeichert.
+
 **Neu: Konzert aus deinen meistgehörten Songs** – Mit verbundenem ListenBrainz-Konto (`/einstellungen`) steht auf `/playlists` auch
 „♫ Deine meistgehörten Songs → 🎤 Als Konzert“: die bis zu 60 Songs, die du am häufigsten hörst, allein oder zusammen mit
 Playlists. Der Browser holt die Liste und schickt Titel und Künstler an deinen Server, der sie bei Spotify sucht (nicht deinen

@@ -12,8 +12,11 @@ import {
   type DeezerTrack,
 } from "@/lib/music/deezer";
 import { normalizeLine } from "@/lib/lyrics/text";
+import { mapLimited } from "@/lib/net/parallel";
 import { reccoBeatsViele } from "@/lib/music/reccobeats";
 import { findOnSpotify, songSuche, spotifyAlbum, spotifyLieblinge, spotifyPlaylistInfo, spotifyPlaylistTracks } from "./spotify";
+import { hauptKuenstler, kuenstlerKennung, type KuenstlerRichtung, type Richtung, type Zuordnung } from "./richtung";
+import { createRichtungen, deezerRichtungen } from "./richtungen";
 import { energieOf, planeKonzert, type KlangWerte, type KonzertPlan } from "./konzert";
 import {
   isSpotifyPlaylist,
@@ -63,22 +66,14 @@ const toTrack = (t: DeezerTrack): PlaylistTrack => ({
   ...(t.durationMs !== undefined ? { durationMs: t.durationMs } : {}),
 });
 
-/** Parallel mit Obergrenze, Reihenfolge bleibt */
-async function mapLimited<T, R>(list: readonly T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
-  const out: R[] = new Array<R>(list.length);
-  let next = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(n, list.length) }, async () => {
-      while (next < list.length) {
-        const i = next++;
-        out[i] = await fn(list[i]!);
-      }
-    }),
-  );
-  return out;
-}
+export function createPlaylistService(deps: {
+  cache: Cache;
+  fetch: Http;
+  /** Musikrichtungen der Künstler; ohne Angabe ungebremst über `fetch` */
+  richtungen?: ReturnType<typeof createRichtungen>;
+}) {
+  const richtungenOf = deps.richtungen ?? createRichtungen({ cache: deps.cache, http: deps.fetch });
 
-export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
   async function cached<T>(key: string, ttl: number, load: () => Promise<T>): Promise<T> {
     const hit = await deps.cache.get<{ v: T }>(key);
     if (hit) return hit.v;
@@ -210,43 +205,86 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
    * Playlist als Konzert planen, auch mehrere zusammen (lib/playlists/konzert.ts). Deezer-Songs werden danach bei Spotify
    * gesucht; was es dort nicht gibt, fällt weg, und der Bogen wird mit den übrigen neu geplant. Eine nicht lesbare
    * Playlist fehlt im Konzert. null: von keiner sind die Songs lesbar.
+   *
+   * Mit `richtungen` nur Songs, deren Künstler dazu passt; `offen` zählt die Künstler, die noch nachgeschlagen werden.
    */
   async function konzertOf(
     ids: readonly QuelleId[],
     uid: string,
     call: Call,
-    { minuten, seed, meistgehoert = [] }: { minuten: number; seed: string; meistgehoert?: readonly Gesucht[] },
-  ): Promise<KonzertPlan | null> {
+    {
+      minuten,
+      seed,
+      meistgehoert = [],
+      richtungen = [],
+      eigene = [],
+    }: {
+      minuten: number;
+      seed: string;
+      meistgehoert?: readonly Gesucht[];
+      richtungen?: readonly Richtung[];
+      /** von Hand zugeordnete Künstler – gehen vor */
+      eigene?: readonly { name: string; richtung: Zuordnung }[];
+    },
+  ): Promise<(KonzertPlan & { offen: number; kuenstler?: KuenstlerRichtung[] }) | null> {
     let stoerung: unknown;
-    const listen = await mapLimited(ids, QUELLEN_PARALLEL, async (id) => {
+    const titel = await mapLimited(ids, QUELLEN_PARALLEL, async (id) => {
       try {
         const liste = await (id === MEISTGEHOERT.id ? meistgehoertTitel(meistgehoert, uid, call) : alleTitel(id, uid, call));
-        return liste && { tracks: liste.tracks, werte: await klangOf(id, uid, liste.tracks) };
+        return liste && { id, tracks: liste.tracks };
       } catch (e) {
         stoerung = e;
         return null;
       }
     });
-    if (!listen.some(Boolean)) {
+    if (!titel.some(Boolean)) {
       if (stoerung) throw stoerung;
       return null;
     }
+    let offen = 0;
+    let kuenstler: KuenstlerRichtung[] | undefined;
+    if (richtungen.length) {
+      const wer = await richtungenOf(titel.flatMap((l) => l?.tracks.map((t) => hauptKuenstler(t.artist)) ?? []));
+      offen = wer.offen;
+      const vonHand = new Map(eigene.map((e) => [kuenstlerKennung(e.name), e.richtung]));
+      const alle = new Map<string, KuenstlerRichtung>();
+      for (const l of titel)
+        if (l)
+          l.tracks = l.tracks.filter((t) => {
+            const name = hauptKuenstler(t.artist);
+            const k = kuenstlerKennung(name);
+            const eigen = vonHand.get(k);
+            if (eigen || wer.bekannt(name)) {
+              const e = alle.get(k) ?? { name, songs: 0, automatisch: wer.von(name), ...(eigen ? { eigen } : {}) };
+              alle.set(k, { ...e, songs: e.songs + 1 });
+            }
+            const r = eigen ?? wer.von(name);
+            return richtungen.some((x) => x === r);
+          });
+      kuenstler = [...alle.values()].sort((a, b) => b.songs - a.songs || a.name.localeCompare(b.name, "de"));
+    }
+    const listen = await mapLimited(
+      titel,
+      QUELLEN_PARALLEL,
+      async (l) => l && { tracks: l.tracks, werte: await klangOf(l.id, uid, l.tracks) },
+    );
     const songs = listen.flatMap((l, quelle) => l?.tracks.map((t, i) => ({ ...t, ...l.werte[i], quelle })) ?? []);
     const plan = planeKonzert(songs, { minuten, seed });
     const wahl = plan.songs;
-    if (wahl.every((t) => t.uri)) return plan;
+    if (wahl.every((t) => t.uri)) return { ...plan, offen, kuenstler };
     const suche = wahl.filter((t) => !t.uri).slice(0, DEEZER_PLAY_MAX * 2);
     const uris = await mapLimited(suche, SEARCH_PARALLEL, (t) => findOnSpotify(call, t, deps.cache).catch(() => null));
     const gefunden = new Map<string, string>();
     suche.forEach((t, i) => uris[i] && gefunden.set(`${t.title}|${t.artist}`, uris[i]));
     for (const t of wahl) if (t.uri) gefunden.set(`${t.title}|${t.artist}`, t.uri);
-    return planeKonzert(
+    const gespielt = planeKonzert(
       songs.flatMap((s) => {
         const uri = gefunden.get(`${s.title}|${s.artist}`);
         return uri ? [{ ...s, uri }] : [];
       }),
       { minuten: 0, seed },
     );
+    return { ...gespielt, offen, kuenstler };
   }
 
   /** Programm zur laufenden Playlist bzw. zum Album; unlesbar: nur Name und Anzahl, unbekannt: null */
@@ -337,4 +375,5 @@ export function createPlaylistService(deps: { cache: Cache; fetch: Http }) {
 }
 
 let shared: ReturnType<typeof createPlaylistService> | undefined;
-export const playlistService = () => (shared ??= createPlaylistService({ cache: getCache(), fetch }));
+export const playlistService = () =>
+  (shared ??= createPlaylistService({ cache: getCache(), fetch, richtungen: deezerRichtungen() }));
