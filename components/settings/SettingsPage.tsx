@@ -14,6 +14,7 @@ import { ListenbrainzSection } from "./ListenbrainzSection";
 import { GeschmackSection } from "./GeschmackSection";
 import { ShowProfileSection } from "./ShowProfileSection";
 import { CrowdSoundSection } from "./CrowdSoundSection";
+import { DjSoundSection } from "./DjSoundSection";
 import { NotificationsSection } from "./NotificationsSection";
 import { PushSection } from "./PushSection";
 import { VorschauPanel } from "./VorschauPanel";
@@ -235,6 +236,7 @@ export function SettingsPage() {
       <CanvasSection />
       <AiSection />
       <CrowdSoundSection />
+      <DjSoundSection />
       <PushSection />
       <NotificationsSection />
     </Seite>

@@ -318,6 +318,35 @@ test("Publikum probehören: Rap, Deutschrock und Techno klingen verschieden", as
   expect((await hoere("techno")).filter((t) => t === "sine:pfiff")).toHaveLength(6);
 });
 
+test("DJ-Geräusche: erst aus, einschalten bleibt gespeichert, jedes lässt sich probehören", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { tempi: number[] };
+    w.tempi = [];
+    const echt = AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource = function () {
+      const q = echt.call(this);
+      // nach zwei Sekunden: läuft es noch so schnell wie am Anfang?
+      setTimeout(() => w.tempi.push(q.playbackRate.value), 2000);
+      return q;
+    };
+  });
+  const tempi = () => page.evaluate(() => (window as unknown as { tempi: number[] }).tempi);
+  await page.goto("/einstellungen");
+  const karte = page.getByTestId("dj-sound-settings");
+  const an = karte.getByTestId("dj-sound-on");
+  await expect(an).toHaveAttribute("aria-pressed", "false");
+  await an.click();
+  await expect(an).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(an).toHaveAttribute("aria-pressed", "true");
+  for (const art of ["anstieg", "wirbel", "bremse"]) await karte.getByTestId(`dj-probe-${art}`).click();
+  await expect.poll(async () => (await tempi()).length).toBe(3);
+  // nur die Platte bremst
+  const [anstieg, wirbel, bremse] = await tempi();
+  expect([anstieg, wirbel]).toEqual([1, 1]);
+  expect(bremse).toBeLessThan(0.8);
+});
+
 test("Echtes Wetter: schneit es am Heimatort, schneit es auf der Freiluftbühne; abschaltbar", async ({ page }) => {
   await page.addInitScript(() => {
     if (!localStorage.getItem("ss_settings"))

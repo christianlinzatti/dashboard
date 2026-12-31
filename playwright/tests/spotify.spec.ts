@@ -197,17 +197,23 @@ test.describe("Spotify-Anbindung", () => {
   const techno = { genre: "techno", buehne: "lagerhalle" };
   const rap = { genre: "german hip hop", buehne: "hinterhof" };
   const rock = { genre: "deutschrock", buehne: "zeche" };
-  for (const [von, nach, raus, rein, zeile] of [
+  for (const [von, nach, raus, rein, zeile, geraeusche = true] of [
     [techno, techno, "mix", "mix", "Im Mix"],
     [rap, rap, "cut", "cut", "Cut!"],
     [rock, rock, "anzaehler", "anzaehler", "Gleich weiter"],
     [rap, techno, "aufdrehen", "drop", "Jetzt Techno"],
     [techno, rock, "bremse", "anzaehler", "Jetzt Rock"],
+    [rock, techno, "wirbel", "drop", "Jetzt Techno", false],
   ] as const)
     test(`Übergabe (${raus} → ${rein}): ${von.genre} auf ${nach.genre} läuft ohne Abgang durch, trotz Like ohne Zugabe`, async ({
       page,
     }) => {
-      await page.addInitScript(() => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true })));
+      // nur DJ-Geräusche, keine Publikumsgeräusche: zu hören ist allein, was beim Wechsel der Richtung vom Pult kommt
+      await page.addInitScript(
+        (djSound) => localStorage.setItem("ss_settings", JSON.stringify({ quality: "niedrig", strobe: true, djSound })),
+        geraeusche,
+      );
+      await page.addInitScript(tonMesser);
       let state: "a" | "b" = "a";
       let progressMs = 1000;
       // verschiedene Künstler: sonst hielte schon der Tour-Look die Bühne fest
@@ -239,6 +245,8 @@ test.describe("Spotify-Anbindung", () => {
       await page.goto("/");
       await expect(page.getByTestId("now-playing")).toContainText("Testlied");
       const buehne = page.locator("[data-theme]");
+      // Ton gibt es im Browser erst nach einer Berührung
+      await page.mouse.click(5, 5);
       // die Bühne der Richtung, sobald die Regie das Genre kennt
       await expect(buehne).toHaveAttribute("data-theme", von.buehne, { timeout: 30_000 });
       // 40 s vor Schluss: der nächste Song wird vorgeladen
@@ -248,11 +256,19 @@ test.describe("Spotify-Anbindung", () => {
       progressMs = track.duration_ms - 5_000;
       await poll();
       await expect(page.getByTestId("up-next")).toHaveAttribute("data-visible", "true");
+      if (raus !== rein && geraeusche) await expect.poll(() => pegelVon(page), { timeout: 20_000 }).toBeGreaterThan(0.002);
+      else {
+        // so lange, dass man es längst hörte
+        if (!geraeusche) await page.waitForTimeout(3000);
+        expect(await pegelVon(page)).toBe(0);
+      }
       state = "b";
       progressMs = 1000;
       await poll();
       const transition = page.getByTestId("song-transition");
       await expect(transition).toHaveAttribute("data-kind", rein);
+      // mit dem neuen Song ist es still
+      await expect.poll(() => pegelVon(page)).toBeLessThan(0.0005);
       await expect(transition).toContainText(zeile);
       // erst wenn der neue Song sein Genre kennt (vorgeladen und noch einmal geholt), wechselte die Bühne ohne die Regel
       await expect.poll(() => regie).toBeGreaterThan(1);

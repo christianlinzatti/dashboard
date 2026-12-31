@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { rasterMs } from "@/lib/audio/lock";
 import type { Ausgang } from "@/lib/live/crowd-sound";
 import { istDran, istSprung, spieleMitruf, verstumme } from "@/lib/live/mitruf-ton";
+import { pultDran, spielePult } from "@/lib/live/pult-ton";
 import { settings } from "@/lib/settings";
 import { taktOf } from "@/lib/song-context/takt";
 import { songContext } from "@/lib/song-context/store";
@@ -15,22 +16,43 @@ const SCHRITT_MS = 100;
 /** der Song bleibt die Hauptsache: währenddessen ist die Menge leiser als beim Applaus danach */
 const ANTEIL = 0.8;
 
+/** Was gerade klingt: jeder Einsatz einmal, und alles verstummt auf einmal */
+function spieler() {
+  let klingt: Ausgang[] = [];
+  // nach Art und Beginn: ein neu gerechneter Tanzplan bringt dieselben Einsätze noch einmal
+  const gespielt = new Set<string>();
+  return {
+    still() {
+      klingt.forEach(verstumme);
+      klingt = [];
+      gespielt.clear();
+    },
+    spiele(m: { art: string; startMs: number }, ton: () => Ausgang | undefined) {
+      const key = `${m.art}:${Math.round(m.startMs)}`;
+      if (gespielt.has(key)) return;
+      gespielt.add(key);
+      const r = ton();
+      // die letzten paar reichen: was davor war, ist verklungen
+      if (r) klingt = [...klingt.slice(-5), r];
+    },
+  };
+}
+
 /**
- * Die Menge antwortet, ruft „Hey!“ und singt mit (lib/live/mitruf.ts): nur live und nur mit „Publikumsgeräusche“. Hält die Musik an,
- * wechselt der Song oder springt jemand darin, verstummt sie sofort.
+ * Die Menge antwortet, ruft „Hey!“ und singt mit (lib/live/mitruf.ts, nur mit „Publikumsgeräusche“), und der DJ rauscht oder bremst, wenn die
+ * Richtung wechselt (lib/live/pult-ton.ts, nur mit „DJ-Geräusche“). Nur live. Hält die Musik an, wechselt der Song oder springt jemand darin,
+ * verstummt alles sofort.
  */
 export function useMitruf(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
-    let klingt: Ausgang[] = [];
-    // nach Art und Beginn: ein neu gerechneter Tanzplan bringt dieselben Einsätze noch einmal
-    const gespielt = new Set<string>();
-    let zuletzt = { positionMs: 0, uhrMs: 0 };
+    const menge = spieler();
+    const pult = spieler();
     const still = () => {
-      klingt.forEach(verstumme);
-      klingt = [];
-      gespielt.clear();
+      menge.still();
+      pult.still();
     };
+    let zuletzt = { positionMs: 0, uhrMs: 0 };
     const offZeit = songContext.subscribe(
       (s) => Math.floor(s.positionMs / SCHRITT_MS),
       () => {
@@ -39,33 +61,35 @@ export function useMitruf(enabled: boolean) {
         if (istSprung(zuletzt, jetzt)) still();
         zuletzt = jetzt;
         const plan = stageInfo.getState().mitrufe;
-        if (!song || !playback.isPlaying || plan?.trackKey !== song.trackKey || !settings.getState().crowdSound) return;
+        if (!song || !playback.isPlaying || plan?.trackKey !== song.trackKey) return;
+        const { crowdSound, djSound } = settings.getState();
+        const p = plan.pult;
+        if (djSound && p && pultDran(p, positionMs)) pult.spiele(p, () => spielePult(p, positionMs, roomFor(song.trackKey)));
+        if (!crowdSound) return;
         const raster =
           live.tempoLocked && live.gridAnchorMs !== null
             ? { schlagMs: rasterMs(live.bpm, taktOf(song)), ankerMs: live.gridAnchorMs }
             : null;
-        for (const m of plan.plan) {
-          const key = `${m.art}:${Math.round(m.startMs)}`;
-          if (gespielt.has(key) || !istDran(m, positionMs, playback.offsetMs)) continue;
-          gespielt.add(key);
-          const r = spieleMitruf(m, {
-            positionMs,
-            offsetMs: playback.offsetMs,
-            raster,
-            volume: ANTEIL * volumeFor(song.trackKey),
-            room: roomFor(song.trackKey),
-          });
-          // die letzten paar reichen: was davor war, ist verklungen
-          if (r) klingt = [...klingt.slice(-5), r];
-        }
+        for (const m of plan.plan)
+          if (istDran(m, positionMs, playback.offsetMs))
+            menge.spiele(m, () =>
+              spieleMitruf(m, {
+                positionMs,
+                offsetMs: playback.offsetMs,
+                raster,
+                volume: ANTEIL * volumeFor(song.trackKey),
+                room: roomFor(song.trackKey),
+              }),
+            );
       },
     );
     const offSpielt = songContext.subscribe(
       (s) => s.playback.isPlaying && s.song?.trackKey,
       () => still(),
     );
-    const offSchalter = settings.subscribe((s) => {
-      if (!s.crowdSound && klingt.length) still();
+    const offSchalter = settings.subscribe((s, vorher) => {
+      if (!s.crowdSound && vorher.crowdSound) menge.still();
+      if (!s.djSound && vorher.djSound) pult.still();
     });
     return () => {
       offZeit();

@@ -80,9 +80,19 @@ export function szenenDer(c: Choreography, rein: Uebergabe | undefined, raus: Ab
 }
 
 /** Die Menge schwillt beim Aufdrehen an und bricht auf dem letzten Schlag ab; Wand und Leuchtröhren füllen sich mit (lib/stage/wand-rufe.ts) */
-export function spannungDer(c: Plan, raus: Abgang | undefined): Mitruf | null {
+export function spannungDer(c: Plan, raus: Abgang | undefined): Extract<Mitruf, { art: "spannung" }> | null {
   if (!schaukeltHoch(raus) || c.durationMs <= 3 * PULT_BARS * c.barMs) return null;
   return { art: "spannung", startMs: c.durationMs - PULT_BARS * c.barMs, endMs: c.durationMs - c.beatMs };
+}
+
+/** Dazu ein Geräusch vom Pult (lib/live/pult-ton.ts): bis zum letzten Schlag ansteigendes Rauschen, Trommelwirbel oder die Platte, die stehen bleibt */
+export type PultTon = { art: "anstieg" | "wirbel" | "bremse"; startMs: number; endMs: number };
+
+export function pultTon(c: Plan): PultTon | null {
+  const raus = c.uebergabe?.raus;
+  if (raus === "bremse") return { art: raus, startMs: c.durationMs - BREMSE_BARS * c.barMs, endMs: c.durationMs };
+  const s = spannungDer(c, raus);
+  return s && { art: raus === "wirbel" ? "wirbel" : "anstieg", startMs: s.startMs, endMs: s.endMs };
 }
 
 /** Trommelwirbel: alle so viele Sechzehntel schlägt jede Hand (4, dann 2), null: spielt normal */

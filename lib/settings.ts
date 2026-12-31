@@ -36,6 +36,8 @@ export type Settings = {
   canvas: CanvasMode;
   /** Publikumsgeräusche (Applaus am Songende, Zugabe-Klatschen) aus dem Browser – leise, Standard aus */
   crowdSound: boolean;
+  /** DJ-Geräusche beim Wechsel der Musikrichtung (lib/live/pult-ton.ts) – leise, Standard aus */
+  djSound: boolean;
   /** KI verwenden (Show-Regie, Übersetzung der Lyrics); aus = nur Regeln, keine KI-Anfragen */
   ai: boolean;
   /** Lichttemperatur und – bei automatischer Bühne – Bühnenstil folgen der Tageszeit */
@@ -65,6 +67,7 @@ const defaults: Settings = {
   stage: "auto",
   canvas: "aus",
   crowdSound: false,
+  djSound: false,
   ai: true,
   daytime: true,
   echtesWetter: true,
@@ -92,6 +95,7 @@ function load(): Settings {
       stage: isThemeChoice(raw.stage) ? raw.stage : defaults.stage,
       canvas: canvasModeFrom(raw.canvas),
       crowdSound: typeof raw.crowdSound === "boolean" ? raw.crowdSound : defaults.crowdSound,
+      djSound: typeof raw.djSound === "boolean" ? raw.djSound : defaults.djSound,
       ai: typeof raw.ai === "boolean" ? raw.ai : defaults.ai,
       daytime: typeof raw.daytime === "boolean" ? raw.daytime : defaults.daytime,
       echtesWetter: typeof raw.echtesWetter === "boolean" ? raw.echtesWetter : defaults.echtesWetter,
@@ -136,6 +140,7 @@ export const settings = createStore<Store>()((set, get) => {
         stage,
         canvas,
         crowdSound,
+        djSound,
         ai,
         daytime,
         echtesWetter,
@@ -157,6 +162,7 @@ export const settings = createStore<Store>()((set, get) => {
           stage,
           canvas,
           crowdSound,
+          djSound,
           ai,
           daytime,
           echtesWetter,
