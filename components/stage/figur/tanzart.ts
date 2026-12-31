@@ -1,5 +1,5 @@
 import type { Choreography } from "@/lib/dance/typen";
-import { isHalftime } from "@/lib/dance/bewegung";
+import { halbAt } from "@/lib/dance/bewegung";
 import { koerperAt, type Tanzart } from "@/lib/dance/tanzart";
 import { bend, bendForward } from "@/components/stage/figur/haltung";
 import type { Figur } from "@/components/stage/figur/bau";
@@ -18,7 +18,7 @@ export function tanzeAufIhreArt(
   root.rotation.z = 0;
   if (o.staerke < 0.01) return;
   const { beats, phrase } = grid(o.c, o.t, o.anchorMs ?? null);
-  const halb = phrase && (phrase.moves[o.id]?.half ?? isHalftime(phrase));
+  const halb = phrase && halbAt(phrase, o.t, o.id);
   const k = koerperAt(art, halb ? beats / 2 : beats, o.staerke, o.mirror);
   if (k.druck) {
     // Füße bleiben am Boden: nur die Höhe wird kleiner

@@ -1,5 +1,5 @@
 import { taktVon } from "@/lib/dance/zeit";
-import { isHalftime } from "@/lib/dance/bewegung";
+import { halbAt } from "@/lib/dance/bewegung";
 import { grid } from "@/lib/stage/musiker/raster";
 import { showArcAt } from "./show-arc";
 import type { StyleParams } from "@/lib/dance/style";
@@ -48,9 +48,8 @@ export function grooveAt(
   const level = grooveStaerke(c, t, phrase);
   const a = GROOVE_AMOUNT[opts.chibi ? "chibi" : "normal"];
   // Halftime (Bridge, die Clips laufen halb so schnell): federn, nicken und wiegen nur auf jedem zweiten Schlag – im
-  // Kontrast nur die Crew (die Figur `id`), der Lead groovt im vollen Tempo
-  const own = opts.id !== undefined ? phrase.moves[opts.id] : undefined;
-  const period = (own ? !!own.half : isHalftime(phrase)) ? 2 : 1;
+  // Kontrast nur die Crew (die Figur `id`), der Lead groovt im vollen Tempo. Ebenso bei Tänzen, die sonst gehetzt liefen (`gehetzt`)
+  const period = halbAt(phrase, t, opts.id) ? 2 : 1;
   const beats = rawBeats / period;
   const since = period === 2 ? (((rawBeats % 2) + 2) % 2) * c.beatMs : rawSince;
   const u = Math.min(Math.max(since / (period * c.beatMs), 0), 1);

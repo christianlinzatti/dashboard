@@ -4,7 +4,7 @@ import type { SectionKind } from "@/lib/song-context/basis";
 import { rng } from "@/lib/dance/rng";
 import { energyFor } from "@/lib/show/energie";
 import type { Phrase, MoveStep, Move } from "@/lib/dance/typen";
-import { clipSize, rampFit } from "@/lib/dance/clip-wahl";
+import { clipSize, gehetzt, rampFit } from "@/lib/dance/clip-wahl";
 import { lastPart, clipBeatAt, moveParts, withSide } from "@/lib/dance/bewegung";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import type { Takt } from "@/lib/song-context/takt";
@@ -72,6 +72,11 @@ export function phrasenWerkzeug({
   weightOf,
   rRamp,
 }: PhrasenVorgabe) {
+  /** Tanzt die Figur diesen Clip in halbem Tempo? In der Halftime alle, im Kontrast die Crew – und was sonst gehetzt liefe */
+  const halbOf = (p: Pick<Phrase, "section" | "moment" | "anlauf">, id: string, clip: string) =>
+    takt === 4 &&
+    ((!p.anlauf && ((p.section === "bridge" && p.moment !== "solo") || (p.moment === "kontrast" && id !== order[0]))) ||
+      gehetzt(clip, timeScale, takt));
   // Anlauf: gleiche Aufstellung wie die Phrase davor, größere Tänze, Energie höchstens bis zum Refrain
   const chorusEnergy = energyFor("chorus", song);
   const rampPhrase = (base: Phrase, from: number, to: number): Phrase => {
@@ -123,7 +128,8 @@ export function phrasenWerkzeug({
         order.map((id, i) => {
           const before = lastPart(base.moves[id]!);
           const clip = picks[id]!;
-          if (before.clip === clip && !before.half && !before.mirror) return [id, { ...before }];
+          const half = halbOf({ ...base, anlauf: true }, id, clip);
+          if (before.clip === clip && !!before.half === half && !before.mirror) return [id, { ...before }];
           const entry = together ? entryOf(order[0]!) : entryOf(id);
           const offsetBeats = entry + (base.moment === "kanon" ? leftToRight.indexOf(i) * kanonSchritt(takt) : 0);
           const followBeats = base.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
@@ -135,6 +141,7 @@ export function phrasenWerkzeug({
               clipStartMs: from,
               ...(before.lagMs ? { lagMs: before.lagMs } : {}),
               ...(followBeats ? { followBeats } : {}),
+              ...(half ? { half: true as const } : {}),
             },
           ];
         }),
@@ -160,6 +167,7 @@ export function phrasenWerkzeug({
           offsetBeats: entry + (p.moment === "kanon" ? kanonBeats(i) : 0),
           ...(m.lagMs ? { lagMs: m.lagMs } : {}),
           ...(followBeats ? { followBeats } : {}),
+          ...(halbOf(p, id, a.clip) ? { half: true as const } : {}),
         },
       ];
     });
@@ -222,13 +230,15 @@ export function phrasenWerkzeug({
       const dance = available[id]!.has(side) ? side : p.moves[id]!.clip;
       const rest = available[id]!.has(IDLE_CLIP) ? IDLE_CLIP : dance;
       const clipAt = (k: number) => ((k % 2 === 0) === left.includes(id) ? dance : rest);
+      const halb = (clip: string) => (halbOf(p, id, clip) ? { half: true as const } : {});
       p.moves[id] = {
         clip: clipAt(0),
         clipStartMs: p.startMs,
         offsetBeats: 0,
+        ...halb(clipAt(0)),
         then: Array.from({ length: turns - 1 }, (_, i) => {
           const atMs = p.startMs + (i + 1) * span;
-          return { clip: clipAt(i + 1), atMs, why: "frage" as const, clipStartMs: atMs, offsetBeats: 0 };
+          return { clip: clipAt(i + 1), atMs, why: "frage" as const, clipStartMs: atMs, offsetBeats: 0, ...halb(clipAt(i + 1)) };
         }),
       };
     }
@@ -330,7 +340,7 @@ export function phrasenWerkzeug({
           ...(x.flip ? { mirror: true as const } : {}),
           clipStartMs: x.atMs,
           offsetBeats: einstieg(before.clip, beatOld, x.clip),
-          ...(base.half ? { half: true as const } : {}),
+          ...(halbOf(p, lead, x.clip) ? { half: true as const } : {}),
         });
       }
       for (const id of members) {
@@ -377,7 +387,7 @@ export function phrasenWerkzeug({
         why: "welle",
         clipStartMs: at,
         offsetBeats: einstieg(before.clip, clipBeatAt(before, at, timeScale), clip),
-        ...(before.half ? { half: true as const } : {}),
+        ...(halbOf(p, order[0]!, clip) ? { half: true as const } : {}),
       };
       for (const id of order) {
         const m = p.moves[id]!;
@@ -400,5 +410,5 @@ export function phrasenWerkzeug({
     return true;
   };
 
-  return { rampPhrase, addAnswer, callAndResponse, pairUp, breakLoops, limitUnison };
+  return { halbOf, rampPhrase, addAnswer, callAndResponse, pairUp, breakLoops, limitUnison };
 }

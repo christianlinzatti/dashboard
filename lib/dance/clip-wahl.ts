@@ -1,6 +1,8 @@
 import type { CastMember } from "@/lib/song-context/schema";
 import type { SectionKind } from "@/lib/song-context/basis";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
+import { mixamoById } from "@/lib/dance/mixamo";
+import type { Takt } from "@/lib/song-context/takt";
 
 /**
  * Welcher Clip passt: Körpergröße der Bewegung, Songabschnitt und Steigerung zum Refrain.
@@ -9,6 +11,20 @@ import { CLIP_TRAITS } from "@/lib/dance/traits";
 /** Größte Figur einer Auswahl (Weite, Arme oben, Sprünge – `clipSize`), bei Gleichstand die erste */
 export function biggest(clips: readonly string[]): string {
   return clips.reduce((a, b) => (clipSize(b) > clipSize(a) ? b : a));
+}
+
+/** Schneller als das (Vielfaches der Aufnahme) wirkt ein aufgenommener Tanz gehetzt */
+const GEHETZT = 1.55;
+
+/**
+ * Liefe dieser Tanz zu diesem Song gehetzt? Dann tanzt ihn die Figur auf jeden zweiten Schlag: im Takt, aber etwa so schnell wie aufgenommen.
+ * Nur Aufnahmen – die eingebauten und selbst gebauten Tänze bleiben auch bei 190 BPM meist im Rahmen (gemessen an Händen und Füßen).
+ */
+export function gehetzt(clip: string, timeScale: number, takt: Takt): boolean {
+  // im Walzer liefe das halbe Tempo über den Takt hinweg
+  if (takt === 3) return false;
+  const aufnahme = mixamoById.get(clip)?.detectedBpm;
+  return !!aufnahme && (timeScale * 120) / aufnahme > GEHETZT;
 }
 
 export function rankOf(c: CastMember) {

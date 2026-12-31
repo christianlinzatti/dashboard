@@ -4,7 +4,7 @@ import { bestEntry, poseBeats, poseDistance } from "@/lib/dance/poses";
 import { CLIP_TRAITS } from "@/lib/dance/traits";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { sectionFit } from "@/lib/dance/clip-wahl";
-import { lastPart } from "@/lib/dance/bewegung";
+import { clipBeatAt, lastPart } from "@/lib/dance/bewegung";
 
 const plans = Object.values(fixtures).map((s) => ({ s, c: planChoreography(s, s.music.bpmHint ?? 120) }));
 const size = (clip: string) => {
@@ -70,7 +70,7 @@ describe("Choreografie nach Songstruktur (lib/dance/plan.ts)", () => {
             b.mirror
           )
             continue;
-          const beatOld = Math.round(((p.startMs - a.clipStartMs) / 1000) * c.timeScale * 2 + a.offsetBeats);
+          const beatOld = clipBeatAt(a, p.startMs, c.timeScale);
           const chosen = poseDistance(a.clip, beatOld, b.clip, b.offsetBeats);
           const fromStart = poseDistance(a.clip, beatOld, b.clip, 0);
           total++;
