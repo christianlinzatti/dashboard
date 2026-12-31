@@ -15,6 +15,8 @@ const ABSTAND = 6;
 const ANLAUF = 48;
 /** so weit rutscht das Schild höchstens (Vielfaches seiner Höhe), danach blendet es über eine Schildhöhe aus */
 const HOECHSTENS = 2.5;
+/** … bei großen Köpfen auch weiter: bis zu diesem Anteil des Wegs zum Kopfgelenk liegt es noch auf Stirn oder Hut */
+const BIS_STIRN = 0.4;
 
 /** So schnell folgt das Schild dem Kopf (ms, Zeitkonstante): zur Seite flott, in der Höhe ruhig – Nicken und Wippen im Takt machten es unlesbar */
 const TRAEGE_SEITE_MS = 110;
@@ -33,18 +35,19 @@ export const amOberenRand = (y: number, gelenk: number, hoehe: number): number =
 
 const klemm = (v: number) => Math.max(0, Math.min(1, v));
 
-/** Mitte des Schilds (px) und Deckkraft; `breite`/`hoehe` sind die Maße des Schilds */
+/** Mitte des Schilds (px) und Deckkraft; `breite`/`hoehe` sind die Maße des Schilds, `gelenk` ist die Höhe des Kopfgelenks im Bild (px) */
 export function weicheAus(
   [x, y]: readonly [number, number],
   { breite, hoehe }: { breite: number; hoehe: number },
   zeilen: Iterable<Zeile>,
+  gelenk = -Infinity,
 ): { y: number; deckkraft: number } {
   let tiefer = 0;
   for (const z of zeilen) {
     const nah = klemm(1 - (x - breite / 2 - z.rechts - ABSTAND) / ANLAUF);
     tiefer = Math.max(tiefer, nah * (z.unten + ABSTAND + hoehe / 2 - y));
   }
-  const weit = HOECHSTENS * hoehe;
+  const weit = Math.max(HOECHSTENS * hoehe, BIS_STIRN * (gelenk - y));
   return { y: y + Math.min(tiefer, weit), deckkraft: hoehe ? klemm(1 - (tiefer - weit) / hoehe) : 1 };
 }
 

@@ -27,6 +27,9 @@ describe("Namensschilder weichen der Schrift oben links aus", () => {
     // knapp darunter geschoben: ganz sichtbar; viel zu weit oben: weg
     expect(an(200, 110)).toEqual({ y: 138, deckkraft: 1 });
     expect(an(200, 20).deckkraft).toBe(0);
+    // großer Kopf: auch weit heruntergerutscht liegt es noch auf der Stirn
+    expect(weicheAus([200, 20], MASS, ZEILEN, 400)).toEqual({ y: 138, deckkraft: 1 });
+    expect(weicheAus([200, 20], MASS, ZEILEN, 120).deckkraft).toBe(0);
   });
 
   it("springen nicht, wenn die Figur vorbeigeht", () => {

@@ -75,7 +75,12 @@ export function Namensschild({
       }
       ORT.project(camera);
       const x = ((ORT.x + 1) * size.width) / 2;
-      const { y, deckkraft } = weicheAus([x, amOberenRand(hoch(ORT), gelenk, mass.current.hoehe)], mass.current, schildZeilen());
+      const { y, deckkraft } = weicheAus(
+        [x, amOberenRand(hoch(ORT), gelenk, mass.current.hoehe)],
+        mass.current,
+        schildZeilen(),
+        gelenk,
+      );
       if (huelle.current) huelle.current.style.opacity = String(deckkraft);
       return [x, y];
     },
