@@ -133,8 +133,9 @@ export function useMicAnalysis(enabled: boolean) {
           roomApplause: applause.push(f.applause.db, f.applause.flatness, f.dt, !s.playback.isPlaying && !s.frozen),
         };
 
-        // Startwert (Deezer) löst Oktavfehler auf: 85 statt 170 BPM gemessen → 170
-        const locked = lock.push(resolveOctave(bs.bpm, s.song?.music.bpmHint), bs.confidence, f.dt);
+        // Startwert (Deezer) löst Oktavfehler auf (85 statt 170 BPM gemessen → 170) und bestätigt eine unsichere Messung
+        const hint = s.song?.music.bpmHint;
+        const locked = lock.push(resolveOctave(bs.bpm, hint), bs.confidence, f.dt, hint);
         if (locked !== null) {
           patch.bpm = locked;
           patch.tempoLocked = true;

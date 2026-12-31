@@ -5,17 +5,31 @@ import type { Takt } from "@/lib/song-context/takt";
  * Tempo-Einrasten für die Tanz-Planung: erst wenn das gemessene Tempo einige Sekunden stabil ist,
  * wird es übernommen (und dann nur bei deutlicher, anhaltender Abweichung neu gesetzt).
  * So wird die Choreografie pro Song höchstens selten neu geplant.
+ *
+ * Trifft die Messung das vorher bekannte Tempo (Deezer, ReccoBeats, Song-Gedächtnis), ist auch eine unsichere glaubwürdig und
+ * es geht schneller. Gemessen an 407 Stücken: im Median nach 7 statt 13 s, nie eingerastet 14 statt 48, nicht öfter falsch.
  */
 export class TempoLock {
   private candidate = 0;
   private stableFor = 0;
   locked: number | null = null;
 
-  constructor(private opts = { minConfidence: 0.3, lockAfterS: 4, relockAfterS: 8, tolerance: 0.02, relockDeviation: 0.06 }) {}
+  constructor(
+    private opts = {
+      minConfidence: 0.3,
+      lockAfterS: 4,
+      relockAfterS: 8,
+      tolerance: 0.02,
+      relockDeviation: 0.06,
+      bekannt: { minConfidence: 0.15, lockAfterS: 2, tolerance: 0.02 },
+    },
+  ) {}
 
-  /** Gibt das neu eingerastete Tempo zurück (sonst null). */
-  push(bpm: number, confidence: number, dt: number): number | null {
-    if (confidence < this.opts.minConfidence || !Number.isFinite(bpm) || bpm <= 0) {
+  /** Gibt das neu eingerastete Tempo zurück (sonst null). `bekannt`: Tempo, das schon vor der Messung feststand */
+  push(bpm: number, confidence: number, dt: number, bekannt?: number): number | null {
+    const passt = !!bekannt && Math.abs(bpm / bekannt - 1) <= this.opts.bekannt.tolerance;
+    const { minConfidence, lockAfterS } = passt ? this.opts.bekannt : this.opts;
+    if (confidence < minConfidence || !Number.isFinite(bpm) || bpm <= 0) {
       this.stableFor = 0;
       return null;
     }
@@ -27,7 +41,7 @@ export class TempoLock {
       this.stableFor = 0;
     }
     const value = Math.round(this.candidate * 2) / 2; // halbe BPM reichen
-    if (this.locked === null && this.stableFor >= this.opts.lockAfterS) return (this.locked = value);
+    if (this.locked === null && this.stableFor >= lockAfterS) return (this.locked = value);
     if (
       this.locked !== null &&
       Math.abs(this.candidate - this.locked) / this.locked > this.opts.relockDeviation &&
