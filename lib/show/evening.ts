@@ -1,3 +1,4 @@
+import type { Uebergabe } from "./auswahl";
 import type { Mood } from "./brief";
 
 /**
@@ -33,8 +34,8 @@ export type EveningEntry = {
   roomRounds?: number;
   /** Pause nach dem Song, bis der nächste lief (ms) */
   pauseAfterMs?: number;
-  /** ging im Mix des DJs in den nächsten über (lib/show/dj-set.ts) */
-  mix?: boolean;
+  /** ging ohne Abgang in den nächsten über (lib/show/dj-set.ts) */
+  uebergabe?: Uebergabe;
   /** Tempo (Schläge je Minute, Hinweis aus den Songdaten) – für den Übergang zum nächsten (lib/show/anschluss.ts) */
   bpm?: number;
 };
@@ -47,11 +48,12 @@ export function eveningPhase(before: readonly EveningEntry[], mood: Mood | undef
   if (!last) return "auftakt";
   if (last.encoreAsked && last.phase !== "zugabe") return "zugabe";
   // mitten im DJ-Set ruft niemand nach einer Zugabe
-  if (last.finished && !last.mix && last.phase !== "zugabe" && (last.liked || last.phase === "hoehepunkt")) return "zugabe";
+  if (last.finished && !last.uebergabe && last.phase !== "zugabe" && (last.liked || last.phase === "hoehepunkt")) return "zugabe";
   let streak = 0;
   for (let i = before.length - 1; i >= 0 && before[i]!.mood === "energetisch"; i--) streak++;
   // … und das Set läuft in Wellen: erst jeder dritte Song ist wieder ein Höhepunkt
-  if (mood === "energetisch" && (last.mix ? (streak + 1) % PEAK_STREAK === 0 : streak + 1 >= PEAK_STREAK)) return "hoehepunkt";
+  if (mood === "energetisch" && (last.uebergabe ? (streak + 1) % PEAK_STREAK === 0 : streak + 1 >= PEAK_STREAK))
+    return "hoehepunkt";
   if (mood === "ruhig" && streak >= 2) return "durchatmen";
   return "steigerung";
 }

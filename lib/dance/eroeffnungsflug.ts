@@ -76,7 +76,7 @@ export function openingFlight(c: Choreography, t: number, cam: Cam): Cam {
   if (abend) return abend;
   if (c.vorspann && t >= 0 && s < 0) return wartend(t);
   // im Mix des DJs steht die Kamera schon bei ihm
-  if (s < 0 || s >= len || c.anschluss === "mix") return cam;
+  if (s < 0 || s >= len || c.anschluss === "mix" || c.uebergabe?.rein) return cam;
   const u = s / len;
   const w = easeInOut(u);
   // Bogen: seitlich hereinschwenken, nicht geradeaus

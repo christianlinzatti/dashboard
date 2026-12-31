@@ -125,7 +125,9 @@ export function planEffects(
   // schon zum letzten „be!“, wenn die ganze Menge hochspringt (eine Wolke: ein zweiter Schuss danach ersetzte sie)
   const raw = opts.encore?.at(-1)?.atMs;
   const leap = raw !== undefined && raw < c.durationMs ? raw : undefined;
-  if (c.durationMs > 0 && allowed.has("konfetti"))
+  // … nicht, wenn der Song ohne Abgang in den nächsten geht (lib/stage/uebergabe.ts)
+  const weiter = c.uebergabe?.raus === "cut" || c.uebergabe?.raus === "anzaehler";
+  if (c.durationMs > 0 && allowed.has("konfetti") && !weiter)
     out.push({
       kind: "konfetti",
       ...(leap !== undefined && opts.leadColor ? { colors: leadConfetti(opts.leadColor) } : {}),
@@ -147,7 +149,7 @@ export function leadConfetti(color: string): string[] {
 }
 
 /** Bei einem (per Mikrofon erkannten) Drop: alles, was die Bühne hergibt. */
-export function dropCues(dropMs: number, c: Choreography, theme: Theme): Cue[] {
+export function dropCues(dropMs: number, c: Choreography, theme: Pick<Theme, "effects">): Cue[] {
   const kinds: EffectKind[] = ["co2", "pyro", "funken", "flammen"];
   return kinds
     .filter((k) => theme.effects.includes(k))
@@ -160,16 +162,20 @@ export function dropCues(dropMs: number, c: Choreography, theme: Theme): Cue[] {
     }));
 }
 
-/** Halbzeit des Konzerts (lib/stage/halbzeit.ts): zum fertigen Schriftzug zündet alles, was die Bühne hat, dazu Konfetti */
-export function mitHalbzeit(cues: Cue[], c: Choreography | null, theme: Theme | null): Cue[] {
+/**
+ * Alles, was die Bühne hat, auf einen Schlag: zum fertigen Schriftzug der Halbzeit (lib/stage/halbzeit.ts, dazu Konfetti) und zum Einsatz eines
+ * Songs nach einer Übergabe (lib/stage/uebergabe.ts)
+ */
+export function mitKnall(cues: Cue[], c: Choreography | null, theme: Pick<Theme, "effects"> | null): Cue[] {
   const h = c?.staging?.halbzeit;
-  if (!c || !theme || !h?.art) return cues;
-  const seed = Math.round(h.fertigMs);
+  const einsatz = c?.uebergabe?.rein?.einsatzMs;
+  if (!c || !theme || (!h?.art && einsatz === undefined)) return cues;
   return [
     ...cues,
-    ...dropCues(h.fertigMs, c, theme),
-    ...(theme.effects.includes("konfetti")
-      ? [{ kind: "konfetti" as const, startMs: h.fertigMs, durationMs: 1000, intensity: 1, seed }]
+    ...(einsatz === undefined ? [] : dropCues(einsatz, c, theme)),
+    ...(h?.art ? dropCues(h.fertigMs, c, theme) : []),
+    ...(h?.art && theme.effects.includes("konfetti")
+      ? [{ kind: "konfetti" as const, startMs: h.fertigMs, durationMs: 1000, intensity: 1, seed: Math.round(h.fertigMs) }]
       : []),
   ].sort((a, b) => a.startMs - b.startMs);
 }

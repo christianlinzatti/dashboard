@@ -100,7 +100,7 @@ export function soloAt(c: Choreography, t: number): { role: NonNullable<Phrase["
   if (szene) {
     if (szene.art !== "pult") return null;
     const w = Math.min(1, (t - szene.startMs) / c.beatMs, (szene.endMs - t) / c.beatMs);
-    return { role: "dj", w: Math.max(0, w) };
+    return { role: szene.wer ?? "dj", w: Math.max(0, w) };
   }
   // mit Mikrofon gehörtes Solo (lib/stage/dynamik.ts): der Musiker tritt vor, auch wenn der Plan ihn nicht kannte
   const live = c.gehoert?.solo;

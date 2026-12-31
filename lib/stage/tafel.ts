@@ -23,6 +23,7 @@ import { MAX_SIGN_CHARS, signWords } from "./chorus-sign";
 import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";
 import type { NameSyllable } from "./name-calls";
 import { chantName, vorspannChant } from "./vorspann-show";
+import { einzaehlenAt } from "./uebergabe";
 import { mitmachTafelAt } from "./wand-rufe";
 
 type TafelKind =
@@ -68,7 +69,7 @@ export type Tafel = {
 
 type TafelPlan = Pick<
   Choreography,
-  "vorspann" | "barMs" | "beatMs" | "knownPauses" | "rufe" | "mitrufe" | "staging" | "durationMs" | "nahtlos"
+  "vorspann" | "barMs" | "beatMs" | "knownPauses" | "rufe" | "mitrufe" | "staging" | "durationMs" | "nahtlos" | "uebergabe"
 >;
 type TafelSong = Pick<SongStatic, "artists"> & { track: Pick<SongStatic["track"], "title"> } & {
   lyrics?: Pick<NonNullable<SongStatic["lyrics"]>, "lines" | "sections" | "quality"> | null;
@@ -184,6 +185,9 @@ function zeileAt(c: TafelPlan, song: TafelSong, t: number): Tafel | null {
 export function tafelAt(c: TafelPlan, song: TafelSong, t: number, offsetMs = 0): Tafel | null {
   const count = countdownAt(c.knownPauses, t, c.beatMs);
   if (count) return { kind: "countdown", text: String(count.count), amount: 1, pulse: Math.exp(-count.phase * 4) };
+  // der Schlagzeuger zählt ein (lib/stage/uebergabe.ts)
+  const zahl = einzaehlenAt(c, t);
+  if (zahl) return { kind: "countdown", text: String(zahl.zahl), amount: 1, pulse: Math.exp(-zahl.seit * 4) };
   return (
     finaleTafelAt(c, t) ??
     rufTafelAt(c, song, t) ??

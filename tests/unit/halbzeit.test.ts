@@ -8,7 +8,7 @@ import { halbzeitPlatz } from "@/lib/playlists/schema";
 import type { ThemeId } from "@/lib/show/auswahl";
 import { fixtures } from "@/lib/song-context/fixtures";
 import { crowdAt } from "@/lib/stage/crowd";
-import { mitHalbzeit } from "@/lib/stage/effects";
+import { mitKnall } from "@/lib/stage/effects";
 import { halbzeitKey, halbzeitTafelAt, planHalbzeit, roehreHalbzeit } from "@/lib/stage/halbzeit";
 import { laserSchriftAt, wandBelegt } from "@/lib/stage/laser-schrift";
 import { lightsAt } from "@/lib/stage/lights";
@@ -63,7 +63,7 @@ describe("Halbzeit eines Konzerts (lib/stage/halbzeit.ts)", () => {
   it("ohne Halbzeit bleibt der Song, wie er ist", () => {
     const c = auf("zeche", "");
     expect(c.staging).toEqual(planStaging(roh, THEMES.zeche, "hoehepunkt", undefined));
-    expect(mitHalbzeit([], c, THEMES.zeche)).toEqual([]);
+    expect(mitKnall([], c, THEMES.zeche)).toEqual([]);
   });
 
   it("vor dem Abgang; mischt der DJ weiter, gehören ihm die letzten vier Takte", () => {
@@ -126,7 +126,7 @@ describe("Halbzeit eines Konzerts (lib/stage/halbzeit.ts)", () => {
   it("zum Knall: Effekte der Bühne, ihr großer Moment auf dem Höhepunkt, die Menge klatscht vorher und springt dann", () => {
     const c = auf("zeche");
     const h = c.staging!.halbzeit!;
-    const neu = mitHalbzeit([], c, THEMES.zeche);
+    const neu = mitKnall([], c, THEMES.zeche);
     expect(neu.length).toBeGreaterThan(1);
     for (const q of neu) {
       expect(q.startMs).toBe(h.fertigMs);

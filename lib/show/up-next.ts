@@ -1,4 +1,5 @@
 import { createStore } from "zustand/vanilla";
+import type { Uebergabe } from "./auswahl";
 import type { Palette } from "@/lib/song-context/schema";
 
 /**
@@ -12,8 +13,8 @@ export type UpNext = {
   coverUrl?: string;
   /** Farben des Covers – das Licht greift im Outro darauf vor (lib/stage/vorgriff.ts) */
   palette?: Palette;
-  /** Techno auf Techno: der DJ mischt ihn hinein (lib/show/dj-set.ts) */
-  mix?: boolean;
+  /** gleiche Richtung wie der laufende: so geht es ohne Abgang hinein (lib/show/dj-set.ts) */
+  uebergabe?: Uebergabe;
 };
 
 /** So lange vor Songende den nächsten Titel holen und vorladen (Zeit für Lyrics-Suche und Figuren) */

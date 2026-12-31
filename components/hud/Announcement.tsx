@@ -52,7 +52,7 @@ export function Announcement() {
   });
   const ton = useMemo(() => (song ? tonOf(song) : null), [song]);
   // mitten im DJ-Set läuft die Musik durch: da greift niemand zum Mikrofon
-  const imSet = useStore(setlistStore, (s) => ton === "techno" && !!before(s.played, song?.trackKey).at(-1)?.mix);
+  const imSet = useStore(setlistStore, (s) => ton === "techno" && !!before(s.played, song?.trackKey).at(-1)?.uebergabe);
   const text = useMemo(
     () =>
       song && widmung

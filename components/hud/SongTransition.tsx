@@ -5,6 +5,7 @@ import { useStore } from "zustand";
 import { mottoFor } from "@/lib/show/motto";
 import { useSongContext } from "@/lib/song-context/store";
 import { transitionStore, type TransitionKind } from "@/lib/show/transition";
+import { uebergaben } from "@/lib/show/auswahl";
 import { artistLine } from "./labels";
 import { useProgrammPlatz } from "../show/programm-anzeige";
 
@@ -18,15 +19,28 @@ const MIN_MS: Record<TransitionKind, number> = {
   runter: 2400,
   hoch: 2400,
   mix: 1400,
+  cut: 1400,
+  anzaehler: 1400,
 };
 /** Überblenden des Schleiers (ms): runter dimmt das Licht langsam über */
-const FADE_MS: Record<TransitionKind, number> = { umbau: 900, zugabe: 900, fliessend: 600, runter: 2000, hoch: 600, mix: 900 };
+const FADE_MS: Record<TransitionKind, number> = {
+  umbau: 900,
+  zugabe: 900,
+  fliessend: 600,
+  runter: 2000,
+  hoch: 600,
+  mix: 900,
+  cut: 300,
+  anzaehler: 600,
+};
 /** Zeile über dem Titel (Zugabe und „hoch“ rufen stattdessen) */
 const LINE: Partial<Record<TransitionKind, string>> = {
   umbau: "Umbau · gleich geht's weiter",
   fliessend: "Ohne Pause weiter",
   runter: "Etwas ruhiger jetzt",
   mix: "Im Mix",
+  cut: "Cut!",
+  anzaehler: "Gleich weiter",
 };
 /** Rufe der Menge: Zugabe, bzw. ungeduldig vor einem wilderen Song */
 const CHANT: Partial<Record<TransitionKind, { text: string; beatS: number }>> = {
@@ -47,10 +61,10 @@ const stageReady = () => document.body.getAttribute("data-stage-ready") === "tru
  * Umbau zwischen zwei Songs: Licht aus, Nebel zieht, Lichtkegel suchen die Bühne ab, dazu der nächste Song mit Motto.
  * Nach einem ausgespielten Höhepunkt oder Lieblingssong ruft das Publikum „Zugabe!“ und hält die Handys hoch.
  * Folgt der Song ohne lange Pause (lib/show/anschluss.ts), gibt es keinen Umbau: fließend nur ein kurzer, lichter
- * Schleier, runter dimmt das Licht langsam über (Handys im Publikum), hoch ruft die Menge ungeduldig „Weiter!“, im DJ-Set
- * (lib/show/dj-set.ts) steht nur der Titel über der laufenden Bühne.
+ * Schleier, runter dimmt das Licht langsam über (Handys im Publikum), hoch ruft die Menge ungeduldig „Weiter!“, bei einer
+ * Übergabe (lib/show/dj-set.ts) steht nur der Titel über der laufenden Bühne.
  * Blendet aus, sobald die neue Bühne steht (und die Mindestdauer um ist) – die Crew läuft dann gerade ein.
- * `force` zeigt den Übergang dauerhaft (Demo/Screenshots: ?uebergang=umbau|zugabe|fliessend|runter|hoch|mix).
+ * `force` zeigt den Übergang dauerhaft (Demo/Screenshots: ?uebergang=umbau|zugabe|fliessend|runter|hoch|mix|cut|anzaehler).
  */
 export function SongTransition({ force }: { force?: TransitionKind }) {
   const song = useSongContext((s) => s.song);
@@ -90,7 +104,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
   const zugabe = kind === "zugabe";
   const chant = CHANT[kind];
   // ohne Umbau ist der Schleier lichter: die Bühne dahinter bleibt zu ahnen
-  const mix = kind === "mix";
+  const mix = uebergaben.some((u) => u === kind);
   const veil = mix ? "bg-black/40" : kind === "fliessend" || kind === "hoch" ? "bg-black/70" : "bg-black/90";
   const slow = kind === "runter" ? 2 : 1;
 
@@ -167,7 +181,7 @@ export function SongTransition({ force }: { force?: TransitionKind }) {
         </div>
       )}
       <div
-        // im Mix unter dem DJ, sonst läge der Titel auf seinem Gesicht
+        // unter dem DJ bzw. Schlagzeuger, sonst läge der Titel auf seinem Gesicht
         className={`absolute inset-0 flex flex-col items-center px-[6vmin] text-center ${mix ? "justify-end pb-[24vmin]" : "justify-center"}`}
       >
         {chant ? (

@@ -42,6 +42,7 @@ import {
 import { aimAt, ease, goboAt, isElectronic, pulseDepth, temperatureTint, WARM_WHITE, type Motion } from "./head-motion";
 import type { SectionKind } from "@/lib/song-context/basis";
 import type { LightScene, HeadState, LightFrame } from "@/lib/stage/typen";
+import { knallSeitMs, uebergabeLights } from "./uebergabe";
 import { withPause, withSurgeFlash } from "@/lib/stage/licht-momente";
 
 /** Danke-Licht beim Applaus am Songende: warmes Weiß-Orange auf Bühne, Publikum und Lampen im Raum */
@@ -273,7 +274,9 @@ const momentLights = (lf: LightFrame, c: Choreography, t: number) =>
   );
 
 /** Leuchtanzug (lib/stage/leuchtanzug.ts): Licht aus, die Neon-Figuren tanzen; zurück mit einem Blitz */
-const leuchtShow = (lf: LightFrame, c: Choreography, t: number) => withSurgeFlash(lf, leuchtBackMs(c, t), c.beatMs);
+const leuchtShow = (lf: LightFrame, c: Choreography, t: number) =>
+  // … und zuletzt die Übergabe von Song zu Song: fast dunkel bis zum Einsatz, dann ein Blitz
+  withSurgeFlash(uebergabeLights(withSurgeFlash(lf, leuchtBackMs(c, t), c.beatMs), c, t), knallSeitMs(c, t), c.beatMs);
 
 /**
  * Im Stille-Takt vor einem Einsatz (Fassung „stille“): die Songzeit, bei der das Licht stehen bleibt – der Höhepunkt

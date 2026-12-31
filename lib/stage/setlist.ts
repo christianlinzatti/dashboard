@@ -50,8 +50,8 @@ type State = {
   finish: (trackKey: string) => void;
   /** Zugabe gerufen: der nächste Song wird zur Zugabe (false = es gab nichts, wonach man rufen könnte) */
   askEncore: () => boolean;
-  /** Abend-Werte eines schon gespielten Songs nachtragen (Applaus im Raum, Pause danach, Übergang im Mix) – nur, wenn er noch im Gedächtnis ist */
-  note: (trackKey: string, patch: Pick<EveningEntry, "roomRounds" | "pauseAfterMs" | "mix">) => void;
+  /** Abend-Werte eines schon gespielten Songs nachtragen (Applaus im Raum, Pause danach, Übergang ohne Abgang) – nur, wenn er noch im Gedächtnis ist */
+  note: (trackKey: string, patch: Pick<EveningEntry, "roomRounds" | "pauseAfterMs" | "uebergabe">) => void;
   /** ein Gerät jubelt per Fernbedienung (je Song und Gerät einmal gezählt) */
   cheer: (trackKey: string, device: string) => void;
   reset: () => void;

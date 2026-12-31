@@ -77,7 +77,7 @@ import { aufnahmeStore } from "@/lib/video/aufnahme";
 import { djRemix } from "@/lib/song-context/remix";
 import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import { THEMES, themedPalette, themeFor, type Theme } from "@/lib/stage/themes";
-import type { ThemeId } from "@/lib/show/auswahl";
+import { uebergaben, type ThemeId } from "@/lib/show/auswahl";
 import type { SeltenerMoment } from "@/lib/show/protokoll";
 import { moveClips } from "@/lib/dance/bewegung";
 
@@ -273,14 +273,12 @@ export function useStagePlan(
   const gespeichert = useStore(notizStore, (n) => (n.trackKey === trackKey ? n.notizen : KEINE_NOTIZEN));
   const notizen = useMemo(() => forcedNotizen() ?? gespeichert, [gespeichert]);
   // steht erst kurz vor Schluss fest
-  const trackedNahtlos = useStore(upNextStore, (s) => nahtlosNach(s, trackKey));
-  const nahtlos = trackedNahtlos || forcedAnschluss() === "mix";
+  const geplanteUebergabe = useStore(upNextStore, (s) => nahtlosNach(s, trackKey));
+  const raus = uebergaben.find((u) => u === forcedAnschluss()) ?? geplanteUebergabe;
   const choreo = useMemo(() => {
     const dunkel = geplant ? notizDunkel(notizen, geplant) : [];
-    return (
-      geplant && mitUebergabe(dunkel.length ? { ...geplant, notizDunkel: dunkel } : geplant, geplant.anschluss === "mix", nahtlos)
-    );
-  }, [geplant, notizen, nahtlos]);
+    return geplant && mitUebergabe(dunkel.length ? { ...geplant, notizDunkel: dunkel } : geplant, geplant.anschluss, raus);
+  }, [geplant, notizen, raus]);
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme || fest) return;
