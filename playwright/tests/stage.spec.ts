@@ -58,7 +58,7 @@ test.describe("Bühne & Licht", () => {
 
   // Kamera-Einstellungen und Drehbühne (aus dem Plan des Demo-Songs)
   const shots = [
-    { name: "kamera-nah", q: "demo=neonlicht&t=20000&lyrics=karaoke", camera: "nah", schaerfe: "1" },
+    { name: "kamera-nah", q: "demo=neonlicht&t=22500&lyrics=karaoke", camera: "nah", schaerfe: "1" },
     { name: "kamera-kreisfahrt", q: "demo=neonlicht&t=50000&lyrics=karaoke", camera: "kreisfahrt", schaerfe: "" },
     { name: "drehbuehne", q: "demo=abendrot&t=45000", camera: "untersicht+drehbuehne", schaerfe: "" },
     // Abschied: der Kran zieht sich in der letzten Outro-Phrase zurück

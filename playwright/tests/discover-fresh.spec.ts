@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 
 test("Live: „Neu für dich“ am Songende – Künstler von /api/neu-fuer-dich, folgen, Profil-Link", async ({ page }) => {
+  // Die Karte steht nur gut acht Sekunden im Song. Hält der Aufbau der 3D-Bühne die Seite länger an (CI, 1920×1200),
+  // läuft der Song darüber hinaus und sie verschwindet mitten in der Prüfung – hier zählt nur die Karte, also ohne 3D-Bild.
+  await page.addInitScript(() => {
+    const orig = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+      return type.startsWith("webgl") ? null : Reflect.apply(orig, this, [type, ...args]);
+    } as typeof orig;
+  });
   const track = {
     id: "0VjIjW4GlUZAMYd2vXMi3c",
     type: "track",

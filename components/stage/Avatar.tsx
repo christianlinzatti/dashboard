@@ -694,12 +694,12 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
         <EigenheitTeilchen key={e.startMs} choreo={choreo} moment={e} frameRef={frameRef} height={TARGET_HEIGHT * look.height} />
       ))}
       {guest && (
-        <Namensschild farbe={guest.color} testId="guest-tag" schildRef={guestTag} versteckt>
+        <Namensschild farbe={guest.color} testId="guest-tag" schildRef={guestTag} ueber={figur.schildplatz} versteckt>
           {guest.name}
         </Namensschild>
       )}
       {artist && (
-        <Namensschild farbe={artist.color} testId="name-tag" schildRef={nameTag}>
+        <Namensschild farbe={artist.color} testId="name-tag" schildRef={nameTag} ueber={figur.schildplatz}>
           {artist.name}
           {song.user?.artists[artist.spotifyId]?.following && <span className="ml-1">★</span>}
         </Namensschild>

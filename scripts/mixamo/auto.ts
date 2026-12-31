@@ -137,7 +137,7 @@ export function energyFromMotion(s: Pick<Sampled, "fps" | "frames" | "rotations"
   let bob = 0;
   for (let f = 1; f < s.frames; f++) bob += Math.abs(s.hips[f * 3 + 1]! - s.hips[(f - 1) * 3 + 1]!) * s.fps;
   const score = (n ? turn / n : 0) + 3 * (s.frames > 1 ? bob / (s.frames - 1) : 0);
-  return score < 1.2 ? 0 : score < 2 ? 1 : score < 3.5 ? 2 : 3;
+  return score < 1.5 ? 0 : score < 2.7 ? 1 : score < 4.2 ? 2 : 3;
 }
 
 /** Katalogeintrag für eine FBX ohne Eintrag; Energie wird nach der Umwandlung gemessen. */

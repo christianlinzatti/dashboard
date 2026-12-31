@@ -254,6 +254,8 @@ describe("Mixamo-Retargeting", () => {
     expect(estimateBpm(wave(60), fps)).toBeCloseTo(120, -1); // in 80–160 gefaltet
     expect(estimateBpm(new Array(fps * 4).fill(1), fps)).toBeNull();
     expect(estimateBpm([1, 2, 3], fps)).toBeNull();
+    // langsames Schwanken ohne Wippen: kein Tempo (früher kam vom Rand der Suche immer 100)
+    expect(estimateBpm(wave(12), fps)).toBeNull();
   });
 });
 
@@ -585,7 +587,7 @@ describe("Automatisch aufgenommene Tänze", () => {
     };
     // echte Tänze: ruhig < wild (die Dateien kommen von Mixamo und können sich ändern → nur die Reihenfolge)
     expect(energyOf("Mixamo_Bellydance")).toBeLessThan(energyOf("Mixamo_Breakdance"));
-    expect(energyOf("Mixamo_Breakdance")).toBe(3);
+    expect(energyOf("Mixamo_BreakdanceFootwork1")).toBe(3);
     // künstliche Bewegung: Arme/Beine pendeln mit wachsender Geschwindigkeit
     const swing = (radPerSec: number) => {
       const fps = 30;

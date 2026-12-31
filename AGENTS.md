@@ -174,6 +174,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   sie aber schon linear geschrieben – ohne Rückrechnung (`convertLinearToSRGB()`) wird alles fast schwarz. Er verschachtelt
   außerdem je gewichtetem Teil eine Kopie desselben Knochens ineinander; Eltern nur über andere Namen suchen
   (`scripts/import-fbx-figures.mjs`). Installierte FBX-Konverter (fbx2gltf u. ä.) sind in der Cloud nicht erlaubt.
+- **Clips im Takt:** Dauer in der Datei = `beats` × 0,5 s (`taktFps`, `scripts/mixamo/takt.ts`), nie `fps * bpm / 120` – der verdrehte Bruch ließ
+  wochenlang fast alle Tänze neben dem Takt laufen, ohne dass ein Test oder ein Bild es zeigte (`tests/unit/clip-takt.test.ts` prüft es jetzt). Ob eine
+  Bewegung auf dem Schlag liegt, an den `Eigen_…`-Tänzen eichen: dort stehen die Schläge fest. Maße je Bild (Rutschen, Sprünge) nicht von der
+  Abspielgeschwindigkeit abhängig machen. Das Schlag-Raster des Mikrofons nur mit `rasterMs()` falten, nicht mit der wahren Schlaglänge.
 - **Neue Tanz-Clips messen:** nach `npm run mixamo` auch `npm run clips:analyze` (schreibt `lib/dance/clip-traits.json`
   und `clip-poses.json`); `tests/unit/clip-traits.test.ts` schlägt sonst fehl. Der Planer nimmt nur Clips ohne
   gemessene Probleme (`clipOk` in `lib/dance/traits.ts`).

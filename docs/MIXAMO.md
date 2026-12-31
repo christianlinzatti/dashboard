@@ -100,9 +100,13 @@ Das Skript arbeitet in diesen Schritten:
 1. Es überträgt die Bewegung Frame für Frame auf das Avatar-Skelett. Finger bleiben in Grundpose.
    Die Hüfte wippt weiter, wandert aber nicht von ihrem Platz.
 2. Es schätzt das Tempo aus dem Wippen der Hüfte. Ein Wert `bpm` im Katalog hat Vorrang.
-3. Es schneidet ganze Takte als nahtlose Schleife heraus und normiert auf 120 BPM. Wie bei den
-   eingebauten Clips ist dann ein Schlag eine halbe Sekunde, und die Bühne passt das Tempo an den Song an.
-4. Es schreibt `public/animations/<id>.json` (etwa 100 KB) und trägt Datei, Tempo und Länge in den
+3. Es schneidet ganze Takte als nahtlose Schleife heraus.
+4. Es legt den Tanz auf den Schlag (`scripts/mixamo/takt.ts`): Ab 10 s Länge prüft es das Tempo an der ganzen Bewegung
+   und schneidet neu, wenn beide Hälften dasselbe andere Tempo ergeben. Dann beginnt die Schleife dort, wo der Körper
+   unten ankommt.
+5. Es bringt den Tanz auf 120 BPM. Wie bei den eingebauten Clips dauert ein Schlag dann eine halbe Sekunde, und die
+   Bühne passt das Tempo an den Song an. Was nicht getanzt wird (Gehen, Reden, Stehen), läuft wie aufgenommen.
+6. Es schreibt `public/animations/<id>.json` (etwa 100 KB) und trägt Datei, Tempo und Länge in den
    Katalog ein.
 
 Danach die Clips messen:

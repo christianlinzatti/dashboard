@@ -31,7 +31,7 @@ const RAND_BEATS = 8;
 const STEHEND = ["Eigen_Toprock", "Eigen_Shoot", "Eigen_TrapSprung", "Mixamo_BreakdanceUprock_2", "Mixamo_Breakdance"] as const;
 const AM_BODEN = ["Mixamo_BreakdanceFreezes", "Mixamo_CrosslegFreeze", "Mixamo_BreakdanceFreezeVar1"] as const;
 /** ab hier (s) geht es in diesen Aufnahmen an den Boden, davor wird nur angetanzt */
-const AB: Record<string, number> = { Mixamo_BreakdanceFreezes: 1.6, Mixamo_BreakdanceFreezeVar1: 1 };
+const AB: Record<string, number> = { Mixamo_BreakdanceFreezes: 1.6, Mixamo_BreakdanceFreezeVar1: 0.7 };
 /** der Lead hat das Mikrofon in der Hand und bleibt auf den Beinen */
 const LEAD = ["Eigen_CabbagePatch", "Eigen_Ansage"] as const;
 

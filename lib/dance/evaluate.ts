@@ -111,9 +111,9 @@ export const ENTRANCE_BARS = 3;
 /**
  * Gehen ohne Rutschen: der Geh-Clip läuft nach dem zurückgelegten Weg statt nach der Uhr – jeder Schritt deckt sich so
  * mit der Strecke, die die Figur tatsächlich zurücklegt (Füße bleiben beim Aufsetzen stehen). Der Mixamo-Clip
- * (Mixamo_StandardWalk) macht in 70 Bildern bei 25,725 Bildern/s vier Schritte zu je ~0,85 m.
+ * (Mixamo_StandardWalk) macht in 70 Bildern bei 30 Bildern/s vier Schritte zu je ~0,85 m.
  */
-export const WALK_CLIP_SECONDS = 70 / 25.725;
+export const WALK_CLIP_SECONDS = 70 / 30;
 export const WALK_CLIP_METERS = 3.4;
 export const walkTime = (meters: number) => (Math.max(0, meters) / WALK_CLIP_METERS) * WALK_CLIP_SECONDS;
 

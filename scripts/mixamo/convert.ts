@@ -32,6 +32,7 @@ import {
   styleFromName,
 } from "./auto";
 import { installImageStub } from "./no-dom";
+import { aufDenSchlag, taktFps } from "./takt";
 import { format, resolveConfig } from "prettier";
 
 const ROOT = process.cwd();
@@ -460,19 +461,26 @@ async function convertOne(entry: MixamoEntry, file: string, rest: RestBone[]): P
   });
   const loop = makeLoop(sampled, blend);
 
-  // 3. auf 120 BPM normieren (1 Schlag = 0,5 s), packen, schreiben
-  const normalized = { ...loop, fps: (FPS * bpm) / 120 };
+  // 3. auf den Schlag legen und auf 120 BPM normieren (1 Schlag = 0,5 s), packen, schreiben
+  //    Was nicht getanzt wird (Gehen, Reden, Stehen), läuft wie aufgenommen
+  const takt = entry.skip ? null : aufDenSchlag(loop, beats, rest, !!entry.bpm);
+  const fertig = takt?.loop ?? loop;
+  const normalized = { ...fertig, fps: takt ? taktFps(fertig.frames, takt.beats) : FPS };
   // automatisch aufgenommene Tänze: Energie aus der Bewegung (bis `auto` im Katalog entfernt wird)
   if (entry.auto) entry.energy = energyFromMotion(normalized);
   const packed = packClip(entry.id, normalized);
   const json = JSON.stringify(packed);
   const sha = createHash("sha256").update(json).digest("hex").slice(0, 12);
   writeFileSync(join(OUT_DIR, `${entry.id}.json`), json);
-  Object.assign(entry, { file: `/animations/${entry.id}.json?v=${sha}`, beats, detectedBpm: detected ?? undefined });
+  Object.assign(entry, {
+    file: `/animations/${entry.id}.json?v=${sha}`,
+    beats: takt?.beats ?? beats,
+    detectedBpm: takt?.bpm ?? detected ?? undefined,
+  });
   const tempo = entry.bpm ? "" : detected ? " (geschätzt)" : " (Standard – bitte im Katalog angeben)";
   return {
-    line: `${bpm} BPM${tempo} · ${beats} Schläge · ${(json.length / 1024).toFixed(0)} KB`,
-    signature: motionSignature(loop.rotations, loop.frames),
+    line: `${takt?.bpm ?? bpm} BPM${tempo} · ${takt?.beats ?? beats} Schläge · ${(json.length / 1024).toFixed(0)} KB`,
+    signature: motionSignature(fertig.rotations, fertig.frames),
   };
 }
 

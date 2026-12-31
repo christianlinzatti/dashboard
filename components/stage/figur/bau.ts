@@ -6,6 +6,7 @@ import { type Group, type Material, Mesh, type MeshStandardMaterial, Box3, Vecto
 import { applyVertexPbrTo } from "@/lib/avatars/vertex-pbr";
 import { outfitById, materialRole } from "@/lib/avatars/outfits";
 import { mergeSkinnedParts } from "@/lib/avatars/merge-parts";
+import { schildplatzVon } from "@/components/stage/figur/schildplatz";
 import { TARGET_HEIGHT } from "@/components/stage/types";
 import { gesichtOf } from "@/lib/avatars/gesicht";
 import { setzeGesicht, findArms, findHand } from "@/components/stage/pose";
@@ -165,6 +166,7 @@ export function baueFigur({
   const strandbrille =
     strand && smile && !look.glasses && !istChibi(avatarId) ? addStrandbrille(model, trim ?? accent, extras) : null;
   const phones: DjPhones | null = dj ? addDjHeadphones(model, trim ?? accent, extras) : null;
+  const schildplatz = schildplatzVon(model, TARGET_HEIGHT * look.height);
   // Ruhehaltung merken: Clips ohne Spur für einen Knochen (steht dort still) lassen ihn sonst, wie ihn das letzte
   // Bild hinterlassen hat – Beugen und Nicken würden sich aufaddieren
   const rest = captureRest(model);
@@ -194,6 +196,7 @@ export function baueFigur({
     rest,
     body,
     huefte,
+    schildplatz,
     schwung,
     kostuem: kostuemTeil,
     life,

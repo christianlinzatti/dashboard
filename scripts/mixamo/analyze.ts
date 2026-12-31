@@ -19,9 +19,9 @@ import { unpackClip, type PackedClip } from "../../lib/dance/clip-pack";
 import { buildRig, restFromGltf } from "../../lib/dance/retarget";
 import { MIXAMO } from "../../lib/dance/mixamo";
 import { format, resolveConfig } from "prettier";
+import { groessterRuck } from "./takt";
 
 const ROOT = process.cwd();
-const FPS = 30;
 /** höchstens so viele Schläge je Clip werden als Posen für Übergänge gespeichert (alle Clips haben weniger) */
 const POSE_BEATS = 64;
 
@@ -33,19 +33,19 @@ function readGltfJson(file: string) {
 /** Grenzwerte (Hüfthöhen bzw. Anteile) – darüber gilt ein Clip als fehlerhaft */
 export const LIMITS = {
   /**
-   * Fuß gleitet bei Bodenkontakt schneller als das (Hüfthöhen/s, 90. Perzentil). Leichtes Rutschen ist normal: die
+   * Fuß gleitet bei Bodenkontakt schneller als das (Hüfthöhen/s in der Geschwindigkeit der Aufnahme, 90. Perzentil). Leichtes Rutschen ist normal: die
    * Umwandlung nimmt das Wandern aus der Hüfte (Tänzer bleiben in der Formation) – das gleicht die Fußfixierung auf
    * der Bühne aus (components/stage/feet.ts). Nur was weit darüber liegt (Drehungen, Paartanz-Wege), fällt heraus.
    */
-  slide: 2.5,
+  slide: 2.8,
   /** tiefster Fußpunkt unter der Grundpose (leichtes Einsinken hebt die Bühne aus, tiefes nicht) */
   sink: 0.15,
   /** Anteil der Bilder, in denen eine Hand im Oberkörper steckt */
   handInBody: 0.12,
   /** Anteil der Bilder, in denen die Knie durcheinander gehen */
   kneesCross: 0.15,
-  /** Sprung an der Schleifennaht (Hände/Füße, Hüfthöhen) */
-  seam: 0.25,
+  /** Sprung von einem Bild zum nächsten, meist an der Schleifennaht (Hände/Füße, Hüfthöhen; `groessterRuck` in takt.ts) */
+  seam: 0.4,
   /**
    * Anteil der Bilder, in denen die Figur sitzt (beide Knie fast auf Hüfthöhe): Sitz-Clips wie Klatschen oder Schlagzeug
    * im Sitzen schweben auf der Bühne in der Luft (Kosaken-Hocken bleiben mit ≈ 55 % darunter)
@@ -83,7 +83,10 @@ function segDist(p: Vector3, a: Vector3, b: Vector3) {
 
 type Rig = ReturnType<typeof buildRig> & { rest: Map<string, { p: Vector3; q: Quaternion }> };
 
-function analyze(packed: PackedClip, rig: Rig, beats: number | undefined): Traits {
+/** `tempo`: BPM der Aufnahme – auf der Bühne läuft sie mit 120 (`lib/dance/clip-pack.ts`) */
+function analyze(packed: PackedClip, rig: Rig, beats: number | undefined, tempo = 120): Traits {
+  // ein Messwert je aufgenommenem Bild: schneller abgespielte Tänze bekämen sonst größere Schritte und damit „Fehler“
+  const FPS = packed.fps;
   // Grundpose wiederherstellen: der vorige Clip hat die Knochen verstellt
   for (const o of rig.order) {
     const r = rig.rest.get(o.name)!;
@@ -115,7 +118,7 @@ function analyze(packed: PackedClip, rig: Rig, beats: number | undefined): Trait
     rig.root.updateMatrixWorld(true);
   };
   for (let f = 0; f < frames; f++) {
-    sample((f / FPS) % clip.duration);
+    sample(f / FPS);
     for (const n of names) P[n]!.push(bone(n).getWorldPosition(new Vector3()).divideScalar(unit));
     bone("Hips").getWorldQuaternion(q);
     yaw.push(e.setFromQuaternion(q, "YXZ").y);
@@ -132,7 +135,7 @@ function analyze(packed: PackedClip, rig: Rig, beats: number | undefined): Trait
       if (contact(a) && contact(b)) slides.push(Math.hypot(b.x - a.x, b.z - a.z) * FPS);
     }
   slides.sort((a, b) => a - b);
-  const slide = slides.length ? slides[Math.floor(slides.length * 0.9)]! : 0;
+  const slide = slides.length ? slides[Math.floor(slides.length * 0.9)]! * (tempo / 120) : 0;
   const share = (pred: (f: number) => boolean) => {
     let k = 0;
     for (let f = 0; f < frames; f++) if (pred(f)) k++;
@@ -163,13 +166,7 @@ function analyze(packed: PackedClip, rig: Rig, beats: number | undefined): Trait
   let reach = 0;
   for (const h of ["LeftHand", "RightHand"]) for (let f = 1; f < frames; f++) reach += P[h]![f]!.distanceTo(P[h]![f - 1]!) * FPS;
   reach /= 2 * (frames - 1);
-  const seam = Math.max(
-    ...["LeftHand", "RightHand", ...feet].map((n) =>
-      P[n]![0]!.clone()
-        .sub(P.Hips![0]!)
-        .distanceTo(P[n]![frames - 1]!.clone().sub(P.Hips![frames - 1]!)),
-    ),
-  );
+  const seam = groessterRuck(["LeftHand", "RightHand", ...feet].map((n) => P[n]!));
   const issues: string[] = [];
   if (slide > LIMITS.slide) issues.push("Füße rutschen");
   if (footMin < restFootY / unit - LIMITS.sink) issues.push("Fuß im Boden");
@@ -224,7 +221,7 @@ async function main() {
     if (only && c.id !== only) continue;
     const path = join(ROOT, "public", c.file.split("?")[0]!);
     try {
-      out[c.id] = analyze(JSON.parse(readFileSync(path, "utf8")) as PackedClip, rig, c.beats);
+      out[c.id] = analyze(JSON.parse(readFileSync(path, "utf8")) as PackedClip, rig, c.beats, c.detectedBpm);
     } catch (err) {
       console.log(`– ${c.id}: ${(err as Error).message}`);
     }

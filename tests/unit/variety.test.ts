@@ -201,7 +201,12 @@ describe("Messfunktionen", () => {
     // Ruhepose zählt nicht: 8 s Sprung, 4 s Walzer
     expect(topClipShare(c)).toEqual({ clip: "Mixamo_Jump_alt", share: 8 / 12 });
     expect(longestLoop(c).clip).toBe("Mixamo_Jump_alt");
-    expect(longestLoop(c).repeats).toBeGreaterThan(0);
+    const voll = longestLoop(c).repeats;
+    expect(voll).toBeGreaterThan(0);
+    // im halben Tempo läuft die Schleife halb so oft
+    const halb = structuredClone(c);
+    for (const p of halb.phrases) p.moves.a!.half = true;
+    expect(longestLoop(halb).repeats).toBeCloseTo(voll / 2);
     expect(eveningVariety([c, c])).toEqual({ distinct: 2, top10Share: 1 });
   });
 });
