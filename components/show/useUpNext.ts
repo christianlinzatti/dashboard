@@ -4,9 +4,7 @@ import { useEffect } from "react";
 import { avatarById } from "@/lib/avatars/catalog";
 import { programmStore } from "@/lib/playlists/programm";
 import { finaleKey } from "@/lib/stage/abendfinale";
-import { mischtDurch } from "@/lib/show/dj-set";
-import { songtypOf } from "@/lib/song-context/charakter";
-import type { Songtyp } from "@/lib/song-context/basis";
+import { uebergabeFuer } from "@/lib/show/dj-set";
 import { songContext } from "@/lib/song-context/store";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { fixtures } from "@/lib/song-context/fixtures";
@@ -16,6 +14,7 @@ import { shouldFetchUpNext, upNextStore, type UpNext } from "@/lib/show/up-next"
 import { lyricsUrl } from "@/components/lyrics/useLyricsLoader";
 import { originalUrl } from "@/components/info/useOriginalLoader";
 import { showPatch, showUrl, type ShowPayload } from "@/components/show/useShowLoader";
+import { before, setlistStore } from "@/lib/stage/setlist";
 import { settings } from "@/lib/settings";
 import { ensureArtistMeta } from "@/lib/spotify/artist-meta-client";
 import { holen } from "@/lib/net/holen";
@@ -41,18 +40,23 @@ function tanzFiles() {
 /**
  * Lyrics und Regie des nächsten Songs in den Server-Cache holen. Der Reihe nach: Die KI-Regie liest Aufbau und Text aus
  * dem Lyrics-Cache – ohne sie wäre die Anweisung 30 Tage lang schlechter. Die KI braucht oft 10 s und mehr; kam ihre
- * Anweisung erst nach 25 s, galt sie erst beim nächsten Abspielen. So steht sie zum ersten Takt bereit. Liefert den Songtyp.
+ * Anweisung erst nach 25 s, galt sie erst beim nächsten Abspielen. So steht sie zum ersten Takt bereit. Liefert den Song
+ * mit dem, was die Regie weiß (Genre, Stimmung).
  */
-export async function wissenVorladen(song: SongStatic, ai: boolean, abfrage: typeof fetch = holen): Promise<Songtyp | undefined> {
+export async function wissenVorladen(
+  song: SongStatic,
+  ai: boolean,
+  abfrage: typeof fetch = holen,
+): Promise<SongStatic | undefined> {
   const lyrics = await abfrage(lyricsUrl(song)).catch(() => null);
   if (!lyrics?.ok) return undefined;
-  const typ = await abfrage(showUrl(song, ai))
-    .then(async (r) => (r.ok ? showPatch(song, (await r.json()) as ShowPayload, true).music?.typ : undefined))
+  const bekannt = await abfrage(showUrl(song, ai))
+    .then(async (r) => (r.ok ? { ...song, ...showPatch(song, (await r.json()) as ShowPayload, true) } : undefined))
     .catch(() => undefined);
   // Coverversion: so steht „Im Original von …“ gleich nach dem Titel auf der Wand
   const original = originalUrl(song);
   if (original) await abfrage(original).catch(() => undefined);
-  return typ;
+  return bekannt;
 }
 
 /**
@@ -103,14 +107,19 @@ export function useUpNext(opts: { live: boolean; demo?: string }) {
           const next = songFromTrack(parsed.data);
           upNextStore.getState().set(current, summary(next));
           preload(next).catch(() => undefined);
-          void wissenVorladen(next, settings.getState().ai).then((typ) => {
-            // Techno auf Techno: der DJ mischt durch (lib/show/dj-set.ts), außer es ist zu kurz vor Schluss
+          void wissenVorladen(next, settings.getState().ai).then((bekannt) => {
+            // gleiche Richtung: ohne Abgang weiter (lib/show/dj-set.ts), außer es ist zu kurz vor Schluss
             const jetzt = songContext.getState();
             const s = upNextStore.getState();
-            if (jetzt.song?.trackKey !== current || s.forTrack !== current || !s.next) return;
-            const rest = song.track.durationMs - jetzt.positionMs;
-            if (mischtDurch(songtypOf(jetzt.song), typ, rest, !!finaleKey(programmStore.getState(), current)))
-              s.set(current, { ...s.next, mix: true });
+            if (jetzt.song?.trackKey !== current || s.forTrack !== current || !s.next || !bekannt) return;
+            const { played } = setlistStore.getState();
+            const uebergabe = uebergabeFuer(jetzt.song, bekannt, {
+              restMs: song.track.durationMs - jetzt.positionMs,
+              abendEndet: !!finaleKey(programmStore.getState(), current),
+              phase: played.findLast((p) => p.trackKey === current)?.phase,
+              davor: before(played, current),
+            });
+            if (uebergabe) s.set(current, { ...s.next, uebergabe });
           });
           void extractPalette(next.album.coverUrl).then((palette) => {
             const s = upNextStore.getState();

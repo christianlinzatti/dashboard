@@ -84,8 +84,8 @@ const laufend = (c: MitEroeffnung, t: number) => {
 const anteil = (e: Eroeffnung, t: number) => Math.max(0, Math.min(1, (t - e.startMs) / (e.fertigMs - e.startMs)));
 
 /** ab hier steht der Songtitel auf der Wand: nach der Eröffnung, sonst zum Einsatz */
-export const titelAbMs = (c: Pick<Choreography, "staging" | "vorspann">) =>
-  c.staging?.eroeffnung?.endMs ?? c.vorspann?.einsatzMs ?? 0;
+export const titelAbMs = (c: Pick<Choreography, "staging" | "vorspann" | "uebergabe">) =>
+  c.staging?.eroeffnung?.endMs ?? c.vorspann?.einsatzMs ?? c.uebergabe?.rein?.einsatzMs ?? 0;
 
 /** Stufen, in denen der Stahl heiß wird: die Tafel zeichnet sich bei jeder neu */
 const GLUT_STUFEN = 12;

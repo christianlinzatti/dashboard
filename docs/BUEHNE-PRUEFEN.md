@@ -207,9 +207,12 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Stimmen der Menge (`lib/live/mitruf.ts`): Demos sind stumm, unter `?debug=1` steht bei „Stimmen der Menge“, was live zu hören wäre. Anhören unter
   Einstellungen → Publikumsgeräusche → „▶ Menge ruft“. Klang messen: `window.AudioContext` per `addInitScript` durch einen
   `OfflineAudioContext` ersetzen, Knopf drücken, `startRendering()` – so kommt der ganze Ton in einer Sekunde als Zahlen heraus.
-- DJ-Set (`lib/show/dj-set.ts`): `?demo=instrumental&abend=steigerung&anschluss=mix` zeigt beide Seiten – Anfang 0–7 s, Ende ab 232,7 s (`data-nahtlos="1"`,
+- DJ-Set (`lib/show/dj-set.ts`): `?demo=instrumental&abend=steigerung&anschluss=mix` zeigt beide Seiten – Anfang 0–7 s, Ende ab 232,7 s (`data-nahtlos="mix"`,
   Szene `pult`); ohne `anschluss` dasselbe Ende mit Verbeugung. Einblendung: `&uebergang=mix`. Mit echten Songs nur über nachgestellte Abfragen
-  (`spotify.spec.ts`, „DJ-Set“): der laufende Song muss vor 25 s beginnen, sonst bekommt er keinen Songtyp, und es wird nie gemischt.
+  (`spotify.spec.ts`, „Übergabe“): der laufende Song muss vor 25 s beginnen, sonst bekommt er keinen Songtyp, und es wird nie gemischt.
+- Cut und Einzählen zwischen zwei Songs (`lib/stage/uebergabe.ts`): `?demo=neonlicht&abend=steigerung&typ=hiphop&rap=1&anschluss=cut` bzw.
+  `&typ=metal&deutschrock=1&buehne=zeche&anschluss=anzaehler` (`typ=metal` bringt die Band auf die Bühne). Einsatz bei 7 742 ms (`data-einsatz` am
+  Element mit `data-theme`): Cut dunkel 7 300, gezählt wird 5 900–7 700, Knall 7 800; Ende ab 192 300, letzter Schlag 199 800.
 - Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
   (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
   Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.

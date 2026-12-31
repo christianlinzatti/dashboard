@@ -1,5 +1,6 @@
 import { halbzeitMenge } from "./halbzeit";
 import { anschlussWeight } from "@/lib/show/anschluss";
+import { uebergabeMenge } from "./uebergabe";
 import { exitAt, phraseIndexAt } from "@/lib/dance/zeit";
 import { countdownAt, type PauseState } from "@/lib/dance/pauses";
 import { curtainRaiseAt } from "@/lib/dance/gestures";
@@ -693,6 +694,12 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
       DROP,
       mitte.jubel,
     );
+  // Cut oder Einzählen zwischen zwei Songs: Hände hoch bzw. klatschen, zum Einsatz springen alle
+  const wechsel = uebergabeMenge(c, t);
+  if (wechsel) {
+    const warten = wechsel.haende ? { ...BUILD, clap: 0 } : { ...frame, clap: 1, hands: Math.min(frame.hands, 0.3) };
+    frame = mix(mix(frame, warten, wechsel.klatschen), DROP, wechsel.jubel);
+  }
   // Abgang: Applaus setzt mit dem Winken ein (über einen Schlag)
   const exit = exitAt(c, t);
   if (exit) {
@@ -854,6 +861,7 @@ function anschlussCrowd(a: Anschluss, f: CrowdFrame): CrowdFrame {
       jump: Math.max(f.jump, 0.2),
     };
   // im Mix wird durchgetanzt, niemand klatscht auf den nächsten Song
+  if (a === "cut" || a === "anzaehler") return f;
   if (a === "mix") return { ...f, clap: 0, hands: Math.max(f.hands, 0.45), jump: Math.max(f.jump, 0.3) };
   if (a === "runter")
     return { ...f, jump: 0, mosh: 0, clap: 0, circle: 0, sway: Math.max(f.sway, 0.75), phones: Math.max(f.phones, 0.5) };

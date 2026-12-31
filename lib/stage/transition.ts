@@ -43,9 +43,10 @@ export function transitionAt(c: Choreography, t: number): SongTransition {
   const exitStartMs = end && !c.nahtlos ? end - EXIT_BARS * c.barMs : null;
   const s = showTime(c, t);
   if (s < 0) return { phase: "vorspann", fadeIn: 0, fadeOut: 0, exitMs: null, exitStartMs };
+  // Cut und Einzählen machen ihr eigenes Licht (lib/stage/uebergabe.ts)
   // Übergang vom vorigen Song (lib/show/anschluss.ts): fließend steht das Licht schon halb, runter dimmt es langsam über
   const inBars = c.anschluss === "runter" ? RUNTER_FADE_BARS : 1;
-  const from = c.anschluss === "mix" ? MIX_LIGHT : c.anschluss === "fliessend" ? FLIESSEND_LIGHT : 0;
+  const from = c.anschluss === "mix" ? MIX_LIGHT : c.uebergabe?.rein ? 1 : c.anschluss === "fliessend" ? FLIESSEND_LIGHT : 0;
   if (s < inBars * c.barMs)
     return {
       phase: "einlauf",

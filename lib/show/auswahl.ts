@@ -39,3 +39,8 @@ export type EffectKind = (typeof effectKinds)[number];
 export const lyricsEffects = ["gluehen", "neon", "feuer", "welle", "echo", "glitch"] as const;
 
 export type LyricsEffect = (typeof lyricsEffects)[number];
+
+/** Übergabe an den nächsten Song derselben Richtung (lib/stage/uebergabe.ts): Techno, Deutschrap, Deutschrock */
+export const uebergaben = ["mix", "cut", "anzaehler"] as const;
+
+export type Uebergabe = (typeof uebergaben)[number];

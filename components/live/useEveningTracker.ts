@@ -5,7 +5,7 @@ import { songContext, useSongContext } from "@/lib/song-context/store";
 import { phaseJetzt, setlistStore, stimmungFor, useEveningPhase } from "@/lib/stage/setlist";
 import { transitionStore } from "@/lib/show/transition";
 import { ANSCHLUSS_PAUSE_MS, anschlussFor } from "@/lib/show/anschluss";
-import { imMix } from "@/lib/show/dj-set";
+import { kommtMit } from "@/lib/show/dj-set";
 import { upNextStore } from "@/lib/show/up-next";
 import { recapStore } from "@/lib/show/recap";
 import { albumAbend, programmStore } from "@/lib/playlists/programm";
@@ -104,17 +104,16 @@ export function useEveningTracker() {
           // ohne lange Pause nach einem ausgespielten Song: kein Umbau, der Abend läuft weiter (lib/show/anschluss.ts)
           const prev = played.findLast((e) => e.trackKey === last);
           const pause = !real ? 0 : heard?.trackKey === last ? Date.now() - heard.at : Infinity;
-          // Techno auf Techno: der DJ mischt durch (vor der Phase vermerken – mitten im Set gibt es keine Zugabe)
-          const mix = imMix(upNextStore.getState(), prev, song.trackKey, pause, ANSCHLUSS_PAUSE_MS);
-          if (mix) setlistStore.getState().note(last, { mix });
+          // gleiche Richtung: der Abend läuft durch (vor der Phase vermerken – mitten im Set gibt es keine Zugabe)
+          const uebergabe = kommtMit(upNextStore.getState(), prev, song.trackKey, pause, ANSCHLUSS_PAUSE_MS);
+          if (uebergabe) setlistStore.getState().note(last, { uebergabe });
           const zugabe = phaseJetzt(song.trackKey, undefined) === "zugabe";
           const an = zugabe
             ? null
-            : mix
-              ? "mix"
-              : (anschlussFor(prev, { mood: song.show?.mood ?? song.music.mood, bpm: song.music.bpmHint }, pause) ??
-                // Albumabend: das Bühnenbild bleibt, also auch nach einem übersprungenen Song kein Umbau
-                (pause <= ANSCHLUSS_PAUSE_MS && albumAbend(programmStore.getState()) ? "fliessend" : null));
+            : (uebergabe ??
+              anschlussFor(prev, { mood: song.show?.mood ?? song.music.mood, bpm: song.music.bpmHint }, pause) ??
+              // Albumabend: das Bühnenbild bleibt, also auch nach einem übersprungenen Song kein Umbau
+              (pause <= ANSCHLUSS_PAUSE_MS && albumAbend(programmStore.getState()) ? "fliessend" : null));
           transitionStore.getState().start(song.trackKey, zugabe ? "zugabe" : (an ?? "umbau"));
         }
         last = song.trackKey;

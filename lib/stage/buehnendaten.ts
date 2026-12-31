@@ -5,7 +5,8 @@ import { garderobeText } from "@/lib/avatars/garderobe";
 import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
 import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/zeit";
-import type { Choreography } from "@/lib/dance/typen";
+import type { Anschluss, Choreography } from "@/lib/dance/typen";
+import type { Uebergabe } from "@/lib/show/auswahl";
 import { geschmackFuer, neigungText } from "@/lib/show/geschmack";
 import { TON_NAME, tonOf } from "@/lib/show/ton";
 import { mitrufText } from "@/lib/live/mitruf";
@@ -30,6 +31,9 @@ import { songbildAt, songbildId } from "./songbild";
 import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
 import { raumSignal } from "./raumlicht";
 import type { ThemeId } from "@/lib/show/auswahl";
+
+const KOMMT: Partial<Record<Anschluss, string>> = { mix: "kommt im Mix", cut: "kommt mit Cut", anzaehler: "wird eingezählt" };
+const GEHT: Record<Uebergabe, string> = { mix: "geht im Mix weiter", cut: "endet mit Cut", anzaehler: "geht ohne Pause weiter" };
 
 /**
  * Bühnendaten fürs Debug-Panel und /debug: Abschnitt, Kamera, Tempo, Lyrics, Licht, laufende und kommende Einsätze.
@@ -211,8 +215,10 @@ export function buehneAus(
       ["Techno", raveText(raveAt(c, t))],
       ...refrainLaser(c).flatMap((w) => (t >= w.startMs && t < w.endMs ? [[w.was, w.name] as const] : [])),
       [
-        "DJ-Set",
-        [c.anschluss === "mix" ? "kommt im Mix" : "", c.nahtlos ? "geht nahtlos weiter" : ""].filter(Boolean).join(", "),
+        "Übergabe",
+        [c.anschluss ? (KOMMT[c.anschluss] ?? "") : "", c.uebergabe?.raus ? GEHT[c.uebergabe.raus] : ""]
+          .filter(Boolean)
+          .join(", "),
       ],
       ["Ruhelicht", m.ruhelicht],
       ["Vorgriff auf den nächsten Song", m.vorgriff ? "läuft" : ""],

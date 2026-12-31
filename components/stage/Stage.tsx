@@ -59,10 +59,10 @@ import { songbildAt } from "@/lib/stage/songbild";
 import { StadionTafel } from "./StadionTafel";
 import { finaleKey } from "@/lib/stage/abendfinale";
 import { halbzeitKey } from "@/lib/stage/halbzeit";
-import { mitHalbzeit } from "@/lib/stage/effects";
+import { mitKnall } from "@/lib/stage/effects";
 import { eroeffnungsKey, eroeffnungsText } from "@/lib/stage/eroeffnung";
 import { forcedGroesse, GROESSE, groesseFor } from "@/lib/stage/groesse";
-import { PROFIL } from "@/lib/show/profil";
+import { PROFIL, profilEffects } from "@/lib/show/profil";
 import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
@@ -288,7 +288,10 @@ function Scene({
     [plan.choreo, theme, phase, daylight, forceAkustik, ruhig, abendKey, schlussKey, mitteKey],
   );
   const choreo = useMemo(() => (plan.choreo && staging ? { ...plan.choreo, staging } : plan.choreo), [plan.choreo, staging]);
-  const cues = useMemo(() => mitHalbzeit(plan.cues, choreo, theme), [plan.cues, choreo, theme]);
+  const cues = useMemo(
+    () => mitKnall(plan.cues, choreo, theme && { effects: profilEffects(plan.profil, theme.effects) }),
+    [plan.cues, plan.profil, choreo, theme],
+  );
   // Highlight-Zeitlinie: welche besonderen Momente dieser Song hat (lib/show/momente.ts)
   useEffect(() => {
     stageInfo.getState().setMomente(choreo ? { trackKey: choreo.trackKey, plan: planMomente(choreo) } : null);
@@ -437,7 +440,8 @@ function Scene({
       data-resolution={adapt ? resolutionPercent(factor) : 100}
       data-load={load}
       data-theme={theme.id}
-      data-nahtlos={choreo.nahtlos ? "1" : undefined}
+      data-nahtlos={choreo.uebergabe?.raus}
+      data-einsatz={choreo.uebergabe?.rein ? Math.round(choreo.uebergabe.rein.einsatzMs) : undefined}
       data-groesse={groesse ?? undefined}
       data-outfits={(dressed ?? song).cast.map((c) => c.outfit ?? "original").join(",")}
       data-cast={song.cast.map((c) => c.avatarId).join(",")}
