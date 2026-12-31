@@ -305,15 +305,19 @@ export function estimateBpm(hipsY: ArrayLike<number>, fps: number): number | nul
   const x = Array.from({ length: n }, (_, i) => hipsY[i]! - mean);
   const energy = x.reduce((s, v) => s + v * v, 0);
   if (energy < 1e-9) return null;
-  let best = { lag: 0, r: -Infinity };
+  const passt: number[] = [];
   const minLag = Math.round((fps * 60) / 200);
   const maxLag = Math.round((fps * 60) / 50);
-  for (let lag = minLag; lag <= Math.min(maxLag, n - 1); lag++) {
+  for (let lag = minLag - 1; lag <= Math.min(maxLag + 1, n - 1); lag++) {
     let s = 0;
     for (let i = 0; i + lag < n; i++) s += x[i]! * x[i + lag]!;
-    const r = s / energy;
-    if (r > best.r) best = { lag, r };
+    passt.push(s / energy);
   }
+  // Nur echte Gipfel zählen: ohne Wippen steigt die Kurve bis zum Rand der Suche, und der hieße immer 100 BPM
+  let best = { lag: 0, r: -Infinity };
+  for (let i = 1; i < passt.length - 1; i++)
+    if (passt[i]! > best.r && passt[i]! >= passt[i - 1]! && passt[i]! >= passt[i + 1]!)
+      best = { lag: minLag - 1 + i, r: passt[i]! };
   if (best.lag === 0 || best.r < 0.1) return null;
   let bpm = (60 * fps) / best.lag;
   while (bpm < 80) bpm *= 2;

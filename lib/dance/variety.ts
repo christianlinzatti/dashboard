@@ -11,8 +11,13 @@ import type { Choreography, Move, Phrase } from "@/lib/dance/typen";
  */
 
 /** Teile einer Bewegung in ihrer Phrase: Clip und Dauer (mit Wechseln, `Move.then`, mehrere) */
-function parts(m: Move, startMs: number, endMs: number): { clip: string; ms: number; mirror: boolean }[] {
-  return moveParts(m, startMs, endMs).map(({ part, from, to }) => ({ clip: part.clip, ms: to - from, mirror: !!part.mirror }));
+function parts(m: Move, startMs: number, endMs: number): { clip: string; ms: number; mirror: boolean; half: boolean }[] {
+  return moveParts(m, startMs, endMs).map(({ part, from, to }) => ({
+    clip: part.clip,
+    ms: to - from,
+    mirror: !!part.mirror,
+    half: !!part.half,
+  }));
 }
 
 /** Tanzzeit je Clip in ms, über alle Tänzer summiert (Ruhepose zählt nicht als Tanz) */
@@ -52,7 +57,9 @@ export function longestLoop(c: Choreography): { clip: string; repeats: number } 
       const move = p.moves[id];
       if (!move) continue;
       for (const part of parts(move, p.startMs, p.endMs)) {
-        ms = part.clip === clip && part.mirror === side ? ms + part.ms : part.ms;
+        // im halben Tempo läuft in derselben Zeit nur halb so viel der Schleife ab
+        const lief = part.half ? part.ms / 2 : part.ms;
+        ms = part.clip === clip && part.mirror === side ? ms + lief : lief;
         [clip, side] = [part.clip, part.mirror];
         const beats = mixamoById.get(clip)?.beats;
         if (!beats) continue;

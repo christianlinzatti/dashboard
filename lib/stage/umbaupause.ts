@@ -30,12 +30,12 @@ type Tat = "ruhen" | "hoeren" | "schauen" | "dehnen" | "winken" | "trinken" | "r
 const CLIPS: Record<Tat, { clip: string; dauerS?: number }> = {
   ruhen: { clip: "Mixamo_Idle_2" },
   hoeren: { clip: "Mixamo_StandingIdle03" },
-  schauen: { clip: "Mixamo_Looking", dauerS: 8.6 },
-  dehnen: { clip: "Mixamo_ArmStretching", dauerS: 8.6 },
-  winken: { clip: "Mixamo_WavingGesture", dauerS: 5.7 },
+  schauen: { clip: "Mixamo_Looking", dauerS: 7.2 },
+  dehnen: { clip: "Mixamo_ArmStretching", dauerS: 7.2 },
+  winken: { clip: "Mixamo_WavingGesture", dauerS: 6 },
   trinken: { clip: "Mixamo_Idle_2" },
   reden: { clip: "Mixamo_Talking" },
-  lachen: { clip: "Mixamo_Laughing", dauerS: 8.6 },
+  lachen: { clip: "Mixamo_Laughing", dauerS: 7.2 },
 };
 /** Diese Clips braucht die Pause (sie laden erst, wenn jemand auf Pause drückt) */
 export const UMBAU_CLIPS = [...new Set(Object.values(CLIPS).map((c) => c.clip))];
