@@ -213,6 +213,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Cut und Einzählen zwischen zwei Songs (`lib/stage/uebergabe.ts`): `?demo=neonlicht&abend=steigerung&typ=hiphop&rap=1&anschluss=cut` bzw.
   `&typ=metal&deutschrock=1&buehne=zeche&anschluss=anzaehler` (`typ=metal` bringt die Band auf die Bühne). Einsatz bei 7 742 ms (`data-einsatz` am
   Element mit `data-theme`): Cut dunkel 7 300, gezählt wird 5 900–7 700, Knall 7 800; Ende ab 192 300, letzter Schlag 199 800.
+- **Wechsel der Richtung** (`lib/stage/uebergabe.ts`): das Ende mit `?abgang=aufdrehen|wirbel|bremse`, der Anfang mit `?anschluss=drop`, in Neonlicht
+  immer mit `&abend=steigerung`. Rap: `&typ=hiphop&rap=1`, Rock: `&deutschrock=1&typ=metal&buehne=zeche`, Techno: `&typ=techno&buehne=lagerhalle`.
+  Ende t ≈ 192 500–199 900, Drop bei 7742 (`data-einsatz`). Titel: `?uebergang=drop`.
 - Kreistanz (`lib/stage/kreistanz.ts`): nur bei Folk, Volksmusik u. ä., das hat keine Demo – `?demo=funkenflug&kreistanz=1`, 44–58,5 s
   (Aufstellen ab 42,2 s; nach links ≈ 45 300, Hände oben ≈ 49 500, nach rechts ≈ 54 000). Mit Gesang (ein Nachbar fasst den Sänger am
   Arm): `?demo=neonlicht&kreistanz=1`, 88–103,5 s. Wer Weg oder Schritte ändert: danach `npm run taenze`, sonst rutschen die Füße.

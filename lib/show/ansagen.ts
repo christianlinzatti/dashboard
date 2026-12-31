@@ -1,3 +1,4 @@
+import type { Uebergabe } from "./auswahl";
 import type { EveningPhase } from "./evening";
 import type { Ton } from "./ton";
 
@@ -174,4 +175,11 @@ export const PROGRAMM: Record<"erster" | "letzter", Lines> = {
     mitStadt: ["{s}, das ist unser letzter Song – gebt noch einmal alles! „{t}“!", "Einer geht noch, {s}! Zum Schluss: „{t}“!"],
     ohne: ["Das ist unser letzter Song – gebt noch einmal alles! „{t}“!", "Einer geht noch! Zum Schluss: „{t}“!"],
   },
+};
+
+/** Der erste Song nach einem Richtungswechsel (lib/show/dj-set.ts), nach der Art seines Anfangs; im Mix wechselt nichts */
+export const WECHSEL_LINES: Partial<Record<Uebergabe, string[]>> = {
+  drop: ["Genug geredet – jetzt wird getanzt! „{t}“!", "Bass rein, Licht aus: „{t}“!", "Ab jetzt nur noch geradeaus: „{t}“!"],
+  cut: ["Beat runter, Mikro an: „{t}“!", "Jetzt gibt's was auf die Ohren – „{t}“!", "Köpfe hoch, jetzt wird gerappt: „{t}“!"],
+  anzaehler: ["Stecker rein, Verstärker auf elf: „{t}“!", "Jetzt gibt's Gitarren! „{t}“!", "Ab hier wird mitgesungen: „{t}“!"],
 };

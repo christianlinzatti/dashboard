@@ -3,8 +3,9 @@ import { cameraAt, layersAt, positionsAt, shotAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
 import { exitAt } from "@/lib/dance/zeit";
 import { ANSCHLUSS_PAUSE_MS } from "@/lib/show/anschluss";
-import { kommtMit, mitUebergabe, nahtlosNach, SET_BUEHNE, setVon, uebergabeFuer } from "@/lib/show/dj-set";
+import { kommtMit, mitUebergabe, nahtlosNach, richtungWechselt, SET_BUEHNE, setVon, uebergabeFuer } from "@/lib/show/dj-set";
 import { eveningPhase } from "@/lib/show/evening";
+import type { Uebergang } from "@/lib/show/auswahl";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { planBand } from "@/lib/stage/band";
 import { crowdAt } from "@/lib/stage/crowd";
@@ -13,7 +14,9 @@ import { nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { setlistStore } from "@/lib/stage/setlist";
 import { transitionAt } from "@/lib/stage/transition";
 
-const next = { trackKey: "b", title: "B", artists: ["X"], uebergabe: "cut" as const };
+const CUT: Uebergang = { raus: "cut", rein: "cut" };
+const MIX: Uebergang = { raus: "mix", rein: "mix" };
+const next = { trackKey: "b", title: "B", artists: ["X"], uebergabe: CUT };
 const store = { forTrack: "a", next };
 const prev = { trackKey: "a", finished: true };
 
@@ -25,13 +28,13 @@ describe("Übergabe: wann der Abend durchläuft", () => {
       key: string,
       pause: number,
     ) => kommtMit(s, p, key, pause, ANSCHLUSS_PAUSE_MS);
-    expect(geht(store, prev, "b", 0)).toBe("cut");
+    expect(geht(store, prev, "b", 0)).toEqual(CUT);
     expect(geht(store, prev, "c", 0)).toBeUndefined();
     expect(geht(store, { ...prev, finished: false }, "b", 0)).toBeUndefined();
     expect(geht(store, { ...prev, encoreAsked: true }, "b", 0)).toBeUndefined();
     expect(geht(store, prev, "b", ANSCHLUSS_PAUSE_MS + 1)).toBeUndefined();
     expect(geht({ forTrack: "a", next: null }, prev, "b", 0)).toBeUndefined();
-    expect(nahtlosNach(store, "a")).toBe("cut");
+    expect(nahtlosNach(store, "a")).toEqual(CUT);
     expect(nahtlosNach(store, "b")).toBeUndefined();
   });
 
@@ -47,13 +50,9 @@ describe("Übergabe: wann der Abend durchläuft", () => {
     uebergabeFuer(a, b, { restMs: 30_000, abendEndet: false, davor: [], ...lage });
 
   it("jede der drei Richtungen auf ihre Art, sonst gar nicht; nicht kurz vor Schluss und nicht am Ende eines Abends", () => {
-    expect([wie(techno, techno), wie(rap, rap), wie(rock, rock)]).toEqual(["mix", "cut", "anzaehler"]);
-    expect([wie(techno, rap), wie(rap, techno), wie(rock, rap), wie(song(["schlager"]), song(["schlager"]))]).toEqual([
-      null,
-      null,
-      null,
-      null,
-    ]);
+    expect([wie(techno, techno), wie(rap, rap), wie(rock, rock)]).toEqual([MIX, CUT, { raus: "anzaehler", rein: "anzaehler" }]);
+    const schlager = song(["schlager"]);
+    expect([wie(schlager, schlager), wie(rap, schlager), wie(schlager, techno)]).toEqual([null, null, null]);
     for (const s of [techno, rap, rock]) {
       expect(wie(s, s, { restMs: 5_000 })).toBeNull();
       expect(wie(s, s, { abendEndet: true })).toBeNull();
@@ -61,24 +60,54 @@ describe("Übergabe: wann der Abend durchläuft", () => {
   });
 
   it("Deutschrap und Deutschrock: nach zwei Übergaben, dem Höhepunkt und um ruhige Songs herum gibt es Applaus; Techno läuft durch", () => {
-    const an = { uebergabe: "cut" as const };
-    expect(wie(rap, rap, { davor: [an] })).toBe("cut");
+    const an = { uebergabe: CUT };
+    expect(wie(rap, rap, { davor: [an] })).toEqual(CUT);
     expect(wie(rap, rap, { davor: [an, an] })).toBeNull();
-    expect(wie(rap, rap, { davor: [an, an, {}] })).toBe("cut");
-    expect(wie(techno, techno, { davor: [an, an, an] })).toBe("mix");
+    expect(wie(rap, rap, { davor: [an, an, {}] })).toEqual(CUT);
+    expect(wie(techno, techno, { davor: [an, an, an] })).toEqual(MIX);
     for (const phase of ["hoehepunkt", "zugabe"] as const) {
       expect(wie(rock, rock, { phase })).toBeNull();
-      expect(wie(techno, techno, { phase })).toBe("mix");
+      expect(wie(techno, techno, { phase })).toEqual(MIX);
     }
     const leise = song(["deutschrock"], "ruhig");
     expect(wie(rock, leise)).toBeNull();
     expect(wie(leise, rock)).toBeNull();
   });
 
+  it("wechselt die Richtung, hört der alte Song auf seine Art auf und der neue fängt auf seine an", () => {
+    expect(wie(rap, techno)).toEqual({ raus: "aufdrehen", rein: "drop" });
+    expect(wie(rock, techno)).toEqual({ raus: "wirbel", rein: "drop" });
+    expect(wie(techno, rap)).toEqual({ raus: "bremse", rein: "cut" });
+    expect(wie(techno, rock)).toEqual({ raus: "bremse", rein: "anzaehler" });
+    expect(wie(rap, rock)).toEqual({ raus: "cut", rein: "anzaehler" });
+    expect(wie(rock, rap)).toEqual({ raus: "anzaehler", rein: "cut" });
+    // Höhepunkt, ruhige Songs und das Ende des Abends behalten ihren eigenen Schluss
+    expect(wie(rap, techno, { phase: "hoehepunkt" })).toBeNull();
+    expect(wie(techno, song(["deutschrock"], "ruhig"))).toBeNull();
+    expect(wie(rap, techno, { abendEndet: true })).toBeNull();
+    // ein langes Set im Mix zählt nicht als „schon zwei Übergaben“
+    expect(wie(techno, rap, { davor: [{ uebergabe: MIX }, { uebergabe: MIX }] })).toEqual({ raus: "bremse", rein: "cut" });
+    expect(wie(rap, techno, { davor: [{ uebergabe: CUT }, { uebergabe: CUT }] })).toBeNull();
+  });
+
+  it("neue Richtung, neue Bühne; der DJ bleibt", () => {
+    const wechsel = { theme: "hinterhof" as const, dj: "retro-bot", uebergabe: { raus: "aufdrehen", rein: "drop" } as const };
+    expect(setVon([wechsel])).toEqual({ dj: "retro-bot" });
+    expect([MIX, CUT, wechsel.uebergabe, { raus: "cut", rein: "anzaehler" } as const, undefined].map(richtungWechselt)).toEqual([
+      false,
+      false,
+      true,
+      true,
+      false,
+    ]);
+    // auch von Rap zu Rock: beide Arten gibt es innerhalb einer Richtung
+    expect(setVon([{ ...wechsel, uebergabe: { raus: "cut", rein: "anzaehler" } }])).toEqual({ dj: "retro-bot" });
+  });
+
   it("die Bühne bleibt drei Songs stehen, der DJ auch danach", () => {
     const s = (theme: "club" | "lagerhalle", an = true) => ({
       theme,
-      uebergabe: an ? ("mix" as const) : undefined,
+      uebergabe: an ? MIX : undefined,
       dj: "retro-bot",
     });
     expect(SET_BUEHNE).toBe(3);
@@ -94,7 +123,7 @@ describe("Übergabe: wann der Abend durchläuft", () => {
   it("mitten im Set keine Zugabe-Rufe, und nur jeder dritte Song ist ein Höhepunkt", () => {
     const e = { mood: "energetisch" as const, finished: true, liked: true };
     expect(eveningPhase([e], "energetisch")).toBe("zugabe");
-    const set = { ...e, uebergabe: "mix" as const };
+    const set = { ...e, uebergabe: MIX };
     const phasen = [1, 2, 3, 4, 5].map((n) => eveningPhase(Array(n).fill(set), "energetisch"));
     expect(phasen).toEqual(["steigerung", "hoehepunkt", "steigerung", "steigerung", "hoehepunkt"]);
     // ausdrücklich gerufen geht vor

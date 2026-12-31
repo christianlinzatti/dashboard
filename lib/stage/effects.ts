@@ -126,7 +126,7 @@ export function planEffects(
   const raw = opts.encore?.at(-1)?.atMs;
   const leap = raw !== undefined && raw < c.durationMs ? raw : undefined;
   // … nicht, wenn der Song ohne Abgang in den nächsten geht (lib/stage/uebergabe.ts)
-  const weiter = c.uebergabe?.raus === "cut" || c.uebergabe?.raus === "anzaehler";
+  const weiter = c.uebergabe?.raus && c.uebergabe.raus !== "mix";
   if (c.durationMs > 0 && allowed.has("konfetti") && !weiter)
     out.push({
       kind: "konfetti",

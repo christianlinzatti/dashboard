@@ -34,7 +34,10 @@ export function Warehouse({
   accent,
   beatMs,
   choreo,
-}: VenueProps & { beatMs: number; choreo: Pick<Choreography, "barMs" | "beatMs" | "mitrufe" | "staging"> }) {
+}: VenueProps & {
+  beatMs: number;
+  choreo: Pick<Choreography, "barMs" | "beatMs" | "mitrufe" | "staging" | "uebergabe" | "durationMs">;
+}) {
   const tex = useMemo(() => {
     const t = concreteTexture("beton-wand");
     t.repeat.set(4, 2);

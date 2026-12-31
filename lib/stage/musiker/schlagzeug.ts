@@ -1,3 +1,4 @@
+import { wirbelAt } from "@/lib/stage/uebergabe";
 import type { Choreography, Phrase } from "@/lib/dance/typen";
 import { grid, pulse, smooth, type HeardDrums } from "@/lib/stage/musiker/raster";
 import { rollEndCrash, snareRollAt } from "@/lib/dance/evaluate";
@@ -40,6 +41,17 @@ const HEARD_CRASH_BARS = 8;
  */
 export function drumHits(c: Choreography, t: number, anchorMs: number | null = null, heard?: HeardDrums | null): DrumHits {
   const { beatInBar, since, phrase, barInPhrase, beats } = grid(c, t, anchorMs);
+  // Trommelwirbel in den Techno (lib/stage/uebergabe.ts): das Fell zittert zu den Stöcken, auch mit Mikrofon
+  const wirbel = wirbelAt(c, t);
+  if (wirbel)
+    return {
+      kick: pulse(since),
+      snare: pulse(((beats * 4) % (wirbel / 2)) * (c.beatMs / 4)),
+      hat: 0,
+      hatOpen: 0,
+      ride: 0,
+      crash: 0,
+    };
   if (heard && phrase) {
     const at = (ms: number | null, decay?: number) => (ms === null ? 0 : pulse(t - ms, decay));
     const crashBar = barInPhrase === 0 || (phrase.section === "chorus" && barInPhrase % 4 === 0);
@@ -127,6 +139,9 @@ function strokeAt(c: Choreography, hand: Hand, n: number, anchorMs: number | nul
   const t = (anchorMs ?? 0) + n * sixteenth;
   const { phrase } = grid(c, t + 1, anchorMs);
   if (!phrase) return null;
+  // Trommelwirbel in den Techno: erst Achtel, dann Sechzehntel, beide Hände auf der Snare
+  const wirbel = wirbelAt(c, t + 1);
+  if (wirbel) return n % wirbel === (hand === "rechts" ? 0 : wirbel / 2) ? "snare" : null;
   const walzer = taktVon(c) === 3;
   const je = walzer ? 12 : 16;
   const s = ((n % je) + je) % je;
@@ -478,7 +493,7 @@ function sticksFor(
   const out = {} as Record<Hand, StickState>;
   for (const hand of ["links", "rechts"] as const) {
     // mit Mikrofon: der jüngste gehörte Schlag dieser Hand, solange welche zu hören sind
-    const last = heard ? heardStroke(c, hand, heard, anchorMs) : null;
+    const last = heard && !wirbelAt(c, t) ? heardStroke(c, hand, heard, anchorMs) : null;
     if (last && t >= last.ms && t - last.ms < HEARD_FRESH_BARS * c.barMs) {
       out[hand] = { at: strikePoint(last.piece), lift: heardLift(t - last.ms, c.beatMs) };
       continue;

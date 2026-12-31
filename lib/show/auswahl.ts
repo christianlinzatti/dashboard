@@ -40,7 +40,15 @@ export const lyricsEffects = ["gluehen", "neon", "feuer", "welle", "echo", "glit
 
 export type LyricsEffect = (typeof lyricsEffects)[number];
 
-/** Übergabe an den nächsten Song derselben Richtung (lib/stage/uebergabe.ts): Techno, Deutschrap, Deutschrock */
-export const uebergaben = ["mix", "cut", "anzaehler"] as const;
+/** So beginnt ein Song, der ohne Pause an den vorigen anschließt (lib/stage/uebergabe.ts): Techno, Deutschrap, Deutschrock – und Techno nach etwas anderem */
+export const uebergaben = ["mix", "cut", "anzaehler", "drop"] as const;
 
 export type Uebergabe = (typeof uebergaben)[number];
+
+/** … und so hört der davor auf; die letzten drei nur, wenn die Richtung wechselt */
+export const abgaenge = ["mix", "cut", "anzaehler", "aufdrehen", "wirbel", "bremse"] as const;
+
+export type Abgang = (typeof abgaenge)[number];
+
+/** Beide Seiten derselben Übergabe */
+export type Uebergang = { raus: Abgang; rein: Uebergabe };

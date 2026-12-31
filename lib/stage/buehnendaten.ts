@@ -6,7 +6,7 @@ import { gruppentanzZeilen } from "@/lib/stage/gruppentaenze";
 import { z } from "zod";
 import { phraseIndexAt } from "@/lib/dance/zeit";
 import type { Anschluss, Choreography } from "@/lib/dance/typen";
-import type { Uebergabe } from "@/lib/show/auswahl";
+import type { Abgang } from "@/lib/show/auswahl";
 import { geschmackFuer, neigungText } from "@/lib/show/geschmack";
 import { TON_NAME, tonOf } from "@/lib/show/ton";
 import { mitrufText } from "@/lib/live/mitruf";
@@ -32,8 +32,20 @@ import type { LightFrame, ActiveCue, Cue } from "@/lib/stage/typen";
 import { raumSignal } from "./raumlicht";
 import type { ThemeId } from "@/lib/show/auswahl";
 
-const KOMMT: Partial<Record<Anschluss, string>> = { mix: "kommt im Mix", cut: "kommt mit Cut", anzaehler: "wird eingezählt" };
-const GEHT: Record<Uebergabe, string> = { mix: "geht im Mix weiter", cut: "endet mit Cut", anzaehler: "geht ohne Pause weiter" };
+const KOMMT: Partial<Record<Anschluss, string>> = {
+  mix: "kommt im Mix",
+  cut: "kommt mit Cut",
+  anzaehler: "wird eingezählt",
+  drop: "kommt mit Drop",
+};
+const GEHT: Record<Abgang, string> = {
+  mix: "geht im Mix weiter",
+  cut: "endet mit Cut",
+  anzaehler: "geht ohne Pause weiter",
+  aufdrehen: "dreht auf zum Techno",
+  wirbel: "Trommelwirbel zum Techno",
+  bremse: "Platte bremst",
+};
 
 /**
  * Bühnendaten fürs Debug-Panel und /debug: Abschnitt, Kamera, Tempo, Lyrics, Licht, laufende und kommende Einsätze.

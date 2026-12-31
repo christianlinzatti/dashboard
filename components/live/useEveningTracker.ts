@@ -110,7 +110,7 @@ export function useEveningTracker() {
           const zugabe = phaseJetzt(song.trackKey, undefined) === "zugabe";
           const an = zugabe
             ? null
-            : (uebergabe ??
+            : (uebergabe?.rein ??
               anschlussFor(prev, { mood: song.show?.mood ?? song.music.mood, bpm: song.music.bpmHint }, pause) ??
               // Albumabend: das Bühnenbild bleibt, also auch nach einem übersprungenen Song kein Umbau
               (pause <= ANSCHLUSS_PAUSE_MS && albumAbend(programmStore.getState()) ? "fliessend" : null));
