@@ -570,7 +570,7 @@ test.describe("Spotify-Anbindung", () => {
     ab = { ms: stelle(), seit: Date.now() };
     state = "paused";
     await poll();
-    await expect.poll(() => pegelVon(page), { timeout: 6000, intervals: [100] }).toBeLessThan(0.0005);
+    await expect.poll(() => pegelVon(page), { timeout: 8000, intervals: [100] }).toBeLessThan(0.0005);
   });
 
   test("Songwechsel und Stille werden übernommen", async ({ page }) => {

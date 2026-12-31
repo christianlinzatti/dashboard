@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { planChoreography } from "@/lib/dance/plan";
 import { heyZeiten, mitrufText, planMitrufe, tonZeiten } from "@/lib/live/mitruf";
 import type { Mitruf } from "@/lib/dance/typen";
-import { beginntMs } from "@/lib/live/mitruf-ton";
+import { beginntMs, istDran, istSprung } from "@/lib/live/mitruf-ton";
 import { pfiffeVorDrop, spannungskurve } from "@/lib/live/pfeife";
 import { planZwischenrufe } from "@/lib/show/zwischenrufe";
 import { funkenflug } from "@/lib/song-context/fixtures/funkenflug";
@@ -196,6 +196,28 @@ describe("„Hey!“ auf dem gehörten Schlag", () => {
       ];
       expect(alle.slice(1).every((t, i) => Math.abs(t - alle[i]! - 500) < 1e-6)).toBe(true);
     }
+  });
+  it("hängt das Bild beim Einsatz, steigt der Chor verspätet ein – kurze Rufe entfallen", () => {
+    const chor = { art: "chor" as const, startMs: 10_000, endMs: 14_000, silben: [] };
+    const ruf = { ...chor, art: "ruf" as const };
+    const dran = (m: Parameters<typeof istDran>[0], ms: number, offset = 0) => istDran(m, ms, offset);
+    expect([9_500, 9_600, 10_000, 11_200, 13_500, 13_600].map((ms) => dran(chor, ms))).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect([9_500, 9_600, 10_000, 10_001].map((ms) => dran(ruf, ms))).toEqual([false, true, true, false]);
+    // die Verschiebung der Lyrics gilt auch für das Ende
+    expect(dran(chor, 13_900, 500)).toBe(true);
+  });
+  it("ein Hänger ist kein Sprung im Song", () => {
+    const vorher = { positionMs: 80_000, uhrMs: 5000 };
+    expect(istSprung(vorher, { positionMs: 83_000, uhrMs: 8000 })).toBe(false);
+    expect(istSprung(vorher, { positionMs: 90_000, uhrMs: 5100 })).toBe(true);
+    expect(istSprung(vorher, { positionMs: 60_000, uhrMs: 5100 })).toBe(true);
   });
   it("nur Worte aus dem Songtext folgen der Verschiebung der Lyrics", () => {
     expect(beginntMs({ art: "chor", startMs: 1000, endMs: 2000, silben: [] }, 300)).toBe(1300);
