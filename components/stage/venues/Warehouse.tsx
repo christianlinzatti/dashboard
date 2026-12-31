@@ -6,6 +6,7 @@ import { Color, type InstancedMesh, Matrix4, type Mesh, type ShaderMaterial } fr
 import type { Choreography } from "@/lib/dance/typen";
 import { songContext } from "@/lib/song-context/store";
 import { wallIgnitionAt } from "@/lib/stage/signature";
+import { roehreAn } from "@/lib/stage/abendfinale";
 import { roehrenAt } from "@/lib/stage/wand-rufe";
 import { TRUSS_Y, TRUSS_Z } from "../layout";
 import { useShaderArgs } from "../shader-args";
@@ -23,7 +24,7 @@ const flangeMatrices = BEAM_Z.flatMap((z) => [-0.25, 0.25].map((y) => mat({ p: [
 
 /**
  * Rohe Betonwand mit senkrechten Leuchtröhren (blitzen im Takt), Stahlträger unter der Decke, Säulen.
- * Vor dem Drop im Techno füllen sich die Röhren von unten nach oben (lib/stage/wand-rufe.ts).
+ * Vor dem Drop im Techno füllen sich die Röhren von unten nach oben (lib/stage/wand-rufe.ts), im Finale des Abends erlöschen sie.
  * Signature-Moment „Traverse“: die Traverse senkt sich und fährt im Aufbau hoch (Lampen hängen daran, siehe
  * MovingHeads), beim Einsatz zündet eine LED-Wand, die bis dahin unsichtbar auf dem Beton hing.
  */
@@ -80,7 +81,8 @@ export function Warehouse({
     const t = songSeconds();
     const p = l?.signal.pulse ?? 0;
     const chase = l?.signal.chase ?? -1;
-    const roehren = roehrenAt(choreo, songContext.getState().positionMs);
+    const ms = songContext.getState().positionMs;
+    const roehren = roehrenAt(choreo, ms);
     const hoehe = Math.max(0.001, roehren?.hoehe ?? 1);
     if (hoehe !== gefuellt.current) {
       gefuellt.current = hoehe;
@@ -103,7 +105,10 @@ export function Warehouse({
               ? 1
               : 0.1
             : 0.35 + 0.65 * p * ((i + Math.floor(t * 2)) % 2);
-      m.setColorAt(i, c.copy(i % 2 ? red : white).multiplyScalar(on * 1.6 * (1 - 0.9 * (l?.blackout ?? 0))));
+      m.setColorAt(
+        i,
+        c.copy(i % 2 ? red : white).multiplyScalar(on * roehreAn(choreo, ms, i, TUBES) * 1.6 * (1 - 0.9 * (l?.blackout ?? 0))),
+      );
     }
     if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });

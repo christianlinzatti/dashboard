@@ -102,17 +102,24 @@ const mischen = (von: readonly number[], nach: readonly number[], u: number) =>
  * wird kalter Stahl glühend heiß
  */
 function drawAbend(g: CanvasRenderingContext2D, w: number, h: number, abend: NonNullable<Tafel["abend"]>, accent: string) {
-  const { art, zeilen, stand } = abend;
+  const { art, zeilen, stand, kopf } = abend;
   g.fillStyle = "rgba(4,4,10,0.9)";
   g.fillRect(0, 0, w, h);
   // nur die Mitte: links und rechts hängen die Live-Bildschirme davor
   const schrift =
     art === "graffiti" ? graffitiSchrift : (px: number) => `900 ${px}px "Arial Black", Impact, system-ui, sans-serif`;
+  if (kopf) {
+    g.font = "800 44px system-ui, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "rgba(255,255,255,0.85)";
+    g.fillText(kopf, w / 2, h * 0.09);
+  }
   let offen = Math.round(stand * zeilen.join("").length);
   zeilen.forEach((text, i) => {
     g.font = schrift(180);
     const px = Math.min(i ? 130 : 180, (180 * w * 0.47) / g.measureText(text).width);
-    const y = h * (i ? 0.56 : 0.26);
+    const y = h * ((i ? 0.56 : 0.26) + (kopf ? 0.03 : 0));
     if (art === "graffiti") {
       spruehen(g, text, [w / 2, y], px, i ? "#ffffff" : accent, rng(`abend-${text}`), offen);
       offen = Math.max(0, offen - text.length);

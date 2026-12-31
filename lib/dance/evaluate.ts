@@ -2,7 +2,7 @@ import { aufsGesicht } from "@/lib/stage/kopf";
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 import { lastStartedIndex } from "@/lib/song-context/derive";
 import { easeInOut, lerp2, mix3, type Vec2 } from "./formations";
-import { openingFlight } from "./eroeffnungsflug";
+import { abschiedsFahrt, openingFlight } from "./eroeffnungsflug";
 import { showTime } from "@/lib/stage/vorspann";
 import { stromausfallRest } from "@/lib/stage/stromausfall";
 import { clipBeatAt, lastPart } from "@/lib/dance/bewegung";
@@ -665,7 +665,7 @@ export function cameraAt(
     fov: a.fov + (b.fov - a.fov) * w,
   };
   // springt die Menge mit dem Finale in den Pit, sieht man erst das (einen Takt lang)
-  return openingFlight(c, t, pitShotAt(c, t) ? cam : finaleFlight(c, t, cam));
+  return openingFlight(c, t, abschiedsFahrt(c, t, pitShotAt(c, t) ? cam : finaleFlight(c, t, cam)));
 }
 
 /** Live-Wissen: so viele Takte zeigt die Kamera die mitsingende Menge beim Fan-Liebling */

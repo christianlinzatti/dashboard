@@ -1,5 +1,5 @@
 import { createStore } from "zustand/vanilla";
-import type { Eroeffnung, Mitruf } from "@/lib/dance/typen";
+import type { Mitruf, Staging } from "@/lib/dance/typen";
 import type { PlanMoment } from "@/lib/show/momente";
 import type { AblaufOrt } from "@/lib/show/regie-notiz";
 import type { NameSyllable } from "./name-calls";
@@ -12,6 +12,7 @@ type StageNow = {
   /** Stellen im Song für Regie-Notizen (lib/show/regie-notiz.ts) */
   orte?: AblaufOrt[];
 };
+type AbendInfo = { trackKey: string } & Pick<Staging, "eroeffnung" | "finale">;
 /** Vorspann des laufenden Songs für den Ton der Menge (Sprechchor, Mikrofon-Check des Roadies) */
 type OpeningSound = { trackKey: string; chant: NameSyllable[]; micCheck: MicCheck | null };
 
@@ -26,22 +27,22 @@ export const stageInfo = createStore<{
   momente: { trackKey: string; plan: PlanMoment[] } | null;
   /** was die Menge während des Songs ruft und singt (lib/live/mitruf.ts) */
   mitrufe: { trackKey: string; plan: Mitruf[] } | null;
-  /** Eröffnung des Abends (lib/stage/eroeffnung.ts): solange sein Name auf der Wand steht, halten sich die Einblendungen zurück */
-  eroeffnung: ({ trackKey: string } & Eroeffnung) | null;
+  /** Eröffnung und Finale des Abends: solange sein Name auf der Wand steht, halten sich die Einblendungen zurück */
+  abend: AbendInfo | null;
   set: (c: StageNow | null) => void;
   setOpening: (o: OpeningSound | null) => void;
   setMitrufe: (m: { trackKey: string; plan: Mitruf[] } | null) => void;
   setMomente: (m: { trackKey: string; plan: PlanMoment[] } | null) => void;
-  setEroeffnung: (e: ({ trackKey: string } & Eroeffnung) | null) => void;
+  setAbend: (a: AbendInfo | null) => void;
 }>()((set) => ({
   current: null,
   opening: null,
   momente: null,
   mitrufe: null,
-  eroeffnung: null,
+  abend: null,
   set: (current) => set({ current }),
   setOpening: (opening) => set({ opening }),
   setMitrufe: (mitrufe) => set({ mitrufe }),
   setMomente: (momente) => set({ momente }),
-  setEroeffnung: (eroeffnung) => set({ eroeffnung }),
+  setAbend: (abend) => set({ abend }),
 }));

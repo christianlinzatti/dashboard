@@ -276,6 +276,8 @@ Auch die Bühne zieht mit: Techno spielt den ganzen Abend in der Fabrikhalle (in
 Hinterhof, Deutschrock in der Zeche. Das gilt, solange die Bühne auf „automatisch“ steht; eine eigene Handschrift der Playlist geht vor.
 Der erste Song eröffnet den Abend: „TECHNO-ABEND“ schreiben die Laser auf die Rückwand, „DEUTSCHRAP“ wird im Hinterhof gesprüht, „DEUTSCHROCK“
 glüht in der Zeche wie Stahl, und mit dem Einsatz geht das Licht los. Bei mehr als zwei Richtungen entfällt der Schriftzug.
+Am Ende des letzten Songs kommt der Name noch einmal, und jede Bühne macht auf ihre Art Schluss: In der Fabrikhalle erlöschen die
+Leuchtröhren, im Hinterhof gehen die Fenster aus, in der Zeche erkaltet der Stahl.
 Dasselbe geht an der Fernbedienung (Abschnitt „Playlists“, mit Konto auch aus den Lieblingssongs) und per Alexa: „spiel ein
 Techno Konzert aus meinen Lieblingssongs“. Dafür das Sprachmodell (`alexa/de-DE.json`) neu hochladen.
 

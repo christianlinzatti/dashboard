@@ -383,6 +383,8 @@ export type Staging = {
   encore?: boolean;
   /** erster Song eines Abends in einer Musikrichtung (lib/stage/eroeffnung.ts) */
   eroeffnung?: Eroeffnung;
+  /** … und der letzte (lib/stage/abendfinale.ts) */
+  finale?: Eroeffnung;
 };
 
 /** Kamera: Ort, Blickpunkt (m) und Öffnungswinkel (Grad) */

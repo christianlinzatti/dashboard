@@ -3,18 +3,20 @@
 import { useMemo } from "react";
 import { concertCardAt, countdown, formatConcertDate, todayLocal } from "@/lib/concerts/display";
 import { DEMO_TODAY } from "@/lib/song-context/fixtures";
+import { useNameSteht } from "../show/eroeffnung-anzeige";
 import { useSongContext } from "@/lib/song-context/store";
 import { QrCode } from "./QrCode";
 import { glas } from "../ui/buehne";
 
 /** Konzertkarte am Songende: nächste Termine (Umkreis zuerst), Countdown, QR-Code zum Ticket. */
 export function ConcertOverlay() {
+  const nameSteht = useNameSteht();
   const song = useSongContext((s) => s.song);
   const derived = useSongContext((s) => s.derived);
   const frozen = useSongContext((s) => s.frozen);
   const second = useSongContext((s) => Math.floor(s.positionMs / 1000));
   const card = useMemo(() => (song ? concertCardAt(song, derived, second * 1000) : null), [song, derived, second]);
-  if (!song || !card) return null;
+  if (!song || !card || nameSteht) return null;
   const today = frozen ? DEMO_TODAY : todayLocal();
   const qr = card.concerts.find((c) => c.ticketUrl && !c.soldOut);
   const multi = new Set(card.concerts.map((c) => c.artistId)).size > 1;

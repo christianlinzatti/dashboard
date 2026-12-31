@@ -2,10 +2,18 @@ import { useStore } from "zustand";
 import { useSongContext } from "@/lib/song-context/store";
 import { stageInfo } from "@/lib/stage/stage-info";
 
-/** Solange der Name des Abends auf der Rückwand steht (lib/stage/eroeffnung.ts), verdeckt ihn keine Einblendung; null: keine Eröffnung */
-export function useEroeffnung(): { laeuft: boolean; endMs: number } | null {
+const useAbend = () => {
   const trackKey = useSongContext((s) => s.song?.trackKey);
-  const e = useStore(stageInfo, (s) => (s.eroeffnung && s.eroeffnung.trackKey === trackKey ? s.eroeffnung : null));
-  const laeuft = useSongContext((s) => !!e && s.positionMs >= e.startMs && s.positionMs < e.endMs);
-  return e && { laeuft, endMs: e.endMs };
+  return useStore(stageInfo, (s) => (s.abend && s.abend.trackKey === trackKey ? s.abend : null));
+};
+
+/** Steht der Name des Abends gerade auf der Rückwand (lib/stage/eroeffnung.ts, abendfinale.ts)? Dann verdeckt ihn keine Einblendung. */
+export function useNameSteht(): boolean {
+  const a = useAbend();
+  return useSongContext(
+    (s) => !!a && [a.eroeffnung, a.finale].some((e) => !!e && s.positionMs >= e.startMs && s.positionMs < e.endMs),
+  );
 }
+
+/** Ende der Eröffnung (Songzeit); 0: keine */
+export const useEroeffnungBis = () => useAbend()?.eroeffnung?.endMs ?? 0;

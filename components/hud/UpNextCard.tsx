@@ -1,6 +1,7 @@
 "use client";
 
 import { useStore } from "zustand";
+import { useNameSteht } from "../show/eroeffnung-anzeige";
 import { useSongContext } from "@/lib/song-context/store";
 import { upNextStore, upNextVisible } from "@/lib/show/up-next";
 import { istLetzter, programmStore } from "@/lib/playlists/programm";
@@ -8,11 +9,12 @@ import { glas } from "../ui/buehne";
 
 /** „Gleich kommt …“: kleine Vorschau oben rechts in den letzten Sekunden eines Songs */
 export function UpNextCard() {
+  const nameSteht = useNameSteht();
   const trackKey = useSongContext((s) => s.song?.trackKey);
   const visible = useSongContext((s) => !!s.song && upNextVisible(s.song.track.durationMs, s.positionMs));
   const { forTrack, next } = useStore(upNextStore);
   const letzter = useStore(programmStore, (s) => !!next && istLetzter(s, next));
-  if (!next || forTrack !== trackKey) return null;
+  if (!next || forTrack !== trackKey || nameSteht) return null;
   return (
     <div
       className={`${glas} pointer-events-none absolute right-[3vmin] top-[17vmin] flex max-w-[min(42vw,420px)] items-center gap-[1.4vmin] p-[1.2vmin] pr-[2vmin] transition-all duration-(--dauer-lang)`}

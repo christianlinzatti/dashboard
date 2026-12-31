@@ -10,13 +10,14 @@
  *   gesungen werden. Die letzte Zeile des Songs bleibt danach noch kurz stehen und verglimmt (nicht, wenn die Wand
  *   gleich danach weiterspielt, also nur bei Zeilen ab dem letzten Refrain).
  * - **Mitmachen:** „Ohoho“ zum Mitsingen, Balken bis zum Drop, „HEY!“ und „OHH!“ im Rap (`lib/stage/wand-rufe.ts`).
- * - **Eröffnung** eines Abends in einer Musikrichtung: sein Name, danach erst der Titel (`lib/stage/eroeffnung.ts`).
+ * - **Eröffnung** eines Abends in einer Musikrichtung: sein Name, danach erst der Titel (`lib/stage/eroeffnung.ts`), am Ende des letzten Songs noch einmal (`lib/stage/abendfinale.ts`).
  *
- * Vorrang bei Überschneidung: Countdown, Antwort, Sprechchor, Eröffnung, Titel, Mitmachen, Songzeile.
+ * Vorrang bei Überschneidung: Countdown, Finale des Abends, Antwort, Sprechchor, Eröffnung, Titel, Mitmachen, Songzeile.
  */
 import { countdownAt } from "@/lib/dance/pauses";
 import type { Choreography } from "@/lib/dance/typen";
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
+import { finaleTafelAt } from "./abendfinale";
 import { eroeffnungsTafelAt, titelAbMs } from "./eroeffnung";
 import { MAX_SIGN_CHARS, signWords } from "./chorus-sign";
 import { RUF_HOLD_MS, RUF_LEAD_MS } from "./rufe";
@@ -44,14 +45,17 @@ export type Tafel = {
   /** Graffiti (Rufe im Rap): nach links (−1) oder rechts (1) gekippt */
   kippt?: number;
   /** Name des Abends (lib/stage/eroeffnung.ts), `stand`: wie weit er entstanden ist (0..1) */
-  abend?: { art: "graffiti" | "stahl"; zeilen: readonly [string, string]; stand: number };
+  abend?: { art: "graffiti" | "stahl"; zeilen: readonly [string, string]; stand: number; kopf?: string };
   /** Deckkraft 0..1 */
   amount: number;
   /** Aufblitzen auf dem Schlag 0..1 */
   pulse: number;
 };
 
-type TafelPlan = Pick<Choreography, "vorspann" | "barMs" | "beatMs" | "knownPauses" | "rufe" | "mitrufe" | "staging">;
+type TafelPlan = Pick<
+  Choreography,
+  "vorspann" | "barMs" | "beatMs" | "knownPauses" | "rufe" | "mitrufe" | "staging" | "durationMs" | "nahtlos"
+>;
 type TafelSong = Pick<SongStatic, "artists"> & { track: Pick<SongStatic["track"], "title"> } & {
   lyrics?: Pick<NonNullable<SongStatic["lyrics"]>, "lines" | "sections" | "quality"> | null;
 };
@@ -167,6 +171,7 @@ export function tafelAt(c: TafelPlan, song: TafelSong, t: number, offsetMs = 0):
   const count = countdownAt(c.knownPauses, t, c.beatMs);
   if (count) return { kind: "countdown", text: String(count.count), amount: 1, pulse: Math.exp(-count.phase * 4) };
   return (
+    finaleTafelAt(c, t) ??
     rufTafelAt(c, song, t) ??
     chorAt(c, song, t) ??
     eroeffnungsTafelAt(c, t) ??

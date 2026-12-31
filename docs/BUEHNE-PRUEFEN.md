@@ -349,6 +349,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - **Eröffnung des Abends** (`lib/stage/eroeffnung.ts`): `?demo=neonlicht&programm=erster&richtungen=techno` (auch `deutschrap`,
   `deutschrock`, `deutschrap,hiphop`) – t = 4600 (Name entsteht), 6000 (Einsatz), 8500 (steht), 11 500 (Songtitel). Ohne Vorspann:
   `demo=abendrot`, t = 1200 und 5000. Marke `data-abend` neben `data-theme`, Zeile „Eröffnung“ unter `?debug=1`.
+- **Finale des Abends** (`lib/stage/abendfinale.ts`): `?demo=neonlicht&programm=letzter&richtungen=deutschrap` – t = 192 600 (Name entsteht),
+  195 500 (steht), 198 300 (Verbeugung), 199 900 (Fenster aus, Stahl kalt); Techno erst ab 196 100 (Laser, 197 200 Rahmen). Nach dem Song:
+  t = 199 999 mit `pause=20000`. Marke `data-abendfinale`, Zeile „Finale des Abends“ unter `?debug=1`.
 - **Gelernter Geschmack** (`lib/show/geschmack.ts`): Demos nur mit `?geschmack=synthwave:1,festival:-1,co2:1` (Bühnen,
   Handschriften, Effekte, Werte −1..1) – Neonlicht wechselt damit vom Festival zu Synthwave. Eine Handschrift wirkt nur, wo der
   Planer eine wählt (nicht im ersten Song). Unter `?debug=1` steht „Geschmack: …“ im Abschnitt „Bühne“.

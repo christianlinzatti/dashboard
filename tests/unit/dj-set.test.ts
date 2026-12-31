@@ -3,7 +3,7 @@ import { cameraAt, layersAt, positionsAt, shotAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
 import { exitAt } from "@/lib/dance/zeit";
 import { ANSCHLUSS_PAUSE_MS } from "@/lib/show/anschluss";
-import { imMix, mitUebergabe, nahtlosNach, SET_BUEHNE, setVon } from "@/lib/show/dj-set";
+import { imMix, mischtDurch, mitUebergabe, nahtlosNach, SET_BUEHNE, setVon } from "@/lib/show/dj-set";
 import { eveningPhase } from "@/lib/show/evening";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 import { planBand } from "@/lib/stage/band";
@@ -34,6 +34,14 @@ describe("DJ-Set: wann gemischt wird", () => {
     expect(nahtlosNach(store, "a")).toBe(true);
     expect(nahtlosNach(store, "b")).toBe(false);
     expect(nahtlosNach({ forTrack: "a", next: { ...next, mix: undefined } }, "a")).toBe(false);
+  });
+
+  it("Techno auf Techno, außer kurz vor Schluss und am Ende eines Abends", () => {
+    expect(mischtDurch("techno", "techno", 30_000, false)).toBe(true);
+    expect(mischtDurch("techno", "techno", 30_000, true)).toBe(false);
+    expect(mischtDurch("techno", "techno", 5_000, false)).toBe(false);
+    expect(mischtDurch("hiphop", "techno", 30_000, false)).toBe(false);
+    expect(mischtDurch("techno", "hiphop", 30_000, false)).toBe(false);
   });
 
   it("die Bühne bleibt drei Songs stehen, der DJ auch danach", () => {

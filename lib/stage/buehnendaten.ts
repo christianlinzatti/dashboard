@@ -185,6 +185,7 @@ export function buehneAus(
       ["Raumklang", raumText(s.thema)],
       ["Vorspann", m.vorspann],
       ["Eröffnung", c.staging?.eroeffnung && t < c.staging.eroeffnung.endMs ? eroeffnungsText(c.staging.eroeffnung) : ""],
+      ["Finale des Abends", c.staging?.finale ? `ab ${Math.round(c.staging.finale.startMs / 1000)} s` : ""],
       ["DJ-Szene", m.szene],
       ["Band", djRemix(song) ? "DJ (Remix)" : ""],
       ["Solo", m.solo],
