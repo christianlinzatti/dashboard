@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { unpackClip, type PackedClip } from "@/lib/dance/clip-pack";
+import { WALK_CLIP, WALK_CLIP_SECONDS } from "@/lib/dance/evaluate";
 import { MIXAMO, mixamoById, mixamoClips } from "@/lib/dance/mixamo";
 import { restFromGltf, type Sampled } from "@/lib/dance/retarget";
 import { aufDenSchlag, bewegungOf, groessterRuck, schlagLage, taktFps } from "@/scripts/mixamo/takt";
@@ -64,6 +65,11 @@ describe("Clips liegen im Raster der Bühne", () => {
     expect(andere.filter((c) => datei(c.id).fps !== 30).map((c) => c.id)).toEqual([]);
   });
 
+  it("Gehen: die Schrittlänge rechnet mit der Dauer aus der Datei", () => {
+    const p = datei(WALK_CLIP);
+    expect(WALK_CLIP_SECONDS).toBeCloseTo(p.frames / p.fps, 3);
+  });
+
   it("Songs mit bekanntem Tempo: Thriller 118 BPM, Gangnam Style 132 BPM", () => {
     expect(Math.abs(mixamoById.get("Mixamo_ThrillerPart1")!.detectedBpm! - 118)).toBeLessThan(2);
     expect(Math.abs(mixamoById.get("Mixamo_Gangnam")!.detectedBpm! - 132)).toBeLessThan(2);
@@ -92,9 +98,8 @@ describe("Schlag in der Bewegung finden", () => {
     expect(Math.abs(schlagLage(bewegungOf(r.loop, rest), r.beats).lage)).toBeLessThan(0.1);
     expect(r.loop.frames / taktFps(r.loop.frames, r.beats)).toBeCloseTo(r.beats / 2, 6);
     // von Hand eingetragenes Tempo gilt, gedreht wird trotzdem
-    const fest = aufDenSchlag(aufnahme, 32, rest, true);
-    expect(fest).toMatchObject({ beats: 32, geschnitten: false });
-    expect(fest.versatz).not.toBe(0);
+    expect(aufDenSchlag(aufnahme, 36, rest, true)).toMatchObject({ beats: 36, geschnitten: false });
+    expect(aufDenSchlag(aufnahme, 32, rest, true).versatz).not.toBe(0);
   });
 
   it("wer schon richtig liegt, bleibt unverändert", () => {
