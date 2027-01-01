@@ -1,6 +1,6 @@
 # Konzept: „Sonic Stage“ – Lyric-Dashboard (10 Zoll)
 
-Stand: 2026-12-29 · Status: **v4 – Stufen 1 bis 20, 23 und 24 umgesetzt, Stufe 21, 22 und 25 offen**
+Stand: 2027-01-01 · Status: **v4 – Stufen 1 bis 20, 23 und 24 umgesetzt, Stufe 21, 22, 25 und 26 offen**
 
 v1/v2 waren der Plan vor der Umsetzung, v3 der Stand nach Stufe 5. v4 enthält eine frische Bewertung des ganzen
 Projekts (Abschnitt 12.6, Lebendigkeit in 12.7) und die nächsten Ausbaustufen (ab Stufe 21 in Abschnitt 13). Wer nur wissen will, was offen ist,
@@ -44,6 +44,7 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | **23** | **Spannendere Figuren:** Eigenheiten, lebendige Kostüme, Bühnenoutfits, Tanzarten | ✅ |
 | **24** | **Techno, Deutschrock und Rap** | ✅ |
 | **25** | **Leistung messen und gezielt sparen** (Vorschläge des Nutzers vom 29. 12. 2026) | ◐ – geprüft und vermessen, Diagnose-Modus und Hardware-Test ✅, Sparen offen |
+| **26** | **Hardtekk, Techno, Rap und Deutschrock: die nächsten Ideen** (Wunsch des Nutzers vom 1. 1. 2027) | ○ – geprüft und geplant |
 
 **Festgelegt:** Raspberry Pi (noch nicht gekauft) mit Chromium im Kiosk-Modus · Spotify-Developer-App und Premium ·
 kein Apple-Developer-Zugang · inoffizielle Quellen erwünscht · Oberfläche **ausschließlich Deutsch** ·
@@ -1004,6 +1005,66 @@ Die Vorschläge kommen vom Nutzer; der Stand ist am Code geprüft und, soweit es
 | ✅ **Foto auf der LED-Wand nach Bildschirm** – auf „hoch“ lud immer ein 1280 Pixel breites Foto | ✅ Nachgemessen, die Annahme stimmt nur für kleine Fenster: Über alle Demo-Songs ist die Wand im Median 1,1-mal so breit wie das Bild (in scharfen Einstellungen zu 95 % höchstens 1,27-mal), weil sie über den Rand hinausragt. Bei 1280×800 sieht man 640 Pixel deutlich als unscharf. „Hoch“ nimmt darum weiter 1280 Pixel und nur bis 640 Pixel Bildbreite (Handy hochkant) das kleine Foto (`wallPhotoWidth`), dort ein Viertel des Speichers. „Mittel“ und „niedrig“ bleiben bei ihrer Grenze von 1366 Pixeln; gezählt wird die Pixeldichte jetzt nur bis 1,5-fach, mehr zeichnet keine Stufe | S |
 | ✅ **Songwechsel glätten** | Ursache gefunden: three löscht jeden Shader mit dem letzten Material, das ihn benutzt, und übersetzt ihn für das nächste Bühnenbild neu – 10 bis 40 je Wechsel, nach ein paar Songs fast alle schon einmal da gewesen. Jetzt bleiben sie liegen (`lib/stage/shader-behalten.ts`), und kommt ein Bühnenbild wieder, entsteht kein neuer. Gemessen über sechs Wechsel mit derselben Songfolge: längstes Bild im Mittel 554 → 401 ms („mittel“) und 681 → 480 ms („hoch“), Warten auf Shader 229 → 163 und 269 → 169 ms. Kann der Browser nebenher übersetzen (`KHR_parallel_shader_compile`), bereitet `ShaderWarmup` auch die Fassung mit bzw. ohne das Licht der Blinder vor (jede Zahl an Lampen braucht eigene Shader); die Wechsel danach kamen im Versuch auf 207 und 342 ms. Ohne diese Fähigkeit hielte das Vorbereiten das Bild ein bis zwei Sekunden an, darum entfällt es dort (auch hier und in der CI). Ohne Grafikchip gemessen. Übrig bleibt der erste Wechsel zu einem Bühnenbild, das an dem Abend noch nicht da war | M |
 
+### Stufe 26 – Hardtekk, Techno, Rap und Deutschrock: die nächsten Ideen *(Plan, Stand 2027-01-01)*
+
+Der Nutzer hört auch **Hardtekk**. Stufe 24 hat die vier Richtungen zu eigenen Konzerten gemacht, Hardtekk lief dort nur als Techno mit.
+Darum zuerst nachgesehen, was die Bühne heute daraus macht (mit den Funktionen des Programms durchgerechnet, nicht im Raum gehört):
+
+| Geprüft | Ergebnis |
+|---|---|
+| Genre „Hardtekk“, „Tekk“, „Hardstyle“, „Frenchcore“ | ✅ Fabrikhalle, DJ, stampfende Menge, Techno-Ansagen |
+| Genre „Tekkno“, „Hardtek“ (Schreibweisen derselben Szene) | ✗ nicht erkannt: keine Band, Licht wie Pop, irgendeine Bühne |
+| Genre „Uptempo Hardcore“, „Hardcore“ | ✗ gilt als Rock, mit Gitarren und Rock-Publikum. „Hardcore“ allein ist wirklich zweideutig, „Uptempo“ nicht |
+| Rap-Song mit „(Hardtekk Remix)“ im Titel | ◐ DJ und LED-Wand stimmen, aber Club statt Fabrikhalle, Publikum wie im Pop, Licht wie Hip-Hop, und die Ansagen redet ein Rapper. „(Techno Remix)“ genauso |
+| Rap-Song mit „Tekk Edit“, „(Hardtekk Version)“, „(Sped Up)“ | ✗ gilt weiter als Rap: Hinterhof, Hip-Hop-Tänze |
+| Tänze bei Hardtekk | ◐ Hakken nur 8 % der Tanzzeit bei 155 BPM und 5 % bei 185; bei 135 BPM liegt ein Locking-Tanz aus dem Hip-Hop mit 11 % vorn |
+| Tempo über 180 BPM | ◐ Der Tempo-Messer sucht von 70 bis 180. An einem nachgebauten Muster kam für 185 BPM 92 heraus, für 200 kam 100. Nennt eine Quelle das Tempo, wird richtig verdoppelt; sonst tanzt die Bühne im halben Tempo – im Takt, aber für Hardtekk zu brav |
+
+#### Hardtekk
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Hardtekk am Namen erkennen** | „Tekkno“, „Hardtek“ und „Uptempo“ in `lib/song-context/genres.ts`. Im Titel zählen „Hardtekk/Tekk/Techno/Hardstyle“ zusammen mit „Remix“, „Edit“, „Version“, „Bootleg“ oder allein in der Klammer (`lib/song-context/remix.ts`). Die Richtung des Remixes bestimmt dann alles: Fabrikhalle, stampfende Menge, Licht, Tänze, Ansagen, DJ-Set. Gegenprobe mit Titeln, in denen die Wörter anders gemeint sind | S |
+| ○ **Hardtekk tanzt wie Hardtekk** | Vier bis fünf eigene Tänze, zum Beispiel: **Tekk-Stampfen** (kurze, harte Schritte mit gebeugten Knien, der Oberkörper geht mit), **Hacken-Spitze schnell**, **Doppelkick** und **Ellbogen-Pumpen** (beide Arme eng, im halben Schlag). Hakken und Jumpstyle bekommen mehr Gewicht, Locking und andere Hip-Hop-Tänze fallen weg. Bei 150 bis 200 BPM prüfen, dass nichts gehetzt wirkt | M |
+| ○ **Tempo über 180 hören** | Erst messen: echte Stücke mit 180 bis 210 BPM suchen und zählen, wie oft halb gemessen wird. Dann den Bereich nur bei erkanntem Hardtekk oder Hardstyle nach oben verschieben – überall sonst würden 95 BPM zu 190 | S–M |
+| ○ **Boxenwand in der Fabrikhalle** | Nur bei Hardtekk und Hard Techno: links und rechts vom Pult gestapelte Boxen, deren Membranen mit jeder Bassdrum herausdrücken; bei lauten Teilen rieselt Staub von der Decke, und das Bild gibt einen winzigen Ruck. Bewegung statt Helligkeit, damit es auch bei 190 BPM nicht flackert. Kein echtes Licht, Leistungsbudget beachten | M |
+| ○ **Stille vor dem Kick** | Hardtekk reißt oft für ein oder zwei Takte ab, eine Stimme steht allein da, dann hämmert es weiter. Das Mikrofon hört Pausen und Drops schon. Neu wäre das Bild: alle frieren ein, Licht aus bis auf das Pult, mit dem ersten Kick stampft die ganze Halle los | M |
+| ○ **Hardtekk als eigene Richtung** | In „Konzert nach Richtung“, Alexa und Fernbedienung. Deezer nennt beides nur „Elektro“; trennen ließe es sich über Titel, Last.fm-Tags und deine Zuordnung von Hand. Erst nach den Punkten oben sinnvoll | M |
+
+#### Techno
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Bewegliche Lichtdecke** | Über Bühne und Menge hängen Dutzende Leuchtstäbe an Seilen. Sie senken sich im Breakdown bis knapp über die Köpfe, laufen als Welle durch die Halle und schnellen zum Drop nach oben. Solche Decken prägen die großen Techno-Nächte (Time Warp, Dystopia). Leuchtendes Material statt echter Lichter, als eine gemeinsame Zeichnung (`InstancedMesh`) | M |
+| ○ **Pult mitten in der Menge** | In jedem dritten oder vierten Techno-Song steht der DJ auf der kleinen Bühne am Ende des Laufstegs, rundherum wird getanzt, auch hinter ihm. Die Kamera bleibt nah dran. Der Umzug passiert beim DJ-Set im Dunkeln zwischen zwei Songs | M |
+| ○ **Die Nacht vergeht** | Je länger ein DJ-Set läuft, desto weiter ist die Nacht: anfangs leer und dunkel, dann voll, nach etwa zwei Stunden fällt Morgenlicht durch die Hallenfenster, und der letzte Song läuft im Sonnenaufgang. Zählt die Dauer des Sets, nicht die Uhr | M |
+| ○ **Hart oder hypnotisch** | Melodic und Minimal Techno sieht heute aus wie Hard Techno. Ruhiger Techno bekäme lange Kamerafahrten, langsame Farben und die Wellen der Lichtdecke, harter kurze Schnitte, Rot und Weiß, Boxenwand. Aus Genre, Tempo und gemessener Energie | S–M |
+
+#### Deutschrap und Hip-Hop
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Doubletime** | Rappt jemand doppelt so schnell, passiert auf der Bühne nichts Besonderes. Mit Wortzeiten lässt sich das Silbentempo je Zeile rechnen: Liegt es weit über dem Rest des Songs, geht die Kamera dicht an den Rapper, die Crew friert ein und hört zu, die Menge nickt, und nach der letzten Zeile kommt das „OHH!“. Nur mit echten Wortzeiten, nicht mit geschätzten | S–M |
+| ○ **Zweite Stimme mit eigenem Mikrofon** | Bei vielen Rap-Konzerten steht jemand daneben und doppelt die Zeilenenden. Eine Figur der Crew bekommt ein Mikrofon, rappt Reime und Ad-libs mit, läuft zur anderen Bühnenseite und heizt die Menge an. Die Hintergrundstimmen stehen teils schon im Songtext (`background`) | M |
+| ○ **Jede Spielart sieht anders aus** | **Trap:** dunkel, Nebel am Boden, springende Crew. **Drill:** kaltes Blau, knappe Bewegungen, harte Schnitte. **Boom Bap:** warmes Licht, Breakdance, Scratches, mehr Graffiti. **Phonk:** Lila, körniges Bild, die Lowrider. Nur wenn das Genre es nennt; Tänze dafür sind da | M |
+| ○ **Beat-Wechsel mitten im Song** | Manche Songs wechseln nach der Hälfte Tempo und Stimmung. Das Mikrofon erkennt ein neues Tempo jetzt schneller (Stufe 24, letzte Zeilen). Die Bühne könnte umschalten: kurz schwarz, neue Farben, andere Tänze. Zuerst messen, wie oft der Erkenner einen Wechsel meldet, wo keiner ist | M–L |
+
+#### Deutschrock
+
+| Baustein | Stand / nächster Schritt | Aufwand |
+|---|---|---|
+| ○ **Rudern** | Die Menge setzt sich in langen Reihen auf den Boden und rudert im Takt, die Band rudert am Bühnenrand mit. Ein Mal am Abend, in einem Instrumentalteil oder ruhigen Mittelteil eines mitreißenden Songs, Kamera von oben. Danach springen alle auf | M |
+| ○ **Die Band geht auf den Steg** | Im letzten Refrain geht heute der Sänger allein hinaus. Im Deutschrock kämen Gitarrist und Bassist mit: Rücken an Rücken auf der kleinen Bühne mitten in der Menge, der Schlagzeuger bleibt hinten | M |
+| ○ **Hymne, Punk und Neue Deutsche Härte trennen** | **Hymne:** warmes Licht, Fahnen, Arm in Arm. **Punk:** schnell, hell, Pogo von Anfang an, kurze Schnitte, Bierbecher fliegen. **Neue Deutsche Härte:** Stahl, wenig Farbe, Flammen genau auf den Riffs, die Band fast reglos. Keine Marsch- oder Grußposen | M |
+| ○ **Wechselgesang links gegen rechts** | Der Sänger teilt die Menge: eine Zeile singt die linke Hälfte, die nächste die rechte, die letzte alle. Die Hälften leuchten in zwei Farben, auf der Wand steht, wer dran ist. Nur bei Refrains, die sich im Songtext wiederholen | S–M |
+
+**Empfohlene Reihenfolge:** 1. Hardtekk am Namen erkennen (kleinster Aufwand, behebt echte Fehler) · 2. Hardtekk tanzt wie Hardtekk · 3. Doubletime ·
+4. Rudern · 5. Bewegliche Lichtdecke · 6. Boxenwand · danach der Rest. So kommt jede Richtung früh an die Reihe.
+
+**Geht nicht oder lohnt nicht:** einzelne Instrumente aus dem Klang erkennen (Stufe 24 und 21: gemessen und verworfen) · Stroboskop im Tempo der
+Bassdrum (ab 180 BPM mehr als drei Blitze je Sekunde, Grenze wegen Lichtempfindlichkeit) · den Song selbst schneller oder verzerrt abspielen
+(Spotify gibt den Ton nicht heraus).
+
 ---
 
 ## 14. Offene Fragen
@@ -1027,7 +1088,7 @@ mit Erscheinungsjahr, Meldung alle 15 s · Umschrift/Übersetzung als zweite Zei
 
 Alles, was in den Abschnitten oben noch nicht umgesetzt ist, an einer Stelle (dazu die Prüfungen in 12.5 bis 12.7). Wird ein Punkt erledigt, hier streichen
 und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spalte „Stand / nächster Schritt“ von Stufe 16,
-17, 18, 19, 20, 21, 22, 23, 24 und 25 und werden hier mit aufgenommen.
+17, 18, 19, 20, 21, 22, 23, 24, 25 und 26 und werden hier mit aufgenommen.
 
 ### Braucht das Gerät (Raspberry Pi)
 
@@ -1036,6 +1097,27 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 | Bildrate und Frame-Zeiten je Qualitätsstufe auf dem Pi messen, Standard-Qualität danach festlegen | Stufe 6, 12.1 | S |
 | Partikel und Publikum nach dieser Messung einstellen | Stufe 13 | S |
 | Govee: Segment-Lauflichter für RGBIC-Lampen (nur inoffizielle Befehle je Modell, braucht ein Gerät zum Prüfen) | Stufe 6 | M |
+
+### Hardtekk, Techno, Rap und Deutschrock: Stufe 26 (Reihenfolge = Empfehlung)
+
+| Punkt | steht in der Zeile | Aufwand |
+|---|---|---|
+| Hardtekk am Namen erkennen, auch Remix, Edit und Version im Titel | Hardtekk: am Namen erkennen | S |
+| Vier bis fünf eigene Hardtekk-Tänze, Hip-Hop-Tänze dort weglassen | Hardtekk tanzt wie Hardtekk | M |
+| Doubletime: Kamera, Crew und Menge reagieren auf schnelle Rap-Stellen | Doubletime | S–M |
+| Rudern: die Menge setzt sich und rudert im Takt | Rudern | M |
+| Lichtdecke aus Leuchtstäben, die sich über der Menge hebt und senkt | Bewegliche Lichtdecke | M |
+| Boxenwand mit pumpenden Membranen | Boxenwand in der Fabrikhalle | M |
+| Tempo über 180 BPM messen und, wenn nötig, hören | Tempo über 180 hören | S–M |
+| Stille vor dem Kick | Stille vor dem Kick | M |
+| Wechselgesang links gegen rechts | Wechselgesang | S–M |
+| Zweite Stimme mit eigenem Mikrofon | Zweite Stimme | M |
+| Pult mitten in der Menge | Pult mitten in der Menge | M |
+| Die Band geht auf den Steg | Die Band geht auf den Steg | M |
+| Die Nacht vergeht: vom leeren Saal bis zum Morgenlicht | Die Nacht vergeht | M |
+| Spielarten trennen: Techno hart/hypnotisch, Trap/Drill/Boom Bap/Phonk, Hymne/Punk/Neue Deutsche Härte | je eine Zeile bei Techno, Rap und Deutschrock | S–M je Richtung |
+| Beat-Wechsel mitten im Song | Beat-Wechsel | M–L |
+| Hardtekk als eigene Richtung für Konzert, Alexa und Fernbedienung | Hardtekk als eigene Richtung | M |
 
 ### Leistung: Stufe 25 (Reihenfolge = Empfehlung)
 
