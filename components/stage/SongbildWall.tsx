@@ -1,5 +1,6 @@
 "use client";
 
+import { taktuhr } from "@/lib/dance/taktuhr";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, Color, LinearFilter, type Mesh, type ShaderMaterial, Vector4 } from "three";
@@ -366,7 +367,7 @@ export function SongbildWall({
     u.uHell!.value = Math.min(1, f.wall.level * 3) * (HELLIGKEIT + REFRAIN_HELLER * nah);
     u.uNah!.value = nah;
     u.uFahrt!.value = (t + (b.refrain ? seit : 0)) * 1.3;
-    u.uSchlag!.value = Math.floor((positionMs * live.bpm) / 120_000);
+    u.uSchlag!.value = Math.floor(((positionMs - taktuhr.ankerMs) * live.bpm) / 120_000);
     u.uWasser!.value = b.ort === "meer" || b.ort === "strand" ? 1 : 0;
     u.uStrasse!.value = b.ort === "strasse" ? 1 : 0;
     u.uTanz!.value = b.ort === "tanzflaeche" ? 1 : 0;

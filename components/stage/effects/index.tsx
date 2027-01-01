@@ -68,7 +68,7 @@ export function Effects({
     active.current = f.playing
       ? effectsThrough(
           // Breakdown, A cappella (Mikrofon): nichts zündet neu, außer auf Knopfdruck
-          effectsAt(effekteInDynamik(cues, f.dynamik), f.t, [
+          effectsAt(effekteInDynamik(cues, f.dynamik), f.t, f.versatzMs, [
             ...effekteInDynamik([...drop.current.cues, ...snare.current.cues], f.dynamik),
             ...pressed,
           ]),

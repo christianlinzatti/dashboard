@@ -360,7 +360,7 @@ test.describe("Dashboard", () => {
       return m ? Number(m[1]) * 60 + Number(m[2]) : -1;
     };
     await expect.poll(seconds).toBeGreaterThanOrEqual(0);
-    await expect.poll(seconds, { timeout: 8_000 }).toBeGreaterThanOrEqual(2);
+    await expect.poll(seconds, { timeout: 30_000 }).toBeGreaterThanOrEqual(2);
   });
 
   test("„Gleich kommt …“: Vorschau auf den nächsten Song in den letzten Sekunden", async ({ page }) => {

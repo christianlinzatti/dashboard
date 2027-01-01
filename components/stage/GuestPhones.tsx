@@ -85,7 +85,7 @@ function Guest({
 
   useFrame(() => {
     const f = frameRef.current;
-    const beats = (f.t - (f.anchorMs ?? 0)) / choreo.beatMs;
+    const beats = f.taktMs / choreo.beatMs;
     if (root.current) root.current.position.y = guestJumpAt(Date.now() - (guest.cheerAt ?? -Infinity));
     if (arm.current) arm.current.rotation.z = -guestSwayAt(guest.swing, beats - lag);
     if (glow.current) {

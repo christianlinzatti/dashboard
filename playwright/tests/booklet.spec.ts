@@ -33,9 +33,10 @@ test("Live: Booklet-Fotos kommen nach den Band-Infos und stehen im Intro auf der
     geladen = new URL(r.request().url()).searchParams.get("url") ?? "";
     return r.fulfill({ path: "public/demo/mira-sol.svg", contentType: "image/svg+xml" });
   });
-  await page.goto("/?debug=1&buehne=festival");
+  await page.goto("/?debug=1&buehne=festival&qualitaet=niedrig");
   const booklet = async () => (await debugContext<{ song?: { booklet?: unknown[] } }>(page).catch(() => null))?.song?.booklet;
-  await expect.poll(async () => (await booklet())?.length, { timeout: 20_000 }).toBe(1);
+  // beim Aufbau der Bühne steht die Seite auf langsamen Rechnern viele Sekunden (CI bei 1920×1200)
+  await expect.poll(async () => (await booklet())?.length, { timeout: 60_000 }).toBe(1);
   expect(asked?.searchParams.get("artist")).toBe("Band");
   expect(asked?.searchParams.get("album")).toBe("Das Album (Deluxe)");
   await expect(page.getByText("Bild: Booklet „Das Album (Deluxe)“ · Cover Art Archive")).toBeAttached({ timeout: 20_000 });

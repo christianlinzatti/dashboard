@@ -1,5 +1,6 @@
 "use client";
 
+import { seitSchlag, taktuhr } from "@/lib/dance/taktuhr";
 import { useFrame } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
@@ -487,7 +488,7 @@ function LedWall({
     // Takt-Puls (fällt nach jedem Schlag ab)
     const beatMs = pulsMs(live.bpm);
     // mit Mikrofon: echte Bassdrum statt Raster, die Snare blitzt obendrauf (Audio-Mapping)
-    const counted = Math.pow(1 - (positionMs % beatMs) / beatMs, 3);
+    const counted = Math.pow(1 - seitSchlag(positionMs, beatMs) / beatMs, 3);
     const drive = audioDrive(live, positionMs);
     m.uniforms.uBeat!.value = drive.active ? Math.min(1, pulseWithKick(counted, drive) + 0.5 * drive.snare) : counted;
     // Schlagwort nur im Refrain, im Wechsel mit dem Muster (Blende rein aus der Songzeit)
@@ -496,7 +497,7 @@ function LedWall({
     if (lm) {
       m.uniforms.uMotif!.value = leitmotivIndex(lm.form);
       m.uniforms.uMotifStage!.value = lm.stufe;
-      m.uniforms.uBeats!.value = positionMs / choreo!.beatMs;
+      m.uniforms.uBeats!.value = (positionMs - taktuhr.ankerMs) / choreo!.beatMs;
     }
     if (live.micActive && live.bands.length === 6) m.uniforms.uBands!.value = live.bands;
     // ohne Mikro: ruhige, deterministische Balken aus der Songzeit

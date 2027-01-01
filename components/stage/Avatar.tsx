@@ -1,5 +1,6 @@
 "use client";
 
+import { taktZeit } from "@/lib/dance/taktuhr";
 import { istChibi } from "@/lib/stage/kopf";
 import { baueFigur } from "@/components/stage/figur/bau";
 import { spieleBand } from "@/components/stage/figur/band";
@@ -336,6 +337,9 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
           (clip) => !!loadedMixamo(clip),
         )
       : null;
+    // Band: Clip-Zeit auf der Takt-Uhr, damit das Wiegen mit den Schlägen zusammenfällt
+    const bandZeit = (ms: number) =>
+      Math.max(0, ((ms === f.t ? f.taktMs : taktZeit(choreo, ms) - f.versatzMs) / 1000) * choreo.timeScale + (band?.offset ?? 0));
     const tanz: Layer[] =
       !f.playing && (guest || !um || um.ruhe >= 1)
         ? [{ clip: IDLE_CLIP, time: (f.umbau ? umgebungMs(f) : performance.now()) / 1000, weight: 1 }]
@@ -345,7 +349,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
             ? guestLayers(
                 spot,
                 layersAt(choreo, guest.leadId, f.t, {
-                  anchorMs: f.anchorMs,
+                  versatzAb: f.versatzAb,
                   dropMs: f.dropMs,
                   pause: f.pause,
                   clipsOf: () => clipSet,
@@ -356,28 +360,28 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
                 // Zugabe zurück an die Instrumente; der Gitarrist geht im Akustik-Moment mit auf die B-Bühne
                 guitarOut
                 ? akustikGuitarLayers(
-                    { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                    { clip: band.clip, time: bandZeit(f.t), weight: 1 },
                     guitarOut.u,
                     akustikGuitarMeters(band.position, guitarOut.u),
                   )
                 : f.bandReturn != null && f.bandReturn < 1
                   ? bandReturnLayers(
                       f.t,
-                      { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                      { clip: band.clip, time: bandZeit(f.t), weight: 1 },
                       f.bandReturn,
                       Math.abs(band.position[0] - offstageOf(band.position)[0]),
                     )
                   : bandLayers(
                       choreo,
                       f.t,
-                      { clip: band.clip, time: Math.max(0, (f.t / 1000) * choreo.timeScale + (band.offset ?? 0)), weight: 1 },
+                      { clip: band.clip, time: bandZeit(f.t), weight: 1 },
                       f.bandRow?.[member.avatarId] ? (f.bandWalk ?? 0) : 0,
                       f.bandRow?.[member.avatarId] ? Math.hypot(...minus(f.bandRow[member.avatarId]!, band.position)) : 0,
                     )
               : // unsicherer Schlag: anteilig in die Ruhehaltung (lib/stage/zurueckhaltung.ts)
                 ruhigerTanz(
                   layersAt(choreo, member.avatarId, f.t, {
-                    anchorMs: f.anchorMs,
+                    versatzAb: f.versatzAb,
                     dropMs: f.dropMs,
                     pause: f.pause,
                     clipsOf: () => clipSet,
@@ -394,7 +398,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     const layers = um && pausiert ? tanzUndPause(eigenerTanz, pausiert.layers, um.ruhe) : eigenerTanz;
     for (const a of actions.current.values()) a.setEffectiveWeight(0);
     const halt = band && f.playing ? bandRuht(f.dynamik, band.role) : 0;
-    const haltS = Math.max(0, ((f.dynamik?.seitMs ?? 0) / 1000) * choreo.timeScale + (band?.offset ?? 0));
+    const haltS = bandZeit(f.dynamik?.seitMs ?? 0);
     for (const l of layers) {
       const a = action(l.clip, !!l.mirror) ?? action(IDLE_CLIP);
       if (!a) continue;

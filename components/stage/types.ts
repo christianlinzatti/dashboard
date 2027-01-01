@@ -18,7 +18,14 @@ export type Frame = {
   after?: boolean;
   positions: Record<string, Vec2>;
   focus?: string;
+  /** Anker der Takt-Uhr (lib/dance/taktuhr.ts): eine Eins, von der aus alle ihre Schläge zählen */
   anchorMs: number | null;
+  /** mit Mikrofon: so viel später (ms) als geplant kommt der gehörte Schlag */
+  versatzMs: number;
+  /** derselbe Versatz für etwas, das schon zu dieser Songzeit begann (ein Tanz über mehrere Phrasen) */
+  versatzAb: (abMs: number) => number;
+  /** Takt-Uhr ohne Sprung an den Phrasen – für alles, was über viele Schläge wiegt (die Menge); die Eins kennt nur `anchorMs` */
+  taktMs: number;
   dropMs: number | null;
   /** Zurückhaltung bei unsicherem Schlag 0..1 (lib/stage/zurueckhaltung.ts): Tänzer gehen anteilig in die Ruhehaltung */
   ruhe?: number;
@@ -128,6 +135,9 @@ export const initialFrame: Frame = {
   playing: false,
   positions: {},
   anchorMs: null,
+  versatzMs: 0,
+  versatzAb: () => 0,
+  taktMs: 0,
   dropMs: null,
   pause: null,
   pulse: 0,

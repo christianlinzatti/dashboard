@@ -449,7 +449,7 @@ export function Crowd({
     // gemeinsame Uniforms (beide Materialien teilen dieselben Objekte) über das Material setzen
     const u = people.current?.uniforms;
     if (!u) return;
-    u.uBeats!.value = (umgebungMs(f) - (f.anchorMs ?? 0)) / choreo.beatMs;
+    u.uBeats!.value = (f.taktMs + umgebungMs(f) - f.t) / choreo.beatMs;
     u.uTakt!.value = taktVon(choreo);
     u.uSprung!.value = sprungTempo(choreo);
     u.uTime!.value = umgebungMs(f) / 1000;

@@ -94,7 +94,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`20_000 + Date.now() - start`, siehe `original.spec.ts`) und kurze Momente erst auslösen, wenn die Bühne läuft (`canvas[data-warmup]`).
 - **Tests, die nur Meldungen oder Abfragen prüfen, ohne 3D-Bild laufen lassen** (`getContext("webgl…")` → `null`, siehe `gespraech.spec.ts`):
   Der Aufbau der Bühne hält die Seite in der CI bei 1920×1200 viele Sekunden auf, Fristen reißen dann ohne Fehler im Programm. Lokal
-  nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
+  nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4. Braucht der Test ein Stück Bühne (Foto auf der
+  LED-Wand), `&qualitaet=niedrig` in die Adresse setzen; nachstellen mit `taskset -c 0` und `--workers=2` (`booklet.spec.ts`).
 - **Was an einer Songstelle auslöst, darf kein kurzes Zeitfenster haben:** Auf langsamen Geräten und in der CI liegen beim Bühnenumbau 1–3 s zwischen zwei
   Bildern, ein Fenster von 400 ms wird dann übersprungen (`istDran` in `lib/live/mitruf-ton.ts`: der Chor steigt verspätet ein). Und ein Hänger ist
   kein Sprung im Song: Songzeit gegen die Uhr vergleichen (`istSprung`). Nachstellen: `taskset -c 0,1`, `--repeat-each=5` und CPU-Drosselung per CDP.
@@ -284,6 +285,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Das gilt auch für Pulse und Flackern von Lampen, Wand und Raumlampen ab einem Zehntel der Helligkeit: `tests/unit/licht-tempo.test.ts`.
 - **Demo-Songs beginnen ihre Abschnitte genau auf dem Takt, echte Songs nicht.** Was an Takten und Phrasen hängt (Schnitte, Momente), auch mit
   `demoAnders(song, { bpm })` bei krummen Tempi (95, 110, 140) prüfen – dort fielen falsche Kamerabilder von 0,2–0,6 s auf, in den Demos nie.
+- **Schläge nur über die Takt-Uhr zählen** (`lib/dance/taktuhr.ts`), nie als `positionMs % beatMs` oder `t / beatMs`: im Bild `f.anchorMs` (Eins auf dem Phrasenbeginn),
+  `f.taktMs` (ohne Sprung an Phrasen, für langes Wiegen), sonst `seitSchlag()`; was ab Phrasenbeginn zählt, über `taktZeit`/`schlagMs`. Sonst läuft es in echten Songs neben den Tänzern her.
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

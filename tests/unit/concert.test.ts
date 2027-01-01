@@ -1,3 +1,4 @@
+import { taktZeit } from "@/lib/dance/taktuhr";
 import { describe, expect, it } from "vitest";
 import { cameraAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
@@ -117,7 +118,8 @@ describe("Flammen", () => {
     for (const c of cues) {
       const p = plan.phrases.find((q) => c.startMs >= q.startMs && c.startMs < q.endMs)!;
       expect(p.energy).toBe(3);
-      const bars = (c.startMs - p.startMs) / plan.barMs;
+      // auf der Takt-Uhr: vor einem Teil neben dem Raster rücken sie mit der Band (lib/dance/taktuhr.ts)
+      const bars = (taktZeit(plan, c.startMs) - taktZeit(plan, p.startMs)) / plan.barMs;
       expect(Math.abs(bars - Math.round(bars))).toBeLessThan(1e-6);
     }
     expect(planEffects(planChoreography(abendrot, 84), THEMES.jazz).some((c) => c.kind === "flammen")).toBe(false);

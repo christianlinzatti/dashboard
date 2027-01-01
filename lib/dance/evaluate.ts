@@ -39,6 +39,7 @@ import { akustikAt } from "@/lib/stage/akustik";
 import { gehoertShotAt } from "@/lib/stage/dynamik";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
 import type { Cam, CameraPreset, Choreography, Move, Phrase } from "@/lib/dance/typen";
+import { taktZeit } from "@/lib/dance/taktuhr";
 import { phraseIndexAt, EXIT_BARS, exitAt } from "@/lib/dance/zeit";
 
 /** Clip-Ebene; `mirror`: seitenverkehrt (Paare, lib/dance/mirror.ts) */
@@ -53,13 +54,16 @@ function clipTime(
   c: Choreography,
   m: { clipStartMs: number; offsetBeats: number; lagMs?: number; half?: true },
   t: number,
-  anchorMs: number | null,
+  versatzAb?: (clipStartMs: number) => number,
 ) {
+  const versatzMs = versatzAb?.(m.clipStartMs) ?? 0;
   // Clips sind auf 120 BPM gebaut: 1 Schlag = 0,5 s Clip-Zeit.
-  // Mit Mikrofon: am gemessenen Beat-Raster ausgerichtet (Clips loopen über ganze Schläge).
-  const base = (anchorMs ?? m.clipStartMs) + (m.lagMs ?? 0);
-  const v = ((t - base) / 1000) * c.timeScale * (m.half ? 0.5 : 1) + m.offsetBeats * 0.5;
-  return anchorMs === null ? Math.max(0, v) : ((v % 96) + 96) % 96;
+  // Gezählt wird auf der Takt-Uhr (lib/dance/taktuhr.ts): läuft ein Clip in den nächsten Teil weiter, bleibt er im Takt.
+  // Mit Mikrofon kommt der gehörte Schlag etwas später oder früher als geplant – der Einstieg des Clips bleibt derselbe.
+  const seit = taktZeit(c, t) - (taktZeit(c, m.clipStartMs) + (m.lagMs ?? 0)) - versatzMs;
+  const v = (seit / 1000) * c.timeScale * (m.half ? 0.5 : 1) + m.offsetBeats * 0.5;
+  // vor dem ersten gehörten Schlag: das Ende der Schleife (Clips loopen über ganze Schläge)
+  return v >= 0 ? v : versatzMs > 0 ? v + 96 : 0;
 }
 
 type Part = Omit<Move, "then">;
@@ -185,7 +189,8 @@ export function bowAngleAt(c: Choreography, t: number, who?: { id: string; rank?
 const DROP_CLIPS = ["Dance_FestivalBounce", "Dance_PowerHit", "Dance_Shuffle", "Dance_Techno"];
 
 type LiveSync = {
-  anchorMs?: number | null;
+  /** so viel später (ms) als geplant kommt der gehörte Schlag für einen Clip, der zu dieser Songzeit begann (lib/dance/taktuhr.ts) */
+  versatzAb?: (clipStartMs: number) => number;
   dropMs?: number | null;
   /** Break (lib/dance/pauses.ts): der Tanz steht auf dem Moment, in dem die Musik wegbrach */
   pause?: PauseState | null;
@@ -197,7 +202,6 @@ type LiveSync = {
  * bei einem Drop für zwei Takte ein Höhepunkt-Clip (alle gemeinsam).
  */
 export function layersAt(c: Choreography, avatarId: string, t: number, live: LiveSync = {}): Layer[] {
-  const anchor = live.anchorMs ?? null;
   const part = partAt(c, avatarId, t);
   if (!part) return [];
   const { m, prev, fromMs } = part;
@@ -217,13 +221,13 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
   );
   let layers: Layer[] =
     !prev || sameDance(prev, m) || w >= 1
-      ? [{ clip: m.clip, time: clipTime(c, m, tc, anchor), weight: 1, ...side(m) }]
+      ? [{ clip: m.clip, time: clipTime(c, m, tc, live.versatzAb), weight: 1, ...side(m) }]
       : w <= 0
         ? // folgt dem Lead: noch ganz im alten Clip
-          [{ clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1, ...side(prev) }]
+          [{ clip: prev.clip, time: clipTime(c, prev, tc, live.versatzAb), weight: 1, ...side(prev) }]
         : [
-            { clip: prev.clip, time: clipTime(c, prev, tc, anchor), weight: 1 - w, ...side(prev) },
-            { clip: m.clip, time: clipTime(c, m, tc, anchor), weight: w, ...side(m) },
+            { clip: prev.clip, time: clipTime(c, prev, tc, live.versatzAb), weight: 1 - w, ...side(prev) },
+            { clip: m.clip, time: clipTime(c, m, tc, live.versatzAb), weight: w, ...side(m) },
           ];
 
   // Auftritt: gehen, kurz vor dem Ziel in den Tanz überblenden
@@ -284,7 +288,7 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
       const pw = Math.max(0, Math.min(wIn, wOut));
       layers = [
         ...layers.map((l) => ({ ...l, weight: l.weight * (1 - pw) })),
-        { clip: peak, time: clipTime(c, { clipStartMs: drop, offsetBeats: 0 }, t, anchor), weight: pw },
+        { clip: peak, time: clipTime(c, { clipStartMs: drop, offsetBeats: 0 }, t), weight: pw },
       ];
     }
   }
