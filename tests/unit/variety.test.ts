@@ -78,7 +78,7 @@ describe("Abwechslung im Song", () => {
   it.each(GENRES)("%s: dieselbe Schleife läuft nicht ewig am Stück", (genre) => {
     // tanzt eine Figur ihren Tanz aus der Strophe im Refrain weiter, werden es selten sieben (gemessen: 1 von 60 Songs, bei Rock ebenso)
     const hoechstens = genre === "deutschrock" ? 7 : 6;
-    for (const c of eveningOf(genre)) expect(longestLoop(c).repeats).toBeLessThanOrEqual(hoechstens);
+    for (const c of eveningOf(genre)) expect(longestLoop(c).repeats).toBeLessThanOrEqual(hoechstens + 1e-6);
   });
 
   it("Demos: kein Clip über 20 % der Tanzzeit (vor der Refrain-Variation: fast ein Drittel)", () => {
