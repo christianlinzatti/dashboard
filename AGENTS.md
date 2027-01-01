@@ -240,13 +240,15 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `?mic=1&debug=1` (`data-dynamik` am Canvas).
 - **Gehörtes Schlag-Raster (`live.gridAnchorMs`):** Der Anker gilt nur zusammen mit der Schlaglänge aus `rasterMs()` (`lib/audio/lock.ts`,
   auf ganze BPM gerundet wie der Tanzplan) und wandert mit, wenn das Tempo nicht genau stimmt – nie als feste Songstelle lesen.
-  Bewegungen erst bei `live.tempoLocked` danach ausrichten. Prüfen: `BabySlakh` hat zu jedem Song die Noten (Trommelschläge als Bezug).
+  Er ist `null`, bis der Schlag sicher zu hören ist (`lib/audio/schlag-ohr.ts`, meist vor `live.tempoLocked`) – danach richten, nicht nach `tempoLocked`. Prüfen: `BabySlakh` hat zu jedem Song die Noten (Trommelschläge als Bezug).
   Das Tempo in deren MIDI-Dateien ist teils falsch (09 und 20: Standardwert 120, 06: 124 statt 128) – das echte aus den Trommelschlägen rechnen, sonst hält man richtige
   Messungen für falsch (zweimal passiert). Viele Stücke auf einmal: `meter2800` enthält GTZAN (je 100 × 30 s Rock, Metal, Hip-Hop …), das wahre Tempo dazu
   liefert `pip install beat-this` (nie mit GTZAN trainiert, ≈ 4 s je Ausschnitt und Kern).
   Im Browser hört das falsche Mikrofon nur bei winzigem Fenster (200×120) genau genug, sonst fehlen Bilder und die Sicherheit bleibt unter 0,3.
 - **Mikrofon-Erkenner immer auch mit einem anderen Song davor messen:** einzeln geprüft fiel nie auf, dass nach einem Wechsel ohne Pause das Tempo des alten
-  Songs einrastete. Was sich etwas merkt, gehört in `MicAnalyse.neuerSong()` (`lib/audio/mic.ts`). In den ersten 4–8 s eines Songs ist kein Raster bekannt.
+  Songs einrastete. Was sich etwas merkt, gehört in `MicAnalyse.neuerSong()` (`lib/audio/mic.ts`). In den ersten 2–5 s eines Songs ist kein Raster
+  bekannt, ohne bekanntes Tempo im Mittel 12 s. Immer auch mit ungleichmäßigen Bildern prüfen (Seitenaufbau, Pi): mit gleichmäßigen fiel nicht
+  auf, dass ein Erkenner bei Rucklern nie etwas fand. Und mit Techno, dessen Hi-Hat lauter ist als die Bassdrum (GTZAN hat keinen).
 - **Bekanntes Tempo nur über `tempoVorab()`** (`lib/song-memory/tempo.ts`): `music.bpmHint` zieht die Mikrofon-Messung zu sich hin (halb, doppelt, zwei
   Drittel) – ein unsicherer Wert dort bestätigt sich selbst. Was die Quelle sagt, steht getrennt in `bpmNetz`.
 - **Instrumente aus dem Klang sind geprüft und verworfen** (Zahlen in `docs/KONZEPT.md`, „Instrumente erkennen“). Wer Klang-Erkenner

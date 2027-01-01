@@ -22,11 +22,17 @@ export function bandPowers(db: ArrayLike<number>, sampleRate: number, fftSize: n
 
 /**
  * Spectral Flux: Summe der positiven Änderungen des log-Spektrums zum vorherigen Frame.
- * Bass wird stärker gewichtet (Kick-Drum = Beat).
+ * Bass wird stärker gewichtet (Kick-Drum = Beat). `bisHz`: nur die Töne darunter.
  */
-export function spectralFlux(db: ArrayLike<number>, prev: Float32Array, sampleRate: number, fftSize: number): number {
+export function spectralFlux(
+  db: ArrayLike<number>,
+  prev: Float32Array,
+  sampleRate: number,
+  fftSize: number,
+  bisHz = 8000,
+): number {
   const binHz = sampleRate / fftSize;
-  const maxBin = Math.min(db.length, Math.floor(8000 / binHz));
+  const maxBin = Math.min(db.length, Math.floor(bisHz / binHz));
   let flux = 0;
   for (let i = 1; i < maxBin; i++) {
     const v = Math.max(db[i]!, -100);

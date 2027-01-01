@@ -4,6 +4,7 @@ import { bandPowers, clamp01, smooth, spectralFlux, toDb } from "./features";
 import { DrumDetector, type DrumOnsets } from "./drums";
 import { applauseSpectrum } from "./applause";
 import { DreierOhr } from "./dreier";
+import { SchlagOhr } from "./schlag-ohr";
 import { klangbild, KLANGBILD_FFT, KLANGBILD_MS } from "./klangbild";
 import { DynamikDetector, leadOf, type DynamikArt } from "./live-dynamik";
 
@@ -20,6 +21,8 @@ type MicFrame = {
   /** Break: Einbruch beginnt (`start`), endet mit Länge in s (`end`) oder war keiner (`cancel`) – Audio-Zeit */
   pause: ReturnType<BreakDetector["push"]>;
   beatState: BeatState;
+  /** Zeit (s) eines Schlags im bekannten Tempo, sooft er sicher zu hören ist (etwa alle 0,25 s), sonst null */
+  schlag: number | null;
   /** Schlagzeug-Einsätze in diesem Frame (Bassdrum, Snare, Hi-Hat) */
   drums: DrumOnsets;
   /** Pegel (dB) und Flachheit des Applaus-Bereichs (s. `ApplauseMeter`) */
@@ -40,8 +43,10 @@ export type MicKontext = {
   gesang: boolean | null;
   /** Länge eines Schlags (s) */
   beatS: number;
+  /** Tempo, in dem getanzt wird (ganze BPM) – null: nur geraten, oder es läuft nichts */
+  bpm: number | null;
 };
-const OHNE_KONTEXT: MicKontext = { gesang: null, beatS: 0.5 };
+const OHNE_KONTEXT: MicKontext = { gesang: null, beatS: 0.5, bpm: null };
 
 /** Glättung der Klangfarbe (s): Schlagzeug-Spitzen sollen den Wechsel im Duell nicht auslösen */
 const KLANG_TAU_S = 0.15;
@@ -57,6 +62,8 @@ export function timbreStep(prev: number | null, powers: readonly number[], dt: n
 export type MicHandle = { stop(): void; resume(): Promise<void>; neuerSong(): void; context: AudioContext };
 
 export const FFT = 2048;
+/** bis hierher (Hz) klingt fast nur die Bassdrum */
+const BASSDRUM_HZ = 150;
 const FRAME_MS = 10; // 100 Analysen pro Sekunde
 
 /**
@@ -65,6 +72,7 @@ const FRAME_MS = 10; // 100 Analysen pro Sekunde
  */
 export class MicAnalyse {
   private readonly prev = new Float32Array(FFT / 2).fill(-100);
+  private readonly prevTief = new Float32Array(FFT / 2).fill(-100);
   private readonly tracker = new BeatTracker(1000 / FRAME_MS);
   private readonly meter = new EnergyMeter();
   private readonly drops = new DropDetector();
@@ -72,6 +80,7 @@ export class MicAnalyse {
   private readonly kit = new DrumDetector();
   private readonly dynamik = new DynamikDetector();
   private readonly takt = new DreierOhr();
+  private readonly schlag = new SchlagOhr();
   private readonly bandMax = new Array(6).fill(1e-10) as number[];
   private fluxMean = 1;
   private vocal = 0;
@@ -84,6 +93,7 @@ export class MicAnalyse {
     this.tracker.reset();
     this.dynamik.reset();
     this.takt.reset();
+    this.schlag.reset();
   }
 
   push(db: Float32Array, t: number, dt: number, kontext: MicKontext = OHNE_KONTEXT): MicFrame {
@@ -93,7 +103,9 @@ export class MicAnalyse {
 
     const flux = spectralFlux(db, this.prev, rate, FFT);
     this.fluxMean = smooth(this.fluxMean, flux, dt, 3);
-    const beat = this.tracker.push(flux / Math.max(this.fluxMean, 1e-6), t);
+    const einsatz = flux / Math.max(this.fluxMean, 1e-6);
+    const tief = spectralFlux(db, this.prevTief, rate, FFT, BASSDRUM_HZ);
+    const beat = this.tracker.push(einsatz, t);
 
     const powers = bandPowers(db, rate, FFT);
     const total = powers.reduce((a, b) => a + b, 0);
@@ -119,6 +131,7 @@ export class MicAnalyse {
       drop: this.drops.push(energy, longEnergy, bassRatio, t, dt),
       pause: this.breaks.push(energy, longEnergy, t, dt),
       beatState: this.tracker.state(t),
+      schlag: this.schlag.push(einsatz, tief, t, kontext.bpm),
       drums,
       applause: applauseSpectrum(db, rate, FFT),
       klang: this.klang,

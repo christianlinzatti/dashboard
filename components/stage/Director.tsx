@@ -399,7 +399,7 @@ export function Director({
         : nachspielAt(choreo, nachspiel.getState(), performance.now());
     const songMs = replay ?? (over ? choreo.durationMs - 1 : positionMs);
     // Plan-Uhr (lib/dance/planuhr.ts): ab hier zählt `t` in Planzeit, das Gehörte ebenso
-    const schlag = gehoertes.micActive && gehoertes.tempoLocked ? gehoertes.gridAnchorMs : null;
+    const schlag = gehoertes.micActive ? gehoertes.gridAnchorMs : null;
     const t = planuhr.stelle(choreo, songMs, schlag);
     const live = imPlan(gehoertes, planuhr.weg);
     const playing = demoPause === null && (frozen || playback.isPlaying || replay !== null);
@@ -430,8 +430,7 @@ export function Director({
     if (choreo.karussell && live.micActive && playback.isPlaying && !frozen)
       hoereKarussell(choreo.karussell, t, live.energy, live.lastDropMs);
     // Tänze der ganzen Crew mit Mikrofon: die Schritte landen auf dem gehörten Schlag, sobald das Tempo sicher ist
-    if (playback.isPlaying && !frozen)
-      hoereTanz(gruppentanzOf(choreo), choreo, t, live.micActive && live.tempoLocked ? live.gridAnchorMs : null);
+    if (playback.isPlaying && !frozen) hoereTanz(gruppentanzOf(choreo), choreo, t, live.micActive ? live.gridAnchorMs : null);
     // Drehbühne: Formation dreht sich mit dem Podest um die Bühnenmitte
     const stageAngle = stageAngleAt(choreo, t);
     const focus = avatarOf(derived.activeSingerId) ?? choreo.order[0];

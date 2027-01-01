@@ -66,20 +66,32 @@ export class TempoLock {
  */
 export const rasterMs = (bpm: number, takt: Takt = 4) => 500 / timeScaleFor(Math.round(bpm), takt);
 
+/** so viel von der Abweichung übernimmt das Raster je gehörtem Schlag */
+const NACHFUEHREN = 0.5;
+
 /**
- * Raster-Anker in Songzeit: wird bei jedem erkannten Schlag sanft nachgeführt.
- * Korrekturen werden auf ±½ Tanz-Schlag gefaltet, damit die Pose nie um einen ganzen Schlag springt.
+ * Raster-Anker in Songzeit: wird bei jedem sicher gehörten Schlag (lib/audio/schlag-ohr.ts) sanft nachgeführt. Gefaltet wird auf ±½ des
+ * kürzeren Schlags (Musik oder Tanz), damit die Pose nie springt. Tanzt die Crew im halben Tempo, bleibt sie so auf denselben
+ * Schlägen, auch wenn der Schlag dazwischen gemeldet wird.
  */
-export function updateAnchor(anchor: number | null, beatSongMs: number, danceBeatMs: number, gain = 0.3): number {
+export function updateAnchor(anchor: number | null, beatSongMs: number, schlagMs: number, danceBeatMs: number): number {
   if (anchor === null) return beatSongMs;
-  let err = beatSongMs - anchor;
-  err -= Math.round(err / danceBeatMs) * danceBeatMs;
-  return anchor + err * gain;
+  const ms = Math.min(schlagMs, danceBeatMs);
+  const err = beatSongMs - anchor;
+  return anchor + (err - Math.round(err / ms) * ms) * NACHFUEHREN;
 }
 
-/** Bei doppelt so langen Tanz-Schlägen nur jeden zweiten gemessenen Schlag verwenden. */
-export function beatStride(danceBeatMs: number, measuredBeatMs: number) {
-  return Math.max(1, Math.round(danceBeatMs / measuredBeatMs));
+/** weicht ein neues Tempo nicht mehr als das (Anteil) ab, ist es dasselbe, nur genauer */
+export const GENAUER = 0.03;
+
+/**
+ * Raster nach einem Tempowechsel: Kennt das Mikrofon das Tempo nur genauer, gilt es weiter, gezählt ab dem letzten Schlag vor
+ * `songMs` – von einem Anker am Songanfang aus läge ein halbes BPM mehr nach einer Minute einen Schlag daneben. Sonst ist es unbekannt.
+ */
+export function ankerNachWechsel(anchor: number, altBpm: number, neuBpm: number, songMs: number, takt: Takt = 4): number | null {
+  if (Math.abs(neuBpm / altBpm - 1) > GENAUER) return null;
+  const ms = rasterMs(altBpm, takt);
+  return anchor + Math.floor((songMs - anchor) / ms) * ms;
 }
 
 /**
