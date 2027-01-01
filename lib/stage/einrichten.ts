@@ -28,10 +28,12 @@ export function planEinrichten(
   phase: EveningPhase | undefined,
   introEndMs: number | undefined,
   barMs: number,
+  auf?: ((t: number) => number) | null,
 ): Einrichten | null {
   if (!phase || !PHASES.includes(phase) || introEndMs === undefined) return null;
   const bars = Math.min(Math.floor(introEndMs / barMs + 1e-6), EINRICHTEN_MAX_BARS);
-  return bars >= EINRICHTEN_MIN_BARS ? { endMs: bars * barMs } : null;
+  if (bars < EINRICHTEN_MIN_BARS) return null;
+  return { endMs: auf ? auf(bars * barMs) : bars * barMs };
 }
 
 /** Fortschritt 0..1 des Aufbaus (null außerhalb) */

@@ -56,7 +56,8 @@ export function einsatzFuer(c: Pick<Choreography, "phrases" | "barMs">): number 
   const intro = introEndOf(c);
   if (intro < c.barMs - 1) return 0;
   if (intro <= WARTEN_MAX_MS) return intro;
-  return ([4, 2].find((n) => n * c.barMs <= WARTEN_MAX_MS) ?? 1) * c.barMs;
+  // ist die Eins bekannt, beginnt der erste Teil bis zu einem Takt vor dem Song: von dort zählen
+  return ([4, 2].find((n) => n * c.barMs <= WARTEN_MAX_MS) ?? 1) * c.barMs + (c.phrases[0]?.startMs ?? 0);
 }
 
 /** Szenen der Übergabe: `laut` gefilmt, die Crew macht die Mitte frei. Über das Ende hinaus: sonst ginge sie im letzten Takt zurück. */

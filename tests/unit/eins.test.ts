@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { EinsOhr } from "@/lib/audio/eins-ohr";
 import { FFT, MicAnalyse } from "@/lib/audio/mic";
 import { planChoreography } from "@/lib/dance/plan";
+import { taktAnker } from "@/lib/dance/taktuhr";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { einsenImSong, forcedEinsen } from "@/lib/song-memory/eins-im-song";
-import { EinsenSammler, mergeEinsen } from "@/lib/song-memory/einsen";
+import { abschnitteAufEins, aufEins, EinsenSammler, mergeEinsen } from "@/lib/song-memory/einsen";
 import { mergeObservation } from "@/lib/song-memory/memory";
+import { einsatzFuer } from "@/lib/stage/uebergabe";
 
 const RATE = 48_000;
 const HZ = RATE / FFT;
@@ -132,6 +134,27 @@ describe("Bühne auf der Eins", () => {
   it.each([1, 2, 3])("jeder Teil beginnt auf der gehörten Eins, auch %i Schläge neben dem Songtext", (n) => {
     expect(Math.max(...versatz(song, n))).toBeGreaterThan(0.5);
     expect(Math.max(...versatz(forcedEinsen(song, `?eins=${n}`), n))).toBeLessThan(0.1);
+  });
+
+  it.each([1, 2, 3])("auch das Intro zählt auf der Eins: %i Schläge nach dem Songanfang", (n) => {
+    const aufDerEins = (t: number) => Math.abs((t * 4) / takt - n - 4 * Math.round(t / takt - n / 4));
+    const c = planChoreography(forcedEinsen(song, `?eins=${n}`), bpm, { phase: "steigerung" });
+    const [intro, strophe] = c.phrases;
+    // nichts fehlt am Anfang: die erste Phrase beginnt höchstens einen Takt vor dem Song
+    expect(intro!.startMs).toBeLessThanOrEqual(0);
+    expect(intro!.startMs).toBeGreaterThan(-takt);
+    for (const t of [0, takt, strophe!.startMs - 2 * takt]) expect(aufDerEins(taktAnker(c, t))).toBeLessThan(0.01);
+    // Einsatz nach einer Übergabe und Ende des Lichtaufbaus
+    expect(aufDerEins(einsatzFuer(c))).toBeLessThan(0.01);
+    expect(aufDerEins(c.einrichten!.endMs)).toBeLessThan(0.01);
+  });
+
+  it("bleibt vom ersten Teil nur ein Augenblick, beginnt der zweite vor dem Songanfang", () => {
+    const auf = aufEins({ stellen: [40], bpm, seen: 1 }, bpm)!;
+    const teil = (kind: "intro" | "verse", startMs: number, endMs: number) => ({ kind, startMs, endMs });
+    expect(abschnitteAufEins([teil("intro", 0, 300), teil("verse", 300, 60_000)], auf, takt)).toEqual([
+      teil("verse", Math.round(40 - takt), 60_000),
+    ]);
   });
 
   it("zählt auch in langen Teilen auf der Eins weiter, obwohl das Tempo nur auf ganze BPM bekannt ist", () => {
