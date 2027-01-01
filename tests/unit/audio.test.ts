@@ -52,7 +52,32 @@ describe("Tempo-Schätzung", () => {
   });
 });
 
+/** Techno: Bassdrum auf jedem Schlag, darüber lauter ein Muster, das alle `sechzehntel` Sechzehntel wiederkommt */
+function muster(bpm: number, sechzehntel: number, seconds = 16) {
+  const env = new Float32Array(seconds * FR);
+  const tief = new Float32Array(seconds * FR);
+  const schritt = 15 / bpm;
+  for (let k = 0; k * schritt < seconds - 0.02; k++) {
+    const i = Math.round(k * schritt * FR);
+    if (k % 4 === 0) tief[i] = 1;
+    env[i]! += (k % 4 === 0 ? 0.6 : 0) + (k % sechzehntel === 0 ? 1 : 0);
+  }
+  return { env, tief };
+}
+
 describe("Beat-Tracker", () => {
+  it.each([
+    [115, 5],
+    [125, 5],
+    [132, 5],
+    [150, 6],
+  ])("%i BPM: ein lautes Muster alle %i Sechzehntel täuscht den Schlag nicht vor", (bpm, sechzehntel) => {
+    const { env, tief } = muster(bpm, sechzehntel);
+    const tracker = new BeatTracker(FR);
+    env.forEach((v, i) => tracker.push(v, i / FR, tief[i]!));
+    expect(Math.abs(tracker.state(16).bpm - bpm)).toBeLessThan(2);
+  });
+
   it("rastet auf Tempo und Phase ein und meldet Schläge im Takt", () => {
     const bpm = 125;
     const env = clicks(bpm, 20, { phaseSec: 0.23, jitter: 0.012, noise: 0.08 });

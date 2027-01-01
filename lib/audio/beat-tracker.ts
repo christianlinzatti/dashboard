@@ -21,6 +21,8 @@ export type BeatState = {
  */
 export class BeatTracker {
   private buf: Float32Array;
+  /** dasselbe nur für die Tiefen (Bassdrum) */
+  private tief: Float32Array;
   private pos = 0;
   private filled = 0;
   private sinceEstimate = 0;
@@ -33,6 +35,7 @@ export class BeatTracker {
   /** Platz im Puffer (Zeit mal Bildrate) und Wert des letzten Bilds */
   private platz: number | null = null;
   private wert = 0;
+  private wertTief = 0;
 
   constructor(
     private frameRate = 100,
@@ -40,11 +43,12 @@ export class BeatTracker {
     private estimateEvery = 25,
   ) {
     this.buf = new Float32Array(Math.round(frameRate * windowSec));
+    this.tief = new Float32Array(this.buf.length);
   }
 
-  /** Neuer Onset-Wert zur Zeit t (s). Gibt true zurück, wenn genau jetzt ein Schlag fällt. */
-  push(onset: number, t: number): boolean {
-    this.ablegen(onset, t);
+  /** Neuer Onset-Wert zur Zeit t (s), `tief` nur für die Bassdrum. Gibt true zurück, wenn genau jetzt ein Schlag fällt. */
+  push(onset: number, t: number, tief = 0): boolean {
+    this.ablegen(onset, tief, t);
 
     if (this.sinceEstimate >= this.estimateEvery && this.filled >= this.frameRate * 4) {
       this.sinceEstimate = 0;
@@ -62,7 +66,7 @@ export class BeatTracker {
   }
 
   /** Legt den Wert auf den Platz seiner Zeit; ausgefallene Bilder davor bekommen Werte zwischen dem letzten und diesem */
-  private ablegen(onset: number, t: number) {
+  private ablegen(onset: number, tief: number, t: number) {
     const n = this.buf.length;
     const platz = Math.round(t * this.frameRate);
     const neu = this.platz === null ? 1 : Math.min(platz - this.platz, n);
@@ -70,27 +74,30 @@ export class BeatTracker {
       // zwei Bilder auf einem Platz: das lautere zählt
       const letzter = (this.pos - 1 + n) % n;
       this.wert = this.buf[letzter] = Math.max(this.buf[letzter]!, onset);
+      this.wertTief = this.tief[letzter] = Math.max(this.tief[letzter]!, tief);
       return;
     }
     for (let i = 1; i <= neu; i++) {
       this.buf[this.pos] = this.wert + ((onset - this.wert) * i) / neu;
+      this.tief[this.pos] = this.wertTief + ((tief - this.wertTief) * i) / neu;
       this.pos = (this.pos + 1) % n;
     }
     this.filled = Math.min(this.filled + neu, n);
     this.sinceEstimate += neu;
     this.platz = platz;
     this.wert = onset;
+    this.wertTief = tief;
   }
 
-  private ordered(): Float32Array {
+  private ordered(buf: Float32Array): Float32Array {
     const out = new Float32Array(this.filled);
     const start = (this.pos - this.filled + this.buf.length) % this.buf.length;
-    for (let i = 0; i < this.filled; i++) out[i] = this.buf[(start + i) % this.buf.length]!;
+    for (let i = 0; i < this.filled; i++) out[i] = buf[(start + i) % buf.length]!;
     return out;
   }
 
   private reestimate(t: number) {
-    const est = estimateTempo(this.ordered(), this.frameRate);
+    const est = estimateTempo(this.ordered(this.buf), this.frameRate, undefined, this.ordered(this.tief));
     if (!est) return;
     this.conf = this.conf * 0.6 + est.confidence * 0.4;
     if (est.confidence < 0.15) return;
@@ -121,11 +128,12 @@ export class BeatTracker {
   /** Neuer Song: ohne das rastete nach einem Wechsel ohne Pause das Tempo des alten ein */
   reset() {
     this.buf.fill(0);
+    this.tief.fill(0);
     this.pos = this.filled = this.sinceEstimate = this.beats = 0;
     this.conf = this.nextBeat = this.last = 0;
     this.period = 0.5;
     this.started = false;
     this.platz = null;
-    this.wert = 0;
+    this.wert = this.wertTief = 0;
   }
 }
