@@ -1316,6 +1316,26 @@
       "slide": 0.32,
       "tags": { "armsUp": 0.42, "jump": 0.6, "turn": 0.21, "travel": 0, "bounce": 0.08, "reach": 2.09, "floor": false }
     },
+    "Eigen_RogerRabbit": {
+      "issues": [],
+      "slide": 0.05,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.17, "travel": 0.21, "bounce": 0.01, "reach": 1.12, "floor": false }
+    },
+    "Eigen_DachHoch": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 1, "jump": 0, "turn": 0.06, "travel": 0.41, "bounce": 0.01, "reach": 1.38, "floor": false }
+    },
+    "Eigen_Woah": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.06, "travel": 0.25, "bounce": 0.04, "reach": 0.86, "floor": false }
+    },
+    "Eigen_HarlemShake": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 0.15, "travel": 0.21, "bounce": 0.01, "reach": 1.48, "floor": false }
+    },
     "Eigen_CabbagePatch": {
       "issues": [],
       "slide": 0,

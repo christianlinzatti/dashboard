@@ -7308,6 +7308,54 @@
       "beats": 8
     },
     {
+      "id": "Eigen_RogerRabbit",
+      "source": "scripts/eigene-taenze",
+      "search": "Roger Rabbit",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["rap", "hip hop"],
+      "nurStil": true,
+      "fallback": "Dance_HipHop",
+      "file": "/animations/Eigen_RogerRabbit.json?v=ba0902627d1a",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_DachHoch",
+      "source": "scripts/eigene-taenze",
+      "search": "Raise the Roof",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["rap", "hip hop"],
+      "nurStil": true,
+      "fallback": "Dance_FestivalBounce",
+      "file": "/animations/Eigen_DachHoch.json?v=ba717e02c52a",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_Woah",
+      "source": "scripts/eigene-taenze",
+      "search": "Woah",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["rap", "hip hop"],
+      "nurStil": true,
+      "fallback": "Dance_HipHop",
+      "file": "/animations/Eigen_Woah.json?v=bfc5c9868203",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_HarlemShake",
+      "source": "scripts/eigene-taenze",
+      "search": "Harlem Shake",
+      "energy": 3,
+      "energien": [3],
+      "genres": ["rap", "hip hop"],
+      "nurStil": true,
+      "fallback": "Dance_HipHop",
+      "file": "/animations/Eigen_HarlemShake.json?v=35eb4584b8bb",
+      "beats": 8
+    },
+    {
       "id": "Eigen_CabbagePatch",
       "source": "scripts/eigene-taenze",
       "search": "Cabbage Patch",

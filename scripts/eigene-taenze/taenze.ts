@@ -30,6 +30,7 @@ import {
   toprock,
   trapSprung,
 } from "./taenze-rap";
+import { dachHoch, harlemShake, rogerRabbit, woah } from "./taenze-rap-refrain";
 import { hakken, rave, raveHaende, raveWiegen } from "./taenze-techno";
 import { gothic, indie, industrial, schweben } from "./taenze-dunkel";
 import { dirigent, hula, marsch, musical, weihnacht } from "./taenze-schau";
@@ -713,6 +714,10 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Shoot", name: "Shoot", schlaege: 8, pose: shoot },
   { id: "Eigen_Dab", name: "Dab", schlaege: 8, pose: dab },
   { id: "Eigen_TrapSprung", name: "Trap-Sprung", schlaege: 8, pose: trapSprung },
+  { id: "Eigen_RogerRabbit", name: "Roger Rabbit", schlaege: 8, pose: rogerRabbit },
+  { id: "Eigen_DachHoch", name: "Raise the Roof", schlaege: 8, pose: dachHoch },
+  { id: "Eigen_Woah", name: "Woah", schlaege: 8, pose: woah },
+  { id: "Eigen_HarlemShake", name: "Harlem Shake", schlaege: 8, pose: harlemShake },
   { id: "Eigen_CabbagePatch", name: "Cabbage Patch", schlaege: 8, pose: cabbagePatch },
   { id: "Eigen_FersenZehen", name: "Fersen-Zehen", schlaege: 8, pose: fersenZehen },
   { id: "Eigen_Ansage", name: "Ansage", schlaege: 8, pose: ansage },
