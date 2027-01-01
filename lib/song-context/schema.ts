@@ -381,8 +381,11 @@ export type Live = {
   /** 0..1 innerhalb des aktuellen Schlags */
   beatPhase: number;
   beatCount: number;
-  /** Songzeit (ms) eines Schlags – Raster für die Tanz-Synchronisation; null, bis er sicher zu hören ist (lib/audio/schlag-ohr.ts) */
+  /** Songzeit (ms) eines Schlags – Raster für die Tanz-Synchronisation; null, bis er sicher zu hören ist (lib/audio/schlag-ohr.ts) oder das
+   * Song-Gedächtnis ihn bestätigt kennt */
   gridAnchorMs: number | null;
+  /** Schlag aus dem Song-Gedächtnis (lib/song-memory/raster.ts): schon bestätigt? `danebenMs`: so weit lag er neben dem gehörten */
+  gemerkterSchlag: { sicher: boolean; danebenMs: number | null } | null;
   /** Songzeit (ms) des letzten erkannten Drops */
   lastDropMs: number | null;
   /** Songzeit (ms), seit der gerade ein Break läuft (Energie bricht weg) – null außerhalb */

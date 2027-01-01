@@ -110,6 +110,13 @@ function uhrText(c: Choreography, t: number): string {
     .join(" · ");
 }
 
+/** Schlag aus dem Song-Gedächtnis (lib/song-memory/raster.ts): gilt er schon, und wie gut hat er getroffen? */
+function gemerktText(g: Live["gemerkterSchlag"]): string {
+  if (!g) return "";
+  const stand = g.sicher ? "bestätigt" : "erst einmal gemessen, gilt noch nicht";
+  return g.danebenMs === null ? stand : `${stand} · ${Math.abs(g.danebenMs)} ms neben dem gehörten`;
+}
+
 /** Form der Daten – zod, weil /debug auch zeigt, was ein Bildschirm mit älterem Stand geschickt hat */
 export const buehneSchema = z.object({
   thema: z.string(),
@@ -229,6 +236,7 @@ export function buehneAus(
       ["Zwischenruf", zwischenrufAt(planZwischenrufe(c, ton), t)?.text ?? ""],
       ["Menge springt", sprungTempo(c) < 1 ? "auf jeden zweiten Schlag (schneller Song)" : ""],
       ["Takt-Uhr", uhrText(c, t)],
+      ["Gemerkter Schlag", gemerktText(live.gemerkterSchlag)],
       ["Lichttempo", lichtTempo(c) < 1 ? "halb (schneller Song)" : ""],
       ["Stimmen der Menge", mitrufText(c.mitrufe ?? [], t)],
       ["DJ-Geräusch", pult ? PULT[pult.art] : ""],

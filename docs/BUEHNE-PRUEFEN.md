@@ -243,6 +243,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   nächsten Abschnitt auf „Walzer (3/4, gehört)“, am Songende meldet der Kiosk `dreier`. Ohne Mikrofon: `dreier` im Gedächtnis vorgeben
   (`tempo.spec.ts`).
   Einzelne Tänze von vorn: dem Line Dance unterschieben wie jeden selbst gebauten Tanz (AGENTS.md, „Neue Tanz-Clips messen“).
+- Gemerkter Schlag (`lib/song-memory/raster.ts`): nur live mit Mikrofon. Playwright mit falschem Mikrofon (erzeugter Beat, Fenster 200×120), `page.route`
+  auf `/api/now-playing` (Song Eins 52 s, Zwei 8 s, wieder Eins – Abstand ein Vielfaches des Schlags) und `/api/song-memory`: die Meldung nach Eins
+  (`raster`) beim zweiten Mal mit `seen: 2` zurückgeben. Unter `?debug=1` steht „Gemerkter Schlag: bestätigt · … ms neben dem gehörten“.
 - Tango (`lib/song-context/tanzstil.ts`): hat keine Demo – `?demo=funkenflug&tanzstil=tango`, Ausfallschritt ≈ 36 000, Beinschwung und
   Promenade 46 000–48 000, vor dem roten Vorhang.
 - Flamenco (wie Tango): `?demo=funkenflug&tanzstil=flamenco`, Pose und Konzertgitarre 46 000–48 000. Nur mit Gitarre, ohne Rockband:

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ankerNachWechsel, rasterMs, updateAnchor } from "@/lib/audio/lock";
 import { SchlagOhr } from "@/lib/audio/schlag-ohr";
+import aufnahme from "../fixtures/mikrofon/einsaetze-127.json";
 
 /** Zufall mit festem Startwert */
 const wuerfel = (seed: number) => {
@@ -63,6 +64,15 @@ describe("Schlag-Ohr: der Schlag bei bekanntem Tempo", () => {
     const h = hoere(einsaetze(128, 20, { vorherS: 6 }), () => 128, { bpm: 128, abS: 0.2 });
     expect(h.erst).toBeGreaterThan(6);
     expect(h.erst).toBeLessThan(10);
+    expect(h.schlimmster).toBeLessThan(0.1);
+  });
+
+  it("fängt nicht auf der Hi-Hat an (im Browser aufgezeichnet: Bassdrum leiser als die Hi-Hat, aber viel tiefer)", () => {
+    // je Bild: Zeit ab einem Schlag (ms), Einsatz und Einsatz in den Tiefen (Zehntel) – die ersten Sekunden nach einem Songwechsel
+    const { bpm, bilder } = aufnahme;
+    const e = bilder.map(([ms, x, tief]) => ({ t: ms! / 1000, x: x! / 10, tief: tief! / 10 }));
+    const h = hoere(e, () => bpm, { bpm, abS: 0 });
+    expect(h.erst).toBeLessThan(5);
     expect(h.schlimmster).toBeLessThan(0.1);
   });
 

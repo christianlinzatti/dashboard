@@ -67,6 +67,16 @@ describe("Bühnendaten fürs Debug-Panel", () => {
     expect(buehneAus(stand(choreo.durationMs), [], ctx).kommt).toEqual([]);
   });
 
+  it("gemerkter Schlag: sagt, ob er gilt und wie gut er getroffen hat", () => {
+    const text = (gemerkterSchlag: typeof live.gemerkterSchlag) =>
+      buehneAus(stand(1000), [], { ...ctx, live: { ...live, gemerkterSchlag } }).besonderes.find((b) =>
+        b.startsWith("Gemerkter Schlag"),
+      );
+    expect(text(null)).toBeUndefined();
+    expect(text({ sicher: false, danebenMs: null })).toContain("gilt noch nicht");
+    expect(text({ sicher: true, danebenMs: -32 })).toContain("bestätigt · 32 ms neben dem gehörten");
+  });
+
   it("bekannte Drops, Breaks und seltene Momente stehen in der Vorschau", () => {
     const c = { ...choreo, knownDrops: [1200], knownPauses: [{ startMs: 1100, endMs: 1300 }] };
     const namen = buehneAus(stand(1000, { choreo: c }), [], ctx).kommt.map((k) => k.name);
