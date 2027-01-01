@@ -1,3 +1,4 @@
+import { klatschTempo } from "./menge-tempo";
 import { halbzeitMenge } from "./halbzeit";
 import { anschlussWeight } from "@/lib/show/anschluss";
 import { uebergabeMenge } from "./uebergabe";
@@ -376,13 +377,14 @@ export function anlaufClapAt(c: Choreography, t: number): { weight: number; clap
 
 /**
  * Klatsch-Tempo des Publikums (Schläge je Takt-Schlag): im letzten Takt des Anlaufs doppelt so schnell (Achtel) – die
- * Spannung kurz vor dem Refrain; sonst 1. Der Shader klatscht damit (Crowd.tsx, uClapRate).
+ * Spannung kurz vor dem Refrain; sonst 1, in schnellen Songs jeweils die Hälfte (`klatschTempo`). Der Shader klatscht damit (Crowd.tsx, uClapRate).
  */
 export function clapRateAt(c: Choreography, t: number): number {
+  const je = klatschTempo(c);
   // Vorspann: im letzten Takt des Wartens klatscht die ungeduldige Menge doppelt so schnell
-  if (vorspannAt(c, t)?.hurry) return 2;
+  if (vorspannAt(c, t)?.hurry) return 2 * je;
   const p = c.phrases[phraseIndexAt(c, t)];
-  return p?.anlauf && t >= p.endMs - c.barMs && t < p.endMs ? 2 : 1;
+  return p?.anlauf && t >= p.endMs - c.barMs && t < p.endMs ? 2 * je : je;
 }
 
 /** Refrain-Einsatz nach dem Anlauf: so viele Schläge lang reißen die Klatscher die Arme hoch (in diesem Anteil oben, bis
@@ -809,7 +811,10 @@ const kindHash = (s: string, n = 3) => {
 };
 
 /** Fassungen zur Songzeit t (aus Song und Abschnittsart der Phrase) */
-export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "crowdStyle" | "stil">, t: number): CrowdKinds {
+export function crowdKindsAt(
+  c: Pick<Choreography, "trackKey" | "phrases" | "crowdStyle" | "stil" | "bpm" | "barMs" | "beatMs">,
+  t: number,
+): CrowdKinds {
   const p = c.phrases.findLast((x) => x.startMs <= t) ?? c.phrases[0];
   const key = `${c.trackKey}:${p?.section ?? "intro"}`;
   // Wippen nur in ruhigen Teilen – wo es hoch hergeht (Refrain, ab Energie 2), wird gehüpft oder gepogt
@@ -827,9 +832,10 @@ export function crowdKindsAt(c: Pick<Choreography, "trackKey" | "phrases" | "cro
         : (p?.energy ?? 0) >= 2
           ? ((jumpRoll % 2) as 0 | 1)
           : jumpRoll;
+  const klatschen = kindHash(`${key}:klatschen`);
   return {
-    // Palmas klatscht man vor der Brust
-    clap: c.stil === "flamenco" ? 1 : kindHash(`${key}:klatschen`),
+    // in schnellen Songs kein doppelter Klatscher (kind 2): die beiden lägen nur 80 ms auseinander. Palmas klatscht man vor der Brust
+    clap: c.stil === "flamenco" ? 1 : klatschen === 2 && klatschTempo(c) < 1 ? 0 : klatschen,
     jump,
     hands: kindHash(`${key}:haende`, HANDS_WECHSEL) as CrowdKinds["hands"],
   };

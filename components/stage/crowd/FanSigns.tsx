@@ -148,7 +148,7 @@ export function FanSigns({
                 float bob = (0.04 + 0.05 * uJump) * sin(uBeats * PI + aRand.z * 6.0);
                 float tilt = 0.12 * sin(uTime * 0.9 + aRand.x * 9.0);
                 // zum Schluss: alle recken das Schild mit dem Namen des Leads hoch, gerade, und es wippt auf jedem Klatscher
-                float hit = pow(1.0 - abs(sin(PI * uBeats)), 3.0);
+                float hit = klatscher();
                 bob = mix(bob, 0.3 + 0.1 * hit, uLeadSign);
                 tilt *= 1.0 - 0.8 * uLeadSign;
                 // nach dem Fangen, zum letzten Klatscher: alle recken ihr Schild gleichzeitig noch einmal hoch, kerzengerade

@@ -92,7 +92,7 @@ export function Schirme({
           vec2 trifft = uCam.xy + (vec2(aSpot.x, uBaseY + 2.35) - uCam.xy) * k;
           frei *= 1.0 - smoothstep(3.0, 2.4, abs(trifft.x) - 0.5 * k) * smoothstep(0.5, 0.9, trifft.y);
         }
-        p = hand + (quer * p.x + hoch * (p.y + 0.05 * uJump * abs(sin(PI * uBeats))) + vor * p.z) * frei;
+        p = hand + (quer * p.x + hoch * (p.y + 0.05 * uJump * abs(sin(PI * uBeats * uSprung))) + vor * p.z) * frei;
         n = quer * n.x + hoch * n.y + vor * n.z;
         vW = toWorld(p, aSpot, aRand);
         vN = vec3(n.x * gFace.y + n.z * gFace.x, n.y, -n.x * gFace.x + n.z * gFace.y);

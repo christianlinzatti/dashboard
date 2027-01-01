@@ -19,9 +19,10 @@ const STRASSE = /hip.?hop|\brap\b|breakbeat/i;
  * Eigene Tänze, die es nur gibt, wenn der Song als Rap gilt (`tanztRap`). Steht Hip-Hop nur weiter hinten in der Genre-Liste und ist kein
  * Songtyp bekannt, wie in der Demo „Neonlicht“, bleibt es bei der Mischung mit Rap-Geste, Two-Step und Milly Rock.
  */
-export const NUR_RAP: readonly string[] = "Toprock Shoot Dab TrapSprung CabbagePatch FersenZehen Ansage Cruisen BBoyStand"
-  .split(" ")
-  .map((n) => `Eigen_${n}`);
+export const NUR_RAP: readonly string[] =
+  "Toprock Shoot Dab TrapSprung CabbagePatch FersenZehen Ansage Cruisen BBoyStand RogerRabbit DachHoch Woah HarlemShake"
+    .split(" ")
+    .map((n) => `Eigen_${n}`);
 
 export function strassentanz(id: string): boolean {
   if (EINGEBAUT.has(id)) return true;

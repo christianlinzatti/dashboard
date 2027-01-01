@@ -5,6 +5,7 @@ import { mixamoById } from "@/lib/dance/mixamo";
 import { planChoreography } from "@/lib/dance/plan";
 import type { Choreography } from "@/lib/dance/typen";
 import { fixtures } from "@/lib/song-context/fixtures";
+import type { SongStatic } from "@/lib/song-context/schema";
 import { grooveAt } from "@/lib/stage/groove";
 
 const RICHTUNGEN = { deutschrock: ["deutschrock"], rap: ["german hip hop", "rap"], techno: ["techno"] };
@@ -25,10 +26,22 @@ const mitVorrefrain = {
   },
 };
 const vorlagen = [mitVorrefrain, ...Object.values(fixtures)];
-const plaene = (genres: string[], bpm: number, anzahl = 40) =>
+/** Regie der KI: Strophe und Refrain gleich stark und frei getanzt – ohne sie ist der Refrain immer gemeinsam */
+const frei = { energy: "hoch", lyrics: "neon", crowd: "springen", effects: [] as [], moment: "frei" } as const;
+const regie: SongStatic["show"] = {
+  stage: "club",
+  mood: "energetisch",
+  genres: [],
+  motto: "",
+  sections: [
+    { kind: "verse", ...frei },
+    { kind: "chorus", ...frei },
+  ],
+};
+const plaene = (genres: string[], bpm: number, anzahl = 40, show?: SongStatic["show"]) =>
   Array.from({ length: anzahl }, (_, i) => {
     const song = vorlagen[i % vorlagen.length]!;
-    return planChoreography({ ...song, trackKey: `schnell-${i}`, music: { ...song.music, genres } }, bpm);
+    return planChoreography({ ...song, trackKey: `schnell-${i}`, music: { ...song.music, genres }, ...(show && { show }) }, bpm);
   });
 const teile = (c: Choreography) =>
   c.phrases.flatMap((p) =>
@@ -62,9 +75,32 @@ describe("Schnelle Songs: aufgenommene Tänze wirken nicht gehetzt", () => {
         }
       expect(halbiert).toBeGreaterThan(20);
     }
-    if (genres === RICHTUNGEN.deutschrock)
-      expect([...wechsel]).toEqual(expect.arrayContaining(["anlauf", "antwort", "schleife", "frage", "welle"]));
+    if (genres === RICHTUNGEN.deutschrock) expect([...wechsel]).toEqual(expect.arrayContaining(["schleife", "frage", "welle"]));
   });
+
+  it.each(Object.entries(RICHTUNGEN))(
+    "%s: im Refrain und im Anlauf dorthin tanzt die Crew durchgehend in vollem Tempo",
+    (_, genres) => {
+      const taenze = new Set<string>();
+      const wechsel = new Set<string | undefined>();
+      let strophe = 0;
+      for (const c of [...plaene(genres, 180), ...plaene(genres, 180, 80, regie)])
+        for (const { part, p, id } of teile(c)) {
+          if (p.section !== "chorus" && !p.anlauf) {
+            if (p.section === "verse" && part.half) strophe++;
+            continue;
+          }
+          // im Kontrast tanzt die Crew mit Absicht langsam
+          if (!(p.moment === "kontrast" && id !== c.order[0])) expect(part.half).toBeUndefined();
+          taenze.add(part.clip);
+          wechsel.add("why" in part ? String(part.why) : p.anlauf ? "anlauf" : undefined);
+        }
+      // trotzdem Abwechslung, und die langsameren Tänze bleiben der Strophe
+      expect(taenze.size).toBeGreaterThan(8);
+      expect(strophe).toBeGreaterThan(5);
+      expect([...wechsel]).toEqual(expect.arrayContaining(["anlauf", "antwort", "schleife"]));
+    },
+  );
 
   it("im Kontrast tanzt der Lead auch dort in vollem Tempo", () => {
     let n = 0;

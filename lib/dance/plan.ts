@@ -291,12 +291,12 @@ export function planChoreography(
     (avoid?.has(c) ? 0.25 : 1) *
     (kind ? sectionFit(c, kind, genres) : 1);
   // Mixamo-Tänze passen auf alle Avatare (gemeinsames Skelett) und kommen zu den eingebauten Clips dazu
-  const clipsFor = (e: Energy) => {
+  const clipsFor = (e: Energy, treibt?: boolean) => {
     if (stil) return mixamoForEnergy(e, genres, stil);
-    const alle = [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)];
-    return alle.filter(auswahl.passt);
+    const alle = [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)].filter(auswahl.passt);
+    return treibt ? vollesTempo(alle) : alle;
   };
-  // Kontrast: der Lead tanzt in vollem Tempo – nichts, was dafür zu schnell wäre
+  // Lead im Kontrast, alle im Refrain: in vollem Tempo – nichts, was dafür zu schnell wäre (im halben fehlte der Schwung)
   const vollesTempo = (clips: string[]) => {
     const passt = clips.filter((c) => !gehetzt(c, timeScale, takt));
     return passt.length ? passt : clips;
@@ -436,7 +436,7 @@ export function planChoreography(
         end - t >= 4 * barMs;
 
       const pool = (id: string, avoid: string[]) => {
-        const all = clipsFor(energy).filter((c) => available[id]!.has(c));
+        const all = clipsFor(energy, sec.kind === "chorus").filter((c) => available[id]!.has(c));
         const fresh = all.filter((c) => !avoid.includes(c));
         return (fresh.length ? fresh : all).map((c) => [c, weightOf(c, sec.kind)] as const);
       };
@@ -445,7 +445,9 @@ export function planChoreography(
       let answer: { clip: string; atMs: number } | undefined;
       if (moment === "synchron" || moment === "kanon") {
         // gemeinsam getanzt: keine Bodenakrobatik (die Gruppe läge sonst am Boden)
-        const common = clipsFor(energy).filter((c) => order.every((id) => available[id]!.has(c)) && !CLIP_TRAITS[c]?.tags.floor);
+        const common = clipsFor(energy, sec.kind === "chorus").filter(
+          (c) => order.every((id) => available[id]!.has(c)) && !CLIP_TRAITS[c]?.tags.floor,
+        );
         const lead = order[0]!;
         const fresh = common.filter((c) => !recent[lead]!.includes(c));
         const picked = r.weighted((fresh.length ? fresh : common).map((c) => [c, weightOf(c, sec.kind)] as const));

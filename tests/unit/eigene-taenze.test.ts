@@ -19,6 +19,7 @@ import { BOXFUSS, MILLY, TWOSTEP } from "../../scripts/eigene-taenze/taenze-rap-
 import { CLUBSCHRITT, LICHTFENSTER, PROPELLER, RAVEBOXEN } from "../../scripts/eigene-taenze/taenze-rave";
 import { ANSAGE, CABBAGE, DAB, TOPROCK } from "../../scripts/eigene-taenze/taenze-rap";
 import { BASSLAUF, KLATSCHEN, MIKROSTAENDER, MOSHEN } from "../../scripts/eigene-taenze/taenze-deutschrock";
+import { DACH, ROGER, WOAH } from "../../scripts/eigene-taenze/taenze-rap-refrain";
 import { NUR_RAP } from "@/lib/dance/rap";
 import { RAVE, RAVEHAENDE, RAVEWIEGEN } from "../../scripts/eigene-taenze/taenze-techno";
 import { findSource } from "../../scripts/mixamo/convert";
@@ -107,6 +108,9 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_Dab", DAB, 0.6],
     ["Eigen_CabbagePatch", CABBAGE, 0.6],
     ["Eigen_Ansage", ANSAGE, 0.75],
+    ["Eigen_RogerRabbit", ROGER, 0.62],
+    ["Eigen_DachHoch", DACH, 0.6],
+    ["Eigen_Woah", WOAH, 0.6],
     ["Eigen_Basslauf", BASSLAUF, 0.72],
     ["Eigen_Klatschen", KLATSCHEN, 0.7],
     ["Eigen_Moshen", MOSHEN, 0.8],
@@ -250,6 +254,26 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     const stand = EIGENE_TAENZE.find((x) => x.id === "Eigen_BBoyStand")!.pose(2).haende;
     expect(stand.Left.ort[0]).toBeLessThan(0);
     expect(stand.Right.ort[0]).toBeGreaterThan(0);
+  });
+
+  it("Raise the Roof: auf jedem Schlag schieben beide Hände hoch; Woah: rollt und steht auf drei und sieben still; Harlem Shake: im Wechsel", () => {
+    const pose = (id: string) => EIGENE_TAENZE.find((x) => x.id === `Eigen_${id}`)!.pose;
+    const weg = (a: readonly number[], b: readonly number[]) => Math.hypot(...a.map((v, i) => v - b[i]!));
+    for (let b = 0; b < 8; b++) {
+      const [auf, zwischen] = [pose("DachHoch")(b).haende, pose("DachHoch")(b + 0.5).haende];
+      for (const s of ["Left", "Right"] as const) {
+        expect(auf[s].ort[1] - zwischen[s].ort[1], `Schlag ${b}`).toBeGreaterThan(0.15);
+        // gebeugt und neben dem Kopf, nie gestreckt
+        expect(auf[s].ort[1]).toBeLessThan(0.65);
+      }
+      // der Oberkörper liegt auf jedem Schlag auf der anderen Seite
+      expect(pose("HarlemShake")(b).brust[2] * (b % 2 ? 1 : -1), `Schlag ${b}`).toBeGreaterThan(0.1);
+    }
+    for (const b of [2.4, 6.4]) {
+      const rollt = weg(pose("Woah")(b - 1).haende.Left.ort, pose("Woah")(b - 0.8).haende.Left.ort);
+      const steht = weg(pose("Woah")(b).haende.Left.ort, pose("Woah")(b + 0.2).haende.Left.ort);
+      expect(rollt, `vor ${b}`).toBeGreaterThan(4 * steht);
+    }
   });
 
   it("Kniefall: unten ruht das rechte Knie tief am Boden, das Becken weit unter dem Stand; Windmühle: die Hand schlägt unten in die Saiten", () => {

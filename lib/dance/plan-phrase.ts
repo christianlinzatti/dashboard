@@ -49,7 +49,8 @@ type PhrasenVorgabe = {
   takt: Takt;
   /** Phase im neuen Clip beim Wechsel (lib/dance/poses.ts, im Raster der Taktart) */
   einstieg: (alt: string, beatOld: number, neu: string) => number;
-  clipsFor: (e: Energy) => string[];
+  /** treibt: im Refrain und im Anlauf dorthin nur Tänze, die das volle Tempo schaffen */
+  clipsFor: (e: Energy, treibt?: boolean) => string[];
   weightOf: (clip: string, kind?: SectionKind) => number;
   /** eigener Zufall für den Anlauf */
   rRamp: ReturnType<typeof rng>;
@@ -73,9 +74,10 @@ export function phrasenWerkzeug({
   rRamp,
 }: PhrasenVorgabe) {
   /** Tanzt die Figur diesen Clip in halbem Tempo? In der Halftime alle, im Kontrast die Crew – und was sonst gehetzt liefe */
-  const halbOf = (p: Pick<Phrase, "section" | "moment" | "anlauf">, id: string, clip: string) =>
+  const halbOf = (p: Pick<Phrase, "section" | "moment">, id: string, clip: string) =>
     takt === 4 &&
-    ((!p.anlauf && ((p.section === "bridge" && p.moment !== "solo") || (p.moment === "kontrast" && id !== order[0]))) ||
+    ((p.section === "bridge" && p.moment !== "solo") ||
+      (p.moment === "kontrast" && id !== order[0]) ||
       gehetzt(clip, timeScale, takt));
   // Anlauf: gleiche Aufstellung wie die Phrase davor, größere Tänze, Energie höchstens bis zum Refrain
   const chorusEnergy = energyFor("chorus", song);
@@ -92,7 +94,9 @@ export function phrasenWerkzeug({
     };
     if (together) {
       const lead = lastPart(base.moves[order[0]!]!).clip;
-      const common = clipsFor(energy).filter((c) => order.every((id) => available[id]!.has(c)) && !CLIP_TRAITS[c]?.tags.floor);
+      const common = clipsFor(energy, true).filter(
+        (c) => order.every((id) => available[id]!.has(c)) && !CLIP_TRAITS[c]?.tags.floor,
+      );
       const clip = common.length ? rRamp.weighted(options(common, lead)) : lead;
       order.forEach((id) => (picks[id] = clip));
     } else {
@@ -101,7 +105,7 @@ export function phrasenWerkzeug({
         // im Solo tanzt nur der Lead größer, die Crew hält weiter still
         const current = lastPart(base.moves[id]!).clip;
         if (base.moment === "solo" && i > 0) return (picks[id] = current);
-        const all = clipsFor(energy).filter((c) => available[id]!.has(c));
+        const all = clipsFor(energy, true).filter((c) => available[id]!.has(c));
         const fresh = all.filter((c) => !used.has(c));
         const opts = options(fresh.length ? fresh : all, current);
         picks[id] = opts.length ? rRamp.weighted(opts) : current;
@@ -128,8 +132,7 @@ export function phrasenWerkzeug({
         order.map((id, i) => {
           const before = lastPart(base.moves[id]!);
           const clip = picks[id]!;
-          const half = halbOf({ ...base, anlauf: true }, id, clip);
-          if (before.clip === clip && !!before.half === half && !before.mirror) return [id, { ...before }];
+          if (before.clip === clip && !before.half && !before.mirror) return [id, { ...before }];
           const entry = together ? entryOf(order[0]!) : entryOf(id);
           const offsetBeats = entry + (base.moment === "kanon" ? leftToRight.indexOf(i) * kanonSchritt(takt) : 0);
           const followBeats = base.sync && i > 0 ? 1 + Math.round(lifeSeed(id)) : 0;
@@ -141,7 +144,6 @@ export function phrasenWerkzeug({
               clipStartMs: from,
               ...(before.lagMs ? { lagMs: before.lagMs } : {}),
               ...(followBeats ? { followBeats } : {}),
-              ...(half ? { half: true as const } : {}),
             },
           ];
         }),
@@ -167,7 +169,6 @@ export function phrasenWerkzeug({
           offsetBeats: entry + (p.moment === "kanon" ? kanonBeats(i) : 0),
           ...(m.lagMs ? { lagMs: m.lagMs } : {}),
           ...(followBeats ? { followBeats } : {}),
-          ...(halbOf(p, id, a.clip) ? { half: true as const } : {}),
         },
       ];
     });
@@ -187,11 +188,13 @@ export function phrasenWerkzeug({
     return Math.max(1, Math.floor((LOOP_MAX_REPEATS * beats * beatMs) / barMs + 1e-6)) * barMs;
   };
   const partnerFor = (a: string, p: Phrase, members: string[], n: number, together: boolean) => {
-    const key = (k: number) => `${a}|${p.energy}|${members.join(",")}|${k % 2}`;
+    const alle = clipsFor(p.energy);
+    const pool = clipsFor(p.energy, p.section === "chorus" || p.anlauf);
+    const key = (k: number) => `${a}|${p.energy}|${members.join(",")}|${k % 2}${pool.length < alle.length ? "|voll" : ""}`;
     if (partners.has(key(n))) return partners.get(key(n)) ?? undefined;
     const other = partners.get(key(n + 1));
     const from = clipSize(a);
-    const options = clipsFor(p.energy).filter(
+    const options = pool.filter(
       (c) =>
         c !== a &&
         c !== other &&
