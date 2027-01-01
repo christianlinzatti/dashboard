@@ -291,7 +291,7 @@ export function bewegeCrew(bild: CrewBild) {
     const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
     if (back > 0.001) {
       // die Crew wiegt sich dabei im Takt der Antwort (Schlag für Schlag zur Seite, einen Takt hin und her)
-      if (!sings) bend(root, spine, "z", BACKING_SWAY * back * Math.sin((Math.PI * (f.t - (f.anchorMs ?? 0))) / choreo.beatMs));
+      if (!sings) bend(root, spine, "z", BACKING_SWAY * back * Math.sin((Math.PI * f.taktMs) / choreo.beatMs));
       group.current.updateMatrixWorld(true);
       const h = TARGET_HEIGHT * look.height;
       // im Refrain klatscht die Crew dazu auf 2 und 4 (beide Hände vor der Brust) statt die Hand ans Ohr zu legen
@@ -407,7 +407,14 @@ export function bewegeCrew(bild: CrewBild) {
     else if (free && mark) applyMark(group.current, arms, hands, mark, sings, TARGET_HEIGHT * look.height);
     const accent =
       free && !mark && !geste && !eigen
-        ? accentAt(choreo, rank, f.t, seed, STYLES[style], f.micActive ? songContext.getState().live.drums.snare : null)
+        ? accentAt(
+            choreo,
+            rank,
+            f.t - f.versatzMs,
+            seed,
+            STYLES[style],
+            f.micActive ? songContext.getState().live.drums.snare : null,
+          )
         : null;
     if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);
     // Jubeln (Crew, leicht versetzt): beide Arme hoch, rechte Faust im Takt pumpen oder die Arme weit zum V

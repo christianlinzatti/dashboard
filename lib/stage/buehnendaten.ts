@@ -1,4 +1,5 @@
 import { sprungTempo } from "@/lib/stage/menge-tempo";
+import { taktAnker, taktuhr } from "@/lib/dance/taktuhr";
 import { lichtTempo } from "@/lib/stage/licht-tempo";
 import { pultToene, type PultTon } from "./uebergabe";
 import { tanzartText } from "@/lib/dance/tanzart";
@@ -91,6 +92,17 @@ export const buehnenBus = {
     laufend = [];
   },
 };
+
+/** Takt-Uhr: wie weit dieser Teil neben dem Raster ab Songanfang liegt und wie weit der gehörte Schlag daneben */
+function uhrText(c: Choreography, t: number): string {
+  const a = taktAnker(c, t) / c.beatMs;
+  const neben = Math.round((a - Math.round(a)) * c.beatMs);
+  const gehoert = taktuhr.song === c.trackKey ? Math.round(taktuhr.versatzAb(t)) : 0;
+  const ms = (x: number) => `${x > 0 ? "+" : "−"}${Math.abs(x)} ms`;
+  return [neben ? `Teil ${ms(neben)} neben dem Songraster` : "", gehoert ? `gehörter Schlag ${ms(gehoert)}` : ""]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 /** Form der Daten – zod, weil /debug auch zeigt, was ein Bildschirm mit älterem Stand geschickt hat */
 export const buehneSchema = z.object({
@@ -210,6 +222,7 @@ export function buehneAus(
       ["Tonfall", ton ? TON_NAME[ton] : ""],
       ["Zwischenruf", zwischenrufAt(planZwischenrufe(c, ton), t)?.text ?? ""],
       ["Menge springt", sprungTempo(c) < 1 ? "auf jeden zweiten Schlag (schneller Song)" : ""],
+      ["Takt-Uhr", uhrText(c, t)],
       ["Lichttempo", lichtTempo(c) < 1 ? "halb (schneller Song)" : ""],
       ["Stimmen der Menge", mitrufText(c.mitrufe ?? [], t)],
       ["DJ-Geräusch", pult ? PULT[pult.art] : ""],

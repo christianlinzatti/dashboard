@@ -155,7 +155,7 @@ describe("Spektrum", () => {
 });
 
 import { beatStride, rasterMs, TempoLock, updateAnchor } from "@/lib/audio/lock";
-import { layersAt } from "@/lib/dance/evaluate";
+import { layersAt, partAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
 
@@ -222,9 +222,10 @@ describe("Beat-Raster", () => {
   it("Tanz-Clips laufen mit Mikro am Raster ausgerichtet", () => {
     const plan = planChoreography(neonlicht, 120);
     const lead = plan.order[0]!;
-    // Am Anker (und jedem Vielfachen eines Schlags danach) steht der Clip auf einem Schlag (Vielfaches von 0,5 s)
-    for (const t of [40_123, 40_123 + 500, 40_123 + 7 * 500]) {
-      const l = layersAt(plan, lead, t, { anchorMs: 40_123 }).at(-1)!;
+    const plansSchlag = partAt(plan, lead, 40_000)!.m.clipStartMs + 500 * 8;
+    // Kommt der gehörte Schlag 123 ms später als geplant, steht der Clip genau dort auf einem Schlag (Vielfaches von 0,5 s)
+    for (const t of [plansSchlag + 123, plansSchlag + 623, plansSchlag + 123 + 7 * 500]) {
+      const l = layersAt(plan, lead, t, { versatzAb: () => 123 }).at(-1)!;
       expect((l.time * 2) % 1).toBeCloseTo(0, 5);
     }
   });

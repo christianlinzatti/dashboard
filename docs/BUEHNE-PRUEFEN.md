@@ -155,6 +155,7 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Deutschrock-Tänze (`lib/dance/deutschrock.ts`): keine Demo hat das Genre – `?demo=neonlicht&richtung=deutschrock` (`?deutschrock=1` erzwingt nur die
   Momente: Fahnen, Bengalos, Arm in Arm); einen Tanz allein über den Line Dance ansehen.
 - Licht und Schnitt in schnellen Songs: `?demo=neonlicht&bpm=180&richtung=techno`, Aufbau t = 32 000–38 600, Einsatz 40 000; im Debug-Panel steht „Lichttempo“.
+- Abschnitte neben dem Takt (wie in echten Songs): `?demo=neonlicht&bpm=110`; im Debug-Panel zeigt „Takt-Uhr“, wie weit der Teil neben dem Songraster liegt und wie weit der gehörte Schlag daneben ist.
 - Anderes Tempo oder andere Richtung (`lib/song-context/demo-song.ts`): `?bpm=180` (60–220) und `?richtung=techno|deutschrap|hiphop|deutschrock` zu jeder
   Demo, auch zusammen. Die Zeiten von Lyrics und Abschnitten bleiben, der Takt ist neu – Stellen aus anderen Rezepten verschieben sich.
 - Publikum bei Rap (`lib/stage/crowd-stile.ts`): `?demo=neonlicht&typ=hiphop`; Techno: `?demo=instrumental` (von der Bühne aus 51–55 s). Demos haben sonst

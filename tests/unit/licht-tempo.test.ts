@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { taktAnker } from "@/lib/dance/taktuhr";
 import { planChoreography } from "@/lib/dance/plan";
 import type { Choreography } from "@/lib/dance/typen";
 import { demoAnders } from "@/lib/song-context/demo-song";
@@ -39,8 +40,11 @@ describe("Licht in schnellen Songs", () => {
   const jeSekunde = (zeiten: number[]) =>
     Math.max(0, ...zeiten.map((a) => zeiten.filter((b) => b >= a && (b - a) * DT < 999).length));
   /** höchste Zahl von Wechseln je Sekunde für Lampen, Wand und Lampen im Raum */
-  const dichte = (c: Choreography, von: number, bis: number, anchorMs: number | null) => {
-    const bilder = Array.from({ length: Math.floor((bis - von) / DT) }, (_, i) => licht(c, von + i * DT, anchorMs));
+  const dichte = (c: Choreography, von: number, bis: number, anchorMs: number | null | ((t: number) => number)) => {
+    const bilder = Array.from({ length: Math.floor((bis - von) / DT) }, (_, i) => {
+      const t = von + i * DT;
+      return licht(c, t, typeof anchorMs === "function" ? anchorMs(t) : anchorMs);
+    });
     return [
       bilder.map((f) => f.heads.reduce((a, h) => a + h.intensity, 0) / f.heads.length),
       bilder.map((f) => f.wall.level),
@@ -65,6 +69,20 @@ describe("Licht in schnellen Songs", () => {
           }
     },
   );
+
+  it.each([140, 155, 165, 168])("%i BPM: auch wo die Takt-Uhr vor einem neuen Teil anzieht, höchstens drei je Sekunde", (bpm) => {
+    const c = geplant(bpm);
+    // der nächste Teil beginnt einen halben Schlag zu früh: die Uhr muss am stärksten anziehen
+    const i = c.phrases.findIndex((p) => p.section === "chorus");
+    const p = c.phrases[i]!;
+    const ende = p.startMs + 31.5001 * c.beatMs;
+    const d = {
+      ...c,
+      climaxes: [],
+      phrases: [...c.phrases.slice(0, i), { ...p, endMs: ende }, { ...p, startMs: ende, endMs: 1e9 }],
+    };
+    for (const n of dichte(d, ende - 3500, ende, (t) => taktAnker(d, t))) expect(n).toBeLessThanOrEqual(WECHSEL_MAX);
+  });
 
   it("über 168 BPM pulst es im halben Tempo, im schnellen Walzer auf die Eins – darunter wie bisher", () => {
     const takt = (bpm: number, schlaege: number) => ({ bpm, beatMs: 60_000 / bpm, barMs: (schlaege * 60_000) / bpm });

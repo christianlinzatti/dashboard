@@ -1,3 +1,4 @@
+import { taktZeit } from "@/lib/dance/taktuhr";
 import { climaxAt } from "@/lib/stage/climax";
 import { showArcAt } from "@/lib/stage/show-arc";
 import { phraseIndexAt, taktVon } from "@/lib/dance/zeit";
@@ -68,9 +69,10 @@ export function accentAt(
     const b = (local - snareMs) / c.beatMs;
     if (b >= 0 && b <= 0.9) since = b;
   } else {
-    const bar = Math.floor((local - p.startMs) / c.barMs);
+    const seit = taktZeit(c, local) - taktZeit(c, p.startMs);
+    const bar = Math.floor(seit / c.barMs);
     if (bar % 2 === 1 && local >= p.startMs) {
-      const inBar = ((local - p.startMs) / c.beatMs) % taktVon(c);
+      const inBar = (seit / c.beatMs) % taktVon(c);
       for (const wo of plan.pattern) {
         // im Walzer rückt die Vier auf die Drei
         const hit = wo >= taktVon(c) ? wo - 1 : wo;

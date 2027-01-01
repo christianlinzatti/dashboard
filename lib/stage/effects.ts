@@ -1,4 +1,5 @@
-import { phraseIndexAt } from "@/lib/dance/zeit";
+import { schlagMs } from "@/lib/dance/taktuhr";
+import { phraseIndexAt, taktVon } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
 import { COUNTDOWN_MIN_BEATS } from "@/lib/dance/pauses";
 import { rng } from "@/lib/dance/rng";
@@ -58,8 +59,11 @@ export function planEffects(
   const allowed = new Set(theme.effects);
   const r = rng(`${c.trackKey}:fx:${theme.id}`);
   const out: Cue[] = [];
-  const add = (kind: EffectKind, startMs: number, durationMs: number, intensity: number) => {
-    if (allowed.has(kind)) out.push({ kind, startMs, durationMs, intensity, seed: Math.floor(r.next() * 1e6) });
+  // `ohne`: nicht zünden, aber den Zufall wie sonst verbrauchen
+  const add = (kind: EffectKind, startMs: number, durationMs: number, intensity: number, ohne = false) => {
+    if (!allowed.has(kind)) return;
+    const q = { kind, startMs, durationMs, intensity, seed: Math.floor(r.next() * 1e6) };
+    if (!ohne) out.push(q);
   };
   // die Ruhe-Phrase des Vorspanns zählt nicht (dort gibt es keine Effekte) – gleiche Zufallsfolge wie ohne Vorspann
   const phrases = c.vorspann ? c.phrases.filter((p) => p.endMs > c.vorspann!.einsatzMs) : c.phrases;
@@ -74,6 +78,11 @@ export function planEffects(
   phrases.forEach((p, i) => {
     const first = i === 0 || phrases[i - 1]!.section !== p.section;
     const len = p.endMs - p.startMs;
+    // Taktanfänge auf der Takt-Uhr; endet der Abschnitt mitten im Takt, fiele der letzte Stoß fast mit dem nächsten Einsatz zusammen
+    const nr = c.phrases.indexOf(p);
+    const eins = (b: number) => schlagMs(c, nr, b * taktVon(c));
+    const weiter = (phrases[i + 1]?.energy ?? 0) >= 3;
+    const angebrochen = (b: number) => weiter && b > 0 && len - b * c.barMs < 0.9 * c.barMs;
 
     // Regieanweisung (KI): leere Liste = ausdrücklich nichts für diesen Abschnitt
     const quiet = p.effects !== undefined && p.effects.length === 0;
@@ -96,8 +105,8 @@ export function planEffects(
     if (p.energy >= 2) add("ringe", p.startMs, len, p.energy >= 3 ? 1 : 0.6);
     // Flammen auf jeden Taktanfang, solange die Energie am Anschlag ist
     if (p.energy >= 3 && !quiet)
-      for (let b = 0; b * c.barMs < len - c.beatMs; b++) add("flammen", p.startMs + b * c.barMs, 320, 1);
-    if (p.energy >= 3) for (let b = 2; b * c.barMs < len - c.barMs; b += 4) add("funken", p.startMs + b * c.barMs, c.barMs, 0.6);
+      for (let b = 0; b * c.barMs < len - c.beatMs; b++) add("flammen", eins(b), 320, 1, angebrochen(b));
+    if (p.energy >= 3) for (let b = 2; b * c.barMs < len - c.barMs; b += 4) add("funken", eins(b), c.barMs, 0.6);
     if (p.section === "intro" || p.section === "bridge" || p.section === "outro" || p.energy <= 0)
       add("sternschnuppen", p.startMs, len, 0.7);
     add("glitzer", p.startMs, len, p.energy >= 2 ? 1 : 0.5);
@@ -220,13 +229,19 @@ export function snareFlame(c: Choreography, theme: Theme, snareMs: number | null
   };
 }
 
-/** Aktive Effekte zur Songzeit t (inkl. nachfliegender Partikel). Spätere Einsätze zuerst. */
-export function effectsAt(cues: readonly Cue[], t: number, extra: readonly Cue[] = []): ActiveCue[] {
+/**
+ * Aktive Effekte zur Songzeit t (inkl. nachfliegender Partikel). Spätere Einsätze zuerst. Die geplanten kommen mit Mikrofon um `versatzMs`
+ * später, auf dem gehörten Schlag (lib/dance/taktuhr.ts); `extra` (gehört, auf Knopfdruck) gilt genau.
+ */
+export function effectsAt(cues: readonly Cue[], t: number, versatzMs = 0, extra: readonly Cue[] = []): ActiveCue[] {
   const out: ActiveCue[] = [];
-  for (const list of [extra, cues])
+  for (const [list, da] of [
+    [extra, t],
+    [cues, t - versatzMs],
+  ] as const)
     for (const q of list) {
-      if (q.startMs > t) continue;
-      if (t < q.startMs + q.durationMs + LINGER_MS[q.kind]) out.push({ ...q, ageMs: t - q.startMs });
+      if (q.startMs > da) continue;
+      if (da < q.startMs + q.durationMs + LINGER_MS[q.kind]) out.push({ ...q, ageMs: da - q.startMs });
     }
   return out.sort((a, b) => b.startMs - a.startMs);
 }

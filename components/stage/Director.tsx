@@ -16,6 +16,7 @@ import { crewBildAt, einlagen } from "@/lib/stage/bild-crew";
 import { anlaesse } from "@/lib/stage/bild-publikum";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { cypherMitteAt } from "@/lib/stage/cypher";
+import { taktuhr } from "@/lib/dance/taktuhr";
 import { hoereTanz } from "@/lib/stage/gruppentanz";
 import { gruppentanzBlick, gruppentanzOf, gruppentanzPlaetze } from "@/lib/stage/gruppentaenze";
 import { useGruppentanz } from "./useGruppentanz";
@@ -615,7 +616,7 @@ export function Director({
       after: after || undefined,
       positions,
       focus,
-      anchorMs: mic ? live.gridAnchorMs : null,
+      ...taktuhr.stelle(choreo, t, mic && live.tempoLocked ? live.gridAnchorMs : null),
       ruhe: ruhe || undefined,
       dynamik: dynamik ?? undefined,
       fill: fill ?? undefined,

@@ -296,7 +296,7 @@ describe("Effekt-Regie", () => {
     const extra = dropCues(2600, plan, THEMES.festival);
     expect(extra.map((c) => c.kind).sort()).toEqual(["co2", "flammen", "funken", "pyro"]);
     expect(dropCues(0, plan, THEMES.jazz).map((c) => c.kind)).toEqual(["funken"]);
-    expect(effectsAt(q, 2700, extra)[0]!.startMs).toBe(2600);
+    expect(effectsAt(q, 2700, 0, extra)[0]!.startMs).toBe(2600);
   });
 });
 

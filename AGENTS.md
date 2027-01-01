@@ -284,6 +284,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Das gilt auch für Pulse und Flackern von Lampen, Wand und Raumlampen ab einem Zehntel der Helligkeit: `tests/unit/licht-tempo.test.ts`.
 - **Demo-Songs beginnen ihre Abschnitte genau auf dem Takt, echte Songs nicht.** Was an Takten und Phrasen hängt (Schnitte, Momente), auch mit
   `demoAnders(song, { bpm })` bei krummen Tempi (95, 110, 140) prüfen – dort fielen falsche Kamerabilder von 0,2–0,6 s auf, in den Demos nie.
+- **Schläge nur über die Takt-Uhr zählen** (`lib/dance/taktuhr.ts`), nie als `positionMs % beatMs` oder `t / beatMs`: im Bild `f.anchorMs` (Eins auf dem Phrasenbeginn),
+  `f.taktMs` (ohne Sprung an Phrasen, für langes Wiegen), sonst `seitSchlag()`; was ab Phrasenbeginn zählt, über `taktZeit`/`schlagMs`. Sonst läuft es in echten Songs neben den Tänzern her.
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

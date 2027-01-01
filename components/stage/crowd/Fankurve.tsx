@@ -130,7 +130,7 @@ function Fahnen({ choreo, colors, frameRef, lightsRef, depth, menge }: Props) {
     const u = material.current?.uniforms;
     if (oben <= 0.01 || !u) return;
     u.uOben!.value = oben;
-    u.uBeats!.value = (f.t - (f.anchorMs ?? 0)) / choreo.beatMs;
+    u.uBeats!.value = f.taktMs / choreo.beatMs;
     u.uTime!.value = f.t / 1000;
     (u.uCam!.value as Vector3).copy(camera.position);
     u.uLicht!.value = (0.4 + 0.45 * f.energy) * (1 - 0.8 * (lightsRef.current?.blackout ?? 0));
@@ -274,7 +274,7 @@ function Bengalos({ choreo, frameRef, depth, menge }: Props) {
     u.uZeit!.value = (f.t - k.startMs) / 1000;
     u.uDauer!.value = (k.endMs - k.startMs) / 1000;
     u.uHell!.value = bengaloAt(choreo, f.t);
-    u.uBeats!.value = (f.t - (f.anchorMs ?? 0)) / choreo.beatMs;
+    u.uBeats!.value = f.taktMs / choreo.beatMs;
   });
   const args = useShaderArgs(
     useMemo(

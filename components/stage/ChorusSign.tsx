@@ -1,5 +1,6 @@
 "use client";
 
+import { seitSchlag } from "@/lib/dance/taktuhr";
 import { pulsMs } from "@/lib/stage/licht-tempo";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -62,7 +63,7 @@ function applySign(p: Parts, s: SignState | null, positionMs: number, bpm: numbe
   p.group.visible = !!s;
   if (!s) return;
   const beatMs = pulsMs(bpm);
-  const beat = Math.pow(1 - (positionMs % beatMs) / beatMs, 3);
+  const beat = Math.pow(1 - seitSchlag(positionMs, beatMs) / beatMs, 3);
   p.group.scale.setScalar(1 + 0.045 * s.pop);
   p.group.position.y = SIGN_Y + 0.04 * Math.sin(positionMs / 900);
   // zur Kamera gedreht (auch in Seitenansichten lesbar), dazu ein leichtes Pendeln

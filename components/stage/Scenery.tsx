@@ -20,6 +20,7 @@ import {
   type ShaderMaterial,
 } from "three";
 import { rng } from "@/lib/dance/rng";
+import { taktuhr } from "@/lib/dance/taktuhr";
 import { songContext } from "@/lib/song-context/store";
 import type { Theme } from "@/lib/stage/themes";
 import { useShaderArgs } from "./shader-args";
@@ -203,7 +204,7 @@ export function NeonGrid({ color, beatMs }: { color: string; beatMs: number }) {
   const uniforms = useMemo(() => ({ uColor: { value: new Color(color) }, uShift: { value: 0 } }), [color]);
   const mat = useRef<ShaderMaterial>(null);
   useFrame(() => {
-    if (mat.current) mat.current.uniforms.uShift!.value = songContext.getState().positionMs / beatMs;
+    if (mat.current) mat.current.uniforms.uShift!.value = (songContext.getState().positionMs - taktuhr.ankerMs) / beatMs;
   });
   const shaderArgs4 = useShaderArgs({
     uniforms,
