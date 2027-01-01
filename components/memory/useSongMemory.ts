@@ -5,6 +5,8 @@ import type { SongMemory } from "@/lib/song-memory/memory";
 import { songContext } from "@/lib/song-context/store";
 import { offsetStore } from "@/lib/lyrics/offset-store";
 import { ENERGY_BIN_MS, MAX_ENERGY_BINS } from "@/lib/song-memory/energy-sections";
+import { einsenImSong } from "@/lib/song-memory/eins-im-song";
+import { EinsenSammler } from "@/lib/song-memory/einsen";
 import { RasterSammler } from "@/lib/song-memory/raster";
 import { MAX_STRUKTUR_BINS, STRUKTUR_BIN_MS, strukturAus } from "@/lib/song-memory/struktur";
 import { dreierPasst, mitDreier, taktwechselAb } from "@/lib/song-memory/taktwechsel";
@@ -68,6 +70,7 @@ export function useSongMemory(enabled: boolean) {
       /** Töne und Klangfarbe je STRUKTUR_BIN_MS */
       klang: KlangSumme[];
       raster: RasterSammler;
+      einsen: EinsenSammler;
       /** gehörter Dreiertakt: Tempo der Schläge und ab welcher Songzeit die Crew ihn tanzt (null: erst beim nächsten Mal) */
       dreier?: { bpm: number; abMs: number | null };
     } | null = null;
@@ -90,6 +93,7 @@ export function useSongMemory(enabled: boolean) {
         return;
       const energy = energyCurve(c);
       const raster = c.raster.raster();
+      const eins = c.dreier ? null : c.einsen.einsen();
       const melden = (jetzt: boolean) => {
         const struktur = strukturAus(
           Array.from(c.klang, (b) => b && b.werte.map((v) => v / b.zahl)),
@@ -106,6 +110,7 @@ export function useSongMemory(enabled: boolean) {
           ...(energy ? { energy } : {}),
           ...(struktur ? { struktur } : {}),
           ...(raster ? { raster } : {}),
+          ...(eins ? { eins } : {}),
           ...(c.dreier ? { dreier: c.dreier.bpm } : {}),
         });
         if (jetzt && navigator.sendBeacon)
@@ -165,6 +170,7 @@ export function useSongMemory(enabled: boolean) {
           count: [],
           klang: [],
           raster: new RasterSammler(),
+          einsen: new EinsenSammler(),
         };
         void load(key);
       },
@@ -178,6 +184,14 @@ export function useSongMemory(enabled: boolean) {
     });
     const offSchlag = songContext.events.on("schlag", ({ songMs, bpm }) => {
       if (songContext.getState().song?.trackKey === current?.trackKey) current?.raster.dazu(songMs, bpm);
+    });
+    // Eins gehört: ab dem nächsten Teil liegt die Bühne darauf, und nach dem Song wird sie gemerkt
+    const offEins = songContext.events.on("eins", ({ songMs, bpm }) => {
+      const s = songContext.getState();
+      if (!current || s.song?.trackKey !== current.trackKey || !current.einsen.dazu(songMs, bpm)) return;
+      const neu = current.einsen.einsen();
+      const eins = neu && !current.dreier ? einsenImSong(s.song, neu, songMs) : null;
+      if (eins) s.mergeSong({ memory: { drops: [], plays: 0, ...s.song.memory, eins } });
     });
     const offPause = songContext.events.on("pause", ({ startMs, endMs }) => {
       if (current && current.pauses.length < 64 && startMs >= 0) {
@@ -237,6 +251,7 @@ export function useSongMemory(enabled: boolean) {
       unsubTrack();
       offDrop();
       offSchlag();
+      offEins();
       offPause();
       offTempo();
       offEnergy();

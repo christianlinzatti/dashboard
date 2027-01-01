@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_ENERGY_BINS, mergeEnergy } from "./energy-sections";
+import { einsenSchema, gemerkteEinsenSchema, mergeEinsen } from "./einsen";
 import { gemerktesRasterSchema, mergeRaster, rasterSchema } from "./raster";
 import { mergeStruktur, strukturSchema } from "./struktur";
 
@@ -36,6 +37,8 @@ export const memorySchema = z.object({
   struktur: strukturSchema.optional(),
   /** wo der Schlag am Songanfang liegt (lib/song-memory/raster.ts) */
   raster: gemerktesRasterSchema.optional(),
+  /** wo die Takte beginnen (lib/song-memory/einsen.ts) */
+  eins: gemerkteEinsenSchema.optional(),
   /**
    * Dreiertakt gehört (lib/audio/dreier.ts): Tempo der Schläge und wie sicher (`mergeDreier`). `abMs` nur im laufenden Song
    * (nie gespeichert): erst dort hat die Crew in den Walzer gewechselt
@@ -74,6 +77,7 @@ export const observationSchema = z.object({
   energy: z.array(z.number().min(0).max(100)).max(MAX_ENERGY_BINS).optional(),
   struktur: strukturSchema.optional(),
   raster: rasterSchema.optional(),
+  eins: einsenSchema.optional(),
   dreier: z.number().min(40).max(250).optional(),
 });
 export type Observation = z.infer<typeof observationSchema>;
@@ -85,7 +89,7 @@ const MAX_DROPS = 64;
 /** Neue Messung einrechnen: nahe Drops zusammenfassen (gewichteter Mittelwert), neue anhängen */
 export function mergeObservation(
   mem: SongMemory | null,
-  obs: Pick<Observation, "drops" | "bpm" | "lyricsShiftMs" | "energy" | "pauses" | "struktur" | "raster" | "dreier">,
+  obs: Pick<Observation, "drops" | "bpm" | "lyricsShiftMs" | "energy" | "pauses" | "struktur" | "raster" | "eins" | "dreier">,
 ): SongMemory {
   const drops = (mem?.drops ?? []).map((d) => ({ ...d }));
   for (const ms of obs.drops) {
@@ -99,6 +103,7 @@ export function mergeObservation(
   const pauses = mergePauses(mem?.pauses ?? [], obs.pauses ?? []);
   const struktur = mergeStruktur(mem?.struktur, obs.struktur);
   const raster = mergeRaster(mem?.raster, obs.raster);
+  const eins = mergeEinsen(mem?.eins, obs.eins);
   const dreier = mergeDreier(mem?.dreier, obs);
   return {
     drops: drops.slice(0, MAX_DROPS).map((d) => ({ ms: Math.round(d.ms), seen: d.seen })),
@@ -117,6 +122,7 @@ export function mergeObservation(
         : {}),
     ...(struktur ? { struktur } : {}),
     ...(raster ? { raster } : {}),
+    ...(eins ? { eins } : {}),
     ...(dreier ? { dreier } : {}),
   };
 }

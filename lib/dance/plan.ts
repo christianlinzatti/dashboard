@@ -56,6 +56,7 @@ import { planSingAlong } from "@/lib/show/singalong";
 import { countdownPhase, type EveningPhase } from "@/lib/show/evening";
 import { trustedDrops, trustedPauses } from "@/lib/song-memory/memory";
 import { abschnitteOf } from "@/lib/song-context/abschnitte";
+import { abschnitteAufEins, aufEins } from "@/lib/song-memory/einsen";
 import { sectionsFromEnergy } from "@/lib/song-memory/energy-sections";
 import { CUT_FROM_ENERGY, HANDSCHRIFT_CAMERAS, UEBERKOPF_CHANCE, chooseHandschrift } from "@/lib/stage/handschrift";
 import { handschriftPasst } from "@/lib/stage/licht-stil";
@@ -310,11 +311,14 @@ export function planChoreography(
   const recent: Record<string, string[]> = Object.fromEntries(order.map((id) => [id, []]));
 
   const bekannt = abschnitteOf(song);
-  const sections = bekannt.length
+  const geschaetzt = bekannt.length
     ? contiguous(bekannt, song.track.durationMs)
     : // weder Lyrics noch Wiederholungen im Klang: aus dem Energieverlauf (Song-Gedächtnis), sonst nach der Länge geschätzt
       (song.memory?.energy && sectionsFromEnergy(song.memory.energy, song.track.durationMs, barMs)) ||
       fallbackSections(song.track.durationMs, barMs);
+  // hat das Mikrofon gehört, wo die Takte beginnen, liegt jeder Teil auf einer Eins
+  const auf = aufEins(takt === 4 ? song.memory?.eins : undefined, bpm);
+  const sections = auf ? abschnitteAufEins(geschaetzt, auf, barMs) : geschaetzt;
 
   const phrases: Phrase[] = [];
   let prevFormation: Formation | undefined;
@@ -380,7 +384,7 @@ export function planChoreography(
         [8, 2],
         [16, 1],
       ] as const);
-      let end = Math.min(t + bars * barMs, sec.endMs);
+      let end = Math.min(auf ? auf(t + bars * barMs) : t + bars * barMs, sec.endMs);
       if (sec.endMs - end < 4 * barMs) end = sec.endMs; // kurze Reste anhängen
       // Vorrefrain: die letzten Takte als Anlauf abtrennen (alle Entscheidungen dieser Phrase bleiben wie ohne)
       const rampFrom =
@@ -613,7 +617,7 @@ export function planChoreography(
   const crowdStyle = crowdStyleFor(song);
   // Vorspann (erster Song des Abends): das Intro beginnt mit Saallicht und Warten – die Band ruht bis zum Einsatz
   const intro = sections[0]?.kind === "intro" ? sections[0] : undefined;
-  const vorspann = (opts.phase ?? "auftakt") === "auftakt" && intro ? planVorspann(intro.endMs, barMs) : null;
+  const vorspann = (opts.phase ?? "auftakt") === "auftakt" && intro ? planVorspann(intro.endMs, barMs, auf) : null;
   // Handkamera und Abschied wie ohne Vorspann (gleiche Zufallsfolge), die Ruhe-Phrase kommt erst danach dazu
   // Winkel aus der Menge zuletzt, mit eigener Zufallsfolge; bei der La-Ola bleibt die weite Einstellung
   const rCrowd = rng(`${song.trackKey}:publikumswinkel`);

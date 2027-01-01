@@ -27,12 +27,17 @@ export const DUNKEL_BARS = 1;
 /** höchstens so viele Takte Warten (lange Intros: der Auftritt bekommt den Rest) */
 const WARTEN_MAX_BARS = 4;
 
-/** Vorspann aus dem Ende des Intros (Songzeit) – null, wenn kein Platz ist */
-export function planVorspann(introEndMs: number, barMs: number): Vorspann | null {
+/**
+ * Vorspann aus dem Ende des Intros (Songzeit) – null, wenn kein Platz ist. `auf` rückt den Einsatz der Band auf die gehörte Eins
+ * (lib/song-memory/einsen.ts)
+ */
+export function planVorspann(introEndMs: number, barMs: number, auf?: ((t: number) => number) | null): Vorspann | null {
   const free = Math.floor(introEndMs / barMs + 1e-6) - AUFTRITT_BARS;
   if (free < DUNKEL_BARS) return null;
   const warten = introEndMs >= VORSPANN_FULL_MS ? Math.min(free - DUNKEL_BARS, WARTEN_MAX_BARS) : 0;
-  return { dunkelMs: warten * barMs, einsatzMs: (warten + DUNKEL_BARS) * barMs };
+  const einsatz = (warten + DUNKEL_BARS) * barMs;
+  const weg = auf ? auf(einsatz) - einsatz : 0;
+  return { dunkelMs: warten ? warten * barMs + weg : 0, einsatzMs: einsatz + weg };
 }
 
 export type VorspannState = {

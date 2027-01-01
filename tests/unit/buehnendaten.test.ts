@@ -77,6 +77,16 @@ describe("Bühnendaten fürs Debug-Panel", () => {
     expect(text({ sicher: true, danebenMs: -32 })).toContain("bestätigt · 32 ms neben dem gehörten");
   });
 
+  it("Eins im Takt: gerade gehört oder aus dem Song-Gedächtnis", () => {
+    const text = (abMs?: number) => {
+      const eins = { stellen: [1000], bpm: 124, seen: 2, ...(abMs !== undefined && { abMs }) };
+      const song = { ...ctx.song, memory: { drops: [], plays: 2, eins } };
+      return buehneAus(stand(1000), [], { ...ctx, song }).besonderes.find((b) => b.startsWith("Eins im Takt"));
+    };
+    expect(text()).toContain("aus dem Song-Gedächtnis (2× gehört)");
+    expect(text(42_000)).toContain("gehört, gilt ab 42 s");
+  });
+
   it("bekannte Drops, Breaks und seltene Momente stehen in der Vorschau", () => {
     const c = { ...choreo, knownDrops: [1200], knownPauses: [{ startMs: 1100, endMs: 1300 }] };
     const namen = buehneAus(stand(1000, { choreo: c }), [], ctx).kommt.map((k) => k.name);

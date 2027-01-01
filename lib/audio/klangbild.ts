@@ -12,6 +12,7 @@ export const KLANGBILD_MS = 125;
 /** Tonumfang (Hz): Grundton der Bassgitarre bis Obertöne der Stimme */
 const VON_HZ = 98;
 const BIS_HZ = 2100;
+const BASS_HZ = [40, 330] as const;
 /** Nur Spitzen zählen, die so viel (dB) über ihrer Umgebung liegen: Becken und Rauschen haben keine Tonhöhe */
 const SPITZE_DB = 6;
 /** Umgebung einer Spitze (Bins je Seite) */
@@ -28,12 +29,11 @@ const BAENDER: ReadonlyArray<readonly [number, number]> = [
 export const TOENE = 12;
 const BAND_ZAHL = BAENDER.length;
 
-/** Klangbild eines dB-Spektrums (`KLANGBILD_FFT`): 12 Tonklassen (Amplitude), dann die Pegel der Bänder (dB) */
-export function klangbild(db: ArrayLike<number>, sampleRate: number, fftSize = KLANGBILD_FFT): number[] {
-  const hz = sampleRate / fftSize;
-  const out = new Array<number>(TOENE + BAND_ZAHL).fill(0);
-  const a = Math.max(UMGEBUNG + 1, Math.floor(VON_HZ / hz));
-  const b = Math.min(db.length - UMGEBUNG - 1, Math.ceil(BIS_HZ / hz));
+/** Amplitude je Tonklasse (c … h) zwischen zwei Frequenzen eines dB-Spektrums */
+function tonklassen(db: ArrayLike<number>, hz: number, vonHz: number, bisHz: number): number[] {
+  const out = new Array<number>(TOENE).fill(0);
+  const a = Math.max(UMGEBUNG + 1, Math.floor(vonHz / hz));
+  const b = Math.min(db.length - UMGEBUNG - 1, Math.ceil(bisHz / hz));
   let summe = 0;
   for (let i = a - UMGEBUNG; i <= a + UMGEBUNG; i++) summe += Math.max(db[i]!, -140);
   for (let i = a; i < b; i++) {
@@ -52,6 +52,17 @@ export function klangbild(db: ArrayLike<number>, sampleRate: number, fftSize = K
     }
     summe += Math.max(db[i + UMGEBUNG + 1]!, -140) - Math.max(db[i - UMGEBUNG]!, -140);
   }
+  return out;
+}
+
+/** Tonklassen der Bassgitarre: sie spielt auf der Eins meist den neuen Grundton (lib/audio/eins-ohr.ts) */
+export const bassToene = (db: ArrayLike<number>, sampleRate: number, fftSize = KLANGBILD_FFT) =>
+  tonklassen(db, sampleRate / fftSize, BASS_HZ[0], BASS_HZ[1]);
+
+/** Klangbild eines dB-Spektrums (`KLANGBILD_FFT`): 12 Tonklassen (Amplitude), dann die Pegel der Bänder (dB) */
+export function klangbild(db: ArrayLike<number>, sampleRate: number, fftSize = KLANGBILD_FFT): number[] {
+  const hz = sampleRate / fftSize;
+  const out = [...tonklassen(db, hz, VON_HZ, BIS_HZ), ...new Array<number>(BAND_ZAHL).fill(0)];
   BAENDER.forEach(([lo, hi], n) => {
     const von = Math.max(1, Math.floor(lo / hz));
     const bis = Math.min(db.length - 1, Math.ceil(hi / hz));

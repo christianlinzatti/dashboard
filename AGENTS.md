@@ -261,6 +261,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   FMA-Nummern darin gibt es ganze Songs: `fma_full.zip` (os.unil.cloud.switch.ch, 879 GiB) erlaubt Teilabrufe – Verzeichnis am Ende lesen, dann
   einzelne MP3s per `curl -r` holen (Verfahren 12 = bzip2). Bei seltenen Dingen zählt der Fehlalarm, nicht die Trefferquote: höchstens
   drei von hundert Songs sind Walzer, schon 1 % Fehlalarm macht jeden zweiten Fund falsch – darum Hunderte Gegenbeispiele prüfen, nicht Dutzende.
+- **Ganze Songs mit Zeilenzeiten:** `jamendolyrics/jamendolyrics` auf Hugging Face (79 Songs, auch deutsche, Rock und Hip-Hop, frei zu laden; die echten MP3s liegen
+  unter `subsets/<sprache>/mp3/`, `mp3/` enthält nur Verweise). Schläge und Einsen dazu liefert `beat-this`. Damit lässt sich die ganze Kette messen: Songtext →
+  `detectSections` → `planChoreography` → wo beginnt der Teil in der Musik? Genau das nachrechnen, nicht nur den Erkenner – dort fiel auf, dass lange Teile wegliefen.
+- **Im Plan ab einem Teilbeginn weiterzählen** (`t + n * barMs`) stimmt nur etwa eine halbe Minute, das Tempo ist auf ganze BPM gerundet: über `auf()` (`aufEins`) gehen.
 - **Songstruktur prüfen:** Songs mit bekanntem Aufbau als MIDI erzeugen und mit `fluidsynth` + `fluid-soundfont-gm` (Ubuntu)
   rendern, dazu eine Fassung mit Nachhall, Rauschen und beschnittenen Höhen (`ffmpeg` `aecho`, `lowpass`); die Titel aus
   `fretsonfire-songs-*` haben in `notes.mid` echte Noten zum Vergleichen. Schwellen nicht per Suche auf diese Songs
