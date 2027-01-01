@@ -15,9 +15,24 @@ const HZ = RATE / FFT;
 const BPM = 120;
 const SCHLAG_S = 60 / BPM;
 
-type Takt = { bass: readonly number[]; snare: readonly number[]; grundton: (takt: number) => number };
+type Takt = {
+  bass: readonly number[];
+  snare: readonly number[];
+  grundton: (takt: number) => number;
+  /** was am Schlag `n` (gezählt ab der ersten Eins) spielt; ohne Angabe alles */
+  spielt?: (n: number) => { bass: boolean; hihat: boolean };
+};
 const POP: Takt = { bass: [0, 2], snare: [1, 3], grundton: (takt) => [0, 5, 7, 9][takt % 4]! };
 const TECHNO: Takt = { bass: [0, 1, 2, 3], snare: [], grundton: () => 0 };
+
+/** Techno, in dem Bassdrum und Hi-Hat abwechselnd aus- und wieder einsetzen, an den genannten Schlägen */
+const mitUmbruechen = (an: readonly number[]): Takt => ({
+  ...TECHNO,
+  spielt: (n) => {
+    const teil = an.filter((a) => n >= a).length % 4;
+    return { bass: teil !== 3, hihat: teil !== 1 };
+  },
+});
 
 /** Spielt dem Ohr Takte vor, deren Eins auf `eins` (gezählte Schläge ab 0) liegt; gibt die gehörten Einsen (s) zurück */
 function hoere(ohr: EinsOhr, was: Takt, eins: number, schlaege: number, ab = 0): number[] {
@@ -29,10 +44,11 @@ function hoere(ohr: EinsOhr, was: Takt, eins: number, schlaege: number, ab = 0):
     const stelle = (((n - eins) % 4) + 4) % 4;
     const seit = (q - n) * SCHLAG_S;
     const klingt = (an: boolean, dauer: number) => (an && seit < dauer ? 40 : 0);
-    const hihat = (seit * 1000) % 250 < 25 ? 30 : 0;
+    const spielt = was.spielt?.(n - eins) ?? { bass: true, hihat: true };
+    const hihat = spielt.hihat && (seit * 1000) % 250 < 25 ? 30 : 0;
     const db = Float32Array.from({ length: FFT / 2 }, (_, k) => {
       const hz = k * HZ;
-      if (hz < 150) return -90 + klingt(was.bass.includes(stelle), 0.1);
+      if (hz < 150) return -90 + klingt(spielt.bass && was.bass.includes(stelle), 0.1);
       if (hz > 1200 && hz < 6000) return -90 + klingt(was.snare.includes(stelle), 0.08);
       return hz > 6000 ? -90 + hihat : -90;
     });
@@ -60,6 +76,16 @@ describe("Eins im Takt hören", () => {
 
   it("schweigt, wenn nichts die Eins verrät: gleichmäßige Bassdrum mit Hi-Hat", () => {
     expect(hoere(new EinsOhr(), TECHNO, 0, 48)).toEqual([]);
+  });
+
+  it.each([0, 1, 2, 3])("Techno: wo Bassdrum und Hi-Hat ein- und aussetzen, liegt die Eins (Schlag %i)", (eins) => {
+    const gehoert = hoere(new EinsOhr(), mitUmbruechen([16, 32, 48, 64]), eins, 84);
+    expect(gehoert.length).toBeGreaterThan(5);
+    expect(new Set(gehoert.map(stelleVon))).toEqual(new Set([eins]));
+  });
+
+  it("Umbrüche an wechselnden Stellen im Takt verraten nichts", () => {
+    expect(hoere(new EinsOhr(), mitUmbruechen([16, 33, 50, 67]), 0, 84)).toEqual([]);
   });
 
   it("zählt neu, wenn der Schlag springt, und behält den alten Song nicht", () => {
