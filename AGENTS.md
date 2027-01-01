@@ -265,6 +265,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   unter `subsets/<sprache>/mp3/`, `mp3/` enthält nur Verweise). Schläge und Einsen dazu liefert `beat-this`. Damit lässt sich die ganze Kette messen: Songtext →
   `detectSections` → `planChoreography` → wo beginnt der Teil in der Musik? Genau das nachrechnen, nicht nur den Erkenner – dort fiel auf, dass lange Teile wegliefen.
 - **Im Plan ab einem Teilbeginn weiterzählen** (`t + n * barMs`) stimmt nur etwa eine halbe Minute, das Tempo ist auf ganze BPM gerundet: über `auf()` (`aufEins`) gehen.
+  Ist die Eins bekannt, beginnt die erste Phrase bis zu einem Takt **vor** 0 – ab `c.phrases[0].startMs` zählen, nicht ab 0.
 - **Songstruktur prüfen:** Songs mit bekanntem Aufbau als MIDI erzeugen und mit `fluidsynth` + `fluid-soundfont-gm` (Ubuntu)
   rendern, dazu eine Fassung mit Nachhall, Rauschen und beschnittenen Höhen (`ffmpeg` `aecho`, `lowpass`); die Titel aus
   `fretsonfire-songs-*` haben in `notes.mid` echte Noten zum Vergleichen. Schwellen nicht per Suche auf diese Songs

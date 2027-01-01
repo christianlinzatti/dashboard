@@ -104,22 +104,30 @@ export function mergeEinsen(alt: GemerkteEinsen | undefined, neu: Einsen | undef
 }
 
 /**
- * Rückt eine Songzeit auf die nächste Eins (höchstens zwei Schläge); der Songanfang und was schon läuft (`abMs`) bleiben, wo sie sind.
+ * Rückt eine Songzeit auf die nächste Eins (höchstens zwei Schläge); was schon läuft (`abMs`), bleibt, wo es ist.
  * null: keine bekannt, oder es wird in einem anderen Tempo getanzt.
  */
 export function aufEins(e: GemerkteEinsen | undefined, bpm: number): ((t: number) => number) | null {
   if (!e || !gleichesTempo(e.bpm, bpm)) return null;
-  return (t) => (t > (e.abMs ?? 0) ? Math.round(naechsteEins(e, t)) : t);
+  return (t) => (t > (e.abMs ?? -Infinity) ? Math.round(naechsteEins(e, t)) : t);
 }
 
-/** Abschnitte auf die Einsen rücken (`auf` aus `aufEins`) */
+/**
+ * Abschnitte auf die Einsen rücken (`auf` aus `aufEins`). Der erste beginnt auf der letzten Eins vor dem Songanfang (bis zu einem Takt
+ * unter null): So zählen Tänze, Licht und Kamera auch im Intro im Takt der Musik, ohne dass am Anfang etwas fehlt.
+ */
 export function abschnitteAufEins(sections: Section[], auf: (t: number) => number, barMs: number): Section[] {
   const ab: number[] = [];
   for (const { startMs } of sections) {
-    const t = auf(startMs);
+    const eins = auf(startMs);
+    const t = !ab.length && startMs === 0 && eins > 0 ? auf(eins - barMs) : eins;
     // zwei Teile auf derselben Eins: der zweite einen Takt später, sonst bliebe vom ersten nichts
     ab.push(t !== startMs && t < (ab.at(-1) ?? -Infinity) + barMs / 2 ? auf(t + barMs) : t);
   }
   const ende = sections.at(-1)?.endMs ?? 0;
-  return sections.map((s, i) => ({ ...s, startMs: ab[i]!, endMs: ab[i + 1] ?? ende })).filter((s) => s.endMs > s.startMs);
+  const neu = sections.map((s, i) => ({ ...s, startMs: ab[i]!, endMs: ab[i + 1] ?? ende })).filter((s) => s.endMs > s.startMs);
+  // vom ersten Teil bliebe nur ein Augenblick zu sehen: der zweite beginnt schon vor dem Songanfang
+  const [erster, zweiter] = neu;
+  if (!erster || !zweiter || erster.startMs === 0 || erster.endMs > barMs / 2) return neu;
+  return [{ ...zweiter, startMs: erster.startMs }, ...neu.slice(2)];
 }

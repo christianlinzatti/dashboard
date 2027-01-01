@@ -635,7 +635,7 @@ export function planChoreography(
   const einrichten =
     opts.anschluss && opts.anschluss !== "runter" && opts.anschluss !== "hoch"
       ? null
-      : planEinrichten(opts.phase, intro?.endMs, barMs);
+      : planEinrichten(opts.phase, intro?.endMs, barMs, auf);
   // eigene Zufallsfolge: ändert nichts an den übrigen Entscheidungen
   // … und was heute schon in einem anderen Song lief, kommt an diesem Abend nicht noch einmal (Zufall auf 1 = nie)
   const heute = (art: SeltenerMoment, roll: number) => (opts.gelaufen?.includes(art) ? 1 : roll);
