@@ -250,6 +250,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Mikrofon-Erkenner nie Bilder zählen lassen, immer die Zeit:** Solange die Bühne zeichnet, kommen sie nicht alle 10 ms, sondern mit Lücken. Der
   Tempo-Messer zählte jedes als 10 ms und rastete deshalb fast nie ein, mit gleichmäßigen Bildern gemessen sah alles gut aus. Zum Messen neben „alle 10 ms“
   immer auch „30 Bilder/s, jedes hält die Abfrage 18–26 ms auf“ rechnen.
+- **Erkenner nicht nur am Ende des Stücks werten:** auch zählen, wie viel Zeit davor falsch, offen und richtig war, und von mehreren Startstellen messen –
+  ein Stück stand am Ende richtig, lief davor aber 85 s falsch; im Browser (75 s) sah es deshalb wie ein Fehler der Messung aus.
 - **Echter Techno zum Messen:** `fma_metadata.zip` (gleicher Ort wie `fma_full.zip`) nennt Genre, Länge und Künstler; „Techno“ haben 2014 Stücke von 505 Künstlern,
   einzeln per Teilabruf holen. Nur etwa jedes zweite taugt als Bezug für die Eins: `beat-this` ist dort oft unsicher, darum ein festes Raster durch seine Schläge legen und
   nur Stücke nehmen, in denen mindestens 80 % seiner Einsen auf derselben Stelle liegen. Es rundet auf 20 ms – das Tempo aus dem Raster rechnen, nicht aus dem Median der Abstände.
