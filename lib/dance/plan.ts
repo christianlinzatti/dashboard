@@ -76,7 +76,7 @@ import {
   type Phrase,
   type Choreography,
 } from "@/lib/dance/typen";
-import { biggest, rankOf, sectionFit, clipSize, rampFit } from "@/lib/dance/clip-wahl";
+import { biggest, gehetzt, rankOf, sectionFit, clipSize, rampFit } from "@/lib/dance/clip-wahl";
 import { farewell, fanShots, waveShots, momentFor, directives } from "@/lib/dance/plan-regeln";
 import { clipBeatAt, withSide, lastPart, moveClips } from "@/lib/dance/bewegung";
 
@@ -296,6 +296,11 @@ export function planChoreography(
     const alle = [...ENERGY_CLIPS[e], ...mixamoForEnergy(e, genres)];
     return alle.filter(auswahl.passt);
   };
+  // Kontrast: der Lead tanzt in vollem Tempo – nichts, was dafür zu schnell wäre
+  const vollesTempo = (clips: string[]) => {
+    const passt = clips.filter((c) => !gehetzt(c, timeScale, takt));
+    return passt.length ? passt : clips;
+  };
   const einstieg = (alt: string, beatOld: number, neu: string) => bestEntry(alt, beatOld, neu, takt === 3 ? 3 : 2);
 
   const cast = [...song.cast].sort((a, b) => rankOf(a) - rankOf(b) || Math.abs(a.position) - Math.abs(b.position));
@@ -321,7 +326,7 @@ export function planChoreography(
   // wer das erste Solo bekommt, gehört zum Ritual
   let solos = opts.ritual?.solo ?? 0;
 
-  const { rampPhrase, addAnswer, callAndResponse, pairUp, breakLoops, limitUnison } = phrasenWerkzeug({
+  const { halbOf, rampPhrase, addAnswer, callAndResponse, pairUp, breakLoops, limitUnison } = phrasenWerkzeug({
     song,
     cast,
     order,
@@ -393,8 +398,6 @@ export function planChoreography(
       const moment: Moment = planned === "synchron" && inUnison && inSection > 0 ? "kanon" : planned;
       inSection++;
       const sync: boolean = moment === "synchron";
-      // Halftime: in der Bridge tanzt die Gruppe ihre Clips auf halber Geschwindigkeit (nicht im Solo – die Crew hält still)
-      const halftime = sec.kind === "bridge" && moment !== "solo" && takt === 4;
       // Thema mit Variation: im zweiten Refrain tanzt die Gruppe die Routine (samt Antwort) seitenverkehrt
       const mirrored =
         sec.kind === "chorus" && chorusNo === MIRRORED_CHORUS && !finalChorus(secIndex) && (sync || moment === "kanon");
@@ -479,7 +482,7 @@ export function planChoreography(
           const opts = pool(id, [...recent[id]!, ...used]);
           const drawn = opts.length ? r.weighted(opts) : IDLE_CLIP;
           // Kontrast: der Lead nimmt die größte Figur aus seiner Auswahl (Zufall verbraucht wie im freien Tanz)
-          const clip = moment === "kontrast" && i === 0 && opts.length ? biggest(opts.map(([c]) => c)) : drawn;
+          const clip = moment === "kontrast" && i === 0 && opts.length ? biggest(vollesTempo(opts.map(([c]) => c))) : drawn;
           used.add(clip);
           moves[id] = clip;
         });
@@ -518,8 +521,7 @@ export function planChoreography(
             if (!(moment === "kanon" || sync || moment === "solo" || i === 0)) r.pick([0, 2, 4]);
             const beforeMove = prev?.moves[id];
             const before = beforeMove && lastPart(beforeMove);
-            // Kontrast: die Crew tanzt auf halber Geschwindigkeit, der Lead in vollem Tempo
-            const half = halftime || (moment === "kontrast" && i > 0 && takt === 4);
+            const half = halbOf({ section: sec.kind, moment }, id, clip);
             // läuft der Clip weiter, bleibt alles, wie es ist
             if (
               before?.clip === clip &&

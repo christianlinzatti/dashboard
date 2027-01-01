@@ -12,6 +12,12 @@ export function clipBeatAt(m: Pick<Move, "clipStartMs" | "offsetBeats" | "half">
 /** Halftime-Phrase: die ganze Gruppe tanzt ihre Clips auf halber Geschwindigkeit (im Kontrast nur die Crew) */
 export const isHalftime = (p: Pick<Phrase, "moves">) => Object.values(p.moves).every((m) => m.half);
 
+/** Tanzt diese Figur zur Songzeit `t` in halbem Tempo? Ohne Figur: die ganze Gruppe */
+export function halbAt(p: Pick<Phrase, "moves" | "startMs" | "endMs">, t: number, id?: string): boolean {
+  const m = id === undefined ? undefined : p.moves[id];
+  return m ? !!moveParts(m, p.startMs, p.endMs).findLast((x) => x.from <= t)?.part.half : isHalftime(p);
+}
+
 /** Bewegung bzw. Schritt seitenverkehrt oder normal */
 export function withSide<T extends { mirror?: true }>(m: T, mirror: boolean): T {
   const { mirror: _old, ...rest } = m;

@@ -107,7 +107,10 @@ export type Move = {
   lagMs?: number;
   /** Gruppe folgt dem Lead: beim Wechsel in eine gemeinsame Bewegung steigt diese Figur so viele Schläge später ein */
   followBeats?: number;
-  /** Halftime (Bridge): der Clip läuft auf halber Geschwindigkeit – ein Clip-Schlag je zwei Song-Schläge, im Raster */
+  /**
+   * Halbes Tempo: ein Clip-Schlag je zwei Song-Schläge, im Raster – in der Bridge (Halftime), für die Crew im Kontrast und bei Aufnahmen, die
+   * zu diesem Song sonst gehetzt liefen (`gehetzt` in lib/dance/clip-wahl.ts)
+   */
   half?: true;
   /**
    * Seitenverkehrt (lib/dance/mirror.ts): bei Paaren das Spiegelbild der Partnerin bzw. des Partners, im zweiten Refrain

@@ -9,6 +9,8 @@ import { themeIds, lyricsEffects, type ThemeId, type LyricsEffect } from "@/lib/
 import { quietHoursFromParam } from "@/lib/live/quiet-hours";
 import { eveningPhases } from "@/lib/show/evening";
 import { HANDSCHRIFTEN } from "@/lib/dance/typen";
+import { RICHTUNGEN } from "@/lib/playlists/richtung";
+import { bpmParam } from "@/lib/song-context/demo-song";
 import { stimmungParam } from "@/lib/show/stimmung";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -34,6 +36,8 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       quietHours={quietHoursFromParam(one(sp.ruhe))}
       avatars={one(sp.avatare)?.split(",").slice(0, 7)}
       avatarStyle={one(sp.stil) === "chibi" ? "chibi" : undefined}
+      bpm={bpmParam(one(sp.bpm))}
+      richtung={RICHTUNGEN.find((r) => r === one(sp.richtung))}
       canvasDemo={one(sp.canvas)}
       canvasDemoOnStage={one(sp.canvasort) === "buehne"}
       evening={eveningPhases.find((p) => p === one(sp.abend))}

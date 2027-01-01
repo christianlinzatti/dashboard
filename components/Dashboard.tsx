@@ -26,6 +26,7 @@ import { Feature } from "./dashboard/Feature";
 import { HudArea } from "./dashboard/HudArea";
 import { Stage, StageArea } from "./dashboard/StageArea";
 import { SystemLayer } from "./dashboard/SystemLayer";
+import type { DemoAnders } from "@/lib/song-context/demo-song";
 import { useDemoSong } from "./dashboard/useDemoSong";
 import { useKioskRuntime } from "./dashboard/useKioskRuntime";
 import { useLiveData } from "./dashboard/useLiveData";
@@ -39,6 +40,9 @@ type Props = {
   avatars?: string[];
   /** Demo: Avatar-Stil (?stil=chibi) */
   avatarStyle?: AvatarStyle;
+  /** Demo: anderes Tempo (?bpm=180) und andere Musikrichtung (?richtung=deutschrock) */
+  bpm?: DemoAnders["bpm"];
+  richtung?: DemoAnders["richtung"];
   /** Demo: Canvas-Vorschau (?canvas=<url>) ohne Spotify */
   canvasDemo?: string;
   /** Demo: Canvas auf der LED-Wand statt Vollbild (?canvasort=buehne) */
@@ -102,7 +106,14 @@ export function Dashboard(props: Props) {
 
   useKioskRuntime(live);
   const status = useLiveData(demo);
-  useDemoSong({ demo, t: props.t, castIds: props.avatars, avatarStyle: props.avatarStyle });
+  useDemoSong({
+    demo,
+    t: props.t,
+    castIds: props.avatars,
+    avatarStyle: props.avatarStyle,
+    bpm: props.bpm,
+    richtung: props.richtung,
+  });
   // Mikrofon: im Live-Betrieb; in Demos nur mit ?mic=1 (Screenshots bleiben reproduzierbar)
   const micCtl = useMicAnalysis(live || !!mic);
 

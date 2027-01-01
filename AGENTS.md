@@ -151,6 +151,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`ALLOWED_SPOTIFY_USERS`, `SESSION_SECRET`), scheitern acht Unit-Tests zu Anmeldung und Sitzung (`photo`, `session`,
   `server`, `up-next`), obwohl nichts kaputt ist.
   Unit-Tests nicht neben einem E2E-Lauf starten: einzelne laufen dann in das 5-s-Zeitlimit.
+- **Unit-Tests mit viel Rechnerei:** In der CI (mit Abdeckung, vier Kerne geteilt) dauern sie bis zu zwanzigmal so lange wie lokal, das Zeitlimit je Fall sind 5 s. Was
+  lokal über 0,2 s braucht, mit `it.each` in kleinere Fälle teilen und Pläne (`planChoreography`) nicht mehrfach rechnen.
 - **Unit-Tests lesen nur eingecheckte Dateien:** `public/avatars/` (u. a.) entsteht erst beim `prebuild`, CI führt die
   Unit-Tests davor aus – Figuren in Tests aus `avatars/` laden (lokal klappt es nach einem Build trotzdem, Fehler erst in CI).
 - **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`
@@ -274,6 +276,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Werte für Figuren aus Effekten:** Der Director ersetzt `frameRef.current` in jedem Bild durch ein neues Objekt; die
   Effekte (`components/stage/effects/index.tsx`, `useFrame` mit −0,5) laufen davor. Was die Figuren aus Effekt-Einsätzen
   brauchen (z. B. Ausweichen vor den Funken), im Director aus den `cues` berechnen, nicht von den Effekten ins Frame schreiben.
+- **Blitze (Stroboskop, Blinder) gemeinsam zählen:** höchstens drei je Sekunde (Lichtempfindlichkeit), auch wenn zwei Lampenarten sich abwechseln.
+  Neue Blitze in `tests/unit/blitze.test.ts` mitzählen und mit `?bpm=190` ansehen (Demos haben sonst höchstens 132 BPM).
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

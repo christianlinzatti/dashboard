@@ -88,3 +88,22 @@ test("Live: ein früher gehörter Dreiertakt gilt von Anfang an, mit seinem Temp
 test("Tempo-API nur mit Anmeldung", async ({ request }) => {
   expect((await request.get("/api/tempo?isrc=USUG11904206")).status()).toBe(401);
 });
+
+test("Demo in anderem Tempo und anderer Richtung (?bpm, ?richtung), Unsinn zählt nicht", async ({ page }) => {
+  // nur die Daten zählen: ohne 3D-Bild
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, art: string, ...rest: unknown[]) {
+      return art.startsWith("webgl") ? null : (original as (...a: unknown[]) => unknown).call(this, art, ...rest);
+    } as typeof original;
+  });
+  type Stand = { song?: { music?: { bpmHint?: number; genres?: string[] } }; live?: { bpm?: number } };
+  const stand = async () => {
+    const c = await debugContext<Stand>(page).catch(() => null);
+    return [c?.song?.music?.bpmHint, c?.live?.bpm, c?.song?.music?.genres?.[0]];
+  };
+  await page.goto("/?demo=neonlicht&t=46000&debug=1&bpm=180&richtung=deutschrock");
+  await expect.poll(stand, { timeout: 20_000 }).toEqual([180, 180, "deutschrock"]);
+  await page.goto("/?demo=neonlicht&t=46000&debug=1&bpm=900&richtung=polka");
+  await expect.poll(stand, { timeout: 20_000 }).toEqual([124, 124, "dance pop"]);
+});
