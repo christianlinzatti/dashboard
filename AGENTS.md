@@ -94,7 +94,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   (`20_000 + Date.now() - start`, siehe `original.spec.ts`) und kurze Momente erst auslösen, wenn die Bühne läuft (`canvas[data-warmup]`).
 - **Tests, die nur Meldungen oder Abfragen prüfen, ohne 3D-Bild laufen lassen** (`getContext("webgl…")` → `null`, siehe `gespraech.spec.ts`):
   Der Aufbau der Bühne hält die Seite in der CI bei 1920×1200 viele Sekunden auf, Fristen reißen dann ohne Fehler im Programm. Lokal
-  nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4.
+  nachstellen: `taskset -c 0,1`, `--workers=2` und per CDP `Emulation.setCPUThrottlingRate` 4. Braucht der Test ein Stück Bühne (Foto auf der
+  LED-Wand), `&qualitaet=niedrig` in die Adresse setzen; nachstellen mit `taskset -c 0` und `--workers=2` (`booklet.spec.ts`).
 - **Was an einer Songstelle auslöst, darf kein kurzes Zeitfenster haben:** Auf langsamen Geräten und in der CI liegen beim Bühnenumbau 1–3 s zwischen zwei
   Bildern, ein Fenster von 400 ms wird dann übersprungen (`istDran` in `lib/live/mitruf-ton.ts`: der Chor steigt verspätet ein). Und ein Hänger ist
   kein Sprung im Song: Songzeit gegen die Uhr vergleichen (`istSprung`). Nachstellen: `taskset -c 0,1`, `--repeat-each=5` und CPU-Drosselung per CDP.
