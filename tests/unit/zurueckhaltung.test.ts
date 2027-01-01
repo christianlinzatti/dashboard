@@ -27,20 +27,60 @@ const input = (t: number, ruhe?: number) => ({
 
 describe("Zurückhaltung bei unsicherem Schlag", () => {
   it("Sicherheit: bekanntes Tempo ohne Mikrofon sicher, geschätztes unsicher; mit Mikrofon nach Einrasten und Tracker", () => {
-    expect(beatSicherheit({ horcht: false, micActive: false, tempoLocked: false, bpmConfidence: 0, tempoKnown: true })).toBe(1);
-    expect(beatSicherheit({ horcht: false, micActive: false, tempoLocked: false, bpmConfidence: 0, tempoKnown: false })).toBe(
-      SICHERHEIT_GESCHAETZT,
-    );
-    const sicher = beatSicherheit({ horcht: false, micActive: true, tempoLocked: true, bpmConfidence: 0.6, tempoKnown: true });
-    const wackelig = beatSicherheit({ horcht: false, micActive: true, tempoLocked: true, bpmConfidence: 0.1, tempoKnown: true });
-    const suchend = beatSicherheit({ horcht: false, micActive: true, tempoLocked: false, bpmConfidence: 0.1, tempoKnown: false });
+    expect(
+      beatSicherheit({
+        horcht: false,
+        micActive: false,
+        tempoLocked: false,
+        gridAnchorMs: null,
+        bpmConfidence: 0,
+        tempoKnown: true,
+      }),
+    ).toBe(1);
+    expect(
+      beatSicherheit({
+        horcht: false,
+        micActive: false,
+        tempoLocked: false,
+        gridAnchorMs: null,
+        bpmConfidence: 0,
+        tempoKnown: false,
+      }),
+    ).toBe(SICHERHEIT_GESCHAETZT);
+    const sicher = beatSicherheit({
+      horcht: false,
+      micActive: true,
+      tempoLocked: true,
+      gridAnchorMs: null,
+      bpmConfidence: 0.6,
+      tempoKnown: true,
+    });
+    const wackelig = beatSicherheit({
+      horcht: false,
+      micActive: true,
+      tempoLocked: true,
+      gridAnchorMs: null,
+      bpmConfidence: 0.1,
+      tempoKnown: true,
+    });
+    const suchend = beatSicherheit({
+      horcht: false,
+      micActive: true,
+      tempoLocked: false,
+      gridAnchorMs: null,
+      bpmConfidence: 0.1,
+      tempoKnown: false,
+    });
     // neuer Song: solange das Mikrofon noch horcht, gilt, was ohne Mikrofon gälte
     for (const tempoKnown of [true, false]) {
-      const w = { tempoLocked: false, bpmConfidence: 0, tempoKnown };
+      const w = { tempoLocked: false, gridAnchorMs: null, bpmConfidence: 0, tempoKnown };
       expect(beatSicherheit({ ...w, micActive: true, horcht: true })).toBe(
         beatSicherheit({ ...w, micActive: false, horcht: false }),
       );
     }
+    // der Schlag ist schon zu hören, das Tempo noch nicht selbst gemessen: gilt wie eingerastet
+    const gehoert = { horcht: false, micActive: true, tempoLocked: false, gridAnchorMs: 4000, tempoKnown: true };
+    expect(beatSicherheit({ ...gehoert, bpmConfidence: 0.6 })).toBe(1);
     expect(sicher).toBe(1);
     expect(wackelig).toBeLessThan(sicher);
     expect(suchend).toBeLessThan(wackelig);

@@ -381,7 +381,7 @@ export type Live = {
   /** 0..1 innerhalb des aktuellen Schlags */
   beatPhase: number;
   beatCount: number;
-  /** Songzeit (ms) eines Schlags – Raster für die Tanz-Synchronisation */
+  /** Songzeit (ms) eines Schlags – Raster für die Tanz-Synchronisation; null, bis er sicher zu hören ist (lib/audio/schlag-ohr.ts) */
   gridAnchorMs: number | null;
   /** Songzeit (ms) des letzten erkannten Drops */
   lastDropMs: number | null;

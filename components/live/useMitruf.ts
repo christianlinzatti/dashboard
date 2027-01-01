@@ -65,9 +65,7 @@ export function useMitruf(enabled: boolean) {
         if (!song || !playback.isPlaying || plan?.trackKey !== song.trackKey) return;
         const { crowdSound, djSound } = settings.getState();
         const raster =
-          live.tempoLocked && live.gridAnchorMs !== null
-            ? { schlagMs: rasterMs(live.bpm, taktOf(song)), ankerMs: live.gridAnchorMs }
-            : null;
+          live.gridAnchorMs !== null ? { schlagMs: rasterMs(live.bpm, taktOf(song)), ankerMs: live.gridAnchorMs } : null;
         if (djSound)
           for (const geplant of plan.pult) {
             const p = { ...geplant, startMs: planuhr.echt(geplant.startMs), endMs: planuhr.echt(geplant.endMs) };

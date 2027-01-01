@@ -107,7 +107,7 @@ function hoeren(sig: Float32Array, gesang: (t: number) => boolean | null, laut =
   const fills: number[] = [];
   for (const [k, db] of spektren(laut === 1 ? sig : sig.map((v) => v * laut)).entries()) {
     const t = k * 0.01;
-    const f = analyse.push(db, t, 0.01, { gesang: gesang(t), beatS: BEAT });
+    const f = analyse.push(db, t, 0.01, { gesang: gesang(t), beatS: BEAT, bpm: null });
     verlauf.push({ t, art: f.dynamik.art });
     if (f.dynamik.fill) fills.push(t);
   }

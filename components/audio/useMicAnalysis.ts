@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { beatStride, rasterMs, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
+import { ankerNachWechsel, rasterMs, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
 import { HAT_OPEN_CHECK_S, NO_ROLL, rollStartOf, snareRollStep, type SnareRoll } from "@/lib/audio/drums";
 import { ApplauseMeter } from "@/lib/audio/applause";
 import { startMic, type MicHandle, type MicKontext } from "@/lib/audio/mic";
@@ -77,6 +77,8 @@ export function useMicAnalysis(enabled: boolean) {
     setMic("startet");
     const lock = new TempoLock();
     let anchor: number | null = null;
+    /** Tempo (ganze BPM), zu dem das Raster gehört */
+    let rasterBpm = 0;
     let roll: SnareRoll = NO_ROLL;
     let frame = 0;
     // letzte Songzeit mit Gesang (aus den synchronen Lyrics)
@@ -107,11 +109,16 @@ export function useMicAnalysis(enabled: boolean) {
     // Was die Lyrics über den Gesang wissen, hilft beim Erkennen von Solo und A cappella (nur mit Zeitstempeln)
     const kontext = (): MicKontext => {
       const { song, derived, live, playback, positionMs, frozen } = songContext.getState();
+      const bekannt = live.tempoLocked || !!(song?.music.bpmHint ?? song?.memory?.bpm);
       const t = frozen ? positionMs : positionAt(playback, performance.now(), song?.track.durationMs);
       const synchron = !!song?.lyrics?.lines.length && song.lyrics.quality !== "plain";
       if (derived.lineActive) gesungenMs = t;
       const nach = gesungenMs !== null && t >= gesungenMs && t - gesungenMs < GESANG_NACH_MS;
-      return { gesang: synchron ? derived.lineActive || nach : null, beatS: 60 / live.bpm };
+      return {
+        gesang: synchron ? derived.lineActive || nach : null,
+        beatS: 60 / live.bpm,
+        bpm: bekannt && (frozen || playback.isPlaying) ? Math.round(live.bpm) : null,
+      };
     };
 
     try {
@@ -142,14 +149,17 @@ export function useMicAnalysis(enabled: boolean) {
           songContext.events.emit("tempoLocked", { bpm: locked });
         }
 
-        if (f.beat && playing) {
-          const danceBeatMs = rasterMs(patch.bpm ?? s.live.bpm, s.song ? taktOf(s.song) : 4);
-          if (bs.beatCount % beatStride(danceBeatMs, 60_000 / bs.bpm) === 0) {
-            anchor = updateAnchor(anchor, songMs - LATENCY_MS, danceBeatMs);
-            patch.gridAnchorMs = anchor;
-          }
-          songContext.events.emit("beat", { count: bs.beatCount });
+        // Raster: sobald das Tempo bekannt ist, zählt der gehörte Schlag – auch bevor das Mikrofon das Tempo selbst kennt
+        const bpm = Math.round(patch.bpm ?? s.live.bpm);
+        const takt = s.song ? taktOf(s.song) : 4;
+        if (anchor !== null && bpm !== rasterBpm)
+          patch.gridAnchorMs = anchor = ankerNachWechsel(anchor, rasterBpm, bpm, songMs, takt);
+        if (f.schlag !== null && playing && locked === null) {
+          const schlagMs = songMs - (f.t - f.schlag) * 1000 - LATENCY_MS;
+          patch.gridAnchorMs = anchor = updateAnchor(anchor, schlagMs, 60_000 / bpm, rasterMs(bpm, takt));
         }
+        rasterBpm = bpm;
+        if (f.beat && playing) songContext.events.emit("beat", { count: bs.beatCount });
         if (
           playing &&
           (f.drums.kick ||
@@ -208,6 +218,7 @@ export function useMicAnalysis(enabled: boolean) {
         if (
           ++frame % 2 === 0 ||
           f.beat ||
+          patch.gridAnchorMs !== undefined ||
           f.drop ||
           f.pause.start !== undefined ||
           f.pause.end ||

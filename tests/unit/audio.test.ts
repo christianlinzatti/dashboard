@@ -154,7 +154,7 @@ describe("Spektrum", () => {
   });
 });
 
-import { beatStride, rasterMs, TempoLock, updateAnchor } from "@/lib/audio/lock";
+import { rasterMs, TempoLock, updateAnchor } from "@/lib/audio/lock";
 import { layersAt, partAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
 import { neonlicht } from "@/lib/song-context/fixtures/neonlicht";
@@ -202,21 +202,19 @@ describe("Beat-Raster", () => {
     const tanz = planChoreography(neonlicht, Math.round(125.5)).beatMs;
     let a: number | null = null;
     for (let t = 0; t < 200_000; t += schlag) {
-      a = updateAnchor(a, t, rasterMs(125.5));
+      a = updateAnchor(a, t, schlag, rasterMs(125.5));
       const daneben = (t - a) / tanz;
       expect(Math.abs(daneben - Math.round(daneben))).toBeLessThan(0.05);
     }
   });
 
   it("Anker folgt sanft und springt nie um einen ganzen Schlag", () => {
-    let a = updateAnchor(null, 10_000, 500);
+    let a = updateAnchor(null, 10_000, 500, 500);
     expect(a).toBe(10_000);
-    a = updateAnchor(a, 10_520, 500); // 20 ms später als erwartet
-    expect(a).toBeCloseTo(10_006);
-    a = updateAnchor(a, 30_490, 500); // weit entfernt, aber nur −16 ms Phasenfehler
-    expect(Math.abs(a - 10_006)).toBeLessThan(10);
-    expect(beatStride(1000, 500)).toBe(2);
-    expect(beatStride(500, 500)).toBe(1);
+    a = updateAnchor(a, 10_520, 500, 500); // 20 ms später als erwartet
+    expect(a).toBeCloseTo(10_010);
+    a = updateAnchor(a, 30_490, 500, 500); // weit entfernt, aber nur −20 ms Phasenfehler
+    expect(a).toBeCloseTo(10_000);
   });
 
   it("Tanz-Clips laufen mit Mikro am Raster ausgerichtet", () => {
