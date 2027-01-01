@@ -247,6 +247,43 @@ describe("Tempo-Einrasten", () => {
     // sicher gemessen gilt auch gegen das bekannte Tempo
     expect(nach(153, 0.6, 120)).toBeCloseTo(4, 1);
   });
+
+  /** Messungen nacheinander: [BPM, Sicherheit, Dauer in s]; gibt zurück, was wann (s) einrastete */
+  const verlauf = (...teile: [number, number, number][]) => {
+    const lock = new TempoLock();
+    const neu: [number, number][] = [];
+    let t = 0;
+    for (const [bpm, sicher, dauer] of teile)
+      for (let i = 0; i < dauer * 100; i++, t += 0.01) {
+        const l = lock.push(bpm, sicher, 0.01);
+        if (l !== null) neu.push([l, Math.round(t)]);
+      }
+    return neu;
+  };
+  const springt = (a: number, b: number, sA: number, sB: number, mal: number) =>
+    Array.from({ length: mal }, () => [
+      [a, 0.5, sA],
+      [b, 0.5, sB],
+    ]).flat() as [number, number, number][];
+
+  it("ein falscher Anfang fällt, sobald das richtige Tempo länger zu hören war – auch wenn es nie lange am Stück steht", () => {
+    const neu = verlauf([90, 0.5, 5], ...springt(135, 90, 5, 2, 8));
+    expect(neu.map(([bpm]) => bpm)).toEqual([90, 135]);
+    expect(neu[1]![1]).toBeLessThan(25);
+  });
+
+  it("ein lange gehörtes Tempo hält einer anderen Deutung für einige Sekunden stand, ein echter Tempowechsel gewinnt", () => {
+    expect(verlauf([128, 0.5, 40], [85, 0.5, 12], [128, 0.5, 20])).toEqual([[128, 4]]);
+    const neu = verlauf([128, 0.5, 120], [150, 0.5, 40]);
+    expect(neu.map(([bpm]) => bpm)).toEqual([128, 150]);
+    expect(neu[1]![1]).toBeLessThan(145);
+  });
+
+  it("kurze Unsicherheit wirft nicht zurück, ein umstrittenes Tempo wartet", () => {
+    const schwankt = Array.from({ length: 10 }, (_, i) => [126, i % 2 ? 0.2 : 0.4, 1] as [number, number, number]);
+    expect(verlauf(...schwankt)).toEqual([[126, 6]]);
+    expect(verlauf([100, 0.25, 5], [125, 0.5, 5])).toEqual([]);
+  });
 });
 
 describe("Beat-Raster", () => {

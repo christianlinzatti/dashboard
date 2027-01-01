@@ -125,7 +125,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   bricht nach ≈ 20 s ab): Netzstörung bei GitHub, kein Code-Fehler. Einmal `rerun-failed-jobs`; scheitert auch das,
   einmal im PR vermerken und später mit einem echten Folge-Commit neu anstoßen (kein leerer).
 
-- **Musikrichtungen des Nutzers:** Techno, Deutschrock, Deutschrap und Hip-Hop (von ihm so gesagt, Dezember 2026). Neue Tänze, Momente, Bühnen und Vorschläge
+- **Musikrichtungen des Nutzers:** Techno, Hardtekk, Deutschrock, Deutschrap und Hip-Hop (von ihm so gesagt, Dezember 2026 und Januar 2027). Neue Tänze, Momente, Bühnen und Vorschläge
   darauf ausrichten; für andere Richtungen (weitere Paartänze, Country, Latin …) nichts Neues vorschlagen, Vorhandenes bleibt.
 - **Offene Punkte in `docs/KONZEPT.md`:** Abschnitt 15 sammelt alles noch nicht Umgesetzte. Wer einen Punkt erledigt
   oder einen neuen Folgepunkt (Spalte „Stand / nächster Schritt“ in Stufe 16/17) einträgt, zieht die Übersicht im selben
