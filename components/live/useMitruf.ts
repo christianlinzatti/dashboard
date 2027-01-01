@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { rasterMs } from "@/lib/audio/lock";
 import type { Ausgang } from "@/lib/live/crowd-sound";
-import { istDran, istSprung, spieleMitruf, verstumme } from "@/lib/live/mitruf-ton";
+import { aufDemSchlag, istDran, istSprung, spieleMitruf, verstumme } from "@/lib/live/mitruf-ton";
+import { planuhr } from "@/lib/dance/planuhr";
 import { pultDran, spielePult } from "@/lib/live/pult-ton";
 import { settings } from "@/lib/settings";
 import { taktOf } from "@/lib/song-context/takt";
@@ -68,13 +69,16 @@ export function useMitruf(enabled: boolean) {
             ? { schlagMs: rasterMs(live.bpm, taktOf(song)), ankerMs: live.gridAnchorMs }
             : null;
         if (djSound)
-          for (const p of plan.pult)
+          for (const geplant of plan.pult) {
+            const p = { ...geplant, startMs: planuhr.echt(geplant.startMs), endMs: planuhr.echt(geplant.endMs) };
             if (pultDran(p, positionMs, raster))
-              pult.spiele(p, () => spielePult(p, { positionMs, raster, room: roomFor(song.trackKey) }));
+              pult.spiele(geplant, () => spielePult(p, { positionMs, raster, room: roomFor(song.trackKey) }));
+          }
         if (!crowdSound) return;
-        for (const m of plan.plan)
+        for (const geplant of plan.plan) {
+          const m = aufDemSchlag(geplant);
           if (istDran(m, positionMs, playback.offsetMs))
-            menge.spiele(m, () =>
+            menge.spiele(geplant, () =>
               spieleMitruf(m, {
                 positionMs,
                 offsetMs: playback.offsetMs,
@@ -83,6 +87,7 @@ export function useMitruf(enabled: boolean) {
                 room: roomFor(song.trackKey),
               }),
             );
+        }
       },
     );
     const offSpielt = songContext.subscribe(

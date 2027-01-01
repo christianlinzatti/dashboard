@@ -84,8 +84,9 @@ export const taktuhr = {
   versatzAb: (abMs: number): number => taktuhr.gesamtMs - (taktuhr.phrasen.findLast((p) => p.abMs <= abMs + 1)?.weg ?? 0),
   /**
    * `gehoert`: Anker des gehörten Rasters (nur bei eingerastetem Tempo), sonst null – dann bleibt es beim letzten Versatz.
+   * `planMs` stellt die Plan-Uhr (planuhr.ts) für dasselbe Bild; was zurückkommt, gilt zusammen mit dieser Zeit (`taktMs` zählt für sich).
    */
-  stelle(c: Plan & Pick<Choreography, "trackKey">, t: number, gehoert: number | null) {
+  stelle(c: Plan & Pick<Choreography, "trackKey">, t: number, gehoert: number | null, planMs = t) {
     const neu = this.song !== c.trackKey;
     const dt = t - this.lastMs;
     const sprung = neu || dt < 0 || dt > SPRUNG_MS || this.beatMs !== c.beatMs;
@@ -104,15 +105,21 @@ export const taktuhr = {
       this.gesamtMs += Math.max(-vor, Math.min(zurueck, fehlt));
       if (sprung) this.gesamtMs = nah(this.gesamtMs);
     }
-    const abMs = c.phrases[Math.max(lastStartedIndex(c.phrases, t), 0)]?.startMs ?? 0;
+    const abMs = c.phrases[Math.max(lastStartedIndex(c.phrases, planMs), 0)]?.startMs ?? 0;
     if (this.phrasen.at(-1)?.abMs !== abMs) this.phrasen.push({ abMs, weg: this.gesamtMs - nah(this.gesamtMs) });
     this.song = c.trackKey;
     this.beatMs = c.beatMs;
     this.lastMs = t;
     this.lastTakt = uhr;
-    const versatzMs = this.versatzAb(abMs);
-    this.ankerMs = plan + versatzMs;
-    return { anchorMs: this.ankerMs, versatzMs, versatzAb: this.versatzAb, taktMs: uhr - this.gesamtMs };
+    const versatz = this.versatzAb(abMs);
+    this.ankerMs = plan + versatz;
+    const vor = uhr - taktZeit(c, planMs);
+    return {
+      anchorMs: this.ankerMs - (t - planMs),
+      versatzMs: versatz - vor,
+      versatzAb: (ms: number) => this.versatzAb(ms) - vor,
+      taktMs: uhr - this.gesamtMs,
+    };
   },
 };
 

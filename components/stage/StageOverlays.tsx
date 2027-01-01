@@ -1,5 +1,6 @@
 "use client";
 
+import { planuhr } from "@/lib/dance/planuhr";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { useSongContext } from "@/lib/song-context/store";
@@ -145,8 +146,8 @@ function SingAlongBadge({ window, accent, text }: { window: SingAlong | null | u
 /** Zwischenruf des Sängers (lib/show/zwischenrufe.ts), an der Stelle der Ansage. Beim Ausblenden bleibt der Text stehen. */
 function ZwischenrufBlase({ choreo, ton, wer }: { choreo: Choreography; ton: Ton | null; wer: string | undefined }) {
   const rufe = useMemo(() => planZwischenrufe(choreo, ton), [choreo, ton]);
-  const an = useSongContext((s) => !!zwischenrufAt(rufe, s.positionMs));
-  const text = useSongContext((s) => rufe.findLast((r) => s.positionMs >= r.startMs)?.text);
+  const an = useSongContext((s) => !!zwischenrufAt(rufe, s.positionMs - planuhr.weg));
+  const text = useSongContext((s) => rufe.findLast((r) => s.positionMs - planuhr.weg >= r.startMs)?.text);
   if (!text || !wer) return null;
   return (
     <Sprechblase wer={`${ton === "techno" ? "🎧" : "🎤"} ${wer}`} sichtbar={an} laut data-testid="zwischenruf">

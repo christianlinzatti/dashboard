@@ -16,7 +16,6 @@ import {
 } from "three";
 import type { Band as BandPlan } from "@/lib/stage/band";
 import { crashTapRingAt, crashGrabAt } from "@/lib/stage/musiker/becken-probe";
-import { songContext } from "@/lib/song-context/store";
 import type { Choreography } from "@/lib/dance/typen";
 import type { CastMember, SongStatic } from "@/lib/song-context/schema";
 import { Avatar } from "./Avatar";
@@ -287,7 +286,7 @@ function DjBooth({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     const { turn } = djFinaleAt(choreo, f.t, !!f.bandJoins);
     if (knob.current) knob.current.rotation.y = -turn * DJ_KNOB_TURN;
     // Front pulsiert mit der Bassdrum – und verlischt mit dem zugedrehten Regler
-    const heard = f.micActive ? songContext.getState().live.drums : null;
+    const heard = f.micActive ? (f.drums ?? null) : null;
     if (front.current) front.current.opacity = (0.55 + 0.45 * drumHits(choreo, f.t, f.anchorMs, heard).kick) * (1 - 0.85 * turn);
   });
   return (
@@ -381,7 +380,7 @@ function DrumKit({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
   useFrame(() => {
     const f = frameRef.current;
     // mit Mikrofon spielt das Schlagzeug die gehörten Schläge, sonst nach dem Raster
-    const heard = f.micActive ? songContext.getState().live.drums : null;
+    const heard = f.micActive ? (f.drums ?? null) : null;
     const h = f.playing ? drumHits(choreo, f.t, f.anchorMs, heard) : { kick: 0, snare: 0, hat: 0, hatOpen: 0, ride: 0, crash: 0 };
     // zum Abschluss (Stöcke gekreuzt) ein letzter leiser Tritt auf die Bassdrum
     const lastKick = f.playing ? finalKickAt(choreo, f.t, !!f.bandJoins) : 0;

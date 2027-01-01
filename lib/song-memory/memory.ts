@@ -75,7 +75,7 @@ export const observationSchema = z.object({
 export type Observation = z.infer<typeof observationSchema>;
 
 /** Zwei Messungen näher als das gehören zum selben Drop (Mikrofon-Latenz, Erkennung schwankt um einige Schläge) */
-export const DROP_TOLERANCE_MS = 1200;
+const DROP_TOLERANCE_MS = 1200;
 const MAX_DROPS = 64;
 
 /** Neue Messung einrechnen: nahe Drops zusammenfassen (gewichteter Mittelwert), neue anhängen */
@@ -160,6 +160,10 @@ export function lastDropBefore(drops: readonly number[], t: number): number | nu
   for (const d of drops) if (d <= t && (out === null || d > out)) out = d;
   return out;
 }
+
+/** Bekannter (a) und live gemessener Drop (b): derselbe Drop (knapp danach gemessen) zählt nur einmal, sonst der jüngere */
+export const latestDrop = (a: number | null, b: number | null) =>
+  a === null ? b : b === null ? a : Math.abs(a - b) <= DROP_TOLERANCE_MS ? a : Math.max(a, b);
 
 /** Zwei gemessene Breaks, deren Beginn so nah beieinander liegt, sind derselbe (Erkennung schwankt um Bruchteile) */
 const PAUSE_TOLERANCE_MS = 600;

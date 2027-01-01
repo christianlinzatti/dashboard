@@ -1,5 +1,6 @@
 "use client";
 
+import { planuhr } from "@/lib/dance/planuhr";
 import { seitSchlag } from "@/lib/dance/taktuhr";
 import { pulsMs } from "@/lib/stage/licht-tempo";
 import { useFrame } from "@react-three/fiber";
@@ -119,7 +120,8 @@ export function ChorusSign({
     const { positionMs, playback, derived, live } = songContext.getState();
     const t = positionMs - playback.offsetMs;
     // „HEY!“ auf der LED-Wand steht an derselben Stelle
-    const belegt = wandplan && wandTafelAt(wandplan, song, positionMs, playback.offsetMs)?.kind === "graffiti";
+    const belegt =
+      wandplan && wandTafelAt(wandplan, song, positionMs - planuhr.weg, playback.offsetMs, planuhr.weg)?.kind === "graffiti";
     const s = lines.length && !belegt ? signAt(lines, derived.lineIdx, t, inChorus) : null;
     const key = s ? `${song.trackKey}:${s.lineIdx}:${s.lit}` : "";
     if (s && key !== drawn.current) {

@@ -50,8 +50,8 @@ export function Effects({
   // Aktive Einsätze vor den Emittern bestimmen (Priorität nach dem Director)
   useFrame(({ gl }) => {
     const f = frameRef.current;
-    if (f.dropMs !== drop.current.at)
-      drop.current = { at: f.dropMs, cues: f.dropMs !== null ? dropCues(f.dropMs, choreo, theme) : [] };
+    if (f.dropSongMs !== drop.current.at)
+      drop.current = { at: f.dropSongMs, cues: f.dropSongMs !== null ? dropCues(f.dropSongMs, choreo, theme) : [] };
     const heard = f.micActive ? songContext.getState().live.drums.snare : null;
     if (heard !== snare.current.heard) {
       const last = snare.current.cues.at(-1)?.startMs ?? null;
@@ -68,7 +68,7 @@ export function Effects({
     active.current = f.playing
       ? effectsThrough(
           // Breakdown, A cappella (Mikrofon): nichts zündet neu, außer auf Knopfdruck
-          effectsAt(effekteInDynamik(cues, f.dynamik), f.t, f.versatzMs, [
+          effectsAt(effekteInDynamik(cues, f.dynamik), f.songMs, f.songMs - f.t, [
             ...effekteInDynamik([...drop.current.cues, ...snare.current.cues], f.dynamik),
             ...pressed,
           ]),

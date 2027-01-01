@@ -1,6 +1,7 @@
 "use client";
 
 import { useFrame } from "@react-three/fiber";
+import { planuhr } from "@/lib/dance/planuhr";
 import { phraseIndexAt } from "@/lib/dance/zeit";
 import type { Choreography } from "@/lib/dance/typen";
 import { songContext } from "@/lib/song-context/store";
@@ -8,7 +9,11 @@ import { adaptive, pendingDue } from "@/lib/stage/resolution";
 
 /** Phrase und Song zum Zeitpunkt eines Beschlusses (für den aufgeschobenen Qualitätswechsel) */
 export function pendingStamp(choreo: Choreography, trackKey: string) {
-  return { phrase: phraseIndexAt(choreo, songContext.getState().positionMs), track: trackKey, at: performance.now() };
+  return {
+    phrase: phraseIndexAt(choreo, songContext.getState().positionMs - planuhr.weg),
+    track: trackKey,
+    at: performance.now(),
+  };
 }
 
 /**
@@ -19,7 +24,7 @@ export function QualityGate({ choreo, trackKey }: { choreo: Choreography; trackK
   useFrame(() => {
     const p = adaptive.getState().pending;
     if (!p) return;
-    const phrase = phraseIndexAt(choreo, songContext.getState().positionMs);
+    const phrase = phraseIndexAt(choreo, songContext.getState().positionMs - planuhr.weg);
     if (!pendingDue(p, phrase, trackKey, performance.now())) return;
     adaptive.setState({ quality: p.quality, ceiling: p.ceiling, climbed: p.climbed, pending: null });
   });

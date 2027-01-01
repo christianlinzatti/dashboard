@@ -1,6 +1,7 @@
 import { CROWD_VOLUME, crowdAusgang, playSurgeCheer, sounding, VOWELS, type Ausgang } from "./crowd-sound";
 import type { Raumklang } from "./raumklang";
 import type { Mitruf } from "@/lib/dance/typen";
+import { planuhr } from "@/lib/dance/planuhr";
 import { heyZeiten, tonZeiten } from "./mitruf";
 import type { Ton } from "@/lib/show/ton";
 import { spannung, trillern } from "./pfeife";
@@ -163,9 +164,17 @@ export type Lage = {
   room?: Raumklang;
 };
 
+/** Folgt dem Songtext, nicht dem Schlag */
+const ZUM_TEXT: ReadonlySet<Mitruf["art"]> = new Set(["ruf", "chor", "reaktion"]);
+
 /** Beginn eines Einsatzes in Songzeit */
-export const beginntMs = (m: Mitruf, offsetMs: number) =>
-  m.startMs + (m.art === "ruf" || m.art === "chor" || m.art === "reaktion" ? offsetMs : 0);
+export const beginntMs = (m: Mitruf, offsetMs: number) => m.startMs + (ZUM_TEXT.has(m.art) ? offsetMs : 0);
+
+/** Derselbe Einsatz, wo ihn die Bühne mit Mikrofon wirklich bringt: auf dem gehörten Schlag (lib/dance/planuhr.ts) */
+export const aufDemSchlag = (m: Mitruf): Mitruf =>
+  ZUM_TEXT.has(m.art)
+    ? m
+    : ({ ...m, startMs: planuhr.echt(m.startMs), ...("endMs" in m && { endMs: planuhr.echt(m.endMs) }) } as Mitruf);
 
 /** läuft die Songzeit so viel anders als die Uhr, ist jemand im Song gesprungen (ms) */
 const SPRUNG_MS = 1500;

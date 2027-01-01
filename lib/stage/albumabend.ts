@@ -66,8 +66,9 @@ export function wandTafelAt(
   song: Parameters<typeof tafelAt>[1] & Pick<SongStatic, "original">,
   t: number,
   offsetMs = 0,
+  wegMs = 0,
 ): Tafel | null {
-  const zumSong = tafelAt(c, song, t, offsetMs);
+  const zumSong = tafelAt(c, song, t, offsetMs, wegMs);
   // zur Halbzeit eines Konzerts gehört ihr die Wand, nur der Countdown geht vor
   const halbzeit = zumSong?.kind === "countdown" ? null : halbzeitTafelAt(c, programmStore.getState(), t);
   if (halbzeit) return halbzeit;

@@ -87,6 +87,7 @@ import { useStagePlan } from "./useStagePlan";
 import { aufnahmeStore, zumAnschreiben } from "@/lib/video/aufnahme";
 import { merkeVorlage } from "@/lib/video/store";
 import { planMomente } from "@/lib/show/momente";
+import { planuhr } from "@/lib/dance/planuhr";
 import { stageInfo } from "@/lib/stage/stage-info";
 import { ChorusSign } from "./ChorusSign";
 import { CanvasWall, type WallCanvas } from "./CanvasWall";
@@ -311,7 +312,7 @@ function Scene({
   // Kostümwechsel (lib/stage/kostuem.ts): ab der Mitte des Dunkels tragen Lead, Crew und Band den neuen Look – die
   // Figuren werden dafür einmal neu eingekleidet (im Dunkeln sieht man das nicht)
   const kostuem = choreo?.kostuem;
-  const swapped = useSongContext((s) => !!kostuem && s.positionMs >= kostuem.swapMs);
+  const swapped = useSongContext((s) => !!kostuem && s.positionMs - planuhr.weg >= kostuem.swapMs);
   const dressed = useMemo(
     () => (song && swapped && kostuem ? { ...song, cast: dressForKostuem(song.cast, kostuem.outfit) } : song),
     [song, swapped, kostuem],
@@ -348,16 +349,18 @@ function Scene({
 
   // Qualität: fest (Einstellung/URL) oder automatisch nach Bildrate; Demos fest „mittel“ (reproduzierbar)
   // Wandfoto wechselt mit jedem Abschnitt (Selektor liefert nur die URL → kein Rerender pro Frame)
-  const artistPhoto = useSongContext((s) => (s.song ? (wallPhotoAt(s.song, s.positionMs)?.url ?? null) : null));
-  const artistCredit = useSongContext((s) => (s.song ? wallPhotoCredit(s.song, s.positionMs) : null));
+  const artistPhoto = useSongContext((s) => (s.song ? (wallPhotoAt(s.song, s.positionMs - planuhr.weg)?.url ?? null) : null));
+  const artistCredit = useSongContext((s) => (s.song ? wallPhotoCredit(s.song, s.positionMs - planuhr.weg) : null));
   // in ruhigen Teilen im Wechsel mit dem Logo: Fotos aus dem Booklet (lib/stage/booklet.ts)
-  const bookletJetzt = useSongContext((s) => (s.song ? (bookletAt(s.song, s.positionMs)?.bild ?? null) : null));
+  const bookletJetzt = useSongContext((s) => (s.song ? (bookletAt(s.song, s.positionMs - planuhr.weg)?.bild ?? null) : null));
   // kommt ein Bild nicht an (das Archiv ist manchmal langsam), stehen dort wie sonst Künstlerfoto und Logo
   const [ausgefallen, setAusgefallen] = useState<ReadonlySet<string>>(() => new Set());
   const booklet = bookletJetzt && !ausgefallen.has(bookletJetzt.url) ? bookletJetzt : null;
-  const bookletNext = useSongContext((s) => (s.song ? (bookletAt(s.song, s.positionMs)?.danach.url ?? null) : null));
+  const bookletNext = useSongContext((s) =>
+    s.song ? (bookletAt(s.song, s.positionMs - planuhr.weg)?.danach.url ?? null) : null,
+  );
   // Bild zum Songthema – ein Booklet-Foto geht vor
-  const songbild = useSongContext((s) => !!s.song && !!songbildAt(s.song, s.positionMs)) && !booklet;
+  const songbild = useSongContext((s) => !!s.song && !!songbildAt(s.song, s.positionMs - planuhr.weg)) && !booklet;
   const photoUrl = booklet?.url ?? artistPhoto;
   const photoCredit = booklet ? bookletCredit(booklet, song?.album.name) : songbild ? null : artistCredit;
   const chosen = useSettings((s) => s.quality);

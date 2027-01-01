@@ -1,5 +1,6 @@
 "use client";
 
+import { planuhr } from "@/lib/dance/planuhr";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Color, type InstancedMesh, Matrix4, type Mesh, type ShaderMaterial } from "three";
@@ -85,7 +86,7 @@ export function Warehouse({
     const t = songSeconds();
     const p = l?.signal.pulse ?? 0;
     const chase = l?.signal.chase ?? -1;
-    const ms = songContext.getState().positionMs;
+    const ms = songContext.getState().positionMs - planuhr.weg;
     const roehren = roehrenAt(choreo, ms);
     const hoehe = Math.max(0.001, roehren?.hoehe ?? 1);
     if (hoehe !== gefuellt.current) {

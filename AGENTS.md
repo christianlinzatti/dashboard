@@ -287,6 +287,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `demoAnders(song, { bpm })` bei krummen Tempi (95, 110, 140) prüfen – dort fielen falsche Kamerabilder von 0,2–0,6 s auf, in den Demos nie.
 - **Schläge nur über die Takt-Uhr zählen** (`lib/dance/taktuhr.ts`), nie als `positionMs % beatMs` oder `t / beatMs`: im Bild `f.anchorMs` (Eins auf dem Phrasenbeginn),
   `f.taktMs` (ohne Sprung an Phrasen, für langes Wiegen), sonst `seitSchlag()`; was ab Phrasenbeginn zählt, über `taktZeit`/`schlagMs`. Sonst läuft es in echten Songs neben den Tänzern her.
+- **Planzeit und Songzeit** (`lib/dance/planuhr.ts`): `f.t` ist Planzeit – für alles Geplante (Licht, Kamera, Gesten, Momente, Effekte) und das Gehörte im Bild (`f.drums`,
+  `f.dropMs`). Was dem Songtext folgt (Mund, Mitsingen, Antworten, Zeilen), liest `f.songMs`. Wer `positionMs` selbst liest, zieht für Geplantes `planuhr.weg` ab; Töne
+  plant `planuhr.echt(ms)` voraus. Ohne Mikrofon ist beides gleich, eine Verwechslung fällt in Demos nie auf – mit falschem Mikrofon prüfen (`docs/BUEHNE-PRUEFEN.md`).
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.
