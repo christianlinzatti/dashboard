@@ -153,6 +153,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Unit-Tests nicht neben einem E2E-Lauf starten: einzelne laufen dann in das 5-s-Zeitlimit.
 - **Unit-Tests mit viel Rechnerei:** In der CI (mit Abdeckung, vier Kerne geteilt) dauern sie bis zu zwanzigmal so lange wie lokal, das Zeitlimit je Fall sind 5 s. Was
   lokal über 0,2 s braucht, mit `it.each` in kleinere Fälle teilen und Pläne (`planChoreography`) nicht mehrfach rechnen.
+  Teurer gemachte Funktionen (`shotAt` …) treffen auch fremde Tests: Dauern vorher und nachher vergleichen (`npx vitest run --reporter=json`). Ergebnisse
+  je Choreografie nicht merken (`WeakMap`): das Mikrofon ändert sie im Song (`gehoert`, `karussell.ohr`, `kreistanz.ohr`, `duell`).
 - **Unit-Tests lesen nur eingecheckte Dateien:** `public/avatars/` (u. a.) entsteht erst beim `prebuild`, CI führt die
   Unit-Tests davor aus – Figuren in Tests aus `avatars/` laden (lokal klappt es nach einem Build trotzdem, Fehler erst in CI).
 - **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`

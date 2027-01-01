@@ -20,17 +20,22 @@ describe("Kamera und Mischpult-Turm", () => {
     expect(roofEdge).toBeGreaterThan(bottom);
   });
 
-  it("keine Kamerafahrt geht durch den Turm – alle Songs, Bühnen mit Turm, Quer- und Hochformat", () => {
-    for (const song of Object.values(fixtures)) {
-      const base = planChoreography(song!, 124);
-      for (const theme of [THEMES.club, THEMES.stadion, THEMES.lagerhalle, THEMES.festival])
-        for (const phase of ["auftakt", "zugabe", "steigerung"] as const) {
-          const c = { ...base, staging: planStaging(base, theme, phase, undefined) };
-          for (let t = 0; t < c.durationMs; t += 100)
-            for (const aspect of [1.6, 0.56]) {
-              const pos = clearOfFoh(fitAspect(cameraAt(c, t), aspect).cam.pos);
-              if (insideTower(pos)) throw new Error(`${song!.trackKey} ${theme.id} ${phase} t=${t} aspect=${aspect}: ${pos}`);
-            }
+  // je Song und Bühne ein Fall: Die Kamera wird hier über 200 000-mal gefragt, in einem Fall reicht dafür in der CI die Zeit nicht
+  const faelle = Object.values(fixtures).flatMap((song) =>
+    [THEMES.club, THEMES.stadion, THEMES.lagerhalle, THEMES.festival].map((theme) => ({
+      song: song!,
+      theme,
+      name: `${song!.trackKey} ${theme.id}`,
+    })),
+  );
+  it.each(faelle)("keine Kamerafahrt geht durch den Turm, Quer- und Hochformat: $name", ({ song, theme, name }) => {
+    const base = planChoreography(song, 124);
+    for (const phase of ["auftakt", "zugabe", "steigerung"] as const) {
+      const c = { ...base, staging: planStaging(base, theme, phase, undefined) };
+      for (let t = 0; t < c.durationMs; t += 100)
+        for (const aspect of [1.6, 0.56]) {
+          const pos = clearOfFoh(fitAspect(cameraAt(c, t), aspect).cam.pos);
+          if (insideTower(pos)) throw new Error(`${name} ${phase} t=${t} aspect=${aspect}: ${pos}`);
         }
     }
   });
