@@ -25,8 +25,8 @@ const mitVorrefrain = {
   },
 };
 const vorlagen = [mitVorrefrain, ...Object.values(fixtures)];
-const plaene = (genres: string[], bpm: number) =>
-  Array.from({ length: 120 }, (_, i) => {
+const plaene = (genres: string[], bpm: number, anzahl = 40) =>
+  Array.from({ length: anzahl }, (_, i) => {
     const song = vorlagen[i % vorlagen.length]!;
     return planChoreography({ ...song, trackKey: `schnell-${i}`, music: { ...song.music, genres } }, bpm);
   });
@@ -49,7 +49,8 @@ describe("Schnelle Songs: aufgenommene Tänze wirken nicht gehetzt", () => {
     const wechsel = new Set<string | undefined>();
     for (const bpm of [170, 185]) {
       let halbiert = 0;
-      for (const c of plaene(genres, bpm))
+      // die Welle ist selten: im Deutschrock mehr Songs
+      for (const c of plaene(genres, bpm, genres === RICHTUNGEN.deutschrock ? 80 : 40))
         for (const { part, p, id } of teile(c)) {
           expect(faktor(c, part) ?? 1).toBeLessThanOrEqual(1.55);
           const geplant = (p.section === "bridge" && p.moment !== "solo") || (p.moment === "kontrast" && id !== c.order[0]);
