@@ -72,6 +72,35 @@ describe("Beat-Tracker", () => {
     }
   });
 
+  it.each([95, 125, 140])("misst %d BPM auch, wenn die Bilder ungleichmäßig kommen (die Bühne zeichnet)", (bpm) => {
+    const env = clicks(bpm, 20, { phaseSec: 0.23, noise: 0.08 });
+    const tracker = new BeatTracker(FR);
+    // 30 Bilder je Sekunde, jedes hält die Abfrage 20 ms auf; gehört wird dann das Lauteste seit dem letzten Mal
+    let letzt = 0;
+    for (let i = 1; i < env.length; i++) {
+      if ((i * 10) % 33 < 20) continue;
+      tracker.push(Math.max(...env.slice(letzt + 1, i + 1)), i / FR);
+      letzt = i;
+    }
+    const st = tracker.state(20);
+    expect(Math.abs(st.bpm - bpm)).toBeLessThan(2);
+    expect(st.confidence).toBeGreaterThan(0.3);
+    // und die Schläge liegen auf dem Raster
+    const neben = (((st.lastBeat - 0.23) * bpm) / 60 + 100.5) % 1;
+    expect(Math.abs(neben - 0.5)).toBeLessThan(0.12);
+  });
+
+  it("mehrere Bilder auf einmal zählen wie eins", () => {
+    const einzeln = new BeatTracker(FR);
+    const doppelt = new BeatTracker(FR);
+    clicks(120, 12).forEach((v, i) => {
+      einzeln.push(v, i / FR);
+      doppelt.push(v, i / FR);
+      doppelt.push(v / 2, i / FR + 0.001);
+    });
+    expect(doppelt.state(12).bpm).toBeCloseTo(einzeln.state(12).bpm, 1);
+  });
+
   it("passt sich einem Tempowechsel an", () => {
     const tracker = new BeatTracker(FR);
     const a = clicks(100, 15);
