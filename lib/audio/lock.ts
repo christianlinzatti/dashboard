@@ -66,6 +66,9 @@ export class TempoLock {
  */
 export const rasterMs = (bpm: number, takt: Takt = 4) => 500 / timeScaleFor(Math.round(bpm), takt);
 
+/** So weit (ms) liegt `a` neben dem Raster durch `b`, auf ±½ Schlag gefaltet */
+export const neben = (a: number, b: number, schlagMs: number) => a - b - Math.round((a - b) / schlagMs) * schlagMs;
+
 /** so viel von der Abweichung übernimmt das Raster je gehörtem Schlag */
 const NACHFUEHREN = 0.5;
 
@@ -77,8 +80,7 @@ const NACHFUEHREN = 0.5;
 export function updateAnchor(anchor: number | null, beatSongMs: number, schlagMs: number, danceBeatMs: number): number {
   if (anchor === null) return beatSongMs;
   const ms = Math.min(schlagMs, danceBeatMs);
-  const err = beatSongMs - anchor;
-  return anchor + (err - Math.round(err / ms) * ms) * NACHFUEHREN;
+  return anchor + neben(beatSongMs, anchor, ms) * NACHFUEHREN;
 }
 
 /** weicht ein neues Tempo nicht mehr als das (Anteil) ab, ist es dasselbe, nur genauer */

@@ -41,6 +41,7 @@ const initialLive: Live = {
   beatPhase: 0,
   beatCount: 0,
   gridAnchorMs: null,
+  gemerkterSchlag: null,
   lastDropMs: null,
   pauseStartMs: null,
   dynamik: null,

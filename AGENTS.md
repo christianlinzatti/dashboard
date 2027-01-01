@@ -240,7 +240,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   `?mic=1&debug=1` (`data-dynamik` am Canvas).
 - **Gehörtes Schlag-Raster (`live.gridAnchorMs`):** Der Anker gilt nur zusammen mit der Schlaglänge aus `rasterMs()` (`lib/audio/lock.ts`,
   auf ganze BPM gerundet wie der Tanzplan) und wandert mit, wenn das Tempo nicht genau stimmt – nie als feste Songstelle lesen.
-  Er ist `null`, bis der Schlag sicher zu hören ist (`lib/audio/schlag-ohr.ts`, meist vor `live.tempoLocked`) – danach richten, nicht nach `tempoLocked`. Prüfen: `BabySlakh` hat zu jedem Song die Noten (Trommelschläge als Bezug).
+  Er ist `null`, bis der Schlag sicher zu hören ist (`lib/audio/schlag-ohr.ts`, meist vor `live.tempoLocked`) oder das Song-Gedächtnis ihn bestätigt
+  kennt (`lib/song-memory/raster.ts`) – danach richten, nicht nach `tempoLocked`. Erkenner auch im Browser prüfen: das Ohr lag dort anfangs auf der Hi-Hat, in Messungen mit
+  nachgebauten Spektren nie. Werte je Bild im Browser mitschreiben und dem Erkenner in Node vorspielen (`tests/fixtures/mikrofon/`). Prüfen: `BabySlakh` hat zu jedem Song die Noten (Trommelschläge als Bezug).
   Das Tempo in deren MIDI-Dateien ist teils falsch (09 und 20: Standardwert 120, 06: 124 statt 128) – das echte aus den Trommelschlägen rechnen, sonst hält man richtige
   Messungen für falsch (zweimal passiert). Viele Stücke auf einmal: `meter2800` enthält GTZAN (je 100 × 30 s Rock, Metal, Hip-Hop …), das wahre Tempo dazu
   liefert `pip install beat-this` (nie mit GTZAN trainiert, ≈ 4 s je Ausschnitt und Kern).

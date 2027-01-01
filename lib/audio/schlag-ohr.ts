@@ -1,4 +1,4 @@
-import { GENAUER } from "./lock";
+import { GENAUER, neben } from "./lock";
 
 /**
  * Hört heraus, wo der Schlag liegt, wenn das Tempo schon bekannt ist (Deezer, ReccoBeats, Song-Gedächtnis oder vom Mikrofon
@@ -22,6 +22,8 @@ const MINDESTENS_S = 1.5;
 const ALLE_S = 0.25;
 /** einzelne laute Einsätze (Songbeginn, Becken) zählen höchstens so viel Mal so viel wie der Durchschnitt */
 const KAPPE = 4;
+/** In den Tiefen ist es still bis auf die Bassdrum: mit derselben Kappe bliebe von 6:1 gegen die Hi-Hat nicht einmal 3:1 übrig */
+const KAPPE_TIEF = 8;
 /** Teile, in die ein Schlag geteilt wird */
 const TEILE = 24;
 /** so viel stärker als der Durchschnitt muss die Stelle sein */
@@ -42,10 +44,7 @@ const PASST = 0.5;
 const ABSTAENDE = Array.from({ length: 63 }, (_, i) => 0.28 + i * 0.01);
 
 /** Abstand in Schlägen, auf ±½ gefaltet */
-const weg = (a: number, b: number, schlagS: number) => {
-  const d = (a - b) / schlagS;
-  return d - Math.round(d);
-};
+const weg = (a: number, b: number, schlagS: number) => neben(a, b, schlagS) / schlagS;
 
 /** Zeit (s), Einsatz über alle Töne und nur in den Tiefen */
 type Einsatz = { t: number; x: number; tief: number };
@@ -150,7 +149,7 @@ export class SchlagOhr {
   private hoere(roh: Einsatz[], schlagS: number): number | null {
     const ueber = (was: "x" | "tief") => {
       const mittel = roh.reduce((s, e) => s + e[was], 0) / roh.length;
-      return (v: number) => Math.max(0, Math.min(v, KAPPE * mittel) - mittel);
+      return (v: number) => Math.max(0, Math.min(v, (was === "x" ? KAPPE : KAPPE_TIEF) * mittel) - mittel);
     };
     const [alles, tiefe] = [ueber("x"), ueber("tief")];
     const e = roh.map(({ t, x, tief }) => ({ t, x: alles(x), tief: tiefe(tief) }));

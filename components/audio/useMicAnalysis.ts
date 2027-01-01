@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ankerNachWechsel, rasterMs, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
+import { ankerNachWechsel, neben, rasterMs, resolveOctave, TempoLock, updateAnchor } from "@/lib/audio/lock";
 import { HAT_OPEN_CHECK_S, NO_ROLL, rollStartOf, snareRollStep, type SnareRoll } from "@/lib/audio/drums";
 import { ApplauseMeter } from "@/lib/audio/applause";
 import { startMic, type MicHandle, type MicKontext } from "@/lib/audio/mic";
@@ -9,6 +9,7 @@ import { LIVE_DETECT_MS } from "@/lib/dance/pauses";
 import { positionAt } from "@/lib/song-context/derive";
 import type { Live, MicState } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
+import { gemerkterSchlag, SchlagWahl } from "@/lib/song-memory/raster";
 import { taktOf } from "@/lib/song-context/takt";
 import { dynamikSchritt } from "@/lib/stage/dynamik";
 
@@ -79,6 +80,7 @@ export function useMicAnalysis(enabled: boolean) {
     let anchor: number | null = null;
     /** Tempo (ganze BPM), zu dem das Raster gehört */
     let rasterBpm = 0;
+    const wahl = new SchlagWahl();
     let roll: SnareRoll = NO_ROLL;
     let frame = 0;
     // letzte Songzeit mit Gesang (aus den synchronen Lyrics)
@@ -90,6 +92,7 @@ export function useMicAnalysis(enabled: boolean) {
     const unsub = songContext.events.on("trackChanged", () => {
       lock.reset();
       anchor = null;
+      wahl.neuerSong();
       roll = NO_ROLL;
       gesungenMs = null;
       handle.current?.neuerSong();
@@ -98,6 +101,7 @@ export function useMicAnalysis(enabled: boolean) {
         bpm: hint ?? 120,
         tempoLocked: false,
         gridAnchorMs: null,
+        gemerkterSchlag: null,
         lastDropMs: null,
         pauseStartMs: null,
         dynamik: null,
@@ -154,10 +158,20 @@ export function useMicAnalysis(enabled: boolean) {
         const takt = s.song ? taktOf(s.song) : 4;
         if (anchor !== null && bpm !== rasterBpm)
           patch.gridAnchorMs = anchor = ankerNachWechsel(anchor, rasterBpm, bpm, songMs, takt);
-        if (f.schlag !== null && playing && locked === null) {
-          const schlagMs = songMs - (f.t - f.schlag) * 1000 - LATENCY_MS;
-          patch.gridAnchorMs = anchor = updateAnchor(anchor, schlagMs, 60_000 / bpm, rasterMs(bpm, takt));
+        const gehoert = f.schlag === null || !playing || locked !== null ? null : songMs - (f.t - f.schlag) * 1000 - LATENCY_MS;
+        const gemerkt = playing && !s.frozen ? gemerkterSchlag(s.song?.memory?.raster, songMs, bpm) : null;
+        const schlagMs = wahl.push(gehoert, gemerkt, songMs, 60_000 / bpm);
+        if (schlagMs !== null) {
+          const neu = updateAnchor(anchor, schlagMs, 60_000 / bpm, rasterMs(bpm, takt));
+          // der gemerkte kommt in jedem Bild: nur melden, was sich ändert
+          if (gehoert !== null || anchor === null || Math.abs(neu - anchor) > 1) patch.gridAnchorMs = anchor = neu;
         }
+        if (gemerkt && (gehoert !== null || !s.live.gemerkterSchlag))
+          patch.gemerkterSchlag = {
+            sicher: gemerkt.sicher,
+            danebenMs: gehoert === null ? null : Math.round(neben(gemerkt.ms, gehoert, 60_000 / bpm)),
+          };
+        if (gehoert !== null && !s.frozen) songContext.events.emit("schlag", { songMs: gehoert, bpm });
         rasterBpm = bpm;
         if (f.beat && playing) songContext.events.emit("beat", { count: bs.beatCount });
         if (
@@ -219,6 +233,7 @@ export function useMicAnalysis(enabled: boolean) {
           ++frame % 2 === 0 ||
           f.beat ||
           patch.gridAnchorMs !== undefined ||
+          patch.gemerkterSchlag ||
           f.drop ||
           f.pause.start !== undefined ||
           f.pause.end ||
