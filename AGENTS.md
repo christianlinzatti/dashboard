@@ -274,6 +274,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - **Werte für Figuren aus Effekten:** Der Director ersetzt `frameRef.current` in jedem Bild durch ein neues Objekt; die
   Effekte (`components/stage/effects/index.tsx`, `useFrame` mit −0,5) laufen davor. Was die Figuren aus Effekt-Einsätzen
   brauchen (z. B. Ausweichen vor den Funken), im Director aus den `cues` berechnen, nicht von den Effekten ins Frame schreiben.
+- **Blitze (Stroboskop, Blinder) gemeinsam zählen:** höchstens drei je Sekunde (Lichtempfindlichkeit), auch wenn zwei Lampenarten sich abwechseln.
+  Neue Blitze in `tests/unit/blitze.test.ts` mitzählen und mit `?bpm=190` ansehen (Demos haben sonst höchstens 132 BPM).
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

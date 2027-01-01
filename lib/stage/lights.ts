@@ -474,20 +474,26 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
 
   // Strobe: nur bei Drops, ein Blitz pro Schlag, bei sehr schnellen Songs jeder zweite, im Walzer nur die Eins (Fotosensitivität)
   const fast = 60_000 / c.beatMs > 150;
-  const flashBeat = !fast || Math.floor(beats) % (takt === 3 ? 3 : 2) === 0;
-  // beim geplanten Einsatz zählen die Schläge ab dem Einsatz (Blitz genau auf „1“)
-  const flashPhase = climax?.phase === "hit" ? climax.beats % 1 : beatPhase;
+  const jeder = fast ? (takt === 3 ? 3 : 2) : 1;
+  // beim Einsatz und beim gehörten Drop zählen die Schläge ab dort (Blitz genau auf „1“) – dieselben wie bei den Blindern, sonst
+  // blitzten beide im Wechsel und doch auf jedem Schlag
+  const sinceHit = climax?.phase === "hit" ? climax.beats : micDrop ? (t - input.dropMs!) / c.beatMs : -1;
+  const schlag = sinceHit < 0 ? beats : sinceHit;
+  const flashPhase = sinceHit < 0 ? beatPhase : sinceHit % 1;
+  const flashBeat = Math.floor(schlag) % jeder === 0;
   const strobe =
     inDrop && input.strobeAllowed && ruhe < RUHE_KEIN_STROBE && flashBeat && flashPhase < 0.12 ? 1 - flashPhase / 0.12 : 0;
 
   // Blinder: beim Einsatz voll an, klingen über den Schlag ab; mit Strobe-Erlaubnis auf jedem Schlag des Einsatztakts,
   // sonst nur ein einziges Aufleuchten auf der „1“ (langsamer als ein Blitz, aber trotzdem schonend)
-  const sinceHit = climax?.phase === "hit" ? climax.beats : micDrop ? (t - input.dropMs!) / c.beatMs : -1;
+  // Bei schnellen Songs wie das Strobe auf jedem zweiten: nie mehr als drei Blitze je Sekunde
   const blinders =
     sinceHit < 0 || sinceHit >= 4
       ? 0
       : input.strobeAllowed
-        ? Math.pow(1 - (sinceHit % 1), 1.6) * (1 - sinceHit / 6)
+        ? Math.floor(sinceHit) % jeder === 0
+          ? Math.pow(1 - (sinceHit % 1), 1.6) * (1 - sinceHit / 6)
+          : 0
         : Math.max(0, 1 - sinceHit / 1.5);
 
   // Mit Mikrofon: die Laser blitzen auf jedem gehörten Hi-Hat-Schlag auf und fächern dabei kurz auf
