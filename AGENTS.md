@@ -246,7 +246,13 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Das Tempo in deren MIDI-Dateien ist teils falsch (09 und 20: Standardwert 120, 06: 124 statt 128) – das echte aus den Trommelschlägen rechnen, sonst hält man richtige
   Messungen für falsch (zweimal passiert). Viele Stücke auf einmal: `meter2800` enthält GTZAN (je 100 × 30 s Rock, Metal, Hip-Hop …), das wahre Tempo dazu
   liefert `pip install beat-this` (nie mit GTZAN trainiert, ≈ 4 s je Ausschnitt und Kern).
-  Im Browser hört das falsche Mikrofon nur bei winzigem Fenster (200×120) genau genug, sonst fehlen Bilder und die Sicherheit bleibt unter 0,3.
+  Im Browser hört das falsche Mikrofon bei winzigem Fenster (200×120) am genauesten.
+- **Mikrofon-Erkenner nie Bilder zählen lassen, immer die Zeit:** Solange die Bühne zeichnet, kommen sie nicht alle 10 ms, sondern mit Lücken. Der
+  Tempo-Messer zählte jedes als 10 ms und rastete deshalb fast nie ein, mit gleichmäßigen Bildern gemessen sah alles gut aus. Zum Messen neben „alle 10 ms“
+  immer auch „30 Bilder/s, jedes hält die Abfrage 18–26 ms auf“ rechnen.
+- **Echter Techno zum Messen:** `fma_metadata.zip` (gleicher Ort wie `fma_full.zip`) nennt Genre, Länge und Künstler; „Techno“ haben 2014 Stücke von 505 Künstlern,
+  einzeln per Teilabruf holen. Nur etwa jedes zweite taugt als Bezug für die Eins: `beat-this` ist dort oft unsicher, darum ein festes Raster durch seine Schläge legen und
+  nur Stücke nehmen, in denen mindestens 80 % seiner Einsen auf derselben Stelle liegen. Es rundet auf 20 ms – das Tempo aus dem Raster rechnen, nicht aus dem Median der Abstände.
 - **Mikrofon-Erkenner immer auch mit einem anderen Song davor messen:** einzeln geprüft fiel nie auf, dass nach einem Wechsel ohne Pause das Tempo des alten
   Songs einrastete. Was sich etwas merkt, gehört in `MicAnalyse.neuerSong()` (`lib/audio/mic.ts`). In den ersten 2–5 s eines Songs ist kein Raster
   bekannt, ohne bekanntes Tempo im Mittel 12 s. Immer auch mit ungleichmäßigen Bildern prüfen (Seitenaufbau, Pi): mit gleichmäßigen fiel nicht
