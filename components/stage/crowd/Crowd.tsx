@@ -30,6 +30,7 @@ import { armInArmAt } from "@/lib/stage/arminarm";
 import { scheinOf } from "@/lib/stage/fankurve";
 import { geldregenAt } from "@/lib/stage/geldregen";
 import { ohohoAt, reaktionAt, spannungAt } from "@/lib/stage/menge-rufe";
+import { sprungTempo } from "@/lib/stage/menge-tempo";
 import { PIT_LICHT, pitAt, sprungAt } from "@/lib/stage/pits";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
@@ -347,6 +348,7 @@ export function Crowd({
       uLaughReply: { value: 0 },
       uPatBackTap: { value: 0 },
       uClapRate: { value: 1 },
+      uSprung: { value: 1 },
       // Fassungen von Klatschen, Springen und Händen (crowdKindsAt): prep() liest sie, darum auch für Handys und Armbänder
       uClapKind: { value: 0 },
       uJumpKind: { value: 0 },
@@ -449,6 +451,7 @@ export function Crowd({
     if (!u) return;
     u.uBeats!.value = (umgebungMs(f) - (f.anchorMs ?? 0)) / choreo.beatMs;
     u.uTakt!.value = taktVon(choreo);
+    u.uSprung!.value = sprungTempo(choreo);
     u.uTime!.value = umgebungMs(f) / 1000;
     u.uHands!.value = c.hands;
     u.uJump!.value = Math.min(1, c.jump * jumpScale);
@@ -819,7 +822,7 @@ export function Crowd({
                     float glow = 0.85 + 0.25 * sin(uTime * 9.0 + aRand.x * 40.0);
                     level = mix(level, glow, uRaise);
                     // danach im Applaus: blitzen auf jedem Klatscher auf (wie die Hände in armRoll)
-                    float hit = pow(1.0 - abs(sin(PI * uBeats)), 3.0);
+                    float hit = klatscher();
                     level = mix(level, 0.2 + 1.1 * hit, uBlink * (1.0 - uRaise));
                     col = mix(col, lead, max(uRaise, uBlink));
                     size = mix(size, 0.085, max(uRaise, uBlink));

@@ -53,7 +53,7 @@ export const BASE_Y = -1.1;
 
 /** Gemeinsame Bewegungslogik für Silhouetten und Lichter (gleiche Person → gleiche Armhaltung). */
 export const MOTION = /* glsl */ `
-  uniform float uBeats, uTakt, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uArme, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind, uSchirme;
+  uniform float uBeats, uTakt, uTime, uHands, uJump, uPhones, uSway, uBaseY, uMosh, uClap, uWave, uSing, uArme, uCircle, uRunway, uExitAge, uSwing, uFist, uPunch, uLeap, uRaise, uFrontLeap, uFrontHold, uFrontUp, uHolderCount, uSignBow, uRain, uThumbs, uPat, uPatTap, uPatSide, uPatBack, uPatBackTap, uClapRate, uSprung, uClapThrow, uChorusLeap, uCheer, uFountCheer, uFountPump, uFountClap, uFountCatch, uFountHeart, uGlitterLook, uGlitterCatch, uGlitterShow, uGlitterLean, uGlitterSnap, uClapKind, uJumpKind, uHandsKind, uSchirme;
   /** Plätze der Schilderträger (x, z), die ersten uHolderCount gelten */
   uniform vec2 uHolders[${SIGN_HOLDERS_MAX}];
   uniform vec3 uCam;
@@ -252,8 +252,12 @@ export const MOTION = /* glsl */ `
   float hocke(vec4 r) { return (0.75 + 0.25 * r.y) * smoothstep(r.x * 0.45, r.x * 0.45 + 0.55, uRap.x); }
   /** tiefste Lage eines einzelnen erhobenen Arms: steil nach oben, nie schräg nach vorn gestreckt (sähe in der Menge nach einem Gruß aus) */
   const float ARM_STEIL = 2.7;
+  /** Hüpfer und Armstöße dieser Person seit Songbeginn: einer je Schlag, in sehr schnellen Songs auf jeden zweiten (menge-tempo.ts) */
+  float huepfer() { return (uBeats - gLag) * uSprung; }
   /** 1 genau auf dem Schlag, dazwischen 0 */
-  float stoss() { return pow(1.0 - abs(sin(PI * (uBeats - gLag))), 3.0); }
+  float stoss() { return pow(1.0 - abs(sin(PI * huepfer())), 3.0); }
+  /** 1, wenn die Hände zusammenkommen (clapRateAt): auf jeden Schlag, im Anlauf doppelt so oft, in schnellen Songs auf 2 und 4 */
+  float klatscher() { return pow(1.0 - abs(sin(PI * (uBeats * uClapRate + 0.5 * step(uClapRate, 0.75)))), 3.0); }
   /** einzelne Faust zwischen den Stößen angezogen (0..1): der Arm knickt ein und wird kürzer, statt sich nach vorn zu strecken */
   float faustZug(vec4 r, float side) {
     float faust = step(0.0, side) * isKind(gHandsK, 1.0) * (1.0 - stoss());
@@ -264,7 +268,7 @@ export const MOTION = /* glsl */ `
   }
   /** Armwinkel: 0 = hängt, ~2,75 = gestreckt nach oben (leicht nach vorn) */
   float armAngle(vec4 r, float side) {
-    float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin((uBeats - gLag) * 2.0 * PI + r.z * 1.7);
+    float pump = 2.6 + 0.32 * min(gZeal, 1.1) * sin(huepfer() * 2.0 * PI + r.z * 1.7);
     // Faust pumpen: die rechte stößt auf jeden Schlag hoch, die linke hängt; Wellen: beide Arme ruhig oben (armRoll)
     float punch = stoss();
     pump = mix(pump, side > 0.0 ? ARM_STEIL + 0.2 * punch : 0.45, isKind(gHandsK, 1.0));
@@ -337,8 +341,7 @@ export const MOTION = /* glsl */ `
   }
   /** Klatschen: beide Arme schwingen zur Mitte, die Hände treffen sich auf jedem Schlag */
   float armRoll(vec4 r, float side) {
-    // Klatsch-Tempo: im letzten Anlauf-Takt doppelt so schnell (clapRateAt)
-    float hit = pow(1.0 - abs(sin(PI * uBeats * uClapRate)), 3.0);
+    float hit = klatscher();
     // doppelt auf 2 und 4: zwei kurze Klatscher kurz hintereinander (nicht im schnellen Anlauf-Takt)
     float f2 = fract((uBeats - gLag) * 0.5);
     float twice = max(exp(-pow((f2 - 0.5) / 0.035, 2.0)), exp(-pow((f2 - 0.62) / 0.035, 2.0)));
@@ -407,7 +410,7 @@ export const MOTION = /* glsl */ `
   }
   /** Springen: versetzt je Grüppchen; wer nicht springt (vor allem hinten), wippt in den Knien */
   float hop(vec4 r) {
-    float beat = abs(sin(PI * (uBeats - gLag)));
+    float beat = abs(sin(PI * huepfer()));
     // Pogo: mehr Leute, höher; Wippen: niemand hebt ab, alle federn tiefer in den Knien
     float pogo = isKind(gJumpK, 1.0);
     float jumps = step(r.w, (0.25 + 0.75 * uJump) * min(gZeal, 1.0) * (1.0 + 0.4 * pogo)) * (1.0 - isKind(gJumpK, 2.0));
@@ -432,7 +435,7 @@ export const MOTION = /* glsl */ `
   /** Nicken im Takt (Rad, nach vorn): vorne kräftiger, alle etwas versetzt */
   float nod(vec4 r) {
     float e = clamp(uHands * 0.6 + uJump + uClap * 0.5, 0.0, 1.0) * (1.0 - gOla);
-    return 0.16 * e * gZeal * pow(abs(sin(PI * (uBeats - gLag - r.w * 0.08))), 3.0);
+    return 0.16 * e * gZeal * pow(abs(sin(PI * (huepfer() - r.w * 0.08))), 3.0);
   }
   float swayX(vec4 r, vec3 spot, float y) {
     // Mitsingen: alle schwenken gemeinsam im Takt (ein Schwung über zwei Schläge), weiter ausholend
@@ -540,7 +543,7 @@ export const MOTION = /* glsl */ `
     // Moshpit: Leute rempeln sich (seitlich und vor/zurück), höher und wilder springen
     float m = pit(spot);
     vec2 shove = m * vec2(sin(uTime * 5.3 + r.z * 23.0) * 0.32, cos(uTime * 4.1 + r.x * 17.0) * 0.22);
-    float extra = m * abs(sin(PI * (uBeats * 1.5 + r.w * 3.0))) * 0.22;
+    float extra = m * abs(sin(PI * (uBeats * 1.5 * uSprung + r.w * 3.0))) * 0.22;
     return vec3(
       spot.x + shove.x + p.x * f.y + p.z * f.x,
       uBaseY + p.y + (hop(r) + extra + gOla * 0.24 + frontLeap(spot) + chorusLeap(spot)) * near,
