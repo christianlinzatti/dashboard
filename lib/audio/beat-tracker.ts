@@ -15,6 +15,9 @@ export type BeatState = {
 /**
  * Laufender Beat-Tracker: sammelt Onset-Werte, schätzt regelmäßig das Tempo und führt
  * ein Schlag-Raster nach (PLL), das sich sanft an die gemessene Phase anpasst.
+ *
+ * Die Werte liegen nach ihrer Zeit im Puffer, nicht nach ihrer Zahl: Solange die Bühne zeichnet, kommen Bilder zu spät oder fallen
+ * aus. Zählte jedes als 10 ms, maß der Tracker ein falsches Tempo.
  */
 export class BeatTracker {
   private buf: Float32Array;
@@ -27,6 +30,9 @@ export class BeatTracker {
   private beats = 0;
   private last = 0;
   private started = false;
+  /** Platz im Puffer (Zeit mal Bildrate) und Wert des letzten Bilds */
+  private platz: number | null = null;
+  private wert = 0;
 
   constructor(
     private frameRate = 100,
@@ -38,11 +44,9 @@ export class BeatTracker {
 
   /** Neuer Onset-Wert zur Zeit t (s). Gibt true zurück, wenn genau jetzt ein Schlag fällt. */
   push(onset: number, t: number): boolean {
-    this.buf[this.pos] = onset;
-    this.pos = (this.pos + 1) % this.buf.length;
-    this.filled = Math.min(this.filled + 1, this.buf.length);
+    this.ablegen(onset, t);
 
-    if (++this.sinceEstimate >= this.estimateEvery && this.filled >= this.frameRate * 4) {
+    if (this.sinceEstimate >= this.estimateEvery && this.filled >= this.frameRate * 4) {
       this.sinceEstimate = 0;
       this.reestimate(t);
     }
@@ -55,6 +59,27 @@ export class BeatTracker {
       return true;
     }
     return false;
+  }
+
+  /** Legt den Wert auf den Platz seiner Zeit; ausgefallene Bilder davor bekommen Werte zwischen dem letzten und diesem */
+  private ablegen(onset: number, t: number) {
+    const n = this.buf.length;
+    const platz = Math.round(t * this.frameRate);
+    const neu = this.platz === null ? 1 : Math.min(platz - this.platz, n);
+    if (neu <= 0) {
+      // zwei Bilder auf einem Platz: das lautere zählt
+      const letzter = (this.pos - 1 + n) % n;
+      this.wert = this.buf[letzter] = Math.max(this.buf[letzter]!, onset);
+      return;
+    }
+    for (let i = 1; i <= neu; i++) {
+      this.buf[this.pos] = this.wert + ((onset - this.wert) * i) / neu;
+      this.pos = (this.pos + 1) % n;
+    }
+    this.filled = Math.min(this.filled + neu, n);
+    this.sinceEstimate += neu;
+    this.platz = platz;
+    this.wert = onset;
   }
 
   private ordered(): Float32Array {
@@ -100,5 +125,7 @@ export class BeatTracker {
     this.conf = this.nextBeat = this.last = 0;
     this.period = 0.5;
     this.started = false;
+    this.platz = null;
+    this.wert = 0;
   }
 }

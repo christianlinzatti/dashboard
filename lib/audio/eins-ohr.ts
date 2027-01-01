@@ -5,6 +5,9 @@ import { neben } from "./lock";
  * es sich, was dort neu einsetzt, was einen halben Schlag später kommt, wie laut es ist und ob der Akkord wechselt. Auf der Eins liegen
  * meist Bassdrum, Bass und der neue Akkord, auf zwei und vier die Snare. Verglichen werden die vier Stellen im Takt über bis zu 16 Takte.
  *
+ * Im Techno sagt das wenig: jeder Schlag klingt gleich, Akkorde fehlen oft. Dort zählt, wo Bassdrum, Becken oder Bass ein- und aussetzen –
+ * das geschieht fast immer auf einer Eins. Diese Umbrüche sammelt es über den ganzen Song.
+ *
  * Die Gewichte sind an 250 Ausschnitten (30 s) gelernt und an 45 ganzen Songs geprüft, die dabei nicht vorkamen (docs/KONZEPT.md, „Eins im
  * Takt“): In gut der Hälfte der Zeit ist es sich sicher, dann stimmt es fast immer. Sonst sagt es nichts – eine falsche Eins wäre
  * schlimmer als keine.
@@ -63,12 +66,25 @@ const MIN_SCHLAEGE = 16;
 /** so sicher (0..1) muss die Stelle sein, und das so viele Schläge hintereinander */
 const SICHER = 0.85;
 const FOLGE = 4;
+/** Umbruch: der Pegel je Teilband über so viele Schläge davor und danach */
+const UMBRUCH = 8;
+/** so viel Mal so stark wie der Durchschnitt muss er sein, und mehr als das zählt er nicht */
+const UMBRUCH_AB = 1.5;
+const UMBRUCH_MAX = 6;
+/**
+ * Gewicht je Umbruch. Mehr machte es im Techno öfter sicher, aber in Songs mit Gesang öfter falsch (gemessen an 78 Techno-Stücken und
+ * 40 Songs, docs/KONZEPT.md, „Mit echtem Techno gemessen“)
+ */
+const UMBRUCH_GEWICHT = 0.2;
+/** so viele Schläge weit zurück zählen Umbrüche */
+const MAX_UMBRUECHE = 600;
 /** Der Akkordwechsel vergleicht so viele Schläge davor und danach */
 const AKKORD = 2;
 
 type Bild = { t: number; einsatz: number[]; pegel: number[] };
 type Ton = { t: number; toene: number[]; bass: number[] };
 type Schlag = { n: number; werte: number[]; toene: number[]; bass: number[] };
+type Umbruch = { n: number; staerke: number };
 
 const summe = (w: readonly number[]) => w.reduce((a, b) => a + b, 0);
 /** Mittelwert je Spalte */
@@ -84,15 +100,47 @@ function wechsel(s: readonly Schlag[], k: number, was: "toene" | "bass"): number
   return 1 - summe(davor.map((v, i) => v * danach[i]!)) / Math.max(1e-9, laenge);
 }
 
+/**
+ * Wie sehr sich die Pegel am Schlag `k` auf Dauer ändern. Zählt nur, soweit es auf genau diesem Schlag geschieht: ein Becken, das
+ * langsam lauter wird, verrät keine Eins.
+ */
+function umbruch(s: readonly Schlag[], k: number): number {
+  const pegel = s.slice(k - UMBRUCH, k + UMBRUCH).map((x) => x.werte.slice(2 * BAENDER.length));
+  const davor = mittel(pegel.slice(0, UMBRUCH));
+  const danach = mittel(pegel.slice(UMBRUCH));
+  return summe(
+    davor.map((v, i) => {
+      const d = Math.abs(danach[i]! - v);
+      return d * Math.min(1, Math.abs(pegel[UMBRUCH]![i]! - pegel[UMBRUCH - 1]![i]!) / (d + 1));
+    }),
+  );
+}
+
+/** Was die Umbrüche je Stelle im Takt dafür sagen, dass dort die Eins liegt */
+function ausUmbruechen(u: readonly Umbruch[]): number[] {
+  const punkte = [0, 0, 0, 0];
+  const mittlere = summe(u.map((x) => x.staerke)) / Math.max(1, u.length) + 1e-6;
+  u.forEach(({ n, staerke }, k) => {
+    if (staerke <= UMBRUCH_AB * mittlere) return;
+    // nur der stärkste weit und breit
+    if (u.slice(Math.max(0, k - UMBRUCH), k + UMBRUCH + 1).some((x) => x.staerke > staerke)) return;
+    punkte[n % 4]! += UMBRUCH_GEWICHT * Math.min(staerke / mittlere, UMBRUCH_MAX);
+  });
+  return punkte;
+}
+
 /** Auf welcher der vier Stellen (gezählte Schläge modulo 4) die Eins liegt, und wie sicher (0..1) */
-function einsIn(s: readonly Schlag[]): { stelle: number; sicher: number } {
+function einsIn(s: readonly Schlag[], umbrueche: readonly Umbruch[]): { stelle: number; sicher: number } {
   const zeilen = s.map((x, k) => [...x.werte, wechsel(s, k, "toene"), wechsel(s, k, "bass")]);
   const m = mittel(zeilen);
   const streuung = mittel(zeilen.map((z) => z.map((v, i) => (v - m[i]!) ** 2))).map((v) => Math.sqrt(v) + 1e-6);
   const jeStelle = [0, 1, 2, 3].map((p) =>
     mittel(zeilen.filter((_, k) => s[k]!.n % 4 === p)).map((v, i) => (v - m[i]!) / streuung[i]!),
   );
-  const punkte = [0, 1, 2, 3].map((p) => summe(GEWICHTE.flatMap((g, i) => g.map((w, j) => w * jeStelle[(p + j) % 4]![i]!))));
+  const dazu = ausUmbruechen(umbrueche);
+  const punkte = [0, 1, 2, 3].map(
+    (p) => dazu[p]! + summe(GEWICHTE.flatMap((g, i) => g.map((w, j) => w * jeStelle[(p + j) % 4]![i]!))),
+  );
   const best = Math.max(...punkte);
   return { stelle: punkte.indexOf(best), sicher: 1 / summe(punkte.map((x) => Math.exp(x - best))) };
 }
@@ -102,6 +150,7 @@ export class EinsOhr {
   private bilder: Bild[] = [];
   private toene: Ton[] = [];
   private schlaege: Schlag[] = [];
+  private umbrueche: Umbruch[] = [];
   /** nächster Schlag, der noch nicht ganz gehört ist */
   private offen: { t: number; n: number } | null = null;
   private bpm = 0;
@@ -154,7 +203,7 @@ export class EinsOhr {
     let t = s - Math.round((s - o.t) / l) * l;
     for (; t + l + FERTIG_S <= jetzt; t += l, n++) {
       if (!this.dazu(t, n, l) || this.schlaege.length < MIN_SCHLAEGE) continue;
-      const { stelle, sicher } = einsIn(this.schlaege);
+      const { stelle, sicher } = einsIn(this.schlaege, this.umbrueche);
       this.folge = sicher < SICHER ? 0 : stelle === this.stelle ? this.folge + 1 : 1;
       this.stelle = stelle;
       if (this.folge >= FOLGE) eins = t - ((n - stelle + 4) % 4) * l;
@@ -179,12 +228,16 @@ export class EinsOhr {
       bass: mittel(toene.map((f) => f.bass)),
     });
     if (this.schlaege.length > MAX_SCHLAEGE) this.schlaege.shift();
+    const k = this.schlaege.length - UMBRUCH;
+    if (k >= UMBRUCH) this.umbrueche.push({ n: this.schlaege[k]!.n, staerke: umbruch(this.schlaege, k) });
+    if (this.umbrueche.length > MAX_UMBRUECHE) this.umbrueche.shift();
     return true;
   }
 
   /** Der Schlag ist gesprungen: welcher der vier er ist, ist wieder offen */
   neuZaehlen() {
     this.schlaege = [];
+    this.umbrueche = [];
     this.offen = null;
     this.stelle = -1;
     this.folge = 0;
