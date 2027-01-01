@@ -5,7 +5,8 @@ import { DrumDetector, type DrumOnsets } from "./drums";
 import { applauseSpectrum } from "./applause";
 import { DreierOhr } from "./dreier";
 import { SchlagOhr } from "./schlag-ohr";
-import { klangbild, KLANGBILD_FFT, KLANGBILD_MS } from "./klangbild";
+import { EinsOhr } from "./eins-ohr";
+import { bassToene, klangbild, KLANGBILD_FFT, KLANGBILD_MS, TOENE } from "./klangbild";
 import { DynamikDetector, leadOf, type DynamikArt } from "./live-dynamik";
 
 type MicFrame = {
@@ -23,6 +24,8 @@ type MicFrame = {
   beatState: BeatState;
   /** Zeit (s) eines Schlags im bekannten Tempo, sooft er sicher zu hören ist (etwa alle 0,25 s), sonst null */
   schlag: number | null;
+  /** Zeit (s) einer Eins im Viervierteltakt, sooft sie sicher zu hören ist (höchstens einmal je Schlag), sonst null */
+  eins: number | null;
   /** Schlagzeug-Einsätze in diesem Frame (Bassdrum, Snare, Hi-Hat) */
   drums: DrumOnsets;
   /** Pegel (dB) und Flachheit des Applaus-Bereichs (s. `ApplauseMeter`) */
@@ -45,8 +48,12 @@ export type MicKontext = {
   beatS: number;
   /** Tempo, in dem getanzt wird (ganze BPM) – null: nur geraten, oder es läuft nichts */
   bpm: number | null;
+  /** Songzeit (ms); springt sie, zählt das Ohr die Schläge neu */
+  songMs?: number;
 };
 const OHNE_KONTEXT: MicKontext = { gesang: null, beatS: 0.5, bpm: null };
+/** Songzeit und Uhr liefen so weit (ms) auseinander: gespult oder angehalten (kleiner sind die Korrekturen aus dem Abgleich mit Spotify) */
+const GESPULT_MS = 700;
 
 /** Glättung der Klangfarbe (s): Schlagzeug-Spitzen sollen den Wechsel im Duell nicht auslösen */
 const KLANG_TAU_S = 0.15;
@@ -81,6 +88,9 @@ export class MicAnalyse {
   private readonly dynamik = new DynamikDetector();
   private readonly takt = new DreierOhr();
   private readonly schlag = new SchlagOhr();
+  private readonly eins = new EinsOhr();
+  /** Songzeit minus Uhr (ms) im letzten Bild */
+  private versatz: number | null = null;
   private readonly bandMax = new Array(6).fill(1e-10) as number[];
   private fluxMean = 1;
   private vocal = 0;
@@ -94,6 +104,23 @@ export class MicAnalyse {
     this.dynamik.reset();
     this.takt.reset();
     this.schlag.reset();
+    this.eins.reset();
+    this.versatz = null;
+  }
+
+  /** dB-Spektrum mit langem Fenster (`KLANGBILD_FFT`) zur Zeit `t`: gibt das Klangbild zurück, das Ohr für die Eins hört mit */
+  toene(db: Float32Array, t: number): number[] {
+    const werte = klangbild(db, this.sampleRate);
+    this.eins.ton(werte.slice(0, TOENE), bassToene(db, this.sampleRate), t);
+    return werte;
+  }
+
+  private hoereEins(db: Float32Array, t: number, schlag: number | null, { bpm, songMs }: MicKontext): number | null {
+    this.eins.bild(db, this.sampleRate, FFT, t);
+    const versatz = songMs === undefined ? null : songMs - t * 1000;
+    if (versatz !== null && this.versatz !== null && Math.abs(versatz - this.versatz) > GESPULT_MS) this.eins.neuZaehlen();
+    this.versatz = versatz;
+    return schlag === null || !bpm ? null : this.eins.schlag(schlag, bpm, t);
   }
 
   push(db: Float32Array, t: number, dt: number, kontext: MicKontext = OHNE_KONTEXT): MicFrame {
@@ -120,6 +147,7 @@ export class MicAnalyse {
     const midRatio = (powers[2]! * 0.5 + powers[3]!) / Math.max(total, 1e-14);
     this.vocal = smooth(this.vocal, clamp01((midRatio - 0.05) * 6) * clamp01(energy * 1.5), dt, 0.08);
     this.klang = timbreStep(this.klang, powers, dt);
+    const schlag = this.schlag.push(einsatz, tief, t, kontext.bpm);
     return {
       t,
       dt,
@@ -131,7 +159,8 @@ export class MicAnalyse {
       drop: this.drops.push(energy, longEnergy, bassRatio, t, dt),
       pause: this.breaks.push(energy, longEnergy, t, dt),
       beatState: this.tracker.state(t),
-      schlag: this.schlag.push(einsatz, tief, t, kontext.bpm),
+      schlag,
+      eins: this.hoereEins(db, t, schlag, kontext),
       drums,
       applause: applauseSpectrum(db, rate, FFT),
       klang: this.klang,
@@ -187,7 +216,7 @@ export async function startMic(onFrame: (f: MicFrame) => void, kontext?: () => M
     if (t >= naechstesBild) {
       naechstesBild = t + KLANGBILD_MS / 1000;
       toene.getFloatFrequencyData(tonDb);
-      f.klangbild = { werte: klangbild(tonDb, ctx.sampleRate), fensterMs: (KLANGBILD_FFT / ctx.sampleRate) * 1000 };
+      f.klangbild = { werte: analyse.toene(tonDb, t), fensterMs: (KLANGBILD_FFT / ctx.sampleRate) * 1000 };
     }
     onFrame(f);
   }, FRAME_MS);

@@ -171,7 +171,7 @@ Mikrofon ins Publikum – „Alle zusammen!“, die Menge schwenkt gemeinsam die
 greifen in die Tasten, der DJ scratcht, Felle und Becken leuchten bei Treffern, Rock-Bands haben einen Bassisten.
 Unter `/einstellungen` legst du für jeden Künstler einen eigenen Avatar und ein Outfit fest und stellst eine Ruhezeit
 ein: Nachts wird der Bildschirm schwarz, solange keine Musik läuft (Antippen weckt ihn für fünf Minuten).
-Mit eingeschaltetem Mikrofon merkt sich das Dashboard je Song die Drops, das Tempo und die Lage des Schlags (**Song-Gedächtnis**): Beim
+Mit eingeschaltetem Mikrofon merkt sich das Dashboard je Song die Drops, das Tempo, die Lage des Schlags und wo die Takte beginnen (**Song-Gedächtnis**): Beim
 nächsten Mal zünden die Effekte punktgenau auf dem Drop – auch ohne Mikrofon –, und ab dem dritten Abspielen ist die Bühne fast von Anfang an im Takt. Hört es einen Dreiertakt (Walzer, langsamer
 6/8), wechselt die Crew zum nächsten Abschnitt in den Walzer und tanzt ihn beim nächsten Mal von Anfang an. Songs ohne Lyrics (Techno, Instrumentals)
 bekommen echte Abschnitte: aus Wiederholungen im Klang (Strophe, Refrain, Bridge) oder aus dem Energieverlauf (Intro,

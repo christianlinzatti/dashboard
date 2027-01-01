@@ -122,6 +122,7 @@ export function useMicAnalysis(enabled: boolean) {
         gesang: synchron ? derived.lineActive || nach : null,
         beatS: 60 / live.bpm,
         bpm: bekannt && (frozen || playback.isPlaying) ? Math.round(live.bpm) : null,
+        songMs: t,
       };
     };
 
@@ -172,6 +173,8 @@ export function useMicAnalysis(enabled: boolean) {
             danebenMs: gehoert === null ? null : Math.round(neben(gemerkt.ms, gehoert, 60_000 / bpm)),
           };
         if (gehoert !== null && !s.frozen) songContext.events.emit("schlag", { songMs: gehoert, bpm });
+        if (f.eins !== null && playing && !s.frozen)
+          songContext.events.emit("eins", { songMs: songMs - (f.t - f.eins) * 1000 - LATENCY_MS, bpm });
         rasterBpm = bpm;
         if (f.beat && playing) songContext.events.emit("beat", { count: bs.beatCount });
         if (

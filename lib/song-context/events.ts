@@ -14,6 +14,8 @@ export type SongEvents = {
   tempoLocked: { bpm: number };
   /** Schlag sicher gehört (Mikrofon, `lib/audio/schlag-ohr.ts`): Songzeit und das Tempo, in dem gesucht wurde */
   schlag: { songMs: number; bpm: number };
+  /** Beginn eines Takts gehört (Mikrofon, `lib/audio/eins-ohr.ts`): Songzeit und Tempo */
+  eins: { songMs: number; bpm: number };
   drop: { songMs: number };
   /** Break gehört (Mikrofon): Songzeit von Beginn und Ende */
   pause: { startMs: number; endMs: number };

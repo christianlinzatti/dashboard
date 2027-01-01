@@ -117,6 +117,13 @@ function gemerktText(g: Live["gemerkterSchlag"]): string {
   return g.danebenMs === null ? stand : `${stand} · ${Math.abs(g.danebenMs)} ms neben dem gehörten`;
 }
 
+/** Woher die Bühne weiß, wo die Takte beginnen (lib/song-memory/einsen.ts) */
+function einsText({ memory }: Pick<SongStatic, "memory">): string {
+  const e = memory?.eins;
+  if (!e) return "";
+  return e.abMs === undefined ? `aus dem Song-Gedächtnis (${e.seen}× gehört)` : `gehört, gilt ab ${Math.round(e.abMs / 1000)} s`;
+}
+
 /** Form der Daten – zod, weil /debug auch zeigt, was ein Bildschirm mit älterem Stand geschickt hat */
 export const buehneSchema = z.object({
   thema: z.string(),
@@ -237,6 +244,7 @@ export function buehneAus(
       ["Menge springt", sprungTempo(c) < 1 ? "auf jeden zweiten Schlag (schneller Song)" : ""],
       ["Takt-Uhr", uhrText(c, t)],
       ["Gemerkter Schlag", gemerktText(live.gemerkterSchlag)],
+      ["Eins im Takt", einsText(song)],
       ["Lichttempo", lichtTempo(c) < 1 ? "halb (schneller Song)" : ""],
       ["Stimmen der Menge", mitrufText(c.mitrufe ?? [], t)],
       ["DJ-Geräusch", pult ? PULT[pult.art] : ""],

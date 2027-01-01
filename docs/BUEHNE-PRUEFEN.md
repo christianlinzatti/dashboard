@@ -246,6 +246,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Gemerkter Schlag (`lib/song-memory/raster.ts`): nur live mit Mikrofon. Playwright mit falschem Mikrofon (erzeugter Beat, Fenster 200×120), `page.route`
   auf `/api/now-playing` (Song Eins 52 s, Zwei 8 s, wieder Eins – Abstand ein Vielfaches des Schlags) und `/api/song-memory`: die Meldung nach Eins
   (`raster`) beim zweiten Mal mit `seen: 2` zurückgeben. Unter `?debug=1` steht „Gemerkter Schlag: bestätigt · … ms neben dem gehörten“.
+- Eins im Takt (`lib/song-memory/einsen.ts`): `?demo=neonlicht&eins=2` (1–3) tut so, als lägen die Takte so viele Schläge später – alle Teile rücken mit,
+  das Debug-Panel zeigt „Eins im Takt: aus dem Song-Gedächtnis“. Das Hören selbst nur live: wie beim gemerkten Schlag, aber mit echter Musik
+  (ein erzeugter Beat hat keine Eins) und Song Eins mindestens 60 s; die Meldung enthält `eins`.
 - Tango (`lib/song-context/tanzstil.ts`): hat keine Demo – `?demo=funkenflug&tanzstil=tango`, Ausfallschritt ≈ 36 000, Beinschwung und
   Promenade 46 000–48 000, vor dem roten Vorhang.
 - Flamenco (wie Tango): `?demo=funkenflug&tanzstil=flamenco`, Pose und Konzertgitarre 46 000–48 000. Nur mit Gitarre, ohne Rockband:
