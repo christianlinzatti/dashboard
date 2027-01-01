@@ -20,6 +20,7 @@ import { CLUBSCHRITT, LICHTFENSTER, PROPELLER, RAVEBOXEN } from "../../scripts/e
 import { ANSAGE, CABBAGE, DAB, TOPROCK } from "../../scripts/eigene-taenze/taenze-rap";
 import { BASSLAUF, KLATSCHEN, MIKROSTAENDER, MOSHEN } from "../../scripts/eigene-taenze/taenze-deutschrock";
 import { DACH, ROGER, WOAH } from "../../scripts/eigene-taenze/taenze-rap-refrain";
+import { dreherWinkel, FAEUSTE, HAEMMERN, SEITKICK, SPRUNG_LANDUNG } from "../../scripts/eigene-taenze/taenze-refrain";
 import { NUR_RAP } from "@/lib/dance/rap";
 import { RAVE, RAVEHAENDE, RAVEWIEGEN } from "../../scripts/eigene-taenze/taenze-techno";
 import { findSource } from "../../scripts/mixamo/convert";
@@ -111,6 +112,8 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_RogerRabbit", ROGER, 0.62],
     ["Eigen_DachHoch", DACH, 0.6],
     ["Eigen_Woah", WOAH, 0.6],
+    ["Eigen_Haemmern", HAEMMERN, 0.6],
+    ["Eigen_FaeusteHoch", FAEUSTE, 0.6],
     ["Eigen_Basslauf", BASSLAUF, 0.72],
     ["Eigen_Klatschen", KLATSCHEN, 0.7],
     ["Eigen_Moshen", MOSHEN, 0.8],
@@ -276,6 +279,52 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     }
   });
 
+  it("Kreuzsprung: auf jedem Schlag gelandet, im Wechsel breit und überkreuz; Seitkick: ein Bein trägt, das andere kickt zur Seite", () => {
+    const pose = (id: string) => EIGENE_TAENZE.find((x) => x.id === `Eigen_${id}`)!.pose;
+    for (let b = 0; b < 8; b++) {
+      const { Left, Right } = pose("KreuzSprung")(b).fuesse;
+      expect(Math.max(Left.y!, Right.y!), `Schlag ${b}`).toBeLessThan(1e-6);
+      if (b % 2) expect(Left.x, `Schlag ${b}`).toBeLessThan(Right.x - 0.1);
+      else expect(Left.x, `Schlag ${b}`).toBeGreaterThan(Right.x + 0.4);
+      // gekreuzt steht immer ein Fuß klar vor dem anderen, abwechselnd
+      if (b % 2) expect((Right.z - Left.z) * (b % 4 === 1 ? 1 : -1)).toBeGreaterThan(0.2);
+      const kick = pose("Seitkick")(b).fuesse;
+      const [frei, traegt] = SEITKICK[b] === "Left" ? [kick.Left, kick.Right] : [kick.Right, kick.Left];
+      expect(traegt.y!, `Schlag ${b}`).toBeLessThan(1e-6);
+      expect(frei.y!, `Schlag ${b}`).toBeGreaterThan(0.2);
+      expect(Math.abs(frei.x), `Schlag ${b}`).toBeGreaterThan(0.5);
+    }
+  });
+
+  it("Hämmern: auf dem Schlag ist die Faust unten; Fäuste hoch: immer beide Arme zusammen und steil, nie einer allein", () => {
+    const pose = (id: string) => EIGENE_TAENZE.find((x) => x.id === `Eigen_${id}`)!.pose;
+    for (let b = 0; b < 8; b++) {
+      const { haende } = pose("Haemmern")(b);
+      expect(Math.min(haende.Left.ort[1], haende.Right.ort[1]), `Schlag ${b}`).toBeLessThan(0);
+      if (b >= 5 && b < 7) expect(Math.max(haende.Left.ort[1], haende.Right.ort[1]), `Schlag ${b}`).toBeLessThan(0);
+    }
+    for (let b = 0; b < 8; b += 0.1) {
+      const { Left, Right } = pose("FaeusteHoch")(b).haende;
+      expect(Left.ort[1]).toBeCloseTo(Right.ort[1], 6);
+      // wer oben ist, ist steil oben: kaum noch nach vorn
+      if (Left.ort[1] > 0.55) expect(Left.ort[2], `Schlag ${b}`).toBeLessThan(0.27);
+    }
+    for (const b of [0, 2, 4, 6, 7]) expect(pose("FaeusteHoch")(b).haende.Left.ort[1], `Schlag ${b}`).toBeGreaterThan(0.6);
+  });
+
+  it("Gitarrensprung: landet auf eins und fünf, kurz davor sind beide Füße hoch in der Luft; Gitarrendreher: einmal ganz herum", () => {
+    const sprung = EIGENE_TAENZE.find((x) => x.id === "Eigen_Gitarrensprung")!.pose;
+    for (const at of SPRUNG_LANDUNG) {
+      expect(Math.max(sprung(at).fuesse.Left.y!, sprung(at).fuesse.Right.y!), `Schlag ${at}`).toBeLessThan(1e-6);
+      const luft = sprung((at + 7.4) % 8).fuesse;
+      expect(Math.min(luft.Left.y!, luft.Right.y!), `vor ${at}`).toBeGreaterThan(0.3);
+      // die Beine sind dabei weit auseinander
+      expect(Math.abs(luft.Left.z - luft.Right.z), `vor ${at}`).toBeGreaterThan(0.3);
+    }
+    expect(dreherWinkel(3)).toBe(0);
+    expect(dreherWinkel(7.5)).toBeCloseTo(2 * Math.PI, 6);
+  });
+
   it("Kniefall: unten ruht das rechte Knie tief am Boden, das Becken weit unter dem Stand; Windmühle: die Hand schlägt unten in die Saiten", () => {
     const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Kniefall")!;
     for (const b of [2, 3, 4, 5]) {
@@ -373,9 +422,10 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     // auch die Aufnahmen aus dem Katalog kommen bei anderer Schreibweise
     expect(mixamoForEnergy(2, ["drill"])).toEqual(mixamoForEnergy(2, ["hip hop"]));
     const rock = ["Eigen_Headbangen", "Eigen_Luftgitarre", "Eigen_Rockstampfer"];
-    const neu = "Basslauf Guertel Klatschen Kniefall Luftschlagzeug Mikrostaender Moshen Schal Windmuehle"
-      .split(" ")
-      .map((n) => `Eigen_${n}`);
+    const neu =
+      "Basslauf FaeusteHoch Gitarrendreher Gitarrensprung Guertel Klatschen Kniefall Luftschlagzeug Mikrostaender Moshen Schal Windmuehle"
+        .split(" ")
+        .map((n) => `Eigen_${n}`);
     const haerte = [...neu, ...rock, "Eigen_Boxfuss", "Eigen_Hymne"].sort();
     const deutsch = [...haerte, "Eigen_Pogo"].sort();
     for (const g of ["deutschrock", "German Rock", "deutschpunk", "german alternative rock", "german pop punk"])

@@ -191,6 +191,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   einen Stil mit `nurStil` eintragen – jeder andere neue Clip verschiebt die Auswahl in allen Songs dieser Energie. Zum Ansehen
   den Clip dem Line Dance unterschieben, dann tanzen ihn alle drei Figuren von vorn: `?demo=funkenflug&linedance=1&avatare=atlas-prism,figur-anton,chibi-kai`,
   t = 44 000–46 400, im Playwright-Skript `page.route` auf `**/animations/Eigen_LineDance.json*` mit der neuen Datei.
+  Vor dem Bild auf `body[data-stage-ready=true]` warten, nicht eine feste Zeit, und höchstens zwei Seiten zugleich laden – sonst fehlen alle Figuren.
   Stichwörter in `genres` treffen auch Wortteile („reggae“ in „reggaeton“, „ska“ in „skate punk“): mit Leerzeichen am Rand gilt das ganze Wort.
   Gestreckte Beine und dicht am Körper geführte Ellbogen klappen um: Fuß im Bogen um die Hüfte führen, der Test misst den Sprung je Bild.
   Hände vor der Brust: `ellbogen` nach vorn unten (z. B. `[v, -0.4, 0.7]`); nur zur Seite liegt er auf einer Linie mit dem Unterarm, und

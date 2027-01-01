@@ -7526,6 +7526,42 @@
       "beats": 8
     },
     {
+      "id": "Eigen_FaeusteHoch",
+      "source": "scripts/eigene-taenze",
+      "search": "Fäuste hoch",
+      "energy": 3,
+      "energien": [3],
+      "genres": ["deutschrock", "german rock", "deutsch rock", "deutschpunk", "german punk", "ostrock", "neue deutsche härte"],
+      "nurStil": true,
+      "fallback": "Dance_Stomp",
+      "file": "/animations/Eigen_FaeusteHoch.json?v=90f2706683e7",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_Gitarrensprung",
+      "source": "scripts/eigene-taenze",
+      "search": "Gitarrensprung",
+      "energy": 3,
+      "energien": [3],
+      "genres": ["deutschrock", "german rock", "deutsch rock", "deutschpunk", "german punk", "ostrock", "neue deutsche härte"],
+      "nurStil": true,
+      "fallback": "Dance_RockDrive",
+      "file": "/animations/Eigen_Gitarrensprung.json?v=ee64ea47027e",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_Gitarrendreher",
+      "source": "scripts/eigene-taenze",
+      "search": "Gitarrendreher",
+      "energy": 3,
+      "energien": [3],
+      "genres": ["deutschrock", "german rock", "deutsch rock", "deutschpunk", "german punk", "ostrock", "neue deutsche härte"],
+      "nurStil": true,
+      "fallback": "Dance_TurnPhrase",
+      "file": "/animations/Eigen_Gitarrendreher.json?v=583572f80bc7",
+      "beats": 8
+    },
+    {
       "id": "Eigen_Klatschen",
       "source": "scripts/eigene-taenze",
       "search": "Klatschen über dem Kopf",
@@ -8257,6 +8293,42 @@
       "nurStil": true,
       "fallback": "Dance_PowerHit",
       "file": "/animations/Eigen_Propeller.json?v=bc2bea6b7e4f",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_KreuzSprung",
+      "source": "scripts/eigene-taenze",
+      "search": "Kreuzsprung",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["vier auf den boden"],
+      "nurStil": true,
+      "fallback": "Dance_Shuffle",
+      "file": "/animations/Eigen_KreuzSprung.json?v=761dca7b6cac",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_Seitkick",
+      "source": "scripts/eigene-taenze",
+      "search": "Seitkick",
+      "energy": 3,
+      "energien": [2, 3],
+      "genres": ["vier auf den boden"],
+      "nurStil": true,
+      "fallback": "Dance_Shuffle",
+      "file": "/animations/Eigen_Seitkick.json?v=797d8abd1553",
+      "beats": 8
+    },
+    {
+      "id": "Eigen_Haemmern",
+      "source": "scripts/eigene-taenze",
+      "search": "Hämmern",
+      "energy": 3,
+      "energien": [3],
+      "genres": ["vier auf den boden"],
+      "nurStil": true,
+      "fallback": "Dance_PowerHit",
+      "file": "/animations/Eigen_Haemmern.json?v=92c550af90ba",
       "beats": 8
     },
     {
