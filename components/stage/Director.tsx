@@ -78,6 +78,7 @@ import { songContext } from "@/lib/song-context/store";
 import { schaerfeAus } from "@/lib/stage/tiefenschaerfe";
 import { callerTurn, cheerTurn, encoreCalls, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { lightsAt, BACKLIGHT_VEIL, spotInPause } from "@/lib/stage/lights";
+import { laserHat } from "@/lib/stage/licht-tempo";
 import {
   applyAudio,
   audioDrive,
@@ -300,6 +301,7 @@ export function Director({
   const pairsRef = useRef<{ ms: number; choreo: typeof choreo; pairs: Record<string, string> } | null>(null);
   const shot = useRef("");
   const ruheRef = useRef(0);
+  const hatRef = useRef<number | null>(null);
   const quietRef = useRef<{ memory: number; t: number; cut: boolean; surgeMs: number | null }>({
     memory: 0,
     t: 0,
@@ -684,7 +686,7 @@ export function Director({
                 strobeAllowed,
                 headLevel: theme.headLevel,
                 lasers: theme.lasers,
-                hatMs: mic ? live.drums.hat : null,
+                hatMs: (hatRef.current = mic ? laserHat(hatRef.current, live.drums.hat) : null),
                 ruhe,
                 licht,
               }),

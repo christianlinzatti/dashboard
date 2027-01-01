@@ -6,7 +6,7 @@ import { abschiedsFahrt, halbzeitFahrt, openingFlight } from "./eroeffnungsflug"
 import { showTime } from "@/lib/stage/vorspann";
 import { stromausfallRest } from "@/lib/stage/stromausfall";
 import { clipBeatAt, lastPart } from "@/lib/dance/bewegung";
-import { CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ruhigeFahrtAt } from "./schnitt";
+import { bildTakte, CUT_BARS, cutBarsFor, cutShotAt, letzteEinstellung, ohneReste, ruhigeFahrtAt } from "./schnitt";
 import { szeneAt, szenenPlaetze, szenenShotAt } from "@/lib/stage/dj-modus";
 import { GRUPPEN_BARS, GRUPPEN_ENDE_BARS, GRUPPEN_SHOT_BARS } from "@/lib/stage/gruppen";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
@@ -672,10 +672,26 @@ export function cameraAt(
 /** Live-Wissen: so viele Takte zeigt die Kamera die mitsingende Menge beim Fan-Liebling */
 export const LIVE_SHOT_BARS = 2;
 
-/** Einstellung zur Zeit t: mit zweiter Einstellung (`cut`) im Schnitt-Raster abwechselnd (für Tests und Debug). */
+/** Einstellung zur Zeit t: die des Moments, sonst die geplante mit ihren Schnitten – ohne Reste dazwischen, die nur kurz aufblitzen */
 export function shotAt(c: Choreography, t: number): CameraPreset {
+  return ohneReste(c, t, (x) => {
+    const moment = momentShotAt(c, x);
+    return { shot: moment ?? grundShotAt(c, x), moment: moment !== null };
+  });
+}
+
+/** geplante Einstellung ohne Momente: mit zweiter Einstellung (`cut`) im Schnitt-Raster abwechselnd */
+function grundShotAt(c: Choreography, t: number): CameraPreset {
   const p = c.phrases[phraseIndexAt(c, t)];
   if (!p) return "totale";
+  // Bridge als Kontrast: ruhige Nahaufnahme statt Kreisfahrt, keine Schnitte
+  if (showArcAt(c, t).step === "kontrast") return p.camera === "kreisfahrt" || p.camera === "kran" ? "nah" : p.camera;
+  return cutShotAt(p, t, c);
+}
+
+/** Einstellung, die ein Moment des Songs verlangt, sonst null */
+function momentShotAt(c: Choreography, t: number): CameraPreset | null {
+  if (!c.phrases.length) return null;
   // Lead draußen auf der B-Bühne: über ihn hinweg in die Menge, im Wechsel mit der Nahaufnahme
   const walk = runwayPlanAt(c.staging, t);
   const run = runwayAt(walk, t);
@@ -716,7 +732,7 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   const sig = signatureShotAt(c.staging?.signatures, t);
   if (sig) return sig;
   // großer Einsatz (mit Countdown, nicht das Finale – das hat seinen Kameraflug): einen Takt lang nah auf den Sänger
-  if (c.climaxes?.some((k) => k.countdown && !k.finale && t >= k.atMs && t < k.atMs + c.barMs)) return "nah";
+  if (c.climaxes?.some((k) => k.countdown && !k.finale && t >= k.atMs && t < k.atMs + bildTakte(c.barMs) * c.barMs)) return "nah";
   const special = specialShotAt(c, t);
   if (special) return special;
   const entry = chorusEntryShotAt(c, t);
@@ -735,17 +751,13 @@ export function shotAt(c: Choreography, t: number): CameraPreset {
   const szene = szenenShotAt(c, t);
   if (szene) return szene;
   // Gehörtes Solo oder nur noch die Stimme (Mikrofon): nah heran, danach im Wechsel mit Abstand
-  const gehoert = gehoertShotAt(c, t);
-  if (gehoert) return gehoert;
-  // Bridge als Kontrast: ruhige Nahaufnahme statt Kreisfahrt, keine Schnitte
-  if (showArcAt(c, t).step === "kontrast") return p.camera === "kreisfahrt" || p.camera === "kran" ? "nah" : p.camera;
-  return cutShotAt(p, t, c);
+  return gehoertShotAt(c, t);
 }
 
 /**
  * Refrain-Einsatz in drei Bildern: zwei Takte vorher die Totale (Bühne im Ganzen), beim Einsatz einen Takt der Sänger
  * im Spot, dann zwei Takte Schnitt aufs Publikum. Nach einem Countdown (Aufbau, Blackout, Sänger) folgt nur noch das
- * Publikum; das Finale hat seinen Kameraflug.
+ * Publikum; das Finale hat seinen Kameraflug. Über 150 BPM bleibt auch der Sänger zwei Takte im Bild.
  */
 export function chorusEntryShotAt(c: Choreography, t: number): CameraPreset | null {
   const bar = c.barMs;
@@ -755,10 +767,11 @@ export function chorusEntryShotAt(c: Choreography, t: number): CameraPreset | nu
     const k = c.climaxes?.find((x) => Math.abs(x.atMs - b.startMs) < c.beatMs);
     if (k?.finale) continue;
     const s = b.startMs;
-    if (t >= s + bar && t < Math.min(s + 3 * bar, b.endMs)) return "publikum";
+    const nah = s + bildTakte(bar) * bar;
+    if (t >= nah && t < Math.min(nah + 2 * bar, b.endMs)) return "publikum";
     if (k?.countdown) continue;
     if (t >= s - 2 * bar && t < s) return "totale";
-    if (t >= s && t < s + bar) return "nah";
+    if (t >= s && t < nah) return "nah";
   }
   return null;
 }

@@ -12,6 +12,7 @@ import { showArcAt } from "./show-arc";
 import { signatureAt, trussOffsetAt } from "./signature";
 import { RUHE_GLEITEN, RUHE_KEIN_STROBE } from "./zurueckhaltung";
 import { buildAt } from "./staging";
+import { aufbauFlackern, bildSchlaege, lichtTempo, ZITTERN } from "./licht-tempo";
 import { mixHex } from "./time-of-day";
 import { lightsThrough, transitionAt } from "./transition";
 import { finaleLicht } from "./abendfinale";
@@ -282,10 +283,10 @@ const leuchtShow = (lf: LightFrame, c: Choreography, t: number) =>
  * Im Stille-Takt vor einem Einsatz (Fassung „stille“): die Songzeit, bei der das Licht stehen bleibt – der Höhepunkt
  * des Pulses auf dem letzten Schlag davor –, sonst null
  */
-export function stillAt(c: Pick<Choreography, "climaxes" | "barMs" | "beatMs">, t: number): number | null {
+export function stillAt(c: Pick<Choreography, "climaxes" | "bpm" | "barMs" | "beatMs">, t: number): number | null {
   const k = climaxAt(c.climaxes ?? [], t, c.barMs);
   if (k?.phase !== "blackout" || k.cue !== "stille") return null;
-  return t - k.beats * c.beatMs - (1 - PULSE_ATTACK) * c.beatMs;
+  return t - k.beats * c.beatMs - ((1 - PULSE_ATTACK) * c.beatMs) / lichtTempo(c);
 }
 
 /** Licht von hinten (Fassung „gegenlicht“): warmes Weiß der Wand, damit die Band als Silhouette davor steht */
@@ -321,7 +322,10 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   const size = sized ? arc.level : 1;
   const sig = signatureAt(c.staging?.signatures, t, c.barMs);
 
-  const beats = (t - (input.anchorMs ?? 0)) / c.beatMs;
+  // gezählte Schläge des Songs und die des Lichts: in sehr schnellen Songs läuft es im halben Tempo (lib/stage/licht-tempo.ts)
+  const schlaege = (t - (input.anchorMs ?? 0)) / c.beatMs;
+  const tempo = lichtTempo(c);
+  const beats = schlaege * tempo;
   const beatPhase = ((beats % 1) + 1) % 1;
   const takt = taktVon(c);
   const bar = Math.floor(beats / takt);
@@ -343,9 +347,8 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   // Handschrift „ruhig“: alle Köpfe in derselben Farbe
   const alt = monochrome(c.handschrift) ? barColor : fade >= 1 ? colorOf(bar + 1) : mixHex(colorOf(bar), colorOf(bar + 1), fade);
 
-  // Aufbau: das Licht flackert immer schneller (Achtel, Sechzehntel, Zweiunddreißigstel) und wird heller
-  const sub = build < 0.5 ? 2 : build < 0.8 ? 4 : 8;
-  const flick = build > 0 ? Math.pow(1 - ((((beats * sub) % 1) + 1) % 1), 2) : 0;
+  // Aufbau: das Licht schlägt dichter, zittert immer schneller und wird heller
+  const flackern = aufbauFlackern(schlaege, build, c.beatMs);
   const electronic = isElectronic([...(song.show?.genres ?? []), ...song.music.genres]) || djRemix(song);
   /** Lampen für eine Szene zur Zeit t (aktuelle Szene und – beim Überblenden – die vorige) */
   /**
@@ -387,7 +390,7 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
         beats,
         cNorm,
         prof.amp * (1 - 0.5 * ruhe) * familie.weite,
-        prof.period * familie.tempo,
+        motion === "positionen" ? bildSchlaege(prof.period * familie.tempo, c.beatMs / tempo) : prof.period * familie.tempo,
         energy,
       );
       const raw =
@@ -421,12 +424,14 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
       const wave = Math.sin((beats / 8) * Math.PI * 2 + center * 0.8) * rig.wave;
       const y = sc === "aufbau" ? -1.05 * (1 - build) + 0.12 * build : rig.y + wave;
       if (sc === "aufbau") {
-        // alle Kegel schwenken zur Bühnenmitte und blitzen im immer schnelleren Raster
+        // alle Kegel schwenken zur Bühnenmitte und blitzen immer dichter
         return {
           pan: pan * (1 - build),
           tilt: tilt + (0.5 - tilt) * build,
           color,
-          intensity: Math.min(1, (0.3 + 0.7 * build) * (0.45 + 0.55 * flick)) * (input.headLevel ?? 1),
+          intensity:
+            Math.min(1, (0.3 + 0.7 * build) * (0.45 + (0.55 - ZITTERN) * flackern.schlag + ZITTERN * flackern.zittern)) *
+            (input.headLevel ?? 1),
           y,
         };
       }
@@ -466,7 +471,7 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
         change.from,
         showArcAt(c, change.last),
         then.energy,
-        (change.last - (input.anchorMs ?? 0)) / c.beatMs,
+        ((change.last - (input.anchorMs ?? 0)) / c.beatMs) * tempo,
       );
       out = out.map((h, i) => blendHead(from[i]!, h, w));
     }
@@ -478,8 +483,8 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
   // beim Einsatz und beim gehörten Drop zählen die Schläge ab dort (Blitz genau auf „1“) – dieselben wie bei den Blindern, sonst
   // blitzten beide im Wechsel und doch auf jedem Schlag
   const sinceHit = climax?.phase === "hit" ? climax.beats : micDrop ? (t - input.dropMs!) / c.beatMs : -1;
-  const schlag = sinceHit < 0 ? beats : sinceHit;
-  const flashPhase = sinceHit < 0 ? beatPhase : sinceHit % 1;
+  const schlag = sinceHit < 0 ? schlaege : sinceHit;
+  const flashPhase = ((schlag % 1) + 1) % 1;
   const flashBeat = Math.floor(schlag) % jeder === 0;
   const strobe =
     inDrop && input.strobeAllowed && ruhe < RUHE_KEIN_STROBE && flashBeat && flashPhase < 0.12 ? 1 - flashPhase / 0.12 : 0;
@@ -524,7 +529,7 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
             colorB: barColor,
             level:
               scene === "aufbau"
-                ? (0.25 + 0.75 * build) * (0.4 + 0.6 * flick)
+                ? (0.25 + 0.75 * build) * (0.4 + (0.6 - ZITTERN) * flackern.schlag + ZITTERN * flackern.zittern)
                 : Math.min(1, energy * 0.8 + pulse * 0.3) * (1 - 0.9 * blackout) * size,
             mode: prof.wall,
           },
@@ -546,9 +551,9 @@ function lightsRaw(song: SongStatic, c: Choreography, heads: number, input: Ligh
    */
   function roomSignal(): LightFrame["signal"] {
     if (scene === "applaus") return { base: APPLAUSE_BASE, accent: APPLAUSE_WARM, brightness: 0.85, pulse: 0, chase: -1 };
-    // Aufbau: Lampen im Raum werden heller und flackern im selben, immer schnelleren Raster
+    // Aufbau: Lampen im Raum werden heller und schlagen im selben Raster mit
     if (scene === "aufbau")
-      return { base: pal.dominant, accent: barColor, brightness: 0.3 + 0.6 * build, pulse: flick, chase: -1 };
+      return { base: pal.dominant, accent: barColor, brightness: 0.3 + 0.6 * build, pulse: flackern.schlag, chase: -1 };
     const crowd = phrase && !inDrop && !blackout ? crowdProfile(phrase, c.crowdStyle) : null;
     if (crowd && (crowd.lighter > 0.5 || crowd.phones > 0.7)) {
       // zwei langsame, gegeneinander laufende Schwingungen: wirkt wie viele kleine Lichter, nie im Takt

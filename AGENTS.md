@@ -279,6 +279,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   brauchen (z. B. Ausweichen vor den Funken), im Director aus den `cues` berechnen, nicht von den Effekten ins Frame schreiben.
 - **Blitze (Stroboskop, Blinder) gemeinsam zählen:** höchstens drei je Sekunde (Lichtempfindlichkeit), auch wenn zwei Lampenarten sich abwechseln.
   Neue Blitze in `tests/unit/blitze.test.ts` mitzählen und mit `?bpm=190` ansehen (Demos haben sonst höchstens 132 BPM).
+  Das gilt auch für Pulse und Flackern von Lampen, Wand und Raumlampen ab einem Zehntel der Helligkeit: `tests/unit/licht-tempo.test.ts`.
+- **Demo-Songs beginnen ihre Abschnitte genau auf dem Takt, echte Songs nicht.** Was an Takten und Phrasen hängt (Schnitte, Momente), auch mit
+  `demoAnders(song, { bpm })` bei krummen Tempi (95, 110, 140) prüfen – dort fielen falsche Kamerabilder von 0,2–0,6 s auf, in den Demos nie.
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.

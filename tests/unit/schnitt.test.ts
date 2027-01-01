@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { cameraAt, shotAt } from "@/lib/dance/evaluate";
 import { planChoreography } from "@/lib/dance/plan";
-import { crowdShots, CROWD_SHOTS, cutBarsFor, cutShotAt, HALT_MAX_MS, MIN_SHOT_MS, ohneStillstand } from "@/lib/dance/schnitt";
+import {
+  bildTakte,
+  crowdShots,
+  CROWD_SHOTS,
+  cutBarsFor,
+  cutShotAt,
+  HALT_MAX_MS,
+  MIN_SHOT_MS,
+  ohneReste,
+  ohneStillstand,
+} from "@/lib/dance/schnitt";
 import { rng } from "@/lib/dance/rng";
 import { fixtures } from "@/lib/song-context/fixtures";
-import { HANDSCHRIFTEN, type Phrase } from "@/lib/dance/typen";
+import { HANDSCHRIFTEN, type CameraPreset, type Choreography, type Phrase } from "@/lib/dance/typen";
+import { demoAnders } from "@/lib/song-context/demo-song";
 import { clearOfFoh } from "@/lib/stage/staging";
 
 /** Schnittlänge nach Energie und Winkel aus dem Publikum (KONZEPT Stufe 20) */
@@ -152,5 +163,67 @@ describe("kein Bild steht zu lange (KONZEPT 12.7)", () => {
     expect(ruhig).toBeLessThanOrEqual(36_000);
     const wechsel = (h?: "ruhig") => planChoreography(s, 124, { handschrift: h }).phrases.flatMap((p) => p.wechsel ?? []).length;
     expect(wechsel("ruhig")).toBeLessThan(wechsel());
+  });
+});
+
+describe("Kamera in schnellen Songs und neben dem Takt", () => {
+  const BASIS = fixtures.neonlicht!;
+  const schnitte = (c: Choreography) => {
+    const liste: { shot: CameraPreset; atMs: number; ms: number }[] = [];
+    for (let t = 0; t < c.durationMs; t += 20) {
+      const shot = shotAt(c, t);
+      if (liste.at(-1)?.shot !== shot) liste.push({ shot, atMs: t, ms: 0 });
+      liste.at(-1)!.ms = t + 20 - liste.at(-1)!.atMs;
+    }
+    return liste;
+  };
+  const faelle = [95, 110, 124, 140, 150, 165, 180, 190].flatMap((bpm) =>
+    (["techno", "deutschrock"] as const).map((richtung) => ({ bpm, richtung })),
+  );
+  it.each(faelle)("$richtung bei $bpm BPM: kein Bild blitzt nur kurz auf", ({ bpm, richtung }) => {
+    const c = planChoreography(demoAnders({ ...BASIS, trackKey: `${BASIS.trackKey}-3` }, { bpm, richtung }), bpm);
+    const liste = schnitte(c);
+    // nur ein Moment selbst darf einen Takt dauern
+    for (const s of liste) expect(s.ms, `${s.shot} bei ${s.atMs}`).toBeGreaterThanOrEqual(Math.min(1600, c.barMs) - 40);
+    // … und das ist die Ausnahme
+    expect(liste.filter((s) => s.ms < 1560).length / liste.length).toBeLessThan(0.1);
+    expect(liste.length).toBeGreaterThan(12);
+  });
+
+  it("unter 1,6 s steht ein Takt-Bild zwei Takte, der schnelle Schnitt geht unter 2,8 s auf vier Takte", () => {
+    expect([2000, 1600, 1599, 1263].map(bildTakte)).toEqual([1, 1, 2, 2]);
+    const top = { section: "chorus", energy: 3, startMs: 0, endMs: 60_000 } as Phrase;
+    expect([2000, 1400, 1399, 1263].map((barMs) => cutBarsFor(top, { barMs }))).toEqual([2, 2, 4, 4]);
+  });
+
+  it("ein Rest übernimmt das vorige Bild, am Beginn einer Phrase das nächste; Momente bleiben", () => {
+    const phrases = [{ startMs: 0 }, { startMs: 10_000 }] as Phrase[];
+    const folge =
+      (...teile: [number, CameraPreset, boolean?][]) =>
+      (t: number) => {
+        const [, shot, moment] = teile.findLast(([ab]) => t >= ab)!;
+        return { shot, moment: !!moment };
+      };
+    const rest = folge([0, "totale"], [5000, "pit", true], [7000, "seite"], [7400, "nah", true]);
+    expect([6999, 7000, 7200, 7399, 7400].map((t) => ohneReste({ phrases }, t, rest))).toEqual([
+      "pit",
+      "pit",
+      "pit",
+      "pit",
+      "nah",
+    ]);
+    const eins = folge([0, "totale"], [10_000, "seite"], [10_500, "tunnel", true], [13_000, "seite"]);
+    expect([9999, 10_000, 10_499, 13_000].map((t) => ohneReste({ phrases }, t, eins))).toEqual([
+      "totale",
+      "tunnel",
+      "tunnel",
+      "seite",
+    ]);
+    // ein Bild, das nur zu seinem Moment passt, steht nicht länger: dann lieber das nächste
+    const figur = folge([0, "figur", true], [7000, "seite"], [7400, "totale"]);
+    expect(ohneReste({ phrases }, 7200, figur)).toBe("totale");
+    // kurzer Moment: bleibt
+    const moment = folge([0, "totale"], [7000, "publikum", true], [7500, "totale"]);
+    expect(ohneReste({ phrases }, 7200, moment)).toBe("publikum");
   });
 });
