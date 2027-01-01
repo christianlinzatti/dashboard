@@ -1396,6 +1396,21 @@
       "slide": 0.01,
       "tags": { "armsUp": 0, "jump": 0, "turn": 0.36, "travel": 0.15, "bounce": 0.02, "reach": 2.85, "floor": false }
     },
+    "Eigen_FaeusteHoch": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.5, "jump": 0, "turn": 0.15, "travel": 0.11, "bounce": 0.01, "reach": 2.67, "floor": false }
+    },
+    "Eigen_Gitarrensprung": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0, "jump": 0.28, "turn": 0.07, "travel": 0, "bounce": 0.12, "reach": 1.13, "floor": false }
+    },
+    "Eigen_Gitarrendreher": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0, "jump": 0, "turn": 1, "travel": 0.1, "bounce": 0.01, "reach": 1.55, "floor": false }
+    },
     "Eigen_Klatschen": {
       "issues": [],
       "slide": 0.25,
@@ -1525,6 +1540,21 @@
       "issues": [],
       "slide": 0,
       "tags": { "armsUp": 1, "jump": 0, "turn": 0.09, "travel": 0.12, "bounce": 0.02, "reach": 1.46, "floor": false }
+    },
+    "Eigen_KreuzSprung": {
+      "issues": [],
+      "slide": 0.23,
+      "tags": { "armsUp": 0.21, "jump": 0.33, "turn": 0.36, "travel": 0, "bounce": 0.05, "reach": 1.54, "floor": false }
+    },
+    "Eigen_Seitkick": {
+      "issues": [],
+      "slide": 0.32,
+      "tags": { "armsUp": 0, "jump": 0.35, "turn": 0, "travel": 0.14, "bounce": 0.04, "reach": 1.37, "floor": false }
+    },
+    "Eigen_Haemmern": {
+      "issues": [],
+      "slide": 0,
+      "tags": { "armsUp": 0.3, "jump": 0, "turn": 0.12, "travel": 0.07, "bounce": 0.02, "reach": 2.2, "floor": false }
     },
     "Eigen_Auftauchen": {
       "issues": [],

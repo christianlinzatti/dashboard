@@ -31,6 +31,7 @@ import {
   trapSprung,
 } from "./taenze-rap";
 import { dachHoch, harlemShake, rogerRabbit, woah } from "./taenze-rap-refrain";
+import { faeusteHoch, gitarrendreher, gitarrensprung, haemmern, kreuzSprung, seitkick } from "./taenze-refrain";
 import { hakken, rave, raveHaende, raveWiegen } from "./taenze-techno";
 import { gothic, indie, industrial, schweben } from "./taenze-dunkel";
 import { dirigent, hula, marsch, musical, weihnacht } from "./taenze-schau";
@@ -732,6 +733,9 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Windmuehle", name: "Windmühle", schlaege: 8, pose: windmuehle },
   { id: "Eigen_Kniefall", name: "Kniefall", schlaege: 8, pose: kniefall },
   { id: "Eigen_Moshen", name: "Moshen", schlaege: 8, pose: moshen },
+  { id: "Eigen_FaeusteHoch", name: "Fäuste hoch", schlaege: 8, pose: faeusteHoch },
+  { id: "Eigen_Gitarrensprung", name: "Gitarrensprung", schlaege: 8, pose: gitarrensprung },
+  { id: "Eigen_Gitarrendreher", name: "Gitarrendreher", schlaege: 8, pose: gitarrendreher },
   { id: "Eigen_Klatschen", name: "Klatschen über dem Kopf", schlaege: 8, pose: klatschen },
   { id: "Eigen_Mikrostaender", name: "Mikroständer", schlaege: 8, pose: mikrostaender },
   { id: "Eigen_Basslauf", name: "Basslauf", schlaege: 8, pose: basslauf },
@@ -758,6 +762,9 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_WeiteGeste", name: "Weit über die Menge", schlaege: 8, pose: weiteGeste },
   { id: "Eigen_RaveSprung", name: "Drop-Sprung", schlaege: 8, pose: raveSprung },
   { id: "Eigen_Propeller", name: "Propeller", schlaege: 8, pose: propeller },
+  { id: "Eigen_KreuzSprung", name: "Kreuzsprung", schlaege: 8, pose: kreuzSprung },
+  { id: "Eigen_Seitkick", name: "Seitkick", schlaege: 8, pose: seitkick },
+  { id: "Eigen_Haemmern", name: "Hämmern", schlaege: 8, pose: haemmern },
   { id: "Eigen_Auftauchen", name: "Auftauchen", schlaege: 8, pose: auftauchen },
   { id: "Eigen_Wiegen", name: "Wiegen und Schnipsen", schlaege: 8, pose: wiegen },
   { id: "Eigen_Weihnacht", name: "Weihnachtsglocken", schlaege: 8, pose: weihnacht },
