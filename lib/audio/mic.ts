@@ -132,7 +132,7 @@ export class MicAnalyse {
     this.fluxMean = smooth(this.fluxMean, flux, dt, 3);
     const einsatz = flux / Math.max(this.fluxMean, 1e-6);
     const tief = spectralFlux(db, this.prevTief, rate, FFT, BASSDRUM_HZ);
-    const beat = this.tracker.push(einsatz, t);
+    const beat = this.tracker.push(einsatz, t, tief);
 
     const powers = bandPowers(db, rate, FFT);
     const total = powers.reduce((a, b) => a + b, 0);
