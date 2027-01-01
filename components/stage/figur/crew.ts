@@ -168,7 +168,7 @@ export function bewegeCrew(bild: CrewBild) {
     // … und nickt im Schlag vor dem Gesangseinsatz dem Sänger zu (der andere Sänger immer, sonst nach Temperament)
     const nick =
       f.playing && !f.pause && (sings || postureOf(seed).temperament > 0.35)
-        ? einsatzNickAt(einsaetze, member.avatarId, f.t, choreo.beatMs)
+        ? einsatzNickAt(einsaetze, member.avatarId, f.songMs, choreo.beatMs)
         : 0;
     if (nick > 0.001) bendForward(root, neck.slice(-1), EINSATZ_NICK * nick);
     if (imLine) armKnochen(arms).forEach((o, i) => TANZARME[i]!.copy(o.quaternion));
@@ -288,7 +288,7 @@ export function bewegeCrew(bild: CrewBild) {
       for (const arm of arms) reachPartly(group.current, arm, HAND.set(hx * sideOf(group.current, arm), h * hy, hz), handHeart);
     }
     // Hintergrundstimme: Sänger führen das Mikrofon an den Mund, die Crew legt eine Hand ans Ohr (wie an den In-Ear)
-    const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.t) : 0;
+    const back = f.playing && !f.pause && sing < 0.1 ? backingAt(backing, f.songMs) : 0;
     if (back > 0.001) {
       // die Crew wiegt sich dabei im Takt der Antwort (Schlag für Schlag zur Seite, einen Takt hin und her)
       if (!sings) bend(root, spine, "z", BACKING_SWAY * back * Math.sin((Math.PI * f.taktMs) / choreo.beatMs));
@@ -310,7 +310,7 @@ export function bewegeCrew(bild: CrewBild) {
     // dem Kopf. Weich gegen die anderen Gesten der Hand überblendet, damit nichts springt
     const kopf = neck.at(-1);
     if (sings && kopf && mund && griffe.right) {
-      const singt = f.playing && !f.pause ? mikroAt(gesang, f.t) * (1 - sing) : 0;
+      const singt = f.playing && !f.pause ? mikroAt(gesang, f.songMs) * (1 - sing) : 0;
       // nur Gesten mit der Mikrofonhand – Weiterreichen und Kusshand macht die freie
       const andere = Math.max(invite, shield?.amount ?? 0, five?.amount ?? 0, handHeart) * (imLine ? frei : 1);
       const mikro = Math.max(singt, back) * (1 - Math.min(andere, 1));
@@ -377,7 +377,7 @@ export function bewegeCrew(bild: CrewBild) {
     // Antwort auf die Rufe der Menge (lib/stage/ruf-antwort.ts): beim „Ohoho“ schwenken alle mit, nach der Punchline nickt der Rapper
     const dran = f.playing && !f.pause && !eigen ? frei : 0;
     const oho = dran * ohohoArmeAt(choreo, f.t, choreo.order[0] === member.avatarId);
-    const punch = dran ? punchlineAt(choreo, choreo.order, f.t - songContext.getState().playback.offsetMs) : null;
+    const punch = dran ? punchlineAt(choreo, choreo.order, f.songMs - songContext.getState().playback.offsetMs) : null;
     const heiss = punch?.wer === member.avatarId ? dran * punch.weit : 0;
     if (punch && choreo.order[0] === member.avatarId) bendForward(root, neck.slice(-1), EINSATZ_NICK * punch.nicken * dran);
     // Akzente nach der Bewegungsgrammatik (lib/dance/accents.ts): Lead beginnt, die Crew greift auf
@@ -405,16 +405,11 @@ export function bewegeCrew(bild: CrewBild) {
     if (eigen) applyEigenheit(group.current, bild.figur, eigen, sings, TARGET_HEIGHT * look.height);
     else if (free && geste) applyGeste(group.current, arms, hands, geste, sings, TARGET_HEIGHT * look.height);
     else if (free && mark) applyMark(group.current, arms, hands, mark, sings, TARGET_HEIGHT * look.height);
+    // zur gehörten Snare, sonst auf den Schlag, auf dem die Figur tanzt
+    const snareMs = f.micActive ? (f.drums?.snare ?? null) : null;
     const accent =
       free && !mark && !geste && !eigen
-        ? accentAt(
-            choreo,
-            rank,
-            f.t - f.versatzMs,
-            seed,
-            STYLES[style],
-            f.micActive ? songContext.getState().live.drums.snare : null,
-          )
+        ? accentAt(choreo, rank, snareMs === null ? f.t - f.versatzMs : f.t, seed, STYLES[style], snareMs)
         : null;
     if (accent) applyAccent(group.current, root, arms, life.shoulders, accent, sings, TARGET_HEIGHT * look.height);
     // Jubeln (Crew, leicht versetzt): beide Arme hoch, rechte Faust im Takt pumpen oder die Arme weit zum V
@@ -482,7 +477,7 @@ export function bewegeCrew(bild: CrewBild) {
           ),
         rank,
         sings,
-        singt: gesang.some(([von, bis]) => von < f.t + 4000 && bis > f.t - 4000),
+        singt: gesang.some(([von, bis]) => von < f.songMs + 4000 && bis > f.songMs - 4000),
         schirm: schirm.current,
         chibi: istChibi(member.avatarId),
         platz: f.camPos ? Math.min(1, Math.max(0, (Math.hypot(f.camPos[0] - p[0], f.camPos[2] - p[1]) - 3.6) / 1.2)) : 1,

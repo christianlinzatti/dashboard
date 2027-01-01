@@ -99,7 +99,6 @@ import { haelseAt, stoeckeAt } from "@/lib/stage/uebergabe";
 import { bandRuht } from "@/lib/stage/dynamik";
 import { IDENTITY, playDrums, tapKick, tapHat } from "@/components/stage/figur/trommeln";
 import { folgeBrust } from "@/components/stage/griff";
-import { songContext } from "@/lib/song-context/store";
 
 /**
  * Ein Musiker in einem Bild der Bühne: Platz (Podest, Reihe, Mikrofon, B-Bühne), Spielhaltung und alles, was die Band
@@ -526,7 +525,7 @@ export function spieleBand(bild: BandBild) {
       f.t,
       f.anchorMs,
       SOLO_STEP * step,
-      f.micActive ? songContext.getState().live.drums : null,
+      f.micActive ? (f.drums ?? null) : null,
       salute,
       brushHeads.current,
       // Break direkt nach dem Crash: die Hand stoppt das Becken ab
@@ -599,10 +598,10 @@ export function spieleBand(bild: BandBild) {
   if (g) planted(g, 0, false);
   // Bassdrum-Fuß: tritt das Pedal mit dem Schlägel (mit Mikrofon beim gehörten Schlag)
   if (g && f.playing && band.role === "schlagzeug") {
-    const heard = f.micActive ? songContext.getState().live.drums.kick : undefined;
+    const heard = f.micActive ? (f.drums?.kick ?? null) : undefined;
     tapKick(g, legs, kickPedal(choreo, f.t, f.anchorMs, heard));
     // Hi-Hat-Fuß: hält das Pedal, chickt auf 2 und 4 (mit Mikrofon: oben, solange die Hi-Hat offen klingt)
-    const open = f.micActive ? songContext.getState().live.drums.hatOpen : undefined;
+    const open = f.micActive ? (f.drums?.hatOpen ?? null) : undefined;
     tapHat(g, legs, hihatPedal(choreo, f.t, f.anchorMs, open));
   }
 }

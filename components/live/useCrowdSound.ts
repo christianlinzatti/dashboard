@@ -22,6 +22,7 @@ import { taktOf } from "@/lib/song-context/takt";
 import { lightBus } from "@/lib/stage/light-bus";
 import { encoreCalls, finalNameCall, leadCheerWindow, nameCalls, singersOf } from "@/lib/stage/name-calls";
 import { trustedPauses } from "@/lib/song-memory/memory";
+import { planuhr } from "@/lib/dance/planuhr";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
 import { THEMES } from "@/lib/stage/themes";
@@ -69,7 +70,8 @@ export function useCrowdSound(enabled: boolean) {
         if (!song || !playback.isPlaying) return;
         // Halbzeit des Konzerts (lib/stage/halbzeit.ts): Jubel zum Knall
         const { abend } = stageInfo.getState();
-        const knall = abend?.trackKey === song.trackKey && abend.halbzeit?.art ? abend.halbzeit.fertigMs - positionMs : -1;
+        const knall =
+          abend?.trackKey === song.trackKey && abend.halbzeit?.art ? planuhr.echt(abend.halbzeit.fertigMs) - positionMs : -1;
         if (knall >= 0 && knall <= COUNTDOWN_LEAD_MS && !gefeiert.has(song.trackKey)) {
           gefeiert.add(song.trackKey);
           playSurgeCheer({ offsetS: knall / 1000, room: roomFor(song.trackKey), volume: volumeFor(song.trackKey) });
@@ -112,7 +114,8 @@ export function useCrowdSound(enabled: boolean) {
             // … und zum Schluss den Namen des Leads ein letztes Mal, laut im Chor
             const encore = encoreCalls(calls, grid);
             const finale = finalNameCall(encore, singersOf(song)[0]?.name, grid);
-            playNameCalls(calls, positionMs, {
+            // die Bühne zählt in Planzeit: so kommen Ruf und Geste zugleich
+            playNameCalls(calls, positionMs - planuhr.weg, {
               room: roomFor(song.trackKey),
               volume: volumeFor(song.trackKey),
               cheer,

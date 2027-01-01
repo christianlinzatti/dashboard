@@ -16,6 +16,7 @@ import { crewBildAt, einlagen } from "@/lib/stage/bild-crew";
 import { anlaesse } from "@/lib/stage/bild-publikum";
 import { eigenheitAt } from "@/lib/dance/eigenheiten";
 import { cypherMitteAt } from "@/lib/stage/cypher";
+import { imPlan, planuhr } from "@/lib/dance/planuhr";
 import { taktuhr } from "@/lib/dance/taktuhr";
 import { hoereTanz } from "@/lib/stage/gruppentanz";
 import { gruppentanzBlick, gruppentanzOf, gruppentanzPlaetze } from "@/lib/stage/gruppentaenze";
@@ -57,7 +58,7 @@ import {
   withFill,
 } from "@/lib/stage/dynamik";
 import type { Vec2 } from "@/lib/dance/formations";
-import { DROP_TOLERANCE_MS, lastDropBefore } from "@/lib/song-memory/memory";
+import { lastDropBefore, latestDrop } from "@/lib/song-memory/memory";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Object3D, type PointLight, type SpotLight } from "three";
@@ -214,10 +215,6 @@ const rankInRow = (order: string[]) => Object.fromEntries(order.map((id, i) => [
 
 /** Platzhalter, solange keine Umbaupause ist (Gewicht 0) */
 const OHNE_FAHRT = { pos: [0, 0, 0], target: [0, 0, 0], fov: 36 } as const;
-
-/** Bekannter (a) und live gemessener Drop (b): derselbe Drop (knapp danach gemessen) zählt nur einmal, sonst der jüngere */
-const latestDrop = (a: number | null, b: number | null) =>
-  a === null ? b : b === null ? a : Math.abs(a - b) <= DROP_TOLERANCE_MS ? a : Math.max(a, b);
 
 export function Director({
   song,
@@ -376,16 +373,13 @@ export function Director({
   const drummerAt = band?.members.find((m) => m.role === "schlagzeug")?.position;
   const gruppentanzBild = useGruppentanz(song, choreo, avatarOf);
   useFrame(({ gl, camera, scene }, delta) => {
-    const { positionMs, playback, frozen, derived, live } = songContext.getState();
+    const { positionMs, playback, frozen, derived, live: gehoertes } = songContext.getState();
     // Zurückhaltung: unsicherer Schlag → ruhigeres Licht und ruhigerer Tanz (geglättet, kein Flackern)
     ruheRef.current = ruheNach(
       ruheRef.current,
       ruheAus(
         beatSicherheit({
-          micActive: live.micActive,
-          tempoLocked: live.tempoLocked,
-          bpmConfidence: live.bpmConfidence,
-          horcht: live.horcht,
+          ...gehoertes,
           tempoKnown: !!(
             songContext.getState().song?.music.bpmHint ??
             song.music.bpmHint ??
@@ -403,7 +397,11 @@ export function Director({
       : demoNachspiel
         ? replayAt(choreo, demoNachspiel.encore, demoNachspiel.sinceMs)
         : nachspielAt(choreo, nachspiel.getState(), performance.now());
-    const t = replay ?? (over ? choreo.durationMs - 1 : positionMs);
+    const songMs = replay ?? (over ? choreo.durationMs - 1 : positionMs);
+    // Plan-Uhr (lib/dance/planuhr.ts): ab hier zählt `t` in Planzeit, das Gehörte ebenso
+    const schlag = gehoertes.micActive && gehoertes.tempoLocked ? gehoertes.gridAnchorMs : null;
+    const t = planuhr.stelle(choreo, songMs, schlag);
+    const live = imPlan(gehoertes, planuhr.weg);
     const playing = demoPause === null && (frozen || playback.isPlaying || replay !== null);
     // Umbaupause: seit wann steht die Musik (lib/show/pause.ts)
     const pausiertSeit = pauseStore.getState().seit;
@@ -451,7 +449,7 @@ export function Director({
     // Funkenbrunnen: wer nah an einer Kanone steht, tritt beim ersten Aufprall der Funken kurz von ihr weg – geplant, zum
     // Drop und auf Knopfdruck
     const dropMs = latestDrop(lastDropBefore(choreo.knownDrops ?? [], t), live.micActive ? live.lastDropMs : null);
-    const sparkStarts = sparkStartsFor(cues ?? [], theme, dropMs, manualCues.getState(), choreo.trackKey);
+    const sparkStarts = sparkStartsFor(cues ?? [], theme, dropMs, manualCues.getState(), choreo.trackKey, planuhr.weg);
     const sp = EMITTERS.funken;
     const flinch = sparkStarts.length ? fountainFlinchAt(sparkStarts, t, sp.speed, sp.drag, sp.gravity) : 0;
     const shield: NonNullable<Frame["shield"]> = {};
@@ -490,7 +488,7 @@ export function Director({
     const chainMs = chainStarts.length ? fountainChainFlinchMs(chainStarts, t, sp.speed, sp.drag, sp.gravity) : null;
     let chainPairs: Record<string, string> = {};
     if (chainMs !== null) {
-      if (pairsRef.current?.ms !== chainMs || pairsRef.current.choreo !== choreo) {
+      if (!pairsRef.current || Math.abs(pairsRef.current.ms - chainMs) > 100 || pairsRef.current.choreo !== choreo) {
         // auf dem Höhepunkt des Zurückweichens: wer dann nah an der Kanone steht, ist zurückgewichen
         const peakMs = chainMs + FOUNTAIN_FLINCH_LEN * 500;
         const angle = stageAngleAt(choreo, peakMs);
@@ -616,12 +614,15 @@ export function Director({
       after: after || undefined,
       positions,
       focus,
-      ...taktuhr.stelle(choreo, t, mic && live.tempoLocked ? live.gridAnchorMs : null),
+      songMs,
+      drums: live.drums,
+      ...taktuhr.stelle(choreo, songMs, schlag, t),
       ruhe: ruhe || undefined,
       dynamik: dynamik ?? undefined,
       fill: fill ?? undefined,
       // Drop: bekannt aus dem Song-Gedächtnis (punktgenau) oder live gemessen – der jüngere zählt
       dropMs,
+      dropSongMs: dropMs !== null && dropMs === live.lastDropMs ? gehoertes.lastDropMs : dropMs,
       shield: flinch > 0 ? shield : undefined,
       shake: shakeT !== 0 ? shake : undefined,
       wipe: wipeT ? { across: wipeT.across, by: wipeBy } : undefined,
@@ -646,7 +647,7 @@ export function Director({
       bandWalk: curtain.bandWalk,
       bowRank: curtain.order.length > 1 ? rankInRow(curtain.order) : undefined,
       bandJoins,
-      crowdBacking: crowdBackingAt(backing, t),
+      crowdBacking: crowdBackingAt(backing, songMs),
       quietMemory: quiet.memory,
       crewClap: crewClapAt(choreo, t, crew, (id, at) => backingAt(backing.get(id), at)),
       bandReturn: bandReturnAt(choreo, t),

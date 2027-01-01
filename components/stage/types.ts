@@ -2,6 +2,7 @@ import type { Schaerfe } from "@/lib/stage/tiefenschaerfe";
 import type { Vector3 } from "three";
 import type { Aufgabe, Umbau } from "@/lib/stage/umbaupause";
 import type { LaufendeEinlage } from "@/lib/stage/bild-crew";
+import type { Live } from "@/lib/song-context/schema";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { DuetState } from "@/lib/dance/duet";
 import type { FinaleKind, HighFive } from "@/lib/dance/gestures";
@@ -10,7 +11,12 @@ import type { Dynamik, FillState } from "@/lib/stage/dynamik";
 
 /** Pro Frame berechnete Bühnenwerte, geteilt zwischen Director und Avataren (ohne React-State). */
 export type Frame = {
+  /** Planzeit (ms, lib/dance/planuhr.ts): mit Mikrofon so verschoben, dass jeder Teil auf dem gehörten Schlag beginnt; sonst gleich `songMs` */
   t: number;
+  /** Songzeit (ms): für alles, was dem Songtext folgt (Mund, Mitsingen, Antworten) */
+  songMs: number;
+  /** letzte gehörte Schläge je Trommel in Planzeit */
+  drums?: Live["drums"];
   playing: boolean;
   /** Umbaupause (lib/stage/umbaupause.ts): Dauer, wie weit die Figuren und die Bühne darin sind, und wer was tut */
   umbau?: Umbau & { aufgaben: Record<string, Aufgabe> };
@@ -20,13 +26,15 @@ export type Frame = {
   focus?: string;
   /** Anker der Takt-Uhr (lib/dance/taktuhr.ts): eine Eins, von der aus alle ihre Schläge zählen */
   anchorMs: number | null;
-  /** mit Mikrofon: so viel später (ms) als geplant kommt der gehörte Schlag */
+  /** mit Mikrofon: so viel später (ms, gegenüber `t`) kommt der gehörte Schlag */
   versatzMs: number;
   /** derselbe Versatz für etwas, das schon zu dieser Songzeit begann (ein Tanz über mehrere Phrasen) */
   versatzAb: (abMs: number) => number;
   /** Takt-Uhr ohne Sprung an den Phrasen – für alles, was über viele Schläge wiegt (die Menge); die Eins kennt nur `anchorMs` */
   taktMs: number;
   dropMs: number | null;
+  /** derselbe Drop in Songzeit */
+  dropSongMs: number | null;
   /** Zurückhaltung bei unsicherem Schlag 0..1 (lib/stage/zurueckhaltung.ts): Tänzer gehen anteilig in die Ruhehaltung */
   ruhe?: number;
   /** gehörte Live-Dynamik (lib/stage/dynamik.ts): Breakdown, A cappella, Solo – Menge und Band richten sich danach */
@@ -132,6 +140,7 @@ export const umgebungMs = (f: Pick<Frame, "t" | "umbau">) => f.t + (f.umbau?.ms 
 
 export const initialFrame: Frame = {
   t: 0,
+  songMs: 0,
   playing: false,
   positions: {},
   anchorMs: null,
@@ -139,6 +148,7 @@ export const initialFrame: Frame = {
   versatzAb: () => 0,
   taktMs: 0,
   dropMs: null,
+  dropSongMs: null,
   pause: null,
   pulse: 0,
   vocal: 0,

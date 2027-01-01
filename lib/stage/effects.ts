@@ -200,11 +200,13 @@ export function sparkStartsFor(
   dropMs: number | null,
   manual: { trackKey: string | null; cues: readonly { kind: EffectKind; songMs: number }[] },
   trackKey: string,
+  /** Songzeit minus Planzeit: gedrückt wird zur Songzeit, der Rest gilt im Plan */
+  wegMs = 0,
 ): number[] {
   if (!theme.effects.includes("funken")) return [];
   const out = planned.filter((q) => q.kind === "funken").map((q) => q.startMs);
   if (dropMs !== null) out.push(dropMs);
-  if (manual.trackKey === trackKey) for (const m of manual.cues) if (m.kind === "funken") out.push(m.songMs);
+  if (manual.trackKey === trackKey) for (const m of manual.cues) if (m.kind === "funken") out.push(m.songMs - wegMs);
   return out;
 }
 
@@ -231,7 +233,7 @@ export function snareFlame(c: Choreography, theme: Theme, snareMs: number | null
 
 /**
  * Aktive Effekte zur Songzeit t (inkl. nachfliegender Partikel). Spätere Einsätze zuerst. Die geplanten kommen mit Mikrofon um `versatzMs`
- * später, auf dem gehörten Schlag (lib/dance/taktuhr.ts); `extra` (gehört, auf Knopfdruck) gilt genau.
+ * später, auf dem gehörten Schlag (lib/dance/planuhr.ts); `extra` (gehört, auf Knopfdruck) gilt genau.
  */
 export function effectsAt(cues: readonly Cue[], t: number, versatzMs = 0, extra: readonly Cue[] = []): ActiveCue[] {
   const out: ActiveCue[] = [];

@@ -181,8 +181,11 @@ function zeileAt(c: TafelPlan, song: TafelSong, t: number): Tafel | null {
   return t >= line.endMs && t < to ? zeileTafel(line, t, ramp(t, line.endMs, to, c.barMs)) : null;
 }
 
-/** Was die Tafel zur Songzeit zeigt (`offsetMs`: Verschiebung der Lyrics); null, wenn die Wand ihr eigenes Bild zeigt */
-export function tafelAt(c: TafelPlan, song: TafelSong, t: number, offsetMs = 0): Tafel | null {
+/**
+ * Was die Tafel zur Planzeit zeigt (lib/dance/planuhr.ts; `wegMs`: Songzeit minus Planzeit, `offsetMs`: Verschiebung der Lyrics); null, wenn
+ * die Wand ihr eigenes Bild zeigt. Was dem Gesang folgt, gilt zur Songzeit.
+ */
+export function tafelAt(c: TafelPlan, song: TafelSong, t: number, offsetMs = 0, wegMs = 0): Tafel | null {
   const count = countdownAt(c.knownPauses, t, c.beatMs);
   if (count) return { kind: "countdown", text: String(count.count), amount: 1, pulse: Math.exp(-count.phase * 4) };
   // der Schlagzeuger zählt ein (lib/stage/uebergabe.ts)
@@ -190,11 +193,11 @@ export function tafelAt(c: TafelPlan, song: TafelSong, t: number, offsetMs = 0):
   if (zahl) return { kind: "countdown", text: String(zahl.zahl), amount: 1, pulse: Math.exp(-zahl.seit * 4) };
   return (
     finaleTafelAt(c, t) ??
-    rufTafelAt(c, song, t) ??
+    rufTafelAt(c, song, t + wegMs) ??
     chorAt(c, song, t) ??
     eroeffnungsTafelAt(c, t) ??
     titelAt(c, song, t) ??
-    mitmachTafelAt(c, t, offsetMs) ??
-    zeileAt(c, song, t - offsetMs)
+    mitmachTafelAt(c, t, offsetMs - wegMs) ??
+    zeileAt(c, song, t + wegMs - offsetMs)
   );
 }

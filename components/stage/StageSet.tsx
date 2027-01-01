@@ -1,5 +1,6 @@
 "use client";
 
+import { planuhr } from "@/lib/dance/planuhr";
 import { seitSchlag, taktuhr } from "@/lib/dance/taktuhr";
 import { useFrame } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
@@ -469,7 +470,7 @@ function LedWall({
     if (!f || !m || !mesh.current) return;
     const { positionMs, live, derived } = songContext.getState();
     // Leitmotiv des Songs (lib/stage/leitmotiv.ts), im Takt aus der Songzeit
-    const lm = choreo ? leitmotivAt(choreo, positionMs) : null;
+    const lm = choreo ? leitmotivAt(choreo, positionMs - planuhr.weg) : null;
     // steht ein Wandbild, zeichnet die Wand durchscheinend darüber: beim Überblenden sich selbst, danach nur noch das Leitmotiv
     const bild = deckung?.current ?? 0;
     m.visible = bild < 1 || !!lm;

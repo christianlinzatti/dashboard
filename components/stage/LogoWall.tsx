@@ -1,5 +1,6 @@
 "use client";
 
+import { planuhr } from "@/lib/dance/planuhr";
 import { useFrame } from "@react-three/fiber";
 import { useTexture } from "@react-three/drei";
 import { useEffect, useMemo, useRef } from "react";
@@ -137,7 +138,7 @@ function LogoFlaeche({ tex, accent, lightsRef, choreo, song, belegt }: Props & {
     const u = mat.current?.uniforms;
     if (!u || !f) return;
     const { positionMs, playback, frozen } = songContext.getState();
-    const tafel = choreo ? wandTafelAt(choreo, song, positionMs, playback.offsetMs) : null;
+    const tafel = choreo ? wandTafelAt(choreo, song, positionMs - planuhr.weg, playback.offsetMs, planuhr.weg) : null;
     const target = !belegt && wandFrei(f.lasers, tafel) ? VISIBILITY[f.scene] * (0.75 + 0.25 * f.signal.pulse) : 0;
     // steht die Zeit (Demo mit ?t=), gleich ganz: zum Einblenden liefen dort zu wenige Bilder
     const schritt = frozen ? 1 : 0.06;

@@ -1,5 +1,6 @@
 "use client";
 
+import { planuhr } from "@/lib/dance/planuhr";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { CanvasTexture, type Color, type MeshBasicMaterial, SRGBColorSpace } from "three";
@@ -316,7 +317,7 @@ export function StadionTafel({
     const t: Tafel | null = ad
       ? { kind: "werbung", pulse: 0, ...ad }
       : choreo
-        ? wandTafelAt(choreo, song, positionMs, playback.offsetMs)
+        ? wandTafelAt(choreo, song, positionMs - planuhr.weg, playback.offsetMs, planuhr.weg)
         : null;
     m.visible = !!t && t.amount > 0;
     if (!t || !m.visible) return;

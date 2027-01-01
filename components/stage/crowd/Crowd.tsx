@@ -421,7 +421,7 @@ export function Crowd({
     const f = frameRef.current;
     // Audio-Mapping: Bass trägt das Springen, Gesang das Mitsingen, Höhen die Armbänder (nur mit Mikrofon)
     const live = songContext.getState();
-    const drive = audioDrive(live.live, f.t);
+    const drive = audioDrive(live.live, f.songMs);
     const b = live.song && f.playing ? bildPublikumAt(live.song, f.t, bild) : undefined;
     const { crowd, sing } = crowdWithAudio(
       f.playing
@@ -434,10 +434,10 @@ export function Crowd({
       // Call-and-Response ruft sie voll; den Fan-Liebling singt sie ab der ersten Zeile mit (Live-Wissen)
       f.playing
         ? Math.max(
-            singAlongAt(choreo.singAlong, f.t, choreo.beatMs),
+            singAlongAt(choreo.singAlong, f.songMs, choreo.beatMs),
             f.crowdBacking ?? 0,
-            rufAt(choreo.rufe, f.t),
-            lieblingSingAt(choreo, f.t),
+            rufAt(choreo.rufe, f.songMs),
+            lieblingSingAt(choreo, f.songMs),
           )
         : 0,
       drive,
@@ -485,7 +485,7 @@ export function Crowd({
     // … ebenso beim „Ohoho“; vor dem Drop zappeln die Hände, nach der Punchline jubeln vorne einige
     const oho = f.playing ? ohohoAt(choreo, f.t) : 0;
     (u.uRufe!.value as Vector2).set(oho, f.playing ? spannungAt(choreo, f.t) : 0);
-    const reaktion = f.playing ? reaktionAt(choreo, f.t - live.playback.offsetMs) : null;
+    const reaktion = f.playing ? reaktionAt(choreo, f.songMs - live.playback.offsetMs) : null;
     (u.uReakt!.value as Vector3).set(reaktion?.arme ?? 0, reaktion?.sprung ?? 0, reaktion?.nr ?? 0);
     u.uSing!.value = Math.max(sing, arme, oho);
     // Feuerzeuge/Taschenlampen schwenken im Takt

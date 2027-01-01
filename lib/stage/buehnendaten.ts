@@ -1,4 +1,5 @@
 import { sprungTempo } from "@/lib/stage/menge-tempo";
+import { planuhr } from "@/lib/dance/planuhr";
 import { taktAnker, taktuhr } from "@/lib/dance/taktuhr";
 import { lichtTempo } from "@/lib/stage/licht-tempo";
 import { pultToene, type PultTon } from "./uebergabe";
@@ -93,13 +94,18 @@ export const buehnenBus = {
   },
 };
 
-/** Takt-Uhr: wie weit dieser Teil neben dem Raster ab Songanfang liegt und wie weit der gehörte Schlag daneben */
+/** Takt-Uhr: wie weit dieser Teil neben dem Raster ab Songanfang liegt, wie weit der gehörte Schlag daneben und wie weit der Plan darum rückt */
 function uhrText(c: Choreography, t: number): string {
   const a = taktAnker(c, t) / c.beatMs;
   const neben = Math.round((a - Math.round(a)) * c.beatMs);
   const gehoert = taktuhr.song === c.trackKey ? Math.round(taktuhr.versatzAb(t)) : 0;
   const ms = (x: number) => `${x > 0 ? "+" : "−"}${Math.abs(x)} ms`;
-  return [neben ? `Teil ${ms(neben)} neben dem Songraster` : "", gehoert ? `gehörter Schlag ${ms(gehoert)}` : ""]
+  const plan = planuhr.song === c.trackKey ? Math.round(planuhr.weg) : 0;
+  return [
+    neben ? `Teil ${ms(neben)} neben dem Songraster` : "",
+    gehoert ? `gehörter Schlag ${ms(gehoert)}` : "",
+    plan ? `Licht, Kamera und Rufe ${ms(plan)}` : "",
+  ]
     .filter(Boolean)
     .join(" · ");
 }

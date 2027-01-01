@@ -1,5 +1,6 @@
 "use client";
 
+import { planuhr } from "@/lib/dance/planuhr";
 import { taktuhr } from "@/lib/dance/taktuhr";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -306,8 +307,8 @@ export function SongbildWall({
   /** meldet der LED-Wand, wie viel von ihr das Bild gerade ersetzt (0–1) */
   deckungRef: React.RefObject<number>;
 }) {
-  const ort = useSongContext((s) => (s.song ? songbildAt(s.song, s.positionMs)?.ort : undefined));
-  const zeichen = useSongContext((s) => (s.song ? songbildAt(s.song, s.positionMs)?.zeichen : undefined));
+  const ort = useSongContext((s) => (s.song ? songbildAt(s.song, s.positionMs - planuhr.weg)?.ort : undefined));
+  const zeichen = useSongContext((s) => (s.song ? songbildAt(s.song, s.positionMs - planuhr.weg)?.zeichen : undefined));
   const land = useMemo(() => (ort ? textur(maleLandschaft(ort)) : null), [ort]);
   const figur = useMemo(() => textur(maleZeichen(zeichen ?? "keins")), [zeichen]);
   useEffect(() => () => land?.dispose(), [land]);
@@ -345,7 +346,8 @@ export function SongbildWall({
     const u = mat.current?.uniforms;
     const f = lightsRef.current;
     if (!mesh.current || !u || !f) return;
-    const { song, positionMs, live } = songContext.getState();
+    const { song, positionMs: songMs, live } = songContext.getState();
+    const positionMs = songMs - planuhr.weg;
     const b = song && songbildAt(song, positionMs);
     const deckung = b && land ? songbildDeckung(b, positionMs, live.bpm) : 0;
     // ein Bild länger stehen lassen: die LED-Wand hat die alte Deckung vielleicht schon gelesen
@@ -367,7 +369,7 @@ export function SongbildWall({
     u.uHell!.value = Math.min(1, f.wall.level * 3) * (HELLIGKEIT + REFRAIN_HELLER * nah);
     u.uNah!.value = nah;
     u.uFahrt!.value = (t + (b.refrain ? seit : 0)) * 1.3;
-    u.uSchlag!.value = Math.floor(((positionMs - taktuhr.ankerMs) * live.bpm) / 120_000);
+    u.uSchlag!.value = Math.floor(((songMs - taktuhr.ankerMs) * live.bpm) / 120_000);
     u.uWasser!.value = b.ort === "meer" || b.ort === "strand" ? 1 : 0;
     u.uStrasse!.value = b.ort === "strasse" ? 1 : 0;
     u.uTanz!.value = b.ort === "tanzflaeche" ? 1 : 0;

@@ -430,7 +430,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     // … und zwinkert dem Bassisten zu, während der zurücknickt
     const wink = f.playing && band?.role === "schlagzeug" ? okWinkAt(choreo, f.t) : 0;
     liveliness({
-      atem: f.playing && sings && !f.pause ? atemAt(einsaetze, member.avatarId, f.t) : 0,
+      atem: f.playing && sings && !f.pause ? atemAt(einsaetze, member.avatarId, f.songMs) : 0,
       root,
       life,
       neck,
@@ -449,13 +449,21 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
     // … ebenso bei jeder Antwort im Call-and-Response (lib/stage/rufe.ts) und beim „Ohoho“ der Menge
     const sing =
       f.playing && sings && choreo.order[0] === member.avatarId
-        ? Math.max(singAlongAt(choreo.singAlong, f.t, choreo.beatMs), rufAt(choreo.rufe, f.t), ohohoMikroAt(choreo, f.t))
+        ? Math.max(
+            singAlongAt(choreo.singAlong, f.songMs, choreo.beatMs),
+            rufAt(choreo.rufe, f.songMs),
+            ohohoMikroAt(choreo, f.t),
+          )
         : 0;
     // Lippensynchron (nach der Animation): Silben aus den Lyrics, mit Mikrofon zusätzlich nach der Lautstärke
     // Gitarrist und Bassist am gemeinsamen Mikrofon (Refrain): singen die Zeilen des Leads mit
     const atMic = band && f.playing && (band.role === "gitarre" || band.role === "bass") ? sharedMicAt(choreo, f.t) : 0;
     const lip =
-      f.playing && !band && sing < 0.5 ? mouthAt(lipTrack, f.t) : atMic > 0.5 && micTrack ? mouthAt(micTrack, f.t) : CLOSED;
+      f.playing && !band && sing < 0.5
+        ? mouthAt(lipTrack, f.songMs)
+        : atMic > 0.5 && micTrack
+          ? mouthAt(micTrack, f.songMs)
+          : CLOSED;
     let open = lip.open;
     if (f.micActive) {
       const focusVocal = !f.focus || f.focus === member.avatarId ? f.vocal : f.vocal * 0.3;
