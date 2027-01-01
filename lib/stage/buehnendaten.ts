@@ -1,4 +1,5 @@
 import { sprungTempo } from "@/lib/stage/menge-tempo";
+import { lichtTempo } from "@/lib/stage/licht-tempo";
 import { pultToene, type PultTon } from "./uebergabe";
 import { tanzartText } from "@/lib/dance/tanzart";
 import { einlageName } from "./bild-crew";
@@ -209,6 +210,7 @@ export function buehneAus(
       ["Tonfall", ton ? TON_NAME[ton] : ""],
       ["Zwischenruf", zwischenrufAt(planZwischenrufe(c, ton), t)?.text ?? ""],
       ["Menge springt", sprungTempo(c) < 1 ? "auf jeden zweiten Schlag (schneller Song)" : ""],
+      ["Lichttempo", lichtTempo(c) < 1 ? "halb (schneller Song)" : ""],
       ["Stimmen der Menge", mitrufText(c.mitrufe ?? [], t)],
       ["DJ-Geräusch", pult ? PULT[pult.art] : ""],
       ["Raumklang", raumText(s.thema)],

@@ -3,6 +3,7 @@ import type { Cam } from "@/lib/dance/typen";
 import type { Vec2 } from "@/lib/dance/formations";
 import type { Choreography } from "@/lib/dance/typen";
 import { phraseIndexAt } from "@/lib/dance/zeit";
+import { bildTakte } from "@/lib/dance/schnitt";
 
 /**
  * Bildregie der Live-Bildschirme (wie die Kamerateams bei großen Konzerten): alle zwei Takte ein Schnitt.
@@ -13,7 +14,7 @@ type LiveShotName = "saenger" | "crew" | "publikum" | "totale";
 export type LiveShot = Cam & { name: LiveShotName };
 
 export const SCREEN_ASPECT = 16 / 9;
-/** Länge einer Einstellung in Takten */
+/** Länge einer Einstellung in Takten (über 150 BPM doppelt) */
 export const LIVE_CUT_BARS = 2;
 
 const SEQUENCE: Record<"chorus" | "vocal" | "instrumental", LiveShotName[]> = {
@@ -28,7 +29,7 @@ const HEAD_Y = 1.55;
 const CHIBI_ABSTAND = 1.7;
 
 export function liveShotAt(c: Choreography, t: number, focus: Vec2 | undefined, chibi?: boolean): LiveShot {
-  const slot = Math.floor(Math.max(t, 0) / (LIVE_CUT_BARS * c.barMs));
+  const slot = Math.floor(Math.max(t, 0) / (LIVE_CUT_BARS * bildTakte(c.barMs) * c.barMs));
   const phrase = c.phrases[phraseIndexAt(c, t)];
   const kind = phrase?.section === "chorus" ? "chorus" : focus && phrase?.section !== "instrumental" ? "vocal" : "instrumental";
   const seq = SEQUENCE[kind];

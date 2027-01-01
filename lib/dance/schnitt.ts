@@ -15,6 +15,13 @@ const CUT_BARS_SLOW = 8;
 /** Handschrift „wild“ schneidet auf dem Höhepunkt jeden Takt – außer eine Einstellung stünde kürzer als das (ms) */
 export const MIN_SHOT_MS = 1800;
 
+/** In schnellen Songs wird ein Takt zu kurz für ein Bild: unter 1,6 s (über 150 BPM) steht es zwei */
+const TAKT_BILD_MS = 1600;
+export const bildTakte = (barMs: number): 1 | 2 => (barMs < TAKT_BILD_MS ? 2 : 1);
+/** … und der schnelle Schnitt alle zwei Takte wird unter 2,8 s (ab etwa 170 BPM) zu dem alle vier */
+const SCHNELL_MIN_MS = 2800;
+const schnellTakte = (barMs: number) => (CUT_BARS_FAST * barMs < SCHNELL_MIN_MS ? CUT_BARS : CUT_BARS_FAST);
+
 /** Takte je Einstellung einer Phrase (∞: kein Schnitt) */
 export function cutBarsFor(
   p: Pick<Phrase, "section" | "energy" | "startMs" | "endMs" | "solo">,
@@ -24,9 +31,9 @@ export function cutBarsFor(
   // Band-Solo: vier Takte am Musiker, darin schneidet die Regie selbst auf Becken und Snare (drumCymbalAt)
   if (p.solo) return CUT_BARS;
   if (p.energy === 1) return p.endMs - p.startMs >= 1.5 * CUT_BARS_SLOW * c.barMs - 1 ? CUT_BARS_SLOW : CUT_BARS;
-  if (p.energy === 2) return c.handschrift === "wild" ? CUT_BARS_FAST : CUT_BARS;
+  if (p.energy === 2) return c.handschrift === "wild" ? schnellTakte(c.barMs) : CUT_BARS;
   if (p.section !== "chorus" && p.section !== "instrumental") return CUT_BARS;
-  return c.handschrift === "wild" && c.barMs >= MIN_SHOT_MS ? 1 : c.handschrift === "ruhig" ? CUT_BARS : CUT_BARS_FAST;
+  return c.handschrift === "wild" && c.barMs >= MIN_SHOT_MS ? 1 : c.handschrift === "ruhig" ? CUT_BARS : schnellTakte(c.barMs);
 }
 
 /**
@@ -148,4 +155,49 @@ export function ohneStillstand(phrases: Phrase[], barMs: number, h?: Handschrift
     i = j;
   }
   return out;
+}
+
+/** Kürzer als das (ms) steht kein Bild zwischen zwei anderen */
+const REST_MS = 1600;
+/** Abtastung beim Suchen (ms): ein festes Raster, damit alle Zeiten eines Rests gleich entscheiden */
+const RASTER_MS = 100;
+/** Einstellungen, die nur zu ihrem Moment passen (Ziel oder Fahrt hängt daran) – sie stehen nicht länger als er */
+const NUR_IM_MOMENT: ReadonlySet<CameraPreset> = new Set([
+  "figur",
+  "solo",
+  "aufbau",
+  "laufsteg",
+  "bbuehne",
+  "himmel",
+  "handkamera",
+]);
+
+type Wunsch = { shot: CameraPreset; moment: boolean };
+
+/**
+ * Reste zwischen zwei Einstellungen weglassen: Endet ein Moment kurz vor dem nächsten Schnitt oder beginnt ein Abschnitt neben
+ * dem Takt (bei echten Songs der Normalfall), blitzte die geplante Einstellung sonst für Bruchteile einer Sekunde auf. Stattdessen
+ * bleibt das vorige Bild stehen; am Beginn einer Phrase kommt das nächste früher, der Schnitt dort sitzt auf der Eins.
+ * Momente selbst bleiben, wie sie sind.
+ */
+export function ohneReste(c: { phrases: readonly Phrase[] }, t: number, wunschAt: (t: number) => Wunsch): CameraPreset {
+  const jetzt = wunschAt(t);
+  if (jetzt.moment) return jetzt.shot;
+  const gleich = (k: number) => wunschAt(k * RASTER_MS).shot === jetzt.shot;
+  const k = Math.floor(t / RASTER_MS);
+  const noetig = REST_MS / RASTER_MS;
+  // erstes und letztes Rasterbild dieser Einstellung (ganz kurze Reste treffen womöglich keines)
+  let von = gleich(k) ? k : k + 1;
+  let bis = von - 1;
+  while (bis - von + 1 < noetig && gleich(bis + 1)) bis++;
+  while (bis - von + 1 < noetig && von > 0 && gleich(von - 1)) von--;
+  if (bis - von + 1 >= noetig || von <= 0) return jetzt.shot;
+  const phrase = c.phrases.findLast((p) => p.startMs <= t);
+  // fährt die Kamera gerade langsam weiter (`ohneStillstand`), beginnt die nächste Fahrt an dieser Einstellung
+  if (!phrase || phrase.wechsel) return jetzt.shot;
+  const davor = ohneReste(c, (von - 1) * RASTER_MS, wunschAt);
+  const danach = wunschAt((bis + 1) * RASTER_MS).shot;
+  const aufDerEins = phrase.startMs > (von - 1) * RASTER_MS;
+  for (const shot of aufDerEins ? [danach, davor] : [davor, danach]) if (!NUR_IM_MOMENT.has(shot)) return shot;
+  return jetzt.shot;
 }

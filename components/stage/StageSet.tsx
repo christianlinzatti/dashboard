@@ -22,6 +22,7 @@ import { Beach, Cathedral, Colliery, Courtyard, Portal, Stadium, StadiumRoof, Wa
 import { zumAnschreiben } from "@/lib/video/aufnahme";
 import { songContext, useSongContext } from "@/lib/song-context/store";
 import { audioDrive, pulseWithKick } from "@/lib/stage/audio-map";
+import { pulsMs } from "@/lib/stage/licht-tempo";
 import { chorusKeyword, forcedWallPattern, keywordAmount, wallPattern, wallPatterns } from "@/lib/stage/wall";
 import { leitmotivAt, leitmotivIndex } from "@/lib/stage/leitmotiv";
 import type { Choreography } from "@/lib/dance/typen";
@@ -484,7 +485,7 @@ function LedWall({
     m.uniforms.uPattern!.value = pattern;
     m.uniforms.uWord!.value = tex;
     // Takt-Puls (fällt nach jedem Schlag ab)
-    const beatMs = 60_000 / (live.bpm || 120);
+    const beatMs = pulsMs(live.bpm);
     // mit Mikrofon: echte Bassdrum statt Raster, die Snare blitzt obendrauf (Audio-Mapping)
     const counted = Math.pow(1 - (positionMs % beatMs) / beatMs, 3);
     const drive = audioDrive(live, positionMs);

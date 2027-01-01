@@ -153,6 +153,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   Unit-Tests nicht neben einem E2E-Lauf starten: einzelne laufen dann in das 5-s-Zeitlimit.
 - **Unit-Tests mit viel Rechnerei:** In der CI (mit Abdeckung, vier Kerne geteilt) dauern sie bis zu zwanzigmal so lange wie lokal, das Zeitlimit je Fall sind 5 s. Was
   lokal über 0,2 s braucht, mit `it.each` in kleinere Fälle teilen und Pläne (`planChoreography`) nicht mehrfach rechnen.
+  Teurer gemachte Funktionen (`shotAt` …) treffen auch fremde Tests: Dauern vorher und nachher vergleichen (`npx vitest run --reporter=json`). Ergebnisse
+  je Choreografie nicht merken (`WeakMap`): das Mikrofon ändert sie im Song (`gehoert`, `karussell.ohr`, `kreistanz.ohr`, `duell`).
 - **Unit-Tests lesen nur eingecheckte Dateien:** `public/avatars/` (u. a.) entsteht erst beim `prebuild`, CI führt die
   Unit-Tests davor aus – Figuren in Tests aus `avatars/` laden (lokal klappt es nach einem Build trotzdem, Fehler erst in CI).
 - **Backslashes in Zeichenketten:** Maskierungen (ICS, Regex, Markdown) mit `String.raw` testen – `"\;"` und `"\\;"`
@@ -279,6 +281,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
   brauchen (z. B. Ausweichen vor den Funken), im Director aus den `cues` berechnen, nicht von den Effekten ins Frame schreiben.
 - **Blitze (Stroboskop, Blinder) gemeinsam zählen:** höchstens drei je Sekunde (Lichtempfindlichkeit), auch wenn zwei Lampenarten sich abwechseln.
   Neue Blitze in `tests/unit/blitze.test.ts` mitzählen und mit `?bpm=190` ansehen (Demos haben sonst höchstens 132 BPM).
+  Das gilt auch für Pulse und Flackern von Lampen, Wand und Raumlampen ab einem Zehntel der Helligkeit: `tests/unit/licht-tempo.test.ts`.
+- **Demo-Songs beginnen ihre Abschnitte genau auf dem Takt, echte Songs nicht.** Was an Takten und Phrasen hängt (Schnitte, Momente), auch mit
+  `demoAnders(song, { bpm })` bei krummen Tempi (95, 110, 140) prüfen – dort fielen falsche Kamerabilder von 0,2–0,6 s auf, in den Demos nie.
 - **Zufall in Shadern nur aus der Songzeit:** Rauschen, Korn, Funkeln u. ä. aus `positionMs` ableiten (z. B.
   `grainSeed` in `lib/stage/post.ts`), nie aus der Uhr oder `Math.random()` je Bild – sonst ändern sich eingefrorene
   Demos von Bild zu Bild und die Screenshot-Vergleiche wackeln. Prüfen: zwei Aufnahmen im Abstand von 2 s byte-gleich.
