@@ -24,6 +24,7 @@ import { RICHTUNG_NAME } from "@/lib/playlists/richtung";
 import { stilAus, stilText } from "@/lib/playlists/stil";
 import { aufbauQuelle } from "@/lib/song-context/abschnitte";
 import { djRemix } from "@/lib/song-context/remix";
+import { richtungImTitel } from "@/lib/song-context/titel-richtung";
 import type { Derived, Live, SongStatic } from "@/lib/song-context/schema";
 import { bookletAt } from "./booklet";
 import { bengaloAt, fahnenAt } from "./fankurve";
@@ -254,6 +255,7 @@ export function buehneAus(
       ["Finale des Abends", c.staging?.finale ? `ab ${Math.round(c.staging.finale.startMs / 1000)} s` : ""],
       ["Halbzeit", c.staging?.halbzeit ? `ab ${Math.round(c.staging.halbzeit.startMs / 1000)} s` : ""],
       ["DJ-Szene", m.szene],
+      ["Richtung laut Titel", richtungImTitel(song.track.title)?.join(", ") ?? ""],
       ["Band", djRemix(song) ? "DJ (Remix)" : ""],
       ["Solo", m.solo],
       ["Laufsteg", m.runway],

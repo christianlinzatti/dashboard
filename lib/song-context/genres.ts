@@ -11,6 +11,9 @@ const OBERBEGRIFFE: ReadonlyArray<{ name: RegExp; dazu: string; schon: RegExp }>
     schon: /hip.?hop|\brap\b/i,
   },
   { name: /neue deutsche h(ä|ae?)rte|\bndh\b/i, dazu: "metal", schon: /metal/i },
+  // andere Schreibweisen derselben Szene; die Tänze kennen „Hardtekk“ und „Gabber“
+  { name: /\btekkno\b|\bhard[ -]?tek(no|kno)?\b/i, dazu: "hardtekk", schon: /tekk\b/i },
+  { name: /\buptempo[ -]hardcore\b/i, dazu: "gabber", schon: /gabber/i },
   {
     name: /schranz|\b(hard)?tekk\b|\btekno\b|gabber|frenchcore|jumpstyle|\bhakken\b|\brave\b|\bacid\b(?! (jazz|rock|folk))/i,
     dazu: "techno",

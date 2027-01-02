@@ -2,6 +2,7 @@ import { songtypOf, songtypVon } from "@/lib/song-context/charakter";
 import { istDeutschrock, mitOberbegriff } from "@/lib/song-context/genres";
 import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import { djRemix } from "@/lib/song-context/remix";
+import { richtungImTitel } from "@/lib/song-context/titel-richtung";
 import { hash } from "@/lib/avatars/casting";
 import type { Palette, SongStatic } from "@/lib/song-context/schema";
 import type { DayPhase } from "./daylight";
@@ -258,6 +259,8 @@ const DJ_BUEHNEN = new Set<ThemeId>(["club", "synthwave", "weltraum", "strand", 
 
 type ThemeSong = Pick<SongStatic, "trackKey" | "music" | "artists"> & Partial<Pick<SongStatic, "show" | "variant" | "track">>;
 const istRemix = ({ track }: ThemeSong) => !!track && djRemix({ track });
+/** „Hardtekk Remix“: der Titel nennt die Richtung, die Genres der Künstler und ihre Tour meinen das Original */
+const istHart = ({ track }: ThemeSong) => !!track && !!richtungImTitel(track.title);
 
 /** Noch ohne Songtyp (er kommt mit der Regie): Rap, wenn das erste Genre es sagt – „dance pop, german hip hop“ ist Pop mit Rap-Gast */
 const rapZuerst = ({ music }: ThemeSong) =>
@@ -321,7 +324,7 @@ export function themeFor(
 ): ThemeId {
   if (choice !== "auto") return choice;
   // der Remix kommt vom DJ, nicht von der Tour des Künstlers
-  if (tour && !istRemix(song)) return tour;
+  if (tour && !istRemix(song) && !istHart(song)) return tour;
   const genre = baseTheme(song);
   // die KI-Regie hat sich bewusst entschieden – die Tageszeit ändert daran nichts
   const nachZeit = phase && !song.show ? themeForPhase(genre, RELATED[genre], phase) : genre;
@@ -331,6 +334,7 @@ export function themeFor(
 }
 
 function baseTheme(song: ThemeSong): ThemeId {
+  if (istHart(song)) return song.show && DJ_BUEHNEN.has(song.show.stage) ? song.show.stage : "lagerhalle";
   const remix = istRemix(song);
   // die Regie (KI) kennt den Song; ein Festival mit DJ ist dann Absicht, ein Jazzkeller meint das Original
   const rap = !remix && (songtypOf(song) ?? rapZuerst(song)) === "hiphop";

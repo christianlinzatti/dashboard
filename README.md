@@ -446,6 +446,7 @@ Dann im Browser öffnen:
 | `/?demo=instrumental` | Song ohne Lyrics |
 | `…&bpm=180` | Demo in anderem Tempo ansehen (60–220 BPM); Gesang und Abschnitte bleiben an ihrer Stelle |
 | `…&richtung=deutschrock` | Demo als andere Musikrichtung ansehen: Tänze, Bühne, Band und Publikum (`techno`, `deutschrap`, `hiphop`, `deutschrock`) |
+| `…&remix=hardtekk` | Demo als „(Hardtekk Remix)“ ansehen, wie ihn der Titel verrät (`hardtekk`, `techno`, `hardstyle`) |
 | `…&t=46000` | Songzeit einfrieren (ms) – für reproduzierbare Screenshots |
 | `…&debug=1` | Debug-Panel: Kurzdiagnose, was die Bühne gerade tut und als Nächstes vorhat (Abschnitt, Kamera, Tempo, Lyrics, Licht, Effekte), Klang und der komplette Song-Kontext: scrollbar, Anhalten, Kopieren, als Datei, neuer Tab, Vollbild; „An Server“ / „Live“ schickt ihn an den Server |
 | `/debug` | Zuletzt gesendeten Song-Kontext auf einem anderen Gerät ansehen (gleiches Spotify-Konto, eine Stunde gespeichert), mit Kurzdiagnose, Bühnendaten, KI-Regie (komplette Frage und Antwort) und Kiosk-Protokoll |

@@ -27,6 +27,15 @@ describe("Oberbegriffe zu Genre-Namen", () => {
     expect(mitOberbegriff(["german", name, "live"])).toEqual(["german", name, dazu, "live"]);
   });
 
+  it.each([
+    ["tekkno", "hardtekk"],
+    ["hardtek", "hardtekk"],
+    ["hard tek", "hardtekk"],
+    ["uptempo hardcore", "gabber"],
+  ])("%s → %s → techno", (name, dazu) => {
+    expect(mitOberbegriff(["german", name, "live"])).toEqual(["german", name, dazu, "techno", "live"]);
+  });
+
   it("lässt alles andere, wie es ist", () => {
     for (const g of [
       ["deutschrap", "german hip hop"],
@@ -35,6 +44,9 @@ describe("Oberbegriffe zu Genre-Namen", () => {
       ["trap latino"],
       ["deutschrock", "punk rock"],
       ["gravel road"],
+      ["hardcore punk"],
+      ["uptempo soul"],
+      ["architecture"],
       ["acid jazz"],
       ["neue deutsche härte", "industrial metal"],
       ["schranz", "hard techno"],

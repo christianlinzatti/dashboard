@@ -1,6 +1,7 @@
 import { dressCast } from "@/lib/avatars/outfits";
 import { SCHEMA_VERSION, type SongStatic } from "@/lib/song-context/schema";
 import { mitOberbegriff } from "@/lib/song-context/genres";
+import { musikAusTitel } from "@/lib/song-context/titel-richtung";
 import { avatarForArtist, buildCast, withSeasonalCrew } from "@/lib/avatars/casting";
 import type { SpotifyTrack } from "./types";
 import { pickCover } from "@/lib/spotify/cover";
@@ -52,7 +53,9 @@ export function songFromTrack(
       color: artistColors[i % artistColors.length]!,
     };
   });
-  const genres = [...new Set(artists.flatMap((a) => a.genres))];
+  // nennt der Titel die Richtung („Hardtekk Remix“), gilt sie statt der Genres der Künstler
+  const musik = musikAusTitel(track.name) ?? { genres: [...new Set(artists.flatMap((a) => a.genres))] };
+  const { genres } = musik;
   const isFeature = artists.length > 1 || featureInTitle.test(track.name);
 
   return {
@@ -69,7 +72,7 @@ export function songFromTrack(
     },
     artists,
     album: { name: track.album.name, coverUrl: pickCover(track.album.images), palette: defaultPalette },
-    music: { genres },
+    music: musik,
     // eingekleidet: Outfit je Künstler, Leuchtstreifen in der Künstlerfarbe, Crew im Look des Leads
     // im Advent und vor Halloween tanzt die Saison-Crew mit (Weihnachts-/Halloween-Songs immer)
     cast: dressCast(

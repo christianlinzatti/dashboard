@@ -43,6 +43,8 @@ type Props = {
   /** Demo: anderes Tempo (?bpm=180) und andere Musikrichtung (?richtung=deutschrock) */
   bpm?: DemoAnders["bpm"];
   richtung?: DemoAnders["richtung"];
+  /** Demo: als Remix einer Richtung (?remix=hardtekk) */
+  remix?: DemoAnders["remix"];
   /** Demo: Canvas-Vorschau (?canvas=<url>) ohne Spotify */
   canvasDemo?: string;
   /** Demo: Canvas auf der LED-Wand statt Vollbild (?canvasort=buehne) */
@@ -113,6 +115,7 @@ export function Dashboard(props: Props) {
     avatarStyle: props.avatarStyle,
     bpm: props.bpm,
     richtung: props.richtung,
+    remix: props.remix,
   });
   // Mikrofon: im Live-Betrieb; in Demos nur mit ?mic=1 (Screenshots bleiben reproduzierbar)
   const micCtl = useMicAnalysis(live || !!mic);

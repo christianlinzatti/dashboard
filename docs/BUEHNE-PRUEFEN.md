@@ -160,7 +160,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   im `localStorage`, `?demo=neonlicht&bpm=127&richtung=techno&mic=1&debug=1&qualitaet=niedrig`. Das Tempo rastet hier nur ein, wenn das Zeichnen abgeschaltet ist (im
   `addInitScript` `drawArrays`, `drawElements`, … von `WebGL2RenderingContext.prototype` durch leere Funktionen ersetzen), dann nach ≈ 8 s: Zeile „Takt-Uhr“.
 - Anderes Tempo oder andere Richtung (`lib/song-context/demo-song.ts`): `?bpm=180` (60–220) und `?richtung=techno|deutschrap|hiphop|deutschrock` zu jeder
-  Demo, auch zusammen. Die Zeiten von Lyrics und Abschnitten bleiben, der Takt ist neu – Stellen aus anderen Rezepten verschieben sich.
+  Demo, auch zusammen; `?remix=hardtekk|techno|hardstyle` hängt „(Hardtekk Remix)“ an den Titel (`lib/song-context/titel-richtung.ts`, im Debug-Panel
+  „Richtung laut Titel“), `?remix=1` ist ein Remix ohne bekannte Richtung. Die Zeiten von Lyrics und Abschnitten bleiben, der Takt ist neu – Stellen aus anderen Rezepten verschieben sich.
 - Publikum bei Rap (`lib/stage/crowd-stile.ts`): `?demo=neonlicht&typ=hiphop`; Techno: `?demo=instrumental` (von der Bühne aus 51–55 s). Demos haben sonst
   keinen Songtyp, dort zählt nur das erste Genre – Neonlicht („dance pop, german hip hop“) bleibt darum Pop.
 - Pits (`lib/stage/pits.ts`): Moshkreis `?demo=neonlicht&typ=hiphop&buehne=festival`, offen 86–88 s und 122–124 s, Sprung bei 88 000 und 124 000.

@@ -1,4 +1,5 @@
 import { zusaetze } from "./instrumente";
+import { richtungImTitel } from "./titel-richtung";
 
 /**
  * Remixe laut Titel – rein, ohne Netz. Der Fakten-Ticker nennt damit den Remixer (`lib/info/remix.ts`), die Bühne stellt
@@ -42,13 +43,14 @@ const TANZBAR = /\b(club|dance|extended|house|techno)\b/i;
 /**
  * Remix, der vom DJ-Pult kommt. „(Remix)“ allein zählt nicht: das ist meist dieselbe Aufnahme mit einem Gast
  * („Despacito – Remix“), ebenso „2011 Remix“ und „Stereo Remix“ (neu abgemischt). Demos haben keinen – zum Ansehen
- * `?remix=1`.
+ * `?remix=1`. Nennt der Titel die Richtung („Hardtekk Remix“), ist sie bekannt: der Song läuft dann ganz als Techno (`titel-richtung.ts`).
  */
 export function djRemix(
   song: { track: { title: string } },
   search: string | undefined = typeof location === "undefined" ? undefined : location.search,
 ): boolean {
   if (search && new URLSearchParams(search).get("remix") === "1") return true;
+  if (richtungImTitel(song.track.title)) return false;
   const r = remixImTitel(song.track.title);
   return !!r && !OHNE_DJ.test(r.zusatz) && (!!r.name || TANZBAR.test(r.zusatz));
 }
