@@ -52,7 +52,7 @@ const LASERDECKE = ["Augen zu.", "Wartet noch …", "Gleich."] as const;
 
 type Plan = Pick<
   Choreography,
-  "trackKey" | "barMs" | "phrases" | "crowdStyle" | "pits" | "cypher" | "arminarm" | "rave" | "singAlong"
+  "trackKey" | "barMs" | "phrases" | "crowdStyle" | "pits" | "cypher" | "arminarm" | "rave" | "singAlong" | "doubletime"
 >;
 
 export function planZwischenrufe(c: Plan, ton: Ton | null): Zwischenruf[] {
@@ -61,6 +61,8 @@ export function planZwischenrufe(c: Plan, ton: Ton | null): Zwischenruf[] {
   const frei = (startMs: number, endMs: number) =>
     startMs >= AB_MS &&
     !(c.singAlong && startMs < c.singAlong.endMs && endMs > c.singAlong.startMs) &&
+    // wer doppelt so schnell rappt, ruft nicht nebenbei etwas in die Menge
+    !c.doubletime?.some((d) => startMs < d.endMs && endMs > d.startMs) &&
     !rufe.some((r) => startMs < r.endMs + LUFT_MS && endMs > r.startMs - LUFT_MS);
   const ruf = (startMs: number, text: string, dauerMs: number, mehr?: { antwort: true }) => {
     if (frei(startMs, startMs + dauerMs)) rufe.push({ startMs, endMs: startMs + dauerMs, text, ...mehr });

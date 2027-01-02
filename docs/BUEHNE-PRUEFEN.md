@@ -153,6 +153,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   und die fünf Hardtekk-Tänze nur mit hartem Genre: `?demo=neonlicht&remix=hardtekk&bpm=160`.
 - Rap-Tänze (`lib/dance/rap.ts`): `?demo=neonlicht&typ=hiphop` – ohne den Schalter ist Neonlicht Pop und tanzt gemischt. Einen Tanz allein wie bei
   Techno über den Line Dance.
+- Doubletime (`lib/show/doubletime.ts`, `lib/stage/doubletime.ts`): `?demo=neonlicht&richtung=deutschrap&doubletime=1`, t = 75 500–82 400 (Kai Vento rappt), „OHH!“ und
+  Jubel bei 82 700. Erkennung (`lib/lyrics/silbentempo.ts`) an echten Songs messen: Zeiten über die eigenen Anbieter in `lib/lyrics/providers/` holen, nie einchecken.
 - Deutschrock-Tänze (`lib/dance/deutschrock.ts`): keine Demo hat das Genre – `?demo=neonlicht&richtung=deutschrock` (`?deutschrock=1` erzwingt nur die
   Momente: Fahnen, Bengalos, Arm in Arm); einen Tanz allein über den Line Dance ansehen.
 - Licht und Schnitt in schnellen Songs: `?demo=neonlicht&bpm=180&richtung=techno`, Aufbau t = 32 000–38 600, Einsatz 40 000; im Debug-Panel steht „Lichttempo“.

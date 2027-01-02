@@ -77,6 +77,7 @@ import { crowdGestureAt, curtainRaiseAt, holdOf, holdMax } from "@/lib/dance/ges
 import { accentAt } from "@/lib/dance/accents";
 import { songContext } from "@/lib/song-context/store";
 import { ohohoArmeAt, ohohoSchwung, punchlineAt } from "@/lib/stage/ruf-antwort";
+import { lauschtAt } from "@/lib/stage/doubletime";
 import { taktVon } from "@/lib/dance/zeit";
 
 /**
@@ -392,6 +393,7 @@ export function bewegeCrew(bild: CrewBild) {
       sing <= 0 &&
       oho < 0.1 &&
       heiss < 0.1 &&
+      lauschtAt(choreo, member.avatarId, f.t) < 0.1 &&
       !f.pause &&
       hand < 0.1 &&
       (five?.amount ?? 0) < 0.1 &&

@@ -60,8 +60,8 @@ export const MOTION = /* glsl */ `
   uniform vec3 uKreis;
   /** Rap: x = wie weit alle in der Hocke sind („Alle runter!“), y = Geldregen, alle greifen nach den Scheinen (je 0..1) */
   uniform vec2 uRap;
-  /** Rufe (menge-rufe.ts), je 0..1: x = „Ohoho“, alle schwenken beide Arme; y = vor dem Drop zappeln die Hände */
-  uniform vec2 uRufe;
+  /** Rufe (menge-rufe.ts), je 0..1: x = „Ohoho“, alle schwenken beide Arme; y = vor dem Drop zappeln die Hände; z = Doubletime, alle nicken */
+  uniform vec3 uRufe;
   /** nach der Punchline: Arme oben, Hüpfer (je 0..1) und die Zahl, die die Leute auslost */
   uniform vec3 uReakt;
   uniform vec2 uDuelFrom, uDuelTo; uniform float uDuelBeats, uDuelLook;
@@ -434,7 +434,7 @@ export const MOTION = /* glsl */ `
   }
   /** Nicken im Takt (Rad, nach vorn): vorne kräftiger, alle etwas versetzt */
   float nod(vec4 r) {
-    float e = clamp(uHands * 0.6 + uJump + uClap * 0.5, 0.0, 1.0) * (1.0 - gOla);
+    float e = clamp(uHands * 0.6 + uJump + uClap * 0.5 + uRufe.z, 0.0, 1.0) * (1.0 - gOla);
     return 0.16 * e * gZeal * pow(abs(sin(PI * (huepfer() - r.w * 0.08))), 3.0);
   }
   float swayX(vec4 r, vec3 spot, float y) {

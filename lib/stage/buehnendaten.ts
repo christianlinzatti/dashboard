@@ -31,6 +31,7 @@ import { bengaloAt, fahnenAt } from "./fankurve";
 import { LASERFIGUR_NAME } from "@/lib/stage/laser-show";
 import { WANDFIGUR_NAME } from "./hauswand-laser";
 import { ZECHENFIGUR_NAME } from "./zechen-laser";
+import { doubletimeAt } from "@/lib/stage/doubletime";
 import { raveAt, type RaveStand } from "./rave";
 import { PIT_NAME } from "./pits";
 import { songbildAt, songbildId } from "./songbild";
@@ -247,6 +248,7 @@ export function buehneAus(
       ["Gemerkter Schlag", gemerktText(live.gemerkterSchlag)],
       ["Eins im Takt", einsText(song)],
       ["Lichttempo", lichtTempo(c) < 1 ? "halb (schneller Song)" : ""],
+      ["Doubletime", doubletimeAt(c, t) > 0 ? "alle hören zu" : ""],
       ["Stimmen der Menge", mitrufText(c.mitrufe ?? [], t)],
       ["DJ-Geräusch", pult ? PULT[pult.art] : ""],
       ["Raumklang", raumText(s.thema)],
@@ -318,6 +320,7 @@ export function buehneAus(
     ...eigenheitenOf(c).map((e) => ({ was: "stelle" as const, name: eigenText(e), ms: e.startMs })),
     // steht nicht unter den Momenten des Abends: die gibt es in jedem Rap- und Rocksong
     ...(c.pits ?? []).map((k) => ({ was: "stelle" as const, name: PIT_NAME[k.art], ms: k.startMs })),
+    ...(c.doubletime ?? []).map((d) => ({ was: "stelle" as const, name: "Doubletime", ms: d.startMs })),
     ...(c.geldregen ? [{ was: "stelle" as const, name: "Geldregen", ms: c.geldregen.startMs }] : []),
     ...(c.fankurve?.bengalo ? [{ was: "stelle" as const, name: "Bengalos", ms: c.fankurve.bengalo.startMs }] : []),
     ...(c.rave ?? []).flatMap((r) => [

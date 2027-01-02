@@ -66,6 +66,7 @@ import { tanzeAufIhreArt } from "@/components/stage/figur/tanzart";
 import { settleFeet, type FeetState } from "./feet";
 import { singAlongAt } from "@/lib/show/singalong";
 import { ohohoMikroAt } from "@/lib/stage/ruf-antwort";
+import { lauschtAt } from "@/lib/stage/doubletime";
 import { rufAt } from "@/lib/stage/rufe";
 import { expressionAt, lifeSeed } from "@/lib/dance/life";
 import { atemAt, gesangsEinsaetze, gesangsFenster } from "@/lib/dance/blicke";
@@ -441,6 +442,7 @@ function AvatarModel({ url, member, song, choreo, frameRef, band, guest, feet }:
       id: member.avatarId,
       lead: choreo.order[0],
       reaction,
+      lauscht: f.playing ? lauschtAt(choreo, member.avatarId, f.t) : 0,
       grimace,
       wink,
     });
