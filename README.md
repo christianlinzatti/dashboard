@@ -232,6 +232,9 @@ Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop.
 pfeift vor dem Drop immer lauter und singt „Ohoho“, wenn die Band nach dem Refrain allein weiterspielt („Ohoho“ und Trillerpfeifen
 kommen genau auf den Schlag und brauchen darum das Mikrofon).
 
+**Neu: Rudern** – Ein Mal am Abend setzt sich im Deutschrock die ganze Menge in langen Reihen auf den Boden und rudert im Takt, die Tänzer sitzen vorn auf der
+Bühne mit im Boot. Am Ende wird es doppelt so schnell, dann springen alle auf.
+
 **Neu: DJ-Geräusche** – Wechselt der Abend ohne Pause die Musikrichtung, steigt vor Techno ein Rauschen an (nach Deutschrock ein
 Trommelwirbel), und aus dem Techno heraus bremst der DJ hörbar die Platte. Beim Cut im Deutschrap scratcht er genau zur Handbewegung
 (dafür braucht es das Mikrofon) und zieht die Platte zurück. Im
@@ -448,6 +451,7 @@ Dann im Browser öffnen:
 | `…&richtung=deutschrock` | Demo als andere Musikrichtung ansehen: Tänze, Bühne, Band und Publikum (`techno`, `deutschrap`, `hiphop`, `deutschrock`) |
 | `…&remix=hardtekk` | Demo als „(Hardtekk Remix)“ ansehen, wie ihn der Titel verrät (`hardtekk`, `techno`, `hardstyle`) |
 | `…&richtung=deutschrap&doubletime=1` | Demo Neonlicht mit einer doppelt so schnell gerappten Stelle (1:15–1:22) |
+| `…&richtung=deutschrock&rudern=1` | Demo Neonlicht, in der alle rudern (1:48–2:00) |
 | `…&t=46000` | Songzeit einfrieren (ms) – für reproduzierbare Screenshots |
 | `…&debug=1` | Debug-Panel: Kurzdiagnose, was die Bühne gerade tut und als Nächstes vorhat (Abschnitt, Kamera, Tempo, Lyrics, Licht, Effekte), Klang und der komplette Song-Kontext: scrollbar, Anhalten, Kopieren, als Datei, neuer Tab, Vollbild; „An Server“ / „Live“ schickt ihn an den Server |
 | `/debug` | Zuletzt gesendeten Song-Kontext auf einem anderen Gerät ansehen (gleiches Spotify-Konto, eine Stunde gespeichert), mit Kurzdiagnose, Bühnendaten, KI-Regie (komplette Frage und Antwort) und Kiosk-Protokoll |

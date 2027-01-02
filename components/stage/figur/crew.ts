@@ -148,7 +148,8 @@ export function bewegeCrew(bild: CrewBild) {
     const imKreis = kreis?.nachbarn[member.avatarId];
     const zug = f.playing && !f.pause ? f.polonaise : undefined;
     const imZug = !!zug && (member.avatarId in zug.vor || member.avatarId === choreo.order[0]);
-    const imLine = f.playing && !f.pause && !!f.linedance && !!choreo.linedance?.reihe.includes(member.avatarId);
+    const imLine =
+      f.playing && !f.pause && !!f.linedance && !!(choreo.linedance?.reihe ?? choreo.rudern?.boot)?.includes(member.avatarId);
     const paar = f.playing && !f.pause && f.paartanz?.partner[member.avatarId] ? f.paartanz : undefined;
     const arm = f.playing && !f.pause && choreo.arminarm?.reihe.includes(member.avatarId) ? f.arminarm : undefined;
     const gemeinsam = paar ?? (imKreis ? kreis : imZug ? zug : arm);

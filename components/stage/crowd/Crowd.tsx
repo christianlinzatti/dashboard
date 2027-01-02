@@ -14,17 +14,17 @@ import {
   InstancedBufferGeometry,
   Vector2,
   Vector3,
+  Vector4,
   type Mesh,
   type Points,
   type ShaderMaterial,
 } from "three";
 import type { Choreography } from "@/lib/dance/typen";
-import { rng } from "@/lib/dance/rng";
 import { singAlongAt } from "@/lib/show/singalong";
 import { rufAt } from "@/lib/stage/rufe";
 import { neckCheerAt } from "@/lib/stage/musiker/zusammenspiel";
 import { fountainHeartReply } from "@/lib/stage/sparks";
-import { squeezeSpots } from "@/lib/stage/groesse";
+import { rudernAt } from "@/lib/stage/rudern";
 import { umbauMenge } from "@/lib/stage/umbaupause";
 import { armInArmAt } from "@/lib/stage/arminarm";
 import { scheinOf } from "@/lib/stage/fankurve";
@@ -33,7 +33,7 @@ import { ohohoAt, reaktionAt, spannungAt } from "@/lib/stage/menge-rufe";
 import { doubletimeAt } from "@/lib/stage/doubletime";
 import { sprungTempo } from "@/lib/stage/menge-tempo";
 import { PIT_LICHT, pitAt, sprungAt } from "@/lib/stage/pits";
-import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
+import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, lieblingSingAt } from "@/lib/stage/crowd";
 import { audioDrive, crowdWithAudio } from "@/lib/stage/audio-map";
 import { crowdWithDynamik } from "@/lib/stage/dynamik";
 import { transitionAt } from "@/lib/stage/transition";
@@ -89,12 +89,13 @@ import {
 import type { Theme } from "@/lib/stage/themes";
 import { umgebungMs, type Frame } from "../types";
 import { publikumsMarke } from "./marke";
-import { BASE_Y, MAX, MOTION, personGeometry, SIGN_HOLDERS_MAX, THUMB_AT } from "./shared";
+import { mengeGeometrie } from "./geometrie";
+import { BASE_Y, MAX, MOTION, SIGN_HOLDERS_MAX, THUMB_AT } from "./shared";
 import { FanSigns } from "./FanSigns";
 import { CrowdProps } from "./CrowdProps";
 import { BildProps } from "./BildProps";
 import { Schirme } from "./Schirme";
-import { bildPublikumAt, schirmTraeger } from "@/lib/stage/bild-publikum";
+import { bildPublikumAt } from "@/lib/stage/bild-publikum";
 import type { Bildflaeche } from "@/lib/stage/himmelsbild";
 import { useShaderArgs } from "../shader-args";
 import type { LightFrame, CrowdFrame } from "@/lib/stage/typen";
@@ -174,67 +175,12 @@ export function Crowd({
   const people = useRef<ShaderMaterial>(null);
   const lights = useRef<ShaderMaterial>(null);
 
-  const { bodies, points, holders, schirme } = useMemo(() => {
-    const spots = crowdSpots(MAX, rng("publikum").next);
-    const spot = new Float32Array(MAX * 3);
-    const rand = new Float32Array(MAX * 4);
-    for (let i = 0; i < MAX; i++) {
-      spot.set(spots.subarray(i * 7, i * 7 + 3), i * 3);
-      rand.set(spots.subarray(i * 7 + 3, i * 7 + 7), i * 4);
-    }
-    squeezeSpots(spot, depth);
-    const base = personGeometry({ thumb: true });
-    const bodies = new InstancedBufferGeometry();
-    bodies.setAttribute("position", base.getAttribute("position"));
-    bodies.setAttribute("normal", base.getAttribute("normal"));
-    bodies.setAttribute("aPart", base.getAttribute("aPart"));
-    bodies.setAttribute("aSpot", new InstancedBufferAttribute(spot, 3));
-    bodies.setAttribute("aRand", new InstancedBufferAttribute(rand, 4));
-
-    // zwei Lichtpunkte je Person: Handy (rechte Hand) und Armband (linkes Handgelenk)
-    const points = new BufferGeometry();
-    const dup = (src: Float32Array, w: number) => {
-      const out = new Float32Array(MAX * 2 * w);
-      for (let i = 0; i < MAX; i++) for (let k = 0; k < 2; k++) out.set(src.subarray(i * w, i * w + w), (i * 2 + k) * w);
-      return out;
-    };
-    points.setAttribute("position", new BufferAttribute(new Float32Array(MAX * 2 * 3), 3));
-    points.setAttribute("aSpot", new BufferAttribute(dup(spot, 3), 3));
-    points.setAttribute("aRand", new BufferAttribute(dup(rand, 4), 4));
-    points.setAttribute(
-      "aKind",
-      new BufferAttribute(
-        Float32Array.from({ length: MAX * 2 }, (_, i) => i % 2),
-        1,
-      ),
-    );
-    // Schilder-Träger: vordere Reihen (nicht ganz am Rand), feste Auswahl
-    const holderIdx: number[] = [];
-    for (let i = 0; i < MAX && holderIdx.length < SIGN_HOLDERS_MAX; i++) {
-      const [x, z] = [spot[i * 3]!, spot[i * 3 + 1]!];
-      const r = Math.hypot(x, z);
-      if (r > 5.4 && r < 9.5 && Math.abs(x) < 6) holderIdx.push(i);
-    }
-    // Silhouetten wissen, wer ein Schild trägt: Nummer des Trägers ab 1 (sichtbar bis uSignCount), sonst 0
-    const sign = new Float32Array(MAX);
-    holderIdx.forEach((i, k) => (sign[i] = k + 1));
-    bodies.setAttribute("aSign", new InstancedBufferAttribute(sign, 1));
-    const holders = {
-      spot: Float32Array.from(holderIdx.flatMap((i) => [...spot.subarray(i * 3, i * 3 + 3)])),
-      rand: Float32Array.from(holderIdx.flatMap((i) => [...rand.subarray(i * 4, i * 4 + 4)])),
-      idx: holderIdx,
-    };
-    // wer einen Schirm dabeihat: Silhouetten und Lichter wissen es (der Arm geht hoch), die Schirme selbst stehen in Schirme.tsx
-    const schirm = schirmTraeger(spot, holderIdx);
-    bodies.setAttribute("aSchirm", new InstancedBufferAttribute(schirm, 1));
-    points.setAttribute("aSchirm", new BufferAttribute(dup(schirm, 1), 1));
-    return { bodies, points, holders, schirme: { spot, rand, schirm } };
-  }, [depth]);
+  const { bodies, points, holders, schirme } = useMemo(() => mengeGeometrie(depth, runway), [depth, runway]);
   // nur Träger, die in dieser Qualitätsstufe auch im Publikum stehen; weniger bei kleinem Publikum
   const signHolders = useMemo(() => {
     const visible = holders.idx.filter((i) => i < n).length;
     const count = Math.min(visible, n >= 300 ? SIGN_HOLDERS_MAX : 6);
-    return { spot: holders.spot, rand: holders.rand, count };
+    return { spot: holders.spot, rand: holders.rand, sitz: holders.sitz, count };
   }, [holders, n]);
   // Geschichte im Publikum (lib/show/fan-geschichte.ts): welcher Träger der Fan ist (je Song näher an der Bühne) und
   // welche Kachel sein Schild hat; zur Zugabe verlässt er die Menge, sobald er auf die Bühne geht
@@ -313,6 +259,7 @@ export function Crowd({
       // Moshkreis und Wall of Death (pitAt): x wie weit der Platz offen steht, y wie sehr gemosht wird, z 1 = Wall
       uKreis: { value: new Vector3() },
       uRap: { value: new Vector2() },
+      uRudern: { value: new Vector4() },
       uRunway: { value: runway ? 1 : 0 },
       uExitAge: { value: -1 },
       uSwing: { value: 0 },
@@ -480,6 +427,10 @@ export function Crowd({
       kreis?.art === "wall" ? 1 : 0,
     );
     (u.uRap!.value as Vector2).set(runter ? kreis.offen : 0, geld);
+    // Rudern: in langen Reihen sitzen und gemeinsam durchziehen
+    const boot = f.playing ? rudernAt(choreo, f.t) : null;
+    if (boot) (u.uRudern!.value as Vector4).set(boot.platz, boot.menge, boot.lehne * boot.kraft, boot.zug * boot.kraft);
+    else (u.uRudern!.value as Vector4).setScalar(0);
     // Arm in Arm: alle schunkeln gemeinsam, die Arme um die Nachbarn
     const arme = f.playing ? (armInArmAt(choreo, f.t)?.tanz ?? 0) : 0;
     u.uArme!.value = arme;
@@ -496,7 +447,9 @@ export function Crowd({
     u.uFist!.value = fist?.weight ?? 0;
     u.uPunch!.value = fist?.punch ?? 0;
     // … und zum letzten „be!“ springen alle gemeinsam
-    u.uLeap!.value = f.playing ? Math.max(encoreLeapAt(encore, f.t), 1.6 * sprungAt(choreo, f.t)) : 0;
+    u.uLeap!.value = f.playing
+      ? Math.max(encoreLeapAt(encore, f.t), 1.6 * Math.max(sprungAt(choreo, f.t), boot?.sprung ?? 0))
+      : 0;
     // … mit hochgereckten Armbändern in den Farben des Leads
     u.uRaise!.value = f.playing ? encoreBandsAt(encore, f.t) : 0;
     // Abgang: Sekunden seit Beginn (der Applaus läuft von vorn nach hinten durch), sonst −1
@@ -506,7 +459,7 @@ export function Crowd({
     u.uBlind!.value = Math.max(
       lightsRef.current?.blinders ?? 0,
       HOUSE_ON_CROWD * (lightsRef.current?.house ?? 0),
-      PIT_LICHT * Math.max(kreis?.offen ?? 0, 0.8 * arme),
+      PIT_LICHT * Math.max(kreis?.offen ?? 0, 0.8 * arme, boot?.platz ?? 0),
     );
     // Schein des Wandbilds (Blitz, Feuerwerk, Feuer) oder der Bengalos
     const schein = scheinOf(lightsRef.current);
@@ -617,7 +570,7 @@ export function Crowd({
       l.uPx!.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan((fov * Math.PI) / 360));
     }
     // für Tests und Debug: was das Publikum gerade tut
-    const label = publikumsMarke(c, { arme, oho, pit: kreis, stampft: kinds.jump === 3, geld });
+    const label = publikumsMarke(c, { arme, oho, rudert: boot?.menge ?? 0, pit: kreis, stampft: kinds.jump === 3, geld });
     if (gl.domElement.dataset.crowd !== label) gl.domElement.dataset.crowd = label;
     const reagiert = [
       u.uSchirme!.value > 0.3 && "schirme",

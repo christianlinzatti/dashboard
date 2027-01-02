@@ -44,6 +44,7 @@ export function belegt(c: Choreography): Window[] {
     c.paartanz,
     c.arminarm,
     c.cypher,
+    c.rudern,
     c.gast && { startMs: c.gast.inMs, endMs: c.gast.outMs },
     c.fan?.buehne && { startMs: c.fan.buehne.inMs, endMs: c.fan.buehne.outMs },
     ...(c.eigenheiten ?? []),

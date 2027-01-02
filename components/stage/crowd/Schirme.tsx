@@ -39,7 +39,7 @@ export function Schirme({
   accent,
   uniforms,
 }: {
-  traeger: { spot: Float32Array; rand: Float32Array; schirm: Float32Array };
+  traeger: { spot: Float32Array; rand: Float32Array; sitz: Float32Array; schirm: Float32Array };
   /** so viele Leute stehen in dieser Qualitätsstufe im Publikum */
   count: number;
   accent: string;
@@ -56,6 +56,7 @@ export function Schirme({
       new InstancedBufferAttribute(Float32Array.from(idx.flatMap((i) => [...src.subarray(i * w, i * w + w)])), w);
     g.setAttribute("aSpot", nur(traeger.spot, 3));
     g.setAttribute("aRand", nur(traeger.rand, 4));
+    g.setAttribute("aSitz", nur(traeger.sitz, 3));
     g.setAttribute("aSchirm", nur(traeger.schirm, 1));
     g.instanceCount = idx.length;
     return g;

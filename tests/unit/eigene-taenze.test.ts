@@ -29,6 +29,7 @@ import { KREIS_CLIP } from "@/lib/stage/kreistanz";
 import { POLONAISE_CLIP } from "@/lib/stage/polonaise";
 import { RAND_CLIP } from "@/lib/stage/cypher";
 import { RUNTER_CLIP } from "@/lib/stage/pits";
+import { RUDER_CLIP } from "@/lib/stage/rudern";
 import { LINE_CLIP } from "@/lib/stage/linedance";
 import { PAAR_CLIPS } from "@/lib/stage/paartanz";
 import { moveClips } from "@/lib/dance/bewegung";
@@ -58,7 +59,7 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
 
   it.each(EIGENE_TAENZE)("$id: springt nirgends und besteht die Messung", (t) => {
     // Kreistanz, Polonaise, Line Dance, Paartanz, Cypher-Rand und „Alle runter“ laufen nur auf ihrem Weg und sind darum nicht vermessen
-    if ([KREIS_CLIP, POLONAISE_CLIP, LINE_CLIP, RAND_CLIP, RUNTER_CLIP, ...PAAR_CLIPS].includes(t.id))
+    if ([KREIS_CLIP, POLONAISE_CLIP, LINE_CLIP, RAND_CLIP, RUNTER_CLIP, RUDER_CLIP, ...PAAR_CLIPS].includes(t.id))
       expect(mixamoById.has(t.id)).toBe(false);
     else expect(CLIP_TRAITS[t.id]?.issues).toEqual([]);
     const { rotations, frames } = berechne(grundpose(), t.schlaege, t.pose);

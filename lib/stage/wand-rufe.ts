@@ -11,8 +11,9 @@ import { heyZeiten, tonZeiten } from "@/lib/live/mitruf";
  *   Leuchtröhren von unten nach oben. Im letzten halben Schlag ist beides dunkel, wie die Laserdecke (lib/stage/rave.ts)
  * - **Rap:** „HEY!“ als Graffiti, wenn die Menge es ruft – im Moshkreis auf jeden Schlag, im Cypher auf Zwei und Vier. Nach der Punchline
  *   ein „OHH!“, „EY!“ oder „WUH!“, je nachdem, was die Leute rufen
+ * - **Rudern (Deutschrock):** „HEY!“ zu jedem Zug, in der Schrift des „Ohoho“
  */
-type MitRufen = Pick<Choreography, "beatMs" | "mitrufe">;
+type MitRufen = Pick<Choreography, "beatMs" | "mitrufe" | "rudern">;
 
 /** je Takt eine Zeile – zwei zugleich stünden zur Hälfte hinter den Figuren */
 const OHO_ZEILEN = [
@@ -66,24 +67,22 @@ function balkenTafelAt(c: MitRufen, t: number) {
 /** kürzer als so (über 180 BPM) blitzte es mehr als dreimal je Sekunde: dann nur jeder zweite Schlag */
 const HEY_ABSTAND_MS = 334;
 /** zwischen zwei „HEY!“ bleibt im Moshkreis so viel stehen; im Cypher fast nichts – ganz weg hieße: das Logo käme dazwischen hoch */
-const HEY_REST = { 1: 0.3, 2: 0.01 } as const;
+const HEY_REST = { 1: 0.3, 2: 0.01, 4: 0.01 } as const;
 
 function heyTafelAt(c: MitRufen, t: number) {
   const m = c.mitrufe?.find((x) => x.art === "hey" && t >= x.startMs && t < x.endMs);
   if (m?.art !== "hey") return null;
-  const jeden = c.beatMs < HEY_ABSTAND_MS ? 2 : m.jeden;
+  const jeden = m.jeden === 1 && c.beatMs < HEY_ABSTAND_MS ? 2 : m.jeden;
   const ms = heyZeiten({ ...m, jeden }, c.beatMs, m.startMs).findLast((x) => x <= t + 1);
   if (ms === undefined) return null;
   const schlaege = (t - ms) / c.beatMs;
   const weg = Math.max(0, Math.min(1, (schlaege - 0.45) / 0.5));
-  return {
-    kind: "graffiti" as const,
-    text: "HEY!",
-    // abwechselnd nach links und rechts gekippt
-    kippt: Math.round((ms - m.startMs) / c.beatMs / jeden - (jeden - 1) / 2) % 2 ? 1 : -1,
-    amount: 1 - (1 - HEY_REST[jeden]) * weg,
-    pulse: Math.exp(-Math.max(0, t - ms) / PULS_MS),
-  };
+  const text = "HEY!";
+  const stand = { amount: 1 - (1 - HEY_REST[jeden]) * weg, pulse: Math.exp(-Math.max(0, t - ms) / PULS_MS) };
+  if (c.rudern) return { kind: "ohoho" as const, text, words: [text], lit: 1, ...stand };
+  // abwechselnd nach links und rechts gekippt
+  const kippt = Math.round((ms - m.startMs) / c.beatMs / jeden - (jeden - 1) / 2) % 2 ? 1 : -1;
+  return { kind: "graffiti" as const, text, kippt, ...stand };
 }
 
 const REAKTION_TEXT = { a: "AHH!", o: "OHH!", e: "EY!", u: "WUH!" } as const;

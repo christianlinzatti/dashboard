@@ -60,6 +60,10 @@ export const MOTION = /* glsl */ `
   uniform vec3 uKreis;
   /** Rap: x = wie weit alle in der Hocke sind („Alle runter!“), y = Geldregen, alle greifen nach den Scheinen (je 0..1) */
   uniform vec2 uRap;
+  /** Rudern (lib/stage/rudern.ts), je 0..1: x = jeder rückt an seinen Platz in der Reihe, y = alle sitzen, z = Oberkörper vor (1) und zurück (−1), w = Hände am Bauch */
+  uniform vec4 uRudern;
+  /** Sitzplatz (x, z) und ob er in einer Reihe liegt (1) oder der eigene Platz an der Seite ist (0) – jede Geometrie der Menge braucht ihn */
+  attribute vec3 aSitz;
   /** Rufe (menge-rufe.ts), je 0..1: x = „Ohoho“, alle schwenken beide Arme; y = vor dem Drop zappeln die Hände; z = Doubletime, alle nicken */
   uniform vec3 uRufe;
   /** nach der Punchline: Arme oben, Hüpfer (je 0..1) und die Zahl, die die Leute auslost */
@@ -250,6 +254,11 @@ export const MOTION = /* glsl */ `
   float arme(vec4 r, float side) { return uArme * (1.0 - gSign) * (1.0 - step(0.0, side) * hasPhone(r)) * step(-0.45, side * gRand); }
   /** „Alle runter!“: einer nach dem anderen geht in die Hocke, hinten kommen nicht alle ganz hinunter; hoch springen alle zugleich */
   float hocke(vec4 r) { return (0.75 + 0.25 * r.y) * smoothstep(r.x * 0.45, r.x * 0.45 + 0.55, uRap.x); }
+  /** Rudern: wie weit diese Person sitzt – vorne zuerst, nach hinten läuft es durch; auf springen alle fast zugleich */
+  float sitzt(vec4 r) {
+    float ab = 0.45 * clamp((length(aSitz.xy) - 4.8) / 8.0, 0.0, 1.0) + 0.15 * r.x;
+    return smoothstep(ab, ab + 0.4, uRudern.y);
+  }
   /** tiefste Lage eines einzelnen erhobenen Arms: steil nach oben, nie schräg nach vorn gestreckt (sähe in der Menge nach einem Gruß aus) */
   const float ARM_STEIL = 2.7;
   /** Hüpfer und Armstöße dieser Person seit Songbeginn: einer je Schlag, in sehr schnellen Songs auf jeden zweiten (menge-tempo.ts) */
@@ -333,6 +342,8 @@ export const MOTION = /* glsl */ `
     float frei = (1.0 - gSign) * (1.0 - step(0.0, side) * hasPhone(r));
     up = mix(up, 0.95, hocke(r) * frei);
     up = mix(up, 2.62 + 0.26 * side * sin(PI * uBeats * 0.5 + r.z * 6.3), uRap.y * step(r.w, 0.8) * frei);
+    // Rudern: beide Hände vorn am Riemen, zum Zug an den Bauch
+    up = mix(up, mix(1.25, 1.05, uRudern.w), sitzt(r) * frei);
     // Punchline: beide Arme hoch
     up = mix(up, 2.8 + 0.1 * sin(r.w * 13.0), uReakt.x * gelost(r) * frei);
     // Regenschirm in der rechten Hand: sonst nichts
@@ -383,6 +394,8 @@ export const MOTION = /* glsl */ `
     roll = mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatTap), pat(side));
     roll = mix(roll, side * (${PAT_ROLL.toFixed(2)} - ${PAT_TAP.toFixed(2)} * uPatBackTap), patBack(side));
     roll = mix(roll, side * ${PAT_ROLL.toFixed(2)}, arme(r, side));
+    // Rudern: die Hände liegen vorn zusammen, die Ellbogen gehen beim Zug nach außen
+    roll = mix(roll, side * mix(0.34, 0.2, uRudern.w), sitzt(r) * (1.0 - gSign));
     // Punchline: zum V gespreizt
     roll = mix(roll, -side * 0.3, uReakt.x * gelost(r) * (1.0 - gSign) * (1.0 - hasPhone(r)));
     return mix(roll, side * 0.2, gSchirm * step(0.0, side));
@@ -393,6 +406,8 @@ export const MOTION = /* glsl */ `
     vec3 pivot = vec3(side * SHOULDER.x, SHOULDER.y, 0.0);
     vec3 q = p - pivot;
     q.y *= 1.0 - 0.36 * faustZug(r, side);
+    // beim Rudern zieht der gebeugte Arm die Hände an den Bauch
+    q.y *= 1.0 - (0.1 + 0.45 * uRudern.w) * sitzt(r) * (1.0 - gSign);
     q = vec3(q.x, q.y * cos(a) - q.z * sin(a), q.y * sin(a) + q.z * cos(a));
     float th = armRoll(r, side);
     q = vec3(q.x * cos(th) - q.y * sin(th), q.x * sin(th) + q.y * cos(th), q.z);
@@ -422,7 +437,7 @@ export const MOTION = /* glsl */ `
     // Zuschauergruppen: die Hälfte, die dran ist, federt mit
     bob += 0.09 * beat * gTeam;
     // letztes „be!“ der Zugabe-Rufe: alle springen gemeinsam einmal hoch (statt im eigenen Takt)
-    return mix(uJump * jumps * beat * height * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap)) + 0.2 * uReakt.y * gelost(r) - hocke(r) * (0.62 + 0.03 * beat);
+    return mix(uJump * jumps * beat * height * min(gZeal, 1.1) + bob, 0.3 * uLeap, step(0.001, uLeap)) + 0.2 * uReakt.y * gelost(r) - hocke(r) * (0.62 + 0.03 * beat) - 0.2 * sitzt(r);
   }
   /** letzter Namensruf: die vorderste Reihe springt einmal gemeinsam hoch */
   /** Refrain-Einsatz nach dem Anlauf: die vorderen Reihen springen mit hochgerissenen Armen (nach hinten weniger) */
@@ -506,6 +521,13 @@ export const MOTION = /* glsl */ `
       if (r < 4.0) s = PIT + dir * mix(r * mix(1.0, 0.4 + 0.15 * r, uKreis.y), max(r, 2.1 + 0.3 * r), uKreis.x);
       toStage = normalize(mix(toStage, -dir, 0.9 * w * max(uKreis.x, 0.7 * uKreis.y)) + vec2(0.0001, 0.0));
     }
+    // Rudern: in langen Reihen hintereinander, alle schauen zur Bühne
+    if (uRudern.x > 0.001) {
+      // wer keinen Platz in einer Reihe hat, setzt sich dort hin, wo er steht (neben den Laufsteg, nicht darauf)
+      float reihe = aSitz.z * uRudern.x;
+      s = mix(s, aSitz.xy, reihe);
+      toStage = normalize(mix(normalize(-s), vec2(0.0, -1.0), reihe));
+    }
     gFace = running > 0.0 ? normalize(mix(toStage, runDir, smoothstep(0.0, 0.6, running))) : toStage;
     return s;
   }
@@ -538,6 +560,13 @@ export const MOTION = /* glsl */ `
       p.x += k * dot(dir, vec2(f.y, -f.x));
       p.z += k * dot(dir, f);
       p.y -= ${STAR_GLITTER_LEAN_DIP.toFixed(3)} * k * length(dir);
+    }
+    // Rudern: im Sitzen aus der Hüfte vor und zurück (der Hallenboden liegt dann auf dieser Höhe der Person)
+    float sz = sitzt(r);
+    if (sz > 0.001) {
+      float a = sz * uRudern.z * mix(0.52, 0.64, r.y) * (uRudern.z > 0.0 ? 1.0 : 0.8);
+      vec2 q = p.yz - vec2(1.02, 0.0);
+      p.yz = vec2(1.02, 0.0) + vec2(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a));
     }
     p *= spot.z * near;
     // Moshpit: Leute rempeln sich (seitlich und vor/zurück), höher und wilder springen

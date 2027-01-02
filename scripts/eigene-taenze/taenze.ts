@@ -30,6 +30,7 @@ import {
   toprock,
   trapSprung,
 } from "./taenze-rap";
+import { rudern } from "./taenze-rudern";
 import { dachHoch, harlemShake, rogerRabbit, woah } from "./taenze-rap-refrain";
 import { faeusteHoch, gitarrendreher, gitarrensprung, haemmern, kreuzSprung, seitkick } from "./taenze-refrain";
 import { doppelkick, ellbogenPumpen, hackenSpitze, tekkStampfen, tekkWippen } from "./taenze-hardtekk";
@@ -727,6 +728,7 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_BBoyStand", name: "B-Boy-Stand", schlaege: 8, pose: bboyStand },
   { id: "Eigen_CypherRand", name: "Am Rand des Cyphers", schlaege: 8, pose: cypherRand },
   { id: "Eigen_AlleRunter", name: "Alle runter", schlaege: RUNTER_SCHLAEGE, pose: alleRunter },
+  { id: "Eigen_Rudern", name: "Rudern", schlaege: 4, pose: rudern },
   { id: "Eigen_Boxfuss", name: "Fuß auf der Box", schlaege: 8, pose: boxfuss },
   { id: "Eigen_Pogo", name: "Pogo", schlaege: 8, pose: pogo },
   { id: "Eigen_Hymne", name: "Hymne", schlaege: 8, pose: hymne },

@@ -1,5 +1,6 @@
 import { hash } from "@/lib/avatars/casting";
 import type { Choreography } from "@/lib/dance/typen";
+import { spurtBars } from "@/lib/stage/rudern";
 import type { Ton } from "./ton";
 
 /**
@@ -48,11 +49,22 @@ const EINSATZ: Record<Exclude<Ton, "techno">, readonly string[]> = {
 };
 const CYPHER = ["Macht Platz, jetzt wird getanzt!", "Wer traut sich in die Mitte?"] as const;
 const ARM_IN_ARM = ["Nehmt euch in den Arm!", "Arme um die Schultern!"] as const;
+const RUDERN = ["Alle hinsetzen! Wir rudern!", "Setzt euch hin – und dann wird gerudert!"] as const;
 const LASERDECKE = ["Augen zu.", "Wartet noch …", "Gleich."] as const;
 
 type Plan = Pick<
   Choreography,
-  "trackKey" | "barMs" | "phrases" | "crowdStyle" | "pits" | "cypher" | "arminarm" | "rave" | "singAlong" | "doubletime"
+  | "trackKey"
+  | "barMs"
+  | "phrases"
+  | "crowdStyle"
+  | "pits"
+  | "cypher"
+  | "arminarm"
+  | "rudern"
+  | "rave"
+  | "singAlong"
+  | "doubletime"
 >;
 
 export function planZwischenrufe(c: Plan, ton: Ton | null): Zwischenruf[] {
@@ -83,6 +95,11 @@ export function planZwischenrufe(c: Plan, ton: Ton | null): Zwischenruf[] {
   // die Crew stellt sich im Takt davor auf
   if (c.cypher) ruf(c.cypher.startMs - c.barMs, waehle(CYPHER, "cypher"), AUFRUF_MS);
   if (c.arminarm) ruf(c.arminarm.startMs, waehle(ARM_IN_ARM, "arm"), AUFRUF_MS);
+  if (c.rudern) {
+    ruf(c.rudern.startMs - c.barMs, waehle(RUDERN, "rudern"), AUFRUF_MS);
+    ruf(c.rudern.endMs - spurtBars(c.barMs) * c.barMs, "Schneller!", LOS_MS);
+    ruf(c.rudern.endMs, "Und hoch!", LOS_MS);
+  }
   if (c.crowdStyle !== "ballade") {
     const einsatz = c.phrases.find(
       (p, i) =>

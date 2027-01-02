@@ -173,6 +173,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Deutschrock (`lib/stage/fankurve.ts`, `lib/stage/arminarm.ts`): `?demo=neonlicht&deutschrock=1&buehne=lagerhalle` erzwingt alles. Arm in Arm 88–103,5 s
   (`data-crowd="schunkeln"`; Crew nah bei 93 500, Menge von der Bühne aus bei 98 000), Fahnen in allen Refrains, Bengalos 124–144 s (beste Kamera
   127,9–133,7 s). Neue Fahnenmuster: keine drei Streifen und keine Scheibe – bei rotem Cover sahen sie aus wie eine Landesflagge.
+- Rudern (`lib/stage/rudern.ts`): `?demo=neonlicht&richtung=deutschrock&rudern=1`, 108–119,6 s (sechs Takte; Spurt ab 115 700, Sprung 119 600–120 100), acht Takte und
+  die Crew von Nahem: `?demo=funkenflug&richtung=deutschrock&rudern=1`, 44–58,6 s. Marke `data-crowd="rudern"`. Der Hallenboden liegt etwa 1 m über den Füßen der
+  Menge: wer sie tiefer setzt (`hop` in `shared.ts`), lässt sie im Boden verschwinden.
 - Rap-Momente (`lib/stage/cypher.ts`, `pits.ts`, `geldregen.ts`): `?demo=neonlicht&typ=hiphop&rap=1&buehne=lagerhalle` erzwingt alle drei. Cypher
   60–75,5 s (Runden zu 3,87 s, je zur Hälfte am Boden: Freezes 62 500, 66 800, 70 200–70 900; Kamera von oben, unten, Seite, nah), Geldregen 91,9–108,6 s
   (beste Sicht 95–97,7 s, `data-crowd="geldregen"`), „Alle runter!“ ab 118,2 s (`"hocke"`, alle unten 122–124 s, Sprung 124 000–124 500; ab 122,1 s

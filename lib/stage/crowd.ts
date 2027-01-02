@@ -16,6 +16,7 @@ import { badHandsAt } from "./publikumsbad";
 import { akustikAt, akustikCrowd } from "./akustik";
 import { rufAt } from "./rufe";
 import { armInArmAt } from "./arminarm";
+import { rudernMenge } from "./rudern";
 import { geldregenAt } from "./geldregen";
 import { gruppenAt } from "./gruppen";
 import { liveWindowAt } from "@/lib/show/live-wissen";
@@ -739,6 +740,7 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   // Arm in Arm (lib/stage/arminarm.ts): alle schunkeln, kaum einer hält noch ein Handy
   const arm = armInArmAt(c, t);
   if (arm) frame = mix(frame, { ...frame, ...SCHUNKELN }, arm.tanz);
+  frame = rudernMenge(c, t, frame);
   // Call-and-Response: zur Antwort reißt die Menge die Arme hoch – auch wer gerade klatscht (Aufforderung, Anlauf)
   const ruf = rufAt(c.rufe, t);
   if (ruf > 0) frame = mix(frame, { ...frame, hands: 1 }, ruf);

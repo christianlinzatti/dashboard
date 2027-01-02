@@ -57,7 +57,7 @@ export type Frame = {
   kreis?: { amount: number; hoch: number; nachbarn: Record<string, readonly [string, string]>; mikro: Record<string, number> };
   /** Polonaise (lib/stage/polonaise.ts): Hände auf den Schultern 0..1, wer vor wem geht, Drehung der Figuren, wer sein Mikrofon am Mund hat 0..1 */
   polonaise?: { amount: number; vor: Record<string, string>; mikro: Record<string, number>; schultern: Schultern };
-  /** Line Dance (lib/stage/linedance.ts): wie weit die Schritte laufen 0..1 */
+  /** Line Dance (lib/stage/linedance.ts) oder Rudern (rudern.ts): wie weit die gemeinsamen Schritte laufen 0..1 */
   linedance?: number;
   /** Arm in Arm (lib/stage/arminarm.ts): wie weit die Arme liegen 0..1 und wer sein Mikrofon am Mund hat */
   arminarm?: { amount: number; mikro: Record<string, number> };
