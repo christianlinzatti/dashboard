@@ -67,6 +67,7 @@ import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
 import { GuestPhones } from "./GuestPhones";
+import { Lichtdecke } from "./venues/Lichtdecke";
 import { Crowd, CrowdFlags, Fankurve, Geldregen, Rave } from "./crowd";
 import { Effects } from "./effects";
 import { initialFrame, type Frame } from "./types";
@@ -604,6 +605,15 @@ function Scene({
             farbe={song.album.palette.accent}
             farbe2={song.album.palette.dominant}
             frameRef={frame}
+            depth={venue.depth}
+          />
+        )}
+        {theme.id === "lagerhalle" && ((shown ?? choreo).rave || (shown ?? choreo).crowdStyle === "techno") && (
+          <Lichtdecke
+            choreo={shown ?? choreo}
+            farbe={song.album.palette.accent}
+            frameRef={frame}
+            lightsRef={lights}
             depth={venue.depth}
           />
         )}

@@ -13,6 +13,7 @@ import {
   type ShaderMaterial,
 } from "three";
 import type { Choreography } from "@/lib/dance/typen";
+import { lichtTempo } from "@/lib/stage/licht-tempo";
 import { LASERFIGUREN } from "@/lib/stage/laser-show";
 import { raveAt } from "@/lib/stage/rave";
 import { useShaderArgs } from "../shader-args";
@@ -66,7 +67,8 @@ function Laserdecke({ choreo, farbe, frameRef }: Props) {
   useFrame(({ camera }) => {
     const f = frameRef.current;
     const stand = f.playing ? raveAt(choreo, f.t) : null;
-    const hell = stand?.decke ?? 0;
+    // manchmal kommen stattdessen die Leuchtstäbe herunter (lib/stage/lichtdecke.ts)
+    const hell = stand && !stand.staebe ? stand.decke : 0;
     if (mesh.current) mesh.current.visible = hell > 0.01;
     const u = material.current?.uniforms;
     if (!stand || hell <= 0.01 || !u) return;
@@ -199,7 +201,8 @@ function Lichttunnel({ choreo, farbe, frameRef, depth }: Props) {
     u.uHell!.value = hell;
     // Schläge im Raster des Songs, ab dem Drop gezählt
     const ab = Math.round((stand.abMs - (f.anchorMs ?? 0)) / choreo.beatMs);
-    u.uSchlag!.value = Math.max(0, (f.t - (f.anchorMs ?? 0)) / choreo.beatMs - ab);
+    // über 168 BPM nur jeder zweite Schlag: sonst leuchtete ein Tor öfter als drei Mal je Sekunde auf
+    u.uSchlag!.value = Math.max(0, (f.t - (f.anchorMs ?? 0)) / choreo.beatMs - ab) * lichtTempo(choreo);
     (u.uCam!.value as Vector3).copy(camera.position);
   });
   const args = useShaderArgs(

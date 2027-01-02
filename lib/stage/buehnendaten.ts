@@ -186,7 +186,9 @@ const raveText = (r: RaveStand | null) =>
   !r
     ? ""
     : r.decke > 0
-      ? `Laserdecke (${LASERFIGUR_NAME[r.figur]}, ${Math.round(100 * r.hoehe)} % hoch)`
+      ? r.staebe
+        ? "Lichtdecke kommt herunter"
+        : `Laserdecke (${LASERFIGUR_NAME[r.figur]}, ${Math.round(100 * r.hoehe)} % hoch)`
       : r.laser > 0
         ? `Laser: ${LASERFIGUR_NAME[r.figur]}`
         : "Lichttunnel";
@@ -324,7 +326,7 @@ export function buehneAus(
     ...(c.geldregen ? [{ was: "stelle" as const, name: "Geldregen", ms: c.geldregen.startMs }] : []),
     ...(c.fankurve?.bengalo ? [{ was: "stelle" as const, name: "Bengalos", ms: c.fankurve.bengalo.startMs }] : []),
     ...(c.rave ?? []).flatMap((r) => [
-      ...(r.startMs < r.dropMs ? [{ was: "stelle" as const, name: "Laserdecke", ms: r.startMs }] : []),
+      ...(r.startMs < r.dropMs ? [{ was: "stelle" as const, name: r.staebe ? "Lichtdecke" : "Laserdecke", ms: r.startMs }] : []),
       { was: "stelle" as const, name: "Lichttunnel", ms: r.dropMs },
       { was: "stelle" as const, name: `Laser: ${LASERFIGUR_NAME[r.figur]}`, ms: (r.dropMs + r.endMs) / 2 },
     ]),

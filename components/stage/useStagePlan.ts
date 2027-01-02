@@ -33,6 +33,7 @@ import { forcedPolonaise } from "@/lib/stage/polonaise";
 import { forcedDeutschrock } from "@/lib/stage/fankurve";
 import { forcedRap } from "@/lib/stage/geldregen";
 import { forcedLaserfigur } from "@/lib/stage/laser-show";
+import { forcedLichtdecke, mitLichtdecke } from "@/lib/stage/lichtdecke";
 import { forcedRave } from "@/lib/stage/rave";
 import { forcedLineDance } from "@/lib/stage/linedance";
 import { forcedPaartanz } from "@/lib/stage/paartanz";
@@ -214,6 +215,7 @@ export function useStagePlan(
               rap: forcedRap() || undefined,
               rudern: forcedRudern() || undefined,
               rave: forcedRave() || undefined,
+              lichtdecke: forcedLichtdecke() || undefined,
               laser: forcedLaserfigur(),
               paartanz: forcedPaartanz() || undefined,
               chor: forcedChor() || undefined,
@@ -287,10 +289,13 @@ export function useStagePlan(
   // steht erst kurz vor Schluss fest
   const geplanteUebergabe = useStore(upNextStore, (s) => nahtlosNach(s, trackKey));
   const raus = forcedAbgang() ?? geplanteUebergabe?.raus;
+  const buehne = theme?.id;
   const choreo = useMemo(() => {
     const dunkel = geplant ? notizDunkel(notizen, geplant) : [];
-    return geplant && mitUebergabe(dunkel.length ? { ...geplant, notizDunkel: dunkel } : geplant, geplant.anschluss, raus);
-  }, [geplant, notizen, raus]);
+    if (!geplant) return geplant;
+    const c = mitLichtdecke(geplant, buehne);
+    return mitUebergabe(dunkel.length ? { ...c, notizDunkel: dunkel } : c, c.anschluss, raus);
+  }, [geplant, notizen, raus, buehne]);
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme || fest) return;
