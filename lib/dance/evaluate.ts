@@ -423,6 +423,7 @@ const CAMERA: Record<
   | "panorama"
   | "rand"
   | "pit"
+  | "reihen"
   | "kurve"
   | "tunnel",
   Cam
@@ -439,6 +440,7 @@ const CAMERA: Record<
   rand: { pos: [-7.6, 2.1, 11.5], target: [0.3, 1.15, -0.4], fov: 26 },
   // hoch hinter der Menge: hinunter auf Moshkreis, Wall of Death oder Circle Pit, dahinter die Bühne
   pit: { pos: [-4.8, 5, 14.6], target: [-2.1, -0.6, 6.2], fov: 48 },
+  reihen: { pos: [3.4, 6, 13.6], target: [0.2, -0.9, 4.6], fov: 48 },
   // seitlich hinter der Menge: Fahnen und Bengalos vor der Bühne
   kurve: { pos: [5.4, 1.9, 14.4], target: [-0.9, 0.35, 3], fov: 40 },
   tunnel: { pos: [0.5, 1.3, 12.2], target: [0, 1.8, 0], fov: 50 },
@@ -814,6 +816,7 @@ const HARD_SHOTS: CameraPreset[] = [
   "aufblick",
   "panorama",
   "pit",
+  "reihen",
   "kurve",
   "tunnel",
 ];
@@ -841,7 +844,7 @@ function finaleFlight(c: Choreography, t: number, cam: Cam): Cam {
 /** Drehbühne: Drehwinkel (Rad, um die Hochachse) – eine volle Umdrehung über die Phrase, sonst 0 (auch, wenn die Crew in einer Reihe oder im Cypher steht). */
 export function stageAngleAt(c: Choreography, t: number): number {
   const p = c.phrases[phraseIndexAt(c, t)];
-  const reihe = c.arminarm ?? c.linedance ?? c.cypher;
+  const reihe = c.arminarm ?? c.linedance ?? c.cypher ?? c.rudern;
   if (reihe && p && reihe.startMs < p.endMs && reihe.endMs > p.startMs) return 0;
   return p?.turn ? 2 * Math.PI * phraseProgress(p, t) : 0;
 }

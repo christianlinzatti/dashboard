@@ -22,6 +22,7 @@ import type { Kreistanz } from "@/lib/stage/kreistanz";
 import type { Polonaise } from "@/lib/stage/polonaise";
 import type { ArmInArm } from "@/lib/stage/arminarm";
 import type { Cypher } from "@/lib/stage/cypher";
+import type { Rudern } from "@/lib/stage/rudern";
 import type { Geldregen } from "@/lib/stage/geldregen";
 import type { Fankurve } from "@/lib/stage/fankurve";
 import type { Rave } from "@/lib/stage/rave";
@@ -53,6 +54,8 @@ export type CameraPreset =
   | "vogel"
   /** hoch hinter der Menge auf Moshkreis, Wall of Death und Circle Pit, dahinter die Bühne (lib/stage/pits.ts) */
   | "pit"
+  /** von hoch oben hinter der Menge auf alle Reihen, dahinter die Bühne: Rudern (lib/stage/rudern.ts) */
+  | "reihen"
   /** seitlich hinter der Menge, knapp über den Köpfen: Fahnen und Bengalos, dahinter die Bühne (lib/stage/fankurve.ts) */
   | "kurve"
   /** mitten hinter der Menge, zwischen den Köpfen: Laserdecke und Lichttunnel, am Ende die Bühne (lib/stage/rave.ts) */
@@ -176,8 +179,8 @@ export type Silbe = { startMs: number; durMs: number; vowel: "a" | "e" | "o" | "
 export type Mitruf =
   /** `triller`: dazu eine lange Trillerpfeife */
   | { art: "jubel"; startMs: number; triller?: true }
-  /** ein Takt „Hey!“ – auf jeden Schlag oder nur auf Zwei und Vier; braucht den gehörten Schlag */
-  | { art: "hey"; startMs: number; endMs: number; jeden: 1 | 2 }
+  /** ein Takt „Hey!“ – auf jeden Schlag, nur auf Zwei und Vier oder nur auf die Eins (4); braucht den gehörten Schlag */
+  | { art: "hey"; startMs: number; endMs: number; jeden: 1 | 2 | 4 }
   /** zwei Takte „O-ho-ho“ bzw. ein Takt Trillerpfeife; brauchen den gehörten Schlag */
   | { art: "oho"; startMs: number; endMs: number }
   | { art: "pfeife"; startMs: number; endMs: number }
@@ -276,6 +279,8 @@ export type Choreography = {
   arminarm?: ArmInArm;
   /** Rap: einer nach dem anderen tanzt in der Mitte des Kreises (lib/stage/cypher.ts) */
   cypher?: Cypher;
+  /** Deutschrock: die Menge sitzt in langen Reihen und rudert, die Crew mit ihr (lib/stage/rudern.ts) */
+  rudern?: Rudern;
   /** Rap: Scheine regnen über die Menge (lib/stage/geldregen.ts) */
   geldregen?: Geldregen;
   /** Deutschrock: Fahnen und Bengalos in der Menge (lib/stage/fankurve.ts) */

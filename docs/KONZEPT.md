@@ -1053,13 +1053,13 @@ Darum zuerst nachgesehen, was die Bühne heute daraus macht (mit den Funktionen 
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Rudern** | Die Menge setzt sich in langen Reihen auf den Boden und rudert im Takt, die Band rudert am Bühnenrand mit. Ein Mal am Abend, in einem Instrumentalteil oder ruhigen Mittelteil eines mitreißenden Songs, Kamera von oben. Danach springen alle auf | M |
+| ✅ **Rudern** | Die Menge setzt sich in langen Reihen auf den Boden und rudert, ein Zug je Takt, in den letzten beiden Takten doppelt so schnell. Dann springen alle auf und jubeln. Die Tänzer sitzen vorn auf der Bühne im selben Boot, der Sänger sagt es an („Alle hinsetzen! Wir rudern!“, „Schneller!“, „Und hoch!“), zu jedem Zug ruft die Menge „Hey!“. Ein Mal am Abend, wenn er in Fahrt ist, in einem Instrumentalteil oder einer Bridge mit wenig Gesang. Ein Song ohne so einen Teil bekommt wie bisher Arm in Arm. Der Schlagzeuger und die Gitarristen spielen weiter, statt mitzurudern (`lib/stage/rudern.ts`) | M |
 | ○ **Die Band geht auf den Steg** | Im letzten Refrain geht heute der Sänger allein hinaus. Im Deutschrock kämen Gitarrist und Bassist mit: Rücken an Rücken auf der kleinen Bühne mitten in der Menge, der Schlagzeuger bleibt hinten | M |
 | ○ **Hymne, Punk und Neue Deutsche Härte trennen** | **Hymne:** warmes Licht, Fahnen, Arm in Arm. **Punk:** schnell, hell, Pogo von Anfang an, kurze Schnitte, Bierbecher fliegen. **Neue Deutsche Härte:** Stahl, wenig Farbe, Flammen genau auf den Riffs, die Band fast reglos. Keine Marsch- oder Grußposen | M |
 | ○ **Wechselgesang links gegen rechts** | Der Sänger teilt die Menge: eine Zeile singt die linke Hälfte, die nächste die rechte, die letzte alle. Die Hälften leuchten in zwei Farben, auf der Wand steht, wer dran ist. Nur bei Refrains, die sich im Songtext wiederholen | S–M |
 
 **Empfohlene Reihenfolge:** 1. Hardtekk am Namen erkennen ✅ · 2. Hardtekk tanzt wie Hardtekk ✅ · 3. Doubletime ✅ ·
-4. Rudern · 5. Bewegliche Lichtdecke · 6. Boxenwand · danach der Rest. So kommt jede Richtung früh an die Reihe.
+4. Rudern ✅ · 5. Bewegliche Lichtdecke · 6. Boxenwand · danach der Rest. So kommt jede Richtung früh an die Reihe.
 
 **Geht nicht oder lohnt nicht:** einzelne Instrumente aus dem Klang erkennen (Stufe 24 und 21: gemessen und verworfen) · Stroboskop im Tempo der
 Bassdrum (ab 180 BPM mehr als drei Blitze je Sekunde, Grenze wegen Lichtempfindlichkeit) · den Song selbst schneller oder verzerrt abspielen
@@ -1102,7 +1102,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Rudern: die Menge setzt sich und rudert im Takt | Rudern | M |
 | Lichtdecke aus Leuchtstäben, die sich über der Menge hebt und senkt | Bewegliche Lichtdecke | M |
 | Boxenwand mit pumpenden Membranen | Boxenwand in der Fabrikhalle | M |
 | Tempo über 180 BPM messen und, wenn nötig, hören | Tempo über 180 hören | S–M |

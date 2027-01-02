@@ -7,6 +7,7 @@ import { armInArmAt } from "@/lib/stage/arminarm";
 import { kreisAt, kreisNachbarn } from "@/lib/stage/kreistanz";
 import { lineDanceAt } from "@/lib/stage/linedance";
 import { paarAt, paarPartner } from "@/lib/stage/paartanz";
+import { rudernAt } from "@/lib/stage/rudern";
 import { polonaiseAt, vordermann } from "@/lib/stage/polonaise";
 import type { Frame } from "./types";
 
@@ -40,7 +41,9 @@ export function useGruppentanz(
         };
       const arm = armInArmAt(choreo, t);
       if (arm?.tanz) return { arminarm: { amount: arm.tanz, mikro: mikro() } };
-      return { linedance: lineDanceAt(choreo, t)?.tanz || undefined };
+      // beim Rudern gilt dasselbe wie im Line Dance: alle halten die Arme gleich, keine Einzelgesten
+      const boot = rudernAt(choreo, t);
+      return { linedance: lineDanceAt(choreo, t)?.tanz || boot?.crew || undefined };
     };
   }, [song, choreo, avatarOf]);
 }

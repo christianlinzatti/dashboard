@@ -543,6 +543,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
   oder Bengalos, was heller ist), die Lampen im Raum über `raumSignal`.
 - **Arm in Arm** (`lib/stage/arminarm.ts`, `Choreography.arminarm`): Fenster und Plätze wie die übrigen Tänze der Crew (`gruppentaenze.ts`), die Arme legt
   `finalePose` wie in der Reihe des Finales. In der Menge rückt `uArme` Grüppchen zusammen. Die Drehbühne steht solange still.
+- **Rudern** (`lib/stage/rudern.ts`, `Choreography.rudern`): ein Tanz der Crew wie Arm in Arm, der Zug (`ruderzug`) ist derselbe im Clip `Eigen_Rudern` und
+  im Publikums-Shader (`uRudern`). Die Sitzplätze der Menge rechnet `lib/stage/ruder-reihen.ts` ein Mal je Bühne; sie stehen als `aSitz` in jeder Geometrie,
+  die `MOTION` benutzt (`components/stage/crowd/geometrie.ts`, Schilder, Schirme).
 - **Kreistanz** (`lib/stage/kreistanz.ts`, `Choreography.kreistanz`): `kreisPlaetze` und `kreisBlick` überschreiben im
   Director zuletzt Plätze und Drehung, `layersAt` legt den Clip `Eigen_Kreistanz` darüber (zweite Runde gespiegelt), `fasseImKreis`
   (`figur/gesten.ts`) führt die Hände zusammen. Mit Mikrofon legt `hoereTanz` die Schritte auf den gehörten Schlag. Weg und Schritte teilen sich `seitweg`/`mitteweg` mit dem Bauplan des Clips.

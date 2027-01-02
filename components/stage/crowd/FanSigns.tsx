@@ -97,8 +97,8 @@ export function FanSigns({
 }: {
   texts: string[];
   accent: string;
-  /** Plätze der Träger: je 3 Werte Platz (x, z, Größe) und 4 Zufallswerte */
-  holders: { spot: Float32Array; rand: Float32Array; count: number };
+  /** Plätze der Träger: je 3 Werte Platz (x, z, Größe) und 4 Zufallswerte, 3 für den Sitz beim Rudern */
+  holders: { spot: Float32Array; rand: Float32Array; sitz: Float32Array; count: number };
   uniforms: Record<string, IUniform>;
   /** Geschichte im Publikum: nur dieser Träger hält das Schild des Fans (Kachel `tile`), die anderen die übrigen */
   fan?: { holder: number; tile: number };
@@ -113,6 +113,7 @@ export function FanSigns({
     g.setIndex(base.getIndex());
     g.setAttribute("aSpot", new InstancedBufferAttribute(holders.spot, 3));
     g.setAttribute("aRand", new InstancedBufferAttribute(holders.rand, 4));
+    g.setAttribute("aSitz", new InstancedBufferAttribute(holders.sitz, 3));
     g.setAttribute("aTile", new InstancedBufferAttribute(signTiles(holders.count, texts.length, fan), 1));
     // Nummer des Trägers ab 1 (wie aSign der Silhouetten): das Schild des Fans geht mit ihm auf die Bühne
     g.setAttribute(

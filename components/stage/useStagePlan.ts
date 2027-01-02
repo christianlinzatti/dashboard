@@ -58,6 +58,7 @@ import { currentEvening, recapStore } from "@/lib/show/recap";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
 import { planMitrufe } from "@/lib/live/mitruf";
+import { forcedRudern } from "@/lib/stage/rudern";
 import { planDoubletime } from "@/lib/show/doubletime";
 import { tonOf } from "@/lib/show/ton";
 import {
@@ -211,6 +212,7 @@ export function useStagePlan(
               linedance: forcedLineDance() || undefined,
               deutschrock: forcedDeutschrock() || undefined,
               rap: forcedRap() || undefined,
+              rudern: forcedRudern() || undefined,
               rave: forcedRave() || undefined,
               laser: forcedLaserfigur(),
               paartanz: forcedPaartanz() || undefined,

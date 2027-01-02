@@ -6,7 +6,7 @@ import type { EveningPhase } from "@/lib/show/evening";
  */
 
 /** Seltene Momente der Bühne: je Abend höchstens einmal */
-export const SELTENE = ["stromausfall", "kostuem", "gast", "publikumsbad", "leuchtanzug", "duell"] as const;
+export const SELTENE = ["stromausfall", "kostuem", "gast", "publikumsbad", "leuchtanzug", "duell", "rudern"] as const;
 
 export type SeltenerMoment = (typeof SELTENE)[number];
 

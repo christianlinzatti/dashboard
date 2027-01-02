@@ -2,6 +2,7 @@ import { hash } from "@/lib/avatars/casting";
 import { lineSegments, type MouthSegment } from "@/lib/dance/lipsync";
 import type { Choreography, Mitruf, Silbe } from "@/lib/dance/typen";
 import type { Ton } from "@/lib/show/ton";
+import { spurtBars } from "@/lib/stage/rudern";
 import { planZwischenrufe } from "@/lib/show/zwischenrufe";
 import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
 
@@ -12,7 +13,7 @@ import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
  * - **Rap:** Antworten auf die Ad-libs im Refrain, Jubel auf die Zwischenrufe, „Hey! Hey!“ nach dem Sprung in den Moshkreis und im Cypher,
  *   in der Strophe ein kurzes „Ohh!“, „Ey!“ oder „Wuh!“ nach der Punchline, nach Doubletime ein langes „Ohh!“ und Jubel
  * - **Deutschrock:** Antworten und Jubel, dazu der Mitsing-Chor, wenn die Menge allein singt und wenn die Crew Arm in Arm steht; spielt die
- *   Band nach dem Refrain ohne Gesang weiter, ein tiefes „Ohoho“
+ *   Band nach dem Refrain ohne Gesang weiter, ein tiefes „Ohoho“; beim Rudern „Hey!“ zu jedem Zug
  * - **Techno:** Pfeifen und Johlen, das bis zum Drop anschwillt, dort Jubel, danach Trillerpfeifen im Takt
  */
 /** nach dem Sprung in den Kreis bzw. aus der Hocke wird so lange gerufen */
@@ -72,6 +73,8 @@ function ohoho(c: Plan, lines: readonly LyricLine[]): Mitruf[] {
   const ende = (c.phrases.at(-1)?.endMs ?? 0) - ENDE_FREI_MS;
   const stellen = c.phrases.flatMap((p, i): Mitruf[][] => {
     if ((p.section !== "instrumental" && p.section !== "outro") || c.phrases[i - 1]?.section !== "chorus") return [];
+    // dort wird gerudert
+    if (c.rudern?.startMs === p.startMs) return [];
     let bisIdx = i;
     while (c.phrases[bisIdx + 1]?.section === p.section) bisIdx++;
     const bis = Math.min(c.phrases[bisIdx]!.endMs + 1, ende);
@@ -119,7 +122,18 @@ function reaktionen(c: Plan, lines: readonly LyricLine[]): Mitruf[] {
 
 type Plan = Pick<
   Choreography,
-  "trackKey" | "barMs" | "phrases" | "crowdStyle" | "pits" | "cypher" | "arminarm" | "rave" | "singAlong" | "rufe" | "doubletime"
+  | "trackKey"
+  | "barMs"
+  | "phrases"
+  | "crowdStyle"
+  | "pits"
+  | "cypher"
+  | "arminarm"
+  | "rudern"
+  | "rave"
+  | "singAlong"
+  | "rufe"
+  | "doubletime"
 >;
 
 export function planMitrufe(c: Plan, song: Pick<SongStatic, "lyrics">, ton: Ton | null): Mitruf[] {
@@ -142,7 +156,7 @@ export function planMitrufe(c: Plan, song: Pick<SongStatic, "lyrics">, ton: Ton 
   }
 
   for (const z of planZwischenrufe(c, ton)) if (z.antwort) out.push(jubel(z.endMs));
-  const hey = (von: number, bis: number, jeden: 1 | 2) => {
+  const hey = (von: number, bis: number, jeden: 1 | 2 | 4) => {
     for (let ms = von; ms < bis - 1; ms += c.barMs) out.push({ art: "hey", startMs: ms, endMs: ms + c.barMs, jeden });
   };
   for (const p of c.pits ?? []) {
@@ -151,6 +165,13 @@ export function planMitrufe(c: Plan, song: Pick<SongStatic, "lyrics">, ton: Ton 
     if (ton === "rap") hey(p.sprungMs, p.sprungMs + HEY_BARS * c.barMs, 1);
   }
   if (ton === "rap" && c.cypher) hey(c.cypher.startMs, c.cypher.endMs, 2);
+  if (ton === "deutschrock" && c.rudern) {
+    // die Menge findet den Takt im zweiten; im Spurt auf jeden Schlag
+    const spurt = c.rudern.endMs - spurtBars(c.barMs) * c.barMs;
+    hey(c.rudern.startMs + c.barMs, spurt, 4);
+    hey(spurt, c.rudern.endMs, 1);
+    out.push(jubel(c.rudern.endMs));
+  }
   // in ruhigen Songs bleibt es beim Mitsingen; ohne Songtext weiß niemand, wo gesungen wird
   if (c.crowdStyle !== "ballade") {
     if (ton === "deutschrock" && song.lyrics && song.lyrics.quality !== "plain") out.push(...ohoho(c, song.lyrics.lines));
@@ -223,10 +244,10 @@ export function tonZeiten(m: Extract<Mitruf, { art: "oho" | "pfeife" }>, schlagM
 
 /**
  * Zeiten der „Hey!“ in einem Takt, auf dem gehörten Raster (`ankerMs` + k · `schlagMs`). Gezählt wird ab dem nächsten Schlag am Taktbeginn;
- * bei `jeden` = 2 sind Zwei und Vier dran, wie das Klatschen der Crew im Cypher.
+ * bei `jeden` = 2 sind Zwei und Vier dran, wie das Klatschen der Crew im Cypher, bei 4 nur die Eins (jeder Zug beim Rudern).
  */
 export function heyZeiten(
-  { startMs, endMs, jeden }: { startMs: number; endMs: number; jeden: 1 | 2 },
+  { startMs, endMs, jeden }: { startMs: number; endMs: number; jeden: 1 | 2 | 4 },
   schlagMs: number,
   ankerMs: number,
 ): number[] {
@@ -234,6 +255,6 @@ export function heyZeiten(
   const ab = ersterSchlag(startMs, schlagMs, ankerMs);
   const n = Math.round((endMs - startMs) / schlagMs);
   return Array.from({ length: n }, (_, i) => i)
-    .filter((i) => jeden === 1 || i % 2 === 1)
+    .filter((i) => (jeden === 2 ? i % 2 === 1 : i % jeden === 0))
     .map((i) => ab + i * schlagMs);
 }

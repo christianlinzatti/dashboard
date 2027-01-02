@@ -197,6 +197,8 @@ export function planChoreography(
     gruppen?: boolean;
     /** Kreistanz erzwingen (Demos: ?kreistanz=1; nicht im Walzer), sonst in den meisten Folk-Songs */
     kreistanz?: boolean;
+    /** Rudern erzwingen (Demos: ?rudern=1), sonst ein Mal am Abend im Deutschrock */
+    rudern?: boolean;
     /** Polonaise erzwingen (Demos: ?polonaise=1), sonst in gut der Hälfte der Schlager */
     polonaise?: boolean;
     /** Moshkreis, Wall of Death oder Circle Pit erzwingen (Demos: ?pit=…), sonst nur bei Rap und Rock */
@@ -707,6 +709,8 @@ export function planChoreography(
     genres,
     stil,
     rap: crowdStyle === "rap",
+    phase: opts.phase,
+    heute,
     force: opts,
   });
   const tanz = Object.values(taenze).find(Boolean);

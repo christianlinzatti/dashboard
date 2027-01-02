@@ -7442,6 +7442,19 @@
       "beats": 16
     },
     {
+      "id": "Eigen_Rudern",
+      "source": "scripts/eigene-taenze",
+      "search": "Rudern",
+      "energy": 2,
+      "genres": ["deutschrock"],
+      "nurStil": true,
+      "fallback": "Dance_HipHop",
+      "skip": true,
+      "skipReason": "nur beim Rudern (lib/stage/rudern.ts)",
+      "file": "/animations/Eigen_Rudern.json?v=0d6241a092b8",
+      "beats": 4
+    },
+    {
       "id": "Eigen_Boxfuss",
       "source": "scripts/eigene-taenze",
       "search": "Fuß auf der Box",
