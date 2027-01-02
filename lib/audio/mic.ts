@@ -4,6 +4,7 @@ import { bandPowers, clamp01, smooth, spectralFlux, toDb } from "./features";
 import { DrumDetector, type DrumOnsets } from "./drums";
 import { applauseSpectrum } from "./applause";
 import { DreierOhr } from "./dreier";
+import { bassAmplitude, KickStille, type StilleEreignis } from "./kick-stille";
 import { SchlagOhr } from "./schlag-ohr";
 import { EinsOhr } from "./eins-ohr";
 import { bassToene, klangbild, KLANGBILD_FFT, KLANGBILD_MS, TOENE } from "./klangbild";
@@ -19,8 +20,8 @@ type MicFrame = {
   vocal: number;
   beat: boolean;
   drop: boolean;
-  /** Break: Einbruch beginnt (`start`), endet mit Länge in s (`end`) oder war keiner (`cancel`) – Audio-Zeit */
-  pause: ReturnType<BreakDetector["push"]>;
+  /** Break: Einbruch beginnt (`start`), endet mit Länge in s (`end`) oder war keiner (`cancel`) – Audio-Zeit; `kick`: nur die Bassdrum fehlt */
+  pause: StilleEreignis;
   beatState: BeatState;
   /** Zeit (s) eines Schlags im bekannten Tempo, sooft er sicher zu hören ist (etwa alle 0,25 s), sonst null */
   schlag: number | null;
@@ -50,6 +51,8 @@ export type MicKontext = {
   bpm: number | null;
   /** Songzeit (ms); springt sie, zählt das Ohr die Schläge neu */
   songMs?: number;
+  /** Hardtekk und Hard Techno: ein Break ist, wenn die Bassdrum abreißt, auch wenn es dabei laut bleibt */
+  hart?: boolean;
 };
 const OHNE_KONTEXT: MicKontext = { gesang: null, beatS: 0.5, bpm: null };
 /** Songzeit und Uhr liefen so weit (ms) auseinander: gespult oder angehalten (kleiner sind die Korrekturen aus dem Abgleich mit Spotify) */
@@ -84,6 +87,8 @@ export class MicAnalyse {
   private readonly meter = new EnergyMeter();
   private readonly drops = new DropDetector();
   private readonly breaks = new BreakDetector();
+  private breakOffen = false;
+  private readonly stille = new KickStille();
   private readonly kit = new DrumDetector();
   private readonly dynamik = new DynamikDetector();
   private readonly takt = new DreierOhr();
@@ -105,6 +110,7 @@ export class MicAnalyse {
     this.takt.reset();
     this.schlag.reset();
     this.eins.reset();
+    this.stille.reset();
     this.versatz = null;
   }
 
@@ -121,6 +127,17 @@ export class MicAnalyse {
     if (versatz !== null && this.versatz !== null && Math.abs(versatz - this.versatz) > GESPULT_MS) this.eins.neuZaehlen();
     this.versatz = versatz;
     return schlag === null || !bpm ? null : this.eins.schlag(schlag, bpm, t);
+  }
+
+  /** Ein Break: im harten Techno zählt die Bassdrum, sonst die Lautstärke. Einen laufenden beendet, wer ihn gemeldet hat. */
+  private hoerePause(db: Float32Array, laut: StilleEreignis, t: number, { hart, bpm }: MicKontext): StilleEreignis {
+    const offen = this.breakOffen;
+    const zaehlt = !!hart && bpm !== null;
+    const kick = zaehlt ? this.stille.push(bassAmplitude(db, this.sampleRate, FFT), t, 60 / bpm) : this.stille.aus();
+    if (!offen && (zaehlt || kick.cancel)) return kick;
+    if (laut.start !== undefined) this.breakOffen = true;
+    if (laut.end || laut.cancel) this.breakOffen = false;
+    return laut;
   }
 
   push(db: Float32Array, t: number, dt: number, kontext: MicKontext = OHNE_KONTEXT): MicFrame {
@@ -157,7 +174,7 @@ export class MicAnalyse {
       vocal: this.vocal,
       beat,
       drop: this.drops.push(energy, longEnergy, bassRatio, t, dt),
-      pause: this.breaks.push(energy, longEnergy, t, dt),
+      pause: this.hoerePause(db, this.breaks.push(energy, longEnergy, t, dt), t, kontext),
       beatState: this.tracker.state(t),
       schlag,
       eins: this.hoereEins(db, t, schlag, kontext),

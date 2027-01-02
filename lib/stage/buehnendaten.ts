@@ -33,6 +33,7 @@ import { WANDFIGUR_NAME } from "./hauswand-laser";
 import { ZECHENFIGUR_NAME } from "./zechen-laser";
 import { doubletimeAt } from "@/lib/stage/doubletime";
 import { staubAt } from "./boxenwand";
+import { stilleText } from "./stille";
 import { raveAt, type RaveStand } from "./rave";
 import { PIT_NAME } from "./pits";
 import { songbildAt, songbildId } from "./songbild";
@@ -282,6 +283,7 @@ export function buehneAus(
       ["Fahnen", c.fankurve ? `${Math.round(100 * fahnenAt(c, t))} %` : ""],
       ["Bengalos", bengaloAt(c, t) > 0 ? "brennen" : ""],
       ["Techno", raveText(raveAt(c, t))],
+      ["Stille vor dem Kick", stilleText(c, t)],
       ["Boxenwand", c.boxenwand ? (staubAt(c, t) > 0.05 ? "steht, Staub rieselt" : "steht") : ""],
       ...refrainLaser(c).flatMap((w) => (t >= w.startMs && t < w.endMs ? [[w.was, w.name] as const] : [])),
       [

@@ -5,6 +5,7 @@ import type { SongStatic } from "@/lib/song-context/schema";
 import { grid, pulse, type HeardDrums } from "./musiker/raster";
 import { drumHits } from "./musiker/schlagzeug";
 import { raveAt } from "./rave";
+import { stampfAt } from "./stille";
 
 /**
  * Boxenwand (KONZEPT Stufe 26, Hardtekk und Hard Techno): In der Fabrikhalle stehen links und rechts vom Pult gestapelte Boxen.
@@ -91,11 +92,15 @@ const RUCK = 0.0035;
 const RUCK_HZ = 9;
 const RUCK_MS = 80;
 
-/** Senkrechter Versatz der Kamera (m): auf der Eins eines lauten Takts ein winziger Ruck, aus jeder Entfernung gleich groß; sonst 0 */
+/**
+ * Senkrechter Versatz der Kamera (m): auf der Eins eines lauten Takts ein winziger Ruck, aus jeder Entfernung gleich groß; stampft nach
+ * einer Stille die ganze Halle (lib/stage/stille.ts), auf jeder Bühne bei jedem Schlag. Sonst 0
+ */
 export function boxenRuckAt(c: Choreography, t: number, anchorMs: number | null, cam: Pick<Cam, "pos" | "target">): number {
-  if (!c.boxenwand) return 0;
+  const stampft = stampfAt(c, t) > 0;
+  if (!c.boxenwand && !stampft) return 0;
   const { beatInBar, since, phrase } = grid(c, t, anchorMs);
-  if (beatInBar !== 0 || !phrase || !istLaut(phrase) || (raveAt(c, t)?.decke ?? 0) > 0) return 0;
+  if (!phrase || (!stampft && (beatInBar !== 0 || !istLaut(phrase) || (raveAt(c, t)?.decke ?? 0) > 0))) return 0;
   const weit = Math.hypot(...cam.pos.map((x, i) => x - cam.target[i]!));
   return since > 4 * RUCK_MS ? 0 : -RUCK * weit * Math.exp(-since / RUCK_MS) * Math.cos((2 * Math.PI * RUCK_HZ * since) / 1000);
 }

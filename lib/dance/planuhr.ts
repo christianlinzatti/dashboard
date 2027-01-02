@@ -143,6 +143,7 @@ export function imPlan(live: Live, weg: number): Live {
     gridAnchorMs: ms(live.gridAnchorMs),
     lastDropMs: ms(live.lastDropMs),
     pauseStartMs: ms(live.pauseStartMs),
+    pauseEndMs: ms(live.pauseEndMs),
     fillMs: ms(live.fillMs),
     dynamik: d && { ...d, seitMs: ms(d.seitMs), bisMs: ms(d.bisMs), ...(d.vonMs !== undefined && { vonMs: ms(d.vonMs) }) },
     drums: Object.fromEntries(Object.entries(live.drums).map(([k, v]) => [k, ms(v)])) as Live["drums"],

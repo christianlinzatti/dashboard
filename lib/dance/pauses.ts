@@ -4,7 +4,25 @@
  * wieder ein. Ein unerwarteter, live gehörter Break wirkt sofort, nur um die Erkennungsdauer verspätet. Rein aus
  * Songzeit und Messung, ohne Zustand.
  */
-export type KnownPause = { startMs: number; endMs: number };
+/** `still`: im harten Techno – dort zählt niemand herunter (lib/stage/stille.ts) */
+export type KnownPause = { startMs: number; endMs: number; still?: true };
+
+/** Was `stilleSeit` vom Plan braucht */
+export type MitStille = {
+  stille?: true;
+  knownPauses?: readonly KnownPause[];
+  gehoert?: { stille?: { vonMs: number; bisMs: number | null } };
+  beatMs: number;
+};
+
+/** Hardtekk, Stille vor dem Kick (lib/stage/stille.ts): seit wann (ms) die Bassdrum fehlt, sonst null */
+export function stilleSeit(c: MitStille, t: number): number | null {
+  if (!c.stille) return null;
+  const p = c.knownPauses?.find((x) => t >= x.startMs && t < x.endMs);
+  if (p) return t - p.startMs;
+  const g = c.gehoert?.stille;
+  return g && t >= g.vonMs && g.bisMs === null ? t - g.vonMs : null;
+}
 
 export type PauseState = {
   /** Songzeit, in der die Musik wegbrach */
@@ -49,7 +67,9 @@ export const COUNTDOWN_MIN_BEATS = 4;
  * Schläge vor dem Einsatz, damit die „Eins“ auf dem letzten Schlag des Breaks liegt.
  */
 export function countdownStarts(pauses: readonly KnownPause[] | undefined, beatMs: number): number[] {
-  return (pauses ?? []).filter((p) => p.endMs - p.startMs >= COUNTDOWN_MIN_BEATS * beatMs).map((p) => p.endMs - 3 * beatMs);
+  return (pauses ?? [])
+    .filter((p) => !p.still && p.endMs - p.startMs >= COUNTDOWN_MIN_BEATS * beatMs)
+    .map((p) => p.endMs - 3 * beatMs);
 }
 
 /** Countdown zur Songzeit t: welche Zahl gerade dran ist (3, 2, 1) und wie weit im Schlag (0..1), sonst null */
@@ -59,7 +79,7 @@ export function countdownAt(
   beatMs: number,
 ): { count: 3 | 2 | 1; phase: number } | null {
   for (const p of pauses ?? []) {
-    if (p.endMs - p.startMs < COUNTDOWN_MIN_BEATS * beatMs || t >= p.endMs) continue;
+    if (p.still || p.endMs - p.startMs < COUNTDOWN_MIN_BEATS * beatMs || t >= p.endMs) continue;
     // Schläge bis zum Einsatz: (2, 3] heißt „Drei“, (1, 2] „Zwei“, (0, 1] „Eins“
     const left = (p.endMs - t) / beatMs;
     if (left > 3) continue;

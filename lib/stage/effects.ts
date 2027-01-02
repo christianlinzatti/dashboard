@@ -124,7 +124,7 @@ export function planEffects(
   // Bekannter Break mit Countdown: die Konfetti-Kanonen schießen genau auf den Einsatz (nicht doppelt zu einem Drop)
   for (const p of c.knownPauses ?? [])
     if (p.endMs - p.startMs >= COUNTDOWN_MIN_BEATS * c.beatMs && p.endMs < (c.durationMs || Infinity))
-      if (allowed.has("konfetti")) {
+      if (allowed.has("konfetti") && !p.still) {
         if (!out.some((q) => q.kind === "konfetti" && Math.abs(q.startMs - p.endMs) < c.beatMs))
           add("konfetti", p.endMs, BREAK_KONFETTI_MS, 0.8);
         // ohne Konfetti-Kanonen: ein CO2-Stoß (nicht doppelt zu einem Knall am selben Einsatz)

@@ -21,7 +21,7 @@ import { timeScaleFor } from "@/lib/avatars/catalog";
 import { taktOf } from "@/lib/song-context/takt";
 import { lightBus } from "@/lib/stage/light-bus";
 import { encoreCalls, finalNameCall, leadCheerWindow, nameCalls, singersOf } from "@/lib/stage/name-calls";
-import { trustedPauses } from "@/lib/song-memory/memory";
+import { pausenOf } from "@/lib/stage/stille";
 import { planuhr } from "@/lib/dance/planuhr";
 import { settings } from "@/lib/settings";
 import { crowdStyleFor } from "@/lib/stage/band";
@@ -125,7 +125,7 @@ export function useCrowdSound(enabled: boolean) {
           }
         }
         // bekannter Break (Gedächtnis): die Menge zählt den Wiedereinsatz mit – „Drei, zwei, eins!“ bis zum Einsatz
-        for (const at of countdownStarts(trustedPauses(song.memory), 60000 / bpm)) {
+        for (const at of countdownStarts(pausenOf(song), 60000 / bpm)) {
           const key = `${song.trackKey}:${at}`;
           if (at < positionMs || at - positionMs > COUNTDOWN_LEAD_MS || counted.has(key)) continue;
           counted.add(key);

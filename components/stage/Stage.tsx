@@ -696,12 +696,7 @@ function Scene({
           scale={preset.particles}
           konfetti={saison ? SAISON_LOOK[saison].konfetti : undefined}
         />
-        <ChorusSign
-          song={schrift ?? song}
-          accent={song.album.palette.accent}
-          rufe={choreo?.rufe}
-          wandplan={theme.wall === "led" ? choreo : null}
-        />
+        <ChorusSign song={schrift ?? song} accent={song.album.palette.accent} choreo={choreo} led={theme.wall === "led"} />
         <Suspense fallback={null}>
           {theme.wall === "led" && (
             <WallFrame scale={wallScale(theme)}>

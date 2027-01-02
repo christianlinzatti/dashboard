@@ -44,6 +44,7 @@ const initialLive: Live = {
   gemerkterSchlag: null,
   lastDropMs: null,
   pauseStartMs: null,
+  pauseEndMs: null,
   dynamik: null,
   fillMs: null,
   energy: 0,

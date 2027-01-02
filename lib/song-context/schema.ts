@@ -390,6 +390,8 @@ export type Live = {
   lastDropMs: number | null;
   /** Songzeit (ms), seit der gerade ein Break läuft (Energie bricht weg) – null außerhalb */
   pauseStartMs: number | null;
+  /** … und bis wann der letzte lief (die Musik kam zurück; aus einem Breakdown heraus nicht) */
+  pauseEndMs: number | null;
   /**
    * Live-Dynamik (lib/audio/live-dynamik.ts): Breakdown, A cappella, Solo – von wann bis wann (Songzeit, null = läuft);
    * `aus`: ging direkt aus dieser Art hervor (`vonMs`: Beginn der ganzen Stelle). null = noch nichts davon gehört

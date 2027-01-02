@@ -1,6 +1,7 @@
 import { easeInOut } from "@/lib/dance/formations";
 import { LASERFIGUREN, type Laserfigur } from "@/lib/stage/laser-show";
 import type { LightFrame } from "@/lib/stage/typen";
+import { stilleSeit, type MitStille } from "@/lib/dance/pauses";
 
 /**
  * Techno-Momente (KONZEPT Stufe 24): was im Club rund um den Drop passiert.
@@ -74,7 +75,7 @@ export function planRave(
     .filter((r) => r.endMs > r.dropMs && frei(r.dropMs, r.endMs));
 }
 
-type MitRave = { rave?: readonly Rave[]; barMs: number; beatMs: number };
+type MitRave = { rave?: readonly Rave[]; barMs: number } & MitStille;
 const weich = (v: number) => easeInOut(Math.max(0, Math.min(1, v)));
 
 export type RaveStand = {
@@ -96,7 +97,8 @@ export type RaveStand = {
 
 /** Stand zur Songzeit t; `gehoertMs`: letzter Drop, auch ein gerade per Mikrofon gehörter. Null ohne Techno oder außerhalb. */
 export function raveAt(c: MitRave, t: number, gehoertMs: number | null = null): RaveStand | null {
-  if (!c.rave) return null;
+  // Stille vor dem Kick: auch Laser und Lichttunnel gehen aus
+  if (!c.rave || stilleSeit(c, t) !== null) return null;
   const { barMs, beatMs } = c;
   const r = c.rave.find((x) => t >= x.startMs && t < x.endMs);
   if (r && t < r.dropMs) {

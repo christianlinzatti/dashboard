@@ -549,6 +549,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Boxenwand** (`lib/stage/boxenwand.ts`, `components/stage/venues/Boxenwand.tsx`): bei hartem Techno in der Fabrikhalle; `useStagePlan` setzt dafür
   `Choreography.boxenwand`, weil erst dort die Bühne feststeht. Den Ausschlag der Membranen rechnet `stossAt` aus denselben Treffern wie das Schlagzeug, den Ruck der
   Kamera `boxenRuckAt` im Director. Der Staub ist ein Shader aus der Songzeit.
+- **Stille vor dem Kick** (`lib/stage/stille.ts`, `Choreography.stille`): bei hartem Techno zählt für einen Break die Bassdrum (`lib/audio/kick-stille.ts`), sonst
+  die Lautstärke; `MicAnalyse.hoerePause` entscheidet, und wer einen Break gemeldet hat, beendet ihn auch. Bekannte Breaks stehen im Plan (`knownPauses` mit
+  `still`), gerade gehörte schreibt `hoereDynamik` nach `gehoert.stille`. Alles andere fragt nur `stilleSeit` (`lib/dance/pauses.ts`) und `stampfAt`.
 - **Rudern** (`lib/stage/rudern.ts`, `Choreography.rudern`): ein Tanz der Crew wie Arm in Arm, der Zug (`ruderzug`) ist derselbe im Clip `Eigen_Rudern` und
   im Publikums-Shader (`uRudern`). Die Sitzplätze der Menge rechnet `lib/stage/ruder-reihen.ts` ein Mal je Bühne; sie stehen als `aSitz` in jeder Geometrie,
   die `MOTION` benutzt (`components/stage/crowd/geometrie.ts`, Schilder, Schirme).

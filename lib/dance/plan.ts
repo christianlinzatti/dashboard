@@ -36,6 +36,7 @@ import { planFankurve } from "@/lib/stage/fankurve";
 import { planGeldregen } from "@/lib/stage/geldregen";
 import { LASERFIGUREN, type Laserfigur } from "@/lib/stage/laser-show";
 import { planRave } from "@/lib/stage/rave";
+import { planStille } from "@/lib/stage/stille";
 import { planPits, wallPasst, type Pit } from "@/lib/stage/pits";
 import type { PaarArt } from "@/lib/stage/paartanz";
 import { planEigenheiten } from "@/lib/dance/eigenheiten";
@@ -54,7 +55,7 @@ import { bestEntry } from "./poses";
 import { lifeSeed } from "./life";
 import { planSingAlong } from "@/lib/show/singalong";
 import { countdownPhase, type EveningPhase } from "@/lib/show/evening";
-import { trustedDrops, trustedPauses } from "@/lib/song-memory/memory";
+import { trustedDrops } from "@/lib/song-memory/memory";
 import { abschnitteOf } from "@/lib/song-context/abschnitte";
 import { abschnitteAufEins, aufEins } from "@/lib/song-memory/einsen";
 import { sectionsFromEnergy } from "@/lib/song-memory/energy-sections";
@@ -846,7 +847,7 @@ export function planChoreography(
     ...(stil && { stil }),
     singAlong,
     knownDrops: trustedDrops(song.memory),
-    knownPauses: trustedPauses(song.memory),
+    ...planStille(song, { phrases, barMs }),
   };
 }
 

@@ -191,6 +191,11 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Boxenwand (`lib/stage/boxenwand.ts`, `components/stage/venues/Boxenwand.tsx`): `?demo=neonlicht&remix=hardtekk&bpm=160&buehne=lagerhalle`. Membranen nah bei
   75 010 (draußen) und 75 300 (drin), von oben bei 98 000; Staub von vorn bei 57 000; ganze Wand aus der Menge bei 49 000. Im Breakdown (28–40 s) stehen sie
   still. Bei anderer Musik in der Fabrikhalle erzwingt sie `&boxen=1`.
+- Stille vor dem Kick (`lib/stage/stille.ts`, `lib/audio/kick-stille.ts`): `?demo=neonlicht&remix=hardtekk&bpm=160&buehne=lagerhalle&stille=1` setzt sie in
+  jeden langen Refrain: 46,0–49,0 s (im Lichttunnel, der dann ausgeht), 94,0–95,5 s (beide Sänger stehen vor dem Pult) und 130,0–133,0 s. Danach je 3 s
+  Stampfen, der Blitz der Blinder direkt auf dem Kick (95 510). `data-stille` am Canvas: `still`, `alle stampfen`. Auf „niedrig“ gibt es keinen DJ, dann steht
+  die Crew im Verfolger. Mit falschem Mikrofon: Titel mit „Hardtekk“, das Tempo im Song-Gedächtnis mitgeben, und auch die Antwort auf die Meldung ans
+  Gedächtnis muss es enthalten – sonst springt das Tempo mitten im Song.
 - Hinterhof (`components/stage/venues/Courtyard.tsx`): `?demo=neonlicht&typ=hiphop` wählt ihn von selbst, sonst `&buehne=hinterhof`. Ganze Kulisse 2,5 s,
   Graffiti und Lowrider 9 s, Fenster als Equalizer 126 s und von unten 137,1 s, bei Tag `&tageszeit=tag`. Rauschen einzelne Fenster, kommt ein
   Zufallswert aus einem interpolierten Varying – was je Haus gleich ist (`vN`, `vS`, `vSeed`), muss `flat` sein. Am Boden neben der Bühne steht überall

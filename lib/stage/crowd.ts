@@ -31,6 +31,7 @@ import { rufeCrowd } from "./menge-rufe";
 import { doubletimeCrowd } from "./doubletime";
 import type { CrowdFrame } from "@/lib/stage/typen";
 import type { Choreography, Phrase, Anschluss } from "@/lib/dance/typen";
+import { stilleMenge } from "./stille";
 
 /**
  * Publikums-Regie: was die Menge vor der Bühne gerade tut – zustandslos aus Songzeit und Choreografie.
@@ -755,6 +756,7 @@ export function crowdAt(c: Choreography, t: number, input: CrowdInput = {}): Cro
   const back = (c.knownPauses ?? []).find((p) => t >= p.endMs && t < p.endMs + c.barMs);
   if (back) frame = mix(frame, DROP, Math.min(1, (t - back.endMs) / (c.beatMs / 4)) * (1 - (t - back.endMs) / c.barMs));
   if (input.pause) frame = mix(frame, { ...frame, ...FROZEN, hands: Math.max(frame.hands, 0.8) }, input.pause.hold);
+  frame = stilleMenge(c, t, input.pause?.hold ?? 0, frame);
   // Countdown vor dem Einsatz (bekannter Break): zu jeder Zahl reißen mehr Leute die Arme hoch und federn auf den Schlag
   const count = countdownAt(c.knownPauses, t, c.beatMs);
   if (count) {
