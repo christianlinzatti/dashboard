@@ -232,6 +232,9 @@ Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop.
 pfeift vor dem Drop immer lauter und singt „Ohoho“, wenn die Band nach dem Refrain allein weiterspielt („Ohoho“ und Trillerpfeifen
 kommen genau auf den Schlag und brauchen darum das Mikrofon).
 
+**Neu: Boxenwand** – Bei Hardtekk und Hard Techno stehen in der Fabrikhalle links und rechts vom Pult gestapelte Boxen. Ihre Membranen drücken mit jeder Bassdrum heraus,
+in lauten Teilen rieselt Staub von den Stahlträgern, und das Bild ruckt auf der Eins ein winziges Stück.
+
 **Neu: Bewegliche Lichtdecke** – Läuft Techno in der Fabrikhalle, hängen Leuchtstäbe an Seilen über Bühne und Menge. Bei jedem zweiten Drop senken sie sich vorher bis
 knapp über die Köpfe, laufen als Welle durch die Halle und schnellen mit dem Drop nach oben.
 
@@ -453,6 +456,7 @@ Dann im Browser öffnen:
 | `…&bpm=180` | Demo in anderem Tempo ansehen (60–220 BPM); Gesang und Abschnitte bleiben an ihrer Stelle |
 | `…&richtung=deutschrock` | Demo als andere Musikrichtung ansehen: Tänze, Bühne, Band und Publikum (`techno`, `deutschrap`, `hiphop`, `deutschrock`) |
 | `…&remix=hardtekk` | Demo als „(Hardtekk Remix)“ ansehen, wie ihn der Titel verrät (`hardtekk`, `techno`, `hardstyle`) |
+| `?demo=neonlicht&remix=hardtekk&bpm=160&buehne=lagerhalle` | Hardtekk in der Fabrikhalle mit der Boxenwand (mit `&boxen=1` auch bei anderer Musik) |
 | `?demo=instrumental&buehne=lagerhalle&lichtdecke=1` | Techno in der Fabrikhalle, die Leuchtstäbe kommen vor jedem Drop herunter (0:29–0:44) |
 | `…&richtung=deutschrap&doubletime=1` | Demo Neonlicht mit einer doppelt so schnell gerappten Stelle (1:15–1:22) |
 | `…&richtung=deutschrock&rudern=1` | Demo Neonlicht, in der alle rudern (1:48–2:00) |

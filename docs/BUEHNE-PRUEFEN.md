@@ -188,6 +188,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
 - Bewegliche Lichtdecke (`lib/stage/lichtdecke.ts`, `components/stage/venues/Lichtdecke.tsx`): `?demo=instrumental&buehne=lagerhalle&lichtdecke=1` (Stäbe vor
   jedem Drop, sonst bei jedem zweiten). Herunter ab 29,1 s (Kamera `tunnel` bei 32 000 und 38 500), still im Countdown bei 42 300, Hochschnellen bei
   43 640–44 000 (die Kamera bleibt dafür hinten), Lauf mit dem Schlag ab 45,5 s. In der Nahaufnahme sieht man sie kaum, sie hängen darüber.
+- Boxenwand (`lib/stage/boxenwand.ts`, `components/stage/venues/Boxenwand.tsx`): `?demo=neonlicht&remix=hardtekk&bpm=160&buehne=lagerhalle`. Membranen nah bei
+  75 010 (draußen) und 75 300 (drin), von oben bei 98 000; Staub von vorn bei 57 000; ganze Wand aus der Menge bei 49 000. Im Breakdown (28–40 s) stehen sie
+  still. Bei anderer Musik in der Fabrikhalle erzwingt sie `&boxen=1`.
 - Hinterhof (`components/stage/venues/Courtyard.tsx`): `?demo=neonlicht&typ=hiphop` wählt ihn von selbst, sonst `&buehne=hinterhof`. Ganze Kulisse 2,5 s,
   Graffiti und Lowrider 9 s, Fenster als Equalizer 126 s und von unten 137,1 s, bei Tag `&tageszeit=tag`. Rauschen einzelne Fenster, kommt ein
   Zufallswert aus einem interpolierten Varying – was je Haus gleich ist (`vN`, `vS`, `vSeed`), muss `flat` sein. Am Boden neben der Bühne steht überall

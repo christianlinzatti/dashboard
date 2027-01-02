@@ -546,6 +546,9 @@ Choreografie gehängt als `Choreography.staging`); alles Weitere liest daraus �
 - **Bewegliche Lichtdecke** (`lib/stage/lichtdecke.ts`, `components/stage/venues/Lichtdecke.tsx`): nur in der Fabrikhalle im Techno. Welcher Drop die Stäbe statt
   der Laserdecke bekommt, steht im Plan (`Rave.staebe`); `mitLichtdecke` nimmt es auf allen anderen Bühnen zurück. Höhe und Helligkeit je Stab rechnet `stabAt`
   auf der CPU und schreibt sie in ein Instanz-Attribut, gezeichnet wird alles in einem Aufruf.
+- **Boxenwand** (`lib/stage/boxenwand.ts`, `components/stage/venues/Boxenwand.tsx`): bei hartem Techno in der Fabrikhalle; `useStagePlan` setzt dafür
+  `Choreography.boxenwand`, weil erst dort die Bühne feststeht. Den Ausschlag der Membranen rechnet `stossAt` aus denselben Treffern wie das Schlagzeug, den Ruck der
+  Kamera `boxenRuckAt` im Director. Der Staub ist ein Shader aus der Songzeit.
 - **Rudern** (`lib/stage/rudern.ts`, `Choreography.rudern`): ein Tanz der Crew wie Arm in Arm, der Zug (`ruderzug`) ist derselbe im Clip `Eigen_Rudern` und
   im Publikums-Shader (`uRudern`). Die Sitzplätze der Menge rechnet `lib/stage/ruder-reihen.ts` ein Mal je Bühne; sie stehen als `aSitz` in jeder Geometrie,
   die `MOTION` benutzt (`components/stage/crowd/geometrie.ts`, Schilder, Schirme).

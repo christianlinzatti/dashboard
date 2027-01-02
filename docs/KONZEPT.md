@@ -1,6 +1,6 @@
 # Konzept: „Sonic Stage“ – Lyric-Dashboard (10 Zoll)
 
-Stand: 2027-01-01 · Status: **v4 – Stufen 1 bis 20, 23 und 24 umgesetzt, Stufe 21, 22, 25 und 26 offen**
+Stand: 2027-01-02 · Status: **v4 – Stufen 1 bis 20, 23 und 24 umgesetzt, Stufe 21, 22, 25 und 26 offen**
 
 v1/v2 waren der Plan vor der Umsetzung, v3 der Stand nach Stufe 5. v4 enthält eine frische Bewertung des ganzen
 Projekts (Abschnitt 12.6, Lebendigkeit in 12.7) und die nächsten Ausbaustufen (ab Stufe 21 in Abschnitt 13). Wer nur wissen will, was offen ist,
@@ -44,7 +44,7 @@ Legende: ✅ umgesetzt · ◐ teilweise · ○ offen
 | **23** | **Spannendere Figuren:** Eigenheiten, lebendige Kostüme, Bühnenoutfits, Tanzarten | ✅ |
 | **24** | **Techno, Deutschrock und Rap** | ✅ |
 | **25** | **Leistung messen und gezielt sparen** (Vorschläge des Nutzers vom 29. 12. 2026) | ◐ – geprüft und vermessen, Diagnose-Modus und Hardware-Test ✅, Sparen offen |
-| **26** | **Hardtekk, Techno, Rap und Deutschrock: die nächsten Ideen** (Wunsch des Nutzers vom 1. 1. 2027) | ◐ – Hardtekk am Namen erkannt, eigene Hardtekk-Tänze, Rest geplant |
+| **26** | **Hardtekk, Techno, Rap und Deutschrock: die nächsten Ideen** (Wunsch des Nutzers vom 1. 1. 2027) | ◐ – Hardtekk am Namen erkannt, eigene Hardtekk-Tänze, Doubletime, Rudern, Lichtdecke und Boxenwand, Rest geplant |
 
 **Festgelegt:** Raspberry Pi (noch nicht gekauft) mit Chromium im Kiosk-Modus · Spotify-Developer-App und Premium ·
 kein Apple-Developer-Zugang · inoffizielle Quellen erwünscht · Oberfläche **ausschließlich Deutsch** ·
@@ -1027,7 +1027,7 @@ Darum zuerst nachgesehen, was die Bühne heute daraus macht (mit den Funktionen 
 | ✅ **Hardtekk am Namen erkennen** *(2. 1. 2027)* | `lib/song-context/titel-richtung.ts` liest Hardtekk, Tekk, Tekkno, Schranz, Hardstyle, Frenchcore, Gabber und Techno aus dem Titel. Die Angabe steht ab dem ersten Moment in den Musikdaten des Songs und gilt statt der Genres des Künstlers und der KI-Regie, die beide das Original meinen: Fabrikhalle (die Regie darf noch einen anderen Ort mit DJ wählen), DJ allein am Pult, stampfende Menge, Licht, LED-Wand, Techno-Tänze mit Hakken, Ansagen. **Geprüft an 4.247 echten Titeln** von Deezer: Die meisten heißen nicht „(Hardtekk Remix)“, sondern einfach „Shape of You Hardtekk“, eine Regel nur für Klammern hätte sie verpasst. Gegenprobe mit 746 Titeln von 349 Künstlern aus Rap, Deutschrock und Pop: kein Fehlalarm. Bewusst offen: ein Song, der nur „Techno“, „Tekk“ oder „Hardstyle“ heißt oder über Techno singt, richtet sich weiter nach den Genres. Ansehen: `?remix=hardtekk` | S |
 | ✅ **Hardtekk tanzt wie Hardtekk** *(2. 1. 2027)* | Fünf eigene Tänze in `scripts/eigene-taenze/taenze-hardtekk.ts`: **Tekk-Stampfen** (tief in den Knien, auf drei und sieben drei schnelle Tritte), **Hacken-Spitze** (Ferse vorn, Spitze hinten, in der zweiten Hälfte doppelt so schnell), **Doppelkick** (zweimal dasselbe Bein, dann ein Tritt), **Ellbogen-Pumpen** (halbe Schläge, dazu kleine Schritte zur Seite) und **Tekk-Wippen** für ruhige Stellen. `harttanz` (`lib/dance/techno.ts`) lässt bei Hardtekk, Schranz, Gabber, Hardstyle und Hard Techno Locking, Wellen, Tutting und House weg, die harten Tänze samt Hakken und Jumpstyle zählen dort vierfach. Gemessen an je neun Songs mit 135 bis 200 BPM: Sie füllen 34 bis 47 % der Zeit (vorher 2 bis 6 %), Hip-Hop-Tänze 0 % (vorher 2 bis 6 %), und bei 170 bis 185 BPM läuft nur noch 10 bis 13 % im halben Tempo (vorher 22 bis 24 %). Kein Fuß ist schneller als beim Hakken. Der übrige Techno ist unverändert | – |
 | ○ **Tempo über 180 hören** | Erst messen: echte Stücke mit 180 bis 210 BPM suchen und zählen, wie oft halb gemessen wird. Dann den Bereich nur bei erkanntem Hardtekk oder Hardstyle nach oben verschieben – überall sonst würden 95 BPM zu 190 | S–M |
-| ○ **Boxenwand in der Fabrikhalle** | Nur bei Hardtekk und Hard Techno: links und rechts vom Pult gestapelte Boxen, deren Membranen mit jeder Bassdrum herausdrücken; bei lauten Teilen rieselt Staub von der Decke, und das Bild gibt einen winzigen Ruck. Bewegung statt Helligkeit, damit es auch bei 190 BPM nicht flackert. Kein echtes Licht, Leistungsbudget beachten | M |
+| ✅ **Boxenwand in der Fabrikhalle** *(2. 1. 2027)* | Nur bei Hardtekk, Hard Techno und Verwandten (dieselbe Regel wie für die harten Tänze): links und rechts vom Pult stehen acht Türme aus 28 Boxen mit 36 Membranen. Sie drücken mit jeder Bassdrum heraus, mit Mikrofon mit jeder gehörten, und stehen im Breakdown still. In lauten Teilen rieselt bei jedem Schlag Staub von den Stahlträgern über der Menge, nach dem Drop am meisten, und auf der Eins gibt das Bild einen winzigen Ruck (0,35 % des Abstands zum Motiv). Alles ist Bewegung, nichts wird heller, darum flackert es auch bei 190 BPM nicht. Fünf Zeichenaufrufe, kein echtes Licht; der Staub folgt der Qualitätsstufe. Die Plätze sind gemessen: Die Crew steht nie weiter hinten als 1,3 m, die Boxen beginnen bei 1,7 m (`lib/stage/boxenwand.ts`) | M |
 | ○ **Stille vor dem Kick** | Hardtekk reißt oft für ein oder zwei Takte ab, eine Stimme steht allein da, dann hämmert es weiter. Das Mikrofon hört Pausen und Drops schon. Neu wäre das Bild: alle frieren ein, Licht aus bis auf das Pult, mit dem ersten Kick stampft die ganze Halle los | M |
 | ○ **Hardtekk als eigene Richtung** | In „Konzert nach Richtung“, Alexa und Fernbedienung. Deezer nennt beides nur „Elektro“; trennen ließe es sich über Titel, Last.fm-Tags und deine Zuordnung von Hand. Erst nach den Punkten oben sinnvoll | M |
 
@@ -1059,7 +1059,7 @@ Darum zuerst nachgesehen, was die Bühne heute daraus macht (mit den Funktionen 
 | ○ **Wechselgesang links gegen rechts** | Der Sänger teilt die Menge: eine Zeile singt die linke Hälfte, die nächste die rechte, die letzte alle. Die Hälften leuchten in zwei Farben, auf der Wand steht, wer dran ist. Nur bei Refrains, die sich im Songtext wiederholen | S–M |
 
 **Empfohlene Reihenfolge:** 1. Hardtekk am Namen erkennen ✅ · 2. Hardtekk tanzt wie Hardtekk ✅ · 3. Doubletime ✅ ·
-4. Rudern ✅ · 5. Bewegliche Lichtdecke ✅ · 6. Boxenwand · danach der Rest. So kommt jede Richtung früh an die Reihe.
+4. Rudern ✅ · 5. Bewegliche Lichtdecke ✅ · 6. Boxenwand ✅ · danach der Rest. So kommt jede Richtung früh an die Reihe.
 
 **Geht nicht oder lohnt nicht:** einzelne Instrumente aus dem Klang erkennen (Stufe 24 und 21: gemessen und verworfen) · Stroboskop im Tempo der
 Bassdrum (ab 180 BPM mehr als drei Blitze je Sekunde, Grenze wegen Lichtempfindlichkeit) · den Song selbst schneller oder verzerrt abspielen
@@ -1102,7 +1102,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Boxenwand mit pumpenden Membranen | Boxenwand in der Fabrikhalle | M |
 | Tempo über 180 BPM messen und, wenn nötig, hören | Tempo über 180 hören | S–M |
 | Stille vor dem Kick | Stille vor dem Kick | M |
 | Wechselgesang links gegen rechts | Wechselgesang | S–M |
