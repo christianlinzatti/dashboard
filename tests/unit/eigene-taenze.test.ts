@@ -17,6 +17,7 @@ import { BHANGRA, COUNTRY, SEEMANN, SIRTAKI } from "../../scripts/eigene-taenze/
 import { AFRO, GOSPEL, REGGAE, SKA } from "../../scripts/eigene-taenze/taenze-welt";
 import { BOXFUSS, MILLY, TWOSTEP } from "../../scripts/eigene-taenze/taenze-rap-rock";
 import { CLUBSCHRITT, LICHTFENSTER, PROPELLER, RAVEBOXEN } from "../../scripts/eigene-taenze/taenze-rave";
+import { ELLBOGEN, HACKENSPITZE, TEKKSTAMPFEN, TEKKWIPPEN } from "../../scripts/eigene-taenze/taenze-hardtekk";
 import { ANSAGE, CABBAGE, DAB, TOPROCK } from "../../scripts/eigene-taenze/taenze-rap";
 import { BASSLAUF, KLATSCHEN, MIKROSTAENDER, MOSHEN } from "../../scripts/eigene-taenze/taenze-deutschrock";
 import { DACH, ROGER, WOAH } from "../../scripts/eigene-taenze/taenze-rap-refrain";
@@ -124,6 +125,9 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_Clubschritt", CLUBSCHRITT, 0.7],
     ["Eigen_Propeller", PROPELLER, 0.72],
     ["Eigen_Lichtfenster", LICHTFENSTER, 0.7],
+    ["Eigen_TekkStampfen", TEKKSTAMPFEN, 0.46],
+    ["Eigen_EllbogenPumpen", ELLBOGEN, 0.55],
+    ["Eigen_TekkWippen", TEKKWIPPEN, 0.6],
   ] as const)("%s: ein Fuß steht immer, ein stehender Fuß rutscht nicht", (id, schritte, dauer) => {
     const t = EIGENE_TAENZE.find((x) => x.id === id)!;
     // unmittelbar vor der Landung noch in der Luft, danach am Platz
@@ -180,6 +184,74 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
       expect(oben!.y!, `Schlag ${b}`).toBeGreaterThan(0.25);
       expect(Math.abs(oben!.z), `Schlag ${b}`).toBeGreaterThan(0.4);
       expect(Math.min(pose(b + 0.6).fuesse.Left.y!, pose(b + 0.6).fuesse.Right.y!), `nach Schlag ${b}`).toBeGreaterThan(0.05);
+    }
+  });
+
+  it("Tekk-Stampfen: drei schnelle Tritte auf drei und sieben, danach beginnt der andere Fuß", () => {
+    expect(TEKKSTAMPFEN.map((s) => s.at)).toEqual([0, 1, 2, 2.5, 3, 4, 5, 6, 6.5, 7]);
+    TEKKSTAMPFEN.forEach((s, i) => expect(s.fuss === TEKKSTAMPFEN.at(i - 1)!.fuss, `Tritt ${i}`).toBe(false));
+  });
+
+  it("Hacken-Spitze: Ferse vorn auf dem Schlag, Spitze hinten – erst im Schlag, dann im halben; ein Bein trägt immer", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_HackenSpitze")!;
+    for (const s of ["Left", "Right"] as const)
+      for (const [at, stelle] of HACKENSPITZE[s]) {
+        const f = pose(at).fuesse[s];
+        if (stelle === "H") expect([at % 1, f.z > 0.3, f.spitze! < -0.4], `${s} ${at}`).toEqual([0, true, true]);
+        if (stelle === "S") expect([f.z < -0.25, f.spitze! > 0.8], `${s} ${at}`).toEqual([true, true]);
+      }
+    expect([1, 3, 4.5, 6.5].map((b) => Math.min(pose(b).fuesse.Left.z, pose(b).fuesse.Right.z) < -0.25)).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
+    for (let b = 0; b < 8; b += 0.05) {
+      const { Left, Right } = pose(b).fuesse;
+      expect(Math.min(Math.hypot(Left.z, Left.y!), Math.hypot(Right.z, Right.y!)), `Schlag ${b}`).toBeLessThan(0.01);
+    }
+  });
+
+  it("Doppelkick: zweimal dasselbe Bein nach vorn, dann ein Tritt, dann das andere; das Standbein bleibt am Boden", () => {
+    const { pose } = EIGENE_TAENZE.find((x) => x.id === "Eigen_Doppelkick")!;
+    for (const [v, kickt, steht] of [
+      [0, "Right", "Left"],
+      [2, "Left", "Right"],
+      [4, "Right", "Left"],
+      [6, "Left", "Right"],
+    ] as const) {
+      for (const at of [v, v + 0.5]) {
+        expect(pose(at).fuesse[kickt].z, `Kick ${at}`).toBeGreaterThan(0.4);
+        expect(pose(at).fuesse[steht].y!, `Standbein ${at}`).toBeLessThan(0.01);
+      }
+      // dazwischen zieht das Knie zurück, auf dem nächsten Schlag stehen beide
+      expect(pose(v + 0.25).fuesse[kickt].z).toBeLessThan(pose(v).fuesse[kickt].z - 0.1);
+      for (const s of [kickt, steht]) expect(pose(v + 1).fuesse[s].y!, `Tritt ${v + 1}`).toBeLessThan(0.01);
+    }
+  });
+
+  it("Hardtekk-Tänze: eng am Körper und auch bei 200 BPM nicht gehetzt (Hände und Füße höchstens so schnell wie beim Hakken)", () => {
+    const schnellste = (id: string, wo: "fuesse" | "haende") => {
+      const { pose } = EIGENE_TAENZE.find((x) => x.id === id)!;
+      const ort = (b: number, s: "Left" | "Right") => {
+        const p = pose(b % 8);
+        return wo === "fuesse" ? [p.fuesse[s].x, p.fuesse[s].y ?? 0, p.fuesse[s].z] : [...p.haende[s].ort];
+      };
+      let max = 0;
+      for (let i = 0; i < 120; i++)
+        for (const s of ["Left", "Right"] as const)
+          max = Math.max(max, Math.hypot(...ort(i / 15, s).map((a, c) => a - ort((i + 1) / 15, s)[c]!)));
+      return max;
+    };
+    const fuss = schnellste("Eigen_Hakken", "fuesse");
+    for (const id of ["TekkStampfen", "HackenSpitze", "Doppelkick", "EllbogenPumpen", "TekkWippen"].map((n) => `Eigen_${n}`)) {
+      expect(schnellste(id, "fuesse"), id).toBeLessThan(fuss);
+      // 0,16 m je Fünfzehntelschlag sind bei 200 BPM 8 m/s
+      expect(schnellste(id, "haende"), id).toBeLessThan(0.16);
+      const { pose } = EIGENE_TAENZE.find((x) => x.id === id)!;
+      for (let b = 0; b < 8; b += 0.1)
+        for (const h of Object.values(pose(b).haende))
+          expect([h.raum, Math.abs(h.ort[0]) < 0.42, h.ort[1] < 0.42], `${id} ${b}`).toEqual(["brust", true, true]);
     }
   });
 
@@ -378,7 +450,7 @@ describe("selbst gebaute Tänze (scripts/eigene-taenze)", () => {
     ["Eigen_RockNRoll", ["rock'n'roll", "Rock ’n’ Roll", "rock-n-roll", "Rock & Roll", "rockabilly", "boogie woogie", "doo-wop"]],
     ["Eigen_Disco", ["disco", "nu-disco", "italo disco"]],
     ["Eigen_DrumAndBass", ["drum and bass", "Drum & Bass", "drum'n'bass", "dnb", "liquid dnb", "jungle"]],
-    ["Eigen_Jumpstyle", ["hardstyle", "gabber", "hands up"]],
+    ["Eigen_Jumpstyle", ["hardstyle", "gabber", "hands up", "hardtekk"]],
     ["Eigen_Wiegen", ["blues", "acoustic", "singer-songwriter", "chanson", "bossa nova", "lo-fi"]],
   ] as const)("%s in jeder Schreibweise seiner Musik, sonst nicht", (id, genres) => {
     for (const g of genres) expect([...nurStilClips([g])], g).toContain(id);

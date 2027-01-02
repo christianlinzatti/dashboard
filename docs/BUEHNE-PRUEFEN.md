@@ -149,7 +149,8 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   (Klatsch-Aufforderung, Anlauf) die Hände auf 0,3 – was Arme sicher hochreißen soll, nach diesen Regeln mischen.
 - Zuschauergruppen (`lib/stage/gruppen.ts`): Neonlicht 60–75,5 s (links ≈ 61 500, rechts ≈ 65 500), sonst
   `?gruppen=1`.
-- Techno-Tänze (`lib/dance/techno.ts`): `?demo=instrumental`; einen Tanz allein von vorn über den Line Dance (AGENTS.md, „Selbst gebaute Tänze“). Hakken nur mit hartem Genre.
+- Techno-Tänze (`lib/dance/techno.ts`): `?demo=instrumental`; einen Tanz allein von vorn über den Line Dance (AGENTS.md, „Selbst gebaute Tänze“). Hakken, Jumpstyle
+  und die fünf Hardtekk-Tänze nur mit hartem Genre: `?demo=neonlicht&remix=hardtekk&bpm=160`.
 - Rap-Tänze (`lib/dance/rap.ts`): `?demo=neonlicht&typ=hiphop` – ohne den Schalter ist Neonlicht Pop und tanzt gemischt. Einen Tanz allein wie bei
   Techno über den Line Dance.
 - Deutschrock-Tänze (`lib/dance/deutschrock.ts`): keine Demo hat das Genre – `?demo=neonlicht&richtung=deutschrock` (`?deutschrock=1` erzwingt nur die
