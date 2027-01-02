@@ -269,7 +269,7 @@ export function laserTitleAt(c: Pick<Choreography, "knownPauses" | "beatMs" | "b
   const holdMs = drawMs + TITLE_HOLD_BARS * c.barMs;
   const endMs = holdMs + TITLE_FADE_BEATS * c.beatMs;
   for (const p of c.knownPauses ?? []) {
-    if (p.endMs - p.startMs < COUNTDOWN_MIN_BEATS * c.beatMs) continue;
+    if (p.still || p.endMs - p.startMs < COUNTDOWN_MIN_BEATS * c.beatMs) continue;
     const since = t - p.endMs;
     if (since < 0 || since >= endMs) continue;
     return {

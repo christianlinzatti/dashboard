@@ -82,6 +82,8 @@ export type LightFrame = {
   blinders: number;
   /** Höhepunkt: 0..1 wie dunkel die Bühne ist (Blackout vor dem Einsatz) */
   blackout: number;
+  /** Abdunklung über dem ganzen Bild (0..1), wenn sie nicht `blackout` folgt: in der Stille vor dem Kick bleibt das Pult hell */
+  schleier?: number;
   /** Countdown auf der Wand (4, 3, 2, 1) oder null */
   countdown: number | null;
   /** Gegenlicht im letzten Schlag vor dem Einsatz (0..1): die Abdunklung über dem Bild weicht der hellen Wand */

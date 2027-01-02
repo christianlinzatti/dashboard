@@ -1,5 +1,6 @@
 "use client";
 
+import { pultHell } from "@/lib/stage/stille";
 import { bremsZeit } from "@/lib/stage/uebergabe";
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
@@ -287,7 +288,12 @@ function DjBooth({ x, z, accent, choreo, frameRef }: { x: number; z: number; acc
     if (knob.current) knob.current.rotation.y = -turn * DJ_KNOB_TURN;
     // Front pulsiert mit der Bassdrum – und verlischt mit dem zugedrehten Regler
     const heard = f.micActive ? (f.drums ?? null) : null;
-    if (front.current) front.current.opacity = (0.55 + 0.45 * drumHits(choreo, f.t, f.anchorMs, heard).kick) * (1 - 0.85 * turn);
+    // … und leuchtet hell, wenn die Bassdrum abreißt und sonst alles dunkel wird (lib/stage/stille.ts)
+    const hell = pultHell(choreo, f.pause?.hold ?? 0);
+    if (front.current) {
+      front.current.opacity = hell > 1 ? 1 : (0.55 + 0.45 * drumHits(choreo, f.t, f.anchorMs, heard).kick) * (1 - 0.85 * turn);
+      front.current.color.set(accent).multiplyScalar(hell);
+    }
   });
   return (
     <group position={[x, 0, z + 0.5]}>

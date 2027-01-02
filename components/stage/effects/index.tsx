@@ -5,6 +5,7 @@ import { useRef } from "react";
 import type { Choreography } from "@/lib/dance/typen";
 import type { Palette } from "@/lib/song-context/schema";
 import { effekteInDynamik } from "@/lib/stage/dynamik";
+import { effekteInStille } from "@/lib/stage/stille";
 import { songContext } from "@/lib/song-context/store";
 import { manualCue, manualCues } from "@/lib/stage/manual-cues";
 import { buehnenBus } from "@/lib/stage/buehnendaten";
@@ -68,7 +69,7 @@ export function Effects({
     active.current = f.playing
       ? effectsThrough(
           // Breakdown, A cappella (Mikrofon): nichts zündet neu, außer auf Knopfdruck
-          effectsAt(effekteInDynamik(cues, f.dynamik), f.songMs, f.songMs - f.t, [
+          effectsAt(effekteInStille(choreo, effekteInDynamik(cues, f.dynamik), f.t), f.songMs, f.songMs - f.t, [
             ...effekteInDynamik([...drop.current.cues, ...snare.current.cues], f.dynamik),
             ...pressed,
           ]),

@@ -154,11 +154,23 @@ export function rueckkehrMs(d: GehoerteDynamik | null | undefined, dropMs: numbe
   return dropMs !== null && Math.abs(dropMs - d.bisMs) < barMs ? null : d.bisMs;
 }
 
-/** Gehörtes für dieses Bild in den Plan eintragen (ersetzt das vorige); `rollen`: wer auf der Bühne steht */
-export function hoereDynamik(c: Choreography, d: Dynamik | null, rollen: readonly BandRole[], keys: boolean, t: number): void {
+/** Gehörtes für dieses Bild in den Plan eintragen (ersetzt das vorige); `rollen`: wer auf der Bühne steht, `pause`: gehörter Break */
+export function hoereDynamik(
+  c: Choreography,
+  d: Dynamik | null,
+  rollen: readonly BandRole[],
+  keys: boolean,
+  t: number,
+  pause?: Pick<Live, "pauseStartMs" | "pauseEndMs"> | null,
+): void {
   c.gehoert = undefined;
+  // Hardtekk (lib/stage/stille.ts): in der Stille und beim ersten Kick danach gibt es kein Solo
+  const vonMs = pause?.pauseStartMs ?? pause?.pauseEndMs ?? null;
+  const stille = c.stille && vonMs !== null ? { vonMs, bisMs: pause!.pauseStartMs === null ? pause!.pauseEndMs : null } : null;
+  if (stille) c.gehoert = { stille };
+  if (stille?.bisMs === null) return;
   if (!d) return;
-  if (d.acappella > 0.5) c.gehoert = { stimmeMs: d.seitMs };
+  if (d.acappella > 0.5) c.gehoert = { ...c.gehoert, stimmeMs: d.seitMs };
   const w = Math.max(d.solo, d.schlagzeugsolo);
   if (w <= 0) return;
   const geplant = c.phrases.find((p) => t >= p.startMs && t < p.endMs)?.solo;
@@ -169,7 +181,7 @@ export function hoereDynamik(c: Choreography, d: Dynamik | null, rollen: readonl
       : geplant && geplant !== "schlagzeug"
         ? undefined
         : solistenOf(rollen, keys ? "keys" : null).find((r) => r !== "schlagzeug" && r !== "dj");
-  if (role && role !== geplant) c.gehoert = { solo: { role, seitMs: d.seitMs, w } };
+  if (role && role !== geplant) c.gehoert = { ...(stille && { stille }), solo: { role, seitMs: d.seitMs, w } };
 }
 
 /** Kamera zum Gehörten: zwei Takte nah, dann zwei Takte Abstand (Solo: wie geplant; Stimme: über die Köpfe mit den Handys) */

@@ -1,5 +1,6 @@
 "use client";
 
+import { stilleSeit } from "@/lib/dance/pauses";
 import { planuhr } from "@/lib/dance/planuhr";
 import { seitSchlag } from "@/lib/dance/taktuhr";
 import { pulsMs } from "@/lib/stage/licht-tempo";
@@ -11,7 +12,7 @@ import { songContext } from "@/lib/song-context/store";
 import { hudClearance, signAt, type SignState, type SignWord } from "@/lib/stage/chorus-sign";
 import { wandTafelAt } from "@/lib/stage/albumabend";
 import type { Choreography } from "@/lib/dance/typen";
-import { rufWordsOf, type Ruf } from "@/lib/stage/rufe";
+import { rufWordsOf } from "@/lib/stage/rufe";
 
 const TEX_W = 2048;
 const TEX_H = 256;
@@ -85,14 +86,14 @@ function applySign(p: Parts, s: SignState | null, positionMs: number, bpm: numbe
 export function ChorusSign({
   song,
   accent,
-  rufe,
-  wandplan,
+  choreo,
+  led,
 }: {
   song: SongStatic;
   accent: string;
-  rufe?: readonly Ruf[];
-  /** auf Bühnen mit LED-Wand: für die Rufe der Menge macht die Schrift Platz */
-  wandplan: Choreography | null;
+  choreo: Choreography | null;
+  /** Bühne mit LED-Wand: für die Rufe der Menge macht die Schrift Platz */
+  led: boolean;
 }) {
   const canvas = useMemo(() => {
     const c = document.createElement("canvas");
@@ -120,12 +121,16 @@ export function ChorusSign({
     const { positionMs, playback, derived, live } = songContext.getState();
     const t = positionMs - playback.offsetMs;
     // „HEY!“ auf der LED-Wand steht an derselben Stelle
+    const planMs = positionMs - planuhr.weg;
     const belegt =
-      wandplan && wandTafelAt(wandplan, song, positionMs - planuhr.weg, playback.offsetMs, planuhr.weg)?.kind === "graffiti";
+      !!choreo &&
+      // Stille vor dem Kick: alles aus bis auf das Pult
+      (stilleSeit(choreo, planMs) !== null ||
+        (led && wandTafelAt(choreo, song, planMs, playback.offsetMs, planuhr.weg)?.kind === "graffiti"));
     const s = lines.length && !belegt ? signAt(lines, derived.lineIdx, t, inChorus) : null;
     const key = s ? `${song.trackKey}:${s.lineIdx}:${s.lit}` : "";
     if (s && key !== drawn.current) {
-      redraw(tex, canvas, s, rufWordsOf(rufe, s.lineIdx));
+      redraw(tex, canvas, s, rufWordsOf(choreo?.rufe, s.lineIdx));
       drawn.current = key;
     }
     applySign({ group: group.current, front: front.current, back: back.current }, s, t, live.bpm, white, camera);

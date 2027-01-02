@@ -58,6 +58,7 @@ import {
   withDynamik,
   withFill,
 } from "@/lib/stage/dynamik";
+import { pultHell, pultInStille, stilleText, withStille } from "@/lib/stage/stille";
 import type { Vec2 } from "@/lib/dance/formations";
 import { lastDropBefore, latestDrop } from "@/lib/song-memory/memory";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -213,6 +214,11 @@ const SCHEIN = 130;
 const SOLO_SPOT = "#fff1dc";
 /** Platz jedes Einzelnen in der Reihe des Abgangs: 0 = links … 1 = rechts */
 const rankInRow = (order: string[]) => Object.fromEntries(order.map((id, i) => [id, i / (order.length - 1)]));
+
+/** `data-…` am Canvas (Tests, Debug) nur schreiben, wenn sich etwas ändert */
+const setzeMarke = (ds: DOMStringMap, name: string, wert: string) => {
+  if ((ds[name] ?? "") !== wert) ds[name] = wert;
+};
 
 /** Platzhalter, solange keine Umbaupause ist (Gewicht 0) */
 const OHNE_FAHRT = { pos: [0, 0, 0], target: [0, 0, 0], fov: 36 } as const;
@@ -416,7 +422,7 @@ export function Director({
       (demoDynamik || hoert) && playing && replay === null && dynamikErlaubt(choreo, t)
         ? (volleDynamik(demoDynamik) ?? (hoert ? dynamikAt(live.dynamik, t, choreo.beatMs) : null))
         : null;
-    hoereDynamik(choreo, dynamik, bandRollen, band?.kind === "keys", t);
+    hoereDynamik(choreo, dynamik, bandRollen, band?.kind === "keys", t, hoert ? live : null);
     const fill =
       demoDynamik === "fill"
         ? { blick: 1, nick: 1, schlag: 1 }
@@ -736,20 +742,25 @@ export function Director({
       ),
       laserSchriftAt(choreo, t, demoVote ?? zugabeVote.getState().vote),
     );
-    const lf = umbauLicht(playing ? withRave(withBengalo(lfShow, choreo, t), choreo, t) : lfShow, umbau);
+    const lf = umbauLicht(
+      playing ? withStille(withRave(withBengalo(lfShow, choreo, t), choreo, t), choreo, t, pauseHold) : lfShow,
+      umbau,
+    );
     lightsRef.current = lf;
     if (back.current) {
       // Gegenlicht in der Cover-Farbe; Blitz, Feuerwerk und Feuer auf der Wand und Bengalos leuchten von dort mit
       const { farbe, level: schein, x } = scheinOf(lf);
       back.current.intensity =
-        (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - PAUSE_REST) * pauseHold) + SCHEIN * schein;
+        (18 + frameRef.current.energy * 14 + pulse * 30) * (1 - (1 - (choreo.stille ? 0 : PAUSE_REST)) * pauseHold) +
+        SCHEIN * schein;
       back.current.color.set(mixHex(song.album.palette.accent, farbe, Math.min(1, 1.5 * schein)));
       back.current.position.x = 3 * x;
     }
     lightBus.publish(lf);
     if (strobeRef.current) strobeRef.current.style.opacity = String(lf.strobe * 0.55);
     // Gegenlicht: die Abdunklung über dem Bild nimmt die helle Wand nicht weg, nur der Vordergrund bleibt dunkel
-    if (blackoutRef.current) blackoutRef.current.style.opacity = String(lf.blackout * (1 - BACKLIGHT_VEIL * (lf.backlight ?? 0)));
+    if (blackoutRef.current)
+      blackoutRef.current.style.opacity = String(lf.schleier ?? lf.blackout * (1 - BACKLIGHT_VEIL * (lf.backlight ?? 0)));
     if (glareRef?.current) glareRef.current.style.opacity = String(lf.blinders * 0.5);
     const cd = countdownRef.current;
     if (cd) {
@@ -841,22 +852,19 @@ export function Director({
     if (ds.runway !== run) ds.runway = run;
     // Spannungsbogen, Bühnenbereich und Signature-Moment (Tests, Debug)
     if (ds.arc !== lf.arc.step) ds.arc = lf.arc.step;
-    const zone = zoneAt(choreo, t);
-    if (ds.zone !== zone) ds.zone = zone;
-    const vorspann = vorspannAt(choreo, t)?.phase ?? "";
-    if (ds.vorspann !== vorspann) ds.vorspann = vorspann;
-    const signature = sig?.kind ?? "";
-    if (ds.signature !== signature) ds.signature = signature;
-    const gehoert = demoDynamik ?? (dynamik && live.dynamik ? live.dynamik.art : "");
-    if ((ds.dynamik ?? "") !== gehoert) ds.dynamik = gehoert;
+    setzeMarke(ds, "zone", zoneAt(choreo, t));
+    setzeMarke(ds, "vorspann", vorspannAt(choreo, t)?.phase ?? "");
+    setzeMarke(ds, "signature", sig?.kind ?? "");
+    setzeMarke(ds, "stille", stilleText(choreo, t));
+    setzeMarke(ds, "dynamik", demoDynamik ?? (dynamik && live.dynamik ? live.dynamik.art : ""));
 
     // Spotlight folgt dem aktiven Sänger (sonst dem Lead), beim Band-Solo dem Musiker (warmweiß, heller)
-    const p = soloPos ?? (imBild ? positions[imBild] : undefined);
+    const p = pultInStille(choreo, pauseHold, band) ?? soloPos ?? (imBild ? positions[imBild] : undefined);
     if (spot.current && p) {
       target.position.set(p[0], 0.9, p[1]);
       spot.current.position.set(p[0] * 0.6, 5.5, p[1] + 2.5);
       const lit = spotInPause(
-        spotWithVocal((soloPos ? 70 : 45) + frameRef.current.energy * 30 + pulse * 25, drive),
+        spotWithVocal((soloPos ? 70 : 45) + frameRef.current.energy * 30 + pulse * 25, drive) * pultHell(choreo, pauseHold),
         soloPos ? SOLO_SPOT : singerColor(derived.activeSingerId),
         // a cappella: nur noch der Spot auf dem Sänger
         Math.max(pauseHold, notizDunkelAt(choreo, t), dynamik?.acappella ?? 0),
@@ -866,25 +874,17 @@ export function Director({
       // Umbaupause: der Verfolger geht mit dem Saallicht aus
       spot.current.intensity = lfShow.house === undefined ? lit.intensity * (1 - (umbau?.w ?? 0)) : 0;
     }
-    const pauseLabel = wandern && umbau!.w >= 1 ? wandern.art : "";
-    if ((ds.umbau ?? "") !== pauseLabel) ds.umbau = pauseLabel;
-    const ruheLabel = playing ? ruheMarke(choreo, t) : "";
-    if ((ds.ruhelicht ?? "") !== ruheLabel) ds.ruhelicht = ruheLabel;
-    const vorgriff = vorgriffRef.current && vorgriffAt(choreo, t) > 0 ? "1" : "";
-    if ((ds.vorgriff ?? "") !== vorgriff) ds.vorgriff = vorgriff;
-    const originalMarke = original && originalLichtAt(original, choreo, t) > 0 ? original.original.kuenstler : "";
-    if ((ds.original ?? "") !== originalMarke) ds.original = originalMarke;
-    const eigenMarke = eigen?.art ?? "";
-    if ((ds.eigenheit ?? "") !== eigenMarke) ds.eigenheit = eigenMarke;
+    setzeMarke(ds, "umbau", wandern && umbau!.w >= 1 ? wandern.art : "");
+    setzeMarke(ds, "ruhelicht", playing ? ruheMarke(choreo, t) : "");
+    setzeMarke(ds, "vorgriff", vorgriffRef.current && vorgriffAt(choreo, t) > 0 ? "1" : "");
+    setzeMarke(ds, "original", original && originalLichtAt(original, choreo, t) > 0 ? original.original.kuenstler : "");
+    setzeMarke(ds, "eigenheit", eigen?.art ?? "");
     const crewBild = playing ? crewBildAt(crewBilder, strand, t, bild) : undefined;
     frameRef.current.bild = crewBild;
-    const crewMarke = crewBild?.einlage?.art ?? "";
-    if ((ds.crewBild ?? "") !== crewMarke) ds.crewBild = crewMarke;
-    const bildLicht = lf.bild?.himmel ?? "";
-    if ((ds.bildLicht ?? "") !== bildLicht) ds.bildLicht = bildLicht;
+    setzeMarke(ds, "crewBild", crewBild?.einlage?.art ?? "");
+    setzeMarke(ds, "bildLicht", lf.bild?.himmel ?? "");
     const soloLabel = soloist ? solo!.role : duo && band ? "duell" : "";
-    const szene = szeneAt(choreo, t)?.art ?? "";
-    if (ds.szene !== szene) ds.szene = szene;
+    setzeMarke(ds, "szene", szeneAt(choreo, t)?.art ?? "");
     if (gl.domElement.dataset.solo !== soloLabel) gl.domElement.dataset.solo = soloLabel;
     // Bühnendaten fürs Debug-Panel: nur ein Verweis, gerechnet wird erst beim Anzeigen
     buehnenBus.melde({ t, thema: theme.id, choreo, cues: cues ?? KEINE_CUES, licht: lf, ruhe, marken: ds });

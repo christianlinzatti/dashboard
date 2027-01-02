@@ -60,6 +60,8 @@ export type CameraPreset =
   | "kurve"
   /** mitten hinter der Menge, zwischen den Köpfen: Laserdecke und Lichttunnel, am Ende die Bühne (lib/stage/rave.ts) */
   | "tunnel"
+  /** über die Köpfe der Tänzer aufs Pult (lib/stage/stille.ts) */
+  | "pult"
   /** langsame Fahrt von der Totale auf die Tänzer zu */
   | "zoom"
   /** aus dem Publikum: über die Köpfe auf die Bühne */
@@ -217,6 +219,8 @@ export type Choreography = {
   knownDrops?: number[];
   /** aus dem Song-Gedächtnis bekannte Breaks (lib/dance/pauses.ts) – alle frieren punktgenau ein */
   knownPauses?: KnownPause[];
+  /** Hardtekk und Hard Techno: reißt die Bassdrum ab, leuchtet nur noch das Pult, danach stampfen alle (lib/stage/stille.ts) */
+  stille?: true;
   /** Bühnenbau und Auftritte je Bühne und Abend (Laufsteg, Hubpodest, Aufbau, Drohnen) – lib/stage/staging.ts */
   staging?: Staging;
   /** Fassung des Auftritts (ENTRANCE_CLIPS) – fürs Abend-Gedächtnis */
@@ -319,6 +323,8 @@ type Gehoert = {
   solo?: { role: BandRole; seitMs: number; w: number };
   /** nur die Stimme: seit wann */
   stimmeMs?: number;
+  /** die Bassdrum ist abgerissen: seit wann, und bis wann */
+  stille?: { vonMs: number; bisMs: number | null };
 };
 
 export const SZENEN = ["pult", "tanz", "menge", "licht", "lead"] as const;

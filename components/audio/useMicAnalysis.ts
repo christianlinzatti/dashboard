@@ -6,8 +6,9 @@ import { HAT_OPEN_CHECK_S, NO_ROLL, rollStartOf, snareRollStep, type SnareRoll }
 import { ApplauseMeter } from "@/lib/audio/applause";
 import { startMic, type MicHandle, type MicKontext } from "@/lib/audio/mic";
 import { LIVE_DETECT_MS } from "@/lib/dance/pauses";
+import { hatStille } from "@/lib/stage/stille";
 import { positionAt } from "@/lib/song-context/derive";
-import type { Live, MicState } from "@/lib/song-context/schema";
+import type { Live, MicState, SongStatic } from "@/lib/song-context/schema";
 import { songContext } from "@/lib/song-context/store";
 import { gemerkterSchlag, SchlagWahl } from "@/lib/song-memory/raster";
 import { taktOf } from "@/lib/song-context/takt";
@@ -85,6 +86,10 @@ export function useMicAnalysis(enabled: boolean) {
     let frame = 0;
     // letzte Songzeit mit Gesang (aus den synchronen Lyrics)
     let gesungenMs: number | null = null;
+    // Beginn des laufenden Breaks (Songzeit)
+    let pauseVon: number | null = null;
+    // Hardtekk? steht fest, solange der Song derselbe ist
+    let hart: { song: SongStatic | null; ist: boolean } = { song: null, ist: false };
     // Applaus im Raum: die Stille nur lernen, solange keine Musik läuft
     const applause = new ApplauseMeter();
 
@@ -104,6 +109,7 @@ export function useMicAnalysis(enabled: boolean) {
         gemerkterSchlag: null,
         lastDropMs: null,
         pauseStartMs: null,
+        pauseEndMs: null,
         dynamik: null,
         fillMs: null,
         drums: { kick: null, snare: null, hat: null, tom: null, floor: null, ride: null, crash: null, hatOpen: null },
@@ -117,12 +123,14 @@ export function useMicAnalysis(enabled: boolean) {
       const t = frozen ? positionMs : positionAt(playback, performance.now(), song?.track.durationMs);
       const synchron = !!song?.lyrics?.lines.length && song.lyrics.quality !== "plain";
       if (derived.lineActive) gesungenMs = t;
+      if (hart.song !== song) hart = { song, ist: !!song && hatStille(song) };
       const nach = gesungenMs !== null && t >= gesungenMs && t - gesungenMs < GESANG_NACH_MS;
       return {
         gesang: synchron ? derived.lineActive || nach : null,
         beatS: 60 / live.bpm,
         bpm: bekannt && (frozen || playback.isPlaying) ? Math.round(live.bpm) : null,
         songMs: t,
+        hart: hart.ist,
       };
     };
 
@@ -206,12 +214,17 @@ export function useMicAnalysis(enabled: boolean) {
           };
         }
         // Break: Beginn sofort an die Bühne (rückgerechnet um die Erkennungsdauer), Ende ins Song-Gedächtnis
-        if (f.pause.start !== undefined && playing) patch.pauseStartMs = songMs - LIVE_DETECT_MS;
+        // (fehlt nur die Bassdrum, steht ihr Beginn fest – die Bühne friert trotzdem erst jetzt ein, sonst spränge die Pose zurück)
+        if (f.pause.start !== undefined && playing) {
+          patch.pauseStartMs = songMs - LIVE_DETECT_MS;
+          pauseVon = f.pause.kick ? songMs - (f.t - f.pause.start) * 1000 - LATENCY_MS : patch.pauseStartMs;
+        }
         if (f.pause.end || f.pause.cancel) {
-          const from = s.live.pauseStartMs;
           patch.pauseStartMs = null;
-          if (f.pause.end && from !== null && playing)
-            songContext.events.emit("pause", { startMs: from, endMs: songMs - LATENCY_MS });
+          if (f.pause.end && s.live.pauseStartMs !== null && pauseVon !== null && playing) {
+            patch.pauseEndMs = songMs - LATENCY_MS;
+            songContext.events.emit("pause", { startMs: pauseVon, endMs: patch.pauseEndMs });
+          }
         }
         // Live-Dynamik: Breakdown, A cappella und Solo mit Beginn und Ende, Fills als Zeitpunkt
         const dynamik = playing ? dynamikSchritt(s.live.dynamik, f.dynamik.art, songMs) : null;

@@ -14,6 +14,7 @@ import { gruppentanzSchritte, gruppentanzShotAt } from "@/lib/stage/gruppentaenz
 import { bengaloShotAt } from "@/lib/stage/fankurve";
 import { refrainLaserShotAt } from "@/lib/stage/refrain-laser";
 import { raveShotAt } from "@/lib/stage/rave";
+import { mitStampfen, stilleShotAt } from "@/lib/stage/stille";
 import { ohohoShotAt } from "@/lib/stage/menge-rufe";
 import { geldregenShotAt } from "@/lib/stage/geldregen";
 import { pitShotAt, runterSchritte } from "@/lib/stage/pits";
@@ -294,6 +295,7 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
       ];
     }
   }
+  layers = mitStampfen(c, layers, t, (ab) => clipTime(c, { clipStartMs: ab, offsetBeats: 0 }, t), live.clipsOf?.(avatarId));
   // Kreistanz, Polonaise, Line Dance: alle tanzen dieselben Schritte; „Alle runter!“: die Crew macht es vor
   const runter = runterSchritte(c, t);
   const schritte = gruppentanzSchritte(c, avatarId, t) ?? (runter && [runter]);
@@ -425,6 +427,7 @@ const CAMERA: Record<
   | "pit"
   | "reihen"
   | "kurve"
+  | "pult"
   | "tunnel",
   Cam
 > = {
@@ -443,6 +446,8 @@ const CAMERA: Record<
   reihen: { pos: [3.4, 6, 13.6], target: [0.2, -0.9, 4.6], fov: 48 },
   // seitlich hinter der Menge: Fahnen und Bengalos vor der Bühne
   kurve: { pos: [5.4, 1.9, 14.4], target: [-0.9, 0.35, 3], fov: 40 },
+  // über die Köpfe der Tänzer hinweg aufs Pult, auch wenn sie in der Mitte stehen
+  pult: { pos: [2.1, 3.3, 5.6], target: [0, 1.35, -1.8], fov: 34 },
   tunnel: { pos: [0.5, 1.3, 12.2], target: [0, 1.8, 0], fov: 50 },
   // aus dem Publikum: zwischen den Köpfen der Menge, Blick auf die Bühne
   ueberkopf: { pos: [0.5, 0.95, 9.2], target: [0, 1.1, 0], fov: 30 },
@@ -705,6 +710,8 @@ function grundShotAt(c: Choreography, t: number): CameraPreset {
 /** Einstellung, die ein Moment des Songs verlangt, sonst null */
 function momentShotAt(c: Choreography, t: number): CameraPreset | null {
   if (!c.phrases.length) return null;
+  const still = stilleShotAt(c, t);
+  if (still) return still;
   // Lead draußen auf der B-Bühne: über ihn hinweg in die Menge, im Wechsel mit der Nahaufnahme
   const walk = runwayPlanAt(c.staging, t);
   const run = runwayAt(walk, t);
@@ -803,6 +810,7 @@ function specialShotAt(c: Choreography, t: number): CameraPreset | null {
 /** Einstellungen, in die hart geschnitten wird (keine Überblendung aus der vorigen Phrase) */
 const HARD_SHOTS: CameraPreset[] = [
   "figur",
+  "pult",
   "laufsteg",
   "handkamera",
   "bbuehne",
