@@ -6,7 +6,8 @@ import type { LightFrame } from "@/lib/stage/typen";
  * Techno-Momente (KONZEPT Stufe 24): was im Club rund um den Drop passiert.
  *
  * - **Laserdecke**: Bis zu acht Takte vor dem Drop wird es dunkel. Ein flacher Laserfächer legt sich als Decke aus Licht und Nebel über die
- *   Menge und steigt bis zum Drop.
+ *   Menge und steigt bis zum Drop. In der Fabrikhalle senkt sich bei jedem zweiten Drop stattdessen die Decke aus Leuchtstäben
+ *   (lib/stage/lichtdecke.ts) – dunkel wird es dabei genauso.
  * - **Lichttunnel**: Mit dem Drop leuchten Tore aus Lichtröhren von der Bühne bis hinter die Menge auf und laufen vier Takte lang im Schlag.
  *   Jede Röhre leuchtet höchstens einmal je Schlag auf – kein Stroboskop.
  * - **Laserfigur**: In der zweiten Hälfte des Drops übernehmen Laserstrahlen (lib/stage/laser-show.ts). Jeder Drop hat eine andere Figur, und
@@ -21,6 +22,8 @@ export type Rave = {
   /** Ende von Lichttunnel und Laserfigur */
   endMs: number;
   figur: Laserfigur;
+  /** vor diesem Drop kommen die Leuchtstäbe herunter statt der Laserdecke (nur in der Fabrikhalle: `mitLichtdecke`) */
+  staebe: boolean;
 };
 
 const DECKE_BARS = 8;
@@ -45,6 +48,8 @@ export function planRave(
   busy: readonly Window[] = [],
   /** erste Figur (Platz in der Liste) oder immer dieselbe */
   figur: number | Laserfigur = 0,
+  /** beim ersten Drop die Leuchtstäbe, dann abwechselnd – oder immer */
+  staebe: boolean | "immer" = false,
 ): Rave[] {
   const frei = (a: number, b: number) => !busy.some((w) => w && w.startMs < b && w.endMs > a);
   const drops: number[] = [];
@@ -63,6 +68,7 @@ export function planRave(
         dropMs,
         endMs: Math.min(ende, dropMs + TUNNEL_BARS * barMs),
         figur: typeof figur === "number" ? figurNr(figur + i) : figur,
+        staebe: passt && (staebe === "immer" || (i % 2 === 0) === staebe),
       };
     })
     .filter((r) => r.endMs > r.dropMs && frei(r.dropMs, r.endMs));
@@ -82,6 +88,10 @@ export type RaveStand = {
   figur: Laserfigur;
   laser: number;
   laserAbMs: number;
+  /** Leuchtstäbe statt Laserdecke, Beginn und Ende des Ganzen */
+  staebe: boolean;
+  vonMs: number;
+  endMs: number;
 };
 
 /** Stand zur Songzeit t; `gehoertMs`: letzter Drop, auch ein gerade per Mikrofon gehörter. Null ohne Techno oder außerhalb. */
@@ -100,6 +110,9 @@ export function raveAt(c: MitRave, t: number, gehoertMs: number | null = null): 
       figur: r.figur,
       laser: 0,
       laserAbMs: r.dropMs,
+      staebe: r.staebe,
+      vonMs: r.startMs,
+      endMs: r.endMs,
     };
   }
   const [abMs, endMs] = r
@@ -119,6 +132,9 @@ export function raveAt(c: MitRave, t: number, gehoertMs: number | null = null): 
     figur: r?.figur ?? figurNr(Math.round(abMs / barMs)),
     laser: Math.min(weich((t - laserAbMs) / 80), weich((endMs - t) / barMs)),
     laserAbMs,
+    staebe: !!r?.staebe,
+    vonMs: abMs,
+    endMs,
   };
 }
 
@@ -130,7 +146,9 @@ export const raveShotAt = (c: MitRave, t: number): boolean =>
   !!c.rave?.some(
     (r) =>
       (r.startMs < r.dropMs && t >= r.startMs + c.barMs && t < r.startMs + 3 * c.barMs) ||
-      (r.dropMs - r.startMs > 6 * c.barMs && t >= r.dropMs - 3 * c.barMs && t < r.dropMs - c.barMs) ||
+      // die Leuchtstäbe: wie sie stillstehen und zum Drop hochschnellen
+      (r.staebe && t >= r.dropMs - c.barMs && t < r.dropMs + c.barMs) ||
+      (!r.staebe && r.dropMs - r.startMs > 6 * c.barMs && t >= r.dropMs - 3 * c.barMs && t < r.dropMs - c.barMs) ||
       (t >= r.dropMs + c.barMs && t < Math.min(r.dropMs + 4 * c.barMs, r.endMs)) ||
       (r.endMs - r.dropMs > 7 * c.barMs && t >= r.dropMs + 5 * c.barMs && t < r.dropMs + 7 * c.barMs),
   );

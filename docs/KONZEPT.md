@@ -1035,7 +1035,7 @@ Darum zuerst nachgesehen, was die Bühne heute daraus macht (mit den Funktionen 
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Bewegliche Lichtdecke** | Über Bühne und Menge hängen Dutzende Leuchtstäbe an Seilen. Sie senken sich im Breakdown bis knapp über die Köpfe, laufen als Welle durch die Halle und schnellen zum Drop nach oben. Vorbild ist die Wabendecke aus LED-Leuchten beim Time Warp in Mannheim; dass sie sich bewegt, ist unsere Idee. Leuchtendes Material statt echter Lichter, als eine gemeinsame Zeichnung (`InstancedMesh`) | M |
+| ✅ **Bewegliche Lichtdecke** | In der Fabrikhalle hängen im Techno rund hundert Leuchtstäbe in Waben an Seilen über Bühne und Menge. Sonst läuft eine flache Welle durch die Halle. Bei jedem zweiten Drop senken sie sich im Breakdown statt der Laserdecke bis knapp über die Köpfe, laufen als große Welle nach hinten, stehen im letzten Takt still und schnellen mit dem Drop nach oben; danach läuft das Licht mit dem Schlag durch die Halle. Mit Mikrofon folgen sie auch einem gehörten Breakdown und Drop. Vorbild ist die Wabendecke aus LED-Leuchten beim Time Warp in Mannheim; dass sie sich bewegt, ist unsere Idee. Ein einziger Zeichenaufruf, kein echtes Licht, darum auch auf „niedrig“ (`lib/stage/lichtdecke.ts`) | M |
 | ○ **Pult mitten in der Menge** | In jedem dritten oder vierten Techno-Song steht der DJ auf der kleinen Bühne am Ende des Laufstegs, rundherum wird getanzt, auch hinter ihm. Die Kamera bleibt nah dran. Der Umzug passiert beim DJ-Set im Dunkeln zwischen zwei Songs | M |
 | ○ **Die Nacht vergeht** | Je länger ein DJ-Set läuft, desto weiter ist die Nacht: anfangs leer und dunkel, dann voll, nach etwa zwei Stunden fällt Morgenlicht durch die Hallenfenster, und der letzte Song läuft im Sonnenaufgang. Zählt die Dauer des Sets, nicht die Uhr | M |
 | ○ **Hart oder hypnotisch** | Melodic und Minimal Techno sieht heute aus wie Hard Techno. Ruhiger Techno bekäme lange Kamerafahrten, langsame Farben und die Wellen der Lichtdecke, harter kurze Schnitte, Rot und Weiß, Boxenwand. Aus Genre, Tempo und gemessener Energie | S–M |
@@ -1059,7 +1059,7 @@ Darum zuerst nachgesehen, was die Bühne heute daraus macht (mit den Funktionen 
 | ○ **Wechselgesang links gegen rechts** | Der Sänger teilt die Menge: eine Zeile singt die linke Hälfte, die nächste die rechte, die letzte alle. Die Hälften leuchten in zwei Farben, auf der Wand steht, wer dran ist. Nur bei Refrains, die sich im Songtext wiederholen | S–M |
 
 **Empfohlene Reihenfolge:** 1. Hardtekk am Namen erkennen ✅ · 2. Hardtekk tanzt wie Hardtekk ✅ · 3. Doubletime ✅ ·
-4. Rudern ✅ · 5. Bewegliche Lichtdecke · 6. Boxenwand · danach der Rest. So kommt jede Richtung früh an die Reihe.
+4. Rudern ✅ · 5. Bewegliche Lichtdecke ✅ · 6. Boxenwand · danach der Rest. So kommt jede Richtung früh an die Reihe.
 
 **Geht nicht oder lohnt nicht:** einzelne Instrumente aus dem Klang erkennen (Stufe 24 und 21: gemessen und verworfen) · Stroboskop im Tempo der
 Bassdrum (ab 180 BPM mehr als drei Blitze je Sekunde, Grenze wegen Lichtempfindlichkeit) · den Song selbst schneller oder verzerrt abspielen
@@ -1102,7 +1102,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Lichtdecke aus Leuchtstäben, die sich über der Menge hebt und senkt | Bewegliche Lichtdecke | M |
 | Boxenwand mit pumpenden Membranen | Boxenwand in der Fabrikhalle | M |
 | Tempo über 180 BPM messen und, wenn nötig, hören | Tempo über 180 hören | S–M |
 | Stille vor dem Kick | Stille vor dem Kick | M |

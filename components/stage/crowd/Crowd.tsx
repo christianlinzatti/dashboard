@@ -7,10 +7,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   AdditiveBlending,
-  BufferAttribute,
-  BufferGeometry,
   Color,
-  InstancedBufferAttribute,
   InstancedBufferGeometry,
   Vector2,
   Vector3,

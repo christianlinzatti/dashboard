@@ -4,13 +4,15 @@ import { planChoreography } from "@/lib/dance/plan";
 import { fixtures } from "@/lib/song-context/fixtures";
 import type { SongStatic } from "@/lib/song-context/schema";
 import { crowdAt } from "@/lib/stage/crowd";
+import { mitLichtdecke } from "@/lib/stage/lichtdecke";
 import { lightsAt } from "@/lib/stage/lights";
 import { forcedRave, planRave, raveAt, raveShotAt, withRave } from "@/lib/stage/rave";
 
 const plan = (s: SongStatic, opts: Parameters<typeof planChoreography>[2] = {}) =>
   planChoreography(s, s.music.bpmHint ?? 120, opts);
 const techno = fixtures.instrumental!;
-const c = plan(techno);
+// im Club: dort gibt es immer die Laserdecke (die Leuchtstäbe der Fabrikhalle: lichtdecke.test.ts)
+const c = mitLichtdecke(plan(techno), "club");
 const [erster, letzter] = [c.rave![0]!, c.rave!.at(-1)!];
 const licht = (t: number) =>
   lightsAt(techno, c, 6, { t, anchorMs: 0, dropMs: null, energy: 0.6, micActive: false, strobeAllowed: true, lasers: true });

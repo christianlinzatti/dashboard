@@ -90,12 +90,20 @@ describe("Auftritt und Abgang", () => {
 describe("Kamera wie ein Konzertmitschnitt", () => {
   const all = Object.values(fixtures).map((s) => planChoreography(s, s.music.bpmHint ?? 120));
   it("bei hoher Energie Schnitte im 4-Takt-Raster zwischen zwei stehenden Einstellungen", () => {
-    // (Mitsing-Moment, Nahaufnahme beim großen Einsatz, Zuschauergruppen und DJ-Modus ausgenommen – eigene Tests)
+    // (Mitsing-Moment, Nahaufnahme beim großen Einsatz, Techno-Drop, Zuschauergruppen und DJ-Modus ausgenommen – eigene Tests)
     const withCut = all.flatMap((k) =>
       k.phrases
         .filter((p) => p.cut && p.energy >= 2 && p.cut !== "fan")
         .map((p) => ({
-          k: { ...k, singAlong: null, climaxes: [], staging: undefined, gruppen: undefined, karussell: undefined },
+          k: {
+            ...k,
+            singAlong: null,
+            climaxes: [],
+            rave: undefined,
+            staging: undefined,
+            gruppen: undefined,
+            karussell: undefined,
+          },
           p,
         })),
     );

@@ -213,6 +213,8 @@ export function planChoreography(
     rave?: boolean;
     /** immer dieselbe Laserfigur (Demos: ?laser=welle), sonst wechselt sie von Drop zu Drop */
     laser?: Laserfigur;
+    /** vor jedem Drop die Leuchtstäbe der Fabrikhalle (Demos: ?lichtdecke=1), sonst bei jedem zweiten */
+    lichtdecke?: boolean;
     /** Paartanz erzwingen (Demos: ?paartanz=1 mit ?takt=3, ?tanzstil=tango oder ?typ=schlager; ?paartanz=rocknroll), sonst nach Musikrichtung und Zufall */
     paartanz?: boolean | PaarArt;
     /** Tour-Ritual eines vertrauten Künstlers (lib/show/ritual.ts): feste Gesten statt Abwechslung – ohne Zufall */
@@ -742,6 +744,7 @@ export function planChoreography(
           barMs,
           [stromausfall, kostuem, leuchtanzug, publikumsbad],
           opts.laser ?? Math.floor(rng(`${song.trackKey}:laser`).next() * LASERFIGUREN.length),
+          opts.lichtdecke ? "immer" : rng(`${song.trackKey}:lichtdecke`).next() < 0.5,
         )
       : undefined;
   // Zuschauergruppen: eigene Zufallsfolge, nie zugleich mit einem anderen Moment

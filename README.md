@@ -232,6 +232,9 @@ Mikrofon), im Deutschrock singt es Arm in Arm mit, im Techno jubelt es zum Drop.
 pfeift vor dem Drop immer lauter und singt „Ohoho“, wenn die Band nach dem Refrain allein weiterspielt („Ohoho“ und Trillerpfeifen
 kommen genau auf den Schlag und brauchen darum das Mikrofon).
 
+**Neu: Bewegliche Lichtdecke** – Läuft Techno in der Fabrikhalle, hängen Leuchtstäbe an Seilen über Bühne und Menge. Bei jedem zweiten Drop senken sie sich vorher bis
+knapp über die Köpfe, laufen als Welle durch die Halle und schnellen mit dem Drop nach oben.
+
 **Neu: Rudern** – Ein Mal am Abend setzt sich im Deutschrock die ganze Menge in langen Reihen auf den Boden und rudert im Takt, die Tänzer sitzen vorn auf der
 Bühne mit im Boot. Am Ende wird es doppelt so schnell, dann springen alle auf.
 
@@ -450,6 +453,7 @@ Dann im Browser öffnen:
 | `…&bpm=180` | Demo in anderem Tempo ansehen (60–220 BPM); Gesang und Abschnitte bleiben an ihrer Stelle |
 | `…&richtung=deutschrock` | Demo als andere Musikrichtung ansehen: Tänze, Bühne, Band und Publikum (`techno`, `deutschrap`, `hiphop`, `deutschrock`) |
 | `…&remix=hardtekk` | Demo als „(Hardtekk Remix)“ ansehen, wie ihn der Titel verrät (`hardtekk`, `techno`, `hardstyle`) |
+| `?demo=instrumental&buehne=lagerhalle&lichtdecke=1` | Techno in der Fabrikhalle, die Leuchtstäbe kommen vor jedem Drop herunter (0:29–0:44) |
 | `…&richtung=deutschrap&doubletime=1` | Demo Neonlicht mit einer doppelt so schnell gerappten Stelle (1:15–1:22) |
 | `…&richtung=deutschrock&rudern=1` | Demo Neonlicht, in der alle rudern (1:48–2:00) |
 | `…&t=46000` | Songzeit einfrieren (ms) – für reproduzierbare Screenshots |

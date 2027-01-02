@@ -185,6 +185,9 @@ Schalter wie `?logo=1` hängt man mit `&` an. Was die Bühne gerade tut, zeigt `
   hoch bei 39 500), Lichttunnel 43,6–50,9 s (Kamera `tunnel` ab 45,5 s; Lauf bei 46 400, wechselnde Tore bei 50 000), Laserfigur
   50,9–58,2 s (Kamera `tunnel` 52,7–56,4 s), noch einmal ab 145,5 s. `&laser=faecher|welle|gitter` legt die Figur fest (sonst hier erst Fächer,
   dann Welle). Bei anderer Musik erzwingt `?rave=1` alles. Der Mischpult-Turm steht bei z ≈ 14: eine Kamera mitten hinter der Menge muss davor bleiben.
+- Bewegliche Lichtdecke (`lib/stage/lichtdecke.ts`, `components/stage/venues/Lichtdecke.tsx`): `?demo=instrumental&buehne=lagerhalle&lichtdecke=1` (Stäbe vor
+  jedem Drop, sonst bei jedem zweiten). Herunter ab 29,1 s (Kamera `tunnel` bei 32 000 und 38 500), still im Countdown bei 42 300, Hochschnellen bei
+  43 640–44 000 (die Kamera bleibt dafür hinten), Lauf mit dem Schlag ab 45,5 s. In der Nahaufnahme sieht man sie kaum, sie hängen darüber.
 - Hinterhof (`components/stage/venues/Courtyard.tsx`): `?demo=neonlicht&typ=hiphop` wählt ihn von selbst, sonst `&buehne=hinterhof`. Ganze Kulisse 2,5 s,
   Graffiti und Lowrider 9 s, Fenster als Equalizer 126 s und von unten 137,1 s, bei Tag `&tageszeit=tag`. Rauschen einzelne Fenster, kommt ein
   Zufallswert aus einem interpolierten Varying – was je Haus gleich ist (`vN`, `vS`, `vSeed`), muss `flat` sein. Am Boden neben der Bühne steht überall
