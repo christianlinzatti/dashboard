@@ -32,6 +32,7 @@ import {
 } from "./taenze-rap";
 import { dachHoch, harlemShake, rogerRabbit, woah } from "./taenze-rap-refrain";
 import { faeusteHoch, gitarrendreher, gitarrensprung, haemmern, kreuzSprung, seitkick } from "./taenze-refrain";
+import { doppelkick, ellbogenPumpen, hackenSpitze, tekkStampfen, tekkWippen } from "./taenze-hardtekk";
 import { hakken, rave, raveHaende, raveWiegen } from "./taenze-techno";
 import { gothic, indie, industrial, schweben } from "./taenze-dunkel";
 import { dirigent, hula, marsch, musical, weihnacht } from "./taenze-schau";
@@ -752,6 +753,11 @@ export const EIGENE_TAENZE: readonly EigenerTanz[] = [
   { id: "Eigen_Jumpstyle", name: "Jumpstyle", schlaege: 8, pose: jumpstyle },
   { id: "Eigen_Rave", name: "Rave-Stampfen", schlaege: 8, pose: rave },
   { id: "Eigen_Hakken", name: "Hakken", schlaege: 8, pose: hakken },
+  { id: "Eigen_TekkStampfen", name: "Tekk-Stampfen", schlaege: 8, pose: tekkStampfen },
+  { id: "Eigen_HackenSpitze", name: "Hacken-Spitze", schlaege: 8, pose: hackenSpitze },
+  { id: "Eigen_Doppelkick", name: "Doppelkick", schlaege: 8, pose: doppelkick },
+  { id: "Eigen_EllbogenPumpen", name: "Ellbogen-Pumpen", schlaege: 8, pose: ellbogenPumpen },
+  { id: "Eigen_TekkWippen", name: "Tekk-Wippen", schlaege: 8, pose: tekkWippen },
   { id: "Eigen_RaveHaende", name: "Hände in die Luft", schlaege: 8, pose: raveHaende },
   { id: "Eigen_RaveWiegen", name: "Rave-Wiegen", schlaege: 8, pose: raveWiegen },
   { id: "Eigen_RunningMan", name: "Running Man", schlaege: 8, pose: runningMan },

@@ -288,7 +288,7 @@ export function planChoreography(
   const eigene = nurStilClips(genres);
   const auswahl = tanzauswahl(song, genres);
   const weightOf = (c: string, kind?: SectionKind) =>
-    (eigene.has(c) ? auswahl.eigene : bias.has(c) ? 2 : offStyle.has(c) ? 0.35 : 1) *
+    (eigene.has(c) ? auswahl.eigene(c) : bias.has(c) ? 2 : offStyle.has(c) ? 0.35 : 1) *
     (avoid?.has(c) ? 0.25 : 1) *
     (kind ? sectionFit(c, kind, genres) : 1);
   // Mixamo-Tänze passen auf alle Avatare (gemeinsames Skelett) und kommen zu den eingebauten Clips dazu

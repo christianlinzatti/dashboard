@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { showPatch } from "@/components/show/useShowLoader";
 import { tanzauswahl } from "@/lib/dance/auswahl";
-import { clubtanz } from "@/lib/dance/techno";
+import { harttanz } from "@/lib/dance/techno";
 import { nurStilClips } from "@/lib/dance/mixamo";
 import { tonOf } from "@/lib/show/ton";
 import { DEMO_REMIXE, demoAnders } from "@/lib/song-context/demo-song";
@@ -109,7 +109,7 @@ describe("Hardtekk und Techno am Titel erkennen", () => {
       ]);
       expect([themeFor(song), themeFor(song, "auto", undefined, stage)]).toEqual(["lagerhalle", "lagerhalle"]);
       expect([lichtStilOf(song).familie, wallPattern(song)]).toEqual(["elektronik", "tunnel"]);
-      expect(tanzauswahl(song, songGenres(song)).passt).toBe(clubtanz);
+      expect(tanzauswahl(song, songGenres(song)).passt).toBe(harttanz);
       expect(nurStilClips(songGenres(song)).has("Eigen_Hakken")).toBe(true);
       // der Künstler bleibt, wer er ist
       expect(song.artists[0]!.genres).toEqual(mitOberbegriff([...genres]));
