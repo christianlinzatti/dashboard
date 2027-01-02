@@ -10,7 +10,7 @@ import type { LyricLine, SongStatic } from "@/lib/song-context/schema";
  * auf den Schlag und singt mit. Was sie wann tut, steht hier – rein aus Tanzplan und Songtext; gespielt wird es in `mitruf-ton.ts`.
  *
  * - **Rap:** Antworten auf die Ad-libs im Refrain, Jubel auf die Zwischenrufe, „Hey! Hey!“ nach dem Sprung in den Moshkreis und im Cypher,
- *   in der Strophe ein kurzes „Ohh!“, „Ey!“ oder „Wuh!“ nach der Punchline
+ *   in der Strophe ein kurzes „Ohh!“, „Ey!“ oder „Wuh!“ nach der Punchline, nach Doubletime ein langes „Ohh!“ und Jubel
  * - **Deutschrock:** Antworten und Jubel, dazu der Mitsing-Chor, wenn die Menge allein singt und wenn die Crew Arm in Arm steht; spielt die
  *   Band nach dem Refrain ohne Gesang weiter, ein tiefes „Ohoho“
  * - **Techno:** Pfeifen und Johlen, das bis zum Drop anschwillt, dort Jubel, danach Trillerpfeifen im Takt
@@ -34,6 +34,9 @@ const ENDE_FREI_MS = 8000;
 /** Rap: höchstens eine Reaktion je so vielen Zeilen, und nur in einer Atempause des Rappers */
 const ZEILEN_JE_REAKTION = 4;
 const ATEMPAUSE_MS = 300;
+/** nach Doubletime: so lang ist das „Ohh!“, so lange kommt danach keine weitere Reaktion (ms) */
+const OHH_MS = 800;
+const OHH_LUFT_MS = 3000;
 const REAKTIONEN = [
   { vowel: "o", durMs: 520 },
   { vowel: "e", durMs: 240 },
@@ -116,7 +119,7 @@ function reaktionen(c: Plan, lines: readonly LyricLine[]): Mitruf[] {
 
 type Plan = Pick<
   Choreography,
-  "trackKey" | "barMs" | "phrases" | "crowdStyle" | "pits" | "cypher" | "arminarm" | "rave" | "singAlong" | "rufe"
+  "trackKey" | "barMs" | "phrases" | "crowdStyle" | "pits" | "cypher" | "arminarm" | "rave" | "singAlong" | "rufe" | "doubletime"
 >;
 
 export function planMitrufe(c: Plan, song: Pick<SongStatic, "lyrics">, ton: Ton | null): Mitruf[] {
@@ -152,8 +155,19 @@ export function planMitrufe(c: Plan, song: Pick<SongStatic, "lyrics">, ton: Ton 
   if (c.crowdStyle !== "ballade") {
     if (ton === "deutschrock" && song.lyrics && song.lyrics.quality !== "plain") out.push(...ohoho(c, song.lyrics.lines));
     if (ton === "rap") {
-      const laut = out.filter((m) => m.art === "hey");
-      out.push(...reaktionen(c, lines).filter((r) => !laut.some((h) => r.startMs < h.endMs && r.startMs >= h.startMs)));
+      // … nach einer Doubletime-Passage rufen alle „Ohh!“, davor und gleich danach ist es still
+      const ohh = (c.doubletime ?? []).flatMap((d) => d.ohhMs ?? []);
+      const still = [
+        ...out.filter((m) => m.art === "hey"),
+        ...(c.doubletime ?? []).map((d) => ({ startMs: d.startMs, endMs: d.endMs + OHH_LUFT_MS })),
+      ];
+      out.push(...reaktionen(c, lines).filter((r) => !still.some((h) => r.startMs < h.endMs && r.startMs >= h.startMs)));
+      for (const ms of ohh) {
+        out.push(
+          { art: "reaktion", startMs: ms + REAKTION_MS / 2, endMs: ms + REAKTION_MS / 2 + OHH_MS, vowel: "o" },
+          jubel(ms + OHH_MS / 2),
+        );
+      }
     }
   }
   return sortiert(out);

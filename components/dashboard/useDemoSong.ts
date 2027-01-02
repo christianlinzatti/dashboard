@@ -11,12 +11,12 @@ import { avatarById } from "@/lib/avatars/catalog";
 
 /** Demo-Container: Song-Kontext aus einer Fixture laden; mit `t` (ms) eingefroren (Screenshots, Tests) */
 export function useDemoSong(opts: DemoAnders & { demo?: string; t?: number; castIds?: string[]; avatarStyle?: AvatarStyle }) {
-  const { demo, t, castIds, avatarStyle, bpm, richtung, remix } = opts;
+  const { demo, t, castIds, avatarStyle, bpm, richtung, remix, doubletime } = opts;
   useEffect(() => {
     if (!demo) return;
     const vorlage = fixtures[demo];
     if (!vorlage) return;
-    const fx = demoAnders(vorlage, { bpm, richtung, remix });
+    const fx = demoAnders(vorlage, { bpm, richtung, remix, doubletime });
     const s = songContext.getState();
     const cast = castIds?.length ? castWith(fx, castIds, new Set(avatarById.keys())) : fx;
     s.setSong(forcedEinsen(forcedStruktur({ ...cast, ...(applyAvatarStyle(cast, avatarStyle) ?? {}) })));
@@ -25,5 +25,5 @@ export function useDemoSong(opts: DemoAnders & { demo?: string; t?: number; cast
     s.setLive({ bpm: fx.music.bpmHint ?? 120 });
     s.tick(performance.now());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Liste als Text verglichen
-  }, [demo, t, castIds?.join(","), avatarStyle, bpm, richtung, remix]);
+  }, [demo, t, castIds?.join(","), avatarStyle, bpm, richtung, remix, doubletime]);
 }

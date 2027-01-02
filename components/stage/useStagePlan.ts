@@ -58,6 +58,7 @@ import { currentEvening, recapStore } from "@/lib/show/recap";
 import { useListenerName } from "@/lib/personal/listener-name";
 import { signTexts } from "@/lib/stage/fan-signs";
 import { planMitrufe } from "@/lib/live/mitruf";
+import { planDoubletime } from "@/lib/show/doubletime";
 import { tonOf } from "@/lib/show/ton";
 import {
   setlistStore,
@@ -269,8 +270,15 @@ export function useStagePlan(
   // … dazu, was die Menge ruft: neu, sobald Songtext oder Musikrichtung nachkommen, ohne den Tanz neu zu planen
   const ton = raw ? tonOf(raw) : null;
   const lyrics = raw?.lyrics;
-  const mitrufe = useMemo(() => (getanzt ? planMitrufe(getanzt, { lyrics }, ton) : []), [getanzt, lyrics, ton]);
-  const geplant = useMemo(() => (getanzt && mitrufe.length ? { ...getanzt, mitrufe } : getanzt), [getanzt, mitrufe]);
+  const cast = raw?.cast;
+  const offsetMs = useSongContext((s) => s.playback.offsetMs);
+  const geplant = useMemo(() => {
+    if (!getanzt || !cast) return getanzt;
+    const schnell = planDoubletime(getanzt, { lyrics, cast }, ton, offsetMs);
+    const doubletime = schnell.length ? schnell : undefined;
+    const mitrufe = planMitrufe({ ...getanzt, doubletime }, { lyrics }, ton);
+    return mitrufe.length || doubletime ? { ...getanzt, mitrufe, doubletime } : getanzt;
+  }, [getanzt, lyrics, ton, cast, offsetMs]);
   // Regie-Notizen des Kontos zu diesem Song (?notiz=bridge:dunkel): kommen nur dazu, der Plan bleibt derselbe
   const gespeichert = useStore(notizStore, (n) => (n.trackKey === trackKey ? n.notizen : KEINE_NOTIZEN));
   const notizen = useMemo(() => forcedNotizen() ?? gespeichert, [gespeichert]);

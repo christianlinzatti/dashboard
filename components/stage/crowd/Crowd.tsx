@@ -30,6 +30,7 @@ import { armInArmAt } from "@/lib/stage/arminarm";
 import { scheinOf } from "@/lib/stage/fankurve";
 import { geldregenAt } from "@/lib/stage/geldregen";
 import { ohohoAt, reaktionAt, spannungAt } from "@/lib/stage/menge-rufe";
+import { doubletimeAt } from "@/lib/stage/doubletime";
 import { sprungTempo } from "@/lib/stage/menge-tempo";
 import { PIT_LICHT, pitAt, sprungAt } from "@/lib/stage/pits";
 import { chorusLeapAt, clapRateAt, clapThrowAt, crowdAt, crowdKindsAt, crowdSpots, lieblingSingAt } from "@/lib/stage/crowd";
@@ -294,7 +295,7 @@ export function Crowd({
       uBeats: { value: 0 },
       uTakt: { value: 4 },
       uTime: { value: 0 },
-      uRufe: { value: new Vector2() },
+      uRufe: { value: new Vector3() },
       uReakt: { value: new Vector3() },
       uHands: { value: 0 },
       uJump: { value: 0 },
@@ -484,7 +485,7 @@ export function Crowd({
     u.uArme!.value = arme;
     // … ebenso beim „Ohoho“; vor dem Drop zappeln die Hände, nach der Punchline jubeln vorne einige
     const oho = f.playing ? ohohoAt(choreo, f.t) : 0;
-    (u.uRufe!.value as Vector2).set(oho, f.playing ? spannungAt(choreo, f.t) : 0);
+    (u.uRufe!.value as Vector3).set(oho, f.playing ? spannungAt(choreo, f.t) : 0, f.playing ? doubletimeAt(choreo, f.t) : 0);
     const reaktion = f.playing ? reaktionAt(choreo, f.songMs - live.playback.offsetMs) : null;
     (u.uReakt!.value as Vector3).set(reaktion?.arme ?? 0, reaktion?.sprung ?? 0, reaktion?.nr ?? 0);
     u.uSing!.value = Math.max(sing, arme, oho);

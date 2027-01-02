@@ -45,6 +45,8 @@ type Props = {
   richtung?: DemoAnders["richtung"];
   /** Demo: als Remix einer Richtung (?remix=hardtekk) */
   remix?: DemoAnders["remix"];
+  /** Demo: zweite Strophe doppelt so schnell gerappt (?doubletime=1) */
+  doubletime?: boolean;
   /** Demo: Canvas-Vorschau (?canvas=<url>) ohne Spotify */
   canvasDemo?: string;
   /** Demo: Canvas auf der LED-Wand statt Vollbild (?canvasort=buehne) */
@@ -116,6 +118,7 @@ export function Dashboard(props: Props) {
     bpm: props.bpm,
     richtung: props.richtung,
     remix: props.remix,
+    doubletime: props.doubletime,
   });
   // Mikrofon: im Live-Betrieb; in Demos nur mit ?mic=1 (Screenshots bleiben reproduzierbar)
   const micCtl = useMicAnalysis(live || !!mic);

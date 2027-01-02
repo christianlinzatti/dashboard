@@ -36,6 +36,7 @@ import {
 import { signatureShotAt } from "@/lib/stage/signature";
 import { carriedAt, publikumsbadAt } from "@/lib/stage/publikumsbad";
 import { akustikAt } from "@/lib/stage/akustik";
+import { doubletimeShotAt, lauschtAt } from "@/lib/stage/doubletime";
 import { gehoertShotAt } from "@/lib/stage/dynamik";
 import { blocksOf, showArcAt } from "@/lib/stage/show-arc";
 import type { Cam, CameraPreset, Choreography, Move, Phrase } from "@/lib/dance/typen";
@@ -274,7 +275,8 @@ export function layersAt(c: Choreography, avatarId: string, t: number, live: Liv
 
   // Stromausfall: die Tänzer hören auf zu tanzen und warten (zum Refrain-Einsatz sofort wieder im Tanz)
   // Akustik-Moment: die Crew auf der Hauptbühne hält inne und schaut dem Sänger auf der B-Bühne zu
-  const rest = Math.max(stromausfallRest(c, t), avatarId === c.order[0] ? 0 : akustikAt(c, t));
+  // … ebenso, wenn jemand doppelt so schnell rappt
+  const rest = Math.max(stromausfallRest(c, t), avatarId === c.order[0] ? 0 : akustikAt(c, t), lauschtAt(c, avatarId, t));
   if (rest > 0)
     layers = [...layers.map((l) => ({ ...l, weight: l.weight * (1 - rest) })), { clip: IDLE_CLIP, time: t / 1000, weight: rest }];
 
@@ -639,7 +641,12 @@ export function cameraAt(
     : p.startMs;
   // … ebenso zurück aus der Menge auf die Bühne (die weiche Fahrt gilt nur dem Beginn der Phrase)
   const hard =
-    !!szeneAt(c, t) || !!gehoertShotAt(c, t) || p.energy >= 2 || HARD_SHOTS.includes(now) || (!!p.cut && cutStart > p.startMs);
+    !!szeneAt(c, t) ||
+    !!gehoertShotAt(c, t) ||
+    !!doubletimeShotAt(c, t) ||
+    p.energy >= 2 ||
+    HARD_SHOTS.includes(now) ||
+    (!!p.cut && cutStart > p.startMs);
   // ruhige Teile: langsame Fahrt von Einstellung zu Einstellung (`ohneStillstand`)
   const fahrt = ruhigeFahrtAt(p, prev, t, c.barMs);
   const before = fahrt ? fahrt.von : prev ? letzteEinstellung(prev) : p.camera;
@@ -747,8 +754,8 @@ function momentShotAt(c: Choreography, t: number): CameraPreset | null {
     const bars = (t - gr.startMs) / c.barMs;
     if (bars < GRUPPEN_SHOT_BARS || bars >= GRUPPEN_BARS - GRUPPEN_ENDE_BARS) return "ueberkopf";
   }
-  const oho = ohohoShotAt(c, t);
-  if (oho) return oho;
+  const zug = ohohoShotAt(c, t) ?? doubletimeShotAt(c, t);
+  if (zug) return zug;
   if (refrainLaserShotAt(c.staging?.wandlaser, t, c.barMs)) return "panorama";
   if (refrainLaserShotAt(c.staging?.zechenlaser, t, c.barMs)) return "tunnel";
   // DJ-Modus: Einstellung der Szene

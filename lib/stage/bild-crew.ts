@@ -28,7 +28,7 @@ export type Einlage = { art: EinlageArt; startMs: number; endMs: number };
 const ABSTAND_TAKTE = 6;
 
 /** Zeiten, in denen die Crew schon etwas Besonderes tut */
-function belegt(c: Choreography): Window[] {
+export function belegt(c: Choreography): Window[] {
   const { runway, instrumentalRunway, akustik } = c.staging ?? {};
   return [
     c.vorspann && { startMs: 0, endMs: c.vorspann.einsatzMs },

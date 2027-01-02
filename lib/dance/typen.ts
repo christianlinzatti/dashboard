@@ -188,6 +188,9 @@ export type Mitruf =
   /** Worte aus dem Songtext, in Lyrics-Zeit (`playback.offsetMs` kommt beim Abspielen dazu) */
   | { art: "ruf" | "chor"; startMs: number; endMs: number; silben: Silbe[] };
 
+/** Jemand rappt doppelt so schnell (lib/show/doubletime.ts), in Songzeit; `wer` rappt, `ohhMs` = Ende der letzten Zeile in Lyrics-Zeit */
+export type Doubletime = { startMs: number; endMs: number; wer?: string; ohhMs?: number };
+
 export type Choreography = {
   trackKey: string;
   bpm: number;
@@ -243,6 +246,8 @@ export type Choreography = {
   publikumsbad?: Publikumsbad;
   /** was die Menge ruft, singt und pfeift – zu hören (lib/live/mitruf.ts) und zu sehen (lib/stage/menge-rufe.ts) */
   mitrufe?: Mitruf[];
+  /** schnelle Rap-Passagen: alle hören zu (lib/stage/doubletime.ts) */
+  doubletime?: Doubletime[];
   /** Call-and-Response im Refrain: Antworten der Menge aus den Lyrics (lib/stage/rufe.ts) */
   rufe?: Ruf[];
   /** seltener Moment: Gast im letzten Refrain (lib/stage/gastauftritt.ts) */

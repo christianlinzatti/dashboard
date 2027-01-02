@@ -47,6 +47,8 @@ export function liveliness(o: {
   wink?: number;
   /** Luftholen vor dem Gesangseinsatz 0..1 (lib/dance/blicke.ts) */
   atem?: number;
+  /** hört jemandem zu, der doppelt so schnell rappt 0..1 (lib/stage/doubletime.ts): Blick fest zu ihm */
+  lauscht?: number;
 }) {
   const { root, life, neck, seed, f } = o;
   // eigene Haltung je Figur (lib/dance/life.ts): Oberkörper vor/zurück, Kopf schief, Schultern
@@ -91,7 +93,7 @@ export function liveliness(o: {
       const full = Math.max(-GAZE_MAX, Math.min(GAZE_MAX, toLead));
       // … im Duett-Dialog halten die beiden Blickkontakt, statt nur ab und zu hinzuschauen
       const kontakt = partner && d ? facingEachOther(d) : 0;
-      turn += gaze + (full - gaze) * Math.max(o.reaction.zuwenden, kontakt);
+      turn += gaze + (full - gaze) * Math.max(o.reaction.zuwenden, kontakt, o.lauscht ?? 0);
     }
   }
   // Nahaufnahme: die Figur im Fokus bemerkt die Kamera und schaut hinein (mit Pausen, nicht starr)

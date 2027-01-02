@@ -39,6 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       bpm={bpmParam(one(sp.bpm))}
       richtung={RICHTUNGEN.find((r) => r === one(sp.richtung))}
       remix={DEMO_REMIXE.find((r) => r.toLowerCase() === one(sp.remix))}
+      doubletime={one(sp.doubletime) === "1"}
       canvasDemo={one(sp.canvas)}
       canvasDemoOnStage={one(sp.canvasort) === "buehne"}
       evening={eveningPhases.find((p) => p === one(sp.abend))}

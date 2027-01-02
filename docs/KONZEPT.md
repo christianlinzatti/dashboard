@@ -1044,7 +1044,7 @@ Darum zuerst nachgesehen, was die Bühne heute daraus macht (mit den Funktionen 
 
 | Baustein | Stand / nächster Schritt | Aufwand |
 |---|---|---|
-| ○ **Doubletime** | Rappt jemand doppelt so schnell, passiert auf der Bühne nichts Besonderes. Mit Wortzeiten lässt sich das Silbentempo je Zeile rechnen: Liegt es weit über dem Rest des Songs, geht die Kamera dicht an den Rapper, die Crew friert ein und hört zu, die Menge nickt, und nach der letzten Zeile kommt das „OHH!“. Nur mit echten Wortzeiten, nicht mit geschätzten | S–M |
+| ✅ **Doubletime** | Rappt jemand mindestens vier Sekunden lang deutlich schneller als sonst im Song, hören alle zu: Die Kamera geht dicht an den Rapper, die Crew bleibt stehen und schaut zu ihm, die Menge nickt mit den Händen unten. Nach der letzten Zeile rufen alle „OHH!“, die Hände fliegen hoch. Grenze: 7,5 Silben je Sekunde und das 1,35-Fache des Songs (`lib/lyrics/silbentempo.ts`). Gemessen an 100 Rap-Songs: gefunden in „Rap God“, „Look at Me Now“, „Lucky You“ und anderen, kein falscher Treffer bei normalem Rap. Anders als gedacht genügen Zeilenzeiten, das Ergebnis ist fast gleich. Songs, die durchgehend so schnell sind, bleiben außen vor, ebenso kürzere Stellen | S–M |
 | ○ **Zweite Stimme mit eigenem Mikrofon** | Bei vielen Rap-Konzerten steht jemand daneben und doppelt die Zeilenenden. Eine Figur der Crew bekommt ein Mikrofon, rappt Reime und Ad-libs mit, läuft zur anderen Bühnenseite und heizt die Menge an. Die Hintergrundstimmen stehen teils schon im Songtext (`background`) | M |
 | ○ **Jede Spielart sieht anders aus** | **Trap:** dunkel, Nebel am Boden, springende Crew. **Drill:** kaltes Blau, knappe Bewegungen, harte Schnitte. **Boom Bap:** warmes Licht, Breakdance, Scratches, mehr Graffiti. **Phonk:** Lila, körniges Bild, die Lowrider. Nur wenn das Genre es nennt; Tänze dafür sind da | M |
 | ○ **Beat-Wechsel mitten im Song** | Manche Songs wechseln nach der Hälfte Tempo und Stimmung. Das Mikrofon erkennt ein neues Tempo jetzt schneller (Stufe 24, letzte Zeilen). Die Bühne könnte umschalten: kurz schwarz, neue Farben, andere Tänze. Zuerst messen, wie oft der Erkenner einen Wechsel meldet, wo keiner ist | M–L |
@@ -1058,7 +1058,7 @@ Darum zuerst nachgesehen, was die Bühne heute daraus macht (mit den Funktionen 
 | ○ **Hymne, Punk und Neue Deutsche Härte trennen** | **Hymne:** warmes Licht, Fahnen, Arm in Arm. **Punk:** schnell, hell, Pogo von Anfang an, kurze Schnitte, Bierbecher fliegen. **Neue Deutsche Härte:** Stahl, wenig Farbe, Flammen genau auf den Riffs, die Band fast reglos. Keine Marsch- oder Grußposen | M |
 | ○ **Wechselgesang links gegen rechts** | Der Sänger teilt die Menge: eine Zeile singt die linke Hälfte, die nächste die rechte, die letzte alle. Die Hälften leuchten in zwei Farben, auf der Wand steht, wer dran ist. Nur bei Refrains, die sich im Songtext wiederholen | S–M |
 
-**Empfohlene Reihenfolge:** 1. Hardtekk am Namen erkennen ✅ · 2. Hardtekk tanzt wie Hardtekk ✅ · 3. Doubletime ·
+**Empfohlene Reihenfolge:** 1. Hardtekk am Namen erkennen ✅ · 2. Hardtekk tanzt wie Hardtekk ✅ · 3. Doubletime ✅ ·
 4. Rudern · 5. Bewegliche Lichtdecke · 6. Boxenwand · danach der Rest. So kommt jede Richtung früh an die Reihe.
 
 **Geht nicht oder lohnt nicht:** einzelne Instrumente aus dem Klang erkennen (Stufe 24 und 21: gemessen und verworfen) · Stroboskop im Tempo der
@@ -1102,7 +1102,6 @@ und oben mit ✅ markieren; neue Folgepunkte der Bühne stehen weiter in der Spa
 
 | Punkt | steht in der Zeile | Aufwand |
 |---|---|---|
-| Doubletime: Kamera, Crew und Menge reagieren auf schnelle Rap-Stellen | Doubletime | S–M |
 | Rudern: die Menge setzt sich und rudert im Takt | Rudern | M |
 | Lichtdecke aus Leuchtstäben, die sich über der Menge hebt und senkt | Bewegliche Lichtdecke | M |
 | Boxenwand mit pumpenden Membranen | Boxenwand in der Fabrikhalle | M |
