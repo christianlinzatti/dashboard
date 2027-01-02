@@ -67,6 +67,7 @@ import { wallPhotoAt, wallPhotoCredit } from "@/lib/info/display";
 import { displayUrl, wallPhotoWidth } from "@/lib/info/photos";
 import { Fog, StageSet, TurntableMarks, WallFrame, wallScale } from "./StageSet";
 import { GuestPhones } from "./GuestPhones";
+import { Boxenwand } from "./venues/Boxenwand";
 import { Lichtdecke } from "./venues/Lichtdecke";
 import { Crowd, CrowdFlags, Fankurve, Geldregen, Rave } from "./crowd";
 import { Effects } from "./effects";
@@ -616,6 +617,9 @@ function Scene({
             lightsRef={lights}
             depth={venue.depth}
           />
+        )}
+        {choreo.boxenwand && (
+          <Boxenwand choreo={choreo} farbe={theme.colors.accent} frameRef={frame} lightsRef={lights} menge={preset.particles} />
         )}
         {crowdCount > 0 && theme.id === "festival" && !(shown ?? choreo).fankurve && (
           <CrowdFlags

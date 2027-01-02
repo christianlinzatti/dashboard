@@ -8,6 +8,7 @@ import { hoereKarussell, szeneAt } from "@/lib/stage/dj-modus";
 import { gruppenTurn } from "@/lib/stage/gruppen";
 import { scheinOf, withBengalo } from "@/lib/stage/fankurve";
 import { withRave } from "@/lib/stage/rave";
+import { boxenRuckAt } from "@/lib/stage/boxenwand";
 import { rotateOnStage } from "@/lib/dance/formations";
 import { withBild } from "@/lib/stage/bild-licht";
 import type { Bildflaeche } from "@/lib/stage/himmelsbild";
@@ -816,7 +817,7 @@ export function Director({
     // Kamerafahrten (Finale-Flug, Eröffnung, Hochkant-Abstand) gehen über den Mischpult-Turm, nicht hindurch
     camera.position.set(...(foh ? clearOfFoh(cam.pos) : cam.pos));
     // Landung nach dem Refrain-Sprung der vorderen Reihen: der Boden bebt, die Kamera wackelt kurz mit
-    const quake = playing ? chorusQuakeAt(choreo, t) : 0;
+    const quake = playing ? chorusQuakeAt(choreo, t) + boxenRuckAt(choreo, t, frameRef.current.anchorMs, cam) : 0;
     camera.position.y += quake;
     // Snare: kurzer Kamera-Stoß im Refrain/Drop (nur mit Mikrofon)
     const fov = fovWithSnare(cam.fov, lf.scene, drive);

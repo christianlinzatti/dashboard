@@ -287,6 +287,8 @@ export type Choreography = {
   fankurve?: Fankurve;
   /** Techno: Laserdecke vor und Lichttunnel nach dem Drop (lib/stage/rave.ts); leer, wenn der Plan keinen kennt */
   rave?: Rave[];
+  /** Hardtekk und Hard Techno in der Fabrikhalle: Boxen links und rechts vom Pult (lib/stage/boxenwand.ts) */
+  boxenwand?: true;
   /** auffällige Figuren zeigen einmal im Song, was nur sie können (lib/dance/eigenheiten.ts) */
   eigenheiten?: EigenMoment[];
   /** DJ-Modus: Karussell aus Szenen bei elektronischen Songs ohne Liedstruktur (lib/stage/dj-modus.ts) */

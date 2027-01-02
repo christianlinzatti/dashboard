@@ -33,6 +33,7 @@ import { forcedPolonaise } from "@/lib/stage/polonaise";
 import { forcedDeutschrock } from "@/lib/stage/fankurve";
 import { forcedRap } from "@/lib/stage/geldregen";
 import { forcedLaserfigur } from "@/lib/stage/laser-show";
+import { hatBoxenwand } from "@/lib/stage/boxenwand";
 import { forcedLichtdecke, mitLichtdecke } from "@/lib/stage/lichtdecke";
 import { forcedRave } from "@/lib/stage/rave";
 import { forcedLineDance } from "@/lib/stage/linedance";
@@ -290,12 +291,14 @@ export function useStagePlan(
   const geplanteUebergabe = useStore(upNextStore, (s) => nahtlosNach(s, trackKey));
   const raus = forcedAbgang() ?? geplanteUebergabe?.raus;
   const buehne = theme?.id;
+  const boxenwand = (raw && hatBoxenwand(raw, buehne)) || undefined;
   const choreo = useMemo(() => {
     const dunkel = geplant ? notizDunkel(notizen, geplant) : [];
     if (!geplant) return geplant;
-    const c = mitLichtdecke(geplant, buehne);
+    const halle = mitLichtdecke(geplant, buehne);
+    const c = boxenwand ? { ...halle, boxenwand } : halle;
     return mitUebergabe(dunkel.length ? { ...c, notizDunkel: dunkel } : c, c.anschluss, raus);
-  }, [geplant, notizen, raus, buehne]);
+  }, [geplant, notizen, raus, buehne, boxenwand]);
   // Bühne und getanzte Clips dieses Songs fürs Gedächtnis des Abends ergänzen
   useEffect(() => {
     if (!choreo || !theme || fest) return;
