@@ -76,6 +76,7 @@ import { pultToene } from "@/lib/stage/uebergabe";
 import { dayPhaseHere } from "@/lib/stage/daylight";
 import { aufnahmeStore } from "@/lib/video/aufnahme";
 import { djRemix } from "@/lib/song-context/remix";
+import { richtungImTitel } from "@/lib/song-context/titel-richtung";
 import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import { THEMES, themedPalette, themeFor, type Theme } from "@/lib/stage/themes";
 import type { ThemeId } from "@/lib/show/auswahl";
@@ -291,7 +292,7 @@ export function useStagePlan(
       theme: theme.id,
       clips,
       // ein Remix im Club legt die Tour des Künstlers nicht fest
-      artistId: raw && !djRemix(raw) ? raw.artists[0]?.spotifyId : undefined,
+      artistId: raw && !djRemix(raw) && !richtungImTitel(raw.track.title) ? raw.artists[0]?.spotifyId : undefined,
       singAlong: !!choreo.singAlong,
       entrance: choreo.entrance,
       farewell: choreo.farewell,

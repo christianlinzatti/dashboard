@@ -10,7 +10,7 @@ import { quietHoursFromParam } from "@/lib/live/quiet-hours";
 import { eveningPhases } from "@/lib/show/evening";
 import { HANDSCHRIFTEN } from "@/lib/dance/typen";
 import { RICHTUNGEN } from "@/lib/playlists/richtung";
-import { bpmParam } from "@/lib/song-context/demo-song";
+import { bpmParam, DEMO_REMIXE } from "@/lib/song-context/demo-song";
 import { stimmungParam } from "@/lib/show/stimmung";
 
 type Search = Promise<Record<string, string | string[] | undefined>>;
@@ -38,6 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Search }) {
       avatarStyle={one(sp.stil) === "chibi" ? "chibi" : undefined}
       bpm={bpmParam(one(sp.bpm))}
       richtung={RICHTUNGEN.find((r) => r === one(sp.richtung))}
+      remix={DEMO_REMIXE.find((r) => r.toLowerCase() === one(sp.remix))}
       canvasDemo={one(sp.canvas)}
       canvasDemoOnStage={one(sp.canvasort) === "buehne"}
       evening={eveningPhases.find((p) => p === one(sp.abend))}

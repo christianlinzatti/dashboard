@@ -2,6 +2,7 @@ import { hash } from "@/lib/avatars/casting";
 import { songtypOf, songtypVon } from "@/lib/song-context/charakter";
 import { instrumenteOf, type Instrument, type Instrumente } from "@/lib/song-context/instrumente";
 import { djRemix } from "@/lib/song-context/remix";
+import { richtungImTitel } from "@/lib/song-context/titel-richtung";
 import { tanzstilOf } from "@/lib/song-context/tanzstil";
 import type { SongStatic } from "@/lib/song-context/schema";
 import type { Vec2 } from "@/lib/dance/formations";
@@ -135,7 +136,7 @@ export function besetzung(kind: BandKind | null, inst: Instrumente | undefined, 
  * Flamenco lebt von der Gitarre: sie fehlt nur, wenn der Titel eine andere Fassung nennt.
  */
 export function besetzungOf(song: BandSong, genres: readonly string[] = songGenres(song)): BandRole[] {
-  if (djRemix(song)) return ["dj"];
+  if (djRemix(song) || richtungImTitel(song.track.title)) return ["dj"];
   const inst = instrumenteOf(song);
   const rollen = besetzung(bandKindOf(song, genres), inst, songtypOf(song));
   if (tanzstilOf(song) !== "flamenco" || inst?.quelle === "titel") return rollen;
